@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { aGraphNode, aGraphPort, aStreamGraph } from "../stream_graph_builders.js";
 import type { NodeTypeDescription, NodeTypeInputDescribed } from "../studio_readings.js";
+import { isAFieldOfANodeTypeNotYetTyped } from "./node_pins.js";
 import { settingsOfTheNodeNotAmongItsPorts, settingValuesOfTheGraph, valueReadOfTheSetting } from "./node_settings.js";
 
 /** Test Pattern as the runtime describes a node type not yet typed: a stream output, and its config's `width` and `height` as inputs that take a value and no wire, `height` with a default. */
@@ -33,4 +34,17 @@ test("a_graphs_setting_values_name_each_setting_at_its_level_inside_a_subgraph_t
     { level: ["LOOK-ID"], node_id: "INNER-ID", input: "width", member: null, value_read: { value: null, comes_from: null } },
     { level: ["LOOK-ID"], node_id: "INNER-ID", input: "height", member: null, value_read: { value: 360, comes_from: "saved" } },
   ]);
+});
+
+test("a_field_of_a_node_type_not_yet_typed_states_no_pin_type_and_takes_no_wire", () => {
+  const typed = { pin_type: { kind: "is", pin_type: { type: "float" } } } as const;
+  expect(isAFieldOfANodeTypeNotYetTyped({ takes_a_wire: false })).toBe(true);
+  expect(isAFieldOfANodeTypeNotYetTyped({ ...typed, takes_a_wire: false })).toBe(false);
+  expect(isAFieldOfANodeTypeNotYetTyped({ ...typed, takes_a_wire: true })).toBe(false);
+  expect(isAFieldOfANodeTypeNotYetTyped({})).toBe(false);
+});
+
+test("a_typed_input_the_graph_lists_among_no_port_is_no_setting_of_the_node", () => {
+  const gain: NodeTypeInputDescribed = { name: "gain", documentation: "", pin_type: { kind: "is", pin_type: { type: "float" } }, flow: "value", mode: "wire_or_value" };
+  expect(settingsOfTheNodeNotAmongItsPorts({ inputs: [...TEST_PATTERN.inputs, gain] }, aGraphNode("pattern")).map((setting) => setting.name)).toEqual(["width", "height"]);
 });
