@@ -100,8 +100,8 @@ const GRAPH_INPUT_PROMOTED_TO = "graph_input";
 
 /**
  * One transaction that feeds an input from a new Graph Input of its level, named `<node>_<input>`, or with the first free
- * number after it, so a promotion never takes a name a node already goes by. The Graph Input's input values are set as its input
- * values: its port, and the input's pin type. On a stream's own level it also states the input's annotations its type takes,
+ * number after it, so a promotion never takes a name a node already goes by. The Graph Input's port and the input's
+ * pin type are set as its input values. On a stream's own level it also states the input's annotations its type takes,
  * so its `value` takes the control the input's author named, and saves the value the input shows as its `value`, so
  * promoting it changes nothing the node reads. The input is one `canAGraphInputFeedThePin` takes.
  */

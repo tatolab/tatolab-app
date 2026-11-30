@@ -1,4 +1,4 @@
-// What a setting naming an audio capture device offers in its menu, from the machine's devices as
+// What an input naming an audio capture device offers in its menu, from the machine's devices as
 // the runtime's `list_audio_capture_devices` lists them: Default input, the empty id, on which the
 // backend opens its own default, then each device, and a saved id the machine does not list, kept
 // and marked as missing.
@@ -17,7 +17,7 @@ export interface AudioCaptureDeviceChoice {
   readonly device_id: string;
 }
 
-/** The menu's entries for a setting holding `savedDeviceId`, given the machine's `devices`; each entry's words are its own, as the menu keys it by them. */
+/** The menu's entries for an input holding `savedDeviceId`, given the machine's `devices`; each entry's words are its own, as the menu keys it by them. */
 export function audioCaptureDeviceChoicesOf(devices: AudioCaptureDevicesForTheDeviceMenu, savedDeviceId: string): AudioCaptureDeviceChoice[] {
   const choices: AudioCaptureDeviceChoice[] = [{ words: DEFAULT_INPUT_WORDS, device_id: "" }];
   const listed = devices.kind === "listed" ? devices.devices : [];
@@ -31,7 +31,7 @@ export function audioCaptureDeviceChoicesOf(devices: AudioCaptureDevicesForTheDe
   return choices;
 }
 
-/** The entry of `choices` the setting holding `savedDeviceId` shows as chosen. */
+/** The entry of `choices` the input holding `savedDeviceId` shows as chosen. */
 export function chosenAudioCaptureDeviceChoice(choices: readonly AudioCaptureDeviceChoice[], savedDeviceId: string): AudioCaptureDeviceChoice | undefined {
   return choices.find((choice) => choice.device_id === savedDeviceId);
 }

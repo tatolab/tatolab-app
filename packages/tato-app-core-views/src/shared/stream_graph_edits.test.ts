@@ -65,14 +65,14 @@ const describedNodeType = (type: string, inputs: [string, "image" | "array" | nu
 });
 const BLUR = describedNodeType("nodes.blur:GaussianBlur", [["strength", "array"], ["video_in", "image"]], [["video_out", "image"]]);
 
-/** A node type as its description lists it: its port `video_in`, then its value inputs, each with no family, `gain` taking a wire and `layers`, a field of a node type not yet typed, none. */
-const AN_INPUT_TAKING_NO_WIRE = { mode: "wire_or_value" } as const;
-const BLUR_LISTING_ITS_SETTINGS: NodeTypeDescription = {
+/** A node type as its description lists it: its port `video_in`, then its config inputs, each with no family, `gain` taking a wire and `layers`, a field of a node type not yet typed, none. */
+const WIRE_OR_VALUE_MODE = { mode: "wire_or_value" } as const;
+const BLUR_LISTING_ITS_CONFIG_INPUTS: NodeTypeDescription = {
   ...describedNodeType("nodes.blur:GaussianBlur", [["video_in", "image"]], [["video_out", "image"]]),
   inputs: [
     { name: "video_in", documentation: "the picture", mode: "wire_only" },
-    { name: "gain", documentation: "How loud.", pin_type: { kind: "is", pin_type: { type: "float" } }, flow: "value", ...AN_INPUT_TAKING_NO_WIRE, takes_a_wire: true },
-    { name: "layers", documentation: "", ...AN_INPUT_TAKING_NO_WIRE, takes_a_wire: false },
+    { name: "gain", documentation: "How loud.", pin_type: { kind: "is", pin_type: { type: "float" } }, flow: "value", ...WIRE_OR_VALUE_MODE, takes_a_wire: true },
+    { name: "layers", documentation: "", ...WIRE_OR_VALUE_MODE, takes_a_wire: false },
   ],
 };
 
@@ -187,8 +187,8 @@ describe("placing_a_node", () => {
     ]);
   });
 
-  test("an_input_a_wire_reaches_is_one_the_runtime_says_takes_a_wire_a_value_input_among_them_and_one_it_says_nothing_of", () => {
-    expect(inputsAWireReaches(BLUR_LISTING_ITS_SETTINGS).map((input) => input.name)).toEqual(["video_in", "gain"]);
+  test("an_input_a_wire_reaches_is_one_the_runtime_says_takes_a_wire_a_config_input_among_them_and_one_it_says_nothing_of", () => {
+    expect(inputsAWireReaches(BLUR_LISTING_ITS_CONFIG_INPUTS).map((input) => input.name)).toEqual(["video_in", "gain"]);
   });
 });
 
@@ -225,7 +225,7 @@ test("a_card_let_go_over_a_link_is_spliced_in_by_its_first_input_of_the_links_pi
   expect(cardLetGoOverALinkEdits(edited({ ...GRAPH, nodes: [...GRAPH.nodes, takingNoWire] }), new Map(), "still", "L1")).toEqual([]);
 
   const unmarked = aGraphNode("lens", { id: "uuid-lens", kind: "process", inputs: [aGraphPort("source_frames", { pin_type: { type: "texture" }, flow: "stream" }), aGraphPort("frames", { pin_type: { type: "texture" }, flow: "stream" })], outputs: [aGraphPort("image", { pin_type: { type: "texture" }, flow: "stream" })], components: { state: "Running" } });
-  const lensDescribed: NodeTypeDescription = { ...describedNodeType("nodes.lens:Node", [], []), inputs: [{ name: "source_frames", documentation: "", ...AN_INPUT_TAKING_NO_WIRE, takes_a_wire: false }] };
+  const lensDescribed: NodeTypeDescription = { ...describedNodeType("nodes.lens:Node", [], []), inputs: [{ name: "source_frames", documentation: "", ...WIRE_OR_VALUE_MODE, takes_a_wire: false }] };
   expect(cardLetGoOverALinkEdits(edited({ ...GRAPH, nodes: [...GRAPH.nodes, unmarked] }), new Map([["nodes.lens:Node", lensDescribed]]), "lens", "L1")[1]).toMatchObject({ target: { node: "uuid-lens", port: "frames" } });
 });
 

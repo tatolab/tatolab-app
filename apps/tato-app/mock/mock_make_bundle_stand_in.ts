@@ -15,7 +15,7 @@ import type { MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_strea
 const NODE_TYPES_TYPED_BY_THEIR_BUNDLE_TYPE = ["tatolab.stream:MakeBundle", "tatolab.stream:BreakBundle"];
 
 /** The input that chooses the bundle a Make Bundle or Break Bundle carries. */
-const BUNDLE_TYPE_SETTING = "bundle_type";
+const BUNDLE_TYPE_INPUT = "bundle_type";
 
 /** The ports of a Make Bundle and a Break Bundle that carry the bundle `bundle_type` chooses. */
 const PORTS_TYPED_BY_THE_BUNDLE_TYPE = ["members", "bundle"];
@@ -55,8 +55,8 @@ function bundlePortOf(name: string, pin: StreamGraphPortPin | null, readsItsMemb
 
 /** Retypes a Make Bundle's or Break Bundle's bundle ports to the bundle its `bundle_type` holds once `input` was set, untyped while it holds none, as the runtime does; any other node or input is left as it is. */
 export function retypeThePortsTheBundleTypeChooses(node: MockGraphNode, input: string): void {
-  if (input !== BUNDLE_TYPE_SETTING || !NODE_TYPES_TYPED_BY_THEIR_BUNDLE_TYPE.includes(node.type)) return;
-  const held = node.input_ports.find((port) => port.name === BUNDLE_TYPE_SETTING)?.value_read?.value ?? null;
+  if (input !== BUNDLE_TYPE_INPUT || !NODE_TYPES_TYPED_BY_THEIR_BUNDLE_TYPE.includes(node.type)) return;
+  const held = node.input_ports.find((port) => port.name === BUNDLE_TYPE_INPUT)?.value_read?.value ?? null;
   const pin: StreamGraphPortPin | null = isABundle(held) ? { pin_type: held, flow: "value" } : null;
   const retyped = (port: MockGraphPort, readsItsMembers: boolean): MockGraphPort => (PORTS_TYPED_BY_THE_BUNDLE_TYPE.includes(port.name) ? bundlePortOf(port.name, pin, readsItsMembers) : port);
   node.input_ports = node.input_ports.map((port) => retyped(port, true));
@@ -71,11 +71,11 @@ function standInMakeBundle(): MockGraphNode {
     kind: "process",
     state: "Running",
     config: {},
-    pins: { [BUNDLE_TYPE_SETTING]: READING_SAVED_UNNAMED },
+    pins: { [BUNDLE_TYPE_INPUT]: READING_SAVED_UNNAMED },
     input_defaults: {},
     input_ports: [
       {
-        name: BUNDLE_TYPE_SETTING,
+        name: BUNDLE_TYPE_INPUT,
         family: "records",
         stream_facts: null,
         values_checked: false,

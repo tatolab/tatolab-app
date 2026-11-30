@@ -359,7 +359,7 @@ describe("the mock backend's stream actions", () => {
   });
 
   it("serves each input's mark as the runtime recorded it, and replays its refusal of a link into a Graph Input's input", async () => {
-    const { backend } = await runningMockBackend("main_graph=every_pin_kind_with_a_wired_value_input&refusal=input_takes_no_wire");
+    const { backend } = await runningMockBackend("main_graph=every_pin_kind_with_a_wired_config_input&refusal=input_takes_no_wire");
     const settled = async <Answer>(answering: Promise<Answer>): Promise<Answer> => {
       await vi.advanceTimersByTimeAsync(200);
       return answering;

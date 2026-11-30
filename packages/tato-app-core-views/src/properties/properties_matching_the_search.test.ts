@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { propertiesListedWords, propertiesMatchingTheSearch } from "./properties_matching_the_search";
 
 describe("searching a node's properties", () => {
-  it("keeps the inputs, value-only ones among them, and outputs whose name matches, ignoring case, and counts them", () => {
+  it("keeps the inputs, config inputs among them, and outputs whose name matches, ignoring case, and counts them", () => {
     const matching = propertiesMatchingTheSearch(["saturation", "hue_shift", "edge_softness", "video_from_upstream", "amount"], ["video_to_downstream"], "SAT");
     expect([...matching.inputs_listed]).toEqual(["saturation"]);
     expect(matching.outputs_listed.size).toBe(0);

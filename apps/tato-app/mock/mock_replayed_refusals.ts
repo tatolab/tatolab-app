@@ -10,7 +10,7 @@
 // re-indexed to where it sits in the transaction, and every transaction after the commit it refuses applies.
 
 import type { GraphEditMode, ProjectActionRefusal, StreamGraphAction } from "../src/shared/tatolab_backend_contract";
-import { MOCK_RECORDED_REFUSAL_OF_A_LINK_OF_ANOTHER_TYPE, MOCK_RECORDED_REFUSAL_OF_A_VALUE_OF_ANOTHER_TYPE, MOCK_RECORDED_REFUSAL_OF_A_WIRE_INTO_A_SETTING_THAT_TAKES_NONE, mockRecordedRefusalOfASweepIntoAFloat } from "./mock_recordings";
+import { MOCK_RECORDED_REFUSAL_OF_A_LINK_OF_ANOTHER_TYPE, MOCK_RECORDED_REFUSAL_OF_A_VALUE_OF_ANOTHER_TYPE, MOCK_RECORDED_REFUSAL_OF_A_WIRE_INTO_AN_INPUT_THAT_TAKES_NONE, mockRecordedRefusalOfASweepIntoAFloat } from "./mock_recordings";
 
 /** What `?refusal=` names. */
 export type MockReplayedRefusal = "link_of_another_type" | "link_needs_a_module_conversion" | "input_takes_no_wire" | "value_of_another_type";
@@ -38,7 +38,7 @@ function isTheOperationTheRecordingAnswered(operation: StreamGraphAction, refusa
 const REPLAYED: Record<MockReplayedRefusal, (streamId: string) => ProjectActionRefusal> = {
   link_of_another_type: () => MOCK_RECORDED_REFUSAL_OF_A_LINK_OF_ANOTHER_TYPE,
   link_needs_a_module_conversion: mockRecordedRefusalOfASweepIntoAFloat,
-  input_takes_no_wire: () => MOCK_RECORDED_REFUSAL_OF_A_WIRE_INTO_A_SETTING_THAT_TAKES_NONE,
+  input_takes_no_wire: () => MOCK_RECORDED_REFUSAL_OF_A_WIRE_INTO_AN_INPUT_THAT_TAKES_NONE,
   value_of_another_type: () => MOCK_RECORDED_REFUSAL_OF_A_VALUE_OF_ANOTHER_TYPE,
 };
 

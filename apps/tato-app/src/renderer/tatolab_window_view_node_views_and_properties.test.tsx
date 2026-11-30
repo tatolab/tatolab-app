@@ -433,8 +433,8 @@ describe("the studio", () => {
     expect(wordsAndMark("cue")).toEqual(["No exact type", "untyped"]);
   });
 
-  it("draws a socket on each input the runtime says takes a wire, hiding a wired one's control and naming what drives it in Properties, and none on a Graph Input's value inputs", async () => {
-    await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_wired_value_input");
+  it("draws a socket on each input the runtime says takes a wire, hiding a wired one's control and naming what drives it in Properties, and none on a Graph Input's config inputs", async () => {
+    await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_wired_config_input");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     const card = (nodeName: string) => streamGraph.querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"]`) ?? expect.unreachable(`no ${nodeName} card`);
     const inputRowsOf = (nodeName: string) =>
