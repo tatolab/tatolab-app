@@ -496,7 +496,7 @@ test("a gesture ends live in Perform and in one commit on every other surface", 
 });
 
 test("a drag of a setting its node reads as it is set up sends each move live on a node card, as any other input's does", async () => {
-  const setting = takesAControl({ name: "gain", pin: { pin_type: { type: "float" }, flow: "value" }, annotations: {}, value_address: GAIN, setting: { read: "at_setup" }, wire: null });
+  const setting = takesAControl({ name: "gain", pin: { pin_type: { type: "float" }, flow: "value" }, annotations: {}, value_address: GAIN, wire: null });
   if (setting === null) return expect.unreachable("a float setting takes no control");
   const slot = binderUnderTest({ input: setting });
   slot.list([FLOAT_DEFAULT]);

@@ -20,7 +20,7 @@ beforeAll(() => {
 const GRAPH = { project_folder: "/projects/demo", stream_asset: "main.stream", level: [] } as const;
 
 function aPin(name: string, fields: Partial<NodePin> = {}): NodePin {
-  return { name, member: null, bundle: null, pin: { pin_type: { type: "texture" }, flow: "stream" }, description: null, annotations: {}, stream_facts_words: [], value_address: null, setting: null, takes_a_wire: true, wire: null, link: null, slot: null, ...fields };
+  return { name, member: null, bundle: null, pin: { pin_type: { type: "texture" }, flow: "stream" }, description: null, annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null, ...fields };
 }
 
 function aSlotPin(group: string, slot: number, pin: string, slots: NodePinSlot["slots"], isTheEmptySlot: boolean): NodePin {
@@ -39,7 +39,7 @@ const COMPOSITOR: NodeGraphCanvasNode = {
   description: null,
   condition: { look: "healthy" },
   inputs: [
-    aPin("bands", { pin: { pin_type: { type: "integer" }, flow: "value" }, takes_a_wire: false, value_address: countAddress("bands"), setting: { read: "at_setup" } }),
+    aPin("bands", { pin: { pin_type: { type: "integer" }, flow: "value" }, takes_a_wire: false, value_address: countAddress("bands") }),
     aSlotPin("layers", 0, "picture", "follow_their_wires", false),
     aSlotPin("layers", 1, "picture", "follow_their_wires", true),
   ],

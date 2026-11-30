@@ -156,11 +156,11 @@ function DetailsOfTheDeclaration({ declaration, nodeTypeActions }: { declaration
             </div>
           </PropertySection>
           <PropertySection title="Promoted config">
-            {graphGenerator.promoted_settings.length === 0 ? (
+            {graphGenerator.promoted_inputs.length === 0 ? (
               <p className="px-1 text-xs text-fg-3">None</p>
             ) : (
               <div className="px-1 pb-2">
-                <KeyValueRows look="fields" rows={graphGenerator.promoted_settings.map((setting): KeyValueRow => [setting.name, setting.annotation ?? ""])} />
+                <KeyValueRows look="fields" rows={graphGenerator.promoted_inputs.map((input): KeyValueRow => [input.name, input.annotation ?? ""])} />
               </div>
             )}
           </PropertySection>

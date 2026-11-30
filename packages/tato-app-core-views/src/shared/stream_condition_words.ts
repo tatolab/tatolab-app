@@ -28,7 +28,7 @@ export interface StreamDiagnosticLine {
 }
 
 /** The diagnostics that leave a stream running as it was: the rest keep it, or a part of it, from running. */
-const DIAGNOSTICS_THAT_WARN: ReadonlySet<StreamDiagnosticKind> = new Set(["node_not_ready", "computed_value_not_yet_built", "edit_not_live", "recorded_by_an_earlier_runtime"]);
+const DIAGNOSTICS_THAT_WARN: ReadonlySet<StreamDiagnosticKind> = new Set(["node_not_ready", "computed_value_not_yet_built", "recorded_by_an_earlier_runtime"]);
 
 const RESTART_THE_PLAYBACK: StreamDiagnosticAction = { kind: "ask_studio", recovery: "restart_the_playback", label: "Restart playback" };
 const RELOAD_THE_PROJECT: StreamDiagnosticAction = { kind: "ask_studio", recovery: "reload_the_project", label: "Reload project" };

@@ -35,7 +35,7 @@ function patternProjectSource(isEveryModuleUnreadable: boolean): NodeTypeSourceL
       {
         generator: "nodes.scenes:two_cameras_side_by_side",
         description: "Two cameras composed side by side, each with its own label.",
-        promoted_settings: [
+        promoted_inputs: [
           { name: "left_camera", annotation: "str" },
           { name: "right_camera", annotation: "str" },
         ],

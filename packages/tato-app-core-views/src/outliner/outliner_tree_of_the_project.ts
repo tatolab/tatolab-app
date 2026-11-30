@@ -4,7 +4,6 @@
 
 import type { TreeRowPick, TreeViewRow } from "@tatolab/tato-app-view-sdk/design_system/tree_view";
 import {
-  isLiveInTheRunningGraph,
   studioFieldsOfTheNode,
   type ListedStream,
   type ListedStreamsReading,
@@ -135,14 +134,14 @@ const NOT_READY_ROW: Pick<OutlinerTreeNode["row"], "icon" | "tone"> = { icon: "n
 
 /**
  * How a node's row reads: failed while it failed, its `process()` keeps raising or a diagnostic of `condition` that keeps it
- * from running names it; not ready while the running stream does not hold it yet, it reports itself so or a diagnostic that
- * warns names it; plain otherwise.
+ * from running names it; not ready while it reports itself so or a diagnostic that warns names
+ * it; plain otherwise.
  */
 function nodeRowCondition(node: StreamGraphNode, condition: StreamCondition | null): Pick<OutlinerTreeNode["row"], "icon" | "tone"> {
   if (node.components.failed_because !== null || node.components.process_raising_because !== null) return FAILED_ROW;
   const diagnostics = diagnosticsAtTheNode(condition, node.name);
   if (diagnostics.some((diagnostic) => !doesTheDiagnosticWarn(diagnostic.kind))) return FAILED_ROW;
-  if (!isLiveInTheRunningGraph(node) || node.components.not_ready_because !== null || diagnostics.length > 0) return NOT_READY_ROW;
+  if (node.components.not_ready_because !== null || diagnostics.length > 0) return NOT_READY_ROW;
   return { icon: "graph_node", tone: undefined };
 }
 

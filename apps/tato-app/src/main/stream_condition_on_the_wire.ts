@@ -30,7 +30,6 @@ const STREAM_DIAGNOSTIC_KINDS: Readonly<Record<StreamDiagnosticKind, true>> = {
   node_failed: true,
   node_raising: true,
   node_not_ready: true,
-  edit_not_live: true,
   link_not_wired: true,
   link_pin_types_differ: true,
   computed_value_not_yet_built: true,

@@ -148,8 +148,7 @@ function nodeTypesListingImageFile(backend: Pick<TatolabBackend, "listNodeTypes"
             pin_type: { kind: "is", pin_type: { type: "asset", media: ["image"] } },
             flow: "value",
             annotations: {},
-            mode: "setting_only",
-            read: "at_setup",
+            mode: "wire_or_value",
             default_value: null,
             lifetime: "kept",
             value_json_schema: { type: ["object", "null"] },
@@ -179,8 +178,7 @@ function nodeTypesListingImageFileWithACaptureDeviceSetting(backend: Pick<Tatola
         pin_type: { kind: "is", pin_type: { type: "string" } },
         flow: "value",
         annotations: { control: "audio_capture_device" },
-        mode: "setting_only",
-        read: "at_setup",
+        mode: "wire_or_value",
         default_value: null,
         lifetime: "kept",
         value_json_schema: { anyOf: [{ type: "string" }, { type: "null" }], default: null },
@@ -446,10 +444,10 @@ describe("the studio", () => {
         row.querySelector("[data-node-graph-input-value], [data-node-graph-inline-control]") !== null,
       ]);
     await waitFor(() => expect(inputRowsOf("tensortoaudio")).toEqual([
+      ["array", true, false],
       ["attribute", true, true],
       ["channel_names", true, true],
       ["sample_rate", true, false],
-      ["array", true, false],
     ]));
     expect(inputRowsOf("warmth_base").length).toBeGreaterThan(0);
     expect(inputRowsOf("warmth_base").filter(([, hasASocket]) => hasASocket)).toEqual([]);

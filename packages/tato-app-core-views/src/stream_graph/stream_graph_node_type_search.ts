@@ -6,7 +6,7 @@
 import type { SearchPopoverNarrowing } from "@tatolab/tato-app-view-sdk/design_system/search_popover";
 import type { SearchPopoverItem } from "@tatolab/tato-app-view-sdk/design_system/support/search_popover_rows";
 import type { NodeGraphCardKind } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
-import { exactPinOfTheDeclaredPort, settingOfTheDescribedInput, type NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
+import { exactPinOfTheDeclaredPort, type NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
 import {
   nodeTypeDescriptionsByType,
   type ListNodeTypesToolResult,
@@ -128,7 +128,6 @@ function nodePinOfTheDescribedPort(port: NodeTypePortDescribed): NodePin {
     annotations: port.annotations ?? {},
     stream_facts_words: [],
     value_address: null,
-    setting: null,
     takes_a_wire: true,
     wire: null,
     link: null,
@@ -136,9 +135,9 @@ function nodePinOfTheDescribedPort(port: NodeTypePortDescribed): NodePin {
   };
 }
 
-/** An input a wire reaches, as a card placed now draws its pin: as its port and the setting it is, taking a wire, since the preview shows no other input. */
+/** An input a wire reaches, as a card placed now draws its pin: as its port, taking a wire, since the preview shows no other input. */
 function nodePinOfTheInputAWireReaches(input: NodeTypeInputDescribed): NodePin {
-  return { ...nodePinOfTheDescribedPort(input), setting: settingOfTheDescribedInput(input), takes_a_wire: true };
+  return { ...nodePinOfTheDescribedPort(input), takes_a_wire: true };
 }
 
 /** The kind a described node type's preview card shows: how its code runs, `unknown` where its declaration source does not say; a description names no function's language. */
@@ -155,7 +154,7 @@ function previewCardKindOf(described: NodeTypeDescription): NodeGraphCardKind {
   }
 }
 
-/** The card the search previews for the node type `searchItemId` names, as the graph draws that node once placed, with its kind, a pin for each input a wire reaches, a setting among them; `null` for an item that is no node type `offered` describes, as a graph generator. */
+/** The card the search previews for the node type `searchItemId` names, as the graph draws that node once placed, with its kind, a pin for each input a wire reaches; `null` for an item that is no node type `offered` describes, as a graph generator. */
 export function nodeTypeSearchPreviewCard(offered: readonly NodeTypeOffered[], searchItemId: string): { title: string; kind: NodeGraphCardKind; inputs: NodePin[]; outputs: NodePin[] } | null {
   const described = offered.find((nodeType) => nodeType.listed.node_type === searchItemId)?.described ?? null;
   if (described === null) return null;

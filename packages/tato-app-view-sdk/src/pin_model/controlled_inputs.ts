@@ -26,13 +26,12 @@ export interface ControlledInput {
   readonly driven_by: InputWiring | null;
 }
 
-/** What a surface knows of one input: its name, its exact type and flow (`null` for none), what its node type annotates of its value, where its value is kept (`null` while it holds none of its own), when its node reads it where it is a setting, and what it reads through its wire. */
+/** What a surface knows of one input: its name, its exact type and flow (`null` for none), what its node type annotates of its value, where its value is kept (`null` while it holds none of its own), and what it reads through its wire. */
 export interface InputAControlMayDraw {
   readonly name: string;
   readonly pin: StreamGraphPortPin | null;
   readonly annotations: PinAnnotations;
   readonly value_address: InputAddress | null;
-  readonly setting: NodePin["setting"];
   readonly wire: NodePin["wire"];
 }
 

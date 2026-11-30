@@ -38,7 +38,7 @@ const BLUR = describedNodeType("nodes.blur:GaussianBlur", "Softens an image", [[
 const METER = describedNodeType("tatolab.stream.Meter", "Reads a level", [["level", "array"]], []);
 
 /** A node type as its description lists it once each setting is an input: its port `video_in`, then its settings, each with no family, `gain` taking a wire and `layers`, a field of a node type not yet typed, none. */
-const A_SETTING = { mode: "setting_only", read: "at_setup" } as const;
+const A_SETTING = { mode: "wire_or_value" } as const;
 const BLUR_LISTING_ITS_SETTINGS: NodeTypeDescription = {
   ...BLUR,
   inputs: [
@@ -69,13 +69,13 @@ test("a_loose_wire_the_runtime_answered_for_offers_only_the_node_types_it_named"
   expect(nodeTypeSearchItems(offered(BLUR, METER), new Map())).toEqual([]);
 });
 
-test("a_previewed_card_draws_a_pin_with_a_socket_for_each_input_a_wire_reaches_a_setting_marked_as_one_and_none_for_one_that_takes_no_wire", () => {
-  const pinsOf = (described: NodeTypeDescription) => nodeTypeSearchPreviewCard(offered(described), described.node_type)?.inputs.map((pin) => [pin.name, pin.setting, pin.takes_a_wire]);
+test("a_previewed_card_draws_a_pin_with_a_socket_for_each_input_a_wire_reaches_and_none_for_one_that_takes_no_wire", () => {
+  const pinsOf = (described: NodeTypeDescription) => nodeTypeSearchPreviewCard(offered(described), described.node_type)?.inputs.map((pin) => [pin.name, pin.takes_a_wire]);
   expect(pinsOf(BLUR_LISTING_ITS_SETTINGS)).toEqual([
-    ["video_in", null, true],
-    ["gain", { read: "at_setup" }, true],
+    ["video_in", true],
+    ["gain", true],
   ]);
-  expect(pinsOf(TONE_OF_SETTINGS_ONLY)).toEqual([["gain", { read: "at_setup" }, true]]);
+  expect(pinsOf(TONE_OF_SETTINGS_ONLY)).toEqual([["gain", true]]);
 });
 
 test("a_node_type_is_named_for_the_open_project_its_import_or_its_distribution_and_for_nothing_the_runtime_does_not_name", () => {
@@ -126,7 +126,7 @@ test("each_graph_generator_of_the_projects_own_source_is_offered_under_this_proj
     project: "p-uuid",
     project_name: "Night Show",
     sources: [
-      { ...THE_PROJECT, graph_generators: [{ generator: "generators.mics:mic_levels", description: "A level meter per microphone", promoted_settings: [], path: "generators/mics.py", line: 3 }] },
+      { ...THE_PROJECT, graph_generators: [{ generator: "generators.mics:mic_levels", description: "A level meter per microphone", promoted_inputs: [], path: "generators/mics.py", line: 3 }] },
       {
         source: "dependency",
         project: "lights-uuid",
@@ -134,7 +134,7 @@ test("each_graph_generator_of_the_projects_own_source_is_offered_under_this_proj
         version: "1.0.0",
         project_name: "Stage Lights",
         node_types: [],
-        graph_generators: [{ generator: "generators.dmx:fixtures", description: "", promoted_settings: [], path: "imports/lights/generators/dmx.py", line: 1 }],
+        graph_generators: [{ generator: "generators.dmx:fixtures", description: "", promoted_inputs: [], path: "imports/lights/generators/dmx.py", line: 1 }],
         unreadable_modules: [],
       },
     ],
@@ -182,8 +182,8 @@ test("a_node_type_is_previewed_as_its_card_titled_in_words_with_its_pins_and_a_g
   expect(nodeTypeSearchPreviewCard(offered(BLUR, METER), "nodes.blur:GaussianBlur")).toEqual({
     title: "Gaussian Blur",
     kind: { look: "unknown" },
-    inputs: [{ name: "video_in", member: null, bundle: null, pin: null, description: null, annotations: {}, stream_facts_words: [], value_address: null, setting: null, takes_a_wire: true, wire: null, link: null, slot: null }],
-    outputs: [{ name: "video_out", member: null, bundle: null, pin: null, description: null, annotations: {}, stream_facts_words: [], value_address: null, setting: null, takes_a_wire: true, wire: null, link: null, slot: null }],
+    inputs: [{ name: "video_in", member: null, bundle: null, pin: null, description: null, annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null }],
+    outputs: [{ name: "video_out", member: null, bundle: null, pin: null, description: null, annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null }],
   });
   expect(nodeTypeSearchPreviewCard(offered(BLUR, METER), "graph_generator:generators.mics:mic_levels")).toBeNull();
 });

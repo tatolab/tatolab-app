@@ -199,7 +199,7 @@ test("each_streams_condition_reads_with_its_diagnostics_a_value_newer_than_this_
     health: "degraded",
     diagnostics: [
       { kind: "link_refused", place: { on: "link", from_node: "camera", from_port: "video", to_node: "display", to_port: "video" }, words: "the link was refused", recovery: "fix_the_link" },
-      { kind: "edit_not_live", place: { on: "node", node_id: "D1", node_name: "display" }, words: "the running stream refused it", recovery: "restart_the_playback" },
+      { kind: "node_failed", place: { on: "node", node_id: "D1", node_name: "display" }, words: "the node failed", recovery: "restart_the_playback" },
       { kind: "a_kind_from_later", place: { on: "a_place_from_later" }, words: "something newer", recovery: "a_recovery_from_later" },
     ],
   };
@@ -212,7 +212,7 @@ test("each_streams_condition_reads_with_its_diagnostics_a_value_newer_than_this_
     health: "degraded",
     diagnostics: [
       { kind: "link_refused", place: { on: "link", from_node: "camera", from_port: "video", to_node: "display", to_port: "video" }, words: "the link was refused", recovery: "fix_the_link" },
-      { kind: "edit_not_live", place: { on: "node", node_id: "D1", node_name: "display" }, words: "the running stream refused it", recovery: "restart_the_playback" },
+      { kind: "node_failed", place: { on: "node", node_id: "D1", node_name: "display" }, words: "the node failed", recovery: "restart_the_playback" },
       { kind: "other", place: { on: "stream" }, words: "something newer", recovery: "retry_the_load" },
     ],
   });

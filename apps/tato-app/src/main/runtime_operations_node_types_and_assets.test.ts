@@ -49,7 +49,7 @@ test("describing_node_types_calls_describe_node_types_with_each_type_and_passes_
   ]);
   expect(channelsToRecords.inputs.map(({ name, mode, pin_type }) => ({ name, mode, pin_type }))).toEqual([
     { name: "channels", mode: "wire_or_value", pin_type: undefined },
-    { name: "channel_names", mode: "setting_only", pin_type: undefined },
+    { name: "channel_names", mode: "wire_or_value", pin_type: undefined },
   ]);
 });
 

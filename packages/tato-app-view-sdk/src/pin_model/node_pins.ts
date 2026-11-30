@@ -1,8 +1,8 @@
-// A node's pins as every surface lays them out: one row per pin, outputs first, then its settings,
-// then its other inputs, each carrying the pin's exact type and flow where the runtime serves them.
+// A node's pins as every surface lays them out: one row per pin, outputs first, then its inputs,
+// each carrying the pin's exact type and flow where the runtime serves them.
 
 import type { PinAnnotations } from "../pin_type_readings.js";
-import { jsonObjectMembersOf, type JsonValue, type NodeTypeInputDescribed, type NodeTypePortDescribed, type SettingReadTime, type StreamGraphPort, type StreamGraphPortPin } from "../studio_readings.js";
+import { jsonObjectMembersOf, type JsonValue, type NodeTypeInputDescribed, type NodeTypePortDescribed, type StreamGraphPort, type StreamGraphPortPin } from "../studio_readings.js";
 import type { InputWiring } from "./input_wiring.js";
 import type { NodeInputLink } from "./node_input_link.js";
 import type { InputAddress } from "./node_inputs.js";
@@ -20,8 +20,6 @@ export interface NodePin {
   readonly stream_facts_words: readonly string[];
   /** Where a person sets an unwired input, the key its row reads the value by: where the value it holds is kept, or where an unlinked Trigger is fired; `null` on an output, on an input that takes no stored value and is no Trigger, on one a link feeds, and outside a stream's graph. */
   readonly value_address: InputAddress | null;
-  /** On a setting, when its node reads it: as it is set up or on each run; `null` on every other pin. */
-  readonly setting: NodeSetting | null;
   /** Whether a link may end at it, as the runtime marks the input, so its card draws it a socket; `true` on an output, which a link starts at. */
   readonly takes_a_wire: boolean;
   /** On an input that takes a wire, what it reads through it; `null` on every other pin, and where Studio reads no wire: outside a stream's graph and inside a subgraph. */
@@ -75,16 +73,6 @@ export interface NodePinWire {
   readonly wiring: InputWiring;
 }
 
-/** When a node reads a setting, as the runtime describes it: once as it is set up, or on each run; either way each change reaches the running node. */
-export interface NodeSetting {
-  readonly read: SettingReadTime;
-}
-
-/** The setting `input` is as its node type describes it, `null` for an input that is none; a setting that states no read point is read at setup, as the runtime reads a config field. */
-export function settingOfTheDescribedInput(input: Pick<NodeTypeInputDescribed, "mode" | "read">): NodeSetting | null {
-  return input.mode === "setting_only" ? { read: input.read ?? "at_setup" } : null;
-}
-
 /** Whether a link may end at `input`, as its node type's description marks it, which the runtime does on every input it describes. */
 export function doesTheDescribedInputTakeAWire(input: Pick<NodeTypeInputDescribed, "takes_a_wire">): boolean {
   return input.takes_a_wire ?? true;
@@ -105,7 +93,7 @@ export interface NodePinRow<Pin = NodePin> {
   readonly node_pin: Pin;
 }
 
-/** A node's rows in the order a card draws them: its outputs first, then its inputs, which a node's inputs list with its settings first. */
+/** A node's rows in the order a card draws them: its outputs first, then its inputs. */
 export function nodePinRows<Pin>(inputs: readonly Pin[], outputs: readonly Pin[]): readonly NodePinRow<Pin>[] {
   return [...outputs.map((node_pin): NodePinRow<Pin> => ({ side: "output", node_pin })), ...inputs.map((node_pin): NodePinRow<Pin> => ({ side: "input", node_pin }))];
 }

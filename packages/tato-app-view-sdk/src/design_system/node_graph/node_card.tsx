@@ -292,7 +292,6 @@ function NodeGraphCardHeaderAndPinRows({
               )}
               style={{ minHeight: NODE_GRAPH_PIN_ROW_HEIGHT }}
               data-node-graph-pin-row={row.side}
-              data-node-graph-setting={row.node_pin.setting === null ? undefined : row.node_pin.setting.read}
               data-node-graph-member={row.node_pin.member ?? undefined}
               data-node-graph-pin-group={row.node_pin.slot?.group}
               data-node-graph-slot={row.node_pin.slot?.slot}

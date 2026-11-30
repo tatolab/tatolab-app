@@ -17,7 +17,7 @@ import { studioAsTheRuntimeRendersIt } from "./mock_stream_graph_document";
 import { echoTheInputValueSet, echoTheMemberValueSet } from "./mock_value_echo";
 import { retypeThePortsTheBundleTypeChooses } from "./mock_make_bundle_stand_in";
 import { BUILT_IN_PIN_TYPES } from "@tatolab/tato-app-view-sdk/built_in_pin_types";
-import { exactPinOfTheDeclaredPort } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
+import { doesTheDescribedInputTakeAWire, exactPinOfTheDeclaredPort } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_type_readings";
 import { FAMILY_CARRYING_A_PIN_OF, PORT_FAMILIES, type PortFamily } from "@tatolab/tato-app-view-sdk/port_families";
 import { mockFamilyOfThePort } from "./mock_port_families";
@@ -372,11 +372,16 @@ function isASettingOfAGraphInputOrOutput(node: Pick<MockGraphNode, "type" | "inp
   return (node.type === GRAPH_INPUT_NODE_TYPE || node.type === GRAPH_OUTPUT_NODE_TYPE) && !node.input_ports.some((port) => port.name === input);
 }
 
-/** Whether `input` is a setting of `node` held in its config: one it names among its settings, or one its node type describes as a setting that is none of its ports. */
+/** Whether `input` is a setting of `node` held in its config: one it names among its settings, or one its node type describes as taking a stored value that is none of its ports. */
 function isASettingOfTheNode(node: Pick<MockGraphNode, "type" | "settings" | "input_ports">, input: string, nodeTypesDescribed: readonly NodeTypeDescription[]): boolean {
   if (node.settings?.includes(input) === true) return true;
   const described = nodeTypesDescribed.find((nodeType) => nodeType.node_type === node.type);
-  return described?.inputs.some((describedInput) => describedInput.name === input && describedInput.mode === "setting_only") === true && !node.input_ports.some((port) => port.name === input);
+  return described?.inputs.some((describedInput) => describedInput.name === input && describedInput.mode === "wire_or_value") === true && !node.input_ports.some((port) => port.name === input);
+}
+
+/** Whether the runtime lists `input` among its node's ports: every input but a field of a node type not yet typed, which states no pin type and takes no wire. */
+function isAPortOfTheDescribedNodeType(input: NodeTypeDescription["inputs"][number]): boolean {
+  return input.pin_type !== undefined || doesTheDescribedInputTakeAWire(input);
 }
 
 /**
@@ -530,7 +535,7 @@ export function applyMockGraphTransaction(
           ...(interfaceType !== null
             ? portsOfTheInterfaceNode(interfaceType, PORT_FAMILIES.find((family) => family === declaredFamily) ?? null, config)
             : described !== undefined
-              ? { input_ports: described.inputs.filter((input) => input.mode !== "setting_only").map(graphPortOfTheDescribedPort), output_ports: described.outputs.map(graphPortOfTheDescribedPort) }
+              ? { input_ports: described.inputs.filter(isAPortOfTheDescribedNodeType).map(graphPortOfTheDescribedPort), output_ports: described.outputs.map(graphPortOfTheDescribedPort) }
               : structuredClone({ input_ports: heldBeforeItsRemoval?.input_ports ?? [], output_ports: heldBeforeItsRemoval?.output_ports ?? [] })),
         };
         if (operation.studio !== undefined && operation.studio !== null) addedNode.studio = studioFieldsOfTheAction(jsonObjectTheActionCarries(operation.studio, "studio"), label ?? name);
