@@ -1,15 +1,16 @@
-// The settings of a node type not yet typed, which the runtime describes as inputs that take a stored
-// value and lists after its ports, and which a stream's graph lists among no node's ports:
+// The settings of a node type not yet typed, which the runtime describes after its ports as inputs
+// that state no pin type and take no wire, and which a stream's graph lists among no node's ports:
 // what each reads is the value the node's graph document holds for it, else the default its node type
 // describes, else nothing.
 
+import { isAFieldOfANodeTypeNotYetTyped } from "./node_pins.js";
 import { fragmentOfTheNode, isAJsonValue, jsonObjectMembersOf, type NodeTypeDescription, type NodeTypeInputDescribed, type StreamGraph, type StreamGraphInputValueRead, type StreamGraphNode, type StreamInputValue } from "../studio_readings.js";
 
-/** The settings `described` lists for `node`, the inputs that take a stored value that the graph does not list among its input ports, in the order it lists them; none where its type has no description. */
+/** The settings `described` lists for `node`, each field of a node type not yet typed that the graph does not list among its input ports, in the order it lists them; none where its type has no description. */
 export function settingsOfTheNodeNotAmongItsPorts(described: Pick<NodeTypeDescription, "inputs"> | undefined, node: Pick<StreamGraphNode, "ports">): NodeTypeInputDescribed[] {
   if (described === undefined) return [];
   const inputPortNames = new Set(node.ports.inputs.map((port) => port.name));
-  return described.inputs.filter((input) => input.mode === "wire_or_value" && !inputPortNames.has(input.name));
+  return described.inputs.filter((input) => isAFieldOfANodeTypeNotYetTyped(input) && !inputPortNames.has(input.name));
 }
 
 /** What `setting` of `node` reads: the value its graph document holds for it, else its node type's default, else nothing. */

@@ -425,7 +425,7 @@ const THE_FOLDED_LIGHTS = { node: "kaleidoscope", port: "result" } as const;
 /** What Core Nodes' `ImageFile` reports while its `asset` input is unset, in the runtime's words. */
 const IMAGE_FILE_NOT_READY_BECAUSE = "ImageFile names no image asset. To fix: set its `asset` input to a PNG or JPEG imported into the project";
 
-/** A Core Nodes `ImageFile` naming no asset, so it reports itself not ready and keeps running, holding a stand-in `device_id` setting a test lists it with. */
+/** A Core Nodes `ImageFile` naming no asset, so it reports itself not ready and keeps running, holding a stand-in `device_id` setting a test lists it with; the graph lists both among its input ports, each reading nothing while its config holds no value. */
 const IMAGE_FILE_NOT_READY_NODE: MockGraphNode = {
   name: "posterimage",
   type: "core_nodes.image_file:ImageFile",
@@ -433,7 +433,10 @@ const IMAGE_FILE_NOT_READY_NODE: MockGraphNode = {
   not_ready_because: IMAGE_FILE_NOT_READY_BECAUSE,
   config: {},
   settings: ["asset", "device_id"],
-  input_ports: [],
+  input_ports: [
+    { name: "asset", family: "records", stream_facts: null, values_checked: null, pin: { pin_type: { type: "asset", media: ["image"] }, flow: "value" }, value_read: { value: null, comes_from: null } },
+    { name: "device_id", family: "records", stream_facts: null, values_checked: null, pin: { pin_type: { type: "string" }, flow: "value" }, value_read: { value: null, comes_from: null } },
+  ],
   output_ports: portsStatingNoStreamFacts("image", "image"),
 };
 

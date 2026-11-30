@@ -78,6 +78,11 @@ export function doesTheDescribedInputTakeAWire(input: Pick<NodeTypeInputDescribe
   return input.takes_a_wire ?? true;
 }
 
+/** Whether `input` is a field of a node type not yet typed, as the runtime describes one after its ports: an input that states no pin type and takes no wire, which a stream's graph lists among no node's ports. */
+export function isAFieldOfANodeTypeNotYetTyped(input: Pick<NodeTypeInputDescribed, "pin_type" | "takes_a_wire">): boolean {
+  return input.pin_type === undefined && !doesTheDescribedInputTakeAWire(input);
+}
+
 /**
  * Whether a link may end at the input `port`, as the runtime marks it: on the port in `graph`, else on `describedInput`, its input
  * in its node type's description; a port neither marks takes one, which only a port of a subgraph's own node, which no node type

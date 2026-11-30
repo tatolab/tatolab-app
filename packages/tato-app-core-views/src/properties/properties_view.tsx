@@ -273,7 +273,7 @@ function ViewNodeShownInAreasRow({ connection, viewTypeId }: { connection: TatoA
   );
 }
 
-/** The selected node's name, and its inputs, its settings first, and outputs, with what each joins and the value each unwired input holds. */
+/** The selected node's name, and its inputs, in the graph's port order then each field of a node type not yet typed, and outputs, with what each joins and the value each unwired input holds. */
 function PropertiesOfTheSelectedNode({
   connection,
   stream,
