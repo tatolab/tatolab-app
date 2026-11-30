@@ -5,7 +5,7 @@
 import type { ProgressMeterPart } from "@tatolab/tato-app-view-sdk/design_system/progress_meter";
 import { preparingStepWords } from "@tatolab/tato-app-core-views/shared/stream_preparing_words";
 import type { ListedStream } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { STREAM_ACTION_STEP_MAKING_THE_VENV, type ProjectVenvSyncOfAStreamAction, type StreamActionVenvSync, type StreamActionVenvSyncPackage, type TatolabAppUpdateState } from "../../shared/tatolab_backend_contract";
+import { STREAM_ACTION_STEP_MAKING_THE_VENV, type FailedProjectStreamAction, type ProjectVenvSyncOfAStreamAction, type StreamActionVenvSync, type StreamActionVenvSyncPackage, type TatolabAppUpdateState } from "../../shared/tatolab_backend_contract";
 
 
 /** How many ended activities the panel keeps, newest first. */
@@ -18,7 +18,15 @@ export type StudioActivityProgress = { kind: "share_known"; percent: number } | 
 /** One download or install in the Activity panel, under way or ended. */
 export type StudioActivity =
   | { activity_id: string; title: string; kind: "in_progress"; detail: string; progress: StudioActivityProgress; package_lines: readonly ProgressMeterPart[] }
-  | { activity_id: string; title: string; kind: "done"; detail: string; package_lines: readonly ProgressMeterPart[] }
+  | {
+      activity_id: string;
+      title: string;
+      kind: "done";
+      detail: string;
+      package_lines: readonly ProgressMeterPart[];
+      /** The stream action whose sync ended without uv saying it installed: should the runtime end that action failed, the row ends failed in its words. */
+      outcome_awaits_the_action?: string;
+    }
   | { activity_id: string; title: string; kind: "failed"; refusal: string };
 
 /** What the Activity panel holds: the activities under way, then the ended ones, newest first. */
@@ -35,11 +43,12 @@ export const EMPTY_STUDIO_ACTIVITY_LOG: StudioActivityLog = { in_progress: [], e
 /** How many ended sync actions the log remembers, more than a status could ever name at once. */
 const SYNC_ACTIONS_ENDED_REMEMBERED = 64;
 
-/** What the Activity panel reads on each status: the runtime's listed streams, each project's sync under way and just ended, and the app's update. */
+/** What the Activity panel reads on each status: the runtime's listed streams, each project's sync under way and just ended, each project's latest failed stream action, and the app's update. */
 export interface StudioActivitySources {
   listedStreams: readonly ListedStream[] | null;
   projectVenvSyncsUnderWay: readonly ProjectVenvSyncOfAStreamAction[];
   projectVenvSyncsJustEnded: readonly ProjectVenvSyncOfAStreamAction[];
+  projectStreamActionFailures: readonly FailedProjectStreamAction[];
   appUpdate: TatolabAppUpdateState;
 }
 
@@ -196,14 +205,25 @@ function endOfThePythonPackagesActivity(activity: StudioActivity, projectFolder:
   if (failedStream !== undefined) {
     return { activity_id: activity.activity_id, title: activity.title, kind: "failed", refusal: failedStream.failed_because ?? `${failedStream.display_name} failed.` };
   }
-  const endedSync = sources.projectVenvSyncsJustEnded.find((syncJustEnded) => syncJustEnded.project_directory === projectFolder)?.venv_sync ?? null;
+  const syncJustEnded = sources.projectVenvSyncsJustEnded.find((syncJustEnded) => syncJustEnded.project_directory === projectFolder) ?? null;
+  const endedSync = syncJustEnded === null ? null : { ...syncJustEnded.venv_sync, action: syncJustEnded.action };
   if (endedSync === null) {
     return { activity_id: activity.activity_id, title: activity.title, kind: "done", detail: "Installed", package_lines: [] };
   }
   if (endedSync.phase !== "installed") {
-    return { activity_id: activity.activity_id, title: activity.title, kind: "failed", refusal: `uv stopped before it installed ${projectNameOfTheFolder(projectFolder)}'s packages; the stream's failure says why.` };
+    return endedInTheWordsOfItsActionsFailure(
+      { activity_id: activity.activity_id, title: activity.title, kind: "done", detail: "Ended", package_lines: endedSync.packages.map(packageLineOf), outcome_awaits_the_action: endedSync.action },
+      sources.projectStreamActionFailures,
+    );
   }
   return { activity_id: activity.activity_id, title: activity.title, kind: "done", detail: detailAndProgressOfTheSync(endedSync).detail, package_lines: endedSync.packages.map(packageLineOf) };
+}
+
+/** `activity`, ended failed in the runtime's words once the action its outcome awaits is among `failures`; as it is otherwise. */
+function endedInTheWordsOfItsActionsFailure(activity: StudioActivity, failures: readonly FailedProjectStreamAction[]): StudioActivity {
+  if (activity.kind !== "done" || activity.outcome_awaits_the_action === undefined) return activity;
+  const failure = failures.find((failedAction) => failedAction.action === activity.outcome_awaits_the_action);
+  return failure === undefined ? activity : { activity_id: activity.activity_id, title: activity.title, kind: "failed", refusal: failure.failed_because };
 }
 
 /** A row for each sync that started and ended between two statuses, so no status showed it under way. */
@@ -241,12 +261,14 @@ export function nextStudioActivityLog(previousLog: StudioActivityLog, sourcesAsS
     .flatMap((activity) => endOfTheActivity(activity, sources) ?? []);
   const previouslyInProgressIds = new Set(previousLog.in_progress.map((activity) => activity.activity_id));
   justEnded.push(...syncsThatEndedUnseenOf(sources, previouslyInProgressIds, stillInProgressIds));
-  if (justEnded.length === 0 && inProgress.length === previousLog.in_progress.length && inProgress.every((activity, index) => sameActivity(activity, previousLog.in_progress[index]))) {
+  const endedBefore = previousLog.ended.map((activity) => endedInTheWordsOfItsActionsFailure(activity, sources.projectStreamActionFailures));
+  const anEndedRowFailedSince = endedBefore.some((activity, index) => activity !== previousLog.ended[index]);
+  if (justEnded.length === 0 && !anEndedRowFailedSince && inProgress.length === previousLog.in_progress.length && inProgress.every((activity, index) => sameActivity(activity, previousLog.in_progress[index]))) {
     return previousLog;
   }
   return {
     in_progress: inProgress,
-    ended: [...justEnded, ...previousLog.ended].slice(0, ENDED_STUDIO_ACTIVITIES_KEPT),
+    ended: [...justEnded, ...endedBefore].slice(0, ENDED_STUDIO_ACTIVITIES_KEPT),
     sync_actions_ended: [...syncsNotEndedYet.map((syncJustEnded) => syncJustEnded.action), ...previousLog.sync_actions_ended].slice(0, SYNC_ACTIONS_ENDED_REMEMBERED),
   };
 }

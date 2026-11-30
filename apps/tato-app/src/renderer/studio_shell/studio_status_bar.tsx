@@ -54,10 +54,11 @@ function useStudioActivityLog(status: TatolabStatus): [StudioActivityLog, () => 
         listedStreams: status.streams,
         projectVenvSyncsUnderWay: status.project_venv_syncs_under_way,
         projectVenvSyncsJustEnded: status.project_venv_syncs_just_ended,
+        projectStreamActionFailures: status.project_stream_action_failures,
         appUpdate: status.app_update,
       }),
     );
-  }, [status.streams, status.project_venv_syncs_under_way, status.project_venv_syncs_just_ended, status.app_update]);
+  }, [status.streams, status.project_venv_syncs_under_way, status.project_venv_syncs_just_ended, status.project_stream_action_failures, status.app_update]);
   return [activityLog, () => setActivityLog(studioActivityLogWithTheEndedCleared)];
 }
 

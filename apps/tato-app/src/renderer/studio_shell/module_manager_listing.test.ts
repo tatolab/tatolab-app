@@ -226,8 +226,8 @@ describe("what the Marketplace window lists", () => {
 
   it("says in the footer how many modules the project and the Marketplace hold, the updates found, and what is in progress", () => {
     const withAnUpdate = { ...aModule("tatolab-camera", "Tatolab_Camera"), newer_version_exists: true };
-    expect(moduleCountsWordsOf("Night Show", moduleRowCountsOf(everyModuleCardRowOf(CATALOG, MODULES)))).toBe("2 in Night Show · 3 in the Marketplace");
-    expect(moduleCountsWordsOf("Night Show", moduleRowCountsOf(everyModuleCardRowOf(CATALOG, [withAnUpdate])))).toBe("1 in Night Show · 3 in the Marketplace · 1 update");
+    expect(moduleCountsWordsOf(moduleRowCountsOf(everyModuleCardRowOf(CATALOG, MODULES)))).toBe("2 installed · 3 in the Marketplace");
+    expect(moduleCountsWordsOf(moduleRowCountsOf(everyModuleCardRowOf(CATALOG, [withAnUpdate])))).toBe("1 installed · 3 in the Marketplace · 1 update");
     expect([updatesCountWordsOf(1), updatesCountWordsOf(2)]).toEqual(["1 update", "2 updates"]);
     expect(workInProgressWordsOf([])).toBe("Nothing in progress");
     expect(workInProgressWordsOf(["Adding Opus to Night Show…"])).toBe("Adding Opus to Night Show…");

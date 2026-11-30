@@ -29,7 +29,9 @@ const LOBBY_MAIN: ListedStream = {
 };
 const UV_REFUSAL = "`uv sync` failed for /Users/jonathanf/Documents/Tato Studio/Night Show/.venv: it exited with exit status: 1.";
 
-const NOTHING_UNDER_WAY: StudioActivitySources = { listedStreams: [], projectVenvSyncsUnderWay: [], projectVenvSyncsJustEnded: [], appUpdate: { kind: "up_to_date" } };
+const NOTHING_UNDER_WAY: StudioActivitySources = { listedStreams: [], projectVenvSyncsUnderWay: [], projectVenvSyncsJustEnded: [], projectStreamActionFailures: [], appUpdate: { kind: "up_to_date" } };
+const NIGHT_SHOW_FOLDER = "/Users/jonathanf/Documents/Tato Studio/Night Show";
+const NIGHT_SHOW_SYNC_ACTION = "Riioiuiuj7n1z3ghkm7s9n1xi-6";
 
 describe("the studio's Activity panel", () => {
   it("lists one Python packages install per project the runtime makes an environment for, with no known share, and the app update's download by its percent", () => {
@@ -249,27 +251,66 @@ describe("the studio's Activity panel", () => {
     ]);
   });
 
-  it("ends a sync that just ended with nothing to install as up to date, and one whose last phase is not installed as failed while its stream still loads", () => {
+  it("ends a sync that just ended with nothing to install as up to date, and one whose last phase is not installed as ended, claiming no install", () => {
     const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
     const endedAt = (phase: string): StudioActivitySources => ({
       ...NOTHING_UNDER_WAY,
       listedStreams: [{ ...NIGHT_SHOW_MAIN, step: "starting" }],
       projectVenvSyncsJustEnded: [
         {
-          action: "Riioiuiuj7n1z3ghkm7s9n1xi-6",
-          project_directory: "/Users/jonathanf/Documents/Tato Studio/Night Show",
+          action: NIGHT_SHOW_SYNC_ACTION,
+          project_directory: NIGHT_SHOW_FOLDER,
           venv_sync: { phase, packages_resolved: 2, packages_prepared: null, packages_installed: 0, downloads_started: 0, downloads_done: 0, packages: [] },
         },
       ],
     });
     expect(nextStudioActivityLog(installing, endedAt("installed")).ended[0]).toMatchObject({ kind: "done", detail: "Packages already up to date", package_lines: [] });
-    expect(nextStudioActivityLog(installing, endedAt("installing")).ended[0]).toEqual({
-      activity_id: "python_packages:/Users/jonathanf/Documents/Tato Studio/Night Show",
-      title: "Night Show's Python packages",
-      kind: "failed",
-      refusal: "uv stopped before it installed Night Show's packages; the stream's failure says why.",
+    expect(nextStudioActivityLog(installing, endedAt("installing")).ended[0]).toMatchObject({ kind: "done", detail: "Ended", package_lines: [] });
+  });
+
+  it("ends a sync whose action the runtime ends failed in the runtime's words, whether the failure comes with the sync's end or after it", () => {
+    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
+    const uvsWords = "`uv sync` failed for /Users/jonathanf/Documents/Tato Studio/Night Show/.venv: error: Failed to build `tatolab-camera`";
+    const failure = { action: NIGHT_SHOW_SYNC_ACTION, project_directory: NIGHT_SHOW_FOLDER, kind: "open", failed_because: uvsWords };
+    const syncEndedBuilding: StudioActivitySources = {
+      ...NOTHING_UNDER_WAY,
+      listedStreams: [{ ...NIGHT_SHOW_MAIN, step: "starting" }],
+      projectVenvSyncsJustEnded: [
+        {
+          action: NIGHT_SHOW_SYNC_ACTION,
+          project_directory: NIGHT_SHOW_FOLDER,
+          venv_sync: { phase: "building", packages_resolved: 10, packages_prepared: null, packages_installed: null, downloads_started: 0, downloads_done: 0, packages: [] },
+        },
+      ],
+    };
+    const failedRow = { activity_id: `python_packages:${NIGHT_SHOW_FOLDER}`, title: "Night Show's Python packages", kind: "failed", refusal: uvsWords };
+
+    expect(nextStudioActivityLog(installing, { ...syncEndedBuilding, projectStreamActionFailures: [failure] }).ended).toEqual([failedRow]);
+
+    const endedWhileStillLoading = nextStudioActivityLog(installing, syncEndedBuilding);
+    expect(endedWhileStillLoading.ended[0]).toMatchObject({ kind: "done", detail: "Ended" });
+    const actionFailedLater = nextStudioActivityLog(endedWhileStillLoading, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "failed", action: null, step: null }], projectStreamActionFailures: [failure] });
+    expect(actionFailedLater.ended).toEqual([failedRow]);
+    expect(studioActivityButtonWordsOf(actionFailedLater)).toBe("Activity · 1 failed");
+  });
+
+  it("keeps a sync that ended installed as installed when its action later fails for another reason", () => {
+    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
+    const installed = nextStudioActivityLog(installing, {
+      ...NOTHING_UNDER_WAY,
+      listedStreams: [{ ...NIGHT_SHOW_MAIN, step: "starting" }],
+      projectVenvSyncsJustEnded: [
+        {
+          action: NIGHT_SHOW_SYNC_ACTION,
+          project_directory: NIGHT_SHOW_FOLDER,
+          venv_sync: { phase: "installed", packages_resolved: 2, packages_prepared: 1, packages_installed: 1, downloads_started: 0, downloads_done: 0, packages: [] },
+        },
+      ],
     });
-    expect(nextStudioActivityLog(installing, endedAt("building")).ended[0]).toMatchObject({ kind: "failed" });
+
+    const later = nextStudioActivityLog(installed, { ...NOTHING_UNDER_WAY, projectStreamActionFailures: [{ action: NIGHT_SHOW_SYNC_ACTION, project_directory: NIGHT_SHOW_FOLDER, kind: "open", failed_because: "a node raised" }] });
+
+    expect(later.ended[0]).toMatchObject({ kind: "done", detail: "Installed 1 package" });
   });
 
   it("adds an ended row for a sync that started and ended between two statuses, which no status showed under way, and adds none when that status is sent again", () => {
