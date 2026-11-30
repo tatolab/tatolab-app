@@ -31,7 +31,7 @@ import type { InputValueGesture, InputValues, ShownValue } from "./input_values.
 import { markTheBlockedRegistrations, newReadOnlyValueLine, releaseOfAGestureOn, whyTheElementDidNotLoad, linesOfTheRegistrationPassedOver, type InputValueRelease, type ProjectAControlReaches } from "./element_slot_support.js";
 import { NodeBodySlot, type NodeBodyBinding, type NodeBodyShown } from "./node_body_binding.js";
 import { readWhatTheWiringCarries } from "./wire_reading.js";
-import { watchTheAudioCaptureDevices } from "./audio_capture_devices_watched.js";
+import { watchTheCaptureDevices } from "./capture_devices_watched.js";
 
 export { BLOCKED_REGISTRATION_ATTRIBUTE, releaseOfAGestureOn, type InputValueRelease, type ProjectAControlReaches } from "./element_slot_support.js";
 
@@ -169,7 +169,8 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
     pickAProjectAsset: (pick) => project.pickAProjectAsset(pick),
     readAssetPreview: (asset) => project.readAssetPreviewInTheProject(projectFolder, asset),
     watchProjectAssets: (listener) => project.watchProjectAssets(projectFolder, listener),
-    watchAudioCaptureDevices: (listener) => watchTheAudioCaptureDevices(project, listener),
+    watchAudioCaptureDevices: (listener) => watchTheCaptureDevices(project, () => project.listAudioCaptureDevices(), listener),
+    watchVideoCaptureDevices: (listener) => watchTheCaptureDevices(project, () => project.listVideoCaptureDevices(), listener),
     watchWhatIsWiredInto,
     inputControlFor,
   });

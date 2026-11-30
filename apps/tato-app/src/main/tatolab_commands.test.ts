@@ -158,3 +158,19 @@ test("the machine's audio capture devices reach the window key for key as the ru
     ["list_audio_capture_devices", {}],
   ]);
 });
+
+test("the machine's cameras reach the window key for key as the runtime listed them, and its refusal in its own words", async () => {
+  const recording = await readFile(new URL("../../mock/recordings/v4l2-machine-list-video-capture-devices-result.json", import.meta.url), "utf8");
+  const listingRefusal = "list_video_capture_devices failed: Failed to read /dev: permission denied";
+  const sharedState = await sharedStateOverFakes([controlOperationResponseOfTheRecordedToolResponse(recording), controlOperationFailedResponse(listingRefusal)], "linux");
+  const commandHandlers = commandHandlersOver(sharedState);
+
+  const listed = await commandHandlers.list_video_capture_devices(undefined, FROM_THE_PROJECTS_WINDOW);
+  expect(listed).toEqual({ ok: true, value: JSON.parse(recording).result });
+  expect(await commandHandlers.list_video_capture_devices(undefined, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: listingRefusal });
+  expect(await commandHandlers.list_video_capture_devices({ device: "x" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: expect.stringMatching(/^list_video_capture_devices: /) });
+  expect(sharedState.localApiControlOperationCallsReceived()).toEqual([
+    ["list_video_capture_devices", {}],
+    ["list_video_capture_devices", {}],
+  ]);
+});

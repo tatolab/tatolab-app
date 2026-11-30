@@ -19,6 +19,7 @@ import type {
   DescribeNodeTypesToolResult,
   ListNodeTypesToolResult,
   ListAudioCaptureDevicesToolResult,
+  ListVideoCaptureDevicesToolResult,
   ProjectAssetListing,
   ProjectAssetsImported,
   AssetPreviewPicture,
@@ -103,6 +104,8 @@ export interface TatolabBackend {
   deleteAssetFromTheOpenProject(asset: string): Promise<void>;
   /** The machine's audio inputs and the monitors of its outputs, the backend's default first, as the runtime's `list_audio_capture_devices` lists them; rejects in the runtime's own words. */
   listAudioCaptureDevices(): Promise<ListAudioCaptureDevicesToolResult>;
+  /** The machine's cameras, the one an unset `device_id` opens first, as the runtime's `list_video_capture_devices` lists them; rejects in the runtime's own words. */
+  listVideoCaptureDevices(): Promise<ListVideoCaptureDevicesToolResult>;
   /** File the node type `nodeType`, as the window's project lists it, under `group`, a `/`-separated path, or with `null` put it back where an import or its author files it, by the person editing; rejects in Studio's or the runtime's words. */
   setNodeTypeGroupInTheOpenProject(nodeType: string, group: string | null): Promise<void>;
   /** Check for a newer Tato Studio, downloading one that installs in place; how that goes arrives as the status's `app_update`. */
