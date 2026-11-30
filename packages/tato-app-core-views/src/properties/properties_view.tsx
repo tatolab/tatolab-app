@@ -6,7 +6,7 @@ import { NodeGraphPinMark, NodeGraphPinMarkSlot } from "@tatolab/tato-app-view-s
 import { pinWords } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
 import { takesAControl } from "@tatolab/tato-app-view-sdk/pin_model/controlled_inputs";
 import type { GraphAddress, InputAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
-import { settingValuesOfTheGraph, valueReadOfTheSetting } from "@tatolab/tato-app-view-sdk/pin_model/node_settings";
+import { valuesOfTheInputsNotAmongThePorts, valueReadOfTheInputNotAmongThePorts } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs_not_among_its_ports";
 import type { InputValues } from "@tatolab/tato-app-view-sdk/pin_services/input_values";
 import {
   InputControlBinderContext,
@@ -103,10 +103,10 @@ interface InputRowsOfTheNode {
   searchWords: string;
 }
 
-/** Where the runtime reads an input's value from: as its port states, or for a setting the graph lists among no port, as the node's graph document holds it. */
+/** Where the runtime reads an input's value from: as its port states, or for an input the graph lists among no port, as the node's graph document holds it. */
 function whereTheInputReadsFrom(node: StreamGraphNode, port: StreamGraphPort | null, describedInput: NodeTypeInputDescribed | undefined): StreamGraphInputValueRead | null {
   if (port !== null) return inputValueReadOfThePort(port);
-  return describedInput === undefined ? null : valueReadOfTheSetting(node, describedInput);
+  return describedInput === undefined ? null : valueReadOfTheInputNotAmongThePorts(node, describedInput);
 }
 
 /** What a row offers to feed its input from a new Graph Input: a promotion of an input; nothing where it can't be. */
@@ -127,11 +127,11 @@ function graphInputOfferedOnTheRow(pin: NodePin, port: StreamGraphPort | null, s
 }
 
 /**
- * One input of the node, its settings among them, as its card draws it, wider, in the state `inputRowStateOf` decides: a
+ * One input of the node, one the graph lists among no port included, as its card draws it, wider, in the state `inputRowStateOf` decides: a
  * wired input names each node and pin that drive it, with a way there and a disconnect; an unwired one draws the control its
  * card draws, or the panel's own field where the table has none, says where the store's value comes from, and offers Reset
  * to default and Promote to a Graph Input. `port`
- * is `null` for a setting the graph lists among no port of the node.
+ * is `null` for an input the graph lists among no port of the node.
  */
 function InputRowOfTheNode({ pin, port, describedInput, bandShade, rows }: { pin: NodePin; port: StreamGraphPort | null; describedInput: NodeTypeInputDescribed | undefined; bandShade: PropertyPortBandShade; rows: InputRowsOfTheNode }) {
   const { connection, stream, level, graph, node, streamAsset, graphEdits, searchWords } = rows;
@@ -311,8 +311,8 @@ function PropertiesOfTheSelectedNode({
   if (nodeSelectedByName !== undefined) nodeShownWhileItWasSelectedByName.current = { nodeName, nodeId: nodeSelectedByName.id };
   const graphEdits = graphEditsInTheProject.ofTheNode(node?.id ?? "", level);
   const described: NodeTypeDescription | undefined = node === undefined ? undefined : describedByType.get(node.type);
-  const settingValues = useMemo(() => (streamGraph === null ? [] : settingValuesOfTheGraph(streamGraph, describedByType)), [streamGraph, describedByType]);
-  useInputValuesOfTheStream(connection, inputValues, stream, projectFolder, settingValues);
+  const valuesNotAmongThePorts = useMemo(() => (streamGraph === null ? [] : valuesOfTheInputsNotAmongThePorts(streamGraph, describedByType)), [streamGraph, describedByType]);
+  useInputValuesOfTheStream(connection, inputValues, stream, projectFolder, valuesNotAmongThePorts);
   const streamAssetOfTheGraph = streamGraph?.asset ?? null;
   const valuesAt = useMemo(
     (): GraphAddress | null => (projectFolder === null || streamAssetOfTheGraph === null ? null : { project_folder: projectFolder, stream_asset: streamAssetOfTheGraph, level }),
@@ -413,7 +413,7 @@ function PropertiesOfTheSelectedNode({
         {!matching.is_searching && <ViewNodeShownInAreasRow connection={connection} viewTypeId={node.type} />}
         {(!matching.is_searching || matching.inputs_listed.size > 0) && (
           <PropertySection title="Inputs" data-properties-section="inputs">
-            {nodeTypesReading?.kind === "not_listed" && <p className="px-1 text-xs text-fg-3" data-properties-settings-not-listed="">{nodeTypesReading.because}</p>}
+            {nodeTypesReading?.kind === "not_listed" && <p className="px-1 text-xs text-fg-3" data-properties-node-types-not-listed="">{nodeTypesReading.because}</p>}
             {inputPins.length === 0 ? (
               <p className="px-1 text-xs text-fg-3">None</p>
             ) : (

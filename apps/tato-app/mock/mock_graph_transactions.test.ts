@@ -17,7 +17,7 @@ function aCanvasAlone(): MockStreamGraph {
         type: "imports/core-nodes/core_nodes.solid_color:SolidColor",
         state: "Running",
         config: {},
-        settings: ["width"],
+        config_inputs: ["width"],
         input_ports: [],
         output_ports: [{ name: "image", family: "image", stream_facts: null, values_checked: null, pin: null, value_read: null }],
       },
@@ -48,7 +48,7 @@ const GLOW_BLUR = "nodes.looks:GlowBlur";
 /** Pulse Stage's `ClickCue`, which reads an Integer `count` and a Boolean `downbeat`: a node type the recording describes. */
 const CLICK_CUE = "nodes.beat:ClickCue";
 
-test("a node added under `as` is wired by that label in the same transaction, and a setting set by its id after", () => {
+test("a node added under `as` is wired by that label in the same transaction, and an input set by its id after", () => {
   const graph = aCanvasAlone();
   const added = apply(graph, [
     { operation: "add_node", stream: STREAM_ASSET, type: GLOW_BLUR, as: "blur" },
@@ -346,7 +346,7 @@ const LISTED: ListedStream = {
   step: null,
 };
 
-test("a Graph Input that chooses a pin type carries it on its value ports, serving the annotations its settings state on its value input, which reads the value it saves", () => {
+test("a Graph Input that chooses a pin type carries it on its value ports, serving the annotations its inputs state on its value input, which reads the value it saves", () => {
   const graph = aCanvasAlone();
   apply(graph, [
     { operation: "add_node", stream: STREAM_ASSET, type: CLICK_CUE, as: "cue" },

@@ -13,7 +13,7 @@ function valueInput(type: "float" | "string", value: JsonValue, comesFrom: "defa
   return aGraphPort("value", { pin_type: { type }, flow: "value", annotations, value, value_comes_from: comesFrom });
 }
 
-/** The `lifetime` setting a `GraphInput` renders, reading `lifetime`. */
+/** The `lifetime` input a `GraphInput` renders, reading `lifetime`. */
 function lifetimeInput(lifetime: "kept" | "reset"): StreamGraphPort {
   return aGraphPort("lifetime", { pin_type: { type: "string" }, flow: "value", value: lifetime, value_comes_from: "saved" });
 }
@@ -24,7 +24,7 @@ function graphOf(nodes: StreamGraphNode[]): StreamGraph {
   return aStreamGraph(nodes, [], { stream: "s06-perform-main-0df4a7" });
 }
 
-test("each top-level GraphInput is listed by the port the graph renders it declaring, in the graph's order, its value read and addressed at its own value input, its lifetime from its lifetime setting", () => {
+test("each top-level GraphInput is listed by the port the graph renders it declaring, in the graph's order, its value read and addressed at its own value input, its lifetime from its lifetime input", () => {
   const graph = graphOf([
     node("a1", "graphinput", "tatolab.stream:GraphInput", { direction: "input", port: "brightness", current_value: 0.8 }, [valueInput("float", 0.8, "live", { range: { minimum: 0, maximum: 1 } })]),
     node("b2", "multiply", "tatolab.ops:Multiply"),

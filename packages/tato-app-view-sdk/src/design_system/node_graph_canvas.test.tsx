@@ -141,14 +141,14 @@ describe("a card's header", () => {
   });
 });
 
-describe("a card's settings", () => {
-  it("draws each setting as a row in the order given, a socket on each the runtime says takes a wire, and none marked as rebuilding the node", async () => {
+describe("a card's config inputs", () => {
+  it("draws each config input as a row in the order given, a socket on each the runtime says takes a wire, and none marked as rebuilding the node", async () => {
     const pattern = card("pattern", false);
-    const setting = (name: string, takesAWire: boolean): NodeGraphCanvasNode["inputs"][number] => ({ name, member: null, bundle: null, pin: { pin_type: { type: "integer" }, flow: "value" }, description: null, annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: takesAWire, wire: null, link: null, slot: null });
+    const configInput = (name: string, takesAWire: boolean): NodeGraphCanvasNode["inputs"][number] => ({ name, member: null, bundle: null, pin: { pin_type: { type: "integer" }, flow: "value" }, description: null, annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: takesAWire, wire: null, link: null, slot: null });
     const { container } = render(
       <NodeGraphCanvas
         label="Stream graph"
-        nodes={[{ ...pattern, inputs: [setting("width", true), setting("fps", false), setting("port", false), ...pattern.inputs] }]}
+        nodes={[{ ...pattern, inputs: [configInput("width", true), configInput("fps", false), configInput("port", false), ...pattern.inputs] }]}
         links={[]}
         frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, colour: null }]}
         selectedNodeIds={[]}
@@ -164,9 +164,9 @@ describe("a card's settings", () => {
 
   it("draws a collapsed card's sockets only for the pins that take a wire", async () => {
     const pattern = card("pattern", true);
-    const setting = (name: string, takesAWire: boolean): NodeGraphCanvasNode["inputs"][number] => ({ name, member: null, bundle: null, pin: { pin_type: { type: "integer" }, flow: "value" }, description: null, annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: takesAWire, wire: null, link: null, slot: null });
+    const configInput = (name: string, takesAWire: boolean): NodeGraphCanvasNode["inputs"][number] => ({ name, member: null, bundle: null, pin: { pin_type: { type: "integer" }, flow: "value" }, description: null, annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: takesAWire, wire: null, link: null, slot: null });
     const { container } = render(
-      <NodeGraphCanvas label="Stream graph" nodes={[{ ...pattern, inputs: [setting("width", true), setting("port", false), ...pattern.inputs] }]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={null} />,
+      <NodeGraphCanvas label="Stream graph" nodes={[{ ...pattern, inputs: [configInput("width", true), configInput("port", false), ...pattern.inputs] }]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={null} />,
     );
     const header = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"][data-collapsed] .node-graph-card-header') ?? expect.unreachable("no collapsed card header"));
     expect([...header.querySelectorAll(".node-graph-pin")].map((socket) => socket.getAttribute("data-handleid"))).toEqual(["output:video_out", "input:width", "input:video_in", "input:gain", "input:boxes", "input:reset"]);

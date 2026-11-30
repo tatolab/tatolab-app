@@ -177,7 +177,7 @@ function firstPortOfTheType(ports: readonly Pick<StreamGraphPort, "name" | "pin_
   return (pinType === null ? ports[0] : (ports.find((port) => port.pin_type === undefined || isTheSamePinType(port.pin_type, pinType)) ?? null))?.name ?? null;
 }
 
-/** The inputs of `nodeType` a wire can end at: each its description marks as taking one, a setting among them, and each it marks neither way. */
+/** The inputs of `nodeType` a wire can end at: each its description marks as taking one, a config input among them, and each it marks neither way. */
 export function inputsAWireReaches(nodeType: Pick<NodeTypeDescription, "inputs">): readonly NodeTypeInputDescribed[] {
   return nodeType.inputs.filter(doesTheDescribedInputTakeAWire);
 }
@@ -377,7 +377,7 @@ export function generatorSubgraphPlacedEdits(edited: EditedStreamGraph, generato
   ];
 }
 
-/** A graph generator's subgraph run again from its code, which the runtime runs with the settings the subgraph holds and replaces in place under its name. */
+/** A graph generator's subgraph run again from its code, which the runtime runs with the values the subgraph holds and replaces in place under its name. */
 export function subgraphRefreshedEdits(edited: EditedStreamGraph, subgraphName: string): StreamGraphAction[] {
   const subgraph = edited.graph.nodes.find((node) => node.name === subgraphName);
   if (subgraph === undefined || fragmentOfTheNode(subgraph) === null || fragmentKindOfTheNode(subgraph) !== "generated") return [];

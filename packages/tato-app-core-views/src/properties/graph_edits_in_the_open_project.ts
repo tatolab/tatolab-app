@@ -3,7 +3,7 @@ import { newGestureIdempotencyKey, type TatoAppViewConnection } from "@tatolab/t
 import type { StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { streamGraphActionsAtTheLevel } from "../shared/stream_graph_edits";
 
-/** Where on a node's panel an edit was made, which its refusal shows under: the name, or a port or setting. */
+/** Where on a node's panel an edit was made, which its refusal shows under: the name, or a port or input. */
 export type PlaceOfAnEdit = "name" | `input:${string}` | `output:${string}`;
 
 /** One edit sent as one commit under its gesture's key. */

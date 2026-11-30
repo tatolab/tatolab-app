@@ -26,7 +26,7 @@ test("a_texture_input_whose_annotation_names_a_control_takes_it_driven_by_what_i
 });
 
 test("a_named_types_input_takes_a_control_driven_by_what_its_wire_reads_with_no_annotation", () => {
-  const sweep = { name: "sweep", pin: { pin_type: { type: "named", named_pin_type: "nodes.sweep:Sweep" }, flow: "value" }, annotations: {}, value_address: null, setting: null } as const;
+  const sweep = { name: "sweep", pin: { pin_type: { type: "named", named_pin_type: "nodes.sweep:Sweep" }, flow: "value" }, annotations: {}, value_address: null } as const;
   const sweepIn = { ...WIDTH, input: "sweep" };
   expect(takesAControl({ ...sweep, wire: { into: sweepIn, wiring: WIRED_FROM_THE_CAMERA } })).toEqual({
     address: sweepIn,
@@ -58,7 +58,7 @@ test("a_node_body_is_told_each_input_whose_type_is_exact_wired_or_not_and_no_nod
 });
 
 test("a_connection_input_takes_no_control_wired_or_not_as_the_runtime_renders_it_reading_no_value", () => {
-  const relay = { name: "relay", pin: { pin_type: { type: "connection", connection_type: "acme:RelayConnection" }, flow: "value" }, annotations: {}, setting: null } as const;
+  const relay = { name: "relay", pin: { pin_type: { type: "connection", connection_type: "acme:RelayConnection" }, flow: "value" }, annotations: {} } as const;
   const unwiredAddress = valueAddressOfTheInput(WIDTH.graph, "TRACK-ID", { name: "relay", flow: "value" });
   expect(unwiredAddress).toBeNull();
   expect(takesAControl({ ...relay, value_address: unwiredAddress, wire: null })).toBeNull();

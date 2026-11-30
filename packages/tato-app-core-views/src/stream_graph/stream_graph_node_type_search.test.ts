@@ -37,17 +37,17 @@ const offeredFrom = (source: NodeTypeSourceListed, described: NodeTypeDescriptio
 const BLUR = describedNodeType("nodes.blur:GaussianBlur", "Softens an image", [["video_in", "image"]], [["video_out", "image"]]);
 const METER = describedNodeType("tatolab.stream.Meter", "Reads a level", [["level", "array"]], []);
 
-/** A node type as its description lists it once each setting is an input: its port `video_in`, then its settings, each with no family, `gain` taking a wire and `layers`, a field of a node type not yet typed, none. */
-const A_SETTING = { mode: "wire_or_value" } as const;
-const BLUR_LISTING_ITS_SETTINGS: NodeTypeDescription = {
+/** A node type as its description lists it: its port `video_in`, then its config inputs, each with no family, `gain` taking a wire and `layers`, a field of a node type not yet typed, none. */
+const WIRE_OR_VALUE_MODE = { mode: "wire_or_value" } as const;
+const BLUR_LISTING_ITS_CONFIG_INPUTS: NodeTypeDescription = {
   ...BLUR,
   inputs: [
     { name: "video_in", documentation: "", mode: "wire_only" },
-    { name: "gain", documentation: "How loud.", pin_type: { kind: "is", pin_type: { type: "float" } }, flow: "value", ...A_SETTING, takes_a_wire: true },
-    { name: "layers", documentation: "", ...A_SETTING, takes_a_wire: false },
+    { name: "gain", documentation: "How loud.", pin_type: { kind: "is", pin_type: { type: "float" } }, flow: "value", ...WIRE_OR_VALUE_MODE, takes_a_wire: true },
+    { name: "layers", documentation: "", ...WIRE_OR_VALUE_MODE, takes_a_wire: false },
   ],
 };
-const TONE_OF_SETTINGS_ONLY: NodeTypeDescription = { ...describedNodeType("nodes.tone:Tone", "Makes a tone", [], [["tone", "array"]]), inputs: BLUR_LISTING_ITS_SETTINGS.inputs.slice(1) };
+const TONE_OF_CONFIG_INPUTS_ONLY: NodeTypeDescription = { ...describedNodeType("nodes.tone:Tone", "Makes a tone", [], [["tone", "array"]]), inputs: BLUR_LISTING_ITS_CONFIG_INPUTS.inputs.slice(1) };
 
 const offered = (...nodeTypes: NodeTypeDescription[]) => nodeTypes.map((nodeType) => offeredFrom(BUILT_IN, nodeType));
 
@@ -71,11 +71,11 @@ test("a_loose_wire_the_runtime_answered_for_offers_only_the_node_types_it_named"
 
 test("a_previewed_card_draws_a_pin_with_a_socket_for_each_input_a_wire_reaches_and_none_for_one_that_takes_no_wire", () => {
   const pinsOf = (described: NodeTypeDescription) => nodeTypeSearchPreviewCard(offered(described), described.node_type)?.inputs.map((pin) => [pin.name, pin.takes_a_wire]);
-  expect(pinsOf(BLUR_LISTING_ITS_SETTINGS)).toEqual([
+  expect(pinsOf(BLUR_LISTING_ITS_CONFIG_INPUTS)).toEqual([
     ["video_in", true],
     ["gain", true],
   ]);
-  expect(pinsOf(TONE_OF_SETTINGS_ONLY)).toEqual([["gain", true]]);
+  expect(pinsOf(TONE_OF_CONFIG_INPUTS_ONLY)).toEqual([["gain", true]]);
 });
 
 test("a_node_type_is_named_for_the_open_project_its_import_or_its_distribution_and_for_nothing_the_runtime_does_not_name", () => {

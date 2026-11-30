@@ -24,18 +24,18 @@ export function useInputControlsOfTheFrame(connection: TatoAppViewConnection): {
   return { inputValues, inputControls };
 }
 
-const NO_SETTING_VALUES: readonly StreamInputValue[] = [];
+const NO_VALUES_NOT_AMONG_THE_PORTS: readonly StreamInputValue[] = [];
 
 /**
  * Feeds `inputValues` the values of `stream`, a stream of the project in `projectFolder`, while drawn and the project is known:
- * each value the host serves, with `settingValues`, what each setting of a node type not yet typed reads, which the host
- * serves none of, since the graph lists no such setting among its node's ports. A new `settingValues` is taken with the host's
+ * each value the host serves, with `valuesNotAmongThePorts`, what each input of a node type not yet typed reads, which the host
+ * serves none of, since the graph lists no such input among its node's ports. A new `valuesNotAmongThePorts` is taken with the host's
  * latest values; give one that changes only as the graph or its node types' descriptions do.
  */
-export function useInputValuesOfTheStream(connection: TatoAppViewConnection, inputValues: InputValues, stream: string, projectFolder: string | null, settingValues: readonly StreamInputValue[] = NO_SETTING_VALUES): void {
+export function useInputValuesOfTheStream(connection: TatoAppViewConnection, inputValues: InputValues, stream: string, projectFolder: string | null, valuesNotAmongThePorts: readonly StreamInputValue[] = NO_VALUES_NOT_AMONG_THE_PORTS): void {
   const hostValues = useRef<{ readonly projectFolder: string; readonly stream: string; readonly reading: Extract<StreamInputValuesReading, { kind: "values" }> } | null>(null);
-  const settingValuesTaken = useRef(settingValues);
-  settingValuesTaken.current = settingValues;
+  const valuesNotAmongThePortsTaken = useRef(valuesNotAmongThePorts);
+  valuesNotAmongThePortsTaken.current = valuesNotAmongThePorts;
   useLayoutEffect(() => {
     hostValues.current = null;
     if (projectFolder === null) return undefined;
@@ -45,14 +45,14 @@ export function useInputValuesOfTheStream(connection: TatoAppViewConnection, inp
         return;
       }
       hostValues.current = { projectFolder, stream, reading };
-      inputValues.takeTheInputValues(projectFolder, { ...reading, values: [...reading.values, ...settingValuesTaken.current] });
+      inputValues.takeTheInputValues(projectFolder, { ...reading, values: [...reading.values, ...valuesNotAmongThePortsTaken.current] });
     });
   }, [connection, inputValues, stream, projectFolder]);
   useLayoutEffect(() => {
     const latest = hostValues.current;
-    if (latest === null || latest.projectFolder !== projectFolder || latest.stream !== stream || settingValues.length === 0) return;
-    inputValues.takeTheInputValues(latest.projectFolder, { ...latest.reading, values: [...latest.reading.values, ...settingValues] });
-  }, [inputValues, stream, projectFolder, settingValues]);
+    if (latest === null || latest.projectFolder !== projectFolder || latest.stream !== stream || valuesNotAmongThePorts.length === 0) return;
+    inputValues.takeTheInputValues(latest.projectFolder, { ...latest.reading, values: [...latest.reading.values, ...valuesNotAmongThePorts] });
+  }, [inputValues, stream, projectFolder, valuesNotAmongThePorts]);
 }
 
 interface InputControlMountProps {

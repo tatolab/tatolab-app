@@ -87,7 +87,7 @@ describe("the type choice", () => {
     expectTypeOf(TypeChoice).toExtend<InputControlElementClass<"pin_type_choice">>();
   });
 
-  it("lists each type its setting allows, named as the built-in type list names it and marked with its socket's colour", async () => {
+  it("lists each type its input allows, named as the built-in type list names it and marked with its socket's colour", async () => {
     const control = mountedTypeChoice({ type: "texture" }, [{ type: "texture" }, { type: "encoded_video" }, { type: "audio" }]);
     const menu = await fieldNamed<HTMLButtonElement>(control, "button[aria-label=carries]");
     expect(menu.textContent).toBe("Texture");
@@ -100,7 +100,7 @@ describe("the type choice", () => {
     ]);
   });
 
-  it("lists every built-in type written by its name alone when its setting allows any", async () => {
+  it("lists every built-in type written by its name alone when its input allows any", async () => {
     const control = mountedTypeChoice({ type: "float" });
     await openedMenuNamed(control, "carries");
     expect((await entriesOfTheOpenMenu()).map((entry) => entry.words)).toEqual([

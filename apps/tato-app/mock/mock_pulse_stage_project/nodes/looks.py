@@ -6,7 +6,7 @@ the two shaders it writes them from.
 
 The look blurs its picture `passes` times, each pass reaching twice as far as the last, and
 adds the blur back over the sharp picture, so bright things bloom. `passes` and `strength`
-are the generator's promoted settings: changing one on the subgraph's card runs the generator
+are the generator's promoted inputs: changing one on the subgraph's card runs the generator
 again and refreshes the nodes inside.
 """
 

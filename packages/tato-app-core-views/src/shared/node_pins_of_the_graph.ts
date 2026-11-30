@@ -1,6 +1,6 @@
 // A node's pins as every surface reads them from a stream's graph: the card on the canvas and its
 // row in Properties draw the same pins, each described by its node type and addressed where its
-// value is kept. A node's inputs are its input ports, then each setting of a node type not yet typed
+// value is kept. A node's inputs are its input ports, then each input of a node type not yet typed
 // that the graph lists among no port. Whether a link may end at an input is the runtime's mark on it,
 // which Studio reads and never works out.
 
@@ -8,7 +8,7 @@ import { wiringOfTheInput } from "@tatolab/tato-app-view-sdk/pin_model/input_wir
 import { membersOfTheBundle, nodeInputLinkOfTheGraph, pinOfTheEnd } from "@tatolab/tato-app-view-sdk/pin_model/node_input_link";
 import { valueAddressOfTheInput, valueAddressOfTheMember, type GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import { doesTheInputPortTakeAWire, exactPinOfTheDeclaredPort, openBundlesOfTheMetadata, type NodePin, type NodePinBundle, type NodePinSlot, type NodePinWire } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
-import { settingsOfTheNodeNotAmongItsPorts } from "@tatolab/tato-app-view-sdk/pin_model/node_settings";
+import { inputsOfTheNodeNotAmongItsPorts } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs_not_among_its_ports";
 import {
   memberValueReadsOfThePort,
   pinOfThePort,
@@ -29,7 +29,7 @@ export function descriptionWords(description: string | undefined): string | null
 
 /**
  * What `port` says and annotates: its documentation as its node type's description, among `ports`, says it, `null` for none, and
- * its annotations as `graph` serves them on the port, which on a Graph Input's `value` are those its settings state, else as
+ * its annotations as `graph` serves them on the port, which on a Graph Input's `value` are those its inputs state, else as
  * that description annotates it, empty for none.
  */
 function describedWordsOfThePort(ports: readonly NodeTypePortDescribed[] | undefined, port: Pick<StreamGraphPort, "name" | "annotations">): Pick<NodePin, "description" | "annotations"> {
@@ -37,16 +37,16 @@ function describedWordsOfThePort(ports: readonly NodeTypePortDescribed[] | undef
   return { description: descriptionWords(described?.documentation), annotations: port.annotations ?? described?.annotations ?? {} };
 }
 
-/** A setting of a node type not yet typed, which the graph lists among no port of `node`: typed exactly where its node type says so, addressed at `valuesAt`, which `null` addresses none at, and taking no wire, since no link ends where no port is. */
-function nodePinOfTheSettingNotAmongThePorts(node: Pick<StreamGraphNode, "id">, setting: NodeTypeInputDescribed, valuesAt: GraphAddress | null): NodePin {
+/** An input of a node type not yet typed, which the graph lists among no port of `node`: typed exactly where its node type says so, addressed at `valuesAt`, which `null` addresses none at, and taking no wire, since no link ends where no port is. */
+function nodePinOfTheInputNotAmongThePorts(node: Pick<StreamGraphNode, "id">, input: NodeTypeInputDescribed, valuesAt: GraphAddress | null): NodePin {
   return {
-    name: setting.name,
+    name: input.name,
     member: null,
-    pin: exactPinOfTheDeclaredPort(setting),
-    description: descriptionWords(setting.documentation),
-    annotations: setting.annotations ?? {},
+    pin: exactPinOfTheDeclaredPort(input),
+    description: descriptionWords(input.documentation),
+    annotations: input.annotations ?? {},
     stream_facts_words: [],
-    value_address: valuesAt === null ? null : { graph: valuesAt, node_id: node.id, input: setting.name, member: null },
+    value_address: valuesAt === null ? null : { graph: valuesAt, node_id: node.id, input: input.name, member: null },
     takes_a_wire: false,
     wire: null,
     link: null,
@@ -96,7 +96,7 @@ function wireIntoTheInput(graph: Pick<StreamGraph, "nodes" | "links">, node: Str
  * annotated as `graph` serves it, else as that description does, with the stream facts it receives, and addressed at `valuesAt`, the level of the graph it is at, where it holds a
  * value of its own; a link renders on every input it feeds, so an input the runtime reads from a wire is addressed by none, and
  * `null` addresses none. Each input that takes a wire reads it at `wiresAt`, `null` reading none, and carries what the runtime
- * marks on the link that feeds it. A setting the graph lists among no port of the node follows those it does.
+ * marks on the link that feeds it. An input the graph lists among no port of the node follows those it does.
  */
 export function nodeInputs(
   graph: Pick<StreamGraph, "nodes" | "links">,
@@ -138,8 +138,8 @@ export function nodeInputs(
       slot: slotOfThePort(node, described, port),
     };
   });
-  const settingsNotAmongThePorts = settingsOfTheNodeNotAmongItsPorts(described, node).map((setting) => nodePinOfTheSettingNotAmongThePorts(node, setting, valuesAt));
-  return [...ofThePorts, ...settingsNotAmongThePorts];
+  const inputsNotAmongThePorts = inputsOfTheNodeNotAmongItsPorts(described, node).map((input) => nodePinOfTheInputNotAmongThePorts(node, input, valuesAt));
+  return [...ofThePorts, ...inputsNotAmongThePorts];
 }
 
 /** The outputs of `node`, each described as `described`, its node type's description, describes its port, and annotated as `graph` serves it, else as that description does, with the stream facts it states, and a row for each member of a bundle it carries, shown where the node keeps it open. */

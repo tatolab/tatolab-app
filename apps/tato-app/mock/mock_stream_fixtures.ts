@@ -181,8 +181,8 @@ export interface MockGraphNode {
   pins?: Record<string, JsonValue>;
   /** The default each input that holds a value reads while none is set, as its port declares it, by input name. */
   input_defaults?: Record<string, JsonValue>;
-  /** Its settings, held as its config's fields, which `set_node_input_value` sets in `config`: each one no port, or one of `input_ports` that reads the value its config holds, else the default its port reads. */
-  settings?: string[];
+  /** Its inputs held as its config's fields, which `set_node_input_value` sets in `config`: each one no port, or one of `input_ports` that reads the value its config holds, else the default its port reads. */
+  config_inputs?: string[];
   input_ports: MockGraphPort[];
   output_ports: MockGraphPort[];
   /** Its studio fields; none set when absent. */
@@ -388,14 +388,14 @@ const EXTRA_GRAPH_INPUTS: MockGraphNode[] = [
 ];
 
 /**
- * The `value` input of a top-level `GraphInput` of `family`, a setting that takes no wire, as the runtime renders it: no pin
+ * The `value` input of a top-level `GraphInput` of `family`, an input that takes no wire, as the runtime renders it: no pin
  * type, since it carries any value of its family, reading `savedValue`, the value the graph document saves for it, while nothing sets it.
  */
 function graphInputValueInput(family: PortFamily, savedValue: JsonValue): MockGraphPort {
   return { name: "value", family, stream_facts: null, values_checked: family === "records" ? false : null, pin: null, value_read: { value: savedValue, comes_from: "saved" }, takes_a_wire: false };
 }
 
-/** The `lifetime` setting of a top-level `GraphInput`, a String that takes no wire, as the runtime renders it, reading `lifetime` where its config saves one and the runtime's default `kept` else. */
+/** The `lifetime` input of a top-level `GraphInput`, a String that takes no wire, as the runtime renders it, reading `lifetime` where its config saves one and the runtime's default `kept` else. */
 function graphInputLifetimeInput(lifetime: JsonValue | undefined): MockGraphPort {
   return {
     name: "lifetime",
@@ -408,7 +408,7 @@ function graphInputLifetimeInput(lifetime: JsonValue | undefined): MockGraphPort
   };
 }
 
-/** A top-level `GraphInput` named `name`, declaring the input port `port` of `family` with `config`, as the runtime renders one back: running, a `value` input reading `savedValue`, which its config does not repeat, its `lifetime` setting, and one `value` output. */
+/** A top-level `GraphInput` named `name`, declaring the input port `port` of `family` with `config`, as the runtime renders one back: running, a `value` input reading `savedValue`, which its config does not repeat, its `lifetime` input, and one `value` output. */
 function graphInputDeclaring(name: string, family: PortFamily, config: Record<string, JsonValue> & { port: string }, savedValue: JsonValue): MockGraphNode {
   return {
     name,
@@ -433,14 +433,14 @@ function valueInputReadingNothing(name: string, pinType: PinType): MockGraphPort
   return { name, family, stream_facts: null, values_checked: family === "records" ? false : null, pin: { pin_type: pinType, flow: "value" }, value_read: { value: null, comes_from: null } };
 }
 
-/** A Core Nodes `ImageFile` naming no asset, so it reports itself not ready and keeps running, holding a stand-in `device_id` setting a test lists it with; the graph lists both among its input ports, each reading nothing while its config holds no value. */
+/** A Core Nodes `ImageFile` naming no asset, so it reports itself not ready and keeps running, holding a stand-in `device_id` input a test lists it with; the graph lists both among its input ports, each reading nothing while its config holds no value. */
 const IMAGE_FILE_NOT_READY_NODE: MockGraphNode = {
   name: "posterimage",
   type: "core_nodes.image_file:ImageFile",
   state: "Running",
   not_ready_because: IMAGE_FILE_NOT_READY_BECAUSE,
   config: {},
-  settings: ["asset", "device_id"],
+  config_inputs: ["asset", "device_id"],
   input_ports: [valueInputReadingNothing("asset", { type: "asset", media: ["image"] }), valueInputReadingNothing("device_id", { type: "string" })],
   output_ports: portsStatingNoStreamFacts("image", "image"),
 };
@@ -461,15 +461,15 @@ const PICTURE_FIT_SETTING_INPUT: MockGraphPort = {
 
 /**
  * The fixture view's node, its picture wired from the folded lights, as a project's view stands in its stream's graph: its manifest's
- * `picture_fit` setting comes first among its inputs, held in its config; its `fader` output, which its panel writes, has an input of
- * its name, a setting that takes no wire and holds no value until the panel sets one.
+ * `picture_fit` comes first among its inputs, held in its config; its `fader` output, which its panel writes, has an input of
+ * its name, an input that takes no wire and holds no value until the panel sets one.
  */
 const PICTURE_AND_FADER_VIEW_NODE: MockGraphNode = {
   name: "pictureandfader",
   type: MOCK_STUDIO_VIEW_TYPE_ID,
   state: "Running",
   config: {},
-  settings: ["picture_fit"],
+  config_inputs: ["picture_fit"],
   input_ports: [PICTURE_FIT_SETTING_INPUT, ...portsStatingNoStreamFacts("image", "picture"), { name: "fader", family: "array", stream_facts: null, values_checked: null, pin: null, value_read: { value: null, comes_from: null }, takes_a_wire: false }],
   output_ports: portsStatingNoStreamFacts("array", "fader"),
   is_a_value_source: true,

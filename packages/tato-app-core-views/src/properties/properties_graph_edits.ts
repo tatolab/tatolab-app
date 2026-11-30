@@ -1,5 +1,5 @@
 // What Properties sends the runtime for each edit of the graph, and what it shows of a node's links. A
-// value set on an input or a setting goes through the frame's store of input values, never from here.
+// value set on an input goes through the frame's store of input values, never from here.
 
 import { BUILT_IN_PIN_TYPES } from "@tatolab/tato-app-view-sdk/built_in_pin_types";
 import type { BuiltInPinTypeName, PinAnnotations, PinType } from "@tatolab/tato-app-view-sdk/pin_type_readings";
@@ -78,21 +78,21 @@ function rangeOfBothEnds(range: PinAnnotations["range"]): [number, number] | nul
 }
 
 /**
- * The settings of a Graph Input of the type `described` describes that state `annotations` of its `value`, each by the annotation's
+ * The input values of a Graph Input of the type `described` describes that state `annotations` of its `value`, each by the annotation's
  * name: a range of both ends as `[lowest, highest]`, a step, a unit, a meaning and a control, each only where the type takes it, as
  * the runtime refuses one it does not.
  */
-function graphInputSettingsOfTheAnnotations(annotations: PinAnnotations, described: PinTypeDescription): [string, JsonValue][] {
+function graphInputValuesOfTheAnnotations(annotations: PinAnnotations, described: PinTypeDescription): [string, JsonValue][] {
   const takes = new Set<PinAnnotationName>(described.annotations);
-  const settings: [string, JsonValue][] = [];
+  const inputValues: [string, JsonValue][] = [];
   const range = rangeOfBothEnds(annotations.range);
-  if (takes.has("range") && range !== null) settings.push(["range", range]);
-  if (takes.has("step") && typeof annotations.step === "number") settings.push(["step", annotations.step]);
+  if (takes.has("range") && range !== null) inputValues.push(["range", range]);
+  if (takes.has("step") && typeof annotations.step === "number") inputValues.push(["step", annotations.step]);
   for (const key of ["unit", "meaning", "control"] as const) {
     const annotated = annotations[key];
-    if (takes.has(key) && typeof annotated === "string") settings.push([key, annotated]);
+    if (takes.has(key) && typeof annotated === "string") inputValues.push([key, annotated]);
   }
-  return settings;
+  return inputValues;
 }
 
 /** The label the Graph Input a promotion adds goes by in its own transaction. */
@@ -100,8 +100,8 @@ const GRAPH_INPUT_PROMOTED_TO = "graph_input";
 
 /**
  * One transaction that feeds an input from a new Graph Input of its level, named `<node>_<input>`, or with the first free
- * number after it, so a promotion never takes a name a node already goes by. The Graph Input's settings are set as its input
- * values: its port, and the input's pin type. On a stream's own level it also states the input's annotations its type takes,
+ * number after it, so a promotion never takes a name a node already goes by. The Graph Input's port and the input's
+ * pin type are set as its input values. On a stream's own level it also states the input's annotations its type takes,
  * so its `value` takes the control the input's author named, and saves the value the input shows as its `value`, so
  * promoting it changes nothing the node reads. The input is one `canAGraphInputFeedThePin` takes.
  */
@@ -110,15 +110,15 @@ export function promoteToGraphInput(stream: string, { node, input, valueShown, i
   let graphInputName = nameWanted;
   for (let number = 2; nodeNamesTaken.has(graphInputName); number += 1) graphInputName = `${nameWanted}_${number}`;
   const chosen = pinTypeAGraphInputChooses(input);
-  const settings: [string, JsonValue][] = [["port", graphInputName]];
+  const inputValues: [string, JsonValue][] = [["port", graphInputName]];
   if (chosen !== null) {
-    settings.push(["pin_type", chosen.pin_type]);
-    if (isOnTheStreamsOwnLevel) settings.push(...graphInputSettingsOfTheAnnotations(input.annotations ?? {}, chosen.described));
-    if (isOnTheStreamsOwnLevel && valueShown !== null) settings.push([GRAPH_INPUT_VALUE_INPUT, valueShown]);
+    inputValues.push(["pin_type", chosen.pin_type]);
+    if (isOnTheStreamsOwnLevel) inputValues.push(...graphInputValuesOfTheAnnotations(input.annotations ?? {}, chosen.described));
+    if (isOnTheStreamsOwnLevel && valueShown !== null) inputValues.push([GRAPH_INPUT_VALUE_INPUT, valueShown]);
   }
   return [
     { operation: "add_node", stream, type: GRAPH_INPUT_NODE_TYPE, name: graphInputName, as: GRAPH_INPUT_PROMOTED_TO },
-    ...settings.map(([setting, value]): StreamGraphAction => ({ operation: "set_node_input_value", stream, node: GRAPH_INPUT_PROMOTED_TO, input: setting, value })),
+    ...inputValues.map(([input, value]): StreamGraphAction => ({ operation: "set_node_input_value", stream, node: GRAPH_INPUT_PROMOTED_TO, input, value })),
     { operation: "connect", stream, source: { node: GRAPH_INPUT_PROMOTED_TO, port: GRAPH_INPUT_VALUE_INPUT }, target: { node: node.id, port: input.name } },
   ];
 }

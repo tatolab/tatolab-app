@@ -495,10 +495,10 @@ test("a gesture ends live in Perform and in one commit on every other surface", 
   expect(releaseOfAGestureOn("properties")).toBe("commit");
 });
 
-test("a drag of a setting its node reads as it is set up sends each move live on a node card, as any other input's does", async () => {
-  const setting = takesAControl({ name: "gain", pin: { pin_type: { type: "float" }, flow: "value" }, annotations: {}, value_address: GAIN, wire: null });
-  if (setting === null) return expect.unreachable("a float setting takes no control");
-  const slot = binderUnderTest({ input: setting });
+test("a drag of an input its node reads as it is set up sends each move live on a node card, as any other input's does", async () => {
+  const gain = takesAControl({ name: "gain", pin: { pin_type: { type: "float" }, flow: "value" }, annotations: {}, value_address: GAIN, wire: null });
+  if (gain === null) return expect.unreachable("a float input takes no control");
+  const slot = binderUnderTest({ input: gain });
   slot.list([FLOAT_DEFAULT]);
   await slot.settled();
   const control = slot.control();

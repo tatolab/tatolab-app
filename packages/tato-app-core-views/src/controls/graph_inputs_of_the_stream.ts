@@ -12,13 +12,13 @@ import { nodeInputs } from "../shared/node_pins_of_the_graph";
 /** The node type a stream declares one of its input ports with. */
 export const GRAPH_INPUT_NODE_TYPE = "tatolab.stream:GraphInput";
 
-/** The input of a `GraphInput` that holds the value it carries, a setting that takes no wire. */
+/** The input of a `GraphInput` that holds the value it carries, an input that takes no wire. */
 export const GRAPH_INPUT_VALUE_INPUT = "value";
 
-/** The setting of a `GraphInput` that says whether a value set live on it is kept across Stop. */
+/** The input of a `GraphInput` that says whether a value set live on it is kept across Stop. */
 const GRAPH_INPUT_LIFETIME_INPUT = "lifetime";
 
-/** Whether a value set live on an Input is kept across Stop, or reset at Stop, as the `GraphInput`'s `lifetime` setting says. */
+/** Whether a value set live on an Input is kept across Stop, or reset at Stop, as the `GraphInput`'s `lifetime` input says. */
 export type GraphInputLifetime = "kept" | "reset";
 
 /** One input port a stream declares with a top-level `GraphInput` node. */
@@ -30,7 +30,7 @@ export interface GraphInputOfTheStream {
   readonly value_address: InputAddress | null;
   /** The exact type and flow of its `value` input; `null` while the runtime serves none. */
   readonly value_pin: StreamGraphPortPin | null;
-  /** What `graph` serves as the annotations of its `value` input, those its settings state, as every surface reads a node's inputs. */
+  /** What `graph` serves as the annotations of its `value` input, those its inputs state, as every surface reads a node's inputs. */
   readonly value_annotations: PinAnnotations;
   readonly lifetime: GraphInputLifetime;
 }

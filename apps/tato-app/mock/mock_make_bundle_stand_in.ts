@@ -1,21 +1,21 @@
 // A stand-in, since no recording holds a Make Bundle: the every-pin-kind sample's graph
-// recorded once each setting became an input, with a `tatolab.stream:MakeBundle` placed as
+// recorded once each input was marked as taking a wire or not, with a `tatolab.stream:MakeBundle` placed as
 // `make_reading` beside it. Its ports follow what streamlib at d4ec292 declares of a placed
-// Make Bundle: its `bundle_type` setting chooses among the bundles its stream declares, listed
+// Make Bundle: its `bundle_type` input chooses among the bundles its stream declares, listed
 // by name, `Reading` and `Tone`, and holds `Reading` saved unnamed, as a graph saved before
 // bundles were named holds it; its `members` input and `bundle` output carry the bundle the
-// setting holds, as the runtime types them from it.
+// input holds, as the runtime types them from it.
 
 import { NODE_STUDIO_FIELDS_NONE_SET } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { JsonValue, PinType, StreamGraphPortPin } from "../src/shared/tatolab_backend_contract";
-import { mockRecordedGraphOfTheEveryPinKindSampleWithSettingsAsInputs } from "./mock_recordings";
+import { mockRecordedGraphOfTheEveryPinKindSampleWithMarkedInputs } from "./mock_recordings";
 import type { MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_stream_fixtures";
 
-/** The node types of the built-ins that carry the bundle their `bundle_type` setting chooses on their bundle ports. */
+/** The node types of the built-ins that carry the bundle their `bundle_type` input chooses on their bundle ports. */
 const NODE_TYPES_TYPED_BY_THEIR_BUNDLE_TYPE = ["tatolab.stream:MakeBundle", "tatolab.stream:BreakBundle"];
 
-/** The setting that chooses the bundle a Make Bundle or Break Bundle carries. */
-const BUNDLE_TYPE_SETTING = "bundle_type";
+/** The input that chooses the bundle a Make Bundle or Break Bundle carries. */
+const BUNDLE_TYPE_INPUT = "bundle_type";
 
 /** The ports of a Make Bundle and a Break Bundle that carry the bundle `bundle_type` chooses. */
 const PORTS_TYPED_BY_THE_BUNDLE_TYPE = ["members", "bundle"];
@@ -55,8 +55,8 @@ function bundlePortOf(name: string, pin: StreamGraphPortPin | null, readsItsMemb
 
 /** Retypes a Make Bundle's or Break Bundle's bundle ports to the bundle its `bundle_type` holds once `input` was set, untyped while it holds none, as the runtime does; any other node or input is left as it is. */
 export function retypeThePortsTheBundleTypeChooses(node: MockGraphNode, input: string): void {
-  if (input !== BUNDLE_TYPE_SETTING || !NODE_TYPES_TYPED_BY_THEIR_BUNDLE_TYPE.includes(node.type)) return;
-  const held = node.input_ports.find((port) => port.name === BUNDLE_TYPE_SETTING)?.value_read?.value ?? null;
+  if (input !== BUNDLE_TYPE_INPUT || !NODE_TYPES_TYPED_BY_THEIR_BUNDLE_TYPE.includes(node.type)) return;
+  const held = node.input_ports.find((port) => port.name === BUNDLE_TYPE_INPUT)?.value_read?.value ?? null;
   const pin: StreamGraphPortPin | null = isABundle(held) ? { pin_type: held, flow: "value" } : null;
   const retyped = (port: MockGraphPort, readsItsMembers: boolean): MockGraphPort => (PORTS_TYPED_BY_THE_BUNDLE_TYPE.includes(port.name) ? bundlePortOf(port.name, pin, readsItsMembers) : port);
   node.input_ports = node.input_ports.map((port) => retyped(port, true));
@@ -71,11 +71,11 @@ function standInMakeBundle(): MockGraphNode {
     kind: "process",
     state: "Running",
     config: {},
-    pins: { [BUNDLE_TYPE_SETTING]: READING_SAVED_UNNAMED },
+    pins: { [BUNDLE_TYPE_INPUT]: READING_SAVED_UNNAMED },
     input_defaults: {},
     input_ports: [
       {
-        name: BUNDLE_TYPE_SETTING,
+        name: BUNDLE_TYPE_INPUT,
         family: "records",
         stream_facts: null,
         values_checked: false,
@@ -90,8 +90,8 @@ function standInMakeBundle(): MockGraphNode {
   };
 }
 
-/** The every-pin-kind sample's graph recorded once each setting became an input, with the stand-in `make_reading` beside it. */
+/** The every-pin-kind sample's graph recorded once each input was marked as taking a wire or not, with the stand-in `make_reading` beside it. */
 export function mockEveryPinKindGraphWithAStandInMakeBundle(): MockStreamGraph {
-  const graph = mockRecordedGraphOfTheEveryPinKindSampleWithSettingsAsInputs();
+  const graph = mockRecordedGraphOfTheEveryPinKindSampleWithMarkedInputs();
   return { ...graph, nodes: [...graph.nodes, standInMakeBundle()] };
 }
