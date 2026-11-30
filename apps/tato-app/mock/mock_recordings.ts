@@ -470,6 +470,6 @@ export function mockEveryPinKindGraphWithAStandInWiredConfigInput(): MockStreamG
   return {
     ...graph,
     nodes: [...graph.nodes, flash, standInNodeWithAWiredConfigInput()],
-    links: [...graph.links, { id: "Lmockstandinwiredvalueinput01", source_node: "flash", source_port: "flashes", target_node: "tensortoaudio", target_port: "sample_rate", state: "wired" }],
+    links: [...graph.links, { id: "Lmockstandinwiredconfiginput01", source_node: "flash", source_port: "flashes", target_node: "tensortoaudio", target_port: "sample_rate", state: "wired" }],
   };
 }

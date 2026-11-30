@@ -127,7 +127,7 @@ function graphInputOfferedOnTheRow(pin: NodePin, port: StreamGraphPort | null, s
 }
 
 /**
- * One input of the node, those the graph lists among no port among them, as its card draws it, wider, in the state `inputRowStateOf` decides: a
+ * One input of the node, one the graph lists among no port included, as its card draws it, wider, in the state `inputRowStateOf` decides: a
  * wired input names each node and pin that drive it, with a way there and a disconnect; an unwired one draws the control its
  * card draws, or the panel's own field where the table has none, says where the store's value comes from, and offers Reset
  * to default and Promote to a Graph Input. `port`
