@@ -4,8 +4,8 @@ import type { Result } from "../result.js";
 export interface CarriedRuntime {
   /** `tatolabd` inside the app: in the runtime helper bundle on macOS, in the package's resources on Linux. */
   runtimeExecutable: string;
-  /** What the runtime is run with beyond the app's own environment: a local-proof build's test root and ports. */
-  runtimeEnvironment: Readonly<Record<string, string>>;
+  /** What the runtime is run with beyond the app's own environment, read once as the app starts and awaited only by a start: the login shell's PATH, and a local-proof build's test root and ports. */
+  runtimeEnvironment: Promise<Readonly<Record<string, string>>>;
 }
 
 /** How a runtime the app started ended. */
@@ -24,7 +24,7 @@ export interface RuntimeChildProcess {
   askItToStop(): void;
 }
 
-/** Starts `carriedRuntime` as a child of the app, calling `whenItExits` once it ends; refused in words when it could not be started. */
+/** Starts `carriedRuntime` as a child of the app, calling `whenItExits` once it ends, or once a start that could not happen is known; refused in words only when it is refused before anything is tried. */
 export type StartTheCarriedRuntimeAsAChildProcess = (
   carriedRuntime: CarriedRuntime,
   whenItExits: (runtimeChildProcessExit: RuntimeChildProcessExit) => void,

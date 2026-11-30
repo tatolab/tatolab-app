@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
+import { access, chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, expect, test } from "vitest";
@@ -32,7 +32,7 @@ function whenItExits(): { exited: Promise<RuntimeChildProcessExit>; whenItExits:
 test("the_runtime_runs_with_its_environment_and_ends_in_its_own_words", async () => {
   const runtimeExecutable = await standInRuntimeRunning('echo "starting" >&2; echo "error: the machine runtime lock under $TATOLAB_TEST_MACHINE_ROOT is held" >&2; exit 3');
   const exit = whenItExits();
-  const started = startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable, runtimeEnvironment: { TATOLAB_TEST_MACHINE_ROOT: "/tmp/tatolab-proof" } }, exit.whenItExits);
+  const started = startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable, runtimeEnvironment: Promise.resolve({ TATOLAB_TEST_MACHINE_ROOT: "/tmp/tatolab-proof" }) }, exit.whenItExits);
   expect(started.ok).toBe(true);
   expect(await exit.exited).toEqual({ exitStatus: 3, endingSignal: null, lastStandardErrorLine: "error: the machine runtime lock under /tmp/tatolab-proof is held" });
 });
@@ -40,7 +40,7 @@ test("the_runtime_runs_with_its_environment_and_ends_in_its_own_words", async ()
 test("the_open_file_limit_is_raised_above_a_gui_apps_default", async () => {
   const runtimeExecutable = await standInRuntimeRunning('echo "$(ulimit -n)" >&2; exit 0');
   const exit = whenItExits();
-  startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable, runtimeEnvironment: {} }, exit.whenItExits);
+  startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable, runtimeEnvironment: Promise.resolve({}) }, exit.whenItExits);
   const openFileLimit = (await exit.exited).lastStandardErrorLine;
   expect(openFileLimit === "unlimited" || Number(openFileLimit) > 256).toBe(true);
 });
@@ -48,7 +48,7 @@ test("the_open_file_limit_is_raised_above_a_gui_apps_default", async () => {
 test("asking_it_to_stop_sends_sigterm_to_the_runtime_itself", async () => {
   const runtimeExecutable = await standInRuntimeRunning('trap "echo stopped on SIGTERM >&2; exit 0" TERM; echo ready >&2; while true; do sleep 0.05; done');
   const exit = whenItExits();
-  const started = startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable, runtimeEnvironment: {} }, exit.whenItExits);
+  const started = startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable, runtimeEnvironment: Promise.resolve({}) }, exit.whenItExits);
   if (!started.ok) throw new Error(started.failure);
   await new Promise((settle) => setTimeout(settle, 200));
   started.value.askItToStop();
@@ -57,8 +57,23 @@ test("asking_it_to_stop_sends_sigterm_to_the_runtime_itself", async () => {
 
 test("a_missing_runtime_ends_with_the_shells_words", async () => {
   const exit = whenItExits();
-  startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable: path.join(scratchDirectory, "no-such-tatolabd"), runtimeEnvironment: {} }, exit.whenItExits);
+  startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable: path.join(scratchDirectory, "no-such-tatolabd"), runtimeEnvironment: Promise.resolve({}) }, exit.whenItExits);
   const ended = await exit.exited;
   expect(ended.exitStatus).toBe(127);
   expect(ended.lastStandardErrorLine).toContain("no-such-tatolabd");
+});
+
+test("a_runtime_asked_to_stop_before_its_environment_is_read_is_never_started", async () => {
+  const runtimeExecutable = await standInRuntimeRunning(`touch "${path.join(scratchDirectory, "started")}"; exit 0`);
+  let readTheEnvironment: (runtimeEnvironment: Readonly<Record<string, string>>) => void = () => {};
+  const runtimeEnvironment = new Promise<Readonly<Record<string, string>>>((settle) => {
+    readTheEnvironment = settle;
+  });
+  const exit = whenItExits();
+  const started = startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable, runtimeEnvironment }, exit.whenItExits);
+  if (!started.ok) throw new Error(started.failure);
+  started.value.askItToStop();
+  readTheEnvironment({});
+  expect(await exit.exited).toEqual({ exitStatus: null, endingSignal: "SIGTERM", lastStandardErrorLine: null });
+  await expect(access(path.join(scratchDirectory, "started"))).rejects.toThrow();
 });

@@ -9,6 +9,7 @@ import { commandLineToolCopyOutsideTheAppImage, copyTheCommandLineToolOutOfTheAp
 import { currentProcessUid } from "../current_process_uid.js";
 import { NO_TATOLAB_COMMAND_LINE_TOOL_REFUSAL, tatolabCommandLineToolAt } from "../tatolab_command_line_tool.js";
 import { localProofRuntimeEnvironment } from "../tatolab_machine_paths.js";
+import { runtimeEnvironmentWithTheLoginShellPath } from "../login_shell_path.js";
 import type { TatolabPlatformForThisBuild, TatolabPlatformHostServices } from "../tatolab_platform_for_this_build.js";
 import { tatolabAppOpenedAtLoginOnLinux } from "./tatolab_app_opened_at_login_on_linux.js";
 import { MEDIA_DEVICES_ASKED_BY_NO_SYSTEM_ON_LINUX } from "./media_devices_asked_by_no_system_on_linux.js";
@@ -51,10 +52,10 @@ export async function linuxTatolabPlatformForThisBuild(
     carriedRuntime: appIsPackaged
       ? {
           runtimeExecutable: carriedRuntimeExecutableInTheAppResources(appResourcesDirectory),
-          runtimeEnvironment:
-            machinePaths.localProofTestMachine === null
-              ? {}
-              : localProofRuntimeEnvironment(machinePaths.localProofTestMachine),
+          runtimeEnvironment: runtimeEnvironmentWithTheLoginShellPath(
+            machinePaths.localProofTestMachine === null ? {} : localProofRuntimeEnvironment(machinePaths.localProofTestMachine),
+            tatolabAppLog,
+          ),
         }
       : null,
     commandLineToolLink,
