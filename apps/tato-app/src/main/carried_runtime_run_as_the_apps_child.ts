@@ -129,7 +129,7 @@ export class CarriedRuntimeRunAsTheAppsChild {
       this.waitLongerBeforeTheNextStart(nowMs);
       return;
     }
-    this.tatolabAppLog.info("started the runtime", { runtime_executable: carriedRuntime.runtimeExecutable });
+    this.tatolabAppLog.info("starting the runtime", { runtime_executable: carriedRuntime.runtimeExecutable });
     this.runningRuntime = { runtimeChildProcess: started.value, startedAtMs: nowMs, answeredSinceItStarted: false };
   }
 

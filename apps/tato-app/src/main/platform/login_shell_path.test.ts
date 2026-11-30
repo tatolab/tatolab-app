@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, expect, test } from "vitest";
@@ -43,12 +43,24 @@ test("a_profile_that_reads_input_meets_its_end_at_once", async () => {
   expect(printed.ok && printed.value.split(":")[0]).toBe("/after/read");
 });
 
-test("a_profile_that_ignores_sigterm_and_leaves_something_holding_the_output_is_cut_off_within_the_limit", async () => {
-  const shellEnvironment = await homeWithTheProfile('trap "" TERM\nsleep 30 &\nsleep 30\n');
+/** Whether a process with `pid` still runs. */
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+test("a_profile_that_ignores_sigterm_and_leaves_something_holding_the_output_is_cut_off_within_the_limit_and_killed_with_all_it_started", async () => {
+  const shellEnvironment = await homeWithTheProfile('trap "" TERM\necho $$ > "$HOME/shell.pid"\nsleep 30 &\necho $! > "$HOME/job.pid"\nsleep 30\n');
   const startedAtMs = Date.now();
 
-  expect(await pathOfTheLoginShell("/bin/sh", shellEnvironment, 300)).toEqual(failedWith("/bin/sh did not print its PATH within 300 ms"));
+  expect(await pathOfTheLoginShell("/bin/sh", shellEnvironment, 500)).toEqual(failedWith("/bin/sh did not print its PATH within 500 ms"));
   expect(Date.now() - startedAtMs).toBeLessThan(3_000);
+  const pids = await Promise.all(["shell.pid", "job.pid"].map(async (pidFile) => Number((await readFile(path.join(scratchHome, pidFile), "utf8")).trim())));
+  await expect.poll(() => pids.filter(isRunning), { timeout: 2_000 }).toEqual([]);
 });
 
 test("a_login_shell_that_fails_or_cannot_start_is_refused_in_words", async () => {

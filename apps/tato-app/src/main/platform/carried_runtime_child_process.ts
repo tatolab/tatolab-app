@@ -20,8 +20,8 @@ function lastLineWithWordsIn(text: string): string | null {
 /**
  * Start `tatolabd` as the app's child once its environment is read, its standard output discarded
  * as launchd discarded it, keeping the last line of its standard error for the words it ends with.
- * A runtime asked to stop before it started is never started, and one that could not be started
- * is reported as an exit in words.
+ * A runtime asked to stop before it started reads as ended at once and is never started, and one
+ * that could not be started is reported as an exit in words.
  */
 export function startTheCarriedRuntimeAsAChildProcess(
   carriedRuntime: CarriedRuntime,
@@ -37,10 +37,7 @@ export function startTheCarriedRuntimeAsAChildProcess(
     whenItExits(runtimeChildProcessExit);
   };
   const startItWith = (runtimeEnvironment: Readonly<Record<string, string>>) => {
-    if (askedToStop) {
-      reportTheExitOnce({ exitStatus: null, endingSignal: "SIGTERM", lastStandardErrorLine: null });
-      return;
-    }
+    if (askedToStop) return;
     // spawn throws at once for arguments or an environment it refuses, such as one holding a NUL byte.
     try {
       const startedProcess = spawn(POSIX_SHELL_AT_ITS_SYSTEM_PATH, ["-c", RAISE_THE_OPEN_FILE_LIMIT_THEN_EXEC_THE_RUNTIME, carriedRuntime.runtimeExecutable], {
@@ -68,7 +65,8 @@ export function startTheCarriedRuntimeAsAChildProcess(
   return succeeded({
     askItToStop: () => {
       askedToStop = true;
-      runtimeProcess?.kill("SIGTERM");
+      if (runtimeProcess === null) reportTheExitOnce({ exitStatus: null, endingSignal: "SIGTERM", lastStandardErrorLine: null });
+      else runtimeProcess.kill("SIGTERM");
     },
   });
 }

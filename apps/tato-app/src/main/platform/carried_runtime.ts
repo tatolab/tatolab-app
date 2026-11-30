@@ -24,7 +24,7 @@ export interface RuntimeChildProcess {
   askItToStop(): void;
 }
 
-/** Starts `carriedRuntime` as a child of the app, calling `whenItExits` once it ends; refused in words when it could not be started. */
+/** Starts `carriedRuntime` as a child of the app, calling `whenItExits` once it ends, or once a start that could not happen is known; refused in words only when it is refused before anything is tried. */
 export type StartTheCarriedRuntimeAsAChildProcess = (
   carriedRuntime: CarriedRuntime,
   whenItExits: (runtimeChildProcessExit: RuntimeChildProcessExit) => void,

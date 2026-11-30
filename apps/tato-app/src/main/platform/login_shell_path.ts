@@ -63,8 +63,11 @@ export function pathOfTheLoginShell(
       settle(failedWith(`${loginShell} could not be run: ${describeCaughtFailure(startFailure)}`));
       return;
     }
+    // Killed once, while the shell may still lead it: after that its group id may name another group.
+    let processGroupKilled = false;
     const killTheLoginShellsProcessGroup = () => {
-      if (loginShellProcess.pid === undefined) return;
+      if (processGroupKilled || loginShellProcess.pid === undefined) return;
+      processGroupKilled = true;
       try {
         process.kill(-loginShellProcess.pid, "SIGKILL");
       } catch {
