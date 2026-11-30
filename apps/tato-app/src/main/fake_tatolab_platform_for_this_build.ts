@@ -16,7 +16,7 @@ import { failedWith, succeeded, type Result } from "./result.js";
 /** The carried runtime a fake platform names. */
 export const FAKE_CARRIED_RUNTIME: CarriedRuntime = {
   runtimeExecutable: "/Applications/Tato Studio.app/Contents/Helpers/Tatolab Runtime.app/Contents/MacOS/tatolabd",
-  runtimeEnvironment: {},
+  runtimeEnvironment: Promise.resolve({}),
 };
 
 /** One runtime the fake started: whether it was asked to stop, and how the test ends it. */

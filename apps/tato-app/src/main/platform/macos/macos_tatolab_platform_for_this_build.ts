@@ -6,7 +6,7 @@ import { CommandLineToolLinkInTheHomeFolder } from "../command_line_tool_link_in
 import { currentProcessUid } from "../current_process_uid.js";
 import { NO_TATOLAB_COMMAND_LINE_TOOL_REFUSAL, tatolabCommandLineToolAt } from "../tatolab_command_line_tool.js";
 import { localProofRuntimeEnvironment } from "../tatolab_machine_paths.js";
-import { runtimePathFromTheLoginShell } from "../login_shell_path.js";
+import { runtimeEnvironmentWithTheLoginShellPath } from "../login_shell_path.js";
 import type { TatolabPlatformForThisBuild, TatolabPlatformHostServices } from "../tatolab_platform_for_this_build.js";
 import { tatolabAppNotOpenedAtLogin, UNPACKAGED_APP_OPEN_AT_LOGIN_REFUSAL } from "../tatolab_app_opened_at_login.js";
 import { appBundleOfTheExecutable, carriedCommandLineToolIn, carriedRuntimeExecutableIn, tatolabMachinePathsOnMacosForThisBuild } from "./tatolab_machine_paths.js";
@@ -39,10 +39,10 @@ export async function macosTatolabPlatformForThisBuild(
         ? null
         : {
             runtimeExecutable: carriedRuntimeExecutableIn(packagedAppBundle),
-            runtimeEnvironment: {
-              ...(await runtimePathFromTheLoginShell(tatolabAppLog)),
-              ...(machinePaths.localProofTestMachine === null ? {} : localProofRuntimeEnvironment(machinePaths.localProofTestMachine)),
-            },
+            runtimeEnvironment: runtimeEnvironmentWithTheLoginShellPath(
+              machinePaths.localProofTestMachine === null ? {} : localProofRuntimeEnvironment(machinePaths.localProofTestMachine),
+              tatolabAppLog,
+            ),
           },
     commandLineToolLink:
       carriedCommandLineTool === null

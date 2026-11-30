@@ -1,52 +1,62 @@
-import { expect, test } from "vitest";
+import { randomUUID } from "node:crypto";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, expect, test } from "vitest";
 import { createTatolabAppLog } from "../tatolab_app_log.js";
 import { failedWith, succeeded } from "../result.js";
-import type { ProgramCompletion, ProgramRunner, ProgramRunOptions } from "./run_program_to_completion.js";
-import { loginShellPathBeforeTheAppPath, pathOfTheLoginShell, runtimePathFromTheLoginShell } from "./login_shell_path.js";
+import { loginShellPathBeforeTheAppPath, pathOfTheLoginShell, runtimeEnvironmentWithTheLoginShellPath, type ReadTheLoginShellPath } from "./login_shell_path.js";
 
 const quietTatolabAppLog = createTatolabAppLog("error", () => {});
+const scratchHome = path.join(os.tmpdir(), `tl-login-shell-${randomUUID()}`);
 
-function loginShellAnswering(completion: ProgramCompletion) {
-  const runs: { programPath: string; programArguments: readonly string[]; programRunOptions: ProgramRunOptions | undefined }[] = [];
-  const runProgram: ProgramRunner = async (programPath, programArguments, programRunOptions) => {
-    runs.push({ programPath, programArguments, programRunOptions });
-    return succeeded(completion);
-  };
-  return { runs, runProgram };
+afterEach(async () => {
+  await rm(scratchHome, { recursive: true, force: true });
+});
+
+/** A home folder whose login profile is `profile`, and an environment that reads only it. */
+async function homeWithTheProfile(profile: string): Promise<NodeJS.ProcessEnv> {
+  await mkdir(scratchHome, { recursive: true });
+  await writeFile(path.join(scratchHome, ".profile"), profile);
+  return { HOME: scratchHome, PATH: "/usr/bin:/bin", LD_LIBRARY_PATH: "/tmp/appimage/usr/lib" };
 }
 
-test("a_login_shell_is_asked_for_its_path_as_a_login_interactive_shell_within_a_time_limit", async () => {
-  const { runs, runProgram } = loginShellAnswering({
-    exitStatus: 0,
-    endingSignal: null,
-    standardOutput: "Welcome back!\n__TATOLAB_LOGIN_SHELL_PATH__/Users/ada/.cargo/bin:/opt/homebrew/bin:/usr/bin\n__TATOLAB_LOGIN_SHELL_PATH__",
-    standardError: "",
-  });
+test("a_login_shell_prints_the_path_its_profile_sets_up_and_what_the_profile_prints_around_it_is_left_out", async () => {
+  const shellEnvironment = await homeWithTheProfile('echo "Welcome back!"\nexport PATH="$HOME/.cargo/bin:$PATH"\n');
 
-  expect(await pathOfTheLoginShell("/bin/zsh", runProgram)).toEqual(succeeded("/Users/ada/.cargo/bin:/opt/homebrew/bin:/usr/bin"));
-  expect(runs).toHaveLength(1);
-  expect(runs[0]?.programPath).toBe("/bin/zsh");
-  expect(runs[0]?.programArguments.slice(0, 3)).toEqual(["-l", "-i", "-c"]);
-  expect(runs[0]?.programRunOptions?.timeoutMilliseconds).toBeGreaterThan(0);
+  const printed = await pathOfTheLoginShell("/bin/sh", shellEnvironment);
+  expect(printed.ok && printed.value.split(":")[0]).toBe(`${scratchHome}/.cargo/bin`);
+  expect(printed.ok && printed.value).not.toContain("Welcome");
 });
 
-test("a_login_shell_that_fails_prints_nothing_or_cannot_run_is_refused_in_words", async () => {
-  const failing = loginShellAnswering({ exitStatus: 1, endingSignal: null, standardOutput: "", standardError: "zsh: bad option\n" });
-  expect(await pathOfTheLoginShell("/bin/zsh", failing.runProgram)).toEqual(failedWith("zsh: bad option"));
+test("a_login_shell_is_started_without_the_apps_library_path", async () => {
+  const shellEnvironment = await homeWithTheProfile('export PATH="${LD_LIBRARY_PATH:-no-library-path}:$PATH"\n');
 
-  const cutOff = loginShellAnswering({ exitStatus: null, endingSignal: "SIGTERM", standardOutput: "", standardError: "" });
-  expect(await pathOfTheLoginShell("/bin/zsh", cutOff.runProgram)).toEqual(failedWith("/bin/zsh ended with signal: 15 (SIGTERM)"));
-
-  const silent = loginShellAnswering({ exitStatus: 0, endingSignal: null, standardOutput: "no marks here", standardError: "" });
-  expect(await pathOfTheLoginShell("/bin/zsh", silent.runProgram)).toEqual(failedWith("/bin/zsh printed no PATH"));
-
-  const unstartable: ProgramRunner = async () => failedWith("/bin/gone could not be run: ENOENT");
-  expect(await pathOfTheLoginShell("/bin/gone", unstartable)).toEqual(failedWith("/bin/gone could not be run: ENOENT"));
+  const printed = await pathOfTheLoginShell("/bin/sh", shellEnvironment);
+  expect(printed.ok && printed.value.split(":")[0]).toBe("no-library-path");
 });
 
-test("a_real_login_shell_prints_its_path", async () => {
-  const printed = await pathOfTheLoginShell("/bin/sh");
-  expect(printed.ok && printed.value.split(":")).toContain("/usr/bin");
+test("a_profile_that_reads_input_meets_its_end_at_once", async () => {
+  const shellEnvironment = await homeWithTheProfile('read answer\nexport PATH="/after/read:$PATH"\n');
+
+  const printed = await pathOfTheLoginShell("/bin/sh", shellEnvironment, 5_000);
+  expect(printed.ok && printed.value.split(":")[0]).toBe("/after/read");
+});
+
+test("a_profile_that_ignores_sigterm_and_leaves_something_holding_the_output_is_cut_off_within_the_limit", async () => {
+  const shellEnvironment = await homeWithTheProfile('trap "" TERM\nsleep 30 &\nsleep 30\n');
+  const startedAtMs = Date.now();
+
+  expect(await pathOfTheLoginShell("/bin/sh", shellEnvironment, 300)).toEqual(failedWith("/bin/sh did not print its PATH within 300 ms"));
+  expect(Date.now() - startedAtMs).toBeLessThan(3_000);
+});
+
+test("a_login_shell_that_fails_or_cannot_start_is_refused_in_words", async () => {
+  const shellEnvironment = await homeWithTheProfile('echo "profile broke" >&2\nexit 4\n');
+
+  expect(await pathOfTheLoginShell("/bin/sh", shellEnvironment)).toEqual(failedWith("profile broke"));
+  const unstartable = await pathOfTheLoginShell(path.join(scratchHome, "no-such-shell"), shellEnvironment);
+  expect(unstartable.ok ? "" : unstartable.failure).toMatch(/no-such-shell could not be run: .*ENOENT/);
 });
 
 test("the_login_shell_path_comes_first_and_keeps_each_app_folder_it_lacks_once", () => {
@@ -54,17 +64,15 @@ test("the_login_shell_path_comes_first_and_keeps_each_app_folder_it_lacks_once",
   expect(loginShellPathBeforeTheAppPath("/usr/bin", undefined)).toBe("/usr/bin");
 });
 
-test("the_runtime_is_started_with_the_login_shell_path_or_keeps_the_app_path_when_it_cannot_be_read", async () => {
-  const { runProgram } = loginShellAnswering({
-    exitStatus: 0,
-    endingSignal: null,
-    standardOutput: "__TATOLAB_LOGIN_SHELL_PATH__/home/ada/.cargo/bin\n__TATOLAB_LOGIN_SHELL_PATH__",
-    standardError: "",
-  });
-  const runtimePath = await runtimePathFromTheLoginShell(quietTatolabAppLog, "/bin/bash", runProgram);
-  expect(runtimePath["PATH"]?.split(":")[0]).toBe("/home/ada/.cargo/bin");
+test("the_runtime_environment_holds_the_login_shell_path_under_the_local_proof_variables_or_keeps_the_app_path", async () => {
+  const readsTheCargoFolder: ReadTheLoginShellPath = async () => succeeded("/home/ada/.cargo/bin");
+  const localProof = { TATOLAB_TEST_MACHINE_ROOT: "/tmp/tatolab-proof" };
 
-  const unstartable: ProgramRunner = async () => failedWith("/bin/gone could not be run: ENOENT");
-  expect(await runtimePathFromTheLoginShell(quietTatolabAppLog, "/bin/gone", unstartable)).toEqual({});
-  expect(await runtimePathFromTheLoginShell(quietTatolabAppLog, null, runProgram)).toEqual({});
+  const runtimeEnvironment = await runtimeEnvironmentWithTheLoginShellPath(localProof, quietTatolabAppLog, "/bin/bash", readsTheCargoFolder);
+  expect(runtimeEnvironment["PATH"]?.split(":")[0]).toBe("/home/ada/.cargo/bin");
+  expect(runtimeEnvironment["TATOLAB_TEST_MACHINE_ROOT"]).toBe("/tmp/tatolab-proof");
+
+  const unreadable: ReadTheLoginShellPath = async () => failedWith("/bin/gone could not be run: ENOENT");
+  expect(await runtimeEnvironmentWithTheLoginShellPath(localProof, quietTatolabAppLog, "/bin/gone", unreadable)).toEqual(localProof);
+  expect(await runtimeEnvironmentWithTheLoginShellPath({}, quietTatolabAppLog, null, readsTheCargoFolder)).toEqual({});
 });

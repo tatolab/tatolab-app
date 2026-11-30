@@ -31,11 +31,10 @@ export function programsOwnWordsOrHowItEnded(programName: string, programComplet
   return standardError === "" ? `${programName} ended with ${describeHowTheProgramEnded(programCompletion)}` : standardError;
 }
 
-/** How a program runs beyond its arguments: the app's own environment variables it is started without, any it is started with besides, and how long it may run before SIGTERM ends it. */
+/** How a program runs beyond its arguments: the app's own environment variables it is started without, and any it is started with besides. */
 export interface ProgramRunOptions {
   readonly environmentVariablesLeftOut: readonly string[];
   readonly environmentVariablesAdded?: Readonly<Record<string, string>>;
-  readonly timeoutMilliseconds?: number;
 }
 
 /** Runs a program to its end, as `runProgramToCompletion` does; a test's fake answers as the program would. */
@@ -61,7 +60,7 @@ export function runProgramToCompletion(
     // spawn failure outside the few it reports through the callback.
     try {
       const environment = { ...environmentWithout(programRunOptions.environmentVariablesLeftOut), ...programRunOptions.environmentVariablesAdded };
-      execFile(programPath, programArguments, { encoding: "utf8", env: environment, timeout: programRunOptions.timeoutMilliseconds ?? 0 }, (executionFailure, standardOutput, standardError) => {
+      execFile(programPath, programArguments, { encoding: "utf8", env: environment }, (executionFailure, standardOutput, standardError) => {
         if (executionFailure === null) {
           settle(succeeded({ exitStatus: 0, endingSignal: null, standardOutput, standardError }));
           return;
