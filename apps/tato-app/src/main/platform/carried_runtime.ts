@@ -4,7 +4,7 @@ import type { Result } from "../result.js";
 export interface CarriedRuntime {
   /** `tatolabd` inside the app: in the runtime helper bundle on macOS, in the package's resources on Linux. */
   runtimeExecutable: string;
-  /** What the runtime is run with beyond the app's own environment: a local-proof build's test root and ports. */
+  /** What the runtime is run with beyond the app's own environment: the login shell's PATH, and a local-proof build's test root and ports. */
   runtimeEnvironment: Readonly<Record<string, string>>;
 }
 
