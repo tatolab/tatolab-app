@@ -419,10 +419,10 @@ export function mockRecordedRefusalOfASweepIntoAFloat(streamId: string): Project
   return withTheSuggestedTransactOnTheStream(MOCK_RECORDED_REFUSAL_OF_A_SWEEP_INTO_A_FLOAT, streamId);
 }
 
-/** The node type of the built-in `TensorToAudio`, whose settings the runtime at 9f9ba3244 describes as read at setup and taking a wire. */
+/** The node type of the built-in `TensorToAudio`, whose settings the runtime at 9f9ba3244 described as taking a wire. */
 const TENSOR_TO_AUDIO_NODE_TYPE = "tatolab.stream:TensorToAudio";
 
-/** `TensorToAudio` as the runtime at 9f9ba3244 described it. */
+/** `TensorToAudio` as the runtime at 9f9ba3244 described it, put into contract 5's shape: `setting_only` read as `wire_or_value`, with no `read`. */
 function recordedTensorToAudioDescribed(): NodeTypeDescription {
   const described = MOCK_RECORDED_NODE_TYPES.every_pin_kind_with_settings_as_inputs.described.node_types.find((nodeType) => nodeType.node_type === TENSOR_TO_AUDIO_NODE_TYPE);
   if (described === undefined || "not_described_because" in described) throw new MockRecordingUnreadable(`the recording every-pin-kind-describe-node-types-result-with-settings-as-inputs describes no ${TENSOR_TO_AUDIO_NODE_TYPE}`);
@@ -431,7 +431,7 @@ function recordedTensorToAudioDescribed(): NodeTypeDescription {
 
 /**
  * A stand-in, since no recording holds a setting a link feeds: a `TensorToAudio` placed as `tensortoaudio`, its ports and each
- * one's mark as the runtime at 9f9ba3244 described its node type, each value input reading its default.
+ * one's mark as the runtime at 9f9ba3244 described its node type, in contract 5's shape, each value input reading its default.
  */
 function standInNodeWithAWiredSetting(): MockGraphNode {
   const described = recordedTensorToAudioDescribed();

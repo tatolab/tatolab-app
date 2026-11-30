@@ -257,8 +257,8 @@ describe("the outliner's tree", () => {
     const lobbyWall: ListedStream = { ...listedStream("/w/studio", "lobby_wall"), condition };
     const graph = LOBBY_WALL_GRAPH.kind === "read" ? LOBBY_WALL_GRAPH.graph : null;
     if (graph === null) throw new Error("the lobby wall's graph is read");
-    const graphWithAStrayNotLive: StreamGraphReading = { kind: "read", graph: { ...graph, nodes: graph.nodes.map((node) => (node.name === "stray" ? { ...node, live: false } : node)) } };
-    const rows = outlinerTreeOfTheProject(PROJECT, { kind: "listed", streams: [lobbyWall] }, { "lobby_wall-id": graphWithAStrayNotLive }, "lobby_wall-id", {});
+    const graphWithAStrayNotReady: StreamGraphReading = { kind: "read", graph: { ...graph, nodes: graph.nodes.map((node) => (node.name === "stray" ? { ...node, components: { ...node.components, not_ready_because: "waiting for its camera" } } : node)) } };
+    const rows = outlinerTreeOfTheProject(PROJECT, { kind: "listed", streams: [lobbyWall] }, { "lobby_wall-id": graphWithAStrayNotReady }, "lobby_wall-id", {});
     expect(rows.map(({ row }) => [row.label, row.icon, row.tone ?? "plain"])).toEqual([
       ["lobby_wall", "not_ready", "not_ready"],
       ["camerasource.video → display.video: the ports take different frames", "failed", "failed"],

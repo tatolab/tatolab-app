@@ -66,7 +66,7 @@ const describedNodeType = (type: string, inputs: [string, "image" | "array" | nu
 const BLUR = describedNodeType("nodes.blur:GaussianBlur", [["strength", "array"], ["video_in", "image"]], [["video_out", "image"]]);
 
 /** A node type as its description lists it once each setting is an input: its port `video_in`, then its settings, each with no family, `gain` taking a wire and `layers`, a field of a node type not yet typed, none. */
-const A_SETTING = { mode: "setting_only", read: "at_setup" } as const;
+const A_SETTING = { mode: "wire_or_value" } as const;
 const BLUR_LISTING_ITS_SETTINGS: NodeTypeDescription = {
   ...describedNodeType("nodes.blur:GaussianBlur", [["video_in", "image"]], [["video_out", "image"]]),
   inputs: [

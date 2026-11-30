@@ -5,7 +5,7 @@ import { valueAddressOfTheInput, type InputAddress } from "./node_inputs.js";
 const WIDTH: InputAddress = { graph: { project_folder: "/projects/demo", stream_asset: "11111111-2222-3333-4444-555555555555", level: [] }, node_id: "PATTERN-ID", input: "width", member: null };
 
 test("a_string_whose_annotation_names_the_audio_capture_device_control_takes_the_control_the_table_registers_for_it", () => {
-  const deviceId = { name: "device_id", pin: { pin_type: { type: "string" }, flow: "value" }, value_address: { ...WIDTH, input: "device_id" }, setting: { read: "at_setup" }, wire: null } as const;
+  const deviceId = { name: "device_id", pin: { pin_type: { type: "string" }, flow: "value" }, value_address: { ...WIDTH, input: "device_id" }, wire: null } as const;
   expect(takesAControl({ ...deviceId, annotations: { control: "audio_capture_device" } })?.declaration.annotations).toEqual({ control: "audio_capture_device" });
 });
 
@@ -13,7 +13,7 @@ const VIDEO_IN: InputAddress = { ...WIDTH, input: "video_in" };
 const WIRED_FROM_THE_CAMERA = { kind: "wired", target: { stream: "main-a1b2c3", node_id: "CAMERA-ID", port: "video" }, wired_from_words: "camera › video" } as const;
 
 test("a_texture_input_whose_annotation_names_a_control_takes_it_driven_by_what_its_wire_reads", () => {
-  const videoIn = { name: "video_in", pin: { pin_type: { type: "texture" }, flow: "stream" }, value_address: null, setting: null, wire: { into: VIDEO_IN, wiring: WIRED_FROM_THE_CAMERA } } as const;
+  const videoIn = { name: "video_in", pin: { pin_type: { type: "texture" }, flow: "stream" }, value_address: null, wire: { into: VIDEO_IN, wiring: WIRED_FROM_THE_CAMERA } } as const;
   expect(takesAControl({ ...videoIn, annotations: { control: "preview" } })).toEqual({
     address: VIDEO_IN,
     declaration: { input_name: "video_in", label: "video_in", pin_type: { type: "texture" }, annotations: { control: "preview" }, may_be_unset: false },
@@ -38,14 +38,14 @@ test("a_named_types_input_takes_a_control_driven_by_what_its_wire_reads_with_no_
 });
 
 test("an_input_holding_a_value_that_a_link_feeds_takes_no_control_whatever_its_annotation_names", () => {
-  const gain = { name: "gain", pin: { pin_type: { type: "float" }, flow: "value" }, annotations: { control: "slider" }, value_address: null, setting: null, wire: { into: { ...WIDTH, input: "gain" }, wiring: WIRED_FROM_THE_CAMERA } } as const;
+  const gain = { name: "gain", pin: { pin_type: { type: "float" }, flow: "value" }, annotations: { control: "slider" }, value_address: null, wire: { into: { ...WIDTH, input: "gain" }, wiring: WIRED_FROM_THE_CAMERA } } as const;
   expect(takesAControl(gain)).toBeNull();
 });
 
 test("a_node_body_is_told_each_input_whose_type_is_exact_wired_or_not_and_no_node_outside_a_streams_graph", () => {
-  const gain = { name: "gain", pin: { pin_type: { type: "float" }, flow: "value" }, annotations: {}, value_address: null, setting: null, wire: { into: { ...WIDTH, input: "gain" }, wiring: WIRED_FROM_THE_CAMERA } } as const;
-  const width = { name: "width", pin: { pin_type: { type: "integer" }, flow: "value" }, annotations: {}, value_address: WIDTH, setting: { read: "at_setup" }, wire: null } as const;
-  const untyped = { name: "extra", pin: null, annotations: {}, value_address: { ...WIDTH, input: "extra" }, setting: null, wire: null } as const;
+  const gain = { name: "gain", pin: { pin_type: { type: "float" }, flow: "value" }, annotations: {}, value_address: null, wire: { into: { ...WIDTH, input: "gain" }, wiring: WIRED_FROM_THE_CAMERA } } as const;
+  const width = { name: "width", pin: { pin_type: { type: "integer" }, flow: "value" }, annotations: {}, value_address: WIDTH, wire: null } as const;
+  const untyped = { name: "extra", pin: null, annotations: {}, value_address: { ...WIDTH, input: "extra" }, wire: null } as const;
   expect(nodeOfABody("nodes.pattern:Pattern", [gain, width, untyped])).toEqual({
     node_type: "nodes.pattern:Pattern",
     project_folder: "/projects/demo",

@@ -1,5 +1,6 @@
 import { mapEachMockMainGraph, type MockMainGraph } from "./mock_main_graphs";
 import { PULSE_STAGE_FOLDER_NAME, PULSE_STAGE_PROJECT, PULSE_STAGE_STREAM_ASSETS } from "./mock_pulse_stage_sample";
+import { mockFamilyOfThePort } from "./mock_port_families";
 import { mockRecordedGraphOfThePulseStageSample } from "./mock_recordings";
 import { MOCK_STUDIO_VIEW_TYPE_ID } from "./mock_studio_view/mock_studio_view_listing";
 import type {
@@ -20,6 +21,7 @@ import type {
   StreamLocation,
   TatolabPlatform,
 } from "../src/shared/tatolab_backend_contract";
+import type { PinType } from "@tatolab/tato-app-view-sdk/pin_type_readings";
 import type { PortFamily } from "@tatolab/tato-app-view-sdk/port_families";
 
 function fnv1aHashOf(text: string): number {
@@ -425,7 +427,13 @@ const THE_FOLDED_LIGHTS = { node: "kaleidoscope", port: "result" } as const;
 /** What Core Nodes' `ImageFile` reports while its `asset` input is unset, in the runtime's words. */
 const IMAGE_FILE_NOT_READY_BECAUSE = "ImageFile names no image asset. To fix: set its `asset` input to a PNG or JPEG imported into the project";
 
-/** A Core Nodes `ImageFile` naming no asset, so it reports itself not ready and keeps running, holding a stand-in `device_id` setting a test lists it with. */
+/** An input of `pinType` that flows as a value and reads nothing while its config holds no value, in the family the mock gives that type. */
+function valueInputReadingNothing(name: string, pinType: PinType): MockGraphPort {
+  const family = mockFamilyOfThePort({ pin_type: pinType });
+  return { name, family, stream_facts: null, values_checked: family === "records" ? false : null, pin: { pin_type: pinType, flow: "value" }, value_read: { value: null, comes_from: null } };
+}
+
+/** A Core Nodes `ImageFile` naming no asset, so it reports itself not ready and keeps running, holding a stand-in `device_id` setting a test lists it with; the graph lists both among its input ports, each reading nothing while its config holds no value. */
 const IMAGE_FILE_NOT_READY_NODE: MockGraphNode = {
   name: "posterimage",
   type: "core_nodes.image_file:ImageFile",
@@ -433,7 +441,7 @@ const IMAGE_FILE_NOT_READY_NODE: MockGraphNode = {
   not_ready_because: IMAGE_FILE_NOT_READY_BECAUSE,
   config: {},
   settings: ["asset", "device_id"],
-  input_ports: [],
+  input_ports: [valueInputReadingNothing("asset", { type: "asset", media: ["image"] }), valueInputReadingNothing("device_id", { type: "string" })],
   output_ports: portsStatingNoStreamFacts("image", "image"),
 };
 

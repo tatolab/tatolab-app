@@ -164,7 +164,7 @@ export type {
   NodeTypeSourceListed,
   NodeTypeListed,
   GraphGeneratorListed,
-  GraphGeneratorPromotedSettingReadFromSource,
+  GraphGeneratorPromotedInputReadFromSource,
   NodeModuleNotReadable,
   NodeTypeDescribedOrWhyNot,
   NodeTypeDescription,
@@ -172,7 +172,6 @@ export type {
   NodeTypeInputDescribed,
   NodeTypePortDescribed,
   NodeTypeInputMode,
-  SettingReadTime,
 } from "@tatolab/runtime-client/contract";
 
 /** The pin type a port of a running graph carries, resolved, and its flow, which the runtime serves together. */
@@ -413,11 +412,6 @@ export function fragmentOfTheNode(node: Pick<GraphNodeOnTheWire, "kind" | "fragm
 /** The port `node` declares for its stream when it is a `GraphInput` or `GraphOutput` the runtime renders as one; `null` on every other node. */
 export function graphInterfacePortOfTheNode(node: Pick<GraphNodeOnTheWire, "components">): GraphInterfacePortOnTheWire | null {
   return node.components.graph_interface ?? null;
-}
-
-/** Whether the running graph holds `part`, a node or a link: the runtime marks `live: false` on one its graph document holds that the running stream has not taken yet. */
-export function isLiveInTheRunningGraph(part: Pick<GraphNodeOnTheWire | GraphLinkOnTheWire, "live">): boolean {
-  return part.live !== false;
 }
 
 /** The bags `node` lost on its inbound link `linkId`, `0` where it counts none. */

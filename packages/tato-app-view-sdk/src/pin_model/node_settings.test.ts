@@ -1,12 +1,12 @@
 import { expect, test } from "vitest";
 import { aGraphNode, aGraphPort, aStreamGraph } from "../stream_graph_builders.js";
 import type { NodeTypeDescription, NodeTypeInputDescribed } from "../studio_readings.js";
-import { settingOfTheDescribedInput } from "./node_pins.js";
+import { isAFieldOfANodeTypeNotYetTyped } from "./node_pins.js";
 import { settingsOfTheNodeNotAmongItsPorts, settingValuesOfTheGraph, valueReadOfTheSetting } from "./node_settings.js";
 
-/** Test Pattern as the runtime describes a node type not yet typed: a stream output, and its config's `width` and `height` as settings read at setup, `height` with a default. */
-const WIDTH: NodeTypeInputDescribed = { name: "width", documentation: "Canvas width.", mode: "setting_only", read: "at_setup" };
-const HEIGHT: NodeTypeInputDescribed = { name: "height", documentation: "", mode: "setting_only", read: "at_setup", default_value: 720 };
+/** Test Pattern as the runtime describes a node type not yet typed: a stream output, and its config's `width` and `height` as inputs that take a value and no wire, `height` with a default. */
+const WIDTH: NodeTypeInputDescribed = { name: "width", documentation: "Canvas width.", mode: "wire_or_value", takes_a_wire: false };
+const HEIGHT: NodeTypeInputDescribed = { name: "height", documentation: "", mode: "wire_or_value", takes_a_wire: false, default_value: 720 };
 const TEST_PATTERN: Pick<NodeTypeDescription, "inputs"> = { inputs: [{ name: "frames", documentation: "", mode: "wire_only" }, WIDTH, HEIGHT] };
 
 test("a_nodes_settings_not_among_its_ports_are_those_its_type_describes_that_its_graph_lists_as_no_input_port", () => {
@@ -36,8 +36,15 @@ test("a_graphs_setting_values_name_each_setting_at_its_level_inside_a_subgraph_t
   ]);
 });
 
-test("a_setting_states_when_its_node_reads_it_at_setup_by_default_and_an_input_that_takes_a_wire_is_no_setting", () => {
-  expect(settingOfTheDescribedInput({ mode: "setting_only", read: "at_setup" })).toEqual({ read: "at_setup" });
-  expect(settingOfTheDescribedInput({ mode: "setting_only" })).toEqual({ read: "at_setup" });
-  expect(settingOfTheDescribedInput({ mode: "wire_or_value" })).toBeNull();
+test("a_field_of_a_node_type_not_yet_typed_states_no_pin_type_and_takes_no_wire", () => {
+  const typed = { pin_type: { kind: "is", pin_type: { type: "float" } } } as const;
+  expect(isAFieldOfANodeTypeNotYetTyped({ takes_a_wire: false })).toBe(true);
+  expect(isAFieldOfANodeTypeNotYetTyped({ ...typed, takes_a_wire: false })).toBe(false);
+  expect(isAFieldOfANodeTypeNotYetTyped({ ...typed, takes_a_wire: true })).toBe(false);
+  expect(isAFieldOfANodeTypeNotYetTyped({})).toBe(false);
+});
+
+test("a_typed_input_the_graph_lists_among_no_port_is_no_setting_of_the_node", () => {
+  const gain: NodeTypeInputDescribed = { name: "gain", documentation: "", pin_type: { kind: "is", pin_type: { type: "float" } }, flow: "value", mode: "wire_or_value" };
+  expect(settingsOfTheNodeNotAmongItsPorts({ inputs: [...TEST_PATTERN.inputs, gain] }, aGraphNode("pattern")).map((setting) => setting.name)).toEqual(["width", "height"]);
 });

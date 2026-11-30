@@ -11,7 +11,6 @@ const RECOVERY_OF_EACH_KIND: Record<StreamDiagnosticKind, StreamDiagnosticRecove
   computed_value_comparison_panicked: "fix_the_code",
   start_refused: "restart_the_playback",
   node_failed: "restart_the_playback",
-  edit_not_live: "restart_the_playback",
   link_not_wired: "restart_the_playback",
   link_refused: "fix_the_link",
   link_pin_types_differ: "fix_the_link",
