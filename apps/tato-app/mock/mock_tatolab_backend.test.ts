@@ -321,7 +321,7 @@ describe("the mock backend's stream actions", () => {
     ]);
   });
 
-  it("serves the recorded Graph Input whose `pin_type` setting chose Float, the sample's `warmth_base`, as the runtime served it, its choice set and undone", async () => {
+  it("serves the recorded Graph Input whose `pin_type` input chose Float, the sample's `warmth_base`, as the runtime served it, its choice set and undone", async () => {
     const { backend } = await runningMockBackend("main_graph=every_pin_kind_with_a_type_choosing_input");
     const settled = async <Answer>(answering: Promise<Answer>): Promise<Answer> => {
       await vi.advanceTimersByTimeAsync(100);
@@ -358,8 +358,8 @@ describe("the mock backend's stream actions", () => {
     expect(pinTypeOf(await settled(backend.describeStreamGraph(MAIN)))?.value).toEqual({ type: "float" });
   });
 
-  it("serves each input's mark as the runtime recorded it, and replays its refusal of a link into a Graph Input's setting", async () => {
-    const { backend } = await runningMockBackend("main_graph=every_pin_kind_with_a_wired_setting&refusal=input_takes_no_wire");
+  it("serves each input's mark as the runtime recorded it, and replays its refusal of a link into a Graph Input's input", async () => {
+    const { backend } = await runningMockBackend("main_graph=every_pin_kind_with_a_wired_value_input&refusal=input_takes_no_wire");
     const settled = async <Answer>(answering: Promise<Answer>): Promise<Answer> => {
       await vi.advanceTimersByTimeAsync(200);
       return answering;
@@ -792,7 +792,7 @@ describe("the mock backend's update dialog", () => {
 });
 
 describe("the mock's declared Graph Inputs", () => {
-  it("serve each Graph Input's lifetime as its `lifetime` setting, as the runtime renders it, so Perform reads `strobe` as reset at Stop", async () => {
+  it("serve each Graph Input's lifetime as its `lifetime` input, as the runtime renders it, so Perform reads `strobe` as reset at Stop", async () => {
     const { backend } = await runningMockBackend("state=running&graph_inputs=declared");
     const reading = backend.describeStreamGraph(MAIN);
     await vi.advanceTimersByTimeAsync(100);

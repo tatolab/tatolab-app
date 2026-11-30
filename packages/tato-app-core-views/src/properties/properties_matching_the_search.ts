@@ -11,7 +11,7 @@ export interface PropertiesMatchingTheSearch {
 }
 
 /**
- * The properties a search for `searchWords` keeps of a node with inputs `inputs`, its settings among them, and outputs
+ * The properties a search for `searchWords` keeps of a node with inputs `inputs`, its value-only ones among them, and outputs
  * `outputs`: one whose name, as written or in words, matches, ignoring case; every property for a blank search.
  */
 export function propertiesMatchingTheSearch(inputs: readonly string[], outputs: readonly string[], searchWords: string): PropertiesMatchingTheSearch {

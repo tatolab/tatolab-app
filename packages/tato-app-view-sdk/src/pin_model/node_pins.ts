@@ -153,7 +153,7 @@ export function openBundlesWith(open: OpenBundles, side: "input" | "output", nam
   return { ...open, [key]: [...names].sort() };
 }
 
-/** The exact type and flow a node type declares for a port, as a card placed now would show them: a type it states exactly, or none while another pin or a setting decides it. */
+/** The exact type and flow a node type declares for a port, as a card placed now would show them: a type it states exactly, or none while another pin or input decides it. */
 export function exactPinOfTheDeclaredPort(declared: Pick<NodeTypePortDescribed, "pin_type" | "flow">): StreamGraphPortPin | null {
   return declared.pin_type?.kind === "is" && declared.flow !== undefined ? { pin_type: declared.pin_type.pin_type, flow: declared.flow } : null;
 }

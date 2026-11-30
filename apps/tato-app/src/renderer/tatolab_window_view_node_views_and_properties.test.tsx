@@ -163,16 +163,16 @@ function nodeTypesListingImageFile(backend: Pick<TatolabBackend, "listNodeTypes"
 
 /**
  * The mock `backend`'s node types as `nodeTypesListingImageFile` gives them, Image File's described with a stand-in `device_id`
- * setting as Microphone Source declares its own: the mock's graph holds no Microphone Source, so a test of the device menu puts
- * the setting on a node it holds.
+ * input as Microphone Source declares its own: the mock's graph holds no Microphone Source, so a test of the device menu puts
+ * the input on a node it holds.
  */
-function nodeTypesListingImageFileWithACaptureDeviceSetting(backend: Pick<TatolabBackend, "listNodeTypes" | "describeNodeTypes">): Pick<TatolabBackend, "listNodeTypes" | "describeNodeTypes"> {
+function nodeTypesListingImageFileWithACaptureDeviceInput(backend: Pick<TatolabBackend, "listNodeTypes" | "describeNodeTypes">): Pick<TatolabBackend, "listNodeTypes" | "describeNodeTypes"> {
   const listingImageFile = nodeTypesListingImageFile(backend);
   return {
     listNodeTypes: listingImageFile.listNodeTypes,
     describeNodeTypes: async (projectDirectory, nodeTypes) => {
       const described = await listingImageFile.describeNodeTypes(projectDirectory, nodeTypes);
-      const deviceIdSetting = {
+      const deviceIdInput = {
         name: "device_id",
         documentation: "Backend-named capture device, as the runtime's `list_audio_capture_devices` lists it. Unset: the backend's default device.",
         pin_type: { kind: "is", pin_type: { type: "string" } },
@@ -184,7 +184,7 @@ function nodeTypesListingImageFileWithACaptureDeviceSetting(backend: Pick<Tatola
         value_json_schema: { anyOf: [{ type: "string" }, { type: "null" }], default: null },
       } as const;
       return {
-        node_types: described.node_types.map((nodeType) => (nodeType.node_type !== IMAGE_FILE || "not_described_because" in nodeType ? nodeType : { ...nodeType, inputs: [...nodeType.inputs, deviceIdSetting] })),
+        node_types: described.node_types.map((nodeType) => (nodeType.node_type !== IMAGE_FILE || "not_described_because" in nodeType ? nodeType : { ...nodeType, inputs: [...nodeType.inputs, deviceIdInput] })),
       };
     },
   };
@@ -433,8 +433,8 @@ describe("the studio", () => {
     expect(wordsAndMark("cue")).toEqual(["No exact type", "untyped"]);
   });
 
-  it("draws a socket on each setting the runtime says takes a wire, hiding a wired one's control and naming what drives it in Properties, and none on a Graph Input's settings", async () => {
-    await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_wired_setting");
+  it("draws a socket on each input the runtime says takes a wire, hiding a wired one's control and naming what drives it in Properties, and none on a Graph Input's value inputs", async () => {
+    await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_wired_value_input");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     const card = (nodeName: string) => streamGraph.querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"]`) ?? expect.unreachable(`no ${nodeName} card`);
     const inputRowsOf = (nodeName: string) =>
@@ -608,12 +608,12 @@ describe("the studio", () => {
     expect(assetWords().value).toBe("media/poster.png");
   });
 
-  it("draws the audio capture device control for a setting naming a capture device, lists it the machine's audio inputs, sends the device it picks, and shows it a value set elsewhere", { timeout: 30_000 }, async () => {
+  it("draws the audio capture device control for an input naming a capture device, lists it the machine's audio inputs, sends the device it picks, and shows it a value set elsewhere", { timeout: 30_000 }, async () => {
     const mockBackend = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams("state=node-not-ready")));
     const deviceValuesSent: unknown[] = [];
     await mountedWindowOverTheMock("state=node-not-ready", {
       ...mockBackend,
-      ...nodeTypesListingImageFileWithACaptureDeviceSetting(mockBackend),
+      ...nodeTypesListingImageFileWithACaptureDeviceInput(mockBackend),
       transactInTheOpenProject: async (operations, mode, idempotencyKey) => {
         for (const operation of operations) {
           if (operation.operation === "set_node_input_value" && operation.input === "device_id") deviceValuesSent.push("value" in operation ? operation.value : "no value");

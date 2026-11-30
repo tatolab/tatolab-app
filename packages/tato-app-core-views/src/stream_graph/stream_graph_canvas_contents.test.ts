@@ -233,7 +233,7 @@ test("an_input_that_holds_a_value_is_addressed_by_its_nodes_id_at_the_level_draw
   expect(streamGraphCanvasContents(linked, NONE_DESCRIBED, null, level).nodes.find((node) => node.node_id === "invert")?.inputs.map((input) => input.value_address)).toEqual([null]);
 });
 
-test("a_cards_inputs_are_its_ports_and_then_each_setting_of_a_node_type_not_yet_typed_addressed_where_its_value_is_kept", () => {
+test("a_cards_inputs_are_its_ports_and_then_each_input_of_a_node_type_not_yet_typed_addressed_where_its_value_is_kept", () => {
   const described: NodeTypeDescription = {
     node_type: "nodes.invert:Effect",
     described_from: "interpreter",
@@ -261,7 +261,7 @@ test("a_cards_inputs_are_its_ports_and_then_each_setting_of_a_node_type_not_yet_
   ]);
 });
 
-test("each_input_takes_a_wire_as_the_graph_marks_it_else_as_its_node_type_does_and_a_setting_a_link_feeds_holds_no_value_and_reads_its_wire", () => {
+test("each_input_takes_a_wire_as_the_graph_marks_it_else_as_its_node_type_does_and_a_value_input_a_link_feeds_holds_no_value_and_reads_its_wire", () => {
   const described: NodeTypeDescription = {
     node_type: "nodes.gateway:Gateway",
     described_from: "interpreter",

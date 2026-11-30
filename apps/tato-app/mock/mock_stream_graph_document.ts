@@ -70,10 +70,10 @@ function memberValuesAsTheRuntimeRendersThem(port: MockGraphPort, linksIntoThePo
   };
 }
 
-/** What the input `port` of `node` reads while unlinked: for one of its settings, the value its config holds, else the default the port reads, as the runtime renders a view's settings reading its node's config; for every other input, what the port reads. */
-function valueReadOfTheInput(node: Pick<MockGraphNode, "config" | "settings">, port: MockGraphPort): MockGraphPort {
+/** What the input `port` of `node` reads while unlinked: for one of its config inputs, the value its config holds, else the default the port reads, as the runtime renders a view's settings reading its node's config; for every other input, what the port reads. */
+function valueReadOfTheInput(node: Pick<MockGraphNode, "config" | "config_inputs">, port: MockGraphPort): MockGraphPort {
   const held = node.config[port.name];
-  if (node.settings?.includes(port.name) !== true || held === undefined || held === null) return port;
+  if (node.config_inputs?.includes(port.name) !== true || held === undefined || held === null) return port;
   return { ...port, value_read: { value: held, comes_from: "saved" } };
 }
 
@@ -118,7 +118,7 @@ function portTheInterfaceNodeNames(node: MockGraphNode): string | null {
   return typeof port === "string" ? port : null;
 }
 
-/** The port `node` declares as the runtime renders its `graph_interface`: a top-level Input a client writes, while it reads `nodeState` `Running`, carrying the pin type its `value` port carries, as its `pin_type` setting chose it, and what its `value` input reads, else the `value` the mock keeps in the config of an Input it added with no `value` input; `null` for a node that is no interface node. */
+/** The port `node` declares as the runtime renders its `graph_interface`: a top-level Input a client writes, while it reads `nodeState` `Running`, carrying the pin type its `value` port carries, as its `pin_type` input chose it, and what its `value` input reads, else the `value` the mock keeps in the config of an Input it added with no `value` input; `null` for a node that is no interface node. */
 function graphInterfacePortAsTheRuntimeRendersIt(node: MockGraphNode, nodeState: string | null, isTopLevel: boolean): StreamGraphInterfacePort | null {
   const direction = node.type === "tatolab.stream:GraphInput" ? "input" : node.type === "tatolab.stream:GraphOutput" ? "output" : null;
   const port = portTheInterfaceNodeNames(node);

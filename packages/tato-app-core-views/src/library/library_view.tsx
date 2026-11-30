@@ -155,7 +155,7 @@ function DetailsOfTheDeclaration({ declaration, nodeTypeActions }: { declaration
               />
             </div>
           </PropertySection>
-          <PropertySection title="Promoted config">
+          <PropertySection title="Promoted inputs">
             {graphGenerator.promoted_inputs.length === 0 ? (
               <p className="px-1 text-xs text-fg-3">None</p>
             ) : (

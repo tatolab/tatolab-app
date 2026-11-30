@@ -158,13 +158,13 @@ function whyTheNodeHasNoInsideToEdit(subgraph: MockGraphNode | undefined, subgra
   return `node ${subgraphId} \`${subgraph.name}\` is no subgraph, so it has no inside to edit`;
 }
 
-/** Whether `held`, a `pin_type` setting's value, is a pin type of a built-in type, as the mock trusts the Studio to send one. */
+/** Whether `held`, a `pin_type` input's value, is a pin type of a built-in type, as the mock trusts the Studio to send one. */
 function isAPinTypeOfABuiltInType(held: JsonValue | undefined): held is JsonValue & PinType {
   return isAJsonObject(held) && BUILT_IN_PIN_TYPES.some((builtInPinType) => builtInPinType.name === held["type"]);
 }
 
-/** The annotations of a Graph Input's `value` its settings state, as the runtime serves them on that input: its `range` as `[lowest, highest]`, `step`, `unit`, `meaning` and `control`. */
-function annotationsOfTheGraphInputSettings(config: Readonly<Record<string, JsonValue>>): NonNullable<MockGraphPort["annotations"]> {
+/** The annotations of a Graph Input's `value` its inputs state, as the runtime serves them on that input: its `range` as `[lowest, highest]`, `step`, `unit`, `meaning` and `control`. */
+function annotationsOfTheGraphInputValues(config: Readonly<Record<string, JsonValue>>): NonNullable<MockGraphPort["annotations"]> {
   const range = config["range"];
   const [minimum, maximum] = Array.isArray(range) && range.length === 2 ? range : [];
   const { step, unit, meaning, control } = config;
@@ -180,8 +180,8 @@ function annotationsOfTheGraphInputSettings(config: Readonly<Record<string, Json
 /**
  * The one port `value` a Graph Input declares as its output and a Graph Output as its input, of the family its config names, as the
  * runtime builds an interface node no registry lists. A Graph Input whose `config` chooses a `pin_type` carries a value of that
- * type on its `value` ports, its input, a setting that takes no wire, reading the value its config saves, as `value` or formerly
- * `default`, and serving the annotations its settings state.
+ * type on its `value` ports, its input, one that takes no wire, reading the value its config saves, as `value` or formerly
+ * `default`, and serving the annotations its inputs state.
  */
 function portsOfTheInterfaceNode(type: typeof GRAPH_INPUT_NODE_TYPE | typeof GRAPH_OUTPUT_NODE_TYPE, family: PortFamily | null, config: Readonly<Record<string, JsonValue>> = {}): Pick<MockGraphNode, "input_ports" | "output_ports"> {
   const valuePort: MockGraphPort = { name: "value", family, stream_facts: null, values_checked: null, pin: null, value_read: null };
@@ -190,7 +190,7 @@ function portsOfTheInterfaceNode(type: typeof GRAPH_INPUT_NODE_TYPE | typeof GRA
   if (!isAPinTypeOfABuiltInType(pinType)) return { input_ports: [], output_ports: [valuePort] };
   const typedPort: MockGraphPort = { ...valuePort, family: FAMILY_CARRYING_A_PIN_OF[pinType.type] ?? family, pin: { pin_type: pinType, flow: "value" } };
   const saved = config["value"] ?? config["default"] ?? null;
-  const annotations = annotationsOfTheGraphInputSettings(config);
+  const annotations = annotationsOfTheGraphInputValues(config);
   return {
     input_ports: [{ ...typedPort, value_read: saved === null ? { value: null, comes_from: null } : { value: saved, comes_from: "saved" }, takes_a_wire: false, ...(Object.keys(annotations).length === 0 ? {} : { annotations }) }],
     output_ports: [typedPort],
@@ -367,14 +367,14 @@ function fireTheTriggerInput(graph: MockGraphLevel, node: MockGraphNode, input: 
   }
 }
 
-/** Whether `input` is a setting of a Graph Input or Output the mock drew no port of, as for one a transaction added: any input of it the mock draws no port of. */
-function isASettingOfAGraphInputOrOutput(node: Pick<MockGraphNode, "type" | "input_ports">, input: string): boolean {
+/** Whether `input` is an input of a Graph Input or Output the mock drew no port of, as for one a transaction added: any input of it the mock draws no port of. */
+function isAnInputOfAGraphInputOrOutputWithNoPort(node: Pick<MockGraphNode, "type" | "input_ports">, input: string): boolean {
   return (node.type === GRAPH_INPUT_NODE_TYPE || node.type === GRAPH_OUTPUT_NODE_TYPE) && !node.input_ports.some((port) => port.name === input);
 }
 
-/** Whether `input` is a setting of `node` held in its config: one it names among its settings, or a field of a node type not yet typed that its node type describes and that is none of its ports. */
-function isASettingOfTheNode(node: Pick<MockGraphNode, "type" | "settings" | "input_ports">, input: string, nodeTypesDescribed: readonly NodeTypeDescription[]): boolean {
-  if (node.settings?.includes(input) === true) return true;
+/** Whether `input` is an input of `node` held in its config: one it names among its config inputs, or a field of a node type not yet typed that its node type describes and that is none of its ports. */
+function isAnInputHeldInTheNodesConfig(node: Pick<MockGraphNode, "type" | "config_inputs" | "input_ports">, input: string, nodeTypesDescribed: readonly NodeTypeDescription[]): boolean {
+  if (node.config_inputs?.includes(input) === true) return true;
   const described = nodeTypesDescribed.find((nodeType) => nodeType.node_type === node.type);
   return described?.inputs.some((describedInput) => describedInput.name === input && isAFieldOfANodeTypeNotYetTyped(describedInput)) === true && !node.input_ports.some((port) => port.name === input);
 }
@@ -451,14 +451,14 @@ export function applyMockGraphTransaction(
     switch (operation.operation) {
       case "set_node_input_value": {
         const node = nodeNamed(operation.node);
-        const isAnInterfaceSetting = isASettingOfAGraphInputOrOutput(node, operation.input);
-        if (isAnInterfaceSetting || isASettingOfTheNode(node, operation.input, nodeTypesDescribed)) {
+        const isAnInterfaceInput = isAnInputOfAGraphInputOrOutputWithNoPort(node, operation.input);
+        if (isAnInterfaceInput || isAnInputHeldInTheNodesConfig(node, operation.input, nodeTypesDescribed)) {
           const to = jsonTheActionCarries(operation.value ?? null, "value");
           const from = node.config[operation.input] ?? null;
-          const { [operation.input]: _taken, ...configWithoutTheSetting } = node.config;
-          node.config = to === null ? configWithoutTheSetting : { ...node.config, [operation.input]: to };
-          if (isAnInterfaceSetting) {
-            // The Graph Input or Output's ports follow its settings, as its type and annotations are set on it.
+          const { [operation.input]: _taken, ...configWithoutTheInput } = node.config;
+          node.config = to === null ? configWithoutTheInput : { ...node.config, [operation.input]: to };
+          if (isAnInterfaceInput) {
+            // The Graph Input or Output's ports follow its inputs, as its type and annotations are set on it.
             const interfaceType = node.type === GRAPH_INPUT_NODE_TYPE ? GRAPH_INPUT_NODE_TYPE : GRAPH_OUTPUT_NODE_TYPE;
             const familyHeld = (interfaceType === GRAPH_INPUT_NODE_TYPE ? node.output_ports[0]?.family : node.input_ports[0]?.family) ?? null;
             Object.assign(node, portsOfTheInterfaceNode(interfaceType, familyHeld, node.config));

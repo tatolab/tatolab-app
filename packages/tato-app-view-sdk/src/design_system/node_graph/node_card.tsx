@@ -233,7 +233,7 @@ function NodeGraphPinGroupSlotButtons({ graphNode, pin }: { graphNode: Pick<Node
 /** What a card's header and pin rows draw of a node. */
 type NodeGraphCardFaceNode = Pick<NodeGraphCanvasNode, "title" | "type_name" | "description" | "condition" | "inputs" | "outputs" | "is_collapsed" | "kind">;
 
-/** A card's header and its rows, one full-width row per pin, outputs first, then settings, then the other inputs; the canvas and a preview outside it both draw it, and `socketOfThePin` draws the socket of each pin that takes a wire. */
+/** A card's header and its rows, one full-width row per pin, outputs first, then the inputs; the canvas and a preview outside it both draw it, and `socketOfThePin` draws the socket of each pin that takes a wire. */
 function NodeGraphCardHeaderAndPinRows({
   graphNode,
   beforeTheTitle = null,
