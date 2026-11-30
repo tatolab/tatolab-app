@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { Effect, Exit } from "effect";
+import { Effect, Exit, Fiber, Stream } from "effect";
 import { expect, test } from "vitest";
 import type { StreamGraphInputValueChange } from "../shared/tatolab_backend_contract.js";
 import { fakeRuntimeOfConnections, pushesFollowedOverALiveRuntime, refusedByTheOperation, runOnATestClock, settle } from "./control_connection_test_support.js";
@@ -140,13 +140,32 @@ test("each_recorded_value_change_reaches_only_the_windows_following_its_stream_a
   ]);
 });
 
-/** Against a real runtime holding the stream loaded, one of whose top-level nodes has an unlinked input reading a number: the same variables as the test above. */
-test.skipIf(liveLocalApiSocket === "" || liveLoadedStream === "")("a_real_runtime_sends_a_window_following_a_stream_each_value_set_live_and_no_graph_change", async () => {
+/**
+ * Against a real runtime holding the stream loaded, one of whose top-level nodes has an unlinked input reading a number: the same variables as the
+ * test above. The runtime sends each input at most once each 33 ms, the newest kept and the last always sent, so a window is sent the values set
+ * live in order, as many as that leaves, and ends on the value the input reads once cleared. A playing stream's other graph changes, such as its
+ * drops or a node's state, still reach the window as a graph to read again; a connection following the stream the same way is sent no `edited`.
+ */
+test.skipIf(liveLocalApiSocket === "" || liveLoadedStream === "")("a_real_runtime_sends_a_window_following_a_stream_each_value_set_live_and_no_graph_change", { timeout: 30_000 }, async () => {
   const liveRuntime = pushesFollowedOverALiveRuntime(liveLocalApiSocket);
   const studioWindow = windowRecordingWhatItIsSent();
+  const graphChangesSentAlongside: string[] = [];
+  let subscribedAlongside = false;
+  const followingAlongside = liveRuntime.runFork(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const connection = yield* (yield* RuntimeControl).connect;
+        yield* connection.call("subscribe_stream_graph_changes", { streams: [liveLoadedStream] });
+        yield* connection.call("subscribe_input_value_changes", { streams: [liveLoadedStream] });
+        subscribedAlongside = true;
+        yield* connection.notifications("stream_graph_changed").pipe(Stream.runForEach((changed) => Effect.sync(() => graphChangesSentAlongside.push(changed.change))));
+      }),
+    ),
+  );
   try {
     await liveRuntime.runPromise(StreamGraphsFollowed.use((followed) => followed.follow(liveLoadedStream, studioWindow)));
     await expect.poll(() => studioWindow.sent.length, { timeout: 5_000 }).toBe(1);
+    await expect.poll(() => subscribedAlongside, { timeout: 5_000 }).toBe(true);
 
     const graph = await liveRuntime.runPromise(RuntimeControl.use((runtimeControl) => runtimeControl.call("graph", { stream: liveLoadedStream })));
     const graphRead = isAJsonObject(graph) ? graph : null;
@@ -168,12 +187,15 @@ test.skipIf(liveLocalApiSocket === "" || liveLoadedStream === "")("a_real_runtim
     for (const value of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]) expect(Exit.isSuccess(await setTheInput(value))).toBe(true);
     await setTheInput(null);
 
-    const pushedAfterTheFirstRead = (): readonly [string, StreamGraphInputValueChange | null][] => studioWindow.sent.slice(1);
-    await expect.poll(() => pushedAfterTheFirstRead().some(([, inputValueChange]) => inputValueChange?.value_read.comes_from === "live" && inputValueChange.value_read.value === 0.8), { timeout: 5_000 }).toBe(true);
-    await expect.poll(() => pushedAfterTheFirstRead().at(-1)?.[1]?.value_read.comes_from, { timeout: 5_000 }).toBeOneOf(["saved", "default", null]);
-    expect(pushedAfterTheFirstRead().filter(([, inputValueChange]) => inputValueChange === null)).toEqual([]);
-    expect(pushedAfterTheFirstRead().every(([, inputValueChange]) => inputValueChange?.node === numberInput.node && inputValueChange.input === numberInput.input)).toBe(true);
+    const valueChangesPushedAfterTheFirstRead = (): readonly StreamGraphInputValueChange[] => studioWindow.sent.slice(1).flatMap(([, inputValueChange]) => (inputValueChange === null ? [] : [inputValueChange]));
+    await expect.poll(() => valueChangesPushedAfterTheFirstRead().at(-1)?.value_read.comes_from, { timeout: 5_000 }).toBeOneOf(["saved", "default", null]);
+    const liveValuesPushed = valueChangesPushedAfterTheFirstRead().flatMap((inputValueChange) => (inputValueChange.value_read.comes_from === "live" ? [inputValueChange.value_read.value] : []));
+    expect(liveValuesPushed.length).toBeGreaterThan(0);
+    expect(liveValuesPushed).toEqual([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8].filter((value) => liveValuesPushed.includes(value)));
+    expect(valueChangesPushedAfterTheFirstRead().every((inputValueChange) => inputValueChange.node === numberInput.node && inputValueChange.input === numberInput.input)).toBe(true);
+    expect(graphChangesSentAlongside.filter((change) => change === "edited")).toEqual([]);
   } finally {
+    await liveRuntime.runPromise(Fiber.interrupt(followingAlongside));
     await liveRuntime.dispose();
   }
 });

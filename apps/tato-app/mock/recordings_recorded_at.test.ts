@@ -32,10 +32,10 @@ const CONTRACT_VERSION_OF_EACH_RECORDING: Readonly<Record<string, { readonly con
 
 test("each recording names the contract version of the runtime it was recorded from", () => {
   expect(RECORDINGS.length).toBeGreaterThan(0);
-  expect(Object.keys(CONTRACT_VERSION_OF_EACH_RECORDING).toSorted()).toEqual(RECORDINGS.toSorted());
+  expect(Object.keys(CONTRACT_VERSION_OF_EACH_RECORDING).sort()).toEqual([...RECORDINGS].sort());
 });
 
 test("a recording is from the contract the app reads, but for those still to be recorded again", () => {
   const olderThanTheApp = RECORDINGS.filter((recording) => (CONTRACT_VERSION_OF_EACH_RECORDING[recording]?.contract_version ?? 0) < CONTROL_CONTRACT_VERSION);
-  expect(olderThanTheApp.toSorted()).toEqual([...RECORDINGS_STILL_FROM_AN_OLDER_CONTRACT].toSorted());
+  expect([...olderThanTheApp].sort()).toEqual([...RECORDINGS_STILL_FROM_AN_OLDER_CONTRACT].sort());
 });
