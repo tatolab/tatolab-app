@@ -249,7 +249,7 @@ describe("the studio's Activity panel", () => {
     ]);
   });
 
-  it("ends a sync that just ended with nothing to install as up to date, and one whose last phase is not installed as installed with no lines", () => {
+  it("ends a sync that just ended with nothing to install as up to date, and one whose last phase is not installed as failed while its stream still loads", () => {
     const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
     const endedAt = (phase: string): StudioActivitySources => ({
       ...NOTHING_UNDER_WAY,
@@ -263,7 +263,13 @@ describe("the studio's Activity panel", () => {
       ],
     });
     expect(nextStudioActivityLog(installing, endedAt("installed")).ended[0]).toMatchObject({ kind: "done", detail: "Packages already up to date", package_lines: [] });
-    expect(nextStudioActivityLog(installing, endedAt("installing")).ended[0]).toMatchObject({ kind: "done", detail: "Installed", package_lines: [] });
+    expect(nextStudioActivityLog(installing, endedAt("installing")).ended[0]).toEqual({
+      activity_id: "python_packages:/Users/jonathanf/Documents/Tato Studio/Night Show",
+      title: "Night Show's Python packages",
+      kind: "failed",
+      refusal: "uv stopped before it installed Night Show's packages; the stream's failure says why.",
+    });
+    expect(nextStudioActivityLog(installing, endedAt("building")).ended[0]).toMatchObject({ kind: "failed" });
   });
 
   it("adds an ended row for a sync that started and ended between two statuses, which no status showed under way, and adds none when that status is sent again", () => {

@@ -550,7 +550,7 @@ export function ModuleManagerWindowView({
           label="Marketplace, or the open project's modules"
           choices={[
             { choice: "marketplace", label: "Marketplace" },
-            { choice: "added_to_this_project", label: projectName, count: rowCounts.project.all },
+            { choice: "added_to_this_project", label: "Installed modules", count: rowCounts.project.all },
           ]}
           chosen={modulesShown}
           onChosen={showTheTab}
@@ -563,8 +563,8 @@ export function ModuleManagerWindowView({
         )}
         <div className="flex min-w-0 flex-1 justify-center">
           <SearchField
-            label={modulesShown === "marketplace" ? "Search modules, samples and nodes" : `Search the modules in ${projectName}`}
-            placeholder={modulesShown === "marketplace" ? "Search modules, samples and nodes" : `Search the modules in ${projectName}`}
+            label={modulesShown === "marketplace" ? "Search modules, samples and nodes" : "Search installed modules"}
+            placeholder={modulesShown === "marketplace" ? "Search modules, samples and nodes" : "Search installed modules"}
             text={searchText}
             onTextChanged={(text) => {
               setSearchText(text);

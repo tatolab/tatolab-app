@@ -197,8 +197,11 @@ function endOfThePythonPackagesActivity(activity: StudioActivity, projectFolder:
     return { activity_id: activity.activity_id, title: activity.title, kind: "failed", refusal: failedStream.failed_because ?? `${failedStream.display_name} failed.` };
   }
   const endedSync = sources.projectVenvSyncsJustEnded.find((syncJustEnded) => syncJustEnded.project_directory === projectFolder)?.venv_sync ?? null;
-  if (endedSync === null || endedSync.phase !== "installed") {
+  if (endedSync === null) {
     return { activity_id: activity.activity_id, title: activity.title, kind: "done", detail: "Installed", package_lines: [] };
+  }
+  if (endedSync.phase !== "installed") {
+    return { activity_id: activity.activity_id, title: activity.title, kind: "failed", refusal: `uv stopped before it installed ${projectNameOfTheFolder(projectFolder)}'s packages; the stream's failure says why.` };
   }
   return { activity_id: activity.activity_id, title: activity.title, kind: "done", detail: detailAndProgressOfTheSync(endedSync).detail, package_lines: endedSync.packages.map(packageLineOf) };
 }

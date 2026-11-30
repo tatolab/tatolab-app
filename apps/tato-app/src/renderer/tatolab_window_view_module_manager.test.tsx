@@ -40,7 +40,7 @@ describe("Module manager", () => {
 
     await shown('[data-module-manager-row="import:lobby-wall"]');
     expect(document.querySelector("[data-studio-menu]")).toBeNull();
-    expect(textOf('[data-module-manager-show="added_to_this_project"]')).toBe("Pulse Stage1");
+    expect(textOf('[data-module-manager-show="added_to_this_project"]')).toBe("Installed modules1");
     expect(textOf("[data-module-manager-project-name]")).toBe("Pulse Stage");
     expect(document.body.textContent).not.toContain("This project");
     expect(moduleManagerRow("import:lobby-wall").textContent).toContain("1 view");
@@ -475,7 +475,7 @@ describe("Module manager", () => {
     openThePageOf("catalog:tatolab-camera");
     pressed(await waitFor(() => (document.querySelector("[data-module-manager-import]") === null ? expect.unreachable("no Add") : "[data-module-manager-import]")));
     await shown('[data-module-manager-added="catalog:tatolab-camera"]');
-    await waitFor(() => expect(textOf('[data-module-manager-show="added_to_this_project"]')).toBe("Pulse Stage2"));
+    await waitFor(() => expect(textOf('[data-module-manager-show="added_to_this_project"]')).toBe("Installed modules2"));
 
     pressed("[data-module-manager-back]");
     pressed('[data-module-manager-show="added_to_this_project"]');
