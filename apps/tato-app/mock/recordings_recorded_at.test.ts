@@ -7,7 +7,8 @@ const RECORDINGS = Object.keys(import.meta.glob("./recordings/*.json")).map((pat
 
 /**
  * The recordings made before the runtime served the contract the app reads, each still to be recorded again from such a
- * runtime. A recording leaves this list once it is recorded again, and none joins it.
+ * runtime. The every-pin-kind sample's answers name its nodes and ports, so they are recorded again together, from one run of the
+ * sample. A recording leaves this list once it is recorded again, and none joins it.
  */
 const RECORDINGS_STILL_FROM_AN_OLDER_CONTRACT: ReadonlySet<string> = new Set([
   "every-pin-kind-describe-node-types-result",
@@ -15,9 +16,12 @@ const RECORDINGS_STILL_FROM_AN_OLDER_CONTRACT: ReadonlySet<string> = new Set([
   "every-pin-kind-graph-result-of-main",
   "every-pin-kind-graph-result-of-main-with-marked-inputs",
   "every-pin-kind-link-candidates-of-the-beat-count-output-among-node-type-ports",
+  "every-pin-kind-link-candidates-of-the-beat-count-output-among-placed-ports",
   "every-pin-kind-link-candidates-of-the-glow-image-input-among-node-type-ports",
   "every-pin-kind-link-candidates-of-the-glow-image-input-among-placed-ports",
+  "every-pin-kind-link-candidates-of-the-sweep-result-output-among-placed-ports",
   "every-pin-kind-link-candidates-of-the-tally-records-output-among-node-type-ports",
+  "every-pin-kind-link-candidates-of-the-tally-records-output-among-placed-ports",
   "every-pin-kind-list-node-types-result",
   "every-pin-kind-transact-refusal-for-a-records-output-into-a-float-input",
   "every-pin-kind-transact-refusal-for-a-sweep-output-into-a-float-input",

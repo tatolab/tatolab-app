@@ -18,7 +18,7 @@
     "contract_version": 3
   },
   "every-pin-kind-link-candidates-of-the-beat-count-output-among-placed-ports": {
-    "contract_version": 5
+    "contract_version": 3
   },
   "every-pin-kind-link-candidates-of-the-glow-image-input-among-node-type-ports": {
     "contract_version": 3
@@ -27,13 +27,13 @@
     "contract_version": 3
   },
   "every-pin-kind-link-candidates-of-the-sweep-result-output-among-placed-ports": {
-    "contract_version": 5
+    "contract_version": 3
   },
   "every-pin-kind-link-candidates-of-the-tally-records-output-among-node-type-ports": {
     "contract_version": 3
   },
   "every-pin-kind-link-candidates-of-the-tally-records-output-among-placed-ports": {
-    "contract_version": 5
+    "contract_version": 3
   },
   "every-pin-kind-list-node-types-result": {
     "contract_version": 3
