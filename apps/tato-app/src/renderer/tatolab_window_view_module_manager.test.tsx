@@ -35,12 +35,13 @@ describe("Module manager", () => {
   const shownTab = () => document.querySelector('[data-module-manager-show][aria-pressed="true"]')?.getAttribute("data-module-manager-show");
   const searchField = () => document.querySelector<HTMLInputElement>("input[data-module-manager-search]") ?? document.querySelector<HTMLInputElement>("[data-module-manager-search] input") ?? expect.unreachable("no search");
 
-  it("names the project's tab and its page after the open project, and lists its modules as the runtime does with what each adds and where it was copied from", async () => {
+  it("names the project's tab Installed modules and its page after the open project, and lists its modules as the runtime does with what each adds and where it was copied from", async () => {
     await mountedWindowOverTheMock("state=running&studio_views=fixture&module_manager=open&module_manager_section=added_to_this_project");
 
     await shown('[data-module-manager-row="import:lobby-wall"]');
     expect(document.querySelector("[data-studio-menu]")).toBeNull();
-    expect(textOf('[data-module-manager-show="added_to_this_project"]')).toBe("Pulse Stage1");
+    expect(textOf('[data-module-manager-show="added_to_this_project"]')).toBe("Installed modules1");
+    expect(searchField().placeholder).toBe("Search installed modules");
     expect(textOf("[data-module-manager-project-name]")).toBe("Pulse Stage");
     expect(document.body.textContent).not.toContain("This project");
     expect(moduleManagerRow("import:lobby-wall").textContent).toContain("1 view");
@@ -475,7 +476,7 @@ describe("Module manager", () => {
     openThePageOf("catalog:tatolab-camera");
     pressed(await waitFor(() => (document.querySelector("[data-module-manager-import]") === null ? expect.unreachable("no Add") : "[data-module-manager-import]")));
     await shown('[data-module-manager-added="catalog:tatolab-camera"]');
-    await waitFor(() => expect(textOf('[data-module-manager-show="added_to_this_project"]')).toBe("Pulse Stage2"));
+    await waitFor(() => expect(textOf('[data-module-manager-show="added_to_this_project"]')).toBe("Installed modules2"));
 
     pressed("[data-module-manager-back]");
     pressed('[data-module-manager-show="added_to_this_project"]');

@@ -224,9 +224,9 @@ export function updatesCountWordsOf(updatesCount: number): string {
   return countedWords(updatesCount, "update");
 }
 
-/** What the window's footer counts: the project's modules, the Marketplace's entries, and the updates found when there are any. */
-export function moduleCountsWordsOf(projectName: string, rowCounts: ReturnType<typeof moduleRowCountsOf>): string {
-  return [`${rowCounts.project.all} in ${projectName}`, `${rowCounts.marketplace.all} in the Marketplace`, ...(rowCounts.project.updates > 0 ? [updatesCountWordsOf(rowCounts.project.updates)] : [])].join(" · ");
+/** What the window's footer counts: the project's installed modules, the Marketplace's entries, and the updates found when there are any. */
+export function moduleCountsWordsOf(rowCounts: ReturnType<typeof moduleRowCountsOf>): string {
+  return [`${rowCounts.project.all} installed`, `${rowCounts.marketplace.all} in the Marketplace`, ...(rowCounts.project.updates > 0 ? [updatesCountWordsOf(rowCounts.project.updates)] : [])].join(" · ");
 }
 
 /** What the window's footer says is in progress: nothing, the one thing under way in its own words, or how many are and each one's words. */

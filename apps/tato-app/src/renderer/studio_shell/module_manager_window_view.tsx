@@ -550,7 +550,7 @@ export function ModuleManagerWindowView({
           label="Marketplace, or the open project's modules"
           choices={[
             { choice: "marketplace", label: "Marketplace" },
-            { choice: "added_to_this_project", label: projectName, count: rowCounts.project.all },
+            { choice: "added_to_this_project", label: "Installed modules", count: rowCounts.project.all },
           ]}
           chosen={modulesShown}
           onChosen={showTheTab}
@@ -563,8 +563,8 @@ export function ModuleManagerWindowView({
         )}
         <div className="flex min-w-0 flex-1 justify-center">
           <SearchField
-            label={modulesShown === "marketplace" ? "Search modules, samples and nodes" : `Search the modules in ${projectName}`}
-            placeholder={modulesShown === "marketplace" ? "Search modules, samples and nodes" : `Search the modules in ${projectName}`}
+            label={modulesShown === "marketplace" ? "Search modules, samples and nodes" : "Search installed modules"}
+            placeholder={modulesShown === "marketplace" ? "Search modules, samples and nodes" : "Search installed modules"}
             text={searchText}
             onTextChanged={(text) => {
               setSearchText(text);
@@ -591,7 +591,7 @@ export function ModuleManagerWindowView({
           rowCount={rowsOfTheTabShown.length}
           previousRowId={pageOpen.previousRowId}
           nextRowId={pageOpen.nextRowId}
-          cameFromWords={modulesShown === "marketplace" ? "Marketplace" : projectName}
+          cameFromWords={modulesShown === "marketplace" ? "Marketplace" : "Installed modules"}
           work={workOf(pageOpen.row)}
           addFollowed={pageOpen.row.catalog_entry === null ? null : (marketplaceAddsFollowedByName[pageOpen.row.catalog_entry.name] ?? null)}
           projectName={projectName}
@@ -666,7 +666,7 @@ export function ModuleManagerWindowView({
       </main>
       <footer className="flex h-7 shrink-0 items-center gap-4 border-t bg-chrome px-4 text-2xs text-fg-3">
         <span className="truncate" data-module-manager-counts="">
-          {moduleCountsWordsOf(projectName, rowCounts)}
+          {moduleCountsWordsOf(rowCounts)}
         </span>
         <span className="ml-auto min-w-0 truncate" role="status" data-module-manager-in-progress="">
           {workInProgressWordsOf(everyWorkUnderWay)}
