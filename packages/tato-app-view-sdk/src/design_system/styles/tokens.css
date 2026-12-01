@@ -22,6 +22,7 @@
   --color-window: var(--window);
   --color-studio-frame: var(--studio-frame);
   --color-studio-area: var(--studio-area);
+  --color-studio-viewer: var(--studio-viewer);
   --color-studio-area-header: var(--studio-area-header);
   --color-studio-area-header-line: var(--studio-area-header-line);
   --color-studio-menu-bar: var(--studio-menu-bar);
@@ -151,6 +152,11 @@
   --studio-area-outline: #2c2c31;
   --studio-area-header: #202023;
   --studio-area-header-line: #111113;
+  /* What a viewer draws behind its picture and in place of one: flat, and darker than an area, as a monitor is. */
+  --studio-viewer: #111113;
+  /* The two squares of the checker behind a picture's transparent pixels. */
+  --studio-viewer-checker-light: #3a3a3f;
+  --studio-viewer-checker-dark: #2a2a2e;
   --studio-control: #2b2b2f;
   --studio-control-open: #34343a;
   /* How far a ranged number lies across its range, filled behind its field. */

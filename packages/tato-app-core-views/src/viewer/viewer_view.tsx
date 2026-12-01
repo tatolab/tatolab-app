@@ -64,7 +64,7 @@ export function PortViewerPicture({
   portWords: string;
   /** What the played port states of its stream, with the pin type it carries, `null` for none. */
   streamFactsOfThePort: Pick<StreamGraphPort, "stream_facts" | "values_checked"> & { pin_type: PinType | null };
-  /** Draws the editor's checker behind the picture, which shows through the transparent frames the runtime sends while the node is not ready. */
+  /** Marks the preview of a node the runtime reports not ready, whose frames arrive transparent, showing the checker behind the picture. */
   isTheNodeNotReady: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -86,7 +86,13 @@ export function PortViewerPicture({
     };
     const canvas = canvasRef.current;
     if (canvas === null) return;
+    let pictureAspect = "";
     const pictureDrawn = new LatestPortViewerPictureDrawnEachAnimationFrame(canvas, (picture, isDrawn) => {
+      const drawnAspect = canvas.height > 0 ? String(canvas.width / canvas.height) : "";
+      if (isDrawn && drawnAspect !== pictureAspect) {
+        pictureAspect = drawnAspect;
+        canvas.style.setProperty("--port-preview-picture-aspect", drawnAspect);
+      }
       if (isDrawn) showThePicture(picture.format_wire_name);
       else if (shownKind !== "undrawable") show({ kind: "undrawable", format_wire_name: picture.format_wire_name });
     });
@@ -127,7 +133,9 @@ export function PortViewerPicture({
       data-viewer-port-state={shown.kind}
       data-viewer-node-not-ready={isTheNodeNotReady || undefined}
     >
-      <canvas ref={canvasRef} aria-label={`Live picture of ${portWords}`} className={isAPicture ? "block size-full object-contain" : "hidden"} data-viewer-picture="" />
+      <div className={isAPicture ? "port-preview-picture-area" : "hidden"}>
+        <canvas ref={canvasRef} aria-label={`Live picture of ${portWords}`} className="port-preview-picture block" data-viewer-picture="" />
+      </div>
       {isAPicture && streamFactsWords !== "" && (
         <div className="pointer-events-none absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded bg-black/60 px-1.5 py-0.5 text-2xs text-white/85" data-viewer-stream-facts={streamFactsWords}>
           {streamFactsWords}
@@ -135,7 +143,6 @@ export function PortViewerPicture({
       )}
       {shown.kind === "waiting" && (
         <PortPlaceholder
-          pinType={streamFactsOfThePort.pin_type}
           title={portWords}
           explanation={mayCarryAPicture(streamFactsOfThePort.pin_type) ? "Waiting for the node's next frame." : "Waiting for the node's next message."}
           data-viewer-waiting=""
@@ -158,11 +165,10 @@ export function PortViewerPicture({
         <WaitingState title={`${portWords} is ${shown.format_wire_name}`} explanation={`The Node visualizer draws four-byte BGRA and RGBA frames it reads as pixels; ${shown.format_wire_name} arrives later.`} />
       )}
       {shown.kind === "reopening" && (
-        <PortPlaceholder pinType={streamFactsOfThePort.pin_type} title={portWords} explanation="Reopening this port…" details={shown.because} data-viewer-reopening="" />
+        <PortPlaceholder title={portWords} explanation="Reopening this port…" details={shown.because} data-viewer-reopening="" />
       )}
       {shown.kind === "ended" && (
         <PortPlaceholder
-          pinType={streamFactsOfThePort.pin_type}
           title={portWords}
           explanation={ENDED_EXPLANATIONS[shown.recovery]}
           details={shown.because}
@@ -200,12 +206,11 @@ function nodeNotRunningWords(state: string): string {
 /** The Node visualizer of a graph it has read: the live picture of the selected node's port while that node runs, or else a placeholder saying what to do. */
 function ViewerOfTheGraph({ connection, streamTab, graph, subject }: { connection: TatoAppViewConnection; streamTab: StreamTabAddress; graph: StreamGraph; subject: NodeVisualizerSubject }) {
   if (subject.kind === "nothing_selected") {
-    return <PortPlaceholder pinType={null} title="Select a node to visualize it" explanation="Click a node in the stream graph and what it outputs shows here." data-viewer-state="nothing_selected" />;
+    return <PortPlaceholder title="Select a node to visualize it" explanation="Click a node in the stream graph and what it outputs shows here." data-viewer-state="nothing_selected" />;
   }
   if (subject.kind === "node_without_output") {
     return (
       <PortPlaceholder
-        pinType={null}
         title={nodeTitle(subject.node.name, subject.node.type)}
         explanation="This node has no output to visualize."
         data-viewer-state="node_without_output"
@@ -221,7 +226,6 @@ function ViewerOfTheGraph({ connection, streamTab, graph, subject }: { connectio
   if (playedNodeState !== null) {
     return (
       <PortPlaceholder
-        pinType={declaredPort.pin_type}
         title={portWords}
         explanation={nodeNotRunningWords(playedNodeState)}
         details={playedNode?.components.failed_because ?? undefined}
@@ -281,10 +285,9 @@ function ViewerOfTheTab({ connection, streamTab }: { connection: TatoAppViewConn
     return (
       <NodeVisualizerFrame connection={connection}>
         {preparingWords !== null ? (
-          <PortPlaceholder pinType={null} title={preparingWords.title} explanation={preparingWords.explanation} data-viewer-state="preparing" />
+          <PortPlaceholder title={preparingWords.title} explanation={preparingWords.explanation} data-viewer-state="preparing" />
         ) : (
           <PortPlaceholder
-            pinType={null}
             title={`Nothing of ${streamTab.display_name} to visualize yet`}
             explanation="Its nodes show here once the runtime serves the stream's graph."
             details={graphReading.because}
@@ -308,7 +311,7 @@ export function ViewerView({ connection }: { connection: TatoAppViewConnection }
   if (activeStreamTab.reading === null) {
     return (
       <NodeVisualizerFrame connection={connection}>
-        <PortPlaceholder pinType={null} title="No stream is open" explanation="Double-click a stream in the outliner to visualize its nodes here." data-viewer-state="no_tab" />
+        <PortPlaceholder title="No stream is open" explanation="Double-click a stream in the outliner to visualize its nodes here." data-viewer-state="no_tab" />
       </NodeVisualizerFrame>
     );
   }
