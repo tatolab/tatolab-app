@@ -187,6 +187,10 @@ jobs:
     runs-on: ubuntu-26.04
     container: ubuntu:22.04
     timeout-minutes: 90
+    # A container job's steps run in sh unless told otherwise, and these use bash arrays.
+    defaults:
+      run:
+        shell: bash
     env:
       RELEASE_FILES_CACHE_KEY: tato-studio-release-files-linux-${{ inputs.version }}-${{ inputs.app_commit }}
     steps:
