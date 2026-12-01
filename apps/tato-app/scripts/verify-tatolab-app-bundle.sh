@@ -247,11 +247,11 @@ verify_app_bundle() {
     || fail "Tatolab Runtime.app's Resources/streamlib-commit names no streamlib commit: which runtime this bundles is unknown"
   plutil -extract NSAppTransportSecurity xml1 -o - "$info_plist" >/dev/null 2>&1 \
     && fail "Info.plist carries Electron's NSAppTransportSecurity exception" || pass "Info.plist carries no App Transport Security exception"
-  # Each privacy prompt names what asks: the app's own Info.plist names Tato Studio, the runtime
-  # helper's names the Tatolab runtime.
-  local usage_key usage_description usage_info_plist usage_names
+  # Each privacy prompt names Tato Studio, the one name macOS shows for the app and its runtime
+  # helper alike.
+  local usage_key usage_description usage_info_plist
+  local usage_names="Tato Studio"
   for usage_info_plist in "$info_plist" "$helper_info_plist"; do
-    if [ "$usage_info_plist" = "$info_plist" ]; then usage_names="Tato Studio"; else usage_names="Tatolab"; fi
     while IFS= read -r usage_key; do
       [ -n "$usage_key" ] || continue
       case "$(plutil -extract "$usage_key" raw -o - "$usage_info_plist" 2>/dev/null)" in
