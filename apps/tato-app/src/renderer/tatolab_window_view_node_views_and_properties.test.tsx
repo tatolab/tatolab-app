@@ -605,7 +605,7 @@ describe("the studio", () => {
     await waitFor(() => expect(shownInWords()).toBe("1 area"));
   });
 
-  it("names each port's linked ends in Properties, offering only a way to a wired input's driver and its disconnect, and no way to wire there", { timeout: 20_000 }, async () => {
+  it("names each port's linked ends in Properties, offering only a way to a wired input's driver, its disconnect only on a right-click, and no way to wire there", { timeout: 20_000 }, async () => {
     await mountedWindowOverTheMock("state=running");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
@@ -614,7 +614,7 @@ describe("the studio", () => {
     await waitFor(() => expect(linkedEndsOf("image")).toEqual(["orbits › result"]));
 
     const buttonsOf = (port: string) => [...(properties().querySelector(`[data-properties-port="${port}"]`)?.querySelectorAll("button") ?? [])].map((button) => button.getAttribute("aria-label"));
-    expect(buttonsOf("image")).toEqual(["Go to orbits", "Disconnect orbits › result"]);
+    expect(buttonsOf("image")).toEqual(["Go to orbits"]);
     expect([...properties().querySelectorAll('[data-properties-port-direction="output"] button')]).toEqual([]);
     expect(properties().querySelector('[data-properties-port="image"] input')).toBeNull();
   });
