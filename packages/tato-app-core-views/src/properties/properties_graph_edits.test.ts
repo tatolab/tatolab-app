@@ -5,7 +5,6 @@ import {
   canAGraphInputFeedThePin,
   linkDrivingTheInputTakenOut,
   linkedEndsOfThePort,
-  nodeIdInShort,
   promoteToGraphInput,
 } from "./properties_graph_edits";
 
@@ -35,11 +34,6 @@ test("a port's linked ends name the node and port on the other side", () => {
   expect(intoInvert.map((linkedEnd) => [linkedEnd.node.name, linkedEnd.port])).toEqual([["camera", "video"]]);
   expect(outOfInvert.map((linkedEnd) => [linkedEnd.node.name, linkedEnd.port])).toEqual([["meter", "frames"]]);
   expect(linkedEndsOfThePort(graph, meter, "input", "gain")).toEqual([]);
-});
-
-test("the heading's short node id reads as the panel shows it", () => {
-  expect(nodeIdInShort("ea646832-0f5f-45f4-bd5c-6b5b50a0b70a")).toBe("ea64…b70a");
-  expect(nodeIdInShort("short-id")).toBe("short-id");
 });
 
 /** The transaction a promotion sends: the Graph Input added, each of its input values set, in order, then its link into the input. */

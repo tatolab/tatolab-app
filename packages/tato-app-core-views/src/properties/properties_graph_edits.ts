@@ -7,11 +7,6 @@ import type { PinAnnotationName, PinTypeDescription } from "@tatolab/tato-app-vi
 import { isAJsonValue, type JsonValue, type StreamGraph, type StreamGraphAction, type StreamGraphLink, type StreamGraphNode, type StreamGraphPort } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { GRAPH_INPUT_NODE_TYPE, GRAPH_INPUT_VALUE_INPUT } from "../controls/graph_inputs_of_the_stream";
 
-/** A node's id cut to its first and last four characters, as the panel's heading shows it. */
-export function nodeIdInShort(nodeId: string): string {
-  return nodeId.length > 10 ? `${nodeId.slice(0, 4)}…${nodeId.slice(-4)}` : nodeId;
-}
-
 /** One end of a link of the node's port, at the node on its other side. */
 export interface LinkedEndOfAPort {
   link: StreamGraphLink;

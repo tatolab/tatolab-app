@@ -18,7 +18,6 @@ import {
   useWhereTheInputsValueComesFrom,
 } from "@tatolab/tato-app-view-sdk/design_system/input_control_mount";
 import { nodePinWordsBesideItsSlot, type NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
-import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { FailureBanner } from "@tatolab/tato-app-view-sdk/design_system/failure_banner";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { RuntimeFailureWords } from "@tatolab/tato-app-view-sdk/design_system/runtime_failure_words";
@@ -30,7 +29,7 @@ import {
 } from "@tatolab/tato-app-view-sdk/design_system/property_fields";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { AreasForAViewTypeReading, StopWatching, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import { FieldMenu, MenuItem, MenuNote } from "@tatolab/tato-app-view-sdk/design_system/menus";
+import { FieldMenu, MenuItem, MenuNote, MoreActionsMenu } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import {
   inputValueReadOfThePort,
   nodeTypeDescriptionsByType,
@@ -41,8 +40,8 @@ import {
   type StreamGraphNode,
   type StreamGraphPort,
   type StreamGraphReading,
-  mayCarryAPicture,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { writeTextToClipboard } from "@tatolab/tato-app-view-sdk/design_system/support/clipboard";
 import { useNodeTypesOfTheProject } from "../shared/use_node_types_of_the_project";
 import { CoreViewFrame } from "../shared/core_view_page";
 import { useRefusalOfTheLatestAsk } from "../shared/refusal_of_the_latest_ask";
@@ -58,7 +57,6 @@ import { inputRowStateOf, type InputRowState } from "./input_row_state";
 import {
   linkDrivingTheInputTakenOut,
   linkedEndsOfThePort,
-  nodeIdInShort,
   promoteToGraphInput,
 } from "./properties_graph_edits";
 
@@ -341,29 +339,39 @@ function PropertiesOfTheSelectedNode({
   const inputRows: InputRowsOfTheNode = { connection, stream, level, graph, node, streamAsset, inputValues, graphEdits, searchWords };
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-properties-of-node={node.name}>
-      <header className="flex min-w-0 flex-col gap-0.5 border-b px-3 py-2">
-        <PropertyHeadingNameField
-          label="Node name"
-          name={nodeTitle(node.name, node.type)}
-          onCommitted={
-            streamAsset === null
-              ? undefined
-              : (name) => {
-                  void graphEdits.commit("name", [{ operation: "rename_node", stream: streamAsset, node: node.id, name }]);
-                }
-          }
-        />
-        <div className="flex min-w-0 items-center gap-2 px-1">
+      <header className="flex min-w-0 flex-col border-b pt-2 pr-2 pb-2.5 pl-3">
+        <div className="flex min-w-0 items-center gap-1">
+          <div className="min-w-0 flex-1">
+            <PropertyHeadingNameField
+              label="Node name"
+              name={nodeTitle(node.name, node.type)}
+              onCommitted={
+                streamAsset === null
+                  ? undefined
+                  : (name) => {
+                      void graphEdits.commit("name", [{ operation: "rename_node", stream: streamAsset, node: node.id, name }]);
+                    }
+              }
+            />
+          </div>
+          <MoreActionsMenu label={`More for ${nodeTitle(node.name, node.type)}`} data-properties-node-menu={node.name}>
+            <MenuItem onChosen={() => void writeTextToClipboard(node.name)} data-properties-copy-node-name={node.name}>
+              Copy name
+            </MenuItem>
+            <MenuItem onChosen={() => void writeTextToClipboard(node.id)} data-properties-copy-node-id={node.id}>
+              Copy ID
+            </MenuItem>
+          </MoreActionsMenu>
+        </div>
+        {typeClassName !== nodeTitle(node.name, node.type) && (
           <span
-            className="min-w-0 truncate text-xs text-fg-3"
+            className="min-w-0 truncate px-1 text-xs text-fg-3"
             title={described === undefined || described.documentation === "" ? node.type : `${node.type} · ${described.documentation}`}
+            data-properties-node-type={node.type}
           >
             {typeClassName}
           </span>
-          <span className="ml-auto shrink-0 font-mono text-2xs text-fg-3" title={node.id} data-properties-node-id={node.id}>
-            {nodeIdInShort(node.id)}
-          </span>
-        </div>
+        )}
       </header>
       {refusalOfTheName !== undefined && (
         <div data-property-refusal>
@@ -403,9 +411,9 @@ function PropertiesOfTheSelectedNode({
         {!matching.is_searching && <ViewNodeShownInAreasRow connection={connection} viewTypeId={node.type} />}
         {(!matching.is_searching || matching.inputs_listed.size > 0) && (
           <PropertySection title="Inputs" aside={inputPins.length > 0 ? inputPins.length : undefined} data-properties-section="inputs">
-            {nodeTypesReading?.kind === "not_listed" && <p className="px-1 text-xs text-fg-3" data-properties-node-types-not-listed="">{nodeTypesReading.because}</p>}
+            {nodeTypesReading?.kind === "not_listed" && <p className="text-xs text-fg-3" data-properties-node-types-not-listed="">{nodeTypesReading.because}</p>}
             {inputPins.length === 0 ? (
-              <p className="px-1 text-xs text-fg-3">None</p>
+              <p className="text-xs text-fg-3">None</p>
             ) : (
               inputsListed.map(({ pin, port, describedInput }) => <InputRowOfTheNode key={pin.name} pin={pin} port={port} describedInput={describedInput} rows={inputRows} />)
             )}
@@ -414,30 +422,12 @@ function PropertiesOfTheSelectedNode({
         {(!matching.is_searching || matching.outputs_listed.size > 0) && (
           <PropertySection title="Outputs" aside={outputPins.length > 0 ? outputPins.length : undefined} data-properties-section="outputs">
             {outputPins.length === 0 ? (
-              <p className="px-1 text-xs text-fg-3">None</p>
+              <p className="text-xs text-fg-3">None</p>
             ) : (
               outputPortsListed.map(({ port, pin }) => (
                 <OutputRowOfTheNode key={port.name} pin={pin} port={port} graph={graph} node={node} searchWords={searchWords} />
               ))
             )}
-            {outputPortsListed
-              .filter(({ pin }) => mayCarryAPicture(pin.pin?.pin_type))
-              .map(({ port }) => (
-                <div key={port.name} className="flex justify-end">
-                  <ActionButton
-                    appearance="secondary"
-                    size="small"
-                    onPressed={() =>
-                      void connection.openView("viewer", {
-                        kind: "port",
-                        target: { stream, node_id: node.id, port: port.name },
-                      })
-                    }
-                  >
-                    Visualize {port.name}
-                  </ActionButton>
-                </div>
-              ))}
           </PropertySection>
         )}
       </div>
