@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 import type { StreamGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
@@ -53,6 +53,7 @@ export function NodeVisualizerComparison({
   const isComparing = compared !== undefined && isThePlayedPortAPicture && isTheInputDrawn;
   const inputTitle = compared === undefined ? "" : titleOfTheNodeOf(graph, compared.source);
   const playedTitle = titleOfTheNodeOf(graph, played);
+  const inputCanvasRef = useRef<HTMLCanvasElement>(null);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {comparedInputs.length > 1 && compared !== undefined && (
@@ -75,12 +76,13 @@ export function NodeVisualizerComparison({
             stream={stream}
             source={compared.source}
             sourceWords={`${inputTitle} › ${compared.source.port}`}
+            canvasRef={inputCanvasRef}
             isShown={isComparing}
             wipeAt={wipeAt}
             onIsDrawnChanged={setIsTheInputDrawn}
           />
         )}
-        {isComparing && <ComparisonWipe wipeAt={wipeAt} onWipeMoved={setWipeAt} inputTitle={inputTitle} playedTitle={playedTitle} />}
+        {isComparing && <ComparisonWipe pictureRef={inputCanvasRef} wipeAt={wipeAt} onWipeMoved={setWipeAt} inputTitle={inputTitle} playedTitle={playedTitle} />}
       </div>
     </div>
   );
@@ -92,6 +94,7 @@ function ComparedInputPicture({
   stream,
   source,
   sourceWords,
+  canvasRef,
   isShown,
   wipeAt,
   onIsDrawnChanged,
@@ -100,11 +103,11 @@ function ComparedInputPicture({
   stream: string;
   source: NodeVisualizerPortAddress;
   sourceWords: string;
+  canvasRef: RefObject<HTMLCanvasElement | null>;
   isShown: boolean;
   wipeAt: number;
   onIsDrawnChanged: (isDrawn: boolean) => void;
 }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const { node_id, port } = source;
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -137,24 +140,53 @@ function ComparedInputPicture({
       pictureDrawn.dropTheWaitingPicture();
       onIsDrawnChanged(false);
     };
-  }, [connection, stream, node_id, port, onIsDrawnChanged]);
+  }, [connection, stream, node_id, port, canvasRef, onIsDrawnChanged]);
   return (
-    <div
-      className={isShown ? "port-preview-picture-area pointer-events-none absolute inset-0" : "hidden"}
-      style={{ clipPath: `inset(0 ${percentOf(1 - wipeAt)} 0 0)` }}
-      data-viewer-compared-picture={`${source.node_name}/${port}`}
-    >
-      <canvas ref={canvasRef} aria-label={`Live picture of ${sourceWords}`} className="port-preview-picture block" />
+    <div className={isShown ? "port-preview-picture-area pointer-events-none absolute inset-0" : "hidden"} data-viewer-compared-picture={`${source.node_name}/${port}`}>
+      <canvas ref={canvasRef} aria-label={`Live picture of ${sourceWords}`} className="port-preview-picture block" style={{ clipPath: `inset(0 ${percentOf(1 - wipeAt)} 0 0)` }} />
     </div>
   );
 }
 
-/** The line between the input's picture and the played one, with the handle that drags it and the arrow keys that step it, and each side's node named at the top. */
-function ComparisonWipe({ wipeAt, onWipeMoved, inputTitle, playedTitle }: { wipeAt: number; onWipeMoved: (wipeAt: number) => void; inputTitle: string; playedTitle: string }) {
+/** Where `picture` spans across the comparison's box, in pixels from its left edge, kept as the box resizes; the picture is fitted whole, so it may leave bars beside it. */
+function useTheSpanOfThePicture(pictureRef: RefObject<HTMLCanvasElement | null>): { left: number; width: number } {
+  const [span, setSpan] = useState({ left: 0, width: 0 });
+  useLayoutEffect(() => {
+    const picture = pictureRef.current;
+    if (picture === null) return;
+    const measure = () => setSpan((was) => (was.left === picture.offsetLeft && was.width === picture.offsetWidth ? was : { left: picture.offsetLeft, width: picture.offsetWidth }));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const resized = new ResizeObserver(measure);
+    resized.observe(picture);
+    if (picture.parentElement !== null) resized.observe(picture.parentElement);
+    return () => resized.disconnect();
+  }, [pictureRef]);
+  return span;
+}
+
+/**
+ * The line between the input's picture and the played one, with the handle that drags it and the arrow keys that step it, and
+ * each side's node named at the top. The wipe is measured across the picture, not the box it is fitted in, so its whole travel moves it.
+ */
+function ComparisonWipe({
+  pictureRef,
+  wipeAt,
+  onWipeMoved,
+  inputTitle,
+  playedTitle,
+}: {
+  pictureRef: RefObject<HTMLCanvasElement | null>;
+  wipeAt: number;
+  onWipeMoved: (wipeAt: number) => void;
+  inputTitle: string;
+  playedTitle: string;
+}) {
+  const pictureSpan = useTheSpanOfThePicture(pictureRef);
   const moveTheWipeTo = (pointerEvent: ReactPointerEvent<HTMLElement>) => {
-    const box = pointerEvent.currentTarget.parentElement?.getBoundingClientRect();
-    if (box === undefined || box.width === 0) return;
-    onWipeMoved(withinThePicture((pointerEvent.clientX - box.left) / box.width));
+    const picture = pictureRef.current?.getBoundingClientRect();
+    if (picture === undefined || picture.width === 0) return;
+    onWipeMoved(withinThePicture((pointerEvent.clientX - picture.left) / picture.width));
   };
   const stepTheWipe = (keyEvent: ReactKeyboardEvent<HTMLElement>) => {
     const movedTo = { ArrowLeft: wipeAt - WIPE_STEP, ArrowRight: wipeAt + WIPE_STEP, Home: 0, End: 1 }[keyEvent.key];
@@ -179,7 +211,7 @@ function ComparisonWipe({ wipeAt, onWipeMoved, inputTitle, playedTitle }: { wipe
         aria-valuemax={100}
         aria-valuenow={Math.round(wipeAt * 100)}
         className="group absolute inset-y-0 z-10 flex w-4 -translate-x-1/2 cursor-ew-resize touch-none justify-center outline-none"
-        style={{ left: percentOf(wipeAt) }}
+        style={{ left: `${pictureSpan.left + wipeAt * pictureSpan.width}px` }}
         onPointerDown={(pointerEvent) => {
           pointerEvent.currentTarget.setPointerCapture(pointerEvent.pointerId);
           moveTheWipeTo(pointerEvent);

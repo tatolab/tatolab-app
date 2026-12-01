@@ -127,9 +127,28 @@ describe("the Node visualizer's comparison of a node's input with its output", (
     const wipe = holder.querySelector<HTMLElement>("[data-viewer-wipe]");
     act(() => wipe?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })));
     expect(wipe?.getAttribute("aria-valuenow")).toBe("45");
-    expect(holder.querySelector<HTMLElement>("[data-viewer-compared-picture]")?.style.clipPath).toBe("inset(0 55% 0 0)");
+    expect(holder.querySelector<HTMLElement>("[data-viewer-compared-picture] canvas")?.style.clipPath).toBe("inset(0 55% 0 0)");
     act(() => wipe?.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
     expect(wipe?.getAttribute("aria-valuenow")).toBe("100");
+  });
+
+  it("measures a drag across the input's picture, not the bars beside it, so the picture's edges are the wipe's ends", () => {
+    const { connection, watches } = aConnectionHoldingItsWatches();
+    const holder = mounted(connection);
+    act(() => {
+      watchOf(watches, "neon_grade-id")?.onEvent(aPicture);
+      watchOf(watches, "film_finish-id")?.onEvent(aPicture);
+    });
+    runTheAnimationFrames();
+    const picture = holder.querySelector<HTMLCanvasElement>("[data-viewer-compared-picture] canvas");
+    vi.spyOn(picture as HTMLCanvasElement, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ x: 300, y: 0, width: 400, height: 225 }));
+    const wipe = holder.querySelector<HTMLElement>("[data-viewer-wipe]");
+    if (wipe === null) throw new Error("no wipe");
+    wipe.setPointerCapture = () => undefined;
+    act(() => wipe.dispatchEvent(new PointerEvent("pointerdown", { clientX: 400, pointerId: 1, bubbles: true })));
+    expect(wipe.getAttribute("aria-valuenow")).toBe("25");
+    act(() => wipe.dispatchEvent(new PointerEvent("pointerdown", { clientX: 100, pointerId: 1, bubbles: true })));
+    expect(wipe.getAttribute("aria-valuenow")).toBe("0");
   });
 
   it("reads the input chosen among several instead, and takes the wipe off once the played port stops showing a picture", () => {
