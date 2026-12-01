@@ -132,7 +132,11 @@ describe("Properties' Inputs", () => {
     expect(inputRow("image").querySelector("[data-properties-input-promote]")).toBeNull();
 
     const entriesBefore = await historyLength(backend);
-    fireEvent.click(buttonOn(inputRow("image"), "[data-property-port-linked-end-disconnect]"));
+    // The row offers no button that takes the link out, so a click on it never can: Disconnect is in the menu a right-click on the link opens.
+    expect(inputRow("image").querySelector("[data-property-port-linked-end-disconnect]")).toBeNull();
+    fireEvent.contextMenu(inputRow("image").querySelector("[data-property-port-linked-end]") ?? expect.unreachable("no linked end on image"));
+    // A fake core view frame is drawn by the window's own React, so its menu's portal opens in the window's document.
+    fireEvent.click(await waitFor(() => document.querySelector<HTMLElement>("[data-property-port-linked-end-disconnect]") ?? expect.unreachable("no Disconnect in the link's menu")));
     await waitFor(async () => expect(await linksInto(backend, "kaleidoscope")).not.toContain("orbits.result -> image"));
     await waitFor(() => expect(linkedEnds()).toEqual([]));
     expect(inputRow("image").textContent).toContain("Not connected");

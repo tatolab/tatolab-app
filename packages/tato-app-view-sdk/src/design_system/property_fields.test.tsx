@@ -96,7 +96,7 @@ describe("a property port row", () => {
     expect(pressed).toEqual(["reset", "promoted"]);
   });
 
-  it("offers to jump to and disconnect each link that drives an input where it is given each", () => {
+  it("jumps from each link that drives an input on a click, and disconnects it only from the menu a right-click on it opens", async () => {
     const pressed: string[] = [];
     render(
       <PropertyPortRow
@@ -115,8 +115,10 @@ describe("a property port row", () => {
         ]}
       />,
     );
+    expect(screen.queryByRole("button", { name: "Disconnect Camera › frames" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Go to Camera" }));
-    fireEvent.click(screen.getByRole("button", { name: "Disconnect Camera › frames" }));
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Go to Camera" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Disconnect Camera › frames" }));
     expect(pressed).toEqual(["jumped", "disconnected"]);
   });
 

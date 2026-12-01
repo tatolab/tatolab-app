@@ -5,7 +5,7 @@ import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { WithControlTooltip } from "./control_tooltip";
 import { RefusalLine } from "./refusal_line";
 import { IconButton } from "./icon_button";
-import { MenuItem, MenuNote } from "./menus";
+import { MenuItem, MenuNote, RightClickMenu, RightClickMenuItem } from "./menus";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { MatchedWords } from "./matched_words";
 import type { PinType } from "../pin_type_readings";
@@ -303,7 +303,11 @@ export interface PropertyPortLinkedEnd {
   disconnection?: { label: string; onDisconnected: () => void };
 }
 
-/** One link of a port as its value: the node and port at the other end, which selects that node where `jump` is given, with a way to take the link out beside it; links are made on the canvas. */
+/**
+ * One link of a port as its value: the node and port at the other end, which selects that node where `jump` is given.
+ * The link is taken out from the menu a right-click on it opens, never from a button on the row, so a click meant for the
+ * row can't take it out; links are made on the canvas.
+ */
 function PropertyPortLinkedEndLine({ linkedEnd, direction }: { linkedEnd: PropertyPortLinkedEnd; direction: "input" | "output" }) {
   const LinkIcon = direction === "input" ? CornerDownRight : ArrowRight;
   const words = (
@@ -316,8 +320,8 @@ function PropertyPortLinkedEndLine({ linkedEnd, direction }: { linkedEnd: Proper
     </>
   );
   const linkClassName = "flex h-5 min-w-0 items-center gap-1.5 rounded-[4px] px-1 text-left text-xs";
-  return (
-    <div className="group/link flex min-w-0 items-center justify-end" title={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`} data-property-port-linked-end={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`}>
+  const line = (
+    <div className="flex min-w-0 items-center justify-end" title={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`} data-property-port-linked-end={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`}>
       {linkedEnd.jump === undefined ? (
         <span className={linkClassName}>{words}</span>
       ) : (
@@ -325,12 +329,21 @@ function PropertyPortLinkedEndLine({ linkedEnd, direction }: { linkedEnd: Proper
           {words}
         </button>
       )}
-      {linkedEnd.disconnection !== undefined && (
-        <span className="shrink-0 opacity-0 group-hover/link:opacity-100 focus-within:opacity-100">
-          <IconButton icon={Unlink} label={linkedEnd.disconnection.label} size="compact" onPressed={linkedEnd.disconnection.onDisconnected} data-property-port-linked-end-disconnect />
-        </span>
-      )}
     </div>
+  );
+  const { disconnection } = linkedEnd;
+  if (disconnection === undefined) return line;
+  return (
+    <RightClickMenu
+      label={`Link to ${linkedEnd.nodeTitle} › ${linkedEnd.port}`}
+      choices={
+        <RightClickMenuItem icon={Unlink} isDestructive onChosen={disconnection.onDisconnected} data-property-port-linked-end-disconnect>
+          {disconnection.label}
+        </RightClickMenuItem>
+      }
+    >
+      {line}
+    </RightClickMenu>
   );
 }
 
