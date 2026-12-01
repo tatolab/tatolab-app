@@ -16,7 +16,7 @@ import { RuntimeFailureWords } from "@tatolab/tato-app-view-sdk/design_system/ru
 import { TreeView } from "@tatolab/tato-app-view-sdk/design_system/tree_view";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { ImportedProject, ProjectAssetPick, StopWatching, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import { type NodeTypeDescribedOrWhyNot, type NodeTypePortDescribed, type OpenProjectReading, type ProjectAsset, type ProjectAssetsReading, type StudioViewListed } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { type GraphGeneratorPromotedInputReadFromSource, type NodeTypeDescribedOrWhyNot, type NodeTypePortDescribed, type OpenProjectReading, type ProjectAsset, type ProjectAssetsReading, type StudioViewListed } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { exactPinOfTheDeclaredPort } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
 import { pinTypeWords, pinWords } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
 import { studioIconNamed } from "@tatolab/tato-app-view-sdk/design_system/support/studio_icons";
@@ -67,6 +67,12 @@ function describedPortTypeWords(port: NodeTypePortDescribed & { annotation?: str
   const pin = exactPinOfTheDeclaredPort(port);
   if (pin !== null) return pinTypeWords(pin.pin_type);
   return port.annotation === undefined || port.annotation === null || port.annotation === "" ? pinWords(null) : port.annotation;
+}
+
+/** What a promoted input takes, in words: the pin type the runtime reads its annotation stating, else its annotation as written, else that it states no exact type. */
+function promotedInputTypeWords(input: GraphGeneratorPromotedInputReadFromSource): string {
+  if (input.pin_type !== undefined && input.pin_type !== null) return pinTypeWords(input.pin_type);
+  return input.annotation === undefined || input.annotation === null || input.annotation === "" ? pinWords(null) : input.annotation;
 }
 
 function PortsOfTheDeclaration({ direction, ports }: { direction: "In" | "Out"; ports: readonly (NodeTypePortDescribed & { annotation?: string | null })[] }) {
@@ -160,7 +166,7 @@ function DetailsOfTheDeclaration({ declaration, nodeTypeActions }: { declaration
               <p className="px-1 text-xs text-fg-3">None</p>
             ) : (
               <div className="px-1 pb-2">
-                <KeyValueRows look="fields" rows={graphGenerator.promoted_inputs.map((input): KeyValueRow => [input.name, input.annotation ?? ""])} />
+                <KeyValueRows look="fields" rows={graphGenerator.promoted_inputs.map((input): KeyValueRow => [input.name, promotedInputTypeWords(input)])} />
               </div>
             )}
           </PropertySection>
