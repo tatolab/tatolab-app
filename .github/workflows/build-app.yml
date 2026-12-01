@@ -1,0 +1,289 @@
+name: Build the app
+
+# Builds Tato Studio for one release, at one commit, around the Tatolab runtime of the same version:
+# macOS built, signed with the Developer ID and notarized on a macos-26 runner; Linux in an
+# ubuntu:22.04 container. tatolab/release calls this once it has cut and published streamlib's
+# v<version>, then publishes what it hands back, the run artifacts tato-studio-macos (the .dmg, the
+# update's .zip and latest-mac.yml) and tato-studio-linux (the .deb, the AppImage and
+# latest-linux.yml), and moves the feed. Nothing in this repository publishes. Every checkout names
+# this repository and the commit, since a called workflow's checkout defaults to the caller's, and
+# the secrets are the caller's, from its Infisical sync. A platform's files built once for a version
+# and commit are kept in the Actions cache and taken from it on a later run, and macOS's runtime
+# unit, which streamlib does not publish, is kept per streamlib release.
+on:
+  workflow_call:
+    inputs:
+      app_commit:
+        description: "The tatolab-app commit to build"
+        type: string
+        required: true
+      version:
+        description: "X.Y.Z: the app's version and the streamlib release, vX.Y.Z, it carries"
+        type: string
+        required: true
+      linux_runtime_tarball_url:
+        description: "The streamlib release's Linux runtime tarball on get.tatolab.com"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+
+  build-macos:
+    name: Build, sign and notarize for macOS
+    # Pinned, not macos-latest: the image decides the SDK, and the app's floor is macOS 26.0.
+    runs-on: macos-26
+    timeout-minutes: 240
+    env:
+      RELEASE_FILES_CACHE_KEY: tato-studio-release-files-macos-${{ inputs.version }}-${{ inputs.app_commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: tatolab/tatolab-app
+          ref: ${{ inputs.app_commit }}
+          persist-credentials: false
+
+      - name: Take this release's macOS files built by an earlier run
+        id: cached-release-files
+        uses: actions/cache/restore@v6
+        with:
+          key: ${{ env.RELEASE_FILES_CACHE_KEY }}
+          path: |
+            apps/tato-app/build/Tato-Studio-${{ inputs.version }}-arm64.dmg
+            apps/tato-app/build/Tato-Studio-${{ inputs.version }}-arm64-mac.zip
+            apps/tato-app/build/latest-mac.yml
+
+      # Its carried code is signed with the Developer ID, the one identity every build signs with.
+      - name: Take the macOS runtime unit built for this streamlib release by an earlier run
+        id: cached-macos-runtime-unit
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          key: tatolab-runtime-unit-macos-v${{ inputs.version }}-${{ hashFiles('apps/tato-app/scripts/build-tatolab-runtime-unit.sh') }}
+          path: ${{ runner.temp }}/tatolab-runtime-unit-macos
+
+      - name: Every secret the macOS build reads is set
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_RUNTIME_PROVISIONING_PROFILE: ${{ secrets.APPLE_RUNTIME_PROVISIONING_PROFILE }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          missing_secrets=()
+          for required_secret in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+            APPLE_RUNTIME_PROVISIONING_PROFILE APPLE_API_KEY_P8_BASE64 APPLE_API_KEY_ID APPLE_API_ISSUER; do
+            [ -n "${!required_secret}" ] || missing_secrets+=("$required_secret")
+          done
+          if [ ${#missing_secrets[@]} -gt 0 ]; then
+            echo "::error::not set in the repository's secrets (Infisical sync): ${missing_secrets[*]}"
+            exit 1
+          fi
+
+      # cmake and ninja build streamlib's bundled Vulkan loader; shaderc its shaders.
+      - name: Install the build tools
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+        run: brew install shaderc cmake ninja
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+
+      - uses: Swatinem/rust-cache@v2
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+        with:
+          shared-key: tato-studio-release-macos
+          workspaces: |
+            apps/tato-app/build/streamlib -> target
+            apps/tato-app/native/tatolab-runtime-viewer-frame-import -> target
+
+      - uses: actions/setup-node@v7
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+        with:
+          node-version: 26
+          cache: npm
+
+      - uses: actions/setup-python@v7
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+
+      # The Python the build resolves is streamlib's, cloned by the build step after this one, so no
+      # file here can key the cache; the streamlib release it bundles does.
+      - uses: astral-sh/setup-uv@v10.4.0
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+        with:
+          cache-dependency-glob: ""
+          prune-cache: true
+          cache-suffix: v${{ inputs.version }}
+
+      - name: Build Tato Studio.app, its .dmg and its update
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_RUNTIME_PROVISIONING_PROFILE: ${{ secrets.APPLE_RUNTIME_PROVISIONING_PROFILE }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          STREAMLIB_TAG: v${{ inputs.version }}
+          APP_VERSION: ${{ inputs.version }}
+          CACHED_MACOS_RUNTIME_UNIT: ${{ steps.cached-macos-runtime-unit.outputs.cache-hit == 'true' && format('{0}/tatolab-runtime-unit-macos', runner.temp) || '' }}
+        run: |
+          set -euo pipefail
+          # notarytool reads the App Store Connect key from a file; it lives only as long as this step.
+          APPLE_API_KEY_PATH="$RUNNER_TEMP/AuthKey_$APPLE_API_KEY_ID.p8"
+          (umask 077 && printf "%s" "$APPLE_API_KEY_P8_BASE64" | base64 --decode > "$APPLE_API_KEY_PATH")
+          trap 'rm -f "$APPLE_API_KEY_PATH"' EXIT
+          export APPLE_API_KEY_PATH
+          runtime_unit_arguments=()
+          [ -n "$CACHED_MACOS_RUNTIME_UNIT" ] && runtime_unit_arguments=(--runtime-unit "$CACHED_MACOS_RUNTIME_UNIT")
+          apps/tato-app/scripts/build-tatolab-app.sh --streamlib-ref "$STREAMLIB_TAG" --app-version "$APP_VERSION" --release --notarize \
+            ${runtime_unit_arguments[@]+"${runtime_unit_arguments[@]}"}
+
+      # build-tatolab-runtime-unit.sh empties the unit's directory at the start of every build, so
+      # the cache keeps a copy outside the streamlib checkout.
+      - name: Keep the macOS runtime unit for this streamlib release
+        if: steps.cached-release-files.outputs.cache-hit != 'true' && steps.cached-macos-runtime-unit.outputs.cache-hit != 'true'
+        run: ditto apps/tato-app/build/streamlib/target/tatolab-runtime "$RUNNER_TEMP/tatolab-runtime-unit-macos"
+
+      - if: steps.cached-release-files.outputs.cache-hit != 'true' && steps.cached-macos-runtime-unit.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          key: ${{ steps.cached-macos-runtime-unit.outputs.cache-primary-key }}
+          path: ${{ runner.temp }}/tatolab-runtime-unit-macos
+
+      - if: steps.cached-release-files.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          key: ${{ env.RELEASE_FILES_CACHE_KEY }}
+          path: |
+            apps/tato-app/build/Tato-Studio-${{ inputs.version }}-arm64.dmg
+            apps/tato-app/build/Tato-Studio-${{ inputs.version }}-arm64-mac.zip
+            apps/tato-app/build/latest-mac.yml
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tato-studio-macos
+          if-no-files-found: error
+          path: |
+            apps/tato-app/build/Tato-Studio-${{ inputs.version }}-arm64.dmg
+            apps/tato-app/build/Tato-Studio-${{ inputs.version }}-arm64-mac.zip
+            apps/tato-app/build/latest-mac.yml
+
+  build-linux:
+    name: Build for Linux
+    # Ubuntu 22.04's glibc is the floor of the native addon this job compiles, so it builds in an
+    # ubuntu:22.04 container on a supported runner image.
+    runs-on: ubuntu-26.04
+    container: ubuntu:22.04
+    timeout-minutes: 90
+    env:
+      RELEASE_FILES_CACHE_KEY: tato-studio-release-files-linux-${{ inputs.version }}-${{ inputs.app_commit }}
+    steps:
+      # The container holds only the base system: git for the checkouts, the C toolchain and libclang
+      # iceoryx2's bindgen compiles the addon with, and the packaging tools.
+      - name: Install the build and packaging tools
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: >-
+          apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git
+          xz-utils zstd file build-essential pkg-config clang libclang-dev dpkg-dev desktop-file-utils
+
+      - uses: actions/checkout@v7
+        with:
+          repository: tatolab/tatolab-app
+          ref: ${{ inputs.app_commit }}
+          persist-credentials: false
+
+      # The workspace belongs to the runner's user, not the container's root, and the build asks git
+      # for the commit it records.
+      - name: Let git read the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # dpkg-shlibdeps maps each library the app links to its package only where that library is
+      # installed, so the container installs every package the .deb depends on, as the build script
+      # names them.
+      - name: Install the libraries the .deb depends on
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          eval "$(sed -n '/^electron_package_dependencies=(/,/^)/p' apps/tato-app/scripts/build-tatolab-linux-app.sh)"
+          apt-get install -y --no-install-recommends "${electron_package_dependencies[@]}"
+
+      - name: Take this release's Linux files built by an earlier run
+        id: cached-release-files
+        uses: actions/cache/restore@v6
+        with:
+          key: ${{ env.RELEASE_FILES_CACHE_KEY }}
+          path: |
+            apps/tato-app/build/linux/Tato-Studio-${{ inputs.version }}-amd64.deb
+            apps/tato-app/build/linux/Tato-Studio-${{ inputs.version }}-x86_64.AppImage
+            apps/tato-app/build/linux/latest-linux.yml
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+
+      - uses: Swatinem/rust-cache@v2
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+        with:
+          shared-key: tato-studio-release-linux
+          workspaces: apps/tato-app/native/tatolab-runtime-viewer-frame-import -> target
+
+      - uses: actions/setup-node@v7
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+        with:
+          node-version: 26
+          cache: npm
+
+      # The runtime streamlib built at its glibc floor and serves from get.tatolab.com, which carries
+      # the commit it was built from in streamlib-commit.
+      - name: Take the release's Linux runtime unit
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+        env:
+          TARBALL_URL: ${{ inputs.linux_runtime_tarball_url }}
+        run: |
+          set -euo pipefail
+          tarball_directory="$RUNNER_TEMP/linux-runtime-tarball"
+          tarball_name="$(basename "$TARBALL_URL")"
+          mkdir -p "$tarball_directory" "$RUNNER_TEMP/linux-runtime-unit"
+          curl -fsSL -o "$tarball_directory/$tarball_name" "$TARBALL_URL"
+          curl -fsSL -o "$tarball_directory/$tarball_name.sha256" "$TARBALL_URL.sha256"
+          (cd "$tarball_directory" && sha256sum --check "$tarball_name.sha256")
+          tar -C "$RUNNER_TEMP/linux-runtime-unit" -xzf "$tarball_directory/$tarball_name"
+
+      - name: Build the .deb, the AppImage and their update
+        if: steps.cached-release-files.outputs.cache-hit != 'true'
+        env:
+          STREAMLIB_TAG: v${{ inputs.version }}
+          APP_VERSION: ${{ inputs.version }}
+        run: >-
+          apps/tato-app/scripts/build-tatolab-linux-app.sh --streamlib-ref "$STREAMLIB_TAG"
+          --runtime-unit "$RUNNER_TEMP/linux-runtime-unit" --app-version "$APP_VERSION" --release
+
+      - if: steps.cached-release-files.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          key: ${{ env.RELEASE_FILES_CACHE_KEY }}
+          path: |
+            apps/tato-app/build/linux/Tato-Studio-${{ inputs.version }}-amd64.deb
+            apps/tato-app/build/linux/Tato-Studio-${{ inputs.version }}-x86_64.AppImage
+            apps/tato-app/build/linux/latest-linux.yml
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tato-studio-linux
+          if-no-files-found: error
+          path: |
+            apps/tato-app/build/linux/Tato-Studio-${{ inputs.version }}-amd64.deb
+            apps/tato-app/build/linux/Tato-Studio-${{ inputs.version }}-x86_64.AppImage
+            apps/tato-app/build/linux/latest-linux.yml

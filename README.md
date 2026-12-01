@@ -354,37 +354,28 @@ ID ones the macOS build stops; notarization needs the App Store Connect key:
 
 ## How a release flows
 
-`.github/workflows/release.yml` releases on every merge to `main`, and on every streamlib release:
-streamlib's release workflow dispatches it with the new version once that release's Linux runtime is
-on get.tatolab.com. A dispatch from the Actions tab releases too, or only builds with "Publish"
-unticked. `apps/tato-app/scripts/plan_tatolab_app_release.mjs` takes the dispatched streamlib version, or on a
-merge the one get.tatolab.com serves as `latest`, and picks the version: the bundled runtime's when
-it is newer than every app shipped, otherwise the last app version's next patch, so every release is
-newer than the one installed and the updaters take it. On a `macos-26` runner
-`apps/tato-app/scripts/build-tatolab-app.sh --streamlib-ref vX.Y.Z --app-version <version> --release --notarize`
+Releases run in tatolab/release, not here. A merge to `main` only tells it so:
+`.github/workflows/release.yml` sends tatolab/release an `app-merged` dispatch, and streamlib's merges
+send `streamlib-merged`. tatolab/release's `ship.yml` then cuts streamlib's next version, `vX.Y.Z`, and
+publishes it, checks that the tag contains the streamlib commit
+`apps/tato-app/tatolab-runtime-client-pin.json` names and serves its control contract version
+(`x-contract-version` in the runtime client's `contract.json`), and calls this repository's
+`.github/workflows/build-app.yml` at `main`'s commit with that version. Tato Studio's version is
+always the version of the runtime it carries. On a `macos-26` runner
+`apps/tato-app/scripts/build-tatolab-app.sh --streamlib-ref vX.Y.Z --app-version X.Y.Z --release --notarize`
 builds, signs, notarizes and verifies Tato Studio.app, its `.dmg` and its update; in an `ubuntu:22.04`
 container on an `ubuntu-26.04` runner `apps/tato-app/scripts/build-tatolab-linux-app.sh` builds the `.deb` and the AppImage around the release's Linux
-runtime tarball get.tatolab.com serves, which streamlib built at the glibc floor it promises. Once both
-have built, the files and that version's `latest-mac.yml` and `latest-linux.yml` go to
-`app/releases/<version>/` on get.tatolab.com, and the `.dmg`, `.deb` and AppImage go on this
-repository's `v<version>` GitHub release. The release then sends tatolab/release an `app-ready`
-dispatch, and moves no pointer itself: tatolab/release's `ship.yml` writes `app/latest-mac.yml`,
-`app/latest-linux.yml`, `app/tato-studio-release.json` (the app version, the streamlib version and
-the commit it shipped), the runtime's `latest` and `install.sh`, and the Homebrew cask, together,
-once the runtime and the app of that version are both published. The secrets (the Developer ID, the
-App Store Connect key as `APPLE_API_KEY_P8_BASE64`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER`, the R2
-keys for get.tatolab.com, and `TATOLAB_RELEASE_TOKEN`, a fine-grained token that can dispatch
-tatolab/release) come from the repository's Infisical sync.
-The release runs no tests. Each platform's files are kept in the Actions cache under the app
-version, the streamlib version and the commit, so a re-run, or a publishing dispatch after a build-only
-one, takes them instead of building again; the macOS runtime unit, which streamlib does not publish,
-is kept per streamlib release, so a release over the same runtime skips streamlib's build.
-When the streamlib release it would bundle does not contain the commit
-`apps/tato-app/tatolab-runtime-client-pin.json` names, the run builds and publishes nothing and says so
-in a warning; streamlib's next release dispatches it with a runtime that does. It does the same when
-that release serves another control contract version (`x-contract-version` in the runtime client's
-`contract.json`) than the pinned commit, and the warning names both versions.
-tatolab/release runs `apps/tato-app/scripts/bump-homebrew-cask.sh` from the released commit to write
-`Casks/tato-studio.rb` in tatolab/homebrew-tap.
+runtime tarball get.tatolab.com serves, which streamlib built at the glibc floor it promises. The build
+hands its files back as run artifacts, and tatolab/release puts them under `app/releases/<version>/`
+on get.tatolab.com and on this repository's `v<version>` GitHub release, then writes
+`app/latest-mac.yml`, `app/latest-linux.yml`, `app/tato-studio-release.json`, the runtime's `latest`
+and `install.sh`, and `Casks/tato-studio.rb` in tatolab/homebrew-tap (with
+`apps/tato-app/scripts/bump-homebrew-cask.sh` from the released commit), together. The secrets (the
+Developer ID, the App Store Connect key as `APPLE_API_KEY_P8_BASE64`, `APPLE_API_KEY_ID` and
+`APPLE_API_ISSUER`) are tatolab/release's, from its Infisical sync; this repository needs only
+`TATOLAB_RELEASE_TOKEN`, a fine-grained token that can dispatch tatolab/release. The build runs no
+tests. Each platform's files are kept in tatolab/release's Actions cache under the version and the
+commit, so a re-run takes them instead of building again; the macOS runtime unit, which streamlib
+does not publish, is kept per streamlib release.
 
 A pull request runs only `.github/workflows/ci.yml`: types, lint and the unit tests.
