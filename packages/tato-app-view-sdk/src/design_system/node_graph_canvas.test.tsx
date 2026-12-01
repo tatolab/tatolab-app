@@ -8,6 +8,7 @@ import { NodeGraphLinkView } from "./node_graph_link_view";
 import type { NodePin } from "../pin_model/node_pins";
 import type { NodeGraphCanvasEditing, NodeGraphCanvasNode, NodeGraphCardKind } from "./support/node_graph_canvas_contract";
 import { putTheNodeTypeOnTheDrag } from "./support/node_type_drag";
+import { NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS, NODE_GRAPH_CARD_LIVE_OUTPUT_SHOWN_AFTER_RESTING_MS } from "./support/use_node_graph_card_live_output";
 
 afterEach(cleanup);
 
@@ -794,5 +795,50 @@ describe("a node type dragged onto the canvas", () => {
     const carryingANodeType = dragHolding();
     putTheNodeTypeOnTheDrag(carryingANodeType, "tatolab.stream:SetVariable");
     expect(dragFired(canvas, "dragOver", carryingANodeType)).toBe(true);
+  });
+});
+
+describe("a card's live output", () => {
+  function canvasWithLiveOutput(selectedNodeIds: readonly string[]) {
+    return (
+      <NodeGraphCanvas
+        label="Stream graph"
+        nodes={[card("pattern", false), { ...card("blur", false), saved_position: { x: 400, y: 0 } }]}
+        links={[]}
+        frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, colour: null }]}
+        selectedNodeIds={selectedNodeIds}
+        onNodesSelected={vi.fn()}
+        editing={null}
+        liveOutputOfTheCard={(nodeId) => <span data-live-output-of={nodeId} />}
+      />
+    );
+  }
+
+  it("is drawn on the one card selected, and on none while several are", async () => {
+    const { container, rerender } = render(canvasWithLiveOutput(["pattern"]));
+    await vi.waitFor(() => expect(container.querySelector('[data-node-graph-card="pattern"] [data-live-output-of="pattern"]')).not.toBeNull());
+    expect(container.querySelector('[data-live-output-of="blur"]')).toBeNull();
+
+    rerender(canvasWithLiveOutput(["pattern", "blur"]));
+    await vi.waitFor(() => expect(container.querySelector("[data-live-output-of]")).toBeNull());
+  });
+
+  it("is drawn on a card the pointer has rested on, and taken off soon after it leaves", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { container } = render(canvasWithLiveOutput([]));
+      const blur = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="blur"]') ?? expect.unreachable("no card"));
+      fireEvent.pointerEnter(blur);
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_SHOWN_AFTER_RESTING_MS - 1));
+      expect(container.querySelector('[data-live-output-of="blur"]')).toBeNull();
+      act(() => vi.advanceTimersByTime(1));
+      expect(container.querySelector('[data-live-output-of="blur"]')).not.toBeNull();
+
+      fireEvent.pointerLeave(blur);
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS));
+      expect(container.querySelector('[data-live-output-of="blur"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

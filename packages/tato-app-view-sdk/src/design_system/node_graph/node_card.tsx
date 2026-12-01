@@ -16,7 +16,8 @@ import { NodeGraphNodesFoundContext } from "../node_graph_find_bar";
 import { FULL_STRENGTH_FOCUS_RING_CLASS_NAMES } from "../support/full_strength_focus_ring";
 import { nodeGraphPinKey, type NodeGraphCardCondition, type NodeGraphCardKind, type NodeGraphCanvasNode } from "../support/node_graph_canvas_contract";
 import { NodeGraphCardKindMark, NodeGraphCardLanguageTag } from "./node_card_kind_mark";
-import { type NodeGraphCardFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, connectionLookupKeyOfTheHandle, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphCardAndFrameEditingContext, NodeGraphInputValuesContext, NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE } from "../support/node_graph_flow_elements";
+import { type NodeGraphCardFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, connectionLookupKeyOfTheHandle, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphCardAndFrameEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE } from "../support/node_graph_flow_elements";
+import { useNodeGraphCardLiveOutputShown } from "../support/use_node_graph_card_live_output";
 import { NODE_GRAPH_CARD_FAILURE_WORDS_HEIGHT, NODE_GRAPH_CARD_HEADER_HEIGHT, NODE_GRAPH_CARD_PIN_ROWS_PADDING, NODE_GRAPH_PIN_ROW_HEIGHT } from "../support/node_graph_layout";
 import { isAPinSocketOfTheCardUnmeasured } from "../support/node_graph_pin_socket_measurement";
 
@@ -365,9 +366,13 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
   const failureWords = failureWordsTheCardShows(graphNode);
   const isEditable = useContext(NodeGraphEditableContext);
   const bodysNode = useMemo(() => (graphNode.node_type === null ? null : nodeOfABody(graphNode.node_type, graphNode.inputs)), [graphNode.node_type, graphNode.inputs]);
+  const liveOutputOfTheCard = useContext(NodeGraphCardLiveOutputContext);
+  const liveOutputShown = useNodeGraphCardLiveOutputShown(isSelected);
   return (
     <div
       ref={cardElement}
+      onPointerEnter={liveOutputShown.onPointerEnter}
+      onPointerLeave={liveOutputShown.onPointerLeave}
       className={cn(NODE_GRAPH_CARD_CLASS_NAMES, isSelected && "node-graph-card-selected")}
       style={{ minWidth: NODE_GRAPH_CARD_WIDTHS_PX.narrowest, maxWidth: NODE_GRAPH_CARD_WIDTHS_PX.widest }}
       data-node-graph-card={graphNode.node_id}
@@ -398,6 +403,11 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
         beforeABundlesName={(side, pin) => cardAndFrameEditing !== null && <NodeGraphBundleOpenButton nodeId={graphNode.node_id} side={side} pin={pin} onBundleOpened={cardAndFrameEditing.onBundleOpened} />}
         afterASlotsTag={(pin) => <NodeGraphPinGroupSlotButtons graphNode={graphNode} pin={pin} />}
       />
+      {liveOutputOfTheCard !== null && liveOutputShown.isShown && !graphNode.is_collapsed && (
+        <div className="node-graph-card-live-output" data-node-graph-card-live-output={graphNode.node_id}>
+          {liveOutputOfTheCard(graphNode.node_id)}
+        </div>
+      )}
       {failureWords !== null && !graphNode.is_collapsed && (
         <p
           className="node-graph-card-failure-words w-0 min-w-full px-2.5 py-1.5 text-2xs leading-4 text-danger-text"

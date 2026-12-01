@@ -1,5 +1,5 @@
 import type { Edge, Node } from "@xyflow/react";
-import { createContext } from "react";
+import { createContext, type ReactNode } from "react";
 import type { NodeGraphPosition } from "./node_graph_layout";
 import type { NodeGraphWireRoute } from "./node_graph_wire_routing";
 import type { PinTypeKey } from "../../pin_model/pin_type_words";
@@ -47,6 +47,9 @@ export const NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE = "data-node-graph-inline-contr
 
 /** The store a card's rows read each input's value from; `null` shows no value. */
 export const NodeGraphInputValuesContext = createContext<InputValues | null>(null);
+
+/** What a card draws of its node's live output, by the card's node id, while the pointer rests on it or it is the one card selected; `null` draws none. */
+export const NodeGraphCardLiveOutputContext = createContext<((nodeId: string) => ReactNode) | null>(null);
 
 /** Each wire's route around the cards in its way, by link id; a link with none is drawn as a curve. */
 export const NodeGraphWireRoutesContext = createContext<ReadonlyMap<string, NodeGraphWireRoute>>(new Map());

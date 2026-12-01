@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { NODE_GRAPH_CARD_PREVIEW_NARROWEST_WIDTH_PX, NodeGraphCardPreview } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card";
 import { NodeGraphCanvas } from "@tatolab/tato-app-view-sdk/design_system/node_graph_canvas";
+import { StreamGraphCardLiveOutputShown } from "./stream_graph_card_live_output";
 import type { NodeGraphCanvasEditing, NodeGraphCanvasPoint, NodeGraphCanvasViewport, NodeGraphCardCode } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { FormDialog } from "@tatolab/tato-app-view-sdk/design_system/form_dialog";
@@ -286,6 +287,16 @@ function StreamGraphOfTheTab({
     },
     [levelShown, nodeTypesReading, importsOfTheStreamsProject, connection, showTheRefusalOfOpeningTheCode],
   );
+  const liveOutputOfTheCard = useMemo(() => {
+    // The runtime reads the outputs of a stream's own level only, so a card inside a subgraph draws none.
+    if (levelShown === null || subgraphNamesReached.length > 0) return null;
+    const graph = levelShown.graph;
+    const stream = streamTab.stream;
+    return (nodeId: string) => {
+      const node = graph.nodes.find((graphNode) => graphNode.name === nodeId);
+      return node === undefined ? null : <StreamGraphCardLiveOutputShown connection={connection} stream={stream} node={node} />;
+    };
+  }, [levelShown, subgraphNamesReached, streamTab.stream, connection]);
   const closeTheNodeTypeSearch = useCallback(() => setNodeTypeSearchAsked(null), []);
   useEffect(() => {
     setNodeTypeSearchAsked(null);
@@ -563,6 +574,7 @@ function StreamGraphOfTheTab({
           onSubgraphOpened={stepInsideTheSubgraph}
           codeOfTheCard={codeOfTheCard}
           inputValues={inputValues}
+          liveOutputOfTheCard={liveOutputOfTheCard}
           overlay={
             <>
               {canvasContents.nodes.length === 0 && nodeTypeSearchAsked === null && innermostSubgraph === null && (
