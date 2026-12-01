@@ -142,7 +142,7 @@ test("each_recorded_value_change_reaches_only_the_windows_following_its_stream_a
 
 /**
  * Against a real runtime holding the stream loaded, one of whose top-level nodes has an unlinked input reading a number: the same variables as the
- * test above. The runtime sends each input at most once each 33 ms, the newest kept and the last always sent, so a window is sent the values set
+ * test above, with values set from within the input's range. The runtime sends each input at most once each 33 ms, the newest kept and the last always sent, so a window is sent the values set
  * live in order, as many as that leaves, and ends on the value the input reads once cleared. A playing stream's other graph changes, such as its
  * drops or a node's state, still reach the window as a graph to read again; a connection following the stream the same way is sent no `edited`.
  */
@@ -175,23 +175,26 @@ test.skipIf(liveLocalApiSocket === "" || liveLoadedStream === "")("a_real_runtim
     const numberInput = nodes.flatMap((node: unknown) => {
       if (!isAJsonObject(node) || typeof node["id"] !== "string" || !isAJsonObject(node["ports"]) || !Array.isArray(node["ports"]["inputs"])) return [];
       const nodeId = node["id"];
-      return node["ports"]["inputs"].flatMap((port: unknown) => (isAJsonObject(port) && typeof port["name"] === "string" && typeof port["value"] === "number" && port["value_comes_from"] !== "wire" && isAJsonObject(port["pin_type"]) && port["pin_type"]["type"] === "float" ? [{ node: nodeId, input: port["name"] }] : []));
+      return node["ports"]["inputs"].flatMap((port: unknown) => (isAJsonObject(port) && typeof port["name"] === "string" && typeof port["value"] === "number" && port["value_comes_from"] !== "wire" && isAJsonObject(port["pin_type"]) && port["pin_type"]["type"] === "float" ? [{ node: nodeId, input: port["name"], range: isAJsonObject(port["annotations"]) && isAJsonObject(port["annotations"]["range"]) ? port["annotations"]["range"] : {} }] : []));
     })[0];
     if (numberInput === undefined) return expect.unreachable(`no top-level node of ${liveLoadedStream} has an unlinked Float input`);
+    const lowest = typeof numberInput.range["minimum"] === "number" ? numberInput.range["minimum"] : 0;
+    const highest = typeof numberInput.range["maximum"] === "number" ? numberInput.range["maximum"] : lowest + 1;
+    const valuesSetLive = [1, 2, 3, 4, 5, 6, 7, 8].map((step) => Math.round((lowest + ((highest - lowest) * step) / 9) * 1000) / 1000);
     const setTheInput = (value: number | null) =>
       liveRuntime.runPromiseExit(
         RuntimeControl.use((runtimeControl) =>
           runtimeControl.call("transact", { operations: [{ operation: "set_node_input_value", stream: streamAsset, node: numberInput.node, input: numberInput.input, value }], mode: "live" }),
         ),
       );
-    for (const value of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]) expect(Exit.isSuccess(await setTheInput(value))).toBe(true);
+    for (const value of valuesSetLive) expect(Exit.isSuccess(await setTheInput(value))).toBe(true);
     await setTheInput(null);
 
     const valueChangesPushedAfterTheFirstRead = (): readonly StreamGraphInputValueChange[] => studioWindow.sent.slice(1).flatMap(([, inputValueChange]) => (inputValueChange === null ? [] : [inputValueChange]));
     await expect.poll(() => valueChangesPushedAfterTheFirstRead().at(-1)?.value_read.comes_from, { timeout: 5_000 }).toBeOneOf(["saved", "default", null]);
     const liveValuesPushed = valueChangesPushedAfterTheFirstRead().flatMap((inputValueChange) => (inputValueChange.value_read.comes_from === "live" ? [inputValueChange.value_read.value] : []));
     expect(liveValuesPushed.length).toBeGreaterThan(0);
-    expect(liveValuesPushed).toEqual([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8].filter((value) => liveValuesPushed.includes(value)));
+    expect(liveValuesPushed).toEqual(valuesSetLive.filter((value) => liveValuesPushed.includes(value)));
     expect(valueChangesPushedAfterTheFirstRead().every((inputValueChange) => inputValueChange.node === numberInput.node && inputValueChange.input === numberInput.input)).toBe(true);
     expect(graphChangesSentAlongside.filter((change) => change === "edited")).toEqual([]);
   } finally {
