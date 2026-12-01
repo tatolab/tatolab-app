@@ -22,6 +22,7 @@ import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggl
 import { Maximize2, Minimize2 } from "lucide-react";
 import { nodeTitle } from "../shared/node_words";
 import { portStreamFactsWords } from "../shared/port_stream_facts_words";
+import { NodeVisualizerComparison } from "./node_visualizer_comparison";
 import { PortViewerMessageReadingShown, packetsUnitsSeenWith, type PacketsUnitSeen } from "./port_viewer_message_readings";
 import {
   nodeVisualizerPortKey,
@@ -57,6 +58,7 @@ export function PortViewerPicture({
   portWords,
   streamFactsOfThePort,
   isTheNodeNotReady,
+  onIsAPictureChanged,
 }: {
   connection: TatoAppViewConnection;
   target: PortViewerTarget;
@@ -66,6 +68,8 @@ export function PortViewerPicture({
   streamFactsOfThePort: Pick<StreamGraphPort, "stream_facts" | "values_checked"> & { pin_type: PinType | null };
   /** Draws the editor's checker behind the picture, which shows through the transparent frames the runtime sends while the node is not ready. */
   isTheNodeNotReady: boolean;
+  /** Told each time the port starts or stops showing a picture. */
+  onIsAPictureChanged?: (isAPicture: boolean) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [shown, setShown] = useState<PortViewerShown>({ kind: "waiting" });
@@ -119,6 +123,7 @@ export function PortViewerPicture({
     };
   }, [connection, stream, node_id, port, timesOpenedAgain]);
   const isAPicture = shown.kind === "picture";
+  useEffect(() => onIsAPictureChanged?.(isAPicture), [onIsAPictureChanged, isAPicture]);
   const streamFactsWords = portStreamFactsWords(streamFactsOfThePort).join(" · ");
   return (
     <div
@@ -129,7 +134,7 @@ export function PortViewerPicture({
     >
       <canvas ref={canvasRef} aria-label={`Live picture of ${portWords}`} className={isAPicture ? "block size-full object-contain" : "hidden"} data-viewer-picture="" />
       {isAPicture && streamFactsWords !== "" && (
-        <div className="pointer-events-none absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded bg-black/60 px-1.5 py-0.5 text-2xs text-white/85" data-viewer-stream-facts={streamFactsWords}>
+        <div className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[calc(100%-1rem)] truncate rounded bg-black/60 px-1.5 py-0.5 text-2xs text-white/85" data-viewer-stream-facts={streamFactsWords}>
           {streamFactsWords}
         </div>
       )}
@@ -231,14 +236,24 @@ function ViewerOfTheGraph({ connection, streamTab, graph, subject }: { connectio
     );
   }
   return (
-    <PortViewerPicture
+    <NodeVisualizerComparison
       key={nodeVisualizerPortKey(playedPort)}
       connection={connection}
-      target={{ stream: streamTab.stream, node_id: playedPort.node_id, port: playedPort.port }}
-      nodeName={playedPort.node_name}
-      portWords={portWords}
-      streamFactsOfThePort={declaredPort}
-      isTheNodeNotReady={(playedNode?.components.not_ready_because ?? null) !== null}
+      stream={streamTab.stream}
+      graph={graph}
+      played={playedPort}
+      comparedInputs={subject.compared_inputs}
+      renderThePlayedPicture={(onIsAPictureChanged) => (
+        <PortViewerPicture
+          connection={connection}
+          target={{ stream: streamTab.stream, node_id: playedPort.node_id, port: playedPort.port }}
+          nodeName={playedPort.node_name}
+          portWords={portWords}
+          streamFactsOfThePort={declaredPort}
+          isTheNodeNotReady={(playedNode?.components.not_ready_because ?? null) !== null}
+          onIsAPictureChanged={onIsAPictureChanged}
+        />
+      )}
     />
   );
 }
