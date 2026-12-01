@@ -29,7 +29,7 @@ describe("the studio", () => {
     expect(document.querySelectorAll("[data-runtime-of-another-age]")).toHaveLength(1);
   });
 
-  it("opens the project on its default layout, the outliner showing the project's streams, the open tab's stream open on its nodes, each with its type", async () => {
+  it("opens the project on its default layout, the outliner showing the project's streams, the open tab's stream open on its nodes, each under its kind's mark and nothing else", async () => {
     await mountedWindowOverTheMock("state=running");
 
     await theAreasShownAre(AREAS_OF_THE_EDIT_LAYOUT);
@@ -46,13 +46,15 @@ describe("the studio", () => {
       `stream:${mockStreamIdOf({ project_directory: PULSE_STAGE_FOLDER, stream_name: "rehearsal" })}`,
     ]);
     expect(outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`).getAttribute("aria-level")).toBe("1");
-    expect(coreViewPage("outliner").querySelector("[data-outliner] [data-tree-column-headings]")?.textContent).toBe("LabelType");
-    expect(outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`).textContent).toBe("mainstream");
+    expect(coreViewPage("outliner").querySelector("[data-outliner] [data-tree-column-headings]")).toBeNull();
+    expect(outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`).textContent).toBe("main");
     const pictureGroupRowId = outlinerRowIds().filter((rowId) => rowId.startsWith("group:"))[1] ?? expect.unreachable("no second group row");
-    expect([outlinerRow(pictureGroupRowId).getAttribute("aria-level"), outlinerRow(pictureGroupRowId).textContent]).toEqual(["2", "Picturegroup"]);
-    expect([outlinerRow(mainNodeRowId("kaleidoscope")).getAttribute("aria-level"), outlinerRow(mainNodeRowId("kaleidoscope")).textContent]).toEqual(["3", "Kaleidoscopeshader"]);
-    expect(outlinerRow(mainNodeRowId("set_pulse")).textContent).toBe("set_pulseprocess");
-    expect(outlinerRow(mainNodeRowId("glow")).textContent).toBe("glowsubgraph");
+    expect([outlinerRow(pictureGroupRowId).getAttribute("aria-level"), outlinerRow(pictureGroupRowId).textContent]).toEqual(["2", "Picture"]);
+    const kindMarked = (rowId: string) => [outlinerRow(rowId).textContent, outlinerRow(rowId).querySelector("[data-tree-row-kind]")?.getAttribute("data-tree-row-kind")];
+    expect(outlinerRow(mainNodeRowId("kaleidoscope")).getAttribute("aria-level")).toBe("3");
+    expect(kindMarked(mainNodeRowId("kaleidoscope"))).toEqual(["Kaleidoscope", "shader"]);
+    expect(kindMarked(mainNodeRowId("set_pulse"))).toEqual(["set_pulse", "process"]);
+    expect(kindMarked(mainNodeRowId("glow"))).toEqual(["glow", "subgraph"]);
     expect(coreViewPage("outliner").body.textContent).not.toContain("rehearsal Pulse Stage");
 
     fireEvent.click(outlinerRow(mainNodeRowId("kaleidoscope")));
@@ -192,7 +194,7 @@ describe("the studio", () => {
     fireEvent.keyDown(newStreamName, { key: "Enter" });
     await waitFor(() => expect(document.querySelector("[data-name-form-dialog]")).toBeNull());
     await waitFor(() => expect(streamTabNames()).toEqual(["main", "Lobby preview"]));
-    await waitFor(() => expect(coreViewPage("outliner").querySelector("[data-tree-row-current]")?.textContent).toBe("Lobby previewstream"));
+    await waitFor(() => expect(coreViewPage("outliner").querySelector("[data-tree-row-current]")?.textContent).toBe("Lobby preview"));
 
     await chooseFromTheMenuBar("Stream", /^Rename stream…/);
     const newName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"rename_stream\"] [data-naming-dialog-name]") ?? expect.unreachable("no Rename stream dialog"));

@@ -379,7 +379,7 @@ describe("the studio", () => {
     await waitFor(() => expect(rowLabels().some((label) => label?.startsWith("Kaleidoscope"))).toBe(true));
     const search = outliner().querySelector<HTMLInputElement>("[data-outliner-search]") ?? expect.unreachable("no search field in the Outliner's toolbar");
     fireEvent.change(search, { target: { value: "kaleido" } });
-    await waitFor(() => expect(rowLabels().slice(0, 3)).toEqual(["mainstream", "Picturegroup", "Kaleidoscopeshader"]));
+    await waitFor(() => expect(rowLabels().slice(0, 3)).toEqual(["main", "Picture", "Kaleidoscope"]));
     expect(rowLabels().some((label) => label?.startsWith("orbits"))).toBe(false);
     expect(outliner().querySelector("[data-matched-words]")?.textContent).toBe("Kaleido");
     fireEvent.change(search, { target: { value: "nothing-is-called-this" } });
@@ -641,7 +641,7 @@ describe("the studio", () => {
     await waitFor(() => expect(coreViewPage("stream_graph", "stream-graph").querySelector("[data-stream-graph]")?.getAttribute("data-stream-graph")).toBe(recorderStream));
   });
 
-  it("draws a stream the runtime refused to play as its graph, under why it failed, in the Stream graph and the Outliner, and its cards still select", async () => {
+  it("draws a stream the runtime refused to play as its graph, under why it failed in the Stream graph and quietly in the Outliner, and its cards still select", async () => {
     await mountedWindowOverTheMock("state=refused-at-play");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     await waitFor(() => expect(streamGraph.querySelector('[aria-label="Graph of main"]')).not.toBeNull());
@@ -650,7 +650,8 @@ describe("the studio", () => {
     expect(within(startRefused).getByRole("button", { name: "Restart playback" })).not.toBeNull();
     expect(coreViewPage("stream_graph", "stream-graph").querySelector('[data-stream-graph-state="not_read"]')).toBeNull();
 
-    await waitFor(() => expect(outlinerRowIds()).toEqual(expect.arrayContaining([`stream:${PULSE_STAGE_MAIN_STREAM}/diagnostic/start_refused@stream`, `node:${PULSE_STAGE_MAIN_STREAM}/speaker`])));
+    await waitFor(() => expect(outlinerRowIds()).toContain(`node:${PULSE_STAGE_MAIN_STREAM}/speaker`));
+    expect(outlinerRowIds().some((rowId) => rowId.includes("/diagnostic/"))).toBe(false);
 
     const speakerCard = await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="speaker"]') ?? expect.unreachable("no speaker card"));
     fireEvent.click(speakerCard);

@@ -74,6 +74,7 @@
   { "name": "@tatolab/tato-app-view-sdk/design_system/status_chip", "served_file": "design_system/status_chip.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/studio_area_frame", "served_file": "design_system/studio_area_frame.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/text_field", "served_file": "design_system/text_field.js", "imports_no_library": false },
+  { "name": "@tatolab/tato-app-view-sdk/design_system/toggle_chip", "served_file": "design_system/toggle_chip.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/toggle_icon_button", "served_file": "design_system/toggle_icon_button.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/toggle_switch", "served_file": "design_system/toggle_switch.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/toolbar", "served_file": "design_system/toolbar.js", "imports_no_library": false },
