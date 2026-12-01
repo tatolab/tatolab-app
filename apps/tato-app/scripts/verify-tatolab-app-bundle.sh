@@ -276,6 +276,8 @@ verify_app_bundle() {
     path_in_contents="${bundle_file#"$contents/"}"
     case "$path_in_contents" in
       MacOS/*|Frameworks/*|"Helpers/Tatolab Runtime.app/Contents/MacOS/"*|"Helpers/Tatolab Runtime.app/Contents/Frameworks/"*) ;;
+      # A system extension's own executable sits under its bundle's MacOS/, where macOS loads it.
+      "Helpers/Tatolab Runtime.app/Contents/Library/SystemExtensions/"*".systemextension/Contents/MacOS/"*) ;;
       *) fail "Mach-O outside MacOS/ and Frameworks/: Contents/$path_in_contents"
          mach_o_outside_code_directories=$((mach_o_outside_code_directories + 1)) ;;
     esac
