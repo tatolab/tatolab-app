@@ -17,7 +17,7 @@ import { theDragCarriesANodeType, theNodeTypeTheDragCarries } from "./support/no
 import { NodeGraphCardView } from "./node_graph/node_card";
 import { pinTypeKeyOfTheLink } from "./support/node_graph_link_colour";
 import { rowKeyOfTheLinkEnd } from "../pin_model/node_pins";
-import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColoursUsedContext, NodeGraphFrameColourPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
+import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColoursUsedContext, NodeGraphFrameColourPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphTheOneCardSelectedContext, createNodeGraphTheOneCardSelected, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
 import type { InputValues } from "../pin_services/input_values";
 import { type NodeGraphRightClicked, NodeGraphRightClickChoices } from "./node_graph_right_click_choices";
 import { NodeGraphFrameView } from "./node_graph_frame_view";
@@ -421,7 +421,11 @@ function NodeGraphFlow({
     [editing, middleOfTheView, selectedIds, selectedLinkIds, selectedNoteIds, frameTheSelection, collapseTheSelectionIntoASubgraph, deleteTheSelection, tidyUp, openTheNodeFind, takeAKeyTypedWhileTheFrameIsMade],
   );
 
+  const [theOneCardSelected] = useState(createNodeGraphTheOneCardSelected);
+  useLayoutEffect(() => theOneCardSelected.set(selectedIds.size === 1 ? ([...selectedIds][0] ?? null) : null), [theOneCardSelected, selectedIds]);
+
   return (
+      <NodeGraphTheOneCardSelectedContext value={theOneCardSelected}>
       <NodeGraphEditableContext value={editing !== null}>
         <NodeGraphWireFitsContext value={wireFits}>
         <NodeGraphNoteEditingContext value={editing?.onNoteChanged ?? null}>
@@ -651,6 +655,7 @@ function NodeGraphFlow({
         </NodeGraphNoteEditingContext>
         </NodeGraphWireFitsContext>
       </NodeGraphEditableContext>
+      </NodeGraphTheOneCardSelectedContext>
   );
 }
 
@@ -675,6 +680,7 @@ export function NodeGraphCanvas({
   onSubgraphOpened = null,
   codeOfTheCard = null,
   inputValues = null,
+  liveOutputOfTheCard = null,
   overlay,
   ...controlDataAttributes
 }: {
@@ -699,11 +705,14 @@ export function NodeGraphCanvas({
   codeOfTheCard?: ((nodeId: string) => NodeGraphCardCode) | null;
   /** The frame's store of input values, which each unwired input's row shows its value from; `null` shows none. */
   inputValues?: InputValues | null;
+  /** What the card `nodeId` draws of its node's live output while the pointer rests on it or it is the one card selected; `null` draws none. */
+  liveOutputOfTheCard?: ((nodeId: string) => ReactNode) | null;
   overlay?: ReactNode;
 } & ControlDataAttributes) {
   return (
     <div className="relative min-h-0 flex-1" {...controlDataAttributes}>
       <NodeGraphInputValuesContext value={inputValues}>
+      <NodeGraphCardLiveOutputContext value={liveOutputOfTheCard}>
       <ReactFlowProvider>
         <NodeGraphFlow
           label={label}
@@ -721,6 +730,7 @@ export function NodeGraphCanvas({
           overlay={overlay}
         />
       </ReactFlowProvider>
+      </NodeGraphCardLiveOutputContext>
       </NodeGraphInputValuesContext>
     </div>
   );

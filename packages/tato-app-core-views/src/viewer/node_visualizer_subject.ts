@@ -1,4 +1,4 @@
-import { mayCarryAPicture, type StreamGraph, type StreamGraphNode, type StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { mayCarryAPicture, type StreamGraph, type StreamGraphNode, type StreamGraphPort, type StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { nodeTitle } from "../shared/node_words";
 
 /** One output port of a stream's graph: its node's id as `graph` lists it, that node's name, and the port's own name. */
@@ -12,12 +12,14 @@ export function nodeVisualizerSubjectOf(graph: StreamGraph, selection: StudioSel
   if (selection?.kind !== "node" || selection.stream !== graph.stream || (selection.level ?? []).length > 0) return { kind: "nothing_selected" };
   const selectedNode = graph.nodes.find((node) => node.name === selection.node);
   if (selectedNode === undefined) return { kind: "nothing_selected" };
-  const played =
-    selectedNode.ports.outputs.find((outputPort) => outputPort.pin_type?.type === "texture") ??
-    selectedNode.ports.outputs.find((outputPort) => mayCarryAPicture(outputPort.pin_type)) ??
-    selectedNode.ports.outputs[0];
+  const played = outputPortCarryingAPictureOf(selectedNode) ?? selectedNode.ports.outputs[0];
   if (played === undefined) return { kind: "node_without_output", node: selectedNode };
   return { kind: "port", port: { node_id: selectedNode.id, node_name: selectedNode.name, port: played.name } };
+}
+
+/** The first output port of `node` that may carry a picture: a Texture port, or else one of no exact type; `undefined` for a node with neither. */
+export function outputPortCarryingAPictureOf(node: StreamGraphNode): StreamGraphPort | undefined {
+  return node.ports.outputs.find((outputPort) => outputPort.pin_type?.type === "texture") ?? node.ports.outputs.find((outputPort) => mayCarryAPicture(outputPort.pin_type));
 }
 
 /** The key a played port's live read is kept by, so choosing another port opens a read of its own. */
