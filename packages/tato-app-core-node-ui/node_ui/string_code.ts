@@ -85,6 +85,7 @@ export default class StringCode extends HTMLElement implements InputControlEleme
   connectedCallback(): void {
     // A code editor's lines cannot be read at the width of a node's row, so on a node it takes the width it is drawn at.
     this.toggleAttribute("data-takes-its-own-width", true);
+    this.toggleAttribute("data-stacks-under-its-name", true);
     if (this.#partElement.parentNode !== this) this.append(this.#partElement);
     this.#partRoot ??= createRoot(this.#partElement);
     this.#drawThePart();

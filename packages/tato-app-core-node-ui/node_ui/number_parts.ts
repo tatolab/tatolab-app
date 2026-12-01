@@ -26,12 +26,14 @@ export class NumberParts {
   readonly #parts: readonly NumberPart[];
   readonly #fields: readonly NumberField[];
   readonly #report: (eventName: InputControlEventName, numbers: readonly number[]) => void;
+  readonly #control: Element;
   #numbers: number[];
 
   /** Draws a field for each of `parts` into `shadow`, laid out as `layout`. */
   constructor(shadow: ShadowRoot, layout: NumberPartsLayout, parts: readonly NumberPart[], report: (eventName: InputControlEventName, numbers: readonly number[]) => void) {
     this.#parts = parts;
     this.#report = report;
+    this.#control = shadow.host;
     this.#numbers = parts.map(() => 0);
     const partsElement = document.createElement("div");
     partsElement.className = "number-parts";
@@ -54,6 +56,8 @@ export class NumberParts {
 
   /** Takes the step, range and unit `annotations` state for every part, and names each part's field after the input's `label`. */
   takeTheDeclaration(annotations: PinAnnotations, label: string): void {
+    // More parts than two do not fit beside the input's name in a Properties row, so they go under it.
+    this.#control.toggleAttribute("data-stacks-under-its-name", this.#parts.length > 2);
     this.#parts.forEach((part, index) => this.#fields[index]?.takeTheDeclaration(part.annotations_of_the_part?.(annotations) ?? annotations, `${label} ${part.spoken_name}`));
   }
 

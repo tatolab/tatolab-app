@@ -37,6 +37,11 @@ export default class StringMultiline extends HTMLElement implements InputControl
     this.#words.addEventListener("keydown", (keyEvent) => this.#keyPressed(keyEvent));
   }
 
+  connectedCallback(): void {
+    // Its lines do not fit beside the input's name in a Properties row, so they go under it.
+    this.toggleAttribute("data-stacks-under-its-name", true);
+  }
+
   set pin({ declaration }: ControlledPin<"string">) {
     this.#words.setAttribute("aria-label", declaration.label);
   }

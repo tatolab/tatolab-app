@@ -124,67 +124,12 @@
   background: var(--well);
 }
 
-/* A ranged number's slider: the track, then the number and its unit. */
-.slider {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 24px;
-  min-width: 0;
-}
-
-.slider input {
-  flex: 1;
-  min-width: 0;
-  height: 12px;
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-  appearance: none;
-}
-
-.slider input:focus-visible {
-  outline: none;
-}
-
-.slider input::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--fg-4);
-}
-
-.slider input::-webkit-slider-thumb {
-  width: 12px;
-  height: 12px;
-  margin-top: -4px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--brand);
-  appearance: none;
-}
-
-.slider input:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 2px var(--ring);
-}
-
-.slider input:disabled {
-  cursor: default;
-}
-
-.slider input:disabled::-webkit-slider-thumb {
-  background: var(--fg-3);
-}
-
+/* A dial's number and its unit, beside its knob. */
 .slider-words {
   flex: none;
   min-width: 40px;
   color: var(--fg-2);
   text-align: right;
-}
-
-:host([data-surface="node"]) .slider {
-  height: 20px;
-  gap: 6px;
 }
 
 :host([data-surface="node"]) .slider-words {
@@ -798,4 +743,108 @@
   flex: 1;
   flex-shrink: 1;
   text-align: left;
+}
+
+/* A ranged number's field fills from the left as far as its number lies across the range, as Blender's slider does: in
+   Properties in its pin's colour, on a node in the Studio's range fill. */
+.field[data-range-fill] {
+  background: linear-gradient(to right, var(--studio-range-fill) var(--range-fill, 0%), var(--studio-control) var(--range-fill, 0%));
+}
+
+:host([data-surface="node"]) .field[data-range-fill] {
+  background: linear-gradient(to right, var(--studio-range-fill) var(--range-fill, 0%), var(--well) var(--range-fill, 0%));
+}
+
+/* In Properties a control sits in its input's pill, the row's name on the left and the value on the right. The pill draws
+   the ground, so a control draws none of its own. A control that is one number field fills the whole pill, under the
+   name, so a drag anywhere on the row moves it; the row reads `data-fills-the-pill` to lay it so, and leaves room for the
+   name through `--property-pill-name-room`. How the value reads, quiet while it is its default, comes from the row through
+   `--property-value-colour` and `--property-value-weight`. */
+:host([data-surface="properties"]) {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--property-value-colour, var(--fg));
+  font-weight: var(--property-value-weight, 400);
+}
+
+:host([data-surface="properties"][data-fills-the-pill]) {
+  height: 100%;
+}
+
+:host([data-surface="properties"][data-stacks-under-its-name]) {
+  display: block;
+}
+
+:host([data-surface="properties"][data-fills-the-pill]) .field,
+:host([data-surface="properties"][data-fills-the-pill]) .stepper {
+  flex: 1;
+  height: 100%;
+}
+
+:host([data-surface="properties"][data-fills-the-pill]) .field {
+  border-radius: 6px;
+  background: transparent;
+}
+
+:host([data-surface="properties"][data-fills-the-pill]) .field input {
+  padding: 0 10px 0 var(--property-pill-name-room, 45%);
+  text-align: right;
+}
+
+:host([data-surface="properties"][data-fills-the-pill]) .field[data-range-fill] {
+  background: linear-gradient(to right, var(--property-range-fill, var(--studio-range-fill)) var(--range-fill, 0%), transparent var(--range-fill, 0%));
+}
+
+:host([data-surface="properties"][data-fills-the-pill]) .step {
+  display: none;
+}
+
+:host([data-surface="properties"]) .field:has(:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+:host([data-surface="properties"]:not([data-fills-the-pill])) .field {
+  height: 20px;
+  background: var(--well);
+}
+
+:host([data-surface="properties"]) .colour-row .field {
+  flex: none;
+  width: 11ch;
+}
+
+:host([data-surface="properties"]) .field[data-text-line] {
+  flex: 1;
+  background: transparent;
+}
+
+:host([data-surface="properties"]) .field[data-text-line] input {
+  padding: 0 2px;
+  text-align: right;
+}
+
+:host([data-surface="properties"]) .swatch {
+  width: 18px;
+  height: 18px;
+}
+
+:host([data-surface="properties"]) .trigger {
+  width: auto;
+  height: 20px;
+  background: var(--well);
+}
+
+:host([data-surface="properties"]) .number-parts[data-layout="line"] {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+
+:host([data-surface="properties"]) .number-part {
+  flex: 1 1 0;
+}
+
+:host([data-surface="properties"]) .number-part-name {
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 10px;
+  font-weight: 600;
 }
