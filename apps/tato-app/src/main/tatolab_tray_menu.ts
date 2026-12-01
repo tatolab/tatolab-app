@@ -1,16 +1,21 @@
 // The tray item, in macOS's menu bar or a Linux panel: the Tatolab mark in this platform's tray
-// image, and a native menu on either click — a disabled line per open project, or the runtime's
-// state when none is open, "Open Tato Studio", the updates
+// image, and a native menu on either click — each open project, which brings its window forward,
+// with how it runs on a disabled line under it, or one disabled line for the runtime while none is
+// open, then "Open Tato Studio", the updates
 // item in a packaged app (Check for Updates…, then Restart to Update once a newer version is staged),
 // and "Quit Tato Studio", which stops the runtime with the app.
 
 import type { TatolabAppUpdateState, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import type { TrayIconImage } from "./platform/tray_icon_image.js";
-import { trayStatusLines } from "./tatolab_status.js";
+import { trayStatus, type TrayStatus } from "./tatolab_status.js";
 
-/** A tray menu item's id, which a click reports. */
+/** The prefix of an open project's item id, before its folder. */
+const OPEN_PROJECT_ITEM_ID_PREFIX = "open_project:";
+
+/** A tray menu item's id, which a click reports: an open project's names its folder. */
 export type TrayMenuItemId =
   | "tray_status_line"
+  | `open_project:${string}`
   | "open_tatolab"
   | "app_updates"
   | "quit_tatolab";
@@ -31,7 +36,7 @@ export interface TrayIconHostFactory {
 }
 
 /** What the user chose from the tray menu. */
-export type TrayMenuChoice = "open_tatolab" | "respond_to_the_app_updates_item" | "quit_the_app";
+export type TrayMenuChoice = "open_tatolab" | "respond_to_the_app_updates_item" | "quit_the_app" | { kind: "show_the_project"; projectFolder: string };
 
 /** How the updates item reads for `appUpdate`: its label and whether it can be chosen, or `null` in an app that cannot update itself. */
 export function appUpdateTrayMenuItemPresentation(appUpdate: TatolabAppUpdateState): { label: string; enabled: boolean } | null {
@@ -55,16 +60,28 @@ export function appUpdateTrayMenuItemPresentation(appUpdate: TatolabAppUpdateSta
   }
 }
 
-const TRAY_MENU_CHOICES_BY_ITEM_ID: Readonly<Record<TrayMenuItemId, TrayMenuChoice | null>> = {
+type OpenProjectItemId = `${typeof OPEN_PROJECT_ITEM_ID_PREFIX}${string}`;
+
+function isAnOpenProjectItemId(trayMenuItemId: TrayMenuItemId): trayMenuItemId is OpenProjectItemId {
+  return trayMenuItemId.startsWith(OPEN_PROJECT_ITEM_ID_PREFIX);
+}
+
+const TRAY_MENU_CHOICES_BY_ITEM_ID: Readonly<Record<Exclude<TrayMenuItemId, OpenProjectItemId>, TrayMenuChoice | null>> = {
   tray_status_line: null,
   open_tatolab: "open_tatolab",
   app_updates: "respond_to_the_app_updates_item",
   quit_tatolab: "quit_the_app",
 };
 
+/** The choice a click on `trayMenuItemId` makes; `null` for a status line. */
+function trayMenuChoiceOf(trayMenuItemId: TrayMenuItemId): TrayMenuChoice | null {
+  if (isAnOpenProjectItemId(trayMenuItemId)) return { kind: "show_the_project", projectFolder: trayMenuItemId.slice(OPEN_PROJECT_ITEM_ID_PREFIX.length) };
+  return TRAY_MENU_CHOICES_BY_ITEM_ID[trayMenuItemId];
+}
+
 /** The tray icon and its menu. */
 export class TatolabTrayMenu {
-  private trayStatusLines: readonly string[] = ["Starting…"];
+  private trayStatus: TrayStatus = { kind: "line", line: "Starting…" };
   private appUpdateItem: { label: string; enabled: boolean } | null = null;
 
   private constructor(private readonly trayIconHost: TrayIconHost) {}
@@ -72,7 +89,7 @@ export class TatolabTrayMenu {
   /** Put the tray icon in the menu bar or panel, calling `onChoice` with each menu choice. */
   static build(trayIconHostFactory: TrayIconHostFactory, trayIconImage: TrayIconImage, onChoice: (trayMenuChoice: TrayMenuChoice) => void): TatolabTrayMenu {
     const trayIconHost = trayIconHostFactory.createTrayIcon(trayIconImage, "Tato Studio", (trayMenuItemId) => {
-      const trayMenuChoice = TRAY_MENU_CHOICES_BY_ITEM_ID[trayMenuItemId];
+      const trayMenuChoice = trayMenuChoiceOf(trayMenuItemId);
       if (trayMenuChoice !== null) onChoice(trayMenuChoice);
     });
     const tatolabTrayMenu = new TatolabTrayMenu(trayIconHost);
@@ -80,16 +97,24 @@ export class TatolabTrayMenu {
     return tatolabTrayMenu;
   }
 
-  /** Show `status` in the status lines and the updates item. */
+  /** Show `status` in the open projects, or the status line, and the updates item. */
   showStatus(status: TatolabStatus): void {
-    this.trayStatusLines = trayStatusLines(status);
+    this.trayStatus = trayStatus(status);
     this.appUpdateItem = appUpdateTrayMenuItemPresentation(status.app_update);
     this.showTheMenu();
   }
 
+  private statusItems(): TrayMenuItemDescription[] {
+    if (this.trayStatus.kind === "line") return [{ kind: "item", id: "tray_status_line", label: this.trayStatus.line, enabled: false }];
+    return this.trayStatus.openProjects.flatMap((openProject): TrayMenuItemDescription[] => [
+      { kind: "item", id: `${OPEN_PROJECT_ITEM_ID_PREFIX}${openProject.projectFolder}`, label: openProject.name, enabled: true },
+      { kind: "item", id: "tray_status_line", label: `    ${openProject.status}`, enabled: false },
+    ]);
+  }
+
   private showTheMenu(): void {
     const trayMenuItems: TrayMenuItemDescription[] = [
-      ...this.trayStatusLines.map((label): TrayMenuItemDescription => ({ kind: "item", id: "tray_status_line", label, enabled: false })),
+      ...this.statusItems(),
       { kind: "item", id: "open_tatolab", label: "Open Tato Studio", enabled: true },
       { kind: "separator" },
     ];

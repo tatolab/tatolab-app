@@ -1,6 +1,12 @@
 import { expect, test } from "vitest";
 import type { ListedStream, RuntimeState, StreamCondition, TatolabStatus } from "../shared/tatolab_backend_contract.js";
-import { trayStatusLines } from "./tatolab_status.js";
+import { trayStatus } from "./tatolab_status.js";
+
+/** The tray's lines for `status`: each open project's name and status, or the one line. */
+function trayStatusLines(status: TatolabStatus): string[] {
+  const shown = trayStatus(status);
+  return shown.kind === "line" ? [shown.line] : shown.openProjects.map((openProject) => `${openProject.name} · ${openProject.status}`);
+}
 
 function aListedStream(projectFolder: string, state: string, load: StreamCondition["load"] | null): ListedStream {
   return {

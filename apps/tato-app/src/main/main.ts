@@ -420,6 +420,12 @@ export async function startTatolabApp(
   tatolabElectronAppShell.answerProjectViewFileRequestsWith(projectViewFileRequestsAnsweredOn(studioRuntime, tatolabAppLog));
   sharedStateOnceBuilt = sharedState;
   const onTrayMenuChoice = (trayMenuChoice: TrayMenuChoice) => {
+    if (typeof trayMenuChoice === "object") {
+      tatolabAppWindows.openTheProjectInItsStudioWindow(trayMenuChoice.projectFolder).catch((unexpectedFailure: unknown) =>
+        tatolabAppLog.error("showing a project chosen from the tray ended on a failure nothing expected", { failure: describeCaughtFailure(unexpectedFailure) }),
+      );
+      return;
+    }
     switch (trayMenuChoice) {
       case "open_tatolab":
         showTheWindowWithTheLastStatus();
