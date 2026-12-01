@@ -124,6 +124,8 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     recentProjects = [
       {
         folder,
+        is_not_read_yet: false,
+        update_on_open: recentBefore?.update_on_open ?? null,
         project_name: projectName,
         project_description: recentBefore?.project_description ?? null,
         last_edited_at_wall_clock_ms: recentBefore?.last_edited_at_wall_clock_ms ?? null,

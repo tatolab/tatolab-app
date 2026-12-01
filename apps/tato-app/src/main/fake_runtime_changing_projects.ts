@@ -29,6 +29,7 @@ import {
   renameRecentProject,
   setRecentProjectCover,
   setRecentProjectDescription,
+  updateAndOpenRecentProject,
   type ProjectFolderDialogPurpose,
   type ProjectReadingsOfTheRuntime,
   type RecentProjectFolderOpened,
@@ -62,7 +63,11 @@ export async function aFolder(): Promise<string> {
 }
 
 /** Writes the `tatolab-project.json` the fake runtime names a project by, with the description and last edit, in seconds, its `list_assets` serves. */
-export async function writeAProject(folder: string, name: string, cardFacts: { description?: string; edited_at_seconds?: number } = {}): Promise<void> {
+export async function writeAProject(
+  folder: string,
+  name: string,
+  cardFacts: { description?: string; edited_at_seconds?: number; runtime_version_last_updated_with?: string; unrecorded_import_folders?: string[] } = {},
+): Promise<void> {
   await mkdir(folder, { recursive: true });
   await writeFile(path.join(folder, "tatolab-project.json"), JSON.stringify({ project: `uuid-of-${name}`, name, ...cardFacts }));
 }
@@ -75,6 +80,10 @@ interface FakeProjectFile {
   edited_at_seconds?: number;
   cover?: string;
   asset_paths?: Record<string, string>;
+  /** What its `list_assets` serves as `project_runtime_version_last_updated_with`. */
+  runtime_version_last_updated_with?: string;
+  /** What its `list_assets` serves as `project_unrecorded_import_folders`. */
+  unrecorded_import_folders?: string[];
 }
 
 export async function readAProjectFile(folder: string): Promise<FakeProjectFile | null> {
@@ -88,7 +97,20 @@ export async function readAProjectFile(folder: string): Promise<FakeProjectFile 
     if ("asset_paths" in projectFile && typeof projectFile.asset_paths === "object" && projectFile.asset_paths !== null) {
       for (const [asset, assetPath] of Object.entries(projectFile.asset_paths)) if (typeof assetPath === "string") assetPaths[asset] = assetPath;
     }
-    return { project: String(projectFile.project), name: String(projectFile.name), description, edited_at_seconds: editedAtSeconds, cover, asset_paths: assetPaths };
+    const runtimeVersionLastUpdatedWith =
+      "runtime_version_last_updated_with" in projectFile && typeof projectFile.runtime_version_last_updated_with === "string" ? projectFile.runtime_version_last_updated_with : undefined;
+    const unrecordedImportFolders =
+      "unrecorded_import_folders" in projectFile && Array.isArray(projectFile.unrecorded_import_folders) ? projectFile.unrecorded_import_folders.filter((folderName) => typeof folderName === "string") : undefined;
+    return {
+      project: String(projectFile.project),
+      name: String(projectFile.name),
+      description,
+      edited_at_seconds: editedAtSeconds,
+      cover,
+      asset_paths: assetPaths,
+      runtime_version_last_updated_with: runtimeVersionLastUpdatedWith,
+      unrecorded_import_folders: unrecordedImportFolders,
+    };
   } catch {
     return null;
   }
@@ -107,6 +129,13 @@ export type FakeDeletionState = { readonly state: string; readonly failedBecause
 /** The deletion as `describe_stream_action` describes it in `state`. */
 export function aDeletionIn(state: string, failedBecause: string | null = null): FakeDeletionState {
   return { state, failedBecause };
+}
+
+/** An open or a reload the fake runtime was asked for from scratch. */
+export interface FakeLoadFromScratch {
+  readonly operation: "open_project" | "reload_project";
+  readonly projectDirectory: string;
+  readonly removeUnrecordedImportFolders: boolean;
 }
 
 /** A stream the fake runtime's `list_streams` lists: the project it is of, by its folder, and its state. */
@@ -168,9 +197,25 @@ function projectSettingsOnTheWire(projectFile: FakeProjectFile) {
  * rewrites the name, `duplicate_project` copies the folder under a new UUID and `<name> copy`, `import_project` unpacks a fake `.zip` (a JSON file naming the
  * project), `delete_project` and `remove_project` each queue an action that walks the states `deletionStates` gives, the folder gone once a deletion reaches
  * `done` and a removal's streams forgotten once it does, `open_project` and `reload_project` record the project, the open refused in `openRefusal` when given.
- * It lists the streams `listedStreams` gives, none when it gives none, so every project it is asked about is closed.
+ * One asked for from scratch is recorded among `loadsFromScratch` and walks the states `deletionStates` gives too, listing `listedStreamsOnceUpdated` once it
+ * reaches `done`. It lists the streams `listedStreams` gives, none when it gives none, so every project it is asked about is closed, and answers
+ * `describe_runtime` only when given a `runtimeVersion`.
  */
-async function aFakeRuntimeChangingProjects(options: { deletionStates: readonly FakeDeletionState[]; listedStreams?: readonly FakeListedStream[]; openRefusal?: string; creationRefusal?: string }) {
+async function aFakeRuntimeChangingProjects(options: {
+  deletionStates: readonly FakeDeletionState[];
+  listedStreams?: readonly FakeListedStream[];
+  listedStreamsOnceUpdated?: readonly FakeListedStream[];
+  openRefusal?: string;
+  creationRefusal?: string;
+  runtimeVersion?: string;
+}) {
+  const loadsFromScratch: FakeLoadFromScratch[] = [];
+  let updateQueuedLast: string | null = null;
+  const recordALoadFromScratch = (operation: "open_project" | "reload_project", params: Record<string, unknown>, projectDirectory: string) => {
+    if (params["from_scratch"] !== true) return;
+    loadsFromScratch.push({ operation, projectDirectory, removeUnrecordedImportFolders: params["remove_unrecorded_import_folders"] === true });
+    updateQueuedLast = projectDirectory;
+  };
   const deletionsQueued: string[] = [];
   const removalsQueued: string[] = [];
   const projectsReloaded: string[] = [];
@@ -188,7 +233,11 @@ async function aFakeRuntimeChangingProjects(options: { deletionStates: readonly 
     switch (method) {
       case "list_streams":
         return answered({ streams: listedStreamsOnTheWire(listedStreams) });
+      case "describe_runtime":
+        if (options.runtimeVersion === undefined) return refused("the fake runtime answers no describe_runtime");
+        return answered({ version: options.runtimeVersion, build_id: `${options.runtimeVersion}+fake.1`, up_for_ms: 1, runtime_log_directory: null, machine: "rig" });
       case "reload_project":
+        recordALoadFromScratch("reload_project", params, projectDirectory);
         projectsReloaded.push(projectDirectory);
         return answered({ action: `reload-${projectsReloaded.length}`, project_directory: projectDirectory });
       case "remove_project":
@@ -198,6 +247,7 @@ async function aFakeRuntimeChangingProjects(options: { deletionStates: readonly 
         return answered({ action: `removal-${removalsQueued.length}`, project_directory: projectDirectory });
       case "open_project":
         if (options.openRefusal !== undefined) return refused(options.openRefusal);
+        recordALoadFromScratch("open_project", params, projectDirectory);
         projectsOpened.push(projectDirectory);
         return answered({ action: `open-${projectsOpened.length}`, project_directory: projectDirectory });
       case "create_project":
@@ -215,6 +265,8 @@ async function aFakeRuntimeChangingProjects(options: { deletionStates: readonly 
           project_description: projectFile.description ?? null,
           project_cover: projectFile.cover ?? null,
           project_last_edited_at: projectFile.edited_at_seconds ?? null,
+          ...(projectFile.runtime_version_last_updated_with === undefined ? {} : { project_runtime_version_last_updated_with: projectFile.runtime_version_last_updated_with }),
+          project_unrecorded_import_folders: projectFile.unrecorded_import_folders ?? [],
           assets: Object.entries(projectFile.asset_paths ?? {}).map(([asset, assetPath]) => mediaAssetOnTheWire(asset, assetPath)),
           transactions_resource_uri: `streamlib://project/${projectFile.project}/transactions`,
         });
@@ -283,6 +335,11 @@ async function aFakeRuntimeChangingProjects(options: { deletionStates: readonly 
         describedDeletions += 1;
         const action = textParam(params, "action");
         const followed = deletionStatesLeft.length > 1 ? deletionStatesLeft.shift() : deletionStatesLeft[0];
+        if (followed !== undefined && removalQueuedLast === null && updateQueuedLast !== null) {
+          if ("notHeld" in followed) return refused(followed.notHeld);
+          if (followed.state === "done" && options.listedStreamsOnceUpdated !== undefined) listedStreams = options.listedStreamsOnceUpdated;
+          return answered({ action, project_directory: updateQueuedLast, kind: "load", state: followed.state, step: null, streams: [], failed_because: followed.failedBecause });
+        }
         if (removalQueuedLast === null || followed === undefined) return refused(`no state scripted for ${action}`);
         if ("notHeld" in followed) return refused(followed.notHeld);
         const { kind, projectDirectory: removedFolder } = removalQueuedLast;
@@ -303,7 +360,7 @@ async function aFakeRuntimeChangingProjects(options: { deletionStates: readonly 
     }
   });
   localApisStarted.push(localApi);
-  return { localApi, deletionsQueued, removalsQueued, projectsReloaded, assetsImported, projectsOpened, projectDirectoriesCreated, describedDeletions: () => describedDeletions };
+  return { localApi, deletionsQueued, removalsQueued, projectsReloaded, assetsImported, projectsOpened, projectDirectoriesCreated, loadsFromScratch, describedDeletions: () => describedDeletions };
 }
 
 /** A runtime that names a project from its folder's `tatolab-project.json`, as `list_assets` does, and lists the imports in `importFolders()`, or answers none. */
@@ -398,7 +455,11 @@ export async function anOpenProject(options: {
   creationRefusal?: string;
   deletionStates?: readonly FakeDeletionState[];
   listedStreams?: readonly FakeListedStream[];
+  listedStreamsOnceUpdated?: readonly FakeListedStream[];
   startRefusal?: string;
+  runtimeVersion?: string;
+  /** Whether nothing listens where the project opening reaches for the runtime, as before one has started. */
+  noRuntimeAnswers?: boolean;
 }) {
   const sentReadings: OpenProjectReading[] = [];
   const dialogsAsked: Array<{ purpose: ProjectFolderDialogPurpose; defaultFolder: string }> = [];
@@ -416,12 +477,14 @@ export async function anOpenProject(options: {
   const runtime = await aFakeRuntimeChangingProjects({
     deletionStates: options.deletionStates ?? [],
     ...(options.listedStreams === undefined ? {} : { listedStreams: options.listedStreams }),
+    ...(options.listedStreamsOnceUpdated === undefined ? {} : { listedStreamsOnceUpdated: options.listedStreamsOnceUpdated }),
+    ...(options.runtimeVersion === undefined ? {} : { runtimeVersion: options.runtimeVersion }),
     ...(options.startRefusal === undefined ? {} : { openRefusal: options.startRefusal }),
     ...(options.creationRefusal === undefined ? {} : { creationRefusal: options.creationRefusal }),
   });
   const homeDirectory = await aFolder();
   const projectOpeningServices: Layer.Layer<ProjectOpeningServices> = Layer.mergeAll(
-    runtimeControlOnTheLiveClock(runtime.localApi.localApiSocketPath),
+    runtimeControlOnTheLiveClock(options.noRuntimeAnswers === true ? path.join(homeDirectory, "no-runtime-listens-here.sock") : runtime.localApi.localApiSocketPath),
     Layer.succeed(ThisMachinesFolders, { homeDirectory, documentsDirectory }),
     Layer.mock(ProjectDialogs, {
       chooseAProjectFolder: (purpose, defaultFolder) =>
@@ -510,6 +573,7 @@ export async function anOpenProject(options: {
     chooseNewProjectLocation: (startingAt: string) => run(chooseNewProjectLocation(startingAt)),
     createNewProject: (name: string, location: string) => run(createNewProject(name, location)),
     openRecentProject: (folder: string) => run(openRecentProject(folder)),
+    updateAndOpenRecentProject: (folder: string, removeUnrecordedImportFolders: boolean) => run(updateAndOpenRecentProject(folder, removeUnrecordedImportFolders)),
     readRecentProjects: () => answerOf(readRecentProjects),
     renameRecentProject: (folder: string, name: string) => run(renameRecentProject(folder, name)),
     duplicateRecentProject: (folder: string) => run(duplicateRecentProject(folder)),
@@ -542,6 +606,7 @@ export async function anOpenProject(options: {
     deletionsQueued: runtime.deletionsQueued,
     removalsQueued: runtime.removalsQueued,
     projectsReloaded: runtime.projectsReloaded,
+    loadsFromScratch: runtime.loadsFromScratch,
     describedDeletions: runtime.describedDeletions,
     studioWindowsClosed,
     projectsStarted: runtime.projectsOpened,

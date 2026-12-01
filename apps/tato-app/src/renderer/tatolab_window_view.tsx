@@ -249,6 +249,12 @@ export function mountTatolabWindow(
       studioWindowModel.projectPlaybackRefusal.publish(null);
       backend.stopOpenProject().catch((rejection: unknown) => studioWindowModel.projectPlaybackRefusal.publish({ asked_to: "stop", because: describeBackendRejection(rejection) }));
     },
+    reloadTheProjectFromScratch: () => {
+      const openProject = studioWindowModel.openProject.readLatest();
+      if (openProject.kind !== "read") return;
+      studioWindowModel.projectReloadRefusal.publish(null);
+      backend.reloadProject(openProject.open_project.project.folder, "from_scratch").catch((rejection: unknown) => studioWindowModel.projectReloadRefusal.publish(describeBackendRejection(rejection)));
+    },
     undoYourLastEdit: () => undoOrRedoTheOpenProject("undo"),
     redoYourLastUndo: () => undoOrRedoTheOpenProject("redo"),
     createAStream: () => studioWindowModel.askForANewStreamName(),
@@ -333,6 +339,7 @@ export function mountTatolabWindow(
         studioWindowModel.projectOpeningRefusal.publish(null);
         backend.openRecentProject(folder).catch((rejection: unknown) => studioWindowModel.projectOpeningRefusal.publish(describeBackendRejection(rejection)));
       },
+      updateAndOpenARecentProject: (folder, removeUnrecordedImportFolders) => backend.updateAndOpenRecentProject(folder, removeUnrecordedImportFolders),
       renameARecentProject: (folder, name) => backend.renameRecentProject(folder, name),
       readARecentProjectCover: (folder) => backend.readRecentProjectCover(folder),
       setARecentProjectDescription: (folder, description) => backend.setRecentProjectDescription(folder, description),

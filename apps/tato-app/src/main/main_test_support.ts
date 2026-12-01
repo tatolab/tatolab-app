@@ -73,6 +73,7 @@ async function aRuntimeReadingEachProjectsFile(): Promise<FakeLocalApiServer> {
           project_directory: projectDirectory,
           project: projectFile.project,
           project_name: projectFile.name,
+          project_unrecorded_import_folders: [],
           assets: [],
           transactions_resource_uri: `streamlib://project/${projectFile.project}/transactions`,
         });

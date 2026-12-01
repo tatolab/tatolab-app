@@ -12,8 +12,14 @@ import {
   projectRenameRefusal,
   presentProjectsHomeChoices,
   presentProjectsWithNoCards,
+  presentProjectUpdateFailureReason,
+  presentProjectUpdateQuestion,
   presentRecentProjectCards,
   presentTimeSince,
+  PROJECT_STILL_BEING_READ_WORDS,
+  PROJECT_UPDATE_WORDS,
+  projectUpdateRemovesImportFolders,
+  PROJECT_UPDATES_WHEN_OPENED_NOTE,
   projectCoverNumberOfTheName,
   projectsHomeChoicesFromKept,
 } from "./projects_presentation";
@@ -31,6 +37,8 @@ function aRecentProject(folder: string, projectName: string | null, openedHoursA
     last_edited_at_wall_clock_ms: editedHoursAgo === null ? null : NOW_MS - editedHoursAgo * HOUR_MS,
     last_opened_at_wall_clock_ms: NOW_MS - openedHoursAgo * HOUR_MS,
     has_a_chosen_cover: false,
+    is_not_read_yet: false,
+    update_on_open: null,
   };
 }
 
@@ -60,6 +68,34 @@ describe("the Projects window's cards", () => {
       ["pattern", "A test pattern through a halftone effect into a brightness meter.", true, "Edited 2 days ago", "2 days ago", false],
       ["old-sketch", "No description yet", false, "Opened last month", "Opened last month", true],
     ]);
+  });
+
+  it("say quietly that opening a project updates it, and of one no runtime has answered about only that it is being read", () => {
+    const madeWithAnOlderVersion = { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: [] };
+    const cards = presentRecentProjectCards(
+      [
+        { ...aRecentProject("/Users/ada/streams/camera", "camera", 1), update_on_open: madeWithAnOlderVersion },
+        aRecentProject("/Users/ada/streams/pattern", "pattern", 2),
+        { ...aRecentProject("/Users/ada/streams/lobby", null, 3), is_not_read_yet: true },
+      ],
+      NOW_MS,
+      "",
+    );
+
+    expect(cards.map(({ name, note, updateOnOpen, descriptionWords, isUnreadable }) => [name, note, updateOnOpen, descriptionWords, isUnreadable])).toEqual([
+      ["camera", PROJECT_UPDATES_WHEN_OPENED_NOTE, madeWithAnOlderVersion, "No description yet", false],
+      ["pattern", null, null, "No description yet", false],
+      ["lobby", null, null, PROJECT_STILL_BEING_READ_WORDS, false],
+    ]);
+    expect(PROJECT_UPDATES_WHEN_OPENED_NOTE).toBe("Made with an older version. Updates when you open it.");
+    expect(cards.map((card) => card.noteInTheList)).toEqual(["Older version. Updates on open.", null, null]);
+  });
+
+  it("say another version, not an older one, of a project a later version than the one answering last updated", () => {
+    const madeWithALaterVersion = { last_updated_with_runtime_version: "0.68.100", runtime_version: "0.68.82", unrecorded_import_folders: [] };
+    const [card] = presentRecentProjectCards([{ ...aRecentProject("/Users/ada/streams/camera", "camera", 1), update_on_open: madeWithALaterVersion }], NOW_MS, "");
+
+    expect([card?.note, card?.noteInTheList]).toEqual(["Made with another version. Updates when you open it.", "Another version. Updates on open."]);
   });
 
   it("keep each project's folder under home for its tooltip", () => {
@@ -99,6 +135,42 @@ describe("the Projects window's order", () => {
   it("puts equal names in the order they were edited", () => {
     const twoPatterns = [aRecentProject("/a/pattern", "pattern", 1, 9), aRecentProject("/b/pattern", "Pattern", 1, 2)];
     expect(presentRecentProjectCards(twoPatterns, NOW_MS, "", "name").map((card) => card.folder)).toEqual(["/b/pattern", "/a/pattern"]);
+  });
+});
+
+describe("the question before a project is updated and opened", () => {
+  it("names both versions, what updating does and that the person's own work stays", () => {
+    expect(presentProjectUpdateQuestion("camera", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: [] })).toEqual({
+      title: "Update “camera” and open it?",
+      explanation:
+        "This project was last updated with version 0.68.60. This is version 0.68.82. Updating reinstalls its packages for this version and copies its imports again. Your streams and files stay as they are.",
+      confirmWords: "Update and open",
+    });
+    expect(presentProjectUpdateQuestion("camera", { last_updated_with_runtime_version: null, runtime_version: "0.68.82", unrecorded_import_folders: [] }).explanation).toMatch(
+      /^This project was made with an earlier version\. This is version 0\.68\.82\. /,
+    );
+  });
+
+  it("names each folder it moves to the Trash, and that it comes back from there", () => {
+    const oneLeftover = presentProjectUpdateQuestion("lobby", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: ["halftone-lens"] });
+    expect(oneLeftover.explanation).toContain("It also moves imports/halftone-lens to the Trash: the project no longer lists it as an import, and you can put it back from there");
+    const twoLeftovers = presentProjectUpdateQuestion("lobby", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: ["a", "b"] });
+    expect(twoLeftovers.explanation).toContain("It also moves imports/a and imports/b to the Trash: the project no longer lists them as imports, and you can put them back from there");
+  });
+
+  it("moves folders to the Trash only for a project holding leftover import folders", () => {
+    expect(projectUpdateRemovesImportFolders({ last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: [] })).toBe(false);
+    expect(projectUpdateRemovesImportFolders({ last_updated_with_runtime_version: "0.68.82", runtime_version: "0.68.82", unrecorded_import_folders: ["a"] })).toBe(true);
+    expect(PROJECT_UPDATE_WORDS).toEqual({ pending: "Updating…", refusalLead: "The project wasn't updated:", openAnyway: "Open anyway" });
+  });
+
+  it("gives one short reason out of what the runtime said when the update failed", () => {
+    expect(presentProjectUpdateFailureReason("Resolved 12 packages\n  error: No solution found when resolving dependencies:\n  Because tatolab-stream was not found")).toBe("No solution found when resolving dependencies");
+    expect(presentProjectUpdateFailureReason("\nthe runtime unit carries no uv\nmore")).toBe("the runtime unit carries no uv");
+    expect(presentProjectUpdateFailureReason("  \n ")).toBe("The runtime gave no reason.");
+    const cut = presentProjectUpdateFailureReason("x".repeat(400));
+    expect(cut).toHaveLength(220);
+    expect(cut.endsWith("…")).toBe(true);
   });
 });
 

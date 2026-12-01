@@ -14,9 +14,8 @@ import {
   listProjectAssets,
   listProjectFiles,
   listNodeTypes,
-  openProject,
+  loadTheProjectAsListed,
   readProjectLogRecords,
-  reloadProject,
   removeProject,
   setStreamDisplayName,
 } from "./runtime_operations.js";
@@ -52,6 +51,9 @@ const StreamArguments = Schema.Struct({ stream: Schema.String });
 
 /** The arguments of a command on one project: its folder. */
 const ProjectDirectoryArguments = Schema.Struct({ project_directory: Schema.String });
+
+/** The arguments of `reload_project`: the project, and whether the runtime brings it to itself from scratch first. */
+const ReloadProjectArguments = Schema.Struct({ project_directory: Schema.String, from_scratch: Schema.Boolean });
 
 /** `describe_node_types`' arguments: the project's folder and the node types to describe, each as `list_node_types` names it. */
 const DescribeNodeTypesArguments = Schema.Struct({ project_directory: Schema.String, node_types: Schema.Array(Schema.String) });
@@ -195,11 +197,12 @@ export function streamAndRuntimeProjectCommandHandlersOf(
         return { stream_asset: created.stream_asset };
       }),
     ),
-    reload_project: windowCommand(studioRuntime, "reload_project", ProjectDirectoryArguments, ({ project_directory }) =>
+    reload_project: windowCommand(studioRuntime, "reload_project", ReloadProjectArguments, ({ project_directory, from_scratch }) =>
       Effect.gen(function* () {
         const projectFolder = yield* projectFolderTheRuntimeLastListed(project_directory);
         const listedOpen = (yield* ListedStreams).theProjectIsListedOpen(projectFolder);
-        return yield* thenAStatusRound(listedOpen ? reloadProject(projectFolder) : openProject(projectFolder));
+        const fromScratch = from_scratch ? { removeUnrecordedImportFolders: false } : null;
+        return yield* thenAStatusRound(loadTheProjectAsListed(projectFolder, listedOpen, fromScratch));
       }),
     ),
     describe_stream_action: windowCommand(studioRuntime, "describe_stream_action", StreamActionArguments, ({ action }) => describeStreamAction(action)),

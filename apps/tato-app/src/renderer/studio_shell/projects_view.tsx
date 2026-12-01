@@ -15,6 +15,10 @@ import {
   PROJECTS_LAYOUTS,
   PROJECTS_ORDERS,
   presentProjectDeletionQuestion,
+  presentProjectUpdateFailureReason,
+  PROJECT_UPDATE_WORDS,
+  projectUpdateRemovesImportFolders,
+  presentProjectUpdateQuestion,
   presentProjectsHomeChoices,
   presentProjectsWithNoCards,
   presentRecentProjectCards,
@@ -44,6 +48,8 @@ export interface ProjectsSources extends ProjectDetailsSources {
   readRecentProjects(): Promise<RecentProject[]>;
   /** Open `folder`, one of them, in the studio. */
   openARecentProject(folder: string): void;
+  /** Bring `folder`, one of them, to this version from scratch, then open it in the studio; `removeUnrecordedImportFolders` moves its leftover import folders to the Trash first. Rejects, with nothing opened, in the runtime's own words. */
+  updateAndOpenARecentProject(folder: string, removeUnrecordedImportFolders: boolean): Promise<void>;
   /** The image `folder`, one of them, is shown by, as a URL; `null` for its plain cover. */
   readARecentProjectCover(folder: string): Promise<string | null>;
   /** Duplicate `folder`, one of them, beside itself; rejects in the runtime's own words. */
@@ -75,11 +81,12 @@ function useTimesTheWindowCameBack(): number {
 }
 
 /**
- * The recent projects, read as the Projects window shows, each time it is focused or shown again, each time the open project changes, and each time
- * one is renamed, duplicated or deleted from here; `null` until the first read answers. A project opens in its own studio window, so coming back to this window is when one opened since shows.
+ * The recent projects, read as the Projects window shows, each time it is focused or shown again, each time the open project changes, each time the
+ * runtime starts or stops answering, and each time one is renamed, duplicated or deleted from here; `null` until the first read answers. A project opens in its own studio window, so coming back to this window is when one opened since shows.
  */
 function useRecentProjects(projectsSources: ProjectsSources, model: StudioWindowModel, timesTheProjectsChanged: number): RecentProject[] | null {
   const openProject = useWatchedStudioValue(model.openProject);
+  const runtimeState = useTatolabStatus().runtime_state;
   const timesTheWindowCameBack = useTimesTheWindowCameBack();
   const [recentProjects, setRecentProjects] = useState<RecentProject[] | null>(null);
   useEffect(() => {
@@ -91,7 +98,7 @@ function useRecentProjects(projectsSources: ProjectsSources, model: StudioWindow
     return () => {
       isStillShown = false;
     };
-  }, [projectsSources, openProject, timesTheWindowCameBack, timesTheProjectsChanged]);
+  }, [projectsSources, openProject, runtimeState, timesTheWindowCameBack, timesTheProjectsChanged]);
   return recentProjects;
 }
 
@@ -233,8 +240,34 @@ export function ProjectsView({
   const wallClockNowMs = Date.now();
   const cardsShown = presentRecentProjectCards(recentProjects ?? [], wallClockNowMs, searchText, projectsHomeChoices.order);
   const noCards = presentProjectsWithNoCards(searchText);
-  const openTheProject = (folder: string) => {
-    projectsSources.openARecentProject(folder);
+  const [projectToUpdate, setProjectToUpdate] = useState<RecentProjectCardPresentation | null>(null);
+  const [isTheUpdateQuestionOpen, setIsTheUpdateQuestionOpen] = useState(false);
+  const [isUpdatingTheProject, setIsUpdatingTheProject] = useState(false);
+  const [updateFailureReason, setUpdateFailureReason] = useState<string | null>(null);
+  const openTheProject = (card: RecentProjectCardPresentation) => {
+    if (card.updateOnOpen === null) {
+      projectsSources.openARecentProject(card.folder);
+      return;
+    }
+    setUpdateFailureReason(null);
+    setProjectToUpdate(card);
+    setIsTheUpdateQuestionOpen(true);
+  };
+  const updateAndOpenTheProject = (card: RecentProjectCardPresentation) => {
+    setIsUpdatingTheProject(true);
+    setUpdateFailureReason(null);
+    projectsSources.updateAndOpenARecentProject(card.folder, card.updateOnOpen !== null && projectUpdateRemovesImportFolders(card.updateOnOpen)).then(
+      () => {
+        setIsUpdatingTheProject(false);
+        setIsTheUpdateQuestionOpen(false);
+        readTheProjectsAgain();
+      },
+      (rejection: unknown) => {
+        setIsUpdatingTheProject(false);
+        setUpdateFailureReason(presentProjectUpdateFailureReason(describeBackendRejection(rejection)));
+        readTheProjectsAgain();
+      },
+    );
   };
   const coverImageUrlsByFolder = useRecentProjectCoverImages(recentProjects, projectsSources);
   const coverImageUrlOf = (card: RecentProjectCardPresentation) => (card.hasAChosenCover ? (coverImageUrlsByFolder.get(card.folder) ?? null) : null);
@@ -341,10 +374,11 @@ export function ProjectsView({
                   coverInitial={card.coverInitial}
                   coverImageUrl={coverImageUrlOf(card)}
                   isUnreadable={card.isUnreadable}
-                  onOpened={() => openTheProject(card.folder)}
+                  onOpened={() => openTheProject(card)}
                   moreActions={moreActionsOf(card)}
                   moreActionsLabel={card.moreActionsLabel}
                   pendingWords={pendingWordsOf(card)}
+                  note={card.note}
                   data-projects-project={card.folder}
                 />
               </div>
@@ -371,10 +405,11 @@ export function ProjectsView({
                     coverInitial={card.coverInitial}
                     coverImageUrl={coverImageUrlOf(card)}
                     isUnreadable={card.isUnreadable}
-                    onOpened={() => openTheProject(card.folder)}
+                    onOpened={() => openTheProject(card)}
                     moreActions={moreActionsOf(card)}
                     moreActionsLabel={card.moreActionsLabel}
                     pendingWords={pendingWordsOf(card)}
+                    note={card.noteInTheList}
                     data-projects-project={card.folder}
                   />
                 </div>
@@ -419,6 +454,32 @@ export function ProjectsView({
         }}
         confirmDataAttributes={{ "data-project-deletion-action": "confirm" }}
         data-project-deletion-question=""
+      />
+      <ConfirmationDialog
+        isOpen={isTheUpdateQuestionOpen}
+        onOpenChange={setIsTheUpdateQuestionOpen}
+        onClosedCompletely={() => {
+          setProjectToUpdate(null);
+          setUpdateFailureReason(null);
+        }}
+        question={projectToUpdate === null || projectToUpdate.updateOnOpen === null ? null : presentProjectUpdateQuestion(projectToUpdate.name, projectToUpdate.updateOnOpen)}
+        onConfirmed={() => projectToUpdate !== null && updateAndOpenTheProject(projectToUpdate)}
+        pendingWords={isUpdatingTheProject ? PROJECT_UPDATE_WORDS.pending : null}
+        refusal={updateFailureReason === null ? null : { lead: PROJECT_UPDATE_WORDS.refusalLead, words: updateFailureReason }}
+        otherAction={
+          updateFailureReason === null || projectToUpdate === null
+            ? null
+            : {
+                words: PROJECT_UPDATE_WORDS.openAnyway,
+                onPressed: () => {
+                  setIsTheUpdateQuestionOpen(false);
+                  projectsSources.openARecentProject(projectToUpdate.folder);
+                },
+                dataAttributes: { "data-project-update-action": "open-anyway" },
+              }
+        }
+        confirmDataAttributes={{ "data-project-update-action": "confirm" }}
+        data-project-update-question=""
       />
     </div>
   );

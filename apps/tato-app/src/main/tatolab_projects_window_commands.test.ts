@@ -34,6 +34,8 @@ test("The Project details panel's commands read their arguments as the window se
   expect(await commandHandlers.set_recent_project_description({ description: "A show" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: expect.stringMatching(/^set_recent_project_description: /) });
   expect(await commandHandlers.set_recent_project_description({ folder: "/etc" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: expect.stringMatching(/^set_recent_project_description: /) });
   expect(await commandHandlers.set_recent_project_description({ folder: "/etc", description: "A show" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "/etc is not one of the recent projects." });
+  expect(await commandHandlers.update_and_open_recent_project({ folder: "/etc" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: expect.stringMatching(/^update_and_open_recent_project: /) });
+  expect(await commandHandlers.update_and_open_recent_project({ folder: "/etc", remove_unrecorded_import_folders: true }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "/etc is not one of the recent projects." });
   expect(await commandHandlers.choose_project_cover_image(undefined, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
   expect(await commandHandlers.set_recent_project_cover({ image: null }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: expect.stringMatching(/^set_recent_project_cover: /) });
   expect(await commandHandlers.set_recent_project_cover({ folder: "/etc" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: expect.stringMatching(/^set_recent_project_cover: /) });

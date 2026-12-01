@@ -145,9 +145,21 @@ export function removeProject(projectDirectory: string): Effect.Effect<string, R
   return controlOperationReadWith("remove_project", { project_directory: projectDirectory }, (answered) => queuedStreamActionFromTheToolResult("remove_project", answered));
 }
 
-/** The open of the closed or never-opened project in `projectDirectory` queued through the runtime's `open_project`, which loads each of its stream assets with its playback stopped. */
-export function openProject(projectDirectory: string): Effect.Effect<ProjectStreamActionQueued, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("open_project", { project_directory: projectDirectory }, (answered) => projectStreamActionQueuedFromTheToolResult("open_project", answered));
+/** A load that first brings the project to the runtime answering from nothing: its imports copied again, its first-party packages moved to the runtime's version and its `.venv` made again. */
+export interface ProjectLoadFromScratch {
+  /** Whether each folder under `imports/` the project file records no import in is moved to the Trash first. */
+  readonly removeUnrecordedImportFolders: boolean;
+}
+
+/** What `open_project` and `reload_project` are sent for the project in `projectDirectory`, loaded `fromScratch` when it is given. */
+function openOrReloadArguments(projectDirectory: string, fromScratch: ProjectLoadFromScratch | null): { project_directory: string; from_scratch?: boolean; remove_unrecorded_import_folders?: boolean } {
+  if (fromScratch === null) return { project_directory: projectDirectory };
+  return { project_directory: projectDirectory, from_scratch: true, remove_unrecorded_import_folders: fromScratch.removeUnrecordedImportFolders };
+}
+
+/** The open of the closed or never-opened project in `projectDirectory` queued through the runtime's `open_project`, which loads each of its stream assets with its playback stopped, `fromScratch` when it is given. */
+export function openProject(projectDirectory: string, fromScratch: ProjectLoadFromScratch | null = null): Effect.Effect<ProjectStreamActionQueued, RuntimeControlFailure, RuntimeControl> {
+  return controlOperationReadWith("open_project", openOrReloadArguments(projectDirectory, fromScratch), (answered) => projectStreamActionQueuedFromTheToolResult("open_project", answered));
 }
 
 /** The start of the playback of the open project in `projectDirectory` from the graphs it holds, queued through the runtime's `start_playback`. */
@@ -155,9 +167,14 @@ export function startPlayback(projectDirectory: string): Effect.Effect<ProjectSt
   return controlOperationReadWith("start_playback", { project_directory: projectDirectory }, (answered) => projectStreamActionQueuedFromTheToolResult("start_playback", answered));
 }
 
-/** The reload from disk of the open project in `projectDirectory` queued through the runtime's `reload_project`, which keeps its playback and retries its failed streams. */
-export function reloadProject(projectDirectory: string): Effect.Effect<ProjectStreamActionQueued, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("reload_project", { project_directory: projectDirectory }, (answered) => projectStreamActionQueuedFromTheToolResult("reload_project", answered));
+/** The reload from disk of the open project in `projectDirectory` queued through the runtime's `reload_project`, which keeps its playback and retries its failed streams, `fromScratch` when it is given. */
+export function reloadProject(projectDirectory: string, fromScratch: ProjectLoadFromScratch | null = null): Effect.Effect<ProjectStreamActionQueued, RuntimeControlFailure, RuntimeControl> {
+  return controlOperationReadWith("reload_project", openOrReloadArguments(projectDirectory, fromScratch), (answered) => projectStreamActionQueuedFromTheToolResult("reload_project", answered));
+}
+
+/** The load of the project in `projectDirectory` from disk the runtime takes for it: a reload when it lists it open as `listedOpen` says, an open when it does not, `fromScratch` when it is given. */
+export function loadTheProjectAsListed(projectDirectory: string, listedOpen: boolean, fromScratch: ProjectLoadFromScratch | null = null): Effect.Effect<ProjectStreamActionQueued, RuntimeControlFailure, RuntimeControl> {
+  return listedOpen ? reloadProject(projectDirectory, fromScratch) : openProject(projectDirectory, fromScratch);
 }
 
 /** Where the stream action `action` is, from the runtime's `describe_stream_action`, or the runtime's words that it no longer holds it. */

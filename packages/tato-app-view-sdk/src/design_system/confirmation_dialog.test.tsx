@@ -63,4 +63,48 @@ describe("the confirmation dialog", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(onConfirmed).not.toHaveBeenCalled();
   });
+
+  it("stays open with its pending words in the confirm button's place while its action runs, Cancel and Escape doing nothing", async () => {
+    const onOpenChange = vi.fn();
+    const onConfirmed = vi.fn();
+    render(
+      <ConfirmationDialog
+        isOpen
+        onOpenChange={onOpenChange}
+        question={{ title: "Update “camera” and open it?", explanation: "Updating reinstalls its packages.", confirmWords: "Update and open" }}
+        onConfirmed={onConfirmed}
+        pendingWords="Updating…"
+        otherAction={{ words: "Open anyway", onPressed: () => {} }}
+      />,
+    );
+    const dialog = await waitFor(() => screen.getByRole("dialog", { name: "Update “camera” and open it?" }));
+
+    expect(dialog.textContent).toContain("Updating…");
+    expect(screen.queryByText("Update and open")).toBeNull();
+    expect(screen.queryByText("Open anyway")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel: Updating…" }));
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onConfirmed).not.toHaveBeenCalled();
+  });
+
+  it("says why its action was refused, with another way on between its two buttons", async () => {
+    const onOtherActionPressed = vi.fn();
+    render(
+      <ConfirmationDialog
+        isOpen
+        onOpenChange={() => {}}
+        question={{ title: "Update “camera” and open it?", explanation: "Updating reinstalls its packages.", confirmWords: "Update and open" }}
+        onConfirmed={() => {}}
+        refusal={{ lead: "The project wasn't updated:", words: "No solution found" }}
+        otherAction={{ words: "Open anyway", onPressed: onOtherActionPressed, dataAttributes: { "data-project-update-action": "open-anyway" } }}
+      />,
+    );
+    await waitFor(() => screen.getByRole("dialog"));
+
+    expect(document.querySelector("[data-confirmation-dialog-refusal]")?.textContent).toBe("The project wasn't updated: No solution found");
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Cancel", "Open anyway", "Update and open"]);
+    fireEvent.click(document.querySelector<HTMLElement>('[data-project-update-action="open-anyway"]') ?? expect.unreachable("no other action"));
+    expect(onOtherActionPressed).toHaveBeenCalledOnce();
+  });
 });

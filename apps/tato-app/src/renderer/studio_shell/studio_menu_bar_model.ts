@@ -45,6 +45,8 @@ export interface StudioMenuBarCommands {
   pauseTheProject(): void;
   /** Run › Stop: stop the open project's running streams. */
   stopTheProject(): void;
+  /** Run › Reload project: have the runtime bring the open project to itself from scratch, its imports copied again and its environment made again, and load every stream again. */
+  reloadTheProjectFromScratch(): void;
   /** Edit › Undo: undo the last edit the person made in the open project that is not undone yet. */
   undoYourLastEdit(): void;
   /** Edit › Redo: redo what the person's last undo in the open project reversed. */
@@ -243,7 +245,7 @@ function studioMenuParts(
     },
     runMenu: {
       label: "Run",
-      entries: projectPlaybackMenuEntries(playbackControls, commands),
+      entries: [...projectPlaybackMenuEntries(playbackControls, commands), { kind: "separator" }, projectCommand("Reload project", commands.reloadTheProjectFromScratch)],
     },
     windowEntries: [studioLayoutEntry, laterCommand("Maximise area"), laterCommand("New window")],
     viewHistoryEntries: [

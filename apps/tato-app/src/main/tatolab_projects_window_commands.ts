@@ -12,6 +12,7 @@ import {
   duplicateRecentProject,
   importProjectArchive,
   openRecentProject,
+  updateAndOpenRecentProject,
   readNewProjectDefaults,
   readRecentProjectCover,
   readRecentProjects,
@@ -48,6 +49,9 @@ const CreateNewProjectArguments = Schema.Struct({ name: Schema.String, location:
 /** The arguments of the commands on one recent project: its folder. */
 const RecentProjectArguments = Schema.Struct({ folder: Schema.String });
 
+/** The arguments of `update_and_open_recent_project`: one of the recent projects, and whether its unrecorded import folders go to the Trash. */
+const UpdateAndOpenRecentProjectArguments = Schema.Struct({ folder: Schema.String, remove_unrecorded_import_folders: Schema.Boolean });
+
 /** The arguments of `rename_recent_project`: one of the recent projects' folders and its new name. */
 const RenameRecentProjectArguments = Schema.Struct({ folder: Schema.String, name: Schema.String });
 
@@ -68,6 +72,7 @@ type ProjectsWindowCommandName =
   | "read_open_project"
   | "read_recent_projects"
   | "open_recent_project"
+  | "update_and_open_recent_project"
   | "rename_recent_project"
   | "duplicate_recent_project"
   | "remove_recent_project"
@@ -105,6 +110,9 @@ export function projectsWindowCommandHandlersOf(
     read_recent_projects: windowCommand(studioRuntime, "read_recent_projects", Schema.Undefined, () => readRecentProjects),
     open_recent_project: windowCommand(studioRuntime, "open_recent_project", RecentProjectArguments, ({ folder }, commandFromWindow) =>
       thenStepTheProjectsWindowAside(commandFromWindow, openRecentProject(folder)).pipe(Effect.as(null)),
+    ),
+    update_and_open_recent_project: windowCommand(studioRuntime, "update_and_open_recent_project", UpdateAndOpenRecentProjectArguments, ({ folder, remove_unrecorded_import_folders }, commandFromWindow) =>
+      thenStepTheProjectsWindowAside(commandFromWindow, updateAndOpenRecentProject(folder, remove_unrecorded_import_folders)).pipe(Effect.as(null)),
     ),
     rename_recent_project: windowCommand(studioRuntime, "rename_recent_project", RenameRecentProjectArguments, ({ folder, name }) => renameRecentProject(folder, name).pipe(Effect.as(null))),
     duplicate_recent_project: windowCommand(studioRuntime, "duplicate_recent_project", RecentProjectArguments, ({ folder }) => duplicateRecentProject(folder)),

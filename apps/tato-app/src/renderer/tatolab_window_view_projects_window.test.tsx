@@ -382,7 +382,7 @@ describe("the studio", () => {
     await mountedWindowOverTheMock("state=running&project=none&recent=none", { readRecentProjects: () => Promise.resolve([...recentProjectsOnDisk]) });
     await waitFor(() => expect(textOf("[data-projects-empty]")).toContain("No projects yet"));
 
-    recentProjectsOnDisk.push({ folder: PULSE_STAGE_FOLDER, project_name: "Pulse Stage", project_description: null, last_edited_at_wall_clock_ms: null, has_a_chosen_cover: false, last_opened_at_wall_clock_ms: Date.now() });
+    recentProjectsOnDisk.push({ folder: PULSE_STAGE_FOLDER, project_name: "Pulse Stage", project_description: null, last_edited_at_wall_clock_ms: null, has_a_chosen_cover: false, last_opened_at_wall_clock_ms: Date.now(), is_not_read_yet: false, update_on_open: null });
     act(() => {
       window.dispatchEvent(new FocusEvent("focus"));
     });
