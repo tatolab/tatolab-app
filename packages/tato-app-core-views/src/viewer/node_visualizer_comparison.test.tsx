@@ -141,7 +141,8 @@ describe("the Node visualizer's comparison of a node's input with its output", (
     });
     runTheAnimationFrames();
     const picture = holder.querySelector<HTMLCanvasElement>("[data-viewer-compared-picture] canvas");
-    vi.spyOn(picture as HTMLCanvasElement, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ x: 300, y: 0, width: 400, height: 225 }));
+    if (picture === null) throw new Error("no compared picture");
+    vi.spyOn(picture, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ x: 300, y: 0, width: 400, height: 225 }));
     const wipe = holder.querySelector<HTMLElement>("[data-viewer-wipe]");
     if (wipe === null) throw new Error("no wipe");
     wipe.setPointerCapture = () => undefined;
