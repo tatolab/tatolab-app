@@ -485,9 +485,9 @@ export const updateAndOpenRecentProject = Effect.fn("updateAndOpenRecentProject"
   yield* openAndRememberTheFolder(folder);
 });
 
-/** What opening the project `summarized` would update on a runtime of `runtimeVersion`; `null` when that runtime last updated it and its file records every import folder. */
+/** What opening the project `summarized` would update on a runtime of `runtimeVersion`; `null` when that runtime last updated it. The folders its file records no import in ride along with an update and never ask for one. */
 function updateOnOpenOf(summarized: { runtime_version_last_updated_with: string | null; unrecorded_import_folders: string[] }, runtimeVersion: string): ProjectUpdateOnOpen | null {
-  if (summarized.runtime_version_last_updated_with === runtimeVersion && summarized.unrecorded_import_folders.length === 0) return null;
+  if (summarized.runtime_version_last_updated_with === runtimeVersion) return null;
   return {
     last_updated_with_runtime_version: summarized.runtime_version_last_updated_with,
     runtime_version: runtimeVersion,

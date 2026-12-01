@@ -470,7 +470,7 @@ test("a project is opened on the runtime only when the runtime, asked then, list
   ]);
 });
 
-test("a recent project says what opening it would update: the runtime that last updated it when another answers, and the import folders its file does not record", async () => {
+test("a recent project says what opening it would update: the runtime that last updated it when another answers, with the import folders its file does not record, which alone ask for no update", async () => {
   const outdatedFolder = await aFolder();
   const currentFolder = await aFolder();
   const leftoverFolder = await aFolder();
@@ -479,11 +479,13 @@ test("a recent project says what opening it would update: the runtime that last 
   await writeAProject(outdatedFolder, "outdated", { runtime_version_last_updated_with: "0.68.60" });
   await writeAProject(currentFolder, "current", { runtime_version_last_updated_with: "0.68.82" });
   await writeAProject(leftoverFolder, "leftover", { runtime_version_last_updated_with: "0.68.82", unrecorded_import_folders: ["halftone-lens"] });
+  const outdatedWithALeftoverFolder = await aFolder();
+  await writeAProject(outdatedWithALeftoverFolder, "outdated leftover", { runtime_version_last_updated_with: "0.68.60", unrecorded_import_folders: ["halftone-lens"] });
   await writeAProject(neverRecordedFolder, "never recorded");
   const { openProject } = await anOpenProject({
     dialogAnswers: null,
     runtimeVersion: "0.68.82",
-    recentFolders: [outdatedFolder, currentFolder, leftoverFolder, neverRecordedFolder, goneFolder].map((folder) => ({ folder, opened_at_wall_clock_ms: 1 })),
+    recentFolders: [outdatedFolder, currentFolder, leftoverFolder, outdatedWithALeftoverFolder, neverRecordedFolder, goneFolder].map((folder) => ({ folder, opened_at_wall_clock_ms: 1 })),
   });
 
   const recentProjects = await openProject.readRecentProjects();
@@ -491,9 +493,28 @@ test("a recent project says what opening it would update: the runtime that last 
   expect(recentProjects.map(({ update_on_open, is_not_read_yet }) => [update_on_open, is_not_read_yet])).toEqual([
     [{ last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: [] }, false],
     [null, false],
-    [{ last_updated_with_runtime_version: "0.68.82", runtime_version: "0.68.82", unrecorded_import_folders: ["halftone-lens"] }, false],
+    [null, false],
+    [{ last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: ["halftone-lens"] }, false],
     [{ last_updated_with_runtime_version: null, runtime_version: "0.68.82", unrecorded_import_folders: [] }, false],
     [null, false],
+  ]);
+});
+
+test("a recent project no runtime answers about is still to be read, and one the runtime names no project in is not", async () => {
+  const studioFolder = await aFolder();
+  await writeAProject(studioFolder, "studio");
+  const goneFolder = path.join(await aFolder(), "gone");
+  const recentFolders = [studioFolder, goneFolder].map((folder) => ({ folder, opened_at_wall_clock_ms: 1 }));
+  const beforeARuntimeAnswers = await anOpenProject({ dialogAnswers: null, noRuntimeAnswers: true, recentFolders });
+  const onceOneAnswers = await anOpenProject({ dialogAnswers: null, recentFolders });
+
+  expect((await beforeARuntimeAnswers.openProject.readRecentProjects()).map(({ is_not_read_yet, project_name, update_on_open }) => [is_not_read_yet, project_name, update_on_open])).toEqual([
+    [true, null, null],
+    [true, null, null],
+  ]);
+  expect((await onceOneAnswers.openProject.readRecentProjects()).map(({ is_not_read_yet, project_name }) => [is_not_read_yet, project_name])).toEqual([
+    [false, "studio"],
+    [false, null],
   ]);
 });
 

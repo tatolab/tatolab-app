@@ -81,9 +81,10 @@ export function mockOpenProjectReading(scenario: MockOpenProjectScenario, homeDi
 
 const MILLISECONDS_IN_AN_HOUR = 60 * 60 * 1000;
 
-/** The mock's recent projects, recent first, as last opened before `wallClockNowMs`; none with `?recent=none`. */
-/** The runtime version the mock's outdated projects were last updated with, and the one "Update and open" brings them to. */
+/** The runtime version the mock's outdated projects were last updated with. */
 const MOCK_EARLIER_RUNTIME_VERSION = "0.68.60";
+
+/** The runtime version "Update and open" brings the mock's outdated projects to. */
 const MOCK_RUNTIME_VERSION_PROJECTS_UPDATE_TO = "0.68.82";
 
 /** The folder name of the mock's recent project whose update fails, so its dialog shows why and offers Open anyway. */

@@ -99,11 +99,20 @@ describe("a project made with an older version", () => {
 describe("a project no runtime has answered about yet", () => {
   it("shows as being read, with no warning, and reads again once the runtime answers", async () => {
     const beingRead: RecentProject = { folder: PULSE_STAGE_FOLDER, is_not_read_yet: true, update_on_open: null, project_name: null, project_description: null, last_edited_at_wall_clock_ms: null, has_a_chosen_cover: false, last_opened_at_wall_clock_ms: Date.now() };
-    await mountedWindowOverTheMock("state=starting&project=none", { readRecentProjects: () => Promise.resolve([beingRead]) });
+    const readRecentProjects = vi.fn<() => Promise<RecentProject[]>>(() => Promise.resolve([beingRead]));
+    const { backend, showStatusAsTheBackendWould } = await mountedWindowOverTheMock("state=starting&project=none", { readRecentProjects });
 
     const card = await projectCardOf(PULSE_STAGE_FOLDER);
     expect(within(card).getByText("Reading the project…")).toBeTruthy();
     expect(within(card).queryByLabelText("Doesn't read now")).toBeNull();
+
+    const timesReadBeforeTheRuntimeAnswered = readRecentProjects.mock.calls.length;
+    readRecentProjects.mockResolvedValue([{ ...beingRead, is_not_read_yet: false, project_name: "Pulse Stage", project_description: "Lights for the main stage." }]);
+    await showStatusAsTheBackendWould({ ...(await backend.getTatolabStatus()), runtime_state: "running" });
+
+    await waitFor(async () => expect(within(await projectCardOf(PULSE_STAGE_FOLDER)).getByText("Lights for the main stage.")).toBeTruthy());
+    expect(readRecentProjects.mock.calls.length).toBeGreaterThan(timesReadBeforeTheRuntimeAnswered);
+    expect(within(await projectCardOf(PULSE_STAGE_FOLDER)).queryByText("Reading the project…")).toBeNull();
   });
 });
 

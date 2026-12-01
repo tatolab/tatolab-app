@@ -458,6 +458,8 @@ export async function anOpenProject(options: {
   listedStreamsOnceUpdated?: readonly FakeListedStream[];
   startRefusal?: string;
   runtimeVersion?: string;
+  /** Whether nothing listens where the project opening reaches for the runtime, as before one has started. */
+  noRuntimeAnswers?: boolean;
 }) {
   const sentReadings: OpenProjectReading[] = [];
   const dialogsAsked: Array<{ purpose: ProjectFolderDialogPurpose; defaultFolder: string }> = [];
@@ -482,7 +484,7 @@ export async function anOpenProject(options: {
   });
   const homeDirectory = await aFolder();
   const projectOpeningServices: Layer.Layer<ProjectOpeningServices> = Layer.mergeAll(
-    runtimeControlOnTheLiveClock(runtime.localApi.localApiSocketPath),
+    runtimeControlOnTheLiveClock(options.noRuntimeAnswers === true ? path.join(homeDirectory, "no-runtime-listens-here.sock") : runtime.localApi.localApiSocketPath),
     Layer.succeed(ThisMachinesFolders, { homeDirectory, documentsDirectory }),
     Layer.mock(ProjectDialogs, {
       chooseAProjectFolder: (purpose, defaultFolder) =>

@@ -121,12 +121,26 @@ export const PROJECT_UPDATES_WHEN_OPENED_NOTE = "Made with an older version. Upd
 /** That line in the list, whose name column is too narrow for it whole. */
 export const PROJECT_UPDATES_WHEN_OPENED_NOTE_IN_THE_LIST = "Older version. Updates on open.";
 
+/** Those two lines on a project a later version than the one answering last updated, as after the app is put back to an earlier release. */
+const PROJECT_OF_A_LATER_VERSION_UPDATES_WHEN_OPENED_NOTE = "Made with another version. Updates when you open it.";
+const PROJECT_OF_A_LATER_VERSION_UPDATES_WHEN_OPENED_NOTE_IN_THE_LIST = "Another version. Updates on open.";
+
+const versionCollator = new Intl.Collator("en", { numeric: true });
+
+/** Whether a later version than the one answering last updated the project `updateOnOpen` is of; one that records no version is taken as earlier. */
+function aLaterVersionLastUpdatedTheProject(updateOnOpen: ProjectUpdateOnOpen): boolean {
+  const lastUpdatedWith = updateOnOpen.last_updated_with_runtime_version;
+  return lastUpdatedWith !== null && versionCollator.compare(lastUpdatedWith, updateOnOpen.runtime_version) > 0;
+}
+
 function cardOfTheRecentProject(recentProject: RecentProject, wallClockNowMs: number): CardWithItsMoment {
   const name = recentProject.project_name ?? recentProject.folder.split("/").filter((segment) => segment !== "").at(-1) ?? recentProject.folder;
   const description = recentProject.project_description?.trim() ?? "";
   const lastEditedAtMs = recentProject.last_edited_at_wall_clock_ms;
   const openedWords = `Opened ${presentTimeSince(recentProject.last_opened_at_wall_clock_ms, wallClockNowMs)}`;
   const editedTimeWords = lastEditedAtMs === null ? null : presentTimeSince(lastEditedAtMs, wallClockNowMs);
+  const updateOnOpen = recentProject.update_on_open;
+  const ofALaterVersion = updateOnOpen !== null && aLaterVersionLastUpdatedTheProject(updateOnOpen);
   return {
     card: {
       folder: recentProject.folder,
@@ -138,8 +152,8 @@ function cardOfTheRecentProject(recentProject: RecentProject, wallClockNowMs: nu
       whenWords: editedTimeWords === null ? openedWords : `Edited ${editedTimeWords}`,
       whenWordsInTheList: editedTimeWords ?? openedWords,
       isUnreadable: recentProject.project_name === null && !recentProject.is_not_read_yet,
-      note: recentProject.update_on_open === null ? null : PROJECT_UPDATES_WHEN_OPENED_NOTE,
-      noteInTheList: recentProject.update_on_open === null ? null : PROJECT_UPDATES_WHEN_OPENED_NOTE_IN_THE_LIST,
+      note: updateOnOpen === null ? null : ofALaterVersion ? PROJECT_OF_A_LATER_VERSION_UPDATES_WHEN_OPENED_NOTE : PROJECT_UPDATES_WHEN_OPENED_NOTE,
+      noteInTheList: updateOnOpen === null ? null : ofALaterVersion ? PROJECT_OF_A_LATER_VERSION_UPDATES_WHEN_OPENED_NOTE_IN_THE_LIST : PROJECT_UPDATES_WHEN_OPENED_NOTE_IN_THE_LIST,
       updateOnOpen: recentProject.update_on_open,
       coverNumber: projectCoverNumberOfTheName(name),
       coverInitial: coverInitialOfTheName(name),
@@ -223,11 +237,9 @@ function importFoldersInWords(folders: readonly string[]): string {
 export function presentProjectUpdateQuestion(name: string, updateOnOpen: ProjectUpdateOnOpen): ConfirmationQuestion {
   const lastUpdatedWith = updateOnOpen.last_updated_with_runtime_version;
   const versionWords =
-    lastUpdatedWith === updateOnOpen.runtime_version
-      ? `This project is on version ${updateOnOpen.runtime_version}, but it holds folders left over from an earlier one.`
-      : lastUpdatedWith === null
-        ? `This project was made with an earlier version. This is version ${updateOnOpen.runtime_version}.`
-        : `This project was last updated with version ${lastUpdatedWith}. This is version ${updateOnOpen.runtime_version}.`;
+    lastUpdatedWith === null
+      ? `This project was made with an earlier version. This is version ${updateOnOpen.runtime_version}.`
+      : `This project was last updated with version ${lastUpdatedWith}. This is version ${updateOnOpen.runtime_version}.`;
   const leftoverFolders = updateOnOpen.unrecorded_import_folders;
   const leftoverWords =
     leftoverFolders.length === 0

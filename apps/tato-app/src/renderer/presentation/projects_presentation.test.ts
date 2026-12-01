@@ -91,6 +91,13 @@ describe("the Projects window's cards", () => {
     expect(cards.map((card) => card.noteInTheList)).toEqual(["Older version. Updates on open.", null, null]);
   });
 
+  it("say another version, not an older one, of a project a later version than the one answering last updated", () => {
+    const madeWithALaterVersion = { last_updated_with_runtime_version: "0.68.100", runtime_version: "0.68.82", unrecorded_import_folders: [] };
+    const [card] = presentRecentProjectCards([{ ...aRecentProject("/Users/ada/streams/camera", "camera", 1), update_on_open: madeWithALaterVersion }], NOW_MS, "");
+
+    expect([card?.note, card?.noteInTheList]).toEqual(["Made with another version. Updates when you open it.", "Another version. Updates on open."]);
+  });
+
   it("keep each project's folder under home for its tooltip", () => {
     expect(presentRecentProjectCards(RECENT_PROJECTS, NOW_MS, "").map((card) => card.folderWords)).toEqual(["~/streams/lobby", "~/streams/pattern", "~/Desktop/old-sketch/"]);
   });
@@ -145,8 +152,7 @@ describe("the question before a project is updated and opened", () => {
   });
 
   it("names each folder it moves to the Trash, and that it comes back from there", () => {
-    const oneLeftover = presentProjectUpdateQuestion("lobby", { last_updated_with_runtime_version: "0.68.82", runtime_version: "0.68.82", unrecorded_import_folders: ["halftone-lens"] });
-    expect(oneLeftover.explanation).toMatch(/^This project is on version 0\.68\.82, but it holds folders left over from an earlier one\. /);
+    const oneLeftover = presentProjectUpdateQuestion("lobby", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: ["halftone-lens"] });
     expect(oneLeftover.explanation).toContain("It also moves imports/halftone-lens to the Trash: the project no longer lists it as an import, and you can put it back from there");
     const twoLeftovers = presentProjectUpdateQuestion("lobby", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: ["a", "b"] });
     expect(twoLeftovers.explanation).toContain("It also moves imports/a and imports/b to the Trash: the project no longer lists them as imports, and you can put them back from there");
