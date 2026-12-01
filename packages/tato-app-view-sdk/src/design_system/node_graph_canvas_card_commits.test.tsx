@@ -160,6 +160,17 @@ describe("the values on the cards of the node graph canvas", () => {
     expect(cardCommits).toEqual([]);
     expect(drawn.container.querySelectorAll("[data-node-graph-input-value]")).toHaveLength(1);
   });
+
+  it("draws an input that holds a value of its own as a pill holding its name and value, in its type's colour, and leaves an input with none a plain row", async () => {
+    const drawn = render(<NodeGraphCanvas label="Stream graph" nodes={[effectWithItsOffsetAddressed]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} />);
+    await vi.waitFor(() => expect(drawn.container.querySelectorAll("[data-node-graph-card]")).toHaveLength(1));
+    const pills = [...drawn.container.querySelectorAll("[data-node-graph-input-pill]")];
+    expect(pills.map((pill) => pill.getAttribute("data-node-graph-input-pill"))).toEqual(["offset"]);
+    expect(pills[0]?.getAttribute("data-pin-type")).toBe("float");
+    expect(pills[0]?.querySelector('[data-node-graph-input-pin="offset"]')).not.toBeNull();
+    expect(pills[0]?.querySelector('[data-node-graph-input-value="offset"]')).not.toBeNull();
+    expect(drawn.container.querySelector('[data-node-graph-input-pin="gain"]')?.closest("[data-node-graph-input-pill]")).toBeNull();
+  });
 });
 
 describe("the node graph canvas zoomed out", () => {
