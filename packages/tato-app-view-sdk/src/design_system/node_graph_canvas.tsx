@@ -17,7 +17,7 @@ import { theDragCarriesANodeType, theNodeTypeTheDragCarries } from "./support/no
 import { NodeGraphCardView } from "./node_graph/node_card";
 import { pinTypeKeyOfTheLink } from "./support/node_graph_link_colour";
 import { rowKeyOfTheLinkEnd } from "../pin_model/node_pins";
-import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColoursUsedContext, NodeGraphFrameColourPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphTheOneCardSelectedContext, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
+import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColoursUsedContext, NodeGraphFrameColourPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphTheOneCardSelectedContext, createNodeGraphTheOneCardSelected, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
 import type { InputValues } from "../pin_services/input_values";
 import { type NodeGraphRightClicked, NodeGraphRightClickChoices } from "./node_graph_right_click_choices";
 import { NodeGraphFrameView } from "./node_graph_frame_view";
@@ -421,7 +421,8 @@ function NodeGraphFlow({
     [editing, middleOfTheView, selectedIds, selectedLinkIds, selectedNoteIds, frameTheSelection, collapseTheSelectionIntoASubgraph, deleteTheSelection, tidyUp, openTheNodeFind, takeAKeyTypedWhileTheFrameIsMade],
   );
 
-  const theOneCardSelected = selectedIds.size === 1 ? ([...selectedIds][0] ?? null) : null;
+  const [theOneCardSelected] = useState(createNodeGraphTheOneCardSelected);
+  useLayoutEffect(() => theOneCardSelected.set(selectedIds.size === 1 ? ([...selectedIds][0] ?? null) : null), [theOneCardSelected, selectedIds]);
 
   return (
       <NodeGraphTheOneCardSelectedContext value={theOneCardSelected}>

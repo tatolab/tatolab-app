@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { NodeGraphTheOneCardSelectedContext } from "./node_graph_flow_elements";
 
 /** How long the pointer rests on a card before it draws its live output, so a sweep across the graph opens no output on every card it crosses. */
@@ -19,7 +19,8 @@ export type NodeGraphCardLiveOutputShown = {
  * several cards selected none draws it for being selected, since each output a card draws holds a read of its node open.
  */
 export function useNodeGraphCardLiveOutputShown(nodeId: string): NodeGraphCardLiveOutputShown {
-  const isTheOneCardSelected = useContext(NodeGraphTheOneCardSelectedContext) === nodeId;
+  const theOneCardSelected = useContext(NodeGraphTheOneCardSelectedContext);
+  const isTheOneCardSelected = useSyncExternalStore(theOneCardSelected.watch, () => theOneCardSelected.current() === nodeId);
   const [isRestedOn, setIsRestedOn] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopTheTimer = useCallback(() => {

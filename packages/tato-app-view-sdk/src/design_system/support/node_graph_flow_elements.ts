@@ -51,8 +51,28 @@ export const NodeGraphInputValuesContext = createContext<InputValues | null>(nul
 /** What a card draws of its node's live output, by the card's node id, while the pointer rests on it or it is the one card selected; `null` draws none. */
 export const NodeGraphCardLiveOutputContext = createContext<((nodeId: string) => ReactNode) | null>(null);
 
-/** The card selected while it is the only one, which draws its live output; `null` while none or several are. */
-export const NodeGraphTheOneCardSelectedContext = createContext<string | null>(null);
+/** The card selected while it is the only one, which draws its live output, `null` while none or several are; each card watches whether it is that card, so a new selection draws again only the cards it changes. */
+export type NodeGraphTheOneCardSelected = { current: () => string | null; watch: (onChange: () => void) => () => void };
+
+export const NodeGraphTheOneCardSelectedContext = createContext<NodeGraphTheOneCardSelected>({ current: () => null, watch: () => () => undefined });
+
+/** A `NodeGraphTheOneCardSelected` the canvas tells each new selection with `set`. */
+export function createNodeGraphTheOneCardSelected(): NodeGraphTheOneCardSelected & { set: (nodeId: string | null) => void } {
+  let theOneCard: string | null = null;
+  const watchers = new Set<() => void>();
+  return {
+    current: () => theOneCard,
+    watch: (onChange) => {
+      watchers.add(onChange);
+      return () => watchers.delete(onChange);
+    },
+    set: (nodeId) => {
+      if (nodeId === theOneCard) return;
+      theOneCard = nodeId;
+      for (const onChange of watchers) onChange();
+    },
+  };
+}
 
 /** Each wire's route around the cards in its way, by link id; a link with none is drawn as a curve. */
 export const NodeGraphWireRoutesContext = createContext<ReadonlyMap<string, NodeGraphWireRoute>>(new Map());
