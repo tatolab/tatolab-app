@@ -524,8 +524,12 @@ export interface ChosenProjectFolder {
 /** One project opened before, as `read_recent_projects` answers it for the Projects window, recent first. */
 export interface RecentProject {
   folder: string;
-  /** The project's name as the runtime reads it now, or `null` when the runtime names no project there. */
+  /** The project's name as the runtime reads it now, or `null` when the runtime names no project there or has not answered. */
   project_name: string | null;
+  /** Whether no runtime answered about the project, so it is still to be read; `false` once one named it or said it holds no project. */
+  is_not_read_yet: boolean;
+  /** What opening the project would update, when the runtime answering is not the one that last updated it or it holds import folders its file does not record; `null` when it is current or was not read. */
+  update_on_open: ProjectUpdateOnOpen | null;
   /** What the project is, as the runtime reads it now; `null` when nobody has described it or the runtime names no project there. */
   project_description: string | null;
   /** When the project's history last changed, in milliseconds since the epoch on the wall clock, for display only; `null` before its first edit or where the runtime names no project. */
@@ -534,6 +538,16 @@ export interface RecentProject {
   has_a_chosen_cover: boolean;
   /** When it was last opened, in milliseconds since the epoch on the wall clock: for display only. */
   last_opened_at_wall_clock_ms: number;
+}
+
+/** What "Update and open" brings a project to: the runtime answering, from the one that last updated it, and the folders it clears on the way. */
+export interface ProjectUpdateOnOpen {
+  /** The runtime version that last updated the project, or created it; `null` when it records neither. */
+  last_updated_with_runtime_version: string | null;
+  /** The version of the runtime answering now. */
+  runtime_version: string;
+  /** Each folder under the project's `imports/` its file records no import in, which the update moves to the Trash. */
+  unrecorded_import_folders: string[];
 }
 
 /** A project `.zip` chosen to import, and where the Import project sheet starts: the folder new projects go in, and the zip's own name where nothing there holds it yet. */

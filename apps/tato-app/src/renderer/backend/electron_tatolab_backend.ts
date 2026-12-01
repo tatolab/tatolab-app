@@ -87,7 +87,7 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     chooseStreamProjectFolder: (chosenFor) => invokeTatolabCommand("choose_stream_project_folder", { chosen_for: chosenFor }),
     createStreamProject: (folder) => invokeTatolabCommand("create_stream_project", { folder }),
     openStreamProject: (folder) => invokeTatolabCommand("open_stream_project", { folder }),
-    reloadProject: (projectDirectory) => invokeTatolabCommand("reload_project", { project_directory: projectDirectory }),
+    reloadProject: (projectDirectory, howMuch = "what_changed") => invokeTatolabCommand("reload_project", { project_directory: projectDirectory, from_scratch: howMuch === "from_scratch" }),
     describeStreamAction: (action) => invokeTatolabCommand("describe_stream_action", { action }),
     cancelStreamAction: (action) => invokeTatolabCommand("cancel_stream_action", { action }),
     describeRuntime: () => invokeTatolabCommand("describe_runtime", undefined),
@@ -148,6 +148,9 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     readRecentProjects: () => invokeTatolabCommand("read_recent_projects", undefined),
     openRecentProject: async (folder) => {
       await invokeTatolabCommand("open_recent_project", { folder });
+    },
+    updateAndOpenRecentProject: async (folder, removeUnrecordedImportFolders) => {
+      await invokeTatolabCommand("update_and_open_recent_project", { folder, remove_unrecorded_import_folders: removeUnrecordedImportFolders });
     },
     renameRecentProject: async (folder, name) => {
       await invokeTatolabCommand("rename_recent_project", { folder, name });

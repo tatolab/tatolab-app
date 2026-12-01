@@ -82,6 +82,13 @@ export function mockOpenProjectReading(scenario: MockOpenProjectScenario, homeDi
 const MILLISECONDS_IN_AN_HOUR = 60 * 60 * 1000;
 
 /** The mock's recent projects, recent first, as last opened before `wallClockNowMs`; none with `?recent=none`. */
+/** The runtime version the mock's outdated projects were last updated with, and the one "Update and open" brings them to. */
+const MOCK_EARLIER_RUNTIME_VERSION = "0.68.60";
+const MOCK_RUNTIME_VERSION_PROJECTS_UPDATE_TO = "0.68.82";
+
+/** The folder name of the mock's recent project whose update fails, so its dialog shows why and offers Open anyway. */
+export const MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS = "gallery-wall";
+
 export function mockRecentProjects(recentInTheQuery: string | null, homeDirectory: string, wallClockNowMs: number): RecentProject[] {
   if (recentInTheQuery === "none") return [];
   const streamsFolder = `${homeDirectory}/streams`;
@@ -93,8 +100,11 @@ export function mockRecentProjects(recentInTheQuery: string | null, homeDirector
     editedHoursAgo: number | null,
     openedHours: number,
     hasAChosenCover = false,
+    updateOnOpen: RecentProject["update_on_open"] = null,
   ): RecentProject => ({
     folder,
+    is_not_read_yet: false,
+    update_on_open: updateOnOpen,
     project_name: projectName,
     project_description: projectDescription,
     last_edited_at_wall_clock_ms: editedHoursAgo === null ? null : openedHoursAgo(editedHoursAgo),
@@ -104,9 +114,21 @@ export function mockRecentProjects(recentInTheQuery: string | null, homeDirector
   return [
     recentProject(`${streamsFolder}/${PULSE_STAGE_FOLDER_NAME}`, PULSE_STAGE_PROJECT_NAME, PULSE_STAGE_PROJECT_DESCRIPTION, 0.1, 2, true),
     recentProject(`${streamsFolder}/night-market-visuals`, "night-market-visuals", "Projection loops for the night market's north wall.", 20, 26, true),
-    recentProject(`${streamsFolder}/camera`, "camera", "Camera test bench for the new capture cards.", 75, 75),
-    recentProject(`${streamsFolder}/lobby-recorder`, "lobby-recorder", null, 170, 170),
-    recentProject(`${streamsFolder}/gallery-wall`, "gallery-wall", null, null, 400),
+    recentProject(`${streamsFolder}/camera`, "camera", "Camera test bench for the new capture cards.", 75, 75, false, {
+      last_updated_with_runtime_version: MOCK_EARLIER_RUNTIME_VERSION,
+      runtime_version: MOCK_RUNTIME_VERSION_PROJECTS_UPDATE_TO,
+      unrecorded_import_folders: [],
+    }),
+    recentProject(`${streamsFolder}/lobby-recorder`, "lobby-recorder", null, 170, 170, false, {
+      last_updated_with_runtime_version: MOCK_EARLIER_RUNTIME_VERSION,
+      runtime_version: MOCK_RUNTIME_VERSION_PROJECTS_UPDATE_TO,
+      unrecorded_import_folders: ["halftone-lens"],
+    }),
+    recentProject(`${streamsFolder}/${MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS}`, "gallery-wall", null, null, 400, false, {
+      last_updated_with_runtime_version: null,
+      runtime_version: MOCK_RUNTIME_VERSION_PROJECTS_UPDATE_TO,
+      unrecorded_import_folders: [],
+    }),
     recentProject(`${homeDirectory}/Desktop/old-sketch`, null, null, null, 900),
   ];
 }

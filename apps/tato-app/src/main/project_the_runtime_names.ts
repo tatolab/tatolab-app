@@ -15,6 +15,10 @@ export interface ProjectSummaryTheRuntimeServes extends ProjectTheRuntimeNames {
   last_edited_at_wall_clock_ms: number | null;
   /** The path in the project of the media asset `project_cover` names, `null` when it names none or one the listing does not hold. */
   cover_path: string | null;
+  /** `project_runtime_version_last_updated_with`: the runtime version that last brought the project to itself from scratch, or the one that created it; `null` when it records neither or an older runtime answers. */
+  runtime_version_last_updated_with: string | null;
+  /** `project_unrecorded_import_folders`: each folder under its `imports/` its project file records no import in; none from an older runtime. */
+  unrecorded_import_folders: string[];
 }
 
 /** The project `list_assets` answered with `operationResult`, or why it could not be read. */
@@ -49,6 +53,10 @@ function projectSummaryIn(toolResult: JsonObjectOnTheWire): Result<ProjectSummar
   if (!cover.ok) return cover;
   const assets = arrayOrEmpty(toolResult, "assets");
   if (!assets.ok) return assets;
+  const runtimeVersionLastUpdatedWith = optionalText(toolResult, "project_runtime_version_last_updated_with");
+  if (!runtimeVersionLastUpdatedWith.ok) return runtimeVersionLastUpdatedWith;
+  const unrecordedImportFolders = arrayOrEmpty(toolResult, "project_unrecorded_import_folders");
+  if (!unrecordedImportFolders.ok) return unrecordedImportFolders;
   const coverAsset = cover.value === null ? undefined : assets.value.filter(isAJsonObject).find((listedAsset) => listedAsset["asset"] === cover.value);
   const coverPath = typeof coverAsset?.["path"] === "string" ? coverAsset["path"] : null;
   return succeeded({
@@ -56,5 +64,7 @@ function projectSummaryIn(toolResult: JsonObjectOnTheWire): Result<ProjectSummar
     description: description.value,
     last_edited_at_wall_clock_ms: lastEditedAtSeconds.value === null ? null : lastEditedAtSeconds.value * 1000,
     cover_path: coverPath,
+    runtime_version_last_updated_with: runtimeVersionLastUpdatedWith.value,
+    unrecorded_import_folders: unrecordedImportFolders.value.filter((folder) => typeof folder === "string"),
   });
 }

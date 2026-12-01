@@ -3,8 +3,9 @@ import path from "node:path";
 import { Effect, Layer } from "effect";
 import { afterEach, expect, test } from "vitest";
 import { controlOperationResponseOfTheRecordedToolResponse, FakeLocalApiServer } from "./fake_local_api_server.js";
-import { OpenProjectOfAStudioWindow, openTheProjectFromDiskOnTheRuntime, readTheProjectIn } from "./open_project.js";
+import { OpenProjectOfAStudioWindow, openTheProjectFromDiskOnTheRuntime, PROJECT_REMOVAL_FOLLOW_INTERVAL_MS, readTheProjectIn } from "./open_project.js";
 import {
+  aDeletionIn,
   aFakeRuntime,
   aFolder,
   anOpenProject,
@@ -225,8 +226,8 @@ test("a recent project opens, moves first, and one that is gone reads as unreada
     ],
   });
   expect(await openProject.readRecentProjects()).toEqual([
-    { folder: studioFolder, project_name: "studio", project_description: null, last_edited_at_wall_clock_ms: null, has_a_chosen_cover: false, last_opened_at_wall_clock_ms: 200 },
-    { folder: goneFolder, project_name: null, project_description: null, last_edited_at_wall_clock_ms: null, has_a_chosen_cover: false, last_opened_at_wall_clock_ms: 100 },
+    { folder: studioFolder, is_not_read_yet: false, update_on_open: null, project_name: "studio", project_description: null, last_edited_at_wall_clock_ms: null, has_a_chosen_cover: false, last_opened_at_wall_clock_ms: 200 },
+    { folder: goneFolder, is_not_read_yet: false, update_on_open: null, project_name: null, project_description: null, last_edited_at_wall_clock_ms: null, has_a_chosen_cover: false, last_opened_at_wall_clock_ms: 100 },
   ]);
 
   setTheWallClock(300);
@@ -281,6 +282,8 @@ test("a recent project's card reads its description and its last edit, in millis
   expect(await openProject.readRecentProjects()).toEqual([
     {
       folder: studioFolder,
+      is_not_read_yet: false,
+      update_on_open: null,
       project_name: "studio",
       project_description: "A test pattern through a halftone effect.",
       last_edited_at_wall_clock_ms: 1_790_000_100_000,
@@ -465,4 +468,86 @@ test("a project is opened on the runtime only when the runtime, asked then, list
     ["open_project", { project_directory: RECORDED_LOBBY_PROJECT }],
     ["open_project", { project_directory: RECORDED_UNLISTED_PROJECT_THE_RUNTIME_HOLDS_OPEN }],
   ]);
+});
+
+test("a recent project says what opening it would update: the runtime that last updated it when another answers, and the import folders its file does not record", async () => {
+  const outdatedFolder = await aFolder();
+  const currentFolder = await aFolder();
+  const leftoverFolder = await aFolder();
+  const neverRecordedFolder = await aFolder();
+  const goneFolder = path.join(await aFolder(), "gone");
+  await writeAProject(outdatedFolder, "outdated", { runtime_version_last_updated_with: "0.68.60" });
+  await writeAProject(currentFolder, "current", { runtime_version_last_updated_with: "0.68.82" });
+  await writeAProject(leftoverFolder, "leftover", { runtime_version_last_updated_with: "0.68.82", unrecorded_import_folders: ["halftone-lens"] });
+  await writeAProject(neverRecordedFolder, "never recorded");
+  const { openProject } = await anOpenProject({
+    dialogAnswers: null,
+    runtimeVersion: "0.68.82",
+    recentFolders: [outdatedFolder, currentFolder, leftoverFolder, neverRecordedFolder, goneFolder].map((folder) => ({ folder, opened_at_wall_clock_ms: 1 })),
+  });
+
+  const recentProjects = await openProject.readRecentProjects();
+
+  expect(recentProjects.map(({ update_on_open, is_not_read_yet }) => [update_on_open, is_not_read_yet])).toEqual([
+    [{ last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: [] }, false],
+    [null, false],
+    [{ last_updated_with_runtime_version: "0.68.82", runtime_version: "0.68.82", unrecorded_import_folders: ["halftone-lens"] }, false],
+    [{ last_updated_with_runtime_version: null, runtime_version: "0.68.82", unrecorded_import_folders: [] }, false],
+    [null, false],
+  ]);
+});
+
+test("Update and open brings a closed recent project to the runtime from scratch, waits for it to finish, then opens it in its window without opening it again", async () => {
+  const studioFolder = await aFolder();
+  await writeAProject(studioFolder, "studio", { runtime_version_last_updated_with: "0.68.60" });
+  const { openProject, loadsFromScratch, projectsStarted, projectsReloaded, waitsMs } = await anOpenProject({
+    dialogAnswers: null,
+    recentFolders: [{ folder: studioFolder, opened_at_wall_clock_ms: 1 }],
+    deletionStates: [aDeletionIn("queued"), aDeletionIn("in_progress"), aDeletionIn("done")],
+    listedStreamsOnceUpdated: [{ projectDirectory: studioFolder, state: "stopped" }],
+  });
+
+  expect(await openProject.updateAndOpenRecentProject(studioFolder, true)).toEqual(succeeded(undefined));
+
+  expect(loadsFromScratch).toEqual([{ operation: "open_project", projectDirectory: studioFolder, removeUnrecordedImportFolders: true }]);
+  expect(waitsMs).toEqual([PROJECT_REMOVAL_FOLLOW_INTERVAL_MS, PROJECT_REMOVAL_FOLLOW_INTERVAL_MS]);
+  expect(projectsStarted).toEqual([studioFolder]);
+  expect(projectsReloaded).toEqual([]);
+  expect(openProject.readOpenProject()).toMatchObject({ kind: "read", open_project: { project: { folder: studioFolder } } });
+});
+
+test("Update and open reloads from scratch a project the runtime already holds open", async () => {
+  const studioFolder = await aFolder();
+  await writeAProject(studioFolder, "studio");
+  const { openProject, loadsFromScratch } = await anOpenProject({
+    dialogAnswers: null,
+    recentFolders: [{ folder: studioFolder, opened_at_wall_clock_ms: 1 }],
+    listedStreams: [{ projectDirectory: studioFolder, state: "stopped" }],
+    deletionStates: [aDeletionIn("done")],
+  });
+
+  expect(await openProject.updateAndOpenRecentProject(studioFolder, false)).toEqual(succeeded(undefined));
+
+  expect(loadsFromScratch).toEqual([{ operation: "reload_project", projectDirectory: studioFolder, removeUnrecordedImportFolders: false }]);
+});
+
+test("an update that fails, or leaves a stream failed, is refused in the runtime's words and opens no window; a folder that is no recent project is refused unasked", async () => {
+  const studioFolder = await aFolder();
+  await writeAProject(studioFolder, "studio");
+  const recentFolders = [{ folder: studioFolder, opened_at_wall_clock_ms: 1 }];
+  const failing = await anOpenProject({ dialogAnswers: null, recentFolders, deletionStates: [aDeletionIn("failed", "the runtime unit carries no uv")] });
+  expect(await failing.openProject.updateAndOpenRecentProject(studioFolder, false)).toEqual(failedWith("the runtime unit carries no uv"));
+  expect(failing.openProject.readOpenProject()).toEqual({ kind: "none_open" });
+
+  const leavingAStreamFailed = await anOpenProject({
+    dialogAnswers: null,
+    recentFolders,
+    deletionStates: [aDeletionIn("done")],
+    listedStreamsOnceUpdated: [{ projectDirectory: studioFolder, state: "failed" }],
+  });
+  expect(await leavingAStreamFailed.openProject.updateAndOpenRecentProject(studioFolder, false)).toEqual(failedWith("uv sync failed"));
+  expect(leavingAStreamFailed.openProject.readOpenProject()).toEqual({ kind: "none_open" });
+
+  expect(await failing.openProject.updateAndOpenRecentProject("/etc", false)).toEqual(failedWith("/etc is not one of the recent projects."));
+  expect(failing.loadsFromScratch).toHaveLength(1);
 });

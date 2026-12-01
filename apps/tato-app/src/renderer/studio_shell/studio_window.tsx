@@ -310,6 +310,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
   const viewPopOutRefusal = useWatchedStudioValue(model.viewPopOutRefusal);
   const recentProjectChangeRefusal = useWatchedStudioValue(model.recentProjectChangeRefusal);
   const projectPlaybackRefusal = useWatchedStudioValue(model.projectPlaybackRefusal);
+  const projectReloadRefusal = useWatchedStudioValue(model.projectReloadRefusal);
   const projectEditRefusal = useWatchedStudioValue(model.projectEditRefusal);
   const appUpdateChoiceRefusal = useWatchedStudioValue(model.appUpdateChoiceRefusal);
   const studioWarningDismissRefusal = useWatchedStudioValue(model.studioWarningDismissRefusal);
@@ -492,6 +493,15 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
               detail={projectPlaybackRefusal.because}
               onDismissed={() => model.projectPlaybackRefusal.publish(null)}
               data-project-playback-refusal=""
+            />
+          )}
+          {projectReloadRefusal !== null && (
+            <WindowNotice
+              tone="failure"
+              title={presentProjectStreamActionFailureTitle("load")}
+              detail={projectReloadRefusal}
+              onDismissed={() => model.projectReloadRefusal.publish(null)}
+              data-project-reload-refusal=""
             />
           )}
           {projectEditRefusal !== null && (

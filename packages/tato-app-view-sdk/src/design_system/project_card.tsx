@@ -101,6 +101,17 @@ interface ProjectShown {
   readonly moreActionsLabel: string;
   /** What is being done to the project while a change of it runs, as "Moving to Trash…"; it then neither opens nor offers its ⋯ menu. `null` when nothing is. */
   readonly pendingWords: string | null;
+  /** A quiet line about the project under when it was edited, as "Made with an older version. Updates when you open it."; `null` for none. */
+  readonly note?: string | null;
+}
+
+/** The quiet line a project carries under when it was edited. */
+function ProjectNote({ note }: { note: string }) {
+  return (
+    <span className="truncate text-xs text-fg-3" title={note} data-project-note="">
+      {note}
+    </span>
+  );
 }
 
 /** The ⋯ menu's place: out of sight until the project is under the pointer, holds the keyboard's focus, or has its menu open. */
@@ -126,6 +137,7 @@ export function ProjectCard({
   moreActions,
   moreActionsLabel,
   pendingWords,
+  note = null,
   ...controlDataAttributes
 }: ProjectShown & {
   /** When it was last edited, as "Edited 2 hours ago". */
@@ -148,6 +160,7 @@ export function ProjectCard({
           <span className="truncate text-xs text-fg-3" data-project-pending={pendingWords === null ? undefined : ""}>
             {pendingWords ?? when}
           </span>
+          {note !== null && pendingWords === null && <ProjectNote note={note} />}
         </span>
       </button>
       {pendingWords === null && (
@@ -203,6 +216,7 @@ export function ProjectListRow({
   moreActions,
   moreActionsLabel,
   pendingWords,
+  note = null,
   ...controlDataAttributes
 }: ProjectShown & {
   /** When it was last edited, as "2 hours ago". */
@@ -219,7 +233,10 @@ export function ProjectListRow({
         data-project-open=""
       >
         <ProjectCover coverNumber={coverNumber} coverInitial={coverInitial} coverImageUrl={coverImageUrl} size="thumbnail" />
-        <ProjectName name={name} isUnreadable={isUnreadable} className="text-base" />
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <ProjectName name={name} isUnreadable={isUnreadable} className="text-base" />
+          {note !== null && pendingWords === null && <ProjectNote note={note} />}
+        </span>
         <span className={cn("truncate text-studio", PROJECT_LIST_DESCRIPTION_COLUMN_CLASS_NAMES, hasADescription ? "text-fg-2" : "text-fg-3")}>{description}</span>
         <span className="truncate text-xs text-fg-3" data-project-pending={pendingWords === null ? undefined : ""}>
           {pendingWords ?? when}

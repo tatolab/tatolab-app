@@ -68,6 +68,9 @@ declare global {
   }
 }
 
+/** How much of a project a reload makes again: what changed on disk, or everything, from scratch. */
+export type ProjectReloadKind = "what_changed" | "from_scratch";
+
 /** The app backend's commands and status event, real inside the packaged app or mocked in a browser. */
 export interface TatolabBackend {
   getTatolabStatus(): Promise<TatolabStatus>;
@@ -136,8 +139,8 @@ export interface TatolabBackend {
   createStreamProject(folder: string | null): Promise<ProjectCreationQueued>;
   /** Queue `open_project` in `folder`, which loads every stream asset in it with its playback stopped, resolving with the action queued and rejecting in the runtime's own words. */
   openStreamProject(folder: string): Promise<ProjectStreamActionQueued>;
-  /** Queue `reload_project` on `projectDirectory`, an open project the runtime lists, which reads every stream asset in it again from disk keeping its playback, or `open_project` on a closed one, resolving with the action queued and rejecting in the runtime's own words. */
-  reloadProject(projectDirectory: string): Promise<ProjectStreamActionQueued>;
+  /** Queue `reload_project` on `projectDirectory`, an open project the runtime lists, which reads every stream asset in it again from disk keeping its playback, or `open_project` on a closed one, resolving with the action queued and rejecting in the runtime's own words. `from_scratch` has the runtime copy its imports again, move its packages to its own version and make its environment again first. */
+  reloadProject(projectDirectory: string, howMuch?: ProjectReloadKind): Promise<ProjectStreamActionQueued>;
   /** Where the stream action `action` has got to, or the runtime's words that it no longer holds it; rejects when the runtime does not answer. */
   describeStreamAction(action: string): Promise<StreamActionFollowed>;
   /** End the stream action `action` early, resolving once the runtime has dropped it or begun stopping it and rejecting in its own words, as for a stop past cancelling; the streams it leaves arrive as the next statuses. */
@@ -211,6 +214,8 @@ export interface TatolabBackend {
   readRecentProjects(): Promise<RecentProject[]>;
   /** Open `folder`, one of the recent projects, in its own window, rejecting for any other folder or in the words of what refused. */
   openRecentProject(folder: string): Promise<void>;
+  /** Bring `folder`, one of the recent projects, to the runtime answering from scratch, then open it in its own window; `removeUnrecordedImportFolders` moves its unrecorded import folders to the Trash first. Rejects, with no window opened, in the runtime's own words when the update failed. */
+  updateAndOpenRecentProject(folder: string, removeUnrecordedImportFolders: boolean): Promise<void>;
   /** Name `folder`, one of the recent projects, `name` through the runtime, its folder kept; rejects for a blank name or in the runtime's own words. */
   renameRecentProject(folder: string, name: string): Promise<void>;
   /** Duplicate `folder`, one of the recent projects, with its history beside it, first among them and unopened; answers the duplicate's folder, rejecting in the runtime's own words. */

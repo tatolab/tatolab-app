@@ -1,4 +1,5 @@
-import type { RecentProject } from "../../shared/tatolab_backend_contract";
+import type { ProjectUpdateOnOpen, RecentProject } from "../../shared/tatolab_backend_contract";
+import type { ConfirmationQuestion } from "@tatolab/tato-app-view-sdk/design_system/confirmation_dialog";
 import { PROJECT_COVER_NUMBERS, type ProjectCoverNumber } from "@tatolab/tato-app-view-sdk/design_system/project_card";
 
 /** One project card in the Projects window. */
@@ -18,8 +19,14 @@ export interface RecentProjectCardPresentation {
   whenWords: string;
   /** The same moment as a list's Edited column shows it: "2 hours ago" for an edit, "Opened 2 hours ago" for a project with no edit yet. */
   whenWordsInTheList: string;
-  /** The runtime names no project in its folder now; it still opens, and the studio says why. */
+  /** The runtime names no project in its folder now; it still opens, and the studio says why. Never while it is still being read. */
   isUnreadable: boolean;
+  /** A quiet line under when it was edited: that opening it updates it; `null` for a project that is current. */
+  note: string | null;
+  /** That line as the list's narrower name column holds it. */
+  noteInTheList: string | null;
+  /** What opening it would update, which its Update and open question asks about first; `null` for a project that opens as it is. */
+  updateOnOpen: ProjectUpdateOnOpen | null;
   /** The plain cover picked from the name, the same each time the name is the same. */
   coverNumber: ProjectCoverNumber;
   /** The name's first letter or digit, drawn on the plain cover; empty for a name with none. */
@@ -105,6 +112,15 @@ function compareCardsIn(order: ProjectsOrder) {
   };
 }
 
+/** What a card says in its description's place while no runtime has answered about its project yet. */
+export const PROJECT_STILL_BEING_READ_WORDS = "Reading the project…";
+
+/** The quiet line on a project opening would update. */
+export const PROJECT_UPDATES_WHEN_OPENED_NOTE = "Made with an older version. Updates when you open it.";
+
+/** That line in the list, whose name column is too narrow for it whole. */
+export const PROJECT_UPDATES_WHEN_OPENED_NOTE_IN_THE_LIST = "Older version. Updates on open.";
+
 function cardOfTheRecentProject(recentProject: RecentProject, wallClockNowMs: number): CardWithItsMoment {
   const name = recentProject.project_name ?? recentProject.folder.split("/").filter((segment) => segment !== "").at(-1) ?? recentProject.folder;
   const description = recentProject.project_description?.trim() ?? "";
@@ -117,11 +133,14 @@ function cardOfTheRecentProject(recentProject: RecentProject, wallClockNowMs: nu
       name,
       folderWords: folderUnderHome(recentProject.folder),
       moreActionsLabel: `Actions for ${name}, ${folderUnderHome(recentProject.folder)}`,
-      descriptionWords: description === "" ? "No description yet" : description,
+      descriptionWords: recentProject.is_not_read_yet ? PROJECT_STILL_BEING_READ_WORDS : description === "" ? "No description yet" : description,
       hasADescription: description !== "",
       whenWords: editedTimeWords === null ? openedWords : `Edited ${editedTimeWords}`,
       whenWordsInTheList: editedTimeWords ?? openedWords,
-      isUnreadable: recentProject.project_name === null,
+      isUnreadable: recentProject.project_name === null && !recentProject.is_not_read_yet,
+      note: recentProject.update_on_open === null ? null : PROJECT_UPDATES_WHEN_OPENED_NOTE,
+      noteInTheList: recentProject.update_on_open === null ? null : PROJECT_UPDATES_WHEN_OPENED_NOTE_IN_THE_LIST,
+      updateOnOpen: recentProject.update_on_open,
       coverNumber: projectCoverNumberOfTheName(name),
       coverInitial: coverInitialOfTheName(name),
       hasAChosenCover: recentProject.has_a_chosen_cover,
@@ -193,6 +212,45 @@ export function presentProjectDeletionQuestion(name: string): { title: string; e
       "This removes the project from Tato Studio and deletes its folder, every file in it, from disk: the folder goes to the Trash, where you can still put it back. To only take it off this list and keep its files, choose Remove from list instead.",
     confirmWords: "Delete files",
   };
+}
+
+/** `folders` under a project's `imports/` as a sentence names them: "imports/halftone-lens" or "imports/a and imports/b". */
+function importFoldersInWords(folders: readonly string[]): string {
+  return new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(folders.map((folder) => `imports/${folder}`));
+}
+
+/** What the Projects window asks before it updates and opens the project `name`: both versions, what updating does, and the folders it moves to the Trash. */
+export function presentProjectUpdateQuestion(name: string, updateOnOpen: ProjectUpdateOnOpen): ConfirmationQuestion {
+  const lastUpdatedWith = updateOnOpen.last_updated_with_runtime_version;
+  const versionWords =
+    lastUpdatedWith === updateOnOpen.runtime_version
+      ? `This project is on version ${updateOnOpen.runtime_version}, but it holds folders left over from an earlier one.`
+      : lastUpdatedWith === null
+        ? `This project was made with an earlier version. This is version ${updateOnOpen.runtime_version}.`
+        : `This project was last updated with version ${lastUpdatedWith}. This is version ${updateOnOpen.runtime_version}.`;
+  const leftoverFolders = updateOnOpen.unrecorded_import_folders;
+  const leftoverWords =
+    leftoverFolders.length === 0
+      ? ""
+      : ` It also moves ${importFoldersInWords(leftoverFolders)} to the Trash: the project no longer lists ${leftoverFolders.length === 1 ? "it as an import" : "them as imports"}, and you can put ${leftoverFolders.length === 1 ? "it" : "them"} back from there.`;
+  return {
+    title: `Update “${name}” and open it?`,
+    explanation: `${versionWords} Updating reinstalls its packages for this version and copies its imports again. Your streams and files stay as they are.${leftoverWords}`,
+    confirmWords: "Update and open",
+  };
+}
+
+/** How long the one reason a failed update shows may be. */
+const PROJECT_UPDATE_FAILURE_REASON_LONGEST = 220;
+
+/** One short reason out of `failureWords`, what the runtime said when a project's update failed: its first `error:` line, or its first line, without the colon a list follows it with, cut to a length a dialog holds. */
+export function presentProjectUpdateFailureReason(failureWords: string): string {
+  const lines = failureWords
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  const reason = (lines.find((line) => /^error:/i.test(line))?.replace(/^error:\s*/i, "") ?? lines[0] ?? "The runtime gave no reason.").replace(/:$/, "");
+  return reason.length <= PROJECT_UPDATE_FAILURE_REASON_LONGEST ? reason : `${reason.slice(0, PROJECT_UPDATE_FAILURE_REASON_LONGEST - 1).trimEnd()}…`;
 }
 
 /** Why `name` cannot be a project's new name, or `null` when it can; a rename changes the name only, never the folder, so only a blank one is refused here. */

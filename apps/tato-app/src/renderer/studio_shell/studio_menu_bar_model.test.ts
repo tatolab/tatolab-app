@@ -32,6 +32,7 @@ function commandsCounted(): StudioMenuBarCommands {
     runTheProjectLive: vi.fn(),
     pauseTheProject: vi.fn(),
     stopTheProject: vi.fn(),
+    reloadTheProjectFromScratch: vi.fn(),
     undoYourLastEdit: vi.fn(),
     redoYourLastUndo: vi.fn(),
     openModuleManager: vi.fn(),
@@ -188,9 +189,18 @@ describe("the studio's Run menu", () => {
     expect(entryOf(menus, "Run", "Stop")).toMatchObject({ kind: "command" });
   });
 
-  it("lists only the playback entries", () => {
+  it("lists the playback entries, then Reload project under a separator", () => {
     const menus = studioMenuBarMenus("linux", LAYOUT_WITH_NO_PRESET, NO_STREAM_TABS, NO_VIEW_HISTORY, STOPPED_PROJECT, UP_TO_DATE, commandsCounted());
-    expect(menus.find((menu) => menu.label === "Run")?.entries.map((entry) => (entry.kind === "separator" ? "separator" : entry.label))).toEqual(["Play", "Pause", "Stop"]);
+    expect(menus.find((menu) => menu.label === "Run")?.entries.map((entry) => (entry.kind === "separator" ? "separator" : entry.label))).toEqual(["Play", "Pause", "Stop", "separator", "Reload project"]);
+  });
+
+  it("reloads the open project from scratch from Reload project, which waits while no project is open", () => {
+    const commands = commandsCounted();
+    const entry = entryOf(studioMenuBarMenus("linux", LAYOUT_WITH_NO_PRESET, NO_STREAM_TABS, NO_VIEW_HISTORY, STOPPED_PROJECT, UP_TO_DATE, commands), "Run", "Reload project");
+    if (entry?.kind !== "command") expect.unreachable("Reload project is no command");
+    entry.onChosen();
+    expect(commands.reloadTheProjectFromScratch).toHaveBeenCalledOnce();
+    expect(entryOf(studioMenuBarMenus("macos", null, NO_STREAM_TABS, NO_VIEW_HISTORY, NO_PROJECT_PLAYBACK, UP_TO_DATE, commandsCounted()), "Run", "Reload project")).toMatchObject({ kind: "unavailable_command", unavailableBecause: NO_PROJECT_OPEN_REASON });
   });
 
   it("dims every playback entry while the project is stopping", () => {

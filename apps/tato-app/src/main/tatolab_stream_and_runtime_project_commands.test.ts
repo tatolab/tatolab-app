@@ -75,7 +75,7 @@ test("each queued action answers the window null, and a missing argument or a pr
   expect(await commandHandlers.list_node_types({}, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: 'list_node_types: Missing key\n  at ["project_directory"]' });
 });
 
-test("reloading a project the runtime lists open queues reload_project, one it lists closed open_project, each answering the action and observing again; one it does not list is refused", async () => {
+test("reloading a project the runtime lists open queues reload_project, one it lists closed open_project, from scratch when asked, each answering the action and observing again; one it does not list is refused", async () => {
   const sharedState = await sharedStateOverFakes(
     [
       httpResponse("200 OK", "text/plain", "ok"),
@@ -92,22 +92,26 @@ test("reloading a project the runtime lists open queues reload_project, one it l
   await sharedState.statusPublisher.refreshAndPublish();
   const projectLoadsQueued = () => sharedState.localApiControlOperationCallsReceived().filter(([method]) => method === "reload_project" || method === "open_project");
 
-  expect(JSON.stringify(await commandHandlers.reload_project({ project_directory: RECORDED_PATTERN_PROJECT }, FROM_THE_PROJECTS_WINDOW))).toBe(
+  expect(JSON.stringify(await commandHandlers.reload_project({ project_directory: RECORDED_PATTERN_PROJECT, from_scratch: false }, FROM_THE_PROJECTS_WINDOW))).toBe(
     `{"ok":true,"value":{"action":"${RECORDED_PATTERN_RELOAD_ACTION}","project_directory":"${RECORDED_PATTERN_PROJECT}"}}`,
   );
   expect(projectLoadsQueued()).toEqual([["reload_project", { project_directory: RECORDED_PATTERN_PROJECT }]]);
-  expect(JSON.stringify(await commandHandlers.reload_project({ project_directory: RECORDED_LOBBY_PROJECT }, FROM_THE_PROJECTS_WINDOW))).toBe(
+  expect(JSON.stringify(await commandHandlers.reload_project({ project_directory: RECORDED_LOBBY_PROJECT, from_scratch: true }, FROM_THE_PROJECTS_WINDOW))).toBe(
     `{"ok":true,"value":{"action":"${RECORDED_LOBBY_OPEN_ACTION}","project_directory":"${RECORDED_LOBBY_PROJECT}"}}`,
   );
   expect(projectLoadsQueued()).toEqual([
     ["reload_project", { project_directory: RECORDED_PATTERN_PROJECT }],
-    ["open_project", { project_directory: RECORDED_LOBBY_PROJECT }],
+    ["open_project", { project_directory: RECORDED_LOBBY_PROJECT, from_scratch: true, remove_unrecorded_import_folders: false }],
   ]);
   expect(refreshRequests).toHaveBeenCalledTimes(2);
-  expect(await commandHandlers.reload_project({ project_directory: "/etc" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "The runtime lists no stream from /etc." });
-  expect(await commandHandlers.reload_project({ folder: "/tmp/tatolab-proof-projects/doorways" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+  expect(await commandHandlers.reload_project({ project_directory: "/etc", from_scratch: false }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "The runtime lists no stream from /etc." });
+  expect(await commandHandlers.reload_project({ folder: "/tmp/tatolab-proof-projects/doorways", from_scratch: false }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: 'reload_project: Missing key\n  at ["project_directory"]',
+  });
+  expect(await commandHandlers.reload_project({ project_directory: RECORDED_PATTERN_PROJECT }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+    ok: false,
+    refusal: 'reload_project: Missing key\n  at ["from_scratch"]',
   });
 });
 
