@@ -88,3 +88,17 @@ test("a_link_skipping_columns_keeps_a_lane_clear_past_the_cards_between", () => 
   }
   expect(positions.size).toBe(4);
 });
+
+test("two_cards_in_a_row_with_nothing_placed_to_line_up_with_each_go_under_the_card_before_them", () => {
+  const positions = layOutNodeGraph(
+    [card("camera", [], ["video"]), card("page", ["data"], ["video"]), card("rundown", [], ["data"]), card("bug", [], ["video"]), card("compositor", ["base", "page", "bug"], ["video"])],
+    [
+      { source_node_id: "rundown", source_pin: "data", target_node_id: "page", target_pin: "data" },
+      { source_node_id: "camera", source_pin: "video", target_node_id: "compositor", target_pin: "base" },
+      { source_node_id: "page", source_pin: "video", target_node_id: "compositor", target_pin: "page" },
+      { source_node_id: "bug", source_pin: "video", target_node_id: "compositor", target_pin: "bug" },
+    ],
+  );
+  expect(positions.size).toBe(5);
+  for (const position of positions.values()) expect(Number.isFinite(position.y)).toBe(true);
+});

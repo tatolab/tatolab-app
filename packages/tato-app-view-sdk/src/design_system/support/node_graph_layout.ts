@@ -298,7 +298,7 @@ export function layOutNodeGraph(nodes: readonly NodeGraphLayoutNode[], links: re
         return feedingTops.reduce((sum, wantedTop) => sum + wantedTop, 0) / feedingTops.length;
       });
       // A node fed only from a later column, closing a cycle, or nothing it feeds placed yet, goes under the entry before it.
-      wantedTops = wantedTops.map((wantedTop, index) => (Number.isNaN(wantedTop) ? (index === 0 ? 0 : (wantedTops[index - 1] ?? 0)) : wantedTop));
+      for (let index = 0; index < wantedTops.length; index++) if (Number.isNaN(wantedTops[index])) wantedTops[index] = index === 0 ? 0 : (wantedTops[index - 1] ?? 0);
     }
     placeTheColumn(columnEntries, wantedTops, columnLeft);
     columnLefts.push(columnLeft);
