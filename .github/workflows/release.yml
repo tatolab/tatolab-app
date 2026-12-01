@@ -266,6 +266,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # The workspace belongs to the runner's user, not the container's root, and the build asks git
+      # for the commit it records.
+      - name: Let git read the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - name: Take this release's Linux files built by an earlier run
         id: cached-release-files
         uses: actions/cache/restore@v6
