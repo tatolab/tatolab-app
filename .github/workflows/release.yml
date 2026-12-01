@@ -182,6 +182,7 @@ jobs:
         if: steps.cached-release-files.outputs.cache-hit != 'true'
         with:
           cache-dependency-glob: ""
+          prune-cache: true
           cache-suffix: ${{ needs.plan.outputs.streamlib_tag }}
 
       - name: Build Tato Studio.app, its .dmg and its update
