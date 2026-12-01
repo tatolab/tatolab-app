@@ -97,6 +97,12 @@ export type TatolabPlatform = "macos" | "linux";
  */
 export type RuntimeState = "running" | "starting" | "not_running";
 
+/** The release channels the app updates from: stable, the tested releases; nightly, the newest build once a day; and dev, every change as it merges. */
+export const TATOLAB_APP_UPDATE_CHANNELS = ["stable", "nightly", "dev"] as const;
+
+/** One release channel the app updates from. */
+export type TatolabAppUpdateChannel = (typeof TATOLAB_APP_UPDATE_CHANNELS)[number];
+
 /** How a newer Tatolab found by a check reaches the person: downloaded in the background and installed in place as the app restarts; or its download opened, for a `.deb`, which only apt replaces. */
 export type TatolabAppUpdateDelivery = "install_and_relaunch" | "open_the_download";
 
@@ -237,6 +243,8 @@ export interface TatolabStatus {
   streams_not_listed_because: string | null;
   command_line_tool_link: CommandLineToolLink;
   app_update: TatolabAppUpdateState;
+  /** The release channel the app checks for updates on, stable until the person chooses another. */
+  app_update_channel: TatolabAppUpdateChannel;
   /** The update dialog every studio window shows; `null` while there is nothing to say. */
   app_update_announcement: TatolabAppUpdateAnnouncement | null;
   /** The socket this build reads the runtime's local API at. */

@@ -109,6 +109,9 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     setOpenTatolabAtLogin: async (enabled) => {
       await invokeTatolabCommand("set_open_tatolab_at_login", { enabled });
     },
+    setTatolabAppUpdateChannel: async (channel) => {
+      await invokeTatolabCommand("set_tatolab_app_update_channel", { channel });
+    },
     onStreamPageRequested: (listener) => tatolabElectronBridge.onStreamPageRequested(listener),
     showTheProjectsWindow: async () => {
       await invokeTatolabCommand("show_projects_window", undefined);

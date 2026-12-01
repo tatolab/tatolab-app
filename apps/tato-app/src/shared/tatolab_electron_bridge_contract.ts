@@ -49,6 +49,7 @@ import type {
   TatolabAppUpdateAnnouncementKind,
   TatolabAppUpdateAnnouncementAnswer,
   StudioWarningKind,
+  TatolabAppUpdateChannel,
   TatolabStatus,
   ProjectFileRead,
   ProjectFileSaved,
@@ -111,6 +112,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "open_runtime_log_folder",
   "set_stream_failure_notifications",
   "set_developer_mode",
+  "set_tatolab_app_update_channel",
   "dismiss_the_studio_warning_dialog",
   "set_open_tatolab_at_login",
   "choose_project_folder",
@@ -172,7 +174,7 @@ export const TATOLAB_COMMAND_NAMES = [
 ] as const;
 
 /**
- * One command the window invokes. Arguments: `set_stream_failure_notifications`, `set_developer_mode` and `set_open_tatolab_at_login` `{ enabled }`, `read_project_log_records` `{ project_directory, stream, action, after, until }`, `follow_project_log_records` and `stop_following_project_log_records` `{ project_directory }`,
+ * One command the window invokes. Arguments: `set_stream_failure_notifications`, `set_developer_mode` and `set_open_tatolab_at_login` `{ enabled }`, `set_tatolab_app_update_channel` `{ channel }`, `read_project_log_records` `{ project_directory, stream, action, after, until }`, `follow_project_log_records` and `stop_following_project_log_records` `{ project_directory }`,
  * `remove_project` and `list_node_types` `{ project_directory }`, `reload_project` `{ project_directory, from_scratch }`, `describe_node_types` `{ project_directory, node_types }`, `describe_stream_graph`, `open_stream_project_folder`, `open_terminal_at_stream_project` and `open_stream_log_folder` `{ stream }`, `rename_stream` `{ stream, display_name }`, `delete_stream` `{ stream }`, `create_stream_in_the_open_project` `{ display_name }`,
  * `choose_stream_project_folder` `{ chosen_for }`, `create_stream_project` and `open_stream_project` `{ folder }`, `describe_stream_action` and `cancel_stream_action` `{ action }`,
  * `choose_project_folder` `{ chosen_for }`, `update_and_open_recent_project` `{ folder, remove_unrecorded_import_folders }`, `open_recent_project`, `duplicate_recent_project`, `remove_recent_project` and `delete_recent_project` `{ folder }`, `rename_recent_project` `{ folder, name }`, `read_recent_project_cover` `{ folder }`, `set_recent_project_description` `{ folder, description }`, `set_recent_project_cover` `{ folder, image }`, `import_project_archive` `{ archive, name, location }`, `choose_new_project_location` `{ starting_at }`, `create_new_project` `{ name, location }`, `pop_out_view` a `PoppedOutView`, `open_module_manager_window` `{ shows, page }`, `list_workspace_dependencies` `{ check_for_newer }`, `choose_dependency_source` `{ source_kind }`, `add_dependency_to_the_workspace` `{ source }`, `update_workspace_dependency` `{ project, overwrite_edited_files }`, `import_from_the_marketplace`, `cancel_marketplace_import` and `clone_marketplace_sample` `{ name }`, `remove_workspace_dependency` `{ project }`, the project file, language server and port viewer commands as their signatures below give, the rest none. A command naming a stream opens the folder the runtime listed for it, or its log folder; one naming a folder
@@ -419,6 +421,8 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   set_stream_failure_notifications: { commandArguments: { enabled: boolean }; answer: null };
   /** Refused when the choice could not be remembered, though it holds until the app quits. */
   set_developer_mode: { commandArguments: { enabled: boolean }; answer: null };
+  /** Answers once the channel is chosen; its check then runs, and arrives as the status's `app_update`. Refused when the choice could not be remembered, though it holds until the app quits. */
+  set_tatolab_app_update_channel: { commandArguments: { channel: TatolabAppUpdateChannel }; answer: null };
   /** Remembers that the warning's dialog was shown, so no window shows it again; refused when that could not be remembered. */
   dismiss_the_studio_warning_dialog: { commandArguments: { kind: StudioWarningKind }; answer: null };
   /** Answers once the desktop has; refused in its words, or with why this build does not offer it. */

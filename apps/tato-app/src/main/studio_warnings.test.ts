@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { HeldRememberedSwitch, RememberedSwitchFile, X11_WARNING_DIALOG_SHOWN_FILE_NAME } from "./remembered_switch_file.js";
+import { HeldRememberedSetting, RememberedSettingFile, X11_WARNING_DIALOG_SHOWN_FILE_NAME } from "./remembered_setting_file.js";
 import { StudioWarningsOfThisRun } from "./studio_warnings.js";
 import { createTatolabAppLog } from "./tatolab_app_log.js";
 
@@ -16,8 +16,8 @@ afterEach(async () => {
   await rm(appConfigDirectory, { recursive: true, force: true });
 });
 
-async function x11WarningDialogShownSwitch(): Promise<HeldRememberedSwitch> {
-  return HeldRememberedSwitch.load(RememberedSwitchFile.x11WarningDialogShownInAppConfigDirectory(appConfigDirectory, createTatolabAppLog("error", () => {})));
+async function x11WarningDialogShownSwitch(): Promise<HeldRememberedSetting<boolean>> {
+  return HeldRememberedSetting.load(RememberedSettingFile.x11WarningDialogShownInAppConfigDirectory(appConfigDirectory, createTatolabAppLog("error", () => {})));
 }
 
 test("viewers that import their frames hold no warning", async () => {

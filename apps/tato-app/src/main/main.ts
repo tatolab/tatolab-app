@@ -37,7 +37,7 @@ import type { MainWindowHostFactory } from "./tatolab_main_window.js";
 import { TatolabAppWindows } from "./tatolab_app_windows.js";
 import { TatolabAppUpdater, tatolabAppUpdateNotifierOver, type RepeatingTimer, type TatolabAppUpdateFeedForThisBuild } from "./tatolab_app_updater.js";
 import { announceWhenAnUpdateLanded, LastOpenedAppVersionFile, TatolabAppUpdateAnnouncements } from "./tatolab_app_update_announcements.js";
-import { HeldRememberedSwitch, RememberedSwitchFile } from "./remembered_switch_file.js";
+import { HeldRememberedSetting, RememberedSettingFile } from "./remembered_setting_file.js";
 import { StreamFailureNotifications } from "./stream_failure_notifications.js";
 import { TatolabCommandLineToolVersionReadOncePerLaunch } from "./tatolab_command_line_tool_version.js";
 import type { SystemNotifications } from "./system_notifications.js";
@@ -262,6 +262,7 @@ export async function startTatolabApp(
   });
   const tatolabAppUpdater = new TatolabAppUpdater(
     tatolabElectronAppShell.createTheAppUpdateFeed(platformForThisBuild.appUpdatePackaging),
+    await HeldRememberedSetting.load(RememberedSettingFile.appUpdateChannelInAppConfigDirectory(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog)),
     tatolabAppUpdateNotifierOver(tatolabElectronAppShell.systemNotifications, () => {
       tatolabAppWindows.showTheProjectsWindow();
       statusPublisherOnceBuilt?.sendTheLastPublishedStatusToTheWindow();
@@ -275,7 +276,7 @@ export async function startTatolabApp(
     tatolabAppLog,
   );
   const streamFailureNotifications = await StreamFailureNotifications.load(
-    RememberedSwitchFile.streamFailureNotificationsInAppConfigDirectory(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog),
+    RememberedSettingFile.streamFailureNotificationsInAppConfigDirectory(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog),
     tatolabElectronAppShell.systemNotifications,
     (streamId) => {
       const listedStream = statusPublisherOnceBuilt?.lastPublishedStatusNow()?.streams?.find((stream) => stream.stream === streamId);
@@ -288,10 +289,10 @@ export async function startTatolabApp(
     },
     tatolabAppLog,
   );
-  const developerModeSwitch = await HeldRememberedSwitch.load(RememberedSwitchFile.developerModeInAppConfigDirectory(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog));
+  const developerModeSwitch = await HeldRememberedSetting.load(RememberedSettingFile.developerModeInAppConfigDirectory(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog));
   const studioWarnings = new StudioWarningsOfThisRun(
     platformForThisBuild.viewerImageFrameReading,
-    await HeldRememberedSwitch.load(RememberedSwitchFile.x11WarningDialogShownInAppConfigDirectory(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog)),
+    await HeldRememberedSetting.load(RememberedSettingFile.x11WarningDialogShownInAppConfigDirectory(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog)),
   );
   const tatolabCommandLineToolVersion = new TatolabCommandLineToolVersionReadOncePerLaunch(
     platformForThisBuild.tatolabCommandLineTool,
@@ -307,9 +308,10 @@ export async function startTatolabApp(
     appBuild: thisCopyOfTatolab.appBuild,
     readMonotonicClockMs: () => tatolabElectronAppShell.readMonotonicClockMs(),
     readTheAppUpdateState: () => tatolabAppUpdater.state(),
+    readTheAppUpdateChannel: () => tatolabAppUpdater.channelNow(),
     readTheAppUpdateAnnouncement: () => tatolabAppUpdateAnnouncements.shownAnnouncement(),
     readStreamFailureNotifications: () => streamFailureNotifications.stateNow(),
-    readDeveloperMode: () => developerModeSwitch.isOnNow(),
+    readDeveloperMode: () => developerModeSwitch.valueNow(),
     readTheCommandLineToolVersion: () => tatolabCommandLineToolVersion.versionNow(),
     readTheStudioWarnings: () => studioWarnings.warningsNow(),
     whenTheRuntimeExits: () => statusPublisherOnceBuilt?.requestRefresh(),

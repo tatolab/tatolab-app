@@ -15,12 +15,14 @@ import type {
   TatolabAppOpenAtLogin,
   TatolabCommandLineToolVersion,
   TatolabAppUpdateAnnouncement,
+  TatolabAppUpdateChannel,
   TatolabAppUpdateState,
   TatolabPlatform,
   TatolabStatus,
   RuntimeOfAnotherAge,
   StudioWarning,
 } from "../src/shared/tatolab_backend_contract";
+import { TATOLAB_APP_UPDATE_CHANNELS } from "../src/shared/tatolab_backend_contract";
 
 /**
  * Browser-only stand-ins for the app backend, picked with `?state=`: `starting` is the app's runtime coming up, `not-running`
@@ -135,6 +137,8 @@ export interface MockTatolabOptions {
   doesTheDesktopShowNoNotifications: boolean;
   /** `?developer_mode=on`: Developer mode is on, so every area's view menu offers Transactions; off by default. */
   isDeveloperModeOn: boolean;
+  /** `?update_channel=nightly|dev`: the release channel the app updates from; stable by default. */
+  appUpdateChannel: TatolabAppUpdateChannel;
   /** `?runtime_age=older|older_started|older_uncarried|newer`: the runtime refused this Studio's contract, older than it (one it did not start, one it started, or one in a build that carries none) or newer; the same age by default. */
   runtimeOfAnotherAge: RuntimeOfAnotherAge | null;
   /** `?x11_warning=due|shown`: the session is X11, so viewers copy their frames, with the warning's dialog still to be shown or shown already; Wayland by default. */
@@ -298,6 +302,7 @@ export function readMockTatolabOptions(pageQuery: URLSearchParams): MockTatolabO
     openAtLogin: mockOpenAtLogin(pageQuery.get("open_at_login")),
     doesTheDesktopShowNoNotifications: pageQuery.get("notifications") === "unsupported",
     isDeveloperModeOn: pageQuery.get("developer_mode") === "on",
+    appUpdateChannel: TATOLAB_APP_UPDATE_CHANNELS.find((channel) => channel === pageQuery.get("update_channel")) ?? "stable",
     runtimeOfAnotherAge: mockRuntimeOfAnotherAge(pageQuery.get("runtime_age")),
     studioWarnings: mockStudioWarnings(pageQuery.get("x11_warning")),
     commandLineToolVersion: mockCommandLineToolVersion(pageQuery.get("cli_version")),
@@ -391,6 +396,7 @@ export function initialMockStatus(
     openAtLogin,
     doesTheDesktopShowNoNotifications,
     isDeveloperModeOn,
+    appUpdateChannel,
     studioWarnings,
     runtimeOfAnotherAge,
     commandLineToolVersion,
@@ -418,6 +424,7 @@ export function initialMockStatus(
           ? { kind: "taken_by_something_else", path: machine.commandLineToolLinkedAt }
           : { kind: "not_linked", path: machine.commandLineToolLinkedAt },
     app_update: initialMockAppUpdateState(appUpdateScenario),
+    app_update_channel: appUpdateChannel,
     app_update_announcement: initialMockAppUpdateAnnouncement(appUpdateScenario, MOCK_APP_VERSION),
     local_api_socket: machine.localApiSocket,
     stream_failure_notifications: { enabled: true, shown_by_this_desktop: !doesTheDesktopShowNoNotifications },

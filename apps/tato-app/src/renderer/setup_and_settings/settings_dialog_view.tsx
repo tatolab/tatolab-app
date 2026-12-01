@@ -7,6 +7,7 @@ import { CodeBlock, CommandLine } from "@tatolab/tato-app-view-sdk/design_system
 import { CopyIconButton } from "@tatolab/tato-app-view-sdk/design_system/copy_icon_button";
 import { PendingActionWords } from "@tatolab/tato-app-view-sdk/design_system/pending_action_words";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
+import { FieldMenu, MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import { SectionedDialog } from "@tatolab/tato-app-view-sdk/design_system/sectioned_dialog";
 import { SettingsGroup, SettingsMachineWords, SettingsRow, SettingsSectionExplanation } from "@tatolab/tato-app-view-sdk/design_system/settings_rows";
 import { ToggleSwitch } from "@tatolab/tato-app-view-sdk/design_system/toggle_switch";
@@ -14,7 +15,9 @@ import { presentTatolabAppUpdate } from "../presentation/app_update_presentation
 import { runtimeOfAnotherAgeShownFor } from "../presentation/runtime_of_another_age_presentation";
 import { presentCommandLineTool, presentPlatform } from "../presentation/platform_presentation";
 import type { StatusTone } from "../presentation/runtime_presentation";
+import { TATOLAB_APP_UPDATE_CHANNELS, type TatolabAppUpdateChannel } from "../../shared/tatolab_backend_contract";
 import {
+  APP_UPDATE_CHANNELS_SHOWN,
   presentAboutBuild,
   presentAboutCopyright,
   presentAboutVersions,
@@ -45,21 +48,21 @@ const SECTION_ICONS: Record<SettingsSection, LucideIcon> = {
   about: Info,
 };
 
-/** How long a switch the backend accepted holds its asked-for position when no status follows: the app publishes only a status that changed. */
-const SWITCH_HELD_WITHOUT_A_FOLLOWING_STATUS_MILLISECONDS = 3_000;
+/** How long a setting the backend accepted holds its asked-for value when no status follows: the app publishes only a status that changed. */
+const SETTING_HELD_WITHOUT_A_FOLLOWING_STATUS_MILLISECONDS = 3_000;
 
 /**
- * A switch set through the backend: it shows the asked-for position at once and holds it until the status that follows
- * the backend's answer arrives, or a status round's time passes with none; then the status is its position again. A
- * refused change goes back to the status's position, with the refusal.
+ * A setting set through the backend: it shows the asked-for value at once and holds it until the status that follows
+ * the backend's answer arrives, or a status round's time passes with none; then the status is its value again. A
+ * refused change goes back to the status's value, with the refusal.
  */
-function useSwitchSetThroughTheBackend(
-  isOnInTheStatus: boolean,
-  switchItThroughTheBackend: (isOn: boolean) => Promise<void>,
-  refusalLead: (isOn: boolean) => string,
-): { isOn: boolean; isSwitching: boolean; refusal: BackendActionRefusal | null; onSwitched: (isOn: boolean) => void } {
+function useSettingSetThroughTheBackend<Value>(
+  valueInTheStatus: Value,
+  setItThroughTheBackend: (value: Value) => Promise<void>,
+  refusalLead: (value: Value) => string,
+): { value: Value; isSetting: boolean; refusal: BackendActionRefusal | null; onChosen: (value: Value) => void } {
   const status = useTatolabStatus();
-  const [askedFor, setAskedFor] = useState<{ isOn: boolean; hasTheBackendAnswered: boolean } | null>(null);
+  const [askedFor, setAskedFor] = useState<{ value: Value; hasTheBackendAnswered: boolean } | null>(null);
   const [refusal, setRefusal] = useState<BackendActionRefusal | null>(null);
   useEffect(() => {
     setAskedFor((stillAskedFor) => (stillAskedFor?.hasTheBackendAnswered === true ? null : stillAskedFor));
@@ -67,21 +70,31 @@ function useSwitchSetThroughTheBackend(
   const hasTheBackendAnswered = askedFor?.hasTheBackendAnswered === true;
   useEffect(() => {
     if (!hasTheBackendAnswered) return;
-    const settleOnTheStatusTimer = window.setTimeout(() => setAskedFor(null), SWITCH_HELD_WITHOUT_A_FOLLOWING_STATUS_MILLISECONDS);
+    const settleOnTheStatusTimer = window.setTimeout(() => setAskedFor(null), SETTING_HELD_WITHOUT_A_FOLLOWING_STATUS_MILLISECONDS);
     return () => window.clearTimeout(settleOnTheStatusTimer);
   }, [hasTheBackendAnswered]);
-  const onSwitched = (isOn: boolean) => {
+  const onChosen = (value: Value) => {
     setRefusal(null);
-    setAskedFor({ isOn, hasTheBackendAnswered: false });
-    switchItThroughTheBackend(isOn).then(
+    setAskedFor({ value, hasTheBackendAnswered: false });
+    setItThroughTheBackend(value).then(
       () => setAskedFor((stillAskedFor) => stillAskedFor && { ...stillAskedFor, hasTheBackendAnswered: true }),
       (rejection: unknown) => {
         setAskedFor(null);
-        setRefusal({ lead: refusalLead(isOn), words: describeBackendRejection(rejection) });
+        setRefusal({ lead: refusalLead(value), words: describeBackendRejection(rejection) });
       },
     );
   };
-  return { isOn: askedFor?.isOn ?? isOnInTheStatus, isSwitching: askedFor?.hasTheBackendAnswered === false, refusal, onSwitched };
+  return { value: askedFor === null ? valueInTheStatus : askedFor.value, isSetting: askedFor?.hasTheBackendAnswered === false, refusal, onChosen };
+}
+
+/** A switch set through the backend, as `useSettingSetThroughTheBackend` sets any setting. */
+function useSwitchSetThroughTheBackend(
+  isOnInTheStatus: boolean,
+  switchItThroughTheBackend: (isOn: boolean) => Promise<void>,
+  refusalLead: (isOn: boolean) => string,
+): { isOn: boolean; isSwitching: boolean; refusal: BackendActionRefusal | null; onSwitched: (isOn: boolean) => void } {
+  const setting = useSettingSetThroughTheBackend(isOnInTheStatus, switchItThroughTheBackend, refusalLead);
+  return { isOn: setting.value, isSwitching: setting.isSetting, refusal: setting.refusal, onSwitched: setting.onChosen };
 }
 
 /** A state word's colour: only a problem is coloured, in the text tones that keep 4.5:1 on every surface. */
@@ -368,6 +381,12 @@ function AboutSection() {
   const appUpdate = presentTatolabAppUpdate(status.app_update);
   const runTheUpdateAction = useTatolabAppUpdateAction(backend, status.app_update);
   const versions = presentAboutVersions(status, runtimeDescription);
+  const updateChannel = useSettingSetThroughTheBackend(
+    status.app_update_channel,
+    (channel: TatolabAppUpdateChannel) => backend.setTatolabAppUpdateChannel(channel),
+    (channel) => `Couldn't switch to ${APP_UPDATE_CHANNELS_SHOWN[channel].label}:`,
+  );
+  const chosenChannel = APP_UPDATE_CHANNELS_SHOWN[updateChannel.value];
   return (
     <div className="flex flex-col items-center gap-6 pt-6 text-center" data-settings-about="">
       <div className="flex flex-col items-center">
@@ -379,6 +398,23 @@ function AboutSection() {
       </div>
       <div className="w-full text-left">
         <SettingsGroup>
+          <SettingsRow
+            data-settings-row="update-channel"
+            label="Update channel"
+            description={chosenChannel.description}
+            refusal={updateChannel.refusal}
+            control={() => (
+              <FieldMenu label={`Update channel: ${chosenChannel.label}`} words={chosenChannel.label} menuAlignment="end">
+                <MenuSingleChoiceGroup<TatolabAppUpdateChannel>
+                  closesTheMenuOnChoice
+                  choices={TATOLAB_APP_UPDATE_CHANNELS.map((channel) => ({ choice: channel, label: APP_UPDATE_CHANNELS_SHOWN[channel].label }))}
+                  chosen={updateChannel.value}
+                  onChosen={updateChannel.onChosen}
+                  dataAttributeOfEachChoice="data-settings-update-channel-choice"
+                />
+              </FieldMenu>
+            )}
+          />
           <SettingsRow
             label="Updates"
             description={appUpdate.description}

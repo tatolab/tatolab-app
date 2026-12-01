@@ -11,7 +11,7 @@ import { controlOperationResultResponse, FakeLocalApiServer } from "./fake_local
 import { FakeCarriedRuntimeStarts, FakeTatolabAppOpenedAtLogin, FakeTatolabCommandLineToolLink, FakeTerminalOpenedInAFolder, fakeTatolabPlatformForThisBuild, FakeSystemMediaAccess } from "./fake_tatolab_platform_for_this_build.js";
 import { FakeSystemNotifications } from "./fake_system_notifications.js";
 import { SystemMediaAccessAskedAheadForViews } from "./system_media_access_asked_ahead_for_views.js";
-import { HeldRememberedSwitch, RememberedSwitchFile } from "./remembered_switch_file.js";
+import { HeldRememberedSetting, RememberedSettingFile } from "./remembered_setting_file.js";
 import { StudioWarningsOfThisRun } from "./studio_warnings.js";
 import type { ProjectReadingsOfTheRuntime } from "./open_project.js";
 import { PythonLanguageServers } from "./python_language_servers.js";
@@ -206,6 +206,7 @@ export function studioServicesLayerForTest(overrides: StudioServicesOfATest = {}
     Layer.succeed(StudioSettings, {
       setStreamFailureNotifications: () => Effect.void,
       setDeveloperMode: () => Effect.void,
+      setAppUpdateChannel: () => Effect.void,
       rememberTheWarningDialogWasShown: () => Effect.void,
       setOpenTatolabAtLogin: () => Effect.void,
     }),
@@ -274,7 +275,7 @@ export async function sharedStateOverFakes(
   });
   const studioWarnings = new StudioWarningsOfThisRun(
     platform === "linux" ? "cpu_read" : "display_import",
-    await HeldRememberedSwitch.load(RememberedSwitchFile.x11WarningDialogShownInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog)),
+    await HeldRememberedSetting.load(RememberedSettingFile.x11WarningDialogShownInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog)),
   );
   const controller = TatolabAppController.create({
     platform,
@@ -284,6 +285,7 @@ export async function sharedStateOverFakes(
     appBuild: { tatolab_app_commit: "22b07a1c0ffee5d1e4a7b3c9e8f6a2d4b5c7e9f1", build_kind: "dev", built_with_uncommitted_changes: true },
     readMonotonicClockMs: () => 0,
     readTheAppUpdateState: () => ({ kind: "not_checked" }),
+    readTheAppUpdateChannel: () => "stable",
     readTheAppUpdateAnnouncement: () => null,
     readStreamFailureNotifications: () => ({ enabled: true, shown_by_this_desktop: true }),
     readDeveloperMode: () => false,
@@ -297,6 +299,7 @@ export async function sharedStateOverFakes(
   const statusPublisher = new TatolabStatusPublisher(controller, () => {}, () => 0, quietTatolabAppLog);
   const tatolabAppUpdater = new TatolabAppUpdater(
     { kind: "not_offered", reason: "this fake platform updates nothing" },
+    await HeldRememberedSetting.load(RememberedSettingFile.appUpdateChannelInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog)),
     { notifyANewerVersionIsAvailable: () => {}, notifyTheAppIsUpToDate: () => {}, notifyTheUpdateFailed: () => {} },
     () => {},
     () => {},
@@ -307,12 +310,12 @@ export async function sharedStateOverFakes(
   const systemNotifications = new FakeSystemNotifications();
   const systemMediaAccess = new FakeSystemMediaAccess();
   const streamFailureNotifications = await StreamFailureNotifications.load(
-    RememberedSwitchFile.streamFailureNotificationsInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog),
+    RememberedSettingFile.streamFailureNotificationsInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog),
     systemNotifications,
     () => {},
     quietTatolabAppLog,
   );
-  const developerModeSwitch = await HeldRememberedSwitch.load(RememberedSwitchFile.developerModeInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog));
+  const developerModeSwitch = await HeldRememberedSetting.load(RememberedSettingFile.developerModeInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog));
   const fakeShellForTheWindows = new FakeTatolabElectronAppShell();
   const menusShownInTheSystemMenuBar: (readonly SystemMenuBarMenu[] | null)[] = [];
   const assetFilesTheDialogAnswers: { files: readonly string[] | null } = { files: null };

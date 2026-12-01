@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mountedWindowOverTheMock, textOf, systemMenuBarOverTheMock, chooseFromTheMenuBar, openSettingsOn, settingsRow, PULSE_STAGE_FOLDER, cleanUpTheWindowsOfEarlierTests } from "./tatolab_window_view_test_support";
+import { mountedWindowOverTheMock, textOf, systemMenuBarOverTheMock, chooseFromTheMenuBar, openSettingsOn, settingsRow, pressAsAPointerDoes, PULSE_STAGE_FOLDER, cleanUpTheWindowsOfEarlierTests } from "./tatolab_window_view_test_support";
 
 // Monaco left in the page listens on the document's body and rejects on events of every later test, so
 // Code's editor here says Monaco didn't load; the code pane's text and saves are tested beside it.
@@ -257,6 +257,31 @@ describe("Settings", () => {
     await waitFor(() => expect(within(document.querySelector<HTMLElement>("[data-settings-about]") ?? document.body).getByText("Version 0.45.0 · tatolabd 0.55.2")).toBeTruthy());
     expect(screen.getByText(/Runtime licensed GPL-3\.0-only\./)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Check for Updates…" })).toBeTruthy();
+  });
+
+  it("chooses the update channel in About from a menu of Stable, Nightly and Dev, saying what the chosen one is, Stable by default", async () => {
+    const channelsAsked: string[] = [];
+    await mountedWindowOverTheMock("state=running", {
+      setTatolabAppUpdateChannel: async (channel) => {
+        channelsAsked.push(channel);
+      },
+    });
+    await openSettingsOn("about");
+
+    const channelRow = () => settingsRow("update-channel");
+    expect(within(channelRow()).getByText("Recommended. Tested releases.")).toBeTruthy();
+    pressAsAPointerDoes(within(channelRow()).getByRole("button", { name: "Update channel: Stable" }));
+    await waitFor(() => expect([...document.querySelectorAll<HTMLElement>("[data-settings-update-channel-choice]")].map((choice) => choice.textContent)).toEqual(["Stable", "Nightly", "Dev"]));
+    fireEvent.click(document.querySelector<HTMLElement>('[data-settings-update-channel-choice="nightly"]') ?? expect.unreachable("no Nightly choice"));
+    await waitFor(() => expect(channelsAsked).toEqual(["nightly"]));
+    expect(within(channelRow()).getByRole("button", { name: "Update channel: Nightly" })).toBeTruthy();
+    expect(within(channelRow()).getByText("Daily builds. May be unstable.")).toBeTruthy();
+
+    document.body.replaceChildren();
+    await mountedWindowOverTheMock("state=running&update_channel=dev");
+    await openSettingsOn("about");
+    expect(within(channelRow()).getByRole("button", { name: "Update channel: Dev" })).toBeTruthy();
+    expect(within(channelRow()).getByText("Every change. For testing only.")).toBeTruthy();
   });
 });
 

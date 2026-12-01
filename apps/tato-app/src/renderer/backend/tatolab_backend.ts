@@ -51,6 +51,7 @@ import type {
   StreamProjectFolderChosenFor,
   TatolabAppUpdateAnnouncementAnswer,
   TatolabAppUpdateAnnouncementKind,
+  TatolabAppUpdateChannel,
   TatolabStatus,
   ProjectFolderChosenFor,
   ProjectArchiveChosenToImport,
@@ -157,6 +158,8 @@ export interface TatolabBackend {
   setDeveloperMode(enabled: boolean): Promise<void>;
   /** Have the desktop open Tatolab at login, or stop, resolving once it has and rejecting in its words; what it reports arrives as the next status. */
   setOpenTatolabAtLogin(enabled: boolean): Promise<void>;
+  /** Update from the release channel `channel`, resolving once it is remembered and rejecting with why it was not; the channel, and the check it starts, arrive as the next statuses. */
+  setTatolabAppUpdateChannel(channel: TatolabAppUpdateChannel): Promise<void>;
   onTatolabStatusChanged(listener: (status: TatolabStatus) => void): Promise<() => void>;
   /** Calls `listener` with the stream each request from the app to show a stream's page names; the returned function stops it. */
   onStreamPageRequested(listener: (streamId: string) => void): () => void;

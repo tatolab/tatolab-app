@@ -350,6 +350,7 @@ function fakeAppUpdateFeedOffering(newerVersion: string | null) {
   const takenFrom = { downloads: 0, installs: 0 };
   const feed: TatolabAppUpdateFeedInstallingInPlace = {
     delivery: "install_and_relaunch",
+    followTheChannel: () => {},
     findANewerVersion: async () => succeeded(newerVersion),
     downloadTheNewerVersion: async (onDownloadProgress) => {
       takenFrom.downloads += 1;
