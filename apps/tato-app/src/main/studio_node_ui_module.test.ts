@@ -46,10 +46,10 @@ test("the Studio lists its own controls, a default for each type that stores a v
     {
       module: "studio",
       brought_by: "studio",
-      script: "boolean_switch.ts",
+      script: "boolean_checkbox.ts",
       folder_version: "0.45.0",
       registration: { kind: "control", type: "boolean", control: null },
-      script_serving: { kind: "served", script_url: "tatolab-app://app/core_node_ui/boolean_switch.ts" },
+      script_serving: { kind: "served", script_url: "tatolab-app://app/core_node_ui/boolean_checkbox.ts" },
     },
     {
       module: "studio",
@@ -170,6 +170,14 @@ test("the Studio lists its own controls, a default for each type that stores a v
       folder_version: "0.45.0",
       registration: { kind: "control", type: "boolean", control: "checkbox" },
       script_serving: { kind: "served", script_url: "tatolab-app://app/core_node_ui/boolean_checkbox.ts" },
+    },
+    {
+      module: "studio",
+      brought_by: "studio",
+      script: "boolean_switch.ts",
+      folder_version: "0.45.0",
+      registration: { kind: "control", type: "boolean", control: "switch" },
+      script_serving: { kind: "served", script_url: "tatolab-app://app/core_node_ui/boolean_switch.ts" },
     },
     {
       module: "studio",

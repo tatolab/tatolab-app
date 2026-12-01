@@ -55,6 +55,8 @@ export interface NumberFieldShape {
   readonly whole_numbers: boolean;
   /** Whether it draws a − and a + button either side of the number, each moving it one step. */
   readonly step_buttons: boolean;
+  /** Whether it fills its background from the left as far as the number lies across the input's range, as Blender's slider does. */
+  readonly range_fill?: boolean;
   /** Called with each number the field reports, as `input` while a gesture moves and `change` as it ends. */
   readonly report: (eventName: InputControlEventName, value: number) => void;
 }
@@ -66,6 +68,8 @@ export class NumberField {
   readonly #unit = document.createElement("span");
   readonly #stepButtons: readonly HTMLButtonElement[];
   readonly #shape: NumberFieldShape;
+  /** The control the field is the whole of, which a Properties row's pill it fills; `null` for one field among several. */
+  readonly #controlItFills: Element | null;
   #value = 0;
   #minimum: number | null = null;
   #maximum: number | null = null;
@@ -77,6 +81,7 @@ export class NumberField {
   /** Draws the field into `parent`: the shadow root of the control that holds it, or a part of that root. */
   constructor(parent: ShadowRoot | HTMLElement, shape: NumberFieldShape) {
     this.#shape = shape;
+    this.#controlItFills = parent instanceof ShadowRoot ? parent.host : null;
     this.#field.className = "field";
     this.#words.inputMode = shape.whole_numbers ? "numeric" : "decimal";
     this.#words.spellcheck = false;
@@ -111,6 +116,7 @@ export class NumberField {
     const statedStep = step !== undefined && step !== null && step > 0 ? step : null;
     this.#step = this.#shape.whole_numbers ? Math.max(1, Math.round(statedStep ?? 1)) : statedStep;
     this.#words.setAttribute("aria-label", label);
+    this.#controlItFills?.toggleAttribute("data-fills-the-pill", true);
     this.#unit.textContent = unit ?? "";
     this.#unit.hidden = (unit ?? "") === "";
     this.#showTheValue();
@@ -277,12 +283,23 @@ export class NumberField {
     return this.#maximum === null ? atLeastTheMinimum : Math.min(this.#maximum, atLeastTheMinimum);
   }
 
+  /** Fills the field's background as far as the value lies across the range, where the field draws a fill and the input states both ends. */
+  #fillAcrossTheRange(): void {
+    const hasARange = this.#shape.range_fill === true && this.#minimum !== null && this.#maximum !== null && this.#maximum > this.#minimum;
+    this.#field.toggleAttribute("data-range-fill", hasARange);
+    if (!hasARange || this.#minimum === null || this.#maximum === null) return;
+    const across = Math.min(1, Math.max(0, (this.#value - this.#minimum) / (this.#maximum - this.#minimum)));
+    this.#field.style.setProperty("--range-fill", `${(across * 100).toFixed(2)}%`);
+  }
+
   /** Shows the value, unless the field holds words being typed, which a value the host sets never overwrites. */
   #showTheValue(): void {
+    this.#fillAcrossTheRange();
     if (!this.#isTyping()) this.#writeTheValue();
   }
 
   #writeTheValue(): void {
+    this.#fillAcrossTheRange();
     this.#words.value = this.#step === null ? String(Number(this.#value.toFixed(MOST_DECIMALS))) : this.#value.toFixed(decimalsOf(this.#step));
   }
 }

@@ -104,12 +104,12 @@ describe("Properties' Inputs", () => {
     const control = await waitFor(() => controlOnTheRow("base") ?? expect.unreachable("no control on Properties' base row"), AS_LONG_AS_A_FRAME_BINDS);
     expect(control.getAttribute("data-surface")).toBe("properties");
     expect(inputRow("base").querySelector("[data-properties-input-description]")?.textContent).toBe("How warm the picture is on the first beat of a bar.");
-    expect(inputRow("base").querySelector("[data-properties-input-comes-from]")?.textContent).toBe("Default");
+    expect(inputRow("base").querySelector("[data-property-pill]")?.getAttribute("data-property-value-comes-from")).toBe("default");
     expect(inputRow("base").querySelector("[data-properties-input-reset]")).toBeNull();
 
     control.commitTyped(0.4);
     await waitFor(async () => expect(await valueTheGraphReads(backend, "warmth", "base")).toEqual({ value: 0.4, comes_from: "saved" }));
-    await waitFor(() => expect(inputRow("base").querySelector("[data-properties-input-comes-from]")?.textContent).toBe("Saved"));
+    await waitFor(() => expect(inputRow("base").querySelector("[data-property-pill]")?.getAttribute("data-property-value-comes-from")).toBe("saved"));
     const entriesBefore = await historyLength(backend);
 
     fireEvent.click(buttonOn(inputRow("base"), "[data-properties-input-reset]"));

@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Box, ChevronDown, ChevronRight, FolderOpen, LocateFixed, LogIn, RotateCcw, Unlink, X } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, CornerDownRight, FolderOpen, LogIn, RotateCcw, Unlink, X } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { WithControlTooltip } from "./control_tooltip";
@@ -30,18 +30,18 @@ export function PropertySection({
       <h3 className="m-0">
         <button
           type="button"
-          className="flex h-7 w-full items-center gap-1.5 px-2 text-left text-xs font-medium text-fg-2 hover:text-fg"
+          className="flex h-7 w-full items-center gap-1.5 px-2 text-left text-2xs font-semibold tracking-[0.06em] text-fg-3 uppercase hover:text-fg-2"
           aria-expanded={isOpen}
           aria-controls={contentsId}
           onClick={() => setIsOpen(!isOpen)}
         >
           <ChevronIcon className="size-3.5 shrink-0 text-fg-3" strokeWidth={1.75} aria-hidden />
           <span className="truncate">{title}</span>
-          {aside !== undefined && <span className="ml-auto shrink-0 text-2xs font-normal text-fg-3">{aside}</span>}
+          {aside !== undefined && <span className="ml-auto shrink-0 font-normal tracking-normal normal-case">{aside}</span>}
         </button>
       </h3>
       {isOpen && (
-        <div id={contentsId} className="flex min-w-0 flex-col gap-1 px-2 pb-2.5">
+        <div id={contentsId} className="flex min-w-0 flex-col gap-[3px] pr-2 pb-2.5 pl-[22px]">
           {children}
         </div>
       )}
@@ -102,10 +102,11 @@ export function PropertyRow({
   );
 }
 
-const PROPERTY_FIELD_CLASS_NAMES = "h-6 w-full min-w-0 rounded-[4px] border-0 bg-studio-control px-2 text-[11.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring";
+/** A field's look; inside an input's pill it is a smaller well, since the pill draws the ground. */
+const PROPERTY_FIELD_CLASS_NAMES = "h-6 w-full min-w-0 rounded-[4px] border-0 bg-studio-control px-2 text-[11.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring in-data-[property-pill]:h-5 in-data-[property-pill]:bg-well";
 
 /** A property field's look on a box holding its input, ringed while the input inside holds the keyboard's focus. */
-const PROPERTY_FIELD_HOLDING_AN_INPUT_CLASS_NAMES = "h-6 w-full min-w-0 rounded-[4px] bg-studio-control px-2 text-[11.5px] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring";
+const PROPERTY_FIELD_HOLDING_AN_INPUT_CLASS_NAMES = "h-6 w-full min-w-0 rounded-[4px] bg-studio-control px-2 text-[11.5px] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring in-data-[property-pill]:h-5 in-data-[property-pill]:bg-well";
 
 /** How a value that is not the node's own reads: its type's default, dimmed. */
 function valueToneClassName(isTheTypesDefault: boolean): string {
@@ -296,48 +297,69 @@ export interface PropertyPortLinkedEnd {
   disconnection?: { label: string; onDisconnected: () => void };
 }
 
-/** The row under a port's name that holds a link's other end, an input's description or the value an unjoined input holds, indented to sit under the name. */
-const PORT_BAND_DETAIL_ROW_CLASS_NAME = "flex min-h-6 min-w-0 items-center pr-1 pl-[17px]";
-
-/** One link of a port, named by the node and port at its other end, with a way to that node and a way to take the link out where each is given; links are made on the canvas. */
-function PropertyPortLinkedEndLine({ linkedEnd }: { linkedEnd: PropertyPortLinkedEnd }) {
+/** One link of a port as its value: the node and port at the other end, which selects that node where `jump` is given, with a way to take the link out beside it; links are made on the canvas. */
+function PropertyPortLinkedEndLine({ linkedEnd, direction }: { linkedEnd: PropertyPortLinkedEnd; direction: "input" | "output" }) {
+  const LinkIcon = direction === "input" ? CornerDownRight : ArrowRight;
+  const words = (
+    <>
+      <LinkIcon className="size-3 shrink-0 text-fg-3" strokeWidth={1.75} aria-hidden />
+      <span className="min-w-0 truncate">
+        <span className="font-medium text-fg">{linkedEnd.nodeTitle}</span>
+        <span className="text-fg-3"> › {linkedEnd.port}</span>
+      </span>
+    </>
+  );
+  const linkClassName = "flex h-5 min-w-0 items-center gap-1.5 rounded-[4px] px-1 text-left text-xs";
   return (
-    <div className={cn(PORT_BAND_DETAIL_ROW_CLASS_NAME, "gap-1.5")} data-property-port-linked-end={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`}>
-      <Box className="size-[13px] shrink-0 text-fg-3" strokeWidth={1.75} aria-hidden />
-      <span className="flex min-w-0 items-center gap-1.5" title={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`}>
-        <b className="min-w-0 truncate font-semibold">{linkedEnd.nodeTitle}</b>
-        <span className="min-w-[3ch] shrink-[3] truncate text-fg-3">{linkedEnd.port}</span>
-      </span>
-      <span className="ml-auto flex shrink-0 items-center">
-        {linkedEnd.jump !== undefined && <IconButton icon={LocateFixed} label={linkedEnd.jump.label} size="compact" onPressed={linkedEnd.jump.onJumped} data-property-port-linked-end-jump />}
-        {linkedEnd.disconnection !== undefined && <IconButton icon={Unlink} label={linkedEnd.disconnection.label} size="compact" onPressed={linkedEnd.disconnection.onDisconnected} data-property-port-linked-end-disconnect />}
-      </span>
+    <div className="group/link flex min-w-0 items-center justify-end" title={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`} data-property-port-linked-end={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`}>
+      {linkedEnd.jump === undefined ? (
+        <span className={linkClassName}>{words}</span>
+      ) : (
+        <button type="button" aria-label={linkedEnd.jump.label} className={cn(linkClassName, "outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring")} onClick={linkedEnd.jump.onJumped} data-property-port-linked-end-jump>
+          {words}
+        </button>
+      )}
+      {linkedEnd.disconnection !== undefined && (
+        <span className="shrink-0 opacity-0 group-hover/link:opacity-100 focus-within:opacity-100">
+          <IconButton icon={Unlink} label={linkedEnd.disconnection.label} size="compact" onPressed={linkedEnd.disconnection.onDisconnected} data-property-port-linked-end-disconnect />
+        </span>
+      )}
     </div>
   );
 }
 
-/** Which shade a port's band takes, alternating down the panel so each port reads apart from the next. */
-export type PropertyPortBandShade = "first" | "second";
+/** Where the value an unwired input shows comes from: its type's default, the value saved with the stream, or a live value Perform holds over it. */
+export type PropertyValueComesFrom = "default" | "saved" | "live";
 
-const PORT_BAND_SHADE_CLASS_NAMES: Record<PropertyPortBandShade, string> = {
-  first: "border-studio-port-band-first-line bg-studio-port-band-first",
-  second: "border-studio-port-band-second-line bg-studio-port-band-second",
+/** How a pill reads its value in each state: quiet at its default, brighter and heavier once saved or held live, with an edge of the warning colour while held live. */
+const PILL_VALUE_CLASS_NAMES: Record<PropertyValueComesFrom, string> = {
+  default: "[--property-value-colour:var(--fg-2)] [--property-value-weight:400]",
+  saved: "[--property-value-colour:var(--fg)] [--property-value-weight:500]",
+  live: "[--property-value-colour:var(--fg)] [--property-value-weight:500] shadow-[inset_2px_0_0_var(--warn)]",
 };
 
+/** A port row's columns: its pill, and room at its end for its reset, the word Live or its promotion. */
+const PORT_ROW_GRID_CLASS_NAMES = "grid-cols-[minmax(0,1fr)_minmax(1.25rem,auto)]";
+
 /**
- * A port of the node in a band of its own: its pin, name and type, where an input's value comes from and what can be done
- * to it, then its description, and the other end of each of its links or the value an unjoined input holds.
+ * A port of the node as one pill, as ComfyUI draws a node's widgets: its name on the left, which tells its type,
+ * description and stream facts while the pointer rests on it, and its value's control on the right, in the pill's own
+ * ground. A control that is one number field fills the whole pill under the name, so a drag anywhere on it moves the
+ * number, and a ranged number fills as far as it lies across its range in its pin's colour. A value made of several
+ * parts, a list or lines of text go under the name. A wired input's pill steps back to an outline and names the node and
+ * port feeding it, and an output's names each input it feeds. Its socket sits outside the pill on the left, in its pin's
+ * colour; its reset or the word Live while Perform holds it, and its promotion, sit outside it on the right.
  */
 export function PropertyPortRow({
   direction,
   portName,
   typeWords,
+  pinTypeKey,
   pinMark,
   meaning,
-  bandShade,
   linkedEnds,
   description,
-  comesFromWords,
+  valueComesFrom,
   unlinkedValue,
   wireReading,
   reset,
@@ -349,20 +371,21 @@ export function PropertyPortRow({
   portName: string;
   /** What a search field over the properties holds: the part of the port's name it matches is marked. */
   searchWords?: string;
-  /** Its type and flow in words; a port with no exact type says so. */
+  /** Its type and flow in words, shown while the pointer rests on its name. */
   typeWords: string;
-  /** The mark before its name, in a slot as wide on every row, so every name lines up. */
+  /** Its pin type's key, whose socket colour fills a ranged number; absent for a port with no exact type. */
+  pinTypeKey?: string;
+  /** The mark before its pill, in a slot as wide on every row, so every pill lines up. */
   pinMark: ReactNode;
   meaning?: string;
-  bandShade: PropertyPortBandShade;
   linkedEnds: readonly PropertyPortLinkedEnd[];
-  /** What its node type says it means; absent where it says nothing. */
+  /** What its node type says it means, shown while the pointer rests on its name; absent where it says nothing. */
   description?: string;
-  /** Where the value an unjoined input shows comes from, in a word; absent where it reads none. */
-  comesFromWords?: string;
+  /** Where the value an unwired input shows comes from; absent where it reads none. */
+  valueComesFrom?: PropertyValueComesFrom;
   /** The field of the value an unjoined input holds; absent where it takes none. */
   unlinkedValue?: ReactNode;
-  /** The control that shows what the wire carries into an input holding no value of its own, under its wire, its row hidden while the table has none for it; absent where none may draw it. */
+  /** The control that shows what the wire carries into an input holding no value of its own, under its pill, its row hidden while the table has none for it; absent where none may draw it. */
   wireReading?: ReactNode;
   /** Takes the input's own value off, so it reads its default; absent while it holds none or can't be edited. */
   reset?: { label: string; onReset: () => void };
@@ -370,56 +393,96 @@ export function PropertyPortRow({
   promotion?: { label: string; onPromoted: () => void };
   refusal?: string | null;
 }) {
-  return (
-    <div className="flex min-w-0 flex-col" data-properties-port={portName} data-properties-port-direction={direction}>
-      <div className={cn("flex min-w-0 flex-col gap-1 rounded-[5px] border pt-[3px] pr-1 pb-[5px] pl-2 text-xs", PORT_BAND_SHADE_CLASS_NAMES[bandShade])}>
-        <div className="flex min-h-6 min-w-0 items-center gap-2">
-          <WithControlTooltip
-            tooltip={meaning}
-            isWide
-            control={
-              <span className="flex min-w-12 flex-1 items-center gap-1.5">
-                {pinMark}
-                <span className="truncate text-fg" data-properties-port-name>
-                  <MatchedWords words={portName} searchWords={searchWords} />
-                </span>
+  const nameTooltip = [description, typeWords, meaning].filter((words): words is string => words !== undefined && words !== "");
+  const isLinked = linkedEnds.length > 0;
+  const name = (
+    <WithControlTooltip
+      tooltip={
+        nameTooltip.length === 0 ? undefined : (
+          <span className="flex flex-col gap-0.5">
+            {nameTooltip.map((words, index) => (
+              <span key={index} className={index === 0 ? undefined : "text-fg-3"}>
+                {words}
               </span>
-            }
-          />
-          {comesFromWords !== undefined && (
-            <span className="shrink-0 text-2xs text-fg-3" data-properties-input-comes-from>
-              {comesFromWords}
-            </span>
-          )}
-          <span className="min-w-0 truncate text-2xs text-fg-3" title={typeWords} data-properties-port-type-words>
+            ))}
+          </span>
+        )
+      }
+      isWide
+      control={
+        <span className="relative z-10 flex max-w-[45%] min-w-0 shrink-0 items-center self-start" data-property-pill-name>
+          <span className="flex h-[26px] min-w-0 items-center truncate text-xs text-fg-2" data-properties-port-name>
+            <MatchedWords words={portName} searchWords={searchWords} />
+          </span>
+          <span className="sr-only" data-properties-port-type-words>
             {typeWords}
           </span>
-          {(reset !== undefined || promotion !== undefined) && (
-            <span className="flex shrink-0 items-center">
-              {reset !== undefined && <IconButton icon={RotateCcw} label={reset.label} size="compact" onPressed={reset.onReset} data-properties-input-reset />}
-              {promotion !== undefined && <IconButton icon={LogIn} label={promotion.label} size="compact" onPressed={promotion.onPromoted} data-properties-input-promote />}
+          {description !== undefined && (
+            <span className="sr-only" data-properties-input-description>
+              {description}
             </span>
           )}
-        </div>
-        {description !== undefined && (
-          <p className={cn(PORT_BAND_DETAIL_ROW_CLASS_NAME, "m-0 text-2xs text-fg-3")} data-properties-input-description>
-            {description}
-          </p>
-        )}
-        {linkedEnds.length > 0 ? (
-          linkedEnds.map((linkedEnd) => <PropertyPortLinkedEndLine key={linkedEnd.linkKey} linkedEnd={linkedEnd} />)
-        ) : (
-          <div className={cn(PORT_BAND_DETAIL_ROW_CLASS_NAME, "truncate text-fg-2")}>{unlinkedValue ?? <span className="text-fg-3">Not connected</span>}</div>
-        )}
-        {/* The row hides while its control's slot shows `no_control`, matched by its start since an underscore in a class names a space. */}
-        {wireReading !== undefined && (
-          <div className={cn(PORT_BAND_DETAIL_ROW_CLASS_NAME, "has-[[data-input-control-shows^=no]]:hidden")} data-properties-input-wire-reading>
-            {wireReading}
+        </span>
+      }
+    />
+  );
+  return (
+    <div className="group/port flex min-w-0 flex-col gap-0.5" data-properties-port={portName} data-properties-port-direction={direction}>
+      <div className={cn("grid min-w-0 items-start gap-1", PORT_ROW_GRID_CLASS_NAMES)}>
+        <div
+          className={cn(
+            "relative flex min-h-[26px] min-w-0 flex-wrap items-center gap-x-2 rounded-[6px] pr-1.5 pl-2.5 [--property-pill-name-room:45%] has-[[data-stacks-under-its-name]]:pb-1.5",
+            isLinked || unlinkedValue === undefined ? "shadow-[inset_0_0_0_1px_var(--line-strong)]" : "bg-studio-control hover:bg-studio-pill-hover",
+            !isLinked && valueComesFrom !== undefined && PILL_VALUE_CLASS_NAMES[valueComesFrom],
+            "[--property-range-fill:color-mix(in_oklab,var(--node-graph-pin-colour,var(--studio-range-fill))_26%,transparent)]",
+          )}
+          data-pin-type={pinTypeKey}
+          data-property-value-comes-from={isLinked ? undefined : valueComesFrom}
+          data-property-pill
+        >
+          <span className="absolute top-[9px] -left-[14px] flex">{pinMark}</span>
+          {name}
+          <div
+            className={cn(
+              "flex min-w-0 flex-1 items-center justify-end",
+              "has-[[data-fills-the-pill]]:absolute has-[[data-fills-the-pill]]:inset-0",
+              "has-[[data-stacks-under-its-name]]:basis-full has-[[data-stacks-under-its-name]]:justify-stretch",
+            )}
+            data-property-pill-value
+          >
+            {isLinked ? (
+              <div className="flex min-w-0 flex-col">
+                {linkedEnds.map((linkedEnd) => (
+                  <PropertyPortLinkedEndLine key={linkedEnd.linkKey} linkedEnd={linkedEnd} direction={direction} />
+                ))}
+              </div>
+            ) : (
+              (unlinkedValue ?? <span className="text-xs text-fg-3">Not connected</span>)
+            )}
           </div>
-        )}
+        </div>
+        <span className="flex h-[26px] items-center justify-center">
+          {!isLinked && valueComesFrom === "live" && (
+            <span className="px-0.5 text-2xs font-medium text-warn-text" data-properties-input-comes-from="live">
+              Live
+            </span>
+          )}
+          {reset !== undefined && <IconButton icon={RotateCcw} label={reset.label} size="compact" onPressed={reset.onReset} data-properties-input-reset />}
+          {promotion !== undefined && (
+            <span className="opacity-0 group-hover/port:opacity-100 focus-within:opacity-100">
+              <IconButton icon={LogIn} label={promotion.label} size="compact" onPressed={promotion.onPromoted} data-properties-input-promote />
+            </span>
+          )}
+        </span>
       </div>
+      {/* The row hides while its control's slot shows `no_control`, matched by its start since an underscore in a class names a space. */}
+      {wireReading !== undefined && (
+        <div className={cn("grid min-w-0 gap-1 has-[[data-input-control-shows^=no]]:hidden", PORT_ROW_GRID_CLASS_NAMES)} data-properties-input-wire-reading>
+          <div className="min-w-0">{wireReading}</div>
+        </div>
+      )}
       {refusal !== null && (
-        <div className="pl-2" data-property-refusal>
+        <div className="min-w-0 pl-2.5" data-property-refusal>
           <RefusalLine words={refusal} layout="under_field" />
         </div>
       )}

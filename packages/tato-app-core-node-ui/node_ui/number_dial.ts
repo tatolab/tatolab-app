@@ -7,8 +7,63 @@
 // value the drag began at and no `change`.
 // It is not an element: a control builds one into its shadow root and fires what it reports.
 
+import type { InputControlEventName } from "@tatolab/tato-app-view-sdk/node_ui";
 import type { PinAnnotations } from "@tatolab/tato-app-view-sdk/pin_types";
-import { numberWithItsUnit, settledNumberSpanOf, type NumberSliderShape, type SettledNumberSpan } from "./number_slider.ts";
+
+/** The range a dial spans when its input states none or only one end: a Float's whole span, or a hundred whole numbers. */
+const RANGE_WHEN_NONE_IS_STATED = { float: { minimum: 0, maximum: 1 }, integer: { minimum: 0, maximum: 100 } } as const;
+
+/** How many decimals a Float is shown with when its input states no step. */
+const DECIMALS_WITH_NO_STEP = 2;
+
+/** What kind of number a dial holds. */
+export interface NumberDialShape {
+  /** Whether it holds whole numbers only, as an Integer input does: its step is then a whole number, one when none is stated. */
+  readonly whole_numbers: boolean;
+  /** Called with each number the dial reports, as `input` while it moves and `change` as it ends. */
+  readonly report: (eventName: InputControlEventName, value: number) => void;
+}
+
+/** How many decimals `step` is written with. */
+function decimalsOf(step: number): number {
+  const [, fraction = ""] = String(step).split(".");
+  return fraction.length;
+}
+
+/** The span, step and unit a ranged number's control moves over, settled from what its input states. */
+export interface SettledNumberSpan {
+  readonly minimum: number;
+  readonly maximum: number;
+  /** The step it moves by, or `null` for any number between the ends. */
+  readonly step: number | null;
+  /** How many decimals the number is shown with. */
+  readonly decimals: number;
+  /** The unit shown after the number, or `""`. */
+  readonly unit: string;
+}
+
+/** The span a dial moves over: the input's range when it states both ends, else a Float's whole span or a hundred whole numbers; its step, a whole number for `wholeNumbers`; and its unit. */
+export function settledNumberSpanOf(annotations: PinAnnotations, wholeNumbers: boolean): SettledNumberSpan {
+  const { range, step, unit } = annotations;
+  const rangeWhenNone = RANGE_WHEN_NONE_IS_STATED[wholeNumbers ? "integer" : "float"];
+  const statedMinimum = range?.minimum ?? null;
+  const statedMaximum = range?.maximum ?? null;
+  const hasARange = statedMinimum !== null && statedMaximum !== null && statedMaximum > statedMinimum;
+  const statedStep = step !== undefined && step !== null && step > 0 ? step : null;
+  const settledStep = wholeNumbers ? Math.max(1, Math.round(statedStep ?? 1)) : statedStep;
+  return {
+    minimum: hasARange ? statedMinimum : rangeWhenNone.minimum,
+    maximum: hasARange ? statedMaximum : rangeWhenNone.maximum,
+    step: settledStep,
+    decimals: settledStep === null ? DECIMALS_WITH_NO_STEP : decimalsOf(settledStep),
+    unit: unit ?? "",
+  };
+}
+
+/** `number` with `unit` after it, shown with `decimals` decimals. */
+export function numberWithItsUnit(number: number, decimals: number, unit: string): string {
+  return `${number.toFixed(decimals)}${unit === "" ? "" : ` ${unit}`}`;
+}
 
 /** How many pixels of drag turn the knob across its whole range. */
 const DRAG_PIXELS_FOR_THE_WHOLE_RANGE = 160;
@@ -32,14 +87,14 @@ interface DialDrag {
 export class NumberDial {
   readonly #knob = document.createElement("div");
   readonly #words = document.createElement("output");
-  readonly #shape: NumberSliderShape;
+  readonly #shape: NumberDialShape;
   #span: SettledNumberSpan;
   #value = 0;
   #editable = false;
   #drag: DialDrag | null = null;
 
   /** Draws the dial into `shadow`, the shadow root of the control that holds it. */
-  constructor(shadow: ShadowRoot, shape: NumberSliderShape) {
+  constructor(shadow: ShadowRoot, shape: NumberDialShape) {
     this.#shape = shape;
     this.#span = settledNumberSpanOf({}, shape.whole_numbers);
     const dial = document.createElement("div");

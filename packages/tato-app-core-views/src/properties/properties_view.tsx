@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SearchField } from "@tatolab/tato-app-view-sdk/design_system/search_field";
 import { StudioViewToolbarTools } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
 import { NodeGraphPinMark, NodeGraphPinMarkSlot } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card";
-import { pinWords } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
+import { pinTypeKey, pinWords } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
 import { takesAControl } from "@tatolab/tato-app-view-sdk/pin_model/controlled_inputs";
 import type { GraphAddress, InputAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import { valuesOfTheInputsNotAmongThePorts, valueReadOfTheInputNotAmongThePorts } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs_not_among_its_ports";
@@ -26,7 +26,6 @@ import {
   PropertyHeadingNameField,
   PropertyPortRow,
   PropertyRow,
-  type PropertyPortBandShade,
   PropertySection,
 } from "@tatolab/tato-app-view-sdk/design_system/property_fields";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
@@ -34,7 +33,6 @@ import type { AreasForAViewTypeReading, StopWatching, TatoAppViewConnection } fr
 import { FieldMenu, MenuItem, MenuNote } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import {
   inputValueReadOfThePort,
-  type InputValueComesFrom,
   nodeTypeDescriptionsByType,
   type NodeTypeDescription,
   type NodeTypeInputDescribed,
@@ -79,9 +77,6 @@ function meaningOfAPort(pin: Pick<NodePin, "stream_facts_words">, port: Pick<Str
     .join("\n");
   return meaning === "" ? undefined : meaning;
 }
-
-/** Where the value an unwired input shows comes from, in a word. */
-const COMES_FROM_WORDS: Record<Exclude<InputValueComesFrom, "wire">, string> = { live: "Live", saved: "Saved", default: "Default" };
 
 /** The place an input's own edits, a disconnect or a promotion, show their refusal under. */
 function placeOfTheInput(input: string): PlaceOfAnEdit {
@@ -133,7 +128,7 @@ function graphInputOfferedOnTheRow(pin: NodePin, port: StreamGraphPort | null, s
  * to default and Promote to a Graph Input. `port`
  * is `null` for an input the graph lists among no port of the node.
  */
-function InputRowOfTheNode({ pin, port, describedInput, bandShade, rows }: { pin: NodePin; port: StreamGraphPort | null; describedInput: NodeTypeInputDescribed | undefined; bandShade: PropertyPortBandShade; rows: InputRowsOfTheNode }) {
+function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; port: StreamGraphPort | null; describedInput: NodeTypeInputDescribed | undefined; rows: InputRowsOfTheNode }) {
   const { connection, stream, level, graph, node, streamAsset, graphEdits, searchWords } = rows;
   const place = placeOfTheInput(pin.name);
   const state = inputRowStateOf({ input: pin, value_comes_from: whereTheInputReadsFrom(node, port, describedInput)?.comes_from ?? null, driven_by: linkedEndsOfThePort(graph, node, "input", pin.name), is_editable: streamAsset !== null });
@@ -146,12 +141,12 @@ function InputRowOfTheNode({ pin, port, describedInput, bandShade, rows }: { pin
       portName={nodePinWordsBesideItsSlot(pin)}
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
+      pinTypeKey={pinTypeKey(pin.pin)}
       pinMark={<NodeGraphPinMarkSlot pin={pin.pin} takesAWire={pin.takes_a_wire} />}
       meaning={meaningOfAPort(pin, port)}
       description={pin.description ?? undefined}
-      bandShade={bandShade}
       refusal={graphEdits.refusalsByPlace.get(place) ?? null}
-      comesFromWords={comesFrom === null || comesFrom === "wire" ? undefined : COMES_FROM_WORDS[comesFrom]}
+      valueComesFrom={comesFrom === null || comesFrom === "wire" ? undefined : comesFrom}
       reset={valueSource === null || comesFrom !== "saved" ? undefined : { label: `Reset ${pin.name} to default`, onReset: valueSource.clearTheValue }}
       promotion={graphInputOfferedOnTheRow(pin, port, state, rows)}
       linkedEnds={
@@ -195,7 +190,7 @@ function ValueOfTheUnwiredInput({ fieldId, nodePin, address }: { fieldId: string
   const controlled = takesAControl({ name: address.input, pin: nodePin.pin, annotations: nodePin.annotations, value_address: address, wire: null });
   const valueWords = <InputValueWords id={fieldId} address={address} pinType={nodePin.pin?.pin_type ?? null} data-properties-input-value-words={address.input} />;
   return (
-    <div className="flex w-full min-w-0 flex-col gap-1">
+    <div className="flex h-full w-full min-w-0 flex-col justify-center gap-1">
       {controlled === null ? valueWords : <InputControlMount input={controlled} surface="properties" readOnly={false} fallback={valueWords} className="w-full" />}
       <RefusalOfTheInputsValue address={address} />
     </div>
@@ -210,25 +205,20 @@ function RefusalOfTheInputsValue({ address }: { address: InputAddress }) {
 }
 
 /** One output of the node: its type, its description, and each input it feeds. */
-function OutputRowOfTheNode({ pin, port, bandShade, graph, node, searchWords }: { pin: NodePin; port: StreamGraphPort; bandShade: PropertyPortBandShade; graph: StreamGraph; node: StreamGraphNode; searchWords: string }) {
+function OutputRowOfTheNode({ pin, port, graph, node, searchWords }: { pin: NodePin; port: StreamGraphPort; graph: StreamGraph; node: StreamGraphNode; searchWords: string }) {
   return (
     <PropertyPortRow
       direction="output"
       portName={nodePinWordsBesideItsSlot(pin)}
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
+      pinTypeKey={pinTypeKey(pin.pin)}
       pinMark={<NodeGraphPinMark pin={pin.pin} />}
       meaning={meaningOfAPort(pin, port)}
       description={pin.description ?? undefined}
-      bandShade={bandShade}
       linkedEnds={linkedEndsOfThePort(graph, node, "output", pin.name).map((reader) => ({ nodeTitle: nodeTitle(reader.node.name, reader.node.type), port: reader.port, linkKey: `${reader.node.id}:${reader.port}` }))}
     />
   );
-}
-
-/** The shade of the band at `bandIndex` down the panel. */
-function bandShadeAt(bandIndex: number): PropertyPortBandShade {
-  return bandIndex % 2 === 0 ? "first" : "second";
 }
 
 /** A view node's section, with its row naming how many areas show its view, with Show in an area to show it in another; nothing for a node that is not a view's. */
@@ -412,22 +402,22 @@ function PropertiesOfTheSelectedNode({
         )}
         {!matching.is_searching && <ViewNodeShownInAreasRow connection={connection} viewTypeId={node.type} />}
         {(!matching.is_searching || matching.inputs_listed.size > 0) && (
-          <PropertySection title="Inputs" data-properties-section="inputs">
+          <PropertySection title="Inputs" aside={inputPins.length > 0 ? inputPins.length : undefined} data-properties-section="inputs">
             {nodeTypesReading?.kind === "not_listed" && <p className="px-1 text-xs text-fg-3" data-properties-node-types-not-listed="">{nodeTypesReading.because}</p>}
             {inputPins.length === 0 ? (
               <p className="px-1 text-xs text-fg-3">None</p>
             ) : (
-              inputsListed.map(({ pin, port, describedInput }, inputIndex) => <InputRowOfTheNode key={pin.name} pin={pin} port={port} describedInput={describedInput} bandShade={bandShadeAt(inputIndex)} rows={inputRows} />)
+              inputsListed.map(({ pin, port, describedInput }) => <InputRowOfTheNode key={pin.name} pin={pin} port={port} describedInput={describedInput} rows={inputRows} />)
             )}
           </PropertySection>
         )}
         {(!matching.is_searching || matching.outputs_listed.size > 0) && (
-          <PropertySection title="Outputs" data-properties-section="outputs">
+          <PropertySection title="Outputs" aside={outputPins.length > 0 ? outputPins.length : undefined} data-properties-section="outputs">
             {outputPins.length === 0 ? (
               <p className="px-1 text-xs text-fg-3">None</p>
             ) : (
-              outputPortsListed.map(({ port, pin }, portIndex) => (
-                <OutputRowOfTheNode key={port.name} pin={pin} port={port} bandShade={bandShadeAt(inputsListed.length + portIndex)} graph={graph} node={node} searchWords={searchWords} />
+              outputPortsListed.map(({ port, pin }) => (
+                <OutputRowOfTheNode key={port.name} pin={pin} port={port} graph={graph} node={node} searchWords={searchWords} />
               ))
             )}
             {outputPortsListed

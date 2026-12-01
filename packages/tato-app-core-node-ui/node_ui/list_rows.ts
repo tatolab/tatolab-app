@@ -204,6 +204,8 @@ export default class ListRows extends HTMLElement implements InputControlElement
   connectedCallback(): void {
     // A row holds its controls and its buttons side by side, so on a node it takes the width they need.
     this.toggleAttribute("data-takes-its-own-width", true);
+    // Its rows do not fit beside the input's name in a Properties row, so they go under it.
+    this.toggleAttribute("data-stacks-under-its-name", true);
   }
 
   set value(list: unknown[]) {
