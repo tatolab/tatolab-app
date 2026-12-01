@@ -21,6 +21,12 @@
 #   <helper>/Contents/Frameworks/tatolab-runtime/<path>   every Mach-O of lend/tatolab/runtime
 #   <helper>/Contents/Frameworks/tatolab-browser-host.app the CEF browser host BrowserSource opens
 #                                                         pages in, where tatolabd finds it from the lend
+#   <helper>/Contents/Library/SystemExtensions/com.tatolab.runtime.camera.systemextension
+#                                                         Tato Studio Camera, the Camera Extension
+#                                                         behind the virtual camera, which tatolabd
+#                                                         asks macOS to activate from there, the one
+#                                                         place macOS takes it from; a unit built
+#                                                         before streamlib carried it has none
 #   <helper>/Contents/Resources/lend/                     the lend, each Mach-O a relative symlink
 #                                                         into Frameworks/tatolab-runtime, precompiled
 #                                                         for each CPython its Requires-Python admits
@@ -104,6 +110,7 @@ for runtime_unit_entry in "$runtime_unit_directory"/bin/* "$runtime_unit_directo
     # The TypeScript control client is what Studio is built against; nothing in the bundle runs it.
     lib/tatolab/runtime-client) ;;
     lib/tatolab/browser-host) ;;
+    lib/tatolab/camera-extension) ;;
     *) echo "runtime unit $runtime_unit_directory ships ${runtime_unit_entry#"$runtime_unit_directory/"}, which this script does not place in the bundle" >&2; exit 1 ;;
   esac
 done
@@ -111,6 +118,13 @@ for browser_host_entry in "$runtime_unit_directory"/lib/tatolab/browser-host/* "
   [ -e "$browser_host_entry" ] || continue
   [ "${browser_host_entry#"$runtime_unit_directory/"}" = "$browser_host_app_bundle_relative_to_the_unit" ] \
     || { echo "runtime unit $runtime_unit_directory ships ${browser_host_entry#"$runtime_unit_directory/"}, which this script does not place in the bundle" >&2; exit 1; }
+done
+camera_extension_bundle_name="com.tatolab.runtime.camera.systemextension"
+camera_extension_bundle_relative_to_the_unit="lib/tatolab/camera-extension/$camera_extension_bundle_name"
+for camera_extension_entry in "$runtime_unit_directory"/lib/tatolab/camera-extension/* "$runtime_unit_directory"/lib/tatolab/camera-extension/.[!.]*; do
+  [ -e "$camera_extension_entry" ] || continue
+  [ "${camera_extension_entry#"$runtime_unit_directory/"}" = "$camera_extension_bundle_relative_to_the_unit" ] \
+    || { echo "runtime unit $runtime_unit_directory ships ${camera_extension_entry#"$runtime_unit_directory/"}, which this script does not place in the bundle" >&2; exit 1; }
 done
 lend_python_versions="$("$tato_app_root/scripts/lend-python-versions.sh" "$lend_source")"
 read -r -a processor_interpreter_python_versions <<<"$(tr '\n' ' ' <<<"$lend_python_versions")"
@@ -258,6 +272,11 @@ ditto "$carried_python_downloads_source" "$helper_contents/Resources/python-down
 extension_sdk_kit_placed="$("$(dirname "$0")/place-the-extension-sdk-kit.sh" "$extension_sdk_kit" "$helper_contents/Resources/extension-sdk")"
 # A CEF app bundle is code, which signing takes only under MacOS/ or Frameworks/.
 ditto "$runtime_unit_directory/$browser_host_app_bundle_relative_to_the_unit" "$helper_contents/Frameworks/tatolab-browser-host.app"
+if [ -d "$runtime_unit_directory/$camera_extension_bundle_relative_to_the_unit" ]; then
+  mkdir -p "$helper_contents/Library/SystemExtensions"
+  ditto "$runtime_unit_directory/$camera_extension_bundle_relative_to_the_unit" \
+    "$helper_contents/Library/SystemExtensions/$camera_extension_bundle_name"
+fi
 carried_wheel_count="$(find "$helper_contents/Resources/carried-wheels" -name '*.whl' -type f | wc -l | tr -d ' ')"
 cp "$runtime_unit_directory/$streamlib_commit_file_name" "$helper_contents/Resources/$streamlib_commit_file_name"
 find "$helper_contents/Resources/lend" -name __pycache__ -type d -prune -exec rm -rf {} +
