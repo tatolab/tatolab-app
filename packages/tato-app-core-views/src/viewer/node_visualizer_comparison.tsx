@@ -1,0 +1,230 @@
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
+import type { StreamGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { nodeTitle } from "../shared/node_words";
+import { nodeVisualizerPortKey, type NodeVisualizerComparedInput, type NodeVisualizerPortAddress } from "./node_visualizer_subject";
+
+/** Where the wipe starts, as a share of the picture's width the input covers from its left edge. */
+const WIPE_STARTS_AT = 0.5;
+
+/** How far one press of an arrow key moves the wipe, as a share of the picture's width. */
+const WIPE_STEP = 0.05;
+
+/** Holds `share` between the left edge, 0, and the right edge, 1. */
+const withinThePicture = (share: number): number => Math.min(1, Math.max(0, share));
+
+/** `share` of the picture's width as a CSS percentage, to a hundredth of a percent. */
+const percentOf = (share: number): string => `${Math.round(share * 10_000) / 100}%`;
+
+/** A node's title as the graph names it, or the name a port address carries once the graph no longer has the node. */
+function titleOfTheNodeOf(graph: StreamGraph, address: NodeVisualizerPortAddress): string {
+  const node = graph.nodes.find((graphNode) => graphNode.id === address.node_id);
+  return node === undefined ? address.node_name : nodeTitle(node.name, node.type);
+}
+
+/**
+ * The played picture compared with the picture reaching one of the played node's inputs: the input's picture covers the
+ * played one from the left edge up to a wipe the person drags, so what the node changes shows on either side of it. With
+ * several inputs a picture reaches, a segmented control chooses the one compared. The comparison shows only once both
+ * pictures are drawn; until then the played port shows as it would alone.
+ */
+export function NodeVisualizerComparison({
+  connection,
+  stream,
+  graph,
+  played,
+  comparedInputs,
+  renderThePlayedPicture,
+}: {
+  connection: TatoAppViewConnection;
+  stream: string;
+  graph: StreamGraph;
+  played: NodeVisualizerPortAddress;
+  comparedInputs: readonly NodeVisualizerComparedInput[];
+  /** The played port's own view, told each time it starts or stops showing a picture. */
+  renderThePlayedPicture: (onIsAPictureChanged: (isAPicture: boolean) => void) => ReactNode;
+}) {
+  const [chosenInput, setChosenInput] = useState<string | null>(null);
+  const compared = comparedInputs.find((comparedInput) => comparedInput.input === chosenInput) ?? comparedInputs[0];
+  const [isThePlayedPortAPicture, setIsThePlayedPortAPicture] = useState(false);
+  const [isTheInputDrawn, setIsTheInputDrawn] = useState(false);
+  const [wipeAt, setWipeAt] = useState(WIPE_STARTS_AT);
+  const isComparing = compared !== undefined && isThePlayedPortAPicture && isTheInputDrawn;
+  const inputTitle = compared === undefined ? "" : titleOfTheNodeOf(graph, compared.source);
+  const playedTitle = titleOfTheNodeOf(graph, played);
+  const inputCanvasRef = useRef<HTMLCanvasElement>(null);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {comparedInputs.length > 1 && compared !== undefined && (
+        <div className="flex items-center border-b border-line px-3 py-1.5" data-viewer-compared-input-choice="">
+          <SegmentedChoiceControl
+            label="Input compared"
+            choices={comparedInputs.map((comparedInput) => ({ choice: comparedInput.input, label: comparedInput.input }))}
+            chosen={compared.input}
+            onChosen={setChosenInput}
+            dataAttributeOfEachSegment="data-viewer-compared-input"
+          />
+        </div>
+      )}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {renderThePlayedPicture(setIsThePlayedPortAPicture)}
+        {compared !== undefined && (
+          <ComparedInputPicture
+            key={nodeVisualizerPortKey(compared.source)}
+            connection={connection}
+            stream={stream}
+            source={compared.source}
+            sourceWords={`${inputTitle} › ${compared.source.port}`}
+            canvasRef={inputCanvasRef}
+            isShown={isComparing}
+            wipeAt={wipeAt}
+            onIsDrawnChanged={setIsTheInputDrawn}
+          />
+        )}
+        {isComparing && <ComparisonWipe pictureRef={inputCanvasRef} wipeAt={wipeAt} onWipeMoved={setWipeAt} inputTitle={inputTitle} playedTitle={playedTitle} />}
+      </div>
+    </div>
+  );
+}
+
+/** The picture reaching the compared input, read from the output wired into it, drawn over the played picture from its left edge up to the wipe. */
+function ComparedInputPicture({
+  connection,
+  stream,
+  source,
+  sourceWords,
+  canvasRef,
+  isShown,
+  wipeAt,
+  onIsDrawnChanged,
+}: {
+  connection: TatoAppViewConnection;
+  stream: string;
+  source: NodeVisualizerPortAddress;
+  sourceWords: string;
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+  isShown: boolean;
+  wipeAt: number;
+  onIsDrawnChanged: (isDrawn: boolean) => void;
+}) {
+  const { node_id, port } = source;
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (canvas === null) return;
+    onIsDrawnChanged(false);
+    let pictureAspect = "";
+    // Sized by its picture's aspect as the played picture is, so the two fit the same box alike and line up.
+    const pictureDrawn = new LatestPortViewerPictureDrawnEachAnimationFrame(canvas, (_picture, isDrawn) => {
+      const drawnAspect = canvas.height > 0 ? String(canvas.width / canvas.height) : "";
+      if (isDrawn && drawnAspect !== pictureAspect) {
+        pictureAspect = drawnAspect;
+        canvas.style.setProperty("--port-preview-picture-aspect", drawnAspect);
+      }
+      onIsDrawnChanged(isDrawn);
+    });
+    const showNoPicture = () => {
+      pictureDrawn.dropTheWaitingPicture();
+      onIsDrawnChanged(false);
+    };
+    const stopWatching = connection.watchPortViewer(
+      { stream, node_id, port },
+      (event: PortViewerEvent) => {
+        if (event.kind === "image_frame" || event.kind === "image_pixels") pictureDrawn.drawOnTheNextAnimationFrame(event);
+        else if (event.kind !== "message") showNoPicture();
+      },
+      showNoPicture,
+    );
+    return () => {
+      stopWatching();
+      pictureDrawn.dropTheWaitingPicture();
+      onIsDrawnChanged(false);
+    };
+  }, [connection, stream, node_id, port, canvasRef, onIsDrawnChanged]);
+  return (
+    <div className={isShown ? "port-preview-picture-area pointer-events-none absolute inset-0" : "hidden"} data-viewer-compared-picture={`${source.node_name}/${port}`}>
+      <canvas ref={canvasRef} aria-label={`Live picture of ${sourceWords}`} className="port-preview-picture block" style={{ clipPath: `inset(0 ${percentOf(1 - wipeAt)} 0 0)` }} />
+    </div>
+  );
+}
+
+/** Where `picture` spans across the comparison's box, in pixels from its left edge, kept as the box resizes; the picture is fitted whole, so it may leave bars beside it. */
+function useTheSpanOfThePicture(pictureRef: RefObject<HTMLCanvasElement | null>): { left: number; width: number } {
+  const [span, setSpan] = useState({ left: 0, width: 0 });
+  useLayoutEffect(() => {
+    const picture = pictureRef.current;
+    if (picture === null) return;
+    const measure = () => setSpan((was) => (was.left === picture.offsetLeft && was.width === picture.offsetWidth ? was : { left: picture.offsetLeft, width: picture.offsetWidth }));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const resized = new ResizeObserver(measure);
+    resized.observe(picture);
+    if (picture.parentElement !== null) resized.observe(picture.parentElement);
+    return () => resized.disconnect();
+  }, [pictureRef]);
+  return span;
+}
+
+/**
+ * The line between the input's picture and the played one, with the handle that drags it and the arrow keys that step it, and
+ * each side's node named at the top. The wipe is measured across the picture, not the box it is fitted in, so its whole travel moves it.
+ */
+function ComparisonWipe({
+  pictureRef,
+  wipeAt,
+  onWipeMoved,
+  inputTitle,
+  playedTitle,
+}: {
+  pictureRef: RefObject<HTMLCanvasElement | null>;
+  wipeAt: number;
+  onWipeMoved: (wipeAt: number) => void;
+  inputTitle: string;
+  playedTitle: string;
+}) {
+  const pictureSpan = useTheSpanOfThePicture(pictureRef);
+  const moveTheWipeTo = (pointerEvent: ReactPointerEvent<HTMLElement>) => {
+    const picture = pictureRef.current?.getBoundingClientRect();
+    if (picture === undefined || picture.width === 0) return;
+    onWipeMoved(withinThePicture((pointerEvent.clientX - picture.left) / picture.width));
+  };
+  const stepTheWipe = (keyEvent: ReactKeyboardEvent<HTMLElement>) => {
+    const movedTo = { ArrowLeft: wipeAt - WIPE_STEP, ArrowRight: wipeAt + WIPE_STEP, Home: 0, End: 1 }[keyEvent.key];
+    if (movedTo === undefined) return;
+    keyEvent.preventDefault();
+    onWipeMoved(withinThePicture(movedTo));
+  };
+  return (
+    <>
+      <span className="pointer-events-none absolute top-2 left-2 max-w-[45%] truncate rounded bg-black/60 px-1.5 py-0.5 text-2xs text-white/85" data-viewer-compared-side="in">
+        In · {inputTitle}
+      </span>
+      <span className="pointer-events-none absolute top-2 right-2 max-w-[45%] truncate rounded bg-black/60 px-1.5 py-0.5 text-2xs text-white/85" data-viewer-compared-side="out">
+        Out · {playedTitle}
+      </span>
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label={`Wipe between ${inputTitle} and ${playedTitle}`}
+        aria-orientation="horizontal"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(wipeAt * 100)}
+        className="group absolute inset-y-0 z-10 flex w-4 -translate-x-1/2 cursor-ew-resize touch-none justify-center outline-none"
+        style={{ left: `${pictureSpan.left + wipeAt * pictureSpan.width}px` }}
+        onPointerDown={(pointerEvent) => {
+          pointerEvent.currentTarget.setPointerCapture(pointerEvent.pointerId);
+          moveTheWipeTo(pointerEvent);
+        }}
+        onPointerMove={(pointerEvent) => {
+          if (pointerEvent.currentTarget.hasPointerCapture(pointerEvent.pointerId)) moveTheWipeTo(pointerEvent);
+        }}
+        onKeyDown={stepTheWipe}
+        data-viewer-wipe=""
+      >
+        <span className="h-full w-px bg-white/80 shadow-[0_0_0_1px_rgb(0_0_0/0.35)] group-focus-visible:w-0.5 group-focus-visible:bg-ring" />
+        <span className="absolute top-1/2 size-3 -translate-y-1/2 rounded-full border border-black/40 bg-white shadow group-focus-visible:ring-3 group-focus-visible:ring-ring" />
+      </div>
+    </>
+  );
+}
