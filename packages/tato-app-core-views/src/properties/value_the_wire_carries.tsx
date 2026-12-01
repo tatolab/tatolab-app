@@ -13,23 +13,23 @@ export function howTheRowShowsTheWire(pinType: PinType | null): "picture" | "num
 }
 
 /**
- * What the wire into an input carries, read off the output `source` feeds it from, as the input's row in Properties shows it: the
+ * What a wire carries, read off the output `source` at its start, as the row in Properties of either end of it shows it: the
  * latest picture, small, or the latest number in words. It reads the output only while the row is drawn, and shows nothing until
  * the output sends, so the row of a stream that is not playing shows only where its wire comes from.
  */
-export function ValueTheWireCarries({ connection, source, pinType, inputName }: { connection: TatoAppViewConnection; source: PortViewerTarget; pinType: PinType | null; inputName: string }) {
+export function ValueTheWireCarries({ connection, source, pinType, portName }: { connection: TatoAppViewConnection; source: PortViewerTarget; pinType: PinType | null; portName: string }) {
   const shows = howTheRowShowsTheWire(pinType);
   if (shows === null) return null;
   return shows === "picture" ? (
-    <PictureTheWireCarries connection={connection} source={source} inputName={inputName} />
+    <PictureTheWireCarries connection={connection} source={source} portName={portName} />
   ) : (
-    <NumberTheWireCarries connection={connection} source={source} pinType={pinType} inputName={inputName} />
+    <NumberTheWireCarries connection={connection} source={source} pinType={pinType} portName={portName} />
   );
 }
 
-type WireProps = { connection: TatoAppViewConnection; source: PortViewerTarget; inputName: string };
+type WireProps = { connection: TatoAppViewConnection; source: PortViewerTarget; portName: string };
 
-function PictureTheWireCarries({ connection, source, inputName }: WireProps) {
+function PictureTheWireCarries({ connection, source, portName }: WireProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawn, setIsDrawn] = useState(false);
   const { stream, node_id: nodeId, port } = source;
@@ -56,13 +56,13 @@ function PictureTheWireCarries({ connection, source, inputName }: WireProps) {
     };
   }, [connection, stream, nodeId, port]);
   return (
-    <span className="port-preview-surface flex h-5 w-[34px] shrink-0 overflow-hidden rounded-[3px]" hidden={!isDrawn} data-properties-input-wire-picture={inputName}>
-      <canvas ref={canvasRef} aria-label={`What the wire into ${inputName} carries`} className="block h-full w-full object-cover" />
+    <span className="port-preview-surface flex h-5 w-[34px] shrink-0 overflow-hidden rounded-[3px]" hidden={!isDrawn} data-properties-input-wire-picture={portName}>
+      <canvas ref={canvasRef} aria-label={`What the wire at ${portName} carries`} className="block h-full w-full object-cover" />
     </span>
   );
 }
 
-function NumberTheWireCarries({ connection, source, pinType, inputName }: WireProps & { pinType: PinType | null }) {
+function NumberTheWireCarries({ connection, source, pinType, portName }: WireProps & { pinType: PinType | null }) {
   const [latest, setLatest] = useState<number | null>(null);
   const { stream, node_id: nodeId, port } = source;
   useEffect(() => {
@@ -101,7 +101,7 @@ function NumberTheWireCarries({ connection, source, pinType, inputName }: WirePr
   if (latest === null) return null;
   const words = valueWords(pinType, latest) ?? String(latest);
   return (
-    <span className="shrink-0 font-mono text-xs text-fg-2 tabular-nums" data-properties-input-wire-number={inputName}>
+    <span className="shrink-0 font-mono text-xs text-fg-2 tabular-nums" data-properties-input-wire-number={portName}>
       {words}
     </span>
   );

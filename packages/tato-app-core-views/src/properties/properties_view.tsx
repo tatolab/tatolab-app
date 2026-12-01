@@ -82,8 +82,8 @@ function placeOfTheInput(input: string): PlaceOfAnEdit {
   return `input:${input}`;
 }
 
-/** What every input row of the selected node reads and sends through. */
-interface InputRowsOfTheNode {
+/** What every port row of the selected node reads and sends through. */
+interface PortRowsOfTheNode {
   connection: TatoAppViewConnection;
   stream: string;
   level: readonly string[];
@@ -104,7 +104,7 @@ function whereTheInputReadsFrom(node: StreamGraphNode, port: StreamGraphPort | n
 }
 
 /** What a row offers to feed its input from a new Graph Input: a promotion of an input; nothing where it can't be. */
-function graphInputOfferedOnTheRow(pin: NodePin, port: StreamGraphPort | null, state: InputRowState, rows: InputRowsOfTheNode): { label: string; onPromoted: () => void } | undefined {
+function graphInputOfferedOnTheRow(pin: NodePin, port: StreamGraphPort | null, state: InputRowState, rows: PortRowsOfTheNode): { label: string; onPromoted: () => void } | undefined {
   const { level, graph, node, streamAsset, inputValues, graphEdits } = rows;
   if (streamAsset === null) return undefined;
   const place = placeOfTheInput(pin.name);
@@ -127,7 +127,7 @@ function graphInputOfferedOnTheRow(pin: NodePin, port: StreamGraphPort | null, s
  * to default and Promote to a Graph Input. `port`
  * is `null` for an input the graph lists among no port of the node.
  */
-function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; port: StreamGraphPort | null; describedInput: NodeTypeInputDescribed | undefined; rows: InputRowsOfTheNode }) {
+function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; port: StreamGraphPort | null; describedInput: NodeTypeInputDescribed | undefined; rows: PortRowsOfTheNode }) {
   const { connection, stream, level, graph, node, streamAsset, graphEdits, searchWords } = rows;
   const place = placeOfTheInput(pin.name);
   const state = inputRowStateOf({ input: pin, value_comes_from: whereTheInputReadsFrom(node, port, describedInput)?.comes_from ?? null, driven_by: linkedEndsOfThePort(graph, node, "input", pin.name), is_editable: streamAsset !== null });
@@ -170,7 +170,7 @@ function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; 
       }
       wireCarries={
         theDriver === undefined ? undefined : (
-          <ValueTheWireCarries connection={connection} source={{ stream, node_id: theDriver.node.id, port: theDriver.port }} pinType={pin.pin?.pin_type ?? null} inputName={pin.name} />
+          <ValueTheWireCarries connection={connection} source={{ stream, node_id: theDriver.node.id, port: theDriver.port }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} />
         )
       }
       wireReading={wireDriven === null ? undefined : <InputControlMount input={wireDriven} surface="properties" readOnly={streamAsset === null} fallback={null} className="w-full" />}
@@ -211,7 +211,9 @@ function RefusalOfTheInputsValue({ address }: { address: InputAddress }) {
 }
 
 /** One output of the node: its type, its description, and each input it feeds. */
-function OutputRowOfTheNode({ pin, port, graph, node, searchWords }: { pin: NodePin; port: StreamGraphPort; graph: StreamGraph; node: StreamGraphNode; searchWords: string }) {
+function OutputRowOfTheNode({ pin, port, rows }: { pin: NodePin; port: StreamGraphPort; rows: PortRowsOfTheNode }) {
+  const { connection, stream, level, graph, node, searchWords } = rows;
+  const linkedEnds = linkedEndsOfThePort(graph, node, "output", pin.name);
   return (
     <PropertyPortRow
       direction="output"
@@ -222,7 +224,17 @@ function OutputRowOfTheNode({ pin, port, graph, node, searchWords }: { pin: Node
       pinMark={<NodeGraphPinMark pin={pin.pin} />}
       meaning={meaningOfAPort(pin, port)}
       description={pin.description ?? undefined}
-      linkedEnds={linkedEndsOfThePort(graph, node, "output", pin.name).map((reader) => ({ nodeTitle: nodeTitle(reader.node.name, reader.node.type), port: reader.port, linkKey: `${reader.node.id}:${reader.port}` }))}
+      linkedEnds={linkedEnds.map((reader) => {
+        const readerTitle = nodeTitle(reader.node.name, reader.node.type);
+        const selectionOfTheReader = selectionOfTheNodes(stream, [reader.node.name], level);
+        return {
+          nodeTitle: readerTitle,
+          port: reader.port,
+          linkKey: `${reader.node.id}:${reader.port}`,
+          jump: selectionOfTheReader === null ? undefined : { label: `Go to ${readerTitle}`, onJumped: () => void connection.select(selectionOfTheReader) },
+        };
+      })}
+      wireCarries={linkedEnds.length === 0 ? undefined : <ValueTheWireCarries connection={connection} source={{ stream, node_id: node.id, port: pin.name }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} />}
     />
   );
 }
@@ -344,7 +356,7 @@ function PropertiesOfTheSelectedNode({
     const port = node.ports.outputs.find((candidate) => candidate.name === pin.name);
     return port !== undefined && matching.outputs_listed.has(pin.name) ? [{ port, pin }] : [];
   });
-  const inputRows: InputRowsOfTheNode = { connection, stream, level, graph, node, streamAsset, inputValues, graphEdits, searchWords };
+  const portRows: PortRowsOfTheNode = { connection, stream, level, graph, node, streamAsset, inputValues, graphEdits, searchWords };
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-properties-of-node={node.name}>
       <header className="flex min-w-0 flex-col border-b pt-2 pr-2 pb-2.5 pl-3">
@@ -423,7 +435,7 @@ function PropertiesOfTheSelectedNode({
             {inputPins.length === 0 ? (
               <p className="text-xs text-fg-3">None</p>
             ) : (
-              inputsListed.map(({ pin, port, describedInput }) => <InputRowOfTheNode key={pin.name} pin={pin} port={port} describedInput={describedInput} rows={inputRows} />)
+              inputsListed.map(({ pin, port, describedInput }) => <InputRowOfTheNode key={pin.name} pin={pin} port={port} describedInput={describedInput} rows={portRows} />)
             )}
           </PropertySection>
         )}
@@ -433,7 +445,7 @@ function PropertiesOfTheSelectedNode({
               <p className="text-xs text-fg-3">None</p>
             ) : (
               outputPortsListed.map(({ port, pin }) => (
-                <OutputRowOfTheNode key={port.name} pin={pin} port={port} graph={graph} node={node} searchWords={searchWords} />
+                <OutputRowOfTheNode key={port.name} pin={pin} port={port} rows={portRows} />
               ))
             )}
           </PropertySection>
