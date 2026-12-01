@@ -110,12 +110,12 @@ function TatolabViewFrame({
   );
 }
 
-/** What a `node` view's area shows while there is no node to show: a header row of its own, under the view-type menu, over why. */
+/** What a `node` view's area shows while there is no node to show: a header row of its own, under the view-type menu, over why, on the viewer's flat colour. */
 export function TatolabViewWaiting({ children }: { children: ReactNode }) {
   return (
     <div className="flex size-full flex-col">
       <StudioAreaHeaderRowOfAWaitingView />
-      <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
+      <div className="relative flex min-h-0 flex-1 flex-col bg-studio-viewer">{children}</div>
     </div>
   );
 }
@@ -249,7 +249,7 @@ function TatolabViewOverItsNotice({ listed, children }: { listed: ListedStudioVi
   const [keptLine = "", ...blockedLines] = listed.newer_version_blocked_because?.split("\n") ?? [];
   return (
     <div className="flex size-full flex-col">
-      <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
+      <div className="relative flex min-h-0 flex-1 flex-col bg-studio-viewer">{children}</div>
       {listed.newer_version_blocked_because !== null && (
         <div className="border-t">
           <RefusalLine tone="warning" layout="bar" lead={keptLine} words={blockedLines.join("\n")} data-newer-version-blocked={listed.view_type_id} />

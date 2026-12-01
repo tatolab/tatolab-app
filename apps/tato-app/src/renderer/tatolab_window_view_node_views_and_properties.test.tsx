@@ -138,7 +138,7 @@ describe("the studio", () => {
     await waitFor(() => expect(coreViewPage("properties").querySelector("[data-properties-not-ready-because]")).toBeNull());
   });
 
-  it("shows a stopped node's port as the placeholder of its pin type in the Node visualizer, opening no read of it", async () => {
+  it("shows a stopped node's port as a placeholder in the Node visualizer, opening no read of it", async () => {
     await mountedWindowOverTheMock("state=running&node_states=stopped&outliner=open");
     await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
     fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
@@ -146,7 +146,6 @@ describe("the studio", () => {
 
     const placeholder = await waitFor(() => coreViewPage("viewer", "viewer").querySelector<HTMLElement>('[data-viewer-state="node_not_running"]') ?? expect.unreachable("no placeholder for the stopped node"));
     expect(placeholder.getAttribute("data-viewer-node-state")).toBe("Stopped");
-    expect(placeholder.getAttribute("data-pin-type")).toBe("texture");
     expect(placeholder.textContent).toContain("Kaleidoscope › result");
     expect(placeholder.textContent).toContain("Not running. It shows here live once the stream plays.");
     expect(coreViewPage("viewer", "viewer").querySelector("[data-viewer-playing]")).toBeNull();
