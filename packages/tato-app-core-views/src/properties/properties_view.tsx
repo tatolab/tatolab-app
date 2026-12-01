@@ -54,6 +54,7 @@ import { streamGraphLevelAtTheSubgraphIds } from "../stream_graph/stream_graph_l
 import { nodeInputs, nodeOutputs, wiresReadAtTheLevel } from "../shared/node_pins_of_the_graph";
 import { selectionOfTheNodes } from "../shared/nodes_of_the_selection";
 import { inputRowStateOf, type InputRowState } from "./input_row_state";
+import { ValueTheWireCarries } from "./value_the_wire_carries";
 import {
   linkDrivingTheInputTakenOut,
   linkedEndsOfThePort,
@@ -133,6 +134,8 @@ function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; 
   const valueSource = useWhereTheInputsValueComesFrom(state.kind === "holds_a_value" ? state.address : null, "commit");
   const comesFrom = valueSource?.comes_from ?? null;
   const wireDriven = pin.pin?.pin_type.type === "named" ? takesAControl(pin) : null;
+  // The one output a wired input reads, whose value its row shows live; an input fed by several shows only where they come from.
+  const theDriver = state.kind === "wired" && state.driven_by.length === 1 ? state.driven_by[0] : undefined;
   return (
     <PropertyPortRow
       direction="input"
@@ -164,6 +167,11 @@ function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; 
                     : { label: `Disconnect ${driverTitle} › ${linkedEnd.port}`, onDisconnected: () => void graphEdits.commit(place, linkDrivingTheInputTakenOut(streamAsset, linkedEnd, node, pin.name)) },
               };
             })
+      }
+      wireCarries={
+        theDriver === undefined ? undefined : (
+          <ValueTheWireCarries connection={connection} source={{ stream, node_id: theDriver.node.id, port: theDriver.port }} pinType={pin.pin?.pin_type ?? null} inputName={pin.name} />
+        )
       }
       wireReading={wireDriven === null ? undefined : <InputControlMount input={wireDriven} surface="properties" readOnly={streamAsset === null} fallback={null} className="w-full" />}
       unlinkedValue={

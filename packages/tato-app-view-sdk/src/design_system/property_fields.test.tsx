@@ -122,6 +122,31 @@ describe("a property port row", () => {
     expect(pressed).toEqual(["jumped", "disconnected"]);
   });
 
+  it("keeps a wired input's pill, striped and read-only, with what its wire carries in its value's place and where it comes from under its name", () => {
+    render(
+      <PropertyPortRow
+        direction="input"
+        portName="count"
+        typeWords="Integer"
+        pinMark={null}
+        linkedEnds={[{ nodeTitle: "Beat", port: "count", linkKey: "id-beat:count", jump: { label: "Go to Beat", onJumped: () => {} } }]}
+        wireCarries={<span data-wire-carries="">8</span>}
+      />,
+    );
+    const pill = document.querySelector("[data-property-pill]") ?? expect.unreachable("no pill");
+    expect(pill.hasAttribute("data-property-pill-wired")).toBe(true);
+    expect(pill.querySelector("[data-property-pill-value]")?.textContent).toBe("8");
+    expect(pill.querySelector("[data-property-port-linked-ends]")?.textContent).toBe("from Beat › count");
+    expect(pill.querySelector("input")).toBeNull();
+  });
+
+  it("names each input an output feeds beside its name, with no stripe", () => {
+    render(<PropertyPortRow direction="output" portName="result" typeWords="Float" pinMark={null} linkedEnds={[{ nodeTitle: "Glow", port: "warmth", linkKey: "id-glow:warmth" }]} />);
+    const pill = document.querySelector("[data-property-pill]") ?? expect.unreachable("no pill");
+    expect(pill.hasAttribute("data-property-pill-wired")).toBe(false);
+    expect(pill.querySelector("[data-property-pill-value]")?.textContent).toBe("Glow › warmth");
+  });
+
   it("says Not connected for an output with no link", () => {
     render(<PropertyPortRow direction="output" portName="level" typeWords="Channels" pinMark={null} linkedEnds={[]} />);
     expect(screen.getByText("Not connected")).toBeDefined();
