@@ -110,7 +110,16 @@ function ComparedInputPicture({
     const canvas = canvasRef.current;
     if (canvas === null) return;
     onIsDrawnChanged(false);
-    const pictureDrawn = new LatestPortViewerPictureDrawnEachAnimationFrame(canvas, (_picture, isDrawn) => onIsDrawnChanged(isDrawn));
+    let pictureAspect = "";
+    // Sized by its picture's aspect as the played picture is, so the two fit the same box alike and line up.
+    const pictureDrawn = new LatestPortViewerPictureDrawnEachAnimationFrame(canvas, (_picture, isDrawn) => {
+      const drawnAspect = canvas.height > 0 ? String(canvas.width / canvas.height) : "";
+      if (isDrawn && drawnAspect !== pictureAspect) {
+        pictureAspect = drawnAspect;
+        canvas.style.setProperty("--port-preview-picture-aspect", drawnAspect);
+      }
+      onIsDrawnChanged(isDrawn);
+    });
     const showNoPicture = () => {
       pictureDrawn.dropTheWaitingPicture();
       onIsDrawnChanged(false);
@@ -130,14 +139,13 @@ function ComparedInputPicture({
     };
   }, [connection, stream, node_id, port, onIsDrawnChanged]);
   return (
-    <canvas
-      ref={canvasRef}
-      aria-label={`Live picture of ${sourceWords}`}
-      hidden={!isShown}
-      className="pointer-events-none absolute inset-0 block size-full object-contain"
+    <div
+      className={isShown ? "port-preview-picture-area pointer-events-none absolute inset-0" : "hidden"}
       style={{ clipPath: `inset(0 ${percentOf(1 - wipeAt)} 0 0)` }}
       data-viewer-compared-picture={`${source.node_name}/${port}`}
-    />
+    >
+      <canvas ref={canvasRef} aria-label={`Live picture of ${sourceWords}`} className="port-preview-picture block" />
+    </div>
   );
 }
 

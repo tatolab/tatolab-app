@@ -106,12 +106,12 @@ describe("the Node visualizer's comparison of a node's input with its output", (
     act(() => watchOf(watches, "neon_grade-id")?.onEvent(aPicture));
     runTheAnimationFrames();
     expect(holder.querySelector("[data-viewer-wipe]")).toBeNull();
-    expect(holder.querySelector<HTMLCanvasElement>("[data-viewer-compared-picture]")?.hidden).toBe(true);
+    expect(holder.querySelector("[data-viewer-compared-picture]")?.classList.contains("hidden")).toBe(true);
 
     act(() => watchOf(watches, "film_finish-id")?.onEvent(aPicture));
     runTheAnimationFrames();
     expect(holder.querySelector("[data-viewer-wipe]")).not.toBeNull();
-    expect(holder.querySelector<HTMLCanvasElement>("[data-viewer-compared-picture]")?.hidden).toBe(false);
+    expect(holder.querySelector("[data-viewer-compared-picture]")?.classList.contains("hidden")).toBe(false);
     expect(holder.querySelector('[data-viewer-compared-side="in"]')?.textContent).toBe("In · neon_grade");
     expect(holder.querySelector('[data-viewer-compared-side="out"]')?.textContent).toBe("Out · film_finish");
   });
@@ -127,7 +127,7 @@ describe("the Node visualizer's comparison of a node's input with its output", (
     const wipe = holder.querySelector<HTMLElement>("[data-viewer-wipe]");
     act(() => wipe?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })));
     expect(wipe?.getAttribute("aria-valuenow")).toBe("45");
-    expect(holder.querySelector<HTMLCanvasElement>("[data-viewer-compared-picture]")?.style.clipPath).toBe("inset(0 55% 0 0)");
+    expect(holder.querySelector<HTMLElement>("[data-viewer-compared-picture]")?.style.clipPath).toBe("inset(0 55% 0 0)");
     act(() => wipe?.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
     expect(wipe?.getAttribute("aria-valuenow")).toBe("100");
   });
