@@ -1,5 +1,5 @@
-import { useStore } from "@xyflow/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { NodeGraphTheOneCardSelectedContext } from "./node_graph_flow_elements";
 
 /** How long the pointer rests on a card before it draws its live output, so a sweep across the graph opens no output on every card it crosses. */
 export const NODE_GRAPH_CARD_LIVE_OUTPUT_SHOWN_AFTER_RESTING_MS = 300;
@@ -18,8 +18,8 @@ export type NodeGraphCardLiveOutputShown = {
  * Whether a card draws its node's live output: while the pointer has rested on it, and while it is the one card selected. With
  * several cards selected none draws it for being selected, since each output a card draws holds a read of its node open.
  */
-export function useNodeGraphCardLiveOutputShown(isSelected: boolean): NodeGraphCardLiveOutputShown {
-  const isTheOneCardSelected = useStore((state) => isSelected && state.nodes.filter((node) => node.selected === true).length === 1);
+export function useNodeGraphCardLiveOutputShown(nodeId: string): NodeGraphCardLiveOutputShown {
+  const isTheOneCardSelected = useContext(NodeGraphTheOneCardSelectedContext) === nodeId;
   const [isRestedOn, setIsRestedOn] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopTheTimer = useCallback(() => {

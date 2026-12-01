@@ -21,12 +21,12 @@ function aChannelsBlock(sampleRate: number, channelSamples: number[][]): PortVie
 describe("what a card draws live of its node", () => {
   it("is the pictures on its first Texture output, whatever order its ports come in", () => {
     const node = nodeWithOutputs([aGraphPort("level", { pin_type: { type: "float" } }), aGraphPort("result", { pin_type: { type: "texture" }, flow: "stream" })]);
-    expect(liveOutputOfTheCard(node)).toEqual({ port: "result", draws: "picture" });
+    expect(liveOutputOfTheCard(node)).toEqual({ port: "result", pin_type: { type: "texture" }, draws: "picture" });
   });
 
   it("is a line of the values of its first Float or Integer output where none may carry a picture", () => {
-    expect(liveOutputOfTheCard(nodeWithOutputs([aGraphPort("name", { pin_type: { type: "string" } }), aGraphPort("level", { pin_type: { type: "float" } })]))).toEqual({ port: "level", draws: "number_line" });
-    expect(liveOutputOfTheCard(nodeWithOutputs([aGraphPort("count", { pin_type: { type: "integer" } })]))).toEqual({ port: "count", draws: "number_line" });
+    expect(liveOutputOfTheCard(nodeWithOutputs([aGraphPort("name", { pin_type: { type: "string" } }), aGraphPort("level", { pin_type: { type: "float" } })]))).toEqual({ port: "level", pin_type: { type: "float" }, draws: "number_line" });
+    expect(liveOutputOfTheCard(nodeWithOutputs([aGraphPort("count", { pin_type: { type: "integer" } })]))).toEqual({ port: "count", pin_type: { type: "integer" }, draws: "number_line" });
   });
 
   it("is nothing for a node with no output, or none it draws", () => {

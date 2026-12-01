@@ -1,15 +1,16 @@
+import type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
 import type { PortViewerMessageReading, StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { outputPortCarryingAPictureOf } from "../viewer/node_visualizer_subject";
 
-/** What a card draws live of its node: the pictures on an output that may carry them, or the recent values of a number output as a line. */
-export type StreamGraphCardLiveOutput = { port: string; draws: "picture" | "number_line" };
+/** What a card draws live of its node: the pictures on an output that may carry them, or the recent values of a number output as a line; with the pin type the output carries. */
+export type StreamGraphCardLiveOutput = { port: string; pin_type: PinType | null; draws: "picture" | "number_line" };
 
 /** What `node`'s card draws live: its first output that may carry a picture, or else its first Float or Integer output; `null` for a node with neither. */
 export function liveOutputOfTheCard(node: StreamGraphNode): StreamGraphCardLiveOutput | null {
   const pictureOutput = outputPortCarryingAPictureOf(node);
-  if (pictureOutput !== undefined) return { port: pictureOutput.name, draws: "picture" };
+  if (pictureOutput !== undefined) return { port: pictureOutput.name, pin_type: pictureOutput.pin_type ?? null, draws: "picture" };
   const numberOutput = node.ports.outputs.find((outputPort) => outputPort.pin_type?.type === "float" || outputPort.pin_type?.type === "integer");
-  return numberOutput === undefined ? null : { port: numberOutput.name, draws: "number_line" };
+  return numberOutput === undefined ? null : { port: numberOutput.name, pin_type: numberOutput.pin_type ?? null, draws: "number_line" };
 }
 
 /** The number one message of a number output carries: a number travels as a Channels block of one sample on one channel, at no regular rate; `null` for any other message. */

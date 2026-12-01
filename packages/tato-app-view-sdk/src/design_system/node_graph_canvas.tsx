@@ -17,7 +17,7 @@ import { theDragCarriesANodeType, theNodeTypeTheDragCarries } from "./support/no
 import { NodeGraphCardView } from "./node_graph/node_card";
 import { pinTypeKeyOfTheLink } from "./support/node_graph_link_colour";
 import { rowKeyOfTheLinkEnd } from "../pin_model/node_pins";
-import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColoursUsedContext, NodeGraphFrameColourPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
+import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColoursUsedContext, NodeGraphFrameColourPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphTheOneCardSelectedContext, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
 import type { InputValues } from "../pin_services/input_values";
 import { type NodeGraphRightClicked, NodeGraphRightClickChoices } from "./node_graph_right_click_choices";
 import { NodeGraphFrameView } from "./node_graph_frame_view";
@@ -421,7 +421,10 @@ function NodeGraphFlow({
     [editing, middleOfTheView, selectedIds, selectedLinkIds, selectedNoteIds, frameTheSelection, collapseTheSelectionIntoASubgraph, deleteTheSelection, tidyUp, openTheNodeFind, takeAKeyTypedWhileTheFrameIsMade],
   );
 
+  const theOneCardSelected = selectedIds.size === 1 ? ([...selectedIds][0] ?? null) : null;
+
   return (
+      <NodeGraphTheOneCardSelectedContext value={theOneCardSelected}>
       <NodeGraphEditableContext value={editing !== null}>
         <NodeGraphWireFitsContext value={wireFits}>
         <NodeGraphNoteEditingContext value={editing?.onNoteChanged ?? null}>
@@ -651,6 +654,7 @@ function NodeGraphFlow({
         </NodeGraphNoteEditingContext>
         </NodeGraphWireFitsContext>
       </NodeGraphEditableContext>
+      </NodeGraphTheOneCardSelectedContext>
   );
 }
 

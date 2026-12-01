@@ -51,6 +51,9 @@ export const NodeGraphInputValuesContext = createContext<InputValues | null>(nul
 /** What a card draws of its node's live output, by the card's node id, while the pointer rests on it or it is the one card selected; `null` draws none. */
 export const NodeGraphCardLiveOutputContext = createContext<((nodeId: string) => ReactNode) | null>(null);
 
+/** The card selected while it is the only one, which draws its live output; `null` while none or several are. */
+export const NodeGraphTheOneCardSelectedContext = createContext<string | null>(null);
+
 /** Each wire's route around the cards in its way, by link id; a link with none is drawn as a curve. */
 export const NodeGraphWireRoutesContext = createContext<ReadonlyMap<string, NodeGraphWireRoute>>(new Map());
 

@@ -367,7 +367,7 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
   const isEditable = useContext(NodeGraphEditableContext);
   const bodysNode = useMemo(() => (graphNode.node_type === null ? null : nodeOfABody(graphNode.node_type, graphNode.inputs)), [graphNode.node_type, graphNode.inputs]);
   const liveOutputOfTheCard = useContext(NodeGraphCardLiveOutputContext);
-  const liveOutputShown = useNodeGraphCardLiveOutputShown(isSelected);
+  const liveOutputShown = useNodeGraphCardLiveOutputShown(graphNode.node_id);
   return (
     <div
       ref={cardElement}
@@ -404,7 +404,7 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
         afterASlotsTag={(pin) => <NodeGraphPinGroupSlotButtons graphNode={graphNode} pin={pin} />}
       />
       {liveOutputOfTheCard !== null && liveOutputShown.isShown && !graphNode.is_collapsed && (
-        <div className="node-graph-card-live-output" data-node-graph-card-live-output={graphNode.node_id}>
+        <div className="node-graph-card-live-output nodrag" data-node-graph-card-live-output={graphNode.node_id}>
           {liveOutputOfTheCard(graphNode.node_id)}
         </div>
       )}
