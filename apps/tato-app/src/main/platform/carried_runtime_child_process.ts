@@ -9,7 +9,12 @@ const POSIX_SHELL_AT_ITS_SYSTEM_PATH = "/bin/sh";
 // many streams holds; launchd gave the runtime 65536 as a soft limit. The shell raises the soft
 // limit as far as the hard one allows, then `exec`s the runtime, so the child the app holds is
 // `tatolabd` itself and SIGTERM reaches it.
-const RAISE_THE_OPEN_FILE_LIMIT_THEN_EXEC_THE_RUNTIME = 'ulimit -n 65536 2>/dev/null || ulimit -n "$(ulimit -Hn)" 2>/dev/null; exec "$0"';
+const RAISE_THE_OPEN_FILE_LIMIT_THEN_EXEC_THE_RUNTIME = 'ulimit -n 65536 2>/dev/null || ulimit -n "$(ulimit -Hn)" 2>/dev/null; exec "$0" "$@"';
+
+// The app holds the write end of the runtime's standard input and never writes to it. However the
+// app ends, a quit, a crash, a kill or an update's quit that stopped waiting, the kernel closes it,
+// and the runtime ends as a first SIGTERM ends it, so no runtime of an earlier copy outlives it.
+const RUNTIME_ENDS_WITH_ITS_STANDARD_INPUT_ARGUMENT = "--ends-with-its-standard-input";
 
 /** The last line of `text` with anything in it, or `null`. */
 function lastLineWithWordsIn(text: string): string | null {
@@ -18,8 +23,8 @@ function lastLineWithWordsIn(text: string): string | null {
 }
 
 /**
- * Start `tatolabd` as the app's child once its environment is read, its standard output discarded
- * as launchd discarded it, keeping the last line of its standard error for the words it ends with.
+ * Start `tatolabd` as the app's child once its environment is read, ending with its standard input,
+ * which the app holds open, its standard output discarded as launchd discarded it, keeping the last line of its standard error for the words it ends with.
  * A runtime asked to stop before it started reads as ended at once and is never started, and one
  * that could not be started is reported as an exit in words.
  */
@@ -40,11 +45,13 @@ export function startTheCarriedRuntimeAsAChildProcess(
     if (askedToStop) return;
     // spawn throws at once for arguments or an environment it refuses, such as one holding a NUL byte.
     try {
-      const startedProcess = spawn(POSIX_SHELL_AT_ITS_SYSTEM_PATH, ["-c", RAISE_THE_OPEN_FILE_LIMIT_THEN_EXEC_THE_RUNTIME, carriedRuntime.runtimeExecutable], {
-        stdio: ["ignore", "ignore", "pipe"],
+      const startedProcess = spawn(POSIX_SHELL_AT_ITS_SYSTEM_PATH, ["-c", RAISE_THE_OPEN_FILE_LIMIT_THEN_EXEC_THE_RUNTIME, carriedRuntime.runtimeExecutable, RUNTIME_ENDS_WITH_ITS_STANDARD_INPUT_ARGUMENT], {
+        stdio: ["pipe", "ignore", "pipe"],
         env: { ...process.env, ...runtimeEnvironment },
       });
       runtimeProcess = startedProcess;
+      // A runtime that ends closes its end of the pipe; nothing is ever written, so that is the one error it can raise.
+      startedProcess.stdin.on("error", () => {});
       startedProcess.stderr.setEncoding("utf8");
       startedProcess.stderr.on("data", (standardErrorText: string) => {
         lastStandardErrorLine = lastLineWithWordsIn(standardErrorText) ?? lastStandardErrorLine;
