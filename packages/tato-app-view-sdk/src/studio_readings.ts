@@ -6,6 +6,7 @@
 import type {
   AudioCaptureDeviceKindOnTheWire,
   AudioCaptureDeviceOnTheWire,
+  VideoCaptureDeviceOnTheWire,
   BundleMemberValueReadOnTheWire,
   CheckLinkCandidatesRequest,
   DiagnosticKindOnTheWire,
@@ -23,6 +24,7 @@ import type {
   LinkCandidatesCheckResult,
   LinkCheckResult,
   ListAudioCaptureDevicesToolResult,
+  ListVideoCaptureDevicesToolResult,
   ListNodeTypesToolResult,
   NodeTypeDescribedOrWhyNot,
   NodeTypeDescription,
@@ -508,6 +510,11 @@ export type { AudioCaptureDeviceKindOnTheWire, AudioCaptureDeviceOnTheWire, List
 
 /** The machine's audio inputs and the monitors of its outputs as the runtime's `list_audio_capture_devices` lists them, the backend's default first, or why they were not listed, in Studio's or the runtime's words. */
 export type AudioCaptureDevicesReading = { kind: "listed"; listing: ListAudioCaptureDevicesToolResult } | { kind: "not_listed"; because: string };
+
+export type { ListVideoCaptureDevicesToolResult, VideoCaptureDeviceOnTheWire };
+
+/** The machine's cameras as the runtime's `list_video_capture_devices` lists them, the one an unset `device_id` opens first, or why they were not listed, in Studio's or the runtime's words. */
+export type VideoCaptureDevicesReading = { kind: "listed"; listing: ListVideoCaptureDevicesToolResult } | { kind: "not_listed"; because: string };
 
 /** Files the person chose imported into the project, nothing chosen, or why nothing was asked of the runtime. */
 export type ProjectAssetsImporting = { kind: "imported"; assets_imported: ProjectAssetsImported } | { kind: "nothing_chosen" } | { kind: "not_imported"; because: string };

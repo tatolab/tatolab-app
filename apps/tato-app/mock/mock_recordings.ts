@@ -29,6 +29,7 @@ import transactRefusalForAValueOfAnotherType from "./recordings/every-pin-kind-t
 import transactRefusalForASweepIntoAFloat from "./recordings/every-pin-kind-transact-refusal-for-a-sweep-output-into-a-float-input.json?raw";
 import pulseStageGraphResultOfMain from "./recordings/pulse-stage-graph-result-of-main.json?raw";
 import pipewireMachineListAudioCaptureDevicesResult from "./recordings/pipewire-machine-list-audio-capture-devices-result.json?raw";
+import v4l2MachineListVideoCaptureDevicesResult from "./recordings/v4l2-machine-list-video-capture-devices-result.json?raw";
 import { projectActionRefusalOfTheContract } from "../src/main/project_transactions_on_the_wire";
 import { controlContractRefusalOf, describeTheContractIssues, readControlContractValue } from "../src/main/tatolab_runtime_control_operation_call";
 import { isAJsonValue } from "../src/main/json_on_the_wire";
@@ -44,7 +45,7 @@ import {
   studioFieldsOfTheNode,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { ControlContractComponentName, ControlContractComponents } from "@tatolab/runtime-client/contract";
-import type { DescribeNodeTypesToolResult, JsonValue, ListAudioCaptureDevicesToolResult, ListNodeTypesToolResult, NodeTypeDescription, ProjectActionRefusal, StreamGraph, StreamGraphLink, StreamGraphLinkWarning, StreamGraphNode, StreamGraphPort, StreamGraphPortPin } from "../src/shared/tatolab_backend_contract";
+import type { DescribeNodeTypesToolResult, JsonValue, ListAudioCaptureDevicesToolResult, ListNodeTypesToolResult, ListVideoCaptureDevicesToolResult, NodeTypeDescription, ProjectActionRefusal, StreamGraph, StreamGraphLink, StreamGraphLinkWarning, StreamGraphNode, StreamGraphPort, StreamGraphPortPin } from "../src/shared/tatolab_backend_contract";
 import type { MockGraphLink, MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_stream_fixtures";
 import { mockFamilyOfThePort } from "./mock_port_families";
 
@@ -235,6 +236,13 @@ export const MOCK_RECORDED_AUDIO_CAPTURE_DEVICES: ListAudioCaptureDevicesToolRes
   "pipewire-machine-list-audio-capture-devices-result",
   pipewireMachineListAudioCaptureDevicesResult,
   "ListAudioCaptureDevicesToolResult",
+);
+
+/** The cameras a Linux machine's runtime listed over V4L2. */
+export const MOCK_RECORDED_VIDEO_CAPTURE_DEVICES: ListVideoCaptureDevicesToolResult = recordedResultOfTheContractType(
+  "v4l2-machine-list-video-capture-devices-result",
+  v4l2MachineListVideoCaptureDevicesResult,
+  "ListVideoCaptureDevicesToolResult",
 );
 
 /** The runtime's refusal of a `connect` from the node not yet typed's Records output into a typed Float input of the sample. */

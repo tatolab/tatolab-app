@@ -9,6 +9,7 @@ import type {
   DescribeNodeTypesToolResult,
   ListNodeTypesToolResult,
   ListAudioCaptureDevicesToolResult,
+  ListVideoCaptureDevicesToolResult,
   ProjectCreationQueued,
   ProjectDependency,
   ProjectTheRuntimeNames,
@@ -117,6 +118,11 @@ export function listNodeTypes(projectDirectory: string): Effect.Effect<ListNodeT
 /** The machine's audio inputs and the monitors of its outputs, the backend's default first, the runtime's `list_audio_capture_devices` answer passed on as the contract types it. */
 export function listAudioCaptureDevices(): Effect.Effect<ListAudioCaptureDevicesToolResult, RuntimeControlFailure, RuntimeControl> {
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_audio_capture_devices", {}));
+}
+
+/** The machine's cameras, the one an unset `device_id` opens first, the runtime's `list_video_capture_devices` answer passed on as the contract types it. */
+export function listVideoCaptureDevices(): Effect.Effect<ListVideoCaptureDevicesToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_video_capture_devices", {}));
 }
 
 /** Each of `nodeTypes`, as the project in `projectDirectory` lists them, described or with why not, the runtime's `describe_node_types` answer passed on as the contract types it. */

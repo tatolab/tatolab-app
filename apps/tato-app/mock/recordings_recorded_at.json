@@ -58,5 +58,8 @@
   },
   "pulse-stage-list-node-types-result": {
     "contract_version": 3
+  },
+  "v4l2-machine-list-video-capture-devices-result": {
+    "contract_version": 5
   }
 }

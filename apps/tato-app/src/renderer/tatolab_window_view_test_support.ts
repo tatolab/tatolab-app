@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, vi } from "vitest";
-import type { SystemMenuBarMenu, TatolabStatus } from "../shared/tatolab_backend_contract";
+import type { NodeTypeDescription, SystemMenuBarMenu, TatolabStatus } from "../shared/tatolab_backend_contract";
 import { nodeUiElementTag } from "@tatolab/tato-app-view-sdk/node_ui_host";
 import { mockStudioNodeUiElements } from "../../mock/mock_node_ui_elements";
 import { createMockTatolabBackend } from "../../mock/mock_tatolab_backend";
@@ -221,4 +221,50 @@ export function tagOfTheStudiosFloatControl(control: string | null): string {
 export function tagOfTheStudiosControl(type: string, control: string | null): string {
   const listed = mockStudioNodeUiElements(window.location.origin, false).find(({ registration }) => registration.kind === "control" && registration.type === type && registration.control === control);
   return nodeUiElementTag(listed ?? expect.unreachable(`the mock lists no ${type} control ${control ?? "default"}`));
+}
+
+export const IMAGE_FILE = "core_nodes.image_file:ImageFile";
+
+export const CORE_NODES_DISTRIBUTION = { source: "installed_distribution", distribution: "tatolab-core-nodes", distribution_version: "0.68.82" } as const;
+
+/**
+ * The mock `backend`'s node types, with Core Nodes' `ImageFile` listed and described as streamlib declares it: the recorded sample
+ * adds no node type taking a project asset, so a test of the asset field lists one itself.
+ */
+export function nodeTypesListingImageFile(backend: Pick<TatolabBackend, "listNodeTypes" | "describeNodeTypes">): Pick<TatolabBackend, "listNodeTypes" | "describeNodeTypes"> {
+  return {
+    listNodeTypes: async (projectDirectory) => {
+      const listing = await backend.listNodeTypes(projectDirectory);
+      const imageFileListed = { node_type: IMAGE_FILE, documentation: "A project image asset, published as an Image.", category: null, kind: "process", described_from: "interpreter" } as const;
+      return { ...listing, sources: [...listing.sources, { ...CORE_NODES_DISTRIBUTION, node_types: [imageFileListed], graph_generators: [], unreadable_modules: [] }] };
+    },
+    describeNodeTypes: async (projectDirectory, nodeTypes) => {
+      const described = await backend.describeNodeTypes(
+        projectDirectory,
+        nodeTypes.filter((nodeType) => nodeType !== IMAGE_FILE),
+      );
+      const imageFileDescribed: NodeTypeDescription = {
+        ...CORE_NODES_DISTRIBUTION,
+        node_type: IMAGE_FILE,
+        described_from: "interpreter",
+        documentation: "A project image asset, published as an Image.",
+        kind: "process",
+        inputs: [
+          {
+            name: "asset",
+            documentation: "",
+            pin_type: { kind: "is", pin_type: { type: "asset", media: ["image"] } },
+            flow: "value",
+            annotations: {},
+            mode: "wire_or_value",
+            default_value: null,
+            lifetime: "kept",
+            value_json_schema: { type: ["object", "null"] },
+          },
+        ],
+        outputs: [{ name: "image", documentation: "", pin_type: { kind: "is", pin_type: { type: "texture" } }, flow: "stream" }],
+      };
+      return { node_types: nodeTypes.includes(IMAGE_FILE) ? [...described.node_types, imageFileDescribed] : described.node_types };
+    },
+  };
 }

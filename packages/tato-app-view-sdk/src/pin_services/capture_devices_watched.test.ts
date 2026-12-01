@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { AudioCaptureDevicesReading, ListedStreamsReading } from "../studio_readings.js";
-import { watchTheAudioCaptureDevices, type AudioCaptureDevicesListedBy } from "./audio_capture_devices_watched.js";
+import { watchTheCaptureDevices, type ListedStreamsWatchedBy } from "./capture_devices_watched.js";
 
 const LISTED: AudioCaptureDevicesReading = { kind: "listed", listing: { audio_backend: "stub-audio", devices: [{ id: "stub-microphone", name: "Stub Microphone", kind: "input" }] } };
 const REFUSED: AudioCaptureDevicesReading = { kind: "not_listed", because: "No runtime answers." };
@@ -9,11 +9,11 @@ const REFUSED: AudioCaptureDevicesReading = { kind: "not_listed", because: "No r
 function connectionAnswering(...readings: [AudioCaptureDevicesReading, ...AudioCaptureDevicesReading[]]) {
   let listingsAsked = 0;
   const streamsListeners = new Set<(reading: ListedStreamsReading) => void>();
-  const connection: AudioCaptureDevicesListedBy = {
-    listAudioCaptureDevices: () => {
-      listingsAsked += 1;
-      return Promise.resolve(readings[Math.min(listingsAsked, readings.length) - 1] ?? readings[0]);
-    },
+  const listTheDevices = (): Promise<AudioCaptureDevicesReading> => {
+    listingsAsked += 1;
+    return Promise.resolve(readings[Math.min(listingsAsked, readings.length) - 1] ?? readings[0]);
+  };
+  const connection: ListedStreamsWatchedBy = {
     watchListedStreams: (listener) => {
       streamsListeners.add(listener);
       return () => streamsListeners.delete(listener);
@@ -22,7 +22,7 @@ function connectionAnswering(...readings: [AudioCaptureDevicesReading, ...AudioC
   const tellTheStreams = (reading: ListedStreamsReading) => {
     for (const listener of streamsListeners) listener(reading);
   };
-  return { connection, tellTheStreams, listingsAsked: () => listingsAsked, streamWatchesOpen: () => streamsListeners.size };
+  return { connection, listTheDevices, tellTheStreams, listingsAsked: () => listingsAsked, streamWatchesOpen: () => streamsListeners.size };
 }
 
 const flush = async () => {
@@ -30,9 +30,9 @@ const flush = async () => {
 };
 
 test("the devices are listed as the watch starts, and again once the runtime lists streams after it did not", async () => {
-  const { connection, tellTheStreams, listingsAsked } = connectionAnswering(REFUSED, LISTED);
+  const { connection, listTheDevices, tellTheStreams, listingsAsked } = connectionAnswering(REFUSED, LISTED);
   const readings: AudioCaptureDevicesReading[] = [];
-  watchTheAudioCaptureDevices(connection, (reading) => readings.push(reading));
+  watchTheCaptureDevices(connection, listTheDevices, (reading) => readings.push(reading));
   await flush();
   expect(readings).toEqual([REFUSED]);
 
@@ -48,9 +48,9 @@ test("the devices are listed as the watch starts, and again once the runtime lis
 });
 
 test("a stopped watch hands on no listing still answering, and stops watching the listed streams", async () => {
-  const { connection, streamWatchesOpen } = connectionAnswering(LISTED);
+  const { connection, listTheDevices, streamWatchesOpen } = connectionAnswering(LISTED);
   const readings: AudioCaptureDevicesReading[] = [];
-  const stop = watchTheAudioCaptureDevices(connection, (reading) => readings.push(reading));
+  const stop = watchTheCaptureDevices(connection, listTheDevices, (reading) => readings.push(reading));
   stop();
   await flush();
   expect(readings).toEqual([]);
