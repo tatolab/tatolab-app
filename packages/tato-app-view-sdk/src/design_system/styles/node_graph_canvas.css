@@ -67,7 +67,13 @@
   background: var(--node-graph-kind-colour);
   color: var(--studio-graph-kind-mark-ink);
 }
-.node-graph-card-kind-mark-letters { font-family: var(--font-mono); font-size: 10px; font-style: italic; font-weight: 600; line-height: 1; letter-spacing: -0.04em; }
+.node-graph-card-kind-mark[data-node-graph-card-kind-mark-look="glyph"] {
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  background: none;
+  color: var(--fg-3);
+}
 .node-graph-card-type { color: color-mix(in srgb, var(--node-graph-kind-colour) 45%, var(--fg)); }
 .node-graph-card-language-tag {
   padding: 0 4px;

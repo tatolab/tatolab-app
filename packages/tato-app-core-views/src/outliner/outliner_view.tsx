@@ -9,6 +9,7 @@ import { Code, ExternalLink, ListFilter, Plus } from "lucide-react";
 import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button";
 import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggle_icon_button";
 import { ToggleChip } from "@tatolab/tato-app-view-sdk/design_system/toggle_chip";
+import { NodeGraphCardKindMark } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card_kind_mark";
 import type { NodeGraphCardKind } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
 import { studioIconNamed } from "@tatolab/tato-app-view-sdk/design_system/support/studio_icons";
 import { useNodeTypesOfTheProject } from "../shared/use_node_types_of_the_project";
@@ -36,11 +37,11 @@ import {
 const NO_STREAMS_LISTED: readonly string[] = [];
 
 /** The kinds of node the filter offers, each with its chip's words. */
-const KINDS_THE_FILTER_OFFERS: readonly { look: NodeGraphCardKind["look"]; words: string }[] = [
-  { look: "function", words: "Functions" },
-  { look: "process", words: "Processes" },
-  { look: "shader", words: "Shaders" },
-  { look: "subgraph", words: "Subgraphs" },
+const KINDS_THE_FILTER_OFFERS: readonly { kind: NodeGraphCardKind; words: string }[] = [
+  { kind: { look: "function", language: null }, words: "Functions" },
+  { kind: { look: "process" }, words: "Processes" },
+  { kind: { look: "shader" }, words: "Shaders" },
+  { kind: { look: "subgraph" }, words: "Subgraphs" },
 ];
 const NO_ROWS_SELECTED = { picked_last: null, all: new Set<string>() };
 
@@ -179,11 +180,11 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
       </StudioViewToolbarTools>
       {(isTheFilterShown || isFiltering) && (
         <div className="flex flex-wrap gap-1 px-2 pb-1.5" role="group" aria-label="Filter the nodes" data-outliner-filter="">
-          {KINDS_THE_FILTER_OFFERS.map(({ look, words }) => (
+          {KINDS_THE_FILTER_OFFERS.map(({ kind, kind: { look }, words }) => (
             <ToggleChip
               key={look}
               words={words}
-              mark={<span aria-hidden className="size-1.5 rounded-[2px]" style={{ background: `var(--studio-graph-kind-${look})` }} />}
+              mark={<NodeGraphCardKindMark kind={kind} look="glyph" />}
               isOn={filter.kinds.has(look)}
               onToggled={(isOn) => toggleTheKind(look, isOn)}
               data-outliner-filter-kind={look}

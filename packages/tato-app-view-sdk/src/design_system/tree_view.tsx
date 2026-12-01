@@ -32,7 +32,7 @@ export interface TreeViewRow {
   expansion: TreeRowExpansion;
   /** What a search field over the tree holds: the part of the label or aside it matches is marked. */
   searchWords?: string;
-  /** The kind mark a graph node's card leads its header with, drawn in place of the icon, so the node reads the same in the tree and on the canvas. */
+  /** A graph node's kind, drawn in place of the icon as its kind's icon alone in the quiet ink of the icons beside it; its card on the canvas carries the same icon in its kind's colour. */
   kindMark?: NodeGraphCardKind;
 }
 
@@ -249,8 +249,8 @@ export function TreeView({
               {row.kindMark === undefined ? (
                 <RowIcon className={cn("size-3.5 shrink-0", isCurrent ? "text-brand-text" : "text-fg-3")} strokeWidth={isCurrent ? 2 : 1.5} aria-hidden />
               ) : (
-                <span className="flex shrink-0 [&_.node-graph-card-kind-mark]:size-3.5" data-tree-row-kind={row.kindMark.look}>
-                  <NodeGraphCardKindMark kind={row.kindMark} />
+                <span className="flex shrink-0" data-tree-row-kind={row.kindMark.look}>
+                  <NodeGraphCardKindMark kind={row.kindMark} look="glyph" />
                 </span>
               )}
               <span className={cn("min-w-0 flex-1 truncate", row.isMachineWords && "font-mono text-2xs", row.isHeading && "font-semibold", isCurrent && "font-medium", row.tone === "imports" && "text-studio-imports")}>

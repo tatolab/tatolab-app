@@ -4,7 +4,7 @@ import { Toggle } from "./ui/toggle";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { FULL_STRENGTH_FOCUS_RING_CLASS_NAMES } from "./support/full_strength_focus_ring";
 
-/** A rounded chip that is on or off, pressed while on, as one of a row of filters a person picks any number of; `mark` leads its words, as a kind's colour. */
+/** A rounded chip that is on or off, pressed while on, as one of a row of filters a person picks any number of; `mark` leads its words, as a kind's icon. */
 export function ToggleChip({ words, mark, isOn, onToggled, ...controlDataAttributes }: { words: string; mark?: ReactNode; isOn: boolean; onToggled: (isOn: boolean) => void } & ControlDataAttributes) {
   return (
     <Toggle
