@@ -53,6 +53,7 @@ export const NO_PROJECT: ProjectAControlReaches = {
   watchProjectAssets: () => () => undefined,
   watchPortViewer: () => () => undefined,
   listAudioCaptureDevices: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
+  listVideoCaptureDevices: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
   watchListedStreams: () => () => undefined,
 };
 
@@ -62,6 +63,7 @@ export const NO_STUDIO_CALLS: NodeUiElementHost = {
   readAssetPreview: () => Promise.resolve({ kind: "not_read", because: "no Studio in this test" }),
   watchProjectAssets: () => () => undefined,
   watchAudioCaptureDevices: () => () => undefined,
+  watchVideoCaptureDevices: () => () => undefined,
   watchWhatIsWiredInto: () => () => undefined,
   inputControlFor: () => Promise.reject(new Error("no Studio in this test")),
 };

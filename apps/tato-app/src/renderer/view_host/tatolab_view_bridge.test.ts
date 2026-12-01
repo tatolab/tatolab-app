@@ -1,5 +1,5 @@
 import type { ListedNodeUiElement, NodeUiElementsReading } from "@tatolab/tato-app-view-sdk/node_ui_host";
-import type { AudioCaptureDevicesReading, ProjectActionRefusal, StudioViewListed } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { AudioCaptureDevicesReading, ProjectActionRefusal, StudioViewListed, VideoCaptureDevicesReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { readTatolabViewManifest } from "@tatolab/tato-app-view-sdk/studio_host";
 import {
   connectToTatoAppOverPort,
@@ -155,6 +155,10 @@ function recordingHostServices() {
     { kind: "listed", listing: { audio_backend: "stub-audio", devices: [{ id: "stub-microphone", name: "Stub Microphone", kind: "input" }] } },
     { kind: "not_listed", because: "No runtime answers." },
   ];
+  const videoCaptureDeviceReadingsToAnswer: VideoCaptureDevicesReading[] = [
+    { kind: "listed", listing: { video_backend: "stub-video", devices: [{ id: "stub-usb-camera", name: "Stub USB Camera" }] } },
+    { kind: "not_listed", because: "No runtime answers." },
+  ];
   const hostServices: StudioViewHostServices = {
     watchOpenProject: (listener) => {
       listener({ kind: "none_open" });
@@ -217,6 +221,7 @@ function recordingHostServices() {
         : { kind: "not_read", because: "read_asset_preview failed: asset c-uuid has no preview picture; the runtime makes one for an image" };
     },
     listAudioCaptureDevices: async () => audioCaptureDeviceReadingsToAnswer.shift() ?? { kind: "not_listed", because: "This test answers no more listings." },
+    listVideoCaptureDevices: async () => videoCaptureDeviceReadingsToAnswer.shift() ?? { kind: "not_listed", because: "This test answers no more listings." },
     deleteAssetFromTheProject: async (projectFolder, asset) => {
       assetChangesAsked.push(["delete", projectFolder, asset]);
       return { kind: "changed" };
@@ -491,6 +496,15 @@ describe("a view's connection to Studio, through the one bridge every view is se
       listing: { audio_backend: "stub-audio", devices: [{ id: "stub-microphone", name: "Stub Microphone", kind: "input" }] },
     });
     expect(await connection.listAudioCaptureDevices()).toEqual({ kind: "not_listed", because: "No runtime answers." });
+  });
+
+  it("lists the machine's cameras as the runtime answered, a refusal in its words", async () => {
+    const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
+    expect(await connection.listVideoCaptureDevices()).toEqual({
+      kind: "listed",
+      listing: { video_backend: "stub-video", devices: [{ id: "stub-usb-camera", name: "Stub USB Camera" }] },
+    });
+    expect(await connection.listVideoCaptureDevices()).toEqual({ kind: "not_listed", because: "No runtime answers." });
   });
 
   it("reads an asset's preview picture, a refusal in the runtime's words", async () => {

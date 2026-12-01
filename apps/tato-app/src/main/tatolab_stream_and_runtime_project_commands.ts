@@ -10,6 +10,7 @@ import {
   describeStreamAction,
   describeStreamGraph,
   listAudioCaptureDevices,
+  listVideoCaptureDevices,
   listProjectAssets,
   listProjectFiles,
   listNodeTypes,
@@ -122,6 +123,7 @@ type StreamAndRuntimeProjectCommandName =
   | "describe_stream_graph"
   | "list_node_types"
   | "list_audio_capture_devices"
+  | "list_video_capture_devices"
   | "describe_node_types"
   | "list_project_assets"
   | "remove_project"
@@ -157,6 +159,7 @@ export function streamAndRuntimeProjectCommandHandlersOf(
       projectFolderTheWindowMayAskTheRuntimeAbout(project_directory, commandFromWindow).pipe(Effect.flatMap(listNodeTypes)),
     ),
     list_audio_capture_devices: windowCommand(studioRuntime, "list_audio_capture_devices", Schema.Undefined, () => listAudioCaptureDevices()),
+    list_video_capture_devices: windowCommand(studioRuntime, "list_video_capture_devices", Schema.Undefined, () => listVideoCaptureDevices()),
     describe_node_types: windowCommand(studioRuntime, "describe_node_types", DescribeNodeTypesArguments, ({ project_directory, node_types }, commandFromWindow) =>
       projectFolderTheWindowMayAskTheRuntimeAbout(project_directory, commandFromWindow).pipe(Effect.flatMap((projectFolder) => describeNodeTypes(projectFolder, node_types))),
     ),
