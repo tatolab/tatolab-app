@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Lays streamlib's runtime unit into a Tatolab.app that @electron/packager produced, as the helper
 # bundle Contents/Helpers/Tatolab Runtime.app, whose tatolabd the app runs as its child:
-#   <helper>/Contents/Info.plist                          its own bundle id, com.tatolab.runtime, and
-#                                                         the usage strings macOS credits it for
+#   <helper>/Contents/Info.plist                          its own bundle id, com.tatolab.runtime, the
+#                                                         app's name, and the usage strings macOS
+#                                                         credits it for
+#   <helper>/Contents/Resources/icon.icns                 the app's icon, which macOS shows beside it
 #   <helper>/Contents/MacOS/tatolabd, tatolab-cli          the runtime and the CLI (bin/tatolab: the
 #                                                         filesystem is case-insensitive, so "tatolab"
 #                                                         would fold onto the app's own "Tatolab")
@@ -243,6 +245,7 @@ cp "$runtime_helper_info_plist_template" "$helper_contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$app_version" "$helper_contents/Info.plist"
 plutil -replace CFBundleVersion -string "$app_version" "$helper_contents/Info.plist"
 plutil -lint -s "$helper_contents/Info.plist"
+cp "$tato_app_root/packaging/icons/icon.icns" "$helper_contents/Resources/icon.icns"
 
 install -m 0755 "$runtime_unit_directory/bin/tatolabd" "$helper_contents/MacOS/tatolabd"
 install -m 0755 "$runtime_unit_directory/bin/tatolab" "$helper_contents/MacOS/tatolab-cli"
