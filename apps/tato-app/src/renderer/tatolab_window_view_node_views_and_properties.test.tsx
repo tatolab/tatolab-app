@@ -340,14 +340,14 @@ describe("the studio", () => {
     const sampleRate = portRow("sample_rate") ?? expect.unreachable("no sample_rate row in Properties");
     expect(sampleRate.querySelector(".node-graph-pin-mark")?.getAttribute("data-pin-type")).toBe("integer");
     expect([...sampleRate.querySelectorAll("[data-property-port-linked-end]")].map((linkedEnd) => linkedEnd.getAttribute("data-property-port-linked-end"))).toEqual(["Flash › flashes"]);
-    // Every input's pill has its socket-wide slot before it, with no mark after its name saying a change rebuilds the node, so the pills line up.
+    // Every input's pill starts with its socket-wide slot before its name, with no mark after its name saying a change rebuilds the node, so the names line up.
     const inputRows = [...coreViewPage("properties").querySelectorAll('[data-properties-port-direction="input"]')];
-    expect(inputRows.map((row) => row.querySelector("[data-property-pill] > :first-child > .node-graph-pin-mark-slot") !== null)).toEqual([true, true, true, true]);
+    expect(inputRows.map((row) => row.querySelector("[data-property-pill-name] > :first-child > .node-graph-pin-mark-slot") !== null)).toEqual([true, true, true, true]);
     expect(sampleRate.querySelector("[data-properties-port-name] ~ :not(.sr-only)")).toBeNull();
 
     fireEvent.click(card("warmth_base"));
     await waitFor(() => expect(portRow("pin_type")).not.toBeNull());
-    expect([...coreViewPage("properties").querySelectorAll('[data-properties-port-direction="input"]')].every((row) => row.querySelector("[data-property-pill] > :first-child > .node-graph-pin-mark-slot")?.matches(":empty"))).toBe(true);
+    expect([...coreViewPage("properties").querySelectorAll('[data-properties-port-direction="input"]')].every((row) => row.querySelector("[data-property-pill-name] > :first-child > .node-graph-pin-mark-slot")?.matches(":empty"))).toBe(true);
   });
 
   it("narrows Properties to the matching properties from its toolbar's search field, and shows them all again once cleared", async () => {

@@ -59,7 +59,10 @@ describe("the studio", () => {
 
     fireEvent.click(outlinerRow(mainNodeRowId("kaleidoscope")));
     await waitFor(() => expect(outlinerRow(mainNodeRowId("kaleidoscope")).getAttribute("aria-selected")).toBe("true"));
-    await waitFor(() => expect(coreViewPage("properties").body.textContent).toContain("Kaleidoscope"));
+    await waitFor(() => expect(coreViewPage("properties").querySelector<HTMLInputElement>('input[aria-label="Node name"]')?.value).toBe("Kaleidoscope"));
+    // The heading is the node's name alone: its type, the same words, and its id stay out of it, the id copied from its menu.
+    expect(coreViewPage("properties").querySelector("[data-properties-node-type]")).toBeNull();
+    expect(coreViewPage("properties").querySelector('[data-properties-node-menu="kaleidoscope"]')).not.toBeNull();
 
     const outlinerFrame = document.querySelector<HTMLIFrameElement>('[data-studio-area="outliner"] iframe[data-tatolab-view="outliner"]') ?? expect.unreachable("no Outliner frame");
     expect(outlinerFrame.hasAttribute("sandbox")).toBe(false);

@@ -11,7 +11,11 @@ import { MatchedWords } from "./matched_words";
 import type { PinType } from "../pin_type_readings";
 import { pinTypeKeyOfTheType } from "../pin_model/pin_type_words";
 
-/** A titled group of a details panel that folds away, as Blender's and Unreal's property panels do; open at first. */
+/**
+ * A titled group of a details panel that folds away, open at first: its title in sentence case on the panel's own
+ * margin with its count beside it, as Figma's and Linear's side panels title theirs, and the chevron that folds it at
+ * the far end, shown while the pointer rests on the title or while it is folded.
+ */
 export function PropertySection({
   title,
   aside,
@@ -30,18 +34,20 @@ export function PropertySection({
       <h3 className="m-0">
         <button
           type="button"
-          className="flex h-7 w-full items-center gap-1.5 px-2 text-left text-2xs font-semibold tracking-[0.06em] text-fg-3 uppercase hover:text-fg-2"
+          className="group/section-title flex h-8 w-full items-center gap-1.5 pr-3 pl-4 text-left text-xs font-semibold text-fg-2 outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           aria-expanded={isOpen}
           aria-controls={contentsId}
           onClick={() => setIsOpen(!isOpen)}
         >
-          <ChevronIcon className="size-3.5 shrink-0 text-fg-3" strokeWidth={1.75} aria-hidden />
           <span className="truncate">{title}</span>
-          {aside !== undefined && <span className="ml-auto shrink-0 font-normal tracking-normal normal-case">{aside}</span>}
+          {aside !== undefined && <span className="shrink-0 font-normal text-fg-3" data-property-section-aside="">{aside}</span>}
+          <span className={cn("ml-auto flex size-6 shrink-0 items-center justify-center text-fg-3", isOpen && "opacity-0 group-hover/section-title:opacity-100 group-focus-visible/section-title:opacity-100")}>
+            <ChevronIcon className="size-3.5" strokeWidth={1.75} aria-hidden />
+          </span>
         </button>
       </h3>
       {isOpen && (
-        <div id={contentsId} className="flex min-w-0 flex-col gap-[3px] pr-2 pb-2.5 pl-[22px]">
+        <div id={contentsId} className="flex min-w-0 flex-col gap-1 pr-3 pb-3 pl-4">
           {children}
         </div>
       )}
@@ -338,8 +344,8 @@ const PILL_VALUE_CLASS_NAMES: Record<PropertyValueComesFrom, string> = {
   live: "[--property-value-colour:var(--fg)] [--property-value-weight:500] shadow-[inset_2px_0_0_var(--warn)]",
 };
 
-/** A port row's columns: its pill, and room at its end for its reset, the word Live or its promotion. */
-const PORT_ROW_GRID_CLASS_NAMES = "grid-cols-[minmax(0,1fr)_minmax(1.25rem,auto)]";
+/** A port row's columns: its pill, and a column as wide on every row at its end for its reset, the word Live or its promotion, so every pill ends at one edge. */
+const PORT_ROW_GRID_CLASS_NAMES = "grid-cols-[minmax(0,1fr)_1.5rem]";
 
 /**
  * A port of the node as one pill, as ComfyUI draws a node's widgets: its name on the left, which tells its type,
@@ -348,7 +354,8 @@ const PORT_ROW_GRID_CLASS_NAMES = "grid-cols-[minmax(0,1fr)_minmax(1.25rem,auto)
  * number, and a ranged number fills as far as it lies across its range in its pin's colour. A value made of several
  * parts, a list or lines of text go under the name. A wired input's pill steps back to an outline and names the node and
  * port feeding it, and an output's names each input it feeds. Its socket sits outside the pill on the left, in its pin's
- * colour; its reset or the word Live while Perform holds it, and its promotion, sit outside it on the right.
+ * colour, starts the pill, so every pill lines up with its section's title; its reset or the word Live while Perform holds it,
+ * and its promotion, sit outside it on the right.
  */
 export function PropertyPortRow({
   direction,
@@ -375,7 +382,7 @@ export function PropertyPortRow({
   typeWords: string;
   /** Its pin type's key, whose socket colour fills a ranged number; absent for a port with no exact type. */
   pinTypeKey?: string;
-  /** The mark before its pill, in a slot as wide on every row, so every pill lines up. */
+  /** The mark that starts its pill, in a slot as wide on every row, so every name lines up. */
   pinMark: ReactNode;
   meaning?: string;
   linkedEnds: readonly PropertyPortLinkedEnd[];
@@ -410,7 +417,8 @@ export function PropertyPortRow({
       }
       isWide
       control={
-        <span className="relative z-10 flex max-w-[45%] min-w-0 shrink-0 items-center self-start" data-property-pill-name>
+        <span className="relative z-10 flex max-w-[60%] min-w-0 shrink-0 items-center gap-1.5 self-start" data-property-pill-name>
+          <span className="flex shrink-0">{pinMark}</span>
           <span className="flex h-[26px] min-w-0 items-center truncate text-xs text-fg-2" data-properties-port-name>
             <MatchedWords words={portName} searchWords={searchWords} />
           </span>
@@ -431,7 +439,7 @@ export function PropertyPortRow({
       <div className={cn("grid min-w-0 items-start gap-1", PORT_ROW_GRID_CLASS_NAMES)}>
         <div
           className={cn(
-            "relative flex min-h-[26px] min-w-0 flex-wrap items-center gap-x-2 rounded-[6px] pr-1.5 pl-2.5 [--property-pill-name-room:45%] has-[[data-stacks-under-its-name]]:pb-1.5",
+            "relative flex min-h-[26px] min-w-0 flex-wrap items-center gap-x-2 rounded-[6px] pr-1.5 pl-2 [--property-pill-name-room:60%] has-[[data-stacks-under-its-name]]:pb-1.5",
             isLinked || unlinkedValue === undefined ? "shadow-[inset_0_0_0_1px_var(--line-strong)]" : "bg-studio-control hover:bg-studio-pill-hover",
             !isLinked && valueComesFrom !== undefined && PILL_VALUE_CLASS_NAMES[valueComesFrom],
             "[--property-range-fill:color-mix(in_oklab,var(--node-graph-pin-colour,var(--studio-range-fill))_26%,transparent)]",
@@ -440,7 +448,6 @@ export function PropertyPortRow({
           data-property-value-comes-from={isLinked ? undefined : valueComesFrom}
           data-property-pill
         >
-          <span className="absolute top-[9px] -left-[14px] flex">{pinMark}</span>
           {name}
           <div
             className={cn(
@@ -482,7 +489,7 @@ export function PropertyPortRow({
         </div>
       )}
       {refusal !== null && (
-        <div className="min-w-0 pl-2.5" data-property-refusal>
+        <div className="min-w-0 pl-2" data-property-refusal>
           <RefusalLine words={refusal} layout="under_field" />
         </div>
       )}
