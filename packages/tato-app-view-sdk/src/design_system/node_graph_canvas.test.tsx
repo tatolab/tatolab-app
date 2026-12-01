@@ -823,7 +823,7 @@ describe("a card's live output", () => {
     await vi.waitFor(() => expect(container.querySelector("[data-live-output-of]")).toBeNull());
   });
 
-  it("is drawn on a card the pointer has rested on, and taken off soon after it leaves", async () => {
+  it("is drawn on a card the pointer has rested on, kept while the pointer comes back soon, and taken off soon after it leaves", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       const { container } = render(canvasWithLiveOutput([]));
@@ -832,6 +832,13 @@ describe("a card's live output", () => {
       act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_SHOWN_AFTER_RESTING_MS - 1));
       expect(container.querySelector('[data-live-output-of="blur"]')).toBeNull();
       act(() => vi.advanceTimersByTime(1));
+      expect(container.querySelector('[data-live-output-of="blur"]')).not.toBeNull();
+
+      fireEvent.pointerLeave(blur);
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS - 1));
+      expect(container.querySelector('[data-live-output-of="blur"]')).not.toBeNull();
+      fireEvent.pointerEnter(blur);
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS));
       expect(container.querySelector('[data-live-output-of="blur"]')).not.toBeNull();
 
       fireEvent.pointerLeave(blur);
