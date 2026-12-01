@@ -4,6 +4,8 @@ import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { RightClickMenu } from "./menus";
 import { studioIconNamed, type StudioIconName } from "./support/studio_icons";
 import { MatchedWords } from "./matched_words";
+import { NodeGraphCardKindMark } from "./node_graph/node_card_kind_mark";
+import type { NodeGraphCardKind } from "./support/node_graph_canvas_contract";
 
 /** Whether a row holds others, and whether they show under it. */
 export type TreeRowExpansion = "leaf" | "expanded" | "collapsed";
@@ -30,6 +32,8 @@ export interface TreeViewRow {
   expansion: TreeRowExpansion;
   /** What a search field over the tree holds: the part of the label or aside it matches is marked. */
   searchWords?: string;
+  /** The kind mark a graph node's card leads its header with, drawn in place of the icon, so the node reads the same in the tree and on the canvas. */
+  kindMark?: NodeGraphCardKind;
 }
 
 const TREE_ROW_TONE_CLASS_NAMES: Record<NonNullable<TreeViewRow["tone"]>, string> = {
@@ -115,6 +119,7 @@ export function TreeView({
   columnHeadings,
   rightClickChoicesOfRow,
   dragOfTheRow,
+  hoverActionsOfRow,
 }: {
   label: string;
   /** The rows that show, in order: a collapsed row's rows are left out. */
@@ -132,6 +137,8 @@ export function TreeView({
   rightClickChoicesOfRow?: (rowId: string) => ReactNode | null;
   /** What dragging the row `rowId` carries, put on the drag as it starts; `null`, or left out, for a row that does not drag. */
   dragOfTheRow?: (rowId: string) => ((dataTransfer: DataTransfer) => void) | null;
+  /** The buttons that show at the row `rowId`'s end, over its aside, while the pointer rests on it or it holds the focus; `null`, or left out, for none. */
+  hoverActionsOfRow?: (rowId: string) => ReactNode | null;
 }) {
   const treeElement = useRef<HTMLDivElement>(null);
   const [focusedRowId, setFocusedRowId] = useState<string | null>(null);
@@ -188,6 +195,7 @@ export function TreeView({
         const isCurrent = row.isCurrent === true;
         const rightClickChoices = rightClickChoicesOfRow?.(row.row_id) ?? null;
         const putTheDragOn = dragOfTheRow?.(row.row_id) ?? null;
+        const hoverActions = hoverActionsOfRow?.(row.row_id) ?? null;
         const rowElement = (
           <div
             key={row.row_id}
@@ -238,13 +246,24 @@ export function TreeView({
               {row.expansion !== "leaf" && <ChevronRight className={cn("size-3 transition-transform", row.expansion === "expanded" && "rotate-90")} strokeWidth={2} />}
             </span>
             <span className={cn("flex min-w-0 flex-1 items-center gap-1.5 px-1", TREE_ROW_TONE_CLASS_NAMES[row.tone ?? "plain"], (row.tone ?? "plain") === "plain" && "group-hover/tree-row:text-fg", (row.isHeading || isCurrent || isSelected) && "text-fg")}>
-              <RowIcon className={cn("size-3.5 shrink-0", isCurrent ? "text-brand-text" : "text-fg-3")} strokeWidth={isCurrent ? 2 : 1.5} aria-hidden />
+              {row.kindMark === undefined ? (
+                <RowIcon className={cn("size-3.5 shrink-0", isCurrent ? "text-brand-text" : "text-fg-3")} strokeWidth={isCurrent ? 2 : 1.5} aria-hidden />
+              ) : (
+                <span className="flex shrink-0 [&_.node-graph-card-kind-mark]:size-3.5" data-tree-row-kind={row.kindMark.look}>
+                  <NodeGraphCardKindMark kind={row.kindMark} />
+                </span>
+              )}
               <span className={cn("min-w-0 flex-1 truncate", row.isMachineWords && "font-mono text-2xs", row.isHeading && "font-semibold", isCurrent && "font-medium", row.tone === "imports" && "text-studio-imports")}>
                 <MatchedWords words={row.label} searchWords={row.searchWords ?? ""} />
               </span>
               {row.aside !== undefined && (
-                <span className={cn(TREE_ASIDE_COLUMN_CLASS_NAMES, isSelected ? "text-fg-2" : "text-fg-3")}>
+                <span className={cn(TREE_ASIDE_COLUMN_CLASS_NAMES, isSelected ? "text-fg-2" : "text-fg-3", hoverActions !== null && "group-focus-within/tree-row:hidden group-hover/tree-row:hidden")}>
                   <MatchedWords words={row.aside} searchWords={row.searchWords ?? ""} />
+                </span>
+              )}
+              {hoverActions !== null && (
+                <span className="hidden shrink-0 items-center gap-0.5 group-focus-within/tree-row:flex group-hover/tree-row:flex" data-tree-row-hover-actions="">
+                  {hoverActions}
                 </span>
               )}
             </span>
@@ -263,3 +282,4 @@ export function TreeView({
     </div>
   );
 }
+

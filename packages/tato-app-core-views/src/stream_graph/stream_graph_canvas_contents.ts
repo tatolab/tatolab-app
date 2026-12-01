@@ -10,7 +10,6 @@ import type {
   NodeGraphCanvasNode,
   NodeGraphCanvasNote,
   NodeGraphCardCondition,
-  NodeGraphCardKind,
   NodeGraphLinkLook,
 } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
 import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
@@ -29,6 +28,7 @@ import {
 import { descriptionWords, nodeInputs, nodeOutputs, type WiresReadAt } from "../shared/node_pins_of_the_graph";
 import { isANameTheCodeGave, nodeTitle, nodeTypeClassName } from "../shared/node_words";
 import { linkIdAsTheCanvasKeysIt } from "../shared/stream_graph_edits";
+import { cardKindOf } from "../shared/node_card_kind";
 import { diagnosticsAtTheLink, diagnosticsAtTheNode, doesTheDiagnosticWarn, theDiagnosticShown } from "../shared/stream_condition_words";
 
 /** The diagnostics a node's own fields already carry, which its card shows from them. */
@@ -119,27 +119,6 @@ function typeNameOnTheCard(node: StreamGraphNode): string | null {
   return isANameTheCodeGave(node.name, node.type)
     ? nodeTypeClassName(node.type)
     : null;
-}
-
-/**
- * What kind of node `node`'s card shows: a subgraph by how it came to be, any other node by how the runtime says its code
- * runs, with a function's language; `unknown` where the runtime names no kind, as for a type nothing registers.
- */
-function cardKindOf(node: StreamGraphNode): NodeGraphCardKind {
-  if (fragmentOfTheNode(node) !== null)
-    return { look: fragmentKindOfTheNode(node) === "placed_stream" ? "placed_stream" : "subgraph" };
-  switch (node.kind) {
-    case "process":
-    case "shader":
-      return { look: node.kind };
-    case "function":
-      return { look: "function", language: node.language ?? null };
-    case "fragment":
-      return { look: "subgraph" };
-    case undefined:
-    case null:
-      return { look: "unknown" };
-  }
 }
 
 /** Whether `a` and `b` hold the same values; it compares JSON-shaped data only (plain objects, arrays and primitives), as a `NodeGraphCanvasNode` is. */

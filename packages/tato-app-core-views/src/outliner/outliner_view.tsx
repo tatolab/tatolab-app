@@ -5,7 +5,11 @@ import { SearchField } from "@tatolab/tato-app-view-sdk/design_system/search_fie
 import { StudioViewToolbarTools } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import { IconButtonMenu, MenuItem, MenuItemThatCannotBeChosen, RightClickMenuItem, RightClickMenuItemThatCannotBeChosen } from "@tatolab/tato-app-view-sdk/design_system/menus";
-import { Code, Plus } from "lucide-react";
+import { Code, ExternalLink, ListFilter, Plus } from "lucide-react";
+import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button";
+import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggle_icon_button";
+import { ToggleChip } from "@tatolab/tato-app-view-sdk/design_system/toggle_chip";
+import type { NodeGraphCardKind } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
 import { studioIconNamed } from "@tatolab/tato-app-view-sdk/design_system/support/studio_icons";
 import { useNodeTypesOfTheProject } from "../shared/use_node_types_of_the_project";
 import { useStreamGraphEditsSentToTheRuntime } from "../shared/stream_graph_edit_sending";
@@ -17,7 +21,10 @@ import { CoreViewFrame } from "../shared/core_view_page";
 import { RefusalOfTheLatestAskBar, useRefusalOfTheLatestAsk } from "../shared/refusal_of_the_latest_ask";
 import { useRowExpansionKeptInSettings } from "../shared/row_expansion_kept_in_settings";
 import {
+  doesTheFilterListEveryNode,
   groupOfTheSelectedNodes,
+  OUTLINER_FILTER_OF_EVERY_NODE,
+  type OutlinerFilter,
   outlinerRowIdsOfTheSelection,
   outlinerTreeOfTheProject,
   selectionAfterTheOutlinerPick,
@@ -27,7 +34,14 @@ import {
 } from "./outliner_tree_of_the_project";
 
 const NO_STREAMS_LISTED: readonly string[] = [];
-const OUTLINER_COLUMN_HEADINGS = { label: "Label", aside: "Type" };
+
+/** The kinds of node the filter offers, each with its chip's words. */
+const KINDS_THE_FILTER_OFFERS: readonly { look: NodeGraphCardKind["look"]; words: string }[] = [
+  { look: "function", words: "Functions" },
+  { look: "process", words: "Processes" },
+  { look: "shader", words: "Shaders" },
+  { look: "subgraph", words: "Subgraphs" },
+];
 const NO_ROWS_SELECTED = { picked_last: null, all: new Set<string>() };
 
 /** The latest graph of each stream of `streams`, by stream id, watched for as long as the stream is among them. */
@@ -79,8 +93,11 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
     groupTheSelectedNodes();
   };
   const [searchWords, setSearchWords] = useState("");
+  const [isTheFilterShown, showTheFilter] = useState(false);
+  const [filter, setFilter] = useState<OutlinerFilter>(OUTLINER_FILTER_OF_EVERY_NODE);
+  const isFiltering = !doesTheFilterListEveryNode(filter);
   const [expansionChoicesWhileSearching, setExpansionChoicesWhileSearching] = useState<OutlinerRowExpansionChoices>({});
-  const isSearching = searchWords.trim() !== "";
+  const isSearching = searchWords.trim() !== "" || isFiltering;
   const outlinerRows = useMemo(
     () =>
       openProject?.kind === "read"
@@ -91,17 +108,34 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
             activeStreamTab?.stream ?? null,
             isSearching ? expansionChoicesWhileSearching : expansionChoices,
             searchWords,
+            filter,
           )
         : [],
-    [openProject, listedStreams, streamGraphs, activeStreamTab, expansionChoices, expansionChoicesWhileSearching, isSearching, searchWords],
+    [openProject, listedStreams, streamGraphs, activeStreamTab, expansionChoices, expansionChoicesWhileSearching, isSearching, searchWords, filter],
   );
   if (openProject === null) return null;
   if (openProject.kind === "none_open") return <WaitingState title="No project is open" explanation="Open or create one from the File menu." />;
   if (openProject.kind === "unreadable") return <WaitingState isFailure title={`${openProject.folder} can't be read`} explanation={openProject.refusal} />;
   const rowsOfTheSelection = selection === null ? NO_ROWS_SELECTED : outlinerRowIdsOfTheSelection(selection);
+  const toggleTheKind = (look: NodeGraphCardKind["look"], isOn: boolean) =>
+    setFilter((filterSoFar) => {
+      const kinds = new Set(filterSoFar.kinds);
+      if (isOn) kinds.add(look);
+      else kinds.delete(look);
+      return { kinds };
+    });
   const meaningOfRow = (rowId: string) => outlinerRows.find((outlinerRow) => outlinerRow.row.row_id === rowId)?.meaning ?? { kind: "nothing_to_select" as const };
   const codeOfTheNodeTypeOf = (nodeType: string) => codeOfTheNodeType(nodeTypesReading, openProject.open_project.imports, nodeType);
   const openTheCodeOf = (nodeType: string) => showTheRefusalOf("Didn't open the code:", openTheCodeOfTheNodeType(connection, codeOfTheNodeTypeOf(nodeType)));
+  const openTheStreamTab = (meaning: { stream: string; project_name: string; display_name: string }) =>
+    showTheRefusalOf("Didn't open the stream:", connection.openStreamTab({ stream: meaning.stream, project_name: meaning.project_name, display_name: meaning.display_name }));
+  const hoverActionsOfRow = (rowId: string) => {
+    const meaning = meaningOfRow(rowId);
+    if (meaning.kind === "stream") return <IconButton icon={ExternalLink} label={`Open ${meaning.display_name} in a tab`} size="compact" onPressed={() => openTheStreamTab(meaning)} data-outliner-row-action="open_stream" />;
+    if (meaning.kind !== "node") return null;
+    const code = codeOfTheNodeTypeOf(meaning.node_type);
+    return code.kind === "opens" ? <IconButton icon={Code} label="Edit code" size="compact" onPressed={() => openTheCodeOf(meaning.node_type)} data-outliner-row-action="edit_code" /> : null;
+  };
   const rightClickChoicesOfRow = (rowId: string) => {
     const meaning = meaningOfRow(rowId);
     if (meaning.kind !== "node") return null;
@@ -130,6 +164,7 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
           width="fills_the_row"
           data-outliner-search=""
         />
+        <ToggleIconButton icon={ListFilter} label="Filter the nodes" isOn={isTheFilterShown || isFiltering} onToggled={showTheFilter} size="compact" data-outliner-filter-toggle="" />
         <IconButtonMenu icon={Plus} label="Add to the outliner" data-outliner-add-menu="">
           {groupOfTheSelection.kind === "groups" ? (
             <MenuItem icon={studioIconNamed("graph_group")} shortcutHint="F" onChosen={groupTheSelectedNodes} data-outliner-group-selected-nodes="">
@@ -142,15 +177,29 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
           )}
         </IconButtonMenu>
       </StudioViewToolbarTools>
+      {(isTheFilterShown || isFiltering) && (
+        <div className="flex flex-wrap gap-1 px-2 pb-1.5" role="group" aria-label="Filter the nodes" data-outliner-filter="">
+          {KINDS_THE_FILTER_OFFERS.map(({ look, words }) => (
+            <ToggleChip
+              key={look}
+              words={words}
+              mark={<span aria-hidden className="size-1.5 rounded-[2px]" style={{ background: `var(--studio-graph-kind-${look})` }} />}
+              isOn={filter.kinds.has(look)}
+              onToggled={(isOn) => toggleTheKind(look, isOn)}
+              data-outliner-filter-kind={look}
+            />
+          ))}
+        </div>
+      )}
       <RefusalOfTheLatestAskBar refusal={askRefusal} />
       <StreamGraphEditRefusalBar refusal={refusalOfTheLatestEdit} sendTheSuggestedEdit={sendTheSuggestedEdit} />
       <div className="scrollbar-thin min-h-0 flex-1 overflow-auto" data-outliner="" onKeyDown={groupTheSelectedNodesOnFOrCommandG}>
         {isSearching && outlinerRows.length === 0 ? (
-          <WaitingState title={`Nothing matches “${searchWords.trim()}”`} data-outliner-state="no_row_matches" />
+          <WaitingState title={searchWords.trim() === "" ? "No node matches the filter" : `Nothing matches “${searchWords.trim()}”`} data-outliner-state="no_row_matches" />
         ) : (
           <TreeView
             label="Outliner"
-            columnHeadings={OUTLINER_COLUMN_HEADINGS}
+            hoverActionsOfRow={hoverActionsOfRow}
             rows={outlinerRows.map((outlinerRow) => outlinerRow.row)}
             selectedRowId={rowsOfTheSelection.picked_last}
             alsoSelectedRowIds={rowsOfTheSelection.all}
@@ -161,7 +210,7 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
             }}
             onRowActivated={(rowId) => {
               const meaning = meaningOfRow(rowId);
-              if (meaning.kind === "stream") showTheRefusalOf("Didn't open the stream:", connection.openStreamTab({ stream: meaning.stream, project_name: meaning.project_name, display_name: meaning.display_name }));
+              if (meaning.kind === "stream") openTheStreamTab(meaning);
               if (meaning.kind === "node") openTheCodeOf(meaning.node_type);
             }}
             rightClickChoicesOfRow={rightClickChoicesOfRow}
