@@ -314,11 +314,14 @@ describe("the studio", () => {
   it("on Linux, steps back and forward with Alt ← and Alt → and from Window › Back, and leaves the keys to a text field holding the focus", async () => {
     await mountedWindowOverTheMock("platform=linux&state=running");
     const isTheViewerExpanded = () => document.querySelector('[data-studio-area="viewer"]')?.hasAttribute("data-studio-area-expanded") ?? false;
-    const expand = await waitFor(() => coreViewPage("viewer", "viewer").querySelector<HTMLElement>("[data-viewer-expand]") ?? expect.unreachable("no Expand in the visualizer's toolbar"));
+    const expand = () => coreViewPage("viewer", "viewer").querySelector<HTMLElement>("[data-viewer-expand]") ?? expect.unreachable("no Expand in the visualizer's toolbar");
     // The view toggles from the expansion it last heard, so Expand works once that has crossed its port.
-    await waitFor(() => expect(expand.getAttribute("aria-pressed")).toBe("false"));
-    fireEvent.click(expand);
-    await waitFor(() => expect(isTheViewerExpanded()).toBe(true));
+    await waitFor(() => expect(expand().getAttribute("aria-pressed")).toBe("false"));
+    // The frame's page can be replaced while it loads, taking the button found with it, so each try presses the one shown now.
+    await waitFor(() => {
+      if (!isTheViewerExpanded()) fireEvent.click(expand());
+      expect(isTheViewerExpanded()).toBe(true);
+    });
 
     const textField = document.body.appendChild(document.createElement("input"));
     expect(fireEvent.keyDown(textField, { key: "ArrowLeft", altKey: true })).toBe(true);
