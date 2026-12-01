@@ -62,7 +62,7 @@ test("the tray menu is the status line, Open Tato Studio and Quit Tato Studio, w
   expect(trayIconTooltip).toBe("Tato Studio");
   expect(shownMenus).toEqual([
     [
-      { kind: "item", id: "tray_status_line", label: "Starting the runtime…", enabled: false },
+      { kind: "item", id: "tray_status_line", label: "Starting…", enabled: false },
       { kind: "item", id: "open_tatolab", label: "Open Tato Studio", enabled: true },
       { kind: "separator" },
       { kind: "item", id: "quit_tatolab", label: "Quit Tato Studio", enabled: true },
@@ -70,13 +70,13 @@ test("the tray menu is the status line, Open Tato Studio and Quit Tato Studio, w
   ]);
 });
 
-test("each status shows in the status line", () => {
+test("each status shows in the status lines", () => {
   const { tatolabTrayMenu, shownMenus } = buildTrayMenuOnAFakeTrayIconHost();
   tatolabTrayMenu.showStatus(statusWith("not_running"));
   tatolabTrayMenu.showStatus(statusWith("running"));
   expect(shownMenus.slice(1).map((trayMenuItems) => trayMenuItems[0])).toEqual([
-    { kind: "item", id: "tray_status_line", label: "Runtime not running", enabled: false },
-    { kind: "item", id: "tray_status_line", label: "Runtime running · 0 streams", enabled: false },
+    { kind: "item", id: "tray_status_line", label: "Runtime stopped", enabled: false },
+    { kind: "item", id: "tray_status_line", label: "No project open", enabled: false },
   ]);
 });
 
@@ -87,6 +87,32 @@ test("a click on an item is that item's choice, and the status line chooses noth
   trayMenu.clickTrayMenuItem("app_updates");
   trayMenu.clickTrayMenuItem("quit_tatolab");
   expect(trayMenu.trayMenuChoices).toEqual(["open_tatolab", "respond_to_the_app_updates_item", "quit_the_app"]);
+});
+
+test("each open project shows with how it runs on the line under it, and a click on it shows that project", () => {
+  const trayMenu = buildTrayMenuOnAFakeTrayIconHost();
+  const listedStream = (projectFolder: string, state: string) => ({
+    stream: `${state}-main-3d9f01`,
+    display_name: "main",
+    location: { project_directory: projectFolder, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" },
+    state,
+    node_count: 2,
+    failed_because: null,
+    capture_devices_whose_access_was_never_asked_for: [],
+    condition: { load: "loaded" as const, playback: state === "running" ? ("playing" as const) : ("stopped" as const), health: "healthy" as const, diagnostics: [] },
+    action: null,
+    step: null,
+  });
+  trayMenu.tatolabTrayMenu.showStatus({ ...statusWith("running"), streams: [listedStream("/projects/Camera check", "running"), listedStream("/projects/Lower third", "stopped")] });
+  expect(trayMenu.shownMenus.at(-1)?.slice(0, 5)).toEqual([
+    { kind: "item", id: "open_project:/projects/Camera check", label: "Camera check", enabled: true },
+    { kind: "item", id: "tray_status_line", label: "    Playing", enabled: false },
+    { kind: "item", id: "open_project:/projects/Lower third", label: "Lower third", enabled: true },
+    { kind: "item", id: "tray_status_line", label: "    Stopped", enabled: false },
+    { kind: "item", id: "open_tatolab", label: "Open Tato Studio", enabled: true },
+  ]);
+  trayMenu.clickTrayMenuItem("open_project:/projects/Lower third");
+  expect(trayMenu.trayMenuChoices).toEqual([{ kind: "show_the_project", projectFolder: "/projects/Lower third" }]);
 });
 
 test("a packaged app shows Check for Updates… just above Quit Tatolab", () => {

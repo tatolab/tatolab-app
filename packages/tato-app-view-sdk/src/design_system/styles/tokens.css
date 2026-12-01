@@ -36,10 +36,7 @@
   --color-studio-imports: var(--studio-imports);
   --color-studio-graph-tools: var(--studio-graph-tools);
   --color-studio-read-only-banner: var(--studio-read-only-banner);
-  --color-studio-port-band-first: var(--studio-port-band-first);
-  --color-studio-port-band-first-line: var(--studio-port-band-first-line);
-  --color-studio-port-band-second: var(--studio-port-band-second);
-  --color-studio-port-band-second-line: var(--studio-port-band-second-line);
+  --color-studio-pill-hover: var(--studio-pill-hover);
   --color-studio-asset-card: var(--studio-asset-card);
   --color-studio-asset-media: var(--studio-asset-media);
   --color-studio-asset-scene: var(--studio-asset-scene);
@@ -156,6 +153,8 @@
   --studio-area-header-line: #111113;
   --studio-control: #2b2b2f;
   --studio-control-open: #34343a;
+  /* How far a ranged number lies across its range, filled behind its field. */
+  --studio-range-fill: #34497f;
   --studio-tree-guide: #34343a;
   --studio-tree-hover: #2a2a2f;
   --studio-tree-current: #37373d;
@@ -208,10 +207,8 @@
   --studio-pin-type-node-reference: #7fb3b3;
   --studio-pin-type-pin-type-choice: #b0b4d6;
   --studio-pin-type-untyped: var(--studio-graph-pin);
-  --studio-port-band-first: #27272b;
-  --studio-port-band-first-line: #2e2e33;
-  --studio-port-band-second: #1a1a1d;
-  --studio-port-band-second-line: #26262a;
+  /* An input's pill in Properties under the pointer. */
+  --studio-pill-hover: #323237;
   --studio-asset-card: #232327;
   --studio-asset-media: #1d2440;
   --studio-asset-scene: #251f3a;

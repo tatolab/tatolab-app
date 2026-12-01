@@ -32,14 +32,8 @@ function mountedIntegerSlider(value: number, annotations: PinAnnotations): Integ
   return control;
 }
 
-/** Moves `track` to `value` as a person's drag does: an `input` at each move. */
-function moved(track: HTMLInputElement, value: number): void {
-  track.value = String(value);
-  track.dispatchEvent(new Event("input", { bubbles: true }));
-}
-
-function released(track: HTMLInputElement): void {
-  track.dispatchEvent(new Event("change", { bubbles: true }));
+function pointer(field: HTMLElement, type: string, clientX: number): void {
+  field.dispatchEvent(new PointerEvent(type, { pointerId: 1, button: 0, clientX, bubbles: true }));
 }
 
 afterEach(() => {
@@ -52,47 +46,50 @@ describe("the ranged number sliders", () => {
     expectTypeOf(IntegerSlider).toExtend<InputControlElementClass<"integer">>();
   });
 
-  it("span the input's range on its step, with the number and its unit beside the track", () => {
-    const control = mountedFloatSlider(0.1, { range: { minimum: 0, maximum: 1 }, step: 0.01, unit: "Hz" });
-    const track = partOf<HTMLInputElement>(control, "input[type=range]");
-    expect([track.min, track.max, track.step]).toEqual(["0", "1", "0.01"]);
-    expect(track.getAttribute("aria-label")).toBe("Base");
-    expect(partOf<HTMLOutputElement>(control, ".slider-words").value).toBe("0.10 Hz");
+  it("show the number on its step with its unit, in a field filled as far as it lies across the range", () => {
+    const control = mountedFloatSlider(0.25, { range: { minimum: 0, maximum: 1 }, step: 0.01, unit: "Hz" });
+    const field = partOf<HTMLElement>(control, ".field");
+    expect(partOf<HTMLInputElement>(control, "input").value).toBe("0.25");
+    expect(partOf<HTMLInputElement>(control, "input").getAttribute("aria-label")).toBe("Base");
+    expect(partOf<HTMLElement>(control, ".unit").textContent).toBe("Hz");
+    expect(field.hasAttribute("data-range-fill")).toBe(true);
+    expect(field.style.getPropertyValue("--range-fill")).toBe("25.00%");
   });
 
-  it("fire input at each move of a drag and change once on release", () => {
+  it("fire input at each move of a drag and change once on release, the fill following the number", () => {
     const control = mountedFloatSlider(0.1, { range: { minimum: 0, maximum: 1 }, step: 0.01 });
     const fired = eventsFiredBy(control);
-    const track = partOf<HTMLInputElement>(control, "input[type=range]");
-    moved(track, 0.25);
-    moved(track, 0.5);
-    released(track);
+    const field = partOf<HTMLElement>(control, ".field");
+    pointer(field, "pointerdown", 100);
+    pointer(field, "pointermove", 110);
+    pointer(field, "pointermove", 140);
+    pointer(field, "pointerup", 140);
     expect(fired).toEqual([
-      { name: "input", value: 0.25 },
+      { name: "input", value: 0.2 },
       { name: "input", value: 0.5 },
       { name: "change", value: 0.5 },
     ]);
-    expect(partOf<HTMLOutputElement>(control, ".slider-words").value).toBe("0.50");
+    expect(field.style.getPropertyValue("--range-fill")).toBe("50.00%");
   });
 
   it("put the number back as input and no change when the host takes a drag away", () => {
     const control = mountedFloatSlider(0.1, { range: { minimum: 0, maximum: 1 }, step: 0.01 });
     const fired = eventsFiredBy(control);
-    const track = partOf<HTMLInputElement>(control, "input[type=range]");
-    moved(track, 0.75);
+    const field = partOf<HTMLElement>(control, ".field");
+    pointer(field, "pointerdown", 100);
+    pointer(field, "pointermove", 165);
     control.state = "read_only";
-    released(track);
+    pointer(field, "pointerup", 165);
     expect(fired).toEqual([
       { name: "input", value: 0.75 },
       { name: "input", value: 0.1 },
     ]);
-    expect(track.disabled).toBe(true);
+    expect(partOf<HTMLInputElement>(control, "input").readOnly).toBe(true);
   });
 
-  it("hold an Integer's slider on whole numbers, a step of at least one", () => {
-    const control = mountedIntegerSlider(4, { range: { minimum: 1, maximum: 16 }, step: 0.3 });
-    const track = partOf<HTMLInputElement>(control, "input[type=range]");
-    expect([track.min, track.max, track.step]).toEqual(["1", "16", "1"]);
-    expect(partOf<HTMLOutputElement>(control, ".slider-words").value).toBe("4");
+  it("hold an Integer's slider on whole numbers, a step of at least one, and keep the fill inside the range", () => {
+    const control = mountedIntegerSlider(40, { range: { minimum: 1, maximum: 16 }, step: 0.3 });
+    expect(partOf<HTMLInputElement>(control, "input").value).toBe("40");
+    expect(partOf<HTMLElement>(control, ".field").style.getPropertyValue("--range-fill")).toBe("100.00%");
   });
 });

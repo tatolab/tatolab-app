@@ -3,7 +3,7 @@ import { mockStudioNodeUiElements } from "./mock_node_ui_elements";
 
 it("lists each control the Studio's own node UI manifest registers, read from source, served from the page's own origin", () => {
   expect(mockStudioNodeUiElements("http://localhost:5173", false).map(({ script, registration, script_serving }) => ({ script, registration, script_serving }))).toEqual([
-    { script: "boolean_switch.ts", registration: { kind: "control", type: "boolean", control: null }, script_serving: { kind: "served", script_url: "http://localhost:5173/core_node_ui/boolean_switch.ts" } },
+    { script: "boolean_checkbox.ts", registration: { kind: "control", type: "boolean", control: null }, script_serving: { kind: "served", script_url: "http://localhost:5173/core_node_ui/boolean_checkbox.ts" } },
     { script: "integer_stepper.ts", registration: { kind: "control", type: "integer", control: null }, script_serving: { kind: "served", script_url: "http://localhost:5173/core_node_ui/integer_stepper.ts" } },
     { script: "float_number.ts", registration: { kind: "control", type: "float", control: null }, script_serving: { kind: "served", script_url: "http://localhost:5173/core_node_ui/float_number.ts" } },
     { script: "color_swatch.ts", registration: { kind: "control", type: "color", control: null }, script_serving: { kind: "served", script_url: "http://localhost:5173/core_node_ui/color_swatch.ts" } },
@@ -19,6 +19,7 @@ it("lists each control the Studio's own node UI manifest registers, read from so
     { script: "integer_slider.ts", registration: { kind: "control", type: "integer", control: "slider" }, script_serving: { kind: "served", script_url: "http://localhost:5173/core_node_ui/integer_slider.ts" } },
     { script: "float_slider.ts", registration: { kind: "control", type: "float", control: "slider" }, script_serving: { kind: "served", script_url: "http://localhost:5173/core_node_ui/float_slider.ts" } },
     { script: "boolean_checkbox.ts", registration: { kind: "control", type: "boolean", control: "checkbox" }, script_serving: { kind: "served", script_url: "http://localhost:5173/core_node_ui/boolean_checkbox.ts" } },
+    { script: "boolean_switch.ts", registration: { kind: "control", type: "boolean", control: "switch" }, script_serving: { kind: "served", script_url: "http://localhost:5173/core_node_ui/boolean_switch.ts" } },
     { script: "integer_dial.ts", registration: { kind: "control", type: "integer", control: "dial" }, script_serving: { kind: "served", script_url: "http://localhost:5173/core_node_ui/integer_dial.ts" } },
     { script: "float_dial.ts", registration: { kind: "control", type: "float", control: "dial" }, script_serving: { kind: "served", script_url: "http://localhost:5173/core_node_ui/float_dial.ts" } },
     { script: "string_multiline.ts", registration: { kind: "control", type: "string", control: "multiline" }, script_serving: { kind: "served", script_url: "http://localhost:5173/core_node_ui/string_multiline.ts" } },
@@ -32,7 +33,7 @@ it("lists each control the Studio's own node UI manifest registers, read from so
     { script: "wire_meter.ts", registration: { kind: "control", type: "audio", control: "meter" }, script_serving: { kind: "served", script_url: "http://localhost:5173/core_node_ui/wire_meter.ts" } },
   ]);
   expect(mockStudioNodeUiElements("http://localhost:5173", true).map((listed) => listed.script_serving)).toEqual([
-    { kind: "served", script_url: "http://localhost:5173/unserved_node_ui/boolean_switch.ts" },
+    { kind: "served", script_url: "http://localhost:5173/unserved_node_ui/boolean_checkbox.ts" },
     { kind: "served", script_url: "http://localhost:5173/unserved_node_ui/integer_stepper.ts" },
     { kind: "served", script_url: "http://localhost:5173/unserved_node_ui/float_number.ts" },
     { kind: "served", script_url: "http://localhost:5173/unserved_node_ui/color_swatch.ts" },
@@ -48,6 +49,7 @@ it("lists each control the Studio's own node UI manifest registers, read from so
     { kind: "served", script_url: "http://localhost:5173/unserved_node_ui/integer_slider.ts" },
     { kind: "served", script_url: "http://localhost:5173/unserved_node_ui/float_slider.ts" },
     { kind: "served", script_url: "http://localhost:5173/unserved_node_ui/boolean_checkbox.ts" },
+    { kind: "served", script_url: "http://localhost:5173/unserved_node_ui/boolean_switch.ts" },
     { kind: "served", script_url: "http://localhost:5173/unserved_node_ui/integer_dial.ts" },
     { kind: "served", script_url: "http://localhost:5173/unserved_node_ui/float_dial.ts" },
     { kind: "served", script_url: "http://localhost:5173/unserved_node_ui/string_multiline.ts" },
