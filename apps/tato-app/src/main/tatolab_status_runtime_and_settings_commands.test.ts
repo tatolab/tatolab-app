@@ -163,15 +163,31 @@ test("turning_developer_mode_on_is_remembered_shown_in_the_next_status_and_refus
   const sharedState = await sharedStateOverFakes([httpResponse("503 Service Unavailable", "text/plain", "")], "macos");
   const refreshRequests = vi.spyOn(sharedState.statusPublisher, "requestRefresh");
   const commandHandlers = commandHandlersOver(sharedState);
-  expect(sharedState.developerModeSwitch.isOnNow()).toBe(false);
+  expect(sharedState.developerModeSwitch.valueNow()).toBe(false);
 
   expect(await commandHandlers.set_developer_mode({ enabled: true }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
   expect(refreshRequests).toHaveBeenCalledTimes(1);
-  expect(sharedState.developerModeSwitch.isOnNow()).toBe(true);
+  expect(sharedState.developerModeSwitch.valueNow()).toBe(true);
   expect(await commandHandlers.set_developer_mode({ enabled: "yes" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: expect.stringMatching(/^set_developer_mode: /),
   });
+});
+
+test("choosing_an_update_channel_is_remembered_shown_in_the_next_status_and_refuses_a_channel_there_is_not", async () => {
+  const sharedState = await sharedStateOverFakes([httpResponse("503 Service Unavailable", "text/plain", "")], "macos");
+  const refreshRequests = vi.spyOn(sharedState.statusPublisher, "requestRefresh");
+  const commandHandlers = commandHandlersOver(sharedState);
+  expect(sharedState.tatolabAppUpdater.channelNow()).toBe("stable");
+
+  expect(await commandHandlers.set_tatolab_app_update_channel({ channel: "nightly" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
+  expect(refreshRequests).toHaveBeenCalledTimes(1);
+  expect(sharedState.tatolabAppUpdater.channelNow()).toBe("nightly");
+  expect(await commandHandlers.set_tatolab_app_update_channel({ channel: "beta" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+    ok: false,
+    refusal: expect.stringMatching(/^set_tatolab_app_update_channel: /),
+  });
+  expect(sharedState.tatolabAppUpdater.channelNow()).toBe("nightly");
 });
 
 test("opening_tatolab_at_login_asks_the_desktop_then_observes_again_and_is_refused_in_its_words", async () => {

@@ -51,6 +51,7 @@ function controllerReadingTheLocalApiAt(localApiSocket: string, carriedRuntimeSt
     appBuild: null,
     readMonotonicClockMs,
     readTheAppUpdateState: () => ({ kind: "not_checked" }),
+    readTheAppUpdateChannel: () => "stable",
     readTheAppUpdateAnnouncement: () => null,
     readStreamFailureNotifications: () => ({ enabled: true, shown_by_this_desktop: true }),
     readDeveloperMode: () => false,

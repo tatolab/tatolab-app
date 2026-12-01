@@ -2,11 +2,13 @@
 // a day; a newer version that installs in place downloads in the background, a dialog says it is
 // ready, and it installs only when the person chooses Install Update or Restart to Update: quitting
 // never installs it. A `.deb`'s newer version only opens its download, once the person chooses it. Every state reaches the tray, the menus and
-// Settings as the status's `app_update`.
+// Settings as the status's `app_update`. The feed is the release channel the person chose, stable until
+// they choose another; choosing one checks it at once.
 
 import type { SystemNotifications } from "./system_notifications.js";
-import type { TatolabAppUpdateState } from "../shared/tatolab_backend_contract.js";
-import { describeCaughtFailure, type Result } from "./result.js";
+import type { TatolabAppUpdateChannel, TatolabAppUpdateState } from "../shared/tatolab_backend_contract.js";
+import type { HeldRememberedSetting } from "./remembered_setting_file.js";
+import { describeCaughtFailure, succeeded, type Result } from "./result.js";
 import type { TatolabAppLog } from "./tatolab_app_log.js";
 
 /** How often the app checks on its own after the check at launch. */
@@ -15,6 +17,8 @@ export const APP_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** A feed whose newer version downloads and installs in place, then the app reopens: Squirrel.Mac's `.zip`, or the AppImage. */
 export interface TatolabAppUpdateFeedInstallingInPlace {
   readonly delivery: "install_and_relaunch";
+  /** Read `channel`'s feed from the next check on; a channel older than this app's version offers that older version. */
+  followTheChannel(channel: TatolabAppUpdateChannel): void;
   /** The version the feed offers over this app's, `null` when this app is the newest; refused in the updater's own words. */
   findANewerVersion(): Promise<Result<string | null, string>>;
   /** Download the version `findANewerVersion` last found, reporting whole percents to `onDownloadProgress`; it installs only through `installTheDownloadedVersionAndRelaunch`. */
@@ -26,6 +30,8 @@ export interface TatolabAppUpdateFeedInstallingInPlace {
 /** A `.deb`'s feed: apt alone replaces the package, so the newer version's download opens in the browser. */
 export interface TatolabAppUpdateFeedOpeningTheDownload {
   readonly delivery: "open_the_download";
+  /** Read `channel`'s feed from the next check on; a channel older than this app's version offers that older version. */
+  followTheChannel(channel: TatolabAppUpdateChannel): void;
   /** The version the feed offers over this app's, `null` when this app is the newest; refused in the updater's own words. */
   findANewerVersion(): Promise<Result<string | null, string>>;
   /** Open the download of the version `findANewerVersion` last found. */
@@ -78,15 +84,41 @@ export class TatolabAppUpdater {
   private readonly versionsAlreadyNotified = new Set<string>();
   private readonly versionsAnnouncedReady = new Set<string>();
 
-  /** An updater over `feedForThisBuild`, calling `onStateChanged` after each change of `state()`. */
+  /** An updater over `feedForThisBuild` on the channel `updateChannel` holds, calling `onStateChanged` after each change of `state()`. */
   constructor(
     private readonly feedForThisBuild: TatolabAppUpdateFeedForThisBuild,
+    private readonly updateChannel: Pick<HeldRememberedSetting<TatolabAppUpdateChannel>, "valueNow" | "setAndRemember">,
     private readonly notifier: TatolabAppUpdateNotifier,
     private readonly announceTheDownloadedVersionIsReady: AnnounceTheDownloadedVersionIsReady,
     private readonly onStateChanged: () => void,
     private readonly tatolabAppLog: TatolabAppLog,
   ) {
     this.appUpdateState = feedForThisBuild.kind === "offered" ? { kind: "not_checked" } : { kind: "not_offered", reason: feedForThisBuild.reason };
+    if (feedForThisBuild.kind === "offered") feedForThisBuild.feed.followTheChannel(updateChannel.valueNow());
+  }
+
+  /** The release channel the app checks for updates on. */
+  channelNow(): TatolabAppUpdateChannel {
+    return this.updateChannel.valueNow();
+  }
+
+  /**
+   * Update from `channel`, remembered between launches, and check it at once from the window, unless an update is under
+   * way, whose next check reads it; a version found on the channel before is dropped. Refused in words when the choice
+   * could not be remembered, though it holds until the app quits.
+   */
+  async chooseTheChannel(channel: TatolabAppUpdateChannel): Promise<Result<void, string>> {
+    if (channel === this.updateChannel.valueNow()) return succeeded(undefined);
+    const remembered = await this.updateChannel.setAndRemember(channel);
+    this.tatolabAppLog.info("the update channel changed", { channel });
+    if (this.feedForThisBuild.kind === "not_offered") return remembered;
+    this.feedForThisBuild.feed.followTheChannel(channel);
+    if (this.anUpdateIsUnderWay()) return remembered;
+    this.changeStateTo({ kind: "not_checked" });
+    this.checkForUpdatesOnRequest("window").catch((unexpectedFailure: unknown) => {
+      this.tatolabAppLog.error("the check of a newly chosen update channel stopped on a failure nothing expected", { channel, failure: describeCaughtFailure(unexpectedFailure) });
+    });
+    return remembered;
   }
 
   /** Where checking for a newer Tatolab stands now. */

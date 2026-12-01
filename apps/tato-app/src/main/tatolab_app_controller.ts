@@ -8,6 +8,7 @@ import type {
   StudioWarning,
   TatolabAppBuild,
   TatolabAppUpdateAnnouncement,
+  TatolabAppUpdateChannel,
   TatolabAppUpdateState,
   TatolabPlatform,
   TatolabStatus,
@@ -60,6 +61,8 @@ export interface TatolabAppControllerSources {
   readMonotonicClockMs: () => number;
   /** Where checking for a newer Tatolab stands, which each status carries. */
   readTheAppUpdateState: () => TatolabAppUpdateState;
+  /** The release channel the app checks for updates on, which each status carries. */
+  readTheAppUpdateChannel: () => TatolabAppUpdateChannel;
   /** The update dialog the studio windows show, which each status carries. */
   readTheAppUpdateAnnouncement: () => TatolabAppUpdateAnnouncement | null;
   /** Whether a stream failing shows a notification, which each status carries. */
@@ -101,6 +104,7 @@ export class TatolabAppController {
     /** The runtime's control API, and Effect's logs written to the app's log. */
     private readonly studioEffectLayer: Layer.Layer<RuntimeControl>,
     private readonly readTheAppUpdateState: () => TatolabAppUpdateState,
+    private readonly readTheAppUpdateChannel: () => TatolabAppUpdateChannel,
     private readonly readTheAppUpdateAnnouncement: () => TatolabAppUpdateAnnouncement | null,
     private readonly readStreamFailureNotifications: () => StreamFailureNotificationsState,
     private readonly readDeveloperMode: () => boolean,
@@ -129,6 +133,7 @@ export class TatolabAppController {
       sources.platformForThisBuild.localApiSocket,
       Layer.merge(runtimeControlLayer(sources.platformForThisBuild.localApiSocket, LOCAL_API_REQUEST_TIMEOUT_MS), tatolabAppLogAsEffectsLogger(sources.tatolabAppLog)),
       sources.readTheAppUpdateState,
+      sources.readTheAppUpdateChannel,
       sources.readTheAppUpdateAnnouncement,
       sources.readStreamFailureNotifications,
       sources.readDeveloperMode,
@@ -227,6 +232,7 @@ export class TatolabAppController {
       streams_not_listed_because: streamsNotListedBecause,
       command_line_tool_link: await this.commandLineToolLink.observeTheLink(),
       app_update: this.readTheAppUpdateState(),
+      app_update_channel: this.readTheAppUpdateChannel(),
       app_update_announcement: this.readTheAppUpdateAnnouncement(),
       local_api_socket: this.localApiSocket,
       stream_failure_notifications: this.readStreamFailureNotifications(),

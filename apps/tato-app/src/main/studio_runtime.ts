@@ -14,6 +14,7 @@ import type {
   ProjectTransactionAuthor,
   StreamProjectFolderChosenFor,
   StudioWarningKind,
+  TatolabAppUpdateChannel,
   TatolabStatus,
 } from "../shared/tatolab_backend_contract.js";
 import { projectPlaybackAsListed, streamsOfTheProjectIn, theStreamsListTheProjectOpen, type ProjectPlaybackAsListed } from "../shared/project_playback.js";
@@ -198,6 +199,8 @@ export class StudioSettings extends Context.Service<
     readonly setStreamFailureNotifications: (enabled: boolean) => Effect.Effect<void, CommandRefused>;
     /** Turn Developer mode on or off. */
     readonly setDeveloperMode: (enabled: boolean) => Effect.Effect<void, CommandRefused>;
+    /** Update from the release channel `channel`, which is checked at once. */
+    readonly setAppUpdateChannel: (channel: TatolabAppUpdateChannel) => Effect.Effect<void, CommandRefused>;
     /** Remember that the dialog of the warning `kind` was shown, so no window shows it again. */
     readonly rememberTheWarningDialogWasShown: (kind: StudioWarningKind) => Effect.Effect<void, CommandRefused>;
     /** Have the desktop open the app at login, or stop; refused in the desktop's words. */
@@ -543,6 +546,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
     Layer.succeed(StudioSettings, {
       setStreamFailureNotifications: (enabled) => commandAnswerOfPlainCode(() => sharedState.streamFailureNotifications.setNotifyWhenAStreamFails(enabled)),
       setDeveloperMode: (enabled) => commandAnswerOfPlainCode(() => sharedState.developerModeSwitch.setAndRemember(enabled)),
+      setAppUpdateChannel: (channel) => commandAnswerOfPlainCode(() => sharedState.tatolabAppUpdater.chooseTheChannel(channel)),
       rememberTheWarningDialogWasShown: (kind) => commandAnswerOfPlainCode(() => sharedState.studioWarnings.rememberTheDialogWasShown(kind)),
       setOpenTatolabAtLogin: (enabled) => commandAnswerOfPlainCode(() => sharedState.controller.setOpenTatolabAtLogin(enabled)),
     }),

@@ -2,9 +2,11 @@
 // Squirrel.Mac only when the person chooses to install it, which then replaces the bundle and
 // reopens; `AppImageUpdater` downloads the AppImage and replaces its file as it reopens; `DebUpdater`
 // only reads the feed, and the `.deb`'s download opens in the browser. Nothing downloads but when the
-// updater asks, and quitting never installs.
+// updater asks, and quitting never installs. Each release channel is its own manifest beside the
+// others: stable's is electron-updater's `latest`, the name every app before channels reads.
 
 import electronUpdater, { type AppUpdater, type Logger, type UpdateCheckResult } from "electron-updater";
+import type { TatolabAppUpdateChannel } from "../../shared/tatolab_backend_contract.js";
 import type { TatolabAppUpdatePackaging } from "../platform/tatolab_app_update_packaging.js";
 import { describeCaughtFailure, failedWith, succeeded, type Result } from "../result.js";
 import type { TatolabAppLog } from "../tatolab_app_log.js";
@@ -30,7 +32,6 @@ function electronUpdaterReading(appUpdater: AppUpdater, appUpdateFeedUrl: string
   appUpdater.autoDownload = false;
   // Off, MacUpdater hands the downloaded `.zip` to Squirrel.Mac only in `quitAndInstall`, since Squirrel.Mac installs whatever it stages on the next quit.
   appUpdater.autoInstallOnAppQuit = false;
-  appUpdater.allowDowngrade = false;
   // The feed publishes no blockmaps, so every update downloads whole.
   appUpdater.disableDifferentialDownload = true;
   appUpdater.logger = electronUpdaterLogger(tatolabAppLog);
@@ -68,6 +69,12 @@ export function createElectronTatolabAppUpdateFeed(
   }
 }
 
+/** Have `appUpdater` read `channel`'s manifest. A set channel lets it offer a version older than the app's, so a person who leaves dev for stable goes back to stable's version, and stable rolls back when its pointer does. */
+function followTheChannelOn(appUpdater: AppUpdater, channel: TatolabAppUpdateChannel): void {
+  appUpdater.channel = channel === "stable" ? "latest" : channel;
+  appUpdater.allowDowngrade = true;
+}
+
 /** The newer version a check found, `null` when this app is the newest; refused in electron-updater's words. */
 async function newerVersionFoundBy(appUpdater: AppUpdater): Promise<Result<UpdateCheckResult | null, string>> {
   try {
@@ -88,6 +95,10 @@ class ElectronInstallingTatolabAppUpdateFeed implements TatolabAppUpdateFeedInst
     private readonly appUpdater: AppUpdater,
     private readonly installLimitMs: number | null,
   ) {}
+
+  followTheChannel(channel: TatolabAppUpdateChannel): void {
+    followTheChannelOn(this.appUpdater, channel);
+  }
 
   async findANewerVersion(): Promise<Result<string | null, string>> {
     const updateCheck = await newerVersionFoundBy(this.appUpdater);
@@ -133,6 +144,10 @@ class ElectronDownloadOpeningTatolabAppUpdateFeed implements TatolabAppUpdateFee
     private readonly appUpdater: AppUpdater,
     private readonly appUpdateFeedUrl: string,
   ) {}
+
+  followTheChannel(channel: TatolabAppUpdateChannel): void {
+    followTheChannelOn(this.appUpdater, channel);
+  }
 
   async findANewerVersion(): Promise<Result<string | null, string>> {
     const updateCheck = await newerVersionFoundBy(this.appUpdater);

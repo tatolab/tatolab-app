@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, expect, test } from "vitest";
 import type { ListedStream, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import { FakeSystemNotifications } from "./fake_system_notifications.js";
-import { RememberedSwitchFile } from "./remembered_switch_file.js";
+import { RememberedSettingFile } from "./remembered_setting_file.js";
 import { STREAM_FAILURE_NOTIFICATION_TITLE, streamFailureNotificationBody, StreamFailureNotifications } from "./stream_failure_notifications.js";
 import { createTatolabAppLog } from "./tatolab_app_log.js";
 
@@ -43,6 +43,7 @@ function statusListing(streams: ListedStream[] | null): TatolabStatus {
     project_venv_syncs_just_ended: [],
     project_stream_action_failures: [],
     app_update: { kind: "not_checked" },
+    app_update_channel: "stable",
     app_update_announcement: null,
     local_api_socket: "/tmp/streamlib-501/local-api.sock",
     stream_failure_notifications: { enabled: true, shown_by_this_desktop: true },
@@ -58,7 +59,7 @@ async function notificationsOverFakes() {
   temporaryConfigDirectories.push(appConfigDirectory);
   const systemNotifications = new FakeSystemNotifications();
   const streamPagesShown: string[] = [];
-  const rememberedSwitch = RememberedSwitchFile.streamFailureNotificationsInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog);
+  const rememberedSwitch = RememberedSettingFile.streamFailureNotificationsInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog);
   const streamFailureNotifications = await StreamFailureNotifications.load(
     rememberedSwitch,
     systemNotifications,

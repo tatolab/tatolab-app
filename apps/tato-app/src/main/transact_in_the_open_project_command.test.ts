@@ -103,6 +103,7 @@ test("a graph transaction in the open project reaches the runtime's transact hel
     project_venv_syncs_just_ended: [],
     project_stream_action_failures: [],
     app_update: { kind: "not_offered", reason: "a test updates nothing" },
+    app_update_channel: "stable",
     app_update_announcement: null,
     local_api_socket: sharedState.localApiSocketPath,
     stream_failure_notifications: { enabled: true, shown_by_this_desktop: true },

@@ -27,6 +27,7 @@ function statusOn(platform: TatolabPlatform): TatolabStatus {
     project_venv_syncs_just_ended: [],
     project_stream_action_failures: [],
     app_update: { kind: "not_checked" },
+    app_update_channel: "stable",
     app_update_announcement: null,
     local_api_socket: "/tmp/streamlib-501/local-api.sock",
     stream_failure_notifications: { enabled: true, shown_by_this_desktop: true },

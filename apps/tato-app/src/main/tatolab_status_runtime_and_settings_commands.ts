@@ -1,5 +1,5 @@
 import { Effect, Schema, type ManagedRuntime } from "effect";
-import type { TatolabAppUpdateAnnouncementAnswer, TatolabAppUpdateAnnouncementKind } from "../shared/tatolab_backend_contract.js";
+import { TATOLAB_APP_UPDATE_CHANNELS, type TatolabAppUpdateAnnouncementAnswer, type TatolabAppUpdateAnnouncementKind } from "../shared/tatolab_backend_contract.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import { openTheRuntimesLogFolder } from "./runtime_log_folder_opening.js";
 import { describeRuntime } from "./runtime_operations.js";
@@ -14,6 +14,9 @@ const FIRST_STATUS_ROUND_WAIT_LIMIT_MS = 15_000;
 
 /** The arguments of the commands that turn a setting on or off. */
 const EnabledArguments = Schema.Struct({ enabled: Schema.Boolean });
+
+/** The arguments of `set_tatolab_app_update_channel`: the release channel to update from. */
+const AppUpdateChannelArguments = Schema.Struct({ channel: Schema.Literals(TATOLAB_APP_UPDATE_CHANNELS) });
 
 /** The arguments of `dismiss_the_studio_warning_dialog`: the warning whose dialog was shown. */
 const DismissTheStudioWarningDialogArguments = Schema.Struct({ kind: Schema.Literal("viewer_frames_copied_on_x11") });
@@ -55,6 +58,7 @@ type StatusRuntimeAndSettingsCommandName =
   | "open_runtime_log_folder"
   | "set_stream_failure_notifications"
   | "set_developer_mode"
+  | "set_tatolab_app_update_channel"
   | "dismiss_the_studio_warning_dialog"
   | "set_open_tatolab_at_login"
   | "show_menus_in_the_system_menu_bar";
@@ -105,6 +109,9 @@ export function statusRuntimeAndSettingsCommandHandlersOf(
     ),
     set_developer_mode: windowCommand(studioRuntime, "set_developer_mode", EnabledArguments, ({ enabled }) =>
       answeredWithNothingThenAStatusRound(StudioSettings.use((studioSettings) => studioSettings.setDeveloperMode(enabled))),
+    ),
+    set_tatolab_app_update_channel: windowCommand(studioRuntime, "set_tatolab_app_update_channel", AppUpdateChannelArguments, ({ channel }) =>
+      answeredWithNothingThenAStatusRound(StudioSettings.use((studioSettings) => studioSettings.setAppUpdateChannel(channel))),
     ),
     dismiss_the_studio_warning_dialog: windowCommand(studioRuntime, "dismiss_the_studio_warning_dialog", DismissTheStudioWarningDialogArguments, ({ kind }) =>
       answeredWithNothingThenAStatusRound(StudioSettings.use((studioSettings) => studioSettings.rememberTheWarningDialogWasShown(kind))),

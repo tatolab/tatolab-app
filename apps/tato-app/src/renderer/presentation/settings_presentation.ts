@@ -3,6 +3,7 @@ import type {
   StreamFailureNotificationsState,
   TatolabAppBuild,
   TatolabAppOpenAtLogin,
+  TatolabAppUpdateChannel,
   TatolabCommandLineToolVersion,
   TatolabPlatform,
   TatolabStatus,
@@ -166,6 +167,13 @@ export function presentOpenAtLogin(openAtLogin: TatolabAppOpenAtLogin, platform:
       return { isSwitchedOn: null, description: openAtLogin.reason };
   }
 }
+
+/** About › Update channel: each release channel's name, and the line under the row while it is chosen. */
+export const APP_UPDATE_CHANNELS_SHOWN: Record<TatolabAppUpdateChannel, { label: string; description: string }> = {
+  stable: { label: "Stable", description: "Recommended. Tested releases." },
+  nightly: { label: "Nightly", description: "Daily builds. May be unstable." },
+  dev: { label: "Dev", description: "Every change. For testing only." },
+};
 
 /** General › When a stream fails: the switch, and what the row says under its name. */
 export function presentStreamFailureNotifications(streamFailureNotifications: StreamFailureNotificationsState): { isSwitchedOn: boolean; description: string } {

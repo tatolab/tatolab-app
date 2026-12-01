@@ -5,15 +5,18 @@ import { sleep, type MockTatolabSimulation } from "./mock_tatolab_simulation";
 const MOCK_UPDATE_CHECK_MILLISECONDS = 900;
 
 /** The mock backend's settings and updates methods over `simulation`. */
-export function mockSettingsAndUpdatesBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "checkForTatolabAppUpdates" | "takeTheNewerTatolabAppVersion" | "answerTheAppUpdateAnnouncement" | "setStreamFailureNotifications" | "setDeveloperMode" | "dismissTheStudioWarningDialog" | "setOpenTatolabAtLogin"> {
+export function mockSettingsAndUpdatesBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "checkForTatolabAppUpdates" | "takeTheNewerTatolabAppVersion" | "answerTheAppUpdateAnnouncement" | "setStreamFailureNotifications" | "setDeveloperMode" | "dismissTheStudioWarningDialog" | "setOpenTatolabAtLogin" | "setTatolabAppUpdateChannel"> {
   const { publishStatus, downloadTheNewerVersion, finishTheUpdateCheck } = simulation;
+  const checkUnlessAnUpdateIsUnderWay = () => {
+    const updateUnderWay = simulation.mockStatus.app_update.kind;
+    if (updateUnderWay === "checking" || updateUnderWay === "downloading" || updateUnderWay === "installing") return;
+    publishStatus({ app_update: { kind: "checking" } });
+    window.setTimeout(finishTheUpdateCheck, MOCK_UPDATE_CHECK_MILLISECONDS);
+  };
   return {
     checkForTatolabAppUpdates: async () => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
-      const updateUnderWay = simulation.mockStatus.app_update.kind;
-      if (updateUnderWay === "checking" || updateUnderWay === "downloading" || updateUnderWay === "installing") return;
-      publishStatus({ app_update: { kind: "checking" } });
-      window.setTimeout(finishTheUpdateCheck, MOCK_UPDATE_CHECK_MILLISECONDS);
+      checkUnlessAnUpdateIsUnderWay();
     },
     takeTheNewerTatolabAppVersion: async () => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
@@ -47,6 +50,12 @@ export function mockSettingsAndUpdatesBackendOf(simulation: MockTatolabSimulatio
     setOpenTatolabAtLogin: async (enabled) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       publishStatus({ open_at_login: enabled ? { kind: "on" } : { kind: "off" } });
+    },
+    setTatolabAppUpdateChannel: async (channel) => {
+      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
+      if (channel === simulation.mockStatus.app_update_channel) return;
+      publishStatus({ app_update_channel: channel });
+      checkUnlessAnUpdateIsUnderWay();
     },
   };
 }

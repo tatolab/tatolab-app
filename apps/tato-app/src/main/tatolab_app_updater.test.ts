@@ -1,6 +1,6 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { FakeSystemNotifications } from "./fake_system_notifications.js";
-import type { TatolabAppUpdateState } from "../shared/tatolab_backend_contract.js";
+import type { TatolabAppUpdateChannel, TatolabAppUpdateState } from "../shared/tatolab_backend_contract.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import { createTatolabAppLog } from "./tatolab_app_log.js";
 import {
@@ -16,12 +16,17 @@ import {
 /** A feed installing in place, offering what the test sets and recording each download and install. */
 class FakeTatolabAppUpdateFeedInstallingInPlace implements TatolabAppUpdateFeedInstallingInPlace {
   readonly delivery = "install_and_relaunch";
+  channelsFollowed: TatolabAppUpdateChannel[] = [];
   newerVersion: Result<string | null, string> = succeeded(null);
   downloading: Result<void, string> = succeeded(undefined);
   installing: Result<void, string> = succeeded(undefined);
   downloadProgressPercents: number[] = [];
   downloadCount = 0;
   installCount = 0;
+
+  followTheChannel(channel: TatolabAppUpdateChannel): void {
+    this.channelsFollowed.push(channel);
+  }
 
   async findANewerVersion(): Promise<Result<string | null, string>> {
     return this.newerVersion;
@@ -45,6 +50,8 @@ class FakeTatolabAppUpdateFeedOpeningTheDownload implements TatolabAppUpdateFeed
   newerVersion: Result<string | null, string> = succeeded(null);
   openCount = 0;
 
+  followTheChannel(): void {}
+
   async findANewerVersion(): Promise<Result<string | null, string>> {
     return this.newerVersion;
   }
@@ -55,7 +62,25 @@ class FakeTatolabAppUpdateFeedOpeningTheDownload implements TatolabAppUpdateFeed
   }
 }
 
-function updaterOver(feedForThisBuild: TatolabAppUpdateFeedForThisBuild) {
+/** The update channel as the updater holds it, starting on `channel`, remembering each choice unless `remembering` refuses. */
+class FakeHeldUpdateChannel {
+  remembering: Result<void, string> = succeeded(undefined);
+  channelsRemembered: TatolabAppUpdateChannel[] = [];
+
+  constructor(private channel: TatolabAppUpdateChannel) {}
+
+  valueNow(): TatolabAppUpdateChannel {
+    return this.channel;
+  }
+
+  async setAndRemember(channel: TatolabAppUpdateChannel): Promise<Result<void, string>> {
+    this.channel = channel;
+    this.channelsRemembered.push(channel);
+    return this.remembering;
+  }
+}
+
+function updaterOver(feedForThisBuild: TatolabAppUpdateFeedForThisBuild, updateChannel = new FakeHeldUpdateChannel("stable")) {
   const notifications: string[] = [];
   const versionsAnnouncedReady: string[] = [];
   const statesSeen: TatolabAppUpdateState[] = [];
@@ -66,12 +91,13 @@ function updaterOver(feedForThisBuild: TatolabAppUpdateFeedForThisBuild) {
   };
   const updater: TatolabAppUpdater = new TatolabAppUpdater(
     feedForThisBuild,
+    updateChannel,
     notifier,
     (version) => versionsAnnouncedReady.push(version),
     () => statesSeen.push(updater.state()),
     createTatolabAppLog("error", () => {}),
   );
-  return { updater, notifications, statesSeen, versionsAnnouncedReady };
+  return { updater, updateChannel, notifications, statesSeen, versionsAnnouncedReady };
 }
 
 function updaterOverAFeedInstallingInPlace() {
@@ -295,4 +321,63 @@ test("Install Update in a dialog for a version a newer download has since replac
   await updater.installTheVersionTheUpdateDialogNamed("0.47.0");
   expect(versionsAnnouncedReady).toEqual(["0.47.0", "0.48.0"]);
   expect(feed.installCount).toBe(0);
+});
+
+test("the feed reads the remembered channel from the start", () => {
+  const feed = new FakeTatolabAppUpdateFeedInstallingInPlace();
+  const { updater } = updaterOver({ kind: "offered", feed }, new FakeHeldUpdateChannel("nightly"));
+  expect(feed.channelsFollowed).toEqual(["nightly"]);
+  expect(updater.channelNow()).toBe("nightly");
+});
+
+test("choosing a channel remembers it, has the feed read it, and checks it at once, dropping a version staged from the channel before", async () => {
+  const { updater, feed, updateChannel } = updaterOverAFeedInstallingInPlace();
+  feed.newerVersion = succeeded("0.47.0");
+  await updater.checkOnItsOwn();
+  expect(updater.state()).toEqual({ kind: "ready_to_restart", version: "0.47.0" });
+
+  feed.newerVersion = succeeded(null);
+  expect(await updater.chooseTheChannel("dev")).toEqual(succeeded(undefined));
+  expect(updateChannel.channelsRemembered).toEqual(["dev"]);
+  expect(feed.channelsFollowed).toEqual(["stable", "dev"]);
+  expect(updater.channelNow()).toBe("dev");
+  await vi.waitFor(() => expect(updater.state()).toEqual({ kind: "up_to_date" }));
+});
+
+test("choosing the channel already chosen remembers nothing and checks nothing", async () => {
+  const { updater, feed, updateChannel, statesSeen } = updaterOverAFeedInstallingInPlace();
+  expect(await updater.chooseTheChannel("stable")).toEqual(succeeded(undefined));
+  expect(updateChannel.channelsRemembered).toEqual([]);
+  expect(feed.channelsFollowed).toEqual(["stable"]);
+  expect(statesSeen).toEqual([]);
+});
+
+test("a channel chosen while a download is under way is read by the next check, and the download goes on", async () => {
+  const { updater, feed } = updaterOverAFeedInstallingInPlace();
+  feed.newerVersion = succeeded("0.47.0");
+  let finishTheDownload: () => void = () => {};
+  feed.downloadTheNewerVersion = () => new Promise((answer) => (finishTheDownload = () => answer(succeeded(undefined))));
+  const checkOnItsOwn = updater.checkOnItsOwn();
+  await vi.waitFor(() => expect(updater.state()).toEqual({ kind: "downloading", version: "0.47.0", percent: 0 }));
+
+  await updater.chooseTheChannel("nightly");
+  expect(feed.channelsFollowed).toEqual(["stable", "nightly"]);
+  expect(updater.state()).toEqual({ kind: "downloading", version: "0.47.0", percent: 0 });
+  finishTheDownload();
+  await checkOnItsOwn;
+  expect(updater.state()).toEqual({ kind: "ready_to_restart", version: "0.47.0" });
+});
+
+test("a channel that cannot be remembered still holds until the app quits and says why", async () => {
+  const { updater, updateChannel } = updaterOverAFeedInstallingInPlace();
+  updateChannel.remembering = failedWith("Tato Studio couldn't remember this, so it holds only until Tato Studio quits: disk full");
+  expect(await updater.chooseTheChannel("dev")).toEqual(failedWith("Tato Studio couldn't remember this, so it holds only until Tato Studio quits: disk full"));
+  expect(updater.channelNow()).toBe("dev");
+});
+
+test("an app that cannot update itself still remembers the channel chosen, and checks nothing", async () => {
+  const { updater, updateChannel, statesSeen } = updaterOver({ kind: "not_offered", reason: "Only a packaged Tato Studio updates itself." });
+  expect(await updater.chooseTheChannel("nightly")).toEqual(succeeded(undefined));
+  expect(updateChannel.channelsRemembered).toEqual(["nightly"]);
+  expect(statesSeen).toEqual([]);
 });

@@ -15,7 +15,7 @@ import type { TatolabStatusPublisher } from "./tatolab_status_publisher.js";
 import type { TerminalOpenedInAFolder } from "./platform/terminal_opened_in_a_folder.js";
 import type { StreamProjectFolderDialog } from "./stream_project_adding.js";
 import type { StreamFailureNotifications } from "./stream_failure_notifications.js";
-import type { HeldRememberedSwitch } from "./remembered_switch_file.js";
+import type { HeldRememberedSetting } from "./remembered_setting_file.js";
 import type { ProjectArchiveDialog, ProjectCoverImageDialog, ProjectFolderDialog, RecentProjectFolders } from "./open_project.js";
 import type { PythonLanguageServers } from "./python_language_servers.js";
 import type { RuntimePortViewers } from "./runtime_port_viewers.js";
@@ -50,7 +50,7 @@ export interface TatolabAppSharedState {
   streamProjectFolderDialog: StreamProjectFolderDialog;
   streamFailureNotifications: StreamFailureNotifications;
   /** Whether Developer mode is on, which the status carries. */
-  developerModeSwitch: HeldRememberedSwitch;
+  developerModeSwitch: HeldRememberedSetting<boolean>;
   /** The warnings the status carries, and whether each one's dialog was shown. */
   studioWarnings: StudioWarningsOfThisRun;
   /** The person's home folder, where the project dialogs open. */
