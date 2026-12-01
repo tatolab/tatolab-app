@@ -362,8 +362,8 @@ merge the one get.tatolab.com serves as `latest`, and picks the version: the bun
 it is newer than every app shipped, otherwise the last app version's next patch, so every release is
 newer than the one installed and the updaters take it. On a `macos-26` runner
 `apps/tato-app/scripts/build-tatolab-app.sh --streamlib-ref vX.Y.Z --app-version <version> --release --notarize`
-builds, signs, notarizes and verifies Tato Studio.app, its `.dmg` and its update; on `ubuntu-22.04`
-`apps/tato-app/scripts/build-tatolab-linux-app.sh` builds the `.deb` and the AppImage around the release's Linux
+builds, signs, notarizes and verifies Tato Studio.app, its `.dmg` and its update; in an `ubuntu:22.04`
+container on an `ubuntu-26.04` runner `apps/tato-app/scripts/build-tatolab-linux-app.sh` builds the `.deb` and the AppImage around the release's Linux
 runtime tarball get.tatolab.com serves, which streamlib built at the glibc floor it promises. Once both
 have built, the files and that version's `latest-mac.yml` and `latest-linux.yml` go to
 `app/releases/<version>/` on get.tatolab.com, and the `.dmg`, `.deb` and AppImage go on this

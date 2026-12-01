@@ -4,8 +4,8 @@ name: Release
 # every streamlib release, whose release workflow dispatches this one with its version once its
 # Linux runtime is on get.tatolab.com. A merge bundles the streamlib release get.tatolab.com serves
 # as latest, and every release is versioned by apps/tato-app/scripts/plan_tatolab_app_release.mjs.
-# macOS is built, signed with the Developer ID and notarized on a macos-26 runner; Linux on
-# ubuntu-22.04. Everything the app publishes lives under app/releases/<version>/, with that
+# macOS is built, signed with the Developer ID and notarized on a macos-26 runner; Linux in an
+# ubuntu:22.04 container. Everything the app publishes lives under app/releases/<version>/, with that
 # version's feed manifests beside its files, and on the GitHub release. This workflow moves no
 # pointer: it then sends tatolab/release an `app-ready` dispatch, and that repository's ship.yml
 # alone writes the feed's app/latest-*.yml, app/tato-studio-release.json, `latest`, install.sh
@@ -54,7 +54,7 @@ jobs:
       streamlib_release_serves_the_pinned_contract_version: ${{ steps.plan.outputs.streamlib_release_serves_the_pinned_contract_version }}
       streamlib_release_contains_the_client_pin: ${{ steps.client-pin.outputs.streamlib_release_contains_the_client_pin }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -62,9 +62,9 @@ jobs:
             apps/tato-app/tatolab-runtime-client-pin.json
           sparse-checkout-cone-mode: false
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
 
       # A streamlib release serving another control contract version than the pinned commit builds
       # and publishes nothing: the build would refuse its runtime unit only once it is built.
@@ -105,13 +105,13 @@ jobs:
     env:
       RELEASE_FILES_CACHE_KEY: tato-studio-release-files-macos-${{ needs.plan.outputs.app_version }}-${{ needs.plan.outputs.streamlib_version }}-${{ github.sha }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Take this release's macOS files built by an earlier run
         id: cached-release-files
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           key: ${{ env.RELEASE_FILES_CACHE_KEY }}
           path: |
@@ -123,7 +123,7 @@ jobs:
       - name: Take the macOS runtime unit built for this streamlib release by an earlier run
         id: cached-macos-runtime-unit
         if: steps.cached-release-files.outputs.cache-hit != 'true'
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           key: tatolab-runtime-unit-macos-${{ needs.plan.outputs.streamlib_tag }}-${{ hashFiles('apps/tato-app/scripts/build-tatolab-runtime-unit.sh') }}
           path: ${{ runner.temp }}/tatolab-runtime-unit-macos
@@ -169,23 +169,24 @@ jobs:
             apps/tato-app/build/streamlib -> target
             apps/tato-app/native/tatolab-runtime-viewer-frame-import -> target
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         if: steps.cached-release-files.outputs.cache-hit != 'true'
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         if: steps.cached-release-files.outputs.cache-hit != 'true'
         with:
           python-version: "3.12"
 
       # The Python the build resolves is streamlib's, cloned by the build step after this one, so no
       # file here can key the cache; the streamlib release it bundles does.
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.0
         if: steps.cached-release-files.outputs.cache-hit != 'true'
         with:
           cache-dependency-glob: ""
+          prune-cache: true
           cache-suffix: ${{ needs.plan.outputs.streamlib_tag }}
 
       - name: Build Tato Studio.app, its .dmg and its update
@@ -220,13 +221,13 @@ jobs:
         run: ditto apps/tato-app/build/streamlib/target/tatolab-runtime "$RUNNER_TEMP/tatolab-runtime-unit-macos"
 
       - if: steps.cached-release-files.outputs.cache-hit != 'true' && steps.cached-macos-runtime-unit.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           key: ${{ steps.cached-macos-runtime-unit.outputs.cache-primary-key }}
           path: ${{ runner.temp }}/tatolab-runtime-unit-macos
 
       - if: steps.cached-release-files.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           key: ${{ env.RELEASE_FILES_CACHE_KEY }}
           path: |
@@ -234,7 +235,7 @@ jobs:
             apps/tato-app/build/Tato-Studio-${{ needs.plan.outputs.app_version }}-arm64-mac.zip
             apps/tato-app/build/latest-mac.yml
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: tato-studio-macos
           if-no-files-found: error
@@ -250,28 +251,51 @@ jobs:
       needs.plan.outputs.streamlib_release_contains_the_client_pin == 'true' &&
       needs.plan.outputs.streamlib_release_serves_the_pinned_contract_version == 'true'
       && needs.plan.outputs.app_version == needs.plan.outputs.streamlib_version
-    runs-on: ubuntu-22.04
+    # Ubuntu 22.04's glibc is the floor of the native addon this job compiles, so it builds in an
+    # ubuntu:22.04 container on a supported runner image.
+    runs-on: ubuntu-26.04
+    container: ubuntu:22.04
     timeout-minutes: 90
     env:
       RELEASE_FILES_CACHE_KEY: tato-studio-release-files-linux-${{ needs.plan.outputs.app_version }}-${{ needs.plan.outputs.streamlib_version }}-${{ github.sha }}
     steps:
-      - uses: actions/checkout@v5
+      # The container holds only the base system: git for the checkouts, the C toolchain and libclang
+      # iceoryx2's bindgen compiles the addon with, and the packaging tools.
+      - name: Install the build and packaging tools
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: >-
+          apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git
+          xz-utils zstd file build-essential pkg-config clang libclang-dev dpkg-dev desktop-file-utils
+
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
+      # The workspace belongs to the runner's user, not the container's root, and the build asks git
+      # for the commit it records.
+      - name: Let git read the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # dpkg-shlibdeps maps each library the app links to its package only where that library is
+      # installed, so the container installs every package the .deb depends on, as the build script
+      # names them.
+      - name: Install the libraries the .deb depends on
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          eval "$(sed -n '/^electron_package_dependencies=(/,/^)/p' apps/tato-app/scripts/build-tatolab-linux-app.sh)"
+          apt-get install -y --no-install-recommends "${electron_package_dependencies[@]}"
+
       - name: Take this release's Linux files built by an earlier run
         id: cached-release-files
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           key: ${{ env.RELEASE_FILES_CACHE_KEY }}
           path: |
             apps/tato-app/build/linux/Tato-Studio-${{ needs.plan.outputs.app_version }}-amd64.deb
             apps/tato-app/build/linux/Tato-Studio-${{ needs.plan.outputs.app_version }}-x86_64.AppImage
             apps/tato-app/build/linux/latest-linux.yml
-
-      - name: Install the packaging tools
-        if: steps.cached-release-files.outputs.cache-hit != 'true'
-        run: sudo apt-get update && sudo apt-get install -y dpkg-dev desktop-file-utils curl
 
       - uses: dtolnay/rust-toolchain@stable
         if: steps.cached-release-files.outputs.cache-hit != 'true'
@@ -282,10 +306,10 @@ jobs:
           shared-key: tato-studio-release-linux
           workspaces: apps/tato-app/native/tatolab-runtime-viewer-frame-import -> target
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         if: steps.cached-release-files.outputs.cache-hit != 'true'
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
 
       # The runtime streamlib built at its glibc floor and serves from get.tatolab.com, which carries
@@ -314,7 +338,7 @@ jobs:
           --runtime-unit "$RUNNER_TEMP/linux-runtime-unit" --app-version "$APP_VERSION" --release
 
       - if: steps.cached-release-files.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           key: ${{ env.RELEASE_FILES_CACHE_KEY }}
           path: |
@@ -322,7 +346,7 @@ jobs:
             apps/tato-app/build/linux/Tato-Studio-${{ needs.plan.outputs.app_version }}-x86_64.AppImage
             apps/tato-app/build/linux/latest-linux.yml
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: tato-studio-linux
           if-no-files-found: error
@@ -343,7 +367,7 @@ jobs:
       APP_VERSION: ${{ needs.plan.outputs.app_version }}
       STREAMLIB_VERSION: ${{ needs.plan.outputs.streamlib_version }}
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           path: release-files
           merge-multiple: true
