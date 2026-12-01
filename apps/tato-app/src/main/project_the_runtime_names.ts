@@ -4,8 +4,8 @@
 
 import type { ControlOperationResult } from "./tatolab_runtime_control_operation_call.js";
 import type { ProjectTheRuntimeNames } from "../shared/tatolab_backend_contract.js";
-import { arrayOrEmpty, isAJsonObject, optionalText, optionalUnsignedInteger, requiredText, toolResultReadWith, type JsonObjectOnTheWire } from "./json_on_the_wire.js";
-import { succeeded, type Result } from "./result.js";
+import { arrayOrEmpty, everyOneRead, isAJsonObject, optionalText, optionalUnsignedInteger, requiredText, toolResultReadWith, type JsonObjectOnTheWire } from "./json_on_the_wire.js";
+import { failedWith, succeeded, type Result } from "./result.js";
 
 /** A project as its card on the Projects home shows it: what the runtime names it, what it is, and when it was last edited. */
 export interface ProjectSummaryTheRuntimeServes extends ProjectTheRuntimeNames {
@@ -55,7 +55,11 @@ function projectSummaryIn(toolResult: JsonObjectOnTheWire): Result<ProjectSummar
   if (!assets.ok) return assets;
   const runtimeVersionLastUpdatedWith = optionalText(toolResult, "project_runtime_version_last_updated_with");
   if (!runtimeVersionLastUpdatedWith.ok) return runtimeVersionLastUpdatedWith;
-  const unrecordedImportFolders = arrayOrEmpty(toolResult, "project_unrecorded_import_folders");
+  const unrecordedImportFoldersOnTheWire = arrayOrEmpty(toolResult, "project_unrecorded_import_folders");
+  if (!unrecordedImportFoldersOnTheWire.ok) return unrecordedImportFoldersOnTheWire;
+  const unrecordedImportFolders = everyOneRead(unrecordedImportFoldersOnTheWire.value, (folder) =>
+    typeof folder === "string" ? succeeded(folder) : failedWith("`project_unrecorded_import_folders` holds a folder that is not text"),
+  );
   if (!unrecordedImportFolders.ok) return unrecordedImportFolders;
   const coverAsset = cover.value === null ? undefined : assets.value.filter(isAJsonObject).find((listedAsset) => listedAsset["asset"] === cover.value);
   const coverPath = typeof coverAsset?.["path"] === "string" ? coverAsset["path"] : null;
@@ -65,6 +69,6 @@ function projectSummaryIn(toolResult: JsonObjectOnTheWire): Result<ProjectSummar
     last_edited_at_wall_clock_ms: lastEditedAtSeconds.value === null ? null : lastEditedAtSeconds.value * 1000,
     cover_path: coverPath,
     runtime_version_last_updated_with: runtimeVersionLastUpdatedWith.value,
-    unrecorded_import_folders: unrecordedImportFolders.value.filter((folder) => typeof folder === "string"),
+    unrecorded_import_folders: unrecordedImportFolders.value,
   });
 }

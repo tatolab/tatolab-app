@@ -14,9 +14,8 @@ import {
   listProjectAssets,
   listProjectFiles,
   listNodeTypes,
-  openProject,
+  loadTheProjectAsListed,
   readProjectLogRecords,
-  reloadProject,
   removeProject,
   setStreamDisplayName,
 } from "./runtime_operations.js";
@@ -203,7 +202,7 @@ export function streamAndRuntimeProjectCommandHandlersOf(
         const projectFolder = yield* projectFolderTheRuntimeLastListed(project_directory);
         const listedOpen = (yield* ListedStreams).theProjectIsListedOpen(projectFolder);
         const fromScratch = from_scratch ? { removeUnrecordedImportFolders: false } : null;
-        return yield* thenAStatusRound(listedOpen ? reloadProject(projectFolder, fromScratch) : openProject(projectFolder, fromScratch));
+        return yield* thenAStatusRound(loadTheProjectAsListed(projectFolder, listedOpen, fromScratch));
       }),
     ),
     describe_stream_action: windowCommand(studioRuntime, "describe_stream_action", StreamActionArguments, ({ action }) => describeStreamAction(action)),

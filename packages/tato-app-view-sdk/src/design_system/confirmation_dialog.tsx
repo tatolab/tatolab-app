@@ -69,7 +69,7 @@ export function ConfirmationDialog({
               </div>
             )}
             <DialogFooter className="mx-0 mb-0 rounded-none border-t-0 bg-transparent p-0">
-              <ActionButton hasFocusOnOpen disabledReason={pendingWords} onPressed={() => onOpenChange(false)}>
+              <ActionButton hasFocusOnOpen {...(pendingWords === null ? {} : { label: question.dismissWords ?? "Cancel" })} disabledReason={pendingWords} onPressed={() => onOpenChange(false)}>
                 {question.dismissWords ?? "Cancel"}
               </ActionButton>
               {otherAction !== null && !isPending && (

@@ -26,6 +26,7 @@ import {
   createProject,
   deleteProject,
   describeRuntime,
+  loadTheProjectAsListed,
   describeStreamAction,
   duplicateProject,
   importAsset,
@@ -45,6 +46,7 @@ import type { RuntimeControl } from "./tatolab_runtime_control_operation_call.js
 import { importFolderInsideTheWorkspace, PROJECT_IMPORTS_FOLDER } from "./workspace_dependencies.js";
 import { projectFolderOfTheOpenProject } from "./open_project_files.js";
 import { describeCaughtFailure, type Result as PlainResult } from "./result.js";
+import { noRuntimeAnsweredYet } from "./runtime_control_failures.js";
 import { CommandRefused } from "./window_command.js";
 
 /** How long the folders must stay quiet after a change before they are read again, so one save that touches a file several times reads once. */
@@ -468,7 +470,7 @@ export const updateAndOpenRecentProject = Effect.fn("updateAndOpenRecentProject"
   yield* oneOfTheRecentFolders(folder);
   const fromScratch = { removeUnrecordedImportFolders };
   const { playback } = projectPlaybackAsListed(yield* listStreams(), folder);
-  const queued = yield* thenAStatusRound(playback === "closed" ? openProject(folder, fromScratch) : reloadProject(folder, fromScratch));
+  const queued = yield* thenAStatusRound(loadTheProjectAsListed(folder, playback !== "closed", fromScratch));
   yield* followTheStreamActionToItsEnd(
     queued.action,
     {
@@ -478,8 +480,8 @@ export const updateAndOpenRecentProject = Effect.fn("updateAndOpenRecentProject"
     },
     PROJECT_UPDATE_LONGEST_WAIT_MS,
   );
-  const failedStream = streamsOfTheProjectIn(yield* listStreams(), folder).find((listedStream) => listedStream.failed_because !== null);
-  if (failedStream !== undefined && failedStream.failed_because !== null) return yield* new CommandRefused({ words: failedStream.failed_because });
+  const failedStream = streamsOfTheProjectIn(yield* listStreams(), folder).find((listedStream) => listedStream.state === "failed");
+  if (failedStream !== undefined) return yield* new CommandRefused({ words: failedStream.failed_because ?? `A stream of ${folder} failed once it was updated.` });
   yield* openAndRememberTheFolder(folder);
 });
 
@@ -499,28 +501,28 @@ function updateOnOpenOf(summarized: { runtime_version_last_updated_with: string 
  */
 export const readRecentProjects: Effect.Effect<RecentProject[], never, RecentProjects | RuntimeControl> = Effect.gen(function* () {
   const recentFolders = yield* (yield* RecentProjects).readRecentFolders;
-  const runtimeDescribed = yield* Effect.result(describeRuntime());
-  const runtimeVersion = Result.isSuccess(runtimeDescribed) ? runtimeDescribed.success.version : null;
-  return yield* Effect.forEach(
-    recentFolders,
-    ({ folder, opened_at_wall_clock_ms }) =>
-      Effect.result(summarizeTheProject(folder)).pipe(
-        Effect.map((summary): RecentProject => {
-          const summarized = Result.isSuccess(summary) ? summary.success : null;
-          return {
-            folder,
-            is_not_read_yet: Result.isFailure(summary) && !(summary.failure._tag === "RuntimeRefused" && summary.failure.byTheOperation),
-            update_on_open: summarized === null || runtimeVersion === null ? null : updateOnOpenOf(summarized, runtimeVersion),
-            project_name: summarized?.name ?? null,
-            project_description: summarized?.description ?? null,
-            last_edited_at_wall_clock_ms: summarized?.last_edited_at_wall_clock_ms ?? null,
-            has_a_chosen_cover: summarized !== null && summarized.cover_path !== null && projectCoverImageMediaTypeOf(summarized.cover_path) !== undefined,
-            last_opened_at_wall_clock_ms: opened_at_wall_clock_ms,
-          };
-        }),
-      ),
+  const [runtimeDescribed, summaries] = yield* Effect.all(
+    [Effect.result(describeRuntime()), Effect.forEach(recentFolders, ({ folder }) => Effect.result(summarizeTheProject(folder)), { concurrency: "unbounded" })],
     { concurrency: "unbounded" },
   );
+  const runtimeVersion = Result.isSuccess(runtimeDescribed) ? runtimeDescribed.success.version : null;
+  return recentFolders.flatMap(({ folder, opened_at_wall_clock_ms }, index): RecentProject[] => {
+    const summary = summaries[index];
+    if (summary === undefined) return [];
+    const summarized = Result.isSuccess(summary) ? summary.success : null;
+    return [
+      {
+        folder,
+        is_not_read_yet: Result.isFailure(summary) && noRuntimeAnsweredYet(summary.failure),
+        update_on_open: summarized === null || runtimeVersion === null ? null : updateOnOpenOf(summarized, runtimeVersion),
+        project_name: summarized?.name ?? null,
+        project_description: summarized?.description ?? null,
+        last_edited_at_wall_clock_ms: summarized?.last_edited_at_wall_clock_ms ?? null,
+        has_a_chosen_cover: summarized !== null && summarized.cover_path !== null && projectCoverImageMediaTypeOf(summarized.cover_path) !== undefined,
+        last_opened_at_wall_clock_ms: opened_at_wall_clock_ms,
+      },
+    ];
+  });
 });
 
 /** The project one studio window shows, read from its folder and read again whenever one of its folders changes. */

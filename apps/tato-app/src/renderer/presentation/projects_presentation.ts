@@ -240,6 +240,14 @@ export function presentProjectUpdateQuestion(name: string, updateOnOpen: Project
   };
 }
 
+/** What the Update and open question says while the update runs, before why it failed, and on the way past a failed one. */
+export const PROJECT_UPDATE_WORDS = { pending: "Updating…", refusalLead: "The project wasn't updated:", openAnyway: "Open anyway" } as const;
+
+/** Whether updating a project `updateOnOpen` describes moves folders to the Trash, which its question says. */
+export function projectUpdateRemovesImportFolders(updateOnOpen: ProjectUpdateOnOpen): boolean {
+  return updateOnOpen.unrecorded_import_folders.length > 0;
+}
+
 /** How long the one reason a failed update shows may be. */
 const PROJECT_UPDATE_FAILURE_REASON_LONGEST = 220;
 

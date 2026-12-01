@@ -69,7 +69,7 @@ describe("a project made with an older version", () => {
 
     await waitFor(() => expect(within(document.querySelector<HTMLElement>("[data-project-update-question]") ?? expect.unreachable("no question")).getByText("Updating…")).toBeTruthy());
     expect(document.querySelector('[data-project-update-action="confirm"]')).toBeNull();
-    expect(screen.getByText("Cancel").closest("button")?.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("button", { name: "Cancel: Updating…" }).getAttribute("aria-disabled")).toBe("true");
     await waitFor(() => expect(document.querySelector("[data-projects]")).toBeNull());
     expect(updateAndOpenRecentProject).toHaveBeenCalledExactlyOnceWith(LOBBY_RECORDER_FOLDER, true);
   });

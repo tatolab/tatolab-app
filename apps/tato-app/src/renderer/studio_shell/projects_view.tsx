@@ -16,6 +16,8 @@ import {
   PROJECTS_ORDERS,
   presentProjectDeletionQuestion,
   presentProjectUpdateFailureReason,
+  PROJECT_UPDATE_WORDS,
+  projectUpdateRemovesImportFolders,
   presentProjectUpdateQuestion,
   presentProjectsHomeChoices,
   presentProjectsWithNoCards,
@@ -254,7 +256,7 @@ export function ProjectsView({
   const updateAndOpenTheProject = (card: RecentProjectCardPresentation) => {
     setIsUpdatingTheProject(true);
     setUpdateFailureReason(null);
-    projectsSources.updateAndOpenARecentProject(card.folder, (card.updateOnOpen?.unrecorded_import_folders.length ?? 0) > 0).then(
+    projectsSources.updateAndOpenARecentProject(card.folder, card.updateOnOpen !== null && projectUpdateRemovesImportFolders(card.updateOnOpen)).then(
       () => {
         setIsUpdatingTheProject(false);
         setIsTheUpdateQuestionOpen(false);
@@ -462,13 +464,13 @@ export function ProjectsView({
         }}
         question={projectToUpdate === null || projectToUpdate.updateOnOpen === null ? null : presentProjectUpdateQuestion(projectToUpdate.name, projectToUpdate.updateOnOpen)}
         onConfirmed={() => projectToUpdate !== null && updateAndOpenTheProject(projectToUpdate)}
-        pendingWords={isUpdatingTheProject ? "Updating…" : null}
-        refusal={updateFailureReason === null ? null : { lead: "The project wasn't updated:", words: updateFailureReason }}
+        pendingWords={isUpdatingTheProject ? PROJECT_UPDATE_WORDS.pending : null}
+        refusal={updateFailureReason === null ? null : { lead: PROJECT_UPDATE_WORDS.refusalLead, words: updateFailureReason }}
         otherAction={
           updateFailureReason === null || projectToUpdate === null
             ? null
             : {
-                words: "Open anyway",
+                words: PROJECT_UPDATE_WORDS.openAnyway,
                 onPressed: () => {
                   setIsTheUpdateQuestionOpen(false);
                   projectsSources.openARecentProject(projectToUpdate.folder);

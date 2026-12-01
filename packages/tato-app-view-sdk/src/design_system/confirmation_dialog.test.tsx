@@ -82,7 +82,7 @@ describe("the confirmation dialog", () => {
     expect(dialog.textContent).toContain("Updating…");
     expect(screen.queryByText("Update and open")).toBeNull();
     expect(screen.queryByText("Open anyway")).toBeNull();
-    fireEvent.click(screen.getByText("Cancel"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel: Updating…" }));
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(onConfirmed).not.toHaveBeenCalled();

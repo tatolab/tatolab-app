@@ -108,7 +108,7 @@ interface ProjectShown {
 /** The quiet line a project carries under when it was edited. */
 function ProjectNote({ note }: { note: string }) {
   return (
-    <span className="truncate text-xs text-fg-3" title={note} data-project-note="">
+    <span className="truncate text-xs text-fg-3" data-project-note="">
       {note}
     </span>
   );

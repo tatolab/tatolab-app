@@ -17,6 +17,8 @@ import {
   presentRecentProjectCards,
   presentTimeSince,
   PROJECT_STILL_BEING_READ_WORDS,
+  PROJECT_UPDATE_WORDS,
+  projectUpdateRemovesImportFolders,
   PROJECT_UPDATES_WHEN_OPENED_NOTE,
   projectCoverNumberOfTheName,
   projectsHomeChoicesFromKept,
@@ -148,6 +150,12 @@ describe("the question before a project is updated and opened", () => {
     expect(oneLeftover.explanation).toContain("It also moves imports/halftone-lens to the Trash: the project no longer lists it as an import, and you can put it back from there");
     const twoLeftovers = presentProjectUpdateQuestion("lobby", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: ["a", "b"] });
     expect(twoLeftovers.explanation).toContain("It also moves imports/a and imports/b to the Trash: the project no longer lists them as imports, and you can put them back from there");
+  });
+
+  it("moves folders to the Trash only for a project holding leftover import folders", () => {
+    expect(projectUpdateRemovesImportFolders({ last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: [] })).toBe(false);
+    expect(projectUpdateRemovesImportFolders({ last_updated_with_runtime_version: "0.68.82", runtime_version: "0.68.82", unrecorded_import_folders: ["a"] })).toBe(true);
+    expect(PROJECT_UPDATE_WORDS).toEqual({ pending: "Updating…", refusalLead: "The project wasn't updated:", openAnyway: "Open anyway" });
   });
 
   it("gives one short reason out of what the runtime said when the update failed", () => {

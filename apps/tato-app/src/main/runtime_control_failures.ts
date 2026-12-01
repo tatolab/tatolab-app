@@ -45,3 +45,16 @@ export class RuntimeOfAnotherContract extends Data.TaggedError("RuntimeOfAnother
 
 /** Every way a call to the runtime's control API fails. */
 export type RuntimeControlFailure = RuntimeRefused | RuntimeUnreachable | RuntimeTimedOut | ContractMismatch | RuntimeOfAnotherContract;
+
+/** Whether `failure` is no runtime answering yet, which asking again once one answers cures, and not an answer that says no or cannot be read. */
+export function noRuntimeAnsweredYet(failure: RuntimeControlFailure): boolean {
+  switch (failure._tag) {
+    case "RuntimeUnreachable":
+    case "RuntimeTimedOut":
+      return true;
+    case "RuntimeRefused":
+    case "ContractMismatch":
+    case "RuntimeOfAnotherContract":
+      return false;
+  }
+}

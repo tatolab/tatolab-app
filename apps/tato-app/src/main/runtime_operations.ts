@@ -172,6 +172,11 @@ export function reloadProject(projectDirectory: string, fromScratch: ProjectLoad
   return controlOperationReadWith("reload_project", openOrReloadArguments(projectDirectory, fromScratch), (answered) => projectStreamActionQueuedFromTheToolResult("reload_project", answered));
 }
 
+/** The load of the project in `projectDirectory` from disk the runtime takes for it: a reload when it lists it open as `listedOpen` says, an open when it does not, `fromScratch` when it is given. */
+export function loadTheProjectAsListed(projectDirectory: string, listedOpen: boolean, fromScratch: ProjectLoadFromScratch | null = null): Effect.Effect<ProjectStreamActionQueued, RuntimeControlFailure, RuntimeControl> {
+  return listedOpen ? reloadProject(projectDirectory, fromScratch) : openProject(projectDirectory, fromScratch);
+}
+
 /** Where the stream action `action` is, from the runtime's `describe_stream_action`, or the runtime's words that it no longer holds it. */
 export function describeStreamAction(action: string): Effect.Effect<StreamActionFollowed, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith("describe_stream_action", { action }, streamActionDescriptionFromTheDescribeStreamActionToolResult).pipe(
