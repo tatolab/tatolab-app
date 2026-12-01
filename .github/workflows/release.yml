@@ -271,6 +271,16 @@ jobs:
       - name: Let git read the workspace
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      # dpkg-shlibdeps maps each library the app links to its package only where that library is
+      # installed, so the container installs every package the .deb depends on, as the build script
+      # names them.
+      - name: Install the libraries the .deb depends on
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          eval "$(sed -n '/^electron_package_dependencies=(/,/^)/p' apps/tato-app/scripts/build-tatolab-linux-app.sh)"
+          apt-get install -y --no-install-recommends "${electron_package_dependencies[@]}"
+
       - name: Take this release's Linux files built by an earlier run
         id: cached-release-files
         uses: actions/cache/restore@v6
