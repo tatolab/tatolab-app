@@ -111,6 +111,9 @@ function haveTheSameInputAndType(before: { address: InputAddress; pinType: PinTy
 /** The mark a card's control carries, so the canvas hides it while zoomed out past reading it. */
 const INLINE_CONTROL_HOST_ATTRIBUTES = { [NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE]: "" } as const;
 
+/** A control's place at its row's end. A control that is one number field fills its input's pill, so its place keeps the width it would take, holding the card as wide. */
+const INLINE_CONTROL_CLASS_NAMES = "ml-auto shrink-0 pl-2 has-[[data-fills-the-pill]]:w-[88px]";
+
 /**
  * What an input's row shows of its value at its end: the control `takesAControl` gives it, or its value in words where the table
  * has none, and nothing for one that holds no value of its own. An input of a type only a wire carries shows only a control its
@@ -123,12 +126,12 @@ function NodeGraphInputValueOfTheRow({ pin }: { pin: NodePin }) {
   if (controlled !== null && controlled.driven_by !== null) {
     const pinType = controlled.declaration.pin_type;
     const noControl = pinType.type === "named" ? <NodeGraphNamedTypeWords pinType={pinType} /> : null;
-    return <InputControlMount input={controlled} surface="node" readOnly={!isEditable} fallback={null} noControl={noControl} className="ml-auto shrink-0 pl-2" hostAttributes={INLINE_CONTROL_HOST_ATTRIBUTES} />;
+    return <InputControlMount input={controlled} surface="node" readOnly={!isEditable} fallback={null} noControl={noControl} className={INLINE_CONTROL_CLASS_NAMES} hostAttributes={INLINE_CONTROL_HOST_ATTRIBUTES} />;
   }
   if (pin.value_address === null) return null;
   const wordsOfTheValue = <NodeGraphInputValueWords address={pin.value_address} pinType={pin.pin?.pin_type ?? null} />;
   if (controlled === null) return wordsOfTheValue;
-  return <InputControlMount input={controlled} surface="node" readOnly={!isEditable} fallback={wordsOfTheValue} className="ml-auto shrink-0 pl-2" hostAttributes={INLINE_CONTROL_HOST_ATTRIBUTES} />;
+  return <InputControlMount input={controlled} surface="node" readOnly={!isEditable} fallback={wordsOfTheValue} className={INLINE_CONTROL_CLASS_NAMES} hostAttributes={INLINE_CONTROL_HOST_ATTRIBUTES} />;
 }
 
 /** The name of the named type an input takes, at its row's end, where no control draws the input. */
@@ -300,25 +303,61 @@ function NodeGraphCardHeaderAndPinRows({
               {row.side === "input" && isTheFirstRowOfItsSlot(rows, index) && <NodeGraphPinGroupSlotTag pin={row.node_pin} />}
               {row.side === "input" && isTheFirstRowOfItsSlotOnTheCard(rows, index) && afterASlotsTag(row.node_pin)}
               {row.side === "input" && row.node_pin.bundle !== null && beforeABundlesName(row.side, row.node_pin)}
-              <span
-                className={cn("truncate", row.side === "output" && "text-right")}
-                {...(row.side === "input" ? { "data-node-graph-input-pin": nodePinRowKey(row.node_pin) } : { "data-node-graph-output-pin": nodePinRowKey(row.node_pin) })}
-                title={nodeGraphPinTooltip(row.node_pin)}
-              >
-                {nodePinLabel(row.node_pin)}
-              </span>
-              {row.side === "output" && row.node_pin.bundle !== null && beforeABundlesName(row.side, row.node_pin)}
-              {row.side === "output" && isTheFirstRowOfItsSlotOnTheCard(rows, index) && afterASlotsTag(row.node_pin)}
-              {row.side === "output" && isTheFirstRowOfItsSlot(rows, index) && <NodeGraphPinGroupSlotTag pin={row.node_pin} />}
-              <NodeGraphFreeConversionWordsForAScreenReader pin={row.node_pin} />
-              <NodeGraphLinkWarningMark pin={row.node_pin} />
-              {row.side === "input" && <NodeGraphInputValueOfTheRow pin={row.node_pin} />}
+              {row.side === "input" && row.node_pin.value_address !== null ? (
+                <NodeGraphInputPill pin={row.node_pin} />
+              ) : (
+                <>
+                  <NodeGraphPinName side={row.side} pin={row.node_pin} />
+                  {row.side === "output" && row.node_pin.bundle !== null && beforeABundlesName(row.side, row.node_pin)}
+                  {row.side === "output" && isTheFirstRowOfItsSlotOnTheCard(rows, index) && afterASlotsTag(row.node_pin)}
+                  {row.side === "output" && isTheFirstRowOfItsSlot(rows, index) && <NodeGraphPinGroupSlotTag pin={row.node_pin} />}
+                  <NodeGraphFreeConversionWordsForAScreenReader pin={row.node_pin} />
+                  <NodeGraphLinkWarningMark pin={row.node_pin} />
+                  {row.side === "input" && <NodeGraphInputValueOfTheRow pin={row.node_pin} />}
+                </>
+              )}
               {takesASocket(row.node_pin) && socketOfThePin(row.side, row.node_pin, true)}
             </div>
           ))}
         </div>
       )}
     </>
+  );
+}
+
+/** A pin's name on its row, telling its type, description and stream facts while the pointer rests on it. */
+function NodeGraphPinName({ side, pin }: { side: "input" | "output"; pin: NodePin }) {
+  return (
+    <span
+      className={cn("truncate", side === "output" && "text-right")}
+      {...(side === "input" ? { "data-node-graph-input-pin": nodePinRowKey(pin) } : { "data-node-graph-output-pin": nodePinRowKey(pin) })}
+      title={nodeGraphPinTooltip(pin)}
+    >
+      {nodePinLabel(pin)}
+    </span>
+  );
+}
+
+/**
+ * An unwired input's name and value in one pill, as in Properties: the name on the left and the value on the right. A control
+ * that is one number field fills the whole pill under the name, so a drag anywhere past the name moves the number, and a
+ * ranged number fills as far as it lies across its range in its pin's colour. A value of several parts or a list keeps the
+ * control's width beside the name, so the card stays narrow, and the pill grows as tall as it.
+ */
+function NodeGraphInputPill({ pin }: { pin: NodePin }) {
+  return (
+    <div
+      className="relative flex min-h-5 min-w-0 flex-1 items-center rounded-[5px] bg-well pr-1.5 pl-2 has-[[data-stacks-under-its-name]]:py-1 [--node-pill-name-room:50%] [--node-pill-range-fill:color-mix(in_oklab,var(--node-graph-pin-colour,var(--studio-range-fill))_30%,transparent)]"
+      data-pin-type={pinTypeKey(pin.pin)}
+      data-node-graph-input-pill={pin.name}
+    >
+      <span className="relative z-10 flex max-w-1/2 min-w-0 items-center">
+        <NodeGraphPinName side="input" pin={pin} />
+      </span>
+      <NodeGraphFreeConversionWordsForAScreenReader pin={pin} />
+      <NodeGraphLinkWarningMark pin={pin} />
+      <NodeGraphInputValueOfTheRow pin={pin} />
+    </div>
   );
 }
 
