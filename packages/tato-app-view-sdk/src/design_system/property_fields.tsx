@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ArrowRight, ChevronDown, ChevronRight, FolderOpen, Link2, LogIn, RotateCcw, Unlink, X } from "lucide-react";
+import { ChevronDown, ChevronRight, FolderOpen, LogIn, RotateCcw, Unlink, X } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { WithControlTooltip } from "./control_tooltip";
@@ -308,28 +308,17 @@ export interface PropertyPortLinkedEnd {
  * The link is taken out from the menu a right-click on it opens, never from a button on the row, so a click meant for the
  * row can't take it out; links are made on the canvas.
  */
-function PropertyPortLinkedEndLine({ linkedEnd, direction }: { linkedEnd: PropertyPortLinkedEnd; direction: "input" | "output" }) {
-  // An input's driver reads quietly under its name, `from Node › port`; each input an output feeds reads beside its name.
-  const words =
-    direction === "input" ? (
-      <>
-        <Link2 className="size-3 shrink-0 text-fg-3" strokeWidth={1.75} aria-hidden />
-        <span className="min-w-0 truncate text-fg-3">
-          from <span className="font-medium text-fg-2">{linkedEnd.nodeTitle}</span> › {linkedEnd.port}
-        </span>
-      </>
-    ) : (
-      <>
-        <ArrowRight className="size-3 shrink-0 text-fg-3" strokeWidth={1.75} aria-hidden />
-        <span className="min-w-0 truncate">
-          <span className="font-medium text-fg">{linkedEnd.nodeTitle}</span>
-          <span className="text-fg-3"> › {linkedEnd.port}</span>
-        </span>
-      </>
-    );
-  const linkClassName = cn("flex h-5 min-w-0 items-center gap-1.5 rounded-[4px] px-1 text-left", direction === "input" ? "-ml-1 text-2xs" : "text-xs");
+function PropertyPortLinkedEndLine({ linkedEnd }: { linkedEnd: PropertyPortLinkedEnd }) {
+  // A linked end reads as `Node › port` alone, as Houdini and TouchDesigner name a driven parameter's source, the same under an
+  // input's name as under an output's: the row it sits in already says which way its wire runs.
+  const words = (
+    <span className="min-w-0 truncate text-fg-3">
+      <span className="font-medium text-fg-2">{linkedEnd.nodeTitle}</span> › {linkedEnd.port}
+    </span>
+  );
+  const linkClassName = "-ml-1 flex h-5 min-w-0 items-center rounded-[4px] px-1 text-left text-2xs";
   const line = (
-    <div className={cn("flex min-w-0 items-center", direction === "input" ? "justify-start" : "justify-end")} title={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`} data-property-port-linked-end={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`}>
+    <div className="flex min-w-0 items-center justify-start" title={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`} data-property-port-linked-end={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`}>
       {linkedEnd.jump === undefined ? (
         <span className={linkClassName}>{words}</span>
       ) : (
@@ -373,9 +362,9 @@ const PORT_ROW_GRID_CLASS_NAMES = "grid-cols-[minmax(0,1fr)_1.5rem]";
  * description and stream facts while the pointer rests on it, and its value's control on the right, in the pill's own
  * ground. A control that is one number field fills the whole pill under the name, so a drag anywhere on it moves the
  * number, and a ranged number fills as far as it lies across its range in its pin's colour. A value made of several
- * parts, a list or lines of text go under the name. A wired input's pill keeps its place, read-only on a faint stripe, with
- * what its wire carries live in its value's place and `from Node › port` under its name, as TouchDesigner and Houdini show a
- * driven parameter; an output's pill steps back to an outline and names each input it feeds. Its socket, in its pin's colour,
+ * parts, a list or lines of text go under the name. A linked port, input or output, reads one way, as TouchDesigner and Houdini
+ * show a driven parameter: its pill keeps its place, read-only on a faint stripe, with what its wire carries live in its value's
+ * place and each `Node › port` at the wire's other end under its name; an unlinked output's pill steps back to an outline. Its socket, in its pin's colour,
  * starts the pill, so every pill lines up with its section's title; its reset or the word Live while Perform holds it, and its
  * promotion, sit outside it on the right.
  */
@@ -415,7 +404,7 @@ export function PropertyPortRow({
   valueComesFrom?: PropertyValueComesFrom;
   /** The field of the value an unjoined input holds; absent where it takes none. */
   unlinkedValue?: ReactNode;
-  /** What the wire into a wired input carries, read live, in the pill's value place; absent where the row shows only where the wire comes from. */
+  /** What a linked port's wire carries, read live, in the pill's value place; absent where the row shows only where the wire runs. */
   wireCarries?: ReactNode;
   /** The control that shows what the wire carries into an input holding no value of its own, under its pill, its row hidden while the table has none for it; absent where none may draw it. */
   wireReading?: ReactNode;
@@ -427,7 +416,6 @@ export function PropertyPortRow({
 }) {
   const nameTooltip = [description, typeWords, meaning].filter((words): words is string => words !== undefined && words !== "");
   const isLinked = linkedEnds.length > 0;
-  const isAWiredInput = isLinked && direction === "input";
   const name = (
     <WithControlTooltip
       tooltip={
@@ -466,9 +454,9 @@ export function PropertyPortRow({
         <div
           className={cn(
             "relative flex min-h-[26px] min-w-0 flex-wrap items-center gap-x-2 rounded-[6px] pr-1.5 pl-2 [--property-pill-name-room:60%] has-[[data-stacks-under-its-name]]:pb-1.5",
-            isAWiredInput
+            isLinked
               ? "bg-[repeating-linear-gradient(135deg,var(--studio-control)_0_6px,color-mix(in_oklab,var(--studio-control)_78%,var(--well))_6px_12px)] pb-0.5"
-              : isLinked || unlinkedValue === undefined
+              : unlinkedValue === undefined
                 ? "shadow-[inset_0_0_0_1px_var(--line-strong)]"
                 : "bg-studio-control hover:bg-studio-pill-hover",
             !isLinked && valueComesFrom !== undefined && PILL_VALUE_CLASS_NAMES[valueComesFrom],
@@ -476,7 +464,7 @@ export function PropertyPortRow({
           )}
           data-pin-type={pinTypeKey}
           data-property-value-comes-from={isLinked ? undefined : valueComesFrom}
-          data-property-pill-wired={isAWiredInput ? "" : undefined}
+          data-property-pill-wired={isLinked ? "" : undefined}
           data-property-pill
         >
           {name}
@@ -488,22 +476,12 @@ export function PropertyPortRow({
             )}
             data-property-pill-value
           >
-            {isAWiredInput ? (
-              wireCarries
-            ) : isLinked ? (
-              <div className="flex min-w-0 flex-col">
-                {linkedEnds.map((linkedEnd) => (
-                  <PropertyPortLinkedEndLine key={linkedEnd.linkKey} linkedEnd={linkedEnd} direction={direction} />
-                ))}
-              </div>
-            ) : (
-              (unlinkedValue ?? <span className="text-xs text-fg-3">Not connected</span>)
-            )}
+            {isLinked ? wireCarries : (unlinkedValue ?? <span className="text-xs text-fg-3">Not connected</span>)}
           </div>
-          {isAWiredInput && (
+          {isLinked && (
             <div className="flex min-w-0 basis-full flex-col pl-4" data-property-port-linked-ends="">
               {linkedEnds.map((linkedEnd) => (
-                <PropertyPortLinkedEndLine key={linkedEnd.linkKey} linkedEnd={linkedEnd} direction={direction} />
+                <PropertyPortLinkedEndLine key={linkedEnd.linkKey} linkedEnd={linkedEnd} />
               ))}
             </div>
           )}

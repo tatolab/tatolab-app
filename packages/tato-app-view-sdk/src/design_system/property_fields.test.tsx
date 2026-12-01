@@ -136,15 +136,28 @@ describe("a property port row", () => {
     const pill = document.querySelector("[data-property-pill]") ?? expect.unreachable("no pill");
     expect(pill.hasAttribute("data-property-pill-wired")).toBe(true);
     expect(pill.querySelector("[data-property-pill-value]")?.textContent).toBe("8");
-    expect(pill.querySelector("[data-property-port-linked-ends]")?.textContent).toBe("from Beat › count");
+    expect(pill.querySelector("[data-property-port-linked-ends]")?.textContent).toBe("Beat › count");
     expect(pill.querySelector("input")).toBeNull();
   });
 
-  it("names each input an output feeds beside its name, with no stripe", () => {
-    render(<PropertyPortRow direction="output" portName="result" typeWords="Float" pinMark={null} linkedEnds={[{ nodeTitle: "Glow", port: "warmth", linkKey: "id-glow:warmth" }]} />);
+  it("draws a linked output as a wired input is drawn: on the stripe, with each input it feeds under its name", () => {
+    render(
+      <PropertyPortRow
+        direction="output"
+        portName="result"
+        typeWords="Float"
+        pinMark={null}
+        linkedEnds={[
+          { nodeTitle: "Glow", port: "warmth", linkKey: "id-glow:warmth" },
+          { nodeTitle: "Mix", port: "amount", linkKey: "id-mix:amount" },
+        ]}
+        wireCarries={<span>0.5</span>}
+      />,
+    );
     const pill = document.querySelector("[data-property-pill]") ?? expect.unreachable("no pill");
-    expect(pill.hasAttribute("data-property-pill-wired")).toBe(false);
-    expect(pill.querySelector("[data-property-pill-value]")?.textContent).toBe("Glow › warmth");
+    expect(pill.hasAttribute("data-property-pill-wired")).toBe(true);
+    expect(pill.querySelector("[data-property-pill-value]")?.textContent).toBe("0.5");
+    expect([...pill.querySelectorAll("[data-property-port-linked-end]")].map((line) => line.textContent)).toEqual(["Glow › warmth", "Mix › amount"]);
   });
 
   it("says Not connected for an output with no link", () => {
