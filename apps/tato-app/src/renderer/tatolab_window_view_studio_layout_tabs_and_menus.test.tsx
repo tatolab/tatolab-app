@@ -315,6 +315,8 @@ describe("the studio", () => {
     await mountedWindowOverTheMock("platform=linux&state=running");
     const isTheViewerExpanded = () => document.querySelector('[data-studio-area="viewer"]')?.hasAttribute("data-studio-area-expanded") ?? false;
     const expand = await waitFor(() => coreViewPage("viewer", "viewer").querySelector<HTMLElement>("[data-viewer-expand]") ?? expect.unreachable("no Expand in the visualizer's toolbar"));
+    // The view toggles from the expansion it last heard, so Expand works once that has crossed its port.
+    await waitFor(() => expect(expand.getAttribute("aria-pressed")).toBe("false"));
     fireEvent.click(expand);
     await waitFor(() => expect(isTheViewerExpanded()).toBe(true));
 

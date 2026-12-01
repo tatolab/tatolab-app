@@ -39,20 +39,24 @@ export function compareSemver(left, right) {
   return 0;
 }
 
-function nextPatchOf(version) {
-  const parts = semverParts(version);
-  if (parts === null) throw new Error(`not X.Y.Z: ${version}`);
-  return `${parts[0]}.${parts[1]}.${parts[2] + 1}`;
-}
-
 /**
  * The plan for one run: `streamlibVersion` is the streamlib release to bundle, and `publishedAppVersion` the app
- * version the feed last shipped, or `null` when it has shipped nothing.
+ * version the feed last shipped, or `null` when it has shipped nothing. The app always ships as the version of the
+ * runtime it carries, so the two never read differently; a runtime the feed already shipped, or one older than it,
+ * ships nothing, and a studio change merged since rides the next streamlib release.
  */
 export function planTatolabAppRelease({ streamlibVersion, publishedAppVersion }) {
-  if (publishedAppVersion === null) return { appVersion: streamlibVersion };
-  const nextPatch = nextPatchOf(publishedAppVersion);
-  return { appVersion: compareSemver(streamlibVersion, nextPatch) >= 0 ? streamlibVersion : nextPatch };
+  if (semverParts(streamlibVersion) === null) throw new Error(`not X.Y.Z: ${streamlibVersion}`);
+  if (publishedAppVersion === null || compareSemver(streamlibVersion, publishedAppVersion) > 0) {
+    return { appVersion: streamlibVersion, shipsANewApp: true, notShippedBecause: null };
+  }
+  return {
+    appVersion: streamlibVersion,
+    shipsANewApp: false,
+    notShippedBecause:
+      `the feed already ships Tato Studio ${publishedAppVersion}, and an app ships only as the version of the runtime it carries, ` +
+      `so one carrying streamlib ${streamlibVersion} would not be newer: this studio change ships with the next streamlib release`,
+  };
 }
 
 /** A control contract's `info["x-contract-version"]`, refused when it names none. */
@@ -156,8 +160,10 @@ async function main() {
     streamlibTag: streamlibRelease.tag,
   });
   if (contractVersionPlan.warning !== null) process.stdout.write(`::warning::${contractVersionPlan.warning}\n`);
+  if (plan.notShippedBecause !== null) process.stdout.write(`::warning::${plan.notShippedBecause}\n`);
   const releaseOutputLines = stepOutputLinesOf({
     app_version: plan.appVersion,
+    ships_a_new_app: plan.shipsANewApp,
     streamlib_tag: streamlibRelease.tag,
     streamlib_version: streamlibRelease.version,
     linux_runtime_tarball_url: streamlibRelease.linuxRuntimeTarballUrl,

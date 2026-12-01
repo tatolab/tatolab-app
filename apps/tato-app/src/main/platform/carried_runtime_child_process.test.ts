@@ -55,6 +55,14 @@ test("asking_it_to_stop_sends_sigterm_to_the_runtime_itself", async () => {
   expect(await exit.exited).toEqual({ exitStatus: 0, endingSignal: null, lastStandardErrorLine: "stopped on SIGTERM" });
 });
 
+test("the_runtime_is_told_to_end_with_its_standard_input_which_the_app_holds_open", async () => {
+  // `cat` ends at once on a closed or empty input and keeps reading one held open; a background job reads `/dev/null` unless handed another descriptor.
+  const runtimeExecutable = await standInRuntimeRunning('exec 3<&0; cat <&3 >/dev/null & sleep 0.3; if kill -0 $! 2>/dev/null; then kill $!; echo "$1 held open" >&2; else echo "$1 closed" >&2; fi');
+  const exit = whenItExits();
+  startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable, runtimeEnvironment: Promise.resolve({}) }, exit.whenItExits);
+  expect((await exit.exited).lastStandardErrorLine).toBe("--ends-with-its-standard-input held open");
+});
+
 test("a_missing_runtime_ends_with_the_shells_words", async () => {
   const exit = whenItExits();
   startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable: path.join(scratchDirectory, "no-such-tatolabd"), runtimeEnvironment: Promise.resolve({}) }, exit.whenItExits);

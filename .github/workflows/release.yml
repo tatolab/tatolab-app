@@ -48,6 +48,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       app_version: ${{ steps.plan.outputs.app_version }}
+      ships_a_new_app: ${{ steps.plan.outputs.ships_a_new_app }}
       streamlib_tag: ${{ steps.plan.outputs.streamlib_tag }}
       streamlib_version: ${{ steps.plan.outputs.streamlib_version }}
       linux_runtime_tarball_url: ${{ steps.plan.outputs.linux_runtime_tarball_url }}
@@ -97,8 +98,8 @@ jobs:
     needs: plan
     if: >-
       needs.plan.outputs.streamlib_release_contains_the_client_pin == 'true' &&
-      needs.plan.outputs.streamlib_release_serves_the_pinned_contract_version == 'true'
-      && needs.plan.outputs.app_version == needs.plan.outputs.streamlib_version
+      needs.plan.outputs.streamlib_release_serves_the_pinned_contract_version == 'true' &&
+      needs.plan.outputs.ships_a_new_app == 'true'
     # Pinned, not macos-latest: the image decides the SDK, and the app's floor is macOS 26.0.
     runs-on: macos-26
     timeout-minutes: 240
@@ -249,8 +250,8 @@ jobs:
     needs: plan
     if: >-
       needs.plan.outputs.streamlib_release_contains_the_client_pin == 'true' &&
-      needs.plan.outputs.streamlib_release_serves_the_pinned_contract_version == 'true'
-      && needs.plan.outputs.app_version == needs.plan.outputs.streamlib_version
+      needs.plan.outputs.streamlib_release_serves_the_pinned_contract_version == 'true' &&
+      needs.plan.outputs.ships_a_new_app == 'true'
     # Ubuntu 22.04's glibc is the floor of the native addon this job compiles, so it builds in an
     # ubuntu:22.04 container on a supported runner image.
     runs-on: ubuntu-26.04
