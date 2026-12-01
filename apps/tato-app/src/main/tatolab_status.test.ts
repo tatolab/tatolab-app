@@ -1,19 +1,29 @@
 import { expect, test } from "vitest";
-import type { ListedStream, RuntimeState, TatolabStatus } from "../shared/tatolab_backend_contract.js";
-import { trayStatusLine } from "./tatolab_status.js";
+import type { ListedStream, RuntimeState, StreamCondition, TatolabStatus } from "../shared/tatolab_backend_contract.js";
+import { trayStatus } from "./tatolab_status.js";
 
-function listedStreams(streamCount: number): ListedStream[] {
-  return Array.from({ length: streamCount }, (_, streamIndex) => ({
-    stream: `stream-${streamIndex}-main-3d9f01`,
-    display_name: `stream-${streamIndex}`,
-    location: { project_directory: `/projects/stream-${streamIndex}`, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" },
-    state: "running",
-    node_count: 2,
-    failed_because: null, capture_devices_whose_access_was_never_asked_for: [], condition: null, action: null, step: null,
-  }));
+/** The tray's lines for `status`: each open project's name and status, or the one line. */
+function trayStatusLines(status: TatolabStatus): string[] {
+  const shown = trayStatus(status);
+  return shown.kind === "line" ? [shown.line] : shown.openProjects.map((openProject) => `${openProject.name} · ${openProject.status}`);
 }
 
-function statusWith(runtimeState: RuntimeState, streamCount: number | null): TatolabStatus {
+function aListedStream(projectFolder: string, state: string, load: StreamCondition["load"] | null): ListedStream {
+  return {
+    stream: `${state}-main-3d9f01`,
+    display_name: "main",
+    location: { project_directory: projectFolder, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" },
+    state,
+    node_count: load === "not_loaded" ? null : 2,
+    failed_because: state === "failed" ? "its venv was not made" : null,
+    capture_devices_whose_access_was_never_asked_for: [],
+    condition: load === null ? null : { load, playback: state === "running" ? "playing" : "stopped", health: state === "failed" ? "failed" : "healthy", diagnostics: [] },
+    action: null,
+    step: null,
+  };
+}
+
+function statusWith(runtimeState: RuntimeState, streams: ListedStream[] | null): TatolabStatus {
   return {
     app_version: "0.45.0",
     app_build: null,
@@ -22,7 +32,7 @@ function statusWith(runtimeState: RuntimeState, streamCount: number | null): Tat
     runtime_not_running_because: runtimeState === "not_running" ? "The runtime stopped: it exited with status 1. Tato Studio starts it again shortly." : null,
     runtime_of_another_age: null,
     machine_name: null,
-    streams: streamCount === null ? null : listedStreams(streamCount),
+    streams,
     streams_not_listed_because: null,
     command_line_tool_link: { kind: "linked", path: "/Users/someone/.local/bin/tatolab" },
     project_venv_syncs_under_way: [],
@@ -40,11 +50,33 @@ function statusWith(runtimeState: RuntimeState, streamCount: number | null): Tat
   };
 }
 
-test("the_tray_line_names_the_runtime_state_and_stream_count", () => {
-  expect(trayStatusLine(statusWith("running", 0))).toBe("Runtime running · 0 streams");
-  expect(trayStatusLine(statusWith("running", 1))).toBe("Runtime running · 1 stream");
-  expect(trayStatusLine(statusWith("running", 3))).toBe("Runtime running · 3 streams");
-  expect(trayStatusLine(statusWith("running", null))).toBe("Runtime running");
-  expect(trayStatusLine(statusWith("starting", null))).toBe("Starting the runtime…");
-  expect(trayStatusLine(statusWith("not_running", null))).toBe("Runtime not running");
+test("the_tray_names_no_project_while_the_runtime_holds_only_closed_ones", () => {
+  const closedOnes = [aListedStream("/projects/Camera check", "closed", "not_loaded"), aListedStream("/projects/Lower third", "closed", "not_loaded")];
+  expect(trayStatusLines(statusWith("running", closedOnes))).toEqual(["No project open"]);
+  expect(trayStatusLines(statusWith("running", []))).toEqual(["No project open"]);
+  expect(trayStatusLines(statusWith("running", null))).toEqual(["No project open"]);
+});
+
+test("a_failed_stream_left_unloaded_reads_as_no_project_open", () => {
+  expect(trayStatusLines(statusWith("running", [aListedStream("/projects/Camera display", "failed", "not_loaded")]))).toEqual(["No project open"]);
+});
+
+test("the_tray_names_each_open_project_with_its_playback", () => {
+  const streams = [
+    aListedStream("/projects/Camera check", "running", "loaded"),
+    aListedStream("/projects/Lower third", "stopped", "loaded"),
+    aListedStream("/projects/Camera display", "failed", "loaded"),
+    aListedStream("/projects/Halftone", "closed", "not_loaded"),
+  ];
+  expect(trayStatusLines(statusWith("running", streams))).toEqual(["Camera check · Playing", "Lower third · Stopped", "Camera display · Failed"]);
+});
+
+test("a_runtime_that_lists_no_condition_holds_open_every_stream_not_closed", () => {
+  const streams = [aListedStream("/projects/Camera check", "running", null), aListedStream("/projects/Halftone", "closed", null)];
+  expect(trayStatusLines(statusWith("running", streams))).toEqual(["Camera check · Playing"]);
+});
+
+test("the_tray_names_the_runtime_state_while_it_does_not_answer", () => {
+  expect(trayStatusLines(statusWith("starting", null))).toEqual(["Starting…"]);
+  expect(trayStatusLines(statusWith("not_running", null))).toEqual(["Runtime stopped"]);
 });
