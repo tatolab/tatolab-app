@@ -63,6 +63,13 @@ test("the_runtime_is_told_to_end_with_its_standard_input_which_the_app_holds_ope
   expect((await exit.exited).lastStandardErrorLine).toBe("--ends-with-its-standard-input held open");
 });
 
+test("the_runtime_is_told_to_open_no_project_an_earlier_run_left_open", async () => {
+  const runtimeExecutable = await standInRuntimeRunning('echo "$2" >&2; exit 0');
+  const exit = whenItExits();
+  startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable, runtimeEnvironment: Promise.resolve({}) }, exit.whenItExits);
+  expect((await exit.exited).lastStandardErrorLine).toBe("--closes-every-project-at-its-start");
+});
+
 test("a_missing_runtime_ends_with_the_shells_words", async () => {
   const exit = whenItExits();
   startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable: path.join(scratchDirectory, "no-such-tatolabd"), runtimeEnvironment: Promise.resolve({}) }, exit.whenItExits);

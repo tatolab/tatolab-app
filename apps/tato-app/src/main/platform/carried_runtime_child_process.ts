@@ -16,6 +16,10 @@ const RAISE_THE_OPEN_FILE_LIMIT_THEN_EXEC_THE_RUNTIME = 'ulimit -n 65536 2>/dev/
 // and the runtime ends as a first SIGTERM ends it, so no runtime of an earlier copy outlives it.
 const RUNTIME_ENDS_WITH_ITS_STANDARD_INPUT_ARGUMENT = "--ends-with-its-standard-input";
 
+// The app opens each project as its window shows it, so its runtime opens none that an earlier run,
+// a quit with a project open, a CLI run or a test, left open: nothing runs that no window shows.
+const RUNTIME_CLOSES_EVERY_PROJECT_AT_ITS_START_ARGUMENT = "--closes-every-project-at-its-start";
+
 /** The last line of `text` with anything in it, or `null`. */
 function lastLineWithWordsIn(text: string): string | null {
   const linesWithWords = text.split("\n").map((line) => line.trim()).filter((line) => line !== "");
@@ -45,7 +49,7 @@ export function startTheCarriedRuntimeAsAChildProcess(
     if (askedToStop) return;
     // spawn throws at once for arguments or an environment it refuses, such as one holding a NUL byte.
     try {
-      const startedProcess = spawn(POSIX_SHELL_AT_ITS_SYSTEM_PATH, ["-c", RAISE_THE_OPEN_FILE_LIMIT_THEN_EXEC_THE_RUNTIME, carriedRuntime.runtimeExecutable, RUNTIME_ENDS_WITH_ITS_STANDARD_INPUT_ARGUMENT], {
+      const startedProcess = spawn(POSIX_SHELL_AT_ITS_SYSTEM_PATH, ["-c", RAISE_THE_OPEN_FILE_LIMIT_THEN_EXEC_THE_RUNTIME, carriedRuntime.runtimeExecutable, RUNTIME_ENDS_WITH_ITS_STANDARD_INPUT_ARGUMENT, RUNTIME_CLOSES_EVERY_PROJECT_AT_ITS_START_ARGUMENT], {
         stdio: ["pipe", "ignore", "pipe"],
         env: { ...process.env, ...runtimeEnvironment },
       });

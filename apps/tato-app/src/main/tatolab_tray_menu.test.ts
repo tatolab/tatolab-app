@@ -61,7 +61,7 @@ test("the tray menu is the status line, Open Tato Studio and Quit Tato Studio, w
   expect(trayIconTooltip).toBe("Tato Studio");
   expect(shownMenus).toEqual([
     [
-      { kind: "item", id: "tray_status_line", label: "Starting the runtime…", enabled: false },
+      { kind: "item", id: "tray_status_line", label: "Starting…", enabled: false },
       { kind: "item", id: "open_tatolab", label: "Open Tato Studio", enabled: true },
       { kind: "separator" },
       { kind: "item", id: "quit_tatolab", label: "Quit Tato Studio", enabled: true },
@@ -69,13 +69,13 @@ test("the tray menu is the status line, Open Tato Studio and Quit Tato Studio, w
   ]);
 });
 
-test("each status shows in the status line", () => {
+test("each status shows in the status lines", () => {
   const { tatolabTrayMenu, shownMenus } = buildTrayMenuOnAFakeTrayIconHost();
   tatolabTrayMenu.showStatus(statusWith("not_running"));
   tatolabTrayMenu.showStatus(statusWith("running"));
   expect(shownMenus.slice(1).map((trayMenuItems) => trayMenuItems[0])).toEqual([
-    { kind: "item", id: "tray_status_line", label: "Runtime not running", enabled: false },
-    { kind: "item", id: "tray_status_line", label: "Runtime running · 0 streams", enabled: false },
+    { kind: "item", id: "tray_status_line", label: "Runtime stopped", enabled: false },
+    { kind: "item", id: "tray_status_line", label: "No project open", enabled: false },
   ]);
 });
 

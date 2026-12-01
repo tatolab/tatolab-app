@@ -209,7 +209,7 @@ describe("the app on macOS", () => {
     });
     expect(fakeShell.records).toContainEqual({ asked: "send_window_event", eventChannel: "tatolab-status-changed", eventPayload: firstStatus });
     expect(fakeShell.records.filter((fakeShellRecord) => fakeShellRecord.asked === "show_tray_menu").at(-1)).toMatchObject({
-      trayMenuItems: [{ id: "tray_status_line", label: "Starting the runtime…" }, { id: "open_tatolab" }, { kind: "separator" }, { id: "quit_tatolab" }],
+      trayMenuItems: [{ id: "tray_status_line", label: "Starting…" }, { id: "open_tatolab" }, { kind: "separator" }, { id: "quit_tatolab" }],
     });
     fakeShell.requestTheWindowClose();
     fakeShell.forgetTheRecords();

@@ -1,11 +1,12 @@
 // The tray item, in macOS's menu bar or a Linux panel: the Tatolab mark in this platform's tray
-// image, and a native menu on either click — a disabled status line, "Open Tato Studio", the updates
+// image, and a native menu on either click — a disabled line per open project, or the runtime's
+// state when none is open, "Open Tato Studio", the updates
 // item in a packaged app (Check for Updates…, then Restart to Update once a newer version is staged),
 // and "Quit Tato Studio", which stops the runtime with the app.
 
 import type { TatolabAppUpdateState, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import type { TrayIconImage } from "./platform/tray_icon_image.js";
-import { trayStatusLine } from "./tatolab_status.js";
+import { trayStatusLines } from "./tatolab_status.js";
 
 /** A tray menu item's id, which a click reports. */
 export type TrayMenuItemId =
@@ -63,7 +64,7 @@ const TRAY_MENU_CHOICES_BY_ITEM_ID: Readonly<Record<TrayMenuItemId, TrayMenuChoi
 
 /** The tray icon and its menu. */
 export class TatolabTrayMenu {
-  private trayStatusLine = "Starting the runtime…";
+  private trayStatusLines: readonly string[] = ["Starting…"];
   private appUpdateItem: { label: string; enabled: boolean } | null = null;
 
   private constructor(private readonly trayIconHost: TrayIconHost) {}
@@ -79,16 +80,16 @@ export class TatolabTrayMenu {
     return tatolabTrayMenu;
   }
 
-  /** Show `status` in the status line and the updates item. */
+  /** Show `status` in the status lines and the updates item. */
   showStatus(status: TatolabStatus): void {
-    this.trayStatusLine = trayStatusLine(status);
+    this.trayStatusLines = trayStatusLines(status);
     this.appUpdateItem = appUpdateTrayMenuItemPresentation(status.app_update);
     this.showTheMenu();
   }
 
   private showTheMenu(): void {
     const trayMenuItems: TrayMenuItemDescription[] = [
-      { kind: "item", id: "tray_status_line", label: this.trayStatusLine, enabled: false },
+      ...this.trayStatusLines.map((label): TrayMenuItemDescription => ({ kind: "item", id: "tray_status_line", label, enabled: false })),
       { kind: "item", id: "open_tatolab", label: "Open Tato Studio", enabled: true },
       { kind: "separator" },
     ];
