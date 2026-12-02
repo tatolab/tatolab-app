@@ -107,6 +107,7 @@ const EACH_NEW_KIND: readonly StreamDiagnostic[] = [
   { kind: "device_missing", place: CAMERA, words: "/dev/video0", recovery: "wait_while_the_runtime_retries" },
   { kind: "device_busy", place: CAMERA, words: "/dev/video0", recovery: "wait_while_the_runtime_retries" },
   { kind: "device_not_permitted", place: CAMERA, words: "/dev/video0", recovery: "wait_while_the_runtime_retries" },
+  { kind: "device_list_not_read", place: CAMERA, words: "CoreAudio", recovery: "wait_while_the_runtime_retries" },
   { kind: "stream_shutting_down", place: { on: "stream" }, words: "shutting down", recovery: "retry_the_load" },
   { kind: "graph_edits_held_open", place: { on: "stream" }, words: "edits held", recovery: "wait_for_the_start" },
   { kind: "gpu_context_not_made", place: { on: "stream" }, words: "no GPU", recovery: "wait_for_the_start" },
