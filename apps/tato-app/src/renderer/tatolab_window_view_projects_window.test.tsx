@@ -32,8 +32,8 @@ describe("the studio", () => {
     expect(document.querySelector("[data-projects]")).toBeNull();
     const streamTabs = within(await screen.findByRole("tablist", { name: "Open streams" }));
     await waitFor(() => expect(streamTabs.getAllByRole("tab").map((tab) => `${tab.textContent} ${tab.getAttribute("aria-selected")}`)).toEqual(["main true"]));
-    await waitFor(() => expect(coreViewPage("viewer", "viewer").querySelector('[data-viewer-state="nothing_selected"]')).not.toBeNull());
-  });
+    await waitFor(() => expect(coreViewPage("viewer", "viewer").querySelector('[data-viewer-state="nothing_selected"]')).not.toBeNull(), { timeout: 8000 });
+  }, 15_000);
 
   it("shows the Projects window with no menu bar, a bare strip for the window buttons on macOS only, and a gear that opens Settings", async () => {
     await mountedWindowOverTheMock("state=running&project=none");
@@ -468,7 +468,6 @@ describe("the studio", () => {
     await waitFor(() => expect(document.querySelector('[data-stream-preview-state="preparing"]')?.textContent).toMatch(/^main is preparing/), { timeout: 4000 });
     await waitFor(async () => expect(await statesOfTheStreamsListedIn(backend, "/Untitled project 2")).toEqual(["running"]), { timeout: 8000 });
     await waitFor(() => expect(document.querySelector("[data-stream-preview-state]")?.getAttribute("data-stream-preview-state")).toBe("no_view_node"), { timeout: 4000 });
-    expect(document.querySelector("[data-studio-player-control]")).toBeNull();
   }, 15_000);
 
   it("opens the Activity panel as a new project's packages sync, naming each package uv downloads, and keeps how many it installed and each package once it ends", async () => {

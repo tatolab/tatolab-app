@@ -29,13 +29,17 @@ export function theStreamsListTheProjectOpen(streamsOfTheProject: readonly Liste
   return streamsOfTheProject.some((listedStream) => listedStream.state !== STREAM_STATE_OF_A_CLOSED_PROJECT);
 }
 
-function aStreamOfTheProjectIs(streamsOfTheProject: readonly ListedStream[], state: string): boolean {
-  return streamsOfTheProject.some((listedStream) => listedStream.state === state);
+function aStreamOfTheProjectIsIn(streamsOfTheProject: readonly ListedStream[], states: ReadonlySet<string>): boolean {
+  return streamsOfTheProject.some((listedStream) => states.has(listedStream.state));
 }
+
+const PREPARING: ReadonlySet<string> = new Set(["preparing"]);
+const RUNNING: ReadonlySet<string> = new Set(["running"]);
+const FAILED: ReadonlySet<string> = new Set(["failed"]);
 
 function projectRunningOfTheStreams(streamsOfTheProject: readonly ListedStream[]): ProjectRunning {
   if (!theStreamsListTheProjectOpen(streamsOfTheProject)) return "closed";
-  if (aStreamOfTheProjectIs(streamsOfTheProject, "preparing") && !aStreamOfTheProjectIs(streamsOfTheProject, "running")) return "loading";
+  if (aStreamOfTheProjectIsIn(streamsOfTheProject, PREPARING) && !aStreamOfTheProjectIsIn(streamsOfTheProject, RUNNING)) return "loading";
   return "running";
 }
 
@@ -44,7 +48,7 @@ export function projectAsListed(listedStreams: readonly ListedStream[], projectD
   const streamsOfTheProject = streamsOfTheProjectIn(listedStreams, projectDirectory);
   return {
     running: projectRunningOfTheStreams(streamsOfTheProject),
-    a_stream_has_failed: aStreamOfTheProjectIs(streamsOfTheProject, "failed"),
-    a_stream_is_held_by_another_client: streamsOfTheProject.some((listedStream) => STREAM_STATES_HELD_BY_ANOTHER_CLIENT.has(listedStream.state)),
+    a_stream_has_failed: aStreamOfTheProjectIsIn(streamsOfTheProject, FAILED),
+    a_stream_is_held_by_another_client: aStreamOfTheProjectIsIn(streamsOfTheProject, STREAM_STATES_HELD_BY_ANOTHER_CLIENT),
   };
 }

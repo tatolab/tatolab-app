@@ -439,7 +439,6 @@ describe("the studio", () => {
     await mountedWindowOverTheMock("platform=linux&state=running");
     await theAreasShownAre(AREAS_OF_THE_EDIT_LAYOUT);
     const titleRow = document.querySelector<HTMLElement>("[data-studio-title-row]") ?? expect.unreachable("no title row");
-    expect(titleRow.querySelector("[data-studio-player-control], [data-studio-split-menu-button]")).toBeNull();
     expect(within(titleRow).queryByRole("button", { name: /Play|Pause|Stop|Resume/ })).toBeNull();
     expect([...document.querySelectorAll<HTMLElement>("[data-studio-menu]")].map((menu) => menu.dataset.studioMenu)).toEqual(["File", "Edit", "Add", "Stream", "Window", "Help"]);
 

@@ -8,6 +8,7 @@ import type { ExtensionFolderChecksKept } from "./extension_check_gate.js";
 import path from "node:path";
 import type { OpenProjectReading, PoppedOutView, PythonLanguageServerEvent, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import type { ModuleManagerSectionAsked } from "../shared/tatolab_electron_bridge_contract.js";
+import { projectAsListed } from "../shared/project_as_listed.js";
 import { OpenProjectOfAStudioWindow, type FolderEntriesWatch, type ProjectReadingsOfTheRuntime } from "./open_project.js";
 import { ProjectTransactionsFeedOfAStudioWindow, type ProjectTransactionsFeedOfAStudioWindowSources } from "./project_transactions_feed.js";
 import type { DockIconHost } from "./platform/main_window_chrome.js";
@@ -391,13 +392,10 @@ export class TatolabAppWindows {
     projectTransactionsFeed.follow();
   }
 
-  /** Close a studio window whose project does not run, closing the project on the runtime while it holds it open; for one that runs, keep it open and ask whether to close the project. */
+  /** Close a studio window whose project the runtime holds closed; for one it holds open, keep it open and ask whether to close the project. */
   private answerTheCloseRequestOfTheStudioWindow(studioWindow: StudioWindowOfAProject): "let_it_close" | "keep_it_open" {
     const projectFolder = studioWindow.openProject.projectFolder;
-    if (!isAnyStreamOfTheProjectRunningIn(this.lastStatusSent, projectFolder)) {
-      if (isTheProjectOpenIn(this.lastStatusSent, projectFolder)) void this.closeTheProjectOfTheClosedWindow(projectFolder);
-      return "let_it_close";
-    }
+    if (projectAsListed(this.lastStatusSent?.streams ?? [], projectFolder).running === "closed") return "let_it_close";
     if (!this.studioWindowsAskingToCloseTheirProject.has(studioWindow)) {
       this.studioWindowsAskingToCloseTheirProject.add(studioWindow);
       void this.askToCloseTheProjectThenItsWindow(studioWindow).finally(() => this.studioWindowsAskingToCloseTheirProject.delete(studioWindow));
@@ -416,7 +414,7 @@ export class TatolabAppWindows {
       cancelButtonIndex: 1,
     });
     if (!choice.ok) {
-      this.sources.tatolabAppLog.error("the question before closing a running project's window was not asked", { project_folder: projectFolder, failure: choice.failure });
+      this.sources.tatolabAppLog.error("the question before closing an open project's window was not asked", { project_folder: projectFolder, failure: choice.failure });
       return;
     }
     if (choice.value !== 0) return;
@@ -433,11 +431,6 @@ export class TatolabAppWindows {
       defaultButtonIndex: 0,
       cancelButtonIndex: 0,
     });
-  }
-
-  private async closeTheProjectOfTheClosedWindow(projectFolder: string): Promise<void> {
-    const closed = await this.sources.closeTheProjectAsItsWindowCloses(projectFolder);
-    if (!closed.ok) this.sources.tatolabAppLog.warn("a project did not close as its window closed", { project_folder: projectFolder, refusal: closed.failure });
   }
 
   private forgetTheClosedStudioWindow(studioWindow: StudioWindowOfAProject): void {
@@ -462,21 +455,6 @@ export class TatolabAppWindows {
       this.everyWindow().some((tatolabMainWindow) => tatolabMainWindow.isShownNow()),
     );
   }
-}
-
-/** The states `list_streams` gives a stream whose project runs or is loading; contract 5's `paused` among them, which another client's pause leaves it in. */
-const STREAM_STATES_WHILE_THE_PROJECT_RUNS_OR_LOADS: ReadonlySet<string> = new Set(["running", "paused", "preparing"]);
-
-/** Whether `status` lists a stream of the project in `projectFolder` running or loading. */
-export function isAnyStreamOfTheProjectRunningIn(status: TatolabStatus | null, projectFolder: string): boolean {
-  return (status?.streams ?? []).some(
-    (listedStream) => listedStream.location?.project_directory === projectFolder && STREAM_STATES_WHILE_THE_PROJECT_RUNS_OR_LOADS.has(listedStream.state),
-  );
-}
-
-/** Whether `status` lists the project in `projectFolder` open: a stream of it in any state but `closed`. */
-function isTheProjectOpenIn(status: TatolabStatus | null, projectFolder: string): boolean {
-  return (status?.streams ?? []).some((listedStream) => listedStream.location?.project_directory === projectFolder && listedStream.state !== "closed");
 }
 
 /** A studio window's title: its project's name, or its folder's when the project doesn't read. */

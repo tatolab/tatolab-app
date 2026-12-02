@@ -64,6 +64,17 @@ describe("the mock backend's stream actions", () => {
     ]);
   });
 
+  it("runs a project opened from the Projects window that another client left held stopped, as the app closes and opens it", async () => {
+    const { backend } = await runningMockBackend();
+    const opened = backend.openRecentProject(PULSE_STAGE_FOLDER);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await opened;
+    const status = backend.getTatolabStatus();
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(listingWithTheId((await status).streams, REHEARSAL)?.state).toBe("running");
+  });
+
   it("answers no run, pause or stop of a project, as the runtime's playback operations are gone from the app", async () => {
     const { backend } = await runningMockBackend();
     expect(Object.keys(backend).filter((method) => /^(run|pause|stop|resume)OpenProject$|Playback/.test(method))).toEqual([]);

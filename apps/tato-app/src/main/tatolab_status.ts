@@ -32,7 +32,10 @@ function projectFoldersHeldOpen(listedStreams: readonly ListedStream[]): string[
   return [...new Set(folders)];
 }
 
-/** The open project in `projectFolder` as the tray shows it: its folder's name, and whether it is loading or running, or "Failed" when one of its streams failed. */
+/**
+ * The open project in `projectFolder` as the tray shows it: its folder's name, and whether it is loading or running, or "Failed" when one
+ * of its streams failed. One held open while its streams still list `closed` is one the runtime is loading or unloading, and reads as loading.
+ */
 function openProjectInTheTray(listedStreams: readonly ListedStream[], projectFolder: string): OpenProjectInTheTray {
   const { running, a_stream_has_failed } = projectAsListed(listedStreams, projectFolder);
   const status = a_stream_has_failed ? "Failed" : PROJECT_RUNNING_WORDS[running === "closed" ? "loading" : running];

@@ -28,16 +28,15 @@ projects the runtime's `list_dependencies` says it imports, adds one from a fold
 `add_dependency`, copies a newer version in with `update_dependency`, asking before it overwrites a file
 edited since the copy, and takes one out with `remove_dependency`. Every window shares the one runtime. It reads
 everything from the runtime's local API: each project's name from `list_assets`, `list_streams`, `logs` and `graph` over `POST /control`, with changes pushed over `/control/ws`, and
-the machine's name from `describe_runtime`. A project is open or closed, and an open one plays or
-stops as a whole. Opening a project's window opens it with `open_project` when the runtime holds it
-closed, its playback stopped. Run › Live queues `start_playback` (after `open_project` on a closed
-project, and after `reload_project` while a stream of it has failed), Run › Stop queues
-`stop_playback`, which keeps every graph loaded, and the removal of a whole project queues
+the machine's name from `describe_runtime`. A project is open or closed, and an open one runs. Opening a
+project's window opens it with `open_project` when the runtime holds it closed, closes it with
+`close_project` and opens it again when another client left a stream of it stopped or paused, and
+reloads it with `reload_project` while a stream of it has failed. The removal of a whole project queues
 `remove_project`, then the window shows each stream `stopping` at each step the runtime lists until
-it settles. Closing a project's window closes the project with `close_project`; while it plays, the
-window asks first: Stop and Close closes the project, then its window, and Cancel keeps both. New
-project and Import project queue `create_project` and `open_project`, a project's Reload queues
-`reload_project`, which keeps its playback (`open_project` on a closed one), and saving a node's
+it settles. Closing a project's window closes the project with `close_project`; while the runtime
+holds it open, the window asks first: Close Project closes the project, then its window, and Cancel
+keeps both. New project and Import project queue `create_project` and `open_project`, File › Reload
+project queues `reload_project`, which keeps its playback (`open_project` on a closed one), and saving a node's
 Python file reloads an open project the same way; the window follows each load with
 `describe_stream_action` until it ends. Cancel ends an action early with `cancel_stream_action`,
 on a stream the listing shows `preparing` or `stopping`, on a Reload, and on a New project or
