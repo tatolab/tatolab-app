@@ -52,7 +52,7 @@ export const createAStreamProject = Effect.fn("createAStreamProject")(function* 
   return yield* thenAStatusRound(createProject(projectFolder));
 });
 
-/** `open_stream_project`: the runtime's `open_project` queued on `folder`, which opens it with its playback stopped, then a status round; refused for a folder not chosen in the window, or in the runtime's own words. */
+/** `open_stream_project`: the runtime's `open_project` queued on `folder`, which opens it running, then a status round; refused for a folder not chosen in the window, or in the runtime's own words. */
 export const openAStreamProject = Effect.fn("openAStreamProject")(function* (folder: string) {
   return yield* thenAStatusRound(openProject(yield* folderChosenInTheWindow(folder)));
 });

@@ -126,7 +126,7 @@ test("a save from the studio window writes the file by the person editing, then 
   expect(operationsAsked.map(([method]) => method)).toEqual(["list_project_files", "read_project_file"]);
 });
 
-test("Live opens then plays a closed project, reloads then plays a stopped one with a failed stream, only reloads a playing one with a failed stream, resumes a paused one, and plays any other open one; Pause pauses it", async () => {
+test("Live opens a closed project, which the open runs, with no start_playback behind it, reloads then plays a stopped one with a failed stream, only reloads a playing one with a failed stream, resumes a paused one, and plays any other open one; Pause pauses it", async () => {
   const sharedState = await sharedStateOverFakes([httpResponse("200 OK", "text/plain", "ok")], "linux", [], null, THE_RUNTIME_READS_EACH_PROJECT_AS_HALLWAYS);
   await sharedState.statusPublisher.refreshAndPublish();
   const projectFolder = await realpath(await mkdtemp(path.join(os.tmpdir(), "hallways-")));
@@ -144,15 +144,9 @@ test("Live opens then plays a closed project, reloads then plays a stopped one w
 
   expect(await runTheProjectLiveListing([listedStreamOfTheProject(projectFolder, "closed")])).toEqual({
     answer: { ok: true, value: null },
-    queued: [
-      ["open_project", projectFolder],
-      ["start_playback", projectFolder],
-    ],
+    queued: [["open_project", projectFolder]],
   });
-  expect((await runTheProjectLiveListing([])).queued).toEqual([
-    ["open_project", projectFolder],
-    ["start_playback", projectFolder],
-  ]);
+  expect((await runTheProjectLiveListing([])).queued).toEqual([["open_project", projectFolder]]);
   expect((await runTheProjectLiveListing([listedStreamOfTheProject(projectFolder, "stopped"), listedStreamOfTheProject(projectFolder, "failed", "lobby")])).queued).toEqual([
     ["reload_project", projectFolder],
     ["start_playback", projectFolder],

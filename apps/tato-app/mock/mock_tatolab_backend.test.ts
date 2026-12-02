@@ -551,7 +551,7 @@ describe("the mock backend's New project and Import project", () => {
     return [...new Set(followed.map((answer) => (answer.kind === "described" ? `${answer.description.state}:${answer.description.step ?? ""}` : answer.kind)))];
   }
 
-  it("imports the chosen folder as a queued open, lists its stream preparing then stopped, and refuses a folder it never handed the window", async () => {
+  it("imports the chosen folder as a queued open, lists its stream preparing then running, with no start_playback, and refuses a folder it never handed the window", async () => {
     vi.useFakeTimers();
     const backend = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams()));
     await settled(() => backend.getTatolabStatus());
@@ -565,15 +565,15 @@ describe("the mock backend's New project and Import project", () => {
     expect(statesOf(followed)).toEqual(["queued:", "in_progress:reading_the_graph_documents", "in_progress:starting", "done:"]);
     expect(followed.at(-1)).toEqual({
       kind: "described",
-      description: expect.objectContaining({ kind: "open", state: "done", streams: [{ stream: HEAT_MAP, display_name: "heat_map", state: "stopped" }] }),
+      description: expect.objectContaining({ kind: "open", state: "done", streams: [{ stream: HEAT_MAP, display_name: "heat_map", state: "running" }] }),
     });
     const status = await settled(() => backend.getTatolabStatus());
-    expect("answer" in status && listingWithTheId(status.answer.streams, HEAT_MAP)).toMatchObject({ state: "stopped" });
+    expect("answer" in status && listingWithTheId(status.answer.streams, HEAT_MAP)).toMatchObject({ state: "running" });
 
     expect(await settled(() => backend.openStreamProject("/etc"))).toEqual({ refusal: "Tato Studio acts only on a folder chosen in its window. Choose /etc again." });
   });
 
-  it("imports a folder with two streams, one failing, and makes a .venv first for a folder with none", async () => {
+  it("imports a folder with two streams, one running and one failing, and makes a .venv first for a folder with none", async () => {
     vi.useFakeTimers();
     const doorways = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams("add_folder=several")));
     await settled(() => doorways.getTatolabStatus());
@@ -582,7 +582,7 @@ describe("the mock backend's New project and Import project", () => {
     if (!("answer" in queued)) throw new Error("the open was refused");
     const ending = (await followedToItsEnd(doorways, queued.answer.action)).at(-1);
     expect(ending?.kind === "described" && ending.description.streams.map((stream) => [stream.display_name, stream.state])).toEqual([
-      ["front_door", "stopped"],
+      ["front_door", "running"],
       ["back_door", "failed"],
     ]);
 

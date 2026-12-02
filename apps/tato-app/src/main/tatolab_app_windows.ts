@@ -8,7 +8,7 @@ import type { ExtensionFolderChecksKept } from "./extension_check_gate.js";
 import path from "node:path";
 import type { OpenProjectReading, PoppedOutView, PythonLanguageServerEvent, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import type { ModuleManagerSectionAsked } from "../shared/tatolab_electron_bridge_contract.js";
-import { OpenProjectOfAStudioWindow, type FolderEntriesWatch, type ProjectReadingsOfTheRuntime, type StudioWindowOfTheProjectShown } from "./open_project.js";
+import { OpenProjectOfAStudioWindow, type FolderEntriesWatch, type ProjectReadingsOfTheRuntime } from "./open_project.js";
 import { ProjectTransactionsFeedOfAStudioWindow, type ProjectTransactionsFeedOfAStudioWindowSources } from "./project_transactions_feed.js";
 import type { DockIconHost } from "./platform/main_window_chrome.js";
 import type { TatolabPlatformItems } from "./platform/tatolab_platform_items.js";
@@ -106,17 +106,21 @@ export class TatolabAppWindows {
     this.showTheProjectsWindow();
   }
 
-  /** Open the project in `projectFolder` in its own studio window, reading it first, or bring its window forward when one is open; answers once the window shows it, with which of the two it did. */
-  async openTheProjectInItsStudioWindow(projectFolder: string): Promise<StudioWindowOfTheProjectShown> {
+  /** Whether a studio window of the project in `projectFolder` is open or opening, so `openTheProjectInItsStudioWindow` brings it forward or waits for it rather than opening one. */
+  aStudioWindowIsOpenOrOpeningFor(projectFolder: string): boolean {
+    return this.studioWindowsByProjectFolder.has(projectFolder) || this.studioWindowsOpening.has(projectFolder);
+  }
+
+  /** Open the project in `projectFolder` in its own studio window, reading it first, or bring its window forward when one is open; answers once the window shows it. */
+  async openTheProjectInItsStudioWindow(projectFolder: string): Promise<void> {
     const studioWindowOpen = this.studioWindowsByProjectFolder.get(projectFolder);
     if (studioWindowOpen !== undefined) {
       studioWindowOpen.tatolabMainWindow.show();
-      return "brought_its_studio_window_forward";
+      return;
     }
     const opening = this.studioWindowsOpening.get(projectFolder) ?? this.openANewStudioWindow(projectFolder);
     this.studioWindowsOpening.set(projectFolder, opening);
     await opening;
-    return "opened_its_studio_window";
   }
 
   /** Show the page of the stream `streamId` in the studio window of its project in `projectFolder`, opening that window when none is; the Projects window when the stream's project is not known. */

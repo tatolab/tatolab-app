@@ -157,7 +157,7 @@ function openOrReloadArguments(projectDirectory: string, fromScratch: ProjectLoa
   return { project_directory: projectDirectory, from_scratch: true, remove_unrecorded_import_folders: fromScratch.removeUnrecordedImportFolders };
 }
 
-/** The open of the closed or never-opened project in `projectDirectory` queued through the runtime's `open_project`, which loads each of its stream assets with its playback stopped, `fromScratch` when it is given. */
+/** The open of the closed or never-opened project in `projectDirectory` queued through the runtime's `open_project`, which loads each of its stream assets running, `fromScratch` when it is given. */
 export function openProject(projectDirectory: string, fromScratch: ProjectLoadFromScratch | null = null): Effect.Effect<ProjectStreamActionQueued, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith("open_project", openOrReloadArguments(projectDirectory, fromScratch), (answered) => projectStreamActionQueuedFromTheToolResult("open_project", answered));
 }

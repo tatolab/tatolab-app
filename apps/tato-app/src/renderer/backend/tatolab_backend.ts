@@ -140,7 +140,7 @@ export interface TatolabBackend {
   chooseStreamProjectFolder(chosenFor: StreamProjectFolderChosenFor): Promise<string | null>;
   /** Queue `create_project` in `folder`, or with `null` in a folder the runtime draws under `~/streams`, resolving with the action queued and rejecting in the runtime's own words. */
   createStreamProject(folder: string | null): Promise<ProjectCreationQueued>;
-  /** Queue `open_project` in `folder`, which loads every stream asset in it with its playback stopped, resolving with the action queued and rejecting in the runtime's own words. */
+  /** Queue `open_project` in `folder`, which loads every stream asset in it running, resolving with the action queued and rejecting in the runtime's own words. */
   openStreamProject(folder: string): Promise<ProjectStreamActionQueued>;
   /** Queue `reload_project` on `projectDirectory`, an open project the runtime lists, which reads every stream asset in it again from disk keeping its playback, or `open_project` on a closed one, resolving with the action queued and rejecting in the runtime's own words. `from_scratch` has the runtime copy its imports again, move its packages to its own version and make its environment again first. */
   reloadProject(projectDirectory: string, howMuch?: ProjectReloadKind): Promise<ProjectStreamActionQueued>;

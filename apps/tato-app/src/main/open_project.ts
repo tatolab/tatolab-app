@@ -119,9 +119,6 @@ function projectCoverImageMediaTypeOf(imagePath: string): string | undefined {
 /** The folder in a project a chosen cover image is imported into. */
 const PROJECT_COVER_IMAGES_FOLDER = "media";
 
-/** What opening a project in its studio window did: opened a new window for it, or brought the one already open forward. */
-export type StudioWindowOfTheProjectShown = "opened_its_studio_window" | "brought_its_studio_window_forward";
-
 /** What a studio window's project reaches: a folder watch, a timer, its window, and the runtime that lists its imports. */
 export interface OpenProjectOfAStudioWindowSources {
   watchFolderEntries: FolderEntriesWatch;
@@ -240,19 +237,21 @@ export const openTheProjectFromDiskOnTheRuntime = Effect.fn("openTheProjectFromD
 });
 
 /**
- * `folder` opened in its studio window and remembered among the recent projects; a project opened in a new window is brought up on the runtime from disk as
- * `openTheProjectFromDiskOnTheRuntime` does, one whose window was open already is left as the person left it. Refused, once its window shows it, saying what did not happen.
+ * `folder` opened in its studio window and remembered among the recent projects; a project no studio window holds is first brought up on the runtime from disk
+ * as `openTheProjectFromDiskOnTheRuntime` does, whose status round, asked for as the open is queued, lists it loading by the time its new window has read it, and one whose window is open or opening is
+ * left as the person left it. Refused, once its window shows it, saying what did not happen.
  */
 const openAndRememberTheFolder = Effect.fn("openAndRememberTheFolder")(function* (
   folder: string,
   howTheRuntimeOpensTheProject: "open_it_from_disk" | "the_runtime_opens_the_new_project_itself" = "open_it_from_disk",
 ) {
-  const studioWindowShown = yield* (yield* StudioWindows).openTheProjectInItsStudioWindow(folder);
-  const remembered = yield* Effect.result(rememberAmongTheRecentProjects(folder));
+  const studioWindows = yield* StudioWindows;
   const opened =
-    howTheRuntimeOpensTheProject === "open_it_from_disk" && studioWindowShown === "opened_its_studio_window"
+    howTheRuntimeOpensTheProject === "open_it_from_disk" && !studioWindows.aStudioWindowIsOpenOrOpeningFor(folder)
       ? yield* Effect.result(openTheProjectFromDiskOnTheRuntime(folder))
       : Result.succeed(undefined);
+  yield* studioWindows.openTheProjectInItsStudioWindow(folder);
+  const remembered = yield* Effect.result(rememberAmongTheRecentProjects(folder));
   const failuresAfterTheWindowOpened = [
     ...(Result.isFailure(opened) ? [`the runtime did not open it: ${opened.failure.words}`] : []),
     ...(Result.isFailure(remembered) ? [`Tato Studio could not remember it for next time: ${remembered.failure.words}`] : []),
@@ -449,7 +448,7 @@ export const chooseNewProjectLocation = Effect.fn("chooseNewProjectLocation")(fu
  */
 export const createNewProject = Effect.fn("createNewProject")(function* (name: string, location: string) {
   const projectDirectory = yield* newProjectDirectoryFor(name, location);
-  const queued = yield* createProject(projectDirectory);
+  const queued = yield* thenAStatusRound(createProject(projectDirectory));
   const folder = yield* realFolderOf(queued.project_directory);
   yield* openAndRememberTheFolder(folder, "the_runtime_opens_the_new_project_itself");
   return { folder, project_creation: queued } satisfies ChosenProjectFolder;

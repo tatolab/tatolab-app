@@ -20,7 +20,7 @@ import type {
 import { projectPlaybackAsListed, streamsOfTheProjectIn, theStreamsListTheProjectOpen, type ProjectPlaybackAsListed } from "../shared/project_playback.js";
 import { MarketplaceDownloadStopped, MarketplaceImports, marketplaceImportsTelling } from "./marketplace_imports_followed.js";
 import { downloadTheCatalogEntrysZip, type MarketplaceDownloadFollowing } from "./marketplace_module_download.js";
-import type { ProjectFolderDialogPurpose, RecentProjectFolderOpened, StudioWindowOfTheProjectShown } from "./open_project.js";
+import type { ProjectFolderDialogPurpose, RecentProjectFolderOpened } from "./open_project.js";
 import type { ProjectAssetFileFilter } from "./project_asset_file_filters.js";
 import type { ProjectViewTheRuntimeListed } from "./project_views_on_the_wire.js";
 import type { ExtensionFolderChecksSources, ExtensionFolderPassed } from "./extension_check_gate.js";
@@ -56,8 +56,10 @@ export class StudioWindows extends Context.Service<
     readonly folderOfTheWindowsOpenProject: (commandFromWindow: TatolabCommandFromWindow, folder: string) => string | null;
     /** The folder the studio window a command came from was opened at, its own page alone; `null` from any other window. */
     readonly openedFolderOfTheStudioWindow: (commandFromWindow: TatolabCommandFromWindow) => string | null;
+    /** Whether a studio window of the project in `folder` is open or opening, so `openTheProjectInItsStudioWindow` would bring it forward rather than open one. */
+    readonly aStudioWindowIsOpenOrOpeningFor: (folder: string) => boolean;
     /** Open the project in `folder` in its own studio window, or bring that window forward when it is open; answers once the window shows the project. */
-    readonly openTheProjectInItsStudioWindow: (folder: string) => Effect.Effect<StudioWindowOfTheProjectShown>;
+    readonly openTheProjectInItsStudioWindow: (folder: string) => Effect.Effect<void>;
     /** Close the studio window of the project in `folder` and the windows it opened, without asking; nothing when none is open. */
     readonly closeTheStudioWindowOf: (folder: string) => Effect.Effect<void>;
     /** Step the Projects window aside for the project's own window when the command came from it; a studio window is left as it is. */
@@ -470,6 +472,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
       openProjectReadingOfTheWindow: (commandFromWindow) => studioWindowOf(commandFromWindow).pipe(Effect.map((studioWindow) => studioWindow.openProject.readOpenProject())),
       aStudioWindowHoldsTheProjectIn: (projectFolder) => sharedState.appWindows.aStudioWindowHoldsTheProjectIn(projectFolder),
       openedFolderOfTheStudioWindow: (commandFromWindow) => sharedState.appWindows.studioWindowWithContents(commandFromWindow.windowContentsId)?.openProject.projectFolder ?? null,
+      aStudioWindowIsOpenOrOpeningFor: (folder) => sharedState.appWindows.aStudioWindowIsOpenOrOpeningFor(folder),
       openTheProjectInItsStudioWindow: (folder) => Effect.promise(() => sharedState.appWindows.openTheProjectInItsStudioWindow(folder)),
       closeTheStudioWindowOf: (folder) => Effect.sync(() => sharedState.appWindows.studioWindowOfTheProjectIn(folder)?.tatolabMainWindow.close()),
       stepTheProjectsWindowAsideFor: (commandFromWindow) =>

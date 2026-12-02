@@ -13,6 +13,7 @@ import { MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { Plus } from "lucide-react";
 import { nodeTitle } from "@tatolab/tato-app-core-views/shared/node_words";
+import { streamPreparingWords } from "@tatolab/tato-app-core-views/shared/stream_preparing_words";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { JsonValue, StopWatching, StreamGraph, StreamGraphNode, StreamGraphReading, StreamTabAddress, StudioViewHostServices, StudioViewNodeAddress, StudioViewTypeSource } from "./studio_view_contract";
@@ -110,6 +111,35 @@ function TatolabViewFrame({
   );
 }
 
+/**
+ * What a `node` view's area shows when the tab's graph wasn't read: the stream's preparing or stopping step while the runtime lists one, as it does while an
+ * open loads the stream, otherwise the runtime's reason as a failure. `viewStateAttribute` names the area's state for its caller.
+ */
+export function TheTabsGraphNotRead({
+  streamTab,
+  because,
+  hostServices,
+  viewStateAttribute,
+}: {
+  streamTab: StreamTabAddress;
+  because: string;
+  hostServices: StudioViewHostServices;
+  viewStateAttribute: "data-tatolab-view-state" | "data-stream-preview-state";
+}) {
+  const listedStreams = useViewReading(hostServices.watchListedStreams);
+  const listedStream = listedStreams?.kind === "listed" ? listedStreams.streams.find((listed) => listed.stream === streamTab.stream) : undefined;
+  const waitingWords = streamPreparingWords(listedStream, streamTab.display_name);
+  return (
+    <TatolabViewWaiting>
+      {waitingWords !== null ? (
+        <WaitingState title={waitingWords.title} explanation={waitingWords.explanation} {...{ [viewStateAttribute]: "preparing" }} />
+      ) : (
+        <WaitingState isFailure title={`${streamTab.display_name}'s graph wasn't read`} explanation={because} {...{ [viewStateAttribute]: "graph_not_read" }} />
+      )}
+    </TatolabViewWaiting>
+  );
+}
+
 /** What a `node` view's area shows while there is no node to show: a header row of its own, under the view-type menu, over why, on the viewer's flat colour. */
 export function TatolabViewWaiting({ children }: { children: ReactNode }) {
   return (
@@ -134,13 +164,7 @@ function TatolabNodeViewOfTheTab({ streamTab, ...view }: TatolabViewOfAnArea & {
       </TatolabViewWaiting>
     );
   }
-  if (graphReading.kind === "not_read") {
-    return (
-      <TatolabViewWaiting>
-        <WaitingState isFailure title={`${streamTab.display_name}'s graph wasn't read`} explanation={graphReading.because} data-tatolab-view-state="graph_not_read" />
-      </TatolabViewWaiting>
-    );
-  }
+  if (graphReading.kind === "not_read") return <TheTabsGraphNotRead streamTab={streamTab} because={graphReading.because} hostServices={hostServices} viewStateAttribute="data-tatolab-view-state" />;
   const viewNode = nodeShownByTheArea(nodesOfTheStudioViewType(graphReading.graph, listed.view_type_id), view.area.node_shown.node_id);
   const projectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
   if (viewNode === null) {

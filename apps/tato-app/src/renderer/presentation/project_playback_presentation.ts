@@ -14,7 +14,7 @@ export interface ProjectPlaybackChoice {
 export interface ProjectPlaybackControls {
   /** Play or Resume, Pause, then Stop, in the Run menu's order. */
   choices: readonly [ProjectPlaybackChoice, ProjectPlaybackChoice, ProjectPlaybackChoice];
-  /** The choice the player control's button leads with: the next step from where the playback stands. */
+  /** The choice the player control's button leads with: the next step from where the playback stands, and dim Pause while the project prepares, since an open, the prepare a person meets most, runs it; a reload of a stopped project shows it too until milestone 3 deletes stopped. */
   lead: ProjectPlaybackChoice;
   /** Whether the project is live, playing or paused, which the player control shows on the brand's ground. */
   is_live: boolean;
@@ -64,7 +64,7 @@ export function presentProjectPlaybackControls(reading: ProjectPlaybackReading):
     }
     case "preparing": {
       const choices = projectPlaybackChoicesWithTheirReasons(PREPARING_REASON, PREPARING_REASON, null);
-      return { choices, lead: choices[0], is_live: false };
+      return { choices, lead: choices[1], is_live: false };
     }
     case "playing": {
       const choices = projectPlaybackChoicesWithTheirReasons(aStreamHasFailed ? null : ALREADY_PLAYING_REASON, null, null);

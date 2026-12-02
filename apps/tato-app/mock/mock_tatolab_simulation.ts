@@ -381,7 +381,8 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   /**
    * `create_project`'s, `open_project`'s, `start_playback`'s and `reload_project`'s load as the runtime does it: queued, then every stream asset's graph document
    * read, the `.venv` made where it has none, and every stream starting, each listed `preparing` under the action, then
-   * playing or held stopped as `playbackAfterTheLoad` says, or failed for the doorways project's `back_door`.
+   * playing or held stopped as `playbackAfterTheLoad` says, or failed for the doorways project's `back_door`: an open or a create plays, as the runtime's
+   * open runs what it opens, and a reload keeps the playback the project had.
    */
   const queueAMockProjectLoad = (projectDirectory: string, kind: MockProjectLoadKind, playbackAfterTheLoad: MockProjectPlaybackAfterItsLoad): string => {
     const action = nextStreamActionId();
@@ -428,7 +429,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     if (project === undefined) return;
     const isTheRuntimeStillUp = (): boolean => runtimeUpSinceMilliseconds !== null;
     const streamFixtures = project.streamNames.map((streamName) => createMockStreamRunFromAProjectFolder(fixtures.machine, projectDirectory, streamName, streamName));
-    const listEveryStreamPreparingAt = (step: string, projectVenvSyncsJustEnded: ProjectVenvSyncOfAStreamAction[] = []): void => {
+    const listEveryStreamPreparingAt = (step: string | null, projectVenvSyncsJustEnded: ProjectVenvSyncOfAStreamAction[] = []): void => {
       for (const fixture of streamFixtures) {
         const streamId = fixture.listing.stream;
         if (!(listStreams() ?? []).some((listing) => listing.stream === streamId)) streamIdsRunFromTheWindow.push(streamId);
@@ -439,6 +440,8 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
       }
       publishStatus({ streams: listStreams(), project_venv_syncs_under_way: projectVenvSyncsUnderWay(), project_venv_syncs_just_ended: projectVenvSyncsJustEnded });
     };
+    // An open's streams are listed preparing, with no step yet, as soon as it is queued, as the runtime lists an action waiting its turn.
+    if (description.kind === "open") listEveryStreamPreparingAt(null);
     await sleep(MOCK_STREAM_ACTION_STEP_MILLISECONDS);
     if (description.state === "cancelled") return;
     Object.assign(description, { state: "in_progress", step: "reading_the_graph_documents" });

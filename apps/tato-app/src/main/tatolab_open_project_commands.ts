@@ -15,14 +15,13 @@ import { type TatolabCommandFromWindow, NO_PROJECT_IN_THE_PROJECTS_WINDOW_REFUSA
 
 /**
  * The playback of the project in `projectFolder` started as the runtime last listed it, a failed stream of an open one first reloaded, which retries it and
- * keeps the playback: a closed project opened, then played; a paused one resumed; one with a running stream left as it plays once a reload retried its failed
+ * keeps the playback: a closed project opened, which runs it; a paused one resumed; one with a running stream left as it plays once a reload retried its failed
  * stream, and otherwise handed to `start_playback`, which refuses it in its own words; a stopped or preparing one handed to `start_playback`.
  */
 const startThePlaybackOfTheProject = Effect.fn("startThePlaybackOfTheProject")(function* (projectFolder: string) {
   const { playback, a_stream_has_failed: aStreamHasFailed, a_stream_is_running: aStreamIsRunning } = (yield* ListedStreams).playbackOfTheProject(projectFolder);
   if (playback === "closed") {
     yield* openProject(projectFolder);
-    yield* startPlayback(projectFolder);
     return;
   }
   if (aStreamHasFailed) yield* reloadProject(projectFolder);
@@ -43,7 +42,7 @@ const startThePlaybackOfTheProject = Effect.fn("startThePlaybackOfTheProject")(f
   }
 });
 
-/** `run_open_project`: the playback of the asking window's project started, opening it first while it is closed, reloading it first while a stream of it has failed and resuming it while it is paused, then a status round; refused in the Projects window, or in the runtime's own words. */
+/** `run_open_project`: the playback of the asking window's project started, or opened while it is closed, which runs it, reloading it first while a stream of it has failed and resuming it while it is paused, then a status round; refused in the Projects window, or in the runtime's own words. */
 const runOpenProject = Effect.fn("runOpenProject")(function* (commandFromWindow: TatolabCommandFromWindow) {
   const reading = yield* (yield* StudioWindows).openProjectReadingOfTheWindow(commandFromWindow);
   if (reading.kind === "none_open") return yield* new CommandRefused({ words: "No project is open to run." });
