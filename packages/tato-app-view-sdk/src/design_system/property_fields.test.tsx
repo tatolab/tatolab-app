@@ -47,7 +47,7 @@ describe("a property field edited in place", () => {
 });
 
 describe("a property port row", () => {
-  it("names the other end of each link an output has, and offers no way to change a link", () => {
+  it("names the other end of each link an output has on its link mark, and offers no way to change a link", () => {
     render(
       <PropertyPortRow
         direction="output"
@@ -60,7 +60,9 @@ describe("a property port row", () => {
       />,
     );
     expect([...document.querySelectorAll("[data-property-port-linked-end]")].map((line) => line.getAttribute("data-property-port-linked-end"))).toEqual(["Mixer › frames", "Meter › frames"]);
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["video is linked to Mixer › frames, Meter › frames"]);
+    fireEvent.contextMenu(screen.getByRole("button"));
+    expect(screen.queryAllByRole("menuitem")).toEqual([]);
   });
 
   it("shows an unjoined input's value in its pill where it has no link, its description for a screen reader, and where its value comes from", () => {
@@ -119,7 +121,7 @@ describe("a property port row", () => {
     expect(pressed).toEqual(["jumped", "disconnected"]);
   });
 
-  it("keeps a wired input's pill, striped and read-only, with what its wire carries in its value's place and where it comes from under its name", () => {
+  it("keeps a wired input's pill, striped and read-only, with what its wire carries in its value's place, and names where it comes from only on its link mark", () => {
     render(
       <PropertyPortRow
         direction="input"
@@ -132,11 +134,13 @@ describe("a property port row", () => {
     const pill = document.querySelector("[data-property-pill]") ?? expect.unreachable("no pill");
     expect(pill.hasAttribute("data-property-pill-wired")).toBe(true);
     expect(pill.querySelector("[data-property-pill-value]")?.textContent).toBe("8");
-    expect(pill.querySelector("[data-property-port-linked-ends]")?.textContent).toBe("Beat › count");
+    expect(pill.textContent).not.toContain("Beat");
+    expect(document.querySelector("[data-property-port-linked-mark]")?.getAttribute("aria-label")).toBe("Go to Beat");
+    expect([...document.querySelectorAll("[data-property-port-linked-end]")].map((end) => end.textContent)).toEqual(["Beat › count"]);
     expect(pill.querySelector("input")).toBeNull();
   });
 
-  it("draws a linked output as a wired input is drawn: on the stripe, with each input it feeds under its name", () => {
+  it("draws a linked output as a wired input is drawn: on the stripe, with each input it feeds named on its link mark", () => {
     render(
       <PropertyPortRow
         direction="output"
@@ -152,7 +156,7 @@ describe("a property port row", () => {
     const pill = document.querySelector("[data-property-pill]") ?? expect.unreachable("no pill");
     expect(pill.hasAttribute("data-property-pill-wired")).toBe(true);
     expect(pill.querySelector("[data-property-pill-value]")?.textContent).toBe("0.5");
-    expect([...pill.querySelectorAll("[data-property-port-linked-end]")].map((line) => line.textContent)).toEqual(["Glow › warmth", "Mix › amount"]);
+    expect([...document.querySelectorAll("[data-property-port-linked-end]")].map((end) => end.textContent)).toEqual(["Glow › warmth", "Mix › amount"]);
   });
 
   it("says Not connected for an output with no link", () => {
