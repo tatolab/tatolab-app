@@ -52,13 +52,9 @@ import { useGraphEditsInTheOpenProject, type GraphEditsInTheOpenProject, type Gr
 import { streamGraphLevelAtTheSubgraphIds } from "../stream_graph/stream_graph_levels";
 import { nodeInputs, nodeOutputs, wiresReadAtTheLevel } from "../shared/node_pins_of_the_graph";
 import { selectionOfTheNodes } from "../shared/nodes_of_the_selection";
-import { inputRowStateOf, type InputRowState } from "./input_row_state";
+import { inputRowStateOf } from "./input_row_state";
 import { ValueTheWireCarries } from "./value_the_wire_carries";
-import {
-  linkDrivingTheInputTakenOut,
-  linkedEndsOfThePort,
-  promoteToGraphInput,
-} from "./properties_graph_edits";
+import { linkDrivingTheInputTakenOut, linkedEndsOfThePort } from "./properties_graph_edits";
 
 /** The stream's own level, which a node selection with no `level` is at. */
 const NO_LEVEL: readonly string[] = [];
@@ -76,7 +72,7 @@ function meaningOfAPort(pin: Pick<NodePin, "stream_facts_words">, port: Pick<Str
   return meaning === "" ? undefined : meaning;
 }
 
-/** The place an input's own edits, a disconnect or a promotion, show their refusal under. */
+/** The place an input's own edits, such as a disconnect, show their refusal under. */
 function placeOfTheInput(input: string): PlaceOfAnEdit {
   return `input:${input}`;
 }
@@ -90,8 +86,6 @@ interface PortRowsOfTheNode {
   node: StreamGraphNode;
   /** The stream's asset, which every edit names; `null` where the graph can't be edited. */
   streamAsset: string | null;
-  /** The frame's store, which a promotion reads the value an input shows from. */
-  inputValues: InputValues;
   graphEdits: GraphEditsOfTheNode;
   searchWords: string;
 }
@@ -102,28 +96,11 @@ function whereTheInputReadsFrom(node: StreamGraphNode, port: StreamGraphPort | n
   return describedInput === undefined ? null : valueReadOfTheInputNotAmongThePorts(node, describedInput);
 }
 
-/** What a row offers to feed its input from a new Graph Input: a promotion of an input; nothing where it can't be. */
-function graphInputOfferedOnTheRow(pin: NodePin, port: StreamGraphPort | null, state: InputRowState, rows: PortRowsOfTheNode): { label: string; onPromoted: () => void } | undefined {
-  const { level, graph, node, streamAsset, inputValues, graphEdits } = rows;
-  if (streamAsset === null) return undefined;
-  const place = placeOfTheInput(pin.name);
-  const canBePromoted = (state.kind === "holds_a_value" || state.kind === "not_connected") && state.can_be_promoted;
-  if (!canBePromoted || port === null) return undefined;
-  return {
-    label: `Promote ${pin.name} to a Graph Input`,
-    onPromoted: () => {
-      const nodeNamesTaken = new Set(graph.nodes.map((graphNode) => graphNode.name));
-      const valueShownNow = state.kind === "holds_a_value" ? inputValues.shownValue(state.address).value : (inputValueReadOfThePort(port)?.value ?? null);
-      void graphEdits.commit(place, promoteToGraphInput(streamAsset, { node, input: port, valueShown: valueShownNow, isOnTheStreamsOwnLevel: level.length === 0, nodeNamesTaken }));
-    },
-  };
-}
-
 /**
  * One input of the node, one the graph lists among no port included, as its card draws it, wider, in the state `inputRowStateOf` decides: a
  * wired input names each node and pin that drive it, with a way there and a disconnect; an unwired one draws the control its
  * card draws, or the panel's own field where the table has none, says where the store's value comes from, and offers Reset
- * to default and Promote to a Graph Input. `port`
+ * to default. `port`
  * is `null` for an input the graph lists among no port of the node.
  */
 function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; port: StreamGraphPort | null; describedInput: NodeTypeInputDescribed | undefined; rows: PortRowsOfTheNode }) {
@@ -147,7 +124,6 @@ function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; 
       refusal={graphEdits.refusalsByPlace.get(place) ?? null}
       valueComesFrom={comesFrom === null || comesFrom === "wire" ? undefined : comesFrom}
       reset={valueSource === null || comesFrom !== "saved" ? undefined : { label: `Reset ${pin.name} to default`, onReset: valueSource.clearTheValue }}
-      promotion={graphInputOfferedOnTheRow(pin, port, state, rows)}
       linkedEnds={
         state.kind !== "wired"
           ? []
@@ -243,7 +219,7 @@ function ViewNodeShownInAreasRow({ connection, viewTypeId }: { connection: TatoA
   if (areasReading === null || areasReading.kind === "not_a_view_type") return null;
   if (areasReading.kind === "no_areas") {
     return (
-      <PropertySection title="View">
+      <PropertySection title="View" hasColumnRules>
         <PropertyRow label="Shown in" data-properties-view-shown-in={viewTypeId}>
           {() => <p className="text-xs text-fg-3">{areasReading.because}</p>}
         </PropertyRow>
@@ -252,7 +228,7 @@ function ViewNodeShownInAreasRow({ connection, viewTypeId }: { connection: TatoA
   }
   const areasOffered = areasToShowTheViewIn(areasReading.areas);
   return (
-    <PropertySection title="View">
+    <PropertySection title="View" hasColumnRules>
       <PropertyRow label="Shown in" refusal={showingRefusal === null ? null : `${showingRefusal.lead} ${showingRefusal.because}`} data-properties-view-shown-in={viewTypeId}>
       {() => (
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -353,7 +329,7 @@ function PropertiesOfTheSelectedNode({
     const port = node.ports.outputs.find((candidate) => candidate.name === pin.name);
     return port !== undefined && matching.outputs_listed.has(pin.name) ? [{ port, pin }] : [];
   });
-  const portRows: PortRowsOfTheNode = { connection, stream, level, graph, node, streamAsset, inputValues, graphEdits, searchWords };
+  const portRows: PortRowsOfTheNode = { connection, stream, level, graph, node, streamAsset, graphEdits, searchWords };
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-properties-of-node={node.name}>
       <header className="flex min-w-0 flex-col border-b pt-2 pr-2 pb-2.5 pl-3">
@@ -427,7 +403,7 @@ function PropertiesOfTheSelectedNode({
         )}
         {!matching.is_searching && <ViewNodeShownInAreasRow connection={connection} viewTypeId={node.type} />}
         {(!matching.is_searching || matching.inputs_listed.size > 0) && (
-          <PropertySection title="Inputs" aside={inputPins.length > 0 ? inputPins.length : undefined} data-properties-section="inputs">
+          <PropertySection title="Inputs" aside={inputPins.length > 0 ? inputPins.length : undefined} hasColumnRules data-properties-section="inputs">
             {nodeTypesReading?.kind === "not_listed" && <p className="text-xs text-fg-3" data-properties-node-types-not-listed="">{nodeTypesReading.because}</p>}
             {inputPins.length === 0 ? (
               <p className="text-xs text-fg-3">None</p>
@@ -437,7 +413,7 @@ function PropertiesOfTheSelectedNode({
           </PropertySection>
         )}
         {(!matching.is_searching || matching.outputs_listed.size > 0) && (
-          <PropertySection title="Outputs" aside={outputPins.length > 0 ? outputPins.length : undefined} data-properties-section="outputs">
+          <PropertySection title="Outputs" aside={outputPins.length > 0 ? outputPins.length : undefined} hasColumnRules data-properties-section="outputs">
             {outputPins.length === 0 ? (
               <p className="text-xs text-fg-3">None</p>
             ) : (

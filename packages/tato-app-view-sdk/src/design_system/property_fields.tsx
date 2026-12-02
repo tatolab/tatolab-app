@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ChevronDown, ChevronRight, FolderOpen, Link2, LogIn, RotateCcw, Unlink, X } from "lucide-react";
+import { ChevronDown, ChevronRight, FolderOpen, Link2, RotateCcw, Unlink, X } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { WithControlTooltip } from "./control_tooltip";
@@ -11,19 +11,37 @@ import { MatchedWords } from "./matched_words";
 import type { PinType } from "../pin_type_readings";
 import { pinTypeKeyOfTheType } from "../pin_model/pin_type_words";
 
+/** A property row's columns, as Unreal's Details panel lays them: its name, its value, its reset, and its link mark, each as wide on every row so they line up down the panel. */
+const PROPERTY_COLUMNS_CLASS_NAMES = "grid-cols-[minmax(0,2fr)_minmax(0,3fr)_1.5rem_1.5rem] gap-x-3";
+
+/** The faint lines between a section's columns, each in the middle of the gap between two, so none touches a row's name, field or button. */
+function PropertyColumnRules() {
+  return (
+    <div className={cn("pointer-events-none absolute inset-y-0 right-3 left-7 grid", PROPERTY_COLUMNS_CLASS_NAMES)} aria-hidden data-property-column-rules="">
+      {[0, 1, 2].map((column) => (
+        <span key={column} className="relative after:absolute after:inset-y-0 after:-right-1.5 after:w-px after:bg-[color-mix(in_oklab,var(--fg)_6%,transparent)]" />
+      ))}
+    </div>
+  );
+}
+
 /**
  * A titled group of a details panel that folds away, open at first: its title in sentence case on the panel's own
  * margin with its count beside it, as Figma's and Linear's side panels title theirs, and the chevron that folds it at
- * the far end, shown while the pointer rests on the title or while it is folded.
+ * the far end, shown while the pointer rests on the title or while it is folded. Its rows sit a step in from its title,
+ * and a section of rows in columns draws a faint line between each column.
  */
 export function PropertySection({
   title,
   aside,
+  hasColumnRules = false,
   children,
   ...controlDataAttributes
 }: {
   title: string;
   aside?: ReactNode;
+  /** Whether its rows are `PropertyRow`s and `PropertyPortRow`s, whose columns it draws lines between. */
+  hasColumnRules?: boolean;
   children: ReactNode;
 } & ControlDataAttributes) {
   const [isOpen, setIsOpen] = useState(true);
@@ -47,7 +65,8 @@ export function PropertySection({
         </button>
       </h3>
       {isOpen && (
-        <div id={contentsId} className="flex min-w-0 flex-col gap-1 pr-3 pb-3 pl-4">
+        <div id={contentsId} className="relative flex min-w-0 flex-col gap-1 pr-3 pb-3 pl-7">
+          {hasColumnRules && <PropertyColumnRules />}
           {children}
         </div>
       )}
@@ -55,11 +74,8 @@ export function PropertySection({
   );
 }
 
-/** A property row's columns: its name, its field, and room for its reset. */
-const PROPERTY_ROW_GRID_CLASS_NAMES = "grid-cols-[minmax(0,2fr)_minmax(0,3fr)_1.5rem]";
-
 /**
- * One property: its name in words in a right-aligned column, what it means while the pointer rests on the name, its
+ * One property: its name in words in its column, what it means while the pointer rests on the name, its
  * value's field, a reset beside it while the value is the node's own, and the runtime's refusal of an edit under it.
  */
 export function PropertyRow({
@@ -84,22 +100,23 @@ export function PropertyRow({
   const fieldId = useId();
   return (
     <div className="flex min-w-0 flex-col" {...controlDataAttributes}>
-      <div className={cn("grid min-w-0 items-center gap-2", PROPERTY_ROW_GRID_CLASS_NAMES)}>
+      <div className={cn("grid min-w-0 items-center", PROPERTY_COLUMNS_CLASS_NAMES)}>
         <WithControlTooltip
           tooltip={meaning}
           isWide
           control={
-            <label htmlFor={fieldId} className="truncate text-right text-xs text-fg-2">
+            <label htmlFor={fieldId} className="truncate text-xs text-fg-2">
               <MatchedWords words={label} searchWords={searchWords} />
             </label>
           }
         />
         <div className="min-w-0">{children(fieldId)}</div>
         {reset === undefined ? <span /> : <IconButton icon={RotateCcw} label={reset.label} size="compact" onPressed={reset.onReset} data-property-reset />}
+        <span />
       </div>
       {refusal !== null && (
-        <div className={cn("grid gap-2", PROPERTY_ROW_GRID_CLASS_NAMES)} data-property-refusal>
-          <div className="col-span-2 col-start-2 min-w-0">
+        <div className={cn("grid", PROPERTY_COLUMNS_CLASS_NAMES)} data-property-refusal>
+          <div className="col-span-3 col-start-2 min-w-0">
             <RefusalLine words={refusal} layout="under_field" />
           </div>
         </div>
@@ -379,20 +396,17 @@ const PILL_VALUE_CLASS_NAMES: Record<PropertyValueComesFrom, string> = {
   live: "[--property-value-colour:var(--fg)] [--property-value-weight:500] shadow-[inset_2px_0_0_var(--warn)]",
 };
 
-/** A port row's columns: its pill, and a column as wide on every row at its end for its reset, the word Live or its promotion, so every pill ends at one edge. */
-const PORT_ROW_GRID_CLASS_NAMES = "grid-cols-[minmax(0,1fr)_1.5rem]";
-
 /**
- * A port of the node as one pill, as ComfyUI draws a node's widgets: its name on the left, which tells its type,
- * description and stream facts while the pointer rests on it, and its value's control on the right, in the pill's own
- * ground. A control that is one number field fills the whole pill under the name, so a drag anywhere on it moves the
- * number, and a ranged number fills as far as it lies across its range. A value made of several parts, a list or lines of
- * text go under the name. As in Unreal's Details panel or Houdini's parameters, a row carries no colour of its pin type, which
- * the graph's sockets show; what a row is reads from a column of marks and buttons on its right, outside the pill: the link mark
- * while it is linked, its reset or the word Live while Perform holds it, and its promotion. A linked port, input or output,
- * reads one way, as TouchDesigner and Houdini show a driven parameter: its pill keeps its place, read-only on a faint stripe,
- * with what its wire carries live in its value's place, and its link mark names each `Node › port` at the wire's other end
- * while the pointer rests on it; an unlinked output's pill steps back to an outline.
+ * A port of the node as one row of the panel's columns, as Unreal's Details panel lays a property: its name in the first
+ * column, which tells its type, description and stream facts while the pointer rests on it; its value's control in a pill
+ * in the second; its reset in the third whenever the input holds a value of its own; and in the fourth its link mark while it
+ * is linked, or the word Live while Perform holds its value. A control that is one number field fills the whole pill, so a
+ * drag anywhere on it moves the number, and a ranged number fills grey as far as it lies across its range. A value made of
+ * several parts, a list or lines of text fill the pill's width. As in Unreal or Houdini, a row carries no colour of its pin
+ * type, which the graph's sockets show, and nothing on it appears only while the pointer rests on it. A linked port, input or
+ * output, reads one way, as TouchDesigner and Houdini show a driven parameter: its pill keeps its place, read-only on a faint
+ * stripe, with what its wire carries live in its value's place, and its link mark names each `Node › port` at the wire's
+ * other end while the pointer rests on it; an unlinked output's pill steps back to an outline.
  */
 export function PropertyPortRow({
   direction,
@@ -407,7 +421,6 @@ export function PropertyPortRow({
   wireCarries,
   wireReading,
   reset,
-  promotion,
   refusal = null,
   searchWords = "",
 }: {
@@ -433,8 +446,6 @@ export function PropertyPortRow({
   wireReading?: ReactNode;
   /** Takes the input's own value off, so it reads its default; absent while it holds none or can't be edited. */
   reset?: { label: string; onReset: () => void };
-  /** Feeds the input from a new Graph Input of the stream; absent where it can't be. */
-  promotion?: { label: string; onPromoted: () => void };
   refusal?: string | null;
 }) {
   const nameTooltip = [description, typeWords, meaning].filter((words): words is string => words !== undefined && words !== "");
@@ -454,8 +465,8 @@ export function PropertyPortRow({
       }
       isWide
       control={
-        <span className="relative z-10 flex max-w-[60%] min-w-0 shrink-0 items-center self-start" data-property-pill-name>
-          <span className="flex h-[26px] min-w-0 items-center truncate text-xs text-fg-2" data-properties-port-name>
+        <span className="flex h-[26px] min-w-0 items-center self-start" data-property-port-name-column>
+          <span className="min-w-0 truncate text-xs text-fg-2" data-properties-port-name>
             <MatchedWords words={portName} searchWords={searchWords} />
           </span>
           <span className="sr-only" data-properties-port-type-words>
@@ -471,16 +482,17 @@ export function PropertyPortRow({
     />
   );
   return (
-    <div className="group/port flex min-w-0 flex-col gap-0.5" data-properties-port={portName} data-properties-port-direction={direction}>
-      <div className={cn("grid min-w-0 items-start gap-1", PORT_ROW_GRID_CLASS_NAMES)}>
+    <div className="flex min-w-0 flex-col gap-0.5" data-properties-port={portName} data-properties-port-direction={direction}>
+      <div className={cn("grid min-w-0 items-start", PROPERTY_COLUMNS_CLASS_NAMES)}>
+        {name}
         <div
           className={cn(
-            "relative flex min-h-[26px] min-w-0 flex-wrap items-center gap-x-2 rounded-[6px] pr-1.5 pl-2 [--property-pill-name-room:60%] has-[[data-stacks-under-its-name]]:pb-1.5",
+            "relative flex min-h-[26px] min-w-0 flex-wrap items-center rounded-[6px] px-2 [--property-pill-name-room:8px] [--property-range-fill:color-mix(in_oklab,var(--fg)_10%,transparent)] has-[[data-stacks-under-its-name]]:py-1",
             isLinked
               ? "bg-[repeating-linear-gradient(135deg,var(--studio-control)_0_6px,color-mix(in_oklab,var(--studio-control)_78%,var(--well))_6px_12px)]"
               : unlinkedValue === undefined
                 ? "shadow-[inset_0_0_0_1px_var(--line-strong)]"
-                : "bg-studio-control hover:bg-studio-pill-hover",
+                : "bg-studio-control",
             !isLinked && valueComesFrom !== undefined && PILL_VALUE_CLASS_NAMES[valueComesFrom],
           )}
           data-pin-type={pinTypeKey}
@@ -488,10 +500,10 @@ export function PropertyPortRow({
           data-property-pill-wired={isLinked ? "" : undefined}
           data-property-pill
         >
-          {name}
           <div
             className={cn(
-              "flex min-w-0 flex-1 items-center justify-end",
+              "flex min-w-0 flex-1 items-center",
+              isLinked || unlinkedValue === undefined ? "justify-start" : "justify-end",
               "has-[[data-fills-the-pill]]:absolute has-[[data-fills-the-pill]]:inset-0",
               "has-[[data-stacks-under-its-name]]:basis-full has-[[data-stacks-under-its-name]]:justify-stretch",
             )}
@@ -500,30 +512,29 @@ export function PropertyPortRow({
             {isLinked ? wireCarries : (unlinkedValue ?? <span className="text-xs text-fg-3">Not connected</span>)}
           </div>
         </div>
-        <span className="flex h-[26px] items-center justify-center">
+        <span className="flex h-[26px] items-center justify-center" data-property-reset-column>
+          {reset !== undefined && <IconButton icon={RotateCcw} label={reset.label} size="compact" onPressed={reset.onReset} data-properties-input-reset />}
+        </span>
+        <span className="flex h-[26px] items-center justify-center" data-property-link-column>
           {isLinked && <PropertyPortLinkMark portName={portName} linkedEnds={linkedEnds} />}
           {!isLinked && valueComesFrom === "live" && (
-            <span className="px-0.5 text-2xs font-medium text-warn-text" data-properties-input-comes-from="live">
+            <span className="text-2xs font-medium text-warn-text" data-properties-input-comes-from="live">
               Live
-            </span>
-          )}
-          {reset !== undefined && <IconButton icon={RotateCcw} label={reset.label} size="compact" onPressed={reset.onReset} data-properties-input-reset />}
-          {promotion !== undefined && (
-            <span className="opacity-0 group-hover/port:opacity-100 focus-within:opacity-100">
-              <IconButton icon={LogIn} label={promotion.label} size="compact" onPressed={promotion.onPromoted} data-properties-input-promote />
             </span>
           )}
         </span>
       </div>
       {/* The row hides while its control's slot shows `no_control`, matched by its start since an underscore in a class names a space. */}
       {wireReading !== undefined && (
-        <div className={cn("grid min-w-0 gap-1 has-[[data-input-control-shows^=no]]:hidden", PORT_ROW_GRID_CLASS_NAMES)} data-properties-input-wire-reading>
-          <div className="min-w-0">{wireReading}</div>
+        <div className={cn("grid min-w-0 has-[[data-input-control-shows^=no]]:hidden", PROPERTY_COLUMNS_CLASS_NAMES)} data-properties-input-wire-reading>
+          <div className="col-start-2 min-w-0">{wireReading}</div>
         </div>
       )}
       {refusal !== null && (
-        <div className="min-w-0 pl-2" data-property-refusal>
-          <RefusalLine words={refusal} layout="under_field" />
+        <div className={cn("grid min-w-0", PROPERTY_COLUMNS_CLASS_NAMES)} data-property-refusal>
+          <div className="col-span-3 col-start-2 min-w-0">
+            <RefusalLine words={refusal} layout="under_field" />
+          </div>
         </div>
       )}
     </div>

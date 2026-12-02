@@ -129,7 +129,6 @@ describe("Properties' Inputs", () => {
     const linkedEnds = () => [...inputRow("image").querySelectorAll("[data-property-port-linked-end]")].map((linkedEnd) => linkedEnd.getAttribute("data-property-port-linked-end"));
     await waitFor(() => expect(linkedEnds()).toEqual(["orbits › result"]));
     expect(inputRow("image").querySelector("input, [data-input-control]")).toBeNull();
-    expect(inputRow("image").querySelector("[data-properties-input-promote]")).toBeNull();
 
     const entriesBefore = await historyLength(backend);
     // The row offers no button that takes the link out, so a click on it never can: Disconnect is in the menu a right-click on the link opens.
@@ -147,25 +146,6 @@ describe("Properties' Inputs", () => {
 
     fireEvent.click(buttonOn(inputRow("image"), "[data-property-port-linked-end-jump]"));
     await waitFor(() => expect(properties().querySelector('[data-properties-of-node="orbits"]')).not.toBeNull());
-  });
-
-  it("promotes an unwired input to a new Graph Input wired into it, one Undo step taking out both", { timeout: 20_000 }, async () => {
-    const { backend } = await mountedWindowOverTheMock("state=running");
-    await selectInTheStreamGraph("kaleidoscope");
-    await waitFor(() => controlOnTheRow("spin") ?? expect.unreachable("no control on Properties' spin row"), AS_LONG_AS_A_FRAME_BINDS);
-    const entriesBefore = await historyLength(backend);
-
-    fireEvent.click(buttonOn(inputRow("spin"), "[data-properties-input-promote]"));
-    await waitFor(async () => expect(await linksInto(backend, "kaleidoscope")).toContain("kaleidoscope_spin.value -> spin"));
-    await waitFor(() => expect(streamGraph().querySelector('[data-node-graph-card="kaleidoscope_spin"]')).not.toBeNull());
-    await waitFor(() => expect([...inputRow("spin").querySelectorAll("[data-property-port-linked-end]")].map((linkedEnd) => linkedEnd.getAttribute("data-property-port-linked-end"))).toEqual(["kaleidoscope_spin › value"]));
-    expect(controlOnTheRow("spin")).toBeNull();
-    expect(await historyLength(backend)).toBe(entriesBefore + 1);
-
-    await backend.undoInTheOpenProject({ kind: "person", name: "Sam" });
-    await waitFor(() => expect(streamGraph().querySelector('[data-node-graph-card="kaleidoscope_spin"]')).toBeNull());
-    expect(await linksInto(backend, "kaleidoscope")).not.toContain("kaleidoscope_spin.value -> spin");
-    await waitFor(() => controlOnTheRow("spin") ?? expect.unreachable("no control on Properties' spin row once undone"), AS_LONG_AS_A_FRAME_BINDS);
   });
 
   it("while the control table's listing loads, draws an input's value in words and no field that would write it", { timeout: 20_000 }, async () => {

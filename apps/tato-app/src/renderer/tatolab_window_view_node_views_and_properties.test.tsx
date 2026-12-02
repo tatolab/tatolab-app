@@ -755,7 +755,7 @@ describe("the studio", () => {
     panel.close();
   });
 
-  it("draws the setting a node view declares first on its node's card and in Properties, with no socket and no promotion, reading what the panel keeps", async () => {
+  it("draws the setting a node view declares first on its node's card and in Properties, with no socket, reading what the panel keeps", async () => {
     await mountedWindowOverTheMock("state=running&studio_views=fixture");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     const viewCard = () => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="pictureandfader"]') ?? expect.unreachable("no view node card");
@@ -766,8 +766,6 @@ describe("the studio", () => {
     fireEvent.click(viewCard());
     const pictureFitRow = () => coreViewPage("properties").querySelector<HTMLElement>('[data-properties-port="picture_fit"]');
     await waitFor(() => expect(pictureFitRow()).not.toBeNull());
-    const properties = within(coreViewPage("properties").body);
-    expect(properties.queryByRole("button", { name: "Promote picture_fit to a Graph Input" })).toBeNull();
     expect(pictureFitRow()?.querySelector(".node-graph-pin-mark")).toBeNull();
     expect(pictureFitRow()?.textContent).toContain("contain");
 

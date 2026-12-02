@@ -79,7 +79,7 @@ describe("a property port row", () => {
     expect(document.querySelector("[data-properties-input-comes-from]")?.textContent).toBe("Live");
   });
 
-  it("offers to reset an input and to promote it to a Graph Input where it is given each", () => {
+  it("offers to reset an input where it is given a reset", () => {
     const pressed: string[] = [];
     render(
       <PropertyPortRow
@@ -88,12 +88,10 @@ describe("a property port row", () => {
         typeWords="Float"
         linkedEnds={[]}
         reset={{ label: "Reset amount to default", onReset: () => pressed.push("reset") }}
-        promotion={{ label: "Promote amount to a Graph Input", onPromoted: () => pressed.push("promoted") }}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Reset amount to default" }));
-    fireEvent.click(screen.getByRole("button", { name: "Promote amount to a Graph Input" }));
-    expect(pressed).toEqual(["reset", "promoted"]);
+    expect(pressed).toEqual(["reset"]);
   });
 
   it("jumps from each link that drives an input on a click, and disconnects it only from the menu a right-click on it opens", async () => {
