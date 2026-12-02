@@ -203,15 +203,16 @@ describe("the mock backend's stream actions", () => {
     const idOf = (name: string) => graph.nodes.find((node) => node.name === name)?.id ?? expect.unreachable(`no ${name} in the sample`);
 
     const answered = await settled(backend.checkLinkCandidatesInTheOpenProject({ stream: streamAsset, from: { output: { node: idOf("beat"), port: "count" } }, among: "placed_ports", include_refused: true }));
-    expect(answered.candidates.map(({ end, check }) => [end.kind === "placed_port" ? `${graph.nodes.find((node) => node.id === end.node)?.name}.${end.port}` : end.node_type, check.outcome])).toEqual([
-      ["brightness.value", "refused"],
+    const nameOfEnd = (end: (typeof answered.candidates)[number]["end"]) => (end.kind === "placed_port" ? `${graph.nodes.find((node) => node.id === end.node)?.name}.${end.port}` : end.node_type);
+    expect(answered.candidates.filter(({ end }) => end.kind === "placed_port" && [idOf("warmth"), idOf("glow"), idOf("tally")].includes(end.node)).map(({ end, check }) => [nameOfEnd(end), check.outcome])).toEqual([
       ["warmth.count", "refused"],
       ["warmth.accented", "refused"],
       ["warmth.beats_per_bar", "connects"],
-      ["warmth.base", "connects_with_free_conversion"],
+      ["warmth.base", "refused"],
       ["glow.image", "refused"],
       ["glow.glow", "refused"],
       ["glow.warmth", "refused"],
+      ["tally.report_every_frames", "connects"],
       ["tally.picture", "refused"],
     ]);
     expect(answered.not_checked?.map(({ end }) => end.port)).toEqual(["level", "beats_per_minute", "accent_every", "accent"]);
@@ -237,7 +238,7 @@ describe("the mock backend's stream actions", () => {
     expect(refused).toEqual({
       kind: "refused",
       refusal: {
-        refusal_code: "refused",
+        refusal_code: "link_pin_types_do_not_connect",
         action: "transact",
         refused_operation_index: 1,
         refused_node: null,
@@ -246,17 +247,18 @@ describe("the mock backend's stream actions", () => {
         refused_params_pointer: null,
         refused_file: null,
         suggested_call: null,
-        runtime_words: "Invalid link: cannot link tally.tally (Records) to warmth.base (Channels): a link joins two ports of one family; place a RecordsToChannels node between them",
+        runtime_words:
+          "cannot link `tally.tally` (Bundle `Tally` (frames_seen: Integer, width: Integer, height: Integer)) to `warmth.base` (Float): a Bundle `Tally` (frames_seen: Integer, width: Integer, height: Integer) output does not connect to a Float input; no node type converts between them",
       },
     });
     expect(await settled(backend.describeStreamGraph(MAIN))).toEqual(graphBefore);
 
     expect((await settled(backend.transactInTheOpenProject([tallyIntoBase], "commit", null))).kind).toBe("applied");
-    expect((await settled(backend.describeStreamGraph(MAIN))).links.filter((link) => link.target.node === "warmth" && link.target.port === "base").map((link) => link.source.node)).toEqual(["tally"]);
+    expect((await settled(backend.describeStreamGraph(MAIN))).links.filter((link) => link.target.node === "warmth" && link.target.port === "base").map((link) => link.source.node)).toEqual(["warmth_base", "tally"]);
   });
 
   it("answers the recorded check and refusal of a Sweep into a Float with the transact placing SweepPosition, makes that edit as given, by the stream's id, and one undo takes it back", async () => {
-    const { backend } = await runningMockBackend("main_graph=every_pin_kind_with_a_named_type&refusal=link_needs_a_module_conversion");
+    const { backend } = await runningMockBackend("main_graph=every_pin_kind&refusal=link_needs_a_module_conversion");
     const settled = async <Answer>(answering: Promise<Answer>): Promise<Answer> => {
       await vi.advanceTimersByTimeAsync(100);
       return answering;
@@ -297,32 +299,23 @@ describe("the mock backend's stream actions", () => {
       return answering;
     };
     const graphBefore = await settled(backend.describeStreamGraph(MAIN));
-    expect(marksOf(graphBefore)).toEqual([
-      ["beat.glow → glow.glow", true, null],
-      ["warmth.result → glow.warmth", true, null],
-    ]);
+    expect(marksOf(graphBefore)).toEqual([]);
     const streamAsset = listingWithTheId((await settled(backend.getTatolabStatus())).streams, MAIN)?.location?.stream_asset ?? "";
     const idOf = (name: string) => graphBefore.nodes.find((node) => node.name === name)?.id ?? expect.unreachable(`no ${name} in the sample`);
     const connect = (sourceNode: string, sourcePort: string, targetNode: string, targetPort: string) => ({ operation: "connect" as const, stream: streamAsset, source: { node: idOf(sourceNode), port: sourcePort }, target: { node: idOf(targetNode), port: targetPort } });
-    expect((await settled(backend.transactInTheOpenProject([connect("beat", "count", "warmth", "base"), connect("beat", "count", "warmth", "beats_per_bar")], "commit", null))).kind).toBe("applied");
-    expect(marksOf(await settled(backend.describeStreamGraph(MAIN)))).toEqual([
-      ["beat.glow → glow.glow", true, null],
-      ["warmth.result → glow.warmth", true, null],
-      ["beat.count → warmth.base", true, null],
-    ]);
+    expect((await settled(backend.transactInTheOpenProject([connect("beat", "count", "warmth", "beats_per_bar"), connect("beat", "count", "tally", "report_every_frames")], "commit", null))).kind).toBe("applied");
+    expect(marksOf(await settled(backend.describeStreamGraph(MAIN)))).toEqual([]);
 
     const { backend: backendWithAWarnedLink } = await runningMockBackend("main_graph=every_pin_kind_with_a_warned_link");
     const warned = backendWithAWarnedLink.describeStreamGraph(MAIN);
     await vi.advanceTimersByTimeAsync(100);
     expect(marksOf(await warned)).toEqual([
       ["beat.count → warmth.count", null, [{ warning: "meanings_differ", output_meaning: "seconds", input_meaning: "frames", words: "the output carries `seconds` and the input takes `frames`" }]],
-      ["beat.glow → glow.glow", true, null],
-      ["warmth.result → glow.warmth", true, null],
     ]);
   });
 
   it("serves the recorded Graph Input whose `pin_type` input chose Float, the sample's `warmth_base`, as the runtime served it, its choice set and undone", async () => {
-    const { backend } = await runningMockBackend("main_graph=every_pin_kind_with_a_type_choosing_input");
+    const { backend } = await runningMockBackend("main_graph=every_pin_kind");
     const settled = async <Answer>(answering: Promise<Answer>): Promise<Answer> => {
       await vi.advanceTimersByTimeAsync(100);
       return answering;
@@ -334,7 +327,6 @@ describe("the mock backend's stream actions", () => {
     expect(choosingOf(graphBefore)?.ports.inputs.map((port) => [port.name, port.pin_type?.type ?? null, port.value_comes_from ?? null])).toEqual([
       ["port", "string", "saved"],
       ["pin_type", "pin_type_choice", "saved"],
-      ["family", "menu", null],
       ["range", "list_of", "saved"],
       ["step", "float", null],
       ["unit", "string", null],
@@ -346,8 +338,8 @@ describe("the mock backend's stream actions", () => {
     expect(pinTypeOf(graphBefore)?.value).toEqual({ type: "float" });
     expect(choosingOf(graphBefore)?.ports.inputs.find((port) => port.name === "range")?.value).toEqual([0, 1]);
     expect(choosingOf(graphBefore)?.ports.inputs.find((port) => port.name === "value")?.annotations).toEqual({ range: { minimum: 0, maximum: 1 } });
-    // Recorded with playback stopped, each node reads Pending, and an Input that is not running carries no current value.
-    expect(choosingOf(graphBefore)?.components.graph_interface).toEqual({ direction: "input", port: "warmth_base", pin_type: { type: "float" } });
+    // Recorded while the stream played, so the running Input carries its current value.
+    expect(choosingOf(graphBefore)?.components.graph_interface).toEqual({ direction: "input", port: "warmth_base", pin_type: { type: "float" }, current_value: 0.1 });
     expect(graphBefore.links.filter((link) => link.target.node === "warmth" && link.target.port === "base").map((link) => `${link.source.node}.${link.source.port}`)).toEqual(["warmth_base.value"]);
 
     const streamAsset = listingWithTheId((await settled(backend.getTatolabStatus())).streams, MAIN)?.location?.stream_asset ?? "";
@@ -374,15 +366,11 @@ describe("the mock backend's stream actions", () => {
       ["channel_names", true],
       ["sample_rate", true],
     ]);
-    expect(graph.links.filter((link) => link.target.node === "tensortoaudio").map((link) => `${link.source.node}.${link.source.port} → ${link.target.port}`)).toEqual(["flash.flashes → sample_rate"]);
-    expect(graph.nodes.find((node) => node.name === "flash")?.kind).toBe("process");
+    expect(graph.links.filter((link) => link.target.node === "tensortoaudio").map((link) => `${link.source.node}.${link.source.port} → ${link.target.port}`)).toEqual(["beat.count → sample_rate"]);
     expect(graph.nodes.find((node) => node.name === "tensortoaudio")?.ports.inputs.find((port) => port.name === "sample_rate")?.value_comes_from).toBe("wire");
 
-    const described = await settled(backend.describeNodeTypes(PULSE_STAGE_FOLDER, ["tatolab.stream:RecordsToChannels", "tatolab.stream:TensorToAudio", "tatolab.stream:TensorToTexture"]));
+    const described = await settled(backend.describeNodeTypes(PULSE_STAGE_FOLDER, ["tatolab.stream:TensorToAudio", "tatolab.stream:TensorToTexture"]));
     expect(described.node_types.flatMap((nodeType) => ("not_described_because" in nodeType ? [] : nodeType.inputs.map((input) => [input.name, input.takes_a_wire])))).toEqual([
-      ["records", true],
-      ["channel_names", false],
-      ["sample_rate", false],
       ["array", true],
       ["attribute", true],
       ["channel_names", true],
@@ -701,7 +689,7 @@ describe("the mock backend's runtime", () => {
 });
 
 describe("the mock backend's node types", () => {
-  it("lists and describes the node types the runtime listed and described for the sample, every one the sample's graph names but its Graph Input, and refuses a folder holding no project", async () => {
+  it("lists and describes the node types the runtime listed and described for the sample, every one the sample's graph names, and refuses a folder holding no project", async () => {
     const { backend } = await runningMockBackend("main_graph=every_pin_kind");
     const graph = backend.describeStreamGraph(MAIN);
     const listing = backend.listNodeTypes(PULSE_STAGE_FOLDER);
@@ -709,17 +697,7 @@ describe("the mock backend's node types", () => {
     await vi.advanceTimersByTimeAsync(200);
     const typesListed = (await listing).sources.flatMap((source) => source.node_types.map((listed) => listed.node_type));
     expect((await listing).project_directory).toBe(PULSE_STAGE_FOLDER);
-    expect((await graph).nodes.map((node) => [node.name, typesListed.includes(node.type)])).toEqual([
-      ["testpattern", true],
-      ["brightness", false],
-      ["beat", true],
-      ["warmth", true],
-      ["spotlight", true],
-      ["caption", true],
-      ["flash", true],
-      ["glow", true],
-      ["tally", true],
-    ]);
+    expect((await graph).nodes.filter((node) => !typesListed.includes(node.type)).map((node) => node.name)).toEqual([]);
     expect(await refusal).toBe("list_node_types failed: /etc holds no project: it has no tatolab-project.json");
     const described = backend.describeNodeTypes(PULSE_STAGE_FOLDER, typesListed);
     await vi.advanceTimersByTimeAsync(200);

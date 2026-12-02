@@ -100,27 +100,27 @@ async function linksInto(backend: TatolabBackend, nodeName: string): Promise<str
 describe("Properties' Inputs", () => {
   it("draws the recorded sample's unwired Float input's own control with where its value comes from, and its Reset to default is one Undo step", { timeout: 20_000 }, async () => {
     const { backend } = await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind");
-    await selectInTheStreamGraph("warmth");
-    const control = await waitFor(() => controlOnTheRow("base") ?? expect.unreachable("no control on Properties' base row"), AS_LONG_AS_A_FRAME_BINDS);
+    await selectInTheStreamGraph("sweep");
+    const control = await waitFor(() => controlOnTheRow("width") ?? expect.unreachable("no control on Properties' width row"), AS_LONG_AS_A_FRAME_BINDS);
     expect(control.getAttribute("data-surface")).toBe("properties");
-    expect(inputRow("base").querySelector("[data-properties-input-description]")?.textContent).toBe("How warm the picture is on the first beat of a bar.");
-    expect(inputRow("base").querySelector("[data-property-pill]")?.getAttribute("data-property-value-comes-from")).toBe("default");
-    expect(inputRow("base").querySelector("[data-properties-input-reset]")).toBeNull();
+    expect(inputRow("width").querySelector("[data-properties-input-description]")?.textContent).toBe("How wide the band is.");
+    expect(inputRow("width").querySelector("[data-property-pill]")?.getAttribute("data-property-value-comes-from")).toBe("default");
+    expect(inputRow("width").querySelector("[data-properties-input-reset]")).toBeNull();
 
     control.commitTyped(0.4);
-    await waitFor(async () => expect(await valueTheGraphReads(backend, "warmth", "base")).toEqual({ value: 0.4, comes_from: "saved" }));
-    await waitFor(() => expect(inputRow("base").querySelector("[data-property-pill]")?.getAttribute("data-property-value-comes-from")).toBe("saved"));
+    await waitFor(async () => expect(await valueTheGraphReads(backend, "sweep", "width")).toEqual({ value: 0.4, comes_from: "saved" }));
+    await waitFor(() => expect(inputRow("width").querySelector("[data-property-pill]")?.getAttribute("data-property-value-comes-from")).toBe("saved"));
     const entriesBefore = await historyLength(backend);
 
-    fireEvent.click(buttonOn(inputRow("base"), "[data-properties-input-reset]"));
-    await waitFor(async () => expect(await valueTheGraphReads(backend, "warmth", "base")).toEqual({ value: 0.1, comes_from: "default" }));
+    fireEvent.click(buttonOn(inputRow("width"), "[data-properties-input-reset]"));
+    await waitFor(async () => expect(await valueTheGraphReads(backend, "sweep", "width")).toEqual({ value: 0.1, comes_from: "default" }));
     expect(await historyLength(backend)).toBe(entriesBefore + 1);
-    await waitFor(() => expect(controlOnTheRow("base")?.textContent).toBe("0.1"));
-    await waitFor(() => expect(inputRow("base").querySelector("[data-properties-input-reset]")).toBeNull());
+    await waitFor(() => expect(controlOnTheRow("width")?.textContent).toBe("0.1"));
+    await waitFor(() => expect(inputRow("width").querySelector("[data-properties-input-reset]")).toBeNull());
 
     await backend.undoInTheOpenProject({ kind: "person", name: "Sam" });
-    await waitFor(async () => expect(await valueTheGraphReads(backend, "warmth", "base")).toEqual({ value: 0.4, comes_from: "saved" }));
-    await waitFor(() => expect(controlOnTheRow("base")?.textContent).toBe("0.4"));
+    await waitFor(async () => expect(await valueTheGraphReads(backend, "sweep", "width")).toEqual({ value: 0.4, comes_from: "saved" }));
+    await waitFor(() => expect(controlOnTheRow("width")?.textContent).toBe("0.4"));
   });
 
   it("names the node and pin that drive a wired input, with no value of its own, its disconnect is one Undo step, and it jumps to that node", { timeout: 20_000 }, async () => {

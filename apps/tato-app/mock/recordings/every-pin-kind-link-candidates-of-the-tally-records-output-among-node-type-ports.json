@@ -1,1 +1,0 @@
-{"jsonrpc":"2.0","id":1,"result":{"candidates":[{"end":{"kind":"node_type_port","node_type":"tatolab.stream:RecordsToChannels","port":"records"},"check":{"outcome":"connects"}}]}}

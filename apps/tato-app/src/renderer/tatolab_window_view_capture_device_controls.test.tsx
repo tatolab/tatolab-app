@@ -126,16 +126,14 @@ describe("the studio's capture device controls", () => {
     await waitFor(
       () =>
         expect(deviceControl().deviceNames).toEqual([
-          "Elgato Wave XLR Mono",
-          "Cam Link 4K Digital Stereo (IEC958)",
-          "What the default output plays (now Monitor of GA102 High Definition Audio Controller Digital Stereo (HDMI))",
-          "Monitor of GA102 High Definition Audio Controller Digital Stereo (HDMI)",
-          "Monitor of Elgato Wave XLR Analog Stereo",
+          "Container Microphone",
+          "What the default output plays (now Monitor of Dummy Output)",
+          "Monitor of Dummy Output",
         ]),
       { timeout: 5000 },
     );
-    deviceControl().choose("alsa_output.pci-0000_0b_00.1.hdmi-stereo.monitor");
-    await waitFor(() => expect(deviceValuesSent).toEqual(["alsa_output.pci-0000_0b_00.1.hdmi-stereo.monitor"]), { timeout: 5000 });
+    deviceControl().choose("auto_null.monitor");
+    await waitFor(() => expect(deviceValuesSent).toEqual(["auto_null.monitor"]), { timeout: 5000 });
 
     const graph = await mockBackend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
     const imageFile = graph.nodes.find((node) => node.name === "posterimage") ?? expect.unreachable("no Image File in the graph");

@@ -1,30 +1,26 @@
 // What a real runtime answered with streamlib's sample projects open and playing, each answer kept as
 // the runtime sent it under `recordings/` and read here through the readers the app uses on a real
-// answer. Pulse Stage (`examples/pulse-stage`), the mock's open project: the node types it lists and
-// each one described, and its stream `main`'s graph, recorded from the `tatolabd` 0.68.82 built from
-// streamlib at e2c7162 with the sample playing. The sample that declares each kind of pin
-// (`examples/every-pin-kind`), which `?main_graph=` shows in its place: its node types, its stream
-// `main`'s graph and the refusals of `transact` a scenario replays, recorded from the `tatolabd` 0.68.82
-// built from streamlib, the graph and the refusals at 6c0be0f; and once each input was marked as taking a wire or not, its
-// node types described, its stream `main`'s graph and the refusal of a link into a Graph Input's input,
-// recorded from the runtime built from streamlib at 9f9ba3244, which marks each input `takes_a_wire`.
-// The mock holds no node type, graph or refusal of its own for this work, but for one warning on a link,
-// one node with bundle pins, two nodes linked by a named type and a config input a link feeds, which no
+// answer. Every recording but the cameras a Linux machine's runtime listed over V4L2 is from one run of
+// the contract 5 `tatolabd` CI built from streamlib at 2d025e681, in a Linux container drawing with
+// Mesa's lavapipe and listing PipeWire's virtual devices: Pulse Stage (`examples/pulse-stage`), the
+// mock's open project, its node types listed and each one described, and its stream `main`'s graph, with
+// the sample playing; the sample that declares each kind of pin (`examples/every-pin-kind`), which
+// `?main_graph=` shows in its place, its node types listed and each one described with an import of a
+// small Stage Lights project, a graph generator and a module that does not parse added to it, its stream `main`'s
+// graph, the link candidates the canvas asks for and the refusals of `transact` a scenario replays, with
+// the sample playing; and the machine's audio capture devices, a virtual microphone and the monitor of
+// PipeWire's dummy output. The mock holds no node type, graph or refusal of its own for this work, but
+// for one warning on a link, one node with bundle pins and a value input a link feeds, which no
 // recording carries, each named as a stand-in where it is held; a recording that no longer reads fails
-// the mock's load, as the app would fail to read the runtime's answer. The recordings made before
-// 9f9ba3244 mark no input, and the mock serves them unmarked, as they were recorded. The machine's
-// audio capture devices are the fixed listing streamlib's control-plane stub answers
-// `list_audio_capture_devices` with at ece82e6aa, which names no real machine's devices.
+// the mock's load, as the app would fail to read the runtime's answer.
 
 import pulseStageListNodeTypesResult from "./recordings/pulse-stage-list-node-types-result.json?raw";
 import pulseStageDescribeNodeTypesResult from "./recordings/pulse-stage-describe-node-types-result.json?raw";
 import everyPinKindListNodeTypesResult from "./recordings/every-pin-kind-list-node-types-result.json?raw";
 import everyPinKindDescribeNodeTypesResult from "./recordings/every-pin-kind-describe-node-types-result.json?raw";
 import graphResultOfMain from "./recordings/every-pin-kind-graph-result-of-main.json?raw";
-import everyPinKindDescribeNodeTypesResultWithMarkedInputs from "./recordings/every-pin-kind-describe-node-types-result-with-marked-inputs.json?raw";
-import graphResultOfMainWithMarkedInputs from "./recordings/every-pin-kind-graph-result-of-main-with-marked-inputs.json?raw";
-import connectRefusalForAWireIntoTheWarmthBasePortInput from "./recordings/every-pin-kind-connect-refusal-for-a-wire-into-the-warmth-base-port-input.json?raw";
-import transactRefusalForALinkOfAnotherType from "./recordings/every-pin-kind-transact-refusal-for-a-records-output-into-a-float-input.json?raw";
+import transactRefusalForAWireIntoTheWarmthBasePortInput from "./recordings/every-pin-kind-transact-refusal-for-a-wire-into-the-warmth-base-port-input.json?raw";
+import transactRefusalForALinkOfAnotherType from "./recordings/every-pin-kind-transact-refusal-for-a-bundle-output-into-a-float-input.json?raw";
 import transactRefusalForAValueOfAnotherType from "./recordings/every-pin-kind-transact-refusal-for-words-as-a-float-value.json?raw";
 import transactRefusalForASweepIntoAFloat from "./recordings/every-pin-kind-transact-refusal-for-a-sweep-output-into-a-float-input.json?raw";
 import pulseStageGraphResultOfMain from "./recordings/pulse-stage-graph-result-of-main.json?raw";
@@ -75,18 +71,8 @@ function recordedResultOfTheContractType<TypeName extends ControlContractCompone
   return recorded.value;
 }
 
-/**
- * The every-pin-kind sample's node types as the runtime at 9f9ba3244 described them, each input marked as taking a wire or not, and after
- * them each node type the earlier recording described that it did not, such as the `Flash` the sample no longer holds, as the
- * mock lists them all from the one listing recorded.
- */
-function describedAfterwardsElseBefore(afterwards: DescribeNodeTypesToolResult, before: DescribeNodeTypesToolResult): DescribeNodeTypesToolResult {
-  const describedAfterwards = new Set(afterwards.node_types.map((nodeType) => nodeType.node_type));
-  return { ...afterwards, node_types: [...afterwards.node_types, ...before.node_types.filter((nodeType) => !describedAfterwards.has(nodeType.node_type))] };
-}
-
 /** A sample whose node types the mock holds as the runtime listed and described them. */
-type MockRecordedSample = "pulse_stage" | "every_pin_kind" | "every_pin_kind_with_marked_inputs";
+type MockRecordedSample = "pulse_stage" | "every_pin_kind";
 
 /** The node types the runtime's `list_node_types` listed for a sample, and each one as its `describe_node_types` described it while the sample's stream `main` played. */
 export interface MockRecordedNodeTypes {
@@ -94,11 +80,7 @@ export interface MockRecordedNodeTypes {
   described: DescribeNodeTypesToolResult;
 }
 
-/**
- * Each sample's node types as the runtime listed and described them: Pulse Stage's, and the every-pin-kind sample's, recorded
- * at 4b7a935 with streamlib's `tatolab-compositor` installed beside it and a `Spotlight` and an `AlphaOverCompositor` node added to
- * its playing stream, so a loaded stream describes every node type it lists.
- */
+/** Each sample's node types as the runtime listed and described them, Pulse Stage's and the every-pin-kind sample's. */
 export const MOCK_RECORDED_NODE_TYPES: Readonly<Record<MockRecordedSample, MockRecordedNodeTypes>> = {
   pulse_stage: {
     listed: recordedResultOfTheContractType("pulse-stage-list-node-types-result", pulseStageListNodeTypesResult, "ListNodeTypesToolResult"),
@@ -108,27 +90,10 @@ export const MOCK_RECORDED_NODE_TYPES: Readonly<Record<MockRecordedSample, MockR
     listed: recordedResultOfTheContractType("every-pin-kind-list-node-types-result", everyPinKindListNodeTypesResult, "ListNodeTypesToolResult"),
     described: recordedResultOfTheContractType("every-pin-kind-describe-node-types-result", everyPinKindDescribeNodeTypesResult, "DescribeNodeTypesToolResult"),
   },
-  every_pin_kind_with_marked_inputs: {
-    listed: recordedResultOfTheContractType("every-pin-kind-list-node-types-result", everyPinKindListNodeTypesResult, "ListNodeTypesToolResult"),
-    described: describedAfterwardsElseBefore(
-      recordedResultOfTheContractType("every-pin-kind-describe-node-types-result-with-marked-inputs", everyPinKindDescribeNodeTypesResultWithMarkedInputs, "DescribeNodeTypesToolResult"),
-      recordedResultOfTheContractType("every-pin-kind-describe-node-types-result", everyPinKindDescribeNodeTypesResult, "DescribeNodeTypesToolResult"),
-    ),
-  },
 };
 
 /** The every-pin-kind sample's stream `main` as the runtime's `graph` answered it while it played. */
 const RECORDED_GRAPH_OF_MAIN: StreamGraph = recordedResultOfTheContractType("every-pin-kind-graph-result-of-main", graphResultOfMain, "StreamGraphOnTheWire");
-
-/**
- * The every-pin-kind sample's stream `main` as the runtime at 9f9ba3244 answered `graph`, each input marked as taking a wire or not: the
- * Graph Inputs `brightness`, `warmth_base`, whose `pin_type` input chooses Float, and `caption_lines`, each linked into a node.
- */
-const RECORDED_GRAPH_OF_MAIN_WITH_MARKED_INPUTS: StreamGraph = recordedResultOfTheContractType(
-  "every-pin-kind-graph-result-of-main-with-marked-inputs",
-  graphResultOfMainWithMarkedInputs,
-  "StreamGraphOnTheWire",
-);
 
 /** Pulse Stage's stream `main` as the runtime's `graph` answered it while it played. */
 const RECORDED_PULSE_STAGE_GRAPH_OF_MAIN: StreamGraph = recordedResultOfTheContractType("pulse-stage-graph-result-of-main", pulseStageGraphResultOfMain, "StreamGraphOnTheWire");
@@ -217,11 +182,6 @@ export function mockRecordedGraphOfTheEveryPinKindSample(): MockStreamGraph {
   return mockGraphOfTheRecordedGraph(RECORDED_GRAPH_OF_MAIN);
 }
 
-/** A fresh copy of the every-pin-kind sample's stream `main` as the runtime at 9f9ba3244 answered it, as the mock holds a graph. */
-export function mockRecordedGraphOfTheEveryPinKindSampleWithMarkedInputs(): MockStreamGraph {
-  return mockGraphOfTheRecordedGraph(RECORDED_GRAPH_OF_MAIN_WITH_MARKED_INPUTS);
-}
-
 /** A fresh copy of Pulse Stage's stream `main` as the mock holds a graph. */
 export function mockRecordedGraphOfThePulseStageSample(): MockStreamGraph {
   return mockGraphOfTheRecordedGraph(RECORDED_PULSE_STAGE_GRAPH_OF_MAIN);
@@ -231,7 +191,7 @@ function recordedRefusal(recording: string, responseText: string): ProjectAction
   return projectActionRefusalOfTheContract(readOrFail(recording, controlContractRefusalOf(partOfTheRecordedResponse(recording, responseText, "refusal"))));
 }
 
-/** The audio inputs and output monitors a Linux machine's runtime listed over PipeWire: two inputs, the default output's monitor, then each output's own. */
+/** The audio inputs and output monitors a Linux machine's runtime listed over PipeWire: an input, the default output's monitor, then the output's own. */
 export const MOCK_RECORDED_AUDIO_CAPTURE_DEVICES: ListAudioCaptureDevicesToolResult = recordedResultOfTheContractType(
   "pipewire-machine-list-audio-capture-devices-result",
   pipewireMachineListAudioCaptureDevicesResult,
@@ -245,16 +205,16 @@ export const MOCK_RECORDED_VIDEO_CAPTURE_DEVICES: ListVideoCaptureDevicesToolRes
   "ListVideoCaptureDevicesToolResult",
 );
 
-/** The runtime's refusal of a `connect` from the node not yet typed's Records output into a typed Float input of the sample. */
+/** The runtime's refusal of a `connect` from `tally.tally`, a Bundle output, into `warmth.base`, a Float input of the sample, which no node type converts between. */
 export const MOCK_RECORDED_REFUSAL_OF_A_LINK_OF_ANOTHER_TYPE: ProjectActionRefusal = recordedRefusal(
-  "every-pin-kind-transact-refusal-for-a-records-output-into-a-float-input",
+  "every-pin-kind-transact-refusal-for-a-bundle-output-into-a-float-input",
   transactRefusalForALinkOfAnotherType,
 );
 
 /** The runtime's refusal, as `input_takes_no_wire`, of a `connect` from `caption.result` into `warmth_base.port`, a Graph Input's input. */
 export const MOCK_RECORDED_REFUSAL_OF_A_WIRE_INTO_AN_INPUT_THAT_TAKES_NONE: ProjectActionRefusal = recordedRefusal(
-  "every-pin-kind-connect-refusal-for-a-wire-into-the-warmth-base-port-input",
-  connectRefusalForAWireIntoTheWarmthBasePortInput,
+  "every-pin-kind-transact-refusal-for-a-wire-into-the-warmth-base-port-input",
+  transactRefusalForAWireIntoTheWarmthBasePortInput,
 );
 
 /** The runtime's refusal of a `set_node_input_value` giving words to a typed Float input of the sample. */
@@ -328,75 +288,6 @@ export function mockEveryPinKindGraphWithAStandInBundleNode(): MockStreamGraph {
   };
 }
 
-/** The pin of the sample's own named type, `nodes.sweep:Sweep`, which `sweep.py` declares. */
-const STAND_IN_SWEEP_PIN: StreamGraphPortPin = { pin_type: { type: "named", named_pin_type: "nodes.sweep:Sweep" }, flow: "value" };
-
-/** The UUIDs the sample's graph document gives `sweep` and `sweep_position`. */
-const SAMPLE_SWEEP_NODE = "3e8b1c47-9d2a-4f60-b5e8-1a7c4d9f2e36";
-const SAMPLE_SWEEP_POSITION_NODE = "7b5d2e91-4c3f-4a8e-9b1d-6f0e2c8a5d47";
-
-/**
- * A stand-in, since the recordings were made before the every-pin-kind sample declared its named type: the sample's `sweep`, a
- * `SweepAt` writing a `Sweep`, linked into `sweep_position`, a `SweepPosition` reading it back, as the sample's stream holds them.
- */
-function standInSweepNodes(): readonly MockGraphNode[] {
-  const floatPort = (name: string, value: number): MockGraphPort => ({ name, family: "channels", stream_facts: null, values_checked: null, pin: { pin_type: { type: "float" }, flow: "value" }, value_read: { value, comes_from: "default" } });
-  return [
-    {
-      name: "sweep",
-      id_kept_through_renames: SAMPLE_SWEEP_NODE,
-      type: "nodes.sweep:SweepAt",
-      kind: "process",
-      state: "Running",
-      config: {},
-      pins: {},
-      input_defaults: { position: 0.5, width: 0.1 },
-      input_ports: [floatPort("position", 0.5), floatPort("width", 0.1)],
-      output_ports: [{ name: "result", family: "channels", stream_facts: null, values_checked: null, pin: STAND_IN_SWEEP_PIN, value_read: null }],
-      studio: { ...NODE_STUDIO_FIELDS_NONE_SET },
-    },
-    {
-      name: "sweep_position",
-      id_kept_through_renames: SAMPLE_SWEEP_POSITION_NODE,
-      type: "nodes.sweep:SweepPosition",
-      kind: "process",
-      state: "Running",
-      config: {},
-      pins: {},
-      input_defaults: {},
-      input_ports: [{ name: "sweep", family: "channels", stream_facts: null, values_checked: null, pin: STAND_IN_SWEEP_PIN, value_read: { value: null, comes_from: null } }],
-      output_ports: [{ name: "result", family: "channels", stream_facts: null, values_checked: null, pin: { pin_type: { type: "float" }, flow: "value" }, value_read: null }],
-      studio: { ...NODE_STUDIO_FIELDS_NONE_SET },
-    },
-  ];
-}
-
-/** The every-pin-kind sample's graph with the stand-in `sweep` beside it, its `result` linked into `sweep_position.sweep`. */
-export function mockEveryPinKindGraphWithAStandInNamedTypeLink(): MockStreamGraph {
-  const graph = mockRecordedGraphOfTheEveryPinKindSample();
-  return {
-    ...graph,
-    nodes: [...graph.nodes, ...standInSweepNodes()],
-    links: [...graph.links, { id: "Lmockstandinnamedtypelink01", source_node: "sweep", source_port: "result", target_node: "sweep_position", target_port: "sweep", state: "wired" }],
-  };
-}
-
-/**
- * A stand-in, since no recording describes the sample's `SweepPosition`: the conversion `sweep.py` states from its named type to a
- * Float, described as the runtime describes the sample's other function nodes, so the mock can place it.
- */
-export const MOCK_STAND_IN_SWEEP_POSITION_DESCRIBED: NodeTypeDescription = {
-  node_type: "nodes.sweep:SweepPosition",
-  source: "project",
-  described_from: "interpreter",
-  documentation: "Where a band is across the picture, read from the sample's own named type.",
-  category: "Every pin kind",
-  kind: "function",
-  declared_at: { path: "nodes/sweep.py", line: 74 },
-  inputs: [{ name: "sweep", documentation: "", pin_type: { kind: "is", pin_type: STAND_IN_SWEEP_PIN.pin_type }, flow: "value", mode: "wire_only", takes_a_wire: true, lifetime: "kept" }],
-  outputs: [{ name: "result", documentation: "", pin_type: { kind: "is", pin_type: { type: "float" } }, flow: "value" }],
-};
-
 /**
  * The runtime's refusal of a `connect` from `sweep.result` into `beat.beats_per_minute`, a link only the sample's `SweepPosition`
  * bridges, its `suggested_call` the `transact` that places it, the stream named by its id.
@@ -427,19 +318,19 @@ export function mockRecordedRefusalOfASweepIntoAFloat(streamId: string): Project
   return withTheSuggestedTransactOnTheStream(MOCK_RECORDED_REFUSAL_OF_A_SWEEP_INTO_A_FLOAT, streamId);
 }
 
-/** The node type of the built-in `TensorToAudio`, whose config inputs the runtime at 9f9ba3244 described as taking a wire. */
+/** The node type of the built-in `TensorToAudio`, whose value inputs each take a wire. */
 const TENSOR_TO_AUDIO_NODE_TYPE = "tatolab.stream:TensorToAudio";
 
-/** `TensorToAudio` as the runtime at 9f9ba3244 described it, put into contract 5's shape: `setting_only` read as `wire_or_value`, with no `read`. */
+/** `TensorToAudio` as the runtime described it. */
 function recordedTensorToAudioDescribed(): NodeTypeDescription {
-  const described = MOCK_RECORDED_NODE_TYPES.every_pin_kind_with_marked_inputs.described.node_types.find((nodeType) => nodeType.node_type === TENSOR_TO_AUDIO_NODE_TYPE);
-  if (described === undefined || "not_described_because" in described) throw new MockRecordingUnreadable(`the recording every-pin-kind-describe-node-types-result-with-marked-inputs describes no ${TENSOR_TO_AUDIO_NODE_TYPE}`);
+  const described = MOCK_RECORDED_NODE_TYPES.every_pin_kind.described.node_types.find((nodeType) => nodeType.node_type === TENSOR_TO_AUDIO_NODE_TYPE);
+  if (described === undefined || "not_described_because" in described) throw new MockRecordingUnreadable(`the recording every-pin-kind-describe-node-types-result describes no ${TENSOR_TO_AUDIO_NODE_TYPE}`);
   return described;
 }
 
 /**
- * A stand-in, since no recording holds a config input a link feeds: a `TensorToAudio` placed as `tensortoaudio`, its ports and each
- * one's mark as the runtime at 9f9ba3244 described its node type, in contract 5's shape, each config input reading its default.
+ * A stand-in, since no recording holds a value input a link feeds on a built-in: a `TensorToAudio` placed as `tensortoaudio`, its
+ * ports and each one's mark as the runtime described its node type, each value input reading its default.
  */
 function standInNodeWithAWiredConfigInput(): MockGraphNode {
   const described = recordedTensorToAudioDescribed();
@@ -466,18 +357,12 @@ function standInNodeWithAWiredConfigInput(): MockGraphNode {
   };
 }
 
-/**
- * The every-pin-kind sample's graph as recorded once each input was marked as taking a wire or not, with `flash`, a process node the earlier
- * recording held whose Integer `flashes` is a value, beside it, and the stand-in `tensortoaudio`, `flash.flashes` linked into its
- * `sample_rate`.
- */
+/** The every-pin-kind sample's graph with the stand-in `tensortoaudio` beside it, `beat.count`, an Integer, linked into its `sample_rate`. */
 export function mockEveryPinKindGraphWithAStandInWiredConfigInput(): MockStreamGraph {
-  const graph = mockRecordedGraphOfTheEveryPinKindSampleWithMarkedInputs();
-  const flash = mockRecordedGraphOfTheEveryPinKindSample().nodes.find((node) => node.name === "flash");
-  if (flash === undefined) throw new MockRecordingUnreadable("the recording every-pin-kind-graph-result-of-main holds no flash");
+  const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return {
     ...graph,
-    nodes: [...graph.nodes, flash, standInNodeWithAWiredConfigInput()],
-    links: [...graph.links, { id: "Lmockstandinwiredconfiginput01", source_node: "flash", source_port: "flashes", target_node: "tensortoaudio", target_port: "sample_rate", state: "wired" }],
+    nodes: [...graph.nodes, standInNodeWithAWiredConfigInput()],
+    links: [...graph.links, { id: "Lmockstandinwiredconfiginput01", source_node: "beat", source_port: "count", target_node: "tensortoaudio", target_port: "sample_rate", state: "wired" }],
   };
 }

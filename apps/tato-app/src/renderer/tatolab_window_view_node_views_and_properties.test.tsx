@@ -285,7 +285,7 @@ describe("the studio", () => {
     await waitFor(() => expect(inTheCoreView("properties").getByRole("textbox", { name: "Node name" })).toHaveProperty("value", "Kaleidoscope"));
   });
 
-  it("draws the recorded sample's Float, Integer, Boolean and Texture pins and its untyped Records pin each in its own look, and names each type on its tooltip", async () => {
+  it("draws the recorded sample's Float, Integer, Boolean, Texture and Bundle pins each in its own look, and names each type on its tooltip", async () => {
     await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     const socket = (nodeName: string, handleId: string) => streamGraph.querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"] .node-graph-pin[data-handleid="${handleId}"]`) ?? expect.unreachable(`no socket ${handleId} on ${nodeName}`);
@@ -294,7 +294,7 @@ describe("the studio", () => {
     expect(look(socket("beat", "output:count"))).toEqual(["integer", "value", "count · Integer, one value at a time"]);
     expect(look(socket("beat", "output:accented"))).toEqual(["boolean", "value", "accented · Boolean, one value at a time"]);
     expect(look(socket("testpattern", "output:video"))).toEqual(["texture", "stream", "video · Texture, a stream\nTest-pattern video frames"]);
-    expect(look(socket("tally", "output:tally"))).toEqual(["untyped", null, "tally · No exact type · values unchecked\nHow many pictures it has seen, and the size of the latest"]);
+    expect(look(socket("tally", "output:tally"))).toEqual(["bundle", "value", "tally · Bundle Tally · frames_seen, width, height, one value at a time\nHow many pictures it has seen, and the size of the latest"]);
   });
 
   it("names each port's type and flow in Properties with no mark in its type's colour, and an untyped port as stating no exact type", async () => {
@@ -310,9 +310,9 @@ describe("the studio", () => {
     expect(wordsAndMark("spin")).toEqual(["Float, one value at a time", true]);
     expect(wordsAndMark("image")).toEqual(["Texture, a stream", true]);
 
-    fireEvent.click(streamGraph.querySelector<HTMLElement>('[data-node-graph-card="click"]') ?? expect.unreachable("no click card"));
-    await waitFor(() => expect(portRow("cue")).not.toBeNull());
-    expect(wordsAndMark("cue")).toEqual(["No exact type", true]);
+    fireEvent.click(streamGraph.querySelector<HTMLElement>('[data-node-graph-card="set_pulse"]') ?? expect.unreachable("no set_pulse card"));
+    await waitFor(() => expect(portRow("value")).not.toBeNull());
+    expect(wordsAndMark("value")).toEqual(["No exact type", true]);
   });
 
   it("draws a socket on each input the runtime says takes a wire, hiding a wired one's control and naming what drives it in Properties, and none on a Graph Input's config inputs", async () => {
@@ -339,7 +339,7 @@ describe("the studio", () => {
     await waitFor(() => expect(portRow("sample_rate")).not.toBeNull());
     const sampleRate = portRow("sample_rate") ?? expect.unreachable("no sample_rate row in Properties");
     expect(sampleRate.querySelector("[data-property-port-linked-mark]")).not.toBeNull();
-    expect([...sampleRate.querySelectorAll("[data-property-port-linked-end]")].map((linkedEnd) => linkedEnd.getAttribute("data-property-port-linked-end"))).toEqual(["Flash › flashes"]);
+    expect([...sampleRate.querySelectorAll("[data-property-port-linked-end]")].map((linkedEnd) => linkedEnd.getAttribute("data-property-port-linked-end"))).toEqual(["Beat › count"]);
     // No input's pill carries a mark of its pin, before its name or after it, so the names line up.
     const inputRows = [...coreViewPage("properties").querySelectorAll('[data-properties-port-direction="input"]')];
     expect(inputRows.map((row) => row.querySelector(".node-graph-pin-mark-slot, .node-graph-pin-mark") === null)).toEqual([true, true, true, true]);
