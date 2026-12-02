@@ -377,6 +377,16 @@ const MAIN_CONDITION_WITH_A_BUILD_FAILED_AND_A_LINK_THAT_NO_LONGER_FITS: StreamC
 /** Why the speaker failed in the stream that shows it in error, as a native node's failed `start()` reads. */
 const SPEAKER_FAILED_BECAUSE = "start() failed: SpeakerSink could not open an audio output: no output device answered on 'default'";
 
+/** `main`'s condition with `?state=node-error`: its speaker failed for a device that is not attached, which the runtime retries by itself while the rest plays. */
+function mainConditionWithTheSpeakerInError(streamId: string): StreamCondition {
+  return {
+    load: "loaded",
+    playback: "playing",
+    health: "degraded",
+    diagnostics: [{ kind: "device_missing", place: { on: "node", node_id: mockNodeIdOf(streamId, "speaker"), node_name: "speaker" }, words: SPEAKER_FAILED_BECAUSE, recovery: "wait_while_the_runtime_retries" }],
+  };
+}
+
 /**
  * The extra `GraphInput`s `main` declares with `?graph_inputs=declared`, beside Pulse Stage's own `speed` and `segments`, so each
  * family a client writes is declared once: `strobe` a Channels input reset at Stop, `tint` an Array and `cue` a Records input.
@@ -593,7 +603,11 @@ function createPulseStageStream(
     ...(options.withTheCompositorNode ? [ALPHA_OVER_COMPOSITOR_LINK] : []),
   ];
   const runningAsListed = runningListing({ project_directory: projectDirectory, stream_name: options.streamName }, options.displayName, nodes.length);
-  const listing = options.withABuildFailedAndALinkThatNoLongerFits ? { ...runningAsListed, condition: MAIN_CONDITION_WITH_A_BUILD_FAILED_AND_A_LINK_THAT_NO_LONGER_FITS } : runningAsListed;
+  const listing = options.withABuildFailedAndALinkThatNoLongerFits
+    ? { ...runningAsListed, condition: MAIN_CONDITION_WITH_A_BUILD_FAILED_AND_A_LINK_THAT_NO_LONGER_FITS }
+    : options.withTheSpeakerInError
+      ? { ...runningAsListed, condition: mainConditionWithTheSpeakerInError(runningAsListed.stream) }
+      : runningAsListed;
   const streamId = listing.stream;
   const bar = (dueAt: number, index: number): MockLogRecordDraft => ({
     millisecondsAfterLoad: dueAt,

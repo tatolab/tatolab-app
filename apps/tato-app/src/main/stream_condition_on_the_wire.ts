@@ -68,6 +68,9 @@ const STREAM_DIAGNOSTIC_RECOVERIES: Readonly<Record<StreamDiagnosticRecovery, tr
   remove_the_stream: true,
   wait_for_the_node: true,
   change_an_input_the_build_read: true,
+  change_an_input: true,
+  wait_while_the_runtime_retries: true,
+  close_and_open_the_project: true,
   retry_the_load: true,
   wait_for_the_start: true,
 };

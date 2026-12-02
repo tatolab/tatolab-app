@@ -237,3 +237,16 @@ test("each_build_of_a_computed_value_and_each_link_not_wired_reads_as_its_own_ki
 
   expect(listed?.condition?.diagnostics).toEqual(diagnostics);
 });
+
+test("a_failed_node_reads_with_the_recovery_its_kind_takes_changing_an_input_waiting_while_the_runtime_retries_or_closing_and_opening_the_project", () => {
+  const listing = { stream: "lobby-main-298da3", display_name: "main", location: { project_directory: "/Users/me/lobby", project: A_PROJECT, stream_asset: A_STREAM_ASSET }, state: "running", node_count: 3, failed_because: null };
+  const diagnostics = [
+    { kind: "node_setup_refused", place: { on: "node", node_id: "T1", node_name: "tint" }, words: "setup() failed: the strength must be positive", recovery: "change_an_input" },
+    { kind: "device_busy", place: { on: "node", node_id: "C1", node_name: "camera" }, words: "/dev/video0 is held by another program", recovery: "wait_while_the_runtime_retries" },
+    { kind: "capture_device_access_never_asked_for", place: { on: "node", node_id: "M1", node_name: "microphone" }, words: "nobody was asked for the microphone's access", recovery: "close_and_open_the_project" },
+  ];
+
+  const [listed] = answerOf(listedStreamsFromTheListStreamsToolResult({ streams: [{ ...listing, condition: { load: "loaded", playback: "playing", health: "degraded", diagnostics } }] }));
+
+  expect(listed?.condition?.diagnostics).toEqual(diagnostics);
+});

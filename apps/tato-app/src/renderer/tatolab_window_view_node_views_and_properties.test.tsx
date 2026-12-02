@@ -637,13 +637,15 @@ describe("the studio", () => {
     await waitFor(() => expect(coreViewPage("stream_graph", "stream-graph").querySelector("[data-stream-graph]")?.getAttribute("data-stream-graph")).toBe(recorderStream));
   });
 
-  it("draws a stream the runtime refused to play as its graph, under why it failed in the Stream graph and quietly in the Outliner, and its cards still select", async () => {
+  it("draws a stream the runtime refused to play as its graph, under what refused it and that it is being retried in the Stream graph and quietly in the Outliner, and its cards still select", async () => {
     await mountedWindowOverTheMock("state=refused-at-play");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     await waitFor(() => expect(streamGraph.querySelector('[aria-label="Graph of main"]')).not.toBeNull());
-    const startRefused = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-stream-diagnostic="start_refused"]') ?? expect.unreachable("no start refused bar"));
-    expect(startRefused.textContent).toMatch(/^main: Invalid link: link `Lkrgygd6qubqrj4jviamzuzfw` feeds a function node island into `speaker`/);
-    expect(within(startRefused).getByRole("button", { name: "Restart playback" })).not.toBeNull();
+    const startRefused = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-stream-diagnostic="graph_compile_failed"]') ?? expect.unreachable("no start refused bar"));
+    expect(startRefused.textContent).toMatch(/^main: Its start was refused: its graph did not compile\. Invalid link: link `Lkrgygd6qubqrj4jviamzuzfw` feeds a function node island into `speaker`/);
+    expect(startRefused.textContent).toContain("Being retried: it starts again by itself, and at once when you edit the stream.");
+    expect(within(startRefused).queryByRole("button")).toBeNull();
+    expect(coreViewPage("stream_graph", "stream-graph").textContent).not.toContain("Restart");
     expect(coreViewPage("stream_graph", "stream-graph").querySelector('[data-stream-graph-state="not_read"]')).toBeNull();
 
     await waitFor(() => expect(outlinerRowIds()).toContain(`node:${PULSE_STAGE_MAIN_STREAM}/speaker`));
@@ -654,24 +656,23 @@ describe("the studio", () => {
     await waitFor(() => expect(inTheCoreView("properties").getByRole("textbox", { name: "Node name" })).toHaveProperty("value", "speaker"));
   });
 
-  it("restarts a stream the runtime refused to play without stopping a project none of whose streams plays", { timeout: 20_000 }, async () => {
-    await mountedWindowOverTheMock("state=refused-at-play");
-    const startRefused = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-stream-diagnostic="start_refused"]') ?? expect.unreachable("no start refused bar"));
-    fireEvent.click(within(startRefused).getByRole("button", { name: "Restart playback" }));
-
-    await waitFor(() => expect(coreViewPage("stream_graph", "stream-graph").querySelector('[data-stream-diagnostic="start_refused"]')).toBeNull(), { timeout: 10_000 });
-    expect(coreViewPage("stream_graph", "stream-graph").textContent).not.toContain("Restart playback was refused");
+  it("draws a node whose device is missing as being retried, on its card and its bar, with no action while the rest of the stream plays", async () => {
+    await mountedWindowOverTheMock("state=node-error");
+    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
+    const speakerCard = await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="speaker"]') ?? expect.unreachable("no speaker card"));
+    await waitFor(() => expect(speakerCard.textContent).toContain("Its device is not attached. Being retried. start() failed: SpeakerSink could not open an audio output"));
+    const deviceMissing = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-stream-diagnostic="device_missing"]') ?? expect.unreachable("no device missing bar"));
+    expect(deviceMissing.textContent).toMatch(/^speaker: Its device is not attached\. start\(\) failed: SpeakerSink could not open an audio output/);
+    expect(deviceMissing.textContent).toContain("Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the stream runs.");
+    expect(within(deviceMissing).queryByRole("button")).toBeNull();
   });
 
-  it("keeps a stream's diagnostic bar, and the focus on its action, as the graph is read under it", async () => {
+  it("keeps a stream's diagnostic bar as the graph is read under it", async () => {
     await mountedWindowOverTheMock("state=refused-at-play");
-    const startRefused = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-stream-diagnostic="start_refused"]') ?? expect.unreachable("no start refused bar"));
-    const restart = within(startRefused).getByRole("button", { name: "Restart playback" });
-    restart.focus();
+    const startRefused = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-stream-diagnostic="graph_compile_failed"]') ?? expect.unreachable("no start refused bar"));
 
     await waitFor(() => expect(coreViewPage("stream_graph", "stream-graph").querySelector('[aria-label="Graph of main"]')).not.toBeNull());
     expect(startRefused.isConnected).toBe(true);
-    expect(restart.ownerDocument.activeElement).toBe(restart);
   });
 
   it("draws a stopped stream's saved graph in the Stream graph, and says no stream is open once its tab closes", async () => {
