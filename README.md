@@ -36,7 +36,7 @@ reloads it with `reload_project` while a stream of it has failed. The removal of
 it settles. Closing a project's window closes the project with `close_project`; while the runtime
 holds it open, the window asks first: Close Project closes the project, then its window, and Cancel
 keeps both. New project and Import project queue `create_project` and `open_project`, File › Reload
-project queues `reload_project`, which keeps its playback (`open_project` on a closed one), and saving a node's
+project queues `reload_project`, which leaves a stream another client held as it is (`open_project` on a closed one), and saving a node's
 Python file reloads an open project the same way; the window follows each load with
 `describe_stream_action` until it ends. Cancel ends an action early with `cancel_stream_action`,
 on a stream the listing shows `preparing` or `stopping`, on a Reload, and on a New project or

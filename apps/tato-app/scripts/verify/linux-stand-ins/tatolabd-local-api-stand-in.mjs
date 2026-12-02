@@ -3,8 +3,8 @@
 // src/main/test-fixtures/: `GET /health`, and the control operations over the control WebSocket
 // `/control/ws` (and `POST /control`) — `describe_runtime`, which names the machine,
 // `list_streams`, `graph`, `logs`, what opening a project reads, and the graph and change
-// subscriptions — and the queued project action `remove_project`, changing its listing as the
-// runtime does once the action finishes. It sends no notification. The WebSocket is
+// subscriptions — and the queued project actions `open_project`, `close_project` and `remove_project`,
+// changing its listing as the runtime does once the action finishes. It sends no notification. The WebSocket is
 // served by the tests' fake runtime, which node runs as TypeScript with its types stripped.
 // Usage: node tatolabd-local-api-stand-in.mjs <socket>
 import { readFileSync } from "node:fs";
@@ -120,6 +120,12 @@ function streamSubscriptionAnswer(requestId, operation, streams) {
   return answerLine(requestId, JSON.stringify({ streams }));
 }
 
+/** How long each action the stand-in queues takes before its listing shows it finished. */
+const STAND_IN_ACTION_MILLISECONDS = 1500;
+let standInActionsQueued = 0;
+/** The id of the next action the stand-in queues. */
+const nextStandInAction = () => `stand-in-action-${(standInActionsQueued += 1)}`;
+
 /** Lists `listing` under `state` with its action at `step`, then, a beat later, as `finish` leaves it. */
 function workOnTheStreamAction(listing, state, step, finish) {
   const action = nextStandInAction();
@@ -140,6 +146,33 @@ function projectRemovalAnswer(requestId, toolArguments) {
     });
   }
   return answerLine(requestId, JSON.stringify({ action, project_directory: toolArguments.project_directory }, null, 2));
+}
+
+/** The node count the stand-in lists a stream it opens with: the recorded graph's, which it answers for every loaded stream. */
+const NODE_COUNT_OF_A_STREAM_THE_STAND_IN_OPENS = 3;
+
+/**
+ * `open_project` and `close_project` as the runtime queues them, answered as recorded: an open loads every stream of a project whose
+ * streams all list `closed` running, a close ends and unloads every stream of an open one, and each is refused in the words recorded otherwise.
+ */
+function projectOpenOrCloseAnswer(requestId, name, toolArguments) {
+  const projectDirectory = toolArguments.project_directory;
+  const streamsOfTheProject = listedStreams.streams.filter((listedStream) => listedStream.location?.project_directory === projectDirectory);
+  const isOpen = streamsOfTheProject.some((listedStream) => listedStream.state !== "closed");
+  if (name === "open_project" && isOpen) {
+    return answerLine(requestId, recordedToolText("local-api-open-project-refusal-for-the-open-project-pattern.json").replace(`${STAND_IN_PROJECTS_FOLDER}/pattern`, projectDirectory), true);
+  }
+  if (name === "close_project" && !isOpen) {
+    return answerLine(requestId, recordedToolText("local-api-close-project-refusal-for-the-closed-project-lobby.json").replace(`${STAND_IN_PROJECTS_FOLDER}/lobby`, projectDirectory).replace(/\. Loaded: .*$/, ""), true);
+  }
+  let action = "";
+  for (const listing of streamsOfTheProject) {
+    action =
+      name === "open_project"
+        ? workOnTheStreamAction(listing, "preparing", "preparing", () => ({ state: "running", node_count: NODE_COUNT_OF_A_STREAM_THE_STAND_IN_OPENS }))
+        : workOnTheStreamAction(listing, "stopping", "stopping", () => ({ state: "closed", node_count: null }));
+  }
+  return answerLine(requestId, JSON.stringify({ action, project_directory: projectDirectory }, null, 2));
 }
 
 /** `logs` as the runtime answers it, over the recorded records of the project, cursored by their index. */
@@ -176,6 +209,7 @@ function answerLine(requestId, toolResultText, isError = false) {
 function answerTheCall({ id: requestId, method: name, params: toolArguments = {} }) {
   if (name === "list_streams") return answerLine(requestId, JSON.stringify(listedStreams));
   if (name === "remove_project") return projectRemovalAnswer(requestId, toolArguments);
+  if (name === "open_project" || name === "close_project") return projectOpenOrCloseAnswer(requestId, name, toolArguments);
   if (name === "graph") {
     const isTheStreamLoaded = listingOf(toolArguments.stream)?.node_count != null;
     if (isTheStreamLoaded) return answerLine(requestId, recordedGraphResultText.replace(`"stream":"${RECORDED_GRAPH_STREAM}"`, `"stream":${JSON.stringify(toolArguments.stream)}`));

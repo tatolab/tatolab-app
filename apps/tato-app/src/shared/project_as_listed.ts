@@ -7,8 +7,8 @@ const STREAM_STATE_OF_A_CLOSED_PROJECT = "closed";
 const STREAM_STATES_HELD_BY_ANOTHER_CLIENT: ReadonlySet<string> = new Set(["stopped", "paused"]);
 
 /**
- * How a project runs as the runtime lists its streams: `closed` while none is loaded, `loading` while one is `preparing` and none is
- * `running` yet, else `running`, since an open project runs.
+ * How a project runs as the runtime lists its streams: `closed` while the runtime holds none open, `loading` while none is `running`
+ * and one is `preparing` or loading, else `running`, since an open project runs.
  */
 export type ProjectRunning = "closed" | "loading" | "running";
 
@@ -24,9 +24,19 @@ export function streamsOfTheProjectIn(listedStreams: readonly ListedStream[], pr
   return listedStreams.filter((listedStream) => listedStream.location?.project_directory === projectDirectory);
 }
 
-/** Whether `streamsOfTheProject` list their project open: any one of them in a state other than `closed`. */
+/**
+ * Whether the runtime holds `listedStream` open: loaded, or loading under an `open_project` whose stream still lists `closed`, and not
+ * unloading as its project closes; a runtime that lists no condition holds every stream not `closed`.
+ */
+export function theRuntimeHoldsTheStreamOpen(listedStream: ListedStream): boolean {
+  const load = listedStream.condition?.load;
+  if (load === undefined) return listedStream.state !== STREAM_STATE_OF_A_CLOSED_PROJECT;
+  return load === "loading" || load === "loaded";
+}
+
+/** Whether `streamsOfTheProject` list their project open: the runtime holds any one of them open. */
 export function theStreamsListTheProjectOpen(streamsOfTheProject: readonly ListedStream[]): boolean {
-  return streamsOfTheProject.some((listedStream) => listedStream.state !== STREAM_STATE_OF_A_CLOSED_PROJECT);
+  return streamsOfTheProject.some(theRuntimeHoldsTheStreamOpen);
 }
 
 function aStreamOfTheProjectIsIn(streamsOfTheProject: readonly ListedStream[], states: ReadonlySet<string>): boolean {
@@ -39,7 +49,8 @@ const FAILED: ReadonlySet<string> = new Set(["failed"]);
 
 function projectRunningOfTheStreams(streamsOfTheProject: readonly ListedStream[]): ProjectRunning {
   if (!theStreamsListTheProjectOpen(streamsOfTheProject)) return "closed";
-  if (aStreamOfTheProjectIsIn(streamsOfTheProject, PREPARING) && !aStreamOfTheProjectIsIn(streamsOfTheProject, RUNNING)) return "loading";
+  if (aStreamOfTheProjectIsIn(streamsOfTheProject, RUNNING)) return "running";
+  if (aStreamOfTheProjectIsIn(streamsOfTheProject, PREPARING) || streamsOfTheProject.some((listedStream) => listedStream.condition?.load === "loading")) return "loading";
   return "running";
 }
 
