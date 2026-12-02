@@ -795,10 +795,10 @@
   display: none;
 }
 
-/* In Properties a control sits in its input's pill, the row's name on the left and the value on the right. The pill draws
-   the ground, so a control draws none of its own. A control that is one number field fills the whole pill, under the
-   name, so a drag anywhere on the row moves it; the row reads `data-fills-the-pill` to lay it so, and leaves room for the
-   name through `--property-pill-name-room`. How the value reads, quiet while it is its default, comes from the row through
+/* In Properties a control sits in its input's pill, the value column beside the row's name. The pill draws the ground, so
+   a control draws none of its own. A control that is one number field fills the whole pill, so a drag anywhere on it
+   moves it; the row reads `data-fills-the-pill` to lay it so, and sets the room before the number through
+   `--property-pill-name-room`. How the value reads, quiet while it is its default, comes from the row through
    `--property-value-colour` and `--property-value-weight`. */
 :host([data-surface="properties"]) {
   display: flex;
