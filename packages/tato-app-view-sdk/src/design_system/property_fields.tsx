@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ChevronDown, ChevronRight, FolderOpen, LogIn, RotateCcw, Unlink, X } from "lucide-react";
+import { ChevronDown, ChevronRight, FolderOpen, Link2, LogIn, RotateCcw, Unlink, X } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { WithControlTooltip } from "./control_tooltip";
@@ -309,14 +309,17 @@ export interface PropertyPortLinkedEnd {
  * row can't take it out; links are made on the canvas.
  */
 function PropertyPortLinkedEndLine({ linkedEnd }: { linkedEnd: PropertyPortLinkedEnd }) {
-  // A linked end reads as `Node › port` alone, as Houdini and TouchDesigner name a driven parameter's source, the same under an
-  // input's name as under an output's: the row it sits in already says which way its wire runs.
+  // A linked end reads as a chain link then `Node › port`, the same under an input's name as under an output's, so a link is known
+  // by its look at a glance; the row it sits in already says which way its wire runs.
   const words = (
-    <span className="min-w-0 truncate text-fg-3">
-      <span className="font-medium text-fg-2">{linkedEnd.nodeTitle}</span> › {linkedEnd.port}
-    </span>
+    <>
+      <Link2 className="size-3 shrink-0 text-fg-3" strokeWidth={1.75} aria-hidden />
+      <span className="min-w-0 truncate text-fg-3">
+        <span className="font-medium text-fg-2">{linkedEnd.nodeTitle}</span> › {linkedEnd.port}
+      </span>
+    </>
   );
-  const linkClassName = "-ml-1 flex h-5 min-w-0 items-center rounded-[4px] px-1 text-left text-2xs";
+  const linkClassName = "-ml-1 flex h-5 min-w-0 items-center gap-1 rounded-[4px] px-1 text-left text-2xs";
   const line = (
     <div className="flex min-w-0 items-center justify-start" title={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`} data-property-port-linked-end={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`}>
       {linkedEnd.jump === undefined ? (
