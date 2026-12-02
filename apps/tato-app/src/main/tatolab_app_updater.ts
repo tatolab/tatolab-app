@@ -17,7 +17,7 @@ export const APP_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** A feed whose newer version downloads and installs in place, then the app reopens: Squirrel.Mac's `.zip`, or the AppImage. */
 export interface TatolabAppUpdateFeedInstallingInPlace {
   readonly delivery: "install_and_relaunch";
-  /** Read `channel`'s feed from the next check on; a channel older than this app's version offers that older version. */
+  /** Read `channel`'s feed from the next check on; a channel behind this app's version offers nothing until it passes it. */
   followTheChannel(channel: TatolabAppUpdateChannel): void;
   /** The version the feed offers over this app's, `null` when this app is the newest; refused in the updater's own words. */
   findANewerVersion(): Promise<Result<string | null, string>>;
@@ -30,7 +30,7 @@ export interface TatolabAppUpdateFeedInstallingInPlace {
 /** A `.deb`'s feed: apt alone replaces the package, so the newer version's download opens in the browser. */
 export interface TatolabAppUpdateFeedOpeningTheDownload {
   readonly delivery: "open_the_download";
-  /** Read `channel`'s feed from the next check on; a channel older than this app's version offers that older version. */
+  /** Read `channel`'s feed from the next check on; a channel behind this app's version offers nothing until it passes it. */
   followTheChannel(channel: TatolabAppUpdateChannel): void;
   /** The version the feed offers over this app's, `null` when this app is the newest; refused in the updater's own words. */
   findANewerVersion(): Promise<Result<string | null, string>>;
@@ -83,6 +83,8 @@ export class TatolabAppUpdater {
   private appUpdateState: TatolabAppUpdateState;
   private readonly versionsAlreadyNotified = new Set<string>();
   private readonly versionsAnnouncedReady = new Set<string>();
+  /** Counts the channels chosen, so a check or download that began on the channel before is dropped when it ends. */
+  private channelsChosen = 0;
 
   /** An updater over `feedForThisBuild` on the channel `updateChannel` holds, calling `onStateChanged` after each change of `state()`. */
   constructor(
@@ -103,9 +105,9 @@ export class TatolabAppUpdater {
   }
 
   /**
-   * Update from `channel`, remembered between launches, and check it at once from the window, unless an update is under
-   * way, whose next check reads it; a version found on the channel before is dropped. Refused in words when the choice
-   * could not be remembered, though it holds until the app quits.
+   * Update from `channel`, remembered between launches, and check it at once from the window; a version found, staged or
+   * still downloading from the channel before is dropped, and a check under way checks again on `channel` when it ends.
+   * Refused in words when the choice could not be remembered, though it holds until the app quits.
    */
   async chooseTheChannel(channel: TatolabAppUpdateChannel): Promise<Result<void, string>> {
     if (channel === this.updateChannel.valueNow()) return succeeded(undefined);
@@ -113,6 +115,7 @@ export class TatolabAppUpdater {
     this.tatolabAppLog.info("the update channel changed", { channel });
     if (this.feedForThisBuild.kind === "not_offered") return remembered;
     this.feedForThisBuild.feed.followTheChannel(channel);
+    this.channelsChosen += 1;
     if (this.anUpdateIsUnderWay()) return remembered;
     this.changeStateTo({ kind: "not_checked" });
     this.checkForUpdatesOnRequest("window").catch((unexpectedFailure: unknown) => {
@@ -182,8 +185,17 @@ export class TatolabAppUpdater {
     if (this.feedForThisBuild.kind === "not_offered" || this.anUpdateIsUnderWay()) return;
     const feed = this.feedForThisBuild.feed;
     const previousState = this.appUpdateState;
+    const channelsChosenAtTheStart = this.channelsChosen;
+    const checkAgainIfTheChannelChanged = async (): Promise<boolean> => {
+      if (this.channelsChosen === channelsChosenAtTheStart) return false;
+      this.tatolabAppLog.info("the update channel changed during a check; checking the chosen channel");
+      this.changeStateTo({ kind: "not_checked" });
+      await this.checkAndDownload(startedBy);
+      return true;
+    };
     this.changeStateTo({ kind: "checking" });
     const newerVersion = await feed.findANewerVersion();
+    if (await checkAgainIfTheChannelChanged()) return;
     if (!newerVersion.ok) {
       if (startedBy.kind === "the_person") {
         this.failChosenUpdate(startedBy.chosenFrom, newerVersion.failure);
@@ -213,6 +225,7 @@ export class TatolabAppUpdater {
     const downloaded = await feed.downloadTheNewerVersion((percent) => {
       if (this.appUpdateState.kind === "downloading" && this.appUpdateState.percent !== percent) this.changeStateTo({ kind: "downloading", version, percent });
     });
+    if (await checkAgainIfTheChannelChanged()) return;
     if (!downloaded.ok) {
       if (startedBy.kind === "the_person") {
         this.failChosenUpdate(startedBy.chosenFrom, downloaded.failure);

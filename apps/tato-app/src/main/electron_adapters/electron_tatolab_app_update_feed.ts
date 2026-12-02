@@ -69,10 +69,10 @@ export function createElectronTatolabAppUpdateFeed(
   }
 }
 
-/** Have `appUpdater` read `channel`'s manifest. A set channel lets it offer a version older than the app's, so a person who leaves dev for stable goes back to stable's version, and stable rolls back when its pointer does. */
+/** Have `appUpdater` read `channel`'s manifest. Setting a channel turns on `allowDowngrade`, so it is turned off again: a channel behind this app's version offers nothing until it passes it. */
 function followTheChannelOn(appUpdater: AppUpdater, channel: TatolabAppUpdateChannel): void {
   appUpdater.channel = channel === "stable" ? "latest" : channel;
-  appUpdater.allowDowngrade = true;
+  appUpdater.allowDowngrade = false;
 }
 
 /** The newer version a check found, `null` when this app is the newest; refused in electron-updater's words. */
