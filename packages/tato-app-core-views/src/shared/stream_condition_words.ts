@@ -41,7 +41,7 @@ const RECOVERIES_THE_RUNTIME_RETRIES: ReadonlySet<StreamDiagnosticRecovery> = ne
 const RETRY_THE_LOAD = { words: "Reload the project to try again.", actionAt: () => RELOAD_THE_PROJECT };
 
 /** What the person does about a diagnostic whose recovery is `recovery`, in words, and the action that does it at `place`: a link is disconnected only where the place is one. */
-const RECOVERY_WORDS_AND_ACTION: Record<StreamDiagnosticRecovery, { words: string; actionAt: (place: StreamDiagnosticPlace) => StreamDiagnosticAction }> = {
+const RECOVERY_WORDS_AND_ACTION: Readonly<Record<StreamDiagnosticRecovery, { words: string; actionAt: (place: StreamDiagnosticPlace) => StreamDiagnosticAction }>> = {
   fix_the_code: { words: "Fix the code, then reload the project.", actionAt: () => RELOAD_THE_PROJECT },
   fix_the_dependencies: { words: "Fix the project's Python packages, then reload the project.", actionAt: () => RELOAD_THE_PROJECT },
   fix_the_link: { words: "Disconnect the link, or wire it to ports that take each other.", actionAt: (place) => (place.on === "link" ? { kind: "disconnect_the_link", label: "Disconnect link", link: place } : NO_ACTION) },
@@ -59,24 +59,25 @@ const RECOVERY_WORDS_AND_ACTION: Record<StreamDiagnosticRecovery, { words: strin
 
 /**
  * What failed, in the window's own words, for each kind of node failure and refused start the runtime names apart; `null` for a kind
- * the runtime's words say alone.
+ * the runtime's words say alone. A node's, with "Being retried." after it, fits the two lines the narrowest card shows ahead of the
+ * runtime's words.
  */
-const WHAT_FAILED_OF_EACH_KIND: Record<StreamDiagnosticKind, string | null> = {
+const WHAT_FAILED_OF_EACH_KIND: Readonly<Record<StreamDiagnosticKind, string | null>> = {
   node_start_failed: "Its start failed.",
   node_failed_itself: "It reported that it failed.",
   helper_process_stopped_answering: "Its helper process stopped answering.",
-  helper_process_keeps_dying: "Its helper process keeps dying soon after it starts.",
-  helper_process_not_restarted: "Its helper process could not be started again.",
+  helper_process_keeps_dying: "Its helper process keeps dying.",
+  helper_process_not_restarted: "Its helper process cannot restart.",
   node_paces_itself_in_a_stepped_clock: "It paces itself, and the stream's clock steps.",
   node_setup_refused: "Its setup failed.",
   capture_device_access_never_asked_for: "Its device's access was never asked for.",
   device_stream_format_never_settled: "Its device's format never settled.",
   node_isolation_tier_untrusted: "Its isolation tier gives it no full access.",
-  shader_node_in_a_cycle: "It reads its own output back through the shader nodes it feeds.",
+  shader_node_in_a_cycle: "It reads its own output through a shader cycle.",
   node_panicked: "It crashed.",
   device_missing: "Its device is not attached.",
-  device_busy: "Its device is in use by another program.",
-  device_not_permitted: "Its device is not permitted.",
+  device_busy: "Its device is in use elsewhere.",
+  device_not_permitted: "It is not allowed to open its device.",
   stream_shutting_down: "Its start was refused: the stream was shutting down.",
   graph_edits_held_open: "Its start was refused: edits of its graph were held open.",
   gpu_context_not_made: "Its start was refused: no GPU context could be made for it.",
@@ -102,6 +103,11 @@ const WHAT_FAILED_OF_EACH_KIND: Record<StreamDiagnosticKind, string | null> = {
   computed_value_comparison_panicked: null,
   other: null,
 };
+
+/** Whether the window names what a diagnostic of `kind` failed in words of its own. */
+export function doesTheWindowNameWhatFailed(kind: StreamDiagnosticKind): boolean {
+  return WHAT_FAILED_OF_EACH_KIND[kind] !== null;
+}
 
 /** A diagnostic in words on the card of what it names: what failed in the window's words, that the runtime is retrying it, then the runtime's words. */
 export function diagnosticCardWords(diagnostic: StreamDiagnostic): string {

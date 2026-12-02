@@ -82,7 +82,7 @@ export type StreamDiagnosticPlace =
 /** One problem a stream or a node has: what it is, where it applies, the runtime's words for it, never rewritten, and what recovers from it. */
 export type StreamDiagnostic = { kind: StreamDiagnosticKind; place: StreamDiagnosticPlace; words: string; recovery: StreamDiagnosticRecovery };
 
-/** What a view asks Studio to recover a project's streams with: the project read again from disk; a restart of their playback, which the runtime now makes by itself, is refused. */
+/** What a view asks Studio to recover a project's streams with: the project read again from disk. `restart_the_playback` is refused, since the runtime makes a failed node anew and starts a refused stream again by itself. */
 export type ProjectStreamsRecovery = "restart_the_playback" | "reload_the_project";
 
 /** A stream's load, playback and health, each apart, and every problem behind its health: the stream's own, then each of its nodes'. */

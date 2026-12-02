@@ -122,7 +122,7 @@ test("each_new_kind_of_node_failure_and_refused_start_leads_with_words_of_its_ow
   expect(new Set(whatFailed).size).toBe(EACH_NEW_KIND.length);
   expect(lines.every(({ lead, words, diagnostic }) => lead !== `${diagnosticPlaceWords(diagnostic.place, "Lobby Wall")}:` && words === diagnostic.words)).toBe(true);
   expect(Object.fromEntries(lines.map(({ diagnostic, lead }) => [diagnostic.kind, lead]))).toMatchObject({
-    device_busy: "camera: Its device is in use by another program.",
+    device_busy: "camera: Its device is in use elsewhere.",
     node_setup_refused: "camera: Its setup failed.",
     graph_compile_failed: "Lobby Wall: Its start was refused: its graph did not compile.",
   });
