@@ -13,6 +13,7 @@ a parallel one. Search first.
 
 ## How work happens
 
+- **Every ask to work on something goes through `dev-plugin:ship`**: an issue, a project by id, name or description, or a request in plain words. It runs to merged on its own; use `dev-plugin:ship-for-review` only when the owner says they will verify and merge it, or the issue or project says so.
 - **Work is tracked in Linear**: team Tatolab, issues `TAT-n`, this repository's titled
   `studio:`. Never write a GitHub issue; GitHub Issues is only for outside reports.
 - Skills, agents, the repository rules and hooks come from `dev-plugin` in
