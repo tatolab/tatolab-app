@@ -32,13 +32,16 @@ const RECOVERY_OF_EACH_KIND: Record<StreamDiagnosticKind, StreamDiagnosticRecove
   capture_device_access_never_asked_for: "restart_the_playback",
   device_stream_format_never_settled: "restart_the_playback",
   node_isolation_tier_untrusted: "restart_the_playback",
-  graph_edits_held_open: "restart_the_playback",
-  gpu_context_not_made: "restart_the_playback",
-  stream_clock_board_not_made: "restart_the_playback",
-  graph_compile_failed: "restart_the_playback",
-  step_coordinator_not_started: "restart_the_playback",
+  graph_edits_held_open: "wait_for_the_start",
+  gpu_context_not_made: "wait_for_the_start",
+  stream_clock_board_not_made: "wait_for_the_start",
+  graph_compile_failed: "wait_for_the_start",
+  step_coordinator_not_started: "wait_for_the_start",
   shader_node_in_a_cycle: "fix_the_link",
   stream_shutting_down: "retry_the_load",
+  device_missing: "restart_the_playback",
+  device_busy: "restart_the_playback",
+  device_not_permitted: "restart_the_playback",
 };
 
 /** What kept a failed stream from running, as the runtime names it: no venv, a record of an earlier runtime, its load refused while it is not loaded, its start refused while it is. */

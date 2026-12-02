@@ -45,6 +45,7 @@ const RECOVERY_WORDS_AND_ACTION: Record<StreamDiagnosticRecovery, { words: strin
   wait_for_the_node: { words: "It clears once the node is ready.", actionAt: () => NO_ACTION },
   change_an_input_the_build_read: { words: "Change an input the build read, or fix the code it names. It builds again from the new value.", actionAt: () => NO_ACTION },
   retry_the_load: { words: "Reload the project to try again.", actionAt: () => RELOAD_THE_PROJECT },
+  wait_for_the_start: { words: "It starts again by itself, and at once when you edit the stream.", actionAt: () => NO_ACTION },
 };
 
 /** Where `place` is, in words, the stream as a whole named `streamWords`. */
