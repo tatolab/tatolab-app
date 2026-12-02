@@ -45,7 +45,7 @@ const RECOVERY_WORDS_AND_ACTION: Readonly<Record<StreamDiagnosticRecovery, { wor
   fix_the_code: { words: "Fix the code, then reload the project.", actionAt: () => RELOAD_THE_PROJECT },
   fix_the_dependencies: { words: "Fix the project's Python packages, then reload the project.", actionAt: () => RELOAD_THE_PROJECT },
   fix_the_link: { words: "Disconnect the link, or wire it to ports that take each other.", actionAt: (place) => (place.on === "link" ? { kind: "disconnect_the_link", label: "Disconnect link", link: place } : NO_ACTION) },
-  // The runtime gives no diagnostic this recovery any more, and it leaves the contract with version 6: it reads as the recovery a client gives one it does not know.
+  // Read as the recovery a client gives one it does not know.
   restart_the_playback: RETRY_THE_LOAD,
   remove_the_stream: { words: "Remove the stream from the project, or fix what it names.", actionAt: () => NO_ACTION },
   wait_for_the_node: { words: "It clears once the node is ready.", actionAt: () => NO_ACTION },
@@ -67,7 +67,7 @@ const WHAT_FAILED_OF_EACH_KIND: Readonly<Record<StreamDiagnosticKind, string | n
   node_failed_itself: "It reported that it failed.",
   helper_process_stopped_answering: "Its helper process stopped answering.",
   helper_process_keeps_dying: "Its helper process keeps dying.",
-  helper_process_not_restarted: "Its helper process cannot restart.",
+  helper_process_not_restarted: "Its helper process did not start again.",
   node_paces_itself_in_a_stepped_clock: "It paces itself, and the stream's clock steps.",
   node_setup_refused: "Its setup failed.",
   capture_device_access_never_asked_for: "Its device's access was never asked for.",

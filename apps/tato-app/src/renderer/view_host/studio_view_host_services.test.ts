@@ -158,7 +158,7 @@ test("a view reloads the open project by its folder, and a restart of its playba
   const restarting = aProjectRecoveryRecording();
   expect(await recoverTheOpenProjectsStreamsForAView("/projects/gallery-wall", "restart_the_playback", restarting.sources)).toEqual({
     kind: "not_asked",
-    because: "Tato Studio no longer restarts the playback: the runtime makes a failed node anew and starts a refused stream again by itself.",
+    because: "Tato Studio does not restart the playback: the runtime makes a failed node anew and starts a refused stream again by itself.",
   });
   expect(restarting.asked).toEqual([]);
 });

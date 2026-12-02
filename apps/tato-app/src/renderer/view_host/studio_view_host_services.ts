@@ -116,12 +116,12 @@ export interface ProjectStreamsRecoveryForAViewSources {
   backend: Pick<TatolabBackend, "reloadProject">;
 }
 
-/** Why Studio does not restart a project's playback for a view: the runtime recovers what a restart did by itself. */
-const PLAYBACK_RESTART_NOT_ASKED_BECAUSE = "Tato Studio no longer restarts the playback: the runtime makes a failed node anew and starts a refused stream again by itself.";
+/** Studio's refusal of a view's ask to restart a project's playback. */
+const PLAYBACK_RESTART_NOT_ASKED_BECAUSE = "Tato Studio does not restart the playback: the runtime makes a failed node anew and starts a refused stream again by itself.";
 
 /**
  * Recover the streams of `projectFolder` with `recovery` when it is the window's open project: the project reloaded. Refused for any
- * other folder, for a restart of its playback, which the runtime makes by itself, or in the runtime's own words.
+ * other folder or for a restart of its playback, or in the runtime's own words.
  */
 export function recoverTheOpenProjectsStreamsForAView(projectFolder: string, recovery: ProjectStreamsRecovery, sources: ProjectStreamsRecoveryForAViewSources): Promise<ProjectStreamsRecovering> {
   const openProject = sources.readTheOpenProject();
