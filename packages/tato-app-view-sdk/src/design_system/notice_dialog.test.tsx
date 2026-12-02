@@ -20,7 +20,36 @@ function SlowerViewersNotice({ onAcknowledged }: { onAcknowledged: () => void })
   );
 }
 
+function CameraNotice({ onRemedied, onAcknowledged }: { onRemedied: () => void; onAcknowledged: () => void }) {
+  const [isOpen, setIsOpen] = useState(true);
+  return (
+    <NoticeDialog
+      isOpen={isOpen}
+      onAcknowledged={() => {
+        onAcknowledged();
+        setIsOpen(false);
+      }}
+      notice={{ title: "Allow Tato Studio Camera", explanation: "Turn it on in System Settings.", acknowledgeWords: "Not Now" }}
+      remedy={{ words: "Open System Settings", onPressed: onRemedied }}
+    />
+  );
+}
+
 describe("the notice dialog", () => {
+  it("makes its remedy the primary button, which acknowledges it too", async () => {
+    const remedied = vi.fn();
+    const acknowledged = vi.fn();
+    render(<CameraNotice onRemedied={remedied} onAcknowledged={acknowledged} />);
+    await waitFor(() => screen.getByRole("dialog", { name: "Allow Tato Studio Camera" }));
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Not Now", "Open System Settings"]);
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Open System Settings"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Open System Settings" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(remedied).toHaveBeenCalledTimes(1);
+    expect(acknowledged).toHaveBeenCalledTimes(1);
+  });
+
   it("says its notice with its one button holding focus", async () => {
     render(<SlowerViewersNotice onAcknowledged={() => {}} />);
     const dialog = await waitFor(() => screen.getByRole("dialog", { name: "Viewers run slower on X11" }));

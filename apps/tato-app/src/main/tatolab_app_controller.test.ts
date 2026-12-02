@@ -7,7 +7,7 @@ import { FakeLocalApiServer, httpResponse, controlOperationFailedResponse, contr
 import { FakeCarriedRuntimeStarts, FakeTatolabCommandLineToolLink, fakeTatolabPlatformForThisBuild } from "./fake_tatolab_platform_for_this_build.js";
 import { failedWith, succeeded } from "./result.js";
 import { AskedOncePerRuntimeUpEpisode, TatolabAppController, type TatolabAppControllerSources } from "./tatolab_app_controller.js";
-import type { TatolabAppUpdateState } from "../shared/tatolab_backend_contract.js";
+import type { TatoStudioCameraState, TatolabAppUpdateState } from "../shared/tatolab_backend_contract.js";
 import { createTatolabAppLog } from "./tatolab_app_log.js";
 
 const cleanUps: (() => Promise<void>)[] = [];
@@ -47,6 +47,7 @@ interface ControllerOverFakesOptions {
   tatolabAppLog?: ReturnType<typeof createTatolabAppLog>;
   carriedRuntime?: CarriedRuntime | null;
   readTheAppUpdateState?: () => TatolabAppUpdateState;
+  keepTheTatoStudioCameraState?: (tatoStudioCamera: TatoStudioCameraState | null) => void;
 }
 
 async function controllerOverFakes(scriptedLocalApiResponses: readonly Buffer[], options: ControllerOverFakesOptions = {}) {
@@ -77,6 +78,7 @@ function controllerReadingTheLocalApiAt(localApiSocketPath: string, options: Con
     readDeveloperMode: () => false,
     readTheCommandLineToolVersion: () => ({ kind: "read", version: "0.55.2" }),
     readTheStudioWarnings: () => [],
+    keepTheTatoStudioCameraState: options.keepTheTatoStudioCameraState ?? (() => {}),
     whenTheRuntimeExits: () => runtimeExits.push("exited"),
     projectVenvSyncsOfTheFollowedStreamActions: options.projectVenvSyncsOfTheFollowedStreamActions ?? { takeTheProjectVenvSyncs: () => ({ underWay: [], justEnded: [] }) },
     projectStreamActionFailuresOfTheFollowedStreamActions: options.projectStreamActionFailuresOfTheFollowedStreamActions ?? { projectStreamActionFailuresNow: () => [] },
@@ -111,6 +113,15 @@ test("a healthy runtime's status names its streams and machine, read as the wind
   expect(carriedRuntimeStarts.runtimesStarted).toHaveLength(0);
 });
 
+test("each healthy round keeps Tato Studio Camera's state as the runtime describes it, and a round with no runtime keeps none", async () => {
+  const keptStates: (TatoStudioCameraState | null)[] = [];
+  const { controller } = await controllerOverFakes(
+    [healthyAnswer(), noStreams(), controlWebSocketUpgradeRefusedWithWords(), runtimeDescribedResponse("0.71.29+new.1", { tatoStudioCamera: { state: "not_running" } })],
+    { keepTheTatoStudioCameraState: (tatoStudioCamera) => keptStates.push(tatoStudioCamera) },
+  );
+  await controller.composeStatus(0);
+  expect(keptStates).toEqual([{ state: "not_running" }]);
+});
 
 test("the machine's name is read with the runtime answering each round, kept through rounds it cannot be read, and logged once", async () => {
   const loggedLines: string[] = [];

@@ -106,6 +106,9 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     dismissTheStudioWarningDialog: async (kind) => {
       await invokeTatolabCommand("dismiss_the_studio_warning_dialog", { kind });
     },
+    openWhereTatoStudioCameraIsAllowed: async () => {
+      await invokeTatolabCommand("open_where_tato_studio_camera_is_allowed", undefined);
+    },
     setOpenTatolabAtLogin: async (enabled) => {
       await invokeTatolabCommand("set_open_tatolab_at_login", { enabled });
     },

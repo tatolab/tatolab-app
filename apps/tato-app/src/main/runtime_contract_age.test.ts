@@ -137,7 +137,7 @@ test("the answering runtime is named by its build and its machine by describe_ru
 
   expect(await server.run(readTheAnsweringRuntime())).toEqual({
     ok: true,
-    value: { identity: "build 0.55.2+ec6adf522d2bf3a42b3ee9878bdc2717e9388d7a.eecdc9dbaa1025c25565ca507699ed60", machineName: { ok: true, value: "vm" } },
+    value: { identity: "build 0.55.2+ec6adf522d2bf3a42b3ee9878bdc2717e9388d7a.eecdc9dbaa1025c25565ca507699ed60", machineName: { ok: true, value: "vm" }, tatoStudioCamera: null },
   });
   expect(server.receivedRequests().map((request) => request.split("\r\n")[0])).toEqual(["POST /control HTTP/1.1"]);
   expect(server.receivedRequests()[0]).toContain('"method":"describe_runtime"');

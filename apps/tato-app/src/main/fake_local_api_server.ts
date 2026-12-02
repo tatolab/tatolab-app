@@ -6,6 +6,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
 import { Effect } from "effect";
+import type { TatoStudioCameraState } from "../shared/tatolab_backend_contract.js";
 import type { Result } from "./result.js";
 import { resultOf } from "./result_as_effect.js";
 import type { RuntimeControlFailure } from "./runtime_control_failures.js";
@@ -154,11 +155,23 @@ export interface RuntimeDescribedAs {
   readonly machine?: string;
   readonly runtimeLogDirectory?: string | null;
   readonly upForMs?: number;
+  /** Tato Studio Camera's state; left out, as a runtime older than control contract revision 5.4 leaves it out. */
+  readonly tatoStudioCamera?: TatoStudioCameraState;
 }
 
 /** The runtime's answer to `describe_runtime` from the build `buildId`, which names the runtime answering, described as `describedAs` says. */
-export function runtimeDescribedResponse(buildId: string, { version = "0.69.84", machine = "jonathanf-macbook", runtimeLogDirectory = null, upForMs = 1 }: RuntimeDescribedAs = {}): Buffer {
-  return controlOperationResultResponse({ version, build_id: buildId, up_for_ms: upForMs, runtime_log_directory: runtimeLogDirectory, machine });
+export function runtimeDescribedResponse(
+  buildId: string,
+  { version = "0.69.84", machine = "jonathanf-macbook", runtimeLogDirectory = null, upForMs = 1, tatoStudioCamera }: RuntimeDescribedAs = {},
+): Buffer {
+  return controlOperationResultResponse({
+    version,
+    build_id: buildId,
+    up_for_ms: upForMs,
+    runtime_log_directory: runtimeLogDirectory,
+    machine,
+    ...(tatoStudioCamera === undefined ? {} : { tato_studio_camera: tatoStudioCamera }),
+  });
 }
 
 /** The JSON-RPC body `POST /control` answers with for `jsonRpcAnswerText`, as the runtime writes it. */

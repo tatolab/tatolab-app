@@ -141,7 +141,11 @@ export interface MockTatolabOptions {
   appUpdateChannel: TatolabAppUpdateChannel;
   /** `?runtime_age=older|older_started|older_uncarried|newer`: the runtime refused this Studio's contract, older than it (one it did not start, one it started, or one in a build that carries none) or newer; the same age by default. */
   runtimeOfAnotherAge: RuntimeOfAnotherAge | null;
-  /** `?x11_warning=due|shown`: the session is X11, so viewers copy their frames, with the warning's dialog still to be shown or shown already; Wayland by default. */
+  /**
+   * `?x11_warning=due|shown`: the session is X11, so viewers copy their frames, with the warning's dialog still to be shown or shown already; Wayland by
+   * default. `?camera_warning=approval|not_running|restart|refused`: Tato Studio Camera waits for the person to allow it, did not start, waits for a
+   * restart, or macOS refused it, with its dialog still to be shown; running by default.
+   */
   studioWarnings: StudioWarning[];
   /** `?cli_version=reading|unreadable`: the CLI's version still being read, or unreadable; read by default. */
   commandLineToolVersion: TatolabCommandLineToolVersion;
@@ -304,7 +308,7 @@ export function readMockTatolabOptions(pageQuery: URLSearchParams): MockTatolabO
     isDeveloperModeOn: pageQuery.get("developer_mode") === "on",
     appUpdateChannel: TATOLAB_APP_UPDATE_CHANNELS.find((channel) => channel === pageQuery.get("update_channel")) ?? "stable",
     runtimeOfAnotherAge: mockRuntimeOfAnotherAge(pageQuery.get("runtime_age")),
-    studioWarnings: mockStudioWarnings(pageQuery.get("x11_warning")),
+    studioWarnings: mockStudioWarnings(pageQuery.get("x11_warning"), pageQuery.get("camera_warning")),
     commandLineToolVersion: mockCommandLineToolVersion(pageQuery.get("cli_version")),
     streamPageRequestedByANotification: pageQuery.get("stream_page_requested"),
     systemMenuBarEntryChosenByThePerson: pageQuery.get("system_menu_entry"),
@@ -374,10 +378,22 @@ function mockRuntimeOfAnotherAge(runtimeAgeScenario: string | null): RuntimeOfAn
   }
 }
 
-function mockStudioWarnings(x11WarningScenario: string | null): StudioWarning[] {
-  if (x11WarningScenario === "due") return [{ kind: "viewer_frames_copied_on_x11", first_open_dialog_due: true }];
-  if (x11WarningScenario === "shown") return [{ kind: "viewer_frames_copied_on_x11", first_open_dialog_due: false }];
-  return [];
+function mockStudioWarnings(x11WarningScenario: string | null, cameraWarningScenario: string | null): StudioWarning[] {
+  const studioWarnings: StudioWarning[] = [];
+  if (x11WarningScenario === "due" || x11WarningScenario === "shown") {
+    studioWarnings.push({ kind: "viewer_frames_copied_on_x11", first_open_dialog_due: x11WarningScenario === "due", detail: null });
+  }
+  if (cameraWarningScenario === "approval") studioWarnings.push({ kind: "tato_studio_camera_waiting_for_approval", first_open_dialog_due: true, detail: null });
+  if (cameraWarningScenario === "not_running") studioWarnings.push({ kind: "tato_studio_camera_not_running", first_open_dialog_due: true, detail: null });
+  if (cameraWarningScenario === "restart") studioWarnings.push({ kind: "tato_studio_camera_waiting_for_restart", first_open_dialog_due: true, detail: null });
+  if (cameraWarningScenario === "refused") {
+    studioWarnings.push({
+      kind: "tato_studio_camera_refused",
+      first_open_dialog_due: true,
+      detail: "macOS turns it on only for an app in the Applications folder. Move Tato Studio there and open it again",
+    });
+  }
+  return studioWarnings;
 }
 
 function initialMockAppUpdateAnnouncement(appUpdateScenario: MockTatolabAppUpdateScenario, appVersion: string): TatolabAppUpdateAnnouncement | null {

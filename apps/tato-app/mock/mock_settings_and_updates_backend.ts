@@ -5,7 +5,7 @@ import { sleep, type MockTatolabSimulation } from "./mock_tatolab_simulation";
 const MOCK_UPDATE_CHECK_MILLISECONDS = 900;
 
 /** The mock backend's settings and updates methods over `simulation`. */
-export function mockSettingsAndUpdatesBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "checkForTatolabAppUpdates" | "takeTheNewerTatolabAppVersion" | "answerTheAppUpdateAnnouncement" | "setStreamFailureNotifications" | "setDeveloperMode" | "dismissTheStudioWarningDialog" | "setOpenTatolabAtLogin" | "setTatolabAppUpdateChannel"> {
+export function mockSettingsAndUpdatesBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "checkForTatolabAppUpdates" | "takeTheNewerTatolabAppVersion" | "answerTheAppUpdateAnnouncement" | "setStreamFailureNotifications" | "setDeveloperMode" | "dismissTheStudioWarningDialog" | "openWhereTatoStudioCameraIsAllowed" | "setOpenTatolabAtLogin" | "setTatolabAppUpdateChannel"> {
   const { publishStatus, downloadTheNewerVersion, finishTheUpdateCheck } = simulation;
   const checkUnlessAnUpdateIsUnderWay = () => {
     const updateUnderWay = simulation.mockStatus.app_update.kind;
@@ -46,6 +46,9 @@ export function mockSettingsAndUpdatesBackendOf(simulation: MockTatolabSimulatio
     dismissTheStudioWarningDialog: async (kind) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       publishStatus({ studio_warnings: simulation.mockStatus.studio_warnings.map((studioWarning) => (studioWarning.kind === kind ? { ...studioWarning, first_open_dialog_due: false } : studioWarning)) });
+    },
+    openWhereTatoStudioCameraIsAllowed: async () => {
+      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
     },
     setOpenTatolabAtLogin: async (enabled) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);

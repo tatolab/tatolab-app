@@ -184,14 +184,50 @@ export interface TatolabAppBuild {
   built_with_uncommitted_changes: boolean;
 }
 
-/** A warning Studio shows while it holds: `viewer_frames_copied_on_x11` while the desktop session is not Wayland, so each viewer's frames are copied through the CPU. */
-export type StudioWarningKind = "viewer_frames_copied_on_x11";
+/**
+ * A warning Studio shows while it holds: `viewer_frames_copied_on_x11` while the desktop session is not Wayland, so each viewer's frames are copied
+ * through the CPU; `tato_studio_camera_waiting_for_approval`, `tato_studio_camera_not_running`, `tato_studio_camera_waiting_for_restart` and
+ * `tato_studio_camera_refused` while Tato Studio Camera cannot run until the person allows it, turns it off and on again, restarts the Mac, or does what
+ * macOS's refusal says.
+ */
+export type StudioWarningKind =
+  | "viewer_frames_copied_on_x11"
+  | "tato_studio_camera_waiting_for_approval"
+  | "tato_studio_camera_not_running"
+  | "tato_studio_camera_waiting_for_restart"
+  | "tato_studio_camera_refused";
 
-/** A warning that holds now, and whether its dialog is still to be shown: once per machine, the first time the app opens while it holds. */
+/** The kinds of [`StudioWarningKind`], in the order the main process checks a window's argument against. */
+export const STUDIO_WARNING_KINDS = [
+  "viewer_frames_copied_on_x11",
+  "tato_studio_camera_waiting_for_approval",
+  "tato_studio_camera_not_running",
+  "tato_studio_camera_waiting_for_restart",
+  "tato_studio_camera_refused",
+] as const satisfies readonly StudioWarningKind[];
+
+/**
+ * A warning that holds now, and whether its dialog is still to be shown: for X11 once per machine, the first time the app opens while it holds; for Tato
+ * Studio Camera each time it starts holding in a run of the app. `detail` is what its source said, which only a refusal carries.
+ */
 export interface StudioWarning {
   kind: StudioWarningKind;
   first_open_dialog_due: boolean;
+  detail: string | null;
 }
+
+/**
+ * Tato Studio Camera's state, as `describe_runtime` answers it: macOS's answer to the runtime's request to turn the Camera Extension on, checked against
+ * whether the camera's device is there.
+ */
+export type TatoStudioCameraState =
+  | { state: "not_carried" }
+  | { state: "turning_on" }
+  | { state: "waiting_for_approval" }
+  | { state: "waiting_for_restart" }
+  | { state: "not_running" }
+  | { state: "refused"; because: string }
+  | { state: "running" };
 
 /** One side's control contract: its version, which a breaking change raises, and its revision, the additions made within that version. */
 export interface ControlContractAge {
@@ -258,7 +294,7 @@ export interface TatolabStatus {
   studio_warnings: StudioWarning[];
 }
 
-/** What `describe_runtime` answers: the running runtime's version and build, how long it has been up, and the folder of its own log. */
+/** What `describe_runtime` answers: the running runtime's version and build, how long it has been up, the folder of its own log, and Tato Studio Camera's state. */
 export interface RuntimeDescription {
   version: string;
   /** `<version>+<git sha>.<per-build nonce>`, which tells two builds of one version apart. */
@@ -267,6 +303,8 @@ export interface RuntimeDescription {
   up_for_ms: number;
   /** The folder the runtime writes its own log to, absolute for `tatolabd`; `null` when it keeps none. */
   runtime_log_directory: string | null;
+  /** Tato Studio Camera's state; absent from a runtime older than control contract revision 5.4. */
+  tato_studio_camera?: TatoStudioCameraState;
 }
 
 /** The folder under a project directory that the runtime writes the project's log segments into. */

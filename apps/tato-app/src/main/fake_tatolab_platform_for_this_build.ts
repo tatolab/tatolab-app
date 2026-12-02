@@ -117,6 +117,8 @@ export class FakeTatolabAppOpenedAtLogin implements TatolabAppOpenedAtLogin {
 export class FakeSystemMediaAccess implements SystemMediaAccess {
   readonly devicesAsked: SystemMediaDevice[] = [];
   readonly privacyPanesOpened: SystemMediaDevice[] = [];
+  /** How many times the place Tato Studio Camera is allowed was opened. */
+  tatoStudioCameraSettingsOpened = 0;
   answerByDevice: Partial<Record<SystemMediaDevice, SystemMediaAccessAnswer["kind"]>> = {};
 
   async askAheadFor(device: SystemMediaDevice): Promise<SystemMediaAccessAnswer> {
@@ -124,6 +126,11 @@ export class FakeSystemMediaAccess implements SystemMediaAccess {
     const answerKind = this.answerByDevice[device] ?? "allowed";
     if (answerKind === "refused") return { kind: "refused", openWhereThePersonAllowsIt: () => this.privacyPanesOpened.push(device) };
     return { kind: answerKind };
+  }
+
+  async openWhereTatoStudioCameraIsAllowed(): Promise<Result<void, string>> {
+    this.tatoStudioCameraSettingsOpened += 1;
+    return { ok: true, value: undefined };
   }
 }
 

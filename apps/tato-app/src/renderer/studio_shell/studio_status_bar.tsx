@@ -20,6 +20,7 @@ import { presentStudioWarning, studioWarningsButtonWordsOf } from "../presentati
 import { RuntimeOfAnotherAgeNotice } from "../setup_and_settings/runtime_of_another_age_notice";
 import { useRuntimeDescriptionReading, useTatolabStatus } from "../setup_and_settings/tatolab_window_context";
 import type { StudioViewHostServices } from "../view_host/studio_view_contract";
+import { useStudioWarningRemedy } from "./studio_warning_remedy";
 
 /** How often the last edit's "2 minutes ago" is said again. */
 const LAST_EDIT_WORDS_REFRESH_MS = 30_000;
@@ -140,6 +141,8 @@ function StudioActivityPanelButton({ status }: { status: TatolabStatus }) {
 /** The studio's warnings: an amber triangle at the foot's left while any holds, opening a panel that says each one. */
 function StudioWarningsPanelButton({ status }: { status: TatolabStatus }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [remedyRefusal, setRemedyRefusal] = useState<string | null>(null);
+  const carryOutTheRemedy = useStudioWarningRemedy(setRemedyRefusal);
   if (status.studio_warnings.length === 0) return null;
   return (
     <StatusBarPanelButton
@@ -155,11 +158,30 @@ function StudioWarningsPanelButton({ status }: { status: TatolabStatus }) {
     >
       <ul className="flex flex-col divide-y divide-line" data-studio-warnings-panel="">
         {status.studio_warnings.map((studioWarning) => {
-          const words = presentStudioWarning(studioWarning.kind);
+          const words = presentStudioWarning(studioWarning);
+          const remedy = words.remedy;
           return (
             <li key={studioWarning.kind} className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0" data-studio-warning={studioWarning.kind}>
               <span className="text-xs font-medium text-fg">{words.title}</span>
               <span className="text-xs text-fg-2">{words.explanation}</span>
+              {remedy !== null && (
+                <ActionButton
+                  size="small"
+                  className="self-start"
+                  onPressed={() => {
+                    setRemedyRefusal(null);
+                    carryOutTheRemedy(remedy.kind);
+                  }}
+                  data-studio-warning-remedy={remedy.kind}
+                >
+                  {remedy.words}
+                </ActionButton>
+              )}
+              {remedy !== null && remedyRefusal !== null && (
+                <span className="text-xs text-danger-text" role="alert">
+                  {remedyRefusal}
+                </span>
+              )}
             </li>
           );
         })}
