@@ -304,42 +304,67 @@ export interface PropertyPortLinkedEnd {
 }
 
 /**
- * One link of a port as its value: the node and port at the other end, which selects that node where `jump` is given.
- * The link is taken out from the menu a right-click on it opens, never from a button on the row, so a click meant for the
- * row can't take it out; links are made on the canvas.
+ * The link mark in a linked port's button column: a chain link, naming each `Node › port` at the wire's other end in its
+ * tooltip, so the row spends no room on them. A click goes to the node at the other end when there is one; a right-click
+ * opens a menu with a way to each node and a way to take each link out, never a button on the row, so a click meant for the
+ * row can't take a link out. Links are made on the canvas.
  */
-function PropertyPortLinkedEndLine({ linkedEnd }: { linkedEnd: PropertyPortLinkedEnd }) {
-  // A linked end reads as `Node › port`, the same under an input's name as under an output's; the link mark in the row's button
-  // column says it is linked, and the row it sits in says which way its wire runs.
-  const words = (
-    <span className="min-w-0 truncate text-fg-3">
-      <span className="font-medium text-fg-2">{linkedEnd.nodeTitle}</span> › {linkedEnd.port}
-    </span>
-  );
-  const linkClassName = "-ml-1 flex h-5 min-w-0 items-center rounded-[4px] px-1 text-left text-2xs";
-  const line = (
-    <div className="flex min-w-0 items-center justify-start" title={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`} data-property-port-linked-end={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`}>
-      {linkedEnd.jump === undefined ? (
-        <span className={linkClassName}>{words}</span>
-      ) : (
-        <button type="button" aria-label={linkedEnd.jump.label} className={cn(linkClassName, "outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring")} onClick={linkedEnd.jump.onJumped} data-property-port-linked-end-jump>
-          {words}
-        </button>
-      )}
-    </div>
-  );
-  const { disconnection } = linkedEnd;
-  if (disconnection === undefined) return line;
-  return (
-    <RightClickMenu
-      label={`Link to ${linkedEnd.nodeTitle} › ${linkedEnd.port}`}
-      choices={
-        <RightClickMenuItem icon={Unlink} isDestructive onChosen={disconnection.onDisconnected} data-property-port-linked-end-disconnect>
-          {disconnection.label}
-        </RightClickMenuItem>
+function PropertyPortLinkMark({ portName, linkedEnds }: { portName: string; linkedEnds: readonly PropertyPortLinkedEnd[] }) {
+  const endWords = (linkedEnd: PropertyPortLinkedEnd) => `${linkedEnd.nodeTitle} › ${linkedEnd.port}`;
+  const onlyJump = linkedEnds.length === 1 ? linkedEnds[0]?.jump : undefined;
+  const mark = (
+    <WithControlTooltip
+      tooltip={
+        <span className="flex flex-col gap-0.5">
+          {linkedEnds.map((linkedEnd) => (
+            <span key={linkedEnd.linkKey}>
+              <span className="font-medium">{linkedEnd.nodeTitle}</span>
+              <span className="text-fg-3"> › {linkedEnd.port}</span>
+            </span>
+          ))}
+        </span>
       }
-    >
-      {line}
+      control={
+        <button
+          type="button"
+          aria-label={onlyJump?.label ?? `${portName} is linked to ${linkedEnds.map(endWords).join(", ")}`}
+          className="flex size-6 items-center justify-center rounded-[4px] text-fg-3 outline-none hover:bg-hover hover:text-fg-2 focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={onlyJump?.onJumped}
+          data-property-port-linked-mark=""
+          data-property-port-linked-end-jump={onlyJump === undefined ? undefined : ""}
+        >
+          <Link2 className="size-3.5" strokeWidth={1.75} aria-hidden />
+          <span className="sr-only">
+            {linkedEnds.map((linkedEnd) => (
+              <span key={linkedEnd.linkKey} data-property-port-linked-end={endWords(linkedEnd)}>
+                {endWords(linkedEnd)}
+              </span>
+            ))}
+          </span>
+        </button>
+      }
+    />
+  );
+  const choices = linkedEnds.flatMap((linkedEnd) => [
+    ...(linkedEnd.jump === undefined
+      ? []
+      : [
+          <RightClickMenuItem key={`${linkedEnd.linkKey}:jump`} onChosen={linkedEnd.jump.onJumped}>
+            {linkedEnd.jump.label}
+          </RightClickMenuItem>,
+        ]),
+    ...(linkedEnd.disconnection === undefined
+      ? []
+      : [
+          <RightClickMenuItem key={`${linkedEnd.linkKey}:disconnect`} icon={Unlink} isDestructive onChosen={linkedEnd.disconnection.onDisconnected} data-property-port-linked-end-disconnect>
+            {linkedEnd.disconnection.label}
+          </RightClickMenuItem>,
+        ]),
+  ]);
+  if (choices.length === 0) return mark;
+  return (
+    <RightClickMenu label={`Links of ${portName}`} choices={choices}>
+      <span className="flex">{mark}</span>
     </RightClickMenu>
   );
 }
@@ -366,8 +391,8 @@ const PORT_ROW_GRID_CLASS_NAMES = "grid-cols-[minmax(0,1fr)_1.5rem]";
  * the graph's sockets show; what a row is reads from a column of marks and buttons on its right, outside the pill: the link mark
  * while it is linked, its reset or the word Live while Perform holds it, and its promotion. A linked port, input or output,
  * reads one way, as TouchDesigner and Houdini show a driven parameter: its pill keeps its place, read-only on a faint stripe,
- * with what its wire carries live in its value's place and each `Node › port` at the wire's other end under its name; an
- * unlinked output's pill steps back to an outline.
+ * with what its wire carries live in its value's place, and its link mark names each `Node › port` at the wire's other end
+ * while the pointer rests on it; an unlinked output's pill steps back to an outline.
  */
 export function PropertyPortRow({
   direction,
@@ -452,7 +477,7 @@ export function PropertyPortRow({
           className={cn(
             "relative flex min-h-[26px] min-w-0 flex-wrap items-center gap-x-2 rounded-[6px] pr-1.5 pl-2 [--property-pill-name-room:60%] has-[[data-stacks-under-its-name]]:pb-1.5",
             isLinked
-              ? "bg-[repeating-linear-gradient(135deg,var(--studio-control)_0_6px,color-mix(in_oklab,var(--studio-control)_78%,var(--well))_6px_12px)] pb-0.5"
+              ? "bg-[repeating-linear-gradient(135deg,var(--studio-control)_0_6px,color-mix(in_oklab,var(--studio-control)_78%,var(--well))_6px_12px)]"
               : unlinkedValue === undefined
                 ? "shadow-[inset_0_0_0_1px_var(--line-strong)]"
                 : "bg-studio-control hover:bg-studio-pill-hover",
@@ -474,21 +499,9 @@ export function PropertyPortRow({
           >
             {isLinked ? wireCarries : (unlinkedValue ?? <span className="text-xs text-fg-3">Not connected</span>)}
           </div>
-          {isLinked && (
-            <div className="flex min-w-0 basis-full flex-col" data-property-port-linked-ends="">
-              {linkedEnds.map((linkedEnd) => (
-                <PropertyPortLinkedEndLine key={linkedEnd.linkKey} linkedEnd={linkedEnd} />
-              ))}
-            </div>
-          )}
         </div>
         <span className="flex h-[26px] items-center justify-center">
-          {isLinked && (
-            <span className="flex text-fg-3" title={linkedEnds.length === 1 ? "Linked" : `Linked to ${linkedEnds.length}`} data-property-port-linked-mark="">
-              <Link2 className="size-3.5" strokeWidth={1.75} aria-hidden />
-              <span className="sr-only">Linked</span>
-            </span>
-          )}
+          {isLinked && <PropertyPortLinkMark portName={portName} linkedEnds={linkedEnds} />}
           {!isLinked && valueComesFrom === "live" && (
             <span className="px-0.5 text-2xs font-medium text-warn-text" data-properties-input-comes-from="live">
               Live
