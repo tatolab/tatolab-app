@@ -55,6 +55,9 @@ const STREAM_DIAGNOSTIC_KINDS: Readonly<Record<StreamDiagnosticKind, true>> = {
   step_coordinator_not_started: true,
   shader_node_in_a_cycle: true,
   stream_shutting_down: true,
+  device_missing: true,
+  device_busy: true,
+  device_not_permitted: true,
   other: true,
 };
 const STREAM_DIAGNOSTIC_RECOVERIES: Readonly<Record<StreamDiagnosticRecovery, true>> = {
@@ -66,6 +69,7 @@ const STREAM_DIAGNOSTIC_RECOVERIES: Readonly<Record<StreamDiagnosticRecovery, tr
   wait_for_the_node: true,
   change_an_input_the_build_read: true,
   retry_the_load: true,
+  wait_for_the_start: true,
 };
 
 /** Whether `spelled` is one of `values`. */
