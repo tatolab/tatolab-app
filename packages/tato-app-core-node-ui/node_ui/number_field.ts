@@ -3,9 +3,10 @@
 // release, so one drag is one undo step. A drag the host interrupts, by making the control read
 // only or taking it off the page, puts the number back: it reports `input` with the value the drag
 // began at and no `change`. Pressed without a drag, the field takes typed words, which Enter or
-// leaving the field commits as one `change` and Escape puts back; ArrowUp and ArrowDown move the
-// number one step, Shift a finer one, each as one `change`, and so do the field's − and + buttons
-// where it draws them. A dragged, typed or stepped number is put on the input's step, a whole
+// leaving the field commits as one `change` and Escape puts back; taking the field, by a press or
+// by Tab, or a double-click in it selects its whole number. ArrowUp and ArrowDown move the number
+// one step, Shift a finer one, each as one `change`, and so do the field's − and + buttons where it
+// draws them. A dragged, typed or stepped number is put on the input's step, a whole
 // number for an Integer, then inside its range.
 // It is not an element: a control builds one into its shadow root, or into a part of it when it holds
 // several numbers, and fires what it reports.
@@ -83,6 +84,7 @@ export class NumberField {
     this.#shape = shape;
     this.#controlItFills = parent instanceof ShadowRoot ? parent.host : null;
     this.#field.className = "field";
+    this.#field.toggleAttribute("data-number-field", true);
     this.#words.inputMode = shape.whole_numbers ? "numeric" : "decimal";
     this.#words.spellcheck = false;
     this.#unit.className = "unit";
@@ -106,6 +108,9 @@ export class NumberField {
     });
     this.#words.addEventListener("keydown", (keyEvent) => this.#keyPressedInTheField(keyEvent));
     this.#words.addEventListener("blur", () => this.#typingEnded());
+    // Taking the field, by a press or by Tab, and a double-click in it select its whole number, which typing then replaces.
+    this.#words.addEventListener("focus", () => this.#words.select());
+    this.#words.addEventListener("dblclick", () => this.#words.select());
   }
 
   /** Takes the range, step and unit `annotations` state, and the input's `label`. */

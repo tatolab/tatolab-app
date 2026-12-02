@@ -807,8 +807,11 @@
   font-weight: var(--property-value-weight, 400);
 }
 
+/* The pill's slot stretches it, so the field is the whole pill: the area the pointer lights, drags and types into. */
 :host([data-surface="properties"][data-fills-the-pill]) {
-  height: 100%;
+  flex: 1;
+  align-self: stretch;
+  height: auto;
 }
 
 :host([data-surface="properties"][data-stacks-under-its-name]) {
@@ -887,4 +890,67 @@
   font-family: var(--font-sans, system-ui, sans-serif);
   font-size: 10px;
   font-weight: 600;
+}
+
+/* A number field is worked as Blender's and Unreal's are. With the pointer over an editable one, the whole field lightens
+   and the cursor is ↔, since a drag moves the number; a drag keeps it lit. Once it takes typed words it turns to a dark
+   text box with the ring around all of it and a text cursor, its range fill hidden while the number is typed, and its
+   words selected in the brand colour, so it is plain what a key will change. The layer over the field lights it without
+   hiding a range fill under it. */
+.field[data-number-field]::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+}
+
+:host([data-state="editable"]) .field[data-number-field] {
+  cursor: ew-resize;
+}
+
+:host([data-state="editable"]) .field[data-number-field] input {
+  cursor: inherit;
+}
+
+:host([data-state="editable"]) .field[data-number-field]:hover::after,
+.field[data-number-field][data-dragging]::after {
+  background: color-mix(in oklab, var(--fg) 9%, transparent);
+}
+
+.field[data-number-field]:focus-within,
+.field[data-number-field]:focus-within input {
+  cursor: text;
+}
+
+.field[data-number-field]:focus-within::after {
+  background: none;
+}
+
+.field input {
+  caret-color: var(--fg);
+}
+
+.field input::selection {
+  background: color-mix(in oklab, var(--brand) 75%, transparent);
+  color: var(--on-brand);
+}
+
+.field[data-number-field]:focus-within,
+:host([data-surface="node"]) .field[data-number-field]:focus-within,
+:host([data-surface="properties"]) .field[data-number-field]:focus-within {
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+:host([data-surface="node"][data-fills-the-pill]:not([data-state="driven_by_wire"])) .field[data-number-field]:focus-within {
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+:host([data-surface="properties"][data-fills-the-pill]) .field[data-number-field]:focus-within {
+  background: var(--well);
+  box-shadow:
+    inset 0 0 0 1px var(--ring),
+    0 0 0 2px color-mix(in oklab, var(--ring) 30%, transparent);
 }
