@@ -96,6 +96,29 @@ describe("a project made with an older version", () => {
   });
 });
 
+describe("Tato Studio Camera's warning while a project updates", () => {
+  it("shows above the Update and open question when it starts holding during the update, and acknowledging it leaves the update going", async () => {
+    const updateAndOpenRecentProject = vi.fn<() => Promise<void>>(() => new Promise<void>(() => {}));
+    const { backend, showStatusAsTheBackendWould } = await mountedWindowOverTheMock("state=running&project=none", { updateAndOpenRecentProject });
+    openTheProjectOf(await projectCardOf(LOBBY_RECORDER_FOLDER));
+    fireEvent.click(await screen.findByRole("button", { name: "Update and open" }));
+    const question = await theUpdateQuestion();
+    await waitFor(() => expect(within(question).getByText("Updating…")).toBeTruthy());
+
+    await showStatusAsTheBackendWould({ ...(await backend.getTatolabStatus()), studio_warnings: [{ kind: "tato_studio_camera_waiting_for_approval", first_open_dialog_due: true, detail: null }] });
+
+    const warning = await waitFor(() => document.querySelector<HTMLElement>('[data-studio-warning-dialog="tato_studio_camera_waiting_for_approval"]') ?? expect.unreachable("no camera warning"));
+    expect(question.compareDocumentPosition(warning) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(warning.closest("[inert], [aria-hidden='true']")).toBeNull();
+    expect(question.closest("[inert], [aria-hidden='true']")).not.toBeNull();
+
+    fireEvent.click(within(warning).getByRole("button", { name: "Not Now" }));
+
+    await waitFor(() => expect(document.querySelector("[data-studio-warning-dialog]")).toBeNull());
+    expect(within(await theUpdateQuestion()).getByText("Updating…")).toBeTruthy();
+  });
+});
+
 describe("a project no runtime has answered about yet", () => {
   it("shows as being read, with no warning, and reads again once the runtime answers", async () => {
     const beingRead: RecentProject = { folder: PULSE_STAGE_FOLDER, is_not_read_yet: true, update_on_open: null, project_name: null, project_description: null, last_edited_at_wall_clock_ms: null, has_a_chosen_cover: false, last_opened_at_wall_clock_ms: Date.now() };
