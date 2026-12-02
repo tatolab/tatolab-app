@@ -352,20 +352,36 @@ test("choosing the channel already chosen remembers nothing and checks nothing",
   expect(statesSeen).toEqual([]);
 });
 
-test("a channel chosen while a download is under way is read by the next check, and the download goes on", async () => {
-  const { updater, feed } = updaterOverAFeedInstallingInPlace();
+test("a channel chosen while the channel before is downloading drops that download and checks the chosen channel when it ends", async () => {
+  const { updater, feed, versionsAnnouncedReady } = updaterOverAFeedInstallingInPlace();
   feed.newerVersion = succeeded("0.47.0");
   let finishTheDownload: () => void = () => {};
   feed.downloadTheNewerVersion = () => new Promise((answer) => (finishTheDownload = () => answer(succeeded(undefined))));
   const checkOnItsOwn = updater.checkOnItsOwn();
   await vi.waitFor(() => expect(updater.state()).toEqual({ kind: "downloading", version: "0.47.0", percent: 0 }));
 
-  await updater.chooseTheChannel("nightly");
-  expect(feed.channelsFollowed).toEqual(["stable", "nightly"]);
-  expect(updater.state()).toEqual({ kind: "downloading", version: "0.47.0", percent: 0 });
+  feed.newerVersion = succeeded(null);
+  await updater.chooseTheChannel("dev");
+  expect(feed.channelsFollowed).toEqual(["stable", "dev"]);
   finishTheDownload();
   await checkOnItsOwn;
-  expect(updater.state()).toEqual({ kind: "ready_to_restart", version: "0.47.0" });
+  expect(updater.state()).toEqual({ kind: "up_to_date" });
+  expect(versionsAnnouncedReady).toEqual([]);
+});
+
+test("a channel chosen while the channel before is being checked checks the chosen channel instead", async () => {
+  const { updater, feed } = updaterOverAFeedInstallingInPlace();
+  let answerTheCheck: (newerVersion: Result<string | null, string>) => void = () => {};
+  feed.findANewerVersion = () => new Promise((answer) => (answerTheCheck = answer));
+  const checkOnItsOwn = updater.checkOnItsOwn();
+  await vi.waitFor(() => expect(updater.state()).toEqual({ kind: "checking" }));
+
+  await updater.chooseTheChannel("nightly");
+  feed.findANewerVersion = async () => succeeded(null);
+  answerTheCheck(succeeded("0.47.0"));
+  await checkOnItsOwn;
+  expect(updater.state()).toEqual({ kind: "up_to_date" });
+  expect(feed.downloadCount).toBe(0);
 });
 
 test("a channel that cannot be remembered still holds until the app quits and says why", async () => {
