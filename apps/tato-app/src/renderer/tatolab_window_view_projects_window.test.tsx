@@ -322,7 +322,7 @@ describe("the studio", () => {
     expect(document.querySelectorAll("[data-projects-project]")).toHaveLength(5);
   });
 
-  it("imports a project .zip from New project's menu on a sheet named after the zip, and opens the project made", async () => {
+  it("imports a project .zip from New project's menu on a sheet named after the zip, and opens the project made, which runs with Play never pressed", async () => {
     await mountedWindowOverTheMock("state=running&project=none");
     pressAsAPointerDoes(await screen.findByRole("button", { name: "More ways to start a project" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: /Import project \.zip…/ }));
@@ -339,7 +339,9 @@ describe("the studio", () => {
     await theAreasShownAre(AREAS_OF_THE_COMPOSITION_LAYOUT);
     expect(document.querySelector("[data-new-project-sheet]")).toBeNull();
     expect(document.querySelector("[data-projects]")).toBeNull();
-  });
+    await waitFor(() => expect(document.querySelector('[data-stream-preview-state="preparing"]')).not.toBeNull(), { timeout: 4000 });
+    await waitFor(() => expect(document.querySelector("[data-studio-player-control]")?.closest("[data-studio-split-menu-button]")?.hasAttribute("data-live")).toBe(true), { timeout: 8000 });
+  }, 15_000);
 
   it("keeps the Import project sheet open with the runtime's words when it refuses the zip, and a cancelled dialog opens no sheet", async () => {
     const chosenArchives = [null, { archive: "/Users/jonathanf/Downloads/notes.zip", location: "/Users/jonathanf/Documents/Tato Studio", name: "notes" }];

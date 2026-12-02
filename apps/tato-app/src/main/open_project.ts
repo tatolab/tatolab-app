@@ -119,9 +119,6 @@ function projectCoverImageMediaTypeOf(imagePath: string): string | undefined {
 /** The folder in a project a chosen cover image is imported into. */
 const PROJECT_COVER_IMAGES_FOLDER = "media";
 
-/** What opening a project in its studio window did: opened a new window for it, or brought the one already open forward. */
-export type StudioWindowOfTheProjectShown = "opened_its_studio_window" | "brought_its_studio_window_forward";
-
 /** What a studio window's project reaches: a folder watch, a timer, its window, and the runtime that lists its imports. */
 export interface OpenProjectOfAStudioWindowSources {
   watchFolderEntries: FolderEntriesWatch;
@@ -241,7 +238,7 @@ export const openTheProjectFromDiskOnTheRuntime = Effect.fn("openTheProjectFromD
 
 /**
  * `folder` opened in its studio window and remembered among the recent projects; a project no studio window holds is first brought up on the runtime from disk
- * as `openTheProjectFromDiskOnTheRuntime` does, so its new window's first status lists it loading rather than closed, and one whose window was open already is
+ * as `openTheProjectFromDiskOnTheRuntime` does, whose status round, asked for as the open is queued, lists it loading by the time its new window has read it, and one whose window is open or opening is
  * left as the person left it. Refused, once its window shows it, saying what did not happen.
  */
 const openAndRememberTheFolder = Effect.fn("openAndRememberTheFolder")(function* (
@@ -250,7 +247,7 @@ const openAndRememberTheFolder = Effect.fn("openAndRememberTheFolder")(function*
 ) {
   const studioWindows = yield* StudioWindows;
   const opened =
-    howTheRuntimeOpensTheProject === "open_it_from_disk" && !studioWindows.aStudioWindowHoldsTheProjectIn(folder)
+    howTheRuntimeOpensTheProject === "open_it_from_disk" && !studioWindows.aStudioWindowIsOpenOrOpeningFor(folder)
       ? yield* Effect.result(openTheProjectFromDiskOnTheRuntime(folder))
       : Result.succeed(undefined);
   yield* studioWindows.openTheProjectInItsStudioWindow(folder);

@@ -478,6 +478,7 @@ export async function anOpenProject(options: {
   const coverImageDialogsAsked: string[] = [];
   const { clock, sleepsMs, setTheWallClock } = aClockTheTestRuns();
   const studioWindowShownAsEachProjectStarted: Array<string | null> = [];
+  const statusRoundsAsEachProjectWindowOpened: Array<string | null> = [];
   const runtime = await aFakeRuntimeChangingProjects({
     onAProjectOpened: () => studioWindowShownAsEachProjectStarted.push(projectOpenedLast?.projectFolder ?? null),
     deletionStates: options.deletionStates ?? [],
@@ -532,9 +533,10 @@ export async function anOpenProject(options: {
           projectOpenedLast.stopWatching();
           projectOpenedLast = null;
         }),
+      aStudioWindowIsOpenOrOpeningFor: (folder) => projectOpenedLast?.projectFolder === folder,
       openTheProjectInItsStudioWindow: (folder) =>
         Effect.promise(async () => {
-          if (projectOpenedLast?.projectFolder === folder) return "brought_its_studio_window_forward" as const;
+          if (projectOpenedLast?.projectFolder === folder) return;
           projectOpenedLast?.stopWatching();
           projectOpenedLast = new OpenProjectOfAStudioWindow(folder, {
             watchFolderEntries: (watchedFolder, onChange) => {
@@ -550,10 +552,9 @@ export async function anOpenProject(options: {
             projectReadingsOfTheRuntime: fakeRuntime,
           });
           await projectOpenedLast.readAndWatch();
-          return "opened_its_studio_window" as const;
         }),
     }),
-    Layer.mock(StatusRounds, { requestARound: Effect.void }),
+    Layer.mock(StatusRounds, { requestARound: Effect.sync(() => statusRoundsAsEachProjectWindowOpened.push(projectOpenedLast?.projectFolder ?? null)) }),
   );
   const projectOpeningRuntime = ManagedRuntime.make(projectOpeningServices);
   runtimesMade.push(projectOpeningRuntime);
@@ -617,6 +618,8 @@ export async function anOpenProject(options: {
     projectsStarted: runtime.projectsOpened,
     /** The project the studio window showed as each project was started, `null` while it showed none. */
     studioWindowShownAsEachProjectStarted,
+    /** The project the studio window showed as each status round was asked for, `null` while it showed none. */
+    statusRoundsAsEachProjectWindowOpened,
     waitsMs: sleepsMs,
     recentFolders: () => recentFolders.map((recentFolder) => recentFolder.folder),
     rememberedFolder: () => recentFolders[0]?.folder ?? null,

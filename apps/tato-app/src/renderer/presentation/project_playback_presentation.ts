@@ -14,7 +14,7 @@ export interface ProjectPlaybackChoice {
 export interface ProjectPlaybackControls {
   /** Play or Resume, Pause, then Stop, in the Run menu's order. */
   choices: readonly [ProjectPlaybackChoice, ProjectPlaybackChoice, ProjectPlaybackChoice];
-  /** The choice the player control's button leads with: the next step from where the playback stands, and dim Pause while the project prepares, since an open runs it. */
+  /** The choice the player control's button leads with: the next step from where the playback stands, and dim Pause while the project prepares, since an open, the prepare a person meets most, runs it; a reload of a stopped project shows it too until milestone 3 deletes stopped. */
   lead: ProjectPlaybackChoice;
   /** Whether the project is live, playing or paused, which the player control shows on the brand's ground. */
   is_live: boolean;

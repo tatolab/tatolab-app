@@ -127,7 +127,7 @@ function projectViewFilesServedOverAnOpenNightShow() {
   const tatolabAppLog = createTatolabAppLog("debug", (logLine) => loggedLines.push(logLine));
   const studioRuntime = ManagedRuntime.make(
     Layer.mergeAll(
-      Layer.mock(StudioWindows, { aStudioWindowHoldsTheProjectIn: (projectFolder) => projectFolder === NIGHT_SHOW, folderOfTheWindowsOpenProject: () => null, openedFolderOfTheStudioWindow: () => null, windowFollowingTheRuntimeOf: () => null }),
+      Layer.mock(StudioWindows, { aStudioWindowHoldsTheProjectIn: (projectFolder) => projectFolder === NIGHT_SHOW, aStudioWindowIsOpenOrOpeningFor: () => false, folderOfTheWindowsOpenProject: () => null, openedFolderOfTheStudioWindow: () => null, windowFollowingTheRuntimeOf: () => null }),
       Layer.mock(ProjectViewsListed, {
         passedExtensionFolder: (openProjectFolder, folderVersion, viewFolder) => projectViewsListed.passedExtensionFolder(openProjectFolder, folderVersion, viewFolder),
         extensionFolderChecks: { kitFolderOfThisCheckout: null, checksKept: new ExtensionFolderChecksKept() },

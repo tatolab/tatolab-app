@@ -30,6 +30,11 @@ import { PULSE_STAGE_FOLDER_NAME } from "./mock_pulse_stage_sample";
 export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "listNodeTypes" | "describeNodeTypes" | "listProjectAssets" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "removeProject" | "renameStream" | "createStreamInTheOpenProject" | "deleteStream" | "openStreamProjectFolder" | "openTerminalAtStreamProject" | "openStreamLogFolder" | "chooseStreamProjectFolder" | "createStreamProject" | "openStreamProject" | "stopOpenProject" | "reloadProject" | "describeStreamAction" | "cancelStreamAction" | "chooseProjectFolder" | "readNewProjectDefaults" | "chooseNewProjectLocation" | "createNewProject" | "readOpenProject" | "readRecentProjects" | "openRecentProject" | "updateAndOpenRecentProject" | "renameRecentProject" | "duplicateRecentProject" | "removeRecentProject" | "deleteRecentProject" | "readRecentProjectCover" | "setRecentProjectDescription" | "chooseProjectCoverImage" | "setRecentProjectCover" | "chooseProjectArchiveToImport" | "importProjectArchive" | "onOpenProjectChanged" | "readOpenProjectTransactions" | "onProjectTransactionsChanged" | "onProjectFilesChanged" | "onProjectNodeTypesChanged" | "undoInTheOpenProject" | "transactInTheOpenProject" | "checkLinkCandidatesInTheOpenProject" | "readThePersonEditingInStudio" | "redoInTheOpenProject" | "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "runOpenProject" | "pauseOpenProject" | "listStudioViewsOfTheOpenProject"> {
   const { fixtures, assetsChangedWhileTheMockRuns, openProjectListeners, mockStudioViewsListedInTheProject, coverImageUrlsByFolder, mockFoldersOnDisk, rememberTheProjectAsOpenedLast, openTheProjectInTheMock, mockProjectFiles, graphTransactionsCommittedByIdempotencyKey, mockProjectTransactions, refuseWithoutAnOpenProject, loadedStreams, graphTargetsOfTheOpenProject, savedGraphTargetsOfTheOpenProject, commitGraphActions, graphEditGrounds, nodeTypesTheProjectGains, recordedNodeTypes, whyTheUndoIsRefused, applyingItsGraphOperations, pushEveryFollowedStreamGraphChanged, pushEachInputValueChanged, streamsWhoseGraphsAreFollowed, graphOfLoadedStream, listStreams, projectFolders, foldersHandedToTheWindow, projectFolderTheDialogChooses, refuseAFolderNotHandedToTheWindow, newProjectFolderTheRuntimeDraws, projectLoadsQueued, notHeldWords, cancelMockStreamAction, queueAMockProjectLoadThatFails, queueAMockProjectLoad, noRuntimeAnswersRefusal, streamIdsListedForARefusal, loadedStreamsOfTheMockProjectIn, mockPlaybackAReloadOfTheProjectKeeps, setTheMockPlaybackOfTheStreams, stopMockProject, removeMockProject, renameMockStream, createMockStreamInTheOpenProject, deleteMockStream, listedProjectFolderOf, isTheTerminalMissing, isTheLogFolderMissing, isNoProjectLoadHeld, mockTatolabOptions, mockPortViewers } = simulation;
   const replayedRefusals = new MockReplayedRefusals(mockTatolabOptions.replayedRefusal);
+  /** A project opened from the Projects window queued to open on the mock runtime first, which runs it, while the mock knows its folder and lists none of its streams open, as the main process does before its window shows. */
+  const openTheMockProjectFromDiskOnTheRuntime = (folder: string): void => {
+    if (!projectFolders.has(folder) || (listStreams() ?? []).some((listing) => listing.location?.project_directory === folder && listing.state !== "closed")) return;
+    queueAMockProjectLoad(folder, "open", "playing");
+  };
   return {
     listNodeTypes: async (projectDirectory) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
@@ -194,6 +199,7 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       const chosenReading = mockOpenProjectReading("read", fixtures.machine.homeDirectory);
       const folder = chosenReading.kind === "read" ? chosenReading.open_project.project.folder : fixtures.machine.homeDirectory;
+      openTheMockProjectFromDiskOnTheRuntime(folder);
       openTheProjectInTheMock(chosenReading, folder, chosenReading.kind === "read" ? chosenReading.open_project.project.name : null);
       return { folder, project_creation: null };
     },
@@ -231,6 +237,7 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
         rememberTheProjectAsOpenedLast(folder, recentProject.project_name);
         return;
       }
+      openTheMockProjectFromDiskOnTheRuntime(folder);
       openTheProjectInTheMock(mockRecentProjectReading(recentProject, fixtures.machine.homeDirectory), folder, recentProject.project_name);
     },
     updateAndOpenRecentProject: async (folder) => {
@@ -246,6 +253,7 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
         rememberTheProjectAsOpenedLast(folder, updatedProject.project_name);
         return;
       }
+      openTheMockProjectFromDiskOnTheRuntime(folder);
       openTheProjectInTheMock(mockRecentProjectReading(updatedProject, fixtures.machine.homeDirectory), folder, updatedProject.project_name);
     },
     renameRecentProject: async (folder, name) => {
@@ -318,6 +326,7 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
       if (mockFoldersOnDisk().includes(folder)) throw `${folder} already exists. Choose another name or location.`;
       if (!archive.endsWith(".zip")) throw `import_project failed: ${archive} is not a .zip`;
       projectFolders.set(folder, { streamNames: ["main"], hasAPythonEnvironment: false });
+      openTheMockProjectFromDiskOnTheRuntime(folder);
       const importedReading = mockNewProjectReading(folder, name.trim());
       openTheProjectInTheMock(importedReading, folder, importedReading.kind === "read" ? importedReading.open_project.project.name : null);
       return { folder, project_creation: null };

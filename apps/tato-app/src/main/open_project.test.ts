@@ -121,8 +121,8 @@ test("Browse… opens the folder dialog where the sheet's location is, or at the
   expect(openProject.readOpenProject()).toEqual({ kind: "none_open" });
 });
 
-test("a new project is made in its location, which is made when missing, created by the runtime, opened and remembered", async () => {
-  const { openProject, documentsDirectory, projectDirectoriesCreated, rememberedFolder } = await anOpenProject({ dialogAnswers: null });
+test("a new project is made in its location, which is made when missing, created by the runtime, listed in a status round before its window shows, opened and remembered", async () => {
+  const { openProject, documentsDirectory, projectDirectoriesCreated, rememberedFolder, statusRoundsAsEachProjectWindowOpened } = await anOpenProject({ dialogAnswers: null });
   const location = path.join(documentsDirectory, "Tato Studio");
   const projectFolder = path.join(location, "Night Show");
 
@@ -130,6 +130,7 @@ test("a new project is made in its location, which is made when missing, created
     succeeded({ folder: projectFolder, project_creation: { action: "action-1", stream: "fresh-main-0a1b2c", project_directory: projectFolder } }),
   );
   expect(projectDirectoriesCreated).toEqual([projectFolder]);
+  expect(statusRoundsAsEachProjectWindowOpened).toEqual([null]);
   expect(rememberedFolder()).toBe(projectFolder);
   expect(openProject.readOpenProject()).toMatchObject({ kind: "read", open_project: { project: { folder: projectFolder, name: "fresh" } } });
 });
