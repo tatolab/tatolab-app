@@ -17,7 +17,7 @@ export const APP_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** A feed whose newer version downloads and installs in place, then the app reopens: Squirrel.Mac's `.zip`, or the AppImage. */
 export interface TatolabAppUpdateFeedInstallingInPlace {
   readonly delivery: "install_and_relaunch";
-  /** Read `channel`'s feed from the next check on; a channel behind this app's version offers nothing until it passes it. */
+  /** Read `channel`'s feed from the next check on; a version other than this app's is offered, older or newer, so the app runs the channel's version. */
   followTheChannel(channel: TatolabAppUpdateChannel): void;
   /** The version the feed offers over this app's, `null` when this app is the newest; refused in the updater's own words. */
   findANewerVersion(): Promise<Result<string | null, string>>;
@@ -30,7 +30,7 @@ export interface TatolabAppUpdateFeedInstallingInPlace {
 /** A `.deb`'s feed: apt alone replaces the package, so the newer version's download opens in the browser. */
 export interface TatolabAppUpdateFeedOpeningTheDownload {
   readonly delivery: "open_the_download";
-  /** Read `channel`'s feed from the next check on; a channel behind this app's version offers nothing until it passes it. */
+  /** Read `channel`'s feed from the next check on; a version other than this app's is offered, older or newer, so the app runs the channel's version. */
   followTheChannel(channel: TatolabAppUpdateChannel): void;
   /** The version the feed offers over this app's, `null` when this app is the newest; refused in the updater's own words. */
   findANewerVersion(): Promise<Result<string | null, string>>;

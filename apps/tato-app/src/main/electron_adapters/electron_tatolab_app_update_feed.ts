@@ -69,10 +69,10 @@ export function createElectronTatolabAppUpdateFeed(
   }
 }
 
-/** Have `appUpdater` read `channel`'s manifest. Setting a channel turns on `allowDowngrade`, so it is turned off again: a channel behind this app's version offers nothing until it passes it. */
+/** Have `appUpdater` read `channel`'s manifest, and offer whatever version it names, older than this app's or not: the app runs the version of the channel it is on. */
 function followTheChannelOn(appUpdater: AppUpdater, channel: TatolabAppUpdateChannel): void {
   appUpdater.channel = channel === "stable" ? "latest" : channel;
-  appUpdater.allowDowngrade = false;
+  appUpdater.allowDowngrade = true;
 }
 
 /** The newer version a check found, `null` when this app is the newest; refused in electron-updater's words. */
