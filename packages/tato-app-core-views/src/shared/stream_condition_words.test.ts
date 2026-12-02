@@ -69,3 +69,15 @@ test("two_diagnostics_of_one_kind_at_one_place_are_keyed_apart", () => {
   };
   expect(streamDiagnosticLines(condition, "Lobby Wall").map((line) => line.key)).toEqual(["computed_value_build_failed@node:T1", "computed_value_build_failed@node:T1#2"]);
 });
+
+test("a_start_the_runtime_retries_by_itself_fails_saying_it_starts_again_and_offers_no_action", () => {
+  const condition: StreamCondition = {
+    load: "loaded",
+    playback: "stopped",
+    health: "failed",
+    diagnostics: [{ kind: "gpu_context_not_made", place: { on: "stream" }, words: "no GPU answered", recovery: "wait_for_the_start" }],
+  };
+  expect(streamDiagnosticLines(condition, "Lobby Wall").map(({ tone, lead, whatRecoversFromIt, action }) => ({ tone, lead, whatRecoversFromIt, action }))).toEqual([
+    { tone: "failure", lead: "Lobby Wall:", whatRecoversFromIt: "It starts again by itself, and at once when you edit the stream.", action: { kind: "none" } },
+  ]);
+});
