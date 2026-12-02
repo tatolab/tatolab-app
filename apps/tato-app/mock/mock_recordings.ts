@@ -366,3 +366,63 @@ export function mockEveryPinKindGraphWithAStandInWiredConfigInput(): MockStreamG
     links: [...graph.links, { id: "Lmockstandinwiredconfiginput01", source_node: "beat", source_port: "count", target_node: "tensortoaudio", target_port: "sample_rate", state: "wired" }],
   };
 }
+
+/** The node type of `AlphaOverCompositor`, whose `layers` pin group follows its wires. */
+const ALPHA_OVER_COMPOSITOR_NODE_TYPE = "tatolab.compositor.alpha_over_compositor:AlphaOverCompositor";
+
+/**
+ * A stand-in, since no recording holds a node of a pin group: an `AlphaOverCompositor` placed as `compositor`, its ports as the
+ * runtime described its node type, its `layers` holding two slots and the empty one it keeps last. `testpattern.video` and
+ * `glow.result` are wired into the two slots' pictures by `mockEveryPinKindGraphWithAStandInCompositor`, and the second slot's
+ * `x` and `y` hold saved values.
+ */
+function standInCompositor(): MockGraphNode {
+  const described = MOCK_RECORDED_NODE_TYPES.every_pin_kind.described.node_types.find((nodeType) => nodeType.node_type === ALPHA_OVER_COMPOSITOR_NODE_TYPE);
+  if (described === undefined || "not_described_because" in described) throw new MockRecordingUnreadable(`the recording every-pin-kind-describe-node-types-result describes no ${ALPHA_OVER_COMPOSITOR_NODE_TYPE}`);
+  const layers = described.pin_groups?.find((group) => group.name === "layers");
+  if (layers === undefined) throw new MockRecordingUnreadable(`the recorded ${ALPHA_OVER_COMPOSITOR_NODE_TYPE} declares no layers`);
+  const saved: Record<string, JsonValue> = { "layers.1.x": 64, "layers.1.y": 796 };
+  const inputOf = (port: NodeTypeDescription["inputs"][number], name: string, slot: NonNullable<MockGraphPort["pin_group_slot"]> | null): MockGraphPort => {
+    const family = mockFamilyOfThePort(port);
+    const defaultValue = port.default_value !== undefined && port.default_value !== null && isAJsonValue(port.default_value) ? port.default_value : null;
+    const savedValue = saved[name];
+    return {
+      name,
+      family,
+      stream_facts: null,
+      values_checked: family === "records" ? false : null,
+      pin: exactPinOfTheDeclaredPort(port),
+      value_read: savedValue !== undefined ? { value: savedValue, comes_from: "saved" } : defaultValue === null ? null : { value: defaultValue, comes_from: "default" },
+      ...(port.annotations === undefined ? {} : { annotations: port.annotations }),
+      ...(port.takes_a_wire === undefined ? {} : { takes_a_wire: port.takes_a_wire }),
+      ...(slot === null ? {} : { pin_group_slot: slot }),
+    };
+  };
+  const slotInputs = [0, 1, 2].flatMap((slot) => layers.inputs.map((port) => inputOf(port, `layers.${slot}.${port.name}`, { group: "layers", slot, pin: port.name })));
+  return {
+    name: "compositor",
+    type: ALPHA_OVER_COMPOSITOR_NODE_TYPE,
+    kind: "process",
+    state: "Running",
+    config: {},
+    pins: saved,
+    input_defaults: {},
+    input_ports: [...described.inputs.map((port) => inputOf(port, port.name, null)), ...slotInputs],
+    output_ports: described.outputs.map((port) => ({ name: port.name, family: mockFamilyOfThePort(port), stream_facts: null, values_checked: null, pin: exactPinOfTheDeclaredPort(port), value_read: null })),
+    studio: { ...NODE_STUDIO_FIELDS_NONE_SET },
+  };
+}
+
+/** The every-pin-kind sample's graph with the stand-in `compositor` beside it, `testpattern.video` and `glow.result` wired into its first two layers. */
+export function mockEveryPinKindGraphWithAStandInCompositor(): MockStreamGraph {
+  const graph = mockRecordedGraphOfTheEveryPinKindSample();
+  return {
+    ...graph,
+    nodes: [...graph.nodes, standInCompositor()],
+    links: [
+      ...graph.links,
+      { id: "Lmockstandincompositorlayer0", source_node: "testpattern", source_port: "video", target_node: "compositor", target_port: "layers.0.picture", state: "wired" },
+      { id: "Lmockstandincompositorlayer1", source_node: "glow", source_port: "result", target_node: "compositor", target_port: "layers.1.picture", state: "wired" },
+    ],
+  };
+}

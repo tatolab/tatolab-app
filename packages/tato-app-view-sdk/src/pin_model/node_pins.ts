@@ -62,6 +62,27 @@ export function nodePinWordsBesideItsSlot(pin: Pick<NodePin, "name" | "slot">): 
   return pin.slot === null ? pin.name : `${pinGroupSlotWords(pin.slot)} › ${pin.slot.pin}`;
 }
 
+/**
+ * The title an element of a pin group goes by where it is drawn inside its group, as Unreal titles an array's elements: the
+ * group's name made one, its first letter capital and its underscores spaces, with its number counted from 1, as `Layer 2`
+ * for the slot at index 1 of `layers` and `Video in 1` for the slot at index 0 of `video_in`.
+ */
+export function pinGroupElementWords(slot: Pick<NodePinSlot, "group" | "slot">): string {
+  const one = oneOfThePinGroup(slot.group);
+  return `${one.charAt(0).toUpperCase()}${one.slice(1)} ${slot.slot + 1}`;
+}
+
+/** A pin group's name made one, its underscores spaces: `layer` for `layers`, `video in` for `video_in`. */
+function oneOfThePinGroup(group: string): string {
+  const words = group.replaceAll("_", " ");
+  return words.length > 1 && words.endsWith("s") && !words.endsWith("ss") ? words.slice(0, -1) : words;
+}
+
+/** How many elements a pin group holds, in words: `4 layers`, `1 layer`, `2 video_in`. */
+export function pinGroupCountWords(group: string, count: number): string {
+  return `${count} ${count === 1 ? oneOfThePinGroup(group) : group}`;
+}
+
 /** The words a pin group's slot goes by, counted from 1 as a person counts: `layers 2` for the slot at index 1 of `layers`. */
 export function pinGroupSlotWords(slot: Pick<NodePinSlot, "group" | "slot">): string {
   return `${slot.group} ${slot.slot + 1}`;

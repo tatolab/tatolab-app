@@ -3,24 +3,7 @@ import { PULSE_STAGE_FOLDER_NAME, PULSE_STAGE_PROJECT, PULSE_STAGE_STREAM_ASSETS
 import { mockFamilyOfThePort } from "./mock_port_families";
 import { mockRecordedGraphOfThePulseStageSample } from "./mock_recordings";
 import { MOCK_STUDIO_VIEW_TYPE_ID } from "./mock_studio_view/mock_studio_view_listing";
-import type {
-  JsonValue,
-  ListedStream,
-  PortStreamFacts,
-  ProjectLogRecord,
-  StreamGraphGroup,
-  StreamGraphInputValueRead,
-  StreamGraphLinkWarning,
-  StreamGraphNode,
-  StreamGraphNodeKind,
-  StreamGraphNodeStudioFields,
-  StreamGraphNote,
-  StreamGraphPort,
-  StreamGraphPortPin,
-  StreamCondition,
-  StreamLocation,
-  TatolabPlatform,
-} from "../src/shared/tatolab_backend_contract";
+import type { JsonValue, ListedStream, PortStreamFacts, ProjectLogRecord, StreamGraphGroup, StreamGraphInputValueRead, StreamGraphLinkWarning, StreamGraphNode, StreamGraphNodeKind, StreamGraphNodeStudioFields, StreamGraphNote, StreamGraphPort, StreamGraphPortPin, StreamCondition, StreamLocation, TatolabPlatform } from "../src/shared/tatolab_backend_contract";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_type_readings";
 import type { PortFamily } from "@tatolab/tato-app-view-sdk/port_families";
 
@@ -131,6 +114,8 @@ export interface MockGraphPort {
   annotations?: NonNullable<StreamGraphPort["annotations"]>;
   /** On an input, whether a link may end at it, as `graph` marks it; absent where the recording it comes from, made before the runtime marked inputs, marks none. */
   takes_a_wire?: boolean;
+  /** The slot of a pin group it is in, as `graph` serves it; absent on a port of no group. */
+  pin_group_slot?: NonNullable<StreamGraphPort["pin_group_slot"]>;
 }
 
 /** What one member of a bundle input reads while unlinked and where that comes from, and the default it reads while none is set. */
