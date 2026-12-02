@@ -2,7 +2,6 @@ import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_re
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SearchField } from "@tatolab/tato-app-view-sdk/design_system/search_field";
 import { StudioViewToolbarTools } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
-import { NodeGraphPinMark, NodeGraphPinMarkSlot } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card";
 import { pinTypeKey, pinWords } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
 import { takesAControl } from "@tatolab/tato-app-view-sdk/pin_model/controlled_inputs";
 import type { GraphAddress, InputAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
@@ -143,7 +142,6 @@ function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; 
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
       pinTypeKey={pinTypeKey(pin.pin)}
-      pinMark={<NodeGraphPinMarkSlot pin={pin.pin} takesAWire={pin.takes_a_wire} />}
       meaning={meaningOfAPort(pin, port)}
       description={pin.description ?? undefined}
       refusal={graphEdits.refusalsByPlace.get(place) ?? null}
@@ -221,7 +219,6 @@ function OutputRowOfTheNode({ pin, port, rows }: { pin: NodePin; port: StreamGra
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
       pinTypeKey={pinTypeKey(pin.pin)}
-      pinMark={<NodeGraphPinMark pin={pin.pin} />}
       meaning={meaningOfAPort(pin, port)}
       description={pin.description ?? undefined}
       linkedEnds={linkedEnds.map((reader) => {

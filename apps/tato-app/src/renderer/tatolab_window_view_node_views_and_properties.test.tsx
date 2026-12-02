@@ -297,22 +297,22 @@ describe("the studio", () => {
     expect(look(socket("tally", "output:tally"))).toEqual(["untyped", null, "tally · No exact type · values unchecked\nHow many pictures it has seen, and the size of the latest"]);
   });
 
-  it("names each port's type and flow in Properties beside a mark in its type's look, and an untyped port as stating no exact type", async () => {
+  it("names each port's type and flow in Properties with no mark in its type's colour, and an untyped port as stating no exact type", async () => {
     await mountedWindowOverTheMock("state=running");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
     const portRow = (portName: string) => coreViewPage("properties").querySelector<HTMLElement>(`[data-properties-port="${portName}"]`);
     const wordsAndMark = (portName: string) => {
       const row = portRow(portName) ?? expect.unreachable(`no ${portName} row in Properties`);
-      return [row.querySelector("[data-properties-port-type-words]")?.textContent, row.querySelector(".node-graph-pin-mark")?.getAttribute("data-pin-type")];
+      return [row.querySelector("[data-properties-port-type-words]")?.textContent, row.querySelector(".node-graph-pin-mark") === null];
     };
     await waitFor(() => expect(portRow("spin")).not.toBeNull());
-    expect(wordsAndMark("spin")).toEqual(["Float, one value at a time", "float"]);
-    expect(wordsAndMark("image")).toEqual(["Texture, a stream", "texture"]);
+    expect(wordsAndMark("spin")).toEqual(["Float, one value at a time", true]);
+    expect(wordsAndMark("image")).toEqual(["Texture, a stream", true]);
 
     fireEvent.click(streamGraph.querySelector<HTMLElement>('[data-node-graph-card="click"]') ?? expect.unreachable("no click card"));
     await waitFor(() => expect(portRow("cue")).not.toBeNull());
-    expect(wordsAndMark("cue")).toEqual(["No exact type", "untyped"]);
+    expect(wordsAndMark("cue")).toEqual(["No exact type", true]);
   });
 
   it("draws a socket on each input the runtime says takes a wire, hiding a wired one's control and naming what drives it in Properties, and none on a Graph Input's config inputs", async () => {
@@ -338,16 +338,12 @@ describe("the studio", () => {
     const portRow = (portName: string) => coreViewPage("properties").querySelector<HTMLElement>(`[data-properties-port="${portName}"]`);
     await waitFor(() => expect(portRow("sample_rate")).not.toBeNull());
     const sampleRate = portRow("sample_rate") ?? expect.unreachable("no sample_rate row in Properties");
-    expect(sampleRate.querySelector(".node-graph-pin-mark")?.getAttribute("data-pin-type")).toBe("integer");
+    expect(sampleRate.querySelector("[data-property-port-linked-mark]")).not.toBeNull();
     expect([...sampleRate.querySelectorAll("[data-property-port-linked-end]")].map((linkedEnd) => linkedEnd.getAttribute("data-property-port-linked-end"))).toEqual(["Flash › flashes"]);
-    // Every input's pill starts with its socket-wide slot before its name, with no mark after its name saying a change rebuilds the node, so the names line up.
+    // No input's pill carries a mark of its pin, before its name or after it, so the names line up.
     const inputRows = [...coreViewPage("properties").querySelectorAll('[data-properties-port-direction="input"]')];
-    expect(inputRows.map((row) => row.querySelector("[data-property-pill-name] > :first-child > .node-graph-pin-mark-slot") !== null)).toEqual([true, true, true, true]);
+    expect(inputRows.map((row) => row.querySelector(".node-graph-pin-mark-slot, .node-graph-pin-mark") === null)).toEqual([true, true, true, true]);
     expect(sampleRate.querySelector("[data-properties-port-name] ~ :not(.sr-only)")).toBeNull();
-
-    fireEvent.click(card("warmth_base"));
-    await waitFor(() => expect(portRow("pin_type")).not.toBeNull());
-    expect([...coreViewPage("properties").querySelectorAll('[data-properties-port-direction="input"]')].every((row) => row.querySelector("[data-property-pill-name] > :first-child > .node-graph-pin-mark-slot")?.matches(":empty"))).toBe(true);
   });
 
   it("narrows Properties to the matching properties from its toolbar's search field, and shows them all again once cleared", async () => {
