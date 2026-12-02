@@ -8,7 +8,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { Clock, Effect, Result } from "effect";
 import { newProjectFolderNameRefusal, projectNameNumbered, UNTITLED_PROJECT_NAME } from "../shared/new_project_folder_name.js";
-import { projectPlaybackAsListed, streamsOfTheProjectIn } from "../shared/project_playback.js";
+import { projectAsListed, streamsOfTheProjectIn } from "../shared/project_as_listed.js";
 import type {
   ChosenProjectFolder,
   ImportedProject,
@@ -23,6 +23,7 @@ import type {
 import { realFolderOf, realPathOrAsGiven, somethingIsAt } from "./file_system_entries_on_this_machine.js";
 import type { ListedProjectDependency } from "./project_dependencies_on_the_wire.js";
 import {
+  closeProject,
   createProject,
   deleteProject,
   describeRuntime,
@@ -224,13 +225,18 @@ const newProjectDirectoryFor = Effect.fn("newProjectDirectoryFor")(function* (na
 });
 
 /**
- * The project in `folder` brought up on the runtime from what is on disk, then a status round: opened when the runtime holds it closed, and reloaded when it
- * holds it open with a failed stream, since the runtime retries a failed stream only on a reload or a play; one open with none failed is left as it plays.
+ * The project in `folder` brought up on the runtime from what is on disk, running, then a status round: opened when the runtime holds it closed; closed and
+ * opened again when a stream of it is held stopped or paused, as another client of contract 5 can leave it, since only an open runs it; reloaded when it holds
+ * it open with a failed stream, since the runtime retries a failed stream only on a reload; and one running with none failed left as it runs.
  */
 export const openTheProjectFromDiskOnTheRuntime = Effect.fn("openTheProjectFromDiskOnTheRuntime")(function* (folder: string) {
-  const { playback, a_stream_has_failed: aStreamHasFailed } = projectPlaybackAsListed(yield* listStreams(), folder);
-  if (playback === "closed") {
+  const { running, a_stream_has_failed: aStreamHasFailed, a_stream_is_held_by_another_client: aStreamIsHeld } = projectAsListed(yield* listStreams(), folder);
+  if (running === "closed") {
     yield* thenAStatusRound(openProject(folder));
+    return;
+  }
+  if (aStreamIsHeld) {
+    yield* thenAStatusRound(closeProject(folder).pipe(Effect.andThen(openProject(folder))));
     return;
   }
   if (aStreamHasFailed) yield* thenAStatusRound(reloadProject(folder));
@@ -468,8 +474,8 @@ export const openRecentProject = Effect.fn("openRecentProject")(function* (folde
 export const updateAndOpenRecentProject = Effect.fn("updateAndOpenRecentProject")(function* (folder: string, removeUnrecordedImportFolders: boolean) {
   yield* oneOfTheRecentFolders(folder);
   const fromScratch = { removeUnrecordedImportFolders };
-  const { playback } = projectPlaybackAsListed(yield* listStreams(), folder);
-  const queued = yield* thenAStatusRound(loadTheProjectAsListed(folder, playback !== "closed", fromScratch));
+  const { running } = projectAsListed(yield* listStreams(), folder);
+  const queued = yield* thenAStatusRound(loadTheProjectAsListed(folder, running !== "closed", fromScratch));
   yield* followTheStreamActionToItsEnd(
     queued.action,
     {

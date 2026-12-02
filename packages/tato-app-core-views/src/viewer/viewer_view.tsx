@@ -201,11 +201,10 @@ function useTheGraphOfTheTab(connection: TatoAppViewConnection, stream: string):
   return useViewReading(watchTheTabsGraph);
 }
 
-/** Why a node in `state` shows no live preview, and when it will. */
+/** Why a node in `state` shows no live preview, and when it will: failed, or else loading, since an open project runs. */
 function nodeNotRunningWords(state: string): string {
   if (state === "Error") return "This node failed. It shows here live once it runs again.";
-  if (state === "Paused") return "Paused. It shows here live once the node runs again.";
-  return "Not running. It shows here live once the stream plays.";
+  return "Loading. It shows here live once the node runs.";
 }
 
 /** The Node visualizer of a graph it has read: the live picture of the selected node's port while that node runs, or else a placeholder saying what to do. */

@@ -167,6 +167,9 @@ function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; 
   );
 }
 
+/** The slot of an unwired input's control: as wide as the pill, and as tall as it where the control fills the pill, so the whole pill is the control. */
+const FILLS_THE_PILL_SLOT_CLASS_NAMES = "w-full has-[[data-fills-the-pill]]:flex has-[[data-fills-the-pill]]:flex-1";
+
 /**
  * An unwired input's value: the control its card draws, through the frame's binder, where its type is exact, and its value
  * in words while that control loads and where the table has no control for it, which no surface sets. Under it, the store's
@@ -177,7 +180,7 @@ function ValueOfTheUnwiredInput({ fieldId, nodePin, address }: { fieldId: string
   const valueWords = <InputValueWords id={fieldId} address={address} pinType={nodePin.pin?.pin_type ?? null} data-properties-input-value-words={address.input} />;
   return (
     <div className="flex h-full w-full min-w-0 flex-col justify-center gap-1">
-      {controlled === null ? valueWords : <InputControlMount input={controlled} surface="properties" readOnly={false} fallback={valueWords} className="w-full" />}
+      {controlled === null ? valueWords : <InputControlMount input={controlled} surface="properties" readOnly={false} fallback={valueWords} className={FILLS_THE_PILL_SLOT_CLASS_NAMES} />}
       <RefusalOfTheInputsValue address={address} />
     </div>
   );

@@ -116,19 +116,19 @@ describe("a project no runtime has answered about yet", () => {
   });
 });
 
-describe("Run › Reload project", () => {
+describe("File › Reload project", () => {
   it("has the runtime reload the open project from scratch, and says why in a notice when it is refused", async () => {
     const reloadProject = vi.fn<(projectDirectory: string, howMuch?: string) => Promise<{ action: string; project_directory: string }>>(() => Promise.resolve({ action: "a-1", project_directory: PULSE_STAGE_FOLDER }));
     await mountedWindowOverTheMock("state=running&platform=linux", { reloadProject });
-    await waitFor(() => expect(document.querySelector("[data-studio-player-control]")).not.toBeNull());
+    await waitFor(() => expect(document.querySelector("[data-studio-title-row]")).not.toBeNull());
 
-    await chooseFromTheMenuBar("Run", /^Reload project/);
+    await chooseFromTheMenuBar("File", /^Reload project/);
 
     expect(reloadProject).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/streams\/pulse-stage$/), "from_scratch");
     expect(document.querySelector("[data-project-reload-refusal]")).toBeNull();
 
     reloadProject.mockRejectedValueOnce("the runtime unit carries no uv");
-    await chooseFromTheMenuBar("Run", /^Reload project/);
+    await chooseFromTheMenuBar("File", /^Reload project/);
 
     const notice = await waitFor(() => document.querySelector<HTMLElement>("[data-project-reload-refusal]") ?? expect.unreachable("no notice"));
     expect(notice.textContent).toContain("the runtime unit carries no uv");

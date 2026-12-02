@@ -1,10 +1,10 @@
 import { afterEach, expect, test } from "vitest";
 import type { StreamActionDescription, StreamActionFollowed } from "../shared/tatolab_backend_contract.js";
 import { FakeLocalApiServer, controlOperationResponseOfTheRecordedToolResponse, httpResponse } from "./fake_local_api_server.js";
-import { queuedStreamActionFromTheToolResult, streamAssetChangeFromTheToolResult, streamsThePauseOrResumeReachedFromTheToolResult } from "./stream_changes_on_the_wire.js";
+import { queuedStreamActionFromTheToolResult, streamAssetChangeFromTheToolResult } from "./stream_changes_on_the_wire.js";
 import { projectCreationQueuedFromTheCreateProjectToolResult, projectStreamActionQueuedFromTheToolResult, streamActionCancelAnswerFromTheCancelStreamActionToolResult, streamActionDescriptionFromTheDescribeStreamActionToolResult } from "./stream_action_description.js";
 import { answerOf, cleanUps, cleanUpWhatTheTestStarted, controlOperationCallsReceivedBy, failureOf, fakeLocalApiServerAnswering, recordedResponseBody } from "./runtime_operations_test_support.js";
-import { cancelStreamAction, closeProject, createProject, createStream, deleteStream, describeStreamAction, openProject, pausePlayback, reloadProject, removeProject, resumePlayback, setStreamDisplayName, startPlayback, stopPlayback } from "./runtime_operations.js";
+import { cancelStreamAction, closeProject, createProject, createStream, deleteStream, describeStreamAction, openProject, reloadProject, removeProject, setStreamDisplayName } from "./runtime_operations.js";
 
 afterEach(cleanUpWhatTheTestStarted);
 
@@ -14,63 +14,6 @@ const SAM_EDITING = { kind: "person", name: "Sam" } as const;
 function describedOf(followed: StreamActionFollowed): StreamActionDescription {
   return followed.kind === "described" ? followed.description : expect.unreachable(`the action was not described: ${followed.words}`);
 }
-
-test("stopping_the_playback_queues_stop_playback_with_its_folder_and_answers_the_action_it_queued", async () => {
-  const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-stop-playback-answer-for-the-playing-project-hallways.json")),
-  ]);
-
-  expect(answerOf(await server.run(stopPlayback("/tmp/tatolab-proof-projects/hallways")))).toBe("Rhrb4oumhnnzujbb137ivd7ah-9");
-  expect(controlOperationCallsReceivedBy(server)).toEqual([["stop_playback", { project_directory: "/tmp/tatolab-proof-projects/hallways" }]]);
-});
-
-test("a_stop_of_the_playback_of_a_project_none_of_whose_streams_plays_is_refused_in_the_runtimes_own_words", async () => {
-  const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-stop-playback-refusal-for-the-stopped-project-pattern.json")),
-  ]);
-
-  expect(failureOf(await server.run(stopPlayback("/tmp/tatolab-proof-projects/pattern")))).toMatchObject({
-    _tag: "RuntimeRefused",
-    words:
-      "Runtime error: no stream of the project in /tmp/tatolab-proof-projects/pattern plays, so there is none to stop; `start_playback` plays it. Loaded: hallways-main-80cbae, pattern-main-32fee2. Recorded: hallways-main-80cbae, lobby-main-298da3 (closed), pattern-main-32fee2 (stopped)",
-  });
-});
-
-test("pausing_then_resuming_the_playback_calls_pause_playback_and_resume_playback_with_its_folder_and_answers_the_streams_each_reached", async () => {
-  const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-pause-playback-answer-for-the-playing-project-hallways.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-resume-playback-answer-for-the-paused-project-hallways.json")),
-  ]);
-
-  expect(answerOf(await server.run(pausePlayback("/tmp/tatolab-proof-projects/hallways")))).toEqual(["hallways-main-06e134"]);
-  expect(answerOf(await server.run(resumePlayback("/tmp/tatolab-proof-projects/hallways")))).toEqual(["hallways-main-06e134"]);
-  expect(controlOperationCallsReceivedBy(server)).toEqual([
-    ["pause_playback", { project_directory: "/tmp/tatolab-proof-projects/hallways" }],
-    ["resume_playback", { project_directory: "/tmp/tatolab-proof-projects/hallways" }],
-  ]);
-});
-
-test("a_pause_of_a_stopped_project_and_a_resume_of_a_playing_one_are_refused_in_the_runtimes_own_words", async () => {
-  const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-pause-playback-refusal-for-the-stopped-project-hallways.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-resume-playback-refusal-for-the-playing-project-hallways.json")),
-  ]);
-
-  expect(failureOf(await server.run(pausePlayback("/tmp/tatolab-proof-projects/hallways")))).toMatchObject({
-    _tag: "RuntimeRefused",
-    words: "Runtime error: no stream of the project in /tmp/tatolab-proof-projects/hallways plays, so there is none to pause; `start_playback` plays it. Loaded: hallways-main-06e134",
-  });
-  expect(failureOf(await server.run(resumePlayback("/tmp/tatolab-proof-projects/hallways")))).toMatchObject({
-    _tag: "RuntimeRefused",
-    words: "Runtime error: the project in /tmp/tatolab-proof-projects/hallways is not paused, so there is none to resume",
-  });
-});
-
-test("a_pause_answer_naming_no_streams_is_refused_naming_it", () => {
-  expect(failureOf(streamsThePauseOrResumeReachedFromTheToolResult("pause_playback", JSON.parse('{"project_directory":"/tmp/tatolab-proof-projects/hallways"}')))).toBe(
-    "the runtime's pause_playback result could not be read: missing field `streams`",
-  );
-});
 
 test("closing_a_project_queues_close_project_with_its_folder_and_a_closed_one_is_refused_in_the_runtimes_own_words", async () => {
   const server = await fakeLocalApiServerAnswering([
@@ -92,7 +35,7 @@ test("closing_a_project_queues_close_project_with_its_folder_and_a_closed_one_is
 
 test("a_stream_action_answers_within_the_ordinary_request_timeout_or_reads_as_not_answering", async () => {
   const server = await FakeLocalApiServer.answering(
-    [controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-stop-playback-answer-for-the-playing-project-hallways.json"))],
+    [controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-close-project-answer-for-the-open-project-lobby.json"))],
     300,
   );
   cleanUps.push(() => server.close());
@@ -104,8 +47,8 @@ test("a_stream_action_answers_within_the_ordinary_request_timeout_or_reads_as_no
 });
 
 test("a_stream_action_answer_naming_no_action_is_refused_naming_it", () => {
-  expect(failureOf(queuedStreamActionFromTheToolResult("stop_playback", JSON.parse('{"project_directory":"/tmp/tatolab-proof-projects/pattern"}')))).toBe(
-    "the runtime's stop_playback result could not be read: missing field `action`",
+  expect(failureOf(queuedStreamActionFromTheToolResult("close_project", JSON.parse('{"project_directory":"/tmp/tatolab-proof-projects/pattern"}')))).toBe(
+    "the runtime's close_project result could not be read: missing field `action`",
   );
 });
 
@@ -241,26 +184,6 @@ test("opening_a_project_calls_open_project_with_its_folder_and_reads_the_action_
   ]);
 });
 
-test("starting_the_playback_calls_start_playback_with_its_folder_and_reads_the_action_it_queued_and_a_closed_or_playing_project_is_refused_in_the_runtimes_own_words", async () => {
-  const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-start-playback-answer-for-the-stopped-project-hallways.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-start-playback-refusal-for-the-closed-project-lobby.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-start-playback-refusal-for-the-playing-project-hallways.json")),
-  ]);
-
-  expect(answerOf(await server.run(startPlayback("/tmp/tatolab-proof-projects/hallways")))).toEqual({
-    action: "Rhrb4oumhnnzujbb137ivd7ah-4",
-    project_directory: "/tmp/tatolab-proof-projects/hallways",
-  });
-  expect(failureOf(await server.run(startPlayback("/tmp/tatolab-proof-projects/lobby"))).words).toBe(
-    "Runtime error: the project in /tmp/tatolab-proof-projects/lobby is not open, so there is none to play; `open_project` opens it",
-  );
-  expect(failureOf(await server.run(startPlayback("/tmp/tatolab-proof-projects/hallways"))).words).toBe(
-    "Runtime error: the project in /tmp/tatolab-proof-projects/hallways already plays, so there is none to play; `stop_playback` stops it",
-  );
-  expect(controlOperationCallsReceivedBy(server).map(([toolName]) => toolName)).toEqual(["start_playback", "start_playback", "start_playback"]);
-});
-
 test("reloading_a_closed_project_is_refused_naming_open_project", async () => {
   const server = await fakeLocalApiServerAnswering([
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-reload-project-refusal-for-the-closed-project-lobby.json")),
@@ -284,7 +207,7 @@ test("reloading_a_project_calls_reload_project_with_its_folder_and_reads_the_act
   expect(controlOperationCallsReceivedBy(server)).toEqual([["reload_project", { project_directory: "/tmp/tatolab-proof-projects/pattern" }]]);
 });
 
-test("an_open_start_playback_or_reload_project_answer_missing_its_action_is_refused_naming_the_tool", () => {
+test("an_open_or_reload_project_answer_missing_its_action_is_refused_naming_the_tool", () => {
   expect(failureOf(projectStreamActionQueuedFromTheToolResult("reload_project", '{"project_directory":"/tmp/hallways"}'))).toContain("reload_project");
 });
 

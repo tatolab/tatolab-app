@@ -67,7 +67,7 @@ import {
   streamActionCancelAnswerFromTheCancelStreamActionToolResult,
   streamActionDescriptionFromTheDescribeStreamActionToolResult,
 } from "./stream_action_description.js";
-import { queuedStreamActionFromTheToolResult, streamAssetChangeFromTheToolResult, streamsThePauseOrResumeReachedFromTheToolResult, type StreamAssetChange } from "./stream_changes_on_the_wire.js";
+import { queuedStreamActionFromTheToolResult, streamAssetChangeFromTheToolResult, type StreamAssetChange } from "./stream_changes_on_the_wire.js";
 import { authorOnTheWire, controlOperationReadWith, RuntimeControl } from "./tatolab_runtime_control_operation_call.js";
 
 /**
@@ -162,11 +162,6 @@ export function openProject(projectDirectory: string, fromScratch: ProjectLoadFr
   return controlOperationReadWith("open_project", openOrReloadArguments(projectDirectory, fromScratch), (answered) => projectStreamActionQueuedFromTheToolResult("open_project", answered));
 }
 
-/** The start of the playback of the open project in `projectDirectory` from the graphs it holds, queued through the runtime's `start_playback`. */
-export function startPlayback(projectDirectory: string): Effect.Effect<ProjectStreamActionQueued, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("start_playback", { project_directory: projectDirectory }, (answered) => projectStreamActionQueuedFromTheToolResult("start_playback", answered));
-}
-
 /** The reload from disk of the open project in `projectDirectory` queued through the runtime's `reload_project`, which keeps its playback and retries its failed streams, `fromScratch` when it is given. */
 export function reloadProject(projectDirectory: string, fromScratch: ProjectLoadFromScratch | null = null): Effect.Effect<ProjectStreamActionQueued, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith("reload_project", openOrReloadArguments(projectDirectory, fromScratch), (answered) => projectStreamActionQueuedFromTheToolResult("reload_project", answered));
@@ -256,21 +251,6 @@ export function updateDependency(projectDirectory: string, project: string, over
 /** The import `project` taken out of the project in `projectDirectory` by the runtime's `remove_dependency`, answering the import it removed. */
 export function removeDependency(projectDirectory: string, project: string): Effect.Effect<ProjectDependency, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith("remove_dependency", { project_directory: projectDirectory, project }, projectDependencyFromTheRemoveDependencyToolResult);
-}
-
-/** The stop of the playback of the project in `projectDirectory` queued through the runtime's `stop_playback`, which keeps each stream's graph loaded: the id of the action it queued. */
-export function stopPlayback(projectDirectory: string): Effect.Effect<string, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("stop_playback", { project_directory: projectDirectory }, (answered) => queuedStreamActionFromTheToolResult("stop_playback", answered));
-}
-
-/** The playback of the project in `projectDirectory` paused at once through the runtime's `pause_playback`: the id of each stream it paused. */
-export function pausePlayback(projectDirectory: string): Effect.Effect<string[], RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("pause_playback", { project_directory: projectDirectory }, (answered) => streamsThePauseOrResumeReachedFromTheToolResult("pause_playback", answered));
-}
-
-/** The paused playback of the project in `projectDirectory` resumed at once through the runtime's `resume_playback`: the id of each stream it resumed. */
-export function resumePlayback(projectDirectory: string): Effect.Effect<string[], RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("resume_playback", { project_directory: projectDirectory }, (answered) => streamsThePauseOrResumeReachedFromTheToolResult("resume_playback", answered));
 }
 
 /** `author`'s latest transaction in the project in `projectDirectory` not undone yet, undone through the runtime's `undo`, or what `author`'s latest undo reversed, redone through its `redo`: the transaction it applied. */
@@ -408,7 +388,7 @@ export function checkTheRuntimesHealth(): Effect.Effect<void, RuntimeControlFail
   return restReadWith("/health", "the health answer", (body) => (body.trim() === "ok" ? succeeded(undefined) : failedWith(`the runtime answered /health with: ${body.trim()}`)));
 }
 
-/** The close of the open project in `projectDirectory` queued through the runtime's `close_project`, which ends its playback and unloads every stream of it: the id of the action it queued. */
+/** The close of the open project in `projectDirectory` queued through the runtime's `close_project`, which ends and unloads every stream of it: the id of the action it queued. */
 export function closeProject(projectDirectory: string): Effect.Effect<string, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith("close_project", { project_directory: projectDirectory }, (answered) => queuedStreamActionFromTheToolResult("close_project", answered));
 }

@@ -143,17 +143,12 @@ describe("createElectronTatolabBackend", () => {
 
   it("sends each queued action under its command, rejecting a refusal in the main process's words", async () => {
     const fakeBridge = fakeTatolabElectronBridge({
-      stop_open_project: { ok: false, refusal: "Runtime error: no stream of the project in /p runs, so there is none to stop; `run` runs it. Loaded: none. Recorded: none" },
-      remove_project: { ok: true, value: null },
+      remove_project: { ok: false, refusal: "Resource not found: this runtime holds no stream of the project in /q, so there is none to remove. Loaded: none. Recorded: none" },
     });
     const backend = createElectronTatolabBackend(fakeBridge.tatolabElectronBridge);
 
-    await expect(backend.stopOpenProject()).rejects.toContain("none to stop");
-    await backend.removeProject("/p");
-    expect(fakeBridge.invokedCommands).toEqual([
-      ["stop_open_project", undefined],
-      ["remove_project", { project_directory: "/p" }],
-    ]);
+    await expect(backend.removeProject("/q")).rejects.toContain("none to remove");
+    expect(fakeBridge.invokedCommands).toEqual([["remove_project", { project_directory: "/q" }]]);
   });
 
   it("sends each command that adds a project under its name, answering what the main process answered", async () => {

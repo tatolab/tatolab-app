@@ -303,7 +303,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     return `${newProjectsFolder}/${freeName ?? `project-${projectFolders.size}`}`;
   };
 
-  /** Each load `create_project`, `open_project`, `start_playback` or `reload_project` queued, by action, as `describe_stream_action` reads it. */
+  /** Each load `create_project`, `open_project` or `reload_project` queued, by action, as `describe_stream_action` reads it. */
   const projectLoadsQueued = new Map<string, StreamActionDescription>();
   /** Whether each queued load leaves its streams playing or held stopped, by action. */
   const playbackAfterEachProjectLoad = new Map<string, MockProjectPlaybackAfterItsLoad>();
@@ -320,13 +320,13 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
 
   /** Each running action `cancel_stream_action` asked to stop, which the work on it ends at its next step. */
   const streamActionsAskedToCancel = new Set<string>();
-  /** Each stop and removal under way, which is past cancelling once it runs. */
-  const unloadingStreamActions = new Map<string, "stop" | "remove">();
-  /** How each stop, start and removal ended, which a cancel of it is refused with. */
+  /** Each removal under way, which is past cancelling once it runs. */
+  const unloadingStreamActions = new Map<string, "remove">();
+  /** How each start and removal ended, which a cancel of it is refused with. */
   const endedStreamActions = new Map<string, "done" | "cancelled">();
   const streamNotLoadedForTheCancelWords = (streamId: string): string => `Runtime error: the stream \`${streamId}\` was not loaded: its stream action was cancelled`;
 
-  /** `cancel_stream_action` as the runtime does it: a queued load dropped, a running load or start stopped at its next step; refused for a running stop or removal, an ended action and one never queued. */
+  /** `cancel_stream_action` as the runtime does it: a queued load dropped, a running load or start stopped at its next step; refused for a running removal, an ended action and one never queued. */
   const cancelMockStreamAction = (action: string): StreamActionCancelAnswer => {
     const projectLoad = projectLoadsQueued.get(action);
     if (projectLoad !== undefined) {
@@ -379,7 +379,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   };
 
   /**
-   * `create_project`'s, `open_project`'s, `start_playback`'s and `reload_project`'s load as the runtime does it: queued, then every stream asset's graph document
+   * `create_project`'s, `open_project`'s and `reload_project`'s load as the runtime does it: queued, then every stream asset's graph document
    * read, the `.venv` made where it has none, and every stream starting, each listed `preparing` under the action, then
    * playing or held stopped as `playbackAfterTheLoad` says, or failed for the doorways project's `back_door`: an open or a create plays, as the runtime's
    * open runs what it opens, and a reload keeps the playback the project had.
@@ -709,32 +709,6 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     publishStatus({ streams: listStreams() });
   };
 
-  /** `pause_playback` or `resume_playback` as the runtime does it: every loaded stream of the project listed `state` at once, with no action queued. */
-  const setTheMockPlaybackOfTheStreams = (loadedStreamsOfTheProject: readonly MockLoadedStream[], state: "paused" | "running"): void => {
-    for (const loadedStream of loadedStreamsOfTheProject) loadedStream.fixture = { ...loadedStream.fixture, listing: { ...loadedStream.fixture.listing, state } };
-    publishStatus({ streams: listStreams() });
-  };
-
-  /** `stop_playback` as the runtime does it: one action queued that stops every playing stream of the project, each recorded stopped; refused when none of them plays. */
-  const stopMockProject = (projectDirectory: string): void => {
-    const loadedStreamsOfTheProject = loadedStreamsOfTheMockProjectIn(projectDirectory).filter(({ fixture }) => fixture.listing.state !== "failed");
-    if (loadedStreamsOfTheProject.length === 0) {
-      throw `Runtime error: no stream of the project in ${projectDirectory} plays, so there is none to stop; \`start_playback\` plays it. Loaded: ${streamIdsListedForARefusal(loadedStreams.keys())}. Recorded: ${streamIdsListedForARefusal(recordedStreamIds())}`;
-    }
-    const action = nextStreamActionId();
-    unloadingStreamActions.set(action, "stop");
-    for (const loadedStream of loadedStreamsOfTheProject) {
-      const listing = loadedStream.fixture.listing;
-      loadedStreams.delete(listing.stream);
-      recordedFixturesNotLoaded.set(listing.stream, loadedStream.fixture);
-      queueTheStreamAction(listing, "stopping", action);
-      workOnTheStreamAction(listing, "stopping", action, ["stopping"], () => {
-        writeRuntimeRecord(listing, action, "info", `Stopped the stream \`${listing.stream}\``);
-        listedStreamsNotLoaded.set(listing.stream, { ...listing, state: "stopped", failed_because: null, action: null, step: null });
-      });
-    }
-  };
-
   /** `remove_project` as the runtime does it: every stream of the project stops if loaded and is forgotten; refused for a folder the runtime holds no stream of. */
   const removeMockProject = (projectDirectory: string): void => {
     const streamsOfTheProject = (listStreams() ?? []).filter((listing) => listing.location?.project_directory === projectDirectory);
@@ -930,8 +904,6 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     streamIdsListedForARefusal,
     loadedStreamsOfTheMockProjectIn,
     mockPlaybackAReloadOfTheProjectKeeps,
-    setTheMockPlaybackOfTheStreams,
-    stopMockProject,
     removeMockProject,
     readMockProjectLog,
     renameMockStream,

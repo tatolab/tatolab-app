@@ -1,5 +1,4 @@
 import { expect, test } from "vitest";
-import { projectPlaybackAsListed } from "../shared/project_playback.js";
 import type { ListedStream } from "../shared/tatolab_backend_contract.js";
 import { Effect, Layer } from "effect";
 import { failedWith, succeeded, type Result } from "./result.js";
@@ -31,7 +30,6 @@ function openingOverFakes(existingFolders: readonly string[], terminalRefusal: s
       aStreamIsListedFrom: () => true,
       theProjectIsListedOpen: () => true,
       listedStream: (stream) => LISTED_STREAMS.find((listedStream) => listedStream.stream === stream) ?? null,
-      playbackOfTheProject: (projectFolder) => projectPlaybackAsListed(LISTED_STREAMS, projectFolder),
     }),
     Layer.succeed(FileManager, { showAnExistingFolder: (folder, refusalWhenMissing) => openedWhenAnExistingFolder(folder, refusalWhenMissing, foldersShownInTheFileManager) }),
     Layer.succeed(Terminal, {

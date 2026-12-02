@@ -27,7 +27,7 @@ export const MOCK_RECORDS_PAGE_SIZE = 500;
 export const MOCK_STREAM_ACTION_STEP_MILLISECONDS = 700;
 
 /** The kinds of the mock's queued project loads, as `describe_stream_action` names them. */
-export type MockProjectLoadKind = "open" | "start_playback" | "load";
+export type MockProjectLoadKind = "open" | "load";
 
 /** Whether a mock project load leaves its streams playing or held stopped with their graphs loaded. */
 export type MockProjectPlaybackAfterItsLoad = "playing" | "held_stopped";

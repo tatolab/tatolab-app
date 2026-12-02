@@ -59,7 +59,7 @@ export function PropertySection({
         >
           <span className="truncate">{title}</span>
           {aside !== undefined && <span className="shrink-0 font-normal text-fg-3" data-property-section-aside="">{aside}</span>}
-          <span className={cn("ml-auto flex size-6 shrink-0 items-center justify-center text-fg-3", isOpen && "opacity-0 group-hover/section-title:opacity-100 group-focus-visible/section-title:opacity-100")}>
+          <span className="ml-auto flex size-6 shrink-0 items-center justify-center text-fg-3 group-hover/section-title:text-fg-2">
             <ChevronIcon className="size-3.5" strokeWidth={1.75} aria-hidden />
           </span>
         </button>

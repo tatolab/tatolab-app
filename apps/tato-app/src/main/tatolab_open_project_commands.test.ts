@@ -1,4 +1,4 @@
-import { mkdtemp, realpath, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { folderVersionOf } from "./extension_check_gate.js";
 import { answersOfAFolderPassingTheGate } from "./extension_check_gate_test_support.js";
 import { projectViewFolderUrl } from "./extension_files_served_with_types_removed.js";
@@ -6,14 +6,13 @@ import os from "node:os";
 import path from "node:path";
 import { Effect, ManagedRuntime } from "effect";
 import { afterEach, expect, test } from "vitest";
-import type { ListedStream } from "../shared/tatolab_backend_contract.js";
 import { controlOperationFailedResponse, controlOperationResponseOfTheRecordedToolResponse, controlOperationResultResponse, FakeLocalApiServer, httpResponse } from "./fake_local_api_server.js";
 import { PROJECTS_WINDOW_CONTENTS_ID } from "./fake_tatolab_electron_app_shell.js";
 import { succeeded } from "./result.js";
 import { openProjectCommandHandlersOf, reloadTheOpenProjectAfterASaveOfItsPythonFile } from "./tatolab_open_project_commands.js";
 import { projectFileVersionOf } from "./open_project_files.js";
 import { createTatolabAppLog } from "./tatolab_app_log.js";
-import { cleanUpTheFakesTheLastTestMade, commandHandlersOver, FROM_THE_PROJECTS_WINDOW, cleanUps, THE_RUNTIME_READS_EACH_PROJECT_AS_HALLWAYS, recordedResponseBody, sharedStateOverFakes, listedStreamOfTheProject, statusLastPublishedListing, aLocalApiQueuingEachProjectAction, studioServicesLayerForTest, STUDIO_WINDOW_UNDER_TEST } from "./tatolab_commands_test_support.js";
+import { cleanUpTheFakesTheLastTestMade, commandHandlersOver, FROM_THE_PROJECTS_WINDOW, cleanUps, THE_RUNTIME_READS_EACH_PROJECT_AS_HALLWAYS, recordedResponseBody, sharedStateOverFakes, aLocalApiQueuingEachProjectAction, studioServicesLayerForTest, STUDIO_WINDOW_UNDER_TEST } from "./tatolab_commands_test_support.js";
 
 afterEach(cleanUpTheFakesTheLastTestMade);
 
@@ -126,100 +125,11 @@ test("a save from the studio window writes the file by the person editing, then 
   expect(operationsAsked.map(([method]) => method)).toEqual(["list_project_files", "read_project_file"]);
 });
 
-test("Live opens a closed project, which the open runs, with no start_playback behind it, reloads then plays a stopped one with a failed stream, only reloads a playing one with a failed stream, resumes a paused one, and plays any other open one; Pause pauses it", async () => {
+test("a studio window has no command that runs, pauses or stops its project, so the app asks the runtime for no playback", async () => {
   const sharedState = await sharedStateOverFakes([httpResponse("200 OK", "text/plain", "ok")], "linux", [], null, THE_RUNTIME_READS_EACH_PROJECT_AS_HALLWAYS);
-  await sharedState.statusPublisher.refreshAndPublish();
-  const projectFolder = await realpath(await mkdtemp(path.join(os.tmpdir(), "hallways-")));
-  cleanUps.push(() => rm(projectFolder, { recursive: true, force: true }));
-  await sharedState.appWindows.openTheProjectInItsStudioWindow(projectFolder);
-  const fromTheStudioWindow = { windowContentsId: PROJECTS_WINDOW_CONTENTS_ID + 1 };
-  const { localApiSocketPath, projectActionsQueued } = await aLocalApiQueuingEachProjectAction();
-  const commandHandlers = commandHandlersOver(sharedState, () => {}, localApiSocketPath);
-  const runTheProjectLiveListing = async (streams: ListedStream[]) => {
-    statusLastPublishedListing(sharedState, streams);
-    projectActionsQueued.splice(0);
-    const answer = await commandHandlers.run_open_project(undefined, fromTheStudioWindow);
-    return { answer, queued: [...projectActionsQueued] };
-  };
-
-  expect(await runTheProjectLiveListing([listedStreamOfTheProject(projectFolder, "closed")])).toEqual({
-    answer: { ok: true, value: null },
-    queued: [["open_project", projectFolder]],
-  });
-  expect((await runTheProjectLiveListing([])).queued).toEqual([["open_project", projectFolder]]);
-  expect((await runTheProjectLiveListing([listedStreamOfTheProject(projectFolder, "stopped"), listedStreamOfTheProject(projectFolder, "failed", "lobby")])).queued).toEqual([
-    ["reload_project", projectFolder],
-    ["start_playback", projectFolder],
-  ]);
-  expect(await runTheProjectLiveListing([listedStreamOfTheProject(projectFolder, "running"), listedStreamOfTheProject(projectFolder, "failed", "lobby")])).toEqual({
-    answer: { ok: true, value: null },
-    queued: [["reload_project", projectFolder]],
-  });
-  expect((await runTheProjectLiveListing([listedStreamOfTheProject(projectFolder, "stopped")])).queued).toEqual([["start_playback", projectFolder]]);
-  for (const streamStateMidAction of ["preparing", "stopping"]) {
-    expect((await runTheProjectLiveListing([listedStreamOfTheProject(projectFolder, streamStateMidAction)])).queued).toEqual([["start_playback", projectFolder]]);
-    expect((await runTheProjectLiveListing([listedStreamOfTheProject(projectFolder, streamStateMidAction), listedStreamOfTheProject(projectFolder, "failed", "lobby")])).queued).toEqual([
-      ["reload_project", projectFolder],
-      ["start_playback", projectFolder],
-    ]);
-    expect(
-      (await runTheProjectLiveListing([listedStreamOfTheProject(projectFolder, "running"), listedStreamOfTheProject(projectFolder, streamStateMidAction, "camera"), listedStreamOfTheProject(projectFolder, "failed", "lobby")])).queued,
-    ).toEqual([["reload_project", projectFolder]]);
-  }
-  expect(await runTheProjectLiveListing([listedStreamOfTheProject(projectFolder, "paused")])).toEqual({ answer: { ok: true, value: null }, queued: [["resume_playback", projectFolder]] });
-  expect((await runTheProjectLiveListing([listedStreamOfTheProject(projectFolder, "paused"), listedStreamOfTheProject(projectFolder, "failed", "lobby")])).queued).toEqual([
-    ["reload_project", projectFolder],
-    ["resume_playback", projectFolder],
-  ]);
-
-  statusLastPublishedListing(sharedState, [listedStreamOfTheProject(projectFolder, "running")]);
-  projectActionsQueued.splice(0);
-  expect(await commandHandlers.pause_open_project(undefined, fromTheStudioWindow)).toEqual({ ok: true, value: null });
-  expect(projectActionsQueued).toEqual([["pause_playback", projectFolder]]);
-
-  statusLastPublishedListing(sharedState, [listedStreamOfTheProject(projectFolder, "running")]);
-  projectActionsQueued.splice(0);
-  expect(await commandHandlers.stop_open_project(undefined, fromTheStudioWindow)).toEqual({ ok: true, value: null });
-  expect(projectActionsQueued).toEqual([["stop_playback", projectFolder]]);
-});
-
-test("Pause and Stop ask the runtime about the project's folder as the runtime named it, not as the window was opened at", async () => {
-  const hallwaysAsTheRuntimeNamesIt = "/private/tmp/tl-rec-hallways/projects/hallways";
-  const sharedState = await sharedStateOverFakes([httpResponse("200 OK", "text/plain", "ok")], "linux", [], null, {
-    nameTheProject: async () => succeeded({ folder: hallwaysAsTheRuntimeNamesIt, project: "6f1d0b7e-4c2a-4e8b-9a31-0d5e7c9b2f14", name: "hallways" }),
-    listTheDependencies: async () => succeeded([]),
-  });
-  const projectFolder = await mkdtemp(path.join(os.tmpdir(), "hallways-"));
-  cleanUps.push(() => rm(projectFolder, { recursive: true, force: true }));
-  await sharedState.appWindows.openTheProjectInItsStudioWindow(projectFolder);
-  const fromTheStudioWindow = { windowContentsId: PROJECTS_WINDOW_CONTENTS_ID + 1 };
-  const { localApiSocketPath, projectActionsQueued } = await aLocalApiQueuingEachProjectAction();
-  const commandHandlers = commandHandlersOver(sharedState, () => {}, localApiSocketPath);
-
-  expect(await commandHandlers.pause_open_project(undefined, fromTheStudioWindow)).toEqual({ ok: true, value: null });
-  expect(await commandHandlers.stop_open_project(undefined, fromTheStudioWindow)).toEqual({ ok: true, value: null });
-  expect(projectActionsQueued).toEqual([
-    ["pause_playback", hallwaysAsTheRuntimeNamesIt],
-    ["stop_playback", hallwaysAsTheRuntimeNamesIt],
-  ]);
-});
-
-test("Live answers the runtime's refusal of an open it would play after, in its own words, and queues no playback", async () => {
-  const sharedState = await sharedStateOverFakes([httpResponse("200 OK", "text/plain", "ok")], "linux", [], null, THE_RUNTIME_READS_EACH_PROJECT_AS_HALLWAYS);
-  await sharedState.statusPublisher.refreshAndPublish();
-  const projectFolder = await realpath(await mkdtemp(path.join(os.tmpdir(), "hallways-")));
-  cleanUps.push(() => rm(projectFolder, { recursive: true, force: true }));
-  await sharedState.appWindows.openTheProjectInItsStudioWindow(projectFolder);
-  const { localApiSocketPath, projectActionsQueued } = await aLocalApiQueuingEachProjectAction(
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-open-project-refusal-for-the-open-project-pattern.json")),
-  );
-  statusLastPublishedListing(sharedState, []);
-
-  expect(await commandHandlersOver(sharedState, () => {}, localApiSocketPath).run_open_project(undefined, { windowContentsId: PROJECTS_WINDOW_CONTENTS_ID + 1 })).toEqual({
-    ok: false,
-    refusal: "Runtime error: the project in /tmp/tatolab-proof-projects/pattern is already open, so there is none to open; `reload_project` re-reads what changed on disk",
-  });
-  expect(projectActionsQueued).toEqual([["open_project", projectFolder]]);
+  const commandNames = Object.keys(commandHandlersOver(sharedState));
+  expect(commandNames).toContain("read_open_project");
+  expect(commandNames.filter((commandName) => /run_open_project|pause_open_project|stop_open_project|playback/.test(commandName))).toEqual([]);
 });
 
 /** The window's `ProjectTransaction` and `ProjectTransactionsReading` read exactly this JSON. */

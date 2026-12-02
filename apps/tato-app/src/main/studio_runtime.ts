@@ -17,7 +17,7 @@ import type {
   TatolabAppUpdateChannel,
   TatolabStatus,
 } from "../shared/tatolab_backend_contract.js";
-import { projectPlaybackAsListed, streamsOfTheProjectIn, theStreamsListTheProjectOpen, type ProjectPlaybackAsListed } from "../shared/project_playback.js";
+import { streamsOfTheProjectIn, theStreamsListTheProjectOpen } from "../shared/project_as_listed.js";
 import { MarketplaceDownloadStopped, MarketplaceImports, marketplaceImportsTelling } from "./marketplace_imports_followed.js";
 import { downloadTheCatalogEntrysZip, type MarketplaceDownloadFollowing } from "./marketplace_module_download.js";
 import type { ProjectFolderDialogPurpose, RecentProjectFolderOpened } from "./open_project.js";
@@ -139,8 +139,6 @@ export class ListedStreams extends Context.Service<
     readonly theProjectIsListedOpen: (projectFolder: string) => boolean;
     /** The stream with the id `stream` as the runtime last listed it; `null` when it did not list it. */
     readonly listedStream: (stream: string) => ListedStream | null;
-    /** The playback of the project in `projectFolder` as the runtime last listed its streams. */
-    readonly playbackOfTheProject: (projectFolder: string) => ProjectPlaybackAsListed;
   }
 >()("tatolab-app/ListedStreams") {}
 
@@ -539,7 +537,6 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
       aStreamIsListedFrom: (projectFolder) => streamsLastListedFrom(projectFolder).length > 0,
       theProjectIsListedOpen: (projectFolder) => theStreamsListTheProjectOpen(streamsLastListedFrom(projectFolder)),
       listedStream: (stream) => streamsLastListed().find((listedStream) => listedStream.stream === stream) ?? null,
-      playbackOfTheProject: (projectFolder) => projectPlaybackAsListed(streamsLastListed(), projectFolder),
     }),
     Layer.succeed(SystemMediaAccessAhead, {
       askForTheDevicesTheViewsDeclare: (listedViews) => Effect.promise(() => sharedState.systemMediaAccessAskedAheadForViews.askForTheDevicesTheViewsDeclare(listedViews)),

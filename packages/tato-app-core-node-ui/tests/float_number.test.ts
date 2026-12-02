@@ -107,6 +107,23 @@ describe("the Float number control", () => {
     expect(fired).toEqual([{ name: "change", value: 3.5 }]);
   });
 
+  it("selects its whole number when it is taken, by a press or by Tab, and on a double-click", () => {
+    const control = mountedFloatNumber(0.25);
+    const words = wordsOf(control);
+    const field = fieldOf(control);
+    expect(field.hasAttribute("data-number-field")).toBe(true);
+    pointer(field, "pointerdown", 50);
+    pointer(field, "pointerup", 50);
+    expect([words.selectionStart, words.selectionEnd]).toEqual([0, "0.25".length]);
+    words.setSelectionRange(2, 2);
+    words.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    expect([words.selectionStart, words.selectionEnd]).toEqual([0, "0.25".length]);
+    words.blur();
+    words.setSelectionRange(0, 0);
+    words.focus();
+    expect([words.selectionStart, words.selectionEnd]).toEqual([0, "0.25".length]);
+  });
+
   it("puts typed words back on Escape and gives up the field, firing nothing", () => {
     const control = mountedFloatNumber(0.25);
     const fired = eventsFiredBy(control);

@@ -1,13 +1,14 @@
 // The app's windows: one Projects window, one studio window per open project, and the views
 // popped out of a studio window and its Module manager window, all sharing the one runtime. Opening a
 // project that already has a window brings that window forward. Closing a studio window closes it
-// and the windows it opened, first asking to stop its project while any stream of it runs; closing
+// and the windows it opened, first asking to close its project while any stream of it runs; closing
 // the Projects window hides it; with every window gone the app stays in the tray. On macOS the Dock icon shows while any window is on screen.
 
 import type { ExtensionFolderChecksKept } from "./extension_check_gate.js";
 import path from "node:path";
 import type { OpenProjectReading, PoppedOutView, PythonLanguageServerEvent, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import type { ModuleManagerSectionAsked } from "../shared/tatolab_electron_bridge_contract.js";
+import { projectAsListed } from "../shared/project_as_listed.js";
 import { OpenProjectOfAStudioWindow, type FolderEntriesWatch, type ProjectReadingsOfTheRuntime } from "./open_project.js";
 import { ProjectTransactionsFeedOfAStudioWindow, type ProjectTransactionsFeedOfAStudioWindowSources } from "./project_transactions_feed.js";
 import type { DockIconHost } from "./platform/main_window_chrome.js";
@@ -17,8 +18,8 @@ import type { Result } from "./result.js";
 import type { TatolabAppLog } from "./tatolab_app_log.js";
 import { TatolabMainWindow, type MainWindowHostFactory } from "./tatolab_main_window.js";
 
-/** The button of the question asked before a running project's window closes that stops the project and closes the window. */
-export const STOP_AND_CLOSE_BUTTON_LABEL = "Stop and Close";
+/** The button of the question asked before a running project's window closes that closes the project and its window. */
+export const CLOSE_PROJECT_BUTTON_LABEL = "Close Project";
 
 /** The Projects window's title. */
 export const PROJECTS_WINDOW_TITLE = "Tato Studio";
@@ -62,7 +63,7 @@ export interface TatolabAppWindowsSources {
   extensionFolderChecksKept: ExtensionFolderChecksKept;
   /** Runs `work` once after `delayMs`; the answer cancels it. */
   runAfter: (delayMs: number, work: () => void) => () => void;
-  /** Queue the close of the project in `projectFolder` on the runtime as its window closes, which ends its playback and unloads its streams; refused in the runtime's own words. */
+  /** Queue the close of the project in `projectFolder` on the runtime as its window closes, which ends and unloads its streams; refused in the runtime's own words. */
   closeTheProjectAsItsWindowCloses: (projectFolder: string) => Promise<Result<void, string>>;
   /** A studio window or a popped-out view closed: stop the language servers its page started. */
   whenAWindowStartingLanguageServersClosed: (languageServerOfTheWindow: LanguageServerOfAWindow) => void;
@@ -78,7 +79,7 @@ export class TatolabAppWindows {
   private readonly studioWindowsOpening = new Map<string, Promise<void>>();
   private readonly moduleManagerWindowsByStudioWindow = new Map<StudioWindowOfAProject, ModuleManagerWindowOfAStudioWindow>();
   private lastStatusSent: TatolabStatus | null = null;
-  private readonly studioWindowsAskingToStopTheirProject = new Set<StudioWindowOfAProject>();
+  private readonly studioWindowsAskingToCloseTheirProject = new Set<StudioWindowOfAProject>();
   private isTheAppQuitting = false;
 
   constructor(private readonly sources: TatolabAppWindowsSources) {
@@ -391,53 +392,45 @@ export class TatolabAppWindows {
     projectTransactionsFeed.follow();
   }
 
-  /** Close a studio window whose project does not play, closing the project on the runtime while it holds it open; for one that plays, keep it open and ask whether to stop and close the project. */
+  /** Close a studio window whose project the runtime holds closed; for one it holds open, keep it open and ask whether to close the project. */
   private answerTheCloseRequestOfTheStudioWindow(studioWindow: StudioWindowOfAProject): "let_it_close" | "keep_it_open" {
     const projectFolder = studioWindow.openProject.projectFolder;
-    if (!isAnyStreamOfTheProjectPlayingIn(this.lastStatusSent, projectFolder)) {
-      if (isTheProjectOpenIn(this.lastStatusSent, projectFolder)) void this.closeTheProjectOfTheClosedWindow(projectFolder);
-      return "let_it_close";
-    }
-    if (!this.studioWindowsAskingToStopTheirProject.has(studioWindow)) {
-      this.studioWindowsAskingToStopTheirProject.add(studioWindow);
-      void this.askToStopTheProjectThenCloseItsWindow(studioWindow).finally(() => this.studioWindowsAskingToStopTheirProject.delete(studioWindow));
+    if (projectAsListed(this.lastStatusSent?.streams ?? [], projectFolder).running === "closed") return "let_it_close";
+    if (!this.studioWindowsAskingToCloseTheirProject.has(studioWindow)) {
+      this.studioWindowsAskingToCloseTheirProject.add(studioWindow);
+      void this.askToCloseTheProjectThenItsWindow(studioWindow).finally(() => this.studioWindowsAskingToCloseTheirProject.delete(studioWindow));
     }
     return "keep_it_open";
   }
 
-  private async askToStopTheProjectThenCloseItsWindow(studioWindow: StudioWindowOfAProject): Promise<void> {
+  private async askToCloseTheProjectThenItsWindow(studioWindow: StudioWindowOfAProject): Promise<void> {
     const projectFolder = studioWindow.openProject.projectFolder;
     const projectName = studioWindowTitleOf(studioWindow.openProject.readOpenProject(), projectFolder);
     const choice = await studioWindow.tatolabMainWindow.askAQuestionOverTheWindow({
-      message: `Closing this window stops and closes ${projectName}.`,
-      detail: `Every stream of ${projectName} stops playing and is unloaded. Open the project again to play it.`,
-      buttonLabels: [STOP_AND_CLOSE_BUTTON_LABEL, "Cancel"],
+      message: `Closing this window closes ${projectName}.`,
+      detail: `Every stream of ${projectName} ends and is unloaded. Open the project again to run it.`,
+      buttonLabels: [CLOSE_PROJECT_BUTTON_LABEL, "Cancel"],
       defaultButtonIndex: 0,
       cancelButtonIndex: 1,
     });
     if (!choice.ok) {
-      this.sources.tatolabAppLog.error("the question before closing a running project's window was not asked", { project_folder: projectFolder, failure: choice.failure });
+      this.sources.tatolabAppLog.error("the question before closing an open project's window was not asked", { project_folder: projectFolder, failure: choice.failure });
       return;
     }
     if (choice.value !== 0) return;
-    const stopped = await this.sources.closeTheProjectAsItsWindowCloses(projectFolder);
-    if (stopped.ok) {
+    const closed = await this.sources.closeTheProjectAsItsWindowCloses(projectFolder);
+    if (closed.ok) {
       studioWindow.tatolabMainWindow.close();
       return;
     }
-    this.sources.tatolabAppLog.warn("a project did not stop as its window closed", { project_folder: projectFolder, refusal: stopped.failure });
+    this.sources.tatolabAppLog.warn("a project did not close as its window closed", { project_folder: projectFolder, refusal: closed.failure });
     await studioWindow.tatolabMainWindow.askAQuestionOverTheWindow({
-      message: `${projectName} did not stop, so its window stays open.`,
-      detail: stopped.failure,
+      message: `${projectName} did not close, so its window stays open.`,
+      detail: closed.failure,
       buttonLabels: ["OK"],
       defaultButtonIndex: 0,
       cancelButtonIndex: 0,
     });
-  }
-
-  private async closeTheProjectOfTheClosedWindow(projectFolder: string): Promise<void> {
-    const closed = await this.sources.closeTheProjectAsItsWindowCloses(projectFolder);
-    if (!closed.ok) this.sources.tatolabAppLog.warn("a project did not close as its window closed", { project_folder: projectFolder, refusal: closed.failure });
   }
 
   private forgetTheClosedStudioWindow(studioWindow: StudioWindowOfAProject): void {
@@ -465,21 +458,6 @@ export class TatolabAppWindows {
 }
 
 /** A studio window's title: its project's name, or its folder's when the project doesn't read. */
-/** The states `list_streams` gives a stream whose project plays, is paused, or is being loaded or played. */
-const STREAM_STATES_WHILE_THE_PROJECT_PLAYS_OR_IS_ON_ITS_WAY: ReadonlySet<string> = new Set(["running", "paused", "preparing"]);
-
-/** Whether `status` lists a stream of the project in `projectFolder` playing, paused or on its way to playing. */
-export function isAnyStreamOfTheProjectPlayingIn(status: TatolabStatus | null, projectFolder: string): boolean {
-  return (status?.streams ?? []).some(
-    (listedStream) => listedStream.location?.project_directory === projectFolder && STREAM_STATES_WHILE_THE_PROJECT_PLAYS_OR_IS_ON_ITS_WAY.has(listedStream.state),
-  );
-}
-
-/** Whether `status` lists the project in `projectFolder` open: a stream of it in any state but `closed`. */
-function isTheProjectOpenIn(status: TatolabStatus | null, projectFolder: string): boolean {
-  return (status?.streams ?? []).some((listedStream) => listedStream.location?.project_directory === projectFolder && listedStream.state !== "closed");
-}
-
 function studioWindowTitleOf(reading: OpenProjectReading, projectFolder: string): string {
   return reading.kind === "read" ? reading.open_project.project.name : path.basename(projectFolder);
 }
