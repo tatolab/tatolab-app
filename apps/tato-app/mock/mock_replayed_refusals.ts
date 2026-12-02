@@ -4,7 +4,7 @@
 // answers a `connect` of `sweep.result` into `beat.beats_per_minute` with the refusal suggesting the
 // `transact` that places the sample's `SweepPosition`, on the stream the `connect` names, `input_takes_no_wire` answers a
 // `connect` of `caption.result` into `warmth_base.port`, a Graph Input's input, with the refusal of a link into an input
-// that takes none, under the graph recorded once each input was marked as taking a wire or not, and `value_of_another_type`
+// that takes none, and `value_of_another_type`
 // answers a value set on the very input the recording names, its live moves and the commit that ends the gesture,
 // with its refusal of a value of another type. The mock looks at no value and no pin: the refusal answers the operation the recording answered,
 // re-indexed to where it sits in the transaction, and every transaction after the commit it refuses applies.

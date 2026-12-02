@@ -1,6 +1,5 @@
-// A stand-in, since no recording holds a Make Bundle: the every-pin-kind sample's graph
-// recorded once each input was marked as taking a wire or not, with a `tatolab.stream:MakeBundle` placed as
-// `make_reading` beside it. Its ports follow what streamlib at d4ec292 declares of a placed
+// A stand-in, since no recording holds a Make Bundle: the every-pin-kind sample's recorded graph
+// with a `tatolab.stream:MakeBundle` placed as `make_reading` beside it. Its ports follow what streamlib at d4ec292 declares of a placed
 // Make Bundle: its `bundle_type` input chooses among the bundles its stream declares, listed
 // by name, `Reading` and `Tone`, and holds `Reading` saved unnamed, as a graph saved before
 // bundles were named holds it; its `members` input and `bundle` output carry the bundle the
@@ -8,7 +7,7 @@
 
 import { NODE_STUDIO_FIELDS_NONE_SET } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { JsonValue, PinType, StreamGraphPortPin } from "../src/shared/tatolab_backend_contract";
-import { mockRecordedGraphOfTheEveryPinKindSampleWithMarkedInputs } from "./mock_recordings";
+import { mockRecordedGraphOfTheEveryPinKindSample } from "./mock_recordings";
 import type { MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_stream_fixtures";
 
 /** The node types of the built-ins that carry the bundle their `bundle_type` input chooses on their bundle ports. */
@@ -90,8 +89,8 @@ function standInMakeBundle(): MockGraphNode {
   };
 }
 
-/** The every-pin-kind sample's graph recorded once each input was marked as taking a wire or not, with the stand-in `make_reading` beside it. */
+/** The every-pin-kind sample's recorded graph with the stand-in `make_reading` beside it. */
 export function mockEveryPinKindGraphWithAStandInMakeBundle(): MockStreamGraph {
-  const graph = mockRecordedGraphOfTheEveryPinKindSampleWithMarkedInputs();
+  const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return { ...graph, nodes: [...graph.nodes, standInMakeBundle()] };
 }

@@ -10,8 +10,8 @@ import type { CheckLinkCandidatesRequest, LinkCandidatesCheckResult, StreamGraph
 import { describeTheContractIssues, readControlContractValue } from "../src/main/tatolab_runtime_control_operation_call";
 import beatCountAmongPlacedPorts from "./recordings/every-pin-kind-link-candidates-of-the-beat-count-output-among-placed-ports.json?raw";
 import beatCountAmongNodeTypePorts from "./recordings/every-pin-kind-link-candidates-of-the-beat-count-output-among-node-type-ports.json?raw";
-import tallyRecordsAmongPlacedPorts from "./recordings/every-pin-kind-link-candidates-of-the-tally-records-output-among-placed-ports.json?raw";
-import tallyRecordsAmongNodeTypePorts from "./recordings/every-pin-kind-link-candidates-of-the-tally-records-output-among-node-type-ports.json?raw";
+import tallyAmongPlacedPorts from "./recordings/every-pin-kind-link-candidates-of-the-tally-output-among-placed-ports.json?raw";
+import tallyAmongNodeTypePorts from "./recordings/every-pin-kind-link-candidates-of-the-tally-output-among-node-type-ports.json?raw";
 import glowImageAmongPlacedPorts from "./recordings/every-pin-kind-link-candidates-of-the-glow-image-input-among-placed-ports.json?raw";
 import glowImageAmongNodeTypePorts from "./recordings/every-pin-kind-link-candidates-of-the-glow-image-input-among-node-type-ports.json?raw";
 import sweepResultAmongPlacedPorts from "./recordings/every-pin-kind-link-candidates-of-the-sweep-result-output-among-placed-ports.json?raw";
@@ -41,14 +41,14 @@ const RECORDED_QUESTIONS: readonly RecordedLinkCandidatesQuestion[] = [
     responseText: beatCountAmongNodeTypePorts,
   },
   {
-    recording: "every-pin-kind-link-candidates-of-the-tally-records-output-among-placed-ports",
+    recording: "every-pin-kind-link-candidates-of-the-tally-output-among-placed-ports",
     asked: { from: { output: { node: TALLY, port: "tally" } }, among: "placed_ports", include_refused: true },
-    responseText: tallyRecordsAmongPlacedPorts,
+    responseText: tallyAmongPlacedPorts,
   },
   {
-    recording: "every-pin-kind-link-candidates-of-the-tally-records-output-among-node-type-ports",
+    recording: "every-pin-kind-link-candidates-of-the-tally-output-among-node-type-ports",
     asked: { from: { output: { node: TALLY, port: "tally" } }, among: "node_type_ports" },
-    responseText: tallyRecordsAmongNodeTypePorts,
+    responseText: tallyAmongNodeTypePorts,
   },
   {
     recording: "every-pin-kind-link-candidates-of-the-glow-image-input-among-placed-ports",

@@ -91,15 +91,14 @@ describe("a Float input's control", () => {
     expect(wordsOfTheControl(inProperties)).toBe("0");
   });
 
-  it("draws the slider on the recorded sample's unwired Float input whose range has both ends, with the value the runtime read by default, and none on its wired or untyped pins", async () => {
+  it("draws the slider on the recorded sample's unwired Float input whose range has both ends, with the value the runtime read by default, and none on its wired pins", async () => {
     await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind");
-    const onTheCard = await waitFor(() => controlOnTheCard("warmth", "base") ?? expect.unreachable("no control on Warmth's base row"), AS_LONG_AS_A_FRAME_BINDS);
+    const onTheCard = await waitFor(() => controlOnTheCard("sweep", "width") ?? expect.unreachable("no control on Sweep's width row"), AS_LONG_AS_A_FRAME_BINDS);
     expect(onTheCard.tagName.toLowerCase()).toBe(FLOAT_SLIDER_TAG);
     expect(wordsOfTheControl(onTheCard)).toBe("0.1");
     expect([onTheCard.getAttribute("data-surface"), onTheCard.getAttribute("data-state")]).toEqual(["node", "editable"]);
     const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    expect(streamGraph.querySelector('[data-node-graph-card="warmth"] [data-input-control="count"]')).toBeNull();
-    expect(streamGraph.querySelector('[data-node-graph-card="tally"] [data-input-control]')).toBeNull();
+    expect(streamGraph.querySelector('[data-node-graph-card="warmth"] [data-input-control="base"]')).toBeNull();
   });
 
   it("sends a drag on the node live, with no history entry for a move, and its release is one Undo step", async () => {
@@ -142,14 +141,14 @@ describe("a Float input's control", () => {
 
   it("shows the runtime's recorded refusal of a value under Properties' control, in its words, until a value is taken", async () => {
     await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind&refusal=value_of_another_type");
-    fireEvent.click(await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-node-graph-card="warmth"]') ?? expect.unreachable("no Warmth card")));
-    const inProperties = await waitFor(() => floatControlIn(coreViewPage("properties").querySelector('[data-properties-port="base"] [data-input-control="base"]')) ?? expect.unreachable("no control on Properties' base row"), AS_LONG_AS_A_FRAME_BINDS);
-    const refusalLine = () => coreViewPage("properties").querySelector('[data-properties-input-value-refusal="base"]');
+    fireEvent.click(await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-node-graph-card="sweep"]') ?? expect.unreachable("no Sweep card")));
+    const inProperties = await waitFor(() => floatControlIn(coreViewPage("properties").querySelector('[data-properties-port="width"] [data-input-control="width"]')) ?? expect.unreachable("no control on Properties' width row"), AS_LONG_AS_A_FRAME_BINDS);
+    const refusalLine = () => coreViewPage("properties").querySelector('[data-properties-input-value-refusal="width"]');
     expect(refusalLine()).toBeNull();
 
     inProperties.dragTo(0.3);
     inProperties.release();
-    await waitFor(() => expect(refusalLine()?.textContent).toContain('the value of input `base` of `warmth` is "warm", and `base` takes a number. To fix: send 0.5'));
+    await waitFor(() => expect(refusalLine()?.textContent).toContain('the value of input `width` of `sweep` is "wide", and `width` takes a number. To fix: send 0.5'));
     expect(refusalLine()?.textContent).toContain("The value wasn't set:");
 
     inProperties.dragTo(0.5);

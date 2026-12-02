@@ -145,11 +145,9 @@ test("the machine's audio capture devices reach the window key for key as the ru
   const listed = await commandHandlers.list_audio_capture_devices(undefined, FROM_THE_PROJECTS_WINDOW);
   expect(JSON.stringify(listed)).toBe(
     '{"ok":true,"value":{"audio_backend":"pipewire","devices":[' +
-      '{"id":"alsa_input.usb-Elgato_Systems_Elgato_Wave_XLR_REDACTED-00.mono-fallback","name":"Elgato Wave XLR Mono","kind":"input"},' +
-      '{"id":"alsa_input.usb-Elgato_Cam_Link_4K_REDACTED-02.iec958-stereo","name":"Cam Link 4K Digital Stereo (IEC958)","kind":"input"},' +
-      '{"id":"@DEFAULT_MONITOR@","name":"What the default output plays (now Monitor of GA102 High Definition Audio Controller Digital Stereo (HDMI))","kind":"output_monitor"},' +
-      '{"id":"alsa_output.pci-0000_0b_00.1.hdmi-stereo.monitor","name":"Monitor of GA102 High Definition Audio Controller Digital Stereo (HDMI)","kind":"output_monitor"},' +
-      '{"id":"alsa_output.usb-Elgato_Systems_Elgato_Wave_XLR_REDACTED-00.analog-stereo.monitor","name":"Monitor of Elgato Wave XLR Analog Stereo","kind":"output_monitor"}]}}',
+      '{"id":"container-microphone","name":"Container Microphone","kind":"input"},' +
+      '{"id":"@DEFAULT_MONITOR@","name":"What the default output plays (now Monitor of Dummy Output)","kind":"output_monitor"},' +
+      '{"id":"auto_null.monitor","name":"Monitor of Dummy Output","kind":"output_monitor"}]}}',
   );
   expect(await commandHandlers.list_audio_capture_devices(undefined, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: listingRefusal });
   expect(await commandHandlers.list_audio_capture_devices({ device: "x" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: expect.stringMatching(/^list_audio_capture_devices: /) });

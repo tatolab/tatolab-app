@@ -18,11 +18,11 @@ test("a recorded value refusal answers a value set on the input it was recorded 
   const replayed = new MockReplayedRefusals("value_of_another_type");
   expect(replayed.refusalOf([valueSetOn(idOfTheRecordedNode("beat"), "beats_per_minute")], "commit", () => STREAM_ID)).toBeNull();
 
-  const onBase = valueSetOn(idOfTheRecordedNode("warmth"), "base");
+  const onWidth = valueSetOn(idOfTheRecordedNode("sweep"), "width");
   const asTheRuntimeAnswered = { ...MOCK_RECORDED_REFUSAL_OF_A_VALUE_OF_ANOTHER_TYPE, refused_operation_index: 1, refused_params_pointer: "/operations/1/value" };
-  expect(replayed.refusalOf([valueSetOn(idOfTheRecordedNode("beat"), "beats_per_minute"), onBase], "live", () => STREAM_ID)).toEqual(asTheRuntimeAnswered);
-  expect(replayed.refusalOf([valueSetOn(idOfTheRecordedNode("beat"), "beats_per_minute"), onBase], "commit", () => STREAM_ID)).toEqual(asTheRuntimeAnswered);
-  expect(replayed.refusalOf([onBase], "commit", () => STREAM_ID)).toBeNull();
+  expect(replayed.refusalOf([valueSetOn(idOfTheRecordedNode("beat"), "beats_per_minute"), onWidth], "live", () => STREAM_ID)).toEqual(asTheRuntimeAnswered);
+  expect(replayed.refusalOf([valueSetOn(idOfTheRecordedNode("beat"), "beats_per_minute"), onWidth], "commit", () => STREAM_ID)).toEqual(asTheRuntimeAnswered);
+  expect(replayed.refusalOf([onWidth], "commit", () => STREAM_ID)).toBeNull();
 });
 
 test("no refusal is replayed while the page names none", () => {
