@@ -3,8 +3,8 @@
 // src/main/test-fixtures/: `GET /health`, and the control operations over the control WebSocket
 // `/control/ws` (and `POST /control`) — `describe_runtime`, which names the machine,
 // `list_streams`, `graph`, `logs`, what opening a project reads, and the graph and change
-// subscriptions — and the queued project actions `stop_playback` and `remove_project`, changing its
-// listing as the runtime does once an action finishes. It sends no notification. The WebSocket is
+// subscriptions — and the queued project action `remove_project`, changing its listing as the
+// runtime does once the action finishes. It sends no notification. The WebSocket is
 // served by the tests' fake runtime, which node runs as TypeScript with its types stripped.
 // Usage: node tatolabd-local-api-stand-in.mjs <socket>
 import { readFileSync } from "node:fs";
@@ -128,27 +128,17 @@ function workOnTheStreamAction(listing, state, step, finish) {
   return action;
 }
 
-/** A project action as the runtime queues it, answered as recorded, or refused in the words recorded for its case. */
-function projectActionAnswer(requestId, toolName, toolArguments) {
+/** `remove_project` as the runtime queues it, answered as recorded, or refused in the words recorded for a project it holds no stream of. */
+function projectRemovalAnswer(requestId, toolArguments) {
   const streamsOfTheProject = listedStreams.streams.filter((listedStream) => listedStream.location?.project_directory === toolArguments.project_directory);
-  if (toolName === "remove_project") {
-    if (streamsOfTheProject.length === 0) return answerLine(requestId, recordedToolText("local-api-remove-project-refusal-for-a-project-the-runtime-holds-no-stream-of.json"), true);
-    let action = "";
-    for (const listing of streamsOfTheProject) {
-      action = workOnTheStreamAction(listing, "stopping", "stopping", () => {
-        listedStreams.streams = listedStreams.streams.filter((listedStream) => listedStream !== listing);
-        return {};
-      });
-    }
-    return answerLine(requestId, JSON.stringify({ action, project_directory: toolArguments.project_directory }, null, 2));
-  }
-  const runningStreamsOfTheProject = streamsOfTheProject.filter((listedStream) => listedStream.state === "running");
-  if (runningStreamsOfTheProject.length === 0) {
-    const recordedRefusal = recordedToolText("local-api-stop-playback-refusal-for-the-stopped-project-pattern.json");
-    return answerLine(requestId, recordedRefusal.replaceAll(`${STAND_IN_PROJECTS_FOLDER}/pattern`, toolArguments.project_directory), true);
-  }
+  if (streamsOfTheProject.length === 0) return answerLine(requestId, recordedToolText("local-api-remove-project-refusal-for-a-project-the-runtime-holds-no-stream-of.json"), true);
   let action = "";
-  for (const listing of runningStreamsOfTheProject) action = workOnTheStreamAction(listing, "stopping", "stopping", () => ({ state: "stopped" }));
+  for (const listing of streamsOfTheProject) {
+    action = workOnTheStreamAction(listing, "stopping", "stopping", () => {
+      listedStreams.streams = listedStreams.streams.filter((listedStream) => listedStream !== listing);
+      return {};
+    });
+  }
   return answerLine(requestId, JSON.stringify({ action, project_directory: toolArguments.project_directory }, null, 2));
 }
 
@@ -185,7 +175,7 @@ function answerLine(requestId, toolResultText, isError = false) {
 /** The answer to one control call, as the runtime gives it over the WebSocket or `POST /control`. */
 function answerTheCall({ id: requestId, method: name, params: toolArguments = {} }) {
   if (name === "list_streams") return answerLine(requestId, JSON.stringify(listedStreams));
-  if (name === "stop_playback" || name === "remove_project") return projectActionAnswer(requestId, name, toolArguments);
+  if (name === "remove_project") return projectRemovalAnswer(requestId, toolArguments);
   if (name === "graph") {
     const isTheStreamLoaded = listingOf(toolArguments.stream)?.node_count != null;
     if (isTheStreamLoaded) return answerLine(requestId, recordedGraphResultText.replace(`"stream":"${RECORDED_GRAPH_STREAM}"`, `"stream":${JSON.stringify(toolArguments.stream)}`));

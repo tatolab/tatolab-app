@@ -2,6 +2,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OpenProjectReading, RecentProject } from "../shared/tatolab_backend_contract";
+import type { TatolabBackend } from "./backend/tatolab_backend";
 import { PULSE_STAGE_PROJECT_DESCRIPTION } from "../../mock/mock_pulse_stage_sample";
 import { removeTheKeydownListenersOfEarlierWindows, hideTheWindowsOfEarlierTestsAndLetTheirReadsSettle, mountedWindowOverTheMock, textOf, pressAsAPointerDoes, PULSE_STAGE_FOLDER, CAMERA_PROJECT, coreViewPage, inTheCoreView, projectsWindowNewProjectButton, AREAS_OF_THE_COMPOSITION_LAYOUT, AREAS_OF_THE_EDIT_LAYOUT, theAreasShownAre, cleanUpTheWindowsOfEarlierTests } from "./tatolab_window_view_test_support";
 
@@ -12,6 +13,12 @@ vi.mock("@tatolab/tato-app-view-sdk/design_system/support/code_text_editor_monac
 });
 
 afterEach(cleanUpTheWindowsOfEarlierTests);
+
+/** The states the runtime lists each stream of the project whose folder ends in `folderEnding` in, as the backend's status says. */
+async function statesOfTheStreamsListedIn(backend: TatolabBackend, folderEnding: string): Promise<string[]> {
+  const { streams } = await backend.getTatolabStatus();
+  return (streams ?? []).filter((listedStream) => listedStream.location?.project_directory.endsWith(folderEnding) === true).map((listedStream) => listedStream.state);
+}
 
 describe("the studio", () => {
   it("shows the Projects window with no project open, its recent projects as cards, and opens the one chosen on its stream", async () => {
@@ -322,8 +329,8 @@ describe("the studio", () => {
     expect(document.querySelectorAll("[data-projects-project]")).toHaveLength(5);
   });
 
-  it("imports a project .zip from New project's menu on a sheet named after the zip, and opens the project made, which runs with Play never pressed", async () => {
-    await mountedWindowOverTheMock("state=running&project=none");
+  it("imports a project .zip from New project's menu on a sheet named after the zip, and opens the project made, which runs with nothing pressed", async () => {
+    const { backend } = await mountedWindowOverTheMock("state=running&project=none");
     pressAsAPointerDoes(await screen.findByRole("button", { name: "More ways to start a project" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: /Import project \.zip…/ }));
 
@@ -340,7 +347,7 @@ describe("the studio", () => {
     expect(document.querySelector("[data-new-project-sheet]")).toBeNull();
     expect(document.querySelector("[data-projects]")).toBeNull();
     await waitFor(() => expect(document.querySelector('[data-stream-preview-state="preparing"]')).not.toBeNull(), { timeout: 4000 });
-    await waitFor(() => expect(document.querySelector("[data-studio-player-control]")?.closest("[data-studio-split-menu-button]")?.hasAttribute("data-live")).toBe(true), { timeout: 8000 });
+    await waitFor(async () => expect(await statesOfTheStreamsListedIn(backend, "/halftone-webcam-main")).toEqual(["running"]), { timeout: 8000 });
   }, 15_000);
 
   it("keeps the Import project sheet open with the runtime's words when it refuses the zip, and a cancelled dialog opens no sheet", async () => {
@@ -451,33 +458,17 @@ describe("the studio", () => {
     await waitFor(() => expect(streamTabs.getByRole("tab").textContent).toBe("main"));
   });
 
-  it("shows a project made from New project loading, then live, its Preview saying the stream is preparing and its player control never offering Play", async () => {
-    await mountedWindowOverTheMock("state=running&project=none");
+  it("shows a project made from New project loading, then running with nothing pressed, its Preview saying the stream is preparing", async () => {
+    const { backend } = await mountedWindowOverTheMock("state=running&project=none");
     fireEvent.click(await projectsWindowNewProjectButton());
     await waitFor(() => document.querySelector<HTMLInputElement>("[data-new-project-name]") ?? expect.unreachable("no New project sheet"));
-    const playerControlLabelsSeen = new Set<string>();
-    const previewStatesSeen = new Set<string>();
-    const noteThePlayerControl = () => {
-      const label = document.querySelector<HTMLElement>("[data-studio-player-control]")?.getAttribute("aria-label");
-      if (label !== null && label !== undefined) playerControlLabelsSeen.add(label);
-      const previewState = document.querySelector<HTMLElement>("[data-stream-preview-state]")?.dataset.streamPreviewState;
-      if (previewState !== undefined) previewStatesSeen.add(previewState);
-    };
-    const playerControlWatch = new MutationObserver(noteThePlayerControl);
-    playerControlWatch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-label", "data-studio-player-control", "data-stream-preview-state"] });
-    try {
-      fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
-      await theAreasShownAre(AREAS_OF_THE_COMPOSITION_LAYOUT);
-      await waitFor(() => expect(document.querySelector('[data-stream-preview-state="preparing"]')?.textContent).toMatch(/^main is preparing/), { timeout: 4000 });
-      await waitFor(() => expect(document.querySelector("[data-studio-player-control]")?.closest("[data-studio-split-menu-button]")?.hasAttribute("data-live")).toBe(true), { timeout: 8000 });
-      noteThePlayerControl();
-    } finally {
-      playerControlWatch.disconnect();
-    }
+    await theAreasShownAre(AREAS_OF_THE_COMPOSITION_LAYOUT);
+    await waitFor(() => expect(document.querySelector('[data-stream-preview-state="preparing"]')?.textContent).toMatch(/^main is preparing/), { timeout: 4000 });
+    await waitFor(async () => expect(await statesOfTheStreamsListedIn(backend, "/Untitled project 2")).toEqual(["running"]), { timeout: 8000 });
     await waitFor(() => expect(document.querySelector("[data-stream-preview-state]")?.getAttribute("data-stream-preview-state")).toBe("no_view_node"), { timeout: 4000 });
-    expect([...playerControlLabelsSeen].filter((label) => label.startsWith("Play"))).toEqual([]);
-    expect(playerControlLabelsSeen.has("Pause the project")).toBe(true);
+    expect(document.querySelector("[data-studio-player-control]")).toBeNull();
   }, 15_000);
 
   it("opens the Activity panel as a new project's packages sync, naming each package uv downloads, and keeps how many it installed and each package once it ends", async () => {

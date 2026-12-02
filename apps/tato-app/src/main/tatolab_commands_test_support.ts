@@ -53,7 +53,6 @@ import {
   tatolabAppLogAsEffectsLogger,
   type StudioServices,
 } from "./studio_runtime.js";
-import { projectPlaybackAsListed } from "../shared/project_playback.js";
 import { runtimeControlLayer } from "./runtime_control_layer.js";
 import { StreamActionsNoticed } from "./stream_action_changes_followed_for_the_status.js";
 import type { RuntimeControl } from "./tatolab_runtime_control_operation_call.js";
@@ -200,7 +199,6 @@ export function studioServicesLayerForTest(overrides: StudioServicesOfATest = {}
       aStreamIsListedFrom: overrides.aStreamIsListedFrom ?? ((projectFolder) => (overrides.streamAssetsOfTheProject?.(projectFolder).size ?? 0) > 0),
       theProjectIsListedOpen: overrides.theProjectIsListedOpen ?? (() => false),
       listedStream: overrides.listedStream ?? (() => null),
-      playbackOfTheProject: (projectFolder) => projectPlaybackAsListed([], projectFolder),
     }),
     Layer.succeed(SystemMediaAccessAhead, { askForTheDevicesTheViewsDeclare: () => Effect.void }),
     Layer.succeed(StatusRounds, { requestARound: overrides.requestARound ?? Effect.void, lastStatusWaitingUpTo: () => Effect.succeed(null) }),
@@ -416,6 +414,8 @@ export async function sharedStateOverFakes(
 export const RECORDED_PATTERN_PROJECT = "/tmp/tatolab-proof-projects/pattern";
 /** The action of the recorded `reload_project` answer of the pattern project. */
 export const RECORDED_PATTERN_RELOAD_ACTION = "Rhrb4oumhnnzujbb137ivd7ah-7";
+/** The hallways project the recorded `list_streams` answer lists running. */
+export const RECORDED_HALLWAYS_PROJECT = "/tmp/tatolab-proof-projects/hallways";
 /** The lobby project the recorded answers name. */
 export const RECORDED_LOBBY_PROJECT = "/tmp/tatolab-proof-projects/lobby";
 /** The action of the recorded `open_project` answer of the lobby project. */
@@ -454,13 +454,9 @@ export async function aLocalApiQueuingEachProjectAction(openRefusedWith: Buffer 
     switch (method) {
       case "open_project":
         return openRefusedWith ?? controlOperationResultResponse({ action: `${method}-1`, project_directory: projectDirectory });
-      case "start_playback":
       case "reload_project":
-      case "stop_playback":
+      case "close_project":
         return controlOperationResultResponse({ action: `${method}-1`, project_directory: projectDirectory });
-      case "pause_playback":
-      case "resume_playback":
-        return controlOperationResultResponse({ project_directory: projectDirectory, streams: ["hallways-main-80cbae"] });
       default:
         return null;
     }

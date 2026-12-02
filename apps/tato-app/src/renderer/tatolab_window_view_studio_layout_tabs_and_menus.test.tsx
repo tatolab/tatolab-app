@@ -435,32 +435,16 @@ describe("the studio", () => {
     await theAreasShownAre(["stream-graph"]);
   });
 
-  it("pauses, resumes and stops the project from the title row's player control, which follows the playback the runtime lists", async () => {
-    await mountedWindowOverTheMock("state=running");
-    const playerControl = () => document.querySelector<HTMLElement>("[data-studio-player-control]") ?? expect.unreachable("no player control");
-    await waitFor(() => expect(playerControl().dataset.studioPlayerControl).toBe("pause"));
-    expect(playerControl().getAttribute("aria-label")).toBe("Pause the project");
+  it("draws no player control in the title row and no Run menu on Linux, and leaves F5 and Shift F5 to the page", async () => {
+    await mountedWindowOverTheMock("platform=linux&state=running");
+    await theAreasShownAre(AREAS_OF_THE_EDIT_LAYOUT);
+    const titleRow = document.querySelector<HTMLElement>("[data-studio-title-row]") ?? expect.unreachable("no title row");
+    expect(titleRow.querySelector("[data-studio-player-control], [data-studio-split-menu-button]")).toBeNull();
+    expect(within(titleRow).queryByRole("button", { name: /Play|Pause|Stop|Resume/ })).toBeNull();
+    expect([...document.querySelectorAll<HTMLElement>("[data-studio-menu]")].map((menu) => menu.dataset.studioMenu)).toEqual(["File", "Edit", "Add", "Stream", "Window", "Help"]);
 
-    fireEvent.click(playerControl());
-    await waitFor(() => expect(playerControl().getAttribute("aria-label")).toBe("Resume the project"));
-
-    pressAsAPointerDoes(document.querySelector<HTMLElement>("[data-studio-player-control-menu]") ?? expect.unreachable("no player control menu"));
-    expect((await screen.findByRole("menuitem", { name: /^Pause/ })).getAttribute("aria-disabled")).toBe("true");
-    fireEvent.click(await screen.findByRole("menuitem", { name: /^Stop/ }));
-    await waitFor(() => expect(playerControl().getAttribute("aria-label")).toBe("Play the project"));
-    expect(playerControl().closest("[data-studio-split-menu-button]")?.hasAttribute("data-live")).toBe(false);
-  });
-
-  it("sends F5 and Shift F5 only while the playback offers the step each one takes", async () => {
-    const playTheProject = vi.fn(() => Promise.resolve());
-    const stopTheProject = vi.fn(() => Promise.resolve());
-    await mountedWindowOverTheMock("state=running", { runOpenProject: playTheProject, stopOpenProject: stopTheProject });
-    await waitFor(() => expect(document.querySelector<HTMLElement>("[data-studio-player-control]")?.dataset.studioPlayerControl).toBe("pause"));
-
-    fireEvent.keyDown(document, { key: "F5" });
-    expect(playTheProject).not.toHaveBeenCalled();
-    fireEvent.keyDown(document, { key: "F5", shiftKey: true });
-    expect(stopTheProject).toHaveBeenCalledOnce();
+    expect(fireEvent.keyDown(document, { key: "F5" })).toBe(true);
+    expect(fireEvent.keyDown(document, { key: "F5", shiftKey: true })).toBe(true);
   });
 
   it("hides the layout's left and right areas from the title row's buttons, reshapes it from the layout menu, and saves it as a preset", async () => {
@@ -515,7 +499,6 @@ describe("the studio", () => {
       ["Edit", null],
       ["Add", null],
       ["Stream", null],
-      ["Run", null],
       ["View", null],
       ["Window", "window"],
       ["Help", "help"],

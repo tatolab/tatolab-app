@@ -64,57 +64,14 @@ describe("the mock backend's stream actions", () => {
     ]);
   });
 
-  it("queues one stop of the open project, listing each of its running streams stopping, then stopped, and no stream of another project", async () => {
-    const { backend, streamsAfterEachChange } = await runningMockBackend();
-
-    const stopping = await streamsAfterEachChange(() => backend.stopOpenProject());
-    expect(stopping.answer).toEqual({ queued: true });
-    const stopAction = listingWithTheId(stopping.streams, MAIN)?.action;
-    expect(stopAction).toMatch(/^Rmockruntime7f3k2q9x4w1b8n-\d+$/);
-    expect(listingWithTheId(stopping.streams, MAIN)).toMatchObject({ state: "stopping", step: "stopping" });
-    expect(listingWithTheId(stopping.streams, RECORDER)).toMatchObject({ state: "stopping", action: stopAction });
-    expect(listingWithTheId(stopping.streams, CAMERA)).toMatchObject({ state: "running" });
-    const stopped = await streamsAfterEachChange(() => Promise.resolve(), 1000);
-    expect(listingWithTheId(stopped.streams, MAIN)).toMatchObject({ state: "stopped", action: null, step: null });
-    expect(listingWithTheId(stopped.streams, RECORDER)).toMatchObject({ state: "stopped" });
-    expect(listingWithTheId(stopped.streams, CAMERA)).toMatchObject({ state: "running" });
-  });
-
-  it("pauses every running stream of the open project at once, resumes them on Live, and stops a paused project", async () => {
-    const { backend, streamsAfterEachChange } = await runningMockBackend();
-
-    const paused = await streamsAfterEachChange(() => backend.pauseOpenProject());
-    expect(paused.answer).toEqual({ queued: true });
-    expect(listingWithTheId(paused.streams, MAIN)).toMatchObject({ state: "paused", action: null });
-    expect(listingWithTheId(paused.streams, RECORDER)).toMatchObject({ state: "paused" });
-    expect(listingWithTheId(paused.streams, CAMERA)).toMatchObject({ state: "running" });
-    const resumed = await streamsAfterEachChange(() => backend.runOpenProject());
-    expect(resumed.answer).toEqual({ queued: true });
-    expect(listingWithTheId(resumed.streams, MAIN)).toMatchObject({ state: "running" });
-    expect(listingWithTheId(resumed.streams, RECORDER)).toMatchObject({ state: "running" });
-    await streamsAfterEachChange(() => backend.pauseOpenProject());
-    await streamsAfterEachChange(() => backend.stopOpenProject());
-    const stopped = await streamsAfterEachChange(() => Promise.resolve(), 1000);
-    expect(listingWithTheId(stopped.streams, MAIN)).toMatchObject({ state: "stopped" });
-    const pausedWhileStopped = await streamsAfterEachChange(() => backend.pauseOpenProject());
-    expect(pausedWhileStopped.answer).toEqual({
-      refusal: expect.stringMatching(/^Runtime error: no stream of the project in \/Users\/jonathanf\/streams\/pulse-stage plays, so there is none to pause; `start_playback` plays it\. Loaded: /),
-    });
-    await streamsAfterEachChange(() => backend.runOpenProject());
-    const playedAgain = await streamsAfterEachChange(() => Promise.resolve(), 3000);
-    expect(listingWithTheId(playedAgain.streams, MAIN)).toMatchObject({ state: "running" });
-    expect(listingWithTheId(playedAgain.streams, RECORDER)).toMatchObject({ state: "running" });
+  it("answers no run, pause or stop of a project, as the runtime's playback operations are gone from the app", async () => {
+    const { backend } = await runningMockBackend();
+    expect(Object.keys(backend).filter((method) => /^(run|pause|stop|resume)OpenProject$|Playback/.test(method))).toEqual([]);
   });
 
   it("refuses what the runtime refuses, in words shaped as the runtime's", async () => {
     const { backend, streamsAfterEachChange } = await runningMockBackend();
 
-    await streamsAfterEachChange(() => backend.stopOpenProject());
-    await streamsAfterEachChange(() => Promise.resolve(), 1000);
-    const stoppedTwice = await streamsAfterEachChange(() => backend.stopOpenProject());
-    expect(stoppedTwice.answer).toEqual({
-      refusal: expect.stringMatching(/^Runtime error: no stream of the project in \/Users\/jonathanf\/streams\/pulse-stage plays, so there is none to stop; `start_playback` plays it\. Loaded: /),
-    });
     const removedAFolderOfNoStream = await streamsAfterEachChange(() => backend.removeProject("/Users/jonathanf/streams/nothing-here"));
     expect(removedAFolderOfNoStream.answer).toEqual({
       refusal: expect.stringMatching(/^Resource not found: this runtime holds no stream of the project in \/Users\/jonathanf\/streams\/nothing-here, so there is none to remove\. Loaded: /),

@@ -6,9 +6,6 @@ import { Option } from "effect";
 import type { FailedProjectStreamAction, ListedStream, NewProjectDefaults, OpenProjectReading, PoppedOutView, ProjectArchiveChosenToImport, TatolabStatus } from "../../shared/tatolab_backend_contract";
 import type { ModuleManagerSectionAsked, ModulesShown } from "../../shared/tatolab_electron_bridge_contract";
 import type { RecentProjectChangeRefusal } from "../presentation/projects_presentation";
-import { projectPlaybackAsListed } from "../../shared/project_playback";
-import { NO_PROJECT_OPEN_REASON } from "./studio_menu_bar_model";
-import type { ProjectPlaybackAskedFor, ProjectPlaybackReading } from "../presentation/project_playback_presentation";
 import { presentRuntimeOfAnotherAge, runtimeOfAnotherAgeShownFor } from "../presentation/runtime_of_another_age_presentation";
 import { presentRuntimeStatus } from "../presentation/runtime_presentation";
 import type { SettingsSection } from "../presentation/settings_presentation";
@@ -66,14 +63,6 @@ export function listedStreamsReadingOf(status: TatolabStatus): ListedStreamsRead
   if (runtimeOfAnotherAge !== null) return { kind: "not_listed", because: presentRuntimeOfAnotherAge(runtimeOfAnotherAge).title };
   if (runtimeStatus.runtimeState === "running" && status.streams_not_listed_because !== null) return { kind: "listing_failed", because: status.streams_not_listed_because };
   return { kind: "not_listed", because: runtimeStatus.banner?.title ?? runtimeStatus.shortLabel };
-}
-
-/** The playback of the open project as the runtime lists its streams in `status`, or why it lists none now, or that no project is open. */
-export function projectPlaybackReadingOf(status: TatolabStatus, openProject: OpenProjectReading): ProjectPlaybackReading {
-  const projectFolder = openProjectFolderOf(openProject);
-  if (projectFolder === null) return { kind: "not_listed", because: NO_PROJECT_OPEN_REASON };
-  const listedStreamsReading = listedStreamsReadingOf(status);
-  return listedStreamsReading.kind === "listed" ? { kind: "listed", listed: projectPlaybackAsListed(listedStreamsReading.streams, projectFolder) } : { kind: "not_listed", because: listedStreamsReading.because };
 }
 
 /** A stream of the open project the runtime lists failed, and why in its own words; `null` when it gives no reason. */
@@ -153,9 +142,7 @@ export class StudioWindowModel {
   readonly layoutPresetNameAsked = new WatchedStudioValue(false);
   /** What views of each type were last opened on, by view type id. */
   readonly viewsOpenedOn = new WatchedStudioValue<Readonly<Record<string, ViewOpenedOnAsked>>>({});
-  /** Why the last run, pause or stop of the open project was refused, until it is dismissed or another is asked for. */
-  readonly projectPlaybackRefusal = new WatchedStudioValue<{ asked_to: ProjectPlaybackAskedFor; because: string } | null>(null);
-  /** Why Run › Reload project was refused, in the words of what refused it; `null` while nothing was. */
+  /** Why File › Reload project was refused, in the words of what refused it; `null` while nothing was. */
   readonly projectReloadRefusal = new WatchedStudioValue<string | null>(null);
   /** Why the person's last undo or redo was refused, in the runtime's words, until it is dismissed or another is asked for. */
   readonly projectEditRefusal = new WatchedStudioValue<{ asked_to: "undo" | "redo"; because: string } | null>(null);

@@ -350,7 +350,7 @@ export interface StreamAssetCreated {
   stream_asset: string;
 }
 
-/** What `open_project`, `start_playback` and `reload_project` answer at once: the action each queued, and the project's folder. */
+/** What `open_project` and `reload_project` answer at once: the action each queued, and the project's folder. */
 export interface ProjectStreamActionQueued {
   action: string;
   project_directory: string;
@@ -688,7 +688,7 @@ export type SystemMenuBarItems = "app_services_hide_and_quit" | "text_editing" |
 /** The menus macOS treats as its own: the app menu, named for the app whatever its label; the Window menu, which lists the open windows; and the Help menu, which holds the menu search. */
 export type SystemMenuOfTheDesktop = "app" | "window" | "help";
 
-/** One entry of a studio menu as the window sends it to the system menu bar: a command (dim, saying why, while `unavailable_because` is set), one of a set of choices, a submenu, a hairline, or items the desktop draws. `entry_id` is what `tatolab-system-menu-bar-entry-chosen` names when the person chooses it; `shortcut_hint` is the key cap the window shows, as `⌘O`, `F5` or `Shift F5`. */
+/** One entry of a studio menu as the window sends it to the system menu bar: a command (dim, saying why, while `unavailable_because` is set), one of a set of choices, a submenu, a hairline, or items the desktop draws. `entry_id` is what `tatolab-system-menu-bar-entry-chosen` names when the person chooses it; `shortcut_hint` is the key cap the window shows, as `⌘O`, `Ctrl W` or `Shift A`. */
 export type SystemMenuBarEntry =
   | { kind: "command"; entry_id: string; label: string; shortcut_hint: string | null; unavailable_because: string | null }
   | { kind: "choice"; entry_id: string; label: string; shortcut_hint: string | null; is_chosen: boolean }

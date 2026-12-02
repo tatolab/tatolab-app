@@ -221,6 +221,7 @@ async function aFakeRuntimeChangingProjects(options: {
   const deletionsQueued: string[] = [];
   const removalsQueued: string[] = [];
   const projectsReloaded: string[] = [];
+  const projectsClosed: string[] = [];
   let listedStreams = options.listedStreams ?? [];
   let removalQueuedLast: { kind: "delete" | "remove"; projectDirectory: string } | null = null;
   const assetsImported: Array<{ projectDirectory: string; source: string; assetPath: string }> = [];
@@ -242,6 +243,9 @@ async function aFakeRuntimeChangingProjects(options: {
         recordALoadFromScratch("reload_project", params, projectDirectory);
         projectsReloaded.push(projectDirectory);
         return answered({ action: `reload-${projectsReloaded.length}`, project_directory: projectDirectory });
+      case "close_project":
+        projectsClosed.push(projectDirectory);
+        return answered({ action: `close-${projectsClosed.length}`, project_directory: projectDirectory });
       case "remove_project":
         if (!listedStreams.some((listed) => listed.projectDirectory === projectDirectory)) return refused(`remove_project failed: this runtime holds no stream of the project in ${projectDirectory}`);
         removalsQueued.push(projectDirectory);
@@ -363,7 +367,7 @@ async function aFakeRuntimeChangingProjects(options: {
     }
   });
   localApisStarted.push(localApi);
-  return { localApi, deletionsQueued, removalsQueued, projectsReloaded, assetsImported, projectsOpened, projectDirectoriesCreated, loadsFromScratch, describedDeletions: () => describedDeletions };
+  return { localApi, deletionsQueued, removalsQueued, projectsReloaded, projectsClosed, assetsImported, projectsOpened, projectDirectoriesCreated, loadsFromScratch, describedDeletions: () => describedDeletions };
 }
 
 /** A runtime that names a project from its folder's `tatolab-project.json`, as `list_assets` does, and lists the imports in `importFolders()`, or answers none. */
@@ -612,6 +616,7 @@ export async function anOpenProject(options: {
     deletionsQueued: runtime.deletionsQueued,
     removalsQueued: runtime.removalsQueued,
     projectsReloaded: runtime.projectsReloaded,
+    projectsClosed: runtime.projectsClosed,
     loadsFromScratch: runtime.loadsFromScratch,
     describedDeletions: runtime.describedDeletions,
     studioWindowsClosed,
