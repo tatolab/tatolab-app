@@ -566,3 +566,14 @@ test("a_failed_node_shows_its_own_error_ahead_of_a_failure_the_window_names_in_n
   };
   expect(streamGraphCanvasContents(failing, NONE_DESCRIBED, null, null, condition).nodes[1]?.condition).toEqual({ look: "failed", failed_because: "it fell over" });
 });
+
+test("a_card_names_no_type_beside_its_title_that_is_an_id", () => {
+  const cards = streamGraphCanvasContents(
+    { ...GRAPH, links: [], nodes: [graphNode("audio-video-preview", [], [], { type: "studio.views:3c8e1f47-9a2d-4b6e-8f10-2c3d4e5f6a7b" }), graphNode("glow", [], [])] },
+    NONE_DESCRIBED,
+  ).nodes;
+  expect(cards.map((card) => [card.node_id, card.type_name])).toEqual([
+    ["audio-video-preview", null],
+    ["glow", "Effect"],
+  ]);
+});

@@ -149,11 +149,10 @@ g[data-pin-type="untyped"] { --node-graph-pin-colour: var(--studio-graph-link); 
 }
 .node-graph-canvas .react-flow__handle.node-graph-pin[data-linked],
 .node-graph-pin-mark { background: var(--node-graph-pin-colour, var(--studio-graph-pin)); }
+/* Where a folded row's sockets meet at one place, a linked one sits on top, where its wire meets the row. */
+[data-node-graph-sockets-meet] > .react-flow__handle.node-graph-pin[data-linked] { z-index: 1; }
 /* The empty slot of a pin group that follows its wires: a dashed socket, which a wire dropped on it fills. */
 .node-graph-canvas .react-flow__handle.node-graph-pin[data-empty-slot]:not([data-linked]) { border-style: dashed; opacity: 0.5; }
-.node-graph-canvas .react-flow__handle.node-graph-pin[data-pin-flow="stream"],
-.node-graph-pin-of-a-preview[data-pin-flow="stream"],
-.node-graph-pin-mark[data-pin-flow="stream"] { border-radius: 2px; }
 /* A trigger is an arrow pointing the way its messages go, drawn on the socket's pseudo-elements so the socket keeps its
    square hit box; unlinked, a smaller arrow in the card's colour, set in by the same width all round, hollows it. */
 .node-graph-canvas .react-flow__handle.node-graph-pin[data-pin-flow="trigger"],
