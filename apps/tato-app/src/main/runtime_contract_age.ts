@@ -5,7 +5,7 @@
 // it was read of.
 
 import { Effect } from "effect";
-import type { RuntimeOfAnotherAge, RuntimeOfAnotherAgeRemedy } from "../shared/tatolab_backend_contract.js";
+import type { RuntimeOfAnotherAge, RuntimeOfAnotherAgeRemedy, TatoStudioCameraState } from "../shared/tatolab_backend_contract.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import type { RuntimeControlFailure } from "./runtime_control_failures.js";
 import { RuntimeControl, type ControlContractVersionMismatch } from "./tatolab_runtime_control_operation_call.js";
@@ -73,14 +73,22 @@ export function readTheRuntimesContractAge(howTheRuntimeRuns: HowTheRunningRunti
 export interface TheAnsweringRuntime {
   readonly identity: string | null;
   readonly machineName: Result<string, RuntimeControlFailure>;
+  /** Tato Studio Camera's state as the runtime describes it, `null` when it could not be read or the runtime is older than control contract revision 5.4. */
+  readonly tatoStudioCamera: TatoStudioCameraState | null;
 }
 
-/** Read which runtime answers, and its machine's name, from one `describe_runtime`; every failure is a reading. */
+/** Read which runtime answers, its machine's name and Tato Studio Camera's state, from one `describe_runtime`; every failure is a reading. */
 export function readTheAnsweringRuntime(): Effect.Effect<TheAnsweringRuntime, never, RuntimeControl> {
   return Effect.gen(function* () {
     const runtimeControl = yield* RuntimeControl;
     return yield* runtimeControl.call("describe_runtime", {}).pipe(
-      Effect.map((runtimeDescription): TheAnsweringRuntime => ({ identity: `build ${runtimeDescription.build_id}`, machineName: succeeded(runtimeDescription.machine) })),
+      Effect.map(
+        (runtimeDescription): TheAnsweringRuntime => ({
+          identity: `build ${runtimeDescription.build_id}`,
+          machineName: succeeded(runtimeDescription.machine),
+          tatoStudioCamera: runtimeDescription.tato_studio_camera ?? null,
+        }),
+      ),
       Effect.catch((failure) =>
         Effect.succeed<TheAnsweringRuntime>({
           identity:
@@ -88,6 +96,7 @@ export function readTheAnsweringRuntime(): Effect.Effect<TheAnsweringRuntime, ne
               ? `release ${failure.mismatch.runtime_version} at contract ${failure.mismatch.runtime_contract_version}.${failure.mismatch.runtime_contract_revision}`
               : null,
           machineName: failedWith(failure),
+          tatoStudioCamera: null,
         }),
       ),
     );

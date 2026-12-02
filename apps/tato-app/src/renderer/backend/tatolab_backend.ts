@@ -120,6 +120,8 @@ export interface TatolabBackend {
   answerTheAppUpdateAnnouncement(kind: TatolabAppUpdateAnnouncementKind, version: string, answer: TatolabAppUpdateAnnouncementAnswer): Promise<void>;
   /** Remember that the dialog of the warning `kind` was shown, so no window shows it again; the status's `studio_warnings` moves on. */
   dismissTheStudioWarningDialog(kind: StudioWarningKind): Promise<void>;
+  /** Open System Settings where the person allows Tato Studio Camera, rejecting with the desktop's refusal. */
+  openWhereTatoStudioCameraIsAllowed(): Promise<void>;
   /** Queue the removal of every stream the runtime holds from `projectDirectory`, resolving once it is queued and rejecting with its refusal; the streams stopping, then gone, arrive as the next statuses. */
   removeProject(projectDirectory: string): Promise<void>;
   /** Show the stream `streamId` under `displayName`, resolving once the runtime has recorded it and rejecting with its refusal; the new name arrives as the next status. */

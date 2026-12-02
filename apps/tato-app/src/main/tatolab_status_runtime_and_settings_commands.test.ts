@@ -148,11 +148,11 @@ test("dismissing_the_x11_warning_dialog_is_remembered_shown_in_the_next_status_a
   const sharedState = await sharedStateOverFakes([httpResponse("503 Service Unavailable", "text/plain", "")], "linux");
   const refreshRequests = vi.spyOn(sharedState.statusPublisher, "requestRefresh");
   const commandHandlers = commandHandlersOver(sharedState);
-  expect(sharedState.studioWarnings.warningsNow()).toEqual([{ kind: "viewer_frames_copied_on_x11", first_open_dialog_due: true }]);
+  expect(sharedState.studioWarnings.warningsNow()).toEqual([{ kind: "viewer_frames_copied_on_x11", first_open_dialog_due: true, detail: null }]);
 
   expect(await commandHandlers.dismiss_the_studio_warning_dialog({ kind: "viewer_frames_copied_on_x11" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
   expect(refreshRequests).toHaveBeenCalledTimes(1);
-  expect(sharedState.studioWarnings.warningsNow()).toEqual([{ kind: "viewer_frames_copied_on_x11", first_open_dialog_due: false }]);
+  expect(sharedState.studioWarnings.warningsNow()).toEqual([{ kind: "viewer_frames_copied_on_x11", first_open_dialog_due: false, detail: null }]);
   expect(await commandHandlers.dismiss_the_studio_warning_dialog({ kind: "slow_disk" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: expect.stringMatching(/^dismiss_the_studio_warning_dialog: /),

@@ -114,6 +114,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "set_developer_mode",
   "set_tatolab_app_update_channel",
   "dismiss_the_studio_warning_dialog",
+  "open_where_tato_studio_camera_is_allowed",
   "set_open_tatolab_at_login",
   "choose_project_folder",
   "read_open_project",
@@ -425,6 +426,8 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   set_tatolab_app_update_channel: { commandArguments: { channel: TatolabAppUpdateChannel }; answer: null };
   /** Remembers that the warning's dialog was shown, so no window shows it again; refused when that could not be remembered. */
   dismiss_the_studio_warning_dialog: { commandArguments: { kind: StudioWarningKind }; answer: null };
+  /** Answers once System Settings is asked to open where the person allows Tato Studio Camera; refused in the desktop's words, or on Linux. */
+  open_where_tato_studio_camera_is_allowed: { commandArguments: undefined; answer: null };
   /** Answers once the desktop has; refused in its words, or with why this build does not offer it. */
   set_open_tatolab_at_login: { commandArguments: { enabled: boolean }; answer: null };
   /** `chosen_in_a_file_dialog` opens the app's own file dialog and answers once the person picks or cancels; refused naming why, the choice unchanged. */

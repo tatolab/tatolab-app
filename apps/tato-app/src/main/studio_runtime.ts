@@ -208,7 +208,7 @@ export class StudioSettings extends Context.Service<
   }
 >()("tatolab-app/StudioSettings") {}
 
-/** What the app carries for this machine: the runtime it runs as its child, and the `tatolab` command it links in the home folder. */
+/** What the app carries for this machine: the runtime it runs as its child, the `tatolab` command it links in the home folder, and Tato Studio Camera. */
 export class CarriedTools extends Context.Service<
   CarriedTools,
   {
@@ -216,6 +216,8 @@ export class CarriedTools extends Context.Service<
     readonly restartTheRuntime: Effect.Effect<void, CommandRefused>;
     /** Link `~/.local/bin/tatolab` to the command the app carries; refused in words when something else holds the name or the build offers none. */
     readonly linkTheCommandLineTool: Effect.Effect<void, CommandRefused>;
+    /** Open System Settings where the person allows Tato Studio Camera, the virtual camera the carried runtime turns on; refused in the desktop's words, or on Linux. */
+    readonly openWhereTatoStudioCameraIsAllowed: Effect.Effect<void, CommandRefused>;
   }
 >()("tatolab-app/CarriedTools") {}
 
@@ -553,6 +555,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
     Layer.succeed(CarriedTools, {
       restartTheRuntime: commandAnswerOfPlainCode(() => sharedState.controller.restartTheRuntimeOnRequest()),
       linkTheCommandLineTool: commandAnswerOfPlainCode(() => sharedState.controller.linkTheCommandLineTool()),
+      openWhereTatoStudioCameraIsAllowed: commandAnswerOfPlainCode(() => sharedState.controller.openWhereTatoStudioCameraIsAllowed()),
     }),
     Layer.succeed(FileManager, { showAnExistingFolder: existingFolderOpenedBy(folderOpeners.isAnExistingFolder, (folder) => folderOpeners.openAFolderInTheFileManager(folder)) }),
     Layer.succeed(Terminal, { openInAnExistingFolder: existingFolderOpenedBy(folderOpeners.isAnExistingFolder, (folder) => folderOpeners.terminalOpenedInAFolder.openTerminalIn(folder)) }),

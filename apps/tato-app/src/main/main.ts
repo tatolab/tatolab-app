@@ -314,6 +314,7 @@ export async function startTatolabApp(
     readDeveloperMode: () => developerModeSwitch.valueNow(),
     readTheCommandLineToolVersion: () => tatolabCommandLineToolVersion.versionNow(),
     readTheStudioWarnings: () => studioWarnings.warningsNow(),
+    keepTheTatoStudioCameraState: (tatoStudioCamera) => studioWarnings.keepTheTatoStudioCameraState(tatoStudioCamera),
     whenTheRuntimeExits: () => statusPublisherOnceBuilt?.requestRefresh(),
     projectVenvSyncsOfTheFollowedStreamActions: streamActionsNoticed,
     projectStreamActionFailuresOfTheFollowedStreamActions: streamActionsNoticed,

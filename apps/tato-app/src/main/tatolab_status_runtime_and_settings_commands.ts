@@ -1,5 +1,5 @@
 import { Effect, Schema, type ManagedRuntime } from "effect";
-import { TATOLAB_APP_UPDATE_CHANNELS, type TatolabAppUpdateAnnouncementAnswer, type TatolabAppUpdateAnnouncementKind } from "../shared/tatolab_backend_contract.js";
+import { STUDIO_WARNING_KINDS, TATOLAB_APP_UPDATE_CHANNELS, type TatolabAppUpdateAnnouncementAnswer, type TatolabAppUpdateAnnouncementKind } from "../shared/tatolab_backend_contract.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import { openTheRuntimesLogFolder } from "./runtime_log_folder_opening.js";
 import { describeRuntime } from "./runtime_operations.js";
@@ -19,7 +19,7 @@ const EnabledArguments = Schema.Struct({ enabled: Schema.Boolean });
 const AppUpdateChannelArguments = Schema.Struct({ channel: Schema.Literals(TATOLAB_APP_UPDATE_CHANNELS) });
 
 /** The arguments of `dismiss_the_studio_warning_dialog`: the warning whose dialog was shown. */
-const DismissTheStudioWarningDialogArguments = Schema.Struct({ kind: Schema.Literal("viewer_frames_copied_on_x11") });
+const DismissTheStudioWarningDialogArguments = Schema.Struct({ kind: Schema.Literals(STUDIO_WARNING_KINDS) });
 
 /** `change` answered with nothing, then a status round whether it was carried out or refused, so the window sees what it changed. */
 function answeredWithNothingThenAStatusRound<Failure, Services>(change: Effect.Effect<void, Failure, Services>): Effect.Effect<null, Failure, Services | StatusRounds> {
@@ -60,6 +60,7 @@ type StatusRuntimeAndSettingsCommandName =
   | "set_developer_mode"
   | "set_tatolab_app_update_channel"
   | "dismiss_the_studio_warning_dialog"
+  | "open_where_tato_studio_camera_is_allowed"
   | "set_open_tatolab_at_login"
   | "show_menus_in_the_system_menu_bar";
 
@@ -115,6 +116,9 @@ export function statusRuntimeAndSettingsCommandHandlersOf(
     ),
     dismiss_the_studio_warning_dialog: windowCommand(studioRuntime, "dismiss_the_studio_warning_dialog", DismissTheStudioWarningDialogArguments, ({ kind }) =>
       answeredWithNothingThenAStatusRound(StudioSettings.use((studioSettings) => studioSettings.rememberTheWarningDialogWasShown(kind))),
+    ),
+    open_where_tato_studio_camera_is_allowed: windowCommand(studioRuntime, "open_where_tato_studio_camera_is_allowed", Schema.Undefined, () =>
+      CarriedTools.use((carriedTools) => carriedTools.openWhereTatoStudioCameraIsAllowed).pipe(Effect.as(null)),
     ),
     set_open_tatolab_at_login: windowCommand(studioRuntime, "set_open_tatolab_at_login", EnabledArguments, ({ enabled }) =>
       answeredWithNothingThenAStatusRound(StudioSettings.use((studioSettings) => studioSettings.setOpenTatolabAtLogin(enabled))),

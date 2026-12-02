@@ -6,6 +6,7 @@ import type {
   StreamFailureNotificationsState,
   TatolabCommandLineToolVersion,
   StudioWarning,
+  TatoStudioCameraState,
   TatolabAppBuild,
   TatolabAppUpdateAnnouncement,
   TatolabAppUpdateChannel,
@@ -19,6 +20,7 @@ import type { StreamActionsNoticed } from "./stream_action_changes_followed_for_
 import { ConditionOnsetLatch } from "./condition_onset_latch.js";
 import type { StartTheCarriedRuntimeAsAChildProcess } from "./platform/carried_runtime.js";
 import type { TatolabCommandLineToolLink } from "./platform/command_line_tool_link_in_the_home_folder.js";
+import type { SystemMediaAccess } from "./platform/system_media_access.js";
 import type { TatolabPlatformForThisBuild } from "./platform/tatolab_platform_for_this_build.js";
 import type { TatolabAppOpenedAtLogin } from "./platform/tatolab_app_opened_at_login.js";
 import type { Result } from "./result.js";
@@ -73,6 +75,8 @@ export interface TatolabAppControllerSources {
   readTheCommandLineToolVersion: () => TatolabCommandLineToolVersion;
   /** Each warning that holds now, which each status carries. */
   readTheStudioWarnings: () => StudioWarning[];
+  /** Keep Tato Studio Camera's state as the runtime describes it each round, `null` while no runtime does, which its warnings follow. */
+  keepTheTatoStudioCameraState: (tatoStudioCamera: TatoStudioCameraState | null) => void;
   /** Called each time the app's runtime exits, so the status is read again at once. */
   whenTheRuntimeExits: () => void;
   /** Each project's `.venv` sync, followed on the runtime's stream actions while it answers. */
@@ -100,6 +104,7 @@ export class TatolabAppController {
     private readonly platform: TatolabPlatform,
     private readonly carriedRuntimeRunAsTheAppsChild: CarriedRuntimeRunAsTheAppsChild,
     private readonly commandLineToolLink: TatolabCommandLineToolLink,
+    private readonly systemMediaAccess: SystemMediaAccess,
     private readonly localApiSocket: string,
     /** The runtime's control API, and Effect's logs written to the app's log. */
     private readonly studioEffectLayer: Layer.Layer<RuntimeControl>,
@@ -110,6 +115,7 @@ export class TatolabAppController {
     private readonly readDeveloperMode: () => boolean,
     private readonly readTheCommandLineToolVersion: () => TatolabCommandLineToolVersion,
     private readonly readTheStudioWarnings: () => StudioWarning[],
+    private readonly keepTheTatoStudioCameraState: (tatoStudioCamera: TatoStudioCameraState | null) => void,
     private readonly tatolabAppOpenedAtLogin: TatolabAppOpenedAtLogin,
     private readonly projectVenvSyncsOfTheFollowedStreamActions: TatolabAppControllerSources["projectVenvSyncsOfTheFollowedStreamActions"],
     private readonly projectStreamActionFailuresOfTheFollowedStreamActions: TatolabAppControllerSources["projectStreamActionFailuresOfTheFollowedStreamActions"],
@@ -130,6 +136,7 @@ export class TatolabAppController {
         sources.tatolabAppLog,
       ),
       sources.platformForThisBuild.commandLineToolLink,
+      sources.platformForThisBuild.systemMediaAccess,
       sources.platformForThisBuild.localApiSocket,
       Layer.merge(runtimeControlLayer(sources.platformForThisBuild.localApiSocket, LOCAL_API_REQUEST_TIMEOUT_MS), tatolabAppLogAsEffectsLogger(sources.tatolabAppLog)),
       sources.readTheAppUpdateState,
@@ -139,6 +146,7 @@ export class TatolabAppController {
       sources.readDeveloperMode,
       sources.readTheCommandLineToolVersion,
       sources.readTheStudioWarnings,
+      sources.keepTheTatoStudioCameraState,
       sources.platformForThisBuild.tatolabAppOpenedAtLogin,
       sources.projectVenvSyncsOfTheFollowedStreamActions,
       sources.projectStreamActionFailuresOfTheFollowedStreamActions,
@@ -158,6 +166,11 @@ export class TatolabAppController {
   async linkTheCommandLineToolUnlessSomethingElseHoldsTheName(): Promise<void> {
     const commandLineToolLink = await this.commandLineToolLink.observeTheLink();
     if (commandLineToolLink.kind === "not_linked") await this.linkTheCommandLineTool();
+  }
+
+  /** Open where the person allows Tato Studio Camera; refused where the system has no such place. */
+  openWhereTatoStudioCameraIsAllowed(): Promise<Result<void, string>> {
+    return this.systemMediaAccess.openWhereTatoStudioCameraIsAllowed();
   }
 
   /** "Restart runtime": stop the app's runtime and start it again; refused for a runtime the app did not start. */
@@ -203,7 +216,9 @@ export class TatolabAppController {
         contractAgeReading = await this.contractAgeOfTheRunningRuntime.answer(() => this.askTheRuntimeItsContractAge());
       }
       machineName = this.keepTheMachineName(theAnsweringRuntime.machineName);
+      this.keepTheTatoStudioCameraState(theAnsweringRuntime.tatoStudioCamera);
     } else {
+      this.keepTheTatoStudioCameraState(null);
       this.forgetWhatWasAskedOfTheRuntime();
       this.identityOfTheAnsweringRuntime = null;
     }

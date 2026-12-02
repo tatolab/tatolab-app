@@ -58,7 +58,7 @@ test("the_status_and_a_log_page_serialize_exactly_as_the_window_reads_them", asy
       '"stream_failure_notifications":{"enabled":true,"shown_by_this_desktop":true},' +
       '"developer_mode":false,' +
       '"open_at_login":{"kind":"off"},"command_line_tool_version":{"kind":"read","version":"0.55.2"},' +
-      '"studio_warnings":[{"kind":"viewer_frames_copied_on_x11","first_open_dialog_due":true}]}',
+      '"studio_warnings":[{"kind":"viewer_frames_copied_on_x11","first_open_dialog_due":true,"detail":null}]}',
   );
 
   const page = projectLogRecordsPageFromTheLogsToolResult(

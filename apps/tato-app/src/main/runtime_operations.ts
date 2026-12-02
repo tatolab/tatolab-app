@@ -398,6 +398,7 @@ export function describeRuntime(): Effect.Effect<RuntimeDescription, RuntimeCont
       build_id: described.build_id,
       up_for_ms: Number(described.up_for_ms),
       runtime_log_directory: described.runtime_log_directory ?? null,
+      ...(described.tato_studio_camera === undefined ? {} : { tato_studio_camera: described.tato_studio_camera }),
     })),
   );
 }
