@@ -454,10 +454,10 @@ describe("a view's connection to Studio, through the one bridge every view is se
 
   it("recovers the project's streams as asked, a refusal in Studio's words", async () => {
     const { connection, recoveriesAsked } = await connectedView(DJ_DECK_MANIFEST, {});
-    expect(await connection.recoverTheProjectsStreams("/set", "restart_the_playback")).toEqual({ kind: "done" });
+    expect(await connection.recoverTheProjectsStreams("/set", "reload_the_project")).toEqual({ kind: "done" });
     expect(await connection.recoverTheProjectsStreams("/elsewhere", "reload_the_project")).toEqual({ kind: "refused", because: "Tato Studio recovers the streams of this window's project only, not /elsewhere." });
     expect(recoveriesAsked).toEqual([
-      ["/set", "restart_the_playback"],
+      ["/set", "reload_the_project"],
       ["/elsewhere", "reload_the_project"],
     ]);
   });

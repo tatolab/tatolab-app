@@ -156,7 +156,7 @@ describe("the outliner's tree", () => {
       diagnostics: [
         { kind: "link_refused", place: { on: "link", from_node: "Halftone", from_port: "video", to_node: "display", to_port: "video" }, words: "the ports take different frames", recovery: "fix_the_link" },
         { kind: "node_type_not_described", place: { on: "node", node_id: "Poster-uuid", node_name: "Poster" }, words: "Poster's code describes no node type", recovery: "fix_the_code" },
-        { kind: "recorded_by_an_earlier_runtime", place: { on: "stream" }, words: "an earlier runtime recorded it", recovery: "restart_the_playback" },
+        { kind: "recorded_by_an_earlier_runtime", place: { on: "stream" }, words: "an earlier runtime recorded it", recovery: "remove_the_stream" },
       ],
     };
     if (LOBBY_WALL_GRAPH.kind !== "read") throw new Error("LOBBY_WALL_GRAPH is a read graph");

@@ -538,3 +538,31 @@ test("a_link_named_by_a_diagnostic_that_warns_and_one_that_fails_is_drawn_by_the
   };
   expect(streamGraphCanvasContents(GRAPH, NONE_DESCRIBED, null, null, condition).links[0]).toMatchObject({ look: "failed", description: "camera.video → invert.video_in, its output carries audio and its input reads texture" });
 });
+
+test("a_failed_node_the_runtime_retries_shows_what_failed_and_that_it_is_being_retried_on_its_card_and_is_drawn_healthy_once_it_runs", () => {
+  const deviceRefused = "start() failed: no output device answered on 'default'";
+  const failing: StreamGraph = { ...GRAPH, nodes: GRAPH.nodes.map((node) => (node.name === "invert" ? { ...node, components: { ...node.components, state: "Error", failed_because: deviceRefused } } : node)) };
+  const condition: StreamCondition = {
+    load: "loaded",
+    playback: "playing",
+    health: "degraded",
+    diagnostics: [{ kind: "device_missing", place: { on: "node", node_id: "INVERT", node_name: "invert" }, words: deviceRefused, recovery: "wait_while_the_runtime_retries" }],
+  };
+
+  expect(streamGraphCanvasContents(failing, NONE_DESCRIBED, null, null, condition).nodes.map((node) => [node.node_id, node.condition])).toEqual([
+    ["camera", { look: "healthy" }],
+    ["invert", { look: "failed", failed_because: `Its device is not attached. Being retried. ${deviceRefused}` }],
+  ]);
+  expect(streamGraphCanvasContents(GRAPH, NONE_DESCRIBED, null, null, { ...condition, health: "healthy", diagnostics: [] }).nodes.map((node) => node.condition)).toEqual([{ look: "healthy" }, { look: "healthy" }]);
+});
+
+test("a_failed_node_shows_its_own_error_ahead_of_a_failure_the_window_names_in_no_words_of_its_own", () => {
+  const failing: StreamGraph = { ...GRAPH, nodes: GRAPH.nodes.map((node) => (node.name === "invert" ? { ...node, components: { ...node.components, state: "Error", failed_because: "it fell over" } } : node)) };
+  const condition: StreamCondition = {
+    load: "loaded",
+    playback: "playing",
+    health: "degraded",
+    diagnostics: [{ kind: "computed_value_build_failed", place: { on: "node", node_id: "INVERT", node_name: "invert" }, words: "the build of its computed value kernel failed", recovery: "change_an_input_the_build_read" }],
+  };
+  expect(streamGraphCanvasContents(failing, NONE_DESCRIBED, null, null, condition).nodes[1]?.condition).toEqual({ look: "failed", failed_because: "it fell over" });
+});

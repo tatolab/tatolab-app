@@ -110,39 +110,26 @@ export function changeTheOpenProjectForAView(projectFolder: string, changeSource
   );
 }
 
-/** What a view's recovery of a project's streams reaches: the window's open project, and the backend that stops, starts and reloads it. */
+/** What a view's recovery of a project's streams reaches: the window's open project, and the backend that reloads it. */
 export interface ProjectStreamsRecoveryForAViewSources {
   readTheOpenProject: () => OpenProjectReading;
-  readTheListedStreams: () => ListedStreamsReading;
-  backend: Pick<TatolabBackend, "stopOpenProject" | "runOpenProject" | "reloadProject">;
+  backend: Pick<TatolabBackend, "reloadProject">;
 }
 
-/** Start the open project's playback again, stopping it first while a stream of it plays. */
-function restartTheOpenProjectsPlayback(projectFolder: string, sources: ProjectStreamsRecoveryForAViewSources): Promise<void> {
-  const stopped = doesAStreamOfTheProjectPlay(sources.readTheListedStreams(), projectFolder) ? sources.backend.stopOpenProject() : Promise.resolve();
-  return stopped.then(() => sources.backend.runOpenProject());
-}
-
-/** Whether a stream of `projectFolder` plays, so a restart stops it first: by its condition's playback, or, from a runtime that lists no condition, while it runs. */
-function doesAStreamOfTheProjectPlay(listedStreams: ListedStreamsReading, projectFolder: string): boolean {
-  if (listedStreams.kind !== "listed") return false;
-  return listedStreams.streams.some(
-    (listed) => listed.location?.project_directory === projectFolder && (listed.condition === null ? listed.state === "running" : listed.condition.playback !== "stopped"),
-  );
-}
+/** Studio's refusal of a view's ask to restart a project's playback. */
+const PLAYBACK_RESTART_NOT_ASKED_BECAUSE = "Tato Studio does not restart the playback: the runtime makes a failed node anew and starts a refused stream again by itself.";
 
 /**
- * Recover the streams of `projectFolder` with `recovery` when it is the window's open project: its playback started again,
- * stopped first while a stream of it plays, since the runtime refuses to stop a project none of whose streams plays; or the
- * project reloaded. Refused for any other folder, or in the runtime's own words.
+ * Recover the streams of `projectFolder` with `recovery` when it is the window's open project: the project reloaded. Refused for any
+ * other folder or for a restart of its playback, or in the runtime's own words.
  */
 export function recoverTheOpenProjectsStreamsForAView(projectFolder: string, recovery: ProjectStreamsRecovery, sources: ProjectStreamsRecoveryForAViewSources): Promise<ProjectStreamsRecovering> {
   const openProject = sources.readTheOpenProject();
   if (openProject.kind !== "read" || openProject.open_project.project.folder !== projectFolder) {
     return Promise.resolve({ kind: "not_asked", because: `Tato Studio recovers the streams of this window's project only, not ${projectFolder}.` });
   }
-  const recovered = recovery === "restart_the_playback" ? restartTheOpenProjectsPlayback(projectFolder, sources) : sources.backend.reloadProject(projectFolder);
-  return recovered.then(
+  if (recovery === "restart_the_playback") return Promise.resolve({ kind: "not_asked", because: PLAYBACK_RESTART_NOT_ASKED_BECAUSE });
+  return sources.backend.reloadProject(projectFolder).then(
     (): ProjectStreamsRecovering => ({ kind: "asked" }),
     (rejection: unknown): ProjectStreamsRecovering => ({ kind: "not_asked", because: describeBackendRejection(rejection) }),
   );
@@ -258,7 +245,7 @@ export function studioViewHostServicesOf(
       ),
     setNodeTypeGroupInTheProject: (projectFolder, nodeType, group) =>
       changeTheOpenProjectForAView(projectFolder, nodeTypeGroupChangeSources, () => backend.setNodeTypeGroupInTheOpenProject(nodeType, group)),
-    recoverTheProjectsStreams: (projectFolder, recovery) => recoverTheOpenProjectsStreamsForAView(projectFolder, recovery, { readTheOpenProject: sources.openProject.readLatest, readTheListedStreams: sources.listedStreams.readLatest, backend }),
+    recoverTheProjectsStreams: (projectFolder, recovery) => recoverTheOpenProjectsStreamsForAView(projectFolder, recovery, { readTheOpenProject: sources.openProject.readLatest, backend }),
     openModulesAndMarketplace: (shows, page) =>
       backend.openModuleManagerWindow({ shows, page }).then(
         (): ViewOpening => ({ kind: "opened" }),

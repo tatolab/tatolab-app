@@ -9,9 +9,9 @@ const RECOVERY_OF_EACH_KIND: Record<StreamDiagnosticKind, StreamDiagnosticRecove
   node_raising: "fix_the_code",
   computed_value_build_panicked: "fix_the_code",
   computed_value_comparison_panicked: "fix_the_code",
-  start_refused: "restart_the_playback",
-  node_failed: "restart_the_playback",
-  link_not_wired: "restart_the_playback",
+  start_refused: "wait_for_the_start",
+  node_failed: "fix_the_code",
+  link_not_wired: "fix_the_link",
   link_refused: "fix_the_link",
   link_pin_types_differ: "fix_the_link",
   keeps_crashing_the_runtime: "retry_the_load",
@@ -22,16 +22,16 @@ const RECOVERY_OF_EACH_KIND: Record<StreamDiagnosticKind, StreamDiagnosticRecove
   computed_value_build_failed: "change_an_input_the_build_read",
   node_panicked: "fix_the_code",
   stream_clock_not_runnable: "fix_the_code",
-  node_start_failed: "restart_the_playback",
-  node_failed_itself: "restart_the_playback",
-  helper_process_stopped_answering: "restart_the_playback",
-  helper_process_keeps_dying: "restart_the_playback",
-  helper_process_not_restarted: "restart_the_playback",
-  node_paces_itself_in_a_stepped_clock: "restart_the_playback",
-  node_setup_refused: "restart_the_playback",
-  capture_device_access_never_asked_for: "restart_the_playback",
-  device_stream_format_never_settled: "restart_the_playback",
-  node_isolation_tier_untrusted: "restart_the_playback",
+  node_start_failed: "change_an_input",
+  node_failed_itself: "change_an_input",
+  helper_process_stopped_answering: "wait_while_the_runtime_retries",
+  helper_process_keeps_dying: "fix_the_code",
+  helper_process_not_restarted: "wait_while_the_runtime_retries",
+  node_paces_itself_in_a_stepped_clock: "fix_the_code",
+  node_setup_refused: "change_an_input",
+  capture_device_access_never_asked_for: "close_and_open_the_project",
+  device_stream_format_never_settled: "change_an_input",
+  node_isolation_tier_untrusted: "fix_the_code",
   graph_edits_held_open: "wait_for_the_start",
   gpu_context_not_made: "wait_for_the_start",
   stream_clock_board_not_made: "wait_for_the_start",
@@ -39,16 +39,16 @@ const RECOVERY_OF_EACH_KIND: Record<StreamDiagnosticKind, StreamDiagnosticRecove
   step_coordinator_not_started: "wait_for_the_start",
   shader_node_in_a_cycle: "fix_the_link",
   stream_shutting_down: "retry_the_load",
-  device_missing: "restart_the_playback",
-  device_busy: "restart_the_playback",
-  device_not_permitted: "restart_the_playback",
+  device_missing: "wait_while_the_runtime_retries",
+  device_busy: "wait_while_the_runtime_retries",
+  device_not_permitted: "wait_while_the_runtime_retries",
 };
 
-/** What kept a failed stream from running, as the runtime names it: no venv, a record of an earlier runtime, its load refused while it is not loaded, its start refused while it is. */
+/** What kept a failed stream from running, as the runtime names it: no venv, a record of an earlier runtime, its load refused while it is not loaded, its graph's compile refusing its start while it is. */
 function failureKindOf(listing: ListedStream, isLoaded: boolean): StreamDiagnosticKind {
   if (listing.failed_because?.includes(MOCK_UV_SYNC_REFUSAL) === true) return "project_venv_not_made";
   if (listing.location === null) return "recorded_by_an_earlier_runtime";
-  return isLoaded ? "start_refused" : "load_refused";
+  return isLoaded ? "graph_compile_failed" : "load_refused";
 }
 
 /** `listing`'s condition as the mock runtime lists it, from its state and whether the runtime holds it loaded. */

@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
-import type { StreamCondition } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { streamDiagnosticLines } from "./stream_condition_words";
+import type { StreamCondition, StreamDiagnostic } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { diagnosticCardWords, diagnosticPlaceWords, streamDiagnosticLines } from "./stream_condition_words";
+
+const CAMERA = { on: "node", node_id: "C1", node_name: "camera" } as const;
 
 const CONDITION: StreamCondition = {
   load: "not_loaded",
@@ -70,14 +72,84 @@ test("two_diagnostics_of_one_kind_at_one_place_are_keyed_apart", () => {
   expect(streamDiagnosticLines(condition, "Lobby Wall").map((line) => line.key)).toEqual(["computed_value_build_failed@node:T1", "computed_value_build_failed@node:T1#2"]);
 });
 
-test("a_start_the_runtime_retries_by_itself_fails_saying_it_starts_again_and_offers_no_action", () => {
+test("a_start_the_runtime_retries_by_itself_fails_saying_what_refused_it_and_that_it_is_being_retried_and_offers_no_action", () => {
   const condition: StreamCondition = {
     load: "loaded",
     playback: "stopped",
     health: "failed",
     diagnostics: [{ kind: "gpu_context_not_made", place: { on: "stream" }, words: "no GPU answered", recovery: "wait_for_the_start" }],
   };
-  expect(streamDiagnosticLines(condition, "Lobby Wall").map(({ tone, lead, whatRecoversFromIt, action }) => ({ tone, lead, whatRecoversFromIt, action }))).toEqual([
-    { tone: "failure", lead: "Lobby Wall:", whatRecoversFromIt: "It starts again by itself, and at once when you edit the stream.", action: { kind: "none" } },
+  expect(streamDiagnosticLines(condition, "Lobby Wall").map(({ tone, lead, words, whatRecoversFromIt, action }) => ({ tone, lead, words, whatRecoversFromIt, action }))).toEqual([
+    {
+      tone: "failure",
+      lead: "Lobby Wall: Its start was refused: no GPU context could be made for it.",
+      words: "no GPU answered",
+      whatRecoversFromIt: "Being retried: it starts again by itself, and at once when you edit the stream.",
+      action: { kind: "none" },
+    },
   ]);
+});
+
+/** Each kind of node failure and refused start the runtime names apart, at the place it names, with the recovery the runtime gives it. */
+const EACH_NEW_KIND: readonly StreamDiagnostic[] = [
+  { kind: "node_start_failed", place: CAMERA, words: "start() failed", recovery: "change_an_input" },
+  { kind: "node_failed_itself", place: CAMERA, words: "the lens cap is on", recovery: "change_an_input" },
+  { kind: "helper_process_stopped_answering", place: CAMERA, words: "no answer in 5 s", recovery: "wait_while_the_runtime_retries" },
+  { kind: "helper_process_keeps_dying", place: CAMERA, words: "died 5 times", recovery: "fix_the_code" },
+  { kind: "helper_process_not_restarted", place: CAMERA, words: "spawn refused", recovery: "wait_while_the_runtime_retries" },
+  { kind: "node_paces_itself_in_a_stepped_clock", place: CAMERA, words: "it paces itself", recovery: "fix_the_code" },
+  { kind: "node_setup_refused", place: CAMERA, words: "setup() failed", recovery: "change_an_input" },
+  { kind: "capture_device_access_never_asked_for", place: CAMERA, words: "camera", recovery: "close_and_open_the_project" },
+  { kind: "device_stream_format_never_settled", place: CAMERA, words: "port video", recovery: "change_an_input" },
+  { kind: "node_isolation_tier_untrusted", place: CAMERA, words: "tier untrusted", recovery: "fix_the_code" },
+  { kind: "shader_node_in_a_cycle", place: CAMERA, words: "cycle", recovery: "fix_the_link" },
+  { kind: "node_panicked", place: CAMERA, words: "index out of bounds", recovery: "fix_the_code" },
+  { kind: "device_missing", place: CAMERA, words: "/dev/video0", recovery: "wait_while_the_runtime_retries" },
+  { kind: "device_busy", place: CAMERA, words: "/dev/video0", recovery: "wait_while_the_runtime_retries" },
+  { kind: "device_not_permitted", place: CAMERA, words: "/dev/video0", recovery: "wait_while_the_runtime_retries" },
+  { kind: "stream_shutting_down", place: { on: "stream" }, words: "shutting down", recovery: "retry_the_load" },
+  { kind: "graph_edits_held_open", place: { on: "stream" }, words: "edits held", recovery: "wait_for_the_start" },
+  { kind: "gpu_context_not_made", place: { on: "stream" }, words: "no GPU", recovery: "wait_for_the_start" },
+  { kind: "stream_clock_not_runnable", place: { on: "stream" }, words: "clock", recovery: "fix_the_code" },
+  { kind: "stream_clock_board_not_made", place: { on: "stream" }, words: "board", recovery: "wait_for_the_start" },
+  { kind: "graph_compile_failed", place: { on: "stream" }, words: "compile", recovery: "wait_for_the_start" },
+  { kind: "step_coordinator_not_started", place: { on: "stream" }, words: "coordinator", recovery: "wait_for_the_start" },
+];
+
+test("each_new_kind_of_node_failure_and_refused_start_leads_with_words_of_its_own_after_where_it_applies_and_keeps_the_runtimes", () => {
+  const lines = streamDiagnosticLines({ load: "loaded", playback: "playing", health: "degraded", diagnostics: [...EACH_NEW_KIND] }, "Lobby Wall");
+  const whatFailed = lines.map(({ lead }) => lead.replace(/^(camera|Lobby Wall): /, ""));
+  expect(new Set(whatFailed).size).toBe(EACH_NEW_KIND.length);
+  expect(lines.every(({ lead, words, diagnostic }) => lead !== `${diagnosticPlaceWords(diagnostic.place, "Lobby Wall")}:` && words === diagnostic.words)).toBe(true);
+  expect(Object.fromEntries(lines.map(({ diagnostic, lead }) => [diagnostic.kind, lead]))).toMatchObject({
+    device_busy: "camera: Its device is in use elsewhere.",
+    node_setup_refused: "camera: Its setup failed.",
+    graph_compile_failed: "Lobby Wall: Its start was refused: its graph did not compile.",
+  });
+});
+
+test("a_kind_from_before_the_kinds_were_named_apart_leads_with_where_it_applies_alone", () => {
+  expect(streamDiagnosticLines(CONDITION, "Lobby Wall").map(({ lead }) => lead)).toEqual(["Lobby Wall:", "camera.video → display.video:", "camera:"]);
+});
+
+test("a_failed_node_says_to_change_an_input_that_the_runtime_is_retrying_it_or_to_close_and_open_the_project_and_offers_no_restart", () => {
+  const lines = streamDiagnosticLines({ load: "loaded", playback: "playing", health: "degraded", diagnostics: [...EACH_NEW_KIND] }, "Lobby Wall");
+  const recoveryOf = (kind: StreamDiagnostic["kind"]) => lines.find(({ diagnostic }) => diagnostic.kind === kind);
+  expect(recoveryOf("node_setup_refused")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Change an input or a link of the node, or fix its code. The node is made anew while the rest of the stream runs.", action: { kind: "none" } });
+  expect(recoveryOf("device_busy")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the stream runs.", action: { kind: "none" } });
+  expect(recoveryOf("capture_device_access_never_asked_for")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Close the project and open it again, which asks for the device's access.", action: { kind: "none" } });
+  expect(lines.some(({ action }) => action.kind === "ask_studio" && action.recovery === "restart_the_playback")).toBe(false);
+});
+
+test("a_restart_of_the_playback_the_runtime_no_longer_gives_reads_as_a_reload_of_the_project", () => {
+  const [line] = streamDiagnosticLines({ load: "loaded", playback: "stopped", health: "failed", diagnostics: [{ kind: "start_refused", place: { on: "stream" }, words: "refused", recovery: "restart_the_playback" }] }, "Lobby Wall");
+  expect(line).toMatchObject({ whatRecoversFromIt: "Reload the project to try again.", action: { kind: "ask_studio", recovery: "reload_the_project", label: "Reload project" } });
+});
+
+test("a_node_failure_on_its_card_names_what_failed_says_when_it_is_being_retried_and_keeps_the_runtimes_words", () => {
+  const cardWordsOf = (kind: StreamDiagnostic["kind"]) => diagnosticCardWords(EACH_NEW_KIND.find((diagnostic) => diagnostic.kind === kind) ?? expect.unreachable(kind));
+  expect(cardWordsOf("device_missing")).toBe("Its device is not attached. Being retried. /dev/video0");
+  expect(cardWordsOf("helper_process_stopped_answering")).toBe("Its helper process stopped answering. Being retried. no answer in 5 s");
+  expect(cardWordsOf("node_setup_refused")).toBe("Its setup failed. setup() failed");
+  expect(diagnosticCardWords({ kind: "computed_value_build_failed", place: CAMERA, words: "the build of its computed value kernel failed", recovery: "change_an_input_the_build_read" })).toBe("the build of its computed value kernel failed");
 });
