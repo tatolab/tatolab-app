@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PropertyChoiceField, PropertyPortRow, PropertyTextField } from "./property_fields";
+import { PropertyArray, PropertyArrayElement, PropertyChoiceField, PropertyPortRow, PropertyTextField } from "./property_fields";
 
 afterEach(cleanup);
 
@@ -224,5 +224,23 @@ describe("a property choice field", () => {
     fireEvent.click(screen.getByRole("button", { name: "bundle_type" }));
     await waitFor(() => expect(screen.getByText("No node type in this stream declares a bundle.")).not.toBeNull());
     expect(screen.queryAllByRole("menuitem")).toEqual([]);
+  });
+});
+
+describe("PropertyArray", () => {
+  it("names its count and always shows its add button, and an element's menu holds what can be done to it", () => {
+    const pressed: string[] = [];
+    render(
+      <PropertyArray name="layers" countWords="1 layer" addition={{ label: "Add a layer", onAdded: () => pressed.push("added") }}>
+        <PropertyArrayElement title="Layer 1" menuLabel="More for Layer 1" menuItems={<span>Remove</span>}>
+          <PropertyPortRow direction="input" portName="layers 1 › x" shownName="x" typeWords="Integer" linkedEnds={[]} />
+        </PropertyArrayElement>
+      </PropertyArray>,
+    );
+    expect(document.querySelector("[data-property-array-count]")?.textContent).toBe("1 layer");
+    fireEvent.click(screen.getByRole("button", { name: "Add a layer" }));
+    expect(pressed).toEqual(["added"]);
+    expect(screen.getByRole("button", { name: "More for Layer 1" })).toBeTruthy();
+    expect(document.querySelector('[data-properties-port="layers 1 › x"] [data-properties-port-name]')?.textContent).toBe("x");
   });
 });

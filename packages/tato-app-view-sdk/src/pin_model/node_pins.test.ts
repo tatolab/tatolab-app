@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { nodePinRowKey, nodePinsShown, openBundlesOfTheMetadata, openBundlesWith, pinEndOfTheRowKey, rowKeyOfTheLinkEnd, type NodePin } from "./node_pins.js";
+import { nodePinRowKey, pinGroupCountWords, pinGroupElementWords, nodePinsShown, openBundlesOfTheMetadata, openBundlesWith, pinEndOfTheRowKey, rowKeyOfTheLinkEnd, type NodePin } from "./node_pins.js";
 
 function aPin(name: string, member: string | null, bundle: NodePin["bundle"] = null): NodePin {
   return { name, member, pin: null, description: null, annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, bundle, slot: null };
@@ -36,4 +36,16 @@ test("the bundles a node keeps open are read from its metadata by side, a list o
   const opened = openBundlesWith({ inputs: ["tone"], outputs: [] }, "input", "levels", true);
   expect(opened).toEqual({ inputs: ["levels", "tone"], outputs: [] });
   expect(openBundlesWith(opened, "input", "tone", false)).toEqual({ inputs: ["levels"], outputs: [] });
+});
+
+test("an element of a pin group is titled by its group's name made one, capitalised, its underscores spaces, counted from 1", () => {
+  expect(pinGroupElementWords({ group: "layers", slot: 1 })).toBe("Layer 2");
+  expect(pinGroupElementWords({ group: "video_in", slot: 0 })).toBe("Video in 1");
+  expect(pinGroupElementWords({ group: "glass", slot: 2 })).toBe("Glass 3");
+});
+
+test("a pin group's count in words names the group, made one for a single element", () => {
+  expect(pinGroupCountWords("layers", 4)).toBe("4 layers");
+  expect(pinGroupCountWords("layers", 1)).toBe("1 layer");
+  expect(pinGroupCountWords("video_in", 2)).toBe("2 video_in");
 });

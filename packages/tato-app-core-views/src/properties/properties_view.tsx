@@ -1,5 +1,5 @@
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SearchField } from "@tatolab/tato-app-view-sdk/design_system/search_field";
 import { StudioViewToolbarTools } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
 import { pinTypeKey, pinWords } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
@@ -16,11 +16,13 @@ import {
   useRefusalOfTheInput,
   useWhereTheInputsValueComesFrom,
 } from "@tatolab/tato-app-view-sdk/design_system/input_control_mount";
-import { nodePinWordsBesideItsSlot, type NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
+import { nodePinLabel, nodePinWordsBesideItsSlot, pinGroupCountWords, pinGroupElementWords, type NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
 import { FailureBanner } from "@tatolab/tato-app-view-sdk/design_system/failure_banner";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { RuntimeFailureWords } from "@tatolab/tato-app-view-sdk/design_system/runtime_failure_words";
 import {
+  PropertyArray,
+  PropertyArrayElement,
   PropertyHeadingNameField,
   PropertyPortRow,
   PropertyRow,
@@ -54,6 +56,7 @@ import { nodeInputs, nodeOutputs, wiresReadAtTheLevel } from "../shared/node_pin
 import { selectionOfTheNodes } from "../shared/nodes_of_the_selection";
 import { inputRowStateOf } from "./input_row_state";
 import { ValueTheWireCarries } from "./value_the_wire_carries";
+import { portsInTheirArrays, type PortOrArrayListed } from "./ports_in_their_arrays";
 import { linkDrivingTheInputTakenOut, linkedEndsOfThePort } from "./properties_graph_edits";
 
 /** The stream's own level, which a node selection with no `level` is at. */
@@ -104,6 +107,7 @@ function whereTheInputReadsFrom(node: StreamGraphNode, port: StreamGraphPort | n
  * is `null` for an input the graph lists among no port of the node.
  */
 function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; port: StreamGraphPort | null; describedInput: NodeTypeInputDescribed | undefined; rows: PortRowsOfTheNode }) {
+  const isInAnArray = pin.slot !== null;
   const { connection, stream, level, graph, node, streamAsset, graphEdits, searchWords } = rows;
   const place = placeOfTheInput(pin.name);
   const state = inputRowStateOf({ input: pin, value_comes_from: whereTheInputReadsFrom(node, port, describedInput)?.comes_from ?? null, driven_by: linkedEndsOfThePort(graph, node, "input", pin.name), is_editable: streamAsset !== null });
@@ -116,6 +120,7 @@ function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; 
     <PropertyPortRow
       direction="input"
       portName={nodePinWordsBesideItsSlot(pin)}
+      shownName={isInAnArray ? nodePinLabel(pin) : undefined}
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
       pinTypeKey={pinTypeKey(pin.pin)}
@@ -192,6 +197,7 @@ function OutputRowOfTheNode({ pin, port, rows }: { pin: NodePin; port: StreamGra
     <PropertyPortRow
       direction="output"
       portName={nodePinWordsBesideItsSlot(pin)}
+      shownName={pin.slot === null ? undefined : nodePinLabel(pin)}
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
       pinTypeKey={pinTypeKey(pin.pin)}
@@ -209,6 +215,29 @@ function OutputRowOfTheNode({ pin, port, rows }: { pin: NodePin; port: StreamGra
       })}
       wireCarries={linkedEnds.length === 0 ? undefined : <ValueTheWireCarries connection={connection} source={{ stream, node_id: node.id, port: pin.name }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} />}
     />
+  );
+}
+
+/**
+ * A section's rows: each port of no pin group as its row, and each pin group as an array, its count beside its name and an element
+ * for each slot holding its ports' rows, titled as `Layer 2`.
+ */
+function PortsAndArrays<Listed extends { pin: NodePin }>({ rows, searchWords, drawThePort }: { rows: readonly PortOrArrayListed<Listed>[]; searchWords: string; drawThePort: (listed: Listed) => ReactNode }) {
+  return rows.map((row) =>
+    row.kind === "port" ? (
+      drawThePort(row.listed)
+    ) : (
+      <PropertyArray key={`array:${row.group}`} name={row.group} countWords={pinGroupCountWords(row.group, row.elements.length)} searchWords={searchWords}>
+        {row.elements.map((element) => {
+          const title = pinGroupElementWords({ group: row.group, slot: element.slot });
+          return (
+            <PropertyArrayElement key={element.slot} title={title} menuLabel={`More for ${title}`}>
+              {element.ports.map(drawThePort)}
+            </PropertyArrayElement>
+          );
+        })}
+      </PropertyArray>
+    ),
   );
 }
 
@@ -403,23 +432,25 @@ function PropertiesOfTheSelectedNode({
         )}
         {!matching.is_searching && <ViewNodeShownInAreasRow connection={connection} viewTypeId={node.type} />}
         {(!matching.is_searching || matching.inputs_listed.size > 0) && (
-          <PropertySection title="Inputs" aside={inputPins.length > 0 ? inputPins.length : undefined} hasColumnRules data-properties-section="inputs">
+          <PropertySection title="Inputs" aside={inputPins.length > 0 ? portsInTheirArrays(inputPins.map((pin) => ({ pin }))).length : undefined} hasColumnRules data-properties-section="inputs">
             {nodeTypesReading?.kind === "not_listed" && <p className="text-xs text-fg-3" data-properties-node-types-not-listed="">{nodeTypesReading.because}</p>}
             {inputPins.length === 0 ? (
               <p className="text-xs text-fg-3">None</p>
             ) : (
-              inputsListed.map(({ pin, port, describedInput }) => <InputRowOfTheNode key={pin.name} pin={pin} port={port} describedInput={describedInput} rows={portRows} />)
+              <PortsAndArrays
+                rows={portsInTheirArrays(inputsListed)}
+                searchWords={searchWords}
+                drawThePort={({ pin, port, describedInput }) => <InputRowOfTheNode key={pin.name} pin={pin} port={port} describedInput={describedInput} rows={portRows} />}
+              />
             )}
           </PropertySection>
         )}
         {(!matching.is_searching || matching.outputs_listed.size > 0) && (
-          <PropertySection title="Outputs" aside={outputPins.length > 0 ? outputPins.length : undefined} hasColumnRules data-properties-section="outputs">
+          <PropertySection title="Outputs" aside={outputPins.length > 0 ? portsInTheirArrays(outputPins.map((pin) => ({ pin }))).length : undefined} hasColumnRules data-properties-section="outputs">
             {outputPins.length === 0 ? (
               <p className="text-xs text-fg-3">None</p>
             ) : (
-              outputPortsListed.map(({ port, pin }) => (
-                <OutputRowOfTheNode key={port.name} pin={pin} port={port} rows={portRows} />
-              ))
+              <PortsAndArrays rows={portsInTheirArrays(outputPortsListed)} searchWords={searchWords} drawThePort={({ port, pin }) => <OutputRowOfTheNode key={port.name} pin={pin} port={port} rows={portRows} />} />
             )}
           </PropertySection>
         )}

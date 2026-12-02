@@ -197,3 +197,23 @@ describe("Properties' bundle type of a Make Bundle", () => {
     await waitFor(() => expect(typeWordsOf("bundle")).toBe("Bundle · level, pitch, one value at a time"), AS_LONG_AS_A_FRAME_BINDS);
   });
 });
+
+describe("Properties' arrays of a pin group", () => {
+  it("draws a pin group as one array beside the ports around it, its count beside its name and an element for each wired slot, which folds away", { timeout: 20_000 }, async () => {
+    await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_compositor");
+    await selectInTheStreamGraph("compositor");
+    const inputs = () => properties().querySelector<HTMLElement>('[data-properties-section="inputs"]') ?? expect.unreachable("no Inputs section");
+    const array = () => inputs().querySelector<HTMLElement>('[data-property-array="layers"]') ?? expect.unreachable("no layers array");
+    await waitFor(() => expect(array().querySelector("[data-property-array-count]")?.textContent).toBe("2 layers"));
+    expect([...array().querySelectorAll("[data-property-array-element]")].map((element) => element.getAttribute("data-property-array-element"))).toEqual(["Layer 1", "Layer 2"]);
+    const secondLayer = () => array().querySelector<HTMLElement>('[data-property-array-element="Layer 2"]') ?? expect.unreachable("no Layer 2");
+    expect([...secondLayer().querySelectorAll("[data-properties-port-name]")].map((name) => name.textContent)).toEqual(["picture", "x", "y", "opacity"]);
+    expect(inputRow("layers 2 › x").closest("[data-property-array-element]")).toBe(secondLayer());
+    expect([...inputs().querySelectorAll(":scope > div > [data-properties-port], :scope > div > [data-property-array]")].map((row) => row.getAttribute("data-properties-port") ?? row.getAttribute("data-property-array"))).toEqual(["width", "height", "layers"]);
+
+    fireEvent.click(buttonOn(secondLayer(), "[data-property-array-element-fold]"));
+    expect(secondLayer().querySelector("[data-properties-port]")).toBeNull();
+    fireEvent.click(buttonOn(array(), "[data-property-array-fold]"));
+    expect(array().querySelector("[data-property-array-element]")).toBeNull();
+  });
+});

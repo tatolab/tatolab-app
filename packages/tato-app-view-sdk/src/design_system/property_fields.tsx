@@ -1,11 +1,11 @@
 import { cn } from "cn";
-import { ChevronDown, ChevronRight, FolderOpen, Link2, RotateCcw, Unlink, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Ellipsis, FolderOpen, Link2, Plus, RotateCcw, Unlink, X } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { WithControlTooltip } from "./control_tooltip";
 import { RefusalLine } from "./refusal_line";
 import { IconButton } from "./icon_button";
-import { MenuItem, MenuNote, RightClickMenu, RightClickMenuItem } from "./menus";
+import { IconButtonMenu, MenuItem, MenuNote, RightClickMenu, RightClickMenuItem } from "./menus";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { MatchedWords } from "./matched_words";
 import type { PinType } from "../pin_type_readings";
@@ -71,6 +71,120 @@ export function PropertySection({
         </div>
       )}
     </section>
+  );
+}
+
+/** The chevron that folds a group of rows, in the name column ahead of the group's name. */
+function FoldChevron({ isOpen }: { isOpen: boolean }) {
+  const ChevronIcon = isOpen ? ChevronDown : ChevronRight;
+  return <ChevronIcon className="size-3 shrink-0 text-fg-3" strokeWidth={2} aria-hidden />;
+}
+
+/**
+ * An array of a node's ports, as Unreal's Details panel draws one: a row in the panel's columns at the level of the ports
+ * around it, its name folding it in the name column, how many elements it holds in the value column, and the button that
+ * adds an element always shown in the reset column. Its elements sit under it on a slightly darker ground, so a row inside
+ * the array reads as inside it.
+ */
+export function PropertyArray({
+  name,
+  countWords,
+  addition,
+  searchWords = "",
+  children,
+  ...controlDataAttributes
+}: {
+  name: string;
+  /** How many elements it holds, in words, as "4 layers". */
+  countWords: string;
+  /** Adds an element after its last; absent where it can't take one. */
+  addition?: { label: string; onAdded: () => void };
+  searchWords?: string;
+  children: ReactNode;
+} & ControlDataAttributes) {
+  const [isOpen, setIsOpen] = useState(true);
+  const elementsId = useId();
+  return (
+    <div className="flex min-w-0 flex-col" data-property-array={name} {...controlDataAttributes}>
+      <div className={cn("grid min-w-0 items-center", PROPERTY_COLUMNS_CLASS_NAMES)}>
+        <button
+          type="button"
+          className="flex h-[26px] min-w-0 items-center gap-1 text-left text-xs font-medium text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-expanded={isOpen}
+          aria-controls={elementsId}
+          onClick={() => setIsOpen(!isOpen)}
+          data-property-array-fold={name}
+        >
+          <FoldChevron isOpen={isOpen} />
+          <span className="min-w-0 truncate">
+            <MatchedWords words={name} searchWords={searchWords} />
+          </span>
+        </button>
+        <span className="min-w-0 truncate text-xs text-fg-3" data-property-array-count={name}>
+          {countWords}
+        </span>
+        {addition === undefined ? <span /> : <IconButton icon={Plus} label={addition.label} size="compact" onPressed={addition.onAdded} data-property-array-add={name} />}
+        <span />
+      </div>
+      {isOpen && (
+        <div id={elementsId} className="-mx-1.5 flex min-w-0 flex-col gap-1 rounded-[6px] bg-well px-1.5 pt-0.5 pb-1" data-property-array-elements={name}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * One element of a `PropertyArray`, folding away under its title, with a menu of what can be done to it in the reset column,
+ * and its rows a step in under its title. Folded, it shows only its title.
+ */
+export function PropertyArrayElement({
+  title,
+  menuLabel,
+  menuItems,
+  children,
+  ...controlDataAttributes
+}: {
+  title: string;
+  /** The accessible name of its menu, as "More for Layer 2". */
+  menuLabel: string;
+  /** The items of its menu; absent where nothing can be done to it. */
+  menuItems?: ReactNode;
+  children: ReactNode;
+} & ControlDataAttributes) {
+  const [isOpen, setIsOpen] = useState(true);
+  const rowsId = useId();
+  return (
+    <div className="flex min-w-0 flex-col gap-1" data-property-array-element={title} {...controlDataAttributes}>
+      <div className={cn("grid min-w-0 items-center", PROPERTY_COLUMNS_CLASS_NAMES)}>
+        <button
+          type="button"
+          className="flex h-[26px] min-w-0 items-center gap-1 pl-3.5 text-left text-xs font-medium text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-expanded={isOpen}
+          aria-controls={rowsId}
+          onClick={() => setIsOpen(!isOpen)}
+          data-property-array-element-fold={title}
+        >
+          <FoldChevron isOpen={isOpen} />
+          <span className="min-w-0 truncate">{title}</span>
+        </button>
+        <span />
+        {menuItems === undefined ? (
+          <span />
+        ) : (
+          <IconButtonMenu icon={Ellipsis} label={menuLabel} size="compact" data-property-array-element-menu={title}>
+            {menuItems}
+          </IconButtonMenu>
+        )}
+        <span />
+      </div>
+      {isOpen && (
+        <div id={rowsId} className="flex min-w-0 flex-col gap-1 [--property-name-indent:30px]">
+          {children}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -411,6 +525,7 @@ const PILL_VALUE_CLASS_NAMES: Record<PropertyValueComesFrom, string> = {
 export function PropertyPortRow({
   direction,
   portName,
+  shownName = portName,
   typeWords,
   pinTypeKey,
   meaning,
@@ -426,6 +541,8 @@ export function PropertyPortRow({
 }: {
   direction: "input" | "output";
   portName: string;
+  /** The name its row shows, where it is shorter than `portName`, as `x` for `layers 2 › x` inside its array's element. */
+  shownName?: string;
   /** What a search field over the properties holds: the part of the port's name it matches is marked. */
   searchWords?: string;
   /** Its type and flow in words, shown while the pointer rests on its name. */
@@ -465,9 +582,9 @@ export function PropertyPortRow({
       }
       isWide
       control={
-        <span className="flex h-[26px] min-w-0 items-center self-start" data-property-port-name-column>
+        <span className="flex h-[26px] min-w-0 items-center self-start pl-(--property-name-indent,0px)" data-property-port-name-column>
           <span className="min-w-0 truncate text-xs text-fg-2" data-properties-port-name>
-            <MatchedWords words={portName} searchWords={searchWords} />
+            <MatchedWords words={shownName} searchWords={searchWords} />
           </span>
           <span className="sr-only" data-properties-port-type-words>
             {typeWords}
