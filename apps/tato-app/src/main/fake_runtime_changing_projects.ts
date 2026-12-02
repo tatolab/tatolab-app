@@ -208,6 +208,8 @@ async function aFakeRuntimeChangingProjects(options: {
   openRefusal?: string;
   creationRefusal?: string;
   runtimeVersion?: string;
+  /** Told of each project the runtime is asked to open, as it is asked. */
+  onAProjectOpened?: (projectDirectory: string) => void;
 }) {
   const loadsFromScratch: FakeLoadFromScratch[] = [];
   let updateQueuedLast: string | null = null;
@@ -249,6 +251,7 @@ async function aFakeRuntimeChangingProjects(options: {
         if (options.openRefusal !== undefined) return refused(options.openRefusal);
         recordALoadFromScratch("open_project", params, projectDirectory);
         projectsOpened.push(projectDirectory);
+        options.onAProjectOpened?.(projectDirectory);
         return answered({ action: `open-${projectsOpened.length}`, project_directory: projectDirectory });
       case "create_project":
         if (options.creationRefusal !== undefined) return refused(options.creationRefusal);
@@ -474,7 +477,9 @@ export async function anOpenProject(options: {
   const archiveDialogsAsked: string[] = [];
   const coverImageDialogsAsked: string[] = [];
   const { clock, sleepsMs, setTheWallClock } = aClockTheTestRuns();
+  const studioWindowShownAsEachProjectStarted: Array<string | null> = [];
   const runtime = await aFakeRuntimeChangingProjects({
+    onAProjectOpened: () => studioWindowShownAsEachProjectStarted.push(projectOpenedLast?.projectFolder ?? null),
     deletionStates: options.deletionStates ?? [],
     ...(options.listedStreams === undefined ? {} : { listedStreams: options.listedStreams }),
     ...(options.listedStreamsOnceUpdated === undefined ? {} : { listedStreamsOnceUpdated: options.listedStreamsOnceUpdated }),
@@ -610,6 +615,8 @@ export async function anOpenProject(options: {
     describedDeletions: runtime.describedDeletions,
     studioWindowsClosed,
     projectsStarted: runtime.projectsOpened,
+    /** The project the studio window showed as each project was started, `null` while it showed none. */
+    studioWindowShownAsEachProjectStarted,
     waitsMs: sleepsMs,
     recentFolders: () => recentFolders.map((recentFolder) => recentFolder.folder),
     rememberedFolder: () => recentFolders[0]?.folder ?? null,

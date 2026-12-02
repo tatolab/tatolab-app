@@ -150,7 +150,7 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
         return { action: queueAMockProjectLoadThatFails(projectDirectory, "open", failedBecause), stream, project_directory: projectDirectory };
       }
       projectFolders.set(projectDirectory, { streamNames: ["main"], hasAPythonEnvironment: false });
-      return { action: queueAMockProjectLoad(projectDirectory, "open", "held_stopped"), stream, project_directory: projectDirectory };
+      return { action: queueAMockProjectLoad(projectDirectory, "open", "playing"), stream, project_directory: projectDirectory };
     },
     openStreamProject: async (folder) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
@@ -161,7 +161,7 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
       if (project.streamNames.length === 0) {
         return { action: queueAMockProjectLoadThatFails(folder, "open", `${folder} is not a project: it holds no tatolab-project.json`), project_directory: folder };
       }
-      return { action: queueAMockProjectLoad(folder, "open", "held_stopped"), project_directory: folder };
+      return { action: queueAMockProjectLoad(folder, "open", "playing"), project_directory: folder };
     },
     stopOpenProject: async () => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
@@ -212,7 +212,7 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
       const folder = `${location}/${name.trim()}`;
       if (mockFoldersOnDisk().includes(folder)) throw `${folder} already exists. Choose another name or location.`;
       projectFolders.set(folder, { streamNames: ["main"], hasAPythonEnvironment: false });
-      const action = queueAMockProjectLoad(folder, "open", "held_stopped");
+      const action = queueAMockProjectLoad(folder, "open", "playing");
       const newReading = mockNewProjectReading(folder, name.trim());
       openTheProjectInTheMock(newReading, folder, newReading.kind === "read" ? newReading.open_project.project.name : null);
       return { folder, project_creation: { action, stream: mockStreamIdOf({ project_directory: folder, stream_name: "main" }), project_directory: folder } };

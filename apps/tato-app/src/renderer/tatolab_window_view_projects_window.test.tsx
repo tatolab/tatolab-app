@@ -449,6 +449,35 @@ describe("the studio", () => {
     await waitFor(() => expect(streamTabs.getByRole("tab").textContent).toBe("main"));
   });
 
+  it("shows a project made from New project loading, then live, its Preview saying the stream is preparing and its player control never offering Play", async () => {
+    await mountedWindowOverTheMock("state=running&project=none");
+    fireEvent.click(await projectsWindowNewProjectButton());
+    await waitFor(() => document.querySelector<HTMLInputElement>("[data-new-project-name]") ?? expect.unreachable("no New project sheet"));
+    const playerControlLabelsSeen = new Set<string>();
+    const previewStatesSeen = new Set<string>();
+    const noteThePlayerControl = () => {
+      const label = document.querySelector<HTMLElement>("[data-studio-player-control]")?.getAttribute("aria-label");
+      if (label !== null && label !== undefined) playerControlLabelsSeen.add(label);
+      const previewState = document.querySelector<HTMLElement>("[data-stream-preview-state]")?.dataset.streamPreviewState;
+      if (previewState !== undefined) previewStatesSeen.add(previewState);
+    };
+    const playerControlWatch = new MutationObserver(noteThePlayerControl);
+    playerControlWatch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-label", "data-studio-player-control", "data-stream-preview-state"] });
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Create" }));
+
+      await theAreasShownAre(AREAS_OF_THE_COMPOSITION_LAYOUT);
+      await waitFor(() => expect(document.querySelector('[data-stream-preview-state="preparing"]')?.textContent).toMatch(/^main is preparing/), { timeout: 4000 });
+      await waitFor(() => expect(document.querySelector("[data-studio-player-control]")?.closest("[data-studio-split-menu-button]")?.hasAttribute("data-live")).toBe(true), { timeout: 8000 });
+      noteThePlayerControl();
+    } finally {
+      playerControlWatch.disconnect();
+    }
+    await waitFor(() => expect(document.querySelector("[data-stream-preview-state]")?.getAttribute("data-stream-preview-state")).toBe("no_view_node"), { timeout: 4000 });
+    expect([...playerControlLabelsSeen].filter((label) => label.startsWith("Play"))).toEqual([]);
+    expect(playerControlLabelsSeen.has("Pause the project")).toBe(true);
+  }, 15_000);
+
   it("opens the Activity panel as a new project's packages sync, naming each package uv downloads, and keeps how many it installed and each package once it ends", async () => {
     await mountedWindowOverTheMock("state=running&project=none");
     fireEvent.click(await projectsWindowNewProjectButton());

@@ -240,19 +240,21 @@ export const openTheProjectFromDiskOnTheRuntime = Effect.fn("openTheProjectFromD
 });
 
 /**
- * `folder` opened in its studio window and remembered among the recent projects; a project opened in a new window is brought up on the runtime from disk as
- * `openTheProjectFromDiskOnTheRuntime` does, one whose window was open already is left as the person left it. Refused, once its window shows it, saying what did not happen.
+ * `folder` opened in its studio window and remembered among the recent projects; a project no studio window holds is first brought up on the runtime from disk
+ * as `openTheProjectFromDiskOnTheRuntime` does, so its new window's first status lists it loading rather than closed, and one whose window was open already is
+ * left as the person left it. Refused, once its window shows it, saying what did not happen.
  */
 const openAndRememberTheFolder = Effect.fn("openAndRememberTheFolder")(function* (
   folder: string,
   howTheRuntimeOpensTheProject: "open_it_from_disk" | "the_runtime_opens_the_new_project_itself" = "open_it_from_disk",
 ) {
-  const studioWindowShown = yield* (yield* StudioWindows).openTheProjectInItsStudioWindow(folder);
-  const remembered = yield* Effect.result(rememberAmongTheRecentProjects(folder));
+  const studioWindows = yield* StudioWindows;
   const opened =
-    howTheRuntimeOpensTheProject === "open_it_from_disk" && studioWindowShown === "opened_its_studio_window"
+    howTheRuntimeOpensTheProject === "open_it_from_disk" && !studioWindows.aStudioWindowHoldsTheProjectIn(folder)
       ? yield* Effect.result(openTheProjectFromDiskOnTheRuntime(folder))
       : Result.succeed(undefined);
+  yield* studioWindows.openTheProjectInItsStudioWindow(folder);
+  const remembered = yield* Effect.result(rememberAmongTheRecentProjects(folder));
   const failuresAfterTheWindowOpened = [
     ...(Result.isFailure(opened) ? [`the runtime did not open it: ${opened.failure.words}`] : []),
     ...(Result.isFailure(remembered) ? [`Tato Studio could not remember it for next time: ${remembered.failure.words}`] : []),
@@ -449,7 +451,7 @@ export const chooseNewProjectLocation = Effect.fn("chooseNewProjectLocation")(fu
  */
 export const createNewProject = Effect.fn("createNewProject")(function* (name: string, location: string) {
   const projectDirectory = yield* newProjectDirectoryFor(name, location);
-  const queued = yield* createProject(projectDirectory);
+  const queued = yield* thenAStatusRound(createProject(projectDirectory));
   const folder = yield* realFolderOf(queued.project_directory);
   yield* openAndRememberTheFolder(folder, "the_runtime_opens_the_new_project_itself");
   return { folder, project_creation: queued } satisfies ChosenProjectFolder;

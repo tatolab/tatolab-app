@@ -13,7 +13,7 @@ import type { StopWatching, StreamGraph, StreamGraphNode, StreamGraphReading, St
 import { nodeShownByTheArea } from "./studio_view_node_wiring";
 import { projectViewIdOf, type RegisteredStudioViewType, type StudioAreaOfTheView, type StudioViewTypeRegistry } from "./studio_view_type_registry";
 import { useWatchedStudioValue } from "./watched_studio_value";
-import { AddTheViewNode, TatolabViewWaiting } from "./tatolab_frame_view_type";
+import { AddTheViewNode, TatolabViewWaiting, TheTabsGraphNotRead } from "./tatolab_frame_view_type";
 
 /** The id the Preview is registered under. */
 export const STREAM_PREVIEW_VIEW_TYPE_ID = "stream_preview";
@@ -96,13 +96,7 @@ function PreviewOfTheTab({ streamTab, area, hostServices, viewTypes }: PreviewOf
       </TatolabViewWaiting>
     );
   }
-  if (graphReading.kind === "not_read") {
-    return (
-      <TatolabViewWaiting>
-        <WaitingState isFailure title={`${streamTab.display_name}'s graph wasn't read`} explanation={graphReading.because} data-stream-preview-state="graph_not_read" />
-      </TatolabViewWaiting>
-    );
-  }
+  if (graphReading.kind === "not_read") return <TheTabsGraphNotRead streamTab={streamTab} because={graphReading.because} hostServices={hostServices} viewStateAttribute="data-stream-preview-state" />;
   const shown = streamViewNodeShown(streamViewNodesOf(graphReading.graph, viewTypes), area.node_shown.node_id);
   if (shown === null) return <NothingToPreview streamTab={streamTab} graph={graphReading.graph} hostServices={hostServices} viewTypes={viewTypes} />;
   return (

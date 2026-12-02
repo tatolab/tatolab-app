@@ -134,17 +134,18 @@ test("a new project is made in its location, which is made when missing, created
   expect(openProject.readOpenProject()).toMatchObject({ kind: "read", open_project: { project: { folder: projectFolder, name: "fresh" } } });
 });
 
-test("opening a project in a new window starts it, from the recent projects, the folder dialog or an imported archive, and a new one the runtime starts itself is not started again", async () => {
+test("opening a project in a new window starts it before the window shows it, from the recent projects, the folder dialog or an imported archive, and a new one the runtime starts itself is not started again", async () => {
   const studioFolder = await aFolder();
   const chosenFolder = await aFolder();
   await writeAProject(studioFolder, "studio");
   await writeAProject(chosenFolder, "chosen");
-  const { openProject, documentsDirectory, projectsStarted } = await anOpenProject({ dialogAnswers: chosenFolder, recentFolders: [{ folder: studioFolder, opened_at_wall_clock_ms: 1 }] });
+  const { openProject, documentsDirectory, projectsStarted, studioWindowShownAsEachProjectStarted } = await anOpenProject({ dialogAnswers: chosenFolder, recentFolders: [{ folder: studioFolder, opened_at_wall_clock_ms: 1 }] });
 
   expect(await openProject.openRecentProject(studioFolder)).toEqual(succeeded(undefined));
   expect(await openProject.chooseProjectFolder("project_to_open")).toMatchObject({ ok: true });
   expect(await openProject.createNewProject("Night Show", path.join(documentsDirectory, "Tato Studio"))).toMatchObject({ ok: true });
   expect(projectsStarted).toEqual([studioFolder, await realpath(chosenFolder)]);
+  expect(studioWindowShownAsEachProjectStarted).toEqual([null, studioFolder]);
 });
 
 test("bringing a project's open window forward leaves the project as the person left it, stopped or running", async () => {
