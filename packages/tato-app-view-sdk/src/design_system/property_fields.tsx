@@ -309,17 +309,14 @@ export interface PropertyPortLinkedEnd {
  * row can't take it out; links are made on the canvas.
  */
 function PropertyPortLinkedEndLine({ linkedEnd }: { linkedEnd: PropertyPortLinkedEnd }) {
-  // A linked end reads as a chain link then `Node › port`, the same under an input's name as under an output's, so a link is known
-  // by its look at a glance; the row it sits in already says which way its wire runs.
+  // A linked end reads as `Node › port`, the same under an input's name as under an output's; the link mark in the row's button
+  // column says it is linked, and the row it sits in says which way its wire runs.
   const words = (
-    <>
-      <Link2 className="size-3 shrink-0 text-fg-3" strokeWidth={1.75} aria-hidden />
-      <span className="min-w-0 truncate text-fg-3">
-        <span className="font-medium text-fg-2">{linkedEnd.nodeTitle}</span> › {linkedEnd.port}
-      </span>
-    </>
+    <span className="min-w-0 truncate text-fg-3">
+      <span className="font-medium text-fg-2">{linkedEnd.nodeTitle}</span> › {linkedEnd.port}
+    </span>
   );
-  const linkClassName = "-ml-1 flex h-5 min-w-0 items-center gap-1 rounded-[4px] px-1 text-left text-2xs";
+  const linkClassName = "-ml-1 flex h-5 min-w-0 items-center rounded-[4px] px-1 text-left text-2xs";
   const line = (
     <div className="flex min-w-0 items-center justify-start" title={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`} data-property-port-linked-end={`${linkedEnd.nodeTitle} › ${linkedEnd.port}`}>
       {linkedEnd.jump === undefined ? (
@@ -364,19 +361,19 @@ const PORT_ROW_GRID_CLASS_NAMES = "grid-cols-[minmax(0,1fr)_1.5rem]";
  * A port of the node as one pill, as ComfyUI draws a node's widgets: its name on the left, which tells its type,
  * description and stream facts while the pointer rests on it, and its value's control on the right, in the pill's own
  * ground. A control that is one number field fills the whole pill under the name, so a drag anywhere on it moves the
- * number, and a ranged number fills as far as it lies across its range in its pin's colour. A value made of several
- * parts, a list or lines of text go under the name. A linked port, input or output, reads one way, as TouchDesigner and Houdini
- * show a driven parameter: its pill keeps its place, read-only on a faint stripe, with what its wire carries live in its value's
- * place and each `Node › port` at the wire's other end under its name; an unlinked output's pill steps back to an outline. Its socket, in its pin's colour,
- * starts the pill, so every pill lines up with its section's title; its reset or the word Live while Perform holds it, and its
- * promotion, sit outside it on the right.
+ * number, and a ranged number fills as far as it lies across its range. A value made of several parts, a list or lines of
+ * text go under the name. As in Unreal's Details panel or Houdini's parameters, a row carries no colour of its pin type, which
+ * the graph's sockets show; what a row is reads from a column of marks and buttons on its right, outside the pill: the link mark
+ * while it is linked, its reset or the word Live while Perform holds it, and its promotion. A linked port, input or output,
+ * reads one way, as TouchDesigner and Houdini show a driven parameter: its pill keeps its place, read-only on a faint stripe,
+ * with what its wire carries live in its value's place and each `Node › port` at the wire's other end under its name; an
+ * unlinked output's pill steps back to an outline.
  */
 export function PropertyPortRow({
   direction,
   portName,
   typeWords,
   pinTypeKey,
-  pinMark,
   meaning,
   linkedEnds,
   description,
@@ -395,10 +392,8 @@ export function PropertyPortRow({
   searchWords?: string;
   /** Its type and flow in words, shown while the pointer rests on its name. */
   typeWords: string;
-  /** Its pin type's key, whose socket colour fills a ranged number; absent for a port with no exact type. */
+  /** Its pin type's key, which its pill carries for what reads its type; absent for a port with no exact type. */
   pinTypeKey?: string;
-  /** The mark that starts its pill, in a slot as wide on every row, so every name lines up. */
-  pinMark: ReactNode;
   meaning?: string;
   linkedEnds: readonly PropertyPortLinkedEnd[];
   /** What its node type says it means, shown while the pointer rests on its name; absent where it says nothing. */
@@ -434,8 +429,7 @@ export function PropertyPortRow({
       }
       isWide
       control={
-        <span className="relative z-10 flex max-w-[60%] min-w-0 shrink-0 items-center gap-1.5 self-start" data-property-pill-name>
-          <span className="flex shrink-0">{pinMark}</span>
+        <span className="relative z-10 flex max-w-[60%] min-w-0 shrink-0 items-center self-start" data-property-pill-name>
           <span className="flex h-[26px] min-w-0 items-center truncate text-xs text-fg-2" data-properties-port-name>
             <MatchedWords words={portName} searchWords={searchWords} />
           </span>
@@ -463,7 +457,6 @@ export function PropertyPortRow({
                 ? "shadow-[inset_0_0_0_1px_var(--line-strong)]"
                 : "bg-studio-control hover:bg-studio-pill-hover",
             !isLinked && valueComesFrom !== undefined && PILL_VALUE_CLASS_NAMES[valueComesFrom],
-            "[--property-range-fill:color-mix(in_oklab,var(--node-graph-pin-colour,var(--studio-range-fill))_26%,transparent)]",
           )}
           data-pin-type={pinTypeKey}
           data-property-value-comes-from={isLinked ? undefined : valueComesFrom}
@@ -482,7 +475,7 @@ export function PropertyPortRow({
             {isLinked ? wireCarries : (unlinkedValue ?? <span className="text-xs text-fg-3">Not connected</span>)}
           </div>
           {isLinked && (
-            <div className="flex min-w-0 basis-full flex-col pl-4" data-property-port-linked-ends="">
+            <div className="flex min-w-0 basis-full flex-col" data-property-port-linked-ends="">
               {linkedEnds.map((linkedEnd) => (
                 <PropertyPortLinkedEndLine key={linkedEnd.linkKey} linkedEnd={linkedEnd} />
               ))}
@@ -490,6 +483,12 @@ export function PropertyPortRow({
           )}
         </div>
         <span className="flex h-[26px] items-center justify-center">
+          {isLinked && (
+            <span className="flex text-fg-3" title={linkedEnds.length === 1 ? "Linked" : `Linked to ${linkedEnds.length}`} data-property-port-linked-mark="">
+              <Link2 className="size-3.5" strokeWidth={1.75} aria-hidden />
+              <span className="sr-only">Linked</span>
+            </span>
+          )}
           {!isLinked && valueComesFrom === "live" && (
             <span className="px-0.5 text-2xs font-medium text-warn-text" data-properties-input-comes-from="live">
               Live

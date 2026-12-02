@@ -53,7 +53,6 @@ describe("a property port row", () => {
         direction="output"
         portName="video"
         typeWords="Image"
-        pinMark={null}
         linkedEnds={[
           { nodeTitle: "Mixer", port: "frames", linkKey: "id-mixer:frames" },
           { nodeTitle: "Meter", port: "frames", linkKey: "id-meter:frames" },
@@ -65,7 +64,7 @@ describe("a property port row", () => {
   });
 
   it("shows an unjoined input's value in its pill where it has no link, its description for a screen reader, and where its value comes from", () => {
-    render(<PropertyPortRow direction="input" portName="tint" typeWords="Array" pinMark={null} linkedEnds={[]} description="The colour laid over each frame" valueComesFrom="saved" unlinkedValue={<span>0.5, 0.7</span>} />);
+    render(<PropertyPortRow direction="input" portName="tint" typeWords="Array" linkedEnds={[]} description="The colour laid over each frame" valueComesFrom="saved" unlinkedValue={<span>0.5, 0.7</span>} />);
     expect(document.querySelector("[data-property-pill-value]")?.textContent).toBe("0.5, 0.7");
     expect(document.querySelector("[data-properties-input-description]")?.textContent).toBe("The colour laid over each frame");
     expect(document.querySelector("[data-property-pill]")?.getAttribute("data-property-value-comes-from")).toBe("saved");
@@ -74,7 +73,7 @@ describe("a property port row", () => {
   });
 
   it("marks an input whose value Perform holds live", () => {
-    render(<PropertyPortRow direction="input" portName="bloom" typeWords="Float" pinMark={null} linkedEnds={[]} valueComesFrom="live" unlinkedValue={<span>0.62</span>} />);
+    render(<PropertyPortRow direction="input" portName="bloom" typeWords="Float" linkedEnds={[]} valueComesFrom="live" unlinkedValue={<span>0.62</span>} />);
     expect(document.querySelector("[data-properties-input-comes-from]")?.textContent).toBe("Live");
   });
 
@@ -85,7 +84,6 @@ describe("a property port row", () => {
         direction="input"
         portName="amount"
         typeWords="Float"
-        pinMark={null}
         linkedEnds={[]}
         reset={{ label: "Reset amount to default", onReset: () => pressed.push("reset") }}
         promotion={{ label: "Promote amount to a Graph Input", onPromoted: () => pressed.push("promoted") }}
@@ -103,7 +101,6 @@ describe("a property port row", () => {
         direction="input"
         portName="video"
         typeWords="Image"
-        pinMark={null}
         linkedEnds={[
           {
             nodeTitle: "Camera",
@@ -128,7 +125,6 @@ describe("a property port row", () => {
         direction="input"
         portName="count"
         typeWords="Integer"
-        pinMark={null}
         linkedEnds={[{ nodeTitle: "Beat", port: "count", linkKey: "id-beat:count", jump: { label: "Go to Beat", onJumped: () => {} } }]}
         wireCarries={<span data-wire-carries="">8</span>}
       />,
@@ -146,7 +142,6 @@ describe("a property port row", () => {
         direction="output"
         portName="result"
         typeWords="Float"
-        pinMark={null}
         linkedEnds={[
           { nodeTitle: "Glow", port: "warmth", linkKey: "id-glow:warmth" },
           { nodeTitle: "Mix", port: "amount", linkKey: "id-mix:amount" },
@@ -161,7 +156,7 @@ describe("a property port row", () => {
   });
 
   it("says Not connected for an output with no link", () => {
-    render(<PropertyPortRow direction="output" portName="level" typeWords="Channels" pinMark={null} linkedEnds={[]} />);
+    render(<PropertyPortRow direction="output" portName="level" typeWords="Channels" linkedEnds={[]} />);
     expect(screen.getByText("Not connected")).toBeDefined();
   });
 });
