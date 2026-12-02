@@ -43,7 +43,7 @@ test("a build with no Developer ID stops before anything, naming every missing s
   const buildOutcome = await runSigningScriptWithOnlyTheseAppleVariables([BUILD_SCRIPT, "--local-proof-test-root"], {});
   expect(buildOutcome.exitCode).toBe(1);
   expect(buildOutcome.output).toContain(
-    "no Developer ID to sign with: APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_RUNTIME_PROVISIONING_PROFILE not set",
+    "no Developer ID to sign with: APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_RUNTIME_PROVISIONING_PROFILE APPLE_CAMERA_EXTENSION_PROVISIONING_PROFILE not set",
   );
   expect(buildOutcome.output).toContain("infisical run -- scripts/build-tatolab-app.sh");
   expect(buildOutcome.output).not.toContain("==>");
@@ -54,6 +54,7 @@ test("a build missing only the certificate's password names just that", async ()
     APPLE_CERTIFICATE: "cGxhbnRlZA==",
     APPLE_SIGNING_IDENTITY: "Developer ID Application: Planted (PLANTED001)",
     APPLE_RUNTIME_PROVISIONING_PROFILE: "cGxhbnRlZA==",
+    APPLE_CAMERA_EXTENSION_PROVISIONING_PROFILE: "cGxhbnRlZA==",
   });
   expect(buildOutcome.exitCode).toBe(1);
   expect(buildOutcome.output).toContain("no Developer ID to sign with: APPLE_CERTIFICATE_PASSWORD not set");
@@ -66,6 +67,7 @@ test("a build whose signing identity is not a Developer ID Application stops bef
     APPLE_CERTIFICATE_PASSWORD: "planted",
     APPLE_SIGNING_IDENTITY: "Apple Development: Planted (PLANTED001)",
     APPLE_RUNTIME_PROVISIONING_PROFILE: "cGxhbnRlZA==",
+    APPLE_CAMERA_EXTENSION_PROVISIONING_PROFILE: "cGxhbnRlZA==",
   });
   expect(buildOutcome.exitCode).toBe(1);
   expect(buildOutcome.output).toContain("APPLE_SIGNING_IDENTITY is not a 'Developer ID Application: …' identity");
@@ -80,7 +82,13 @@ test("the build has no flag that signs another way", async () => {
 
 test.each(["-", "Apple Development: Planted (PLANTED001)"])("signing refuses the identity %j before touching the bundle", async (refusedIdentity) => {
   const signOutcome = await runSigningScriptWithOnlyTheseAppleVariables(
-    [SIGN_SCRIPT, path.join(scratchDirectory, "Tatolab.app"), refusedIdentity, path.join(scratchDirectory, "tatolab-runtime.provisionprofile")],
+    [
+      SIGN_SCRIPT,
+      path.join(scratchDirectory, "Tatolab.app"),
+      refusedIdentity,
+      path.join(scratchDirectory, "tatolab-runtime.provisionprofile"),
+      path.join(scratchDirectory, "tatolab-camera-extension.provisionprofile"),
+    ],
     {},
   );
   expect(signOutcome.exitCode).toBe(1);

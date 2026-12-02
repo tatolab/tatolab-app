@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- macOS runs a Camera Extension only sandboxed. -->
+  <key>com.apple.security.app-sandbox</key>
+  <true/>
+  <!-- Its Info.plist's CMIOExtensionMachServiceName must start with an application group it holds. -->
+  <key>com.apple.security.application-groups</key>
+  <array>
+    <string>QV2N7EDV53.com.tatolab.runtime.camera</string>
+  </array>
+  <!-- Authorized by the Developer ID provisioning profile for com.tatolab.runtime.camera, embedded in the extension. -->
+  <key>com.apple.application-identifier</key>
+  <string>QV2N7EDV53.com.tatolab.runtime.camera</string>
+  <key>com.apple.developer.team-identifier</key>
+  <string>QV2N7EDV53</string>
+</dict>
+</plist>

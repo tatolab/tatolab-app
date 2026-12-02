@@ -114,7 +114,9 @@ allowed_utility_helper_entitlements="com.apple.security.cs.allow-jit"
 # The carried Python loads extension modules a person installs from PyPI, which are not signed by
 # Tatolab's team, and llvmlite and numba compile code into memory and run it.
 allowed_carried_python_entitlements="com.apple.security.cs.allow-jit com.apple.security.cs.allow-unsigned-executable-memory com.apple.security.cs.disable-library-validation"
-allowed_tatolabd_entitlements="com.apple.application-identifier com.apple.developer.team-identifier com.apple.security.device.audio-input com.apple.security.device.camera keychain-access-groups"
+allowed_tatolabd_entitlements="com.apple.application-identifier com.apple.developer.system-extension.install com.apple.developer.team-identifier com.apple.security.device.audio-input com.apple.security.device.camera keychain-access-groups"
+# Tato Studio Camera runs sandboxed, as macOS requires of a Camera Extension.
+allowed_camera_extension_entitlements="com.apple.application-identifier com.apple.developer.team-identifier com.apple.security.app-sandbox com.apple.security.application-groups"
 # A process could otherwise run the app as plain Node and inherit its camera and microphone grants.
 required_electron_fuse_states=(
   "RunAsNode is Disabled" "EnableNodeOptionsEnvironmentVariable is Disabled" "EnableNodeCliInspectArguments is Disabled"
@@ -127,7 +129,7 @@ tatolab_developer_id_team_identifier=QV2N7EDV53
 
 # The entitlement keys `signed_code` carries, sorted, on one line.
 entitlement_keys_of() {
-  codesign -d --entitlements - --xml "$1" 2>/dev/null | grep -o '<key>[^<]*</key>' | sed 's/<[^>]*>//g' | sort | tr '\n' ' ' | sed 's/ $//' || true
+  codesign -d --entitlements - --xml "$1" 2>/dev/null | grep -o '<key>[^<]*</key>' | sed 's/<[^>]*>//g' | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//' || true
 }
 
 # The notary opens a .whl and a .tar.gz and refuses any Mach-O in them not signed by a Developer
@@ -245,11 +247,11 @@ verify_app_bundle() {
     || fail "Tatolab Runtime.app's Resources/streamlib-commit names no streamlib commit: which runtime this bundles is unknown"
   plutil -extract NSAppTransportSecurity xml1 -o - "$info_plist" >/dev/null 2>&1 \
     && fail "Info.plist carries Electron's NSAppTransportSecurity exception" || pass "Info.plist carries no App Transport Security exception"
-  # Each privacy prompt names what asks: the app's own Info.plist names Tato Studio, the runtime
-  # helper's names the Tatolab runtime.
-  local usage_key usage_description usage_info_plist usage_names
+  # Each privacy prompt names Tato Studio, the one name macOS shows for the app and its runtime
+  # helper alike.
+  local usage_key usage_description usage_info_plist
+  local usage_names="Tato Studio"
   for usage_info_plist in "$info_plist" "$helper_info_plist"; do
-    if [ "$usage_info_plist" = "$info_plist" ]; then usage_names="Tato Studio"; else usage_names="Tatolab"; fi
     while IFS= read -r usage_key; do
       [ -n "$usage_key" ] || continue
       case "$(plutil -extract "$usage_key" raw -o - "$usage_info_plist" 2>/dev/null)" in
@@ -274,6 +276,8 @@ verify_app_bundle() {
     path_in_contents="${bundle_file#"$contents/"}"
     case "$path_in_contents" in
       MacOS/*|Frameworks/*|"Helpers/Tatolab Runtime.app/Contents/MacOS/"*|"Helpers/Tatolab Runtime.app/Contents/Frameworks/"*) ;;
+      # A system extension's own executable sits under its bundle's MacOS/, where macOS loads it.
+      "Helpers/Tatolab Runtime.app/Contents/Library/SystemExtensions/"*".systemextension/Contents/MacOS/"*) ;;
       *) fail "Mach-O outside MacOS/ and Frameworks/: Contents/$path_in_contents"
          mach_o_outside_code_directories=$((mach_o_outside_code_directories + 1)) ;;
     esac
@@ -397,6 +401,14 @@ verify_app_bundle() {
   signed_code_entitlement_keys="$(entitlement_keys_of "$helper_bundle")"
   [ "$signed_code_entitlement_keys" = "$allowed_tatolabd_entitlements" ] \
     && pass "Tatolab Runtime.app's tatolabd carries exactly: $allowed_tatolabd_entitlements" || fail "Tatolab Runtime.app's tatolabd's entitlements are '$signed_code_entitlement_keys', not '$allowed_tatolabd_entitlements'"
+  local camera_extension_bundle="$helper_bundle/Contents/Library/SystemExtensions/com.tatolab.runtime.camera.systemextension"
+  if [ -d "$camera_extension_bundle" ]; then
+    signed_code_entitlement_keys="$(entitlement_keys_of "$camera_extension_bundle")"
+    [ "$signed_code_entitlement_keys" = "$allowed_camera_extension_entitlements" ] \
+      && pass "Tato Studio Camera carries exactly: $allowed_camera_extension_entitlements" || fail "Tato Studio Camera's entitlements are '$signed_code_entitlement_keys', not '$allowed_camera_extension_entitlements'"
+    [ -f "$camera_extension_bundle/Contents/embedded.provisionprofile" ] \
+      && pass "Tato Studio Camera embeds its provisioning profile" || fail "Tato Studio Camera embeds no provisioning profile"
+  fi
   local runtime_keychain_access_group="$tatolab_developer_id_team_identifier.com.tatolab.runtime"
   grep -q "<key>keychain-access-groups</key><array><string>$runtime_keychain_access_group</string></array>" \
     <<<"$(codesign -d --entitlements - --xml "$helper_bundle" 2>/dev/null || true)" \

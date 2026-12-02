@@ -18,5 +18,9 @@
   <array>
     <string>QV2N7EDV53.com.tatolab.runtime</string>
   </array>
+  <!-- Lets tatolabd ask macOS to activate Tato Studio Camera, the Camera Extension in the helper's
+       Contents/Library/SystemExtensions; restricted too, so the same profile authorizes it. -->
+  <key>com.apple.developer.system-extension.install</key>
+  <true/>
 </dict>
 </plist>

@@ -3,23 +3,29 @@
 # timestamp. The runtime's helper, Contents/Helpers/Tatolab Runtime.app, first: every Mach-O in its
 # Frameworks (the runtime's dylibs), the CEF browser host in its Frameworks inside-out (CEF's
 # libraries, its framework, its helper apps, the host app), its tatolab-cli, uv,
-# tatolab-video-poster-frame, tatolab-video-codec-host, oxlint and typescript/tsc, then the helper itself, whose
-# main executable is tatolabd, with the device and keychain access group entitlements and the
-# provisioning profile that authorizes the latter. Then the app: every loose Mach-O
+# tatolab-video-poster-frame, tatolab-video-codec-host, oxlint and typescript/tsc, Tato Studio Camera
+# (the Camera Extension in its Library/SystemExtensions, sandboxed, with its own provisioning profile),
+# then the helper itself, whose main executable is tatolabd, with the device, keychain access group and
+# system extension entitlements and the provisioning profile that authorizes the latter two. Then the app: every loose Mach-O
 # in Contents/Frameworks (Electron's libraries), each framework, each Electron helper app, then the
 # app.
 #
 # Usage: sign-tatolab-app-bundle.sh <Tatolab.app> <identity> <runtime-provisioning-profile>
+#                                   <camera-extension-provisioning-profile>
 #   identity  the "Developer ID Application: … (TEAMID)" identity from Infisical, in a keychain
 #             build-tatolab-app.sh imported it into; the script refuses any other
 #   runtime-provisioning-profile  the Developer ID provisioning profile for com.tatolab.runtime,
 #             embedded in the helper; the script refuses one for any other application identifier
+#   camera-extension-provisioning-profile  the Developer ID provisioning profile for
+#             com.tatolab.runtime.camera, embedded in the Camera Extension when the helper carries one;
+#             the script refuses one for any other application identifier
 set -euo pipefail
 
 usage() { awk '/^# Usage:/{p=1} p&&/^#/{sub(/^# ?/,""); print; next} p{exit}' "$0" >&2; exit 2; }
-[ $# -eq 3 ] || usage
+[ $# -eq 4 ] || usage
 signing_identity="$2"
 runtime_provisioning_profile="$3"
+camera_extension_provisioning_profile="$4"
 case "$signing_identity" in
   "Developer ID Application: "*) ;;
   *) echo "'$signing_identity' is not a 'Developer ID Application: …' identity: Tatolab.app is signed with the Developer ID and nothing else" >&2; exit 1 ;;
@@ -31,7 +37,9 @@ app_entitlements="$tato_app_root/packaging/entitlements/tatolab-app.entitlements
 renderer_helper_entitlements="$tato_app_root/packaging/entitlements/tatolab-renderer-helper.entitlements"
 utility_helper_entitlements="$tato_app_root/packaging/entitlements/tatolab-utility-helper.entitlements"
 tatolabd_entitlements="$tato_app_root/packaging/entitlements/tatolabd.entitlements"
+camera_extension_entitlements="$tato_app_root/packaging/entitlements/tatolab-camera-extension.entitlements"
 runtime_application_identifier="$(/usr/libexec/PlistBuddy -c 'Print :com.apple.application-identifier' "$tatolabd_entitlements")"
+camera_extension_application_identifier="$(/usr/libexec/PlistBuddy -c 'Print :com.apple.application-identifier' "$camera_extension_entitlements")"
 
 helper_bundle="$contents/Helpers/Tatolab Runtime.app"
 helper_contents="$helper_bundle/Contents"
@@ -45,17 +53,38 @@ for required in "MacOS/Tato Studio" "Frameworks/Electron Framework.framework" \
   [ -e "$contents/$required" ] || { echo "$app_bundle is not assembled: Contents/$required is missing" >&2; exit 1; }
 done
 
+# Prints the value the provisioning profile at $1 grants entitlement $2, or nothing where it grants none.
+provisioning_profile_entitlement() {
+  local profile_plist
+  profile_plist="$(mktemp)"
+  security cms -D -i "$1" > "$profile_plist" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c "Print :Entitlements:$2" "$profile_plist" 2>/dev/null || true
+  rm -f "$profile_plist"
+}
+
 [ -f "$runtime_provisioning_profile" ] || { echo "no runtime provisioning profile at '$runtime_provisioning_profile'" >&2; exit 1; }
-runtime_provisioning_profile_plist="$(mktemp)"
-security cms -D -i "$runtime_provisioning_profile" > "$runtime_provisioning_profile_plist" 2>/dev/null || true
-profile_application_identifier="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' \
-  "$runtime_provisioning_profile_plist" 2>/dev/null || true)"
-rm -f "$runtime_provisioning_profile_plist"
+profile_application_identifier="$(provisioning_profile_entitlement "$runtime_provisioning_profile" com.apple.application-identifier)"
 [ "$profile_application_identifier" = "$runtime_application_identifier" ] || {
   echo "the runtime provisioning profile is for '${profile_application_identifier:-no application identifier}', not $runtime_application_identifier" >&2
   exit 1
 }
+# Without it macOS kills tatolabd at launch for an entitlement its profile does not grant.
+[ "$(provisioning_profile_entitlement "$runtime_provisioning_profile" com.apple.developer.system-extension.install)" = "true" ] || {
+  echo "the runtime provisioning profile does not grant com.apple.developer.system-extension.install: turn on System Extension for $runtime_application_identifier and regenerate it" >&2
+  exit 1
+}
 cp "$runtime_provisioning_profile" "$helper_contents/embedded.provisionprofile"
+
+camera_extension_bundle="$helper_contents/Library/SystemExtensions/com.tatolab.runtime.camera.systemextension"
+if [ -d "$camera_extension_bundle" ]; then
+  [ -f "$camera_extension_provisioning_profile" ] || { echo "no Camera Extension provisioning profile at '$camera_extension_provisioning_profile'" >&2; exit 1; }
+  camera_extension_profile_application_identifier="$(provisioning_profile_entitlement "$camera_extension_provisioning_profile" com.apple.application-identifier)"
+  [ "$camera_extension_profile_application_identifier" = "$camera_extension_application_identifier" ] || {
+    echo "the Camera Extension provisioning profile is for '${camera_extension_profile_application_identifier:-no application identifier}', not $camera_extension_application_identifier" >&2
+    exit 1
+  }
+  cp "$camera_extension_provisioning_profile" "$camera_extension_bundle/Contents/embedded.provisionprofile"
+fi
 
 codesign_common_arguments=(--force --options runtime --timestamp --sign "$signing_identity")
 
@@ -107,6 +136,9 @@ if [ -e "$helper_contents/MacOS/typescript/tsc" ]; then
   codesign "${codesign_common_arguments[@]}" --identifier com.tatolab.runtime-oxlint "$helper_contents/MacOS/oxlint"
   codesign "${codesign_common_arguments[@]}" --identifier com.tatolab.runtime-tsc "$helper_contents/MacOS/typescript/tsc"
 fi
+if [ -d "$camera_extension_bundle" ]; then
+  codesign "${codesign_common_arguments[@]}" --entitlements "$camera_extension_entitlements" "$camera_extension_bundle"
+fi
 codesign "${codesign_common_arguments[@]}" --entitlements "$tatolabd_entitlements" "$helper_bundle"
 codesign --verify --deep --strict "$helper_bundle"
 
@@ -138,4 +170,4 @@ done < <(find "$contents/Frameworks" -maxdepth 1 -name '*.app' -print0)
 codesign "${codesign_common_arguments[@]}" --entitlements "$app_entitlements" "$app_bundle"
 
 codesign --verify --deep --strict "$app_bundle"
-echo "signed $app_bundle with the Developer ID: Tatolab Runtime.app ($helper_mach_o_count Mach-O in its Frameworks, tatolab-browser-host.app with $browser_host_mach_o_count Mach-O in its Frameworks and $browser_host_helper_app_count CEF helper apps, tatolab-cli, uv, tatolab-video-poster-frame, tatolab-video-codec-host$([ -e "$helper_contents/MacOS/typescript/tsc" ] && echo ", oxlint, typescript/tsc"), tatolabd, the $runtime_application_identifier provisioning profile), $loose_framework_mach_o_count loose Mach-O in Frameworks, the frameworks, $helper_app_count Electron helper apps, the app"
+echo "signed $app_bundle with the Developer ID: Tatolab Runtime.app ($helper_mach_o_count Mach-O in its Frameworks, tatolab-browser-host.app with $browser_host_mach_o_count Mach-O in its Frameworks and $browser_host_helper_app_count CEF helper apps, tatolab-cli, uv, tatolab-video-poster-frame, tatolab-video-codec-host$([ -e "$helper_contents/MacOS/typescript/tsc" ] && echo ", oxlint, typescript/tsc")$([ -d "$camera_extension_bundle" ] && echo ", Tato Studio Camera"), tatolabd, the $runtime_application_identifier provisioning profile), $loose_framework_mach_o_count loose Mach-O in Frameworks, the frameworks, $helper_app_count Electron helper apps, the app"
