@@ -58,6 +58,7 @@ const STREAM_DIAGNOSTIC_KINDS: Readonly<Record<StreamDiagnosticKind, true>> = {
   device_missing: true,
   device_busy: true,
   device_not_permitted: true,
+  device_list_not_read: true,
   other: true,
 };
 const STREAM_DIAGNOSTIC_RECOVERIES: Readonly<Record<StreamDiagnosticRecovery, true>> = {
