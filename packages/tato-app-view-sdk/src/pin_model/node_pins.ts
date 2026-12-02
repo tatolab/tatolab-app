@@ -28,22 +28,25 @@ export interface NodePin {
   readonly link: NodeInputLink | null;
   /** On a pin carrying a bundle, a row for each of its members, in the order the bundle declares them, and whether its card shows them; `null` on every other pin and on a member. */
   readonly bundle: NodePinBundle | null;
-  /** The slot of its node type's pin group the pin is in, as the runtime serves it; `null` on a pin of no group and on a member. */
+  /** Where the pin stands in its node type's pin group, as the runtime serves it; `null` on a pin of no group and on a member. */
   readonly slot: NodePinSlot | null;
 }
 
 /**
- * The slot of a pin group a pin is in: the group's name, the slot's index from 0, the pin's name in the slot, and how the group
- * holds its slots. A group that follows its wires holds one empty slot after the last a link reaches, which the runtime keeps
- * last; a group whose count is set holds as many as its input named after the group says.
+ * Where a pin stands in its node type's pin group: a pin of one of the group's elements, by the group's name, the element's index
+ * from 0 and the pin's name in it, or the group's count input, the input named after the group that holds how many elements it
+ * has. Every element may be unwired, and none is kept empty past the last.
  */
-export interface NodePinSlot {
-  readonly group: string;
-  readonly slot: number;
-  readonly pin: string;
-  readonly slots: "follow_their_wires" | "set_by_the_input_of_the_groups_name";
-  /** Whether the slot is the empty one a group that follows its wires holds last, which a wire dropped on it fills. */
-  readonly is_the_empty_slot: boolean;
+export type NodePinSlot =
+  | { readonly kind: "element"; readonly group: string; readonly slot: number; readonly pin: string }
+  | { readonly kind: "count"; readonly group: string };
+
+/** The slot of a pin of a pin group's element. */
+export type NodePinElementSlot = Extract<NodePinSlot, { kind: "element" }>;
+
+/** The element of a pin group `pin` is a pin of; `null` on a group's count input and on a pin of no group. */
+export function elementSlotOfThePin(pin: { readonly slot?: NodePinSlot | null }): NodePinElementSlot | null {
+  return pin.slot?.kind === "element" ? pin.slot : null;
 }
 
 /** A bundle pin's members, each a row of its own, and whether its card shows them, as its node keeps that under `studio.metadata.open_bundles`. */
@@ -54,12 +57,13 @@ export interface NodePinBundle {
 
 /** The words a row is labelled with: its member's name on a member, its name in its slot on a pin of a pin group, its port's on any other pin. */
 export function nodePinLabel(pin: Pick<NodePin, "name" | "member"> & { readonly slot?: NodePinSlot | null }): string {
-  return pin.member ?? pin.slot?.pin ?? pin.name;
+  return pin.member ?? elementSlotOfThePin(pin)?.pin ?? pin.name;
 }
 
 /** The words a pin goes by where no card groups its slot's rows, as Properties lists it: `layers 2 › picture` for the pin `picture` of slot 2 of `layers`, its port's name on a pin of no group. */
 export function nodePinWordsBesideItsSlot(pin: Pick<NodePin, "name" | "slot">): string {
-  return pin.slot === null ? pin.name : `${pinGroupSlotWords(pin.slot)} › ${pin.slot.pin}`;
+  const slot = elementSlotOfThePin(pin);
+  return slot === null ? pin.name : `${pinGroupSlotWords(slot)} › ${slot.pin}`;
 }
 
 /**
@@ -67,7 +71,7 @@ export function nodePinWordsBesideItsSlot(pin: Pick<NodePin, "name" | "slot">): 
  * group's name made one, its first letter capital and its underscores spaces, with its number counted from 1, as `Layer 2`
  * for the slot at index 1 of `layers` and `Video in 1` for the slot at index 0 of `video_in`.
  */
-export function pinGroupElementWords(slot: Pick<NodePinSlot, "group" | "slot">): string {
+export function pinGroupElementWords(slot: Pick<NodePinElementSlot, "group" | "slot">): string {
   const one = oneOfThePinGroup(slot.group);
   return `${one.charAt(0).toUpperCase()}${one.slice(1)} ${slot.slot + 1}`;
 }
@@ -84,7 +88,7 @@ export function pinGroupCountWords(group: string, count: number): string {
 }
 
 /** The words a pin group's slot goes by, counted from 1 as a person counts: `layers 2` for the slot at index 1 of `layers`. */
-export function pinGroupSlotWords(slot: Pick<NodePinSlot, "group" | "slot">): string {
+export function pinGroupSlotWords(slot: Pick<NodePinElementSlot, "group" | "slot">): string {
   return `${slot.group} ${slot.slot + 1}`;
 }
 

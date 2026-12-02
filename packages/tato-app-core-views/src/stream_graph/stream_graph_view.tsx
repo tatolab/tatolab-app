@@ -40,6 +40,7 @@ import type { StreamDiagnosticLine, StreamDiagnosticLink } from "../shared/strea
 import { streamGraphCanvasContents, type StreamGraphCanvasContents } from "./stream_graph_canvas_contents";
 import { useStreamGraphEditsSentToTheRuntime } from "../shared/stream_graph_edit_sending";
 import {
+  arrayEditedEdits,
   bundleOpenedEdits,
   cardCollapsedEdits,
   cardLetGoOverALinkEdits,
@@ -345,6 +346,7 @@ function StreamGraphOfTheTab({
       onFrameRemoved: (frameId) => void sendTheGestureAtTheLevelShown(frameRemovedEdits(editedGraph, frameId)),
       onCardCollapsed: (nodeId, collapsed) => void sendTheStudioGesture(cardCollapsedEdits(editedGraph, nodeId, collapsed)),
       onBundleOpened: (nodeId, side, pin, open) => void sendTheStudioGesture(bundleOpenedEdits(editedGraph, nodeId, side, pin, open)),
+      onArrayEdited: (nodeId, group, edit) => void sendTheGestureAtTheLevelShown(arrayEditedEdits(editedGraph, nodeId, group, edit)),
     };
   }, [importedProjectName, editedGraph, describedByType, sendTheGestureAtTheLevelShown, sendTheStudioGesture, select, streamTab.stream, keepWhereTheStreamWasLeft, levelOfTheEdits, connection, projectFolder]);
   const editingOfTheLevelShown = subgraphKeepingTheLevelReadOnly === null ? editing : null;

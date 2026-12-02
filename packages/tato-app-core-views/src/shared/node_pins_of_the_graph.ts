@@ -37,8 +37,8 @@ function describedWordsOfThePort(ports: readonly NodeTypePortDescribed[] | undef
   return { description: descriptionWords(described?.documentation), annotations: port.annotations ?? described?.annotations ?? {} };
 }
 
-/** An input of a node type not yet typed, which the graph lists among no port of `node`: typed exactly where its node type says so, addressed at `valuesAt`, which `null` addresses none at, and taking no wire, since no link ends where no port is. */
-function nodePinOfTheInputNotAmongThePorts(node: Pick<StreamGraphNode, "id">, input: NodeTypeInputDescribed, valuesAt: GraphAddress | null): NodePin {
+/** An input of a node type not yet typed, which the graph lists among no port of `node`: typed exactly where its node type, `described`, says so, addressed at `valuesAt`, which `null` addresses none at, and taking no wire, since no link ends where no port is. */
+function nodePinOfTheInputNotAmongThePorts(node: Pick<StreamGraphNode, "id">, described: Pick<NodeTypeDescription, "pin_groups"> | undefined, input: NodeTypeInputDescribed, valuesAt: GraphAddress | null): NodePin {
   return {
     name: input.name,
     member: null,
@@ -51,7 +51,7 @@ function nodePinOfTheInputNotAmongThePorts(node: Pick<StreamGraphNode, "id">, in
     wire: null,
     link: null,
     bundle: null,
-    slot: null,
+    slot: slotOfThePort(described, { name: input.name }, true),
   };
 }
 
@@ -62,16 +62,14 @@ function bundleOfThePin(whole: Pick<NodePin, "name" | "pin">, openNames: readonl
 }
 
 /**
- * The slot of a pin group `port` of `node` is in, as the runtime serves it, its group holding its slots as `described`, its node
- * type's description, says; `null` on a port of no group. The empty slot of a group that follows its wires is the last the runtime
- * serves of it, which it keeps empty.
+ * Where `port` stands in its node type's pin group, as the runtime serves it: a pin of one of the group's elements, or, on an
+ * input of no element named after one of the groups `described`, its node type's description, names, that group's count input;
+ * `null` on a port of no group.
  */
-function slotOfThePort(node: Pick<StreamGraphNode, "ports">, described: Pick<NodeTypeDescription, "pin_groups"> | undefined, port: Pick<StreamGraphPort, "pin_group_slot">): NodePinSlot | null {
+function slotOfThePort(described: Pick<NodeTypeDescription, "pin_groups"> | undefined, port: Pick<StreamGraphPort, "name" | "pin_group_slot">, isAnInput: boolean): NodePinSlot | null {
   const served = port.pin_group_slot;
-  if (served === undefined || served === null) return null;
-  const slots = described?.pin_groups?.find((group) => group.name === served.group)?.slots ?? "follow_their_wires";
-  const lastSlot = Math.max(...[...node.ports.inputs, ...node.ports.outputs].map((other) => (other.pin_group_slot?.group === served.group ? other.pin_group_slot.slot : -1)));
-  return { group: served.group, slot: served.slot, pin: served.pin, slots, is_the_empty_slot: slots === "follow_their_wires" && served.slot === lastSlot };
+  if (served !== undefined && served !== null) return { kind: "element", group: served.group, slot: served.slot, pin: served.pin };
+  return isAnInput && described?.pin_groups?.some((group) => group.name === port.name) === true ? { kind: "count", group: port.name } : null;
 }
 
 /** Where Studio reads the wires into a node's inputs: the stream whose port viewers it reads, and the level of its graph, its own; `null` where it reads none. */
@@ -135,10 +133,10 @@ export function nodeInputs(
       wire: wireIntoTheInput(graph, node, port, takesAWire, wiresAt),
       link: nodeInputLinkOfTheGraph(graph, node.name, port.name, null),
       bundle: bundleOfThePin({ name: port.name, pin }, openInputs, memberRow),
-      slot: slotOfThePort(node, described, port),
+      slot: slotOfThePort(described, port, true),
     };
   });
-  const inputsNotAmongThePorts = inputsOfTheNodeNotAmongItsPorts(described, node).map((input) => nodePinOfTheInputNotAmongThePorts(node, input, valuesAt));
+  const inputsNotAmongThePorts = inputsOfTheNodeNotAmongItsPorts(described, node).map((input) => nodePinOfTheInputNotAmongThePorts(node, described, input, valuesAt));
   return [...ofThePorts, ...inputsNotAmongThePorts];
 }
 
@@ -172,7 +170,7 @@ export function nodeOutputs(node: StreamGraphNode, described: NodeTypeDescriptio
       wire: null,
       link: null,
       bundle: bundleOfThePin({ name: port.name, pin }, openOutputs, memberRow),
-      slot: slotOfThePort(node, described, port),
+      slot: slotOfThePort(described, port, false),
     };
   });
 }

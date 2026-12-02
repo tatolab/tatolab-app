@@ -30,6 +30,7 @@ import type {
   NodeTypeDescription,
   PinLinkWarningOnTheWire,
   StreamGraphAction,
+  PinGroupEdit,
   StreamGraphActionLinkEnd,
   StreamGraphOnTheWire,
 } from "@tatolab/runtime-client/contract";
@@ -815,7 +816,7 @@ export const TATO_STUDIO_MCP_CLIENT_NAME = "tatolab-app";
 export type ProjectTransactionAuthor = { kind: "person" | "agent"; name: string };
 
 /** One action on a stream's graph as the runtime's `transact` takes it, tagged by `operation`; one end of a link it names; and whether a graph transaction is kept, `commit` or `live`. */
-export type { GraphEditMode, StreamGraphAction, StreamGraphActionLinkEnd };
+export type { GraphEditMode, PinGroupEdit, StreamGraphAction, StreamGraphActionLinkEnd };
 
 /** A link end as the runtime answers it: a node by its UUID, and one of its ports. */
 export type GraphLinkEnd = { node: string; port: string };

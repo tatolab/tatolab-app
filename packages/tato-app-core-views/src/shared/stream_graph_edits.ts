@@ -13,6 +13,7 @@ import {
   type JsonValue,
   type NodeTypeDescription,
   type NodeTypeInputDescribed,
+  type PinGroupEdit,
   type StreamGraphAction,
   type StreamGraphActionLinkEnd,
   type StreamGraphNode,
@@ -289,6 +290,12 @@ export function frameChangedEdits(edited: EditedStreamGraph, group: string, chan
 /** A frame taken out, its nodes left where they are, ungrouped. */
 export function frameRemovedEdits(edited: EditedStreamGraph, group: string): StreamGraphAction[] {
   return (edited.graph.groups ?? []).some((graphGroup) => graphGroup.id === group) ? [{ operation: "remove_group", stream: edited.streamAsset, group }] : [];
+}
+
+/** The edit `edit` to the pin group `group` of the node `nodeName`: one `edit_pin_group`, which the runtime expands into the links, values and count it moves; none for a node the graph lists no more. */
+export function arrayEditedEdits(edited: EditedStreamGraph, nodeName: string, group: string, edit: PinGroupEdit): StreamGraphAction[] {
+  const node = edited.graph.nodes.find((graphNode) => graphNode.name === nodeName);
+  return node === undefined ? [] : [{ operation: "edit_pin_group", stream: edited.streamAsset, node: node.id, group, edit }];
 }
 
 /** A bundle pin `pin` on `side` of the node `nodeName`'s card shown as a row for each of its members, or folded back into its own row: its node's studio fields as they are, with the bundle pins `studio.metadata.open_bundles` keeps open, the key left out once none is. */

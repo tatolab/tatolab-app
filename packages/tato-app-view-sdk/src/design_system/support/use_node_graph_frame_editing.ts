@@ -1,3 +1,4 @@
+import type { NodeGraphArrayEdit } from "../../pin_model/array_edits";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { NODE_GRAPH_FRAME_COLOURS, type NodeGraphCanvasEditing, type NodeGraphCanvasFrame, type NodeGraphCanvasFrameChange } from "./node_graph_canvas_contract";
 import type { NodeGraphFrameWordsBeingEdited } from "./node_graph_flow_elements";
@@ -73,6 +74,7 @@ export function useNodeGraphFrameEditing(editing: NodeGraphCanvasEditing | null,
             onFrameRemoved: (frameId: string) => newestEditing.current?.onFrameRemoved(frameId),
             onCardCollapsed: (nodeId: string, collapsed: boolean) => newestEditing.current?.onCardCollapsed(nodeId, collapsed),
             onBundleOpened: (nodeId: string, side: "input" | "output", pin: string, open: boolean) => newestEditing.current?.onBundleOpened(nodeId, side, pin, open),
+            onArrayEdited: (nodeId: string, group: string, edit: NodeGraphArrayEdit) => newestEditing.current?.onArrayEdited(nodeId, group, edit),
           }
         : null,
     [isEditable],

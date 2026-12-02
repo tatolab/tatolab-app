@@ -1,4 +1,5 @@
 import type { NodePin } from "../../pin_model/node_pins";
+import type { NodeGraphArrayEdit } from "../../pin_model/array_edits";
 import type { NodeGraphPosition } from "./node_graph_layout";
 
 /** How a card shows its node is doing: as every healthy card, restarting (a quiet tag), not ready (amber, why in the runtime's words on the tag's tooltip), or failed (red, with why in the runtime's words when it gave them). */
@@ -194,6 +195,8 @@ export interface NodeGraphCanvasEditing {
   onCardCollapsed(nodeId: string, collapsed: boolean): void;
   /** A bundle pin's chevron pressed, to show a row for each of its members or fold them back into the bundle's row. */
   onBundleOpened(nodeId: string, side: "input" | "output", pin: string, open: boolean): void;
+  /** An array's + pressed, or an edit chosen from one of its element's menus: one edit of the node's pin group `group`, as one Undo step. */
+  onArrayEdited(nodeId: string, group: string, edit: NodeGraphArrayEdit): void;
   /** Tidy up pressed: the selected cards, or every card and note when none is selected, each at the new top-left corner it was laid out at, in its frame still; one gesture. */
   onTidiedUp(places: { cards: readonly NodeGraphCanvasCardMove[]; notes: readonly { note_id: string; position: NodeGraphPosition }[] }): Promise<NodeGraphCanvasEditAnswer>;
   /** A note's text edited, or the note moved or resized. */

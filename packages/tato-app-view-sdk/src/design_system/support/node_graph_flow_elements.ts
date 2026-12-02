@@ -90,7 +90,7 @@ export const NodeGraphNoteEditingContext = createContext<NodeGraphCanvasEditing[
 export const NodeGraphNoteResizingContext = createContext<((noteId: string, resized: NodeGraphPosition & { width: number; height: number }) => void) | null>(null);
 
 /** What a card's chevron and a frame's title ask for on an editable canvas; `null` on a read-only one. */
-export const NodeGraphCardAndFrameEditingContext = createContext<Pick<NodeGraphCanvasEditing, "onFrameChanged" | "onFrameRemoved" | "onCardCollapsed" | "onBundleOpened"> | null>(null);
+export const NodeGraphCardAndFrameEditingContext = createContext<Pick<NodeGraphCanvasEditing, "onFrameChanged" | "onFrameRemoved" | "onCardCollapsed" | "onBundleOpened" | "onArrayEdited"> | null>(null);
 
 /** The colours the canvas's frames use beyond the presets, which each frame's Color menu offers again. */
 export const NodeGraphFrameColoursUsedContext = createContext<readonly string[]>([]);

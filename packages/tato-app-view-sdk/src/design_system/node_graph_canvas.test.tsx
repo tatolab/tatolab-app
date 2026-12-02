@@ -68,6 +68,7 @@ function editingRecorded() {
     onFrameRemoved,
     onCardCollapsed,
     onBundleOpened,
+    onArrayEdited: vi.fn(),
   };
   return { editing, onFrameChanged, onFrameRemoved, onCardCollapsed, onBundleOpened };
 }

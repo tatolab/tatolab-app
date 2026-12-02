@@ -3,9 +3,7 @@ import { act, cleanup, fireEvent, render, type RenderResult } from "@testing-lib
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { NodeGraphCanvas } from "./node_graph_canvas";
 import type { NodeGraphCanvasEditing, NodeGraphCanvasNode } from "./support/node_graph_canvas_contract";
-import type { InputAddress } from "../pin_model/node_inputs";
-import type { NodePin, NodePinSlot } from "../pin_model/node_pins";
-import { createInputValues, type InputValues } from "../pin_services/input_values";
+import type { NodePin } from "../pin_model/node_pins";
 
 afterEach(cleanup);
 
@@ -23,12 +21,12 @@ function aPin(name: string, fields: Partial<NodePin> = {}): NodePin {
   return { name, member: null, bundle: null, pin: { pin_type: { type: "texture" }, flow: "stream" }, description: null, annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null, ...fields };
 }
 
-function aSlotPin(group: string, slot: number, pin: string, slots: NodePinSlot["slots"], isTheEmptySlot: boolean): NodePin {
-  return aPin(`${group}.${slot}.${pin}`, { slot: { group, slot, pin, slots, is_the_empty_slot: isTheEmptySlot } });
+function aSlotPin(group: string, slot: number, pin: string): NodePin {
+  return aPin(`${group}.${slot}.${pin}`, { slot: { kind: "element", group, slot, pin } });
 }
 
-function countAddress(group: string): InputAddress {
-  return { graph: GRAPH, node_id: "compositor", input: group, member: null };
+function aCountPin(group: string): NodePin {
+  return aPin(group, { pin: { pin_type: { type: "integer" }, flow: "value" }, value_address: { graph: GRAPH, node_id: "compositor", input: group, member: null }, slot: { kind: "count", group } });
 }
 
 const COMPOSITOR: NodeGraphCanvasNode = {
@@ -38,12 +36,8 @@ const COMPOSITOR: NodeGraphCanvasNode = {
   node_type: null,
   description: null,
   condition: { look: "healthy" },
-  inputs: [
-    aPin("bands", { pin: { pin_type: { type: "integer" }, flow: "value" }, takes_a_wire: false, value_address: countAddress("bands") }),
-    aSlotPin("layers", 0, "picture", "follow_their_wires", false),
-    aSlotPin("layers", 1, "picture", "follow_their_wires", true),
-  ],
-  outputs: [aSlotPin("bands", 0, "banded", "set_by_the_input_of_the_groups_name", false), aSlotPin("bands", 1, "banded", "set_by_the_input_of_the_groups_name", false)],
+  inputs: [aCountPin("bands"), aCountPin("layers"), aSlotPin("layers", 0, "picture"), aSlotPin("layers", 1, "picture"), aCountPin("masks")],
+  outputs: [aSlotPin("bands", 0, "banded"), aSlotPin("bands", 1, "banded")],
   saved_position: { x: 0, y: 0 },
   frame_id: null,
   is_collapsed: false,
@@ -51,67 +45,68 @@ const COMPOSITOR: NodeGraphCanvasNode = {
   kind: { look: "process" },
 };
 
-function editing(): NodeGraphCanvasEditing {
+function editingRecorded(): { editing: NodeGraphCanvasEditing; onArrayEdited: ReturnType<typeof vi.fn> } {
   const applied = async () => "applied" as const;
+  const onArrayEdited = vi.fn();
   return {
-    onCardsMoved: applied,
-    fitsOfAWireFrom: async () => new Map(),
-    onPinsWired: vi.fn(),
-    onWireLetGoOverTheCanvas: vi.fn(),
-    onNodeAskedFor: vi.fn(),
-    onNodeTypeDropped: vi.fn(),
-    onNoteAskedFor: vi.fn(),
-    onDeleted: vi.fn(),
-    onFrameAskedFor: applied,
-    onSubgraphAskedFor: vi.fn(),
-    onNoteChanged: applied,
-    onTidiedUp: applied,
-    onFrameChanged: vi.fn(),
-    onFrameRemoved: vi.fn(),
-    onCardCollapsed: vi.fn(),
-    onBundleOpened: vi.fn(),
+    onArrayEdited,
+    editing: {
+      onCardsMoved: applied,
+      fitsOfAWireFrom: async () => new Map(),
+      onPinsWired: vi.fn(),
+      onWireLetGoOverTheCanvas: vi.fn(),
+      onNodeAskedFor: vi.fn(),
+      onNodeTypeDropped: vi.fn(),
+      onNoteAskedFor: vi.fn(),
+      onDeleted: vi.fn(),
+      onFrameAskedFor: applied,
+      onSubgraphAskedFor: vi.fn(),
+      onNoteChanged: applied,
+      onTidiedUp: applied,
+      onFrameChanged: vi.fn(),
+      onFrameRemoved: vi.fn(),
+      onCardCollapsed: vi.fn(),
+      onBundleOpened: vi.fn(),
+      onArrayEdited,
+    },
   };
 }
 
-/** The input values store, recording what each transaction it sends asks for and answering none. */
-function inputValuesRecordingWhatTheySend(): { inputValues: InputValues; sent: unknown[] } {
-  const sent: unknown[] = [];
-  const inputValues = createInputValues({
-    transactInTheProject: (...asked) => {
-      sent.push(asked);
-      return new Promise(() => undefined);
-    },
-    newGestureIdempotencyKey: () => `gesture-${sent.length}`,
-  });
-  return { inputValues, sent };
-}
-
-/** The compositor with one band, whose slot holds a pin on each side. */
-const COMPOSITOR_WITH_ONE_BAND: NodeGraphCanvasNode = {
-  ...COMPOSITOR,
-  inputs: [...COMPOSITOR.inputs, aSlotPin("bands", 0, "weight", "set_by_the_input_of_the_groups_name", false)],
-  outputs: [aSlotPin("bands", 0, "banded", "set_by_the_input_of_the_groups_name", false)],
-};
-
-async function drawnCompositor(inputValues: InputValues | null, compositor: NodeGraphCanvasNode = COMPOSITOR): Promise<RenderResult> {
-  const drawn = render(<NodeGraphCanvas label="Stream graph" nodes={[compositor]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={editing()} inputValues={inputValues} />);
+async function drawnCompositor(editing: NodeGraphCanvasEditing | null): Promise<RenderResult> {
+  const drawn = render(<NodeGraphCanvas label="Stream graph" nodes={[COMPOSITOR]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={editing} inputValues={null} />);
   await vi.waitFor(() => expect(drawn.container.querySelectorAll("[data-node-graph-card]")).toHaveLength(1));
   return drawn;
 }
 
+async function itemOfTheMenuOf(container: HTMLElement, element: string, item: string): Promise<HTMLElement> {
+  await act(async () => fireEvent.click(container.querySelector<HTMLElement>(`[data-node-graph-element-menu="${element}"] button`) ?? expect.unreachable(`no menu button on ${element}`)));
+  return vi.waitFor(() => document.querySelector<HTMLElement>(`[data-node-graph-element-edit="${item}"]`) ?? expect.unreachable(`no ${item} in the menu`));
+}
+
+async function chosenFromTheMenuOf(container: HTMLElement, element: string, item: string): Promise<void> {
+  const chosen = await itemOfTheMenuOf(container, element, item);
+  await act(async () => fireEvent.click(chosen));
+}
+
+async function isDisabledInTheMenuOf(container: HTMLElement, element: string, item: string): Promise<boolean> {
+  const disabled = (await itemOfTheMenuOf(container, element, item)).hasAttribute("data-disabled");
+  await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+  await vi.waitFor(() => expect(document.querySelector("[data-node-graph-element-edit]")).toBeNull());
+  return disabled;
+}
+
 describe("a card's pin groups", () => {
-  it("draws each pin group as an array of its slots, each titled and labelling its pins by their names in the slot, and draws the empty slot empty", async () => {
+  it("draws each pin group as an array of its elements, its count input on the array's own row, and a group of no element as an empty array", async () => {
     const { container } = await drawnCompositor(null);
 
-    expect([...container.querySelectorAll("[data-node-graph-input-pin]")].map((label) => label.textContent)).toEqual(["bands", "picture", "picture"]);
+    expect([...container.querySelectorAll("[data-node-graph-input-pin]")].map((label) => label.textContent)).toEqual(["picture", "picture"]);
     expect([...container.querySelectorAll("[data-node-graph-array]")].map((array) => [array.getAttribute("data-node-graph-array"), array.querySelector("[data-node-graph-array-count]")?.textContent])).toEqual([
       ["bands", "2"],
-      ["layers", "1"],
+      ["layers", "2"],
+      ["masks", "0"],
     ]);
     expect([...container.querySelectorAll("[data-node-graph-element]")].map((element) => element.getAttribute("data-node-graph-element"))).toEqual(["Band 1", "Band 2", "Layer 1", "Layer 2"]);
-    expect(container.querySelector(".node-graph-pin-group-slot-tag")).toBeNull();
-    expect([...container.querySelectorAll("[data-node-graph-empty-slot]")].map((row) => row.querySelector("[data-node-graph-input-pin]")?.getAttribute("data-node-graph-input-pin"))).toEqual(["layers.1.picture"]);
-    expect([...container.querySelectorAll(".node-graph-pin[data-empty-slot]")].map((socket) => socket.getAttribute("data-handleid"))).toEqual(["input:layers.1.picture"]);
+    expect(container.querySelector('[data-node-graph-array="masks"] [data-handleid="input:masks"]')).not.toBeNull();
     expect(container.querySelector('[data-handleid="input:layers.1.picture"]')?.getAttribute("title")).toBe("layers 2 › picture · Texture, a stream");
   });
 
@@ -128,29 +123,35 @@ describe("a card's pin groups", () => {
     expect(container.querySelector('[data-node-graph-array="layers"] [data-handleid="input:layers.1.picture"]')).not.toBeNull();
   });
 
-  it("its add button on a group whose count is set commits the count 3, one Undo step, and a group that follows its wires has none", async () => {
-    const { inputValues, sent } = inputValuesRecordingWhatTheySend();
-    const { container } = await drawnCompositor(inputValues);
+  it("gives every array an add button that asks for one add, and none where the canvas takes no edits", async () => {
+    const { editing, onArrayEdited } = editingRecorded();
+    const { container } = await drawnCompositor(editing);
 
-    expect(container.querySelectorAll("[data-node-graph-add-slot]")).toHaveLength(1);
-    expect(container.querySelectorAll('[data-node-graph-add-slot="layers"]')).toHaveLength(0);
-    await act(async () => container.querySelector<HTMLButtonElement>('[data-node-graph-add-slot="bands"]')?.click());
-
-    expect(sent).toEqual([[GRAPH.project_folder, [{ operation: "set_node_input_value", stream: GRAPH.stream_asset, node: "compositor", input: "bands", value: 3 }], { mode: "commit", idempotencyKey: "gesture-0" }]]);
-  });
-
-  it("gives the last element of a group whose count is set a menu that removes it, committing the count 1, and none to a group's only slot", async () => {
-    const { inputValues, sent } = inputValuesRecordingWhatTheySend();
-    const { container } = await drawnCompositor(inputValues);
-    expect([...container.querySelectorAll("[data-node-graph-element-menu]")].map((menu) => menu.getAttribute("data-node-graph-element-menu"))).toEqual(["Band 2"]);
-    await act(async () => fireEvent.click(container.querySelector<HTMLElement>('[data-node-graph-element-menu="Band 2"] button') ?? expect.unreachable("no menu button on Band 2")));
-    const remove = await vi.waitFor(() => document.querySelector<HTMLElement>('[data-node-graph-remove-slot="bands"]') ?? expect.unreachable("no Remove in the menu"));
-    await act(async () => fireEvent.click(remove));
-    expect(sent).toEqual([[GRAPH.project_folder, [{ operation: "set_node_input_value", stream: GRAPH.stream_asset, node: "compositor", input: "bands", value: 1 }], { mode: "commit", idempotencyKey: "gesture-0" }]]);
+    expect([...container.querySelectorAll("[data-node-graph-add-slot]")].map((button) => button.getAttribute("data-node-graph-add-slot"))).toEqual(["bands", "layers", "masks"]);
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-node-graph-add-slot="masks"]')?.click());
+    expect(onArrayEdited).toHaveBeenCalledWith("compositor", "masks", { kind: "add" });
     cleanup();
 
-    const withOneBand = await drawnCompositor(inputValuesRecordingWhatTheySend().inputValues, COMPOSITOR_WITH_ONE_BAND);
-    expect(withOneBand.container.querySelectorAll('[data-node-graph-add-slot="bands"]')).toHaveLength(1);
-    expect(withOneBand.container.querySelector("[data-node-graph-element-menu]")).toBeNull();
+    const readOnly = await drawnCompositor(null);
+    expect(readOnly.container.querySelector("[data-node-graph-add-slot]")).toBeNull();
+    expect(readOnly.container.querySelector("[data-node-graph-element-menu]")).toBeNull();
+  });
+
+  it("gives every element a menu that removes, duplicates or moves it, moving the first no higher and the last no lower", async () => {
+    const { editing, onArrayEdited } = editingRecorded();
+    const { container } = await drawnCompositor(editing);
+    expect([...container.querySelectorAll("[data-node-graph-element-menu]")].map((menu) => menu.getAttribute("data-node-graph-element-menu"))).toEqual(["Band 1", "Band 2", "Layer 1", "Layer 2"]);
+
+    await chosenFromTheMenuOf(container, "Layer 1", "remove");
+    expect(onArrayEdited).toHaveBeenLastCalledWith("compositor", "layers", { kind: "remove", element: 0 });
+    await chosenFromTheMenuOf(container, "Layer 1", "duplicate");
+    expect(onArrayEdited).toHaveBeenLastCalledWith("compositor", "layers", { kind: "duplicate", element: 0 });
+    await chosenFromTheMenuOf(container, "Layer 1", "move_down");
+    expect(onArrayEdited).toHaveBeenLastCalledWith("compositor", "layers", { kind: "move", element: 0, to: 1 });
+    expect(await isDisabledInTheMenuOf(container, "Layer 1", "move_up")).toBe(true);
+    expect(await isDisabledInTheMenuOf(container, "Layer 2", "move_down")).toBe(true);
+    expect(await isDisabledInTheMenuOf(container, "Layer 2", "move_up")).toBe(false);
+    await chosenFromTheMenuOf(container, "Layer 2", "move_up");
+    expect(onArrayEdited).toHaveBeenLastCalledWith("compositor", "layers", { kind: "move", element: 1, to: 0 });
   });
 });
