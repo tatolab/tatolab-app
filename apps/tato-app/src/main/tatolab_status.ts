@@ -3,7 +3,7 @@
 
 import path from "node:path";
 import type { ListedStream, TatolabStatus } from "../shared/tatolab_backend_contract.js";
-import { projectPlaybackAsListed, type ProjectPlayback } from "../shared/project_playback.js";
+import { projectAsListed, theRuntimeHoldsTheStreamOpen, type ProjectRunning } from "../shared/project_as_listed.js";
 
 /** The tray's line while the runtime holds no project open. */
 export const NO_PROJECT_OPEN_TRAY_LINE = "No project open";
@@ -18,30 +18,21 @@ export interface OpenProjectInTheTray {
 /** What the tray shows: each open project, or one line for the runtime while no project is open or it does not answer. */
 export type TrayStatus = { kind: "open_projects"; openProjects: readonly OpenProjectInTheTray[] } | { kind: "line"; line: string };
 
-const PROJECT_PLAYBACK_WORDS: Readonly<Record<Exclude<ProjectPlayback, "closed">, string>> = {
-  playing: "Playing",
-  paused: "Paused",
-  stopped: "Stopped",
-  preparing: "Loading",
-  stopping: "Stopping",
-};
-
-/** Whether the runtime holds `listedStream` loaded, or is loading or unloading it; a runtime that lists no condition holds every stream not closed. */
-function isHeldOpen(listedStream: ListedStream): boolean {
-  if (listedStream.condition === null) return listedStream.state !== "closed";
-  return listedStream.condition.load !== "not_loaded";
-}
+const PROJECT_RUNNING_WORDS: Readonly<Record<Exclude<ProjectRunning, "closed">, string>> = { loading: "Loading", running: "Running" };
 
 /** The project folders `listedStreams` hold open, in the order the runtime lists them. */
 function projectFoldersHeldOpen(listedStreams: readonly ListedStream[]): string[] {
-  const folders = listedStreams.filter(isHeldOpen).flatMap((listedStream) => listedStream.location?.project_directory ?? []);
+  const folders = listedStreams.filter(theRuntimeHoldsTheStreamOpen).flatMap((listedStream) => listedStream.location?.project_directory ?? []);
   return [...new Set(folders)];
 }
 
-/** The open project in `projectFolder` as the tray shows it: its folder's name, and its playback, or "Failed" when one of its streams failed. */
+/**
+ * The open project in `projectFolder` as the tray shows it: its folder's name, and whether it is loading or running, or "Failed" when one
+ * of its streams failed. Every folder the tray lists is held open, so none reads `closed`.
+ */
 function openProjectInTheTray(listedStreams: readonly ListedStream[], projectFolder: string): OpenProjectInTheTray {
-  const { playback, a_stream_has_failed } = projectPlaybackAsListed(listedStreams, projectFolder);
-  const status = a_stream_has_failed ? "Failed" : PROJECT_PLAYBACK_WORDS[playback === "closed" ? "stopped" : playback];
+  const { running, a_stream_has_failed } = projectAsListed(listedStreams, projectFolder);
+  const status = a_stream_has_failed ? "Failed" : PROJECT_RUNNING_WORDS[running === "closed" ? "loading" : running];
   return { projectFolder, name: path.basename(projectFolder), status };
 }
 

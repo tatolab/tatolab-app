@@ -106,9 +106,9 @@ test("each open project shows with how it runs on the line under it, and a click
   trayMenu.tatolabTrayMenu.showStatus({ ...statusWith("running"), streams: [listedStream("/projects/Camera check", "running"), listedStream("/projects/Lower third", "stopped")] });
   expect(trayMenu.shownMenus.at(-1)?.slice(0, 5)).toEqual([
     { kind: "item", id: "open_project:/projects/Camera check", label: "Camera check", enabled: true },
-    { kind: "item", id: "tray_status_line", label: "    Playing", enabled: false },
+    { kind: "item", id: "tray_status_line", label: "    Running", enabled: false },
     { kind: "item", id: "open_project:/projects/Lower third", label: "Lower third", enabled: true },
-    { kind: "item", id: "tray_status_line", label: "    Stopped", enabled: false },
+    { kind: "item", id: "tray_status_line", label: "    Running", enabled: false },
     { kind: "item", id: "open_tatolab", label: "Open Tato Studio", enabled: true },
   ]);
   trayMenu.clickTrayMenuItem("open_project:/projects/Lower third");

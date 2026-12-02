@@ -153,15 +153,12 @@ export const TATOLAB_COMMAND_NAMES = [
   "list_project_files",
   "list_studio_views_of_the_open_project",
   "list_node_ui_elements",
-  "run_open_project",
-  "pause_open_project",
   "read_open_project_transactions",
   "undo_in_the_open_project",
   "transact_in_the_open_project",
   "check_link_candidates_in_the_open_project",
   "read_the_person_editing_in_studio",
   "redo_in_the_open_project",
-  "stop_open_project",
   "start_python_language_server",
   "send_to_python_language_server",
   "stop_python_language_server",
@@ -515,10 +512,6 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   list_studio_views_of_the_open_project: { commandArguments: undefined; answer: ListedStudioView[] };
   /** From a studio window or a popped-out view only: every node UI element the window's views pick their controls from, the Studio's own module's among them, each script served under the window page's scheme; refused in words. */
   list_node_ui_elements: { commandArguments: undefined; answer: readonly ListedNodeUiElement[] };
-  /** The playback of the open project's folder, which the window never names, started: `start_playback` queued after `open_project` while the runtime holds it closed and `reload_project` while a stream of it has failed, or `resume_playback` while it is paused; refused in the runtime's own words, or while no project is open. */
-  run_open_project: { commandArguments: undefined; answer: null };
-  /** The runtime's `pause_playback` of the open project's folder, which the window never names: every stream of it held loaded and `paused` at once. Refused in the runtime's own words, or while no project is open. */
-  pause_open_project: { commandArguments: undefined; answer: null };
   /** The asking studio window's project's change feed as last read; refused in the Projects window. */
   read_open_project_transactions: { commandArguments: undefined; answer: ProjectTransactionsReading };
   /** The runtime's `undo` by `author` on the asking studio window's project, answering the undo it applied; refused in the runtime's own words. */
@@ -540,8 +533,6 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   read_the_person_editing_in_studio: { commandArguments: undefined; answer: ProjectTransactionAuthor };
   /** The runtime's `redo` by `author` on the asking studio window's project, answering the redo it applied; refused in the runtime's own words. */
   redo_in_the_open_project: { commandArguments: { author: ProjectTransactionAuthor }; answer: ProjectTransaction };
-  /** The runtime's `stop_playback` queued on the open project's folder, which the window never names and whose graphs stay loaded; every stream of the project shows `stopping` until it has run. Refused in the runtime's own words, or while no project is open. */
-  stop_open_project: { commandArguments: undefined; answer: null };
   /** Starts Pyright's language server in `project_folder`, the folder of the open project or of one of its imports; its messages arrive on `tatolab-python-language-server-event` under the session answered. */
   start_python_language_server: { commandArguments: { project_folder: string }; answer: { session: string } };
   /** `message` one JSON-RPC message, framed onto the server's input; refused for a session that has ended. */

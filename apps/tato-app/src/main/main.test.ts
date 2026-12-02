@@ -521,7 +521,7 @@ describe("one window per project", () => {
     expect(fakeShell.requestTheCloseOfTheWindow(2)).toBe("let_it_close");
     expect(fakeShell.studioWindowsOpen()).toEqual([]);
     expect(await fakeShell.invokeTheCommand("read_open_project", undefined, 2)).toEqual({ ok: true, value: { kind: "none_open" } });
-    expect(await fakeShell.invokeTheCommand("run_open_project")).toEqual({ ok: false, refusal: "No project is open in this window." });
+    expect(await fakeShell.invokeTheCommand("list_project_files", { project_folder: "/x" })).toEqual({ ok: false, refusal: "No project is open in this window." });
     expect(fakeShell.mainWindowShowing).toBe(true);
     expect(fakeShell.records.filter((fakeShellRecord) => fakeShellRecord.asked === "set_activation_policy").at(-1)).toEqual({ asked: "set_activation_policy", activationPolicy: "regular" });
   });

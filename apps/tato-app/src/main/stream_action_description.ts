@@ -1,4 +1,4 @@
-// The runtime's answers about a queued stream action: `create_project`, `open_project`, `start_playback` and `reload_project`, which answer
+// The runtime's answers about a queued stream action: `create_project`, `open_project` and `reload_project`, which answer
 // at once with the action they queued, `describe_stream_action`, which follows it to its end, and
 // `cancel_stream_action`, which ends it early.
 
@@ -47,9 +47,9 @@ export function projectCreationQueuedFromTheCreateProjectToolResult(operationRes
 }
 
 /** A runtime tool that queues an action on an open or closed project and answers the action beside the project's folder. */
-export type ProjectStreamActionToolName = "open_project" | "start_playback" | "reload_project";
+export type ProjectStreamActionToolName = "open_project" | "reload_project";
 
-/** An `open_project`, `start_playback` or `reload_project` tool result, named by `toolName`, read field for field; unknown fields are ignored. */
+/** An `open_project` or `reload_project` tool result, named by `toolName`, read field for field; unknown fields are ignored. */
 export function projectStreamActionQueuedFromTheToolResult(
   toolName: ProjectStreamActionToolName,
   operationResult: unknown,

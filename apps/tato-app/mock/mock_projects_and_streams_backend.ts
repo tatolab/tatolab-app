@@ -25,15 +25,21 @@ import { sleep, type MockTatolabSimulation } from "./mock_tatolab_simulation";
 import { inputValuesChangedBy } from "./mock_input_value_changes";
 import { mockMessagesPublishedBy } from "./mock_value_sources";
 import { PULSE_STAGE_FOLDER_NAME } from "./mock_pulse_stage_sample";
+import { projectAsListed } from "../src/shared/project_as_listed";
 
 /** The mock backend's projects and streams methods over `simulation`. */
-export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "listNodeTypes" | "describeNodeTypes" | "listProjectAssets" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "removeProject" | "renameStream" | "createStreamInTheOpenProject" | "deleteStream" | "openStreamProjectFolder" | "openTerminalAtStreamProject" | "openStreamLogFolder" | "chooseStreamProjectFolder" | "createStreamProject" | "openStreamProject" | "stopOpenProject" | "reloadProject" | "describeStreamAction" | "cancelStreamAction" | "chooseProjectFolder" | "readNewProjectDefaults" | "chooseNewProjectLocation" | "createNewProject" | "readOpenProject" | "readRecentProjects" | "openRecentProject" | "updateAndOpenRecentProject" | "renameRecentProject" | "duplicateRecentProject" | "removeRecentProject" | "deleteRecentProject" | "readRecentProjectCover" | "setRecentProjectDescription" | "chooseProjectCoverImage" | "setRecentProjectCover" | "chooseProjectArchiveToImport" | "importProjectArchive" | "onOpenProjectChanged" | "readOpenProjectTransactions" | "onProjectTransactionsChanged" | "onProjectFilesChanged" | "onProjectNodeTypesChanged" | "undoInTheOpenProject" | "transactInTheOpenProject" | "checkLinkCandidatesInTheOpenProject" | "readThePersonEditingInStudio" | "redoInTheOpenProject" | "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "runOpenProject" | "pauseOpenProject" | "listStudioViewsOfTheOpenProject"> {
-  const { fixtures, assetsChangedWhileTheMockRuns, openProjectListeners, mockStudioViewsListedInTheProject, coverImageUrlsByFolder, mockFoldersOnDisk, rememberTheProjectAsOpenedLast, openTheProjectInTheMock, mockProjectFiles, graphTransactionsCommittedByIdempotencyKey, mockProjectTransactions, refuseWithoutAnOpenProject, loadedStreams, graphTargetsOfTheOpenProject, savedGraphTargetsOfTheOpenProject, commitGraphActions, graphEditGrounds, nodeTypesTheProjectGains, recordedNodeTypes, whyTheUndoIsRefused, applyingItsGraphOperations, pushEveryFollowedStreamGraphChanged, pushEachInputValueChanged, streamsWhoseGraphsAreFollowed, graphOfLoadedStream, listStreams, projectFolders, foldersHandedToTheWindow, projectFolderTheDialogChooses, refuseAFolderNotHandedToTheWindow, newProjectFolderTheRuntimeDraws, projectLoadsQueued, notHeldWords, cancelMockStreamAction, queueAMockProjectLoadThatFails, queueAMockProjectLoad, noRuntimeAnswersRefusal, streamIdsListedForARefusal, loadedStreamsOfTheMockProjectIn, mockPlaybackAReloadOfTheProjectKeeps, setTheMockPlaybackOfTheStreams, stopMockProject, removeMockProject, renameMockStream, createMockStreamInTheOpenProject, deleteMockStream, listedProjectFolderOf, isTheTerminalMissing, isTheLogFolderMissing, isNoProjectLoadHeld, mockTatolabOptions, mockPortViewers } = simulation;
+export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "listNodeTypes" | "describeNodeTypes" | "listProjectAssets" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "removeProject" | "renameStream" | "createStreamInTheOpenProject" | "deleteStream" | "openStreamProjectFolder" | "openTerminalAtStreamProject" | "openStreamLogFolder" | "chooseStreamProjectFolder" | "createStreamProject" | "openStreamProject" | "reloadProject" | "describeStreamAction" | "cancelStreamAction" | "chooseProjectFolder" | "readNewProjectDefaults" | "chooseNewProjectLocation" | "createNewProject" | "readOpenProject" | "readRecentProjects" | "openRecentProject" | "updateAndOpenRecentProject" | "renameRecentProject" | "duplicateRecentProject" | "removeRecentProject" | "deleteRecentProject" | "readRecentProjectCover" | "setRecentProjectDescription" | "chooseProjectCoverImage" | "setRecentProjectCover" | "chooseProjectArchiveToImport" | "importProjectArchive" | "onOpenProjectChanged" | "readOpenProjectTransactions" | "onProjectTransactionsChanged" | "onProjectFilesChanged" | "onProjectNodeTypesChanged" | "undoInTheOpenProject" | "transactInTheOpenProject" | "checkLinkCandidatesInTheOpenProject" | "readThePersonEditingInStudio" | "redoInTheOpenProject" | "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "listStudioViewsOfTheOpenProject"> {
+  const { fixtures, assetsChangedWhileTheMockRuns, openProjectListeners, mockStudioViewsListedInTheProject, coverImageUrlsByFolder, mockFoldersOnDisk, rememberTheProjectAsOpenedLast, openTheProjectInTheMock, mockProjectFiles, graphTransactionsCommittedByIdempotencyKey, mockProjectTransactions, refuseWithoutAnOpenProject, loadedStreams, graphTargetsOfTheOpenProject, savedGraphTargetsOfTheOpenProject, commitGraphActions, graphEditGrounds, nodeTypesTheProjectGains, recordedNodeTypes, whyTheUndoIsRefused, applyingItsGraphOperations, pushEveryFollowedStreamGraphChanged, pushEachInputValueChanged, streamsWhoseGraphsAreFollowed, graphOfLoadedStream, listStreams, projectFolders, foldersHandedToTheWindow, projectFolderTheDialogChooses, refuseAFolderNotHandedToTheWindow, newProjectFolderTheRuntimeDraws, projectLoadsQueued, notHeldWords, cancelMockStreamAction, queueAMockProjectLoadThatFails, queueAMockProjectLoad, noRuntimeAnswersRefusal, mockPlaybackAReloadOfTheProjectKeeps, removeMockProject, renameMockStream, createMockStreamInTheOpenProject, deleteMockStream, listedProjectFolderOf, isTheTerminalMissing, isTheLogFolderMissing, isNoProjectLoadHeld, mockTatolabOptions, mockPortViewers } = simulation;
   const replayedRefusals = new MockReplayedRefusals(mockTatolabOptions.replayedRefusal);
-  /** A project opened from the Projects window queued to open on the mock runtime first, which runs it, while the mock knows its folder and lists none of its streams open, as the main process does before its window shows. */
+  /**
+   * A project opened from the Projects window queued to open on the mock runtime first, which runs it, as the main process does before its
+   * window shows: while the mock lists none of its streams open, or one held stopped or paused by another client, which the main process
+   * closes then opens, and the mock opens again in one load.
+   */
   const openTheMockProjectFromDiskOnTheRuntime = (folder: string): void => {
-    if (!projectFolders.has(folder) || (listStreams() ?? []).some((listing) => listing.location?.project_directory === folder && listing.state !== "closed")) return;
-    queueAMockProjectLoad(folder, "open", "playing");
+    if (!projectFolders.has(folder)) return;
+    const { running, a_stream_is_held_by_another_client: aStreamIsHeld } = projectAsListed(listStreams() ?? [], folder);
+    if (running === "closed" || aStreamIsHeld) queueAMockProjectLoad(folder, "open", "playing");
   };
   return {
     listNodeTypes: async (projectDirectory) => {
@@ -167,12 +173,6 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
         return { action: queueAMockProjectLoadThatFails(folder, "open", `${folder} is not a project: it holds no tatolab-project.json`), project_directory: folder };
       }
       return { action: queueAMockProjectLoad(folder, "open", "playing"), project_directory: folder };
-    },
-    stopOpenProject: async () => {
-      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
-      if (simulation.openProjectReading.kind === "none_open") throw "No project is open to stop.";
-      if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
-      stopMockProject(simulation.openProjectReading.kind === "read" ? simulation.openProjectReading.open_project.project.folder : simulation.openProjectReading.folder);
     },
     reloadProject: async (projectDirectory) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
@@ -421,31 +421,6 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseWithoutAnOpenProject();
       return mockProjectFiles.list(projectFolder);
-    },
-    runOpenProject: async () => {
-      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
-      if (simulation.openProjectReading.kind === "none_open") throw "No project is open to run.";
-      if (simulation.openProjectReading.kind === "unreadable") throw simulation.openProjectReading.refusal;
-      if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
-      const folder = simulation.openProjectReading.open_project.project.folder;
-      const loadedStreamsOfTheProject = loadedStreamsOfTheMockProjectIn(folder).filter(({ fixture }) => fixture.listing.state !== "failed");
-      if (loadedStreamsOfTheProject.some((loadedStream) => loadedStream.fixture.listing.state === "paused")) {
-        setTheMockPlaybackOfTheStreams(loadedStreamsOfTheProject, "running");
-        return;
-      }
-      if (loadedStreamsOfTheProject.length > 0) throw `Runtime error: the project in ${folder} already plays, so there is none to play; \`stop_playback\` stops it`;
-      queueAMockProjectLoad(folder, "start_playback", "playing");
-    },
-    pauseOpenProject: async () => {
-      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
-      if (simulation.openProjectReading.kind === "none_open") throw "No project is open to pause.";
-      if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
-      const folder = simulation.openProjectReading.kind === "read" ? simulation.openProjectReading.open_project.project.folder : simulation.openProjectReading.folder;
-      const loadedStreamsOfTheProject = loadedStreamsOfTheMockProjectIn(folder);
-      if (loadedStreamsOfTheProject.length === 0) {
-        throw `Runtime error: no stream of the project in ${folder} plays, so there is none to pause; \`start_playback\` plays it. Loaded: ${streamIdsListedForARefusal(loadedStreams.keys())}`;
-      }
-      setTheMockPlaybackOfTheStreams(loadedStreamsOfTheProject, "paused");
     },
     listStudioViewsOfTheOpenProject: async () => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);

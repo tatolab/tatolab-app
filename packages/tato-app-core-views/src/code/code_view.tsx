@@ -241,7 +241,7 @@ function ProjectLog({ connection, projectFolder }: { connection: TatoAppViewConn
           {reading.because}
         </p>
       ) : (
-        <LogRecordLines lines={lines} whenEmpty={reading === null ? "Reading the project's log…" : "Nothing logged yet. Run the project with Live (F5)."} data-code-project-log-state="read" />
+        <LogRecordLines lines={lines} whenEmpty={reading === null ? "Reading the project's log…" : "Nothing logged yet. The project's log shows here as it runs."} data-code-project-log-state="read" />
       )}
     </section>
   );

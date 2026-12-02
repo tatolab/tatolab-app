@@ -8,48 +8,10 @@ import type { TatolabAppSharedState } from "./tatolab_app_shared_state.js";
 import { studioViewsOfTheOpenProject } from "./open_project_views.js";
 import { checkTheOpenProjectsFile, createANodeFileInTheOpenProject, listTheOpenProjectsFiles, readTheOpenProjectsFile, saveTheOpenProjectsFile } from "./open_project_files.js";
 import { importTheFilesThePersonChooses } from "./project_assets_imported_from_chosen_files.js";
-import { deleteAsset, openProject, pausePlayback, readAssetPreview, relocateAsset, reloadProject, resumePlayback, setNodeTypeGroup, startPlayback, stopPlayback, undoOrRedo } from "./runtime_operations.js";
-import { ListedStreams, PersonEditingInStudio, StudioWindows, thenAStatusRound, type StatusRounds, type StudioServices } from "./studio_runtime.js";
+import { deleteAsset, readAssetPreview, relocateAsset, reloadProject, setNodeTypeGroup, undoOrRedo } from "./runtime_operations.js";
+import { ListedStreams, PersonEditingInStudio, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
 import { CommandRefused, windowCommand } from "./window_command.js";
 import { type TatolabCommandFromWindow, NO_PROJECT_IN_THE_PROJECTS_WINDOW_REFUSAL, studioWindowTheCommandCameFrom, oneTextArgumentFrom, type TatolabWindowCommandHandlers, commandAnswerFrom, commandAnswerOfNothingFrom } from "./tatolab_command_answers.js";
-
-/**
- * The playback of the project in `projectFolder` started as the runtime last listed it, a failed stream of an open one first reloaded, which retries it and
- * keeps the playback: a closed project opened, which runs it; a paused one resumed; one with a running stream left as it plays once a reload retried its failed
- * stream, and otherwise handed to `start_playback`, which refuses it in its own words; a stopped or preparing one handed to `start_playback`.
- */
-const startThePlaybackOfTheProject = Effect.fn("startThePlaybackOfTheProject")(function* (projectFolder: string) {
-  const { playback, a_stream_has_failed: aStreamHasFailed, a_stream_is_running: aStreamIsRunning } = (yield* ListedStreams).playbackOfTheProject(projectFolder);
-  if (playback === "closed") {
-    yield* openProject(projectFolder);
-    return;
-  }
-  if (aStreamHasFailed) yield* reloadProject(projectFolder);
-  switch (playback) {
-    case "paused":
-      yield* resumePlayback(projectFolder);
-      return;
-    case "playing":
-    case "stopping":
-      if (!(aStreamHasFailed && aStreamIsRunning)) yield* startPlayback(projectFolder);
-      return;
-    case "stopped":
-    case "preparing":
-      yield* startPlayback(projectFolder);
-      return;
-    default:
-      return playback satisfies never;
-  }
-});
-
-/** `run_open_project`: the playback of the asking window's project started, or opened while it is closed, which runs it, reloading it first while a stream of it has failed and resuming it while it is paused, then a status round; refused in the Projects window, or in the runtime's own words. */
-const runOpenProject = Effect.fn("runOpenProject")(function* (commandFromWindow: TatolabCommandFromWindow) {
-  const reading = yield* (yield* StudioWindows).openProjectReadingOfTheWindow(commandFromWindow);
-  if (reading.kind === "none_open") return yield* new CommandRefused({ words: "No project is open to run." });
-  if (reading.kind === "unreadable") return yield* new CommandRefused({ words: `The project in ${reading.folder} could not be read: ${reading.refusal}` });
-  yield* thenAStatusRound(startThePlaybackOfTheProject(reading.open_project.project.folder));
-  return null;
-});
 
 /** The asking window's project's folder handed to `ofTheFolder`; refused in the Projects window. */
 function ofTheWindowsProject<Answer, Failure, Services>(
@@ -57,14 +19,6 @@ function ofTheWindowsProject<Answer, Failure, Services>(
   ofTheFolder: (projectFolder: string) => Effect.Effect<Answer, Failure, Services>,
 ): Effect.Effect<Answer, Failure | CommandRefused, Services | StudioWindows> {
   return StudioWindows.use((studioWindows) => studioWindows.projectFolderOfTheWindow(commandFromWindow)).pipe(Effect.flatMap(ofTheFolder));
-}
-
-/** The asking window's project's folder handed to `ofTheFolder`, then a status round whether the runtime carried it out or refused it, answering nothing; refused in the Projects window. */
-function ofTheWindowsProjectThenAStatusRound<Answer, Failure, Services>(
-  commandFromWindow: TatolabCommandFromWindow,
-  ofTheFolder: (projectFolder: string) => Effect.Effect<Answer, Failure, Services>,
-): Effect.Effect<null, Failure | CommandRefused, Services | StudioWindows | StatusRounds> {
-  return ofTheWindowsProject(commandFromWindow, (projectFolder) => thenAStatusRound(ofTheFolder(projectFolder))).pipe(Effect.as(null));
 }
 
 /** The asking window's project's folder and the person editing in Studio handed to `byThePerson`, answering nothing; refused in the Projects window. */
@@ -188,9 +142,6 @@ type OpenProjectCommandName =
   | "check_project_file"
   | "list_project_files"
   | "list_studio_views_of_the_open_project"
-  | "run_open_project"
-  | "pause_open_project"
-  | "stop_open_project"
   | "read_open_project_transactions"
   | "undo_in_the_open_project"
   | "import_assets_into_the_open_project"
@@ -206,7 +157,7 @@ type OpenProjectCommandName =
   | "open_port_viewer"
   | "close_port_viewer";
 
-/** The handlers of a studio window's commands on its open project: its files, playback, transactions, assets, views, pop-outs, language servers and port viewers, over `sharedState`, the converted ones run on `studioRuntime`. */
+/** The handlers of a studio window's commands on its open project: its files, transactions, assets, views, pop-outs, language servers and port viewers, over `sharedState`, the converted ones run on `studioRuntime`. */
 export function openProjectCommandHandlersOf(
   sharedState: TatolabAppSharedState,
   studioRuntime: ManagedRuntime.ManagedRuntime<StudioServices, never>,
@@ -238,13 +189,6 @@ export function openProjectCommandHandlersOf(
     ),
     list_studio_views_of_the_open_project: windowCommand(studioRuntime, "list_studio_views_of_the_open_project", Schema.Undefined, (_nothing, commandFromWindow) =>
       ofTheWindowsOpenProject(commandFromWindow, studioViewsOfTheOpenProject),
-    ),
-    run_open_project: windowCommand(studioRuntime, "run_open_project", Schema.Undefined, (_nothing, commandFromWindow) => runOpenProject(commandFromWindow)),
-    pause_open_project: windowCommand(studioRuntime, "pause_open_project", Schema.Undefined, (_nothing, commandFromWindow) =>
-      ofTheWindowsProjectThenAStatusRound(commandFromWindow, pausePlayback),
-    ),
-    stop_open_project: windowCommand(studioRuntime, "stop_open_project", Schema.Undefined, (_nothing, commandFromWindow) =>
-      ofTheWindowsProjectThenAStatusRound(commandFromWindow, stopPlayback),
     ),
     read_open_project_transactions: async (_commandArguments, commandFromWindow) => {
       const studioWindow = studioWindowTheCommandCameFrom(sharedState, commandFromWindow);
