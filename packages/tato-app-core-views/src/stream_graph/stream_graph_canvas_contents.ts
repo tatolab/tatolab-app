@@ -111,15 +111,19 @@ function canvasLinkOf(link: StreamGraphLink, condition: StreamCondition | null):
   };
 }
 
-/** The quiet type beside a card's title: a generated subgraph's generator, or a node's type when its name is the one the code gave; none on a placed stream, whose header's mark already says it. */
+/** Whether `typeName` is an ID, as a view type's UUID, which tells a person nothing beside a title; Properties' Copy ID copies it. */
+function isAnId(typeName: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(typeName);
+}
+
+/** The quiet type beside a card's title: a generated subgraph's generator, or a node's type when its name is the one the code gave; none on a placed stream, whose header's mark already says it, and none that is an ID. */
 function typeNameOnTheCard(node: StreamGraphNode): string | null {
   if (fragmentOfTheNode(node) !== null)
     return fragmentKindOfTheNode(node) === "placed_stream"
       ? null
       : nodeTypeClassName(node.type);
-  return isANameTheCodeGave(node.name, node.type)
-    ? nodeTypeClassName(node.type)
-    : null;
+  const typeName = nodeTypeClassName(node.type);
+  return isANameTheCodeGave(node.name, node.type) && !isAnId(typeName) ? typeName : null;
 }
 
 /** Whether `a` and `b` hold the same values; it compares JSON-shaped data only (plain objects, arrays and primitives), as a `NodeGraphCanvasNode` is. */
