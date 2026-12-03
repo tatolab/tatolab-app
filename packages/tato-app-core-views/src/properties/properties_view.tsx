@@ -129,7 +129,7 @@ function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; 
       description={pin.description ?? undefined}
       refusal={graphEdits.refusalsByPlace.get(place) ?? null}
       valueComesFrom={comesFrom === null || comesFrom === "wire" ? undefined : comesFrom}
-      reset={valueSource === null || comesFrom !== "saved" ? undefined : { label: `Reset ${pin.name} to default`, onReset: valueSource.clearTheValue }}
+      reset={valueSource === null || (comesFrom !== "saved" && comesFrom !== "live") ? undefined : { label: `Reset ${pin.name} to default`, onReset: valueSource.clearTheValue }}
       linkedEnds={
         state.kind !== "wired"
           ? []

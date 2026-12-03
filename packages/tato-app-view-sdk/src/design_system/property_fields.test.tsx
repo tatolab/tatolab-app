@@ -70,13 +70,13 @@ describe("a property port row", () => {
     expect(document.querySelector("[data-property-pill-value]")?.textContent).toBe("0.5, 0.7");
     expect(document.querySelector("[data-properties-input-description]")?.textContent).toBe("The colour laid over each frame");
     expect(document.querySelector("[data-property-pill]")?.getAttribute("data-property-value-comes-from")).toBe("saved");
-    expect(document.querySelector("[data-properties-input-comes-from]")).toBeNull();
     expect(screen.queryAllByRole("button")).toEqual([]);
   });
 
-  it("marks an input whose value Perform holds live", () => {
+  it("says nothing beside an input whose value is live, which its moving value already shows", () => {
     render(<PropertyPortRow direction="input" portName="bloom" typeWords="Float" linkedEnds={[]} valueComesFrom="live" unlinkedValue={<span>0.62</span>} />);
-    expect(document.querySelector("[data-properties-input-comes-from]")?.textContent).toBe("Live");
+    expect(document.querySelector("[data-property-pill]")?.getAttribute("data-property-value-comes-from")).toBe("live");
+    expect(document.querySelector("[data-property-link-column]")?.textContent).toBe("");
   });
 
   it("offers to reset an input where it is given a reset", () => {

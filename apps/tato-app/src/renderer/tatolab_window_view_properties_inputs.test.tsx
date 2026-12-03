@@ -22,6 +22,11 @@ class StandInFloatControl extends HTMLElement implements InputControlElement<"fl
     this.textContent = String(value);
     fireInputControlEvent(this, "change", value);
   }
+  /** One move of a wheel turn or a pull, which the value takes live until the gesture's `change`. */
+  moveLive(value: number): void {
+    this.textContent = String(value);
+    fireInputControlEvent(this, "input", value);
+  }
 }
 
 /** The same stand-in under the tag of the Studio's Float slider, which draws a Float input whose range has both ends. */
@@ -121,6 +126,22 @@ describe("Properties' Inputs", () => {
     await backend.undoInTheOpenProject({ kind: "person", name: "Sam" });
     await waitFor(async () => expect(await valueTheGraphReads(backend, "sweep", "width")).toEqual({ value: 0.4, comes_from: "saved" }));
     await waitFor(() => expect(controlOnTheRow("width")?.textContent).toBe("0.4"));
+  });
+
+  it("keeps an input's Reset to default while a wheel turn or a pull moves its value live, and writes no word beside it", { timeout: 20_000 }, async () => {
+    const { backend } = await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind");
+    await selectInTheStreamGraph("sweep");
+    const control = await waitFor(() => controlOnTheRow("width") ?? expect.unreachable("no control on Properties' width row"), AS_LONG_AS_A_FRAME_BINDS);
+    control.commitTyped(0.4);
+    await waitFor(async () => expect(await valueTheGraphReads(backend, "sweep", "width")).toEqual({ value: 0.4, comes_from: "saved" }));
+    await waitFor(() => expect(inputRow("width").querySelector("[data-properties-input-reset]")).not.toBeNull());
+
+    control.moveLive(0.6);
+    await waitFor(() => expect(inputRow("width").querySelector("[data-property-pill]")?.getAttribute("data-property-value-comes-from")).toBe("live"));
+    expect(inputRow("width").querySelector("[data-properties-input-reset]")).not.toBeNull();
+    expect(inputRow("width").querySelector("[data-property-link-column]")?.textContent).toBe("");
+    control.commitTyped(0.6);
+    await waitFor(async () => expect(await valueTheGraphReads(backend, "sweep", "width")).toEqual({ value: 0.6, comes_from: "saved" }));
   });
 
   it("names the node and pin that drive a wired input, with no value of its own, its disconnect is one Undo step, and it jumps to that node", { timeout: 20_000 }, async () => {

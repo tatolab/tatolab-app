@@ -301,6 +301,14 @@ export class TatolabAppWindows {
     for (const tatolabMainWindow of this.everyWindow()) tatolabMainWindow.sendTheWindowTheStatus(status);
   }
 
+  /** Close the studio window of the project in `projectFolder`, without asking, as the runtime has closed, removed or deleted the project, whichever client asked; nothing when none is open. */
+  closeTheStudioWindowOfAProjectTheRuntimeLetGoOf(projectFolder: string): void {
+    const studioWindow = this.studioWindowsByProjectFolder.get(projectFolder);
+    if (studioWindow === undefined) return;
+    this.sources.tatolabAppLog.info("the runtime let go of a project whose window is open, so its window closes", { project_folder: projectFolder });
+    studioWindow.tatolabMainWindow.close();
+  }
+
   /** Let every window close, rather than hide, from here on: the app is quitting. */
   letEveryWindowCloseAsTheAppQuits(): void {
     this.isTheAppQuitting = true;

@@ -509,15 +509,15 @@ export type PropertyValueComesFrom = "default" | "saved" | "live";
 const PILL_VALUE_CLASS_NAMES: Record<PropertyValueComesFrom, string> = {
   default: "[--property-value-colour:var(--fg-2)] [--property-value-weight:400]",
   saved: "[--property-value-colour:var(--fg)] [--property-value-weight:500]",
-  live: "[--property-value-colour:var(--fg)] [--property-value-weight:500] [--property-pill-mark:inset_2px_0_0_var(--warn)]",
+  live: "[--property-value-colour:var(--fg)] [--property-value-weight:500]",
 };
 
 /**
  * A port of the node as one row of the panel's columns, as Unreal's Details panel lays a property: its name in the first
  * column, which tells its type, description and stream facts while the pointer rests on it; its value's control in a pill
- * in the second; its reset in the third whenever the input holds a value of its own; and in the fourth its link mark while it
- * is linked, or the word Live while Perform holds its value. A control that is one number field fills the whole pill, so a
- * drag anywhere on it moves the number, and a ranged number fills grey as far as it lies across its range. A value made of
+ * in the second; its reset in the third whenever the input holds a value of its own, saved or live, so it stays while a wheel
+ * turn or a pull moves the value; and in the fourth its link mark while it is linked. A control that is one number field
+ * fills the whole pill, its ▲ and ▼ at the pill's end. A value made of
  * several parts, a list or lines of text fill the pill's width. As in Unreal or Houdini, a row carries no colour of its pin
  * type, which the graph's sockets show, and nothing on it appears only while the pointer rests on it. A linked port, input or
  * output, reads one way, as TouchDesigner and Houdini show a driven parameter: its pill keeps its place, read-only on a faint
@@ -611,7 +611,7 @@ export function PropertyPortRow({
               ? "bg-[repeating-linear-gradient(135deg,var(--studio-control)_0_6px,color-mix(in_oklab,var(--studio-control)_78%,var(--well))_6px_12px)]"
               : unlinkedValue === undefined
                 ? "shadow-[inset_0_0_0_1px_var(--line-strong)]"
-                : "bg-well shadow-[var(--property-pill-mark,0_0_#0000),inset_0_0_0_1px_var(--property-pill-border)] [--property-pill-border:var(--studio-graph-card-line)] hover:[--property-pill-border:var(--fg-4)] focus-within:[--property-pill-border:var(--ring)]",
+                : "bg-well shadow-[inset_0_0_0_1px_var(--property-pill-border)] [--property-pill-border:var(--studio-graph-card-line)] hover:[--property-pill-border:var(--fg-4)] focus-within:[--property-pill-border:var(--ring)]",
             !isLinked && valueComesFrom !== undefined && PILL_VALUE_CLASS_NAMES[valueComesFrom],
           )}
           data-pin-type={pinTypeKey}
@@ -636,11 +636,6 @@ export function PropertyPortRow({
         </span>
         <span className="flex h-[26px] items-center justify-center" data-property-link-column>
           {isLinked && <PropertyPortLinkMark portName={portName} linkedEnds={linkedEnds} />}
-          {!isLinked && valueComesFrom === "live" && (
-            <span className="text-2xs font-medium text-warn-text" data-properties-input-comes-from="live">
-              Live
-            </span>
-          )}
         </span>
       </div>
       {/* The row hides while its control's slot shows `no_control`, matched by its start since an underscore in a class names a space. */}

@@ -29,7 +29,7 @@ function describedOnTheWire(description: StreamActionDescription): ControlOperat
 }
 
 /** The followed stream actions over a fake runtime's connections, each describing an action as `describedActions` holds it now, counting each status read asked for and logging to `logLines`. */
-function streamActionsFollowedOverAFakeRuntime(options: { subscribeRefusals?: (string | null)[]; actionsUnderWay?: string[] } = {}) {
+function streamActionsFollowedOverAFakeRuntime(options: { subscribeRefusals?: (string | null)[]; actionsUnderWay?: string[]; whenTheRuntimeLetGoOfAProject?: (projectDirectory: string) => void } = {}) {
   const describedActions = new Map<string, StreamActionDescription>();
   /** What the test has the runtime do before it answers a describe or the subscribe: nothing at the default. */
   const answering: { beforeADescribe: () => Effect.Effect<void>; beforeTheSubscribe: () => void } = { beforeADescribe: () => Effect.void, beforeTheSubscribe: () => {} };
@@ -59,7 +59,7 @@ function streamActionsFollowedOverAFakeRuntime(options: { subscribeRefusals?: (s
   });
   const statusReads = { asked: 0 };
   const logLines: string[] = [];
-  const noticed = new StreamActionsNoticed();
+  const noticed = new StreamActionsNoticed(options.whenTheRuntimeLetGoOfAProject ?? (() => {}));
   const followed = streamActionsFollowedForTheStatus(noticed, () => {
     statusReads.asked += 1;
   });
@@ -427,4 +427,66 @@ test("a_lost_connection_forgets_every_projects_failure", async () => {
   );
 
   expect(noticed.projectStreamActionFailuresNow()).toEqual([]);
+});
+
+test("a close, a removal or a deletion described as done, whoever asked for it, tells of the project it let go of, and no other action does", async () => {
+  const projectsLetGoOf: string[] = [];
+  const { followed, connectionsOpened, describedActions, layer } = streamActionsFollowedOverAFakeRuntime({ whenTheRuntimeLetGoOfAProject: (projectDirectory) => projectsLetGoOf.push(projectDirectory) });
+  const done = { ...(await anOpenThatFailed()), state: "done", failed_because: null };
+  const actions: StreamActionDescription[] = [
+    { ...done, action: "Rnight-show-1", kind: "open" },
+    { ...done, action: "Rnight-show-2", kind: "load" },
+    { ...done, action: "Rnight-show-3", kind: "close", state: "in_progress" },
+    { ...done, action: "Rnight-show-4", kind: "close", state: "failed", failed_because: "the runtime could not unload a stream" },
+    { ...done, action: "Rnight-show-5", kind: "close", project_directory: "/projects/closed-from-the-cli" },
+    { ...done, action: "Rnight-show-6", kind: "remove", project_directory: "/projects/removed-over-mcp" },
+    { ...done, action: "Rnight-show-7", kind: "delete", project_directory: "/projects/deleted-in-the-trash" },
+  ];
+  for (const description of actions) describedActions.set(description.action, description);
+
+  await runOnATestClock(
+    Effect.gen(function* () {
+      yield* (yield* followed).follow;
+      yield* settle;
+      for (const description of actions) {
+        pushAStreamActionChanged(connectionsOpened[0], description.action);
+        yield* settle;
+      }
+    }),
+    layer,
+  );
+
+  expect(projectsLetGoOf).toEqual(["/projects/closed-from-the-cli", "/projects/removed-over-mcp", "/projects/deleted-in-the-trash"]);
+});
+
+test("a close that ends done once the project is opened again behind it, or that is described done again, tells of no project let go of", async () => {
+  const projectsLetGoOf: string[] = [];
+  const { followed, connectionsOpened, describedActions, layer } = streamActionsFollowedOverAFakeRuntime({ whenTheRuntimeLetGoOfAProject: (projectDirectory) => projectsLetGoOf.push(projectDirectory) });
+  const done = { ...(await anOpenThatFailed()), state: "done", failed_because: null, project_directory: "/projects/night-show" };
+  const close = { ...done, action: "Rnight-show-8", kind: "close" };
+  const openBehindIt = { ...done, action: "Rnight-show-9", kind: "open", state: "queued" };
+  const describeAndSettle = (description: StreamActionDescription) =>
+    Effect.gen(function* () {
+      describedActions.set(description.action, description);
+      pushAStreamActionChanged(connectionsOpened[0], description.action);
+      yield* settle;
+    });
+
+  await runOnATestClock(
+    Effect.gen(function* () {
+      yield* (yield* followed).follow;
+      yield* settle;
+      yield* describeAndSettle({ ...close, state: "in_progress" });
+      yield* describeAndSettle(openBehindIt);
+      yield* describeAndSettle(close);
+      expect(projectsLetGoOf).toEqual([]);
+      yield* describeAndSettle({ ...openBehindIt, state: "done" });
+      const closedAgain = { ...done, action: "Rnight-show-10", kind: "close" };
+      yield* describeAndSettle(closedAgain);
+      yield* describeAndSettle(closedAgain);
+    }),
+    layer,
+  );
+
+  expect(projectsLetGoOf).toEqual(["/projects/night-show"]);
 });

@@ -153,6 +153,22 @@ test("the window of a project the runtime deleted closes as main closes it, aski
   expect(fakeShell.studioWindowsOpen()).toEqual([]);
 });
 
+test("the window of a project another client closed, removed or deleted closes asking nothing and closing nothing, and the Projects window comes back", async () => {
+  const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
+  fakeShell.requestTheCloseOfTheWindow(PROJECTS_WINDOW_CONTENTS_ID);
+
+  appWindows.closeTheStudioWindowOfAProjectTheRuntimeLetGoOf(path.join(os.tmpdir(), "some-other-project"));
+  expect(fakeShell.studioWindowsOpen()).toHaveLength(1);
+  appWindows.closeTheStudioWindowOfAProjectTheRuntimeLetGoOf(projectFolder);
+  await letTheQuestionRun();
+
+  expect(questionsAskedOverTheWindow(fakeShell)).toEqual([]);
+  expect(projectsClosed).toEqual([]);
+  expect(fakeShell.studioWindowsOpen()).toEqual([]);
+  expect(fakeShell.mainWindowShowing).toBe(true);
+});
+
 test("Cancel keeps a running project's window open and its project running", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
   appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "preparing")]));
