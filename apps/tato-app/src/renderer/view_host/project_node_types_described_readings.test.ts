@@ -43,11 +43,11 @@ function streamOfTheProject(stream: string, isLoaded: boolean): ListedStream {
     stream,
     display_name: stream,
     location: { project_directory: PROJECT_FOLDER, project: "2c4b1f0e-9a77-4c1d-8e55-3d0f6a2b7c90", stream_asset: `${stream}-asset` },
-    state: isLoaded ? "running" : "stopped",
+    state: isLoaded ? "running" : "closed",
     node_count: isLoaded ? 3 : null,
     failed_because: null,
     capture_devices_whose_access_was_never_asked_for: [],
-    condition: { load: isLoaded ? "loaded" : "not_loaded", playback: isLoaded ? "playing" : "stopped", health: "healthy", diagnostics: [] },
+    condition: { load: isLoaded ? "loaded" : "not_loaded", health: "healthy", diagnostics: [] },
     action: null,
     step: null,
   };

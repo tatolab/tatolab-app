@@ -332,7 +332,7 @@ test("a Trigger input is fired by a live set with no value, which stores nothing
   expect(() => fire(null)).toThrow(/is a Trigger a link feeds/);
 });
 
-/** The listing of the stream `apply` edits, as `list_streams` lists it while it plays. */
+/** The listing of the stream `apply` edits, as `list_streams` lists it while it runs. */
 const LISTED: ListedStream = {
   stream: STREAM_ID,
   display_name: "main",

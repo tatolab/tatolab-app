@@ -1,5 +1,5 @@
 // The mock's files of the open project as the runtime lists them: streamlib's sample project Pulse Stage, mirrored under
-// `mock_pulse_stage_project/` from `examples/pulse-stage` as its files are written there, with a stopped second stream's graph
+// `mock_pulse_stage_project/` from `examples/pulse-stage` as its files are written there, with a second stream's graph
 // document and a view's files beside them, which the code pane reads and saves as it would on disk. A save at a version the
 // mock no longer holds is refused as a change on disk.
 
@@ -32,7 +32,7 @@ const PULSE_STAGE_FILES: readonly (readonly [string, string])[] = [
   ["tatolab-project.json", pulseStageTatolabProjectJson],
 ];
 
-/** The graph document of the mock's stopped second stream `rehearsal` in the project at `projectFolder`: the lights alone, in the Program view. */
+/** The graph document of the mock's second stream `rehearsal` in the project at `projectFolder`: the lights alone, in the Program view. */
 function rehearsalGraphDocument(projectFolder: string): string {
   const asset = mockStreamLocationOf({ project_directory: projectFolder, stream_name: "rehearsal" }).stream_asset;
   const nodes = [

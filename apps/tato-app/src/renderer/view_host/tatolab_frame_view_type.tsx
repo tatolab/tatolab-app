@@ -112,7 +112,7 @@ function TatolabViewFrame({
 }
 
 /**
- * What a `node` view's area shows when the tab's graph wasn't read: the stream's preparing or stopping step while the runtime lists one, as it does while an
+ * What a `node` view's area shows when the tab's graph wasn't read: the stream's preparing or closing step while the runtime lists one, as it does while an
  * open loads the stream, otherwise the runtime's reason as a failure. `viewStateAttribute` names the area's state for its caller.
  */
 export function TheTabsGraphNotRead({

@@ -1,6 +1,6 @@
 {
   "every-pin-kind-describe-node-types-result": {
-    "contract_version": 5
+    "contract_version": 6
   },
   "every-pin-kind-graph-result-of-main": {
     "contract_version": 6
@@ -27,7 +27,7 @@
     "contract_version": 6
   },
   "every-pin-kind-list-node-types-result": {
-    "contract_version": 5
+    "contract_version": 6
   },
   "every-pin-kind-transact-refusal-for-a-bundle-output-into-a-float-input": {
     "contract_version": 6
@@ -45,13 +45,13 @@
     "contract_version": 5
   },
   "pulse-stage-describe-node-types-result": {
-    "contract_version": 5
+    "contract_version": 6
   },
   "pulse-stage-graph-result-of-main": {
-    "contract_version": 5
+    "contract_version": 6
   },
   "pulse-stage-list-node-types-result": {
-    "contract_version": 5
+    "contract_version": 6
   },
   "v4l2-machine-list-video-capture-devices-result": {
     "contract_version": 5

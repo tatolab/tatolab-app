@@ -9,8 +9,6 @@ const RECOVERY_OF_EACH_KIND: Record<StreamDiagnosticKind, StreamDiagnosticRecove
   node_raising: "fix_the_code",
   computed_value_build_panicked: "fix_the_code",
   computed_value_comparison_panicked: "fix_the_code",
-  start_refused: "wait_for_the_start",
-  node_failed: "fix_the_code",
   link_not_wired: "fix_the_link",
   link_refused: "fix_the_link",
   link_pin_types_differ: "fix_the_link",
@@ -56,21 +54,20 @@ function failureKindOf(listing: ListedStream, isLoaded: boolean): StreamDiagnost
 export function mockConditionOf(listing: ListedStream, isLoaded: boolean): StreamCondition {
   switch (listing.state) {
     case "running":
-      return { load: "loaded", playback: "playing", health: "healthy", diagnostics: [] };
+      return { load: "loaded", health: "healthy", diagnostics: [] };
     case "preparing":
-      return { load: "loading", playback: "starting", health: "healthy", diagnostics: [] };
-    case "stopping":
-      return { load: "loaded", playback: "stopping", health: "healthy", diagnostics: [] };
+      return { load: "loading", health: "healthy", diagnostics: [] };
+    case "closing":
+      return { load: "unloading", health: "healthy", diagnostics: [] };
     case "failed": {
       const kind = failureKindOf(listing, isLoaded);
       return {
         load: isLoaded ? "loaded" : "not_loaded",
-        playback: "stopped",
         health: "failed",
         diagnostics: [{ kind, place: { on: "stream" }, words: listing.failed_because ?? "The runtime gives no reason.", recovery: RECOVERY_OF_EACH_KIND[kind] }],
       };
     }
     default:
-      return { load: isLoaded ? "loaded" : "not_loaded", playback: "stopped", health: "healthy", diagnostics: [] };
+      return { load: isLoaded ? "loaded" : "not_loaded", health: "healthy", diagnostics: [] };
   }
 }

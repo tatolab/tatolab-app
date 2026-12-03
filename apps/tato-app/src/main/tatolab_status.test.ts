@@ -17,7 +17,7 @@ function aListedStream(projectFolder: string, state: string, load: StreamConditi
     node_count: load === "not_loaded" ? null : 2,
     failed_because: state === "failed" ? "its venv was not made" : null,
     capture_devices_whose_access_was_never_asked_for: [],
-    condition: load === null ? null : { load, playback: state === "running" ? "playing" : "stopped", health: state === "failed" ? "failed" : "healthy", diagnostics: [] },
+    condition: load === null ? null : { load, health: state === "failed" ? "failed" : "healthy", diagnostics: [] },
     action: null,
     step: null,
   };
@@ -61,18 +61,15 @@ test("a_failed_stream_left_unloaded_reads_as_no_project_open", () => {
   expect(trayStatusLines(statusWith("running", [aListedStream("/projects/Camera display", "failed", "not_loaded")]))).toEqual(["No project open"]);
 });
 
-test("the_tray_reads_each_open_project_loading_running_or_failed_and_never_paused_or_stopped", () => {
+test("the_tray_reads_each_open_project_loading_running_or_failed", () => {
   const streams = [
     aListedStream("/projects/Camera check", "running", "loaded"),
     aListedStream("/projects/Opening", "preparing", "loading"),
     aListedStream("/projects/Camera display", "failed", "loaded"),
-    aListedStream("/projects/Lower third", "stopped", "loaded"),
-    aListedStream("/projects/Held", "paused", "loaded"),
     aListedStream("/projects/Halftone", "closed", "not_loaded"),
   ];
   const lines = trayStatusLines(statusWith("running", streams));
-  expect(lines).toEqual(["Camera check · Running", "Opening · Loading", "Camera display · Failed", "Lower third · Running", "Held · Running"]);
-  expect(lines.join("\n")).not.toMatch(/Paused|Stopped|Playing|plays/);
+  expect(lines).toEqual(["Camera check · Running", "Opening · Loading", "Camera display · Failed"]);
 });
 
 test("a_runtime_that_lists_no_condition_holds_open_every_stream_not_closed", () => {

@@ -12,7 +12,6 @@ export type {
   StreamDiagnosticRecovery,
   StreamHealth,
   StreamLoad,
-  StreamPlayback,
   StreamGraph,
   StreamGraphPort,
   StreamGraphInputValueRead,
@@ -422,7 +421,7 @@ export interface ProjectVenvSyncOfAStreamAction {
 export interface FailedProjectStreamAction {
   action: string;
   project_directory: string;
-  /** `open`, `load`, `start_playback`, or another kind the runtime names. */
+  /** `open`, `load`, `close`, or another kind the runtime names. */
   kind: string;
   /** Why it failed, in the runtime's words. */
   failed_because: string;

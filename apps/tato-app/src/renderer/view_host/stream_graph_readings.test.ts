@@ -83,11 +83,11 @@ function listedStreamLoaded(stream: string, load: "loaded" | "not_loaded"): List
     stream,
     display_name: stream,
     location: null,
-    state: load === "loaded" ? "running" : "stopped",
+    state: load === "loaded" ? "running" : "closed",
     node_count: null,
     failed_because: null,
     capture_devices_whose_access_was_never_asked_for: [],
-    condition: { load, playback: load === "loaded" ? "playing" : "stopped", health: "healthy", diagnostics: [] },
+    condition: { load, health: "healthy", diagnostics: [] },
     action: null,
     step: null,
   };
@@ -99,16 +99,16 @@ test("each_transaction_the_projects_feed_announces_reads_again_the_graph_of_each
   const readings = new StreamGraphReadings(backend);
   const closedView: StreamGraphReading[] = [];
   readings.watchStreamGraph("closed", (reading) => closedView.push(reading));
-  readings.watchStreamGraph("playing", () => undefined);
+  readings.watchStreamGraph("lobby", () => undefined);
   await vi.advanceTimersByTimeAsync(10);
-  readings.takeTheStreamsListed([listedStreamLoaded("closed", "not_loaded"), listedStreamLoaded("playing", "loaded")]);
+  readings.takeTheStreamsListed([listedStreamLoaded("closed", "not_loaded"), listedStreamLoaded("lobby", "loaded")]);
   await vi.advanceTimersByTimeAsync(10);
   expect(reads.graph).toBe(3);
   served.graphTypes = ["A", "B"];
   announceAProjectTransaction();
   await vi.advanceTimersByTimeAsync(10);
   expect(reads.graph).toBe(4);
-  readings.takeTheStreamsListed([listedStreamLoaded("closed", "not_loaded"), listedStreamLoaded("playing", "not_loaded")]);
+  readings.takeTheStreamsListed([listedStreamLoaded("closed", "not_loaded"), listedStreamLoaded("lobby", "not_loaded")]);
   await vi.advanceTimersByTimeAsync(10);
   expect(reads.graph).toBe(5);
   expect(closedView.map((reading) => (reading.kind === "read" ? reading.graph.nodes.length : reading.because))).toEqual([1, 2]);

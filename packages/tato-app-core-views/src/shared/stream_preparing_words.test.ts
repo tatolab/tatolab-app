@@ -18,7 +18,7 @@ test("names a preparing stream's step, waits in its queue, keeps a newer step's 
   expect(streamPreparingWords(listed("preparing", "making_the_venv"), "main")).toEqual({ title: "main is preparing", explanation: "Installing the project's Python packages…" });
   expect(streamPreparingWords(listed("preparing", null), "main")?.explanation).toBe("Waiting for the project's other stream actions to finish…");
   expect(streamPreparingWords(listed("preparing", "warming_the_cache"), "main")?.explanation).toBe("warming_the_cache…");
-  expect(streamPreparingWords(listed("stopping", null), "main")?.title).toBe("main is stopping");
-  expect(streamPreparingWords(listed("stopped", null), "main")).toBeNull();
+  expect(streamPreparingWords(listed("closing", null), "main")?.title).toBe("main is closing");
+  expect(streamPreparingWords(listed("running", null), "main")).toBeNull();
   expect(streamPreparingWords(undefined, "main")).toBeNull();
 });

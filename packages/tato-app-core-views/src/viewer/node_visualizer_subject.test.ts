@@ -72,7 +72,7 @@ describe("the state keeping a played node from writing", () => {
   });
 
   it("is the runtime's state for a node stopped, failed or not started yet", () => {
-    for (const state of ["Stopped", "Error", "Pending", "Idle", "Paused"] satisfies NonNullable<StreamGraphNode["components"]["state"]>[]) {
+    for (const state of ["Stopped", "Error", "Pending", "Idle"] satisfies NonNullable<StreamGraphNode["components"]["state"]>[]) {
       expect(stateKeepingThePlayedNodeFromWriting({ ...GRAPH, nodes: [{ ...CAMERA, components: { ...CAMERA.components, state } }] }, cameraPort)).toBe(state);
     }
   });

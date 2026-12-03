@@ -149,7 +149,7 @@ test("opening a project in a new window starts it before the window shows it, fr
   expect(studioWindowShownAsEachProjectStarted).toEqual([null, studioFolder]);
 });
 
-test("bringing a project's open window forward leaves the project as the person left it, stopped or running", async () => {
+test("bringing a project's open window forward leaves the project as the person left it", async () => {
   const studioFolder = await aFolder();
   await writeAProject(studioFolder, "studio");
   const { openProject, projectsStarted } = await anOpenProject({ dialogAnswers: null, recentFolders: [{ folder: studioFolder, opened_at_wall_clock_ms: 1 }] });
@@ -159,33 +159,29 @@ test("bringing a project's open window forward leaves the project as the person 
   expect(projectsStarted).toEqual([studioFolder]);
 });
 
-test("opening a project in a new window reloads one the runtime holds running with a failed stream, closes and opens one another client held stopped or paused, and leaves one running with none failed as it runs", async () => {
+test("opening a project in a new window reloads one the runtime holds running with a failed stream, and leaves one running or loading with none failed as it runs", async () => {
   const failedFolder = await aFolder();
-  const stoppedFolder = await aFolder();
-  const pausedFolder = await aFolder();
+  const loadingFolder = await aFolder();
   const runningFolder = await aFolder();
-  for (const [folder, name] of [[failedFolder, "gulf stream"], [stoppedFolder, "stopped"], [pausedFolder, "paused"], [runningFolder, "running"]] as const) await writeAProject(folder, name);
+  for (const [folder, name] of [[failedFolder, "gulf stream"], [loadingFolder, "loading"], [runningFolder, "running"]] as const) await writeAProject(folder, name);
   const { openProject, projectsStarted, projectsReloaded, projectsClosed } = await anOpenProject({
     dialogAnswers: null,
-    recentFolders: [failedFolder, stoppedFolder, pausedFolder, runningFolder].map((folder, folderIndex) => ({ folder, opened_at_wall_clock_ms: folderIndex + 1 })),
+    recentFolders: [failedFolder, loadingFolder, runningFolder].map((folder, folderIndex) => ({ folder, opened_at_wall_clock_ms: folderIndex + 1 })),
     listedStreams: [
       { projectDirectory: failedFolder, state: "running" },
       { projectDirectory: failedFolder, state: "failed" },
-      { projectDirectory: stoppedFolder, state: "stopped" },
-      { projectDirectory: stoppedFolder, state: "failed" },
-      { projectDirectory: pausedFolder, state: "paused" },
+      { projectDirectory: loadingFolder, state: "preparing" },
       { projectDirectory: runningFolder, state: "running" },
     ],
   });
 
   expect(await openProject.openRecentProject(failedFolder)).toEqual(succeeded(undefined));
   expect(await openProject.openRecentProject(failedFolder)).toEqual(succeeded(undefined));
-  expect(await openProject.openRecentProject(stoppedFolder)).toEqual(succeeded(undefined));
-  expect(await openProject.openRecentProject(pausedFolder)).toEqual(succeeded(undefined));
+  expect(await openProject.openRecentProject(loadingFolder)).toEqual(succeeded(undefined));
   expect(await openProject.openRecentProject(runningFolder)).toEqual(succeeded(undefined));
   expect(projectsReloaded).toEqual([failedFolder]);
-  expect(projectsClosed).toEqual([stoppedFolder, pausedFolder]);
-  expect(projectsStarted).toEqual([stoppedFolder, pausedFolder]);
+  expect(projectsClosed).toEqual([]);
+  expect(projectsStarted).toEqual([]);
 });
 
 test("a project the runtime refuses to open still opens in its window, and says so in the runtime's words", async () => {
@@ -449,14 +445,13 @@ test("a project .zip import is refused before the runtime is asked for a relativ
   expect(openProject.readOpenProject()).toEqual({ kind: "none_open" });
 });
 
-test("a project is opened on the runtime when the runtime, asked then, lists none of its streams or each closed, closed and opened again when another client held it stopped, and left alone while it runs, with a status round after; its refusal in its own words", async () => {
-  const listedStreams = await recordedResponseBody("local-api-list-streams-tool-result-of-a-playing-a-stopped-and-a-closed-project.json");
+test("a project is opened on the runtime when the runtime, asked then, lists none of its streams or each closed, reloaded when a stream of it failed, and left alone while it runs, with a status round after; its refusal in its own words", async () => {
+  const listedStreams = await recordedResponseBody("local-api-list-streams-tool-result-of-a-running-a-failed-and-a-closed-project.json");
   const localApi = await FakeLocalApiServer.answering([
     controlOperationResponseOfTheRecordedToolResponse(listedStreams),
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-open-project-answer-for-the-closed-project-lobby.json")),
     controlOperationResponseOfTheRecordedToolResponse(listedStreams),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-close-project-answer-for-the-open-project-lobby.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-open-project-answer-for-the-closed-project-lobby.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-reload-project-answer-for-the-open-project-pattern.json")),
     controlOperationResponseOfTheRecordedToolResponse(listedStreams),
     controlOperationResponseOfTheRecordedToolResponse(listedStreams),
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-open-project-refusal-for-the-open-project-pattern.json")),
@@ -476,11 +471,9 @@ test("a project is opened on the runtime when the runtime, asked then, lists non
   expect(statusRounds).toBe(3);
   expect(controlOperationCallsReceivedBy(localApi).filter(([method]) => method !== "list_streams")).toEqual([
     ["open_project", { project_directory: RECORDED_LOBBY_PROJECT }],
-    ["close_project", { project_directory: RECORDED_PATTERN_PROJECT }],
-    ["open_project", { project_directory: RECORDED_PATTERN_PROJECT }],
+    ["reload_project", { project_directory: RECORDED_PATTERN_PROJECT }],
     ["open_project", { project_directory: RECORDED_UNLISTED_PROJECT_THE_RUNTIME_HOLDS_OPEN }],
   ]);
-  expect(controlOperationCallsReceivedBy(localApi).map(([method]) => method)).not.toContain("start_playback");
 });
 
 test("a recent project says what opening it would update: the runtime that last updated it when another answers, with the import folders its file does not record, which alone ask for no update", async () => {

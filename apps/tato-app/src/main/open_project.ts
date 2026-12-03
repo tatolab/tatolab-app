@@ -23,7 +23,6 @@ import type {
 import { realFolderOf, realPathOrAsGiven, somethingIsAt } from "./file_system_entries_on_this_machine.js";
 import type { ListedProjectDependency } from "./project_dependencies_on_the_wire.js";
 import {
-  closeProject,
   createProject,
   deleteProject,
   describeRuntime,
@@ -225,18 +224,13 @@ const newProjectDirectoryFor = Effect.fn("newProjectDirectoryFor")(function* (na
 });
 
 /**
- * The project in `folder` brought up on the runtime from what is on disk, running, then a status round: opened when the runtime holds it closed; closed and
- * opened again when a stream of it is held stopped or paused, as another client of contract 5 can leave it, since only an open runs it; reloaded when it holds
+ * The project in `folder` brought up on the runtime from what is on disk, running, then a status round: opened when the runtime holds it closed; reloaded when it holds
  * it open with a failed stream, since the runtime retries a failed stream only on a reload; and one running with none failed left as it runs.
  */
 export const openTheProjectFromDiskOnTheRuntime = Effect.fn("openTheProjectFromDiskOnTheRuntime")(function* (folder: string) {
-  const { running, a_stream_has_failed: aStreamHasFailed, a_stream_is_held_by_another_client: aStreamIsHeld } = projectAsListed(yield* listStreams(), folder);
+  const { running, a_stream_has_failed: aStreamHasFailed } = projectAsListed(yield* listStreams(), folder);
   if (running === "closed") {
     yield* thenAStatusRound(openProject(folder));
-    return;
-  }
-  if (aStreamIsHeld) {
-    yield* thenAStatusRound(closeProject(folder).pipe(Effect.andThen(openProject(folder))));
     return;
   }
   if (aStreamHasFailed) yield* thenAStatusRound(reloadProject(folder));

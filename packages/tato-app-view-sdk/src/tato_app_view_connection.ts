@@ -186,7 +186,7 @@ export interface TatoAppViewConnection {
   listVideoCaptureDevices(): Promise<VideoCaptureDevicesReading>;
   /** File the node type `nodeType`, as the project lists it, under `group`, a `/`-separated path such as `Effects/Stylize`, a group no node type is filed under made by filing it there, by the person editing, one edit Undo takes back; `null` puts it back where an import or its author files it. Refused in the runtime's own words, as for a group with a blank name in it. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ViewAskDone>;
-  /** Recover the project's streams with `recovery`: every stream of the project read again from disk; answered once asked, refused in Studio's or the runtime's own words. `restart_the_playback` is refused, since the runtime makes a failed node anew and starts a refused stream again by itself. */
+  /** Recover the project's streams with `recovery`: every stream of the project read again from disk; answered once asked, refused in Studio's or the runtime's own words. */
   recoverTheProjectsStreams(projectFolder: string, recovery: ProjectStreamsRecovery): Promise<ViewAskDone>;
   /** The person editing in Studio: the author their graph edits are recorded under, and so whose edits their own Undo reverts. */
   readThePersonEditing(): Promise<ThePersonEditingReading>;

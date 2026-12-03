@@ -122,7 +122,7 @@ export interface TatolabBackend {
   dismissTheStudioWarningDialog(kind: StudioWarningKind): Promise<void>;
   /** Open System Settings where the person allows Tato Studio Camera, rejecting with the desktop's refusal. */
   openWhereTatoStudioCameraIsAllowed(): Promise<void>;
-  /** Queue the removal of every stream the runtime holds from `projectDirectory`, resolving once it is queued and rejecting with its refusal; the streams stopping, then gone, arrive as the next statuses. */
+  /** Queue the removal of every stream the runtime holds from `projectDirectory`, resolving once it is queued and rejecting with its refusal; the streams closing, then gone, arrive as the next statuses. */
   removeProject(projectDirectory: string): Promise<void>;
   /** Show the stream `streamId` under `displayName`, resolving once the runtime has recorded it and rejecting with its refusal; the new name arrives as the next status. */
   renameStream(streamId: string, displayName: string): Promise<void>;
@@ -142,7 +142,7 @@ export interface TatolabBackend {
   createStreamProject(folder: string | null): Promise<ProjectCreationQueued>;
   /** Queue `open_project` in `folder`, which loads every stream asset in it running, resolving with the action queued and rejecting in the runtime's own words. */
   openStreamProject(folder: string): Promise<ProjectStreamActionQueued>;
-  /** Queue `reload_project` on `projectDirectory`, an open project the runtime lists, which reads every stream asset in it again from disk keeping its playback, or `open_project` on a closed one, resolving with the action queued and rejecting in the runtime's own words. `from_scratch` has the runtime copy its imports again, move its packages to its own version and make its environment again first. */
+  /** Queue `reload_project` on `projectDirectory`, an open project the runtime lists, which reads every stream asset in it again from disk, or `open_project` on a closed one, resolving with the action queued and rejecting in the runtime's own words. `from_scratch` has the runtime copy its imports again, move its packages to its own version and make its environment again first. */
   reloadProject(projectDirectory: string, howMuch?: ProjectReloadKind): Promise<ProjectStreamActionQueued>;
   /** Where the stream action `action` has got to, or the runtime's words that it no longer holds it; rejects when the runtime does not answer. */
   describeStreamAction(action: string): Promise<StreamActionFollowed>;

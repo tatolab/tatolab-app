@@ -1,4 +1,4 @@
-// A stream's `condition` as `list_streams` answers it: its load, playback and health, each read
+// A stream's `condition` as `list_streams` answers it: its load and health, each read
 // into this app's set with a value newer than it read as that set's fallback, and each diagnostic
 // with its kind, place, words and recovery.
 
@@ -10,24 +10,20 @@ import type {
   StreamDiagnosticRecovery,
   StreamHealth,
   StreamLoad,
-  StreamPlayback,
 } from "../shared/tatolab_backend_contract.js";
 import { everyOneRead, jsonObject, type JsonObjectOnTheWire, requiredArray, requiredObject, requiredText } from "./json_on_the_wire.js";
 import { succeeded, type Result } from "./result.js";
 
 // Each set as a record of its values, so a value the contract adds and this app's type names fails to compile until it is here.
 const STREAM_LOADS: Readonly<Record<StreamLoad, true>> = { loading: true, loaded: true, unloading: true, not_loaded: true };
-const STREAM_PLAYBACKS: Readonly<Record<StreamPlayback, true>> = { starting: true, playing: true, paused: true, stopping: true, stopped: true };
 const STREAM_HEALTHS: Readonly<Record<StreamHealth, true>> = { healthy: true, degraded: true, failed: true };
 const STREAM_DIAGNOSTIC_KINDS: Readonly<Record<StreamDiagnosticKind, true>> = {
   project_venv_not_made: true,
   load_refused: true,
-  start_refused: true,
   node_type_not_described: true,
   link_refused: true,
   keeps_crashing_the_runtime: true,
   recorded_by_an_earlier_runtime: true,
-  node_failed: true,
   node_raising: true,
   node_not_ready: true,
   link_not_wired: true,
@@ -65,7 +61,6 @@ const STREAM_DIAGNOSTIC_RECOVERIES: Readonly<Record<StreamDiagnosticRecovery, tr
   fix_the_code: true,
   fix_the_dependencies: true,
   fix_the_link: true,
-  restart_the_playback: true,
   remove_the_stream: true,
   wait_for_the_node: true,
   change_an_input_the_build_read: true,
@@ -92,15 +87,13 @@ function setValueOnTheWire<Value extends string>(onTheWire: JsonObjectOnTheWire,
 export function streamConditionOnTheWire(conditionOnTheWire: JsonObjectOnTheWire): Result<StreamCondition, string> {
   const load = setValueOnTheWire(conditionOnTheWire, "load", STREAM_LOADS, "not_loaded");
   if (!load.ok) return load;
-  const playback = setValueOnTheWire(conditionOnTheWire, "playback", STREAM_PLAYBACKS, "stopped");
-  if (!playback.ok) return playback;
   const health = setValueOnTheWire(conditionOnTheWire, "health", STREAM_HEALTHS, "failed");
   if (!health.ok) return health;
   const diagnosticsOnTheWire = requiredArray(conditionOnTheWire, "diagnostics");
   if (!diagnosticsOnTheWire.ok) return diagnosticsOnTheWire;
   const diagnostics = everyOneRead(diagnosticsOnTheWire.value, streamDiagnosticOnTheWire);
   if (!diagnostics.ok) return diagnostics;
-  return succeeded({ load: load.value, playback: playback.value, health: health.value, diagnostics: diagnostics.value });
+  return succeeded({ load: load.value, health: health.value, diagnostics: diagnostics.value });
 }
 
 /** One diagnostic as the condition lists it: its kind, place, words and recovery. */

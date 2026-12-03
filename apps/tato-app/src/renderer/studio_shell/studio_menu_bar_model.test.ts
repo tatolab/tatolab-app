@@ -143,17 +143,13 @@ describe("the layout menu", () => {
   });
 });
 
-describe("the studio's playback", () => {
-  it("has no Run menu and no Play, Pause, Stop or Resume entry anywhere, on Linux or macOS", () => {
-    const labelsIn = (entries: readonly StudioMenuEntry[]): string[] => entries.flatMap((entry) => (entry.kind === "separator" ? [] : entry.kind === "submenu" ? [entry.label, ...labelsIn(entry.entries)] : [entry.label]));
+describe("the studio's project menus", () => {
+  it("are File, Edit, Add, Stream, Window and Help, on Linux or macOS", () => {
     for (const layoutInTheMenus of [null, LAYOUT_WITH_NO_PRESET]) {
       const linuxMenus = studioMenuBarMenus("linux", layoutInTheMenus, NO_STREAM_TABS, NO_VIEW_HISTORY, UP_TO_DATE, commandsCounted());
       expect(linuxMenus.map((menu) => menu.label)).toEqual(["File", "Edit", "Add", "Stream", "Window", "Help"]);
       const macMenus = studioMenusInTheSystemMenuBar(layoutInTheMenus, NO_STREAM_TABS, NO_VIEW_HISTORY, UP_TO_DATE, commandsCounted());
       expect(macMenus.map((menu) => menu.label)).toEqual(["Tato Studio", "File", "Edit", "Add", "Stream", "View", "Window", "Help"]);
-      const everyLabel = [...linuxMenus.flatMap((menu) => labelsIn(menu.entries)), ...macMenus.flatMap((menu) => labelsIn(menu.entries.flatMap((entry) => (entry.kind === "system_items" ? [] : [entry]))))];
-      expect(everyLabel.filter((label) => ["Play", "Pause", "Stop", "Resume"].includes(label))).toEqual([]);
-      expect(JSON.stringify([linuxMenus, macMenus])).not.toContain("F5");
     }
   });
 

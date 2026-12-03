@@ -349,8 +349,6 @@ export function presentProjectStreamActionFailureTitle(kind: string): string {
   const titles: Readonly<Record<string, string>> = {
     open: "The project didn't open",
     load: "The project didn't reload",
-    start_playback: "The project didn't run",
-    stop: "The project didn't stop",
     close: "The project didn't close",
   };
   return titles[kind] ?? "The runtime couldn't finish what the project asked";

@@ -151,7 +151,6 @@ describe("the outliner's tree", () => {
     const failed = graphNode("display", "tatolab.stream:Display", null, "it broke", "function");
     const condition: StreamCondition = {
       load: "loaded",
-      playback: "playing",
       health: "degraded",
       diagnostics: [
         { kind: "link_refused", place: { on: "link", from_node: "Halftone", from_port: "video", to_node: "display", to_port: "video" }, words: "the ports take different frames", recovery: "fix_the_link" },
@@ -222,13 +221,11 @@ describe("the outliner's tree", () => {
     ]);
   });
 
-  it("shows the nodes of a stopped or failed stream whose graph the runtime serves as of a playing one, each selectable", () => {
-    for (const state of ["stopped", "failed"]) {
-      const lobbyWall: ListedStream = { ...listedStream("/w/studio", "lobby_wall"), state, node_count: null };
-      const rows = outlinerTreeOfTheProject(PROJECT, { kind: "listed", streams: [lobbyWall] }, { "lobby_wall-id": LOBBY_WALL_GRAPH }, "lobby_wall-id", {});
-      expect(rows.map(({ row }) => row.label)).toEqual(["lobby_wall", "Inputs", "Camera Source", "The look", "Halftone", "Display", "stray"]);
-      expect(rows.find(({ row }) => row.label === "Display")?.meaning.kind).toBe("node");
-    }
+  it("shows the nodes of a failed stream whose graph the runtime serves as of a running one, each selectable", () => {
+    const lobbyWall: ListedStream = { ...listedStream("/w/studio", "lobby_wall"), state: "failed", node_count: null };
+    const rows = outlinerTreeOfTheProject(PROJECT, { kind: "listed", streams: [lobbyWall] }, { "lobby_wall-id": LOBBY_WALL_GRAPH }, "lobby_wall-id", {});
+    expect(rows.map(({ row }) => row.label)).toEqual(["lobby_wall", "Inputs", "Camera Source", "The look", "Halftone", "Display", "stray"]);
+    expect(rows.find(({ row }) => row.label === "Display")?.meaning.kind).toBe("node");
   });
 
   it("says when the project has no streams, and quietly while they aren't read, whatever keeps them", () => {

@@ -171,7 +171,7 @@ export type ViewAsk =
   | { kind: "list_video_capture_devices" }
   /** File the node type `node_type` under `group`, a `/`-separated path, in the project through the runtime's `set_node_type_group`, by the person editing; `null` puts it back where an import or its author files it. */
   | { kind: "set_node_type_group_in_the_project"; project_folder: string; node_type: string; group: string | null }
-  /** Recover the project's streams with `recovery`: their playback stopped and started again, or the project read again from disk. */
+  /** Recover the project's streams with `recovery`: the project read again from disk. */
   | { kind: "recover_the_projects_streams"; project_folder: string; recovery: ProjectStreamsRecovery }
   /** Show the view type `view_type_id` in area `area_id` of the layout, in place of what it shows. */
   | { kind: "show_view_type_in_area"; view_type_id: string; area_id: string }

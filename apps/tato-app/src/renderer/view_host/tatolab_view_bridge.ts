@@ -72,6 +72,12 @@ interface InputWatch {
 }
 
 const decodeMessageFromTheView = Schema.decodeUnknownResult(messageFromTheViewSchema);
+
+/** The `ask_id` of a message the view sent as an ask that Studio could not read, so the ask is still answered; `null` for any other message. */
+function askIdOfAnUnreadAsk(data: unknown): number | null {
+  if (typeof data !== "object" || data === null || !("kind" in data) || data.kind !== "ask" || !("ask_id" in data)) return null;
+  return typeof data.ask_id === "number" && Number.isInteger(data.ask_id) ? data.ask_id : null;
+}
 const decodeJsonValue = Schema.decodeUnknownResult(jsonValueSchema);
 
 /** Serves one view of `viewTypeId`, declared by `manifest`, over `port`: reading through `hostServices`, its area through `areaServices`, a `node` view's inputs through `inputWiring` and its outputs onto `viewNode`; Image frames reach its inputs and port viewers as the transferred `VideoFrame`, with no copy. */
@@ -89,7 +95,11 @@ export class TatolabViewBridge {
     if (isAPictureToClose(sentPayload)) sentPayload.close();
     if (this.isClosed) return;
     const decoded = decodeMessageFromTheView(event.data);
-    if (Result.isFailure(decoded)) return;
+    if (Result.isFailure(decoded)) {
+      const unreadAskId = askIdOfAnUnreadAsk(event.data);
+      if (unreadAskId !== null) this.send({ kind: "answered", ask_id: unreadAskId, answer: { kind: "refused", because: "Tato Studio could not read this ask, as when a view built for another version of Tato Studio asks for something it does not serve." } });
+      return;
+    }
     const message = decoded.success;
     if (message.kind === "watch") this.startWatching(message.watch_id, message.subject);
     else if (message.kind === "stop_watching") this.stopWatching(message.watch_id);
@@ -419,7 +429,7 @@ export class TatolabViewBridge {
         return previewReading.kind === "read" ? { kind: "asset_preview_read", picture: previewReading.picture } : { kind: "refused", because: previewReading.because };
       }
       case "recover_the_projects_streams": {
-        const recovering = await this.hostServices.recoverTheProjectsStreams(ask.project_folder, ask.recovery);
+        const recovering = await this.hostServices.recoverTheProjectsStreams(ask.project_folder);
         return recovering.kind === "asked" ? { kind: "done" } : { kind: "refused", because: recovering.because };
       }
       case "list_audio_capture_devices": {

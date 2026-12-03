@@ -145,7 +145,7 @@ function recordingHostServices() {
   const assetImportsAsked: { projectFolder: string; media: readonly string[] | null }[] = [];
   const assetChangesAsked: string[][] = [];
   const nodeTypeGroupsAsked: [string, string, string | null][] = [];
-  const recoveriesAsked: string[][] = [];
+  const recoveriesAsked: string[] = [];
   const modulesAndMarketplaceSectionsOpened: string[] = [];
   const viewTypesShownInAreas: { viewTypeId: string; areaId: string }[] = [];
   const graphTransactionsAsked: { projectFolder: string; operations: readonly unknown[]; mode: string; idempotencyKey: string | null }[] = [];
@@ -232,8 +232,8 @@ function recordingHostServices() {
         ? { kind: "not_changed", because: 'set_node_type_group failed: "Show//Levels" cannot file `nodes.mix:Mixer`: a group is one or more names split by `/`, none of them blank, as `Effects/Stylize`' }
         : { kind: "changed" };
     },
-    recoverTheProjectsStreams: async (projectFolder, recovery) => {
-      recoveriesAsked.push([projectFolder, recovery]);
+    recoverTheProjectsStreams: async (projectFolder) => {
+      recoveriesAsked.push(projectFolder);
       return projectFolder === "/set" ? { kind: "asked" } : { kind: "not_asked", because: `Tato Studio recovers the streams of this window's project only, not ${projectFolder}.` };
     },
     watchAreasForTheViewType: (viewTypeId, listener) => {
@@ -456,10 +456,14 @@ describe("a view's connection to Studio, through the one bridge every view is se
     const { connection, recoveriesAsked } = await connectedView(DJ_DECK_MANIFEST, {});
     expect(await connection.recoverTheProjectsStreams("/set", "reload_the_project")).toEqual({ kind: "done" });
     expect(await connection.recoverTheProjectsStreams("/elsewhere", "reload_the_project")).toEqual({ kind: "refused", because: "Tato Studio recovers the streams of this window's project only, not /elsewhere." });
-    expect(recoveriesAsked).toEqual([
-      ["/set", "reload_the_project"],
-      ["/elsewhere", "reload_the_project"],
-    ]);
+    expect(recoveriesAsked).toEqual(["/set", "/elsewhere"]);
+  });
+
+  it("answers an ask it cannot read, such as a recovery Studio no longer serves, as refused rather than leaving it unanswered", async () => {
+    const { connection, recoveriesAsked } = await connectedView(DJ_DECK_MANIFEST, {});
+    const connectionOfAnOlderView: { recoverTheProjectsStreams(projectFolder: string, recovery: string): Promise<unknown> } = connection;
+    expect(await connectionOfAnOlderView.recoverTheProjectsStreams("/set", "restart_the_playback")).toEqual({ kind: "refused", because: "Tato Studio could not read this ask, as when a view built for another version of Tato Studio asks for something it does not serve." });
+    expect(recoveriesAsked).toEqual([]);
   });
 
   it("renames, moves and deletes an asset of the project, a refusal in the runtime's words", async () => {

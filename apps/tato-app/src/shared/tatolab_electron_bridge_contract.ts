@@ -406,7 +406,7 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   create_stream_project: { commandArguments: { folder: string | null }; answer: ProjectCreationQueued };
   /** Answers once the runtime has queued the open of the project in the folder, which runs it, and which the window follows with `describe_stream_action`. */
   open_stream_project: { commandArguments: { folder: string }; answer: ProjectStreamActionQueued };
-  /** Answers once the runtime has queued `reload_project` on a project it lists open, which keeps its playback, or `open_project` on one it lists closed, which the window follows with `describe_stream_action`; `from_scratch` asks the runtime to bring the project to itself from nothing first. */
+  /** Answers once the runtime has queued `reload_project` on a project it lists open, or `open_project` on one it lists closed, which the window follows with `describe_stream_action`; `from_scratch` asks the runtime to bring the project to itself from nothing first. */
   reload_project: { commandArguments: { project_directory: string; from_scratch: boolean }; answer: ProjectStreamActionQueued };
   /** The action's description, or the runtime's words that it no longer holds it; refused when the runtime could not be asked. */
   describe_stream_action: { commandArguments: { action: string }; answer: StreamActionFollowed };

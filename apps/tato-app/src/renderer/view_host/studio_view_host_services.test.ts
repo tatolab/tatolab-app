@@ -135,7 +135,6 @@ test("a view reads an asset's preview picture of the window's open project, a re
   expect(readsAsked).toBe(2);
 });
 
-/** Gallery Wall's main stream, playing or held stopped. */
 /** A backend recording each project action asked of it, in order, each answered by `answerOf`. */
 function aProjectRecoveryRecording(answerOf: (action: string) => Promise<void> = async () => undefined) {
   const asked: string[] = [];
@@ -151,22 +150,16 @@ function aProjectRecoveryRecording(answerOf: (action: string) => Promise<void> =
   return { sources, asked };
 }
 
-test("a view reloads the open project by its folder, and a restart of its playback is refused and asks nothing, since the runtime recovers by itself", async () => {
+test("a view reloads the open project by its folder", async () => {
   const reloading = aProjectRecoveryRecording();
-  expect(await recoverTheOpenProjectsStreamsForAView("/projects/gallery-wall", "reload_the_project", reloading.sources)).toEqual({ kind: "asked" });
+  expect(await recoverTheOpenProjectsStreamsForAView("/projects/gallery-wall", reloading.sources)).toEqual({ kind: "asked" });
   expect(reloading.asked).toEqual(["reload /projects/gallery-wall"]);
-  const restarting = aProjectRecoveryRecording();
-  expect(await recoverTheOpenProjectsStreamsForAView("/projects/gallery-wall", "restart_the_playback", restarting.sources)).toEqual({
-    kind: "not_asked",
-    because: "Tato Studio does not restart the playback: the runtime makes a failed node anew and starts a refused stream again by itself.",
-  });
-  expect(restarting.asked).toEqual([]);
 });
 
 test("a reload the runtime refuses answers in the runtime's words, and another project's folder asks nothing", async () => {
   const refusedReload = aProjectRecoveryRecording(() => Promise.reject(new Error("no runtime answers")));
-  expect(await recoverTheOpenProjectsStreamsForAView("/projects/gallery-wall", "reload_the_project", refusedReload.sources)).toEqual({ kind: "not_asked", because: "no runtime answers" });
+  expect(await recoverTheOpenProjectsStreamsForAView("/projects/gallery-wall", refusedReload.sources)).toEqual({ kind: "not_asked", because: "no runtime answers" });
   const elsewhere = aProjectRecoveryRecording();
-  expect(await recoverTheOpenProjectsStreamsForAView("/projects/another", "reload_the_project", elsewhere.sources)).toEqual({ kind: "not_asked", because: "Tato Studio recovers the streams of this window's project only, not /projects/another." });
+  expect(await recoverTheOpenProjectsStreamsForAView("/projects/another", elsewhere.sources)).toEqual({ kind: "not_asked", because: "Tato Studio recovers the streams of this window's project only, not /projects/another." });
   expect(elsewhere.asked).toEqual([]);
 });

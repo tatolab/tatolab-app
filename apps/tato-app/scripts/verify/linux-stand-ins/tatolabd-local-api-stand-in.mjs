@@ -31,7 +31,7 @@ const recordedGraphResultText = (() => {
 /** The runtime the recording describes, on the stand-in's machine, which `discover` names too, serving this Studio's contract. */
 const recordedRuntime = { ...JSON.parse(recordedToolText("local-api-describe-runtime-tool-result-of-a-test-root-runtime.json")), machine: STAND_IN_MACHINE_NAME };
 const RECORDED_GRAPH_STREAM = "test-pattern-halftone-lens-main-66e784";
-const listedStreams = JSON.parse(recordedToolText("local-api-list-streams-tool-result-of-a-running-a-stopped-and-a-failed-stream.json"));
+const listedStreams = JSON.parse(recordedToolText("local-api-list-streams-tool-result-of-a-running-a-closed-and-a-failed-stream.json"));
 const listingOf = (streamId) => listedStreams.streams.find((listedStream) => listedStream.stream === streamId);
 /** The listed stream id a recorded stream id stands for: the same project and name, loaded on another day under another suffix. */
 const listedStreamIdOf = (recordedStreamId) =>
@@ -108,7 +108,7 @@ function nodeTypesDescribed(requestId, nodeTypes) {
 
 /** The runtime's refusal of `operation` for the stream `streamId`, not loaded: the words recorded for `graph`'s, naming them and the streams loaded. */
 function notLoadedRefusal(requestId, operation, streamId) {
-  const recordedRefusal = recordedRefusalWords("local-api-graph-tool-refusal-for-the-stopped-stream-front-door.json");
+  const recordedRefusal = recordedRefusalWords("local-api-graph-tool-refusal-for-the-not-loaded-stream-front-door.json");
   const loadedStreams = listedStreams.streams.filter((listedStream) => listedStream.node_count != null).map((listedStream) => listedStream.stream).join(", ");
   return answerLine(requestId, recordedRefusal.replace(/^graph failed/, `${operation} failed`).replace("`front-door`", `\`${streamId}\``).replace(/Loaded: none$/, `Loaded: ${loadedStreams || "none"}`), true);
 }
@@ -140,7 +140,7 @@ function projectRemovalAnswer(requestId, toolArguments) {
   if (streamsOfTheProject.length === 0) return answerLine(requestId, recordedToolText("local-api-remove-project-refusal-for-a-project-the-runtime-holds-no-stream-of.json"), true);
   let action = "";
   for (const listing of streamsOfTheProject) {
-    action = workOnTheStreamAction(listing, "stopping", "stopping", () => {
+    action = workOnTheStreamAction(listing, "closing", "unloading", () => {
       listedStreams.streams = listedStreams.streams.filter((listedStream) => listedStream !== listing);
       return {};
     });
@@ -170,7 +170,7 @@ function projectOpenOrCloseAnswer(requestId, name, toolArguments) {
     action =
       name === "open_project"
         ? workOnTheStreamAction(listing, "preparing", "preparing", () => ({ state: "running", node_count: NODE_COUNT_OF_A_STREAM_THE_STAND_IN_OPENS }))
-        : workOnTheStreamAction(listing, "stopping", "stopping", () => ({ state: "closed", node_count: null }));
+        : workOnTheStreamAction(listing, "closing", "unloading", () => ({ state: "closed", node_count: null }));
   }
   return answerLine(requestId, JSON.stringify({ action, project_directory: projectDirectory }, null, 2));
 }

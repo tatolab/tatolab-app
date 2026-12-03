@@ -162,7 +162,7 @@ export function openProject(projectDirectory: string, fromScratch: ProjectLoadFr
   return controlOperationReadWith("open_project", openOrReloadArguments(projectDirectory, fromScratch), (answered) => projectStreamActionQueuedFromTheToolResult("open_project", answered));
 }
 
-/** The reload from disk of the open project in `projectDirectory` queued through the runtime's `reload_project`, which keeps its playback and retries its failed streams, `fromScratch` when it is given. */
+/** The reload from disk of the open project in `projectDirectory` queued through the runtime's `reload_project`, which retries its failed streams, `fromScratch` when it is given. */
 export function reloadProject(projectDirectory: string, fromScratch: ProjectLoadFromScratch | null = null): Effect.Effect<ProjectStreamActionQueued, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith("reload_project", openOrReloadArguments(projectDirectory, fromScratch), (answered) => projectStreamActionQueuedFromTheToolResult("reload_project", answered));
 }

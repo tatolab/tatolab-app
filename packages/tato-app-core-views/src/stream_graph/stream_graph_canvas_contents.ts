@@ -32,7 +32,7 @@ import { cardKindOf } from "../shared/node_card_kind";
 import { diagnosticCardWords, diagnosticsAtTheLink, diagnosticsAtTheNode, doesTheDiagnosticWarn, doesTheWindowNameWhatFailed, theDiagnosticShown } from "../shared/stream_condition_words";
 
 /** The diagnostics a node's own fields already carry, which its card shows from them. */
-const DIAGNOSTICS_THE_NODE_CARRIES: ReadonlySet<StreamDiagnosticKind> = new Set(["node_failed", "node_raising", "node_not_ready"]);
+const DIAGNOSTICS_THE_NODE_CARRIES: ReadonlySet<StreamDiagnosticKind> = new Set(["node_raising", "node_not_ready"]);
 
 /** What the canvas draws of one stream's graph. */
 export interface StreamGraphCanvasContents {

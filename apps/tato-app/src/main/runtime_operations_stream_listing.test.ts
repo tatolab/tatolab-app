@@ -35,15 +35,15 @@ const RECORDED_FRONT_DOOR = listedStream("doorways-front_door-1cd149", "front_do
 
 const RECORDED_PATTERN_LOCATION = locationOf("/home/jonathan-fontanez/scratch/app176/projects/pattern", "b1f6f250-de7d-4446-aa1c-492451d9e6bd", "7194d1f9-721a-41e5-9cc9-7db50336a1ed");
 
-test("a_real_list_streams_result_lists_a_running_a_stopped_and_a_failed_stream_by_id_display_name_and_location", async () => {
+test("a_real_list_streams_result_lists_a_running_a_closed_and_a_failed_stream_by_id_display_name_and_location", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-streams-tool-result-of-a-running-a-stopped-and-a-failed-stream.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-streams-tool-result-of-a-running-a-closed-and-a-failed-stream.json")),
   ]);
 
   expect(answerOf(await server.run(listStreams()))).toEqual([
     RECORDED_BACK_DOOR,
     RECORDED_FRONT_DOOR,
-    listedStream("pattern-main-9960f6", "pattern", RECORDED_PATTERN_LOCATION, "stopped", null, null),
+    listedStream("pattern-main-9960f6", "pattern", RECORDED_PATTERN_LOCATION, "closed", null, null),
   ]);
 });
 
@@ -56,14 +56,14 @@ test("a_real_listing_after_the_runtime_restarted_lists_every_stream_it_re_loaded
   expect(listedStreams.map((listed) => [listed.stream, listed.state, listed.node_count])).toEqual([
     ["doorways-back_door-a38bd7", "failed", null],
     ["doorways-front_door-1cd149", "running", 3],
-    ["pattern-main-9960f6", "stopped", null],
+    ["pattern-main-9960f6", "closed", null],
   ]);
 });
 
-test("a_real_listing_names_the_action_and_step_of_a_stream_preparing_or_stopping", async () => {
+test("a_real_listing_names_the_action_and_step_of_a_stream_preparing_or_closing", async () => {
   const server = await fakeLocalApiServerAnswering([
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-streams-tool-result-of-the-stream-pattern-main-preparing-on-its-starting-step.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-streams-tool-result-of-the-stream-pattern-main-stopping.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-streams-tool-result-of-the-stream-pattern-main-closing.json")),
   ]);
 
   expect(answerOf(await server.run(listStreams()))).toEqual([
@@ -74,7 +74,7 @@ test("a_real_listing_names_the_action_and_step_of_a_stream_preparing_or_stopping
   expect(answerOf(await server.run(listStreams()))).toEqual([
     RECORDED_BACK_DOOR,
     RECORDED_FRONT_DOOR,
-    listedStream("pattern-main-9960f6", "pattern", RECORDED_PATTERN_LOCATION, "stopping", 3, null, { action: "Ruvjtaprxhhworo0axqwt6ffb-3", step: "stopping" }),
+    listedStream("pattern-main-9960f6", "pattern", RECORDED_PATTERN_LOCATION, "closing", 3, null, { action: "Ruvjtaprxhhworo0axqwt6ffb-3", step: "unloading" }),
   ]);
 });
 
@@ -85,7 +85,7 @@ test("a_stream_waiting_in_its_projects_queue_is_listed_with_its_action_and_no_st
         stream: "pattern-main-d76f70",
         display_name: "main",
         location: { project_directory: "/tmp/p", project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" },
-        state: "stopping",
+        state: "closing",
         node_count: 4,
         failed_because: null,
         action: "Rabc-4",
@@ -95,7 +95,7 @@ test("a_stream_waiting_in_its_projects_queue_is_listed_with_its_action_and_no_st
   };
 
   expect(answerOf(listedStreamsFromTheListStreamsToolResult(toolResult))).toEqual([
-    listedStream("pattern-main-d76f70", "main", locationOf("/tmp/p"), "stopping", 4, null, { action: "Rabc-4", step: null }),
+    listedStream("pattern-main-d76f70", "main", locationOf("/tmp/p"), "closing", 4, null, { action: "Rabc-4", step: null }),
   ]);
 });
 
@@ -179,15 +179,15 @@ test("a_list_streams_result_naming_no_stream_id_or_display_name_is_refused", () 
   );
 });
 
-test("the_listing_reads_a_closed_projects_streams_closed_and_unloaded_beside_a_playing_and_a_stopped_one", async () => {
+test("the_listing_reads_a_closed_projects_streams_closed_and_unloaded_beside_a_running_and_a_failed_one", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-streams-tool-result-of-a-playing-a-stopped-and-a-closed-project.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-streams-tool-result-of-a-running-a-failed-and-a-closed-project.json")),
   ]);
 
   expect(answerOf(await server.run(listStreams())).map((listedStream) => [listedStream.stream, listedStream.state, listedStream.node_count === null])).toEqual([
     ["hallways-main-80cbae", "running", false],
     ["lobby-main-298da3", "closed", true],
-    ["pattern-main-32fee2", "stopped", false],
+    ["pattern-main-32fee2", "failed", false],
   ]);
 });
 
@@ -195,7 +195,6 @@ test("each_streams_condition_reads_with_its_diagnostics_a_value_newer_than_this_
   const listing = { stream: "lobby-main-298da3", display_name: "main", location: { project_directory: "/Users/me/lobby", project: A_PROJECT, stream_asset: A_STREAM_ASSET }, state: "failed", node_count: null, failed_because: "the link was refused" };
   const condition = {
     load: "loaded",
-    playback: "rewinding",
     health: "degraded",
     diagnostics: [
       { kind: "link_refused", place: { on: "link", from_node: "camera", from_port: "video", to_node: "display", to_port: "video" }, words: "the link was refused", recovery: "fix_the_link" },
@@ -203,21 +202,21 @@ test("each_streams_condition_reads_with_its_diagnostics_a_value_newer_than_this_
       { kind: "a_kind_from_later", place: { on: "a_place_from_later" }, words: "something newer", recovery: "a_recovery_from_later" },
     ],
   };
+  // node_failed and restart_the_playback are contract 5's, which contract 6 dropped: they read as any value this app does not know.
 
   const [listedWithACondition, listedWithNone] = answerOf(listedStreamsFromTheListStreamsToolResult({ streams: [{ ...listing, condition }, listing] }));
 
   expect(listedWithACondition?.condition).toEqual({
     load: "loaded",
-    playback: "stopped",
     health: "degraded",
     diagnostics: [
       { kind: "link_refused", place: { on: "link", from_node: "camera", from_port: "video", to_node: "display", to_port: "video" }, words: "the link was refused", recovery: "fix_the_link" },
-      { kind: "node_failed", place: { on: "node", node_id: "D1", node_name: "display" }, words: "the node failed", recovery: "restart_the_playback" },
+      { kind: "other", place: { on: "node", node_id: "D1", node_name: "display" }, words: "the node failed", recovery: "retry_the_load" },
       { kind: "other", place: { on: "stream" }, words: "something newer", recovery: "retry_the_load" },
     ],
   });
   expect(listedWithNone?.condition).toBeNull();
-  expect(failureOf(listedStreamsFromTheListStreamsToolResult({ streams: [{ ...listing, condition: { ...condition, diagnostics: [{ kind: "node_failed", place: { on: "node", node_id: "D1" }, words: "it failed", recovery: "restart_the_playback" }] } }] }))).toMatch(
+  expect(failureOf(listedStreamsFromTheListStreamsToolResult({ streams: [{ ...listing, condition: { ...condition, diagnostics: [{ kind: "node_start_failed", place: { on: "node", node_id: "D1" }, words: "it failed", recovery: "change_an_input" }] } }] }))).toMatch(
     /^the runtime's list_streams result could not be read: .*node_name/,
   );
 });
@@ -230,10 +229,10 @@ test("each_build_of_a_computed_value_and_each_link_not_wired_reads_as_its_own_ki
     { kind: "computed_value_build_panicked", place: { on: "node", node_id: "T1", node_name: "tint" }, words: "the build of its computed value lut panicked", recovery: "fix_the_code" },
     { kind: "computed_value_comparison_panicked", place: { on: "node", node_id: "T1", node_name: "tint" }, words: "comparing a new build of its computed value lut panicked", recovery: "fix_the_code" },
     { kind: "link_pin_types_differ", place: { on: "link", from_node: "convert", from_port: "audio_out", to_node: "meter", to_port: "audio_in" }, words: "its output carries audio and its input reads texture", recovery: "fix_the_link" },
-    { kind: "link_not_wired", place: { on: "link", from_node: "camera", from_port: "video", to_node: "meter", to_port: "video_in" }, words: "the helper refused its side", recovery: "restart_the_playback" },
+    { kind: "link_not_wired", place: { on: "link", from_node: "camera", from_port: "video", to_node: "meter", to_port: "video_in" }, words: "the helper refused its side", recovery: "fix_the_link" },
   ];
 
-  const [listed] = answerOf(listedStreamsFromTheListStreamsToolResult({ streams: [{ ...listing, condition: { load: "loaded", playback: "playing", health: "degraded", diagnostics } }] }));
+  const [listed] = answerOf(listedStreamsFromTheListStreamsToolResult({ streams: [{ ...listing, condition: { load: "loaded", health: "degraded", diagnostics } }] }));
 
   expect(listed?.condition?.diagnostics).toEqual(diagnostics);
 });
@@ -246,7 +245,7 @@ test("a_failed_node_reads_with_the_recovery_its_kind_takes_changing_an_input_wai
     { kind: "capture_device_access_never_asked_for", place: { on: "node", node_id: "M1", node_name: "microphone" }, words: "nobody was asked for the microphone's access", recovery: "close_and_open_the_project" },
   ];
 
-  const [listed] = answerOf(listedStreamsFromTheListStreamsToolResult({ streams: [{ ...listing, condition: { load: "loaded", playback: "playing", health: "degraded", diagnostics } }] }));
+  const [listed] = answerOf(listedStreamsFromTheListStreamsToolResult({ streams: [{ ...listing, condition: { load: "loaded", health: "degraded", diagnostics } }] }));
 
   expect(listed?.condition?.diagnostics).toEqual(diagnostics);
 });

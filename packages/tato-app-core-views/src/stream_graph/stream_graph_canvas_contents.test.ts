@@ -331,7 +331,6 @@ test("each_diagnostic_shows_on_what_it_names", () => {
   const graphWithADisplay: StreamGraph = { ...GRAPH, nodes: [...GRAPH.nodes, graphNode("display", ["video"], [])] };
   const condition: StreamCondition = {
     load: "loaded",
-    playback: "playing",
     health: "degraded",
     diagnostics: [
       { kind: "link_refused", place: { on: "link", from_node: "camera", from_port: "video", to_node: "invert", to_port: "video_in" }, words: "the ports take different frames", recovery: "fix_the_link" },
@@ -488,7 +487,6 @@ test("a_node_whose_computed_value_failed_to_build_is_a_failed_card_carrying_the_
   };
   const condition: StreamCondition = {
     load: "loaded",
-    playback: "playing",
     health: "degraded",
     diagnostics: [
       { kind: "computed_value_build_failed", place: { on: "node", node_id: "TINT", node_name: "tint" }, words: buildFailed, recovery: "change_an_input_the_build_read" },
@@ -515,7 +513,6 @@ test("a_link_whose_pin_types_no_longer_match_is_drawn_failed_saying_why_even_whi
     "its input `video_in` reads nothing: the link into it is not wired: its output carries audio and its input reads texture, which do not connect: an audio frame is not a texture. To fix: change the input that chose the type back, or remove the link";
   const condition: StreamCondition = {
     load: "loaded",
-    playback: "playing",
     health: "degraded",
     diagnostics: [{ kind: "link_pin_types_differ", place: { on: "link", from_node: "camera", from_port: "video", to_node: "invert", to_port: "video_in" }, words: typesDiffer, recovery: "fix_the_link" }],
   };
@@ -530,7 +527,6 @@ test("a_link_named_by_a_diagnostic_that_warns_and_one_that_fails_is_drawn_by_the
   const link = { on: "link", from_node: "camera", from_port: "video", to_node: "invert", to_port: "video_in" } as const;
   const condition: StreamCondition = {
     load: "loaded",
-    playback: "playing",
     health: "degraded",
     diagnostics: [
       { kind: "recorded_by_an_earlier_runtime", place: link, words: "an earlier runtime recorded it", recovery: "retry_the_load" },
@@ -545,7 +541,6 @@ test("a_failed_node_the_runtime_retries_shows_what_failed_and_that_it_is_being_r
   const failing: StreamGraph = { ...GRAPH, nodes: GRAPH.nodes.map((node) => (node.name === "invert" ? { ...node, components: { ...node.components, state: "Error", failed_because: deviceRefused } } : node)) };
   const condition: StreamCondition = {
     load: "loaded",
-    playback: "playing",
     health: "degraded",
     diagnostics: [{ kind: "device_missing", place: { on: "node", node_id: "INVERT", node_name: "invert" }, words: deviceRefused, recovery: "wait_while_the_runtime_retries" }],
   };
@@ -561,7 +556,6 @@ test("a_failed_node_shows_its_own_error_ahead_of_a_failure_the_window_names_in_n
   const failing: StreamGraph = { ...GRAPH, nodes: GRAPH.nodes.map((node) => (node.name === "invert" ? { ...node, components: { ...node.components, state: "Error", failed_because: "it fell over" } } : node)) };
   const condition: StreamCondition = {
     load: "loaded",
-    playback: "playing",
     health: "degraded",
     diagnostics: [{ kind: "computed_value_build_failed", place: { on: "node", node_id: "INVERT", node_name: "invert" }, words: "the build of its computed value kernel failed", recovery: "change_an_input_the_build_read" }],
   };

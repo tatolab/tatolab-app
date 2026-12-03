@@ -205,7 +205,7 @@ describe("a project's ⋯ menu", () => {
   it("titles the notice of a stream action the runtime ended failed by the action's kind, and a kind newer than the app plainly", () => {
     expect(presentProjectStreamActionFailureTitle("open")).toBe("The project didn't open");
     expect(presentProjectStreamActionFailureTitle("load")).toBe("The project didn't reload");
-    expect(presentProjectStreamActionFailureTitle("start_playback")).toBe("The project didn't run");
+    expect(presentProjectStreamActionFailureTitle("close")).toBe("The project didn't close");
     expect(presentProjectStreamActionFailureTitle("a_kind_newer_than_the_app")).toBe("The runtime couldn't finish what the project asked");
   });
 });

@@ -99,11 +99,11 @@ test("each open project shows with how it runs on the line under it, and a click
     node_count: 2,
     failed_because: null,
     capture_devices_whose_access_was_never_asked_for: [],
-    condition: { load: "loaded" as const, playback: state === "running" ? ("playing" as const) : ("stopped" as const), health: "healthy" as const, diagnostics: [] },
+    condition: { load: "loaded" as const, health: "healthy" as const, diagnostics: [] },
     action: null,
     step: null,
   });
-  trayMenu.tatolabTrayMenu.showStatus({ ...statusWith("running"), streams: [listedStream("/projects/Camera check", "running"), listedStream("/projects/Lower third", "stopped")] });
+  trayMenu.tatolabTrayMenu.showStatus({ ...statusWith("running"), streams: [listedStream("/projects/Camera check", "running"), listedStream("/projects/Lower third", "running")] });
   expect(trayMenu.shownMenus.at(-1)?.slice(0, 5)).toEqual([
     { kind: "item", id: "open_project:/projects/Camera check", label: "Camera check", enabled: true },
     { kind: "item", id: "tray_status_line", label: "    Running", enabled: false },

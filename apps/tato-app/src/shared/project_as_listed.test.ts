@@ -27,36 +27,29 @@ describe("a project as the runtime lists its streams", () => {
     expect(runningOf("preparing", "failed")).toBe("loading");
     expect(runningOf("running", "preparing")).toBe("running");
     expect(runningOf("running", "failed")).toBe("running");
-    expect(runningOf("running", "stopping")).toBe("running");
+    expect(runningOf("running", "closing")).toBe("running");
   });
 
   it("reads a project open by how the runtime holds its streams: loading under an open while they still list closed, and closed as they unload", () => {
     const withLoad = (state: string, load: "loading" | "loaded" | "unloading" | "not_loaded"): ListedStream => ({
       ...listedStreamOf(PROJECT_FOLDER, state),
-      condition: { load, playback: "stopped", health: "healthy", diagnostics: [] },
+      condition: { load, health: "healthy", diagnostics: [] },
     });
     expect(projectAsListed([withLoad("closed", "loading")], PROJECT_FOLDER).running).toBe("loading");
-    expect(projectAsListed([withLoad("stopping", "unloading")], PROJECT_FOLDER).running).toBe("closed");
+    expect(projectAsListed([withLoad("closing", "unloading")], PROJECT_FOLDER).running).toBe("closed");
     expect(projectAsListed([withLoad("closed", "not_loaded")], PROJECT_FOLDER).running).toBe("closed");
-    expect(projectAsListed([withLoad("stopped", "loaded")], PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: false, a_stream_is_held_by_another_client: true });
+    expect(projectAsListed([withLoad("running", "loaded")], PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: false });
   });
 
   it("reads only the streams of the project in the folder, and says when one of them failed", () => {
-    const listedStreams = [listedStreamOf("/elsewhere", "stopped"), listedStreamOf(PROJECT_FOLDER, "running"), listedStreamOf(PROJECT_FOLDER, "failed", "broken")];
-    expect(projectAsListed(listedStreams, PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: true, a_stream_is_held_by_another_client: false });
+    const listedStreams = [listedStreamOf("/elsewhere", "running"), listedStreamOf(PROJECT_FOLDER, "running"), listedStreamOf(PROJECT_FOLDER, "failed", "broken")];
+    expect(projectAsListed(listedStreams, PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: true });
   });
 
-  it("says when a stream of it is held stopped or paused, as another client's stop or pause of contract 5 leaves it", () => {
-    const heldOf = (...states: string[]) => projectAsListed(states.map((state, streamIndex) => listedStreamOf(PROJECT_FOLDER, state, `stream_${streamIndex}`)), PROJECT_FOLDER).a_stream_is_held_by_another_client;
-    expect(heldOf("stopped")).toBe(true);
-    expect(heldOf("running", "paused")).toBe(true);
-    expect(heldOf("running", "preparing", "failed", "stopping")).toBe(false);
-  });
-
-  it("lists a project open while any stream of it is listed playing, stopped or failed, and closed while each is closed or none is listed", () => {
+  it("lists a project open while any stream of it is listed running, preparing or failed, and closed while each is closed or none is listed", () => {
     const openAsListed = (...listedStreams: ListedStream[]) => theStreamsListTheProjectOpen(streamsOfTheProjectIn(listedStreams, PROJECT_FOLDER));
     expect(openAsListed(listedStreamOf(PROJECT_FOLDER, "running"), listedStreamOf(PROJECT_FOLDER, "failed", "lobby"))).toBe(true);
-    expect(openAsListed(listedStreamOf(PROJECT_FOLDER, "stopped"))).toBe(true);
+    expect(openAsListed(listedStreamOf(PROJECT_FOLDER, "preparing"))).toBe(true);
     expect(openAsListed(listedStreamOf(PROJECT_FOLDER, "failed"))).toBe(true);
     expect(openAsListed(listedStreamOf(PROJECT_FOLDER, "closed"))).toBe(false);
     expect(openAsListed(listedStreamOf("/elsewhere", "failed"))).toBe(false);

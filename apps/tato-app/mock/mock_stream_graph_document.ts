@@ -136,7 +136,7 @@ function mockGraphNodeKindOf(node: MockGraphNode): StreamGraphNodeKind {
 }
 
 /** The state a mock node in `state` renders while its stream settles, as the runtime names a node's state. */
-const NODE_STATES: readonly NodeState[] = ["Pending", "Idle", "Running", "Paused", "Stopping", "Stopped", "Error", "Restarting"];
+const NODE_STATES: readonly NodeState[] = ["Pending", "Idle", "Running", "Stopping", "Stopped", "Error", "Restarting"];
 
 /** `state` as the runtime names a node's state; a mock node holds only those. */
 function nodeStateOf(state: string): NodeState {
@@ -206,7 +206,6 @@ export function mockStreamGraphOf(listing: ListedStream, machineName: string, gr
             ? {}
             : {
                 state,
-                paused: false,
                 metrics: {
                   frames_dropped: 0,
                   dropped_bags_by_link: Object.fromEntries(

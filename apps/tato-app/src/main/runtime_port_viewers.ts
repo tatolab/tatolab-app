@@ -61,11 +61,11 @@ interface RuntimeViewerHeldOpen {
   connection: RuntimeViewerConnection;
 }
 
-/** The listed states of a stream whose nodes run once its project is started, resumed or done stopping, so `open_viewer`'s refusal on it is waited out. */
-const STREAM_STATES_A_PORT_VIEWER_WAITS_OUT: ReadonlySet<string> = new Set(["stopped", "paused", "preparing", "stopping"]);
+/** The listed state of a stream whose nodes run once its load is done, so `open_viewer`'s refusal on it is waited out. A closing stream's nodes do not come back until its project is opened again. */
+const STREAM_STATES_A_PORT_VIEWER_WAITS_OUT: ReadonlySet<string> = new Set(["preparing"]);
 
-/** The listed states of a stream a load or a stop is working on: its nodes, and the channels a runtime viewer held open on them, are being replaced. */
-const STREAM_STATES_WHILE_ITS_NODES_ARE_REPLACED: ReadonlySet<string> = new Set(["preparing", "stopping"]);
+/** The listed states of a stream a load or a close is working on: its nodes, and the channels a runtime viewer held open on them, are being replaced. */
+const STREAM_STATES_WHILE_ITS_NODES_ARE_REPLACED: ReadonlySet<string> = new Set(["preparing", "closing"]);
 
 /** Why no port viewer opens once the app began to quit. */
 const THE_APP_IS_QUITTING = "the app is quitting";
@@ -154,12 +154,12 @@ export class RuntimePortViewers {
     );
   }
 
-  /** Open again each runtime viewer of a stream the runtime listed with a stream action working on it and now lists without one, and not stopped between a reload's stop and its start: a reload replaced the node it read, whose new channel the viewer held open does not carry. */
+  /** Open again each runtime viewer of a stream the runtime listed with a stream action working on it and now lists without one, unless it is now closed. A reload replaced the node it read, whose new channel the viewer held open does not carry. */
   noticeStatus(status: Pick<TatolabStatus, "streams">): void {
     for (const listedStream of status.streams ?? []) {
       if (aStreamActionReplacesTheNodesOf(listedStream)) {
         this.streamsSeenWhileTheirNodesWereReplaced.add(listedStream.stream);
-      } else if (listedStream.state !== "stopped" && this.streamsSeenWhileTheirNodesWereReplaced.delete(listedStream.stream)) {
+      } else if (this.streamsSeenWhileTheirNodesWereReplaced.delete(listedStream.stream) && listedStream.state !== "closed") {
         Effect.runFork(this.everyRuntimeViewerOfTheStreamReopened(listedStream.stream));
       }
     }

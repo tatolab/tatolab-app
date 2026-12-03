@@ -89,7 +89,7 @@ test("a recent project the runtime holds no stream of is removed without asking 
   const failing = await anOpenProject({
     dialogAnswers: null,
     recentFolders,
-    listedStreams: [{ projectDirectory: studioFolder, state: "stopped" }],
+    listedStreams: [{ projectDirectory: studioFolder, state: "running" }],
     deletionStates: [aDeletionIn("failed")],
   });
   expect(await failing.openProject.removeRecentProject(studioFolder)).toEqual(failedWith(`The runtime could not remove ${studioFolder}.`));
