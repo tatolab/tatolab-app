@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TatolabViewManifest } from "@tatolab/tato-app-view-sdk";
+import type { JsonValue } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { StreamGraphNode, StreamGraph } from "./studio_view_contract";
 import { inputValuesReadNow, nodeShownByTheArea, nodesOfTheStudioViewType, settingsTheViewNodeHolds, studioViewInputWiring, studioViewNodeAddressOf } from "./studio_view_node_wiring";
 import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
@@ -57,7 +58,7 @@ describe("the node a node view's area shows", () => {
 
 describe("the settings a view node holds", () => {
   const PREVIEW_SETTINGS: Pick<TatolabViewManifest, "settings"> = { settings: { type: "object", properties: { fit: { type: "string", default: "fit" }, safe_areas: { type: "boolean", default: false } } } };
-  const valueOf = (nodeId: string, input: string, value: unknown, level: string[] = [], member: string | null = null) => ({ level, node_id: nodeId, input, member, value_read: { value: value as never, comes_from: null } });
+  const valueOf = (nodeId: string, input: string, value: JsonValue, level: string[] = [], member: string | null = null) => ({ level, node_id: nodeId, input, member, value_read: { value, comes_from: null } });
 
   it("reads a setting the runtime announced since the graph was read over the graph's own value", () => {
     let held = inputValuesReadNow(new Map(), { kind: "values", stream_asset: "streams/main.json", values: [valueOf("preview-id", "fit", "fit"), valueOf("other-id", "fit", "fit"), valueOf("preview-id", "fit", "actual_size", ["subgraph-id"])] });
