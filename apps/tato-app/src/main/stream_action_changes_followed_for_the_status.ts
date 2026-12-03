@@ -65,8 +65,15 @@ export class StreamActionsNoticed {
   private syncsJustEnded: ProjectVenvSyncOfAStreamAction[] = [];
   private latestFailedActionOfEachProject = new Map<string, FailedProjectStreamAction>();
 
-  /** `whenTheRuntimeLetGoOfAProject` is told the folder of each project a close, removal or deletion described as done let go of. */
-  constructor(private readonly whenTheRuntimeLetGoOfAProject: (projectDirectory: string) => void = () => {}) {}
+  private actionsEverNoticed = new Set<string>();
+  private latestActionNoticedOfEachProject = new Map<string, string>();
+  private actionsThatToldOfTheirProjectLetGo = new Set<string>();
+
+  /**
+   * `whenTheRuntimeLetGoOfAProject` is told, once, the folder of each project a close, removal or deletion described as done let go of, unless an action of
+   * the project first noticed after it, such as an open queued behind it as the project is opened again, has since taken the project up.
+   */
+  constructor(private readonly whenTheRuntimeLetGoOfAProject: (projectDirectory: string) => void) {}
 
   /** The syncs under way as last described, and each that ended since the last take, which this take empties. */
   takeTheProjectVenvSyncs(): ProjectVenvSyncsUnderWayAndJustEnded {
@@ -89,7 +96,7 @@ export class StreamActionsNoticed {
   /** Notice `description`, telling of a project it let go of: whether a sync or a project's failure changed, so the status is read again. */
   noticeTheDescription(description: StreamActionDescription, endedSyncOfTheDescription: EndedSyncOfTheDescription): boolean {
     const action = description.action;
-    if (letGoOfItsProject(description)) this.whenTheRuntimeLetGoOfAProject(description.project_directory);
+    this.noticeWhetherTheActionLetGoOfItsProject(description);
     if (hasEnded(description)) this.actionsFollowedUntilTheyEnd.delete(action);
     else this.actionsFollowedUntilTheyEnd.add(action);
     const wasMakingTheVenv = this.actionsMakingTheVenv.has(action);
@@ -118,6 +125,18 @@ export class StreamActionsNoticed {
   noticeTheActionWasNotDescribed(action: string): boolean {
     this.actionsFollowedUntilTheyEnd.delete(action);
     return this.actionsMakingTheVenv.delete(action);
+  }
+
+  private noticeWhetherTheActionLetGoOfItsProject(description: StreamActionDescription): void {
+    const { action, project_directory: projectDirectory } = description;
+    if (!this.actionsEverNoticed.has(action)) {
+      this.actionsEverNoticed.add(action);
+      this.latestActionNoticedOfEachProject.set(projectDirectory, action);
+    }
+    if (!letGoOfItsProject(description) || this.actionsThatToldOfTheirProjectLetGo.has(action)) return;
+    if (this.latestActionNoticedOfEachProject.get(projectDirectory) !== action) return;
+    this.actionsThatToldOfTheirProjectLetGo.add(action);
+    this.whenTheRuntimeLetGoOfAProject(projectDirectory);
   }
 
   /** Forget everything noticed, as the connection is lost: whether a sync was under way, so the status is read again. */

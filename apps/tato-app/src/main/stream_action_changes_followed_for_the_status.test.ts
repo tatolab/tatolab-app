@@ -59,7 +59,7 @@ function streamActionsFollowedOverAFakeRuntime(options: { subscribeRefusals?: (s
   });
   const statusReads = { asked: 0 };
   const logLines: string[] = [];
-  const noticed = new StreamActionsNoticed(options.whenTheRuntimeLetGoOfAProject);
+  const noticed = new StreamActionsNoticed(options.whenTheRuntimeLetGoOfAProject ?? (() => {}));
   const followed = streamActionsFollowedForTheStatus(noticed, () => {
     statusReads.asked += 1;
   });
@@ -457,4 +457,36 @@ test("a close, a removal or a deletion described as done, whoever asked for it, 
   );
 
   expect(projectsLetGoOf).toEqual(["/projects/closed-from-the-cli", "/projects/removed-over-mcp", "/projects/deleted-in-the-trash"]);
+});
+
+test("a close that ends done once the project is opened again behind it, or that is described done again, tells of no project let go of", async () => {
+  const projectsLetGoOf: string[] = [];
+  const { followed, connectionsOpened, describedActions, layer } = streamActionsFollowedOverAFakeRuntime({ whenTheRuntimeLetGoOfAProject: (projectDirectory) => projectsLetGoOf.push(projectDirectory) });
+  const done = { ...(await anOpenThatFailed()), state: "done", failed_because: null, project_directory: "/projects/night-show" };
+  const close = { ...done, action: "Rnight-show-8", kind: "close" };
+  const openBehindIt = { ...done, action: "Rnight-show-9", kind: "open", state: "queued" };
+  const describeAndSettle = (description: StreamActionDescription) =>
+    Effect.gen(function* () {
+      describedActions.set(description.action, description);
+      pushAStreamActionChanged(connectionsOpened[0], description.action);
+      yield* settle;
+    });
+
+  await runOnATestClock(
+    Effect.gen(function* () {
+      yield* (yield* followed).follow;
+      yield* settle;
+      yield* describeAndSettle({ ...close, state: "in_progress" });
+      yield* describeAndSettle(openBehindIt);
+      yield* describeAndSettle(close);
+      expect(projectsLetGoOf).toEqual([]);
+      yield* describeAndSettle({ ...openBehindIt, state: "done" });
+      const closedAgain = { ...done, action: "Rnight-show-10", kind: "close" };
+      yield* describeAndSettle(closedAgain);
+      yield* describeAndSettle(closedAgain);
+    }),
+    layer,
+  );
+
+  expect(projectsLetGoOf).toEqual(["/projects/night-show"]);
 });

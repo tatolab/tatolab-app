@@ -167,7 +167,6 @@ test("the window of a project another client closed, removed or deleted closes a
   expect(projectsClosed).toEqual([]);
   expect(fakeShell.studioWindowsOpen()).toEqual([]);
   expect(fakeShell.mainWindowShowing).toBe(true);
-  appWindows.closeTheStudioWindowOfAProjectTheRuntimeLetGoOf(projectFolder);
 });
 
 test("Cancel keeps a running project's window open and its project running", async () => {
