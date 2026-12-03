@@ -731,6 +731,33 @@ describe("a pin's mark and a link outside a card", () => {
     );
     expect(container.querySelector('[data-node-graph-link="L1"]')?.getAttribute("data-pin-type")).toBe("float");
   });
+
+  it.each([
+    ["failed", true],
+    ["carrying", false],
+    ["waiting", false],
+    ["ending", false],
+  ] as const)("marks a %s link with a failure mark at its middle: %s", (look, isMarked) => {
+    const { container } = render(
+      <svg>
+        <NodeGraphLinkView
+          id="L1"
+          source="a"
+          target="b"
+          sourceX={0}
+          sourceY={0}
+          targetX={100}
+          targetY={40}
+          sourcePosition={Position.Right}
+          targetPosition={Position.Left}
+          data={{ graphLink: { link_id: "L1", source_node_id: "a", source_pin: "out", source_member: null, target_node_id: "b", target_pin: "in", target_member: null, look, description: "a.out → b.in", warning_words: [] }, pin_type_key: "texture" }}
+        />
+      </svg>,
+    );
+    const mark = container.querySelector('[data-node-graph-link="L1"] [data-node-graph-link-failed-mark]');
+    expect(mark !== null).toBe(isMarked);
+    if (mark !== null) expect(mark.getAttribute("transform")).toBe("translate(50 20)");
+  });
 });
 
 describe("a bundle pin", () => {
