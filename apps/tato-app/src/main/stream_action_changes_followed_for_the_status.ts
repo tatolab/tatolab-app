@@ -5,8 +5,10 @@
 // connection; `missed` describes every action followed again. An action's sync is under way while
 // it is on its `making_the_venv` step, and is handed over once as just ended when a later
 // description carries it on another step or ended, so a sync shorter than a status round still
-// reaches the window. A connection that cannot open, cannot subscribe, closes or breaks is opened
-// again on a schedule, and what it noticed is forgotten.
+// reaches the window. A close, removal or deletion described as done, whichever client asked for
+// it, tells of the project it let go of, so its studio window closes. A connection that cannot
+// open, cannot subscribe, closes or breaks is opened again on a schedule, and what it noticed is
+// forgotten.
 
 import { Duration, Effect, Fiber, FiberSet, Latch, Result as EffectResult, type Scope, Stream } from "effect";
 import { STREAM_ACTION_STEP_MAKING_THE_VENV, type FailedProjectStreamAction, type ProjectVenvSyncOfAStreamAction, type StreamActionDescription } from "../shared/tatolab_backend_contract.js";
@@ -45,6 +47,13 @@ function hasEnded(description: StreamActionDescription): boolean {
   return description.state !== "queued" && description.state !== "in_progress";
 }
 
+/** The action kinds after which the runtime no longer holds their project open: a close, a removal and a deletion, whichever client asked for it. */
+const KINDS_THAT_LET_GO_OF_THE_PROJECT: ReadonlySet<string> = new Set(["close", "remove", "delete"]);
+
+function letGoOfItsProject(description: StreamActionDescription): boolean {
+  return description.state === "done" && KINDS_THAT_LET_GO_OF_THE_PROJECT.has(description.kind);
+}
+
 /** Whether a description's sync that is no longer under way is handed over as just ended: not for an action already past its sync as the subscription began. */
 type EndedSyncOfTheDescription = "hand_it_over" | "count_it_handed_over";
 
@@ -55,6 +64,9 @@ export class StreamActionsNoticed {
   private actionsWhoseSyncWasHandedOver = new Set<string>();
   private syncsJustEnded: ProjectVenvSyncOfAStreamAction[] = [];
   private latestFailedActionOfEachProject = new Map<string, FailedProjectStreamAction>();
+
+  /** `whenTheRuntimeLetGoOfAProject` is told the folder of each project a close, removal or deletion described as done let go of. */
+  constructor(private readonly whenTheRuntimeLetGoOfAProject: (projectDirectory: string) => void = () => {}) {}
 
   /** The syncs under way as last described, and each that ended since the last take, which this take empties. */
   takeTheProjectVenvSyncs(): ProjectVenvSyncsUnderWayAndJustEnded {
@@ -74,9 +86,10 @@ export class StreamActionsNoticed {
     return [...this.actionsFollowedUntilTheyEnd];
   }
 
-  /** Notice `description`: whether a sync or a project's failure changed, so the status is read again. */
+  /** Notice `description`, telling of a project it let go of: whether a sync or a project's failure changed, so the status is read again. */
   noticeTheDescription(description: StreamActionDescription, endedSyncOfTheDescription: EndedSyncOfTheDescription): boolean {
     const action = description.action;
+    if (letGoOfItsProject(description)) this.whenTheRuntimeLetGoOfAProject(description.project_directory);
     if (hasEnded(description)) this.actionsFollowedUntilTheyEnd.delete(action);
     else this.actionsFollowedUntilTheyEnd.add(action);
     const wasMakingTheVenv = this.actionsMakingTheVenv.has(action);

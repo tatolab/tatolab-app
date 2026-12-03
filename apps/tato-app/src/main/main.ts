@@ -299,7 +299,7 @@ export async function startTatolabApp(
     runProgramToCompletion,
     tatolabAppLog,
   );
-  const streamActionsNoticed = new StreamActionsNoticed();
+  const streamActionsNoticed = new StreamActionsNoticed((projectFolder) => tatolabAppWindows.closeTheStudioWindowOfAProjectTheRuntimeLetGoOf(projectFolder));
   const controller = TatolabAppController.create({
     platform: platformItems.platform,
     platformForThisBuild,
