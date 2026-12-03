@@ -478,7 +478,7 @@ export function mountTatolabWindow(
       else studioMenuBarCommands.reopenTheLastClosedStreamTab();
       return;
     }
-    if (key === PROJECT_TIME_HOLD_KEY && keyboardEvent.shiftKey) {
+    if (key === PROJECT_TIME_HOLD_KEY && keyboardEvent.shiftKey && !keyboardEvent.altKey) {
       if (studioWindowModel.studioLayout.readLatest() === null || studioWindowModel.isADialogShownOverTheStreamTabs()) return;
       keyboardEvent.preventDefault();
       studioMenuBarCommands.holdOrReleaseTheProjectsTime();

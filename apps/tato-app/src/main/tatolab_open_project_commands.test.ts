@@ -380,7 +380,7 @@ test("the open project's views are the runtime's list_project_views of its folde
   expect(await commandHandlers.list_studio_views_of_the_open_project(undefined, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "No project is open in this window." });
 });
 
-test("holding and releasing the open project's time sets each stream of it the runtime holds loaded, never one loading or of another project, then asks for a status round; refused while none is loaded, in the runtime's words, or in the Projects window", async () => {
+test("holding and releasing the open project's time sets each stream of it the runtime holds loaded, never one loading or of another project, every one asked though another refuses, then asks for a status round; refused while none is loaded, in the runtime's words, or in the Projects window", async () => {
   const hallways = STUDIO_WINDOW_UNDER_TEST.projectFolder;
   const fromTheStudioWindow = { windowContentsId: STUDIO_WINDOW_UNDER_TEST.windowContentsId };
   const loaded = (streamName: string, timeHeld: boolean): ListedStream => ({ ...listedStreamOfTheProject(hallways, "running", streamName), condition: { load: "loaded", health: "healthy", diagnostics: [] }, time_held: timeHeld });
@@ -411,9 +411,9 @@ test("holding and releasing the open project's time sets each stream of it the r
   expect(timesSet.splice(0)).toEqual([["hallways-main-running", true]]);
   expect(statusRounds).toBe(1);
 
-  streamsListed = [loaded("main", true), loaded("lobby", true)];
+  streamsListed = [loaded("lobby", true), loaded("main", true)];
   expect(await setTheTimeHeld({ held: false }, fromTheStudioWindow)).toEqual({ ok: false, refusal: notLoaded });
-  expect(timesSet.splice(0)).toEqual([["hallways-main-running", false], ["hallways-lobby-running", false]]);
+  expect(timesSet.splice(0).sort()).toEqual([["hallways-lobby-running", false], ["hallways-main-running", false]]);
   expect(statusRounds).toBe(2);
 
   streamsListed = [loading(hallways, "main")];

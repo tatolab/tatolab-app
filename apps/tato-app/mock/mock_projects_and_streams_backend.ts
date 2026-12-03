@@ -25,7 +25,7 @@ import { sleep, type MockTatolabSimulation } from "./mock_tatolab_simulation";
 import { inputValuesChangedBy } from "./mock_input_value_changes";
 import { mockMessagesPublishedBy } from "./mock_value_sources";
 import { PULSE_STAGE_FOLDER_NAME } from "./mock_pulse_stage_sample";
-import { loadedStreamsWhoseTimeIsNot, projectAsListed, streamsOfTheProjectIn, theRuntimeHoldsTheStreamLoaded } from "../src/shared/project_as_listed";
+import { aStreamOfTheProjectIsLoaded, loadedStreamsWhoseTimeIsNot, projectAsListed, streamsOfTheProjectIn } from "../src/shared/project_as_listed";
 
 /** The mock backend's projects and streams methods over `simulation`. */
 export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "listNodeTypes" | "describeNodeTypes" | "listProjectAssets" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "setOpenProjectTimeHeld" | "removeProject" | "renameStream" | "createStreamInTheOpenProject" | "deleteStream" | "openStreamProjectFolder" | "openTerminalAtStreamProject" | "openStreamLogFolder" | "chooseStreamProjectFolder" | "createStreamProject" | "openStreamProject" | "reloadProject" | "describeStreamAction" | "cancelStreamAction" | "chooseProjectFolder" | "readNewProjectDefaults" | "chooseNewProjectLocation" | "createNewProject" | "readOpenProject" | "readRecentProjects" | "openRecentProject" | "updateAndOpenRecentProject" | "renameRecentProject" | "duplicateRecentProject" | "removeRecentProject" | "deleteRecentProject" | "readRecentProjectCover" | "setRecentProjectDescription" | "chooseProjectCoverImage" | "setRecentProjectCover" | "chooseProjectArchiveToImport" | "importProjectArchive" | "onOpenProjectChanged" | "readOpenProjectTransactions" | "onProjectTransactionsChanged" | "onProjectFilesChanged" | "onProjectNodeTypesChanged" | "undoInTheOpenProject" | "transactInTheOpenProject" | "checkLinkCandidatesInTheOpenProject" | "readThePersonEditingInStudio" | "redoInTheOpenProject" | "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "listStudioViewsOfTheOpenProject"> {
@@ -112,7 +112,7 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
       if (simulation.openProjectReading.kind !== "read") throw "No project is open in this window.";
       if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
       const streamsOfTheProject = streamsOfTheProjectIn(listStreams() ?? [], simulation.openProjectReading.open_project.project.folder);
-      if (!streamsOfTheProject.some(theRuntimeHoldsTheStreamLoaded)) throw `No stream of the project is loaded yet, so there is no time to ${held ? "hold" : "release"}.`;
+      if (!aStreamOfTheProjectIsLoaded(streamsOfTheProject)) throw `No stream of the project is loaded yet, so there is no time to ${held ? "hold" : "release"}.`;
       for (const listedStream of loadedStreamsWhoseTimeIsNot(streamsOfTheProject, held)) setMockStreamTimeHeld(listedStream.stream, held);
     },
     removeProject: async (projectDirectory) => {

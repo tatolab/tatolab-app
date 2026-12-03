@@ -27,13 +27,13 @@ export interface ProjectTimeHoldWords {
   command: "Hold time" | "Release time";
   /** The key cap of the shortcut that runs `command`, as "⇧⌘H" or "Ctrl Shift H". */
   shortcut_hint: string;
+  /** The control's tooltip: `command` and its shortcut, as "Release time · ⇧⌘H". */
+  tooltip: string;
 }
 
 /** The words for a project's time `held` or not on `platform`. */
 export function presentProjectTimeHold(held: boolean, platform: TatolabPlatform): ProjectTimeHoldWords {
-  return {
-    control: held ? "Time held" : "Hold time",
-    command: held ? "Release time" : "Hold time",
-    shortcut_hint: shiftedShortcutHint(platform, PROJECT_TIME_HOLD_KEY.toUpperCase()),
-  };
+  const command = held ? "Release time" : "Hold time";
+  const shortcutHint = shiftedShortcutHint(platform, PROJECT_TIME_HOLD_KEY.toUpperCase());
+  return { control: held ? "Time held" : "Hold time", command, shortcut_hint: shortcutHint, tooltip: `${command} · ${shortcutHint}` };
 }

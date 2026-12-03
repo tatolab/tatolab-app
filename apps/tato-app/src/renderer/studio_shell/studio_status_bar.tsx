@@ -224,7 +224,7 @@ function ProjectTimeHoldToggle({ platform, timeHold, onPressed }: { platform: Ta
   const words = presentProjectTimeHold(timeHold.held, platform);
   return (
     <WithControlTooltip
-      tooltip={`${words.command} · ${words.shortcut_hint}`}
+      tooltip={words.tooltip}
       control={
         <ToggleChip
           words={words.control}

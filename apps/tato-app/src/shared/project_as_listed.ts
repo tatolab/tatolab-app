@@ -43,9 +43,14 @@ export function loadedStreamsWhoseTimeIsNot(streamsOfTheProject: readonly Listed
   return streamsOfTheProject.filter((listedStream) => theRuntimeHoldsTheStreamLoaded(listedStream) && listedStream.time_held !== held);
 }
 
+/** Whether the runtime holds any of `streamsOfTheProject` loaded, so their project's time can be held or released. */
+export function aStreamOfTheProjectIsLoaded(streamsOfTheProject: readonly ListedStream[]): boolean {
+  return streamsOfTheProject.some(theRuntimeHoldsTheStreamLoaded);
+}
+
 /** Whether the time of the project `streamsOfTheProject` list is held: the runtime holds the time of every one of them it holds loaded; `null` while it holds none loaded. */
 function projectTimeHeldOfTheStreams(streamsOfTheProject: readonly ListedStream[]): boolean | null {
-  if (!streamsOfTheProject.some(theRuntimeHoldsTheStreamLoaded)) return null;
+  if (!aStreamOfTheProjectIsLoaded(streamsOfTheProject)) return null;
   return loadedStreamsWhoseTimeIsNot(streamsOfTheProject, true).length === 0;
 }
 

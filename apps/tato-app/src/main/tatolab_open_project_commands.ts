@@ -9,7 +9,7 @@ import { studioViewsOfTheOpenProject } from "./open_project_views.js";
 import { checkTheOpenProjectsFile, createANodeFileInTheOpenProject, listTheOpenProjectsFiles, readTheOpenProjectsFile, saveTheOpenProjectsFile } from "./open_project_files.js";
 import { importTheFilesThePersonChooses } from "./project_assets_imported_from_chosen_files.js";
 import { deleteAsset, readAssetPreview, relocateAsset, reloadProject, setNodeTypeGroup, setStreamTimeHeld, undoOrRedo } from "./runtime_operations.js";
-import { loadedStreamsWhoseTimeIsNot, theRuntimeHoldsTheStreamLoaded } from "../shared/project_as_listed.js";
+import { aStreamOfTheProjectIsLoaded, loadedStreamsWhoseTimeIsNot } from "../shared/project_as_listed.js";
 import { ListedStreams, PersonEditingInStudio, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
 import { CommandRefused, windowCommand } from "./window_command.js";
 import { type TatolabCommandFromWindow, NO_PROJECT_IN_THE_PROJECTS_WINDOW_REFUSAL, studioWindowTheCommandCameFrom, oneTextArgumentFrom, type TatolabWindowCommandHandlers, commandAnswerFrom, commandAnswerOfNothingFrom } from "./tatolab_command_answers.js";
@@ -53,15 +53,20 @@ const ImportAssetsArguments = Schema.Struct({ media: Schema.NullOr(Schema.Array(
 const SetOpenProjectTimeHeldArguments = Schema.Struct({ held: Schema.Boolean });
 
 /**
- * The time of the project in `projectFolder` held or released as `held` says: `set_stream_time_held` on each stream of it the runtime last
- * listed loaded whose time is not so already, every node running all the while, then a status round; refused while it lists none loaded.
+ * The time of the project in `projectFolder` held or released as `held` says: `set_stream_time_held` asked at once of each stream of it the
+ * runtime last listed loaded whose time is not so already, every node running all the while, then a status round; refused while it lists
+ * none loaded, or in the words of the first stream the runtime refused, every other stream asked all the same.
  */
 const setTheProjectsTimeHeld = Effect.fn("setTheProjectsTimeHeld")(function* (projectFolder: string, held: boolean) {
   const streamsOfTheProject = (yield* ListedStreams).streamsOfTheProject(projectFolder);
-  if (!streamsOfTheProject.some(theRuntimeHoldsTheStreamLoaded)) {
+  if (!aStreamOfTheProjectIsLoaded(streamsOfTheProject)) {
     return yield* new CommandRefused({ words: `No stream of the project is loaded yet, so there is no time to ${held ? "hold" : "release"}.` });
   }
-  yield* thenAStatusRound(Effect.forEach(loadedStreamsWhoseTimeIsNot(streamsOfTheProject, held), (listedStream) => setStreamTimeHeld(listedStream.stream, held), { discard: true }));
+  const [, refusals] = yield* thenAStatusRound(
+    Effect.partition(loadedStreamsWhoseTimeIsNot(streamsOfTheProject, held), (listedStream) => setStreamTimeHeld(listedStream.stream, held), { concurrency: "unbounded" }),
+  );
+  const [firstRefusal] = refusals;
+  if (firstRefusal !== undefined) return yield* Effect.fail(firstRefusal);
   return null;
 });
 
