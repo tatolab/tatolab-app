@@ -4,7 +4,7 @@
 // The menu is the design system's React part, which the Studio supplies by name. It is drawn from a
 // root in the control's own children, which its shadow root shows through a slot so the design
 // system's stylesheet applies; the root is made as the control is connected and unmounted as it is
-// taken off.
+// taken off. In Properties the menu is its input's whole pill.
 
 import { PropertyChoiceField } from "@tatolab/tato-app-view-sdk/design_system/property_fields";
 import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
@@ -49,6 +49,7 @@ export default class MenuChoice extends HTMLElement implements InputControlEleme
   }
 
   connectedCallback(): void {
+    this.toggleAttribute("data-fills-the-pill", true);
     if (this.#partElement.parentNode !== this) this.append(this.#partElement);
     this.#partRoot ??= createRoot(this.#partElement);
     this.#drawThePart();
@@ -73,6 +74,7 @@ export default class MenuChoice extends HTMLElement implements InputControlEleme
         fieldId: this.#fieldId,
         words: this.#chosen,
         label: this.#label,
+        fillsThePill: true,
         choices: this.#editable ? this.#optionNames.map((optionName) => ({ words: optionName, onChosen: () => this.#optionChosen(optionName) })) : undefined,
       }),
     );

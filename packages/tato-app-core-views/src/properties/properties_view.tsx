@@ -43,11 +43,11 @@ import {
   type StreamGraphPort,
   type StreamGraphReading,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { NodeGraphPinCardWords } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card";
 import { writeTextToClipboard } from "@tatolab/tato-app-view-sdk/design_system/support/clipboard";
 import { useNodeTypesOfTheProject } from "../shared/use_node_types_of_the_project";
 import { CoreViewFrame } from "../shared/core_view_page";
 import { useRefusalOfTheLatestAsk } from "../shared/refusal_of_the_latest_ask";
-import { VALUES_UNCHECKED_MEANING } from "../shared/port_stream_facts_words";
 import { nodeTitle, nodeTypeClassName, wordsForTheSeveralSelectedNodes } from "../shared/node_words";
 import { propertiesListedWords, propertiesMatchingTheSearch } from "./properties_matching_the_search";
 import { areasToShowTheViewIn, viewShownInAreasWords } from "./view_node_areas";
@@ -66,14 +66,6 @@ const NO_LEVEL: readonly string[] = [];
 /** The id of the field holding the value an unlinked input of the node takes. */
 function pinValueFieldId(nodeId: string, portName: string): string {
   return `${nodeId}:${portName}:pin`;
-}
-
-/** What a port's name shows while the pointer rests on it: the stream facts it reads, and that a Records port's values are not checked. */
-function meaningOfAPort(pin: Pick<NodePin, "stream_facts_words">, port: Pick<StreamGraphPort, "values_checked"> | null): string | undefined {
-  const meaning = [pin.stream_facts_words.length > 0 ? pin.stream_facts_words.join(" · ") : null, port?.values_checked === false ? VALUES_UNCHECKED_MEANING : null]
-    .filter((words): words is string => words !== null)
-    .join("\n");
-  return meaning === "" ? undefined : meaning;
 }
 
 /** The place an input's own edits, such as a disconnect, show their refusal under. */
@@ -124,7 +116,7 @@ function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; 
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
       pinTypeKey={pinTypeKey(pin.pin)}
-      meaning={meaningOfAPort(pin, port)}
+      pinCard={<NodeGraphPinCardWords pin={pin} />}
       description={pin.description ?? undefined}
       refusal={graphEdits.refusalsByPlace.get(place) ?? null}
       valueComesFrom={comesFrom === null || comesFrom === "wire" ? undefined : comesFrom}
@@ -193,7 +185,7 @@ function RefusalOfTheInputsValue({ address }: { address: InputAddress }) {
 }
 
 /** One output of the node: its type, its description, and each input it feeds. */
-function OutputRowOfTheNode({ pin, port, rows }: { pin: NodePin; port: StreamGraphPort; rows: PortRowsOfTheNode }) {
+function OutputRowOfTheNode({ pin, rows }: { pin: NodePin; rows: PortRowsOfTheNode }) {
   const { connection, stream, level, graph, node, searchWords } = rows;
   const linkedEnds = linkedEndsOfThePort(graph, node, "output", pin.name);
   return (
@@ -204,7 +196,7 @@ function OutputRowOfTheNode({ pin, port, rows }: { pin: NodePin; port: StreamGra
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
       pinTypeKey={pinTypeKey(pin.pin)}
-      meaning={meaningOfAPort(pin, port)}
+      pinCard={<NodeGraphPinCardWords pin={pin} />}
       description={pin.description ?? undefined}
       linkedEnds={linkedEnds.map((reader) => {
         const readerTitle = nodeTitle(reader.node.name, reader.node.type);
@@ -485,7 +477,7 @@ function PropertiesOfTheSelectedNode({
               <PortsAndArrays
                 rows={portsInTheirArrays(outputPortsListed)}
                 searchWords={searchWords}
-                drawThePort={({ port, pin }) => <OutputRowOfTheNode key={port.name} pin={pin} port={port} rows={portRows} />}
+                drawThePort={({ port, pin }) => <OutputRowOfTheNode key={port.name} pin={pin} rows={portRows} />}
                 editingOfTheArray={(group) => (groupsAmongTheInputs.has(group) ? null : editingOfTheArray(group))}
               />
             )}

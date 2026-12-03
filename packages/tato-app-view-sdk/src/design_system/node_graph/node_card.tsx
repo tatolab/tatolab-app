@@ -27,9 +27,10 @@ import { isAPinSocketOfTheCardUnmeasured } from "../support/node_graph_pin_socke
 /**
  * What a pin's card says while the pointer rests on its row, as Unreal and Blender describe a pin: its label, the name it goes by
  * in its node's code, its type and flow in words and the facts of its stream, its description, then what the runtime marks on the
- * link that feeds it: a conversion it makes for free, naming both types, and each warning in the runtime's words.
+ * link that feeds it: a conversion it makes for free, naming both types, and each warning in the runtime's words. Properties opens
+ * the same card beside a port's row.
  */
-function NodeGraphPinCardWords({ pin }: { pin: NodePin }) {
+export function NodeGraphPinCardWords({ pin }: { pin: NodePin }) {
   const freeConversion = freeConversionWords(pin.link, pin.pin);
   const warnings = (pin.link?.warnings ?? []).map((warning) => warning.words);
   return (

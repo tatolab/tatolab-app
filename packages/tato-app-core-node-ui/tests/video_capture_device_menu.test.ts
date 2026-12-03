@@ -89,12 +89,22 @@ describe("the camera menu", () => {
     ]);
   });
 
+  it("is its input's whole pill in Properties while the cameras are listed, as one field ringed by the pill", async () => {
+    const { studio, tell } = studioListingTheCameras();
+    const control = mountedMenu(studio, "");
+    tell(STUB_LISTING);
+    await openedMenuOf(control);
+    expect(control.hasAttribute("data-fills-the-pill")).toBe(true);
+    expect(control.querySelector("button[aria-label=device_id]")?.hasAttribute("data-fills-the-pill")).toBe(true);
+  });
+
   it("says a refused listing of the cameras under the menu, and ends its watch as it is taken off", async () => {
     const { studio, tell, watchesOpen } = studioListingTheCameras();
     const control = mountedMenu(studio, "/dev/video0");
     expect(watchesOpen()).toBe(1);
     tell({ kind: "not_listed", because: "No runtime answers." });
     await vi.waitFor(() => expect(control.textContent).toContain("The machine's cameras weren't listed:"));
+    expect(control.hasAttribute("data-fills-the-pill")).toBe(false);
     expect(control.textContent).toContain("No runtime answers.");
     control.remove();
     expect(watchesOpen()).toBe(0);

@@ -49,6 +49,13 @@ describe("the Menu choice", () => {
     expectTypeOf(MenuChoice).toExtend<InputControlElementClass<"menu">>();
   });
 
+  it("is its input's whole pill in Properties, as one field ringed by the pill", async () => {
+    const control = mountedMenuChoice("regular");
+    await openedMenuOf(control);
+    expect(control.hasAttribute("data-fills-the-pill")).toBe(true);
+    expect(control.querySelector("button[aria-label=weight]")?.hasAttribute("data-fills-the-pill")).toBe(true);
+  });
+
   it("shows the option held, named by the input's label, and offers no choice while read only", async () => {
     const control = mountedMenuChoice("regular", "read_only");
     const field = await vi.waitFor(() => {

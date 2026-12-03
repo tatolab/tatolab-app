@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { ChevronDown, ChevronRight, Ellipsis, FolderOpen, Link2, Plus, RotateCcw, Unlink, X } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
-import { WithControlTooltip } from "./control_tooltip";
+import { WithCardTooltip, WithControlTooltip } from "./control_tooltip";
 import { RefusalLine } from "./refusal_line";
 import { IconButton } from "./icon_button";
 import { IconButtonMenu, MenuItem, MenuNote, RightClickMenu, RightClickMenuItem } from "./menus";
@@ -247,6 +247,13 @@ const PROPERTY_FIELD_CLASS_NAMES =
 const PROPERTY_FIELD_HOLDING_AN_INPUT_CLASS_NAMES =
   "h-6 w-full min-w-0 rounded-[3px] bg-well px-2 text-[11.5px] shadow-[inset_0_0_0_1px_var(--studio-graph-card-line)] has-[:focus-visible]:shadow-[inset_0_0_0_1px_var(--ring)] in-data-[node-graph-card]:h-5 in-data-[node-graph-card]:rounded-[2px] in-data-[property-pill]:h-5 in-data-[property-pill]:bg-transparent in-data-[property-pill]:shadow-none";
 
+/**
+ * A field that is its input's whole pill in Properties: as tall as the pill and starting where its words do, with no ring of its
+ * own, since the pill rings itself while the field holds the keyboard. Outside a pill it changes nothing.
+ */
+const PROPERTY_FIELD_FILLING_THE_PILL_CLASS_NAMES =
+  "in-data-[property-pill]:h-auto in-data-[property-pill]:flex-1 in-data-[property-pill]:pl-(--property-pill-name-room,8px) in-data-[property-pill]:focus-visible:shadow-none in-data-[property-pill]:has-[:focus-visible]:shadow-none";
+
 /** How a value that is not the node's own reads: its type's default, dimmed. */
 function valueToneClassName(isTheTypesDefault: boolean): string {
   return isTheTypesDefault ? "text-fg-3" : "text-fg";
@@ -336,6 +343,7 @@ export function PropertyChoiceField({
   isTheTypesDefault = false,
   choices,
   whyItOffersNoChoice,
+  fillsThePill = false,
 }: {
   fieldId: string;
   words: string;
@@ -348,11 +356,14 @@ export function PropertyChoiceField({
   choices?: { words: string; pinType?: PinType; tooltip?: string; onChosen: () => void }[];
   /** What the menu says while `choices` is empty. */
   whyItOffersNoChoice?: string;
+  /** Whether, as a row's whole value in Properties, it is its input's whole pill, as a number field is, the pill drawing its border and focus ring. */
+  fillsThePill?: boolean;
 }) {
+  const fillClassNames = fillsThePill ? PROPERTY_FIELD_FILLING_THE_PILL_CLASS_NAMES : undefined;
   const chevron = <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-1.5 size-3.5 -translate-y-1/2 text-fg-3" strokeWidth={1.75} />;
   if (choices === undefined) {
     return (
-      <div className={cn(PROPERTY_FIELD_HOLDING_AN_INPUT_CLASS_NAMES, "relative flex items-center gap-1.5 pr-6")}>
+      <div className={cn(PROPERTY_FIELD_HOLDING_AN_INPUT_CLASS_NAMES, "relative flex items-center gap-1.5 pr-6", fillClassNames)} data-fills-the-pill={fillsThePill || undefined}>
         {pinType !== undefined && <PinTypeMark pinType={pinType} />}
         <input id={fieldId} aria-label={label} readOnly value={words} className={cn("min-w-0 flex-1 bg-transparent font-mono outline-none", valueToneClassName(isTheTypesDefault))} />
         {chevron}
@@ -361,7 +372,7 @@ export function PropertyChoiceField({
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger id={fieldId} aria-label={label} className={cn(PROPERTY_FIELD_CLASS_NAMES, "relative flex items-center gap-1.5 pr-6 text-left font-mono", valueToneClassName(isTheTypesDefault))}>
+      <DropdownMenuTrigger id={fieldId} aria-label={label} className={cn(PROPERTY_FIELD_CLASS_NAMES, "relative flex items-center gap-1.5 pr-6 text-left font-mono", valueToneClassName(isTheTypesDefault), fillClassNames)} data-fills-the-pill={fillsThePill || undefined}>
         {pinType !== undefined && <PinTypeMark pinType={pinType} />}
         <span className="truncate">{words}</span>
         {chevron}
@@ -512,14 +523,17 @@ const PILL_VALUE_CLASS_NAMES: Record<PropertyValueComesFrom, string> = {
   live: "[--property-value-colour:var(--fg)] [--property-value-weight:500]",
 };
 
+/** How far under a port's name its pin's card opens. */
+const PROPERTY_PIN_CARD_OFFSET_PX = 4;
+
 /**
  * A port of the node as one row of the panel's columns, as Unreal's Details panel lays a property: its name in the first
- * column, which tells its type, description and stream facts while the pointer rests on it; its value's control in a pill
+ * column, which opens its pin's card, as the graph's, while the pointer rests on it; its value's control in a pill
  * in the second; its reset in the third whenever the input holds a value of its own, saved or live, so it stays while a wheel
  * turn or a pull moves the value; and in the fourth its link mark while it is linked. A control that is one number field
  * fills the whole pill, its ▲ and ▼ at the pill's end. A value made of
  * several parts, a list or lines of text fill the pill's width. As in Unreal or Houdini, a row carries no colour of its pin
- * type, which the graph's sockets show, and nothing on it appears only while the pointer rests on it. A linked port, input or
+ * type, which the graph's sockets show; the pointer resting on it lights the row as a node card lights a pin's. A linked port, input or
  * output, reads one way, as TouchDesigner and Houdini show a driven parameter: its pill keeps its place, read-only on a faint
  * stripe, with what its wire carries live in its value's place, and its link mark names each `Node › port` at the wire's
  * other end while the pointer rests on it; an unlinked output's pill steps back to an outline.
@@ -530,7 +544,7 @@ export function PropertyPortRow({
   shownName = portName,
   typeWords,
   pinTypeKey,
-  meaning,
+  pinCard,
   linkedEnds,
   description,
   valueComesFrom,
@@ -543,20 +557,22 @@ export function PropertyPortRow({
 }: {
   direction: "input" | "output";
   portName: string;
-  /**
-   * The words its row is labelled with, the pin's label, its author's or else its name in words, as `Ink lift` for `dot_boost`;
-   * where they differ from `portName`, the port's name in code leads what shows while the pointer rests on its name.
-   */
+  /** The words its row is labelled with, the pin's label, its author's or else its name in words, as `Ink lift` for `dot_boost`. */
   shownName?: string;
   /** What a search field over the properties holds: the part of the port's name it matches is marked. */
   searchWords?: string;
-  /** Its type and flow in words, shown while the pointer rests on its name. */
+  /** Its type and flow in words, for a screen reader. */
   typeWords: string;
   /** Its pin type's key, which its pill carries for what reads its type; absent for a port with no exact type. */
   pinTypeKey?: string;
-  meaning?: string;
+  /**
+   * The pin's card, as the graph opens it beside a node card's row, opened under the row's name while the pointer rests on it,
+   * since a panel as narrow as Properties has no room beside it; over the name where there is no room under it. Absent where
+   * there is none.
+   */
+  pinCard?: ReactNode;
   linkedEnds: readonly PropertyPortLinkedEnd[];
-  /** What its node type says it means, shown while the pointer rests on its name; absent where it says nothing. */
+  /** What its node type says it means, for a screen reader; absent where it says nothing. */
   description?: string;
   /** Where the value an unwired input shows comes from; absent where it reads none. */
   valueComesFrom?: PropertyValueComesFrom;
@@ -570,48 +586,26 @@ export function PropertyPortRow({
   reset?: { label: string; onReset: () => void };
   refusal?: string | null;
 }) {
-  const nameTooltip = [description, typeWords, meaning].filter((words): words is string => words !== undefined && words !== "");
-  const codeName = shownName === portName ? null : portName;
   const isLinked = linkedEnds.length > 0;
-  const name = (
-    <WithControlTooltip
-      tooltip={
-        nameTooltip.length === 0 && codeName === null ? undefined : (
-          <span className="flex flex-col gap-0.5">
-            {codeName !== null && (
-              <span className="font-mono text-2xs break-all text-fg-3" data-properties-port-code-name>
-                {codeName}
-              </span>
-            )}
-            {nameTooltip.map((words, index) => (
-              <span key={index} className={index === 0 ? undefined : "text-fg-3"}>
-                {words}
-              </span>
-            ))}
-          </span>
-        )
-      }
-      isWide
-      control={
-        <span className="flex h-[26px] min-w-0 items-center self-start pl-(--property-name-indent,0px)" data-property-port-name-column>
-          <span className="min-w-0 truncate text-xs text-fg-2" data-properties-port-name>
-            <MatchedWords words={shownName} searchWords={searchWords} />
-          </span>
-          <span className="sr-only" data-properties-port-type-words>
-            {typeWords}
-          </span>
-          {description !== undefined && (
-            <span className="sr-only" data-properties-input-description>
-              {description}
-            </span>
-          )}
+  const nameColumn = (
+    <span className="flex h-[26px] min-w-0 items-center self-start pl-(--property-name-indent,0px)" data-property-port-name-column>
+      <span className="min-w-0 truncate text-xs text-fg-2 group-hover/property-port:text-fg" data-properties-port-name>
+        <MatchedWords words={shownName} searchWords={searchWords} />
+      </span>
+      <span className="sr-only" data-properties-port-type-words>
+        {typeWords}
+      </span>
+      {description !== undefined && (
+        <span className="sr-only" data-properties-input-description>
+          {description}
         </span>
-      }
-    />
+      )}
+    </span>
   );
+  const name = pinCard === undefined ? nameColumn : <WithCardTooltip card={pinCard} control={nameColumn} side="bottom" align="start" sideOffset={PROPERTY_PIN_CARD_OFFSET_PX} />;
   return (
     <div className="flex min-w-0 flex-col gap-0.5" data-properties-port={portName} data-properties-port-direction={direction}>
-      <div className={cn("grid min-w-0 items-start", PROPERTY_COLUMNS_CLASS_NAMES)}>
+      <div className={cn("group/property-port -mx-1.5 grid min-w-0 items-start rounded-[4px] px-1.5 hover:bg-hover", PROPERTY_COLUMNS_CLASS_NAMES)} data-properties-port-row>
         {name}
         <div
           className={cn(
