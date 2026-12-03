@@ -240,6 +240,15 @@ export function mockEveryPinKindGraphWithAStandInWarnedLink(): MockStreamGraph {
   };
 }
 
+/** The every-pin-kind sample's graph with its link from `beat.count` into `warmth.count` failed, as the runtime lists a link it could not wire. */
+export function mockEveryPinKindGraphWithAStandInFailedLink(): MockStreamGraph {
+  const graph = mockRecordedGraphOfTheEveryPinKindSample();
+  return {
+    ...graph,
+    links: graph.links.map((link) => (link.source_node === "beat" && link.source_port === "count" && link.target_node === "warmth" && link.target_port === "count" ? { ...link, state: "error" } : link)),
+  };
+}
+
 /** The members of `STAND_IN_BUNDLE_NODE`'s bundles: a level for each side, read as a Float each. */
 const STAND_IN_BUNDLE_PIN: StreamGraphPortPin = {
   pin_type: { type: "bundle", members: [{ name: "left", member_type: { type: "float" } }, { name: "right", member_type: { type: "float" } }] },
