@@ -61,7 +61,10 @@ interface RuntimeViewerHeldOpen {
   connection: RuntimeViewerConnection;
 }
 
-/** The listed states of a stream a load or a close is working on: its nodes, and the channels a runtime viewer held open on them, are being replaced, so `open_viewer`'s refusal on it is waited out. */
+/** The listed state of a stream whose nodes run once its load is done, so `open_viewer`'s refusal on it is waited out. A closing stream's nodes do not come back until its project is opened again. */
+const STREAM_STATES_A_PORT_VIEWER_WAITS_OUT: ReadonlySet<string> = new Set(["preparing"]);
+
+/** The listed states of a stream a load or a close is working on: its nodes, and the channels a runtime viewer held open on them, are being replaced. */
 const STREAM_STATES_WHILE_ITS_NODES_ARE_REPLACED: ReadonlySet<string> = new Set(["preparing", "closing"]);
 
 /** Why no port viewer opens once the app began to quit. */
@@ -201,7 +204,7 @@ export class RuntimePortViewers {
 
   private isTheStreamNotYetRunning(target: PortViewerTarget, refusal: PortViewerOpenRefused): boolean {
     const listedState = this.sources.streamStateTheRuntimeListsNow(target.stream);
-    return refusal.theRuntimeRefusedIt && listedState !== null && STREAM_STATES_WHILE_ITS_NODES_ARE_REPLACED.has(listedState);
+    return refusal.theRuntimeRefusedIt && listedState !== null && STREAM_STATES_A_PORT_VIEWER_WAITS_OUT.has(listedState);
   }
 
   /** Whether a port viewer shows the port `targetKey` names, or waits for its runtime viewer to open. */

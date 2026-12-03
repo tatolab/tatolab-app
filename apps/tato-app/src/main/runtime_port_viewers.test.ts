@@ -464,17 +464,19 @@ test("a_port_viewer_opened_before_its_stream_runs_waits_saying_why_and_opens_onc
   expect(waits).toHaveLength(2);
 });
 
-test("a_viewer_on_a_failed_stream_is_refused_in_the_runtimes_words_rather_than_waited_out", async () => {
+test("a_viewer_on_a_failed_or_closing_stream_is_refused_in_the_runtimes_words_rather_than_waited_out", async () => {
   const { runtimePortViewers, connections, waits, streamStatesTheRuntimeLists } = harness();
   const windowShowingPortViewers = new FakeWindowShowingPortViewers();
   await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers);
   runtimePortViewers.closeThePortViewersOf(windowShowingPortViewers);
   const connection = connections[0];
   if (connection === undefined) throw new Error("the connection was not opened");
-  streamStatesTheRuntimeLists.set(CAMERA_VIDEO.stream, "failed");
   connection.openRefusal = "node `camera-id` is not running";
 
-  expect(await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers)).toEqual({ ok: false, failure: "node `camera-id` is not running" });
+  for (const state of ["failed", "closing"]) {
+    streamStatesTheRuntimeLists.set(CAMERA_VIDEO.stream, state);
+    expect(await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers)).toEqual({ ok: false, failure: "node `camera-id` is not running" });
+  }
   expect(waits).toEqual([]);
 });
 

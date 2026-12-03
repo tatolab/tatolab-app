@@ -16,7 +16,6 @@ import type {
   VideoCaptureDevicesReading,
   ProjectAssetsReading,
   ProjectTransactionApplying,
-  ProjectStreamsRecovery,
   ProjectTransactionAuthor,
   ProjectTransactionsReading,
   StudioViewsReading,
@@ -176,8 +175,8 @@ export interface StudioViewHostServices {
   deleteAssetFromTheProject(projectFolder: string, asset: string): Promise<ProjectChanging>;
   /** File the node type `nodeType` of the window's project, when `projectFolder` names it, under `group`, a `/`-separated path, or with `null` put it back where an import or its author files it, by the person editing, the project's node types listed again at once; refused for any other folder, or in the runtime's own words. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ProjectChanging>;
-  /** Recover the streams of the window's project, when `projectFolder` names it, with `recovery`: the project reloaded; refused for any other folder, or in the runtime's own words. */
-  recoverTheProjectsStreams(projectFolder: string, recovery: ProjectStreamsRecovery): Promise<ProjectStreamsRecovering>;
+  /** Recover the streams of the window's project, when `projectFolder` names it, by reloading the project; refused for any other folder, or in the runtime's own words. */
+  recoverTheProjectsStreams(projectFolder: string): Promise<ProjectStreamsRecovering>;
   /** The views an area can show, at once and again each time the open project's are listed. */
   watchStudioViews(listener: (reading: StudioViewsReading) => void): StopWatching;
   /** The node UI elements every view's control table picks from; the first reading arrives once listed. */
