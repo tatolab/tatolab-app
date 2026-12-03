@@ -4,8 +4,7 @@
 // that most streams hold no node of.
 
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
-import { StudioAreaHeaderChoiceMenu, StudioAreaHeaderWords } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
-import { MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
+import { StudioAreaMenuShows } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import { nodeTitle } from "@tatolab/tato-app-core-views/shared/node_words";
 import { Fragment, useCallback } from "react";
@@ -118,7 +117,7 @@ function StreamPreview(preview: PreviewOfAnArea) {
   return <PreviewOfTheTab key={activeStreamTab.stream} {...preview} streamTab={activeStreamTab} />;
 }
 
-/** Which view node the Preview shows, as "<view> on the <node> node in <stream>", a menu of the others when the graph holds several; nothing while it shows none. */
+/** Which view node the Preview shows, at the top of its area's menu: "<view> on the <node> node in <stream>", and a choice of the others when the graph holds several; nothing while it shows none. */
 function WhichViewNodeThePreviewShowsInTheTab({ streamTab, area, hostServices, viewTypes }: PreviewOfAnArea & { streamTab: StreamTabAddress }) {
   useWatchedStudioValue(viewTypes.projectStudioViews);
   const graphReading = useGraphOfTheTab(streamTab, hostServices);
@@ -126,24 +125,15 @@ function WhichViewNodeThePreviewShowsInTheTab({ streamTab, area, hostServices, v
   const shown = streamViewNodeShown(viewNodes, area.node_shown.node_id);
   if (shown === null) return null;
   const titleOf = ({ node }: StreamViewNode) => nodeTitle(node.name, node.type);
-  const { show } = area.node_shown;
-  if (viewNodes.length === 1 || show === undefined) {
-    return (
-      <StudioAreaHeaderWords data-stream-preview-shows={shown.node.id}>
-        {shown.view_type.title} on the {titleOf(shown)} node in {streamTab.display_name}
-      </StudioAreaHeaderWords>
-    );
-  }
   return (
-    <StudioAreaHeaderChoiceMenu leadingWord="on" words={titleOf(shown)} label={`View node shown: ${titleOf(shown)}`} data-stream-preview-shows={shown.node.id}>
-      <MenuSingleChoiceGroup
-        closesTheMenuOnChoice
-        choices={viewNodes.map((viewNode) => ({ choice: viewNode.node.id, label: `${titleOf(viewNode)} · ${viewNode.view_type.title}` }))}
-        chosen={shown.node.id}
-        onChosen={show}
-        dataAttributeOfEachChoice="data-stream-preview-node-choice"
-      />
-    </StudioAreaHeaderChoiceMenu>
+    <StudioAreaMenuShows
+      words={`${shown.view_type.title} on the ${titleOf(shown)} node in ${streamTab.display_name}`}
+      data-stream-preview-shows={shown.node.id}
+      choices={viewNodes.map((viewNode) => ({ choice: viewNode.node.id, label: `${titleOf(viewNode)} · ${viewNode.view_type.title}` }))}
+      chosen={shown.node.id}
+      onChosen={area.node_shown.show}
+      dataAttributeOfEachChoice="data-stream-preview-node-choice"
+    />
   );
 }
 
@@ -170,6 +160,6 @@ export function streamPreviewViewType(viewTypesOf: () => StudioViewTypesForThePr
       outputs: [],
     },
     renderInAnArea: (area, hostServices) => <StreamPreview area={area} hostServices={hostServices} viewTypes={viewTypesOf()} />,
-    renderWordsAfterTheViewTypeMenu: (area, hostServices) => <WhichViewNodeThePreviewShows area={area} hostServices={hostServices} viewTypes={viewTypesOf()} />,
+    renderItemsInTheAreaMenu: (area, hostServices) => <WhichViewNodeThePreviewShows area={area} hostServices={hostServices} viewTypes={viewTypesOf()} />,
   };
 }

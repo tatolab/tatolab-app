@@ -6,7 +6,7 @@ import { StudioViewFrame, StudioViewToolbarTools } from "./studio_area_frame";
 afterEach(cleanup);
 
 describe("a view's frame", () => {
-  it("draws the header row, then the toolbar row, then the view, the row there even with no tools", () => {
+  it("draws the header row as an empty bar Studio's name tab lies over, then the toolbar row, then the view, the row there even with no tools", () => {
     render(
       <StudioViewFrame headerRow={{ leading_inset_px: 120, height_px: 30 }} toolbarLabel="Outliner tools">
         <p>the view</p>
@@ -15,7 +15,9 @@ describe("a view's frame", () => {
     const toolbarRow = screen.getByRole("toolbar", { name: "Outliner tools" });
     expect(toolbarRow.getAttribute("data-toolbar-look")).toBe("view_ribbon");
     expect(toolbarRow.children).toHaveLength(0);
-    expect(toolbarRow.previousElementSibling?.getAttribute("style")).toContain("padding-left: 120px");
+    const headerRow = toolbarRow.previousElementSibling ?? expect.unreachable("no header row");
+    expect(headerRow.getAttribute("style")).toBe("height: 30px;");
+    expect(headerRow.childNodes).toHaveLength(0);
     expect(toolbarRow.compareDocumentPosition(screen.getByText("the view")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

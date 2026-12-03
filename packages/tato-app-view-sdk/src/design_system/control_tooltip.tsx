@@ -11,7 +11,7 @@ const TOOLTIP_EDGE_ROOM_PX = 4;
 
 /**
  * How much of the top of the page a view's frame draws in lies under Studio's own window: the header row, where Studio's
- * view-type menu lies over the frame. A tooltip keeps below it, turning to the other side or sliding along where it would
+ * name tab lies over the frame. A tooltip keeps below it, turning to the other side or sliding along where it would
  * open under it. `0` outside a view frame.
  */
 export const PageTopUnderStudioContext = createContext(0);

@@ -1,12 +1,12 @@
 import { ArrowLeftRight, ArrowUpDown, Columns2, PictureInPicture2, Rows2, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { OpenProjectReading, TatolabPlatform } from "../../shared/tatolab_backend_contract";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { AreaSplit } from "@tatolab/tato-app-view-sdk/design_system/area_split";
 import { DocumentTabs } from "@tatolab/tato-app-view-sdk/design_system/document_tabs";
 import { StudioMenuBar } from "@tatolab/tato-app-view-sdk/design_system/menu_bar";
 import { MenuGroup, MenuItem, MenuItemThatCannotBeChosen, MenuNote, MenuSeparator, MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
-import { StudioAreaFrame, StudioAreaHeaderMenu, StudioAreaOverAViewsOwnFrame, StudioViewIconMark, type StudioAreaHeaderMenuIcon } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
+import { StudioAreaFrame, StudioAreaNameTab, StudioAreaOverAViewsOwnFrame, StudioViewIconMark, type StudioAreaFocus, type StudioAreaHeaderMenuIcon } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import { ToolbarDivider } from "@tatolab/tato-app-view-sdk/design_system/toolbar";
 import { WindowNotice } from "@tatolab/tato-app-view-sdk/design_system/window_notice";
@@ -93,8 +93,8 @@ function ViewTypesNotOpenedInTheMenu({ viewTypesNotOpened }: { viewTypesNotOpene
   ));
 }
 
-/** An area's view-type menu: the studio's views, each ticked when the area shows it, then the views the open project and its imports bring. */
-function AreaViewTypeMenu({ area, sources, words }: { area: StudioArea; sources: StudioWindowSources; words: string }) {
+/** An area's name tab and its menu: what the view itself offers, as which node it shows, then the studio's views, each ticked when the area shows it, then the views the open project and its imports bring, then the area's arrangement. */
+function AreaViewTypeMenu({ area, sources, words, itemsOfTheView }: { area: StudioArea; sources: StudioWindowSources; words: string; itemsOfTheView?: ReactNode }) {
   const projectStudioViews = useWatchedStudioValue(sources.viewTypeRegistry.projectStudioViews);
   useWatchedStudioValue(sources.viewTypeRegistry.developerMode);
   const projectViewTypes = sources.viewTypeRegistry.projectViewTypes();
@@ -105,9 +105,9 @@ function AreaViewTypeMenu({ area, sources, words }: { area: StudioArea; sources:
   });
   const onChosen = (viewTypeId: string) => sources.model.showViewTypeInArea(area.area_id, viewTypeId);
   const chosenViewTypeId = area.view_type_id === null ? "" : sources.viewTypeRegistry.viewTypeIdOf(area.view_type_id);
-  const iconOfTheArea = area.view_type_id === null ? "project_view" : (sources.viewTypeRegistry.viewTypeWithId(area.view_type_id)?.icon ?? "unreadable");
   return (
-    <StudioAreaHeaderMenu icon={iconOfTheArea} words={words} label={`${words}: change this area's view`} data-area-view-type-menu={area.area_id}>
+    <StudioAreaNameTab words={words} label={`${words}: change this area's view`} data-area-view-type-menu={area.area_id}>
+      {itemsOfTheView}
       <MenuGroup label="Studio views">
         <MenuSingleChoiceGroup closesTheMenuOnChoice
           choices={sources.viewTypeRegistry.studioViewTypes().map(viewTypeChoice)}
@@ -137,7 +137,7 @@ function AreaViewTypeMenu({ area, sources, words }: { area: StudioArea; sources:
           </MenuItem>
         </>
       )}
-    </StudioAreaHeaderMenu>
+    </StudioAreaNameTab>
   );
 }
 
@@ -173,18 +173,19 @@ function AreaArrangementItems({ area, sources }: { area: StudioArea; sources: St
   );
 }
 
-/** Where a frame's header row starts before the view-type menu is measured: an area header's height, with no inset. */
+/** Where a frame's header row starts before the name tab is measured: an area header's height, with no inset. */
 const HEADER_ROW_BEFORE_IT_IS_MEASURED: ViewHeaderRow = { leading_inset_px: 0, height_px: 30 };
 
-/** One area: the view's own frame under the view-type menu, or why it shows none; a view that fails to draw says why there and nowhere else. */
+/** One area: the view's own frame under the name tab, or why it shows none; a view that fails to draw says why there and nowhere else. */
 function StudioAreaView({ area, sources }: { area: StudioArea; sources: StudioWindowSources }) {
   const projectStudioViews = useWatchedStudioValue(sources.viewTypeRegistry.projectStudioViews);
   useWatchedStudioValue(sources.viewTypeRegistry.developerMode);
   const [headerRowInTheFrame] = useState(() => new WatchedStudioValue<ViewHeaderRow>(HEADER_ROW_BEFORE_IT_IS_MEASURED));
   const isExpanded = useWatchedStudioValue(sources.model.expandedAreaId) === area.area_id;
+  const focus: StudioAreaFocus = { isFocused: useWatchedStudioValue(sources.model.focusedAreaId) === area.area_id, onFocusedWithin: () => sources.model.focusArea(area.area_id) };
   if (area.view_type_id === null) {
     return (
-      <StudioAreaFrame label="Project view" header={<AreaViewTypeMenu area={area} sources={sources} words="Project view" />} data-studio-area={area.area_id}>
+      <StudioAreaFrame label="Project view" focus={focus} nameTab={<AreaViewTypeMenu area={area} sources={sources} words="Project view" />} data-studio-area={area.area_id}>
         <WaitingState
           title="A project's view shows here"
           explanation={
@@ -200,7 +201,7 @@ function StudioAreaView({ area, sources }: { area: StudioArea; sources: StudioWi
   const viewTypeHeldForDeveloperMode = viewType === null ? sources.viewTypeRegistry.viewTypeHeldForDeveloperMode(area.view_type_id) : null;
   if (viewTypeHeldForDeveloperMode !== null) {
     return (
-      <StudioAreaFrame label={viewTypeHeldForDeveloperMode.title} header={<AreaViewTypeMenu area={area} sources={sources} words={viewTypeHeldForDeveloperMode.title} />} data-studio-area={area.area_id}>
+      <StudioAreaFrame label={viewTypeHeldForDeveloperMode.title} focus={focus} nameTab={<AreaViewTypeMenu area={area} sources={sources} words={viewTypeHeldForDeveloperMode.title} />} data-studio-area={area.area_id}>
         <WaitingState
           title={`${viewTypeHeldForDeveloperMode.title} shows only in Developer mode`}
           explanation="Turn on Developer mode in Settings › Developer, or choose another view from the menu above."
@@ -213,7 +214,7 @@ function StudioAreaView({ area, sources }: { area: StudioArea; sources: StudioWi
   const viewTypeNotOpened = viewType === null ? [...sources.viewTypeRegistry.studioViewTypesNotOpened(), ...sources.viewTypeRegistry.projectViewTypesNotOpened()].find((notOpened) => notOpened.view_type_id === registeredViewTypeId) : undefined;
   if (viewTypeNotOpened !== undefined) {
     return (
-      <StudioAreaFrame label={viewTypeNotOpened.title} header={<AreaViewTypeMenu area={area} sources={sources} words={viewTypeNotOpened.title} />} data-studio-area={area.area_id}>
+      <StudioAreaFrame label={viewTypeNotOpened.title} focus={focus} nameTab={<AreaViewTypeMenu area={area} sources={sources} words={viewTypeNotOpened.title} />} data-studio-area={area.area_id}>
         <WaitingState isFailure title={`${viewTypeNotOpened.title} doesn't open`} explanation={viewTypeNotOpened.because} data-studio-area-view-not-opened={viewTypeNotOpened.view_type_id} />
       </StudioAreaFrame>
     );
@@ -221,7 +222,7 @@ function StudioAreaView({ area, sources }: { area: StudioArea; sources: StudioWi
   if (viewType === null) {
     const areaLabel = projectStudioViews.kind === "listed" ? A_VIEW_NOT_FOUND_TITLE : "Project view";
     return (
-      <StudioAreaFrame label={areaLabel} header={<AreaViewTypeMenu area={area} sources={sources} words={areaLabel} />} data-studio-area={area.area_id}>
+      <StudioAreaFrame label={areaLabel} focus={focus} nameTab={<AreaViewTypeMenu area={area} sources={sources} words={areaLabel} />} data-studio-area={area.area_id}>
         {projectStudioViews.kind === "listed" ? (
           <WaitingState title="This area's view isn't in this build or the project" explanation="Choose another view from the menu above." data-studio-area-view-not-found="" />
         ) : (
@@ -247,14 +248,10 @@ function StudioAreaView({ area, sources }: { area: StudioArea; sources: StudioWi
   return (
     <StudioAreaOverAViewsOwnFrame
       label={viewType.title}
-      viewTypeMenu={
-        <>
-          <AreaViewTypeMenu area={area} sources={sources} words={viewType.title} />
-          {viewType.renderWordsAfterTheViewTypeMenu?.(areaOfTheView, sources.viewHostServices)}
-        </>
-      }
+      nameTab={<AreaViewTypeMenu area={area} sources={sources} words={viewType.title} itemsOfTheView={viewType.renderItemsInTheAreaMenu?.(areaOfTheView, sources.viewHostServices)} />}
       onHeaderRowMeasured={(headerRow) => headerRowInTheFrame.publish(headerRow)}
       isExpanded={isExpanded}
+      focus={focus}
       data-studio-area={area.area_id}
       data-studio-area-expanded={isExpanded ? "" : undefined}
     >

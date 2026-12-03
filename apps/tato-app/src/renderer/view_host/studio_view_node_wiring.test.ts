@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { TatolabViewManifest } from "@tatolab/tato-app-view-sdk";
+import type { JsonValue } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { StreamGraphNode, StreamGraph } from "./studio_view_contract";
-import { nodeShownByTheArea, nodesOfTheStudioViewType, studioViewInputWiring, studioViewNodeAddressOf } from "./studio_view_node_wiring";
+import { inputValuesReadNow, nodeShownByTheArea, nodesOfTheStudioViewType, settingsTheViewNodeHolds, studioViewInputWiring, studioViewNodeAddressOf } from "./studio_view_node_wiring";
 import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
 
 function graphNode(name: string, type: string, inputValues: StreamGraphNode["input_values"], outputs: StreamGraphNode["ports"]["outputs"]): StreamGraphNode {
@@ -51,5 +53,23 @@ describe("the node a node view's area shows", () => {
     expect(nodeShownByTheArea(nodes, null)).toEqual({ id: "first" });
     expect(nodeShownByTheArea(nodes, "removed")).toEqual({ id: "first" });
     expect(nodeShownByTheArea([], null)).toBeNull();
+  });
+});
+
+describe("the settings a view node holds", () => {
+  const PREVIEW_SETTINGS: Pick<TatolabViewManifest, "settings"> = { settings: { type: "object", properties: { fit: { type: "string", default: "fit" }, safe_areas: { type: "boolean", default: false } } } };
+  const valueOf = (nodeId: string, input: string, value: JsonValue, level: string[] = [], member: string | null = null) => ({ level, node_id: nodeId, input, member, value_read: { value, comes_from: null } });
+
+  it("reads a setting the runtime announced since the graph was read over the graph's own value", () => {
+    let held = inputValuesReadNow(new Map(), { kind: "values", stream_asset: "streams/main.json", values: [valueOf("preview-id", "fit", "fit"), valueOf("other-id", "fit", "fit"), valueOf("preview-id", "fit", "actual_size", ["subgraph-id"])] });
+    held = inputValuesReadNow(held, { kind: "changed", stream_asset: "streams/main.json", change: valueOf("preview-id", "fit", "actual_size") });
+    held = inputValuesReadNow(held, { kind: "changed", stream_asset: "streams/main.json", change: valueOf("preview-id", "safe_areas", true) });
+    expect(settingsTheViewNodeHolds(PREVIEW_SETTINGS, { input_values: { fit: "fit", safe_areas: false } }, held.get("preview-id"))).toEqual({ fit: "actual_size", safe_areas: true });
+    expect(held.get("other-id")?.get("fit")).toBe("fit");
+  });
+
+  it("keeps the graph's value where the runtime announced none, and every value anew on a whole reading", () => {
+    const held = inputValuesReadNow(new Map([["preview-id", new Map([["fit", "actual_size"]])]]), { kind: "values", stream_asset: null, values: [] });
+    expect(settingsTheViewNodeHolds(PREVIEW_SETTINGS, { input_values: { fit: "fit" } }, held.get("preview-id"))).toEqual({ fit: "fit" });
   });
 });

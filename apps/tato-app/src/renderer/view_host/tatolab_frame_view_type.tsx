@@ -8,8 +8,7 @@ import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_re
 import { VIEW_PORT_HANDOVER, type TatolabViewManifest } from "@tatolab/tato-app-view-sdk";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ListedStudioView } from "../../shared/tatolab_backend_contract";
-import { StudioAreaHeaderChoiceMenu, StudioAreaHeaderRowOfAWaitingView, StudioAreaHeaderWords } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
-import { MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
+import { StudioAreaHeaderRowOfAWaitingView, StudioAreaMenuShows, StudioAreaShowsLine } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { Plus } from "lucide-react";
 import { nodeTitle } from "@tatolab/tato-app-core-views/shared/node_words";
@@ -18,7 +17,7 @@ import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_li
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { JsonValue, StopWatching, StreamGraph, StreamGraphNode, StreamGraphReading, StreamTabAddress, StudioViewHostServices, StudioViewNodeAddress, StudioViewTypeSource } from "./studio_view_contract";
 import type { InputWiring } from "@tatolab/tato-app-view-sdk/pin_model/input_wiring";
-import { nodeShownByTheArea, nodesOfTheStudioViewType, settingsTheViewNodeHolds, studioViewInputWiring, studioViewNodeAddressOf } from "./studio_view_node_wiring";
+import { inputValuesReadNow, nodeShownByTheArea, nodesOfTheStudioViewType, settingsTheViewNodeHolds, studioViewInputWiring, studioViewNodeAddressOf } from "./studio_view_node_wiring";
 import { type RegisteredStudioViewType, type StudioAreaNodeShown, type StudioAreaOfTheView } from "./studio_view_type_registry";
 import { TatolabViewBridge, type TatolabViewAreaServices } from "./tatolab_view_bridge";
 import { WatchedStudioValue } from "./watched_studio_value";
@@ -140,7 +139,7 @@ export function TheTabsGraphNotRead({
   );
 }
 
-/** What a `node` view's area shows while there is no node to show: a header row of its own, under the view-type menu, over why, on the viewer's flat colour. */
+/** What a `node` view's area shows while there is no node to show: a header row of its own, under the name tab, over why, on the viewer's flat colour. */
 export function TatolabViewWaiting({ children }: { children: ReactNode }) {
   return (
     <div className="flex size-full flex-col">
@@ -157,6 +156,9 @@ function TatolabNodeViewOfTheTab({ streamTab, ...view }: TatolabViewOfAnArea & {
   const watchTheTabsGraph = useCallback((listener: (reading: StreamGraphReading) => void): StopWatching => hostServices.watchStreamGraph(stream, listener), [hostServices, stream]);
   const graphReading = useViewReading(watchTheTabsGraph);
   const openProject = useViewReading(hostServices.watchOpenProject);
+  // A setting set on the node reaches the graph reading only when the graph is read again, so the values the runtime announces since are read beside it.
+  const [valuesReadNow, setValuesReadNow] = useState<ReadonlyMap<string, ReadonlyMap<string, JsonValue>>>(new Map());
+  useEffect(() => hostServices.watchStreamInputValues(stream, (reading) => setValuesReadNow((held) => inputValuesReadNow(held, reading))), [hostServices, stream]);
   if (graphReading === null) {
     return (
       <TatolabViewWaiting>
@@ -181,13 +183,20 @@ function TatolabNodeViewOfTheTab({ streamTab, ...view }: TatolabViewOfAnArea & {
     );
   }
   return (
-    <TatolabViewFrame
-      key={viewNode.id}
-      {...view}
-      inputWiring={studioViewInputWiring(streamTab.stream, graphReading.graph, viewNode, manifest.inputs)}
-      viewNode={studioViewNodeAddressOf(projectFolder, graphReading.graph, viewNode, streamTab.display_name)}
-      settingsHeld={settingsTheViewNodeHolds(manifest, viewNode)}
-    />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="relative min-h-0 flex-1">
+        <TatolabViewFrame
+          key={viewNode.id}
+          {...view}
+          inputWiring={studioViewInputWiring(streamTab.stream, graphReading.graph, viewNode, manifest.inputs)}
+          viewNode={studioViewNodeAddressOf(projectFolder, graphReading.graph, viewNode, streamTab.display_name)}
+          settingsHeld={settingsTheViewNodeHolds(manifest, viewNode, valuesReadNow.get(viewNode.id))}
+        />
+      </div>
+      <StudioAreaShowsLine data-node-view-shows={viewNode.id}>
+        {manifest.title} on the {nodeTitle(viewNode.name, viewNode.type)} node in {streamTab.display_name}
+      </StudioAreaShowsLine>
+    </div>
   );
 }
 
@@ -228,7 +237,7 @@ export function AddTheViewNode({ projectFolder, graph, viewTypeId, viewTitle, ho
   );
 }
 
-/** Which node of the view type `viewTypeId` the area shows in the active tab, as "on the <node> node in <stream>", a menu of the others when the tab's graph has several; nothing before it has one. */
+/** Which node of the view type `viewTypeId` the area shows in the active tab, at the top of its area's menu: "On the <node> node in <stream>", and a choice of the others when the tab's graph has several; nothing before it has one. */
 function WhereTheNodeViewsNodeIsInTheTab({ streamTab, viewTypeId, nodeShown, hostServices }: { streamTab: StreamTabAddress; viewTypeId: string; nodeShown: StudioAreaNodeShown; hostServices: StudioViewHostServices }) {
   const { stream } = streamTab;
   const watchTheTabsGraph = useCallback((listener: (reading: StreamGraphReading) => void): StopWatching => hostServices.watchStreamGraph(stream, listener), [hostServices, stream]);
@@ -237,24 +246,15 @@ function WhereTheNodeViewsNodeIsInTheTab({ streamTab, viewTypeId, nodeShown, hos
   const viewNode = nodeShownByTheArea(viewNodes, nodeShown.node_id);
   if (viewNode === null) return null;
   const titleOf = (node: StreamGraphNode) => nodeTitle(node.name, node.type);
-  const { show } = nodeShown;
-  if (viewNodes.length === 1 || show === undefined) {
-    return (
-      <StudioAreaHeaderWords data-node-view-whereabouts={viewNode.id}>
-        on the {titleOf(viewNode)} node in {streamTab.display_name}
-      </StudioAreaHeaderWords>
-    );
-  }
   return (
-    <StudioAreaHeaderChoiceMenu leadingWord="on" words={titleOf(viewNode)} label={`Node shown: ${titleOf(viewNode)}`} data-node-view-whereabouts={viewNode.id}>
-      <MenuSingleChoiceGroup
-        closesTheMenuOnChoice
-        choices={viewNodes.map((node) => ({ choice: node.id, label: titleOf(node) }))}
-        chosen={viewNode.id}
-        onChosen={show}
-        dataAttributeOfEachChoice="data-node-view-node-choice"
-      />
-    </StudioAreaHeaderChoiceMenu>
+    <StudioAreaMenuShows
+      words={`On the ${titleOf(viewNode)} node in ${streamTab.display_name}`}
+      data-node-view-whereabouts={viewNode.id}
+      choices={viewNodes.map((node) => ({ choice: node.id, label: titleOf(node) }))}
+      chosen={viewNode.id}
+      onChosen={nodeShown.show}
+      dataAttributeOfEachChoice="data-node-view-node-choice"
+    />
   );
 }
 
@@ -300,7 +300,7 @@ export function tatolabFrameViewType(listed: ListedStudioView, manifest: Tatolab
         )}
       </TatolabViewOverItsNotice>
     ),
-    renderWordsAfterTheViewTypeMenu:
+    renderItemsInTheAreaMenu:
       manifest.placement === "node" ? (area, hostServices) => <WhereTheNodeViewsNodeIs viewTypeId={listed.view_type_id} nodeShown={area.node_shown} hostServices={hostServices} /> : undefined,
   };
 }

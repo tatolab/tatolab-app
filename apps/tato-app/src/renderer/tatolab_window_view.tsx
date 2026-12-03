@@ -497,8 +497,9 @@ export function mountTatolabWindow(
   };
   document.addEventListener("keydown", runTheStudioShortcutOfTheKey);
   for (const mouseEventType of ["mousedown", "mouseup"] as const) document.addEventListener(mouseEventType, stepThroughTheViewHistoryOnTheMouseButton);
-  // A key or button pressed while a view's frame holds the focus or the pointer reaches only the frame's own
-  // document; every view's frame is on the window's origin, so Studio listens there too, as each page loads.
+  // A key or button pressed while a view's frame holds the focus or the pointer, and the focus or a press going into the
+  // frame, which marks its area, reach only the frame's own document; every view's frame is on the window's origin, so
+  // Studio listens there too, as each page loads.
   document.addEventListener(
     "load",
     (loadEvent) => {
@@ -506,6 +507,11 @@ export function mountTatolabWindow(
       if (!(viewFrame instanceof HTMLIFrameElement) || viewFrame.dataset.tatolabView === undefined) return;
       viewFrame.contentWindow?.addEventListener("keydown", runTheStudioShortcutOfTheKey);
       for (const mouseEventType of ["mousedown", "mouseup"] as const) viewFrame.contentWindow?.addEventListener(mouseEventType, stepThroughTheViewHistoryOnTheMouseButton);
+      const focusTheFramesArea = () => {
+        const areaId = viewFrame.closest("[data-studio-area]")?.getAttribute("data-studio-area");
+        if (areaId !== undefined && areaId !== null) studioWindowModel.focusArea(areaId);
+      };
+      for (const eventType of ["focusin", "pointerdown"] as const) viewFrame.contentWindow?.addEventListener(eventType, focusTheFramesArea, true);
     },
     true,
   );

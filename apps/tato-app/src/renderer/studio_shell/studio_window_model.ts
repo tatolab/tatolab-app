@@ -157,6 +157,8 @@ export class StudioWindowModel {
   readonly studioLayout = new WatchedStudioValue<StudioLayoutOfAFolder | null>(null);
   /** The area of the layout that fills the window in place of the layout; `null` while the layout shows. */
   readonly expandedAreaId = new WatchedStudioValue<string | null>(null);
+  /** The area of the layout that last took the keyboard or the pointer, which its name tab marks; `null` until one has. */
+  readonly focusedAreaId = new WatchedStudioValue<string | null>(null);
   /** Whether the dialog that names the layout to save as a preset shows. */
   readonly layoutPresetNameAsked = new WatchedStudioValue(false);
   /** What views of each type were last opened on, by view type id. */
@@ -542,6 +544,11 @@ export class StudioWindowModel {
       if (this.expandedAreaId.readLatest() === areaId) this.expandedAreaId.publish(null);
       this.changeTheLayoutTree((tree) => layoutWithAreaClosed(tree, areaId) ?? tree);
     });
+  }
+
+  /** Mark area `areaId` as the one the person works in, as taking the keyboard or the pointer inside it does. */
+  focusArea(areaId: string): void {
+    if (this.focusedAreaId.readLatest() !== areaId) this.focusedAreaId.publish(areaId);
   }
 
   /** Grow area `areaId` of the layout to fill the window, or put the layout back. */

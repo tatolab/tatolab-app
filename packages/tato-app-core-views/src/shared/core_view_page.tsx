@@ -11,7 +11,7 @@ import { createRoot } from "react-dom/client";
 
 const HEADER_ROW_BEFORE_STUDIO_SAYS: ViewHeaderRow = { leading_inset_px: 0, height_px: 30 };
 
-/** A core view's whole frame: its header row, holding only Studio's view-type menu, then its toolbar row named `toolbarLabel` holding `toolbarTools`, over `children`. */
+/** A core view's whole frame: its header row, holding only Studio's name tab, then its toolbar row named `toolbarLabel` holding `toolbarTools`, over `children`. */
 export function CoreViewFrame({ connection, toolbarLabel, toolbarTools, children }: { connection: TatoAppViewConnection; toolbarLabel: string; toolbarTools?: ReactNode; children: ReactNode }) {
   const headerRow = useViewReading(useCallback((listener: (headerRow: ViewHeaderRow) => void) => connection.watchHeaderRow(listener), [connection]));
   return (

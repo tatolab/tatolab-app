@@ -73,13 +73,24 @@ customElements.define(tagOfTheStudiosControl("asset", null), StandInAssetControl
 
 afterEach(cleanUpTheWindowsOfEarlierTests);
 
+/** The words of `selector` at the top of `area`'s menu, which says what the area's view shows: the menu opened, read, and closed again. */
+async function whatTheAreaMenuSays(area: HTMLElement, selector: string): Promise<string | null> {
+  pressAsAPointerDoes(area.querySelector<HTMLElement>("[data-area-view-type-menu]") ?? expect.unreachable("no name tab"));
+  const row = await waitFor(() => document.querySelector(selector) ?? expect.unreachable(`no ${selector} in the area's menu`));
+  expect(row.getAttribute("role"), "a row of the menu the keyboard and a screen reader reach").toBe("menuitem");
+  const words = row.textContent;
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+  await waitFor(() => expect(document.querySelector(selector)).toBeNull());
+  return words;
+}
+
 /** The fixture view shown in the viewer area on the stream's node of its type, and a panel connected over the port its frame is handed. */
 async function thePictureAndFaderPanelInTheViewer(): Promise<TatoAppViewConnection> {
   const viewerArea = await waitFor(() => document.querySelector<HTMLElement>('[data-studio-area="viewer"]') ?? expect.unreachable("no viewer area"));
   pressAsAPointerDoes(viewerArea.querySelector<HTMLElement>("[data-area-view-type-menu]") ?? expect.unreachable("no view-type menu"));
   fireEvent.click(await screen.findByRole("menuitemradio", { name: /^Picture and fader/ }));
   const viewFrame = await waitFor(() => document.querySelector<HTMLIFrameElement>('[data-studio-area="viewer"] iframe[data-tatolab-view]') ?? expect.unreachable("no project view frame"));
-  await waitFor(() => expect(viewerArea.querySelector("[data-node-view-whereabouts]")).not.toBeNull());
+  await whatTheAreaMenuSays(viewerArea, "[data-node-view-whereabouts]");
 
   const frameWindow = viewFrame.contentWindow ?? expect.unreachable("the view's frame has no window");
   const handedOverPort = new Promise<MessagePort>((resolve) => {
@@ -707,7 +718,9 @@ describe("the studio", () => {
     expect(viewFrame.hasAttribute("sandbox")).toBe(false);
     expect(viewFrame.getAttribute("allow")).toBe("camera 'none'; microphone 'none'");
     expect(viewFrame.getAttribute("src")).toMatch(/\/mock_studio_view\/picture_and_fader\/index\.html$/);
-    expect(viewerArea.querySelector("[data-node-view-whereabouts]")?.textContent).toBe("on the pictureandfader node in main");
+    expect(await whatTheAreaMenuSays(viewerArea, "[data-node-view-whereabouts]")).toBe("On the pictureandfader node in main");
+    expect(viewerArea.querySelector("[data-node-view-shows]")?.textContent, "what the view shows, said inside the area, not in its header").toBe("Picture and fader on the pictureandfader node in main");
+    expect(viewerArea.querySelector("[data-studio-area-header] [data-node-view-shows]")).toBeNull();
   });
 
   it("previews the open stream in the Composition layout's top area through the view node its graph holds, whatever view brings it", async () => {
@@ -717,7 +730,8 @@ describe("the studio", () => {
     const viewFrame = await waitFor(() => previewArea.querySelector<HTMLIFrameElement>("iframe[data-tatolab-view]") ?? expect.unreachable("no view frame in the preview"));
     expect(viewFrame.getAttribute("data-tatolab-view")).toBe(MOCK_STUDIO_VIEW_TYPE_ID);
     expect(previewArea.querySelector("[data-area-view-type-menu]")?.textContent).toContain("Preview");
-    expect(previewArea.querySelector("[data-stream-preview-shows]")?.textContent).toBe("Picture and fader on the pictureandfader node in main");
+    expect(await whatTheAreaMenuSays(previewArea, "[data-stream-preview-shows]")).toBe("Picture and fader on the pictureandfader node in main");
+    expect(previewArea.querySelector("[data-node-view-shows]")?.textContent).toBe("Picture and fader on the pictureandfader node in main");
   });
 
   it("says in the top area that the open stream has no view node to preview, while its graph holds none", async () => {

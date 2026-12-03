@@ -24,6 +24,7 @@
   --color-studio-area: var(--studio-area);
   --color-studio-viewer: var(--studio-viewer);
   --color-studio-area-header: var(--studio-area-header);
+  --color-studio-area-header-bar: var(--studio-area-header-bar);
   --color-studio-area-header-line: var(--studio-area-header-line);
   --color-studio-menu-bar: var(--studio-menu-bar);
   --color-studio-area-outline: var(--studio-area-outline);
@@ -151,6 +152,8 @@
   --studio-area: #1d1d20;
   --studio-area-outline: #2c2c31;
   --studio-area-header: #202023;
+  /* An area header's bar, darker than the area, so the area's name tab, in the area's own colour, reads as the view's. */
+  --studio-area-header-bar: #131315;
   --studio-area-header-line: #111113;
   /* What a viewer draws behind its picture and in place of one: flat, and darker than an area, as a monitor is. */
   --studio-viewer: #111113;
