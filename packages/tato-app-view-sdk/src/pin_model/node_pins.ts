@@ -15,6 +15,8 @@ export interface NodePin {
   readonly pin: StreamGraphPortPin | null;
   /** The port's description as its node type declares it; `null` for none. */
   readonly description: string | null;
+  /** What a person calls the pin, as its node's author labels it; `null` on a pin its author labels none and on a member, which go by their name in words. */
+  readonly label: string | null;
   /** What its node type's annotations state of its value, such as its range and the control that edits it; empty where it states none. */
   readonly annotations: PinAnnotations;
   readonly stream_facts_words: readonly string[];
@@ -60,9 +62,9 @@ export function nodePinCodeName(pin: Pick<NodePin, "name" | "member"> & { readon
   return pin.member ?? elementSlotOfThePin(pin)?.pin ?? pin.name;
 }
 
-/** The words a row is labelled with: the name its pin goes by in its node's code, as a person reads it. */
-export function nodePinLabel(pin: Pick<NodePin, "name" | "member"> & { readonly slot?: NodePinSlot | null }): string {
-  return readableName(nodePinCodeName(pin));
+/** The words a row is labelled with: the label its node's author gives the pin, else the name it goes by in its node's code, as a person reads it. */
+export function nodePinLabel(pin: Pick<NodePin, "name" | "member"> & { readonly slot?: NodePinSlot | null; readonly label?: string | null }): string {
+  return pin.label ?? readableName(nodePinCodeName(pin));
 }
 
 /** The abbreviations a readable name keeps in capitals, each as it is written in a name in code. */

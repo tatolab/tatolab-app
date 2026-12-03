@@ -360,7 +360,7 @@ describe("the studio", () => {
     fireEvent.change(search, { target: { value: "SPIN" } });
     await waitFor(() => expect(portsListed()).toEqual(["spin"]));
     expect(properties().querySelector("[data-properties-listed-count]")?.textContent).toMatch(/^1 of \d+ propert/);
-    expect(properties().querySelector('[data-properties-port="spin"] [data-matched-words]')?.textContent).toBe("spin");
+    expect(properties().querySelector('[data-properties-port="spin"] [data-matched-words]')?.textContent).toBe("Spin");
     expect(properties().querySelector('[data-properties-section="outputs"]')).toBeNull();
 
     fireEvent.keyDown(search, { key: "Escape" });

@@ -440,12 +440,13 @@ const HALFTONE_COMPUTE_DEFAULTS = { cell_size: 8, dot_boost: 1.3, background_lev
 
 /**
  * A stand-in for how the runtime describes the camera-halftone example's `HalftoneCompute`, since no recording holds it: its
- * ports, ranges, defaults and descriptions as `nodes/halftone_compute.py` declares them.
+ * ports, ranges, defaults, descriptions and labels as `nodes/halftone_compute.py` declares them.
  */
 export function standInHalftoneComputeDescribed(): NodeTypeDescription {
-  const valueInput = (name: keyof typeof HALFTONE_COMPUTE_DEFAULTS, type: "integer" | "float", minimum: number, maximum: number, documentation: string) => ({
+  const valueInput = (name: keyof typeof HALFTONE_COMPUTE_DEFAULTS, type: "integer" | "float", minimum: number, maximum: number, documentation: string, label?: string) => ({
     name,
     documentation,
+    ...(label === undefined ? {} : { label }),
     pin_type: { kind: "is" as const, pin_type: { type } },
     flow: "value" as const,
     mode: "wire_or_value" as const,
@@ -465,11 +466,11 @@ export function standInHalftoneComputeDescribed(): NodeTypeDescription {
     declared_at: { path: "nodes/halftone_compute.py", line: 127 },
     inputs: [
       valueInput("cell_size", "integer", 2, 64, "Pixels across one dot cell; bigger is a coarser screen."),
-      valueInput("dot_boost", "float", 0.01, 4.0, "How far a dot's ink is lifted above the colour it sampled."),
+      valueInput("dot_boost", "float", 0.01, 4.0, "How far a dot's ink is lifted above the colour it sampled.", "Ink lift"),
       valueInput("background_level", "float", 0.0, 1.0, "The grey the paper is, from 0.0 (black) to 1.0 (white)."),
-      { name: "camera_frame_from_upstream", documentation: "Frames from the camera", pin_type: { kind: "is", pin_type: { type: "texture" } }, flow: "stream", mode: "wire_only", takes_a_wire: true, lifetime: "kept" },
+      { name: "camera_frame_from_upstream", documentation: "Frames from the camera", label: "Camera", pin_type: { kind: "is", pin_type: { type: "texture" } }, flow: "stream", mode: "wire_only", takes_a_wire: true, lifetime: "kept" },
     ],
-    outputs: [{ name: "halftone_frame_to_downstream", documentation: "The same frames screened into halftone dots by the kernel", pin_type: { kind: "is", pin_type: { type: "texture" } }, flow: "stream" }],
+    outputs: [{ name: "halftone_frame_to_downstream", documentation: "The same frames screened into halftone dots by the kernel", label: "Halftone", pin_type: { kind: "is", pin_type: { type: "texture" } }, flow: "stream" }],
   };
 }
 

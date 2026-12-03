@@ -125,6 +125,7 @@ function nodePinOfTheDescribedPort(port: NodeTypePortDescribed): NodePin {
     bundle: null,
     pin: exactPinOfTheDeclaredPort(port),
     description: descriptionWords(port.documentation),
+    label: port.label ?? null,
     annotations: port.annotations ?? {},
     stream_facts_words: [],
     value_address: null,

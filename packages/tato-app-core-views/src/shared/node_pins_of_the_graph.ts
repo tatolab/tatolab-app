@@ -28,13 +28,14 @@ export function descriptionWords(description: string | undefined): string | null
 }
 
 /**
- * What `port` says and annotates: its documentation as its node type's description, among `ports`, says it, `null` for none, and
- * its annotations as `graph` serves them on the port, which on a Graph Input's `value` are those its inputs state, else as
- * that description annotates it, empty for none.
+ * What `port` says and annotates: its documentation as its node type's description, among `ports`, says it, `null` for none, its
+ * label as `graph` serves it on the port, else as that description labels it, `null` for none, and its annotations as `graph`
+ * serves them on the port, which on a Graph Input's `value` are those its inputs state, else as that description annotates it,
+ * empty for none.
  */
-function describedWordsOfThePort(ports: readonly NodeTypePortDescribed[] | undefined, port: Pick<StreamGraphPort, "name" | "annotations">): Pick<NodePin, "description" | "annotations"> {
+function describedWordsOfThePort(ports: readonly NodeTypePortDescribed[] | undefined, port: Pick<StreamGraphPort, "name" | "annotations" | "label">): Pick<NodePin, "description" | "label" | "annotations"> {
   const described = ports?.find((describedPort) => describedPort.name === port.name);
-  return { description: descriptionWords(described?.documentation), annotations: port.annotations ?? described?.annotations ?? {} };
+  return { description: descriptionWords(described?.documentation), label: port.label ?? described?.label ?? null, annotations: port.annotations ?? described?.annotations ?? {} };
 }
 
 /** An input of a node type not yet typed, which the graph lists among no port of `node`: typed exactly where its node type, `described`, says so, addressed at `valuesAt`, which `null` addresses none at, and taking no wire, since no link ends where no port is. */
@@ -44,6 +45,7 @@ function nodePinOfTheInputNotAmongThePorts(node: Pick<StreamGraphNode, "id">, de
     member: null,
     pin: exactPinOfTheDeclaredPort(input),
     description: descriptionWords(input.documentation),
+    label: input.label ?? null,
     annotations: input.annotations ?? {},
     stream_facts_words: [],
     value_address: valuesAt === null ? null : { graph: valuesAt, node_id: node.id, input: input.name, member: null },
@@ -113,6 +115,7 @@ export function nodeInputs(
       member,
       pin: pinOfTheEnd(pin, member),
       description: null,
+      label: null,
       annotations: {},
       stream_facts_words: [],
       value_address: valueAddressOfTheMember(valuesAt, node.id, port.name, member, memberValueReads.find((row) => row.member === member)?.value_read ?? null),
@@ -150,6 +153,7 @@ export function nodeOutputs(node: StreamGraphNode, described: NodeTypeDescriptio
       member,
       pin: pinOfTheEnd(pin, member),
       description: null,
+      label: null,
       annotations: {},
       stream_facts_words: [],
       value_address: null,

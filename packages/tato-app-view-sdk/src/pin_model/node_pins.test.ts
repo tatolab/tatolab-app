@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { nodePinCodeName, nodePinLabel, nodePinRowKey, pinGroupCountWords, readableName, pinGroupElementWords, nodePinsShown, openBundlesOfTheMetadata, openBundlesWith, pinEndOfTheRowKey, rowKeyOfTheLinkEnd, type NodePin } from "./node_pins.js";
 
 function aPin(name: string, member: string | null, bundle: NodePin["bundle"] = null): NodePin {
-  return { name, member, pin: null, description: null, annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, bundle, slot: null };
+  return { name, member, pin: null, description: null, annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, bundle, slot: null };
 }
 
 const LEFT = aPin("levels", "left");
@@ -71,4 +71,11 @@ test("a row is labelled by the name its pin goes by in code, as a person reads i
   const ofAnElement = { ...aPin("layers.1.picture", null), slot: { kind: "element", group: "layers", slot: 1, pin: "picture_in" } } as const;
   expect(nodePinLabel(ofAnElement)).toBe("Picture in");
   expect(nodePinCodeName(ofAnElement)).toBe("picture_in");
+});
+
+test("a row is labelled by the label its node's author gives the pin, its name in words where the author gives none", () => {
+  const labelled: NodePin = { ...aPin("output_pool_rotation_depth", null), label: "Frame pool size" };
+  expect(nodePinLabel(labelled)).toBe("Frame pool size");
+  expect(nodePinCodeName(labelled)).toBe("output_pool_rotation_depth");
+  expect(nodePinLabel({ ...labelled, label: null })).toBe("Output pool rotation depth");
 });
