@@ -235,10 +235,10 @@ g[data-pin-type="untyped"] { --node-graph-pin-colour: var(--studio-graph-link); 
 /* A link the runtime warns of is amber, and never blocked; one that failed stays red. */
 g[data-warned] .node-graph-link:not(.node-graph-link-failed) { stroke: var(--warn); }
 .node-graph-link-failed { stroke: var(--danger); stroke-width: 2.5; }
-/* A failed link's cross, at its middle: a white cross on solid red, ringed in the canvas's colour so it reads over the wire. */
+/* A failed link's cross, at its middle: a white cross on a solid red badge, ringed in the canvas's colour so it reads over the wire. */
 .node-graph-link-failed-mark { pointer-events: none; }
-.node-graph-link-failed-mark circle { fill: var(--danger-solid); stroke: var(--studio-area); stroke-width: 1.5; }
-.node-graph-link-failed-mark path { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-linecap: round; }
+.node-graph-link-failed-mark rect { fill: var(--danger-solid); stroke: var(--studio-area); stroke-width: 1.5; }
+.node-graph-link-failed-mark path { fill: none; stroke: var(--on-brand); stroke-width: 1.6; stroke-linecap: round; }
 
 .node-graph-link-selected { stroke-width: 3.4; filter: drop-shadow(0 0 2px var(--studio-graph-card-selected)); }
 

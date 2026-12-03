@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { expect, test } from "vitest";
-import { NODE_GRAPH_WIRE_CLEARANCE, layNodeGraphWireRoutes, nodeGraphWirePath, type NodeGraphWireEnds, type NodeGraphWireObstacle, type NodeGraphWireRoute } from "./node_graph_wire_routing";
+import { NODE_GRAPH_WIRE_CLEARANCE, layNodeGraphWireRoutes, nodeGraphWireMarkPoint, nodeGraphWirePath, type NodeGraphWireEnds, type NodeGraphWireObstacle, type NodeGraphWireRoute } from "./node_graph_wire_routing";
 
 /** A card 180 wide and 80 tall with its top-left corner at (`x`, `y`). */
 const card = (x: number, y: number): NodeGraphWireObstacle => ({ x, y, width: 180, height: 80 });
@@ -114,4 +114,12 @@ test("a_graph_with_more_wires_than_one_slice_routes_every_wire", async () => {
   const routes = await routeNodeGraphWires(obstacles, wires);
   expect(routes.size).toBe(wires.length);
   for (const route of routes.values()) expect(obstacles.some((obstacle) => passesThrough(route, obstacle))).toBe(false);
+});
+
+test("a mark on a routed wire sits at the middle of its longest straight run, never at a rounded corner", () => {
+  expect(nodeGraphWireMarkPoint([{ x: 0, y: 0 }, { x: 80, y: 0 }, { x: 80, y: 40 }, { x: 100, y: 40 }])).toEqual({ x: 40, y: 0 });
+  expect(nodeGraphWireMarkPoint([{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 30, y: 30 }, { x: 60, y: 30 }])).toEqual({ x: 15, y: 0 });
+  expect(nodeGraphWireMarkPoint([{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 50 }])).toEqual({ x: 0, y: 25 });
+  expect(nodeGraphWireMarkPoint([{ x: 7, y: 9 }])).toEqual({ x: 7, y: 9 });
+  expect(nodeGraphWireMarkPoint([])).toBeNull();
 });

@@ -2,7 +2,7 @@ import { BaseEdge, getBezierPath, type EdgeProps } from "@xyflow/react";
 import { cn } from "cn";
 import { useContext } from "react";
 import { NodeGraphWireRoutesContext, type NodeGraphLinkFlowEdge } from "./support/node_graph_flow_elements";
-import { nodeGraphWirePath, type NodeGraphWireRoute } from "./support/node_graph_wire_routing";
+import { nodeGraphWireMarkPoint, nodeGraphWirePath, type NodeGraphWireRoute } from "./support/node_graph_wire_routing";
 
 /** Whether `route` runs between the two ends React Flow draws the link at now, so it is not a route laid before a card moved. */
 function runsBetween(route: NodeGraphWireRoute, sourceX: number, sourceY: number, targetX: number, targetY: number): boolean {
@@ -10,23 +10,6 @@ function runsBetween(route: NodeGraphWireRoute, sourceX: number, sourceY: number
   const last = route.at(-1);
   const isAt = (point: { x: number; y: number } | undefined, x: number, y: number) => point !== undefined && Math.abs(point.x - x) < 0.5 && Math.abs(point.y - y) < 0.5;
   return isAt(first, sourceX, sourceY) && isAt(last, targetX, targetY);
-}
-
-/** The point halfway along `route`, measured along its segments. */
-function halfwayAlong(route: NodeGraphWireRoute): { x: number; y: number } | null {
-  const segments = route.slice(1).map((end, index) => {
-    const start = route[index] ?? end;
-    return { start, end, length: Math.hypot(end.x - start.x, end.y - start.y) };
-  });
-  let lengthLeft = segments.reduce((total, segment) => total + segment.length, 0) / 2;
-  for (const { start, end, length } of segments) {
-    if (lengthLeft <= length) {
-      const along = length === 0 ? 0 : lengthLeft / length;
-      return { x: start.x + (end.x - start.x) * along, y: start.y + (end.y - start.y) * along };
-    }
-    lengthLeft -= length;
-  }
-  return route[0] ?? null;
 }
 
 /**
@@ -52,7 +35,7 @@ export function NodeGraphLinkView({
   const [curvePath, curveMiddleX, curveMiddleY] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, curvature: 0.4 });
   const linkPath = isRouted ? nodeGraphWirePath(route) : curvePath;
   const { look, description, warning_words: warningWords } = data.graphLink;
-  const failedMarkAt = look !== "failed" ? null : isRouted ? halfwayAlong(route) : { x: curveMiddleX, y: curveMiddleY };
+  const failedMarkAt = look !== "failed" ? null : isRouted ? nodeGraphWireMarkPoint(route) : { x: curveMiddleX, y: curveMiddleY };
   return (
     <g
       data-node-graph-link={data.graphLink.link_id}
@@ -71,7 +54,7 @@ export function NodeGraphLinkView({
       />
       {failedMarkAt !== null && (
         <g className="node-graph-link-failed-mark" transform={`translate(${failedMarkAt.x} ${failedMarkAt.y})`} aria-hidden data-node-graph-link-failed-mark="">
-          <circle r={7} />
+          <rect x={-6.5} y={-6.5} width={13} height={13} rx={3} />
           <path d="M -2.5 -2.5 L 2.5 2.5 M 2.5 -2.5 L -2.5 2.5" />
         </g>
       )}
