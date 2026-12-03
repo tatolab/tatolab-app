@@ -1,4 +1,4 @@
-import { NO_VALUE_WORDS, type ControlledPin, type InputControlElement } from "@tatolab/tato-app-view-sdk/node_ui";
+import { noValueWords, type InputControlElement } from "@tatolab/tato-app-view-sdk/node_ui";
 import type { BuiltInPinTypeName, PinType } from "@tatolab/tato-app-view-sdk/pin_types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import BooleanCheckbox from "../node_ui/boolean_checkbox.ts";
@@ -25,9 +25,9 @@ customElements.define("tato-studio-unset-text_line-test", TextLine);
 customElements.define("tato-studio-unset-vector_xy_pad-test", VectorXyPad);
 
 /** `control` mounted as the host mounts one, shown `value` first and then set back to unset, as an undo to no value does. */
-function setBackToUnset<Control extends InputControlElement<BuiltInPinTypeName>>(control: Control, pinType: PinType, value: unknown): Control {
-  const pin = { declaration: { input_name: "input", label: "input", pin_type: pinType, annotations: {}, may_be_unset: true }, surface: "properties", studio: NO_STUDIO_CALLS } as ControlledPin<BuiltInPinTypeName>;
-  control.pin = pin;
+function setBackToUnset<Control extends HTMLElement & Pick<InputControlElement<BuiltInPinTypeName>, "state"> & { pin: unknown; value: unknown }>(control: Control, pinType: PinType, value: unknown, annotations: Record<string, unknown> = {}): Control {
+  const pin = { declaration: { input_name: "input", label: "input", pin_type: pinType, annotations, may_be_unset: true }, surface: "properties", studio: NO_STUDIO_CALLS };
+  control.pin = pin as Control["pin"];
   control.state = "editable";
   control.value = value as Control["value"];
   document.body.append(control);
@@ -40,17 +40,27 @@ afterEach(() => {
 });
 
 describe("a control whose input is set back to unset", () => {
-  it("empties a number field, with None in it, and a step from there gives the input a value again", () => {
-    const control = setBackToUnset(new FloatNumber(), { type: "float" }, 48000);
+  it("empties a number field, with None in it, and a step from there starts at the range's minimum", () => {
+    const control = setBackToUnset(new FloatNumber(), { type: "float" }, 48000, { range: { minimum: 2, maximum: 10 }, step: 0.5 });
     const words = partOf<HTMLInputElement>(control, ".field input");
     expect(words.value).toBe("");
-    expect(words.placeholder).toBe(NO_VALUE_WORDS);
+    expect(words.placeholder).toBe(noValueWords());
 
     const fired = eventsFiredBy(control);
     words.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
     expect(fired.at(-1)?.name).toBe("change");
     expect(words.placeholder).toBe("");
+    expect(Number(words.value)).toBe(2.5);
+  });
+
+  it("puts None back when the host makes it read only mid-turn of a wheel that began with no value", () => {
+    const control = setBackToUnset(new FloatNumber(), { type: "float" }, 48000, { range: { minimum: 2, maximum: 10 }, step: 0.5 });
+    const words = partOf<HTMLInputElement>(control, ".field input");
+    words.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true }));
     expect(words.value).not.toBe("");
+    control.state = "read_only";
+    expect(words.value).toBe("");
+    expect(words.placeholder).toBe(noValueWords());
   });
 
   it("empties every field of a value made of numbers", () => {
@@ -62,7 +72,7 @@ describe("a control whose input is set back to unset", () => {
 
   it("names None on a dial, not the number it held", () => {
     const control = setBackToUnset(new FloatDial(), { type: "float" }, 0.5);
-    expect(partOf<HTMLOutputElement>(control, ".slider-words").value).toBe(NO_VALUE_WORDS);
+    expect(partOf<HTMLOutputElement>(control, ".slider-words").value).toBe(noValueWords());
     expect(partOf(control, ".dial-knob").hasAttribute("aria-valuenow")).toBe(false);
   });
 
@@ -72,33 +82,45 @@ describe("a control whose input is set back to unset", () => {
     expect(box.indeterminate).toBe(true);
   });
 
-  it("shows a switch as mixed", () => {
+  it("shows a switch as neither off nor on, and says None", () => {
     const control = setBackToUnset(new BooleanSwitch(), { type: "boolean" }, true);
-    expect(partOf(control, "[role=switch]").getAttribute("aria-checked")).toBe("mixed");
+    const knob = partOf(control, "[role=switch]");
+    expect(knob.getAttribute("aria-checked")).toBe("false");
+    expect(knob.hasAttribute("data-holds-no-value")).toBe(true);
+    expect(knob.getAttribute("aria-description")).toBe(noValueWords());
   });
 
   it("empties a text field, with None in it", () => {
     const words = partOf<HTMLInputElement>(setBackToUnset(new TextLine(), { type: "string" }, "Live"), "input");
     expect(words.value).toBe("");
-    expect(words.placeholder).toBe(NO_VALUE_WORDS);
+    expect(words.placeholder).toBe(noValueWords());
   });
 
   it("names None on a menu, not the option it held", async () => {
     const control = setBackToUnset(new MenuChoice(), { type: "menu", option_names: ["fit", "fill"] }, "fill");
-    await vi.waitFor(() => expect(control.textContent).toContain(NO_VALUE_WORDS));
+    await vi.waitFor(() => expect(control.textContent).toContain(noValueWords()));
     expect(control.textContent).not.toContain("fill");
   });
 
-  it("clears a colour's swatch and its hex", () => {
+  it("slashes a colour's swatch and clears its hex", () => {
     const control = setBackToUnset(new ColorSwatch(), { type: "color" }, { red: 1, green: 0.6, blue: 0.2, alpha: 1 });
-    expect(partOf(control, ".swatch").style.getPropertyValue("--swatch-colour")).toBe("transparent");
+    expect(partOf(control, ".swatch").hasAttribute("data-holds-no-value")).toBe(true);
     const words = partOf<HTMLInputElement>(control, ".field input");
     expect(words.value).toBe("");
-    expect(words.placeholder).toBe(NO_VALUE_WORDS);
+    expect(words.placeholder).toBe(noValueWords());
+  });
+
+  it("gives an unset colour black when #000000 is typed, though black is where a pick starts", () => {
+    const control = setBackToUnset(new ColorSwatch(), { type: "color" }, { red: 1, green: 0.6, blue: 0.2, alpha: 1 });
+    const words = partOf<HTMLInputElement>(control, ".field input");
+    const fired = eventsFiredBy(control);
+    words.value = "#000000";
+    words.dispatchEvent(new Event("blur"));
+    expect(fired.at(-1)?.name).toBe("change");
   });
 
   it("names None on an XY pad", () => {
-    const control = setBackToUnset(new VectorXyPad(), { type: "vector", component_count: 2 }, { x: 0.5, y: 0.5 });
-    expect(control.shadowRoot?.textContent ?? control.textContent).toContain(NO_VALUE_WORDS);
+    const control = setBackToUnset(new VectorXyPad(), { type: "vector", component_count: "two" }, { x: 0.5, y: 0.5 });
+    expect(control.shadowRoot?.textContent ?? control.textContent).toContain(noValueWords());
   });
 });

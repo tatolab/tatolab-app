@@ -4,7 +4,7 @@
 // words the field held when it was focused and fires nothing. A value the host sets while words are
 // being typed waits until the field is left.
 
-import { NO_VALUE_WORDS, fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
+import { noValueWords, fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
 import controlStyles from "@tatolab/tato-app-view-sdk/node_ui/input_control.css" with { type: "css" };
 
 /** One line of text for a String input. */
@@ -41,7 +41,7 @@ export default class TextLine extends HTMLElement implements InputControlElement
   /** An input that holds no value shows empty words with "None" in them. */
   set value(value: string | null) {
     this.#value = value ?? "";
-    this.#words.placeholder = value === null ? NO_VALUE_WORDS : "";
+    this.#words.placeholder = value === null ? noValueWords() : "";
     if (this.#wordsAtTheFocus === null) this.#words.value = this.#value;
   }
 

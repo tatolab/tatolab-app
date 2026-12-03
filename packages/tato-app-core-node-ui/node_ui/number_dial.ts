@@ -7,7 +7,7 @@
 // value the drag began at and no `change`.
 // It is not an element: a control builds one into its shadow root and fires what it reports.
 
-import { NO_VALUE_WORDS, type InputControlEventName } from "@tatolab/tato-app-view-sdk/node_ui";
+import { noValueWords, type InputControlEventName } from "@tatolab/tato-app-view-sdk/node_ui";
 import type { PinAnnotations } from "@tatolab/tato-app-view-sdk/pin_types";
 
 /** The range a dial spans when its input states none or only one end: a Float's whole span, or a hundred whole numbers. */
@@ -79,6 +79,8 @@ interface DialDrag {
   readonly pointer_id: number;
   readonly start_y: number;
   readonly value_at_the_start: number;
+  /** Whether the input held no value when the drag began, which an interrupted drag puts back. */
+  readonly held_no_value_at_the_start: boolean;
   /** Whether the drag has moved the number, so its release is a `change`. */
   moved: boolean;
 }
@@ -90,7 +92,7 @@ export class NumberDial {
   readonly #shape: NumberDialShape;
   #span: SettledNumberSpan;
   #value = 0;
-  /** Whether the input holds no value, which the dial shows as "None" with its knob at the range's lowest end; a turn starts from `#value`. */
+  /** Whether the input holds no value, which the dial shows as "None" with its knob at the range's lowest end, where a turn then starts. */
   #holdsNoValue = false;
   #editable = false;
   #drag: DialDrag | null = null;
@@ -129,7 +131,7 @@ export class NumberDial {
   /** Shows `value`, the number the host sets: the knob held to its range on screen, the number as stored; `null`, an input that holds none, shows "None". */
   showTheNumber(value: number | null): void {
     this.#holdsNoValue = value === null;
-    if (value !== null) this.#value = value;
+    this.#value = value ?? this.#span.minimum;
     this.#show();
   }
 
@@ -147,7 +149,7 @@ export class NumberDial {
     if (drag === null) return;
     this.#drag = null;
     if (!drag.moved) return;
-    this.showTheNumber(drag.value_at_the_start);
+    this.showTheNumber(drag.held_no_value_at_the_start ? null : drag.value_at_the_start);
     this.#shape.report("input", drag.value_at_the_start);
   }
 
@@ -156,7 +158,7 @@ export class NumberDial {
     pointerEvent.preventDefault();
     this.#knob.focus();
     this.#knob.setPointerCapture?.(pointerEvent.pointerId);
-    this.#drag = { pointer_id: pointerEvent.pointerId, start_y: pointerEvent.clientY, value_at_the_start: this.#value, moved: false };
+    this.#drag = { pointer_id: pointerEvent.pointerId, start_y: pointerEvent.clientY, value_at_the_start: this.#value, held_no_value_at_the_start: this.#holdsNoValue, moved: false };
   }
 
   #dragged(pointerEvent: PointerEvent): void {
@@ -194,7 +196,7 @@ export class NumberDial {
     if (target === undefined) return;
     keyEvent.preventDefault();
     const value = this.#onTheSpan(target);
-    if (value === this.#value) return;
+    if (value === this.#value && !this.#holdsNoValue) return;
     this.showTheNumber(value);
     this.#shape.report("input", value);
     this.#shape.report("change", value);
@@ -214,7 +216,7 @@ export class NumberDial {
     const heldValue = this.#holdsNoValue ? minimum : Math.min(maximum, Math.max(minimum, this.#value));
     const share = maximum > minimum ? (heldValue - minimum) / (maximum - minimum) : 0;
     this.#knob.style.setProperty("--dial-turn", `${(share * 2 - 1) * MARK_TURN_AT_THE_ENDS}deg`);
-    const words = this.#holdsNoValue ? NO_VALUE_WORDS : numberWithItsUnit(this.#value, decimals, unit);
+    const words = this.#holdsNoValue ? noValueWords() : numberWithItsUnit(this.#value, decimals, unit);
     if (this.#holdsNoValue) this.#knob.removeAttribute("aria-valuenow");
     else this.#knob.setAttribute("aria-valuenow", String(this.#value));
     this.#knob.setAttribute("aria-valuetext", words);

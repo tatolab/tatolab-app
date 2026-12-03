@@ -11,7 +11,7 @@
 
 import { PropertyAssetField } from "@tatolab/tato-app-view-sdk/design_system/property_fields";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
-import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState, type NodeUiElementHost } from "@tatolab/tato-app-view-sdk/node_ui";
+import { noValueWords, fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState, type NodeUiElementHost } from "@tatolab/tato-app-view-sdk/node_ui";
 import controlStyles from "@tatolab/tato-app-view-sdk/node_ui/input_control.css" with { type: "css" };
 import type { AssetPinValue, ProjectAssetMedia } from "@tatolab/tato-app-view-sdk/pin_types";
 import type { ProjectAsset, ProjectAssetsReading } from "@tatolab/tato-app-view-sdk/studio_readings";
@@ -143,7 +143,7 @@ export default class AssetField extends HTMLElement implements InputControlEleme
   /** The value in words: the path of the asset it names, or on a node its file name, its UUID where the project lists no such asset, and None for none. */
   #words(): string {
     const chosen = this.#chosen;
-    if (chosen === null) return "None";
+    if (chosen === null) return noValueWords();
     const path = this.#chosenAsset()?.path ?? null;
     if (path === null) return chosen.asset;
     return this.#isOnANode ? (path.split("/").at(-1) ?? path) : path;

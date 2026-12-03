@@ -7,7 +7,7 @@
 // taken off. In Properties the menu is its input's whole pill.
 
 import { PropertyChoiceField } from "@tatolab/tato-app-view-sdk/design_system/property_fields";
-import { NO_VALUE_WORDS, fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
+import { noValueWords, fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
 import controlStyles from "@tatolab/tato-app-view-sdk/node_ui/input_control.css" with { type: "css" };
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -73,7 +73,7 @@ export default class MenuChoice extends HTMLElement implements InputControlEleme
     this.#partRoot?.render(
       createElement(PropertyChoiceField, {
         fieldId: this.#fieldId,
-        words: this.#chosen === "" ? NO_VALUE_WORDS : this.#chosen,
+        words: this.#chosen === "" ? noValueWords() : this.#chosen,
         label: this.#label,
         fillsThePill: true,
         choices: this.#editable ? this.#optionNames.map((optionName) => ({ words: optionName, onChosen: () => this.#optionChosen(optionName) })) : undefined,

@@ -10,7 +10,7 @@
 // taken off, and opens over the page, where the design system's stylesheet applies.
 
 import { ColourPickerDialog, isAHexColourWithAlpha } from "@tatolab/tato-app-view-sdk/design_system/colour_picker_dialog";
-import { NO_VALUE_WORDS, fireInputControlCancel, fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
+import { noValueWords, fireInputControlCancel, fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
 import controlStyles from "@tatolab/tato-app-view-sdk/node_ui/input_control.css" with { type: "css" };
 import type { ColorPinValue } from "@tatolab/tato-app-view-sdk/pin_types";
 import { createElement } from "react";
@@ -92,7 +92,7 @@ export default class ColorSwatch extends HTMLElement implements InputControlElem
     this.#words.setAttribute("aria-label", `${declaration.label} hex`);
   }
 
-  /** An input that holds no value shows a clear swatch and "None" in place of its hex; a colour picked starts from black. */
+  /** An input that holds no value shows a slashed swatch and "None" in place of its hex; a colour picked starts from black. */
   set value(colour: ColorPinValue | null) {
     this.#holdsNoValue = colour === null;
     this.#colour = colour ?? { red: 0, green: 0, blue: 0, alpha: 1 };
@@ -204,7 +204,7 @@ export default class ColorSwatch extends HTMLElement implements InputControlElem
     const typed = this.#words.value.trim();
     if (this.#editable && isAHexColourWithAlpha(typed)) {
       const committed = colourOfTheHex(typed.toLowerCase(), this.#colour.alpha);
-      if (!isTheSameColour(committed, this.#colour)) {
+      if (!isTheSameColour(committed, this.#colour) || this.#holdsNoValue) {
         this.#colour = committed;
         this.#holdsNoValue = false;
         fireInputControlEvent(this, "change", committed);
@@ -216,8 +216,9 @@ export default class ColorSwatch extends HTMLElement implements InputControlElem
   /** Shows `colour` on the swatch and in the hex value; a colour the host sets leaves words being typed as they are. */
   #show(colour: ColorPinValue, { over_typed_words }: { over_typed_words: boolean } = { over_typed_words: true }): void {
     const hex = hexOf(colour, true);
-    this.#swatch.style.setProperty("--swatch-colour", this.#holdsNoValue ? "transparent" : hex);
-    this.#words.placeholder = this.#holdsNoValue ? NO_VALUE_WORDS : "";
+    this.#swatch.style.setProperty("--swatch-colour", hex);
+    this.#swatch.toggleAttribute("data-holds-no-value", this.#holdsNoValue);
+    this.#words.placeholder = this.#holdsNoValue ? noValueWords() : "";
     if (over_typed_words || this.shadowRoot?.activeElement !== this.#words) this.#words.value = this.#holdsNoValue ? "" : hex;
   }
 }
