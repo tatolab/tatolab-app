@@ -1,23 +1,24 @@
 // The graphs `?main_graph=` names `main` to hold in place of Pulse Stage's own graph: the one recorded
-// from streamlib's every-pin-kind sample, that graph with a stand-in warned link, a stand-in node with bundle
+// from streamlib's every-pin-kind sample, that graph with a stand-in warned link, a stand-in failed link, a stand-in node with bundle
 // pins, a stand-in value input a link feeds, a stand-in Make Bundle choosing among its stream's bundles, a
 // stand-in Alpha Over Compositor whose layers pin group holds two wired slots, a stand-in Halftone Compute
 // whose pins have long names, and the large graph of the canvas measurements.
 
 import { largeMockStreamGraph } from "./mock_large_stream_graph";
-import { MOCK_RECORDED_NODE_TYPES, mockEveryPinKindGraphWithAStandInBundleNode, mockEveryPinKindGraphWithAStandInCompositor, mockEveryPinKindGraphWithAStandInHalftone, mockEveryPinKindGraphWithAStandInWarnedLink, mockEveryPinKindGraphWithAStandInWiredConfigInput, mockRecordedGraphOfTheEveryPinKindSample, standInHalftoneComputeDescribed } from "./mock_recordings";
+import { MOCK_RECORDED_NODE_TYPES, mockEveryPinKindGraphWithAStandInBundleNode, mockEveryPinKindGraphWithAStandInCompositor, mockEveryPinKindGraphWithAStandInHalftone, mockEveryPinKindGraphWithAStandInFailedLink, mockEveryPinKindGraphWithAStandInWarnedLink, mockEveryPinKindGraphWithAStandInWiredConfigInput, mockRecordedGraphOfTheEveryPinKindSample, standInHalftoneComputeDescribed } from "./mock_recordings";
 import type { MockRecordedNodeTypes } from "./mock_recordings";
 import { mockEveryPinKindGraphWithAStandInMakeBundle } from "./mock_make_bundle_stand_in";
 import type { MockStreamGraph } from "./mock_stream_fixtures";
 import type { NodeTypeDescription } from "../src/shared/tatolab_backend_contract";
 
 /** What `?main_graph=` names `main` to hold in place of Pulse Stage's own graph. */
-export type MockMainGraph = "every_pin_kind" | "every_pin_kind_with_a_warned_link" | "every_pin_kind_with_a_bundle" | "every_pin_kind_with_a_wired_config_input" | "every_pin_kind_with_a_make_bundle" | "every_pin_kind_with_a_compositor" | "every_pin_kind_with_long_pin_names" | "large";
+export type MockMainGraph = "every_pin_kind" | "every_pin_kind_with_a_warned_link" | "every_pin_kind_with_a_failed_link" | "every_pin_kind_with_a_bundle" | "every_pin_kind_with_a_wired_config_input" | "every_pin_kind_with_a_make_bundle" | "every_pin_kind_with_a_compositor" | "every_pin_kind_with_long_pin_names" | "large";
 
 /** A fresh copy of each graph `?main_graph=` names. */
 const MOCK_MAIN_GRAPH_MADE: Record<MockMainGraph, () => MockStreamGraph> = {
   every_pin_kind: mockRecordedGraphOfTheEveryPinKindSample,
   every_pin_kind_with_a_warned_link: mockEveryPinKindGraphWithAStandInWarnedLink,
+  every_pin_kind_with_a_failed_link: mockEveryPinKindGraphWithAStandInFailedLink,
   every_pin_kind_with_a_bundle: mockEveryPinKindGraphWithAStandInBundleNode,
   every_pin_kind_with_a_wired_config_input: mockEveryPinKindGraphWithAStandInWiredConfigInput,
   every_pin_kind_with_a_make_bundle: mockEveryPinKindGraphWithAStandInMakeBundle,
@@ -36,6 +37,7 @@ export function mapEachMockMainGraph<Made>(made: (graph: MockStreamGraph) => Mad
   return {
     every_pin_kind: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind()),
     every_pin_kind_with_a_warned_link: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind_with_a_warned_link()),
+    every_pin_kind_with_a_failed_link: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind_with_a_failed_link()),
     every_pin_kind_with_a_bundle: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind_with_a_bundle()),
     every_pin_kind_with_a_wired_config_input: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind_with_a_wired_config_input()),
     every_pin_kind_with_a_make_bundle: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind_with_a_make_bundle()),

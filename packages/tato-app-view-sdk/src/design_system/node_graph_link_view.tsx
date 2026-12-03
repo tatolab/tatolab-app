@@ -2,7 +2,7 @@ import { BaseEdge, getBezierPath, type EdgeProps } from "@xyflow/react";
 import { cn } from "cn";
 import { useContext } from "react";
 import { NodeGraphWireRoutesContext, type NodeGraphLinkFlowEdge } from "./support/node_graph_flow_elements";
-import { nodeGraphWirePath, type NodeGraphWireRoute } from "./support/node_graph_wire_routing";
+import { nodeGraphWireMarkPoint, nodeGraphWirePath, type NodeGraphWireRoute } from "./support/node_graph_wire_routing";
 
 /** Whether `route` runs between the two ends React Flow draws the link at now, so it is not a route laid before a card moved. */
 function runsBetween(route: NodeGraphWireRoute, sourceX: number, sourceY: number, targetX: number, targetY: number): boolean {
@@ -14,7 +14,8 @@ function runsBetween(route: NodeGraphWireRoute, sourceX: number, sourceY: number
 
 /**
  * A link on the canvas, drawn in the colour of the pin it starts from and in its look, amber while the runtime warns of
- * it. It runs along its route around the cards in its way, or as a curve while it has none, as when a card it joins is
+ * it, and red with a cross at its middle when it failed, so a failed link stands out from a working one by more than its
+ * colour. It runs along its route around the cards in its way, or as a curve while it has none, as when a card it joins is
  * dragged or a card covers one of its pins.
  */
 export function NodeGraphLinkView({
@@ -31,10 +32,10 @@ export function NodeGraphLinkView({
   const route = useContext(NodeGraphWireRoutesContext).get(id);
   if (data === undefined) return null;
   const isRouted = route !== undefined && runsBetween(route, sourceX, sourceY, targetX, targetY);
-  const linkPath = isRouted
-    ? nodeGraphWirePath(route)
-    : getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, curvature: 0.4 })[0];
+  const [curvePath, curveMiddleX, curveMiddleY] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, curvature: 0.4 });
+  const linkPath = isRouted ? nodeGraphWirePath(route) : curvePath;
   const { look, description, warning_words: warningWords } = data.graphLink;
+  const failedMarkAt = look !== "failed" ? null : isRouted ? nodeGraphWireMarkPoint(route) : { x: curveMiddleX, y: curveMiddleY };
   return (
     <g
       data-node-graph-link={data.graphLink.link_id}
@@ -51,6 +52,12 @@ export function NodeGraphLinkView({
         interactionWidth={14}
         className={cn("node-graph-link", `node-graph-link-${look}`, selected === true && "node-graph-link-selected")}
       />
+      {failedMarkAt !== null && (
+        <g className="node-graph-link-failed-mark" transform={`translate(${failedMarkAt.x} ${failedMarkAt.y})`} aria-hidden data-node-graph-link-failed-mark="">
+          <rect x={-6.5} y={-6.5} width={13} height={13} rx={3} />
+          <path d="M -2.5 -2.5 L 2.5 2.5 M 2.5 -2.5 L -2.5 2.5" />
+        </g>
+      )}
     </g>
   );
 }

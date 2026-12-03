@@ -8,6 +8,7 @@ import { NodeGraphLinkView } from "./node_graph_link_view";
 import type { NodePin } from "../pin_model/node_pins";
 import type { NodeGraphCanvasEditing, NodeGraphCanvasNode, NodeGraphCardKind } from "./support/node_graph_canvas_contract";
 import { putTheNodeTypeOnTheDrag } from "./support/node_type_drag";
+import { NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
 import { NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS, NODE_GRAPH_CARD_LIVE_OUTPUT_SHOWN_AFTER_RESTING_MS } from "./support/use_node_graph_card_live_output";
 
 afterEach(cleanup);
@@ -730,6 +731,61 @@ describe("a pin's mark and a link outside a card", () => {
       </svg>,
     );
     expect(container.querySelector('[data-node-graph-link="L1"]')?.getAttribute("data-pin-type")).toBe("float");
+  });
+
+  it.each([
+    ["failed", true],
+    ["carrying", false],
+    ["waiting", false],
+    ["ending", false],
+  ] as const)("marks a %s link with a failure mark at its middle: %s", (look, isMarked) => {
+    const { container } = render(
+      <svg>
+        <NodeGraphLinkView
+          id="L1"
+          source="a"
+          target="b"
+          sourceX={0}
+          sourceY={0}
+          targetX={100}
+          targetY={40}
+          sourcePosition={Position.Right}
+          targetPosition={Position.Left}
+          data={{ graphLink: { link_id: "L1", source_node_id: "a", source_pin: "out", source_member: null, target_node_id: "b", target_pin: "in", target_member: null, look, description: "a.out → b.in", warning_words: [] }, pin_type_key: "texture" }}
+        />
+      </svg>,
+    );
+    const mark = container.querySelector('[data-node-graph-link="L1"] [data-node-graph-link-failed-mark]');
+    expect(mark !== null).toBe(isMarked);
+    if (mark !== null) expect(mark.getAttribute("transform")).toBe("translate(50 20)");
+  });
+
+  it("puts a routed failed link's mark on the middle of its longest straight run, not at a corner", () => {
+    const route = [
+      { x: 0, y: 0 },
+      { x: 80, y: 0 },
+      { x: 80, y: 40 },
+      { x: 100, y: 40 },
+    ];
+    const { container } = render(
+      <NodeGraphWireRoutesContext value={new Map([["L1", route]])}>
+        <svg>
+          <NodeGraphLinkView
+            id="L1"
+            source="a"
+            target="b"
+            sourceX={0}
+            sourceY={0}
+            targetX={100}
+            targetY={40}
+            sourcePosition={Position.Right}
+            targetPosition={Position.Left}
+            data={{ graphLink: { link_id: "L1", source_node_id: "a", source_pin: "out", source_member: null, target_node_id: "b", target_pin: "in", target_member: null, look: "failed", description: "a.out → b.in", warning_words: [] }, pin_type_key: "texture" }}
+          />
+        </svg>
+      </NodeGraphWireRoutesContext>,
+    );
+    expect(container.querySelector("[data-node-graph-link-failed-mark]")?.getAttribute("transform")).toBe("translate(40 0)");
   });
 });
 

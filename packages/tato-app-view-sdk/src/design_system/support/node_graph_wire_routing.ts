@@ -428,3 +428,20 @@ export function nodeGraphWirePath(route: NodeGraphWireRoute, cornerRadius: numbe
   });
   return commands.join(" ");
 }
+
+/**
+ * Where a mark on the wire along `route` goes: the middle of its longest straight run, which `nodeGraphWirePath` draws straight
+ * whatever its corners' rounding, so the mark sits on the wire; the first segment's when runs tie, `null` for a route of no point.
+ */
+export function nodeGraphWireMarkPoint(route: NodeGraphWireRoute): NodeGraphPoint | null {
+  let longestRun: { start: NodeGraphPoint; end: NodeGraphPoint; length: number } | null = null;
+  for (let index = 1; index < route.length; index += 1) {
+    const start = route[index - 1];
+    const end = route[index];
+    if (start === undefined || end === undefined) continue;
+    const length = Math.hypot(end.x - start.x, end.y - start.y);
+    if (longestRun === null || length > longestRun.length) longestRun = { start, end, length };
+  }
+  if (longestRun === null) return route[0] ?? null;
+  return { x: (longestRun.start.x + longestRun.end.x) / 2, y: (longestRun.start.y + longestRun.end.y) / 2 };
+}
