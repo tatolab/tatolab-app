@@ -610,6 +610,18 @@ test("a_reload_listed_preparing_then_running_reopens_the_port_once", async () =>
   expect(waits).toHaveLength(1);
 });
 
+test("a_stream_listed_closing_then_closed_is_not_reopened", async () => {
+  const { runtimePortViewers, waits } = harness();
+  const windowShowingPortViewers = new FakeWindowShowingPortViewers();
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers);
+
+  runtimePortViewers.noticeStatus({ streams: [listedStudioStream("closing", "action-close")] });
+  runtimePortViewers.noticeStatus({ streams: [listedStudioStream("closed", null)] });
+
+  expect(windowShowingPortViewers.portViewerEvents).toEqual([]);
+  expect(waits).toHaveLength(0);
+});
+
 test("a_stream_listed_running_throughout_keeps_its_runtime_viewer", async () => {
   const { runtimePortViewers, channelReaders, waits } = harness();
   const windowShowingPortViewers = new FakeWindowShowingPortViewers();

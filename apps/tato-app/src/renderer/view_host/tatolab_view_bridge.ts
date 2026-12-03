@@ -97,7 +97,7 @@ export class TatolabViewBridge {
     const decoded = decodeMessageFromTheView(event.data);
     if (Result.isFailure(decoded)) {
       const unreadAskId = askIdOfAnUnreadAsk(event.data);
-      if (unreadAskId !== null) this.send({ kind: "answered", ask_id: unreadAskId, answer: { kind: "refused", because: "Tato Studio does not serve this ask: the view was built for another version of Tato Studio." } });
+      if (unreadAskId !== null) this.send({ kind: "answered", ask_id: unreadAskId, answer: { kind: "refused", because: "Tato Studio could not read this ask, as when a view built for another version of Tato Studio asks for something it does not serve." } });
       return;
     }
     const message = decoded.success;

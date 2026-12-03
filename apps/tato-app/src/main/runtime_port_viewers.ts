@@ -154,12 +154,12 @@ export class RuntimePortViewers {
     );
   }
 
-  /** Open again each runtime viewer of a stream the runtime listed with a stream action working on it and now lists without one. A reload replaced the node it read, whose new channel the viewer held open does not carry. */
+  /** Open again each runtime viewer of a stream the runtime listed with a stream action working on it and now lists without one, unless it is now closed. A reload replaced the node it read, whose new channel the viewer held open does not carry. */
   noticeStatus(status: Pick<TatolabStatus, "streams">): void {
     for (const listedStream of status.streams ?? []) {
       if (aStreamActionReplacesTheNodesOf(listedStream)) {
         this.streamsSeenWhileTheirNodesWereReplaced.add(listedStream.stream);
-      } else if (this.streamsSeenWhileTheirNodesWereReplaced.delete(listedStream.stream)) {
+      } else if (this.streamsSeenWhileTheirNodesWereReplaced.delete(listedStream.stream) && listedStream.state !== "closed") {
         Effect.runFork(this.everyRuntimeViewerOfTheStreamReopened(listedStream.stream));
       }
     }

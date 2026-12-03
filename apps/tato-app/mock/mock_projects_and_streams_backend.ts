@@ -32,12 +32,14 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
   const { fixtures, assetsChangedWhileTheMockRuns, openProjectListeners, mockStudioViewsListedInTheProject, coverImageUrlsByFolder, mockFoldersOnDisk, rememberTheProjectAsOpenedLast, openTheProjectInTheMock, mockProjectFiles, graphTransactionsCommittedByIdempotencyKey, mockProjectTransactions, refuseWithoutAnOpenProject, loadedStreams, graphTargetsOfTheOpenProject, savedGraphTargetsOfTheOpenProject, commitGraphActions, graphEditGrounds, nodeTypesTheProjectGains, recordedNodeTypes, whyTheUndoIsRefused, applyingItsGraphOperations, pushEveryFollowedStreamGraphChanged, pushEachInputValueChanged, streamsWhoseGraphsAreFollowed, graphOfLoadedStream, listStreams, projectFolders, foldersHandedToTheWindow, projectFolderTheDialogChooses, refuseAFolderNotHandedToTheWindow, newProjectFolderTheRuntimeDraws, projectLoadsQueued, notHeldWords, cancelMockStreamAction, queueAMockProjectLoadThatFails, queueAMockProjectLoad, noRuntimeAnswersRefusal, removeMockProject, renameMockStream, createMockStreamInTheOpenProject, deleteMockStream, listedProjectFolderOf, isTheTerminalMissing, isTheLogFolderMissing, isNoProjectLoadHeld, mockTatolabOptions, mockPortViewers } = simulation;
   const replayedRefusals = new MockReplayedRefusals(mockTatolabOptions.replayedRefusal);
   /**
-   * A project opened from the Projects window queued to open on the mock runtime first, which runs it, as the main process does before its
-   * window shows: while the mock lists none of its streams open.
+   * A project opened from the Projects window queued on the mock runtime first, as the main process does before its window shows: opened
+   * while the mock lists none of its streams open, reloaded while a stream of it has failed, and left as it is while it runs.
    */
   const openTheMockProjectFromDiskOnTheRuntime = (folder: string): void => {
     if (!projectFolders.has(folder)) return;
-    if (projectAsListed(listStreams() ?? [], folder).running === "closed") queueAMockProjectLoad(folder, "open");
+    const project = projectAsListed(listStreams() ?? [], folder);
+    if (project.running === "closed") queueAMockProjectLoad(folder, "open");
+    else if (project.a_stream_has_failed) queueAMockProjectLoad(folder, "load");
   };
   return {
     listNodeTypes: async (projectDirectory) => {

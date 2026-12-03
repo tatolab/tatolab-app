@@ -462,7 +462,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
   it("answers an ask it cannot read, such as a recovery Studio no longer serves, as refused rather than leaving it unanswered", async () => {
     const { connection, recoveriesAsked } = await connectedView(DJ_DECK_MANIFEST, {});
     const connectionOfAnOlderView: { recoverTheProjectsStreams(projectFolder: string, recovery: string): Promise<unknown> } = connection;
-    expect(await connectionOfAnOlderView.recoverTheProjectsStreams("/set", "restart_the_playback")).toEqual({ kind: "refused", because: "Tato Studio does not serve this ask: the view was built for another version of Tato Studio." });
+    expect(await connectionOfAnOlderView.recoverTheProjectsStreams("/set", "restart_the_playback")).toEqual({ kind: "refused", because: "Tato Studio could not read this ask, as when a view built for another version of Tato Studio asks for something it does not serve." });
     expect(recoveriesAsked).toEqual([]);
   });
 
