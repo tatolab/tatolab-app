@@ -431,3 +431,47 @@ export function mockEveryPinKindGraphWithAStandInCompositor(): MockStreamGraph {
     ],
   };
 }
+
+/**
+ * A stand-in, since no recording holds a node whose pins have long names: the camera-halftone example's `HalftoneCompute`, placed
+ * as `halftone`, its ports named as that example's code names them, each value input reading its default.
+ */
+function standInHalftoneCompute(): MockGraphNode {
+  const valueInput = (name: string, type: "integer" | "float", value: number): MockGraphPort => ({
+    name,
+    family: null,
+    stream_facts: null,
+    values_checked: null,
+    pin: { pin_type: { type }, flow: "value" },
+    value_read: { value, comes_from: "default" },
+    takes_a_wire: true,
+  });
+  const texture: StreamGraphPortPin = { pin_type: { type: "texture" }, flow: "stream" };
+  return {
+    name: "halftone",
+    type: "nodes.halftone_compute:HalftoneCompute",
+    kind: "process",
+    state: "Running",
+    config: {},
+    pins: {},
+    input_defaults: { cell_size: 36, dot_boost: 0.81528, background_level: 0.119 },
+    input_ports: [
+      valueInput("cell_size", "integer", 36),
+      valueInput("dot_boost", "float", 0.81528),
+      valueInput("background_level", "float", 0.119),
+      { name: "camera_frame_from_upstream", family: "image", stream_facts: null, values_checked: null, pin: texture, value_read: null, takes_a_wire: true },
+    ],
+    output_ports: [{ name: "halftone_frame_to_downstream", family: "image", stream_facts: null, values_checked: null, pin: texture, value_read: null }],
+    studio: { ...NODE_STUDIO_FIELDS_NONE_SET },
+  };
+}
+
+/** The every-pin-kind sample's graph with the stand-in `halftone` beside it, `testpattern.video` linked into its `camera_frame_from_upstream`. */
+export function mockEveryPinKindGraphWithAStandInHalftone(): MockStreamGraph {
+  const graph = mockRecordedGraphOfTheEveryPinKindSample();
+  return {
+    ...graph,
+    nodes: [...graph.nodes, standInHalftoneCompute()],
+    links: [...graph.links, { id: "Lmockstandinhalftonecamera01", source_node: "testpattern", source_port: "video", target_node: "halftone", target_port: "camera_frame_from_upstream", state: "wired" }],
+  };
+}

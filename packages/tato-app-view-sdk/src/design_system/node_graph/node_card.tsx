@@ -1,11 +1,11 @@
 import { Handle, Position, useStore, useStoreApi, type NodeProps } from "@xyflow/react";
 import { cn } from "cn";
 import { ChevronDown, ChevronRight, Ellipsis, Plus, SquareX, TriangleAlert, type LucideIcon } from "lucide-react";
-import { Fragment, memo, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, memo, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode, type RefObject } from "react";
 import { inputAddressKey, type InputAddress } from "../../pin_model/node_inputs";
 import { nodeOfABody, takesAControl } from "../../pin_model/controlled_inputs";
 import { freeConversionWords } from "../../pin_model/node_input_link";
-import { elementSlotOfThePin, nodePinLabel, nodePinRowKey, nodePinRows, nodePinsShown, nodePinWordsBesideItsSlot, pinGroupElementWords, type NodePin, type NodePinRow } from "../../pin_model/node_pins";
+import { elementSlotOfThePin, nodePinCodeName, nodePinLabel, nodePinRowKey, nodePinRows, nodePinsShown, nodePinWordsBesideItsSlot, pinGroupElementWords, readableName, type NodePin, type NodePinRow } from "../../pin_model/node_pins";
 import { arrayElementMenuItems, type NodeGraphArrayEdit } from "../../pin_model/array_edits";
 import { IconButtonMenu, MenuItem } from "../menus";
 import { valueWords, wordsOfAValueOfNoType } from "../../pin_model/value_words";
@@ -13,6 +13,7 @@ import type { PinFlow, PinType } from "../../pin_type_readings";
 import { pinTypeKey, pinTypeWords, pinWords, type PinTypeKey } from "../../pin_model/pin_type_words";
 import { jsonTextOf, type StreamGraphPortPin } from "../../studio_readings";
 import { InputControlMount } from "../input_control_mount";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { NodeBodyMount } from "../node_body_mount";
 import { NodeGraphNodesFoundContext } from "../node_graph_find_bar";
 import { FULL_STRENGTH_FOCUS_RING_CLASS_NAMES } from "../support/full_strength_focus_ring";
@@ -23,11 +24,63 @@ import { useNodeGraphCardLiveOutputShown } from "../support/use_node_graph_card_
 import { NODE_GRAPH_CARD_FAILURE_WORDS_HEIGHT, NODE_GRAPH_CARD_HEADER_HEIGHT, NODE_GRAPH_CARD_PIN_ROWS_PADDING, NODE_GRAPH_PIN_ROW_HEIGHT } from "../support/node_graph_layout";
 import { isAPinSocketOfTheCardUnmeasured } from "../support/node_graph_pin_socket_measurement";
 
-/** What a pin shows while the pointer rests on it: its name, beside its slot on a pin of a pin group, its type and flow in words and the facts of its stream, then its description, then what the runtime marks on the link that feeds it: a conversion it makes for free, naming both types, and each warning in the runtime's words. */
-function nodeGraphPinTooltip(pin: NodePin): string {
-  const facts = [nodePinWordsBesideItsSlot(pin), pinWords(pin.pin), ...pin.stream_facts_words].join(" · ");
+/**
+ * What a pin's card says while the pointer rests on its row, as Unreal and Blender describe a pin: its label, the name it goes by
+ * in its node's code, its type and flow in words and the facts of its stream, its description, then what the runtime marks on the
+ * link that feeds it: a conversion it makes for free, naming both types, and each warning in the runtime's words.
+ */
+function NodeGraphPinCardWords({ pin }: { pin: NodePin }) {
   const freeConversion = freeConversionWords(pin.link, pin.pin);
-  return [facts, pin.description, freeConversion, ...(pin.link?.warnings ?? []).map((warning) => warning.words)].filter((line) => line !== null).join("\n");
+  const warnings = (pin.link?.warnings ?? []).map((warning) => warning.words);
+  return (
+    <div className="flex min-w-0 flex-col gap-2" data-node-graph-pin-card={nodePinRowKey(pin)}>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-fg">
+          <NodeGraphPinMark pin={pin.pin} />
+          <span className="min-w-0 break-words">{nodePinLabel(pin)}</span>
+        </span>
+        <span className="font-mono text-2xs break-all text-fg-3">{elementSlotOfThePin(pin) === null ? nodePinCodeName(pin) : nodePinWordsBesideItsSlot(pin)}</span>
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {[pinWords(pin.pin), ...pin.stream_facts_words].map((fact) => (
+          <span key={fact} className="rounded-sm bg-well px-1.5 text-[10px] leading-4 text-fg-2">
+            {fact}
+          </span>
+        ))}
+      </div>
+      {pin.description !== null && <p className="text-2xs leading-4 text-fg-2">{pin.description}</p>}
+      {freeConversion !== null && <p className="text-2xs leading-4 text-fg-2">{freeConversion}</p>}
+      {warnings.map((words) => (
+        <p key={words} className="flex gap-1.5 text-2xs leading-4 text-warn-text">
+          <TriangleAlert className="mt-0.5 size-3 shrink-0" strokeWidth={1.75} aria-hidden />
+          {words}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** How far from its row a pin's card opens: clear of the socket on the card's edge and the halo it grows while the pointer is on it. */
+const NODE_GRAPH_PIN_CARD_OFFSET_PX = 12;
+
+/**
+ * `row` opening its pin's card beside the node's card while the pointer rests on it, out to the left of an input and the right of
+ * an output, so it covers none of the card's other rows; none while `isShut`, as while a wire is dragged, when a socket says how
+ * the wire fits instead.
+ */
+function NodeGraphPinCardOfTheRow({ side, pin, isShut, row }: { side: "input" | "output"; pin: NodePin; isShut: boolean; row: ReactElement }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={row} disabled={isShut} />
+      <TooltipContent
+        side={side === "input" ? "left" : "right"}
+        sideOffset={NODE_GRAPH_PIN_CARD_OFFSET_PX}
+        className="node-graph-pin-card w-64 max-w-64 flex-col items-stretch gap-0 border border-line-strong bg-popover px-3 py-2.5 text-fg shadow-pop *:data-side:hidden"
+      >
+        <NodeGraphPinCardWords pin={pin} />
+      </TooltipContent>
+    </Tooltip>
+  );
 }
 
 /** The attributes a socket's shape and colour are picked by: its flow (round while it has none) and its type's key. */
@@ -77,7 +130,7 @@ function NodeGraphPinSocket({
       isConnectable={isEditable && takesNewWires}
       className="node-graph-pin"
       {...socketLookAttributes(pin.pin)}
-      title={wireFit?.words ?? nodeGraphPinTooltip(pin)}
+      title={wireFit?.words ?? undefined}
       data-wire-fit={wireFit?.outcome}
       data-stream-facts={pin.stream_facts_words.length === 0 ? undefined : pin.stream_facts_words.join(" · ")}
       data-linked={isLinked || undefined}
@@ -145,10 +198,10 @@ function NodeGraphNamedTypeWords({ pinType }: { pinType: PinType }) {
   );
 }
 
-/** A small mark beside a pin row's name, in `toneClassName`, saying `words` while the pointer rests on it and to a screen reader; `markAttributes` name what it marks. */
+/** A small mark beside a pin row's name, in `toneClassName`, saying `words` to a screen reader, as the pin's card says it while the pointer rests on the row; `markAttributes` name what it marks. */
 function NodeGraphPinRowMark({ icon: Icon, words, toneClassName, markAttributes }: { icon: LucideIcon; words: string; toneClassName: string; markAttributes: Record<`data-${string}`, string> }) {
   return (
-    <span className={cn("ml-1 flex shrink-0", toneClassName)} title={words} {...markAttributes}>
+    <span className={cn("ml-1 flex shrink-0", toneClassName)} {...markAttributes}>
       <Icon className="size-2.5" strokeWidth={2} aria-label={words} />
     </span>
   );
@@ -261,6 +314,7 @@ function NodeGraphCardHeaderAndPinRows({
   beforeABundlesName = () => null,
   afterAnArraysName = () => null,
   anElementsMenu = () => null,
+  isAWireDragged = false,
 }: {
   graphNode: NodeGraphCardFaceNode;
   /** What leads the header, as the canvas's button that collapses the card. */
@@ -275,6 +329,8 @@ function NodeGraphCardHeaderAndPinRows({
   afterAnArraysName?: (group: string, elementCount: number) => ReactNode;
   /** The menu at the end of an element's row, as the canvas's that removes, duplicates or moves it. */
   anElementsMenu?: (group: string, slot: number, elementCount: number) => ReactNode;
+  /** True while a wire is dragged on the canvas, when no pin's card opens, so a socket's words on how the wire fits are what shows. */
+  isAWireDragged?: boolean;
 }) {
   const rows = nodePinRows(nodePinsShown(graphNode.inputs), nodePinsShown(graphNode.outputs));
   const [foldedKeys, setFoldedKeys] = useState<ReadonlySet<string>>(() => new Set());
@@ -302,44 +358,42 @@ function NodeGraphCardHeaderAndPinRows({
       "data-node-graph-pin-group": pin.slot?.group,
       "data-node-graph-slot": elementSlotOfThePin(pin)?.slot,
     };
-    if (row.side === "output") {
-      return (
-        <div key={key} className={cn("relative col-start-4 flex items-center justify-end py-0.5 pr-3 text-2xs text-fg-2", pin.member !== null && "pr-6", isInAnElement && "pr-8")} {...rowAttributes}>
+    const rowElement =
+      row.side === "output" ? (
+        <div className={cn("relative col-start-4 flex items-center justify-end py-0.5 pr-3 text-2xs text-fg-2", pin.member !== null && "pr-6", isInAnElement && "pr-8")} {...rowAttributes}>
           <NodeGraphPinName side="output" pin={pin} />
           {pin.bundle !== null && beforeABundlesName("output", pin)}
           <NodeGraphFreeConversionWordsForAScreenReader pin={pin} />
           <NodeGraphLinkWarningMark pin={pin} />
           {takesASocket(pin) && socketOfThePin("output", pin, true)}
         </div>
-      );
-    }
-    return (
-      <div
-        key={key}
-        className={cn(
-          "relative items-center gap-x-2 gap-y-1 py-0.5 pl-3 text-2xs text-fg-2",
-          isInAnElement ? "flex pr-3 pl-8" : "col-span-2 col-start-1 grid grid-cols-subgrid",
-          pin.member !== null && "pl-6",
-        )}
-        data-node-graph-input-pill={pin.value_address === null ? undefined : pin.name}
-        data-pin-type={pin.value_address === null ? undefined : pinTypeKey(pin.pin)}
-        {...rowAttributes}
-      >
-        <span className="flex min-w-0 items-center self-center" data-node-graph-input-name-cell>
-          {pin.bundle !== null && beforeABundlesName("input", pin)}
-          <NodeGraphPinName side="input" pin={pin} />
-          <NodeGraphFreeConversionWordsForAScreenReader pin={pin} />
-          <NodeGraphLinkWarningMark pin={pin} />
-        </span>
-        <span
-          className={cn("flex min-w-0 items-center justify-end empty:hidden has-[[data-stacks-under-its-name]]:col-span-full", isInAnElement ? "ml-auto" : "col-start-2")}
-          data-node-graph-input-field-cell
+      ) : (
+        <div
+          className={cn(
+            "relative items-center gap-x-2 gap-y-1 py-0.5 pl-3 text-2xs text-fg-2",
+            isInAnElement ? "flex pr-3 pl-8" : "col-span-2 col-start-1 grid grid-cols-subgrid",
+            pin.member !== null && "pl-6",
+          )}
+          data-node-graph-input-pill={pin.value_address === null ? undefined : pin.name}
+          data-pin-type={pin.value_address === null ? undefined : pinTypeKey(pin.pin)}
+          {...rowAttributes}
         >
-          <NodeGraphInputValueOfTheRow pin={pin} />
-        </span>
-        {takesASocket(pin) && socketOfThePin("input", pin, true)}
-      </div>
-    );
+          <span className="flex min-w-0 items-center self-center" data-node-graph-input-name-cell>
+            {pin.bundle !== null && beforeABundlesName("input", pin)}
+            <NodeGraphPinName side="input" pin={pin} />
+            <NodeGraphFreeConversionWordsForAScreenReader pin={pin} />
+            <NodeGraphLinkWarningMark pin={pin} />
+          </span>
+          <span
+            className={cn("flex min-w-0 items-center justify-end empty:hidden has-[[data-stacks-under-its-name]]:col-span-full", isInAnElement ? "ml-auto" : "col-start-2")}
+            data-node-graph-input-field-cell
+          >
+            <NodeGraphInputValueOfTheRow pin={pin} />
+          </span>
+          {takesASocket(pin) && socketOfThePin("input", pin, true)}
+        </div>
+      );
+    return <NodeGraphPinCardOfTheRow key={key} side={row.side} pin={pin} isShut={isAWireDragged} row={rowElement} />;
   };
   return (
     <>
@@ -367,8 +421,9 @@ function NodeGraphCardHeaderAndPinRows({
       {!graphNode.is_collapsed && aboveTheRows}
       {!graphNode.is_collapsed && rows.length > 0 && (
         // The rows on the card's grid: the inputs' names, their fields, a gap that takes what width is left, then the
-        // outputs, each side filling its columns from the top in its own turn.
-        <div className="grid grid-flow-row-dense grid-cols-[max-content_minmax(72px,max-content)_minmax(12px,1fr)_max-content] items-start" style={{ paddingBlock: NODE_GRAPH_CARD_PIN_ROWS_PADDING }} data-node-graph-pin-rows>
+        // outputs, each side filling its columns from the top in its own turn. The names' columns give way first, so the
+        // card keeps within its widest and a label too long for it ends in an ellipsis.
+        <div className="grid grid-flow-row-dense grid-cols-[minmax(0,max-content)_minmax(72px,max-content)_minmax(12px,1fr)_minmax(0,max-content)] items-start" style={{ paddingBlock: NODE_GRAPH_CARD_PIN_ROWS_PADDING }} data-node-graph-pin-rows>
           {nodeGraphCardRowsInTurn(rows).map((inTurn, index, allInTurn) => {
             if (inTurn.kind === "row") return pinRow(inTurn.row, false);
             // A group whose slots hold pins on both sides draws an array on each; its buttons sit on the first only.
@@ -381,7 +436,7 @@ function NodeGraphCardHeaderAndPinRows({
               <div key={arrayKey} className={cn("flex flex-col", side === "input" ? "col-span-2 col-start-1" : "col-start-4")} data-node-graph-array={inTurn.group} data-node-graph-array-side={side}>
                 <div className="relative flex items-center gap-1 px-3 py-0.5 text-2xs font-medium text-fg" style={{ minHeight: NODE_GRAPH_PIN_ROW_HEIGHT }} data-node-graph-sockets-meet={isFolded(arrayKey) || undefined}>
                   <NodeGraphFoldButton words={inTurn.group} isOpen={!isFolded(arrayKey)} onFolded={() => fold(arrayKey)} data-node-graph-array-fold={inTurn.group} />
-                  <span className="truncate">{inTurn.group}</span>
+                  <span className="truncate">{readableName(inTurn.group)}</span>
                   <span className="font-normal text-fg-3 tabular-nums" data-node-graph-array-count={inTurn.group}>
                     {count}
                   </span>
@@ -431,13 +486,12 @@ function NodeGraphFoldButton({ words, isOpen, onFolded, ...dataAttributes }: { w
   );
 }
 
-/** A pin's name on its row, telling its type, description and stream facts while the pointer rests on it. */
+/** A pin's label on its row, ending in an ellipsis where the card has no room for all of it; its card says it whole. */
 function NodeGraphPinName({ side, pin }: { side: "input" | "output"; pin: NodePin }) {
   return (
     <span
       className={cn("truncate", side === "output" && "text-right")}
       {...(side === "input" ? { "data-node-graph-input-pin": nodePinRowKey(pin) } : { "data-node-graph-output-pin": nodePinRowKey(pin) })}
-      title={nodeGraphPinTooltip(pin)}
     >
       {nodePinLabel(pin)}
     </span>
@@ -489,6 +543,7 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
   const bodysNode = useMemo(() => (graphNode.node_type === null ? null : nodeOfABody(graphNode.node_type, graphNode.inputs)), [graphNode.node_type, graphNode.inputs]);
   const liveOutputOfTheCard = useContext(NodeGraphCardLiveOutputContext);
   const liveOutputShown = useNodeGraphCardLiveOutputShown(graphNode.node_id);
+  const isAWireDragged = useStore((state) => state.connection.inProgress);
   const arrayEditing = cardAndFrameEditing === null || !isEditable ? null : (group: string, edit: NodeGraphArrayEdit) => cardAndFrameEditing.onArrayEdited(graphNode.node_id, group, edit);
   return (
     <div
@@ -506,6 +561,7 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
     >
       <NodeGraphCardHeaderAndPinRows
         graphNode={graphNode}
+        isAWireDragged={isAWireDragged}
         beforeTheTitle={
           cardAndFrameEditing !== null && (
             <button

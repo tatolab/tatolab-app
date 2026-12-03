@@ -16,7 +16,7 @@ import {
   useRefusalOfTheInput,
   useWhereTheInputsValueComesFrom,
 } from "@tatolab/tato-app-view-sdk/design_system/input_control_mount";
-import { elementSlotOfThePin, nodePinLabel, nodePinWordsBesideItsSlot, pinGroupCountWords, pinGroupElementWords, type NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
+import { elementSlotOfThePin, nodePinCodeName, nodePinWordsBesideItsSlot, pinGroupCountWords, pinGroupElementWords, type NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
 import { arrayElementMenuItems, type NodeGraphArrayEdit } from "@tatolab/tato-app-view-sdk/pin_model/array_edits";
 import { FailureBanner } from "@tatolab/tato-app-view-sdk/design_system/failure_banner";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
@@ -121,7 +121,7 @@ function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; 
     <PropertyPortRow
       direction="input"
       portName={nodePinWordsBesideItsSlot(pin)}
-      shownName={isInAnArray ? nodePinLabel(pin) : undefined}
+      shownName={isInAnArray ? nodePinCodeName(pin) : undefined}
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
       pinTypeKey={pinTypeKey(pin.pin)}
@@ -201,7 +201,7 @@ function OutputRowOfTheNode({ pin, port, rows }: { pin: NodePin; port: StreamGra
     <PropertyPortRow
       direction="output"
       portName={nodePinWordsBesideItsSlot(pin)}
-      shownName={elementSlotOfThePin(pin) === null ? undefined : nodePinLabel(pin)}
+      shownName={elementSlotOfThePin(pin) === null ? undefined : nodePinCodeName(pin)}
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
       pinTypeKey={pinTypeKey(pin.pin)}

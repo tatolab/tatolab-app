@@ -286,16 +286,16 @@ describe("the studio", () => {
     await waitFor(() => expect(inTheCoreView("properties").getByRole("textbox", { name: "Node name" })).toHaveProperty("value", "Kaleidoscope"));
   });
 
-  it("draws the recorded sample's Float, Integer, Boolean, Texture and Bundle pins each in its own look, and names each type on its tooltip", async () => {
+  it("draws the recorded sample's Float, Integer, Boolean, Texture and Bundle pins each in its own look", async () => {
     await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     const socket = (nodeName: string, handleId: string) => streamGraph.querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"] .node-graph-pin[data-handleid="${handleId}"]`) ?? expect.unreachable(`no socket ${handleId} on ${nodeName}`);
-    const look = (element: HTMLElement) => [element.getAttribute("data-pin-type"), element.getAttribute("data-pin-flow"), element.getAttribute("title")];
-    await waitFor(() => expect(look(socket("warmth", "input:base"))).toEqual(["float", "value", "base · Float, one value at a time\nHow warm the picture is on the first beat of a bar."]));
-    expect(look(socket("beat", "output:count"))).toEqual(["integer", "value", "count · Integer, one value at a time"]);
-    expect(look(socket("beat", "output:accented"))).toEqual(["boolean", "value", "accented · Boolean, one value at a time"]);
-    expect(look(socket("testpattern", "output:video"))).toEqual(["texture", "stream", "video · Texture, a stream\nTest-pattern video frames"]);
-    expect(look(socket("tally", "output:tally"))).toEqual(["bundle", "value", "tally · Bundle Tally · frames_seen, width, height, one value at a time\nHow many pictures it has seen, and the size of the latest"]);
+    const look = (element: HTMLElement) => [element.getAttribute("data-pin-type"), element.getAttribute("data-pin-flow")];
+    await waitFor(() => expect(look(socket("warmth", "input:base"))).toEqual(["float", "value"]));
+    expect(look(socket("beat", "output:count"))).toEqual(["integer", "value"]);
+    expect(look(socket("beat", "output:accented"))).toEqual(["boolean", "value"]);
+    expect(look(socket("testpattern", "output:video"))).toEqual(["texture", "stream"]);
+    expect(look(socket("tally", "output:tally"))).toEqual(["bundle", "value"]);
   });
 
   it("names each port's type and flow in Properties with no mark in its type's colour, and an untyped port as stating no exact type", async () => {
@@ -327,10 +327,10 @@ describe("the studio", () => {
         row.querySelector("[data-node-graph-input-value], [data-node-graph-inline-control]") !== null,
       ]);
     await waitFor(() => expect(inputRowsOf("tensortoaudio")).toEqual([
-      ["array", true, false],
-      ["attribute", true, true],
-      ["channel_names", true, true],
-      ["sample_rate", true, false],
+      ["Array", true, false],
+      ["Attribute", true, true],
+      ["Channel names", true, true],
+      ["Sample rate", true, false],
     ]));
     expect(inputRowsOf("warmth_base").length).toBeGreaterThan(0);
     expect(inputRowsOf("warmth_base").filter(([, hasASocket]) => hasASocket)).toEqual([]);
@@ -762,7 +762,7 @@ describe("the studio", () => {
     const viewCard = () => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="pictureandfader"]') ?? expect.unreachable("no view node card");
     const inputRows = () =>
       [...viewCard().querySelectorAll<HTMLElement>('[data-node-graph-pin-row="input"]')].map((row) => [row.querySelector("[data-node-graph-input-pin]")?.textContent, row.querySelector(".node-graph-pin") !== null]);
-    await waitFor(() => expect(inputRows()).toEqual([["picture_fit", false], ["picture", true], ["fader", false]]));
+    await waitFor(() => expect(inputRows()).toEqual([["Picture fit", false], ["Picture", true], ["Fader", false]]));
 
     fireEvent.click(viewCard());
     const pictureFitRow = () => coreViewPage("properties").querySelector<HTMLElement>('[data-properties-port="picture_fit"]');

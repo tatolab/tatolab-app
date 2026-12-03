@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { nodePinRowKey, pinGroupCountWords, pinGroupElementWords, nodePinsShown, openBundlesOfTheMetadata, openBundlesWith, pinEndOfTheRowKey, rowKeyOfTheLinkEnd, type NodePin } from "./node_pins.js";
+import { nodePinCodeName, nodePinLabel, nodePinRowKey, pinGroupCountWords, readableName, pinGroupElementWords, nodePinsShown, openBundlesOfTheMetadata, openBundlesWith, pinEndOfTheRowKey, rowKeyOfTheLinkEnd, type NodePin } from "./node_pins.js";
 
 function aPin(name: string, member: string | null, bundle: NodePin["bundle"] = null): NodePin {
   return { name, member, pin: null, description: null, annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, bundle, slot: null };
@@ -48,4 +48,25 @@ test("a pin group's count in words names the group, made one for a single elemen
   expect(pinGroupCountWords("layers", 4)).toBe("4 layers");
   expect(pinGroupCountWords("layers", 1)).toBe("1 layer");
   expect(pinGroupCountWords("video_in", 2)).toBe("2 video_in");
+});
+
+test("a name from a node's code reads as words, its first letter capital and its abbreviations in capitals", () => {
+  expect(readableName("halftone_frame_to_downstream")).toBe("Halftone frame to downstream");
+  expect(readableName("cell_size")).toBe("Cell size");
+  expect(readableName("device_id")).toBe("Device ID");
+  expect(readableName("target_fps")).toBe("Target FPS");
+  expect(readableName("videoIn")).toBe("Video in");
+  expect(readableName("safe-areas")).toBe("Safe areas");
+  expect(readableName("video")).toBe("Video");
+  expect(readableName("uv_3d_offset")).toBe("UV 3D offset");
+  expect(readableName("_")).toBe("_");
+});
+
+test("a row is labelled by the name its pin goes by in code, as a person reads it", () => {
+  expect(nodePinLabel(aPin("output_pool_rotation_depth", null))).toBe("Output pool rotation depth");
+  expect(nodePinLabel(LEFT)).toBe("Left");
+  expect(nodePinCodeName(LEFT)).toBe("left");
+  const ofAnElement = { ...aPin("layers.1.picture", null), slot: { kind: "element", group: "layers", slot: 1, pin: "picture_in" } } as const;
+  expect(nodePinLabel(ofAnElement)).toBe("Picture in");
+  expect(nodePinCodeName(ofAnElement)).toBe("picture_in");
 });
