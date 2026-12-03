@@ -23,6 +23,7 @@ import type {
 import { realFolderOf, realPathOrAsGiven, somethingIsAt } from "./file_system_entries_on_this_machine.js";
 import type { ListedProjectDependency } from "./project_dependencies_on_the_wire.js";
 import {
+  closeProject,
   createProject,
   deleteProject,
   describeRuntime,
@@ -438,6 +439,21 @@ export const deleteRecentProject = Effect.fn("deleteRecentProject")(function* (f
     stillRunning: `The runtime is still deleting ${folder}. Its card stays here, and reads as gone from disk once the folder is in the Trash.`,
   });
   yield* closeAndForgetTheProject(folder, "The project is in the Trash");
+});
+
+/**
+ * The open project in `folder` closed through the runtime, which ends and unloads every stream of it; answers once it has, refused in the runtime's words
+ * when it failed, and when the runtime has not finished within `PROJECT_REMOVAL_LONGEST_WAIT_MS`.
+ */
+export const closeTheProjectToItsEnd = Effect.fn("closeTheProjectToItsEnd")(function* (folder: string) {
+  const action = yield* thenAStatusRound(closeProject(folder));
+  yield* thenAStatusRound(
+    followTheStreamActionToItsEnd(action, {
+      failed: `The runtime could not close ${folder}.`,
+      cancelled: `Closing ${folder} was cancelled; the project is still open.`,
+      stillRunning: `The runtime is still closing ${folder}, so its window stays open.`,
+    }),
+  );
 });
 
 /** The folder the person chooses for a new project, the dialog opened at `startingAt`, or at the default location when that is not absolute; `null` when they cancel. */

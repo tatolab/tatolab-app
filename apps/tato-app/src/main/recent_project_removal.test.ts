@@ -114,3 +114,24 @@ test("a deletion still running past the longest wait is refused saying so, and o
   expect(describedDeletions()).toBe(PROJECT_REMOVAL_LONGEST_WAIT_MS / PROJECT_REMOVAL_FOLLOW_INTERVAL_MS + 1);
   expect(recentFolders()).toEqual([studioFolder]);
 });
+
+test("closing a project as its window closes is followed until the runtime has closed it, and a close that fails or is cancelled is refused in the runtime's words", async () => {
+  const studioFolder = await aFolder();
+  await writeAProject(studioFolder, "studio");
+  const listedStreams = [{ projectDirectory: studioFolder, state: "running" }];
+  const closing = await anOpenProject({ dialogAnswers: null, listedStreams, deletionStates: [aDeletionIn("in_progress"), aDeletionIn("done")] });
+
+  expect(await closing.openProject.closeTheProjectToItsEnd(studioFolder)).toEqual(succeeded(undefined));
+  expect(closing.projectsClosed).toEqual([studioFolder]);
+  expect(closing.waitsMs).toEqual([PROJECT_REMOVAL_FOLLOW_INTERVAL_MS]);
+
+  const refusalsOfEachEnd = [
+    { deletionStates: [aDeletionIn("failed", "a node of the project did not stop")], refusal: "a node of the project did not stop" },
+    { deletionStates: [aDeletionIn("failed")], refusal: `The runtime could not close ${studioFolder}.` },
+    { deletionStates: [aDeletionIn("cancelled")], refusal: `Closing ${studioFolder} was cancelled; the project is still open.` },
+  ];
+  for (const { deletionStates, refusal } of refusalsOfEachEnd) {
+    const refused = await anOpenProject({ dialogAnswers: null, listedStreams, deletionStates });
+    expect(await refused.openProject.closeTheProjectToItsEnd(studioFolder)).toEqual(failedWith(refusal));
+  }
+});

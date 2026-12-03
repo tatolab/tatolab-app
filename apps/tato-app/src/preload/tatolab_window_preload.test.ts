@@ -105,6 +105,24 @@ test("each stream page request reaches the listener with its stream, one naming 
   expect(fakeElectron.ipcRenderer.removeListener).toHaveBeenCalledWith("tatolab-stream-page-requested", addedListener);
 });
 
+test("each word of the window's project closing reaches the listener, one out of the contract's shape is dropped, and stopping removes the listener", async () => {
+  const tatolabElectronBridge = await exposedTatolabElectronBridge();
+  const heardClosings: unknown[] = [];
+
+  const stopListening = tatolabElectronBridge.onProjectClosing((closing) => heardClosings.push(closing));
+  const [projectClosingChannel, addedListener] = fakeElectron.ipcRenderer.on.mock.calls[0] ?? [];
+  addedListener?.({}, { kind: "closing" });
+  addedListener?.({}, { kind: "refused", because: "a node did not stop" });
+  addedListener?.({}, { kind: "refused" });
+  addedListener?.({}, { kind: "closed" });
+  addedListener?.({}, null);
+  stopListening();
+
+  expect(projectClosingChannel).toBe("tatolab-project-closing");
+  expect(heardClosings).toEqual([{ kind: "closing" }, { kind: "refused", because: "a node did not stop" }]);
+  expect(fakeElectron.ipcRenderer.removeListener).toHaveBeenCalledWith("tatolab-project-closing", addedListener);
+});
+
 test("each system menu bar entry chosen reaches the listener with its entry id, one naming no entry is dropped, and stopping removes the listener", async () => {
   const tatolabElectronBridge = await exposedTatolabElectronBridge();
   const chosenEntries: string[] = [];

@@ -14,6 +14,7 @@ import {
   chooseProjectArchiveToImport,
   chooseProjectCoverImage,
   chooseProjectFolder,
+  closeTheProjectToItsEnd,
   createNewProject,
   deleteRecentProject,
   duplicateRecentProject,
@@ -225,7 +226,7 @@ async function aFakeRuntimeChangingProjects(options: {
   const projectsReloaded: string[] = [];
   const projectsClosed: string[] = [];
   let listedStreams = options.listedStreams ?? [];
-  let removalQueuedLast: { kind: "delete" | "remove"; projectDirectory: string } | null = null;
+  let removalQueuedLast: { kind: "delete" | "remove" | "close"; projectDirectory: string } | null = null;
   const assetsImported: Array<{ projectDirectory: string; source: string; assetPath: string }> = [];
   const projectsOpened: string[] = [];
   const projectDirectoriesCreated: string[] = [];
@@ -247,6 +248,7 @@ async function aFakeRuntimeChangingProjects(options: {
         return answered({ action: `reload-${projectsReloaded.length}`, project_directory: projectDirectory });
       case "close_project":
         projectsClosed.push(projectDirectory);
+        removalQueuedLast = { kind: "close", projectDirectory };
         return answered({ action: `close-${projectsClosed.length}`, project_directory: projectDirectory });
       case "remove_project":
         if (!listedStreams.some((listed) => listed.projectDirectory === projectDirectory)) return refused(`remove_project failed: this runtime holds no stream of the project in ${projectDirectory}`);
@@ -352,7 +354,8 @@ async function aFakeRuntimeChangingProjects(options: {
         if (removalQueuedLast === null || followed === undefined) return refused(`no state scripted for ${action}`);
         if ("notHeld" in followed) return refused(followed.notHeld);
         const { kind, projectDirectory: removedFolder } = removalQueuedLast;
-        if (followed.state === "done") {
+        if (followed.state === "done" && kind === "close") listedStreams = listedStreams.map((listed) => (listed.projectDirectory === removedFolder ? { ...listed, state: "closed" } : listed));
+        else if (followed.state === "done") {
           listedStreams = listedStreams.filter((listed) => listed.projectDirectory !== removedFolder);
           if (kind === "delete") await rm(removedFolder, { recursive: true, force: true });
         }
@@ -596,6 +599,7 @@ export async function anOpenProject(options: {
     duplicateRecentProject: (folder: string) => run(duplicateRecentProject(folder)),
     removeRecentProject: (folder: string) => run(removeRecentProject(folder)),
     deleteRecentProject: (folder: string) => run(deleteRecentProject(folder)),
+    closeTheProjectToItsEnd: (folder: string) => run(closeTheProjectToItsEnd(folder)),
     chooseProjectArchiveToImport: () => run(chooseProjectArchiveToImport),
     importProjectArchive: (archive: string, name: string, location: string) => run(importProjectArchive(archive, name, location)),
     makeAProjectOfItsOwnFromTheArchive: (archive: string, name: string) => run(makeAProjectOfItsOwnFromTheArchive(archive, name)),

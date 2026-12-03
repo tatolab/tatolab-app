@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { ProjectClosing } from "../shared/tatolab_electron_bridge_contract";
+import { PROJECT_CLOSING_SHOWN_AFTER_MS } from "./studio_shell/project_closing_view";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockTatolabBackend } from "../../mock/mock_tatolab_backend";
 import { readMockTatolabOptions } from "../../mock/mock_tatolab_options";
@@ -111,5 +113,43 @@ describe("the status bar's Activity button", () => {
 
     fireEvent.click(activityButton);
     await waitFor(() => expect(textOf("[data-studio-activity-empty]")).toBe("Nothing is under way."));
+  });
+});
+
+describe("a project closing as its window closes", () => {
+  it("shows nothing for a close that ends quickly, then an app-styled meter once it runs on, with no question asked", async () => {
+    let tellTheWindow: (closing: ProjectClosing) => void = () => expect.unreachable("the window did not listen for its project closing");
+    await mountedWindowOverTheMock("state=running", {
+      onProjectClosing: (listener) => {
+        tellTheWindow = listener;
+        return () => undefined;
+      },
+    });
+    await waitFor(() => expect(document.querySelector("[data-studio-window]")).not.toBeNull());
+
+    act(() => tellTheWindow({ kind: "closing" }));
+    expect(document.querySelector("[data-project-closing]")).toBeNull();
+    const closingMeter = await waitFor(() => document.querySelector<HTMLElement>("[data-project-closing]") ?? expect.unreachable("no closing meter"), { timeout: PROJECT_CLOSING_SHOWN_AFTER_MS * 4 });
+    expect(within(closingMeter).getByRole("progressbar", { name: "Closing Pulse Stage" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /close project|cancel/i })).toBeNull();
+  });
+
+  it("shows the runtime's refusal in its own words and keeps the window", async () => {
+    let tellTheWindow: (closing: ProjectClosing) => void = () => expect.unreachable("the window did not listen for its project closing");
+    await mountedWindowOverTheMock("state=running", {
+      onProjectClosing: (listener) => {
+        tellTheWindow = listener;
+        return () => undefined;
+      },
+    });
+    await waitFor(() => expect(document.querySelector("[data-studio-window]")).not.toBeNull());
+
+    act(() => tellTheWindow({ kind: "closing" }));
+    act(() => tellTheWindow({ kind: "refused", because: "Runtime error: the project's removal is queued ahead of this close." }));
+
+    await waitFor(() => expect(textOf("[data-project-close-refusal]")).toContain("Pulse Stage didn't close"));
+    expect(textOf("[data-project-close-refusal]")).toContain("the project's removal is queued ahead of this close");
+    await new Promise((settled) => setTimeout(settled, PROJECT_CLOSING_SHOWN_AFTER_MS * 2));
+    expect(document.querySelector("[data-project-closing]")).toBeNull();
   });
 });

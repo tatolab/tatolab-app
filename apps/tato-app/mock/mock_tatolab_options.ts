@@ -151,6 +151,8 @@ export interface MockTatolabOptions {
   commandLineToolVersion: TatolabCommandLineToolVersion;
   /** `?stream_page_requested=<stream id>`: a click on that stream's failure notification, a moment after the window listens. */
   streamPageRequestedByANotification: string | null;
+  /** `?closing=under_way|refused`: the window's project closing as its window closes, a moment after the window listens, still under way or then refused by the runtime; no close by default. */
+  projectClosingScenario: "none" | "under_way" | "refused";
   /** `?system_menu_entry=<entry id>`: the person choosing that entry of the system menu bar, as `Stream › New stream…`, once the window offers it. */
   systemMenuBarEntryChosenByThePerson: string | null;
   /** `?cli_link=not_linked|taken`: `~/.local/bin/tatolab` not linked yet, or held by a file that is not Tatolab's; linked by default. */
@@ -313,6 +315,7 @@ export function readMockTatolabOptions(pageQuery: URLSearchParams): MockTatolabO
     studioWarnings: mockStudioWarnings(pageQuery.get("x11_warning"), pageQuery.get("camera_warning")),
     commandLineToolVersion: mockCommandLineToolVersion(pageQuery.get("cli_version")),
     streamPageRequestedByANotification: pageQuery.get("stream_page_requested"),
+    projectClosingScenario: pageQuery.get("closing") === "under_way" ? "under_way" : pageQuery.get("closing") === "refused" ? "refused" : "none",
     systemMenuBarEntryChosenByThePerson: pageQuery.get("system_menu_entry"),
     commandLineToolLinkScenario: pageQuery.get("cli_link") === "not_linked" ? "not_linked" : pageQuery.get("cli_link") === "taken" ? "taken" : "linked",
     appBuild: mockAppBuild(pageQuery.get("app_build")),

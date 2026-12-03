@@ -59,7 +59,7 @@ import type {
   SystemMenuBarMenu,
 } from "../../shared/tatolab_backend_contract";
 import type { ListedNodeUiElement } from "@tatolab/tato-app-view-sdk/node_ui_host";
-import { TATOLAB_WINDOW_PAGE_SCHEME, type ModuleManagerSectionAsked, type TatolabElectronBridge } from "../../shared/tatolab_electron_bridge_contract";
+import { TATOLAB_WINDOW_PAGE_SCHEME, type ModuleManagerSectionAsked, type ProjectClosing, type TatolabElectronBridge } from "../../shared/tatolab_electron_bridge_contract";
 import { jsonTextOf } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 declare global {
@@ -167,6 +167,8 @@ export interface TatolabBackend {
   onTatolabStatusChanged(listener: (status: TatolabStatus) => void): Promise<() => void>;
   /** Calls `listener` with the stream each request from the app to show a stream's page names; the returned function stops it. */
   onStreamPageRequested(listener: (streamId: string) => void): () => void;
+  /** Calls `listener` each time the app tells this studio window its project is closing as the window closes, or that the runtime refused to close it; the returned function stops it. */
+  onProjectClosing(listener: (closing: ProjectClosing) => void): () => void;
   /** Show the Projects window and bring it forward. */
   showTheProjectsWindow(): Promise<void>;
   /** macOS: show `menus` in the system menu bar while this window is in focus, rejecting in words for menus out of the contract's shape. */
