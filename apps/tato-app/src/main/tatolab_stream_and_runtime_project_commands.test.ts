@@ -13,7 +13,7 @@ test("removing a project queues on the runtime, then observes again whether it q
   const sharedState = await sharedStateOverFakes(
     [
       httpResponse("200 OK", "text/plain", "ok"),
-      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-streams-tool-result-of-a-running-a-stopped-and-a-failed-stream.json")),
+      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-streams-tool-result-of-a-running-a-closed-and-a-failed-stream.json")),
       controlWebSocketUpgradeRefusedWithWords(),
       runtimeDescribedResponse("0.69.84+test.1"),
       controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-remove-project-answer-for-the-project-doorways.json")),
@@ -40,7 +40,7 @@ test("each queued action answers the window null, and a missing argument or a pr
   const sharedState = await sharedStateOverFakes(
     [
       httpResponse("200 OK", "text/plain", "ok"),
-      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-streams-tool-result-of-a-running-a-stopped-and-a-failed-stream.json")),
+      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-streams-tool-result-of-a-running-a-closed-and-a-failed-stream.json")),
       controlWebSocketUpgradeRefusedWithWords(),
       runtimeDescribedResponse("0.69.84+test.1"),
       controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-remove-project-answer-for-the-project-doorways.json")),
@@ -77,10 +77,10 @@ test("reloading a project the runtime lists open queues reload_project, one it l
   const sharedState = await sharedStateOverFakes(
     [
       httpResponse("200 OK", "text/plain", "ok"),
-      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-streams-tool-result-of-a-playing-a-stopped-and-a-closed-project.json")),
+      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-streams-tool-result-of-a-running-a-failed-and-a-closed-project.json")),
       controlWebSocketUpgradeRefusedWithWords(),
       runtimeDescribedResponse("0.69.84+test.1"),
-      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-reload-project-answer-for-the-stopped-project-pattern.json")),
+      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-reload-project-answer-for-the-open-project-pattern.json")),
       controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-open-project-answer-for-the-closed-project-lobby.json")),
     ],
     "linux"

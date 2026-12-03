@@ -115,7 +115,7 @@ describe("a card's live output", () => {
     expect(holder.querySelector("[data-node-graph-card-live-output-refused]")?.textContent).toBe("No node level-id in this stream.");
   });
 
-  it("opens a new read when its node's state changes, as when the stream plays again", () => {
+  it("opens a new read when its node's state changes, as when the stream runs again", () => {
     const { connection, watches } = aConnectionHoldingItsWatches();
     const { showAgain } = mounted(connection, FILM_FINISH);
     showAgain({ ...FILM_FINISH, components: { ...FILM_FINISH.components, state: "Stopped" } });

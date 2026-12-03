@@ -83,11 +83,11 @@ function listedStreamLoaded(stream: string, load: "loaded" | "not_loaded"): List
     stream,
     display_name: stream,
     location: null,
-    state: load === "loaded" ? "running" : "stopped",
+    state: load === "loaded" ? "running" : "closed",
     node_count: null,
     failed_because: null,
     capture_devices_whose_access_was_never_asked_for: [],
-    condition: { load, playback: load === "loaded" ? "playing" : "stopped", health: "healthy", diagnostics: [] },
+    condition: { load, health: "healthy", diagnostics: [] },
     action: null,
     step: null,
   };

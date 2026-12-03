@@ -20,7 +20,7 @@ export function StreamGraphCardLiveOutputShown({ connection, stream, node }: { c
   const liveOutput = liveOutputOfTheCard(node);
   if (liveOutput === null) return null;
   const outputWords = `${nodeTitle(node.name, node.type)} › ${liveOutput.port}`;
-  // A read the runtime ended stays ended, so the card opens a new one each time its node's state changes, as when the stream plays again.
+  // A read the runtime ended stays ended, so the card opens a new one each time its node's state changes, as when the stream runs again.
   const readKey = node.components.state ?? "";
   return liveOutput.draws === "picture" ? (
     <StreamGraphCardPicture key={readKey} connection={connection} stream={stream} nodeId={node.id} liveOutput={liveOutput} outputWords={outputWords} />
@@ -132,7 +132,7 @@ function StreamGraphCardNumberLine({ connection, stream, nodeId, liveOutput, out
 
 /**
  * Why a read shows nothing, where the card says so: a read the runtime refused or ended for good, which only opening it again
- * mends. A read that waits for its node to run, or reopens, says nothing, so a card of a stream that is not playing stays as it was.
+ * mends. A read that waits for its node to run, or reopens, says nothing, so a card of a stream that is not running stays as it was.
  */
 function refusalWordsOf(event: Extract<PortViewerEvent, { kind: "reopening" | "ended" }>): string | null {
   return event.kind === "ended" && event.recovery === "open_the_port_again" ? event.because : null;

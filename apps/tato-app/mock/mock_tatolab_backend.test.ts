@@ -50,7 +50,7 @@ const PULSE_STAGE_FOLDER = "/Users/jonathanf/streams/pulse-stage";
 const LOBBY_RECORDER_FOLDER = "/Users/jonathanf/streams/lobby-recorder";
 
 describe("the mock backend's stream actions", () => {
-  it("lists every stream by its id and display name, running, stopped or failed, and none attached", async () => {
+  it("lists every stream by its id and display name, running or failed, and none attached", async () => {
     const { backend } = await runningMockBackend();
     const status = backend.getTatolabStatus();
     await vi.advanceTimersByTimeAsync(100);
@@ -59,25 +59,9 @@ describe("the mock backend's stream actions", () => {
       [MAIN, "main", "running"],
       [CAMERA, "camera", "running"],
       [RECORDER, "recorder", "running"],
-      [REHEARSAL, "rehearsal", "stopped"],
+      [REHEARSAL, "rehearsal", "running"],
       [LOBBY_RECORDER, "lobby-recorder", "failed"],
     ]);
-  });
-
-  it("runs a project opened from the Projects window that another client left held stopped, as the app closes and opens it", async () => {
-    const { backend } = await runningMockBackend();
-    const opened = backend.openRecentProject(PULSE_STAGE_FOLDER);
-    await vi.advanceTimersByTimeAsync(10_000);
-    await opened;
-    const status = backend.getTatolabStatus();
-    await vi.advanceTimersByTimeAsync(100);
-
-    expect(listingWithTheId((await status).streams, REHEARSAL)?.state).toBe("running");
-  });
-
-  it("answers no run, pause or stop of a project, as the runtime's playback operations are gone from the app", async () => {
-    const { backend } = await runningMockBackend();
-    expect(Object.keys(backend).filter((method) => /^(run|pause|stop|resume)OpenProject$|Playback/.test(method))).toEqual([]);
   });
 
   it("refuses what the runtime refuses, in words shaped as the runtime's", async () => {
@@ -445,12 +429,12 @@ describe("the mock backend's stream actions", () => {
     ]);
   });
 
-  it("removes a project: each of its streams stopping, then forgotten, and no other", async () => {
+  it("removes a project: each of its streams closing, then forgotten, and no other", async () => {
     const { backend, streamsAfterEachChange } = await runningMockBackend();
 
     const removing = await streamsAfterEachChange(() => backend.removeProject(PULSE_STAGE_FOLDER));
     expect(removing.answer).toEqual({ queued: true });
-    expect([MAIN, RECORDER, REHEARSAL].map((streamId) => listingWithTheId(removing.streams, streamId)?.state)).toEqual(["stopping", "stopping", "stopping"]);
+    expect([MAIN, RECORDER, REHEARSAL].map((streamId) => listingWithTheId(removing.streams, streamId)?.state)).toEqual(["closing", "closing", "closing"]);
     const removed = await streamsAfterEachChange(() => Promise.resolve(), 1000);
     expect(removed.streams?.map((stream) => stream.stream)).toEqual([CAMERA, LOBBY_RECORDER]);
   });
@@ -471,7 +455,7 @@ describe("the mock backend's project logs", () => {
 
     const wholeProject = await everyProjectLogRecord(backend, PULSE_STAGE_FOLDER, { stream: null, action: null });
     const mainOnly = await everyProjectLogRecord(backend, PULSE_STAGE_FOLDER, { stream: MAIN, action: null });
-    expect(new Set(wholeProject.map((record) => record.stream))).toEqual(new Set([MAIN, RECORDER]));
+    expect(new Set(wholeProject.map((record) => record.stream))).toEqual(new Set([MAIN, RECORDER, REHEARSAL]));
     expect(mainOnly.length).toBeGreaterThan(0);
     expect(mainOnly.every((record) => record.stream === MAIN)).toBe(true);
 
@@ -519,7 +503,7 @@ describe("the mock backend's New project and Import project", () => {
     return [...new Set(followed.map((answer) => (answer.kind === "described" ? `${answer.description.state}:${answer.description.step ?? ""}` : answer.kind)))];
   }
 
-  it("imports the chosen folder as a queued open, lists its stream preparing then running, with no start_playback, and refuses a folder it never handed the window", async () => {
+  it("imports the chosen folder as a queued open, lists its stream preparing then running, and refuses a folder it never handed the window", async () => {
     vi.useFakeTimers();
     const backend = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams()));
     await settled(() => backend.getTatolabStatus());

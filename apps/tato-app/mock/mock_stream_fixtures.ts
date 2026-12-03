@@ -334,7 +334,6 @@ function loadingLines(machine: MockMachine, streamId: string, projectDirectory: 
  */
 const MAIN_CONDITION_WITH_A_BUILD_FAILED_AND_A_LINK_THAT_NO_LONGER_FITS: StreamCondition = {
   load: "loaded",
-  playback: "playing",
   health: "degraded",
   diagnostics: [
     {
@@ -362,11 +361,10 @@ const MAIN_CONDITION_WITH_A_BUILD_FAILED_AND_A_LINK_THAT_NO_LONGER_FITS: StreamC
 /** Why the speaker failed in the stream that shows it in error, as a native node's failed `start()` reads. */
 const SPEAKER_FAILED_BECAUSE = "start() failed: SpeakerSink could not open an audio output: no output device answered on 'default'";
 
-/** `main`'s condition with `?state=node-error`: its speaker failed for a device that is not attached, which the runtime retries by itself while the rest plays. */
+/** `main`'s condition with `?state=node-error`: its speaker failed for a device that is not attached, which the runtime retries by itself while the rest runs. */
 function mainConditionWithTheSpeakerInError(streamId: string): StreamCondition {
   return {
     load: "loaded",
-    playback: "playing",
     health: "degraded",
     diagnostics: [{ kind: "device_missing", place: { on: "node", node_id: mockNodeIdOf(streamId, "speaker"), node_name: "speaker" }, words: SPEAKER_FAILED_BECAUSE, recovery: "wait_while_the_runtime_retries" }],
   };
@@ -786,40 +784,34 @@ function pulseStageProjectDirectory(machine: MockMachine): string {
   return `${machine.homeDirectory}/streams/pulse-stage`;
 }
 
-/** A second stream of the project, its lights alone, that its owner stopped with `tatolab stop`. */
-function stoppedRehearsalListing(machine: MockMachine): ListedStream {
-  const address = { project_directory: pulseStageProjectDirectory(machine), stream_name: "rehearsal" };
-  return { stream: mockStreamIdOf(address), display_name: "rehearsal", location: mockStreamLocationOf(address), state: "stopped", node_count: null, failed_because: null, capture_devices_whose_access_was_never_asked_for: [], condition: null, action: null, step: null };
-}
-
 /** A stream that could not load at the runtime's start. */
 function failedLobbyRecorderListing(machine: MockMachine): ListedStream {
   const address = { project_directory: `${machine.homeDirectory}/streams/lobby-recorder`, stream_name: "main" };
   return { stream: mockStreamIdOf(address), display_name: "lobby-recorder", location: mockStreamLocationOf(address), state: "failed", node_count: null, failed_because: machine.cameraFailure, capture_devices_whose_access_was_never_asked_for: [], condition: null, action: null, step: null };
 }
 
-/** Why the runtime failed `main` in the mock's `?state=refused-at-play`: a play that refused a link from a function node into a node in the app process, in the runtime's words. */
-const MOCK_MAIN_REFUSED_AT_PLAY_BECAUSE =
+/** Why the runtime failed `main` in the mock's `?state=refused-at-start`: a start that refused a link from a function node into a node in the app process, in the runtime's words. */
+const MOCK_MAIN_REFUSED_AT_START_BECAUSE =
   "Invalid link: link `Lkrgygd6qubqrj4jviamzuzfw` feeds a function node island into `speaker`, which runs in the app process; a function node runs inside the read of a node in a helper process, and the app process runs no node code";
 
-/** `stream` with each node that reports a state stopped, as the runtime holds the graph of a stream that does not play. */
+/** `stream` with each node that reports a state stopped, as the runtime holds the graph of a stream whose start it refused. */
 function mockStreamWithItsNodesStopped(stream: MockStreamFixture): MockStreamFixture {
   return { ...stream, graph: { ...stream.graph, nodes: stream.graph.nodes.map((node) => (node.state === null ? node : { ...node, state: "Stopped" })) } };
 }
 
 /**
  * `main` as the runtime holds it: as chosen; with its nodes stopped (`?node_states=stopped`); or failed in the runtime's
- * words with its graph still held, stopped, as after a play it refused (`?state=refused-at-play`).
+ * words with its graph still held, its nodes stopped, as after a start it refused (`?state=refused-at-start`).
  */
-export function mockMainStreamAsTheRuntimeHoldsIt(main: MockStreamFixture, held: "as_chosen" | "nodes_stopped" | "refused_at_play"): MockStreamFixture {
+export function mockMainStreamAsTheRuntimeHoldsIt(main: MockStreamFixture, held: "as_chosen" | "nodes_stopped" | "refused_at_start"): MockStreamFixture {
   switch (held) {
     case "as_chosen":
       return main;
     case "nodes_stopped":
       return mockStreamWithItsNodesStopped(main);
-    case "refused_at_play": {
-      const stopped = mockStreamWithItsNodesStopped(main);
-      return { ...stopped, listing: { ...stopped.listing, state: "failed", failed_because: MOCK_MAIN_REFUSED_AT_PLAY_BECAUSE } };
+    case "refused_at_start": {
+      const refused = mockStreamWithItsNodesStopped(main);
+      return { ...refused, listing: { ...refused.listing, state: "failed", failed_because: MOCK_MAIN_REFUSED_AT_START_BECAUSE } };
     }
   }
 }
@@ -867,8 +859,7 @@ export interface MockStreamFixtures {
   cameraStreamWaitingForCameraAccess: MockStreamFixture;
   /** A recorder in Pulse Stage's folder reading `main`'s folded lights, a link whose source is in another stream. */
   recorderOfMainStream: MockStreamFixture;
-  stoppedRehearsal: ListedStream;
-  /** `rehearsal` once started again. */
+  /** A second stream of the project, its lights alone, running with the rest of the open project. */
   rehearsalStream: MockStreamFixture;
   failedLobbyRecorder: ListedStream;
   /** A record an earlier runtime wrote, which names no location and is listed failed until it is removed. */
@@ -904,7 +895,7 @@ export function createMockStreamFixtures(platform: TatolabPlatform): MockStreamF
   const mainStream = createPulseStageStream(machine, mainStreamOptions);
   const cameraStream = createCameraStream(machine);
   const recorderOfMainStream = createPulseStageStream(machine, { ...mainStreamOptions, streamName: "recorder", displayName: "recorder", recordsTheStream: mainStream.listing.stream });
-  const stoppedRehearsal = stoppedRehearsalListing(machine);
+  const rehearsalStream = createPulseStageStream(machine, plainPulseStageStreamOptions(projectDirectory, "rehearsal", "rehearsal"));
   const failedLobbyRecorder = failedLobbyRecorderListing(machine);
   return {
     machine,
@@ -920,8 +911,7 @@ export function createMockStreamFixtures(platform: TatolabPlatform): MockStreamF
     cameraStream,
     cameraStreamWaitingForCameraAccess: { ...cameraStream, listing: { ...cameraStream.listing, capture_devices_whose_access_was_never_asked_for: ["camera"] } },
     recorderOfMainStream,
-    stoppedRehearsal,
-    rehearsalStream: createPulseStageStream(machine, plainPulseStageStreamOptions(projectDirectory, "rehearsal", "rehearsal")),
+    rehearsalStream,
     failedLobbyRecorder,
     earlierRuntimesRecord: {
       stream: "doorbell",
@@ -937,7 +927,7 @@ export function createMockStreamFixtures(platform: TatolabPlatform): MockStreamF
       step: null,
     },
     pulseStageProjectDirectory: projectDirectory,
-    listingOrder: [mainStream.listing.stream, cameraStream.listing.stream, recorderOfMainStream.listing.stream, stoppedRehearsal.stream, failedLobbyRecorder.stream],
+    listingOrder: [mainStream.listing.stream, cameraStream.listing.stream, recorderOfMainStream.listing.stream, rehearsalStream.listing.stream, failedLobbyRecorder.stream],
   };
 }
 

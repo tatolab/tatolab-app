@@ -485,7 +485,7 @@ test("two_windows_waiting_for_one_ports_stream_share_one_wait", async () => {
   runtimePortViewers.closeThePortViewersOf(firstWindow);
   const connection = connections[0];
   if (connection === undefined) throw new Error("the connection was not opened");
-  streamStatesTheRuntimeLists.set(CAMERA_VIDEO.stream, "stopped");
+  streamStatesTheRuntimeLists.set(CAMERA_VIDEO.stream, "preparing");
   connection.openRefusal = "node `camera-id` is not running";
   const secondWindow = new FakeWindowShowingPortViewers();
 
@@ -596,13 +596,12 @@ test("a_reload_of_the_stream_reopens_its_port_once_the_runtime_lists_it_without_
   expect(channelReaders).toHaveLength(2);
 });
 
-test("a_reload_listed_stopped_between_its_stop_and_its_start_reopens_the_port_once", async () => {
+test("a_reload_listed_closing_then_preparing_reopens_the_port_once", async () => {
   const { runtimePortViewers, waits } = harness();
   const windowShowingPortViewers = new FakeWindowShowingPortViewers();
   await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers);
 
-  runtimePortViewers.noticeStatus({ streams: [listedStudioStream("stopping", "action-reload")] });
-  runtimePortViewers.noticeStatus({ streams: [listedStudioStream("stopped", null)] });
+  runtimePortViewers.noticeStatus({ streams: [listedStudioStream("closing", "action-reload")] });
   runtimePortViewers.noticeStatus({ streams: [listedStudioStream("preparing", "action-reload")] });
   runtimePortViewers.noticeStatus({ streams: [listedStudioStream("running", null)] });
 

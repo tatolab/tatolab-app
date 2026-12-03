@@ -81,7 +81,7 @@ electron_package_dependencies=(
 )
 installed_app_directory="usr/lib/tatolab"
 short_description="A graph-first creative studio over this machine's Tatolab runtime"
-long_description="Tato Studio shows the streams this machine's Tatolab runtime holds as they start and stop, each stream's graph, code and logs, from a window and the tray. It carries the Tatolab runtime and runs it while the app is open, stopping it when you quit."
+long_description="Tato Studio shows the streams this machine's Tatolab runtime holds as they load, run and close, each stream's graph, code and logs, from a window and the tray. It carries the Tatolab runtime and runs it while the app is open, stopping it when you quit."
 
 for required_tool in dpkg-deb dpkg-shlibdeps desktop-file-validate; do
   command -v "$required_tool" >/dev/null || { echo "$required_tool is missing: sudo apt install dpkg-dev desktop-file-utils" >&2; exit 1; }

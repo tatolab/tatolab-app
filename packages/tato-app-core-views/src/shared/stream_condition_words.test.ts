@@ -6,7 +6,6 @@ const CAMERA = { on: "node", node_id: "C1", node_name: "camera" } as const;
 
 const CONDITION: StreamCondition = {
   load: "not_loaded",
-  playback: "stopped",
   health: "failed",
   diagnostics: [
     { kind: "project_venv_not_made", place: { on: "stream" }, words: "`uv sync` did not make /w/studio/.venv.", recovery: "fix_the_dependencies" },
@@ -37,7 +36,6 @@ test("a_link_is_disconnected_only_where_the_diagnostic_names_one_and_each_line_i
 test("a_computed_value_still_building_warns_and_a_failed_build_fails_saying_to_change_an_input_it_read", () => {
   const condition: StreamCondition = {
     load: "loaded",
-    playback: "playing",
     health: "degraded",
     diagnostics: [
       { kind: "computed_value_not_yet_built", place: { on: "node", node_id: "B1", node_name: "blur" }, words: "its computed value kernel is building its first value", recovery: "wait_for_the_node" },
@@ -54,7 +52,7 @@ test("a_computed_value_still_building_warns_and_a_failed_build_fails_saying_to_c
 
 test("a_link_whose_pin_types_differ_fails_and_is_disconnected_from_its_line", () => {
   const link = { on: "link", from_node: "convert", from_port: "audio_out", to_node: "meter", to_port: "audio_in" } as const;
-  const condition: StreamCondition = { load: "loaded", playback: "playing", health: "degraded", diagnostics: [{ kind: "link_pin_types_differ", place: link, words: "its output carries audio with 1 channel and its input reads audio with 2 channels", recovery: "fix_the_link" }] };
+  const condition: StreamCondition = { load: "loaded", health: "degraded", diagnostics: [{ kind: "link_pin_types_differ", place: link, words: "its output carries audio with 1 channel and its input reads audio with 2 channels", recovery: "fix_the_link" }] };
   expect(streamDiagnosticLines(condition, "Lobby Wall")).toMatchObject([{ tone: "failure", lead: "convert.audio_out → meter.audio_in:", action: { kind: "disconnect_the_link", label: "Disconnect link", link } }]);
 });
 
@@ -62,7 +60,6 @@ test("two_diagnostics_of_one_kind_at_one_place_are_keyed_apart", () => {
   const place = { on: "node", node_id: "T1", node_name: "tint" } as const;
   const condition: StreamCondition = {
     load: "loaded",
-    playback: "playing",
     health: "degraded",
     diagnostics: [
       { kind: "computed_value_build_failed", place, words: "the build of its computed value kernel failed", recovery: "change_an_input_the_build_read" },
@@ -75,7 +72,6 @@ test("two_diagnostics_of_one_kind_at_one_place_are_keyed_apart", () => {
 test("a_start_the_runtime_retries_by_itself_fails_saying_what_refused_it_and_that_it_is_being_retried_and_offers_no_action", () => {
   const condition: StreamCondition = {
     load: "loaded",
-    playback: "stopped",
     health: "failed",
     diagnostics: [{ kind: "gpu_context_not_made", place: { on: "stream" }, words: "no GPU answered", recovery: "wait_for_the_start" }],
   };
@@ -118,7 +114,7 @@ const EACH_NEW_KIND: readonly StreamDiagnostic[] = [
 ];
 
 test("each_new_kind_of_node_failure_and_refused_start_leads_with_words_of_its_own_after_where_it_applies_and_keeps_the_runtimes", () => {
-  const lines = streamDiagnosticLines({ load: "loaded", playback: "playing", health: "degraded", diagnostics: [...EACH_NEW_KIND] }, "Lobby Wall");
+  const lines = streamDiagnosticLines({ load: "loaded", health: "degraded", diagnostics: [...EACH_NEW_KIND] }, "Lobby Wall");
   const whatFailed = lines.map(({ lead }) => lead.replace(/^(camera|Lobby Wall): /, ""));
   expect(new Set(whatFailed).size).toBe(EACH_NEW_KIND.length);
   expect(lines.every(({ lead, words, diagnostic }) => lead !== `${diagnosticPlaceWords(diagnostic.place, "Lobby Wall")}:` && words === diagnostic.words)).toBe(true);
@@ -133,17 +129,16 @@ test("a_kind_from_before_the_kinds_were_named_apart_leads_with_where_it_applies_
   expect(streamDiagnosticLines(CONDITION, "Lobby Wall").map(({ lead }) => lead)).toEqual(["Lobby Wall:", "camera.video → display.video:", "camera:"]);
 });
 
-test("a_failed_node_says_to_change_an_input_that_the_runtime_is_retrying_it_or_to_close_and_open_the_project_and_offers_no_restart", () => {
-  const lines = streamDiagnosticLines({ load: "loaded", playback: "playing", health: "degraded", diagnostics: [...EACH_NEW_KIND] }, "Lobby Wall");
+test("a_failed_node_says_to_change_an_input_that_the_runtime_is_retrying_it_or_to_close_and_open_the_project", () => {
+  const lines = streamDiagnosticLines({ load: "loaded", health: "degraded", diagnostics: [...EACH_NEW_KIND] }, "Lobby Wall");
   const recoveryOf = (kind: StreamDiagnostic["kind"]) => lines.find(({ diagnostic }) => diagnostic.kind === kind);
   expect(recoveryOf("node_setup_refused")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Change an input or a link of the node, or fix its code. The node is made anew while the rest of the stream runs.", action: { kind: "none" } });
   expect(recoveryOf("device_busy")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the stream runs.", action: { kind: "none" } });
   expect(recoveryOf("capture_device_access_never_asked_for")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Close the project and open it again, which asks for the device's access.", action: { kind: "none" } });
-  expect(lines.some(({ action }) => action.kind === "ask_studio" && action.recovery === "restart_the_playback")).toBe(false);
 });
 
-test("a_restart_of_the_playback_the_runtime_no_longer_gives_reads_as_a_reload_of_the_project", () => {
-  const [line] = streamDiagnosticLines({ load: "loaded", playback: "stopped", health: "failed", diagnostics: [{ kind: "start_refused", place: { on: "stream" }, words: "refused", recovery: "restart_the_playback" }] }, "Lobby Wall");
+test("a_recovery_newer_than_this_app_read_as_retrying_the_load_offers_a_reload_of_the_project", () => {
+  const [line] = streamDiagnosticLines({ load: "loaded", health: "failed", diagnostics: [{ kind: "other", place: { on: "stream" }, words: "refused", recovery: "retry_the_load" }] }, "Lobby Wall");
   expect(line).toMatchObject({ whatRecoversFromIt: "Reload the project to try again.", action: { kind: "ask_studio", recovery: "reload_the_project", label: "Reload project" } });
 });
 

@@ -98,9 +98,9 @@ function questionsAskedOverTheWindow(fakeShell: FakeTatolabElectronAppShell) {
   return fakeShell.records.flatMap((fakeShellRecord) => (fakeShellRecord.asked === "ask_a_question_over_the_window" ? [fakeShellRecord.question] : []));
 }
 
-test("a studio window whose project is open asks before it closes, even with its streams held stopped or failed, since an open project runs", async () => {
+test("a studio window whose project is open asks before it closes, even with a stream failed, since an open project runs", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "stopped"), aStreamOf(projectFolder, "failed")]));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running"), aStreamOf(projectFolder, "failed")]));
   fakeShell.buttonsChosenInTheNextQuestionsOverAWindow.push(CLOSE_PROJECT_BUTTON_INDEX);
 
   expect(fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID)).toBe("keep_it_open");

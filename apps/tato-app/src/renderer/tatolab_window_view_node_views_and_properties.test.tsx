@@ -638,8 +638,8 @@ describe("the studio", () => {
     await waitFor(() => expect(coreViewPage("stream_graph", "stream-graph").querySelector("[data-stream-graph]")?.getAttribute("data-stream-graph")).toBe(recorderStream));
   });
 
-  it("draws a stream the runtime refused to play as its graph, under what refused it and that it is being retried in the Stream graph and quietly in the Outliner, and its cards still select", async () => {
-    await mountedWindowOverTheMock("state=refused-at-play");
+  it("draws a stream whose start the runtime refused as its graph, under what refused it and that it is being retried in the Stream graph and quietly in the Outliner, and its cards still select", async () => {
+    await mountedWindowOverTheMock("state=refused-at-start");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     await waitFor(() => expect(streamGraph.querySelector('[aria-label="Graph of main"]')).not.toBeNull());
     const startRefused = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-stream-diagnostic="graph_compile_failed"]') ?? expect.unreachable("no start refused bar"));
@@ -657,7 +657,7 @@ describe("the studio", () => {
     await waitFor(() => expect(inTheCoreView("properties").getByRole("textbox", { name: "Node name" })).toHaveProperty("value", "speaker"));
   });
 
-  it("draws a node whose device is missing as being retried, on its card and its bar, with no action while the rest of the stream plays", async () => {
+  it("draws a node whose device is missing as being retried, on its card and its bar, with no action while the rest of the stream runs", async () => {
     await mountedWindowOverTheMock("state=node-error");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     const speakerCard = await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="speaker"]') ?? expect.unreachable("no speaker card"));
@@ -669,14 +669,14 @@ describe("the studio", () => {
   });
 
   it("keeps a stream's diagnostic bar as the graph is read under it", async () => {
-    await mountedWindowOverTheMock("state=refused-at-play");
+    await mountedWindowOverTheMock("state=refused-at-start");
     const startRefused = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-stream-diagnostic="graph_compile_failed"]') ?? expect.unreachable("no start refused bar"));
 
     await waitFor(() => expect(coreViewPage("stream_graph", "stream-graph").querySelector('[aria-label="Graph of main"]')).not.toBeNull());
     expect(startRefused.isConnected).toBe(true);
   });
 
-  it("draws a stopped stream's saved graph in the Stream graph, and says no stream is open once its tab closes", async () => {
+  it("draws a second stream of the open project in the Stream graph, and says no stream is open once its tab closes", async () => {
     await mountedWindowOverTheMock("state=running");
     const rehearsalStream = mockStreamIdOf({ project_directory: PULSE_STAGE_FOLDER, stream_name: "rehearsal" });
     fireEvent.doubleClick(await waitFor(() => outlinerRow(`stream:${rehearsalStream}`)));

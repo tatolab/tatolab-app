@@ -137,7 +137,7 @@ test("a_real_graphs_stream_facts_read_by_their_pin_type_with_their_family_delete
 
 test("a_graph_of_a_stream_that_is_not_loaded_is_refused_in_the_runtimes_words", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-graph-tool-refusal-for-the-stopped-stream-front-door.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-graph-tool-refusal-for-the-not-loaded-stream-front-door.json")),
   ]);
 
   expect(failureOf(await server.run(describeStreamGraph("front-door"))).words).toBe(

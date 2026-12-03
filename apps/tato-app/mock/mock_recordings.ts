@@ -1,16 +1,17 @@
-// What a real runtime answered with streamlib's sample projects open and playing, each answer kept as
+// What a real runtime answered with streamlib's sample projects open and running, each answer kept as
 // the runtime sent it under `recordings/` and read here through the readers the app uses on a real
-// answer. Every recording but the cameras a Linux machine's runtime listed over V4L2 is from one run of
-// the contract 5 `tatolabd` CI built from streamlib at 2d025e681, in a Linux container drawing with
-// Mesa's lavapipe and listing PipeWire's virtual devices: Pulse Stage (`examples/pulse-stage`), the
-// mock's open project, its node types listed and each one described, and its stream `main`'s graph, with
-// the sample playing; the sample that declares each kind of pin (`examples/every-pin-kind`), which
-// `?main_graph=` shows in its place, its node types listed and each one described with an import of a
-// small Stage Lights project, a graph generator and a module that does not parse added to it, its stream `main`'s
-// graph, the link candidates the canvas asks for and the refusals of `transact` a scenario replays, with
-// the sample playing; and the machine's audio capture devices, a virtual microphone and the monitor of
-// PipeWire's dummy output. The mock holds no node type, graph or refusal of its own for this work, but
-// for one warning on a link, one node with bundle pins and a value input a link feeds, which no
+// answer. Pulse Stage (`examples/pulse-stage`), the mock's open project, its node types listed and each
+// one described, and its stream `main`'s graph; and the sample that declares each kind of pin
+// (`examples/every-pin-kind`), which `?main_graph=` shows in its place, its node types listed and each one
+// described with an import of a small Stage Lights project, a graph generator and a module that does not
+// parse added to it, and its stream `main`'s graph, are from a contract 6 `tatolabd` built from streamlib
+// at 71c477c under a test root, in a Linux container drawing with Mesa's lavapipe, less the three test
+// node types only a test-root build registers. The link candidates the canvas asks for and the refusals
+// of `transact` a scenario replays are from a contract 6 `tatolabd` built from streamlib at 3e5a4cc. The
+// machine's audio capture devices, a virtual microphone and the monitor of PipeWire's dummy output, are
+// from a contract 5 runtime listing PipeWire's virtual devices, and the cameras from a Linux machine's
+// runtime listing them over V4L2. The mock holds no node type, graph or refusal of its own for this work,
+// but for one warning on a link, one node with bundle pins and a value input a link feeds, which no
 // recording carries, each named as a stand-in where it is held; a recording that no longer reads fails
 // the mock's load, as the app would fail to read the runtime's answer.
 

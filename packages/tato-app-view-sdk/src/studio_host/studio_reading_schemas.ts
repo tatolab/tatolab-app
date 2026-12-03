@@ -29,6 +29,6 @@ export const portViewerTargetSchema = schemaOfThePublicType<PortViewerTarget>()(
 
 /** Whose change an undo or a redo reverses. */
 /** What a view asks Studio to recover a project's streams with. */
-export const projectStreamsRecoverySchema = schemaOfThePublicType<ProjectStreamsRecovery>()(Schema.Literals(["restart_the_playback", "reload_the_project"]));
+export const projectStreamsRecoverySchema = schemaOfThePublicType<ProjectStreamsRecovery>()(Schema.Literals(["reload_the_project"]));
 
 export const projectTransactionAuthorSchema = schemaOfThePublicType<ProjectTransactionAuthor>()(Schema.Struct({ kind: Schema.Literals(["person", "agent"]), name: Schema.String }));

@@ -26,8 +26,8 @@ import { TATOLAB_APP_UPDATE_CHANNELS } from "../src/shared/tatolab_backend_contr
 
 /**
  * Browser-only stand-ins for the app backend, picked with `?state=`: `starting` is the app's runtime coming up, `not-running`
- * one that exited, `refused-at-play` the runtime holding `main` failed, its graph stopped, after it refused to play a link,
- * `build-failed` `main` playing with a computed value whose build failed, one building its first value and a link that no longer fits.
+ * one that exited, `refused-at-start` the runtime holding `main` failed, its nodes stopped, after it refused to start a link,
+ * `build-failed` `main` running with a computed value whose build failed, one building its first value and a link that no longer fits.
  */
 export type MockTatolabScenario =
   | "running"
@@ -36,7 +36,7 @@ export type MockTatolabScenario =
   | "node-error"
   | "node-not-ready"
   | "build-failed"
-  | "refused-at-play"
+  | "refused-at-start"
   | "camera-access"
   | "dropping"
   | "not-listed"
@@ -50,7 +50,7 @@ const MOCK_TATOLAB_SCENARIOS: readonly MockTatolabScenario[] = [
   "node-error",
   "node-not-ready",
   "build-failed",
-  "refused-at-play",
+  "refused-at-start",
   "camera-access",
   "dropping",
   "not-listed",
@@ -456,7 +456,7 @@ export function initialMockStatus(
     case "node-error":
     case "node-not-ready":
     case "build-failed":
-    case "refused-at-play":
+    case "refused-at-start":
     case "camera-access":
     case "dropping":
     case "not-listed":

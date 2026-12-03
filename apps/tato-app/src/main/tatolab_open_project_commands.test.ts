@@ -6,13 +6,13 @@ import os from "node:os";
 import path from "node:path";
 import { Effect, ManagedRuntime } from "effect";
 import { afterEach, expect, test } from "vitest";
-import { controlOperationFailedResponse, controlOperationResponseOfTheRecordedToolResponse, controlOperationResultResponse, FakeLocalApiServer, httpResponse } from "./fake_local_api_server.js";
+import { controlOperationFailedResponse, controlOperationResponseOfTheRecordedToolResponse, controlOperationResultResponse, FakeLocalApiServer } from "./fake_local_api_server.js";
 import { PROJECTS_WINDOW_CONTENTS_ID } from "./fake_tatolab_electron_app_shell.js";
 import { succeeded } from "./result.js";
 import { openProjectCommandHandlersOf, reloadTheOpenProjectAfterASaveOfItsPythonFile } from "./tatolab_open_project_commands.js";
 import { projectFileVersionOf } from "./open_project_files.js";
 import { createTatolabAppLog } from "./tatolab_app_log.js";
-import { cleanUpTheFakesTheLastTestMade, commandHandlersOver, FROM_THE_PROJECTS_WINDOW, cleanUps, THE_RUNTIME_READS_EACH_PROJECT_AS_HALLWAYS, recordedResponseBody, sharedStateOverFakes, aLocalApiQueuingEachProjectAction, studioServicesLayerForTest, STUDIO_WINDOW_UNDER_TEST } from "./tatolab_commands_test_support.js";
+import { cleanUpTheFakesTheLastTestMade, commandHandlersOver, FROM_THE_PROJECTS_WINDOW, cleanUps, recordedResponseBody, sharedStateOverFakes, aLocalApiQueuingEachProjectAction, studioServicesLayerForTest, STUDIO_WINDOW_UNDER_TEST } from "./tatolab_commands_test_support.js";
 
 afterEach(cleanUpTheFakesTheLastTestMade);
 
@@ -123,13 +123,6 @@ test("a save from the studio window writes the file by the person editing, then 
   expect(await saveProjectFile({ file: invertPy, text: "# mine\n" }, fromTheStudioWindow)).toEqual({ ok: false, refusal: expect.stringMatching(/^save_project_file: /) });
   expect(await saveProjectFile({ file: invertPy, text: "# mine\n", based_on_version: null }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "No project is open in this window." });
   expect(operationsAsked.map(([method]) => method)).toEqual(["list_project_files", "read_project_file"]);
-});
-
-test("a studio window has no command that runs, pauses or stops its project, so the app asks the runtime for no playback", async () => {
-  const sharedState = await sharedStateOverFakes([httpResponse("200 OK", "text/plain", "ok")], "linux", [], null, THE_RUNTIME_READS_EACH_PROJECT_AS_HALLWAYS);
-  const commandNames = Object.keys(commandHandlersOver(sharedState));
-  expect(commandNames).toContain("read_open_project");
-  expect(commandNames.filter((commandName) => /run_open_project|pause_open_project|stop_open_project|playback/.test(commandName))).toEqual([]);
 });
 
 /** The window's `ProjectTransaction` and `ProjectTransactionsReading` read exactly this JSON. */

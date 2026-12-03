@@ -46,7 +46,7 @@ import {
   type SystemMenuBarMenu,
 } from "../src/shared/tatolab_backend_contract";
 import { MOCK_NEWER_TATOLAB_VERSION, type MockTatolabOptions, initialMockStatus } from "./mock_tatolab_options";
-import { MOCK_FAILING_STREAM_NAME, MOCK_LIVE_TICK_MILLISECONDS, MOCK_MAIN_LOADING_MILLISECONDS, MOCK_NEW_PROJECT_FOLDER_NAMES, MOCK_PYTHON_ENVIRONMENT_MILLISECONDS, MOCK_RECORDS_PAGE_SIZE, MOCK_RUNTIME_STARTUP_MILLISECONDS, MOCK_RUNTIME_UP_FOR_AT_OPEN_MILLISECONDS, MOCK_STREAM_ACTION_STEP_MILLISECONDS, MOCK_STREAM_SETTLE_MILLISECONDS, MOCK_UPDATE_DOWNLOAD_STEP_MILLISECONDS, MOCK_UPDATE_DOWNLOAD_STEP_PERCENT, MOCK_UV_SYNC_REFUSAL, MOCK_VENV_SYNC_STAGES, type MockLoadedStream, mockOpenRefusedForAnEarlierRuntimesRecord, type MockProjectLoadKind, type MockProjectLog, type MockProjectPlaybackAfterItsLoad } from "./mock_tatolab_simulation_constants";
+import { MOCK_FAILING_STREAM_NAME, MOCK_LIVE_TICK_MILLISECONDS, MOCK_MAIN_LOADING_MILLISECONDS, MOCK_NEW_PROJECT_FOLDER_NAMES, MOCK_PYTHON_ENVIRONMENT_MILLISECONDS, MOCK_RECORDS_PAGE_SIZE, MOCK_RUNTIME_STARTUP_MILLISECONDS, MOCK_RUNTIME_UP_FOR_AT_OPEN_MILLISECONDS, MOCK_STREAM_ACTION_STEP_MILLISECONDS, MOCK_STREAM_SETTLE_MILLISECONDS, MOCK_UPDATE_DOWNLOAD_STEP_MILLISECONDS, MOCK_UPDATE_DOWNLOAD_STEP_PERCENT, MOCK_UV_SYNC_REFUSAL, MOCK_VENV_SYNC_STAGES, type MockLoadedStream, mockOpenRefusedForAnEarlierRuntimesRecord, type MockProjectLoadKind, type MockProjectLog } from "./mock_tatolab_simulation_constants";
 
 /** The mock page's address with every query parameter kept and `parameterName` set to `parameterValue`, so a new tab opens on the same scenario. */
 export function mockPageUrlWith(pageUrl: string, parameterName: string, parameterValue: string): string {
@@ -96,7 +96,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   const fixtures = createMockStreamFixtures(platform);
   const assetsChangedWhileTheMockRuns = mockProjectAssetsUnchanged();
   const mainStreamAsChosen = mockMainStreamChosen(fixtures, scenario, mockTatolabOptions);
-  const mainStream = mockMainStreamAsTheRuntimeHoldsIt(mainStreamAsChosen, scenario === "refused-at-play" ? "refused_at_play" : mockTatolabOptions.areTheMainStreamsNodesStopped ? "nodes_stopped" : "as_chosen");
+  const mainStream = mockMainStreamAsTheRuntimeHoldsIt(mainStreamAsChosen, scenario === "refused-at-start" ? "refused_at_start" : mockTatolabOptions.areTheMainStreamsNodesStopped ? "nodes_stopped" : "as_chosen");
   const statusListeners = new Set<(status: TatolabStatus) => void>();
   const openProjectListeners = new Set<(reading: OpenProjectReading) => void>();
   const menusKeptForTheSystemMenuBar: SystemMenuBarMenu[] = [];
@@ -210,14 +210,11 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     return undoOrRedo;
   };
   const listedStreamsNotLoaded = new Map<string, ListedStream>([
-    [fixtures.stoppedRehearsal.stream, fixtures.stoppedRehearsal],
     [fixtures.failedLobbyRecorder.stream, fixtures.failedLobbyRecorder],
     ...(doesTheRuntimeListAnEarlierRuntimesRecord ? [[fixtures.earlierRuntimesRecord.stream, fixtures.earlierRuntimesRecord] as const] : []),
   ]);
   /** The display names `set_stream_display_name` gave, by stream id, over the ones the fixtures load with. */
   const displayNamesRenamedTo = new Map<string, string>();
-  /** Recorded streams not loaded that a run of their project loads again, by id: `rehearsal`, and each one stopped from the window. */
-  const recordedFixturesNotLoaded = new Map<string, MockStreamFixture>([[fixtures.rehearsalStream.listing.stream, fixtures.rehearsalStream]]);
   const forgottenStreamIds = new Set<string>();
   /** The stream action queued or under way on each stream, by id; a step of an action that is no longer its stream's does nothing. */
   const streamActionOfEachStream = new Map<string, string>();
@@ -305,8 +302,6 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
 
   /** Each load `create_project`, `open_project` or `reload_project` queued, by action, as `describe_stream_action` reads it. */
   const projectLoadsQueued = new Map<string, StreamActionDescription>();
-  /** Whether each queued load leaves its streams playing or held stopped, by action. */
-  const playbackAfterEachProjectLoad = new Map<string, MockProjectPlaybackAfterItsLoad>();
   /** Each project whose latest queued load failed, as the main process holds it from the actions it follows. */
   const projectStreamActionFailures = (): FailedProjectStreamAction[] => {
     const latestLoadOfEachProject = new Map<string, StreamActionDescription>();
@@ -381,12 +376,10 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   /**
    * `create_project`'s, `open_project`'s and `reload_project`'s load as the runtime does it: queued, then every stream asset's graph document
    * read, the `.venv` made where it has none, and every stream starting, each listed `preparing` under the action, then
-   * playing or held stopped as `playbackAfterTheLoad` says, or failed for the doorways project's `back_door`: an open or a create plays, as the runtime's
-   * open runs what it opens, and a reload keeps the playback the project had.
+   * running, or failed for the doorways project's `back_door`, as the runtime runs every stream it loads.
    */
-  const queueAMockProjectLoad = (projectDirectory: string, kind: MockProjectLoadKind, playbackAfterTheLoad: MockProjectPlaybackAfterItsLoad): string => {
+  const queueAMockProjectLoad = (projectDirectory: string, kind: MockProjectLoadKind): string => {
     const action = nextStreamActionId();
-    playbackAfterEachProjectLoad.set(action, playbackAfterTheLoad);
     const description: StreamActionDescription = { action, project_directory: projectDirectory, kind, state: "queued", step: null, streams: [], failed_because: null, venv_sync: null };
     projectLoadsQueued.set(action, description);
     publishStatus({ project_stream_action_failures: projectStreamActionFailures() });
@@ -498,11 +491,6 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
         listedStreamsNotLoaded.set(listing.stream, { ...listing, state: "failed", node_count: null, failed_because: fixtures.machine.cameraFailure, action: null, step: null });
         return { stream: listing.stream, display_name: listing.display_name, state: "failed" };
       }
-      if (playbackAfterEachProjectLoad.get(description.action) === "held_stopped") {
-        recordedFixturesNotLoaded.set(listing.stream, fixture);
-        listedStreamsNotLoaded.set(listing.stream, { ...listing, state: "stopped", failed_because: null, action: null, step: null });
-        return { stream: listing.stream, display_name: listing.display_name, state: "stopped" };
-      }
       loadStream(fixture, now, description.action);
       return { stream: listing.stream, display_name: listing.display_name, state: "running" };
     });
@@ -570,7 +558,6 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   };
 
   const loadStream = (fixture: MockStreamFixture, loadedAtMilliseconds: number, loadAction: string = nextStreamActionId()): void => {
-    recordedFixturesNotLoaded.delete(fixture.listing.stream);
     streamActionOfEachStream.delete(fixture.listing.stream);
     const loadedStream: MockLoadedStream = {
       fixture,
@@ -606,7 +593,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     loadedStreams.clear();
     if (scenario !== "empty" && scenario !== "not-listed") {
       const loadsAtTheRuntimesStart = (fixture: MockStreamFixture): boolean =>
-        !forgottenStreamIds.has(fixture.listing.stream) && !recordedFixturesNotLoaded.has(fixture.listing.stream);
+        !forgottenStreamIds.has(fixture.listing.stream);
       const failedLobbyRecorder = listedStreamsNotLoaded.get(fixtures.failedLobbyRecorder.stream);
       if (failedLobbyRecorder?.state === "failed") {
         const loadAction = nextStreamActionId();
@@ -619,7 +606,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
         loadStream(mainStream, now - mainStream.loadedForMillisecondsAtOpen);
       }
       const cameraStreamAtTheRuntimesStart = scenario === "camera-access" ? fixtures.cameraStreamWaitingForCameraAccess : fixtures.cameraStream;
-      for (const fixture of [cameraStreamAtTheRuntimesStart, fixtures.recorderOfMainStream]) {
+      for (const fixture of [cameraStreamAtTheRuntimesStart, fixtures.recorderOfMainStream, fixtures.rehearsalStream]) {
         if (loadsAtTheRuntimesStart(fixture)) loadStream(fixture, now - fixture.loadedForMillisecondsAtOpen);
       }
     }
@@ -665,7 +652,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
    * Shows `listing` under `state` at each of `steps` in turn, a beat each, as the runtime works on a queued stream
    * action, then calls `finish`; it stops at any step once another action is its stream's.
    */
-  const workOnTheStreamAction = (listing: ListedStream, state: "preparing" | "stopping", action: string, steps: readonly string[], finish: () => void): void => {
+  const workOnTheStreamAction = (listing: ListedStream, state: "preparing" | "closing", action: string, steps: readonly string[], finish: () => void): void => {
     streamActionOfEachStream.set(listing.stream, action);
     const isStillTheStreamsAction = () => streamActionOfEachStream.get(listing.stream) === action && runtimeUpSinceMilliseconds !== null;
     const endTheStartAtItsCancel = (): boolean => {
@@ -696,20 +683,13 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     }, steps.length * MOCK_STREAM_ACTION_STEP_MILLISECONDS);
   };
 
-  /** The streams of the project in `projectDirectory` the mock holds loaded, playing or paused. */
-  const loadedStreamsOfTheMockProjectIn = (projectDirectory: string): MockLoadedStream[] => [...loadedStreams.values()].filter((loadedStream) => loadedStream.fixture.listing.location?.project_directory === projectDirectory);
-
-  /** The playback a `reload_project` of `projectDirectory` keeps: playing while a stream of it plays, held stopped otherwise. */
-  const mockPlaybackAReloadOfTheProjectKeeps = (projectDirectory: string): MockProjectPlaybackAfterItsLoad =>
-    loadedStreamsOfTheMockProjectIn(projectDirectory).length > 0 ? "playing" : "held_stopped";
-
   /** Lists `listing` under `state` with `action` queued and no step yet, as the runtime lists an action waiting its turn. */
-  const queueTheStreamAction = (listing: ListedStream, state: "preparing" | "stopping", action: string): void => {
+  const queueTheStreamAction = (listing: ListedStream, state: "preparing" | "closing", action: string): void => {
     listedStreamsNotLoaded.set(listing.stream, { ...listing, state, node_count: null, failed_because: null, action, step: null });
     publishStatus({ streams: listStreams() });
   };
 
-  /** `remove_project` as the runtime does it: every stream of the project stops if loaded and is forgotten; refused for a folder the runtime holds no stream of. */
+  /** `remove_project` as the runtime does it: every stream of the project unloads if loaded and is forgotten; refused for a folder the runtime holds no stream of. */
   const removeMockProject = (projectDirectory: string): void => {
     const streamsOfTheProject = (listStreams() ?? []).filter((listing) => listing.location?.project_directory === projectDirectory);
     if (streamsOfTheProject.length === 0) {
@@ -719,11 +699,10 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     unloadingStreamActions.set(action, "remove");
     for (const listing of streamsOfTheProject) {
       loadedStreams.delete(listing.stream);
-      queueTheStreamAction(listing, "stopping", action);
-      workOnTheStreamAction(listing, "stopping", action, ["stopping"], () => {
+      queueTheStreamAction(listing, "closing", action);
+      workOnTheStreamAction(listing, "closing", action, ["unloading"], () => {
         writeRuntimeRecord(listing, action, "info", `Removed the stream \`${listing.stream}\``);
         listedStreamsNotLoaded.delete(listing.stream);
-        recordedFixturesNotLoaded.delete(listing.stream);
         forgottenStreamIds.add(listing.stream);
       });
     }
@@ -792,20 +771,17 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     }
     loadedStreams.delete(streamId);
     listedStreamsNotLoaded.delete(streamId);
-    recordedFixturesNotLoaded.delete(streamId);
     forgottenStreamIds.add(streamId);
     publishStatus({ streams: listStreams() });
   };
 
-  /** `fixture`'s graph as the runtime renders it `millisecondsSinceSettled` after its nodes settled, or with its nodes not started while that is `null`. */
-  const graphOfTheFixture = (fixture: MockStreamFixture, millisecondsSinceSettled: number | null): StreamGraph =>
-    mockStreamGraphOf(fixture.listing, fixtures.machine.name, fixture.graph, { hasSettled: (millisecondsSinceSettled ?? -1) >= 0, secondsSinceSettled: Math.max(0, millisecondsSinceSettled ?? 0) / 1000 });
-  const graphOfLoadedStream = (loadedStream: MockLoadedStream): StreamGraph => graphOfTheFixture(loadedStream.fixture, Date.now() - loadedStream.loadedAtMilliseconds - MOCK_STREAM_SETTLE_MILLISECONDS);
-  /** The graph of the stream `streamId` as the runtime answers it: a loaded one's running graph, or the saved graph of one it holds not loaded. */
-  const graphOfTheStream = (streamId: string): StreamGraph => {
-    const fixtureNotLoaded = loadedStreams.has(streamId) || mockStatus.runtime_state !== "running" ? undefined : recordedFixturesNotLoaded.get(streamId);
-    return fixtureNotLoaded === undefined ? graphOfLoadedStream(loadedStreamOfTheId(streamId)) : graphOfTheFixture(fixtureNotLoaded, null);
+  /** `loadedStream`'s graph as the runtime renders it, its nodes settled once it has run past its settling. */
+  const graphOfLoadedStream = (loadedStream: MockLoadedStream): StreamGraph => {
+    const millisecondsSinceSettled = Date.now() - loadedStream.loadedAtMilliseconds - MOCK_STREAM_SETTLE_MILLISECONDS;
+    return mockStreamGraphOf(loadedStream.fixture.listing, fixtures.machine.name, loadedStream.fixture.graph, { hasSettled: millisecondsSinceSettled >= 0, secondsSinceSettled: Math.max(0, millisecondsSinceSettled) / 1000 });
   };
+  /** The graph of the loaded stream `streamId` as the runtime answers it. */
+  const graphOfTheStream = (streamId: string): StreamGraph => graphOfLoadedStream(loadedStreamOfTheId(streamId));
 
   /** The project folder the mock runtime lists for the stream `streamId`, as the main process looks it up before opening it. */
   const listedProjectFolderOf = (streamId: string): string => {
@@ -902,8 +878,6 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     noRuntimeAnswersRefusal,
     loadedStreamOfTheId,
     streamIdsListedForARefusal,
-    loadedStreamsOfTheMockProjectIn,
-    mockPlaybackAReloadOfTheProjectKeeps,
     removeMockProject,
     readMockProjectLog,
     renameMockStream,

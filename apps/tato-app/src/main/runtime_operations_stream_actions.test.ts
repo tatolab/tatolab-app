@@ -197,7 +197,7 @@ test("reloading_a_closed_project_is_refused_naming_open_project", async () => {
 
 test("reloading_a_project_calls_reload_project_with_its_folder_and_reads_the_action_it_queued", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-reload-project-answer-for-the-stopped-project-pattern.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-reload-project-answer-for-the-open-project-pattern.json")),
   ]);
 
   expect(answerOf(await server.run(reloadProject("/tmp/tatolab-proof-projects/pattern")))).toEqual({
@@ -346,10 +346,9 @@ test("a_describe_stream_action_result_missing_a_field_is_refused_naming_it", () 
   );
 });
 
-test("an_open_a_start_playback_and_a_close_are_described_under_their_own_kinds_with_each_stream_as_the_action_left_it", async () => {
+test("an_open_and_a_close_are_described_under_their_own_kinds_with_each_stream_as_the_action_left_it", async () => {
   const server = await fakeLocalApiServerAnswering([
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-the-open-of-lobby-done.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-the-start-playback-of-hallways-done.json")),
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-the-close-of-lobby-done.json")),
   ]);
   const kindAndStreamStatesOf = async (action: string) => {
@@ -357,8 +356,7 @@ test("an_open_a_start_playback_and_a_close_are_described_under_their_own_kinds_w
     return followed.kind === "described" ? [followed.description.kind, followed.description.state, followed.description.streams.map((stream) => stream.state)] : followed;
   };
 
-  expect(await kindAndStreamStatesOf("Rhrb4oumhnnzujbb137ivd7ah-8")).toEqual(["open", "done", ["stopped"]]);
-  expect(await kindAndStreamStatesOf("Rhrb4oumhnnzujbb137ivd7ah-4")).toEqual(["start_playback", "done", ["running"]]);
+  expect(await kindAndStreamStatesOf("Rhrb4oumhnnzujbb137ivd7ah-8")).toEqual(["open", "done", ["running"]]);
   expect(await kindAndStreamStatesOf("Rhrb4oumhnnzujbb137ivd7ah-5")).toEqual(["close", "done", ["closed"]]);
 });
 

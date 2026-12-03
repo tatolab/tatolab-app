@@ -5,7 +5,7 @@ import type { AssetPreviewPicture, AssetPreviewReading, AudioCaptureDevicesReadi
 import type { ProjectTransactionsReadings } from "./project_transactions_readings";
 import type { PythonLanguageServerConnections } from "./python_language_server_connections";
 import type { PortViewerConnections } from "./port_viewer_connections";
-import type { MarketplaceModuleAdding, MarketplaceReading, ProjectStreamsRecovery } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { MarketplaceModuleAdding, MarketplaceReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { AreasForAViewTypeInTheWindow, ListedStreamsReading, OpenProjectReading, StopWatching, ProjectChanging, ProjectStreamsRecovering, ProjectAssetsImporting, StreamTabAddress, StudioSelection, StudioViewHostServices, StudioViewsReading, ViewOpenedOnAsked, ViewOpening, ViewOpeningTarget } from "./studio_view_contract";
 import type { StreamGraphReadings } from "./stream_graph_readings";
 import type { ProjectNodeTypesDescribedReadings } from "./project_node_types_described_readings";
@@ -116,19 +116,15 @@ export interface ProjectStreamsRecoveryForAViewSources {
   backend: Pick<TatolabBackend, "reloadProject">;
 }
 
-/** Studio's refusal of a view's ask to restart a project's playback. */
-const PLAYBACK_RESTART_NOT_ASKED_BECAUSE = "Tato Studio does not restart the playback: the runtime makes a failed node anew and starts a refused stream again by itself.";
-
 /**
- * Recover the streams of `projectFolder` with `recovery` when it is the window's open project: the project reloaded. Refused for any
- * other folder or for a restart of its playback, or in the runtime's own words.
+ * Recover the streams of `projectFolder` when it is the window's open project: the project reloaded, the one recovery a view asks for. Refused for any
+ * other folder, or in the runtime's own words.
  */
-export function recoverTheOpenProjectsStreamsForAView(projectFolder: string, recovery: ProjectStreamsRecovery, sources: ProjectStreamsRecoveryForAViewSources): Promise<ProjectStreamsRecovering> {
+export function recoverTheOpenProjectsStreamsForAView(projectFolder: string, sources: ProjectStreamsRecoveryForAViewSources): Promise<ProjectStreamsRecovering> {
   const openProject = sources.readTheOpenProject();
   if (openProject.kind !== "read" || openProject.open_project.project.folder !== projectFolder) {
     return Promise.resolve({ kind: "not_asked", because: `Tato Studio recovers the streams of this window's project only, not ${projectFolder}.` });
   }
-  if (recovery === "restart_the_playback") return Promise.resolve({ kind: "not_asked", because: PLAYBACK_RESTART_NOT_ASKED_BECAUSE });
   return sources.backend.reloadProject(projectFolder).then(
     (): ProjectStreamsRecovering => ({ kind: "asked" }),
     (rejection: unknown): ProjectStreamsRecovering => ({ kind: "not_asked", because: describeBackendRejection(rejection) }),
@@ -245,7 +241,7 @@ export function studioViewHostServicesOf(
       ),
     setNodeTypeGroupInTheProject: (projectFolder, nodeType, group) =>
       changeTheOpenProjectForAView(projectFolder, nodeTypeGroupChangeSources, () => backend.setNodeTypeGroupInTheOpenProject(nodeType, group)),
-    recoverTheProjectsStreams: (projectFolder, recovery) => recoverTheOpenProjectsStreamsForAView(projectFolder, recovery, { readTheOpenProject: sources.openProject.readLatest, backend }),
+    recoverTheProjectsStreams: (projectFolder) => recoverTheOpenProjectsStreamsForAView(projectFolder, { readTheOpenProject: sources.openProject.readLatest, backend }),
     openModulesAndMarketplace: (shows, page) =>
       backend.openModuleManagerWindow({ shows, page }).then(
         (): ViewOpening => ({ kind: "opened" }),

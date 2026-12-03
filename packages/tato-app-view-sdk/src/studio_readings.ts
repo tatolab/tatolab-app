@@ -62,9 +62,6 @@ export type StreamLocation = {
 /** Whether a stream's graph is loaded in the runtime; a value newer than this app reads as `not_loaded`. */
 export type StreamLoad = "loading" | "loaded" | "unloading" | "not_loaded";
 
-/** Whether a stream plays; a value newer than this app reads as `stopped`. */
-export type StreamPlayback = "starting" | "playing" | "paused" | "stopping" | "stopped";
-
 /** Whether a stream is healthy; a value newer than this app reads as `failed`. */
 export type StreamHealth = "healthy" | "degraded" | "failed";
 
@@ -83,13 +80,13 @@ export type StreamDiagnosticPlace =
 /** One problem a stream or a node has: what it is, where it applies, the runtime's words for it, never rewritten, and what recovers from it. */
 export type StreamDiagnostic = { kind: StreamDiagnosticKind; place: StreamDiagnosticPlace; words: string; recovery: StreamDiagnosticRecovery };
 
-/** What a view asks Studio to recover a project's streams with: the project read again from disk. `restart_the_playback` is refused, since the runtime makes a failed node anew and starts a refused stream again by itself. */
-export type ProjectStreamsRecovery = "restart_the_playback" | "reload_the_project";
+/** What a view asks Studio to recover a project's streams with: the project read again from disk. */
+export type ProjectStreamsRecovery = "reload_the_project";
 
-/** A stream's load, playback and health, each apart, and every problem behind its health: the stream's own, then each of its nodes'. */
-export type StreamCondition = { load: StreamLoad; playback: StreamPlayback; health: StreamHealth; diagnostics: StreamDiagnostic[] };
+/** A stream's load and health, each apart, and every problem behind its health: the stream's own, then each of its nodes'. */
+export type StreamCondition = { load: StreamLoad; health: StreamHealth; diagnostics: StreamDiagnostic[] };
 
-/** One stream the runtime lists. `state` is running, stopped, failed, preparing or stopping, or a state newer than this app. */
+/** One stream the runtime lists. `state` is running, failed, preparing, closing or closed, or a state newer than this app. */
 export type ListedStream = {
   /** Its stream id, `<project name>-<stream name>-<hash>`, which every tool about one stream names it by. */
   stream: string;
@@ -103,9 +100,9 @@ export type ListedStream = {
   failed_because: string | null;
   /** Each capture device, `camera` or `microphone` or one newer than this app, that a node of the loaded stream refused because nobody has asked the person for its access; empty when it is not loaded. */
   capture_devices_whose_access_was_never_asked_for: string[];
-  /** Its load, playback and health, with every problem behind its health; `null` from a runtime that lists no condition. */
+  /** Its load and health, with every problem behind its health; `null` from a runtime that lists no condition. */
   condition: StreamCondition | null;
-  /** The stream action queued or under way on it while it is `preparing` or `stopping`; `null` otherwise. */
+  /** The stream action queued or under way on it while it is `preparing` or `closing`; `null` otherwise. */
   action: string | null;
   /** That action's step, or one newer than this app; `null` while the action waits in its project's queue, and while no action works on it. */
   step: string | null;

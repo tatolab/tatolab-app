@@ -200,7 +200,7 @@ test("a_refused_live_write_a_waiting_commit_overtook_keeps_the_value_sent_ahead_
   const gesture = inputValues.beginGesture(GAIN, "commit");
   gesture.move(0.6);
   gesture.release(0.9);
-  await answerTheNext({ kind: "not_sent", because: "the stream is stopped" });
+  await answerTheNext({ kind: "not_sent", because: "the stream is closed" });
   expect(inputValues.shownValue(GAIN).value).toBe(0.9);
   await answerTheNext();
   inputValues.takeTheInputValues(PROJECT, valuesRead(saved(0.9)));
@@ -353,13 +353,13 @@ test("each_fire_of_a_trigger_is_one_live_set_of_no_value_sent_after_the_one_befo
   await answerTheNext();
   expect(sent).toHaveLength(1);
   expect(sent[0]).toEqual({ project_folder: PROJECT, operations: [{ operation: "set_node_input_value", stream: STREAM_ASSET, node: "FLASH-ID", input: "flash", value: null }], mode: "live", idempotency_key: null });
-  await answerTheNext({ kind: "not_sent", because: "its project's playback is stopped" });
+  await answerTheNext({ kind: "not_sent", because: "its node is not running" });
   await answerTheNext();
   expect(sent.map(({ mode, operations }) => [mode, operations[0]?.operation === "set_node_input_value" ? operations[0].value : "other"])).toEqual([
     ["live", null],
     ["live", null],
     ["live", null],
   ]);
-  expect(refusals).toEqual([null, "its project's playback is stopped", null]);
+  expect(refusals).toEqual([null, "its node is not running", null]);
   expect(inputValues.shownValue(FLASH)).toEqual({ value: null, comes_from: null });
 });

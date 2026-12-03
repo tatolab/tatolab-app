@@ -188,6 +188,12 @@ describe("connectToTatoAppOverPort", () => {
     expect(Result.isFailure(Schema.decodeUnknownResult(messageFromTheViewSchema)(askWithNoOperations))).toBe(true);
   });
 
+  it("recovers a project's streams only by reading the project again, and nothing else", () => {
+    const recoveryAsk = (recovery: string) => ({ kind: "ask", ask_id: 1, ask: { kind: "recover_the_projects_streams", project_folder: "/p", recovery } });
+    expect(Result.isSuccess(Schema.decodeUnknownResult(messageFromTheViewSchema)(recoveryAsk("reload_the_project")))).toBe(true);
+    expect(Result.isFailure(Schema.decodeUnknownResult(messageFromTheViewSchema)(recoveryAsk("restart_the_playback")))).toBe(true);
+  });
+
   it("answers every ask still waiting as refused once the view closes its connection", async () => {
     const { connection } = await connectionToAStandInStudio(() => []);
     const waiting = connection.rememberSettings({ shown: true });

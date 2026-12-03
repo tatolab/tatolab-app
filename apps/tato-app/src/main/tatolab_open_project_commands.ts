@@ -51,7 +51,7 @@ const ImportAssetsArguments = Schema.Struct({ media: Schema.NullOr(Schema.Array(
 /** The arguments of the commands on one asset of the open project: its UUID. */
 const AssetArguments = Schema.Struct({ asset: Schema.String });
 
-/** After a save of `savedFile`, a `.py` file of `projectDirectory`, the open project read again as `tatolab dev` does on a save, keeping its playback, then a status round; a closed one is left alone, and a refusal is logged in the runtime's own words. */
+/** After a save of `savedFile`, a `.py` file of `projectDirectory`, the open project read again as `tatolab dev` does on a save, then a status round; a closed one is left alone, and a refusal is logged in the runtime's own words. */
 export const reloadTheOpenProjectAfterASaveOfItsPythonFile = Effect.fn("reloadTheOpenProjectAfterASaveOfItsPythonFile")(function* (projectDirectory: string, savedFile: string) {
   if (path.extname(savedFile) !== ".py" || !(yield* ListedStreams).theProjectIsListedOpen(projectDirectory)) return;
   yield* thenAStatusRound(reloadProject(projectDirectory)).pipe(
