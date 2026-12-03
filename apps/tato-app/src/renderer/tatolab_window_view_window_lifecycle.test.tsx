@@ -102,3 +102,14 @@ describe("the update dialog", () => {
     await waitFor(() => expect(textOf("[data-app-update-choice-refusal]")).toContain("The release notes did not open: no browser"));
   });
 });
+
+describe("the status bar's Activity button", () => {
+  it("stays in the status bar with nothing under way, and its panel says so", async () => {
+    await mountedWindowOverTheMock("state=running");
+    const activityButton = await waitFor(() => document.querySelector<HTMLElement>("[data-studio-status-bar] [data-studio-status-bar-activity]") ?? expect.unreachable("no Activity button"));
+    expect(activityButton.textContent).toBe("Activity");
+
+    fireEvent.click(activityButton);
+    await waitFor(() => expect(textOf("[data-studio-activity-empty]")).toBe("Nothing is under way."));
+  });
+});

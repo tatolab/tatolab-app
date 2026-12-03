@@ -73,7 +73,7 @@ describe("the studio's Activity panel", () => {
     expect(studioActivityButtonWordsOf(starting)).toBe("Preparing Night Show · Starting its nodes…");
     const running = nextStudioActivityLog(starting, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "running", action: null, step: null }] });
     expect(running).toEqual({ in_progress: [], ended: [], sync_actions_ended: [] });
-    expect(studioActivityButtonWordsOf(running)).toBeNull();
+    expect(studioActivityButtonWordsOf(running)).toBe("Activity");
   });
 
   it("names a project making its Python environment only by its install, which opens the panel by itself", () => {
@@ -123,7 +123,7 @@ describe("the studio's Activity panel", () => {
     expect(studioActivityButtonWordsOf(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "failed", step: null, failed_because: UV_REFUSAL }] }))).toBe(
       "Activity · 1 failed",
     );
-    expect(studioActivityButtonWordsOf(EMPTY_STUDIO_ACTIVITY_LOG)).toBeNull();
+    expect(studioActivityButtonWordsOf(EMPTY_STUDIO_ACTIVITY_LOG)).toBe("Activity");
   });
 
   it("follows a project's sync phase by phase, naming each package: resolving, downloading by the bytes uv has finished of those it named with no known share, since uv names each download only as it starts, then installing and installed", () => {

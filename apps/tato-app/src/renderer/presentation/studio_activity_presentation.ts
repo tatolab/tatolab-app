@@ -282,14 +282,16 @@ export function studioActivityLogWithTheEndedCleared(log: StudioActivityLog): St
   return { in_progress: log.in_progress, ended: [], sync_actions_ended: log.sync_actions_ended };
 }
 
-/** What the status bar's Activity button says: what is under way, or how many have ended; `null` when the log is empty and the button is not shown. */
-export function studioActivityButtonWordsOf(log: StudioActivityLog): string | null {
+/** What the Activity panel says while nothing is under way and nothing has ended. */
+export const NOTHING_IN_THE_ACTIVITY_LOG_WORDS = "Nothing is under way.";
+
+/** What the status bar's Activity button says: what is under way, how many have ended, or just Activity while the log is empty, since the button is always there. */
+export function studioActivityButtonWordsOf(log: StudioActivityLog): string {
   const [onlyInProgress, ...otherInProgress] = log.in_progress;
   if (onlyInProgress !== undefined) {
     if (otherInProgress.length > 0) return `${log.in_progress.length} downloads and installs…`;
     return onlyInProgress.kind === "in_progress" ? `${onlyInProgress.title} · ${onlyInProgress.detail}` : onlyInProgress.title;
   }
-  if (log.ended.length === 0) return null;
   const failedCount = log.ended.filter((activity) => activity.kind === "failed").length;
   return failedCount === 0 ? "Activity" : `Activity · ${failedCount} failed`;
 }
