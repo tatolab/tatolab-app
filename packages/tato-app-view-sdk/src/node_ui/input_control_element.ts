@@ -1,6 +1,6 @@
 // The contract between the Studio and a control: a custom element that edits or shows one input.
 // The host sets `pin` once, then `state` and `value`, then connects the element, and never reads a
-// property back, so a control may implement each as a setter alone. The control fires `input`
+// property back; `value` is `null` while the input holds none, as one set back to unset does, so a control may implement each as a setter alone. The control fires `input`
 // while a gesture moves and `change` once as it ends, each carrying the value in its detail, or
 // `cancel`, carrying none, when a gesture it opened ends with nothing used, as a picker closed
 // without its Use.
@@ -41,10 +41,14 @@ export interface ControlledPin<TypeName extends string> {
   readonly studio: NodeUiElementHost;
 }
 
+/** What a control shows for an input that holds no value: as its words, or beside an empty field. */
+export const NO_VALUE_WORDS = "None";
+
 /** A custom element that edits or shows one input of the pin type `TypeName`. */
 export interface InputControlElement<TypeName extends string> extends HTMLElement {
   pin: ControlledPin<TypeName>;
-  value: StoredPinValue<TypeName>;
+  /** The input's value, `null` while it holds none, which the control shows as empty rather than keep the last value it showed. */
+  value: StoredPinValue<TypeName> | null;
   /** Moving it away from `editable` ends any press the control has open: the control puts its value back and fires no `change`. */
   state: InputControlState;
 }

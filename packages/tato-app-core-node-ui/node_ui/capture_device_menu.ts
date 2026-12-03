@@ -67,8 +67,9 @@ export abstract class CaptureDeviceMenu extends HTMLElement implements InputCont
     this.#drawThePart();
   }
 
-  set value(deviceId: string) {
-    this.#chosen = deviceId;
+  /** An input that holds no value reads its default device, as an empty id does. */
+  set value(deviceId: string | null) {
+    this.#chosen = deviceId ?? "";
     this.#drawThePart();
   }
 

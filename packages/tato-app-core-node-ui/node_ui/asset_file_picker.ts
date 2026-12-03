@@ -47,7 +47,7 @@ export default class AssetFilePicker extends HTMLElement implements InputControl
     this.#show();
   }
 
-  set value(asset: AssetPinValue) {
+  set value(asset: AssetPinValue | null) {
     this.#chosen = asset;
     this.#show();
   }

@@ -263,11 +263,12 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
       });
     }
 
-    /** Sets the element's value to the one the store shows, unless a gesture is open on it; a control driven by its wire holds none. */
+    /** Sets the element's value to the one the store shows, `null` while the input holds none, unless a gesture is open on it; a control driven by its wire holds none. */
     setTheShownValue(): void {
       const element = this.#element;
       if (element === null || this.#gesture !== null) return;
-      const stored = this.#input.driven_by === null ? storedPinValueOfTheJson(this.#input.declaration.pin_type, this.#shownValue.value) : null;
+      const shown = this.#shownValue.value;
+      const stored = this.#input.driven_by !== null || shown === null ? null : storedPinValueOfTheJson(this.#input.declaration.pin_type, shown);
       if (stored !== undefined) element.value = stored;
     }
 

@@ -8,6 +8,8 @@ import controlStyles from "@tatolab/tato-app-view-sdk/node_ui/input_control.css"
 export default class BooleanSwitch extends HTMLElement implements InputControlElement<"boolean"> {
   readonly #switch = document.createElement("button");
   #isOn = false;
+  /** Whether the input holds no value, which the switch shows as off and mixed; a flip turns it on. */
+  #holdsNoValue = false;
 
   constructor() {
     super();
@@ -28,8 +30,9 @@ export default class BooleanSwitch extends HTMLElement implements InputControlEl
     this.#switch.setAttribute("aria-label", declaration.label);
   }
 
-  set value(value: boolean) {
-    this.#isOn = value;
+  set value(value: boolean | null) {
+    this.#holdsNoValue = value === null;
+    this.#isOn = value === true;
     this.#show();
   }
 
@@ -39,11 +42,13 @@ export default class BooleanSwitch extends HTMLElement implements InputControlEl
 
   #flipped(): void {
     this.#isOn = !this.#isOn;
+    this.#holdsNoValue = false;
     this.#show();
     fireInputControlEvent(this, "change", this.#isOn);
   }
 
   #show(): void {
-    this.#switch.setAttribute("aria-checked", String(this.#isOn));
+    this.#switch.setAttribute("aria-checked", this.#holdsNoValue ? "mixed" : String(this.#isOn));
+    this.#switch.toggleAttribute("data-holds-no-value", this.#holdsNoValue);
   }
 }

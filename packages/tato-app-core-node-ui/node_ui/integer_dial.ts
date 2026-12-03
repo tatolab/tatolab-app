@@ -20,7 +20,7 @@ export default class IntegerDial extends HTMLElement implements InputControlElem
     this.#dial.takeTheDeclaration(declaration.annotations, declaration.label);
   }
 
-  set value(value: number) {
+  set value(value: number | null) {
     this.#dial.showTheNumber(value);
   }
 

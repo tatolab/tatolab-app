@@ -7,7 +7,7 @@
 // value the drag began at and no `change`.
 // It is not an element: a control builds one into its shadow root and fires what it reports.
 
-import type { InputControlEventName } from "@tatolab/tato-app-view-sdk/node_ui";
+import { NO_VALUE_WORDS, type InputControlEventName } from "@tatolab/tato-app-view-sdk/node_ui";
 import type { PinAnnotations } from "@tatolab/tato-app-view-sdk/pin_types";
 
 /** The range a dial spans when its input states none or only one end: a Float's whole span, or a hundred whole numbers. */
@@ -90,6 +90,8 @@ export class NumberDial {
   readonly #shape: NumberDialShape;
   #span: SettledNumberSpan;
   #value = 0;
+  /** Whether the input holds no value, which the dial shows as "None" with its knob at the range's lowest end; a turn starts from `#value`. */
+  #holdsNoValue = false;
   #editable = false;
   #drag: DialDrag | null = null;
 
@@ -124,9 +126,10 @@ export class NumberDial {
     this.#show();
   }
 
-  /** Shows `value`, the number the host sets: the knob held to its range on screen, the number as stored. */
-  showTheNumber(value: number): void {
-    this.#value = value;
+  /** Shows `value`, the number the host sets: the knob held to its range on screen, the number as stored; `null`, an input that holds none, shows "None". */
+  showTheNumber(value: number | null): void {
+    this.#holdsNoValue = value === null;
+    if (value !== null) this.#value = value;
     this.#show();
   }
 
@@ -208,11 +211,12 @@ export class NumberDial {
 
   #show(): void {
     const { minimum, maximum, decimals, unit } = this.#span;
-    const heldValue = Math.min(maximum, Math.max(minimum, this.#value));
+    const heldValue = this.#holdsNoValue ? minimum : Math.min(maximum, Math.max(minimum, this.#value));
     const share = maximum > minimum ? (heldValue - minimum) / (maximum - minimum) : 0;
     this.#knob.style.setProperty("--dial-turn", `${(share * 2 - 1) * MARK_TURN_AT_THE_ENDS}deg`);
-    const words = numberWithItsUnit(this.#value, decimals, unit);
-    this.#knob.setAttribute("aria-valuenow", String(this.#value));
+    const words = this.#holdsNoValue ? NO_VALUE_WORDS : numberWithItsUnit(this.#value, decimals, unit);
+    if (this.#holdsNoValue) this.#knob.removeAttribute("aria-valuenow");
+    else this.#knob.setAttribute("aria-valuenow", String(this.#value));
     this.#knob.setAttribute("aria-valuetext", words);
     this.#words.value = words;
   }

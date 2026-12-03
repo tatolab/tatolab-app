@@ -23,15 +23,15 @@ const NIGHT_SHOWS_KNOB = listedElementOf("night-show", { kind: "control", type: 
 /** A Float control as the binder meets one: it keeps what it is handed, and a press the host makes read only puts its value back with an `input` and no `change`. */
 class StandInFloatControl extends HTMLElement implements InputControlElement<"float"> {
   pinsHanded: ControlledPin<"float">[] = [];
-  valuesHanded: number[] = [];
+  valuesHanded: (number | null)[] = [];
   shownValue = 0;
   #pressStartedAt: number | null = null;
   set pin(pin: ControlledPin<"float">) {
     this.pinsHanded.push(pin);
   }
-  set value(value: number) {
+  set value(value: number | null) {
     this.valuesHanded.push(value);
-    this.shownValue = value;
+    this.shownValue = value ?? 0;
   }
   set state(state: InputControlState) {
     if (state === "editable" || this.#pressStartedAt === null) return;
@@ -169,6 +169,15 @@ test("in Perform a drag sends each move live and its release live too, so nothin
     { value: 0.9, mode: "live" },
     { value: 0.6, mode: "live" },
   ]);
+});
+
+test("an input whose value goes back to unset hands its control null, not the last value it showed", async () => {
+  const slot = binderUnderTest();
+  slot.list([FLOAT_DEFAULT]);
+  await slot.settled();
+  slot.inputValues.takeTheInputValues(PROJECT, valuesRead(null));
+  slot.flush();
+  expect(slot.control().valuesHanded).toEqual([0.5, null]);
 });
 
 test("a lone change is a whole gesture: one commit and no live value", async () => {

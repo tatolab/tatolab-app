@@ -43,8 +43,9 @@ export default class MenuSegmented extends HTMLElement implements InputControlEl
     this.#drawThePart();
   }
 
-  set value(optionName: string) {
-    this.#chosen = optionName;
+  /** An input that holds no value shows no segment chosen. */
+  set value(optionName: string | null) {
+    this.#chosen = optionName ?? "";
     this.#drawThePart();
   }
 

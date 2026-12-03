@@ -20,7 +20,7 @@ export default class FloatNumber extends HTMLElement implements InputControlElem
     this.#field.takeTheDeclaration(declaration.annotations, declaration.label);
   }
 
-  set value(value: number) {
+  set value(value: number | null) {
     this.#field.showTheNumber(value);
   }
 

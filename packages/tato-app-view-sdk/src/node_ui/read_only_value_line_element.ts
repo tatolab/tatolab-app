@@ -7,7 +7,7 @@ import type { ControlledPin, InputControlElement, InputControlState, StoredPinVa
 import { jsonTextOf } from "../json_text.js";
 
 /** A stored value in words: text as it is, a number or a truth value as written, any other form as JSON. */
-export function wordsForTheStoredValue(value: StoredPinValue<BuiltInPinTypeName>): string {
+export function wordsForTheStoredValue(value: StoredPinValue<BuiltInPinTypeName> | null): string {
   if (value === null) return "No value";
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "bigint" || typeof value === "boolean") return String(value);
@@ -18,7 +18,7 @@ export function wordsForTheStoredValue(value: StoredPinValue<BuiltInPinTypeName>
 export class ReadOnlyValueLineElement extends HTMLElement implements InputControlElement<BuiltInPinTypeName> {
   readonly #valueWords = document.createElement("span");
   readonly #becauseWords = document.createElement("span");
-  #storedValue: StoredPinValue<BuiltInPinTypeName> = null;
+  #storedValue: StoredPinValue<BuiltInPinTypeName> | null = null;
   #drivenByWire = false;
 
   constructor() {
@@ -37,7 +37,7 @@ export class ReadOnlyValueLineElement extends HTMLElement implements InputContro
     this.setAttribute("aria-label", pin.declaration.label);
   }
 
-  set value(value: StoredPinValue<BuiltInPinTypeName>) {
+  set value(value: StoredPinValue<BuiltInPinTypeName> | null) {
     this.#storedValue = value;
     this.#showTheValue();
   }

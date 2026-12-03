@@ -10,7 +10,7 @@
 // taken off, and opens over the page, where the design system's stylesheet applies.
 
 import { ColourPickerDialog, isAHexColourWithAlpha } from "@tatolab/tato-app-view-sdk/design_system/colour_picker_dialog";
-import { fireInputControlCancel, fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
+import { NO_VALUE_WORDS, fireInputControlCancel, fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
 import controlStyles from "@tatolab/tato-app-view-sdk/node_ui/input_control.css" with { type: "css" };
 import type { ColorPinValue } from "@tatolab/tato-app-view-sdk/pin_types";
 import { createElement } from "react";
@@ -61,6 +61,8 @@ export default class ColorSwatch extends HTMLElement implements InputControlElem
   #pickerRoot: Root | null = null;
   #label = "";
   #colour: ColorPinValue = { red: 0, green: 0, blue: 0, alpha: 1 };
+  /** Whether the input holds no value; any colour a person picks or types gives it one. */
+  #holdsNoValue = false;
   #editable = false;
   #openPicker: OpenPicker | null = null;
 
@@ -90,9 +92,11 @@ export default class ColorSwatch extends HTMLElement implements InputControlElem
     this.#words.setAttribute("aria-label", `${declaration.label} hex`);
   }
 
-  set value(colour: ColorPinValue) {
-    this.#colour = colour;
-    if (this.#openPicker === null) this.#show(colour, { over_typed_words: false });
+  /** An input that holds no value shows a clear swatch and "None" in place of its hex; a colour picked starts from black. */
+  set value(colour: ColorPinValue | null) {
+    this.#holdsNoValue = colour === null;
+    this.#colour = colour ?? { red: 0, green: 0, blue: 0, alpha: 1 };
+    if (this.#openPicker === null) this.#show(this.#colour, { over_typed_words: false });
   }
 
   set state(state: InputControlState) {
@@ -127,6 +131,7 @@ export default class ColorSwatch extends HTMLElement implements InputControlElem
     if (openPicker === null) return;
     openPicker.picked_a_colour = true;
     this.#colour = colourOfTheHex(hex, 1);
+    this.#holdsNoValue = false;
     this.#show(this.#colour);
     fireInputControlEvent(this, "input", this.#colour);
   }
@@ -138,6 +143,7 @@ export default class ColorSwatch extends HTMLElement implements InputControlElem
     this.#openPicker = null;
     if (openPicker.picked_a_colour) {
       this.#colour = colourOfTheHex(hex, 1);
+      this.#holdsNoValue = false;
       fireInputControlEvent(this, "change", this.#colour);
     }
     this.#show(this.#colour);
@@ -200,6 +206,7 @@ export default class ColorSwatch extends HTMLElement implements InputControlElem
       const committed = colourOfTheHex(typed.toLowerCase(), this.#colour.alpha);
       if (!isTheSameColour(committed, this.#colour)) {
         this.#colour = committed;
+        this.#holdsNoValue = false;
         fireInputControlEvent(this, "change", committed);
       }
     }
@@ -209,7 +216,8 @@ export default class ColorSwatch extends HTMLElement implements InputControlElem
   /** Shows `colour` on the swatch and in the hex value; a colour the host sets leaves words being typed as they are. */
   #show(colour: ColorPinValue, { over_typed_words }: { over_typed_words: boolean } = { over_typed_words: true }): void {
     const hex = hexOf(colour, true);
-    this.#swatch.style.setProperty("--swatch-colour", hex);
-    if (over_typed_words || this.shadowRoot?.activeElement !== this.#words) this.#words.value = hex;
+    this.#swatch.style.setProperty("--swatch-colour", this.#holdsNoValue ? "transparent" : hex);
+    this.#words.placeholder = this.#holdsNoValue ? NO_VALUE_WORDS : "";
+    if (over_typed_words || this.shadowRoot?.activeElement !== this.#words) this.#words.value = this.#holdsNoValue ? "" : hex;
   }
 }

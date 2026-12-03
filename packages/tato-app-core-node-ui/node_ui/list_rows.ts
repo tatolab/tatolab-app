@@ -205,8 +205,9 @@ export default class ListRows extends HTMLElement implements InputControlElement
     this.#showTheButtons();
   }
 
-  set value(list: unknown[]) {
-    this.#list = [...list];
+  /** An input that holds no value shows no rows, as an empty list does. */
+  set value(list: unknown[] | null) {
+    this.#list = [...(list ?? [])];
     this.#drawTheRows();
   }
 

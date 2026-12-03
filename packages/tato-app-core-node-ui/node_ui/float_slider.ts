@@ -21,7 +21,7 @@ export default class FloatSlider extends HTMLElement implements InputControlElem
     this.#slider.takeTheDeclaration(declaration.annotations, declaration.label);
   }
 
-  set value(value: number) {
+  set value(value: number | null) {
     this.#slider.showTheNumber(value);
   }
 

@@ -13,7 +13,7 @@
 // It is not an element: a control builds one into its shadow root, or into a part of it when it holds
 // several numbers, and fires what it reports.
 
-import type { InputControlEventName } from "@tatolab/tato-app-view-sdk/node_ui";
+import { NO_VALUE_WORDS, type InputControlEventName } from "@tatolab/tato-app-view-sdk/node_ui";
 import type { PinAnnotations } from "@tatolab/tato-app-view-sdk/pin_types";
 
 /** How far a press on an arrow moves, in CSS pixels, before it is a pull rather than a click. */
@@ -91,6 +91,8 @@ export class NumberField {
   /** The control the field is the whole of, which a Properties row's pill it fills; `null` for one field among several. */
   readonly #controlItFills: Element | null;
   #value = 0;
+  /** Whether the input holds no value, which the field shows as empty with "None" in it; a move starts from `#value`. */
+  #holdsNoValue = false;
   #minimum: number | null = null;
   #maximum: number | null = null;
   #step: number | null = null;
@@ -136,9 +138,10 @@ export class NumberField {
     this.#showTheValue();
   }
 
-  /** Shows `value`, the number the host sets. */
-  showTheNumber(value: number): void {
-    this.#value = value;
+  /** Shows `value`, the number the host sets, or an empty field for `null`, an input that holds none. */
+  showTheNumber(value: number | null): void {
+    this.#holdsNoValue = value === null;
+    if (value !== null) this.#value = value;
     this.#showTheValue();
   }
 
@@ -210,6 +213,7 @@ export class NumberField {
     if (pulled === this.#value) return;
     press.moved_the_number = true;
     this.#value = pulled;
+    this.#holdsNoValue = false;
     this.#showTheValue();
     this.#shape.report("input", pulled);
   }
@@ -262,6 +266,7 @@ export class NumberField {
     const turned = this.#settled(this.#value - notchesDown * move, move);
     if (turned === this.#value) return;
     this.#value = turned;
+    this.#holdsNoValue = false;
     this.#writeTheValue();
     this.#shape.report("input", turned);
   }
@@ -324,6 +329,7 @@ export class NumberField {
     const stepped = this.#settled(this.#value + direction * move, move);
     if (stepped === this.#value) return;
     this.#value = stepped;
+    this.#holdsNoValue = false;
     this.#writeTheValue();
     this.#shape.report("change", stepped);
   }
@@ -341,8 +347,9 @@ export class NumberField {
     const typed = typedWords === "" ? Number.NaN : Number(typedWords);
     if (!puttingTheWordsBack && this.#editable && Number.isFinite(typed)) {
       const committed = this.#settled(typed, null);
-      if (committed !== this.#value) {
+      if (committed !== this.#value || this.#holdsNoValue) {
         this.#value = committed;
+        this.#holdsNoValue = false;
         this.#shape.report("change", committed);
       }
     }
@@ -378,6 +385,11 @@ export class NumberField {
   }
 
   #writeTheValue(): void {
+    this.#words.placeholder = this.#holdsNoValue ? NO_VALUE_WORDS : "";
+    if (this.#holdsNoValue) {
+      this.#words.value = "";
+      return;
+    }
     this.#words.value = this.#step === null ? String(Number(this.#value.toFixed(MOST_DECIMALS))) : this.#value.toFixed(decimalsOf(this.#step));
   }
 }

@@ -31,8 +31,8 @@ export default class RectangleFields extends HTMLElement implements InputControl
     this.#parts.takeTheDeclaration(declaration.annotations, declaration.label);
   }
 
-  set value({ x, y, width, height }: RectanglePinValue) {
-    this.#parts.showTheNumbers([x, y, width, height]);
+  set value(rectangle: RectanglePinValue | null) {
+    this.#parts.showTheNumbers(rectangle === null ? null : [rectangle.x, rectangle.y, rectangle.width, rectangle.height]);
   }
 
   set state(state: InputControlState) {

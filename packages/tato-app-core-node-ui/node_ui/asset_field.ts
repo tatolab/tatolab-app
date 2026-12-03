@@ -65,7 +65,7 @@ export default class AssetField extends HTMLElement implements InputControlEleme
     this.#drawThePart();
   }
 
-  set value(asset: AssetPinValue) {
+  set value(asset: AssetPinValue | null) {
     this.#chosen = asset;
     this.#readThePreview();
     this.#drawThePart();

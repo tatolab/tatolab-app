@@ -47,8 +47,8 @@ export default class VectorFields extends HTMLElement implements InputControlEle
     this.#parts.takeTheDeclaration(declaration.annotations, declaration.label);
   }
 
-  set value(value: VectorPinValue) {
-    this.#parts?.showTheNumbers(this.#components.map((component) => value[component] ?? 0));
+  set value(value: VectorPinValue | null) {
+    this.#parts?.showTheNumbers(value === null ? null : this.#components.map((component) => value[component] ?? 0));
   }
 
   set state(state: InputControlState) {
