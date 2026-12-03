@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, EllipsisVertical } from "lucide-react";
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { ViewHeaderRow } from "../studio_readings";
@@ -24,12 +24,27 @@ export function StudioViewIconMark({ icon }: { icon: StudioAreaHeaderMenuIcon })
   return <HeaderIcon className="size-3.5 shrink-0 text-fg-2" strokeWidth={1.5} aria-hidden />;
 }
 
-/** One area of the studio: a rounded pane on the window's frame, its header over the view it shows. */
-export function StudioAreaFrame({ label, header, children, ...controlDataAttributes }: { label: string; header: ReactNode; children: ReactNode } & ControlDataAttributes) {
+/** Whether an area is the one the person works in, which its name tab marks, and what it does when the keyboard or the pointer goes into it. */
+export interface StudioAreaFocus {
+  isFocused: boolean;
+  onFocusedWithin: () => void;
+}
+
+/** The data attribute and handlers that mark `focus`'s area and tell it when the keyboard or the pointer goes into it, a view's frame included. */
+function attributesOfTheAreaFocus(focus: StudioAreaFocus | undefined) {
+  if (focus === undefined) return {};
+  return { "data-studio-area-focused": focus.isFocused ? "" : undefined, onFocusCapture: focus.onFocusedWithin, onPointerDownCapture: focus.onFocusedWithin };
+}
+
+/** An area header: a bar darker than the view, holding only the area's name tab. */
+const STUDIO_AREA_HEADER_BAR_CLASS_NAMES = "flex h-(--studio-area-header-height) shrink-0 items-stretch bg-studio-area-header-bar";
+
+/** One area of the studio: a rounded pane on the window's frame, its header, holding only `nameTab`, over the view it shows. */
+export function StudioAreaFrame({ label, nameTab, focus, children, ...controlDataAttributes }: { label: string; nameTab: ReactNode; focus?: StudioAreaFocus; children: ReactNode } & ControlDataAttributes) {
   return (
-    <section aria-label={label} className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-studio-area-outline bg-studio-area" {...controlDataAttributes}>
-      <div className="flex h-(--studio-area-header-height) shrink-0 items-center gap-1.5 border-b border-studio-area-header-line bg-studio-area-header px-1.5">
-        {header}
+    <section aria-label={label} className="group/area flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-studio-area-outline bg-studio-area" {...attributesOfTheAreaFocus(focus)} {...controlDataAttributes}>
+      <div className={STUDIO_AREA_HEADER_BAR_CLASS_NAMES} data-studio-area-header="">
+        {nameTab}
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
     </section>
@@ -37,19 +52,21 @@ export function StudioAreaFrame({ label, header, children, ...controlDataAttribu
 }
 
 
-/** An area whose view draws its own header row in its frame: the view across the whole area, the view-type menu laid over the row's start, its width told to `onHeaderRowMeasured`; expanded, it covers the layout it sits in, staying in place in the tree so its view keeps running. */
+/** An area whose view draws its own header row in its frame: the view across the whole area, the area's name tab laid over the row's start, its width told to `onHeaderRowMeasured`; expanded, it covers the layout it sits in, staying in place in the tree so its view keeps running. */
 export function StudioAreaOverAViewsOwnFrame({
   label,
-  viewTypeMenu,
+  nameTab,
   onHeaderRowMeasured,
   isExpanded = false,
+  focus,
   children,
   ...controlDataAttributes
 }: {
   label: string;
-  viewTypeMenu: ReactNode;
+  nameTab: ReactNode;
   onHeaderRowMeasured: (headerRow: ViewHeaderRow) => void;
   isExpanded?: boolean;
+  focus?: StudioAreaFocus;
   children: ReactNode;
 } & ControlDataAttributes) {
   const viewTypeMenuRowRef = useRef<HTMLDivElement>(null);
@@ -72,30 +89,24 @@ export function StudioAreaOverAViewsOwnFrame({
     <section
       aria-label={label}
       className={cn(
-        "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-studio-area-outline bg-studio-area",
+        "group/area flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-studio-area-outline bg-studio-area",
         isExpanded ? "absolute inset-(--studio-area-gap) z-20" : "relative h-full",
       )}
+      {...attributesOfTheAreaFocus(focus)}
       {...controlDataAttributes}
     >
-      <div ref={viewTypeMenuRowRef} className="absolute top-0 left-0 z-10 flex h-(--studio-area-header-height) items-center gap-2 px-1.5">
-        {viewTypeMenu}
+      <div ref={viewTypeMenuRowRef} className="absolute top-0 left-0 z-10 flex h-(--studio-area-header-height) items-stretch" data-studio-area-header="">
+        {nameTab}
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
     </section>
   );
 }
 
-/** A view's own header row, drawn in its frame: an area header's look, its tools laid out after `headerRow`'s inset, where Studio's view-type menu lies over the row; an area header's height until Studio has said where the row lies, and none where Studio says the row is `0` tall. */
-export function StudioAreaHeaderRowInAFrame({ headerRow, children }: { headerRow: ViewHeaderRow | null; children?: ReactNode }) {
+/** A view's own header row, drawn in its frame: an area header's bar, which holds only Studio's name tab, laid over it; an area header's height until Studio has said where the row lies, and none where Studio says the row is `0` tall. A view's tools go in a toolbar row under it. */
+export function StudioAreaHeaderRowInAFrame({ headerRow }: { headerRow: ViewHeaderRow | null }) {
   if (headerRow?.height_px === 0) return null;
-  return (
-    <div
-      className={cn("flex shrink-0 items-center gap-1.5 border-b border-studio-area-header-line bg-studio-area-header pr-1.5", headerRow === null && "h-(--studio-area-header-height)")}
-      style={headerRow === null ? undefined : { height: headerRow.height_px, paddingLeft: headerRow.leading_inset_px }}
-    >
-      {children}
-    </div>
-  );
+  return <div className={cn("shrink-0 bg-studio-area-header-bar", headerRow === null && "h-(--studio-area-header-height)")} style={headerRow === null ? undefined : { height: headerRow.height_px }} />;
 }
 
 /** The toolbar row of the view frame a component is drawn in, `null` until it is drawn; the context itself is `null` outside a view frame. */
@@ -105,7 +116,7 @@ const StudioViewToolbarRowContext = createContext<{ toolbarRowElement: HTMLEleme
 const AREA_HEADER_HEIGHT_BEFORE_STUDIO_SAYS_PX = 30;
 
 /**
- * A view's whole frame: its header row, holding only Studio's view-type menu, then its toolbar row named `toolbarLabel`, holding
+ * A view's whole frame: its header row, holding only Studio's name tab, then its toolbar row named `toolbarLabel`, holding
  * `toolbarTools` and whatever the view puts there through `StudioViewToolbarTools`, then the view. Its tooltips keep below the
  * header row, which Studio's menu lies over.
  */
@@ -139,18 +150,9 @@ export function StudioViewToolbarTools({ label, children }: { label: string; chi
   return viewFrame.toolbarRowElement === null ? null : createPortal(children, viewFrame.toolbarRowElement);
 }
 
-/** Quiet words in an area header, such as where the view's node is or the stream a view reads. */
-export function StudioAreaHeaderWords({ children, ...controlDataAttributes }: { children: ReactNode } & ControlDataAttributes) {
-  return (
-    <span className="truncate text-2xs text-fg-3" {...controlDataAttributes}>
-      {children}
-    </span>
-  );
-}
-
 /** The header row a view's frame would draw, drawn by Studio while the area waits for the view, so the view-type menu sits on an area header as ever. */
 export function StudioAreaHeaderRowOfAWaitingView() {
-  return <div className="h-(--studio-area-header-height) shrink-0 border-b border-studio-area-header-line bg-studio-area-header" />;
+  return <div className="h-(--studio-area-header-height) shrink-0 bg-studio-area-header-bar" />;
 }
 
 const STUDIO_AREA_HEADER_MENU_BUTTON_CLASS_NAMES = cn(
@@ -158,15 +160,13 @@ const STUDIO_AREA_HEADER_MENU_BUTTON_CLASS_NAMES = cn(
   FULL_STRENGTH_FOCUS_RING_CLASS_NAMES,
 );
 
-/** The menu at an area header's start that says what the area shows and changes it. */
-export function StudioAreaHeaderMenu({
-  icon,
+/** An area's name tab, at its header's start in the view's own colour: the view's name and a ⋮ that opens the area's menu, which changes what the area shows. The focused area's tab has a brand line along its top. */
+export function StudioAreaNameTab({
   words,
   label,
   children,
   ...controlDataAttributes
 }: {
-  icon: StudioAreaHeaderMenuIcon;
   words: string;
   /** The button's accessible name, saying what choosing does. */
   label: string;
@@ -176,17 +176,24 @@ export function StudioAreaHeaderMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button
-            variant="ghost"
-            className={STUDIO_AREA_HEADER_MENU_BUTTON_CLASS_NAMES}
+          <button
+            type="button"
+            className={cn(
+              "relative flex h-full max-w-60 shrink-0 cursor-default items-center gap-1 rounded-tr-md bg-studio-area pr-1 pl-3 text-studio font-medium text-fg-2 outline-none",
+              "before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-brand before:opacity-0 group-data-studio-area-focused/area:text-fg group-data-studio-area-focused/area:before:opacity-100",
+              "hover:text-fg data-popup-open:text-fg",
+              FULL_STRENGTH_FOCUS_RING_CLASS_NAMES,
+            )}
           />
         }
         aria-label={label}
+        data-studio-area-name-tab=""
         {...controlDataAttributes}
       >
-        <StudioViewIconMark icon={icon} />
-        {words}
-        <ChevronDown className="size-3 text-fg-3" strokeWidth={1.75} aria-hidden />
+        <span className="truncate">{words}</span>
+        <span className="flex size-5 shrink-0 items-center justify-center rounded-sm text-fg-3">
+          <EllipsisVertical className="size-3.5" strokeWidth={1.75} aria-hidden />
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-[300px]">
         {children}
@@ -195,7 +202,7 @@ export function StudioAreaHeaderMenu({
   );
 }
 
-/** A choice in a view's own header row, or atop its body where the row has no room, as "Show [Assets ▾]": a quiet word naming what it chooses, then a header menu of the choices. */
+/** A choice in a view's toolbar row, as "Show [Assets ▾]": a quiet word naming what it chooses, then a header menu of the choices. */
 export function StudioAreaHeaderChoiceMenu({
   leadingWord,
   words,

@@ -52,8 +52,8 @@ export interface RegisteredStudioViewType {
   declared: StudioViewTypeDeclared;
   /** The view's frame across `area`, on the settings the area saved. */
   renderInAnArea(area: StudioAreaOfTheView, hostServices: StudioViewHostServices): ReactNode;
-  /** Words Studio draws after the area's view-type menu, such as which node a node view shows; absent when the view draws its whole header row. */
-  renderWordsAfterTheViewTypeMenu?(area: StudioAreaOfTheView, hostServices: StudioViewHostServices): ReactNode;
+  /** What the view offers at the top of its area's menu, such as which node a node view shows, ending in a separator; absent when it offers nothing. The area's header holds only its name tab. */
+  renderItemsInTheAreaMenu?(area: StudioAreaOfTheView, hostServices: StudioViewHostServices): ReactNode;
 }
 
 /** The views the open project and its imports bring, as the backend lists them, or why it lists none. */

@@ -1,5 +1,5 @@
 // The fixture view, written in `.ts` on the view SDK and served as written, with no build: its own
-// header row after Studio's view-type menu, what is wired into its `picture` input, how the picture
+// frame, a header row for Studio's name tab and a toolbar row of its own, what is wired into its `picture` input, how the picture
 // fits kept in its node's settings, and its fader sent on its `fader` output. It draws with React and
 // the design system's parts, which the Studio supplies by name, through `createElement`; its own
 // boxes with a stylesheet of its own on the design system's tokens; and the fader's words with a
@@ -9,7 +9,7 @@ import { connectToTatoApp, type TatoAppViewConnection, type ViewHeaderRow, type 
 import { PropertyRow } from "@tatolab/tato-app-view-sdk/design_system/property_fields";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
-import { StudioAreaHeaderRowInAFrame } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
+import { StudioViewFrame } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
 import designSystemStyles from "@tatolab/tato-app-view-sdk/design_system/styles/design_system.css" with { type: "css" };
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
@@ -98,28 +98,25 @@ function PictureAndFaderView({ connection }: { connection: TatoAppViewConnection
   const settings = useViewReading(useCallback((listener: (settings: ViewSettings) => void) => connection.watchSettings(listener), [connection]));
   const pictureFit = pictureFitOf(settings);
   const [pictureFitRefusal, setPictureFitRefusal] = useState<string | null>(null);
-  return createElement(
-    "div",
-    { className: "picture-and-fader-view" },
-    createElement(
-      StudioAreaHeaderRowInAFrame,
-      { headerRow: headerRow ?? null },
-      createElement("span", { className: "header-row-gap" }),
-      createElement(SegmentedChoiceControl<PictureFit>, {
-        label: "How the picture fits",
-        choices: [
-          { choice: "contain", label: "Fit" },
-          { choice: "cover", label: "Fill" },
-        ],
-        chosen: pictureFit,
-        onChosen: (chosen: PictureFit) => void connection.rememberSettings({ picture_fit: chosen }).then((answer) => setPictureFitRefusal(answer.kind === "refused" ? answer.because : null)),
-        dataAttributeOfEachSegment: "data-fixture-view-picture-fit-choice",
-      }),
-    ),
-    pictureFitRefusal === null ? null : createElement(RefusalLine, { lead: "Keeping how the picture fits was refused:", words: pictureFitRefusal, layout: "bar" }),
-    createElement(PictureOfTheInput, { connection, pictureFit }),
-    createElement(FaderOfTheOutput, { connection }),
-  );
+  return createElement(StudioViewFrame, {
+    headerRow: headerRow ?? null,
+    toolbarLabel: "Picture and fader",
+    toolbarTools: createElement(SegmentedChoiceControl<PictureFit>, {
+      label: "How the picture fits",
+      choices: [
+        { choice: "contain", label: "Fit" },
+        { choice: "cover", label: "Fill" },
+      ],
+      chosen: pictureFit,
+      onChosen: (chosen: PictureFit) => void connection.rememberSettings({ picture_fit: chosen }).then((answer) => setPictureFitRefusal(answer.kind === "refused" ? answer.because : null)),
+      dataAttributeOfEachSegment: "data-fixture-view-picture-fit-choice",
+    }),
+    children: [
+      pictureFitRefusal === null ? null : createElement(RefusalLine, { key: "refusal", lead: "Keeping how the picture fits was refused:", words: pictureFitRefusal, layout: "bar" }),
+      createElement(PictureOfTheInput, { key: "picture", connection, pictureFit }),
+      createElement(FaderOfTheOutput, { key: "fader", connection }),
+    ],
+  });
 }
 
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, designSystemStyles, viewStyles];

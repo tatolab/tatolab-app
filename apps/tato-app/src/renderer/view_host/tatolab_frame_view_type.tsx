@@ -8,8 +8,8 @@ import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_re
 import { VIEW_PORT_HANDOVER, type TatolabViewManifest } from "@tatolab/tato-app-view-sdk";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ListedStudioView } from "../../shared/tatolab_backend_contract";
-import { StudioAreaHeaderChoiceMenu, StudioAreaHeaderRowOfAWaitingView, StudioAreaHeaderWords } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
-import { MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
+import { StudioAreaHeaderRowOfAWaitingView } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
+import { MenuGroup, MenuNote, MenuSeparator, MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { Plus } from "lucide-react";
 import { nodeTitle } from "@tatolab/tato-app-core-views/shared/node_words";
@@ -228,7 +228,7 @@ export function AddTheViewNode({ projectFolder, graph, viewTypeId, viewTitle, ho
   );
 }
 
-/** Which node of the view type `viewTypeId` the area shows in the active tab, as "on the <node> node in <stream>", a menu of the others when the tab's graph has several; nothing before it has one. */
+/** Which node of the view type `viewTypeId` the area shows in the active tab, at the top of its area's menu: "On the <node> node in <stream>", and a choice of the others when the tab's graph has several; nothing before it has one. */
 function WhereTheNodeViewsNodeIsInTheTab({ streamTab, viewTypeId, nodeShown, hostServices }: { streamTab: StreamTabAddress; viewTypeId: string; nodeShown: StudioAreaNodeShown; hostServices: StudioViewHostServices }) {
   const { stream } = streamTab;
   const watchTheTabsGraph = useCallback((listener: (reading: StreamGraphReading) => void): StopWatching => hostServices.watchStreamGraph(stream, listener), [hostServices, stream]);
@@ -238,23 +238,26 @@ function WhereTheNodeViewsNodeIsInTheTab({ streamTab, viewTypeId, nodeShown, hos
   if (viewNode === null) return null;
   const titleOf = (node: StreamGraphNode) => nodeTitle(node.name, node.type);
   const { show } = nodeShown;
-  if (viewNodes.length === 1 || show === undefined) {
-    return (
-      <StudioAreaHeaderWords data-node-view-whereabouts={viewNode.id}>
-        on the {titleOf(viewNode)} node in {streamTab.display_name}
-      </StudioAreaHeaderWords>
-    );
-  }
   return (
-    <StudioAreaHeaderChoiceMenu leadingWord="on" words={titleOf(viewNode)} label={`Node shown: ${titleOf(viewNode)}`} data-node-view-whereabouts={viewNode.id}>
-      <MenuSingleChoiceGroup
-        closesTheMenuOnChoice
-        choices={viewNodes.map((node) => ({ choice: node.id, label: titleOf(node) }))}
-        chosen={viewNode.id}
-        onChosen={show}
-        dataAttributeOfEachChoice="data-node-view-node-choice"
-      />
-    </StudioAreaHeaderChoiceMenu>
+    <>
+      <MenuGroup label="Shows">
+        <MenuNote>
+          <span data-node-view-whereabouts={viewNode.id}>
+            On the {titleOf(viewNode)} node in {streamTab.display_name}
+          </span>
+        </MenuNote>
+        {viewNodes.length > 1 && show !== undefined && (
+          <MenuSingleChoiceGroup
+            closesTheMenuOnChoice
+            choices={viewNodes.map((node) => ({ choice: node.id, label: titleOf(node) }))}
+            chosen={viewNode.id}
+            onChosen={show}
+            dataAttributeOfEachChoice="data-node-view-node-choice"
+          />
+        )}
+      </MenuGroup>
+      <MenuSeparator />
+    </>
   );
 }
 
@@ -300,7 +303,7 @@ export function tatolabFrameViewType(listed: ListedStudioView, manifest: Tatolab
         )}
       </TatolabViewOverItsNotice>
     ),
-    renderWordsAfterTheViewTypeMenu:
+    renderItemsInTheAreaMenu:
       manifest.placement === "node" ? (area, hostServices) => <WhereTheNodeViewsNodeIs viewTypeId={listed.view_type_id} nodeShown={area.node_shown} hostServices={hostServices} /> : undefined,
   };
 }
