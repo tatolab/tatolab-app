@@ -64,6 +64,9 @@
   color: inherit;
   font: inherit;
   text-align: right;
+  /* A value wider than its field ends in an ellipsis while the field is not being edited, so a cut-off number never reads
+     as a different one; the field's hover text names it whole. */
+  text-overflow: ellipsis;
   caret-color: var(--fg);
 }
 
@@ -148,6 +151,19 @@ textarea::placeholder {
 :host([data-surface="node"]) .field {
   height: 20px;
   border-radius: 2px;
+}
+
+/* A number field on a node is as wide as its number and unit, up to a limit, so the card's field column grows to show a
+   number whole rather than cut it; a number wider still ends in an ellipsis. */
+:host([data-surface="node"]) .field[data-number-field] {
+  min-width: min-content;
+}
+
+:host([data-surface="node"]) .field[data-number-field] input {
+  flex: 1 0 auto;
+  width: auto;
+  max-width: 160px;
+  field-sizing: content;
 }
 
 :host([data-surface="node"]) .arrows {

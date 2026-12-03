@@ -394,12 +394,11 @@ export class NumberField {
     if (!this.#isTyping()) this.#writeTheValue();
   }
 
+  /** Writes the value, and names it whole, with its unit, on the field's hover text, for a value cut off at the field's width. */
   #writeTheValue(): void {
     this.#words.placeholder = this.#holdsNoValue ? noValueWords() : "";
-    if (this.#holdsNoValue) {
-      this.#words.value = "";
-      return;
-    }
-    this.#words.value = this.#step === null ? String(Number(this.#value.toFixed(MOST_DECIMALS))) : this.#value.toFixed(decimalsOf(this.#step));
+    this.#words.value = this.#holdsNoValue ? "" : this.#step === null ? String(Number(this.#value.toFixed(MOST_DECIMALS))) : this.#value.toFixed(decimalsOf(this.#step));
+    const unit = this.#unit.textContent ?? "";
+    this.#field.title = this.#holdsNoValue ? noValueWords() : unit === "" ? this.#words.value : `${this.#words.value} ${unit}`;
   }
 }
