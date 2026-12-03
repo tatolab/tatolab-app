@@ -75,7 +75,7 @@ test("a_running_node_whose_process_keeps_raising_is_a_failed_card_carrying_what_
   };
 
   expect(streamGraphCanvasContents(graph, NONE_DESCRIBED).nodes.map((node) => [node.node_id, node.condition])).toEqual([
-    ["invert", { look: "failed", failed_because: raisedBecause }],
+    ["invert", { look: "failed", failed_because: `Its code keeps raising an error. ${raisedBecause}` }],
     ["camera", { look: "healthy" }],
   ]);
 });
@@ -95,7 +95,7 @@ test("a_running_node_not_ready_is_a_not_ready_card_carrying_why_word_for_word_un
 
   expect(streamGraphCanvasContents(graph, NONE_DESCRIBED).nodes.map((node) => [node.node_id, node.condition])).toEqual([
     ["poster", { look: "not_ready", not_ready_because: notReadyBecause }],
-    ["invert", { look: "failed", failed_because: raisedBecause }],
+    ["invert", { look: "failed", failed_because: `Its code keeps raising an error. ${raisedBecause}` }],
     ["camera", { look: "healthy" }],
   ]);
 });
@@ -365,11 +365,11 @@ test("each_diagnostic_shows_on_what_it_names", () => {
   const contents = streamGraphCanvasContents(graphWithADisplay, NONE_DESCRIBED, null, null, condition);
   expect(contents.nodes.map((node) => [node.node_id, node.condition])).toEqual([
     ["camera", { look: "healthy" }],
-    ["invert", { look: "failed", failed_because: "invert's code describes no node type" }],
-    ["display", { look: "not_ready", not_ready_because: "its first value is still building" }],
+    ["invert", { look: "failed", failed_because: "Its node type is not in the project's code, so it runs nothing. invert's code describes no node type" }],
+    ["display", { look: "not_ready", not_ready_because: "A value it computes is still building. It runs no frame until it has one. its first value is still building" }],
   ]);
   expect(contents.links.map((link) => [link.link_id, link.look, link.description])).toEqual([
-    ["L1", "failed", "camera.video → invert.video_in, the ports take different frames"],
+    ["L1", "failed", "camera.video → invert.video_in: Refused when the graph was checked, so it is never wired.\nDetails: the ports take different frames"],
     ["L2", "waiting", "invert.video_out → display.video, waiting to be wired"],
     ["L3", "ending", "camera.video → display.video, disconnected"],
   ]);
@@ -521,9 +521,9 @@ test("a_node_whose_computed_value_failed_to_build_is_a_failed_card_carrying_the_
   };
 
   expect(streamGraphCanvasContents(graph, NONE_DESCRIBED, null, null, condition).nodes.map((node) => [node.node_id, node.condition])).toEqual([
-    ["tint", { look: "failed", failed_because: buildFailed }],
-    ["blur", { look: "not_ready", not_ready_because: firstBuild }],
-    ["grade", { look: "failed", failed_because: "the build of its computed value lut panicked: index out of bounds" }],
+    ["tint", { look: "failed", failed_because: `A value it computes failed to build. It runs on the previous value, or no frame without one. ${buildFailed}` }],
+    ["blur", { look: "not_ready", not_ready_because: `A value it computes is still building. It runs no frame until it has one. ${firstBuild}` }],
+    ["grade", { look: "failed", failed_because: "A value it computes crashed while building. It runs on the previous value, or no frame without one. the build of its computed value lut panicked: index out of bounds" }],
   ]);
   expect(streamGraphCanvasContents(graph, NONE_DESCRIBED, null, null, { ...condition, health: "healthy", diagnostics: [] }).nodes.map((node) => node.condition)).toEqual([
     { look: "not_ready", not_ready_because: "waiting for its first frame" },
@@ -542,8 +542,8 @@ test("a_link_whose_pin_types_no_longer_match_is_drawn_failed_saying_why_even_whi
   };
   const graphWithTheLinkInError: StreamGraph = { ...GRAPH, links: GRAPH.links.map((link) => (link.id === "L1" ? { ...link, state: "error" } : link)) };
 
-  expect(streamGraphCanvasContents(graphWithTheLinkInError, NONE_DESCRIBED, null, null, condition).links[0]).toMatchObject({ link_id: "L1", look: "failed", description: `camera.video → invert.video_in, ${typesDiffer}` });
-  expect(streamGraphCanvasContents(GRAPH, NONE_DESCRIBED, null, null, condition).links[0]).toMatchObject({ link_id: "L1", look: "failed", description: `camera.video → invert.video_in, ${typesDiffer}` });
+  expect(streamGraphCanvasContents(graphWithTheLinkInError, NONE_DESCRIBED, null, null, condition).links[0]).toMatchObject({ link_id: "L1", look: "failed", description: `camera.video → invert.video_in: Its ends no longer carry types that connect, so it carries nothing.\nDetails: ${typesDiffer}` });
+  expect(streamGraphCanvasContents(GRAPH, NONE_DESCRIBED, null, null, condition).links[0]).toMatchObject({ link_id: "L1", look: "failed", description: `camera.video → invert.video_in: Its ends no longer carry types that connect, so it carries nothing.\nDetails: ${typesDiffer}` });
   expect(streamGraphCanvasContents(GRAPH, NONE_DESCRIBED, null, null, { ...condition, health: "healthy", diagnostics: [] }).links[0]).toMatchObject({ link_id: "L1", look: "carrying", description: "camera.video → invert.video_in, wired" });
 });
 
@@ -557,7 +557,7 @@ test("a_link_named_by_a_diagnostic_that_warns_and_one_that_fails_is_drawn_by_the
       { kind: "link_pin_types_differ", place: link, words: "its output carries audio and its input reads texture", recovery: "fix_the_link" },
     ],
   };
-  expect(streamGraphCanvasContents(GRAPH, NONE_DESCRIBED, null, null, condition).links[0]).toMatchObject({ look: "failed", description: "camera.video → invert.video_in, its output carries audio and its input reads texture" });
+  expect(streamGraphCanvasContents(GRAPH, NONE_DESCRIBED, null, null, condition).links[0]).toMatchObject({ look: "failed", description: "camera.video → invert.video_in: Its ends no longer carry types that connect, so it carries nothing.\nDetails: its output carries audio and its input reads texture" });
 });
 
 test("a_failed_node_the_runtime_retries_shows_what_failed_and_that_it_is_being_retried_on_its_card_and_is_drawn_healthy_once_it_runs", () => {
@@ -581,7 +581,7 @@ test("a_failed_node_shows_its_own_error_ahead_of_a_failure_the_window_names_in_n
   const condition: StreamCondition = {
     load: "loaded",
     health: "degraded",
-    diagnostics: [{ kind: "computed_value_build_failed", place: { on: "node", node_id: "INVERT", node_name: "invert" }, words: "the build of its computed value kernel failed", recovery: "change_an_input_the_build_read" }],
+    diagnostics: [{ kind: "other", place: { on: "node", node_id: "INVERT", node_name: "invert" }, words: "a problem newer than this app", recovery: "change_an_input" }],
   };
   expect(streamGraphCanvasContents(failing, NONE_DESCRIBED, null, null, condition).nodes[1]?.condition).toEqual({ look: "failed", failed_because: "it fell over" });
 });

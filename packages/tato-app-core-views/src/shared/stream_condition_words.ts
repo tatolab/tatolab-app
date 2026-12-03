@@ -22,6 +22,8 @@ export interface StreamDiagnosticLine {
   lead: string;
   /** The runtime's words, exactly as it gave them. */
   words: string;
+  /** Whether the runtime's words wait behind Details, the lead saying what is wrong in the window's own words. */
+  wordsBehindDetails: boolean;
   /** What the person does about it, in the view's words. */
   whatRecoversFromIt: string;
   action: StreamDiagnosticAction;
@@ -56,11 +58,11 @@ const RECOVERY_WORDS_AND_ACTION: Readonly<Record<StreamDiagnosticRecovery, { wor
 };
 
 /**
- * What failed, in the window's own words, for each kind of node failure and refused start the runtime names apart; `null` for a kind
- * the runtime's words say alone. A node's, with "Being retried." after it, fits the two lines the narrowest card shows ahead of the
- * runtime's words.
+ * What is wrong, in the window's own words, for each kind of problem the runtime names apart, and for a node whether it still runs;
+ * `null` only for `other`, which the runtime's words say alone. A node's, with "Being retried." after it, fits the two lines the
+ * narrowest card shows ahead of the runtime's words.
  */
-const WHAT_FAILED_OF_EACH_KIND: Readonly<Record<StreamDiagnosticKind, string | null>> = {
+const WHAT_FAILED_OF_EACH_KIND: Readonly<Record<Exclude<StreamDiagnosticKind, "other">, string> & { other: null }> = {
   node_start_failed: "Its start failed.",
   node_failed_itself: "It reported that it failed.",
   helper_process_stopped_answering: "Its helper process stopped answering.",
@@ -85,26 +87,31 @@ const WHAT_FAILED_OF_EACH_KIND: Readonly<Record<StreamDiagnosticKind, string | n
   stream_clock_board_not_made: "Its start was refused: its clock could not be shared with its helpers.",
   graph_compile_failed: "Its start was refused: its graph did not compile.",
   step_coordinator_not_started: "Its start was refused: its clock's stepping did not start.",
-  project_venv_not_made: null,
-  load_refused: null,
-  node_type_not_described: null,
-  link_refused: null,
-  keeps_crashing_the_runtime: null,
-  recorded_by_an_earlier_runtime: null,
-  node_raising: null,
-  node_not_ready: null,
-  link_not_wired: null,
-  link_pin_types_differ: null,
-  computed_value_not_yet_built: null,
-  computed_value_build_failed: null,
-  computed_value_build_panicked: null,
-  computed_value_comparison_panicked: null,
+  project_venv_not_made: "The project's Python environment could not be made.",
+  load_refused: "The stream did not load.",
+  node_type_not_described: "Its node type is not in the project's code, so it runs nothing.",
+  link_refused: "Refused when the graph was checked, so it is never wired.",
+  keeps_crashing_the_runtime: "The runtime crashed with it running too many times in a row.",
+  recorded_by_an_earlier_runtime: "An earlier runtime recorded it in a form this one does not load.",
+  node_raising: "Its code keeps raising an error.",
+  node_not_ready: "It is not ready yet.",
+  link_not_wired: "Could not be wired, so nothing flows through it.",
+  link_pin_types_differ: "Its ends no longer carry types that connect, so it carries nothing.",
+  computed_value_not_yet_built: "A value it computes is still building. It runs no frame until it has one.",
+  computed_value_build_failed: "A value it computes failed to build. It runs on the previous value, or no frame without one.",
+  computed_value_build_panicked: "A value it computes crashed while building. It runs on the previous value, or no frame without one.",
+  computed_value_comparison_panicked: "Checking a new value it computed crashed. It runs on the previous value, or no frame without one.",
   other: null,
 };
 
 /** Whether the window names what a diagnostic of `kind` failed in words of its own. */
 export function doesTheWindowNameWhatFailed(kind: StreamDiagnosticKind): boolean {
   return WHAT_FAILED_OF_EACH_KIND[kind] !== null;
+}
+
+/** What is wrong with a diagnostic of `kind` in the window's own words; `null` for one the runtime's words say alone. */
+export function whatTheWindowSaysIsWrong(kind: StreamDiagnosticKind): string | null {
+  return WHAT_FAILED_OF_EACH_KIND[kind];
 }
 
 /** A diagnostic in words on the card of what it names: what failed in the window's words, that the runtime is retrying it, then the runtime's words. */
@@ -163,6 +170,7 @@ export function streamDiagnosticLines(condition: StreamCondition | null, streamW
       tone: DIAGNOSTICS_THAT_WARN.has(diagnostic.kind) ? "warning" : "failure",
       lead: [`${diagnosticPlaceWords(diagnostic.place, streamWords)}:`, WHAT_FAILED_OF_EACH_KIND[diagnostic.kind]].filter((words) => words !== null).join(" "),
       words: diagnostic.words,
+      wordsBehindDetails: doesTheWindowNameWhatFailed(diagnostic.kind),
       whatRecoversFromIt: words,
       action: actionAt(diagnostic.place),
       diagnostic,

@@ -29,7 +29,7 @@ import { descriptionWords, nodeInputs, nodeOutputs, type WiresReadAt } from "../
 import { isANameTheCodeGave, nodeTitle, nodeTypeClassName } from "../shared/node_words";
 import { linkIdAsTheCanvasKeysIt } from "../shared/stream_graph_edits";
 import { cardKindOf } from "../shared/node_card_kind";
-import { diagnosticCardWords, diagnosticsAtTheLink, diagnosticsAtTheNode, doesTheDiagnosticWarn, doesTheWindowNameWhatFailed, theDiagnosticShown } from "../shared/stream_condition_words";
+import { diagnosticCardWords, diagnosticsAtTheLink, diagnosticsAtTheNode, doesTheDiagnosticWarn, doesTheWindowNameWhatFailed, theDiagnosticShown, whatTheWindowSaysIsWrong } from "../shared/stream_condition_words";
 
 /** The diagnostics a node's own fields already carry, which its card shows from them. */
 const DIAGNOSTICS_THE_NODE_CARRIES: ReadonlySet<StreamDiagnosticKind> = new Set(["node_raising", "node_not_ready"]);
@@ -73,18 +73,25 @@ function cardConditionOf(node: StreamGraphNode, condition: StreamCondition | nul
   const diagnostic = theDiagnosticShown(diagnosticsAtTheNode(condition, node.name).filter(({ kind }) => !DIAGNOSTICS_THE_NODE_CARRIES.has(kind)));
   const failing = diagnostic !== undefined && !doesTheDiagnosticWarn(diagnostic.kind) ? diagnostic : undefined;
   if (components.state === "Error") return { look: "failed", failed_because: failing !== undefined && doesTheWindowNameWhatFailed(failing.kind) ? diagnosticCardWords(failing) : components.failed_because };
-  if (components.process_raising_because !== null) return { look: "failed", failed_because: components.process_raising_because };
+  if (components.process_raising_because !== null) return { look: "failed", failed_because: [whatTheWindowSaysIsWrong("node_raising"), components.process_raising_because].filter((words) => words !== null).join(" ") };
   if (failing !== undefined) return { look: "failed", failed_because: diagnosticCardWords(failing) };
   if (components.not_ready_because !== null) return { look: "not_ready", not_ready_because: components.not_ready_because };
-  if (diagnostic !== undefined) return { look: "not_ready", not_ready_because: diagnostic.words };
+  if (diagnostic !== undefined) return { look: "not_ready", not_ready_because: diagnosticCardWords(diagnostic) };
   if (components.state === "Restarting") return { look: "restarting" };
   return { look: "healthy" };
 }
 
-/** How `link` is drawn: by the diagnostic of `condition` naming it that says the most, else by its state. */
-function linkLookAndWordsOf(link: StreamGraphLink, condition: StreamCondition | null): { look: NodeGraphLinkLook; words: string } {
+/**
+ * How `link` is drawn: by the diagnostic of `condition` naming it that says the most, in the window's words with the runtime's on a
+ * line of their own after them, else by its state.
+ */
+function linkLookAndWordsOf(link: StreamGraphLink, condition: StreamCondition | null): { look: NodeGraphLinkLook; words: string; isASentence?: true } {
   const diagnostic = theDiagnosticShown(diagnosticsAtTheLink(condition, link));
-  if (diagnostic !== undefined) return { look: doesTheDiagnosticWarn(diagnostic.kind) ? "waiting" : "failed", words: diagnostic.words };
+  if (diagnostic !== undefined) {
+    const whatIsWrong = whatTheWindowSaysIsWrong(diagnostic.kind);
+    const look = doesTheDiagnosticWarn(diagnostic.kind) ? "waiting" : "failed";
+    return whatIsWrong === null ? { look, words: diagnostic.words } : { look, words: `${whatIsWrong}\nDetails: ${diagnostic.words}`, isASentence: true };
+  }
   return linkLookAndWords(link.state);
 }
 
@@ -95,7 +102,7 @@ function linkEndInWords(end: StreamGraphLink["source"]): string {
 
 /** How `link` is drawn and what it says: by its state or what `condition` says of it, with the warnings the runtime gives it in its words, which a pointer resting on it reads after its state. */
 function canvasLinkOf(link: StreamGraphLink, condition: StreamCondition | null): NodeGraphCanvasLink {
-  const { look, words } = linkLookAndWordsOf(link, condition);
+  const { look, words, isASentence } = linkLookAndWordsOf(link, condition);
   const warningWords = (link.warnings ?? []).map((warning) => warning.words);
   return {
     link_id: linkIdAsTheCanvasKeysIt(link),
@@ -106,7 +113,7 @@ function canvasLinkOf(link: StreamGraphLink, condition: StreamCondition | null):
     target_pin: link.target.port,
     target_member: link.target.member ?? null,
     look,
-    description: [`${linkEndInWords(link.source)} → ${linkEndInWords(link.target)}, ${words}`, ...warningWords].join("\n"),
+    description: [`${linkEndInWords(link.source)} → ${linkEndInWords(link.target)}${isASentence === true ? ":" : ","} ${words}`, ...warningWords].join("\n"),
     warning_words: warningWords,
   };
 }
