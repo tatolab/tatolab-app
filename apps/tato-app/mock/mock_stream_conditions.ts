@@ -41,6 +41,7 @@ const RECOVERY_OF_EACH_KIND: Record<StreamDiagnosticKind, StreamDiagnosticRecove
   device_busy: "wait_while_the_runtime_retries",
   device_not_permitted: "wait_while_the_runtime_retries",
   device_list_not_read: "wait_while_the_runtime_retries",
+  device_stream_ended_by_the_runtime: "wait_while_the_runtime_retries",
 };
 
 /** What kept a failed stream from running, as the runtime names it: no venv, a record of an earlier runtime, its load refused while it is not loaded, its graph's compile refusing its start while it is. */

@@ -104,6 +104,7 @@ const EACH_NEW_KIND: readonly StreamDiagnostic[] = [
   { kind: "device_busy", place: CAMERA, words: "/dev/video0", recovery: "wait_while_the_runtime_retries" },
   { kind: "device_not_permitted", place: CAMERA, words: "/dev/video0", recovery: "wait_while_the_runtime_retries" },
   { kind: "device_list_not_read", place: CAMERA, words: "CoreAudio", recovery: "wait_while_the_runtime_retries" },
+  { kind: "device_stream_ended_by_the_runtime", place: CAMERA, words: "the capture's converter failed", recovery: "wait_while_the_runtime_retries" },
   { kind: "stream_shutting_down", place: { on: "stream" }, words: "shutting down", recovery: "retry_the_load" },
   { kind: "graph_edits_held_open", place: { on: "stream" }, words: "edits held", recovery: "wait_for_the_start" },
   { kind: "gpu_context_not_made", place: { on: "stream" }, words: "no GPU", recovery: "wait_for_the_start" },
@@ -120,6 +121,7 @@ test("each_new_kind_of_node_failure_and_refused_start_leads_with_words_of_its_ow
   expect(lines.every(({ lead, words, diagnostic }) => lead !== `${diagnosticPlaceWords(diagnostic.place, "Lobby Wall")}:` && words === diagnostic.words)).toBe(true);
   expect(Object.fromEntries(lines.map(({ diagnostic, lead }) => [diagnostic.kind, lead]))).toMatchObject({
     device_busy: "camera: Its device is in use elsewhere.",
+    device_stream_ended_by_the_runtime: "camera: The runtime ended its device's stream.",
     node_setup_refused: "camera: Its setup failed.",
     graph_compile_failed: "Lobby Wall: Its start was refused: its graph did not compile.",
   });
