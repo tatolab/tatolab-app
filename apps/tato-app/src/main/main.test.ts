@@ -84,6 +84,7 @@ describe("the app on macOS", () => {
         height: 700,
         minimumWidth: 860,
         minimumHeight: 580,
+        opensMaximized: false,
         chrome: { titleBarStyle: "hidden", trafficLightPosition: { x: 18, y: 13 } },
       },
     });
@@ -560,7 +561,7 @@ describe("one window per project", () => {
       expect(fakeShell.records).toContainEqual({
         asked: "create_main_window",
         windowContentsId: 3,
-        mainWindowSpecification: expect.objectContaining({ width: 720, height: 450, minimumWidth: 320, minimumHeight: 200 }),
+        mainWindowSpecification: expect.objectContaining({ width: 720, height: 450, minimumWidth: 320, minimumHeight: 200, opensMaximized: false }),
       });
       expect(await fakeShell.invokeTheCommand("read_popped_out_view", undefined, 3)).toEqual({ ok: true, value: VIEWER_PINNED_TO_THE_DISPLAY });
       expect(await fakeShell.invokeTheCommand("read_popped_out_view", undefined, 2)).toEqual({ ok: true, value: null });

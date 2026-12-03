@@ -47,7 +47,10 @@ describe("Module manager", () => {
       ["Modules and Marketplace · night-show", 3],
     ]);
     expect(fakeShell.records).toContainEqual(
-      expect.objectContaining({ asked: "create_main_window", windowContentsId: 3, mainWindowSpecification: expect.objectContaining({ width: 1240, height: 800, minimumWidth: 880, minimumHeight: 580 }) }),
+      expect.objectContaining({ asked: "create_main_window", windowContentsId: 3, mainWindowSpecification: expect.objectContaining({ width: 1240, height: 800, minimumWidth: 880, minimumHeight: 580, opensMaximized: false }) }),
+    );
+    expect(fakeShell.records).toContainEqual(
+      expect.objectContaining({ asked: "create_main_window", windowContentsId: 2, mainWindowSpecification: expect.objectContaining({ title: "night-show", width: 1040, height: 700, opensMaximized: true }) }),
     );
     expect(await fakeShell.invokeTheCommand("read_module_manager_workspace", undefined, 3)).toMatchObject({ ok: true, value: { kind: "read", open_project: { project: { name: "night-show" } } } });
     expect(await fakeShell.invokeTheCommand("read_module_manager_workspace", undefined, 2)).toEqual({ ok: true, value: null });
