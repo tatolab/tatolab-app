@@ -214,6 +214,24 @@ describe("the studio", () => {
     expect(document.body.textContent).not.toMatch(/\b(Stop|Stopped|Play)\b/);
   });
 
+  it("says inside the global clock dialog why a pause was refused, and not again over the window once the dialog closes", async () => {
+    await mountedWindowOverTheMock("state=running&platform=linux", {
+      setOpenProjectTimeHeld: async () => {
+        throw "set_stream_time_held failed: the stream is not loaded";
+      },
+    });
+    fireEvent.click(await waitFor(() => document.querySelector<HTMLElement>("[data-studio-status-bar-global-clock]") ?? expect.unreachable("no Global clock")));
+    fireEvent.click(await screen.findByRole("button", { name: "Pause clock" }));
+    await waitFor(() => expect(textOf("[data-explanation-dialog-refusal]")).toContain("The clock wasn't paused: set_stream_time_held failed"));
+    expect(document.querySelector("[data-project-time-hold-refusal]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(document.querySelector("[data-global-clock-dialog]")).toBeNull());
+    expect(document.querySelector("[data-project-time-hold-refusal]")).toBeNull();
+
+    fireEvent.keyDown(document, { key: "F", ctrlKey: true, shiftKey: true });
+    await waitFor(() => expect(textOf("[data-project-time-hold-refusal]")).toContain("The clock wasn't paused"));
+  });
+
   it("on Linux, makes a stream from Project › Stream › New stream… and opens its tab, renames it once it is selected in the outliner, and deletes it once the question naming it is answered", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux");
     const streamTabNames = () => within(screen.getByRole("tablist", { name: "Open streams" })).getAllByRole("tab").map((tab) => tab.textContent);

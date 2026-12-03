@@ -11,7 +11,7 @@ import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_s
 import { ToolbarDivider } from "@tatolab/tato-app-view-sdk/design_system/toolbar";
 import { WindowNotice } from "@tatolab/tato-app-view-sdk/design_system/window_notice";
 import { presentPlatform, windowDragRegionAttribute } from "../presentation/platform_presentation";
-import { presentGlobalClock, type ProjectTimeHold } from "../presentation/project_time_hold_presentation";
+import { globalClockRefusalTitle, presentGlobalClock, type ProjectTimeHold } from "../presentation/project_time_hold_presentation";
 import { streamTabsDrawnInTheTitleRow } from "../presentation/stream_tabs_presentation";
 import { streamFailureWords } from "../presentation/stream_failure_presentation";
 import { presentProjectStreamActionFailureTitle, presentRecentProjectChangeRefusalTitle } from "../presentation/projects_presentation";
@@ -417,7 +417,11 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
       {isAProjectShown && (
         <GlobalClockDialogView
           isOpen={globalClockShown}
-          onOpenChange={(isOpen) => model.globalClockShown.publish(isOpen)}
+          onOpenChange={(isOpen) => {
+            model.globalClockShown.publish(isOpen);
+            // A refusal the dialog said is not said again over the window once it closes.
+            if (!isOpen) model.projectTimeHoldRefusal.publish(null);
+          }}
           platform={platform}
           timeHold={timeHold}
           refusal={projectTimeHoldRefusal}
@@ -493,7 +497,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
           {projectTimeHoldRefusal !== null && !globalClockShown && (
             <WindowNotice
               tone="failure"
-              title={projectTimeHoldRefusal.asked_to_hold ? "The clock wasn't paused" : "The clock wasn't resumed"}
+              title={globalClockRefusalTitle(projectTimeHoldRefusal.asked_to_hold)}
               detail={projectTimeHoldRefusal.because}
               onDismissed={() => model.projectTimeHoldRefusal.publish(null)}
               data-project-time-hold-refusal=""

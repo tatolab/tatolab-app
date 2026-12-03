@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { ExplanationDialog } from "@tatolab/tato-app-view-sdk/design_system/explanation_dialog";
 import { Clock } from "lucide-react";
 import type { TatolabPlatform } from "../../shared/tatolab_backend_contract";
-import { GLOBAL_CLOCK_EXPLANATION, presentGlobalClock, type ProjectTimeHold } from "../presentation/project_time_hold_presentation";
+import { GLOBAL_CLOCK_EXPLANATION, globalClockRefusalTitle, presentGlobalClock, type ProjectTimeHold } from "../presentation/project_time_hold_presentation";
 
 const CLOCK_FACE_HOUR_MARKS = Array.from({ length: 12 }, (_, hour) => hour * 30);
 
@@ -63,9 +63,9 @@ export function GlobalClockDialogView({
         </>
       }
       paragraphs={GLOBAL_CLOCK_EXPLANATION}
-      refusal={refusal === null ? null : { lead: refusal.asked_to_hold ? "The clock wasn't paused:" : "The clock wasn't resumed:", words: refusal.because }}
+      refusal={refusal === null ? null : { lead: `${globalClockRefusalTitle(refusal.asked_to_hold)}:`, words: refusal.because }}
       action={{
-        words: words.action ?? "Pause clock",
+        words: words.action,
         disabledReason: timeHold.kind === "cannot_hold" ? timeHold.because : null,
         tooltip: words.shortcut_hint,
         onPressed: onPauseOrResumeChosen,

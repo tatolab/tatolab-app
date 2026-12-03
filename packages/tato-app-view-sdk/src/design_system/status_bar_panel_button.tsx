@@ -8,10 +8,10 @@ import { FULL_STRENGTH_FOCUS_RING_CLASS_NAMES } from "./support/full_strength_fo
 /** How a phrase of a window's status bar that does something when pressed is drawn: a quiet button the height of the bar. */
 const STATUS_BAR_BUTTON_CLASS_NAMES = "inline-flex h-5 items-center gap-1.5 rounded-[3px] px-1.5 text-2xs outline-none hover:bg-hover";
 
-/** A phrase of a window's status bar that does one thing when pressed, as opening a dialog, drawn as the bar's panel buttons are, with an optional icon before its words. */
+/** A phrase of a window's status bar that opens a dialog when pressed, drawn as the bar's panel buttons are, with an optional icon before its words. */
 export function StatusBarButton({ words, icon, onPressed, ...controlDataAttributes }: { words: string; icon?: ReactNode; onPressed: () => void } & ControlDataAttributes) {
   return (
-    <button type="button" className={cn(STATUS_BAR_BUTTON_CLASS_NAMES, "text-fg-2", FULL_STRENGTH_FOCUS_RING_CLASS_NAMES)} onClick={onPressed} {...controlDataAttributes}>
+    <button type="button" aria-haspopup="dialog" className={cn(STATUS_BAR_BUTTON_CLASS_NAMES, "text-fg-2", FULL_STRENGTH_FOCUS_RING_CLASS_NAMES)} onClick={onPressed} {...controlDataAttributes}>
       {icon}
       <span role="status">{words}</span>
     </button>

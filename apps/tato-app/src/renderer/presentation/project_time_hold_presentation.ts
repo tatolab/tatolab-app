@@ -33,8 +33,8 @@ export interface GlobalClockWords {
   state: "Running" | "Paused" | "Paused on some streams" | "No stream is running yet";
   /** Whether the dialog draws its clock face still: while the time of every loaded stream is held. */
   shows_still: boolean;
-  /** The dialog's button: "Pause clock", or "Resume clock" while the clock is paused; `null` while it can be neither. */
-  action: "Pause clock" | "Resume clock" | null;
+  /** The dialog's button: "Pause clock", or "Resume clock" while the clock is paused; "Pause clock", dim, while it can be neither. */
+  action: "Pause clock" | "Resume clock";
   /** The key cap of the shortcut that runs `action`, as "⇧⌘F" or "Ctrl Shift F". */
   shortcut_hint: string;
 }
@@ -49,7 +49,7 @@ const GLOBAL_CLOCK_STATE_WORDS: Readonly<Record<ProjectTimeHeld, GlobalClockWord
 /** The words for the open project's global clock as `timeHold` says on `platform`; a clock paused on some streams is offered to be paused on every one. */
 export function presentGlobalClock(timeHold: ProjectTimeHold, platform: TatolabPlatform): GlobalClockWords {
   const shortcutHint = shiftedShortcutHint(platform, PROJECT_TIME_HOLD_KEY.toUpperCase());
-  if (timeHold.kind === "cannot_hold") return { status_bar: "Global clock", state: "No stream is running yet", shows_still: false, action: null, shortcut_hint: shortcutHint };
+  if (timeHold.kind === "cannot_hold") return { status_bar: "Global clock", state: "No stream is running yet", shows_still: false, action: "Pause clock", shortcut_hint: shortcutHint };
   const { held } = timeHold;
   return {
     status_bar: GLOBAL_CLOCK_STATUS_BAR_WORDS[held],
@@ -58,6 +58,11 @@ export function presentGlobalClock(timeHold: ProjectTimeHold, platform: TatolabP
     action: pressingTheControlHoldsTheTime(held) ? "Pause clock" : "Resume clock",
     shortcut_hint: shortcutHint,
   };
+}
+
+/** What the window says when pausing the global clock, or resuming it, was refused, before the refusal's own words. */
+export function globalClockRefusalTitle(askedToHold: boolean): "The clock wasn't paused" | "The clock wasn't resumed" {
+  return askedToHold ? "The clock wasn't paused" : "The clock wasn't resumed";
 }
 
 /** What the global clock dialog says of the clock: what it is, what pausing it does and doesn't do, and that it is still experimental. */
