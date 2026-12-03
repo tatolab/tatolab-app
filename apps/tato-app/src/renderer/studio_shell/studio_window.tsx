@@ -11,6 +11,7 @@ import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_s
 import { ToolbarDivider } from "@tatolab/tato-app-view-sdk/design_system/toolbar";
 import { WindowNotice } from "@tatolab/tato-app-view-sdk/design_system/window_notice";
 import { presentPlatform, windowDragRegionAttribute } from "../presentation/platform_presentation";
+import { globalClockRefusalTitle, presentGlobalClock, type ProjectTimeHold } from "../presentation/project_time_hold_presentation";
 import { streamTabsDrawnInTheTitleRow } from "../presentation/stream_tabs_presentation";
 import { streamFailureWords } from "../presentation/stream_failure_presentation";
 import { presentProjectStreamActionFailureTitle, presentRecentProjectChangeRefusalTitle } from "../presentation/projects_presentation";
@@ -24,17 +25,18 @@ import type { ViewHeaderRow } from "../view_host/studio_view_contract";
 import type { StudioViewHostServices, StudioViewTypeSource } from "../view_host/studio_view_contract";
 import { A_VIEW_NOT_FOUND_TITLE, type RegisteredStudioViewType, type StudioAreaOfTheView, type StudioViewNotOpened, type StudioViewTypeRegistry } from "../view_host/studio_view_type_registry";
 import { NewProjectSheetView, type NewProjectSources } from "./new_project_sheet_view";
+import { GlobalClockDialogView } from "./global_clock_dialog_view";
 import { StudioStatusBar } from "./studio_status_bar";
 import { ProjectsView, type ProjectsSources } from "./projects_view";
 import { NO_LAYOUT_WHILE_NO_PROJECT_IS_OPEN } from "./studio_view_type_areas";
 import { areasOfTheLayout, neighbourOfTheArea, studioAreaLayoutNodeId, type StudioArea, type StudioAreaLayoutNode, type StudioAreaNeighbour } from "./studio_area_layout";
-import { studioMenuBarMenus, studioMenusInTheSystemMenuBar, type StreamTabsInTheMenus, type StudioLayoutInTheMenus, type StudioMenuBarCommands, type StudioMenuInTheSystemMenuBar } from "./studio_menu_bar_model";
+import { studioMenuBarMenus, studioMenusInTheSystemMenuBar, type StudioLayoutInTheMenus, type StudioMenuBarCommands, type StudioMenuInTheSystemMenuBar } from "./studio_menu_bar_model";
 import { NameFormDialog } from "./name_form_dialog_view";
 import { ProjectAssetPickerDialogView } from "./project_asset_picker_dialog_view";
 import { studioLayoutWithEdgesHidden } from "./studio_layout_shapes";
 import { StudioTitleRowLayoutButtons } from "./studio_title_row_layout_buttons";
 import { StreamMenuDialogsView, type StreamEditsOfTheStreamMenu } from "./stream_menu_dialogs_view";
-import { openProjectFolderOf, type StudioWindowModel } from "./studio_window_model";
+import { openProjectFolderOf, projectTimeHoldReadingOf, selectedStreamDisplayNameOf, type StudioWindowModel } from "./studio_window_model";
 
 /** Who the view-type menu says brings the views the app ships with itself. */
 const TATO_STUDIO_AS_A_VIEW_SOURCE = "Tato Studio";
@@ -295,8 +297,9 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
   const openProject = useWatchedStudioValue(model.openProject);
   const studioLayout = useWatchedStudioValue(model.studioLayout);
   const openStreamTabs = useWatchedStudioValue(model.openStreamTabs);
-  const activeStreamTab = useWatchedStudioValue(model.activeStreamTab);
-  const closedStreamTabs = useWatchedStudioValue(model.closedStreamTabs);
+  const selection = useWatchedStudioValue(model.selection);
+  const listedStreams = useWatchedStudioValue(model.listedStreams);
+  const globalClockShown = useWatchedStudioValue(model.globalClockShown);
   const viewHistorySteps = useWatchedStudioValue(model.viewHistorySteps);
   const streamMenuQuestion = useWatchedStudioValue(model.streamMenuQuestion);
   const layoutPresetNameAsked = useWatchedStudioValue(model.layoutPresetNameAsked);
@@ -306,6 +309,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
   const viewPopOutRefusal = useWatchedStudioValue(model.viewPopOutRefusal);
   const recentProjectChangeRefusal = useWatchedStudioValue(model.recentProjectChangeRefusal);
   const projectReloadRefusal = useWatchedStudioValue(model.projectReloadRefusal);
+  const projectTimeHoldRefusal = useWatchedStudioValue(model.projectTimeHoldRefusal);
   const projectEditRefusal = useWatchedStudioValue(model.projectEditRefusal);
   const appUpdateChoiceRefusal = useWatchedStudioValue(model.appUpdateChoiceRefusal);
   const studioWarningDismissRefusal = useWatchedStudioValue(model.studioWarningDismissRefusal);
@@ -319,23 +323,21 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
     () => (presetTitlesSavedJoined === null ? null : { preset_titles_saved: presetTitlesSavedJoined === "" ? [] : presetTitlesSavedJoined.split("\n") }),
     [presetTitlesSavedJoined],
   );
-  const shownStreamDisplayName = isAProjectShown ? (activeStreamTab?.display_name ?? null) : null;
-  const openStreamTabCount = isAProjectShown ? openStreamTabs.tabs.length : 0;
-  const hasAClosedStreamTabToReopen = isAProjectShown && closedStreamTabs.length > 0;
-  const streamTabsInTheMenus = useMemo<StreamTabsInTheMenus>(
-    () => ({ shown_stream_display_name: shownStreamDisplayName, open_tab_count: openStreamTabCount, has_a_closed_tab_to_reopen: hasAClosedStreamTabToReopen }),
-    [shownStreamDisplayName, openStreamTabCount, hasAClosedStreamTabToReopen],
-  );
+  const selectedStreamDisplayName = isAProjectShown ? selectedStreamDisplayNameOf(selection, listedStreams, openStreamTabs) : null;
+  const timeHoldReading = projectTimeHoldReadingOf(status, openProject);
+  const timeHeld = timeHoldReading.kind === "can_hold" ? timeHoldReading.held : null;
+  const timeCannotBeHeldBecause = timeHoldReading.kind === "cannot_hold" ? timeHoldReading.because : "";
+  const timeHold = useMemo<ProjectTimeHold>(() => (timeHeld === null ? { kind: "cannot_hold", because: timeCannotBeHeldBecause } : { kind: "can_hold", held: timeHeld }), [timeHeld, timeCannotBeHeldBecause]);
   useEffect(() => {
-    if (menusLiveInTheSystemMenuBar) systemMenuBar.showTheMenus(studioMenusInTheSystemMenuBar(layoutInTheMenus, streamTabsInTheMenus, viewHistorySteps, status.app_update, commands));
-  }, [menusLiveInTheSystemMenuBar, systemMenuBar, layoutInTheMenus, streamTabsInTheMenus, viewHistorySteps, status.app_update, commands]);
+    if (menusLiveInTheSystemMenuBar) systemMenuBar.showTheMenus(studioMenusInTheSystemMenuBar(layoutInTheMenus, selectedStreamDisplayName, viewHistorySteps, status.app_update, commands));
+  }, [menusLiveInTheSystemMenuBar, systemMenuBar, layoutInTheMenus, selectedStreamDisplayName, viewHistorySteps, status.app_update, commands]);
   return (
     <div className="relative flex h-full flex-col bg-studio-frame text-studio" data-studio-window="">
       {isAProjectShown ? (
         <header className="flex shrink-0 flex-col bg-studio-menu-bar">
           {!menusLiveInTheSystemMenuBar && (
             <div className="flex h-8 items-center pr-2.5 pl-(--studio-menu-bar-leading-inset)" data-studio-menu-row="">
-              <StudioMenuBar label="Studio" menus={studioMenuBarMenus(platform, layoutInTheMenus, streamTabsInTheMenus, viewHistorySteps, status.app_update, commands)} />
+              <StudioMenuBar label="Studio" menus={studioMenuBarMenus(platform, layoutInTheMenus, selectedStreamDisplayName, viewHistorySteps, status.app_update, commands)} />
             </div>
           )}
           <div
@@ -363,7 +365,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
               whenNoneIsOpen="Open a stream from the outliner to see it here."
             />
             <div className="min-w-6 flex-1" />
-            <div className="flex shrink-0 items-center">
+            <div className="flex shrink-0 items-center gap-2">
               <StudioTitleRowLayoutButtons model={model} studioLayout={studioLayout} commands={commands} platform={platform} />
             </div>
           </div>
@@ -388,6 +390,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
           <StudioStatusBar
             viewHostServices={sources.viewHostServices}
             projectFolder={openProjectFolderOf(openProject)}
+            globalClock={{ words: presentGlobalClock(timeHold, platform).status_bar, onPressed: commands.openTheGlobalClock }}
           />
         </>
       )}
@@ -411,6 +414,20 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
         />
       )}
       {isAProjectShown && <ProjectAssetPickerDialogView projectAssetPickHeld={model.projectAssetPickHeld} viewTypeRegistry={sources.viewTypeRegistry} viewHostServices={sources.viewHostServices} />}
+      {isAProjectShown && (
+        <GlobalClockDialogView
+          isOpen={globalClockShown}
+          onOpenChange={(isOpen) => {
+            model.globalClockShown.publish(isOpen);
+            // A refusal the dialog said is not said again over the window once it closes.
+            if (!isOpen) model.projectTimeHoldRefusal.publish(null);
+          }}
+          platform={platform}
+          timeHold={timeHold}
+          refusal={projectTimeHoldRefusal}
+          onPauseOrResumeChosen={commands.holdOrReleaseTheProjectsTime}
+        />
+      )}
       {isAProjectShown && <StreamMenuDialogsView question={streamMenuQuestion} streamEdits={sources.streamEdits} onClosed={() => model.streamMenuQuestion.publish(null)} />}
       <NewProjectSheetView openedWith={newProjectSheetOpenedWith} sources={sources.newProject} onClosed={() => model.newProjectSheetOpenedWith.publish(null)} />
       <SettingsDialogView
@@ -475,6 +492,15 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
               detail={projectReloadRefusal}
               onDismissed={() => model.projectReloadRefusal.publish(null)}
               data-project-reload-refusal=""
+            />
+          )}
+          {projectTimeHoldRefusal !== null && !globalClockShown && (
+            <WindowNotice
+              tone="failure"
+              title={globalClockRefusalTitle(projectTimeHoldRefusal.asked_to_hold)}
+              detail={projectTimeHoldRefusal.because}
+              onDismissed={() => model.projectTimeHoldRefusal.publish(null)}
+              data-project-time-hold-refusal=""
             />
           )}
           {projectEditRefusal !== null && (

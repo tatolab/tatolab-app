@@ -3,8 +3,9 @@
 // src/main/test-fixtures/: `GET /health`, and the control operations over the control WebSocket
 // `/control/ws` (and `POST /control`) — `describe_runtime`, which names the machine,
 // `list_streams`, `graph`, `logs`, what opening a project reads, and the graph and change
-// subscriptions — and the queued project actions `open_project`, `close_project` and `remove_project`,
-// changing its listing as the runtime does once the action finishes. It sends no notification. The WebSocket is
+// subscriptions — the queued project actions `open_project`, `close_project` and `remove_project`,
+// changing its listing as the runtime does once the action finishes, and `set_stream_time_held`, which
+// changes it at once. It sends no notification. The WebSocket is
 // served by the tests' fake runtime, which node runs as TypeScript with its types stripped.
 // Usage: node tatolabd-local-api-stand-in.mjs <socket>
 import { readFileSync } from "node:fs";
@@ -191,6 +192,14 @@ function logsAnswer(requestId, toolArguments) {
   return answerLine(requestId, JSON.stringify({ project_directory: toolArguments.project_directory, records, next_after: `1:${nextIndex}`, records_no_longer_held: false }));
 }
 
+/** `set_stream_time_held` as the runtime does it: a loaded stream's time held or released at once, listed so, its nodes running on; refused for one not loaded. */
+function streamTimeHeldAnswer(requestId, toolArguments) {
+  const listing = listingOf(toolArguments.stream);
+  if (listing?.node_count == null) return notLoadedRefusal(requestId, "set_stream_time_held", toolArguments.stream);
+  listing.time_held = toolArguments.held === true;
+  return answerLine(requestId, JSON.stringify({ stream: listing.stream, time_held: listing.time_held }));
+}
+
 function httpResponse(statusCode, contentType, bodyText) {
   const body = Buffer.from(bodyText, "utf8");
   return Buffer.concat([
@@ -209,6 +218,7 @@ function answerLine(requestId, toolResultText, isError = false) {
 function answerTheCall({ id: requestId, method: name, params: toolArguments = {} }) {
   if (name === "list_streams") return answerLine(requestId, JSON.stringify(listedStreams));
   if (name === "remove_project") return projectRemovalAnswer(requestId, toolArguments);
+  if (name === "set_stream_time_held") return streamTimeHeldAnswer(requestId, toolArguments);
   if (name === "open_project" || name === "close_project") return projectOpenOrCloseAnswer(requestId, name, toolArguments);
   if (name === "graph") {
     const isTheStreamLoaded = listingOf(toolArguments.stream)?.node_count != null;

@@ -8,7 +8,8 @@ import type { TatolabAppSharedState } from "./tatolab_app_shared_state.js";
 import { studioViewsOfTheOpenProject } from "./open_project_views.js";
 import { checkTheOpenProjectsFile, createANodeFileInTheOpenProject, listTheOpenProjectsFiles, readTheOpenProjectsFile, saveTheOpenProjectsFile } from "./open_project_files.js";
 import { importTheFilesThePersonChooses } from "./project_assets_imported_from_chosen_files.js";
-import { deleteAsset, readAssetPreview, relocateAsset, reloadProject, setNodeTypeGroup, undoOrRedo } from "./runtime_operations.js";
+import { deleteAsset, readAssetPreview, relocateAsset, reloadProject, setNodeTypeGroup, setStreamTimeHeld, undoOrRedo } from "./runtime_operations.js";
+import { aStreamOfTheProjectIsLoaded, loadedStreamsWhoseTimeIsNot } from "../shared/project_as_listed.js";
 import { ListedStreams, PersonEditingInStudio, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
 import { CommandRefused, windowCommand } from "./window_command.js";
 import { type TatolabCommandFromWindow, NO_PROJECT_IN_THE_PROJECTS_WINDOW_REFUSAL, studioWindowTheCommandCameFrom, oneTextArgumentFrom, type TatolabWindowCommandHandlers, commandAnswerFrom, commandAnswerOfNothingFrom } from "./tatolab_command_answers.js";
@@ -47,6 +48,27 @@ const SetNodeTypeGroupArguments = Schema.Struct({ node_type: Schema.String, grou
 
 /** The arguments of `import_assets_into_the_open_project`: the `media_facts` members the dialog offers files of first, `null` for any. */
 const ImportAssetsArguments = Schema.Struct({ media: Schema.NullOr(Schema.Array(Schema.String)) });
+
+/** The arguments of `set_open_project_time_held`: whether the open project's time is to be held, or released. */
+const SetOpenProjectTimeHeldArguments = Schema.Struct({ held: Schema.Boolean });
+
+/**
+ * The time of the project in `projectFolder` held or released as `held` says: `set_stream_time_held` asked at once of each stream of it the
+ * runtime last listed loaded whose time is not so already, every node running all the while, then a status round; refused while it lists
+ * none loaded, or in the words of the first stream the runtime refused, every other stream asked all the same.
+ */
+const setTheProjectsTimeHeld = Effect.fn("setTheProjectsTimeHeld")(function* (projectFolder: string, held: boolean) {
+  const streamsOfTheProject = (yield* ListedStreams).streamsOfTheProject(projectFolder);
+  if (!aStreamOfTheProjectIsLoaded(streamsOfTheProject)) {
+    return yield* new CommandRefused({ words: `No stream of the project is loaded yet, so there is no time to ${held ? "hold" : "release"}.` });
+  }
+  const [, refusals] = yield* thenAStatusRound(
+    Effect.partition(loadedStreamsWhoseTimeIsNot(streamsOfTheProject, held), (listedStream) => setStreamTimeHeld(listedStream.stream, held), { concurrency: "unbounded" }),
+  );
+  const [firstRefusal] = refusals;
+  if (firstRefusal !== undefined) return yield* Effect.fail(firstRefusal);
+  return null;
+});
 
 /** The arguments of the commands on one asset of the open project: its UUID. */
 const AssetArguments = Schema.Struct({ asset: Schema.String });
@@ -149,6 +171,7 @@ type OpenProjectCommandName =
   | "read_asset_preview_of_the_open_project"
   | "delete_asset_from_the_open_project"
   | "set_node_type_group_in_the_open_project"
+  | "set_open_project_time_held"
   | "read_the_person_editing_in_studio"
   | "redo_in_the_open_project"
   | "start_python_language_server"
@@ -157,7 +180,7 @@ type OpenProjectCommandName =
   | "open_port_viewer"
   | "close_port_viewer";
 
-/** The handlers of a studio window's commands on its open project: its files, transactions, assets, views, pop-outs, language servers and port viewers, over `sharedState`, the converted ones run on `studioRuntime`. */
+/** The handlers of a studio window's commands on its open project: its files, transactions, assets, its time, views, pop-outs, language servers and port viewers, over `sharedState`, the converted ones run on `studioRuntime`. */
 export function openProjectCommandHandlersOf(
   sharedState: TatolabAppSharedState,
   studioRuntime: ManagedRuntime.ManagedRuntime<StudioServices, never>,
@@ -211,6 +234,9 @@ export function openProjectCommandHandlersOf(
     ),
     set_node_type_group_in_the_open_project: windowCommand(studioRuntime, "set_node_type_group_in_the_open_project", SetNodeTypeGroupArguments, ({ node_type, group }, commandFromWindow) =>
       byThePersonEditingInTheWindowsProject(commandFromWindow, (projectFolder, author) => setNodeTypeGroup(projectFolder, node_type, group, author)),
+    ),
+    set_open_project_time_held: windowCommand(studioRuntime, "set_open_project_time_held", SetOpenProjectTimeHeldArguments, ({ held }, commandFromWindow) =>
+      ofTheWindowsProject(commandFromWindow, (projectFolder) => setTheProjectsTimeHeld(projectFolder, held)),
     ),
     read_the_person_editing_in_studio: async () => ({ ok: true, value: sharedState.thePersonEditingInStudio }),
     redo_in_the_open_project: undoOrRedoCommand(studioRuntime, "redo"),

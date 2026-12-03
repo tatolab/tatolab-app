@@ -216,6 +216,8 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   /** The display names `set_stream_display_name` gave, by stream id, over the ones the fixtures load with. */
   const displayNamesRenamedTo = new Map<string, string>();
   const forgottenStreamIds = new Set<string>();
+  /** The id of each stream whose time `set_stream_time_held` holds, kept while it is not loaded as the runtime keeps it on its record. */
+  const streamIdsWhoseTimeIsHeld = new Set<string>();
   /** The stream action queued or under way on each stream, by id; a step of an action that is no longer its stream's does nothing. */
   const streamActionOfEachStream = new Map<string, string>();
   const projectLogs = new Map<string, MockProjectLog>();
@@ -264,7 +266,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     return [...listingOrder, ...streamIdsRunFromTheWindow]
       .map((streamId) => loadedStreams.get(streamId)?.fixture.listing ?? listedStreamsNotLoaded.get(streamId) ?? null)
       .filter((listing): listing is ListedStream => listing !== null)
-      .map((listing) => ({ ...listing, display_name: displayNamesRenamedTo.get(listing.stream) ?? listing.display_name, condition: listing.state === "running" && listing.condition !== null ? listing.condition : mockConditionOf(listing, loadedStreams.has(listing.stream)) }));
+      .map((listing) => ({ ...listing, display_name: displayNamesRenamedTo.get(listing.stream) ?? listing.display_name, time_held: streamIdsWhoseTimeIsHeld.has(listing.stream), condition: listing.state === "running" && listing.condition !== null ? listing.condition : mockConditionOf(listing, loadedStreams.has(listing.stream)) }));
   };
 
   /** Each project folder the mock knows, by path: its stream assets' names, none for a folder that is no project, and whether it has a `.venv`; a folder not here does not exist. */
@@ -733,6 +735,14 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     };
   };
 
+  /** `set_stream_time_held` as the runtime does it: refused for a stream it does not hold loaded, else its time held or released while it keeps running. */
+  const setMockStreamTimeHeld = (streamId: string, held: boolean): void => {
+    if (!loadedStreams.has(streamId)) throw `set_stream_time_held failed: no stream \`${streamId}\` is loaded; loaded: ${[...loadedStreams.keys()].join(", ") || "none"}`;
+    if (held) streamIdsWhoseTimeIsHeld.add(streamId);
+    else streamIdsWhoseTimeIsHeld.delete(streamId);
+    publishStatus({ streams: listStreams() });
+  };
+
   /** `set_stream_display_name` as the runtime does it: refused for a name that shows nothing or a stream it does not hold, else shown under the new name. */
   const renameMockStream = (streamId: string, displayName: string): void => {
     if (displayName.trim() === "") {
@@ -881,6 +891,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     removeMockProject,
     readMockProjectLog,
     renameMockStream,
+    setMockStreamTimeHeld,
     createMockStreamInTheOpenProject,
     deleteMockStream,
     graphOfLoadedStream,

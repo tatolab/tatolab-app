@@ -17,7 +17,8 @@ import { PoppedOutViewWindowView } from "./studio_shell/popped_out_view_window_v
 import { THE_ASSET_PICKER_CLOSED } from "./studio_shell/project_asset_picker_dialog_view";
 import { poppedOutViewOfTheArea } from "./studio_shell/popped_out_view_pin";
 import { StudioWindow, type StudioWindowSources } from "./studio_shell/studio_window";
-import { StudioWindowModel } from "./studio_shell/studio_window_model";
+import { projectTimeHoldReadingOf, StudioWindowModel } from "./studio_shell/studio_window_model";
+import { PROJECT_TIME_HOLD_KEY, pausingIsTheClocksAction } from "./presentation/project_time_hold_presentation";
 import { STUDIO_LAYOUT_PRESETS_ON_A_DIGIT, StudioLayoutKeptInStorage } from "./studio_shell/studio_layout";
 import type { StudioViewHistoryDirection } from "./studio_shell/studio_view_history";
 
@@ -242,11 +243,20 @@ export function mountTatolabWindow(
       studioWindowModel.projectReloadRefusal.publish(null);
       backend.reloadProject(openProject.open_project.project.folder, "from_scratch").catch((rejection: unknown) => studioWindowModel.projectReloadRefusal.publish(describeBackendRejection(rejection)));
     },
+    openTheGlobalClock: () => studioWindowModel.globalClockShown.publish(true),
+    holdOrReleaseTheProjectsTime: () => {
+      if (statusStore === null) return;
+      const timeHold = projectTimeHoldReadingOf(statusStore.readLatestStatus(), studioWindowModel.openProject.readLatest());
+      if (timeHold.kind !== "can_hold") return;
+      const toHold = pausingIsTheClocksAction(timeHold.held);
+      studioWindowModel.projectTimeHoldRefusal.publish(null);
+      backend.setOpenProjectTimeHeld(toHold).catch((rejection: unknown) => studioWindowModel.projectTimeHoldRefusal.publish({ asked_to_hold: toHold, because: describeBackendRejection(rejection) }));
+    },
     undoYourLastEdit: () => undoOrRedoTheOpenProject("undo"),
     redoYourLastUndo: () => undoOrRedoTheOpenProject("redo"),
     createAStream: () => studioWindowModel.askForANewStreamName(),
-    renameTheShownStream: () => studioWindowModel.askAboutTheShownStream("rename_stream"),
-    deleteTheShownStream: () => studioWindowModel.askAboutTheShownStream("delete_stream"),
+    renameTheSelectedStream: () => studioWindowModel.askAboutTheSelectedStream("rename_stream"),
+    deleteTheSelectedStream: () => studioWindowModel.askAboutTheSelectedStream("delete_stream"),
     closeTheShownStreamTab: () => {
       const shownStreamTab = studioWindowModel.activeStreamTab.readLatest();
       if (shownStreamTab !== null) studioWindowModel.closeStreamTab(shownStreamTab.stream);
@@ -467,6 +477,13 @@ export function mountTatolabWindow(
       keyboardEvent.preventDefault();
       if (key === "w") studioMenuBarCommands.closeTheShownStreamTab();
       else studioMenuBarCommands.reopenTheLastClosedStreamTab();
+      return;
+    }
+    if (key === PROJECT_TIME_HOLD_KEY && keyboardEvent.shiftKey && !keyboardEvent.altKey) {
+      // The global clock's own dialog leaves its shortcut working, so the person can try it there.
+      if (studioWindowModel.studioLayout.readLatest() === null || (studioWindowModel.isADialogShownOverTheStreamTabs() && !studioWindowModel.globalClockShown.readLatest())) return;
+      keyboardEvent.preventDefault();
+      studioMenuBarCommands.holdOrReleaseTheProjectsTime();
       return;
     }
     if (key === "z" && !keyboardEvent.altKey && !isTextBeingEditedIn(keyboardEvent.target)) {

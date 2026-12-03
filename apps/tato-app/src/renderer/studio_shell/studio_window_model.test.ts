@@ -17,7 +17,7 @@ function listedStream(stream: string, projectDirectory: string, streamName: stri
     state,
     node_count: state === "running" ? 4 : null,
     failed_because: state === "failed" ? "`uv sync` did not make …/Sheet Check/.venv" : null,
-    capture_devices_whose_access_was_never_asked_for: [], condition: null,
+    capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null,
     action: null,
     step: null,
   };

@@ -8,6 +8,9 @@ import type { ModuleManagerSectionAsked, ModulesShown } from "../../shared/tatol
 import type { RecentProjectChangeRefusal } from "../presentation/projects_presentation";
 import { presentRuntimeOfAnotherAge, runtimeOfAnotherAgeShownFor } from "../presentation/runtime_of_another_age_presentation";
 import { presentRuntimeStatus } from "../presentation/runtime_presentation";
+import { projectTimeHoldOf, type ProjectTimeHold } from "../presentation/project_time_hold_presentation";
+import { projectAsListed } from "../../shared/project_as_listed";
+import { NO_PROJECT_OPEN_REASON } from "./studio_menu_bar_model";
 import type { SettingsSection } from "../presentation/settings_presentation";
 import type { StudioWindowValuesServedToViews } from "../view_host/studio_view_host_services";
 import { WatchedStudioValue } from "../view_host/watched_studio_value";
@@ -55,6 +58,15 @@ export interface ModuleManagerSectionAskNumbered {
   ask_number: number;
 }
 
+/** The open project's time as the runtime lists its streams in `status`, held or not, or why it can be neither now. */
+export function projectTimeHoldReadingOf(status: TatolabStatus, openProject: OpenProjectReading): ProjectTimeHold {
+  const projectFolder = openProjectFolderOf(openProject);
+  if (projectFolder === null) return { kind: "cannot_hold", because: NO_PROJECT_OPEN_REASON };
+  const listedStreamsReading = listedStreamsReadingOf(status);
+  if (listedStreamsReading.kind !== "listed") return { kind: "cannot_hold", because: listedStreamsReading.because };
+  return projectTimeHoldOf(projectAsListed(listedStreamsReading.streams, projectFolder).time_held);
+}
+
 /** The streams the runtime lists in `status`, or why it lists none now: a runtime of another age that refuses the listing is named by its notice's title, not by each refusal. */
 export function listedStreamsReadingOf(status: TatolabStatus): ListedStreamsReading {
   const runtimeStatus = presentRuntimeStatus(status);
@@ -70,6 +82,13 @@ export interface OpenProjectStreamFailure {
   stream: string;
   display_name: string;
   failed_because: string | null;
+}
+
+/** The display name of the stream `selection` holds, as the runtime lists it, or as its tab names it before a listing; `null` while it holds no stream, or one the runtime no longer lists. */
+export function selectedStreamDisplayNameOf(selection: StudioSelection, listedStreams: ListedStreamsReading, openStreamTabs: OpenStreamTabs): string | null {
+  if (selection.kind !== "stream") return null;
+  if (listedStreams.kind === "listed") return listedStreams.streams.find((stream) => stream.stream === selection.stream)?.display_name ?? null;
+  return openStreamTabs.tabs.find((tab) => tab.stream === selection.stream)?.display_name ?? selection.stream;
 }
 
 /** The failures `listedStreams` lists for streams of the project in `projectFolder`, each in the runtime's words. */
@@ -144,6 +163,10 @@ export class StudioWindowModel {
   readonly viewsOpenedOn = new WatchedStudioValue<Readonly<Record<string, ViewOpenedOnAsked>>>({});
   /** Why File › Reload project was refused, in the words of what refused it; `null` while nothing was. */
   readonly projectReloadRefusal = new WatchedStudioValue<string | null>(null);
+  /** Whether the global clock dialog, which Project › Global clock (experimental)… and the status bar's Global clock open, is shown. */
+  readonly globalClockShown = new WatchedStudioValue(false);
+  /** Why pausing or resuming the open project's global clock was refused, in the words of what refused it, until it is dismissed or it is asked again. */
+  readonly projectTimeHoldRefusal = new WatchedStudioValue<{ asked_to_hold: boolean; because: string } | null>(null);
   /** Why the person's last undo or redo was refused, in the runtime's words, until it is dismissed or another is asked for. */
   readonly projectEditRefusal = new WatchedStudioValue<{ asked_to: "undo" | "redo"; because: string } | null>(null);
   /** Why the last update choice from the menus did not reach the app, until it is dismissed or another is made. */
@@ -279,6 +302,7 @@ export class StudioWindowModel {
     this.openProject.publish(reading);
     if (folderNow === folderBefore && this.studioLayout.readLatest() !== null) return;
     if (folderNow !== folderBefore) {
+      this.globalClockShown.publish(false);
       this.openProjectStreamFailuresRaised.clear();
       this.openProjectStreamFailureRaised.publish(null);
     }
@@ -375,10 +399,11 @@ export class StudioWindowModel {
     this.streamMenuQuestion.publish({ kind: "name_a_new_stream" });
   }
 
-  /** Whether the studio window shows a dialog of its own over its stream tabs: the Stream menu's, Save layout as preset's, Settings, the New project sheet, or the asset picker. */
+  /** Whether the studio window shows a dialog of its own over its stream tabs: the Stream menu's, the global clock, Save layout as preset's, Settings, the New project sheet, or the asset picker. */
   isADialogShownOverTheStreamTabs(): boolean {
     return (
       this.streamMenuQuestion.readLatest() !== null ||
+      this.globalClockShown.readLatest() ||
       this.layoutPresetNameAsked.readLatest() ||
       this.settingsSection.readLatest() !== null ||
       this.newProjectSheetOpenedWith.readLatest() !== null ||
@@ -386,12 +411,13 @@ export class StudioWindowModel {
     );
   }
 
-  /** Ask, in the Stream menu's dialog, about the shown tab's stream: its new name, or whether to delete it. */
-  askAboutTheShownStream(asked: "rename_stream" | "delete_stream"): void {
-    const shownStreamTab = this.activeStreamTab.readLatest();
-    if (shownStreamTab === null) return;
+  /** Ask, in the Stream menu's dialog, about the stream selected in the Outliner: its new name, or whether to delete it. */
+  askAboutTheSelectedStream(asked: "rename_stream" | "delete_stream"): void {
+    const selection = this.selection.readLatest();
+    const displayName = selectedStreamDisplayNameOf(selection, this.listedStreams.readLatest(), this.openStreamTabs.readLatest());
+    if (selection.kind !== "stream" || displayName === null) return;
     this.streamDeletionRefusal.publish(null);
-    this.streamMenuQuestion.publish({ kind: asked, stream: shownStreamTab.stream, display_name: shownStreamTab.display_name });
+    this.streamMenuQuestion.publish({ kind: asked, stream: selection.stream, display_name: displayName });
   }
 
   /** Open again the tab closed last, which Reopen closed tab does. */
@@ -413,6 +439,8 @@ export class StudioWindowModel {
 
   /** Take away every tab of `stream`, which was deleted, open or left to reopen. */
   forgetTheTabsOfADeletedStream(stream: string): void {
+    const selection = this.selection.readLatest();
+    if ((selection.kind === "stream" || selection.kind === "node" || selection.kind === "nodes") && selection.stream === stream) this.selection.publish({ kind: "nothing" });
     this.closedStreamTabs.publish(this.closedStreamTabs.readLatest().filter((tab) => tab.stream !== stream));
     this.takeTheStreamTabAway(stream);
   }

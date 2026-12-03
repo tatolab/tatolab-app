@@ -56,6 +56,9 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     setNodeTypeGroupInTheOpenProject: async (nodeType, group) => {
       await invokeTatolabCommand("set_node_type_group_in_the_open_project", { node_type: nodeType, group });
     },
+    setOpenProjectTimeHeld: async (held) => {
+      await invokeTatolabCommand("set_open_project_time_held", { held });
+    },
     checkForTatolabAppUpdates: async () => {
       await invokeTatolabCommand("check_for_tatolab_app_updates", undefined);
     },

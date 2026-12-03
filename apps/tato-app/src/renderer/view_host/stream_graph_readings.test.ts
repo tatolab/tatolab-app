@@ -87,6 +87,7 @@ function listedStreamLoaded(stream: string, load: "loaded" | "not_loaded"): List
     node_count: null,
     failed_because: null,
     capture_devices_whose_access_was_never_asked_for: [],
+    time_held: false,
     condition: { load, health: "healthy", diagnostics: [] },
     action: null,
     step: null,

@@ -125,6 +125,8 @@ export interface StudioServicesOfATest {
   readonly requestARound?: Effect.Effect<void>;
   /** The stream the runtime lists with an id; none at the default. */
   readonly listedStream?: (stream: string) => ListedStream | null;
+  /** The streams the runtime lists of a folder's project; none at the default. */
+  readonly streamsOfTheProject?: (projectFolder: string) => readonly ListedStream[];
   readonly author?: ProjectTransactionAuthor;
   /** What the studio window reads its open project as; none open at the default. */
   readonly openProjectReading?: OpenProjectReading;
@@ -199,6 +201,7 @@ export function studioServicesLayerForTest(overrides: StudioServicesOfATest = {}
       aStreamIsListedFrom: overrides.aStreamIsListedFrom ?? ((projectFolder) => (overrides.streamAssetsOfTheProject?.(projectFolder).size ?? 0) > 0),
       theProjectIsListedOpen: overrides.theProjectIsListedOpen ?? (() => false),
       listedStream: overrides.listedStream ?? (() => null),
+      streamsOfTheProject: overrides.streamsOfTheProject ?? (() => []),
     }),
     Layer.succeed(SystemMediaAccessAhead, { askForTheDevicesTheViewsDeclare: () => Effect.void }),
     Layer.succeed(StatusRounds, { requestARound: overrides.requestARound ?? Effect.void, lastStatusWaitingUpTo: () => Effect.succeed(null) }),
@@ -432,7 +435,7 @@ export function listedStreamOfTheProject(projectDirectory: string, state: string
     state,
     node_count: state === "failed" || state === "closed" ? null : 3,
     failed_because: state === "failed" ? "process() raised SyntaxError" : null,
-    capture_devices_whose_access_was_never_asked_for: [], condition: null,
+    capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null,
     action: null,
     step: null,
   };

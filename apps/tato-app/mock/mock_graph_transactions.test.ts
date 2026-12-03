@@ -341,6 +341,7 @@ const LISTED: ListedStream = {
   node_count: null,
   failed_because: null,
   capture_devices_whose_access_was_never_asked_for: [],
+  time_held: false,
   condition: null,
   action: null,
   step: null,

@@ -88,6 +88,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "read_asset_preview_of_the_open_project",
   "delete_asset_from_the_open_project",
   "set_node_type_group_in_the_open_project",
+  "set_open_project_time_held",
   "check_for_tatolab_app_updates",
   "take_the_newer_tatolab_app_version",
   "answer_the_app_update_announcement",
@@ -529,6 +530,8 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   delete_asset_from_the_open_project: { commandArguments: { asset: string }; answer: null };
   /** From a studio window only: the runtime's `set_node_type_group` of `node_type`, as the window's project lists it, filing it under `group`, a `/`-separated path, or with `null` putting it back where an import or its author files it, by the person editing; refused in the runtime's own words, as for a group with a blank name in it. */
   set_node_type_group_in_the_open_project: { commandArguments: { node_type: string; group: string | null }; answer: null };
+  /** The open project's time, whose folder the window never names, held where it stands when `held` or carried on from where it stood when not: `set_stream_time_held` on each stream of it the runtime holds loaded, every node of it running and every edit applying all the while. Refused while none of its streams is loaded, or in the runtime's own words. */
+  set_open_project_time_held: { commandArguments: { held: boolean }; answer: null };
   /** The person editing in Studio, whose graph edits the runtime records under them. */
   read_the_person_editing_in_studio: { commandArguments: undefined; answer: ProjectTransactionAuthor };
   /** The runtime's `redo` by `author` on the asking studio window's project, answering the redo it applied; refused in the runtime's own words. */

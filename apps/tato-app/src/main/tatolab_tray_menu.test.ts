@@ -99,6 +99,7 @@ test("each open project shows with how it runs on the line under it, and a click
     node_count: 2,
     failed_because: null,
     capture_devices_whose_access_was_never_asked_for: [],
+    time_held: false,
     condition: { load: "loaded" as const, health: "healthy" as const, diagnostics: [] },
     action: null,
     step: null,
