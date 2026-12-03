@@ -73,8 +73,8 @@ describe("a property port row", () => {
     expect(screen.queryAllByRole("button")).toEqual([]);
   });
 
-  it("labels a row with its pin's label, and names the port in code first while the pointer rests on its name", async () => {
-    render(<PropertyPortRow direction="input" portName="dot_boost" shownName="Ink lift" typeWords="Float" linkedEnds={[]} description="How far a dot's ink is lifted" />);
+  it("labels a row with its pin's label, and opens the pin's card under its name while the pointer rests on it", async () => {
+    render(<PropertyPortRow direction="input" portName="dot_boost" shownName="Ink lift" typeWords="Float" linkedEnds={[]} description="How far a dot's ink is lifted" pinCard={<span data-test-pin-card>dot_boost</span>} />);
     const name = document.querySelector<HTMLElement>("[data-properties-port-name]") ?? expect.unreachable("no name");
     expect(name.textContent).toBe("Ink lift");
     const column = name.closest<HTMLElement>("[data-property-port-name-column]") ?? expect.unreachable("no name column");
@@ -82,8 +82,9 @@ describe("a property port row", () => {
     fireEvent.mouseEnter(column);
     fireEvent.mouseMove(column);
     fireEvent.pointerMove(column, { pointerType: "mouse" });
-    const codeName = await waitFor(() => document.querySelector("[data-properties-port-code-name]") ?? expect.unreachable("no code name in the tooltip"), { timeout: 2_000 });
-    expect(codeName.textContent).toBe("dot_boost");
+    const card = await waitFor(() => document.querySelector("[data-card-tooltip]") ?? expect.unreachable("no pin card"), { timeout: 2_000 });
+    expect(card.querySelector("[data-test-pin-card]")?.textContent).toBe("dot_boost");
+    expect(card.closest("[data-side]")?.getAttribute("data-side") ?? card.getAttribute("data-side")).toBe("bottom");
   });
 
   it("says nothing beside an input whose value is live, which its moving value already shows", () => {

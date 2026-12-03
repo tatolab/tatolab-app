@@ -7,6 +7,7 @@ import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { Toolbar } from "./toolbar";
+import { PageTopUnderStudioContext } from "./control_tooltip";
 import { FULL_STRENGTH_FOCUS_RING_CLASS_NAMES } from "./support/full_strength_focus_ring";
 import { studioIconNamed, type StudioIconName } from "./support/studio_icons";
 
@@ -100,19 +101,28 @@ export function StudioAreaHeaderRowInAFrame({ headerRow, children }: { headerRow
 /** The toolbar row of the view frame a component is drawn in, `null` until it is drawn; the context itself is `null` outside a view frame. */
 const StudioViewToolbarRowContext = createContext<{ toolbarRowElement: HTMLElement | null } | null>(null);
 
-/** A view's whole frame: its header row, holding only Studio's view-type menu, then its toolbar row named `toolbarLabel`, holding `toolbarTools` and whatever the view puts there through `StudioViewToolbarTools`, then the view. */
+/** How tall an area's header row is until Studio says, as `--studio-area-header-height`. */
+const AREA_HEADER_HEIGHT_BEFORE_STUDIO_SAYS_PX = 30;
+
+/**
+ * A view's whole frame: its header row, holding only Studio's view-type menu, then its toolbar row named `toolbarLabel`, holding
+ * `toolbarTools` and whatever the view puts there through `StudioViewToolbarTools`, then the view. Its tooltips keep below the
+ * header row, which Studio's menu lies over.
+ */
 export function StudioViewFrame({ headerRow, toolbarLabel, toolbarTools, children }: { headerRow: ViewHeaderRow | null; toolbarLabel: string; toolbarTools?: ReactNode; children: ReactNode }) {
   const [toolbarRowElement, setToolbarRowElement] = useState<HTMLDivElement | null>(null);
   return (
-    <div className="flex h-screen min-h-0 flex-col bg-studio-area text-fg">
-      <StudioAreaHeaderRowInAFrame headerRow={headerRow} />
-      <Toolbar label={toolbarLabel} look="view_ribbon" ref={setToolbarRowElement}>
-        {toolbarTools}
-      </Toolbar>
-      <StudioViewToolbarRowContext value={{ toolbarRowElement }}>
-        <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
-      </StudioViewToolbarRowContext>
-    </div>
+    <PageTopUnderStudioContext value={headerRow?.height_px ?? AREA_HEADER_HEIGHT_BEFORE_STUDIO_SAYS_PX}>
+      <div className="flex h-screen min-h-0 flex-col bg-studio-area text-fg">
+        <StudioAreaHeaderRowInAFrame headerRow={headerRow} />
+        <Toolbar label={toolbarLabel} look="view_ribbon" ref={setToolbarRowElement}>
+          {toolbarTools}
+        </Toolbar>
+        <StudioViewToolbarRowContext value={{ toolbarRowElement }}>
+          <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
+        </StudioViewToolbarRowContext>
+      </div>
+    </PageTopUnderStudioContext>
   );
 }
 

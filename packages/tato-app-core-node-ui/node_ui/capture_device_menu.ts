@@ -7,7 +7,8 @@
 // The menu is the design system's React part, which the Studio supplies by name. It is drawn from a
 // root in the control's own children, which its shadow root shows through a slot so the design
 // system's stylesheet applies; the root and the watch of the machine's devices are made as the
-// control is connected and ended as it is taken off.
+// control is connected and ended as it is taken off. In Properties the menu is its input's whole pill, but
+// for a refused listing, whose line under it the pill grows to hold.
 
 import { PropertyChoiceField } from "@tatolab/tato-app-view-sdk/design_system/property_fields";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
@@ -107,6 +108,7 @@ export abstract class CaptureDeviceMenu extends HTMLElement implements InputCont
   #drawThePart(): void {
     const choices = captureDeviceChoicesOf(this.#devices, this.#chosen, this.kind.defaultWords);
     const devices = this.#devices;
+    this.toggleAttribute("data-fills-the-pill", devices.kind !== "refused");
     this.#partRoot?.render(
       createElement(
         Fragment,
@@ -115,6 +117,7 @@ export abstract class CaptureDeviceMenu extends HTMLElement implements InputCont
           fieldId: this.#fieldId,
           words: chosenCaptureDeviceChoice(choices, this.#chosen)?.words ?? "",
           label: this.#label,
+          fillsThePill: devices.kind !== "refused",
           choices: this.#editable ? choices.map((choice) => ({ words: choice.words, onChosen: () => this.#deviceChosen(choice.device_id) })) : undefined,
         }),
         devices.kind === "refused" ? createElement(RefusalLine, { lead: this.kind.refusalLead, words: devices.because, layout: "under_field" }) : null,

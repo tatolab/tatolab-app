@@ -827,6 +827,16 @@
   height: auto;
 }
 
+/* A control drawing a design-system part that fills the pill, as a menu: the slot and the part stretch, so the part's field is
+   the whole pill. */
+:host([data-surface="properties"][data-fills-the-pill]) .slot-of-the-part,
+:host([data-surface="properties"][data-fills-the-pill]) ::slotted(*) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
 :host([data-surface="properties"][data-stacks-under-its-name]) {
   display: block;
 }
