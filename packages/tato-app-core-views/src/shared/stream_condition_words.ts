@@ -77,6 +77,7 @@ const WHAT_FAILED_OF_EACH_KIND: Readonly<Record<StreamDiagnosticKind, string | n
   device_busy: "Its device is in use elsewhere.",
   device_not_permitted: "It is not allowed to open its device.",
   device_list_not_read: "The system could not list its devices.",
+  device_stream_ended_by_the_runtime: "The runtime ended its device's stream.",
   stream_shutting_down: "Its start was refused: the stream was shutting down.",
   graph_edits_held_open: "Its start was refused: edits of its graph were held open.",
   gpu_context_not_made: "Its start was refused: no GPU context could be made for it.",
