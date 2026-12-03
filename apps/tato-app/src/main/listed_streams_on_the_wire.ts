@@ -1,8 +1,8 @@
 // What the runtime's `list_streams` answers: every stream it holds, with where it came from, its
-// state, its condition, and the action and step it is in.
+// state, its condition, the action and step it is in, and whether its time is held.
 
 import type { ListedStream, StreamLocation } from "../shared/tatolab_backend_contract.js";
-import { arrayOrEmpty, everyOneRead, jsonObject, type JsonObjectOnTheWire, optionalObject, optionalText, optionalUnsignedInteger, requiredText } from "./json_on_the_wire.js";
+import { arrayOrEmpty, everyOneRead, jsonObject, type JsonObjectOnTheWire, optionalObject, optionalText, optionalUnsignedInteger, requiredText, trueOrFalseOrDefault } from "./json_on_the_wire.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import { streamConditionOnTheWire } from "./stream_condition_on_the_wire.js";
 
@@ -17,7 +17,7 @@ function streamLocationOnTheWire(location: JsonObjectOnTheWire): Result<StreamLo
   return succeeded({ project_directory: projectDirectory.value, project: project.value, stream_asset: streamAsset.value });
 }
 
-/** Every stream a `list_streams` tool result lists. A stream's unknown state is kept as spelled, a `null` location is an earlier runtime's record, and unknown fields are ignored. */
+/** Every stream a `list_streams` tool result lists. A stream's unknown state is kept as spelled, a `null` location is an earlier runtime's record, an absent `time_held` reads as not held, and unknown fields are ignored. */
 export function listedStreamsFromTheListStreamsToolResult(operationResult: unknown): Result<ListedStream[], string> {
   const listedStreams = listedStreamsFromTheParsedToolResult(operationResult);
   return listedStreams.ok ? listedStreams : failedWith(`the runtime's list_streams result could not be read: ${listedStreams.failure}`);
@@ -59,6 +59,8 @@ function listedStreamOnTheWire(listedStreamOnTheWire: unknown): Result<ListedStr
   if (!action.ok) return action;
   const step = optionalText(listedStream.value, "step");
   if (!step.ok) return step;
+  const timeHeld = trueOrFalseOrDefault(listedStream.value, "time_held", false);
+  if (!timeHeld.ok) return timeHeld;
   return succeeded({
     stream: stream.value,
     display_name: displayName.value,
@@ -70,6 +72,7 @@ function listedStreamOnTheWire(listedStreamOnTheWire: unknown): Result<ListedStr
     condition: condition.value,
     action: action.value,
     step: step.value,
+    time_held: timeHeld.value,
   });
 }
 

@@ -163,6 +163,7 @@ test("opening_a_streams_project_opens_the_folder_the_runtime_last_listed_for_it_
             node_count: 4,
             failed_because: null,
             capture_devices_whose_access_was_never_asked_for: [],
+            time_held: false,
             action: null,
             step: null,
           },

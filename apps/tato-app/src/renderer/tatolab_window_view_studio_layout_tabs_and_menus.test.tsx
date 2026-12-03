@@ -183,6 +183,29 @@ describe("the studio", () => {
     expect(streamTabs.getAllByRole("tab").map((tab) => tab.getAttribute("aria-selected"))).toEqual(["true"]);
   });
 
+  it("holds the open project's time from its one control in the status bar, says so in words, and releases it from the same control, the Stream menu and Ctrl Shift H, every node still running", async () => {
+    await mountedWindowOverTheMock("state=running&platform=linux");
+    const timeHoldControl = () => document.querySelector<HTMLElement>("[data-studio-status-bar-time-hold]") ?? expect.unreachable("no time hold control in the status bar");
+    const timeHoldShown = () => [timeHoldControl().getAttribute("data-studio-status-bar-time-hold"), timeHoldControl().textContent, timeHoldControl().getAttribute("aria-pressed")];
+    await waitFor(() => expect(timeHoldShown()).toEqual(["carries_on", "Hold time", "false"]));
+
+    fireEvent.click(timeHoldControl());
+    await waitFor(() => expect(timeHoldShown()).toEqual(["held", "Time held", "true"]));
+    expect(document.querySelector("[data-studio-status-bar]")?.textContent).toContain("Time held");
+    // Held time is a fact about the clock: the outliner still lists the project's stream, and no player, Play, Pause or Stop shows.
+    expect(document.body.textContent).not.toMatch(/\b(Play|Pause|Paused|Stop|Stopped|Resume)\b/);
+
+    await chooseFromTheMenuBar("Stream", /^Release time/);
+    await waitFor(() => expect(timeHoldShown()).toEqual(["carries_on", "Hold time", "false"]));
+
+    fireEvent.keyDown(document, { key: "H", ctrlKey: true, shiftKey: true });
+    await waitFor(() => expect(timeHoldShown()).toEqual(["held", "Time held", "true"]));
+    fireEvent.keyDown(document, { key: "H", ctrlKey: true, shiftKey: true });
+    await waitFor(() => expect(timeHoldShown()).toEqual(["carries_on", "Hold time", "false"]));
+    await chooseFromTheMenuBar("Stream", /^Hold time/);
+    await waitFor(() => expect(timeHoldShown()).toEqual(["held", "Time held", "true"]));
+  });
+
   it("on Linux, makes a stream from Stream › New stream… and opens its tab, renames it, and deletes it once the question naming it is answered", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux");
     const streamTabNames = () => within(screen.getByRole("tablist", { name: "Open streams" })).getAllByRole("tab").map((tab) => tab.textContent);

@@ -6,6 +6,7 @@ import type { ModulesShown } from "../../shared/tatolab_electron_bridge_contract
 import type { SystemMenuBarEntry, SystemMenuBarItems, SystemMenuBarMenu, SystemMenuOfTheDesktop, TatolabAppUpdateState, TatolabPlatform } from "../../shared/tatolab_backend_contract";
 import type { StudioMenu, StudioMenuEntry } from "@tatolab/tato-app-view-sdk/design_system/menu_bar";
 import { presentTatolabAppUpdateMenuEntry } from "../presentation/app_update_presentation";
+import { presentProjectTimeHold, type ProjectTimeHold } from "../presentation/project_time_hold_presentation";
 import { controlShortcutHint, shiftedShortcutHint, shortcutHint, viewHistoryShortcutHint } from "../presentation/platform_presentation";
 import { STUDIO_LAYOUT_PRESETS_ON_A_DIGIT, STUDIO_LAYOUTS_SHIPPED, type StudioLayoutShipped } from "./studio_layout";
 import { STUDIO_LAYOUT_SHAPES, studioLayoutPicture, studioLayoutShapePicture, type StudioLayoutShape } from "./studio_layout_shapes";
@@ -58,6 +59,8 @@ export interface StudioMenuBarCommands {
   reopenTheLastClosedStreamTab(): void;
   /** Stream › Next tab and Previous tab. */
   showTheStreamTabBeside(direction: "next" | "previous"): void;
+  /** Stream › Hold time, or Release time while it is held: hold the open project's time where it stands, or carry it on, every node running all the while. */
+  holdOrReleaseTheProjectsTime(): void;
   /** Back and Forward: show the views the window showed one step `direction` through the ones the person opened and closed. */
   stepThroughTheViewHistory(direction: StudioViewHistoryDirection): void;
 }
@@ -153,11 +156,20 @@ export function studioLayoutMenuEntries(platform: TatolabPlatform, layout: Studi
   ];
 }
 
+/** Stream › Hold time, Release time while the open project's time is held, with its shortcut; dim, saying why, while it can be neither. */
+function projectTimeHoldEntry(platform: TatolabPlatform, timeHold: ProjectTimeHold, commands: StudioMenuBarCommands): StudioMenuEntry {
+  const words = presentProjectTimeHold(timeHold.kind === "can_hold" && timeHold.held, platform);
+  return timeHold.kind === "can_hold"
+    ? { kind: "command", label: words.command, shortcutHint: words.shortcut_hint, onChosen: commands.holdOrReleaseTheProjectsTime }
+    : { kind: "unavailable_command", label: words.command, shortcutHint: words.shortcut_hint, unavailableBecause: timeHold.because };
+}
+
 function studioMenuParts(
   platform: TatolabPlatform,
   layout: StudioLayoutInTheMenus | null,
   streamTabs: StreamTabsInTheMenus,
   viewHistory: StudioViewHistorySteps,
+  timeHold: ProjectTimeHold,
   appUpdate: TatolabAppUpdateState,
   commands: StudioMenuBarCommands,
   settingsLabel: string,
@@ -203,6 +215,8 @@ function studioMenuParts(
         projectCommandOrUnavailable("Reopen closed tab", commands.reopenTheLastClosedStreamTab, streamTabs.has_a_closed_tab_to_reopen ? null : NO_CLOSED_STREAM_TAB_REASON, shiftedShortcutHint(platform, "T")),
         projectCommandOrUnavailable("Next tab", () => commands.showTheStreamTabBeside("next"), streamTabs.open_tab_count < 2 ? ONE_STREAM_TAB_AT_MOST_REASON : null, controlShortcutHint(platform, "Tab", false)),
         projectCommandOrUnavailable("Previous tab", () => commands.showTheStreamTabBeside("previous"), streamTabs.open_tab_count < 2 ? ONE_STREAM_TAB_AT_MOST_REASON : null, controlShortcutHint(platform, "Tab", true)),
+        { kind: "separator" },
+        projectTimeHoldEntry(platform, timeHold, commands),
       ],
     },
     windowEntries: [studioLayoutEntry, laterCommand("Maximise area"), laterCommand("New window")],
@@ -216,16 +230,17 @@ function studioMenuParts(
   };
 }
 
-/** The studio's menus along the top of its window, as Linux shows them, Window › Back and Forward following `viewHistory`, Window › Layout offering the shapes and the presets `layout` saved, or naming why it waits while no project is open, and Help's updates entry following `appUpdate`. */
+/** The studio's menus along the top of its window, as Linux shows them, Window › Back and Forward following `viewHistory`, Stream › Hold time following `timeHold`, Window › Layout offering the shapes and the presets `layout` saved, or naming why it waits while no project is open, and Help's updates entry following `appUpdate`. */
 export function studioMenuBarMenus(
   platform: TatolabPlatform,
   layout: StudioLayoutInTheMenus | null,
   streamTabs: StreamTabsInTheMenus,
   viewHistory: StudioViewHistorySteps,
+  timeHold: ProjectTimeHold,
   appUpdate: TatolabAppUpdateState,
   commands: StudioMenuBarCommands,
 ): StudioMenu[] {
-  const parts = studioMenuParts(platform, layout, streamTabs, viewHistory, appUpdate, commands, "Settings…");
+  const parts = studioMenuParts(platform, layout, streamTabs, viewHistory, timeHold, appUpdate, commands, "Settings…");
   return [
     { label: "File", entries: parts.fileEntries },
     { label: "Edit", entries: [...parts.undoAndRedoEntries, { kind: "separator" }, parts.settingsEntry] },
@@ -246,15 +261,16 @@ export interface StudioMenuInTheSystemMenuBar {
   entries: readonly StudioMenuEntryInTheSystemMenuBar[];
 }
 
-/** The studio's menus as macOS's one menu bar shows them, in the places a Mac app keeps them: Back and Forward, following `viewHistory`, in View; About, the updates entry following `appUpdate`, and Settings in the app menu, the desktop's text editing in Edit, its window controls in Window. */
+/** The studio's menus as macOS's one menu bar shows them, in the places a Mac app keeps them: Back and Forward, following `viewHistory`, in View; Hold time, following `timeHold`, in Stream; About, the updates entry following `appUpdate`, and Settings in the app menu, the desktop's text editing in Edit, its window controls in Window. */
 export function studioMenusInTheSystemMenuBar(
   layout: StudioLayoutInTheMenus | null,
   streamTabs: StreamTabsInTheMenus,
   viewHistory: StudioViewHistorySteps,
+  timeHold: ProjectTimeHold,
   appUpdate: TatolabAppUpdateState,
   commands: StudioMenuBarCommands,
 ): StudioMenuInTheSystemMenuBar[] {
-  const parts = studioMenuParts("macos", layout, streamTabs, viewHistory, appUpdate, commands, "Settings…");
+  const parts = studioMenuParts("macos", layout, streamTabs, viewHistory, timeHold, appUpdate, commands, "Settings…");
   return [
     {
       label: "Tato Studio",

@@ -84,7 +84,7 @@ test("a graph transaction in the open project reaches the runtime's transact hel
     state: "running",
     node_count: 3,
     failed_because: null,
-    capture_devices_whose_access_was_never_asked_for: [], condition: null,
+    capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null,
     action: null,
     step: null,
   };

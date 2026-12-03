@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ListedStream } from "./tatolab_backend_contract.js";
-import { projectAsListed, streamsOfTheProjectIn, theStreamsListTheProjectOpen } from "./project_as_listed.js";
+import { loadedStreamsWhoseTimeIsNot, projectAsListed, streamsOfTheProjectIn, theStreamsListTheProjectOpen } from "./project_as_listed.js";
 
 const PROJECT_FOLDER = "/Users/someone/Tato Studio/camera_to_screen";
 
@@ -12,7 +12,7 @@ function listedStreamOf(projectDirectory: string, state: string, streamName = "m
     state,
     node_count: null,
     failed_because: null,
-    capture_devices_whose_access_was_never_asked_for: [], condition: null,
+    capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null,
     action: null,
     step: null,
   };
@@ -38,12 +38,12 @@ describe("a project as the runtime lists its streams", () => {
     expect(projectAsListed([withLoad("closed", "loading")], PROJECT_FOLDER).running).toBe("loading");
     expect(projectAsListed([withLoad("closing", "unloading")], PROJECT_FOLDER).running).toBe("closed");
     expect(projectAsListed([withLoad("closed", "not_loaded")], PROJECT_FOLDER).running).toBe("closed");
-    expect(projectAsListed([withLoad("running", "loaded")], PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: false });
+    expect(projectAsListed([withLoad("running", "loaded")], PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: false, time_held: false });
   });
 
   it("reads only the streams of the project in the folder, and says when one of them failed", () => {
     const listedStreams = [listedStreamOf("/elsewhere", "running"), listedStreamOf(PROJECT_FOLDER, "running"), listedStreamOf(PROJECT_FOLDER, "failed", "broken")];
-    expect(projectAsListed(listedStreams, PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: true });
+    expect(projectAsListed(listedStreams, PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: true, time_held: false });
   });
 
   it("lists a project open while any stream of it is listed running, preparing or failed, and closed while each is closed or none is listed", () => {
@@ -53,5 +53,27 @@ describe("a project as the runtime lists its streams", () => {
     expect(openAsListed(listedStreamOf(PROJECT_FOLDER, "failed"))).toBe(true);
     expect(openAsListed(listedStreamOf(PROJECT_FOLDER, "closed"))).toBe(false);
     expect(openAsListed(listedStreamOf("/elsewhere", "failed"))).toBe(false);
+  });
+
+  it("reads a project's time held while the runtime holds the time of every stream of it it holds loaded, and as neither while it holds none loaded, its running unchanged", () => {
+    const withTime = (streamName: string, load: "loading" | "loaded", timeHeld: boolean): ListedStream => ({
+      ...listedStreamOf(PROJECT_FOLDER, load === "loaded" ? "running" : "preparing", streamName),
+      condition: { load, health: "healthy", diagnostics: [] },
+      time_held: timeHeld,
+    });
+    expect(projectAsListed([withTime("main", "loaded", true), withTime("lobby", "loaded", true)], PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: false, time_held: true });
+    expect(projectAsListed([withTime("main", "loaded", true), withTime("lobby", "loaded", false)], PROJECT_FOLDER).time_held).toBe(false);
+    expect(projectAsListed([withTime("main", "loaded", true), withTime("lobby", "loading", false)], PROJECT_FOLDER).time_held).toBe(true);
+    expect(projectAsListed([withTime("main", "loading", true)], PROJECT_FOLDER).time_held).toBeNull();
+    expect(projectAsListed([], PROJECT_FOLDER).time_held).toBeNull();
+    expect(projectAsListed([{ ...listedStreamOf(PROJECT_FOLDER, "running"), time_held: true }], PROJECT_FOLDER).time_held).toBe(true);
+  });
+
+  it("names the loaded streams whose time holding or releasing their project's time changes, never one that is not loaded", () => {
+    const loaded = (streamName: string, timeHeld: boolean): ListedStream => ({ ...listedStreamOf(PROJECT_FOLDER, "running", streamName), condition: { load: "loaded", health: "healthy", diagnostics: [] }, time_held: timeHeld });
+    const loading: ListedStream = { ...listedStreamOf(PROJECT_FOLDER, "preparing", "camera"), condition: { load: "loading", health: "healthy", diagnostics: [] } };
+    const streams = [loaded("main", false), loaded("lobby", true), loading];
+    expect(loadedStreamsWhoseTimeIsNot(streams, true).map((listedStream) => listedStream.display_name)).toEqual(["main"]);
+    expect(loadedStreamsWhoseTimeIsNot(streams, false).map((listedStream) => listedStream.display_name)).toEqual(["lobby"]);
   });
 });

@@ -34,7 +34,7 @@ function listedStream(projectFolder: string, displayName: string): ListedStream 
     state: "running",
     node_count: 2,
     failed_because: null,
-    capture_devices_whose_access_was_never_asked_for: [], condition: null,
+    capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null,
     action: null,
     step: null,
   };

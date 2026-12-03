@@ -149,6 +149,24 @@ test("a_stream_waiting_for_capture_device_access_lists_each_device_as_spelled", 
   ).toBe("the runtime's list_streams result could not be read: `capture_devices_whose_access_was_never_asked_for` holds a value that is not a string");
 });
 
+test("a_streams_time_held_reads_as_listed_and_as_not_held_from_a_runtime_that_lists_none", () => {
+  const streamListingTimeHeld = (timeHeld: unknown) => ({
+    stream: "camera-main-018da9",
+    display_name: "camera",
+    location: { project_directory: "/Users/me/camera", project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" },
+    state: "running",
+    node_count: 4,
+    failed_because: null,
+    ...(timeHeld === undefined ? {} : { time_held: timeHeld }),
+  });
+  const heldAsRead = (timeHeld: unknown) => answerOf(listedStreamsFromTheListStreamsToolResult({ streams: [streamListingTimeHeld(timeHeld)] }))[0]?.time_held;
+
+  expect(heldAsRead(true)).toBe(true);
+  expect(heldAsRead(false)).toBe(false);
+  expect(heldAsRead(undefined)).toBe(false);
+  expect(failureOf(listedStreamsFromTheListStreamsToolResult({ streams: [streamListingTimeHeld("yes")] }))).toBe("the runtime's list_streams result could not be read: `time_held` is not true or false");
+});
+
 test("a_location_naming_no_stream_asset_is_refused_naming_the_missing_field", () => {
   const toolResult = {
     streams: [{ stream: "pattern-main-d76f70", display_name: "main", location: { project_directory: "/tmp/p", stream_function: "stream:main" }, state: "running", node_count: 4, failed_because: null }],

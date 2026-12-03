@@ -112,6 +112,8 @@ export interface TatolabBackend {
   listVideoCaptureDevices(): Promise<ListVideoCaptureDevicesToolResult>;
   /** File the node type `nodeType`, as the window's project lists it, under `group`, a `/`-separated path, or with `null` put it back where an import or its author files it, by the person editing; rejects in Studio's or the runtime's words. */
   setNodeTypeGroupInTheOpenProject(nodeType: string, group: string | null): Promise<void>;
+  /** Hold the open project's time where it stands when `held`, or carry it on from where it stood when not, every node running and every edit applying all the while; resolving once each loaded stream of it is so and rejecting in the runtime's own words. Its streams' `time_held` arrives as the next status. */
+  setOpenProjectTimeHeld(held: boolean): Promise<void>;
   /** Check for a newer Tato Studio, downloading one that installs in place; how that goes arrives as the status's `app_update`. */
   checkForTatolabAppUpdates(): Promise<void>;
   /** Restart into a downloaded Tato Studio, download one a check found, or open a `.deb`'s download; how that goes arrives as the status's `app_update`. */

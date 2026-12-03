@@ -47,6 +47,7 @@ function streamOfTheProject(stream: string, isLoaded: boolean): ListedStream {
     node_count: isLoaded ? 3 : null,
     failed_because: null,
     capture_devices_whose_access_was_never_asked_for: [],
+    time_held: false,
     condition: { load: isLoaded ? "loaded" : "not_loaded", health: "healthy", diagnostics: [] },
     action: null,
     step: null,

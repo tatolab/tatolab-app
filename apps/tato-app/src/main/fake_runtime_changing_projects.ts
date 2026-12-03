@@ -160,6 +160,7 @@ function listedStreamsOnTheWire(listed: readonly FakeListedStream[]) {
     node_count: state === "closed" ? null : 1,
     failed_because: state === "failed" ? "uv sync failed" : null,
     capture_devices_whose_access_was_never_asked_for: [],
+    time_held: false,
     action: null,
     step: null,
   }));

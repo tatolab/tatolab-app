@@ -77,7 +77,7 @@ export function mockStreamIdOf(address: MockStreamAddress): string {
 
 /** A stream listed running, its graph loaded with `nodeCount` nodes, under the id its address computes to. */
 function runningListing(address: MockStreamAddress, displayName: string, nodeCount: number): ListedStream {
-  return { stream: mockStreamIdOf(address), display_name: displayName, location: mockStreamLocationOf(address), state: "running", node_count: nodeCount, failed_because: null, capture_devices_whose_access_was_never_asked_for: [], condition: null, action: null, step: null };
+  return { stream: mockStreamIdOf(address), display_name: displayName, location: mockStreamLocationOf(address), state: "running", node_count: nodeCount, failed_because: null, capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null, action: null, step: null };
 }
 
 /** A log record before the mock runtime numbers and stamps it. */
@@ -787,7 +787,7 @@ function pulseStageProjectDirectory(machine: MockMachine): string {
 /** A stream that could not load at the runtime's start. */
 function failedLobbyRecorderListing(machine: MockMachine): ListedStream {
   const address = { project_directory: `${machine.homeDirectory}/streams/lobby-recorder`, stream_name: "main" };
-  return { stream: mockStreamIdOf(address), display_name: "lobby-recorder", location: mockStreamLocationOf(address), state: "failed", node_count: null, failed_because: machine.cameraFailure, capture_devices_whose_access_was_never_asked_for: [], condition: null, action: null, step: null };
+  return { stream: mockStreamIdOf(address), display_name: "lobby-recorder", location: mockStreamLocationOf(address), state: "failed", node_count: null, failed_because: machine.cameraFailure, capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null, action: null, step: null };
 }
 
 /** Why the runtime failed `main` in the mock's `?state=refused-at-start`: a start that refused a link from a function node into a node in the app process, in the runtime's words. */
@@ -922,6 +922,7 @@ export function createMockStreamFixtures(platform: TatolabPlatform): MockStreamF
       failed_because:
         "an earlier runtime recorded it, under record schema 2, and this runtime does not load it; run it again with `tatolab run` in its project, and `tatolab rm doorbell` forgets this record",
       capture_devices_whose_access_was_never_asked_for: [],
+      time_held: false,
       condition: null,
       action: null,
       step: null,

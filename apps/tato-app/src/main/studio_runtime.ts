@@ -139,6 +139,8 @@ export class ListedStreams extends Context.Service<
     readonly theProjectIsListedOpen: (projectFolder: string) => boolean;
     /** The stream with the id `stream` as the runtime last listed it; `null` when it did not list it. */
     readonly listedStream: (stream: string) => ListedStream | null;
+    /** Every stream of the project in `projectFolder` as the runtime last listed it. */
+    readonly streamsOfTheProject: (projectFolder: string) => readonly ListedStream[];
   }
 >()("tatolab-app/ListedStreams") {}
 
@@ -537,6 +539,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
       aStreamIsListedFrom: (projectFolder) => streamsLastListedFrom(projectFolder).length > 0,
       theProjectIsListedOpen: (projectFolder) => theStreamsListTheProjectOpen(streamsLastListedFrom(projectFolder)),
       listedStream: (stream) => streamsLastListed().find((listedStream) => listedStream.stream === stream) ?? null,
+      streamsOfTheProject: streamsLastListedFrom,
     }),
     Layer.succeed(SystemMediaAccessAhead, {
       askForTheDevicesTheViewsDeclare: (listedViews) => Effect.promise(() => sharedState.systemMediaAccessAskedAheadForViews.askForTheDevicesTheViewsDeclare(listedViews)),

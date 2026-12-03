@@ -107,6 +107,11 @@ export function requiredTrueOrFalse(jsonObject: JsonObjectOnTheWire, key: string
   return typeof value === "boolean" ? succeeded(value) : failedWith(`\`${key}\` is not true or false`);
 }
 
+/** `jsonObject[key]`, which must be `true` or `false`, or `defaultValue` when it is absent. */
+export function trueOrFalseOrDefault(jsonObject: JsonObjectOnTheWire, key: string, defaultValue: boolean): Result<boolean, string> {
+  return jsonObject[key] === undefined ? succeeded(defaultValue) : requiredTrueOrFalse(jsonObject, key);
+}
+
 /** The required unsigned integer at `key`. */
 export function requiredUnsignedInteger(jsonObject: JsonObjectOnTheWire, key: string): Result<number, string> {
   const value = jsonObject[key];

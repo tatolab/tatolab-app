@@ -11,6 +11,7 @@ import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_s
 import { ToolbarDivider } from "@tatolab/tato-app-view-sdk/design_system/toolbar";
 import { WindowNotice } from "@tatolab/tato-app-view-sdk/design_system/window_notice";
 import { presentPlatform, windowDragRegionAttribute } from "../presentation/platform_presentation";
+import type { ProjectTimeHold } from "../presentation/project_time_hold_presentation";
 import { streamTabsDrawnInTheTitleRow } from "../presentation/stream_tabs_presentation";
 import { streamFailureWords } from "../presentation/stream_failure_presentation";
 import { presentProjectStreamActionFailureTitle, presentRecentProjectChangeRefusalTitle } from "../presentation/projects_presentation";
@@ -34,7 +35,7 @@ import { ProjectAssetPickerDialogView } from "./project_asset_picker_dialog_view
 import { studioLayoutWithEdgesHidden } from "./studio_layout_shapes";
 import { StudioTitleRowLayoutButtons } from "./studio_title_row_layout_buttons";
 import { StreamMenuDialogsView, type StreamEditsOfTheStreamMenu } from "./stream_menu_dialogs_view";
-import { openProjectFolderOf, type StudioWindowModel } from "./studio_window_model";
+import { openProjectFolderOf, projectTimeHoldReadingOf, type StudioWindowModel } from "./studio_window_model";
 
 /** Who the view-type menu says brings the views the app ships with itself. */
 const TATO_STUDIO_AS_A_VIEW_SOURCE = "Tato Studio";
@@ -306,6 +307,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
   const viewPopOutRefusal = useWatchedStudioValue(model.viewPopOutRefusal);
   const recentProjectChangeRefusal = useWatchedStudioValue(model.recentProjectChangeRefusal);
   const projectReloadRefusal = useWatchedStudioValue(model.projectReloadRefusal);
+  const projectTimeHoldRefusal = useWatchedStudioValue(model.projectTimeHoldRefusal);
   const projectEditRefusal = useWatchedStudioValue(model.projectEditRefusal);
   const appUpdateChoiceRefusal = useWatchedStudioValue(model.appUpdateChoiceRefusal);
   const studioWarningDismissRefusal = useWatchedStudioValue(model.studioWarningDismissRefusal);
@@ -326,16 +328,20 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
     () => ({ shown_stream_display_name: shownStreamDisplayName, open_tab_count: openStreamTabCount, has_a_closed_tab_to_reopen: hasAClosedStreamTabToReopen }),
     [shownStreamDisplayName, openStreamTabCount, hasAClosedStreamTabToReopen],
   );
+  const timeHoldReading = projectTimeHoldReadingOf(status, openProject);
+  const timeHeld = timeHoldReading.kind === "can_hold" ? timeHoldReading.held : null;
+  const timeCannotBeHeldBecause = timeHoldReading.kind === "cannot_hold" ? timeHoldReading.because : "";
+  const timeHold = useMemo<ProjectTimeHold>(() => (timeHeld === null ? { kind: "cannot_hold", because: timeCannotBeHeldBecause } : { kind: "can_hold", held: timeHeld }), [timeHeld, timeCannotBeHeldBecause]);
   useEffect(() => {
-    if (menusLiveInTheSystemMenuBar) systemMenuBar.showTheMenus(studioMenusInTheSystemMenuBar(layoutInTheMenus, streamTabsInTheMenus, viewHistorySteps, status.app_update, commands));
-  }, [menusLiveInTheSystemMenuBar, systemMenuBar, layoutInTheMenus, streamTabsInTheMenus, viewHistorySteps, status.app_update, commands]);
+    if (menusLiveInTheSystemMenuBar) systemMenuBar.showTheMenus(studioMenusInTheSystemMenuBar(layoutInTheMenus, streamTabsInTheMenus, viewHistorySteps, timeHold, status.app_update, commands));
+  }, [menusLiveInTheSystemMenuBar, systemMenuBar, layoutInTheMenus, streamTabsInTheMenus, viewHistorySteps, timeHold, status.app_update, commands]);
   return (
     <div className="relative flex h-full flex-col bg-studio-frame text-studio" data-studio-window="">
       {isAProjectShown ? (
         <header className="flex shrink-0 flex-col bg-studio-menu-bar">
           {!menusLiveInTheSystemMenuBar && (
             <div className="flex h-8 items-center pr-2.5 pl-(--studio-menu-bar-leading-inset)" data-studio-menu-row="">
-              <StudioMenuBar label="Studio" menus={studioMenuBarMenus(platform, layoutInTheMenus, streamTabsInTheMenus, viewHistorySteps, status.app_update, commands)} />
+              <StudioMenuBar label="Studio" menus={studioMenuBarMenus(platform, layoutInTheMenus, streamTabsInTheMenus, viewHistorySteps, timeHold, status.app_update, commands)} />
             </div>
           )}
           <div
@@ -388,6 +394,9 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
           <StudioStatusBar
             viewHostServices={sources.viewHostServices}
             projectFolder={openProjectFolderOf(openProject)}
+            platform={platform}
+            timeHold={timeHold}
+            onTimeHoldPressed={commands.holdOrReleaseTheProjectsTime}
           />
         </>
       )}
@@ -475,6 +484,15 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
               detail={projectReloadRefusal}
               onDismissed={() => model.projectReloadRefusal.publish(null)}
               data-project-reload-refusal=""
+            />
+          )}
+          {projectTimeHoldRefusal !== null && (
+            <WindowNotice
+              tone="failure"
+              title={projectTimeHoldRefusal.asked_to_hold ? "The time wasn't held" : "The time wasn't released"}
+              detail={projectTimeHoldRefusal.because}
+              onDismissed={() => model.projectTimeHoldRefusal.publish(null)}
+              data-project-time-hold-refusal=""
             />
           )}
           {projectEditRefusal !== null && (

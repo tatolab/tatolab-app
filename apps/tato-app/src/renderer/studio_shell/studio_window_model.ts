@@ -8,6 +8,9 @@ import type { ModuleManagerSectionAsked, ModulesShown } from "../../shared/tatol
 import type { RecentProjectChangeRefusal } from "../presentation/projects_presentation";
 import { presentRuntimeOfAnotherAge, runtimeOfAnotherAgeShownFor } from "../presentation/runtime_of_another_age_presentation";
 import { presentRuntimeStatus } from "../presentation/runtime_presentation";
+import { projectTimeHoldOf, type ProjectTimeHold } from "../presentation/project_time_hold_presentation";
+import { projectAsListed } from "../../shared/project_as_listed";
+import { NO_PROJECT_OPEN_REASON } from "./studio_menu_bar_model";
 import type { SettingsSection } from "../presentation/settings_presentation";
 import type { StudioWindowValuesServedToViews } from "../view_host/studio_view_host_services";
 import { WatchedStudioValue } from "../view_host/watched_studio_value";
@@ -53,6 +56,15 @@ export interface ModuleManagerSectionAskNumbered {
   /** The catalog's name of the Marketplace entry whose page it opens on; `null` for the section's list. */
   page: string | null;
   ask_number: number;
+}
+
+/** The open project's time as the runtime lists its streams in `status`, held or not, or why it can be neither now. */
+export function projectTimeHoldReadingOf(status: TatolabStatus, openProject: OpenProjectReading): ProjectTimeHold {
+  const projectFolder = openProjectFolderOf(openProject);
+  if (projectFolder === null) return { kind: "cannot_hold", because: NO_PROJECT_OPEN_REASON };
+  const listedStreamsReading = listedStreamsReadingOf(status);
+  if (listedStreamsReading.kind !== "listed") return { kind: "cannot_hold", because: listedStreamsReading.because };
+  return projectTimeHoldOf(projectAsListed(listedStreamsReading.streams, projectFolder).time_held);
 }
 
 /** The streams the runtime lists in `status`, or why it lists none now: a runtime of another age that refuses the listing is named by its notice's title, not by each refusal. */
@@ -144,6 +156,8 @@ export class StudioWindowModel {
   readonly viewsOpenedOn = new WatchedStudioValue<Readonly<Record<string, ViewOpenedOnAsked>>>({});
   /** Why File › Reload project was refused, in the words of what refused it; `null` while nothing was. */
   readonly projectReloadRefusal = new WatchedStudioValue<string | null>(null);
+  /** Why holding or releasing the open project's time was refused, in the words of what refused it, until it is dismissed or it is asked again. */
+  readonly projectTimeHoldRefusal = new WatchedStudioValue<{ asked_to_hold: boolean; because: string } | null>(null);
   /** Why the person's last undo or redo was refused, in the runtime's words, until it is dismissed or another is asked for. */
   readonly projectEditRefusal = new WatchedStudioValue<{ asked_to: "undo" | "redo"; because: string } | null>(null);
   /** Why the last update choice from the menus did not reach the app, until it is dismissed or another is made. */

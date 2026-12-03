@@ -17,6 +17,7 @@ function aListedStream(projectFolder: string, state: string, load: StreamConditi
     node_count: load === "not_loaded" ? null : 2,
     failed_because: state === "failed" ? "its venv was not made" : null,
     capture_devices_whose_access_was_never_asked_for: [],
+    time_held: false,
     condition: load === null ? null : { load, health: state === "failed" ? "failed" : "healthy", diagnostics: [] },
     action: null,
     step: null,

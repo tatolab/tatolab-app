@@ -106,6 +106,8 @@ export type ListedStream = {
   action: string | null;
   /** That action's step, or one newer than this app; `null` while the action waits in its project's queue, and while no action works on it. */
   step: string | null;
+  /** Whether its time is held: stream time stands still while every node of it keeps running and every edit applies. A fact about its clock, never a playback state; `false` from a runtime that lists none. */
+  time_held: boolean;
 };
 
 /** An Image stream's frame rate, as a rational number of frames per second. */

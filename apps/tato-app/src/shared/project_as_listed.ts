@@ -9,10 +9,12 @@ const STREAM_STATE_OF_A_CLOSED_PROJECT = "closed";
  */
 export type ProjectRunning = "closed" | "loading" | "running";
 
-/** How a project runs as the runtime lists its streams, and whether one of them failed. */
+/** How a project runs as the runtime lists its streams, whether one of them failed, and whether its time is held. */
 export interface ProjectAsListed {
   readonly running: ProjectRunning;
   readonly a_stream_has_failed: boolean;
+  /** Whether the runtime holds the time of every stream of it it holds loaded, its nodes running all the while; `null` while it holds none of them loaded. */
+  readonly time_held: boolean | null;
 }
 
 /** The streams of `listedStreams` whose project lives in `projectDirectory`. */
@@ -28,6 +30,23 @@ export function theRuntimeHoldsTheStreamOpen(listedStream: ListedStream): boolea
   const load = listedStream.condition?.load;
   if (load === undefined) return listedStream.state !== STREAM_STATE_OF_A_CLOSED_PROJECT;
   return load === "loading" || load === "loaded";
+}
+
+/** Whether the runtime holds `listedStream` loaded, so its time can be held or released; a runtime that lists no condition holds a `running` one loaded. */
+export function theRuntimeHoldsTheStreamLoaded(listedStream: ListedStream): boolean {
+  const load = listedStream.condition?.load;
+  return load === undefined ? listedStream.state === "running" : load === "loaded";
+}
+
+/** The streams of `streamsOfTheProject` whose time is not as `held` says, among those the runtime holds loaded: the ones holding or releasing their project's time changes. */
+export function loadedStreamsWhoseTimeIsNot(streamsOfTheProject: readonly ListedStream[], held: boolean): ListedStream[] {
+  return streamsOfTheProject.filter((listedStream) => theRuntimeHoldsTheStreamLoaded(listedStream) && listedStream.time_held !== held);
+}
+
+/** Whether the time of the project `streamsOfTheProject` list is held: the runtime holds the time of every one of them it holds loaded; `null` while it holds none loaded. */
+function projectTimeHeldOfTheStreams(streamsOfTheProject: readonly ListedStream[]): boolean | null {
+  if (!streamsOfTheProject.some(theRuntimeHoldsTheStreamLoaded)) return null;
+  return loadedStreamsWhoseTimeIsNot(streamsOfTheProject, true).length === 0;
 }
 
 /** Whether `streamsOfTheProject` list their project open: the runtime holds any one of them open. */
@@ -56,5 +75,6 @@ export function projectAsListed(listedStreams: readonly ListedStream[], projectD
   return {
     running: projectRunningOfTheStreams(streamsOfTheProject),
     a_stream_has_failed: aStreamOfTheProjectIsIn(streamsOfTheProject, FAILED),
+    time_held: projectTimeHeldOfTheStreams(streamsOfTheProject),
   };
 }

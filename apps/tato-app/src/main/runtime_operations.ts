@@ -145,6 +145,13 @@ export function removeProject(projectDirectory: string): Effect.Effect<string, R
   return controlOperationReadWith("remove_project", { project_directory: projectDirectory }, (answered) => queuedStreamActionFromTheToolResult("remove_project", answered));
 }
 
+/** The time of the loaded stream `stream` held where it stands when `held`, or carried on from where it was held when not, through the runtime's `set_stream_time_held`; every node of it keeps running either way. */
+export function setStreamTimeHeld(stream: string, held: boolean): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
+  return controlOperationReadWith("set_stream_time_held", { stream, held }, (answered) =>
+    answered.stream === stream && answered.time_held === held ? succeeded(undefined) : failedWith(`it answered \`${answered.stream}\` with its time ${answered.time_held ? "held" : "not held"}`),
+  );
+}
+
 /** A load that first brings the project to the runtime answering from nothing: its imports copied again, its first-party packages moved to the runtime's version and its `.venv` made again. */
 export interface ProjectLoadFromScratch {
   /** Whether each folder under `imports/` the project file records no import in is moved to the Trash first. */

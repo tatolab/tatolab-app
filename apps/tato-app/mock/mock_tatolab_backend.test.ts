@@ -94,6 +94,23 @@ describe("the mock backend's stream actions", () => {
     expect(await settledRename("camera", "Desk")).toEqual({ refusal: expect.stringMatching(/^Resource not found: no stream with the id \`camera\` is loaded or recorded in this runtime\./) });
   });
 
+  it("holds the open project's time on each of its loaded streams, still running, and releases it, leaving every other project's stream as it was", async () => {
+    const { backend, streamsAfterEachChange } = await runningMockBackend();
+    const timeOf = (streams: ListedStream[] | null | undefined) => (streams ?? []).map((stream) => [stream.stream, stream.state, stream.time_held]);
+
+    const held = await streamsAfterEachChange(() => backend.setOpenProjectTimeHeld(true));
+    expect(held.answer).toEqual({ queued: true });
+    expect(timeOf(held.streams)).toEqual([
+      [MAIN, "running", true],
+      [CAMERA, "running", false],
+      [RECORDER, "running", true],
+      [REHEARSAL, "running", true],
+      [LOBBY_RECORDER, "failed", false],
+    ]);
+    const released = await streamsAfterEachChange(() => backend.setOpenProjectTimeHeld(false));
+    expect(timeOf(released.streams).every(([, , timeHeld]) => timeHeld === false)).toBe(true);
+  });
+
   it("keeps a slider's live edits apart from its one commit under the gesture's key, records the commit as the person editing, and an undo puts the graph back", async () => {
     const { backend } = await runningMockBackend();
     const settled = async <Answer>(answering: Promise<Answer>): Promise<Answer> => {

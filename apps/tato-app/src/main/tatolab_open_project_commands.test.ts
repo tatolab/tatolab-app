@@ -12,7 +12,8 @@ import { succeeded } from "./result.js";
 import { openProjectCommandHandlersOf, reloadTheOpenProjectAfterASaveOfItsPythonFile } from "./tatolab_open_project_commands.js";
 import { projectFileVersionOf } from "./open_project_files.js";
 import { createTatolabAppLog } from "./tatolab_app_log.js";
-import { cleanUpTheFakesTheLastTestMade, commandHandlersOver, FROM_THE_PROJECTS_WINDOW, cleanUps, recordedResponseBody, sharedStateOverFakes, aLocalApiQueuingEachProjectAction, studioServicesLayerForTest, STUDIO_WINDOW_UNDER_TEST } from "./tatolab_commands_test_support.js";
+import { cleanUpTheFakesTheLastTestMade, commandHandlersOver, FROM_THE_PROJECTS_WINDOW, cleanUps, recordedResponseBody, sharedStateOverFakes, aLocalApiQueuingEachProjectAction, studioServicesLayerForTest, STUDIO_WINDOW_UNDER_TEST, listedStreamOfTheProject } from "./tatolab_commands_test_support.js";
+import type { ListedStream } from "../shared/tatolab_backend_contract.js";
 
 afterEach(cleanUpTheFakesTheLastTestMade);
 
@@ -377,4 +378,47 @@ test("the open project's views are the runtime's list_project_views of its folde
     { project_directory: `${recordedNightShowFolder}/imports/lobby-wall`, paths: ["views/meter/index.html", "views/meter/meter.ts"] },
   ]);
   expect(await commandHandlers.list_studio_views_of_the_open_project(undefined, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "No project is open in this window." });
+});
+
+test("holding and releasing the open project's time sets each stream of it the runtime holds loaded, never one loading or of another project, then asks for a status round; refused while none is loaded, in the runtime's words, or in the Projects window", async () => {
+  const hallways = STUDIO_WINDOW_UNDER_TEST.projectFolder;
+  const fromTheStudioWindow = { windowContentsId: STUDIO_WINDOW_UNDER_TEST.windowContentsId };
+  const loaded = (streamName: string, timeHeld: boolean): ListedStream => ({ ...listedStreamOfTheProject(hallways, "running", streamName), condition: { load: "loaded", health: "healthy", diagnostics: [] }, time_held: timeHeld });
+  const loading = (projectFolder: string, streamName: string): ListedStream => ({ ...listedStreamOfTheProject(projectFolder, "preparing", streamName), condition: { load: "loading", health: "healthy", diagnostics: [] } });
+  const notLoaded = "set_stream_time_held failed: no stream `hallways-lobby-running` is loaded";
+  let streamsListed: ListedStream[] = [];
+  const timesSet: [unknown, unknown][] = [];
+  const localApiServer = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
+    if (method !== "set_stream_time_held") return null;
+    timesSet.push([params["stream"], params["held"]]);
+    if (params["stream"] === "hallways-lobby-running" && params["held"] === false) return controlOperationFailedResponse(notLoaded);
+    return controlOperationResultResponse({ stream: params["stream"], time_held: params["held"] });
+  });
+  cleanUps.push(() => localApiServer.close());
+  let statusRounds = 0;
+  const studioRuntime = ManagedRuntime.make(
+    studioServicesLayerForTest({
+      localApiSocketPath: localApiServer.localApiSocketPath,
+      streamsOfTheProject: (projectFolder) => streamsListed.filter((listedStream) => listedStream.location?.project_directory === projectFolder),
+      requestARound: Effect.sync(() => void (statusRounds += 1)),
+    }),
+  );
+  cleanUps.push(() => studioRuntime.dispose());
+  const { set_open_project_time_held: setTheTimeHeld } = openProjectCommandHandlersOf(await sharedStateOverFakes([], "linux"), studioRuntime);
+
+  streamsListed = [loaded("main", false), loaded("lobby", true), loading(hallways, "camera"), loading("/home/sam/projects/doorways", "main")];
+  expect(await setTheTimeHeld({ held: true }, fromTheStudioWindow)).toEqual({ ok: true, value: null });
+  expect(timesSet.splice(0)).toEqual([["hallways-main-running", true]]);
+  expect(statusRounds).toBe(1);
+
+  streamsListed = [loaded("main", true), loaded("lobby", true)];
+  expect(await setTheTimeHeld({ held: false }, fromTheStudioWindow)).toEqual({ ok: false, refusal: notLoaded });
+  expect(timesSet.splice(0)).toEqual([["hallways-main-running", false], ["hallways-lobby-running", false]]);
+  expect(statusRounds).toBe(2);
+
+  streamsListed = [loading(hallways, "main")];
+  expect(await setTheTimeHeld({ held: true }, fromTheStudioWindow)).toEqual({ ok: false, refusal: "No stream of the project is loaded yet, so there is no time to hold." });
+  expect(await setTheTimeHeld({ held: true }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "No project is open in this window." });
+  expect(await setTheTimeHeld({}, fromTheStudioWindow)).toEqual({ ok: false, refusal: expect.stringMatching(/^set_open_project_time_held: Missing key/) });
+  expect([timesSet, statusRounds]).toEqual([[], 2]);
 });
