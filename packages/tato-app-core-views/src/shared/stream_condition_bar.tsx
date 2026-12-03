@@ -46,7 +46,7 @@ export function StreamDiagnosticBars({
  */
 export function StreamConditionBarsHolder({ streamWords, children }: { streamWords: string; children: ReactNode }) {
   return (
-    <section aria-label={`${streamWords}'s condition`} className="max-h-[33%] shrink-0 overflow-y-auto empty:hidden" data-stream-condition-bars="">
+    <section aria-label={`${streamWords}'s condition`} className="scrollbar-thin max-h-1/3 shrink-0 overflow-y-auto empty:hidden" data-stream-condition-bars="">
       {children}
     </section>
   );
