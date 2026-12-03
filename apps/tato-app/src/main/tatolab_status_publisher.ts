@@ -100,6 +100,7 @@ export class TatolabStatusPublisher {
       listed_stream_count: status.streams?.length ?? null,
       machine_name: status.machine_name,
       app_update: status.app_update.kind,
+      studio_warnings: status.studio_warnings.map((studioWarning) => studioWarning.kind).join(", "),
     });
     this.sendTheLastPublishedStatusToTheWindow();
     this.tatolabTrayMenu?.showStatus(status);
