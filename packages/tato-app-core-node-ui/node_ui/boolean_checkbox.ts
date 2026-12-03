@@ -23,8 +23,10 @@ export default class BooleanCheckbox extends HTMLElement implements InputControl
     this.#box.setAttribute("aria-label", declaration.label);
   }
 
-  set value(value: boolean) {
-    this.#box.checked = value;
+  /** An input that holds no value shows the box neither checked nor clear. */
+  set value(value: boolean | null) {
+    this.#box.checked = value === true;
+    this.#box.indeterminate = value === null;
   }
 
   set state(state: InputControlState) {

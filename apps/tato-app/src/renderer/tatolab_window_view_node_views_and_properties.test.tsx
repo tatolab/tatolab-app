@@ -45,7 +45,7 @@ class StandInAssetControl extends HTMLElement implements InputControlElement<"as
     this.#stopWatching?.();
     this.#stopWatching = null;
   }
-  set value(value: AssetPinValue) {
+  set value(value: AssetPinValue | null) {
     this.#held = value;
     this.#draw();
   }
@@ -384,7 +384,7 @@ describe("the studio", () => {
     await waitFor(() => expect(rowLabels().length).toBeGreaterThan(2));
   });
 
-  it("chooses an image for Image File's asset control in the asset picker over the window, sends its UUID, imports one that is chosen at once, undoes that with one ⌘Z pressed before the runtime answers, and shows a refusal in the runtime's words under the field", { timeout: 30_000 }, async () => {
+  it("chooses an image for Image File's asset control in the asset picker over the window, sends its UUID, imports one that is chosen at once, undoes that with one ⌘Z pressed before the runtime answers, shows a refusal in the runtime's words under the field, and shows None once the first image is undone", { timeout: 30_000 }, async () => {
     const mockBackend = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams("state=node-not-ready")));
     const assetsSent: unknown[] = [];
     const mediaTheImportOffered: (readonly string[] | null)[] = [];
@@ -485,6 +485,10 @@ describe("the studio", () => {
     fireEvent.click(await waitFor(() => pickerToBeRefused.querySelector<HTMLElement>('[data-library-asset="media/night-sky.jpg"]') ?? expect.unreachable("no night sky card in the picker")));
     await waitFor(() => expect(properties().querySelector('[data-properties-port="asset"]')?.textContent).toContain("input `asset`: not an asset of the project"), { timeout: 5000 });
     expect(assetWords().value).toBe("media/poster.png");
+
+    // Undoing the first image chosen sets the input back to unset, which its control shows as None, not the image it held.
+    fireEvent.keyDown(document, { key: "z", metaKey: true });
+    await waitFor(() => expect(assetWords().value).toBe("None"), { timeout: 5000 });
   });
 
   it("shows under Image File's asset control the runtime's words when it refuses to list the project's assets", { timeout: 20_000 }, async () => {

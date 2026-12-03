@@ -5,7 +5,7 @@
 // one the project does not list is named by its UUID. Where the picker cannot start, its reason
 // shows under the button.
 
-import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState, type NodeUiElementHost } from "@tatolab/tato-app-view-sdk/node_ui";
+import { noValueWords, fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState, type NodeUiElementHost } from "@tatolab/tato-app-view-sdk/node_ui";
 import controlStyles from "@tatolab/tato-app-view-sdk/node_ui/input_control.css" with { type: "css" };
 import type { AssetPinValue, ProjectAssetMedia } from "@tatolab/tato-app-view-sdk/pin_types";
 import type { ProjectAsset } from "@tatolab/tato-app-view-sdk/studio_readings";
@@ -47,7 +47,7 @@ export default class AssetFilePicker extends HTMLElement implements InputControl
     this.#show();
   }
 
-  set value(asset: AssetPinValue) {
+  set value(asset: AssetPinValue | null) {
     this.#chosen = asset;
     this.#show();
   }
@@ -101,7 +101,7 @@ export default class AssetFilePicker extends HTMLElement implements InputControl
   /** The value in words: the file name of the asset it names, its UUID where the project lists no such asset, and None for none. */
   #wordsOfTheValue(): string {
     const chosen = this.#chosen;
-    if (chosen === null) return "None";
+    if (chosen === null) return noValueWords();
     const path = this.#chosenAsset()?.path ?? null;
     return path === null ? chosen.asset : (path.split("/").at(-1) ?? path);
   }

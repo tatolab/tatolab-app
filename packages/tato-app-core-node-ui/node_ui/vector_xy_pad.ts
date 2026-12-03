@@ -7,7 +7,7 @@
 // The pad edits `x` and `y`. A Vector of three or four keeps its `z` and `w` as held, and shows them
 // after the two.
 
-import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
+import { noValueWords, fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
 import controlStyles from "@tatolab/tato-app-view-sdk/node_ui/input_control.css" with { type: "css" };
 import type { PinAnnotations, VectorPinValue } from "@tatolab/tato-app-view-sdk/pin_types";
 
@@ -42,6 +42,8 @@ function padSpanOf(annotations: PinAnnotations): PadSpan {
 interface PadDrag {
   readonly pointer_id: number;
   readonly vector_at_the_start: VectorPinValue;
+  /** Whether the input held no value when the drag began, which an interrupted drag puts back. */
+  readonly held_no_value_at_the_start: boolean;
 }
 
 /** A two-axis pad for a Vector input. */
@@ -51,6 +53,8 @@ export default class VectorXyPad extends HTMLElement implements InputControlElem
   readonly #words = document.createElement("output");
   #span: PadSpan = padSpanOf({});
   #vector: VectorPinValue = { x: 0, y: 0 };
+  /** Whether the input holds no value, which the pad shows as "None" with its point at 0, 0; a drag gives it one. */
+  #holdsNoValue = false;
   #editable = false;
   #drag: PadDrag | null = null;
 
@@ -81,8 +85,9 @@ export default class VectorXyPad extends HTMLElement implements InputControlElem
     this.#show();
   }
 
-  set value(vector: VectorPinValue) {
-    this.#vector = { ...vector };
+  set value(vector: VectorPinValue | null) {
+    this.#holdsNoValue = vector === null;
+    this.#vector = vector === null ? { x: 0, y: 0 } : { ...vector };
     this.#show();
   }
 
@@ -107,6 +112,7 @@ export default class VectorXyPad extends HTMLElement implements InputControlElem
     if (drag === null) return;
     this.#drag = null;
     this.#vector = drag.vector_at_the_start;
+    this.#holdsNoValue = drag.held_no_value_at_the_start;
     this.#show();
     fireInputControlEvent(this, "input", { ...this.#vector });
   }
@@ -116,7 +122,7 @@ export default class VectorXyPad extends HTMLElement implements InputControlElem
     pointerEvent.preventDefault();
     this.#pad.focus();
     this.#pad.setPointerCapture?.(pointerEvent.pointerId);
-    this.#drag = { pointer_id: pointerEvent.pointerId, vector_at_the_start: { ...this.#vector } };
+    this.#drag = { pointer_id: pointerEvent.pointerId, vector_at_the_start: { ...this.#vector }, held_no_value_at_the_start: this.#holdsNoValue };
     this.#movedTo(pointerEvent);
   }
 
@@ -137,6 +143,7 @@ export default class VectorXyPad extends HTMLElement implements InputControlElem
     const across = area.width > 0 ? (pointerEvent.clientX - area.left) / area.width : 0.5;
     const up = area.height > 0 ? 1 - (pointerEvent.clientY - area.top) / area.height : 0.5;
     const { minimum, maximum } = this.#span;
+    this.#holdsNoValue = false;
     this.#vector = { ...this.#vector, x: this.#heldToTheSpan(minimum + across * (maximum - minimum)), y: this.#heldToTheSpan(minimum + up * (maximum - minimum)) };
     this.#show();
     fireInputControlEvent(this, "input", { ...this.#vector });
@@ -171,7 +178,7 @@ export default class VectorXyPad extends HTMLElement implements InputControlElem
     const parts = [`x ${x.toFixed(DECIMALS_SHOWN)}`, `y ${y.toFixed(DECIMALS_SHOWN)}`];
     if (z !== undefined) parts.push(`z ${z.toFixed(DECIMALS_SHOWN)}`);
     if (w !== undefined) parts.push(`w ${w.toFixed(DECIMALS_SHOWN)}`);
-    this.#words.value = parts.join("  ");
-    this.#pad.setAttribute("aria-valuetext", parts.join(", "));
+    this.#words.value = this.#holdsNoValue ? noValueWords() : parts.join("  ");
+    this.#pad.setAttribute("aria-valuetext", this.#holdsNoValue ? noValueWords() : parts.join(", "));
   }
 }

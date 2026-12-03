@@ -61,10 +61,10 @@ export class NumberParts {
     this.#parts.forEach((part, index) => this.#fields[index]?.takeTheDeclaration(part.annotations_of_the_part?.(annotations) ?? annotations, `${label} ${part.spoken_name}`));
   }
 
-  /** Shows `numbers`, one for each part in order. */
-  showTheNumbers(numbers: readonly number[]): void {
-    this.#numbers = this.#parts.map((_part, index) => numbers[index] ?? 0);
-    this.#fields.forEach((field, index) => field.showTheNumber(this.#numbers[index] ?? 0));
+  /** Shows `numbers`, one for each part in order, or every field empty for `null`, a value that holds none; a part moved from empty counts the others as 0. */
+  showTheNumbers(numbers: readonly number[] | null): void {
+    this.#numbers = this.#parts.map((_part, index) => numbers?.[index] ?? 0);
+    this.#fields.forEach((field, index) => field.showTheNumber(numbers === null ? null : (this.#numbers[index] ?? 0)));
   }
 
   /** Lets a person change the numbers, or not; taking that away ends any pull or turn of the wheel, as `interrupt` does. */

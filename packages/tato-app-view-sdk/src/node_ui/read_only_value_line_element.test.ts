@@ -30,7 +30,7 @@ test("the read-only line words each stored form, a value only a wire carries, an
     ["", ""],
     [9007199254740993n, "9007199254740993"],
     [[1, 2], "[1,2]"],
-    [null, "No value"],
+    [null, "None"],
   ];
   for (const [value, words] of valuesAndTheirWords) {
     line.value = value;

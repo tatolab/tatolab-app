@@ -30,7 +30,7 @@ export default class TransformFields extends HTMLElement implements InputControl
     this.#parts.takeTheDeclaration(declaration.annotations, declaration.label);
   }
 
-  set value(value: TransformPinValue) {
+  set value(value: TransformPinValue | null) {
     this.#parts.showTheNumbers(value);
   }
 

@@ -67,6 +67,11 @@
   caret-color: var(--fg);
 }
 
+.field input::placeholder,
+textarea::placeholder {
+  color: var(--fg-3);
+}
+
 .field input::selection {
   background: color-mix(in oklab, var(--brand) 75%, transparent);
   color: var(--on-brand);
@@ -216,6 +221,12 @@
   transform: translateX(12px);
 }
 
+/* A switch whose input holds no value: its thumb sits in the middle, dimmed, neither off nor on. */
+.switch[data-holds-no-value] .switch-thumb {
+  background: var(--fg-3);
+  transform: translateX(6px);
+}
+
 :host([data-state="read_only"]) .slider-words,
 :host([data-state="driven_by_wire"]) .slider-words {
   color: var(--fg-3);
@@ -247,6 +258,11 @@
     repeating-conic-gradient(var(--fg-3) 0 25%, var(--fg) 0 50%) 0 0 / 8px 8px;
   box-shadow: inset 0 0 0 1px var(--studio-graph-card-line);
   cursor: pointer;
+}
+
+/* A colour that holds no value: a slash across a plain well, never the checkerboard a clear colour shows through. */
+.swatch[data-holds-no-value] {
+  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--fg-3) calc(50% - 1px), var(--fg-3) calc(50% + 1px), transparent calc(50% + 1px)), var(--well);
 }
 
 .swatch:focus-visible {

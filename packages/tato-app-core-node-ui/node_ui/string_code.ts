@@ -66,10 +66,11 @@ export default class StringCode extends HTMLElement implements InputControlEleme
     this.#drawThePart();
   }
 
-  set value(value: string) {
-    this.#value = value;
+  /** An input that holds no value shows an empty editor. */
+  set value(value: string | null) {
+    this.#value = value ?? "";
     if (this.#isFocused) return;
-    this.#text = value;
+    this.#text = this.#value;
     this.#drawThePart();
   }
 

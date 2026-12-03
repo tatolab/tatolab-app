@@ -13,7 +13,7 @@
 // It is not an element: a control builds one into its shadow root, or into a part of it when it holds
 // several numbers, and fires what it reports.
 
-import type { InputControlEventName } from "@tatolab/tato-app-view-sdk/node_ui";
+import { noValueWords, type InputControlEventName } from "@tatolab/tato-app-view-sdk/node_ui";
 import type { PinAnnotations } from "@tatolab/tato-app-view-sdk/pin_types";
 
 /** How far a press on an arrow moves, in CSS pixels, before it is a pull rather than a click. */
@@ -59,6 +59,8 @@ interface PressOfAnArrow {
   readonly direction: Direction;
   readonly started_at_y: number;
   readonly value_at_the_start: number;
+  /** Whether the input held no value when the press began, which an interrupted press puts back. */
+  readonly held_no_value_at_the_start: boolean;
   pulling: boolean;
   moved_the_number: boolean;
 }
@@ -66,6 +68,8 @@ interface PressOfAnArrow {
 /** A turn of the wheel that has not rested: the value it began at, what it has not yet made a notch, and the timer that commits it. */
 interface TurnOfTheWheel {
   readonly value_at_the_start: number;
+  /** Whether the input held no value when the turn began, which an interrupted turn puts back. */
+  readonly held_no_value_at_the_start: boolean;
   pixels_left_over: number;
   rest_timer: ReturnType<typeof setTimeout>;
 }
@@ -91,6 +95,8 @@ export class NumberField {
   /** The control the field is the whole of, which a Properties row's pill it fills; `null` for one field among several. */
   readonly #controlItFills: Element | null;
   #value = 0;
+  /** Whether the input holds no value, which the field shows as empty with "None" in it; a move then starts from the range's lowest end, or 0. */
+  #holdsNoValue = false;
   #minimum: number | null = null;
   #maximum: number | null = null;
   #step: number | null = null;
@@ -136,9 +142,10 @@ export class NumberField {
     this.#showTheValue();
   }
 
-  /** Shows `value`, the number the host sets. */
-  showTheNumber(value: number): void {
-    this.#value = value;
+  /** Shows `value`, the number the host sets, or an empty field for `null`, an input that holds none. */
+  showTheNumber(value: number | null): void {
+    this.#holdsNoValue = value === null;
+    this.#value = value ?? this.#valueAMoveFromNoValueStartsAt();
     this.#showTheValue();
   }
 
@@ -191,7 +198,7 @@ export class NumberField {
     pointerEvent.preventDefault();
     this.#endTheWheel("finished");
     arrow.setPointerCapture(pointerEvent.pointerId);
-    this.#press = { pointer_id: pointerEvent.pointerId, arrow, direction, started_at_y: pointerEvent.clientY, value_at_the_start: this.#value, pulling: false, moved_the_number: false };
+    this.#press = { pointer_id: pointerEvent.pointerId, arrow, direction, started_at_y: pointerEvent.clientY, value_at_the_start: this.#value, held_no_value_at_the_start: this.#holdsNoValue, pulling: false, moved_the_number: false };
     arrow.toggleAttribute("data-pressed", true);
   }
 
@@ -210,6 +217,7 @@ export class NumberField {
     if (pulled === this.#value) return;
     press.moved_the_number = true;
     this.#value = pulled;
+    this.#holdsNoValue = false;
     this.#showTheValue();
     this.#shape.report("input", pulled);
   }
@@ -231,7 +239,7 @@ export class NumberField {
     press.arrow.toggleAttribute("data-pressed", false);
     if (press.arrow.hasPointerCapture(press.pointer_id)) press.arrow.releasePointerCapture(press.pointer_id);
     if (!press.moved_the_number) return;
-    this.#endAGestureThatMovedTheNumber(ending, press.value_at_the_start);
+    this.#endAGestureThatMovedTheNumber(ending, press.value_at_the_start, press.held_no_value_at_the_start);
   }
 
   /** Each notch of the wheel moves the number one step, up for more, as `input`; the turn is one `change` once the wheel rests. */
@@ -240,7 +248,7 @@ export class NumberField {
     // The wheel is the field's while the pointer is over it, so neither the page nor a canvas around it scrolls or zooms.
     wheelEvent.preventDefault();
     wheelEvent.stopPropagation();
-    if (this.#wheel === null) this.#wheel = { value_at_the_start: this.#value, pixels_left_over: 0, rest_timer: this.#timerTillTheWheelRests() };
+    if (this.#wheel === null) this.#wheel = { value_at_the_start: this.#value, held_no_value_at_the_start: this.#holdsNoValue, pixels_left_over: 0, rest_timer: this.#timerTillTheWheelRests() };
     else {
       clearTimeout(this.#wheel.rest_timer);
       this.#wheel.rest_timer = this.#timerTillTheWheelRests();
@@ -262,6 +270,7 @@ export class NumberField {
     const turned = this.#settled(this.#value - notchesDown * move, move);
     if (turned === this.#value) return;
     this.#value = turned;
+    this.#holdsNoValue = false;
     this.#writeTheValue();
     this.#shape.report("input", turned);
   }
@@ -277,15 +286,16 @@ export class NumberField {
     this.#wheel = null;
     clearTimeout(turn.rest_timer);
     if (turn.value_at_the_start === this.#value) return;
-    this.#endAGestureThatMovedTheNumber(ending, turn.value_at_the_start);
+    this.#endAGestureThatMovedTheNumber(ending, turn.value_at_the_start, turn.held_no_value_at_the_start);
   }
 
-  #endAGestureThatMovedTheNumber(ending: GestureEnding, valueAtTheStart: number): void {
+  #endAGestureThatMovedTheNumber(ending: GestureEnding, valueAtTheStart: number, heldNoValueAtTheStart: boolean): void {
     if (ending === "finished") {
       this.#shape.report("change", this.#value);
       return;
     }
     this.#value = valueAtTheStart;
+    this.#holdsNoValue = heldNoValueAtTheStart;
     this.#showTheValue();
     this.#shape.report("input", valueAtTheStart);
   }
@@ -322,8 +332,9 @@ export class NumberField {
     this.#endTheWheel("finished");
     const move = this.#stepMove(fine);
     const stepped = this.#settled(this.#value + direction * move, move);
-    if (stepped === this.#value) return;
+    if (stepped === this.#value && !this.#holdsNoValue) return;
     this.#value = stepped;
+    this.#holdsNoValue = false;
     this.#writeTheValue();
     this.#shape.report("change", stepped);
   }
@@ -341,8 +352,9 @@ export class NumberField {
     const typed = typedWords === "" ? Number.NaN : Number(typedWords);
     if (!puttingTheWordsBack && this.#editable && Number.isFinite(typed)) {
       const committed = this.#settled(typed, null);
-      if (committed !== this.#value) {
+      if (committed !== this.#value || this.#holdsNoValue) {
         this.#value = committed;
+        this.#holdsNoValue = false;
         this.#shape.report("change", committed);
       }
     }
@@ -372,12 +384,22 @@ export class NumberField {
     return this.#maximum === null ? atLeastTheMinimum : Math.min(this.#maximum, atLeastTheMinimum);
   }
 
+  /** The number a move from no value starts at: the range's lowest end, or 0 held to its highest. */
+  #valueAMoveFromNoValueStartsAt(): number {
+    return this.#minimum ?? Math.min(0, this.#maximum ?? 0);
+  }
+
   /** Shows the value, unless the field holds words being typed, which a value the host sets never overwrites. */
   #showTheValue(): void {
     if (!this.#isTyping()) this.#writeTheValue();
   }
 
   #writeTheValue(): void {
+    this.#words.placeholder = this.#holdsNoValue ? noValueWords() : "";
+    if (this.#holdsNoValue) {
+      this.#words.value = "";
+      return;
+    }
     this.#words.value = this.#step === null ? String(Number(this.#value.toFixed(MOST_DECIMALS))) : this.#value.toFixed(decimalsOf(this.#step));
   }
 }

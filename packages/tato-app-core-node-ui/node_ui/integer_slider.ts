@@ -21,7 +21,7 @@ export default class IntegerSlider extends HTMLElement implements InputControlEl
     this.#slider.takeTheDeclaration(declaration.annotations, declaration.label);
   }
 
-  set value(value: number) {
+  set value(value: number | null) {
     this.#slider.showTheNumber(value);
   }
 

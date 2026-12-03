@@ -80,7 +80,7 @@ export default class TypeChoice extends HTMLElement implements InputControlEleme
     this.#drawThePart();
   }
 
-  set value(pinType: PinType) {
+  set value(pinType: PinType | null) {
     this.#chosen = pinType;
     this.#drawThePart();
   }

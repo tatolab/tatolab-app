@@ -5,7 +5,7 @@
 // the words the field held when it was focused and fires nothing. A value the host sets while words
 // are being typed waits until the field is left.
 
-import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
+import { noValueWords, fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
 import controlStyles from "@tatolab/tato-app-view-sdk/node_ui/input_control.css" with { type: "css" };
 
 /** The fewest and most lines the field shows before it scrolls. */
@@ -46,10 +46,12 @@ export default class StringMultiline extends HTMLElement implements InputControl
     this.#words.setAttribute("aria-label", declaration.label);
   }
 
-  set value(value: string) {
-    this.#value = value;
+  /** An input that holds no value shows empty words with "None" in them. */
+  set value(value: string | null) {
+    this.#value = value ?? "";
+    this.#words.placeholder = value === null ? noValueWords() : "";
     if (this.#wordsAtTheFocus !== null) return;
-    this.#words.value = value;
+    this.#words.value = this.#value;
     this.#fitTheLines();
   }
 

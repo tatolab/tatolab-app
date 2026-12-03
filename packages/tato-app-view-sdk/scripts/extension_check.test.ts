@@ -63,7 +63,7 @@ describe("checking an extension folder against the kit", () => {
   });
 
   test("a type error in a control fails the check and names the control's file", () => {
-    const planted = controlTemplateFor("float").replace("this.#words.value = JSON.stringify(value);", "this.#words.value = value;");
+    const planted = controlTemplateFor("float").replace("this.#words.value = value === null ? noValueWords() : JSON.stringify(value);", "this.#words.value = value;");
     const answer = checkAnExtensionFolder(folderHolding({ "float_words.ts": planted, "tatolab_node_ui.json": nodeUiManifestOf([{ type: "float", script: "float_words.ts" }]) }), kitFolder);
     expect(answer.passed).toBe(false);
     expect(answer.compiler_printed).toContain("float_words.ts(");
