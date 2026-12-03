@@ -30,13 +30,14 @@ import { StudioStatusBar } from "./studio_status_bar";
 import { ProjectsView, type ProjectsSources } from "./projects_view";
 import { NO_LAYOUT_WHILE_NO_PROJECT_IS_OPEN } from "./studio_view_type_areas";
 import { areasOfTheLayout, neighbourOfTheArea, studioAreaLayoutNodeId, type StudioArea, type StudioAreaLayoutNode, type StudioAreaNeighbour } from "./studio_area_layout";
-import { studioMenuBarMenus, studioMenusInTheSystemMenuBar, type StudioLayoutInTheMenus, type StudioMenuBarCommands, type StudioMenuInTheSystemMenuBar } from "./studio_menu_bar_model";
+import { studioMenuBarMenus, studioMenusInTheSystemMenuBar, type SelectionInTheMenus, type StudioLayoutInTheMenus, type StudioMenuBarCommands, type StudioMenuInTheSystemMenuBar } from "./studio_menu_bar_model";
 import { NameFormDialog } from "./name_form_dialog_view";
 import { ProjectAssetPickerDialogView } from "./project_asset_picker_dialog_view";
 import { studioLayoutWithEdgesHidden } from "./studio_layout_shapes";
 import { StudioTitleRowLayoutButtons } from "./studio_title_row_layout_buttons";
 import { StreamMenuDialogsView, type StreamEditsOfTheStreamMenu } from "./stream_menu_dialogs_view";
-import { openProjectFolderOf, projectTimeHoldReadingOf, selectedStreamDisplayNameOf, type StudioWindowModel } from "./studio_window_model";
+import { NodeMenuDialogsView } from "./node_menu_dialogs_view";
+import { openProjectFolderOf, projectTimeHoldReadingOf, selectedNodeNameOf, selectedStreamDisplayNameOf, type StudioWindowModel } from "./studio_window_model";
 
 /** Who the view-type menu says brings the views the app ships with itself. */
 const TATO_STUDIO_AS_A_VIEW_SOURCE = "Tato Studio";
@@ -301,6 +302,9 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
   const streamMenuQuestion = useWatchedStudioValue(model.streamMenuQuestion);
   const layoutPresetNameAsked = useWatchedStudioValue(model.layoutPresetNameAsked);
   const streamDeletionRefusal = useWatchedStudioValue(model.streamDeletionRefusal);
+  const nodeMenuQuestion = useWatchedStudioValue(model.nodeMenuQuestion);
+  const nodeMenuRefusal = useWatchedStudioValue(model.nodeMenuRefusal);
+  const activeStreamTab = useWatchedStudioValue(model.activeStreamTab);
   const settingsSection = useWatchedStudioValue(model.settingsSection);
   const projectOpeningRefusal = useWatchedStudioValue(model.projectOpeningRefusal);
   const viewPopOutRefusal = useWatchedStudioValue(model.viewPopOutRefusal);
@@ -321,20 +325,26 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
     [presetTitlesSavedJoined],
   );
   const selectedStreamDisplayName = isAProjectShown ? selectedStreamDisplayNameOf(selection, listedStreams, openStreamTabs) : null;
+  const selectedNodeName = isAProjectShown ? selectedNodeNameOf(selection) : null;
+  const shownStreamDisplayName = isAProjectShown ? (activeStreamTab?.display_name ?? null) : null;
+  const selectionInTheMenus = useMemo<SelectionInTheMenus>(
+    () => ({ selected_stream: selectedStreamDisplayName, selected_node: selectedNodeName, shown_stream: shownStreamDisplayName }),
+    [selectedStreamDisplayName, selectedNodeName, shownStreamDisplayName],
+  );
   const timeHoldReading = projectTimeHoldReadingOf(status, openProject);
   const timeHeld = timeHoldReading.kind === "can_hold" ? timeHoldReading.held : null;
   const timeCannotBeHeldBecause = timeHoldReading.kind === "cannot_hold" ? timeHoldReading.because : "";
   const timeHold = useMemo<ProjectTimeHold>(() => (timeHeld === null ? { kind: "cannot_hold", because: timeCannotBeHeldBecause } : { kind: "can_hold", held: timeHeld }), [timeHeld, timeCannotBeHeldBecause]);
   useEffect(() => {
-    if (menusLiveInTheSystemMenuBar) systemMenuBar.showTheMenus(studioMenusInTheSystemMenuBar(layoutInTheMenus, selectedStreamDisplayName, viewHistorySteps, status.app_update, commands));
-  }, [menusLiveInTheSystemMenuBar, systemMenuBar, layoutInTheMenus, selectedStreamDisplayName, viewHistorySteps, status.app_update, commands]);
+    if (menusLiveInTheSystemMenuBar) systemMenuBar.showTheMenus(studioMenusInTheSystemMenuBar(layoutInTheMenus, selectionInTheMenus, viewHistorySteps, status.app_update, commands));
+  }, [menusLiveInTheSystemMenuBar, systemMenuBar, layoutInTheMenus, selectionInTheMenus, viewHistorySteps, status.app_update, commands]);
   return (
     <div className="relative flex h-full flex-col bg-studio-frame text-studio" data-studio-window="">
       {isAProjectShown ? (
         <header className="flex shrink-0 flex-col bg-studio-menu-bar">
           {!menusLiveInTheSystemMenuBar && (
             <div className="flex h-8 items-center pr-2.5 pl-(--studio-menu-bar-leading-inset)" data-studio-menu-row="">
-              <StudioMenuBar label="Studio" menus={studioMenuBarMenus(platform, layoutInTheMenus, selectedStreamDisplayName, viewHistorySteps, status.app_update, commands)} />
+              <StudioMenuBar label="Studio" menus={studioMenuBarMenus(platform, layoutInTheMenus, selectionInTheMenus, viewHistorySteps, status.app_update, commands)} />
             </div>
           )}
           <div
@@ -426,6 +436,18 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
         />
       )}
       {isAProjectShown && <StreamMenuDialogsView question={streamMenuQuestion} streamEdits={sources.streamEdits} onClosed={() => model.streamMenuQuestion.publish(null)} />}
+      {isAProjectShown && openProject.kind === "read" && (
+        <NodeMenuDialogsView
+          question={nodeMenuQuestion}
+          sources={{
+            projectFolder: openProject.open_project.project.folder,
+            hostServices: sources.viewHostServices,
+            selectTheNode: (stream, node, level) => model.select({ kind: "node", stream, node, ...(level.length === 0 ? {} : { level: [...level] }) }),
+            showTheRefusal: (refusal) => model.nodeMenuRefusal.publish(refusal),
+          }}
+          onClosed={() => model.nodeMenuQuestion.publish(null)}
+        />
+      )}
       <NewProjectSheetView openedWith={newProjectSheetOpenedWith} sources={sources.newProject} onClosed={() => model.newProjectSheetOpenedWith.publish(null)} />
       <SettingsDialogView
         shownSection={settingsSection}
@@ -517,6 +539,9 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
               onDismissed={() => model.streamDeletionRefusal.publish(null)}
               data-stream-deletion-refusal=""
             />
+          )}
+          {nodeMenuRefusal !== null && (
+            <WindowNotice tone="failure" title="The node wasn't changed" detail={nodeMenuRefusal} onDismissed={() => model.nodeMenuRefusal.publish(null)} data-node-menu-refusal="" />
           )}
           {appUpdateChoiceRefusal !== null && (
             <WindowNotice

@@ -52,6 +52,12 @@ export interface StudioMenuBarCommands {
   renameTheSelectedStream(): void;
   /** Project › Stream › Delete stream…: ask, naming the stream selected in the Outliner, before deleting it. */
   deleteTheSelectedStream(): void;
+  /** Project › Node › Add node…: search the open project's node types and add the one chosen to the shown stream. */
+  addANodeToTheShownStream(): void;
+  /** Project › Node › Rename node…: ask for the new name of the node selected in the Outliner or the Stream graph. */
+  renameTheSelectedNode(): void;
+  /** Project › Node › Delete node…: ask, naming the node selected in the Outliner or the Stream graph, before deleting it. */
+  deleteTheSelectedNode(): void;
   /** The window's ⌘W, Ctrl W on Linux: close the shown stream tab. */
   closeTheShownStreamTab(): void;
   /** The window's ⇧⌘T, Ctrl Shift T on Linux: open again the tab closed last. */
@@ -71,11 +77,25 @@ export interface StudioLayoutInTheMenus {
   preset_titles_saved: readonly string[];
 }
 
-/** The display name of the stream selected in the Outliner, which Project › Stream's Rename stream… and Delete stream… act on; `null` while no stream is selected. */
-export type StreamSelectedInTheMenus = string | null;
+/**
+ * What Project's entries act on: the display name of the stream selected in the Outliner, for Rename stream… and Delete
+ * stream…; the name of the one node selected, for Rename node… and Delete node…; and the display name of the stream shown,
+ * which Add node… adds to. Each is `null` while there is none.
+ */
+export interface SelectionInTheMenus {
+  selected_stream: string | null;
+  selected_node: string | null;
+  shown_stream: string | null;
+}
 
 /** Why Project › Stream's Rename stream… and Delete stream… cannot run while no stream is selected in the Outliner. */
 export const NO_STREAM_SELECTED_REASON = "Select a stream in the Outliner first";
+
+/** Why Project › Node's Rename node… and Delete node… cannot run while no single node is selected. */
+export const NO_NODE_SELECTED_REASON = "Select one node in the Outliner or the Stream graph first";
+
+/** Why Project › Node › Add node… cannot run while no stream tab is shown. */
+export const NO_STREAM_SHOWN_REASON = "Open a stream first";
 
 /** Why Back cannot run while no view was shown before the ones shown now. */
 export const NO_VIEW_TO_GO_BACK_TO_REASON = "No view was open before this one";
@@ -150,7 +170,7 @@ export function studioLayoutMenuEntries(platform: TatolabPlatform, layout: Studi
 function studioMenuParts(
   platform: TatolabPlatform,
   layout: StudioLayoutInTheMenus | null,
-  selectedStream: StreamSelectedInTheMenus,
+  selection: SelectionInTheMenus,
   viewHistory: StudioViewHistorySteps,
   appUpdate: TatolabAppUpdateState,
   commands: StudioMenuBarCommands,
@@ -194,11 +214,19 @@ function studioMenuParts(
           label: "Stream",
           entries: [
             projectCommand("New stream…", commands.createAStream),
-            projectCommandOrUnavailable("Rename stream…", commands.renameTheSelectedStream, selectedStream === null ? NO_STREAM_SELECTED_REASON : null),
-            projectCommandOrUnavailable("Delete stream…", commands.deleteTheSelectedStream, selectedStream === null ? NO_STREAM_SELECTED_REASON : null),
+            projectCommandOrUnavailable("Rename stream…", commands.renameTheSelectedStream, selection.selected_stream === null ? NO_STREAM_SELECTED_REASON : null),
+            projectCommandOrUnavailable("Delete stream…", commands.deleteTheSelectedStream, selection.selected_stream === null ? NO_STREAM_SELECTED_REASON : null),
           ],
         },
-        { kind: "submenu", label: "Node", entries: [laterCommand("Add node…"), laterCommand("Rename node…"), laterCommand("Delete node…")] },
+        {
+          kind: "submenu",
+          label: "Node",
+          entries: [
+            projectCommandOrUnavailable("Add node…", commands.addANodeToTheShownStream, selection.shown_stream === null ? NO_STREAM_SHOWN_REASON : null),
+            projectCommandOrUnavailable("Rename node…", commands.renameTheSelectedNode, selection.selected_node === null ? NO_NODE_SELECTED_REASON : null),
+            projectCommandOrUnavailable("Delete node…", commands.deleteTheSelectedNode, selection.selected_node === null ? NO_NODE_SELECTED_REASON : null),
+          ],
+        },
         { kind: "separator" },
         projectCommand("Global clock (experimental)…", commands.openTheGlobalClock),
       ],
@@ -214,16 +242,16 @@ function studioMenuParts(
   };
 }
 
-/** The studio's menus along the top of its window, as Linux shows them, Window › Back and Forward following `viewHistory`, Project › Stream's Rename and Delete following `selectedStream`, Window › Layout offering the shapes and the presets `layout` saved, or naming why it waits while no project is open, and Help's updates entry following `appUpdate`. */
+/** The studio's menus along the top of its window, as Linux shows them, Window › Back and Forward following `viewHistory`, Project's Stream and Node entries following `selection`, Window › Layout offering the shapes and the presets `layout` saved, or naming why it waits while no project is open, and Help's updates entry following `appUpdate`. */
 export function studioMenuBarMenus(
   platform: TatolabPlatform,
   layout: StudioLayoutInTheMenus | null,
-  selectedStream: StreamSelectedInTheMenus,
+  selection: SelectionInTheMenus,
   viewHistory: StudioViewHistorySteps,
   appUpdate: TatolabAppUpdateState,
   commands: StudioMenuBarCommands,
 ): StudioMenu[] {
-  const parts = studioMenuParts(platform, layout, selectedStream, viewHistory, appUpdate, commands, "Settings…");
+  const parts = studioMenuParts(platform, layout, selection, viewHistory, appUpdate, commands, "Settings…");
   return [
     { label: "File", entries: parts.fileEntries },
     { label: "Edit", entries: [...parts.undoAndRedoEntries, { kind: "separator" }, parts.settingsEntry] },
@@ -244,15 +272,15 @@ export interface StudioMenuInTheSystemMenuBar {
   entries: readonly StudioMenuEntryInTheSystemMenuBar[];
 }
 
-/** The studio's menus as macOS's one menu bar shows them, in the places a Mac app keeps them: Back and Forward, following `viewHistory`, in View; Rename stream… and Delete stream…, following `selectedStream`, in Project › Stream; About, the updates entry following `appUpdate`, and Settings in the app menu, the desktop's text editing in Edit, its window controls in Window. */
+/** The studio's menus as macOS's one menu bar shows them, in the places a Mac app keeps them: Back and Forward, following `viewHistory`, in View; Project's Stream and Node entries following `selection`; About, the updates entry following `appUpdate`, and Settings in the app menu, the desktop's text editing in Edit, its window controls in Window. */
 export function studioMenusInTheSystemMenuBar(
   layout: StudioLayoutInTheMenus | null,
-  selectedStream: StreamSelectedInTheMenus,
+  selection: SelectionInTheMenus,
   viewHistory: StudioViewHistorySteps,
   appUpdate: TatolabAppUpdateState,
   commands: StudioMenuBarCommands,
 ): StudioMenuInTheSystemMenuBar[] {
-  const parts = studioMenuParts("macos", layout, selectedStream, viewHistory, appUpdate, commands, "Settings…");
+  const parts = studioMenuParts("macos", layout, selection, viewHistory, appUpdate, commands, "Settings…");
   return [
     {
       label: "Tato Studio",

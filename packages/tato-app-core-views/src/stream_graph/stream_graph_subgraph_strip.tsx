@@ -3,7 +3,7 @@ import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_bu
 import { KeyboardKey } from "@tatolab/tato-app-view-sdk/design_system/keyboard_key";
 import { ReadOnlyBanner } from "@tatolab/tato-app-view-sdk/design_system/read_only_banner";
 import { fragmentKindOfTheNode, type StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { whyTheInsideOfTheSubgraphIsReadOnly } from "./stream_graph_levels";
+import { whyTheInsideOfTheSubgraphIsReadOnly } from "../shared/stream_graph_levels";
 
 /** Why Refresh from code acts only on a subgraph of the stream's own level: the runtime places a generator's output nowhere deeper. */
 const ONLY_THE_STREAMS_OWN_LEVEL_IS_REFRESHED = "The runtime refreshes only a subgraph of the stream's own level";

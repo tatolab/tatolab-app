@@ -273,6 +273,40 @@ describe("the studio", () => {
     expect((await screen.findByRole("menuitem", { name: /^Rename stream…/ })).getAttribute("aria-disabled")).toBe("true");
   });
 
+  it("adds a node to the shown stream, and renames and deletes the node selected, from Project › Node, each through the runtime's edit", async () => {
+    await mountedWindowOverTheMock("state=running&platform=linux");
+    const outlinerNodeRows = () => outlinerRowIds().filter((rowId) => rowId.startsWith(`node:${PULSE_STAGE_MAIN_STREAM}/`));
+    await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`));
+    const projectMenuTrigger = document.querySelector<HTMLElement>("[data-studio-menu=\"Project\"]") ?? expect.unreachable("no Project menu");
+    pressAsAPointerDoes(projectMenuTrigger);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Node" }));
+    expect((await screen.findByRole("menuitem", { name: /^Rename node…/ })).getAttribute("aria-disabled")).toBe("true");
+    pressAsAPointerDoes(projectMenuTrigger);
+    await waitFor(() => expect(screen.queryByRole("menuitem", { name: /^Rename node…/ })).toBeNull());
+
+    fireEvent.click(outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`));
+    await chooseFromTheMenuBarSubmenu("Project", "Node", /^Rename node…/);
+    const newName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"rename_node\"] [data-naming-dialog-name]") ?? expect.unreachable("no Rename node dialog"));
+    fireEvent.change(newName, { target: { value: "mirror" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/mirror`));
+    expect(outlinerNodeRows()).not.toContain(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`);
+
+    await chooseFromTheMenuBarSubmenu("Project", "Node", /^Delete node…/);
+    await waitFor(() => expect(textOf("[data-delete-node-dialog]")).toContain("Delete “"));
+    const nodeRowsBeforeTheDelete = outlinerNodeRows().length;
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(outlinerNodeRows()).toHaveLength(nodeRowsBeforeTheDelete - 1));
+    expect(outlinerNodeRows()).not.toContain(`node:${PULSE_STAGE_MAIN_STREAM}/mirror`);
+
+    await chooseFromTheMenuBarSubmenu("Project", "Node", /^Add node…/);
+    const search = await waitFor(() => document.querySelector<HTMLElement>("[data-node-menu-add-node-search]") ?? expect.unreachable("no Add node search"));
+    const firstNodeType = await waitFor(() => within(search).getAllByRole("option")[0] ?? expect.unreachable("the search offers no node type"));
+    fireEvent.click(firstNodeType);
+    await waitFor(() => expect(outlinerNodeRows()).toHaveLength(nodeRowsBeforeTheDelete));
+    expect(document.querySelector("[data-node-menu-add-node-search]")).toBeNull();
+  });
+
   it("says in the runtime's words why New stream made no stream, and keeps the dialog open", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux", {
       createStreamInTheOpenProject: async () => {

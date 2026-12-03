@@ -122,6 +122,16 @@ export type NewProjectSheetOpening = { kind: "new_project"; defaults: NewProject
 /** What the Stream menu asks the person while its dialog shows: a new stream's name, the shown stream's new name, or whether to delete it. */
 export type StreamMenuQuestion = { kind: "name_a_new_stream" } | { kind: "rename_stream"; stream: string; display_name: string } | { kind: "delete_stream"; stream: string; display_name: string };
 
+/** What Project › Node asks the person while its dialog shows: which node type to add to the shown stream, the selected node's new name, or whether to delete it; the node by its name at `level`, the path of subgraph node ids it sits in. */
+export type NodeMenuQuestion =
+  | { kind: "add_node"; stream: string; display_name: string }
+  | { kind: "rename_node" | "delete_node"; stream: string; node: string; level: readonly string[] };
+
+/** The name of the one node `selection` holds, or `null` while it holds none or several. */
+export function selectedNodeNameOf(selection: StudioSelection): string | null {
+  return selection.kind === "node" ? selection.node : null;
+}
+
 /** What a studio window shows of the open project's views, one step of its view history: the layout's areas and the edges hidden, the area grown to fill the window, and what each view type was last opened on. */
 export interface StudioViewsShown {
   layout: StudioAreaLayoutNode;
@@ -139,6 +149,10 @@ export class StudioWindowModel {
   readonly activeStreamTab = new WatchedStudioValue<StreamTabAddress | null>(null);
   /** What the Stream menu's dialog asks while it shows; `null` while none does. */
   readonly streamMenuQuestion = new WatchedStudioValue<StreamMenuQuestion | null>(null);
+  /** What Project › Node's dialog asks while it shows; `null` while none does. */
+  readonly nodeMenuQuestion = new WatchedStudioValue<NodeMenuQuestion | null>(null);
+  /** Why the last node Project › Node was asked to add or delete was not, in the runtime's words, until it is dismissed or another is asked for. */
+  readonly nodeMenuRefusal = new WatchedStudioValue<string | null>(null);
   /** Why the last stream the person asked to delete was not, in the runtime's words, until it is dismissed or another is asked for. */
   readonly streamDeletionRefusal = new WatchedStudioValue<string | null>(null);
   /** The tabs closed in this window, the last closed last, which Reopen closed tab opens again. */
@@ -420,6 +434,20 @@ export class StudioWindowModel {
     if (selection.kind !== "stream" || displayName === null) return;
     this.streamDeletionRefusal.publish(null);
     this.streamMenuQuestion.publish({ kind: asked, stream: selection.stream, display_name: displayName });
+  }
+
+  /** Ask, in Project › Node's dialog, which node type to add to the stream shown, while one is. */
+  askWhichNodeToAdd(): void {
+    const activeStreamTab = this.activeStreamTab.readLatest();
+    this.nodeMenuRefusal.publish(null);
+    if (activeStreamTab !== null) this.nodeMenuQuestion.publish({ kind: "add_node", stream: activeStreamTab.stream, display_name: activeStreamTab.display_name });
+  }
+
+  /** Ask, in Project › Node's dialog, for the selected node's new name, or whether to delete it, while one node is selected. */
+  askAboutTheSelectedNode(asked: "rename_node" | "delete_node"): void {
+    const selection = this.selection.readLatest();
+    this.nodeMenuRefusal.publish(null);
+    if (selection.kind === "node") this.nodeMenuQuestion.publish({ kind: asked, stream: selection.stream, node: selection.node, level: selection.level ?? [] });
   }
 
   /** Open again the tab closed last, which Reopen closed tab does. */
