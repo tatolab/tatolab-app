@@ -1,36 +1,47 @@
-// The number field the Float and Integer controls draw, centred as Blender draws one. Dragged
-// sideways, the number follows the pointer, reported as `input` at each move and `change` once on
-// release, so one drag is one undo step. A drag the host interrupts, by making the control read
-// only or taking it off the page, puts the number back: it reports `input` with the value the drag
-// began at and no `change`. Pressed without a drag, the field takes typed words, which Enter or
-// leaving the field commits as one `change` and Escape puts back; taking the field, by a press or
-// by Tab, or a double-click in it selects its whole number. ArrowUp and ArrowDown move the number
-// one step, Shift a finer one, each as one `change`, and so do the field's − and + buttons where it
-// draws them. A dragged, typed or stepped number is put on the input's step, a whole
-// number for an Integer, then inside its range.
+// The number field the Float and Integer controls draw, as Unreal's and Houdini's spin boxes are:
+// the number, typed into like any text field, beside a ▲ and a ▼ arrow. Pressing the field takes it
+// for typing with its whole number selected, as Tab and a double-click in it do; Enter or leaving
+// the field commits the typed words as one `change` and Escape puts them back. A click on an arrow
+// moves the number one step as one `change`. An arrow pressed and pulled up or down moves the number
+// with the pointer, up for more, reported as `input` at each move and `change` once on release, so
+// one pull is one undo step. The wheel over the field moves it one step a notch, up for more,
+// reported as `input` and then one `change` once the wheel rests. ArrowUp and ArrowDown move it one
+// step as one `change`, and Shift makes a pull, a notch or an arrow key finer. A pull or a turn of
+// the wheel the host interrupts, by making the control read only or taking it off the page, puts
+// the number back: it reports `input` with the value it began at and no `change`. A pulled, typed
+// or stepped number is put on the input's step, a whole number for an Integer, then inside its range.
 // It is not an element: a control builds one into its shadow root, or into a part of it when it holds
 // several numbers, and fires what it reports.
 
 import type { InputControlEventName } from "@tatolab/tato-app-view-sdk/node_ui";
 import type { PinAnnotations } from "@tatolab/tato-app-view-sdk/pin_types";
 
-/** How far a press moves, in CSS pixels, before it is a drag rather than a press into the field. */
-const PIXELS_BEFORE_A_DRAG = 3;
+/** How far a press on an arrow moves, in CSS pixels, before it is a pull rather than a click. */
+const PIXELS_BEFORE_A_PULL = 3;
 
-/** How much one pixel of drag moves a number whose input states neither a step nor a whole range. */
+/** How much one pixel of pull moves a number whose input states neither a step nor a whole range. */
 const MOVE_PER_PIXEL_WITH_NO_STEP = 0.01;
 
-/** How many pixels of drag cross the whole range of an input that states one and no step. */
+/** How many pixels of pull cross the whole range of an input that states one and no step. */
 const PIXELS_ACROSS_A_RANGE = 200;
 
-/** How many pixels of drag one arrow key moves a number whose input states no step. */
-const PIXELS_IN_AN_ARROW_KEY = 10;
+/** How many pixels of pull one step moves a number whose input states no step, as an arrow, a key or a notch of the wheel does. */
+const PIXELS_IN_A_STEP = 10;
 
-/** How much finer a drag or an arrow key moves while Shift is held; a stated step stays the finest move. */
+/** How much finer a pull, a key or a notch of the wheel moves while Shift is held; a stated step stays the finest move. */
 const FINE_MOVE_SCALE = 0.1;
+
+/** How many pixels of a wheel that scrolls by the pixel, as a trackpad does, make one notch. */
+const WHEEL_PIXELS_IN_A_NOTCH = 40;
+
+/** How long the wheel rests, in milliseconds, before its turn is committed as one `change`. */
+const WHEEL_REST_MILLISECONDS = 400;
 
 /** The most decimals a number is shown or rounded to. */
 const MOST_DECIMALS = 6;
+
+/** The path of the chevron an arrow draws, pointing up; the ▼ arrow turns it over. */
+const CHEVRON_PATH = "M1.5 5.5 4 3l2.5 2.5";
 
 /** How many decimals `number` is written with, at most `MOST_DECIMALS`. */
 function decimalsOf(number: number): number {
@@ -38,36 +49,44 @@ function decimalsOf(number: number): number {
   return fraction.length;
 }
 
-/** A press of the field that has not ended: where it began, and whether it has moved the number. */
-interface PressOfTheField {
+/** Which way an arrow, a key or the wheel moves the number: up for more. */
+type Direction = 1 | -1;
+
+/** A press of an arrow that has not ended: where it began, which arrow, and whether it has become a pull and moved the number. */
+interface PressOfAnArrow {
   readonly pointer_id: number;
-  readonly started_at_x: number;
+  readonly arrow: HTMLElement;
+  readonly direction: Direction;
+  readonly started_at_y: number;
   readonly value_at_the_start: number;
-  dragging: boolean;
+  pulling: boolean;
   moved_the_number: boolean;
 }
 
-/** How a press ends: released by the person, or interrupted by the host. */
-type PressEnding = "released" | "interrupted";
+/** A turn of the wheel that has not rested: the value it began at, what it has not yet made a notch, and the timer that commits it. */
+interface TurnOfTheWheel {
+  readonly value_at_the_start: number;
+  pixels_left_over: number;
+  rest_timer: ReturnType<typeof setTimeout>;
+}
 
-/** What kind of number a field holds and what it draws besides the number. */
+/** How a gesture ends: finished by the person, or interrupted by the host. */
+type GestureEnding = "finished" | "interrupted";
+
+/** What kind of number a field holds. */
 export interface NumberFieldShape {
   /** Whether it holds whole numbers only, as an Integer input does: its step is then a whole number, one when none is stated. */
   readonly whole_numbers: boolean;
-  /** Whether it draws a − and a + button either side of the number, each moving it one step. */
-  readonly step_buttons: boolean;
-  /** Whether it fills its background from the left as far as the number lies across the input's range, as Blender's slider does. */
-  readonly range_fill?: boolean;
   /** Called with each number the field reports, as `input` while a gesture moves and `change` as it ends. */
   readonly report: (eventName: InputControlEventName, value: number) => void;
 }
 
-/** A number field, which a drag, typed words, the arrow keys or its step buttons change. */
+/** A number field, which typed words, its arrows, a pull on them, the wheel or the arrow keys change. */
 export class NumberField {
   readonly #field = document.createElement("div");
   readonly #words = document.createElement("input");
   readonly #unit = document.createElement("span");
-  readonly #stepButtons: readonly HTMLButtonElement[];
+  readonly #arrows = document.createElement("div");
   readonly #shape: NumberFieldShape;
   /** The control the field is the whole of, which a Properties row's pill it fills; `null` for one field among several. */
   readonly #controlItFills: Element | null;
@@ -76,7 +95,8 @@ export class NumberField {
   #maximum: number | null = null;
   #step: number | null = null;
   #editable = false;
-  #press: PressOfTheField | null = null;
+  #press: PressOfAnArrow | null = null;
+  #wheel: TurnOfTheWheel | null = null;
   #puttingTheWordsBack = false;
 
   /** Draws the field into `parent`: the shadow root of the control that holds it, or a part of that root. */
@@ -89,28 +109,17 @@ export class NumberField {
     this.#words.spellcheck = false;
     this.#unit.className = "unit";
     this.#unit.hidden = true;
-    this.#field.append(this.#words, this.#unit);
-    this.#stepButtons = shape.step_buttons ? [this.#stepButton(-1, "−", "One step less"), this.#stepButton(1, "+", "One step more")] : [];
-    const [lessButton, moreButton] = this.#stepButtons;
-    if (lessButton === undefined || moreButton === undefined) {
-      parent.append(this.#field);
-    } else {
-      const stepper = document.createElement("div");
-      stepper.className = "stepper";
-      stepper.append(lessButton, this.#field, moreButton);
-      parent.append(stepper);
-    }
-    this.#field.addEventListener("pointerdown", (pointerEvent) => this.#pressed(pointerEvent));
-    this.#field.addEventListener("pointermove", (pointerEvent) => this.#pointerMoved(pointerEvent));
-    this.#field.addEventListener("pointerup", (pointerEvent) => this.#released(pointerEvent));
-    this.#field.addEventListener("pointercancel", (pointerEvent) => {
-      if (pointerEvent.pointerId === this.#press?.pointer_id) this.#endThePress("interrupted");
-    });
+    this.#arrows.className = "arrows";
+    this.#arrows.append(this.#arrow(1, "One step more"), this.#arrow(-1, "One step less"));
+    this.#field.append(this.#words, this.#unit, this.#arrows);
+    parent.append(this.#field);
+    this.#words.addEventListener("pointerdown", (pointerEvent) => this.#wordsPressed(pointerEvent));
     this.#words.addEventListener("keydown", (keyEvent) => this.#keyPressedInTheField(keyEvent));
     this.#words.addEventListener("blur", () => this.#typingEnded());
     // Taking the field, by a press or by Tab, and a double-click in it select its whole number, which typing then replaces.
     this.#words.addEventListener("focus", () => this.#words.select());
     this.#words.addEventListener("dblclick", () => this.#words.select());
+    this.#field.addEventListener("wheel", (wheelEvent) => this.#wheelTurned(wheelEvent), { passive: false });
   }
 
   /** Takes the range, step and unit `annotations` state, and the input's `label`. */
@@ -133,83 +142,152 @@ export class NumberField {
     this.#showTheValue();
   }
 
-  /** Lets a person change the number, or not; taking that away ends any press, as `interrupt` does. */
+  /** Lets a person change the number, or not; taking that away ends any pull or turn of the wheel, as `interrupt` does. */
   setEditable(editable: boolean): void {
     this.#editable = editable;
     this.#words.readOnly = !editable;
-    for (const stepButton of this.#stepButtons) stepButton.disabled = !editable;
-    if (!editable) this.#endThePress("interrupted");
+    this.#arrows.toggleAttribute("data-disabled", !editable);
+    if (!editable) this.interrupt();
   }
 
-  /** Ends any press as the host interrupting it: a drag that moved the number puts it back. */
+  /** Ends any pull or turn of the wheel as the host interrupting it: one that moved the number puts it back. */
   interrupt(): void {
     this.#endThePress("interrupted");
+    this.#endTheWheel("interrupted");
   }
 
-  /** A button that moves the number one step in `direction` as one `change`. */
-  #stepButton(direction: 1 | -1, words: string, label: string): HTMLButtonElement {
-    const stepButton = document.createElement("button");
-    stepButton.type = "button";
-    stepButton.className = "step";
-    stepButton.textContent = words;
-    stepButton.setAttribute("aria-label", label);
-    stepButton.tabIndex = -1;
-    stepButton.addEventListener("click", () => this.#stepped(direction, false));
-    return stepButton;
+  /** An arrow that moves the number one step in `direction` when clicked, and with the pointer when pulled. */
+  #arrow(direction: Direction, label: string): HTMLElement {
+    const arrow = document.createElement("span");
+    arrow.className = "arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.title = label;
+    arrow.setAttribute("data-arrow", direction === 1 ? "up" : "down");
+    const chevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    chevron.setAttribute("viewBox", "0 0 8 8");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", CHEVRON_PATH);
+    if (direction === -1) path.setAttribute("transform", "rotate(180 4 4)");
+    chevron.append(path);
+    arrow.append(chevron);
+    arrow.addEventListener("pointerdown", (pointerEvent) => this.#arrowPressed(pointerEvent, arrow, direction));
+    arrow.addEventListener("pointermove", (pointerEvent) => this.#pointerMoved(pointerEvent));
+    arrow.addEventListener("pointerup", (pointerEvent) => this.#arrowReleased(pointerEvent));
+    arrow.addEventListener("pointercancel", (pointerEvent) => {
+      if (pointerEvent.pointerId === this.#press?.pointer_id) this.#endThePress("interrupted");
+    });
+    return arrow;
   }
 
-  /** A press begins a drag, unless the field already takes typed words, where it places the caret. */
-  #pressed(pointerEvent: PointerEvent): void {
+  /** A press on the words takes the field for typing with its whole number selected, unless it already takes typed words, where it places the caret. */
+  #wordsPressed(pointerEvent: PointerEvent): void {
     if (!this.#editable || pointerEvent.button !== 0 || this.#isTyping()) return;
     pointerEvent.preventDefault();
-    this.#field.setPointerCapture(pointerEvent.pointerId);
-    this.#press = { pointer_id: pointerEvent.pointerId, started_at_x: pointerEvent.clientX, value_at_the_start: this.#value, dragging: false, moved_the_number: false };
+    this.#words.focus();
   }
 
+  #arrowPressed(pointerEvent: PointerEvent, arrow: HTMLElement, direction: Direction): void {
+    if (!this.#editable || pointerEvent.button !== 0) return;
+    pointerEvent.preventDefault();
+    this.#endTheWheel("finished");
+    arrow.setPointerCapture(pointerEvent.pointerId);
+    this.#press = { pointer_id: pointerEvent.pointerId, arrow, direction, started_at_y: pointerEvent.clientY, value_at_the_start: this.#value, pulling: false, moved_the_number: false };
+    arrow.toggleAttribute("data-pressed", true);
+  }
+
+  /** A pull moves the number with the pointer, up for more, once it has moved far enough not to be a click. */
   #pointerMoved(pointerEvent: PointerEvent): void {
     const press = this.#press;
     if (press === null || pointerEvent.pointerId !== press.pointer_id) return;
-    const pixelsMoved = pointerEvent.clientX - press.started_at_x;
-    if (!press.dragging && Math.abs(pixelsMoved) < PIXELS_BEFORE_A_DRAG) return;
-    if (!press.dragging) {
-      press.dragging = true;
-      this.#field.toggleAttribute("data-dragging", true);
+    const pixelsUp = press.started_at_y - pointerEvent.clientY;
+    if (!press.pulling && Math.abs(pixelsUp) < PIXELS_BEFORE_A_PULL) return;
+    if (!press.pulling) {
+      press.pulling = true;
+      this.#field.toggleAttribute("data-pulling", true);
     }
     const movePerPixel = this.#movePerPixel() * (pointerEvent.shiftKey ? FINE_MOVE_SCALE : 1);
-    const dragged = this.#settled(press.value_at_the_start + pixelsMoved * movePerPixel, movePerPixel);
-    if (dragged === this.#value) return;
+    const pulled = this.#settled(press.value_at_the_start + pixelsUp * movePerPixel, movePerPixel);
+    if (pulled === this.#value) return;
     press.moved_the_number = true;
-    this.#value = dragged;
+    this.#value = pulled;
     this.#showTheValue();
-    this.#shape.report("input", dragged);
+    this.#shape.report("input", pulled);
   }
 
-  /** A press released without a drag gives the field to typed words; one that dragged ends as `#endThePress` says. */
-  #released(pointerEvent: PointerEvent): void {
+  /** A press released without a pull is a click, which moves the number one step; one that pulled ends as `#endThePress` says. */
+  #arrowReleased(pointerEvent: PointerEvent): void {
     const press = this.#press;
     if (press === null || pointerEvent.pointerId !== press.pointer_id) return;
-    this.#endThePress("released");
-    if (!press.dragging) {
-      this.#words.focus();
-      this.#words.select();
-    }
+    this.#endThePress("finished");
+    if (!press.pulling) this.#stepped(press.direction, pointerEvent.shiftKey);
   }
 
-  /** Ends the open press, if any: released, a drag that moved the number fires one `change`; interrupted, it puts the number back and fires `input` with it, and no `change`. */
-  #endThePress(ending: PressEnding): void {
+  /** Ends the open press, if any: finished, a pull that moved the number fires one `change`; interrupted, it puts the number back and fires `input` with it, and no `change`. */
+  #endThePress(ending: GestureEnding): void {
     const press = this.#press;
     if (press === null) return;
     this.#press = null;
-    this.#field.toggleAttribute("data-dragging", false);
-    if (this.#field.hasPointerCapture(press.pointer_id)) this.#field.releasePointerCapture(press.pointer_id);
+    this.#field.toggleAttribute("data-pulling", false);
+    press.arrow.toggleAttribute("data-pressed", false);
+    if (press.arrow.hasPointerCapture(press.pointer_id)) press.arrow.releasePointerCapture(press.pointer_id);
     if (!press.moved_the_number) return;
-    if (ending === "released") {
+    this.#endAGestureThatMovedTheNumber(ending, press.value_at_the_start);
+  }
+
+  /** Each notch of the wheel moves the number one step, up for more, as `input`; the turn is one `change` once the wheel rests. */
+  #wheelTurned(wheelEvent: WheelEvent): void {
+    if (!this.#editable || this.#press !== null || wheelEvent.deltaY === 0) return;
+    // The wheel is the field's while the pointer is over it, so neither the page nor a canvas around it scrolls or zooms.
+    wheelEvent.preventDefault();
+    wheelEvent.stopPropagation();
+    if (this.#wheel === null) this.#wheel = { value_at_the_start: this.#value, pixels_left_over: 0, rest_timer: this.#timerTillTheWheelRests() };
+    else {
+      clearTimeout(this.#wheel.rest_timer);
+      this.#wheel.rest_timer = this.#timerTillTheWheelRests();
+    }
+    const turn = this.#wheel;
+    let notchesDown: number;
+    if (wheelEvent.deltaMode === WheelEvent.DOM_DELTA_PIXEL) {
+      turn.pixels_left_over += wheelEvent.deltaY;
+      notchesDown = Math.trunc(turn.pixels_left_over / WHEEL_PIXELS_IN_A_NOTCH);
+      if (notchesDown === 0 && Math.abs(wheelEvent.deltaY) >= WHEEL_PIXELS_IN_A_NOTCH / 2) notchesDown = Math.sign(wheelEvent.deltaY);
+      turn.pixels_left_over -= notchesDown * WHEEL_PIXELS_IN_A_NOTCH;
+    } else {
+      // A wheel that scrolls by the line moves three lines a notch; one that scrolls by the page, a page.
+      const linesInANotch = wheelEvent.deltaMode === WheelEvent.DOM_DELTA_LINE ? 3 : 1;
+      notchesDown = Math.sign(wheelEvent.deltaY) * Math.max(1, Math.round(Math.abs(wheelEvent.deltaY) / linesInANotch));
+    }
+    if (notchesDown === 0) return;
+    const move = this.#stepMove(wheelEvent.shiftKey);
+    const turned = this.#settled(this.#value - notchesDown * move, move);
+    if (turned === this.#value) return;
+    this.#value = turned;
+    this.#writeTheValue();
+    this.#shape.report("input", turned);
+  }
+
+  #timerTillTheWheelRests(): ReturnType<typeof setTimeout> {
+    return setTimeout(() => this.#endTheWheel("finished"), WHEEL_REST_MILLISECONDS);
+  }
+
+  /** Ends the open turn of the wheel, if any: finished, one that moved the number fires one `change`; interrupted, it puts the number back and fires `input` with it. */
+  #endTheWheel(ending: GestureEnding): void {
+    const turn = this.#wheel;
+    if (turn === null) return;
+    this.#wheel = null;
+    clearTimeout(turn.rest_timer);
+    if (turn.value_at_the_start === this.#value) return;
+    this.#endAGestureThatMovedTheNumber(ending, turn.value_at_the_start);
+  }
+
+  #endAGestureThatMovedTheNumber(ending: GestureEnding, valueAtTheStart: number): void {
+    if (ending === "finished") {
       this.#shape.report("change", this.#value);
       return;
     }
-    this.#value = press.value_at_the_start;
+    this.#value = valueAtTheStart;
     this.#showTheValue();
-    this.#shape.report("input", press.value_at_the_start);
+    this.#shape.report("input", valueAtTheStart);
   }
 
   #keyPressedInTheField(keyEvent: KeyboardEvent): void {
@@ -238,15 +316,21 @@ export class NumberField {
     keyEvent.stopPropagation();
   }
 
-  /** Moves the number one step in `direction` as one `change`, from an arrow key or a step button; with no stated step, `fine` moves a finer one. A stated step is always the move, since a finer one would settle back onto it. */
-  #stepped(direction: 1 | -1, fine: boolean): void {
+  /** Moves the number one step in `direction` as one `change`, from an arrow or an arrow key; `fine` moves a finer one where no step is stated. */
+  #stepped(direction: Direction, fine: boolean): void {
     if (!this.#editable || this.#press !== null) return;
-    const move = this.#step ?? this.#movePerPixel() * PIXELS_IN_AN_ARROW_KEY * (fine ? FINE_MOVE_SCALE : 1);
+    this.#endTheWheel("finished");
+    const move = this.#stepMove(fine);
     const stepped = this.#settled(this.#value + direction * move, move);
     if (stepped === this.#value) return;
     this.#value = stepped;
     this.#writeTheValue();
     this.#shape.report("change", stepped);
+  }
+
+  /** How far one step moves the number: its stated step, which is always the move since a finer one would settle back onto it, or ten pixels of pull, a tenth of that when `fine`. */
+  #stepMove(fine: boolean): number {
+    return this.#step ?? this.#movePerPixel() * PIXELS_IN_A_STEP * (fine ? FINE_MOVE_SCALE : 1);
   }
 
   /** Commits the typed words as one `change` when they read as a number that settles on another value, and shows the value again. */
@@ -270,7 +354,7 @@ export class NumberField {
     return (root instanceof ShadowRoot || root instanceof Document) && root.activeElement === this.#words;
   }
 
-  /** How much one pixel of drag moves the number: its step, a two-hundredth of its range, or a hundredth. */
+  /** How much one pixel of pull moves the number: its step, a two-hundredth of its range, or a hundredth. */
   #movePerPixel(): number {
     if (this.#step !== null) return this.#step;
     if (this.#minimum !== null && this.#maximum !== null && this.#maximum > this.#minimum) return (this.#maximum - this.#minimum) / PIXELS_ACROSS_A_RANGE;
@@ -288,23 +372,12 @@ export class NumberField {
     return this.#maximum === null ? atLeastTheMinimum : Math.min(this.#maximum, atLeastTheMinimum);
   }
 
-  /** Fills the field's background as far as the value lies across the range, where the field draws a fill and the input states both ends. */
-  #fillAcrossTheRange(): void {
-    const hasARange = this.#shape.range_fill === true && this.#minimum !== null && this.#maximum !== null && this.#maximum > this.#minimum;
-    this.#field.toggleAttribute("data-range-fill", hasARange);
-    if (!hasARange || this.#minimum === null || this.#maximum === null) return;
-    const across = Math.min(1, Math.max(0, (this.#value - this.#minimum) / (this.#maximum - this.#minimum)));
-    this.#field.style.setProperty("--range-fill", `${(across * 100).toFixed(2)}%`);
-  }
-
   /** Shows the value, unless the field holds words being typed, which a value the host sets never overwrites. */
   #showTheValue(): void {
-    this.#fillAcrossTheRange();
     if (!this.#isTyping()) this.#writeTheValue();
   }
 
   #writeTheValue(): void {
-    this.#fillAcrossTheRange();
     this.#words.value = this.#step === null ? String(Number(this.#value.toFixed(MOST_DECIMALS))) : this.#value.toFixed(decimalsOf(this.#step));
   }
 }

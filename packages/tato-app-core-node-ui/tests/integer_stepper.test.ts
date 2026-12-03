@@ -19,12 +19,15 @@ function mountedStepper(value: number, annotations: PinAnnotations = {}, state: 
   return control;
 }
 
-function stepButtonsOf(control: IntegerStepper): { less: HTMLButtonElement; more: HTMLButtonElement } {
-  return { less: partOf<HTMLButtonElement>(control, ".step[aria-label='One step less']"), more: partOf<HTMLButtonElement>(control, ".step[aria-label='One step more']") };
+function pointer(target: HTMLElement, type: string, clientY: number): void {
+  target.dispatchEvent(new PointerEvent(type, { pointerId: 1, button: 0, clientY, bubbles: true }));
 }
 
-function pointer(field: HTMLElement, type: string, clientX: number): void {
-  field.dispatchEvent(new PointerEvent(type, { pointerId: 1, button: 0, clientX, bubbles: true }));
+/** A click on the field's ▲ or ▼. */
+function clickTheArrow(control: IntegerStepper, which: "up" | "down"): void {
+  const arrow = partOf(control, `.arrow[data-arrow="${which}"]`);
+  pointer(arrow, "pointerdown", 100);
+  pointer(arrow, "pointerup", 100);
 }
 
 afterEach(() => {
@@ -36,20 +39,18 @@ describe("the Integer stepper", () => {
     expectTypeOf(IntegerStepper).toExtend<InputControlElementClass<"integer">>();
   });
 
-  it("draws its whole number between a − and a + button", () => {
+  it("draws its whole number in a field beside a ▲ and a ▼", () => {
     const control = mountedStepper(4);
-    const stepper = partOf(control, ".stepper");
-    expect([...stepper.children].map((child) => child.textContent === "" ? child.className : child.textContent)).toEqual(["−", "field", "+"]);
+    expect([...partOf(control, ".arrows").children].map((arrow) => arrow.getAttribute("data-arrow"))).toEqual(["up", "down"]);
     expect(partOf<HTMLInputElement>(control, "input").value).toBe("4");
   });
 
-  it("moves one step at each press of a button, each press one change", () => {
+  it("moves one step at each click of an arrow, each click one change", () => {
     const control = mountedStepper(4);
     const fired = eventsFiredBy(control);
-    const { less, more } = stepButtonsOf(control);
-    more.click();
-    more.click();
-    less.click();
+    clickTheArrow(control, "up");
+    clickTheArrow(control, "up");
+    clickTheArrow(control, "down");
     expect(fired).toEqual([
       { name: "change", value: 5 },
       { name: "change", value: 6 },
@@ -60,29 +61,27 @@ describe("the Integer stepper", () => {
   it("moves by the input's step, rounded to a whole number, and holds inside its range, a press at its end changing nothing", () => {
     const control = mountedStepper(14, { step: 2.4, range: { minimum: 1, maximum: 16 } });
     const fired = eventsFiredBy(control);
-    const { more } = stepButtonsOf(control);
-    more.click();
-    more.click();
+    clickTheArrow(control, "up");
+    clickTheArrow(control, "up");
     expect(fired).toEqual([{ name: "change", value: 16 }]);
   });
 
-  it("settles a drag on whole numbers", () => {
+  it("settles a pull on whole numbers", () => {
     const control = mountedStepper(4);
     const fired = eventsFiredBy(control);
-    const field = partOf(control, ".field");
-    pointer(field, "pointerdown", 100);
-    pointer(field, "pointermove", 103);
-    pointer(field, "pointerup", 103);
+    const arrow = partOf(control, ".arrow[data-arrow='up']");
+    pointer(arrow, "pointerdown", 100);
+    pointer(arrow, "pointermove", 96);
+    pointer(arrow, "pointerup", 96);
     expect(fired.every(({ value }) => Number.isInteger(value))).toBe(true);
     expect(fired.at(-1)?.name).toBe("change");
   });
 
-  it("takes no press while the input is read only", () => {
+  it("takes no click while the input is read only", () => {
     const control = mountedStepper(4, {}, "read_only");
     const fired = eventsFiredBy(control);
-    const { less, more } = stepButtonsOf(control);
-    expect(less.disabled && more.disabled).toBe(true);
-    more.click();
+    expect(partOf(control, ".arrows").hasAttribute("data-disabled")).toBe(true);
+    clickTheArrow(control, "up");
     expect(fired).toEqual([]);
   });
 });

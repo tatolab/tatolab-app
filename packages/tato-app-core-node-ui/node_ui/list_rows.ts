@@ -202,10 +202,7 @@ export default class ListRows extends HTMLElement implements InputControlElement
   }
 
   connectedCallback(): void {
-    // A row holds its controls and its buttons side by side, so on a node it takes the width they need.
-    this.toggleAttribute("data-takes-its-own-width", true);
-    // Its rows do not fit beside the input's name in a Properties row, so they go under it.
-    this.toggleAttribute("data-stacks-under-its-name", true);
+    this.#showTheButtons();
   }
 
   set value(list: unknown[]) {
@@ -380,11 +377,21 @@ export default class ListRows extends HTMLElement implements InputControlElement
     fireInputControlEvent(this, "change", this.#list);
   }
 
-  /** Shows the add button where an element can be added, disabled while the List may not be edited, and the words for an empty List. */
+  /**
+   * Shows the add button where an element can be added, disabled while the List may not be edited. An empty List is only
+   * its add button, sitting where a field would beside the input's name; the words for an empty List show only where no
+   * element can be added. Once it has rows, a row holds its controls and its buttons side by side, so on a node it takes
+   * the width they need, and its rows do not fit beside the input's name, so they go under it.
+   */
   #showTheButtons(): void {
     const elementType = this.#pin?.declaration.pin_type.element_type ?? null;
     this.#add.hidden = elementType === null || aNewElementOf(elementType, this.#pin?.declaration.annotations ?? {}) === undefined;
     this.#add.disabled = this.#state !== "editable";
-    this.#empty.hidden = this.#list.length > 0;
+    const hasRows = this.#list.length > 0;
+    this.#empty.hidden = hasRows || !this.#add.hidden;
+    // A custom element may not gain attributes while it is being made, so the host's wait till it is in the page.
+    if (!this.isConnected) return;
+    this.toggleAttribute("data-takes-its-own-width", hasRows);
+    this.toggleAttribute("data-stacks-under-its-name", hasRows);
   }
 }

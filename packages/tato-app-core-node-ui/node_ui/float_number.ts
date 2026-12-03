@@ -1,5 +1,5 @@
-// The default control of a Float input: its number in a field, which a drag changes live and typed
-// words, the arrow keys or a release commit, as `number_field.ts` draws it.
+// The default control of a Float input: its number in a field beside a ▲ and a ▼, which typed
+// words, the arrows, a pull on them, the wheel or the arrow keys change, as `number_field.ts` draws it.
 
 import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
 import controlStyles from "@tatolab/tato-app-view-sdk/node_ui/input_control.css" with { type: "css" };
@@ -13,7 +13,7 @@ export default class FloatNumber extends HTMLElement implements InputControlElem
     super();
     const shadow = this.attachShadow({ mode: "open", delegatesFocus: true });
     shadow.adoptedStyleSheets = [controlStyles];
-    this.#field = new NumberField(shadow, { whole_numbers: false, step_buttons: false, report: (eventName, value) => fireInputControlEvent(this, eventName, value) });
+    this.#field = new NumberField(shadow, { whole_numbers: false, report: (eventName, value) => fireInputControlEvent(this, eventName, value) });
   }
 
   set pin({ declaration }: ControlledPin<"float">) {

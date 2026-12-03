@@ -43,8 +43,22 @@ function wordsOf(control: FloatNumber): HTMLInputElement {
   return words;
 }
 
-function pointer(field: HTMLElement, type: string, clientX: number, shiftKey = false): void {
-  field.dispatchEvent(new PointerEvent(type, { pointerId: 1, button: 0, clientX, shiftKey, bubbles: true }));
+function arrowOf(control: FloatNumber, which: "up" | "down"): HTMLElement {
+  const arrow = control.shadowRoot?.querySelector<HTMLElement>(`.arrow[data-arrow="${which}"]`);
+  if (arrow === null || arrow === undefined) throw new Error(`the control draws no ${which} arrow`);
+  return arrow;
+}
+
+/** A pointer event on `target` at height `clientY`, a smaller one higher up. */
+function pointer(target: HTMLElement, type: string, clientY: number, shiftKey = false): void {
+  target.dispatchEvent(new PointerEvent(type, { pointerId: 1, button: 0, clientY, shiftKey, bubbles: true }));
+}
+
+/** A turn of the wheel over `field`: a negative `deltaY` turns it up. */
+function wheel(field: HTMLElement, deltaY: number, deltaMode: number = WheelEvent.DOM_DELTA_PIXEL, shiftKey = false): WheelEvent {
+  const wheelEvent = new WheelEvent("wheel", { deltaY, deltaMode, shiftKey, bubbles: true, cancelable: true, composed: true });
+  field.dispatchEvent(wheelEvent);
+  return wheelEvent;
 }
 
 afterEach(() => {
@@ -63,44 +77,111 @@ describe("the Float number control", () => {
     expect(wordsOf(control).getAttribute("aria-label")).toBe("Gain");
   });
 
-  it("fires input at each move of a drag and change once on release", () => {
+  it("draws its number beside a ▲ and a ▼, each a click moving it one step as one change", () => {
     const control = mountedFloatNumber(1, { step: 0.1 });
     const fired = eventsFiredBy(control);
     const field = fieldOf(control);
-    pointer(field, "pointerdown", 100);
-    pointer(field, "pointermove", 101);
-    pointer(field, "pointermove", 104);
-    pointer(field, "pointermove", 110);
-    pointer(field, "pointerup", 110);
+    expect([...field.children].map((child) => child.className)).toEqual(["", "unit", "arrows"]);
+    for (const which of ["up", "up", "down"] as const) {
+      pointer(arrowOf(control, which), "pointerdown", 100);
+      pointer(arrowOf(control, which), "pointerup", 101);
+    }
+    expect(fired).toEqual([
+      { name: "change", value: 1.1 },
+      { name: "change", value: 1.2 },
+      { name: "change", value: 1.1 },
+    ]);
+    expect(wordsOf(control).value).toBe("1.1");
+  });
+
+  it("fires input at each move of an arrow pulled up or down and change once on release, up for more", () => {
+    const control = mountedFloatNumber(1, { step: 0.1 });
+    const fired = eventsFiredBy(control);
+    const arrow = arrowOf(control, "down");
+    pointer(arrow, "pointerdown", 100);
+    pointer(arrow, "pointermove", 99);
+    expect(fieldOf(control).hasAttribute("data-pulling")).toBe(false);
+    pointer(arrow, "pointermove", 96);
+    expect(fieldOf(control).hasAttribute("data-pulling")).toBe(true);
+    pointer(arrow, "pointermove", 90);
+    pointer(arrow, "pointermove", 95);
+    pointer(arrow, "pointerup", 95);
     expect(fired).toEqual([
       { name: "input", value: 1.4 },
       { name: "input", value: 2 },
-      { name: "change", value: 2 },
+      { name: "input", value: 1.5 },
+      { name: "change", value: 1.5 },
     ]);
-    expect(wordsOf(control).value).toBe("2.0");
+    expect(wordsOf(control).value).toBe("1.5");
+    expect(fieldOf(control).hasAttribute("data-pulling")).toBe(false);
   });
 
-  it("holds a drag inside the input's range", () => {
+  it("holds a pull inside the input's range", () => {
     const control = mountedFloatNumber(0.9, { range: { minimum: 0, maximum: 1 } });
     const fired = eventsFiredBy(control);
-    const field = fieldOf(control);
-    pointer(field, "pointerdown", 0);
-    pointer(field, "pointermove", 400);
-    pointer(field, "pointerup", 400);
+    const arrow = arrowOf(control, "up");
+    pointer(arrow, "pointerdown", 400);
+    pointer(arrow, "pointermove", 0);
+    pointer(arrow, "pointerup", 0);
     expect(fired).toEqual([
       { name: "input", value: 1 },
       { name: "change", value: 1 },
     ]);
   });
 
-  it("fires nothing for a press released in place, and gives the field to typed words, which Enter commits as one change", () => {
+  it("moves one step a notch of the wheel over it, up for more, as input, then one change once the wheel rests, keeping the wheel from what holds it", () => {
+    vi.useFakeTimers();
+    try {
+      const control = mountedFloatNumber(1, { step: 0.1 });
+      const fired = eventsFiredBy(control);
+      const field = fieldOf(control);
+      let heardByTheHolder = 0;
+      control.addEventListener("wheel", () => (heardByTheHolder += 1));
+      const first = wheel(field, -100);
+      wheel(field, -10);
+      wheel(field, -30);
+      wheel(field, 3, WheelEvent.DOM_DELTA_LINE);
+      expect(first.defaultPrevented).toBe(true);
+      expect(heardByTheHolder).toBe(0);
+      expect(fired).toEqual([
+        { name: "input", value: 1.2 },
+        { name: "input", value: 1.3 },
+        { name: "input", value: 1.2 },
+      ]);
+      vi.advanceTimersByTime(400);
+      expect(fired.at(-1)).toEqual({ name: "change", value: 1.2 });
+      expect(fired).toHaveLength(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("puts the number back when it is made read only mid-turn of the wheel, with no change, and leaves the wheel to what holds it while read only", () => {
+    vi.useFakeTimers();
+    try {
+      const control = mountedFloatNumber(1, { step: 0.1 });
+      const fired = eventsFiredBy(control);
+      const field = fieldOf(control);
+      wheel(field, -40);
+      control.state = "read_only";
+      vi.advanceTimersByTime(400);
+      expect(fired).toEqual([
+        { name: "input", value: 1.1 },
+        { name: "input", value: 1 },
+      ]);
+      expect(wheel(field, -40).defaultPrevented).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("fires nothing for a press on its number, and gives the field to typed words, which Enter commits as one change", () => {
     const control = mountedFloatNumber(0.25);
     const fired = eventsFiredBy(control);
-    const field = fieldOf(control);
-    pointer(field, "pointerdown", 50);
-    pointer(field, "pointerup", 50);
-    expect(fired).toEqual([]);
     const words = wordsOf(control);
+    pointer(words, "pointerdown", 50);
+    pointer(words, "pointerup", 50);
+    expect(fired).toEqual([]);
     expect(control.shadowRoot?.activeElement).toBe(words);
     words.value = "3.5";
     words.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
@@ -112,8 +193,8 @@ describe("the Float number control", () => {
     const words = wordsOf(control);
     const field = fieldOf(control);
     expect(field.hasAttribute("data-number-field")).toBe(true);
-    pointer(field, "pointerdown", 50);
-    pointer(field, "pointerup", 50);
+    pointer(words, "pointerdown", 50);
+    pointer(words, "pointerup", 50);
     expect([words.selectionStart, words.selectionEnd]).toEqual([0, "0.25".length]);
     words.setSelectionRange(2, 2);
     words.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
@@ -199,45 +280,49 @@ describe("the Float number control", () => {
     expect(heardByTheHolder).toBe(0);
   });
 
-  it("puts the number back when it is made read only mid-drag, with no change, and lets the drag go", () => {
+  it("puts the number back when it is made read only mid-pull, with no change, and lets the pull go", () => {
     const control = mountedFloatNumber(1, { step: 0.1 });
     const fired = eventsFiredBy(control);
-    const field = fieldOf(control);
-    pointer(field, "pointerdown", 100);
-    pointer(field, "pointermove", 110);
+    const arrow = arrowOf(control, "up");
+    pointer(arrow, "pointerdown", 100);
+    pointer(arrow, "pointermove", 90);
     control.state = "read_only";
-    pointer(field, "pointermove", 120);
-    pointer(field, "pointerup", 120);
+    pointer(arrow, "pointermove", 80);
+    pointer(arrow, "pointerup", 80);
     expect(fired).toEqual([
       { name: "input", value: 2 },
       { name: "input", value: 1 },
     ]);
-    expect(field.hasAttribute("data-dragging")).toBe(false);
+    expect(fieldOf(control).hasAttribute("data-pulling")).toBe(false);
+    expect(arrow.hasAttribute("data-pressed")).toBe(false);
     expect(wordsOf(control).value).toBe("1.0");
   });
 
-  it("puts the number back when it is taken off the page mid-drag, with no change", () => {
+  it("puts the number back when it is taken off the page mid-pull, with no change", () => {
     const control = mountedFloatNumber(1, { step: 0.1 });
     const fired = eventsFiredBy(control);
-    const field = fieldOf(control);
-    pointer(field, "pointerdown", 100);
-    pointer(field, "pointermove", 105);
+    const arrow = arrowOf(control, "up");
+    pointer(arrow, "pointerdown", 100);
+    pointer(arrow, "pointermove", 95);
     control.remove();
-    pointer(field, "pointerup", 105);
+    pointer(arrow, "pointerup", 95);
     expect(fired).toEqual([
       { name: "input", value: 1.5 },
       { name: "input", value: 1 },
     ]);
-    expect(field.hasAttribute("data-dragging")).toBe(false);
+    expect(fieldOf(control).hasAttribute("data-pulling")).toBe(false);
   });
 
   it("changes nothing while it is read only", () => {
     const control = mountedFloatNumber(0.25, {}, "read_only");
     const fired = eventsFiredBy(control);
-    const field = fieldOf(control);
-    pointer(field, "pointerdown", 0);
-    pointer(field, "pointermove", 50);
-    pointer(field, "pointerup", 50);
+    const arrow = arrowOf(control, "up");
+    pointer(arrow, "pointerdown", 50);
+    pointer(arrow, "pointermove", 0);
+    pointer(arrow, "pointerup", 0);
+    pointer(arrow, "pointerdown", 50);
+    pointer(arrow, "pointerup", 50);
+    expect(wheel(fieldOf(control), -40).defaultPrevented).toBe(false);
     const words = wordsOf(control);
     words.focus();
     words.value = "9";

@@ -116,9 +116,12 @@ describe("the List rows", () => {
     expect(partOf(control, ".list-row-remove").getAttribute("aria-label")).toBe("Remove lines 1");
   });
 
-  it("says an empty List is empty, and neither adds nor removes while read only", async () => {
+  it("draws an empty List as only its add button beside the input's name, and neither adds nor removes while read only", async () => {
     const empty = mountedListRows(studioOfTextLines().studio, []);
-    expect(partOf(empty, ".list-empty").hidden).toBe(false);
+    expect(partOf(empty, ".list-empty").hidden).toBe(true);
+    expect(partOf(empty, ".list-add").hidden).toBe(false);
+    expect(empty.hasAttribute("data-stacks-under-its-name")).toBe(false);
+    expect(empty.hasAttribute("data-takes-its-own-width")).toBe(false);
     empty.remove();
     const control = mountedListRows(studioOfTextLines().studio, ["one"], "read_only");
     await wordsOfTheRows(control, 1);
@@ -253,8 +256,16 @@ describe("the List rows", () => {
     expect(partOf(control, ".list-add").hidden).toBe(true);
   });
 
-  it("takes its own width on a node, so its row of controls and buttons is not held to one control's width", () => {
-    expect(mountedListRows(NO_STUDIO_CALLS, []).hasAttribute("data-takes-its-own-width")).toBe(true);
+  it("takes its own width on a node and stacks under its name once it has rows, so its row of controls and buttons is not held to one control's width", async () => {
+    const control = mountedListRows(studioOfTextLines().studio, ["one"]);
+    await wordsOfTheRows(control, 1);
+    expect(control.hasAttribute("data-takes-its-own-width")).toBe(true);
+    expect(control.hasAttribute("data-stacks-under-its-name")).toBe(true);
+  });
+
+  it("says an empty List is empty only where no element can be added to it", () => {
+    const control = mountedListRows(NO_STUDIO_CALLS, [], "editable", { type: "bundle", members: [{ name: "picture", member_type: { type: "asset" } }] });
+    expect(partOf(control, ".list-empty").hidden).toBe(false);
   });
 
   it("shows no member names over a List of one small type", () => {

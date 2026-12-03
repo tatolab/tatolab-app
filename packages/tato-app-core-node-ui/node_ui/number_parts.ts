@@ -1,6 +1,6 @@
 // The number fields a control draws for a value made of several numbers, as a Vector, a Rectangle
 // or a Transform is: one field for each part, named beside it, laid out in one line or in rows of
-// four. A part's field moves the whole value: dragged, it reports `input` with the value as it
+// four. A part's field moves the whole value: pulled or wheeled, it reports `input` with the value as it
 // moves and `change` once on release, and typed or stepped, one `change`, as `number_field.ts`
 // draws each field.
 // It is not an element: a control builds one into its shadow root once its pin is known, and fires
@@ -50,7 +50,7 @@ export class NumberParts {
         partElement.append(name);
       }
       partsElement.append(partElement);
-      return new NumberField(partElement, { whole_numbers: false, step_buttons: false, report: (eventName, value) => this.#partMoved(index, eventName, value) });
+      return new NumberField(partElement, { whole_numbers: false, report: (eventName, value) => this.#partMoved(index, eventName, value) });
     });
   }
 
@@ -67,12 +67,12 @@ export class NumberParts {
     this.#fields.forEach((field, index) => field.showTheNumber(this.#numbers[index] ?? 0));
   }
 
-  /** Lets a person change the numbers, or not; taking that away ends any drag, as `interrupt` does. */
+  /** Lets a person change the numbers, or not; taking that away ends any pull or turn of the wheel, as `interrupt` does. */
   setEditable(editable: boolean): void {
     for (const field of this.#fields) field.setEditable(editable);
   }
 
-  /** Ends any drag as the host interrupting it: the part goes back to where the drag began, reported as `input` and no `change`. */
+  /** Ends any pull or turn of the wheel as the host interrupting it: the part goes back to where it began, reported as `input` and no `change`. */
   interrupt(): void {
     for (const field of this.#fields) field.interrupt();
   }
