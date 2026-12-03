@@ -431,3 +431,88 @@ export function mockEveryPinKindGraphWithAStandInCompositor(): MockStreamGraph {
     ],
   };
 }
+
+/** The camera-halftone example's `HalftoneCompute`, as its code names it. */
+const HALFTONE_COMPUTE_NODE_TYPE = "nodes.halftone_compute:HalftoneCompute";
+
+/** The defaults the camera-halftone example's `HalftoneCompute` gives its value inputs. */
+const HALFTONE_COMPUTE_DEFAULTS = { cell_size: 8, dot_boost: 1.3, background_level: 0.0627 } as const;
+
+/**
+ * A stand-in for how the runtime describes the camera-halftone example's `HalftoneCompute`, since no recording holds it: its
+ * ports, ranges, defaults and descriptions as `nodes/halftone_compute.py` declares them.
+ */
+export function standInHalftoneComputeDescribed(): NodeTypeDescription {
+  const valueInput = (name: keyof typeof HALFTONE_COMPUTE_DEFAULTS, type: "integer" | "float", minimum: number, maximum: number, documentation: string) => ({
+    name,
+    documentation,
+    pin_type: { kind: "is" as const, pin_type: { type } },
+    flow: "value" as const,
+    mode: "wire_or_value" as const,
+    takes_a_wire: true,
+    default_value: HALFTONE_COMPUTE_DEFAULTS[name],
+    lifetime: "kept" as const,
+    value_json_schema: { type: type === "integer" ? "integer" : "number", minimum, maximum },
+  });
+  return {
+    node_type: HALFTONE_COMPUTE_NODE_TYPE,
+    source: "project",
+    described_from: "interpreter",
+    documentation: "Screens each camera frame into halftone dots with a compute kernel",
+    category: "Every pin kind",
+    category_from: "declaration",
+    kind: "process",
+    declared_at: { path: "nodes/halftone_compute.py", line: 127 },
+    inputs: [
+      valueInput("cell_size", "integer", 2, 64, "Pixels across one dot cell; bigger is a coarser screen."),
+      valueInput("dot_boost", "float", 0.01, 4.0, "How far a dot's ink is lifted above the colour it sampled."),
+      valueInput("background_level", "float", 0.0, 1.0, "The grey the paper is, from 0.0 (black) to 1.0 (white)."),
+      { name: "camera_frame_from_upstream", documentation: "Frames from the camera", pin_type: { kind: "is", pin_type: { type: "texture" } }, flow: "stream", mode: "wire_only", takes_a_wire: true, lifetime: "kept" },
+    ],
+    outputs: [{ name: "halftone_frame_to_downstream", documentation: "The same frames screened into halftone dots by the kernel", pin_type: { kind: "is", pin_type: { type: "texture" } }, flow: "stream" }],
+  };
+}
+
+/**
+ * A stand-in, since no recording holds a node whose pins have long names: the camera-halftone example's `HalftoneCompute`, placed
+ * as `halftone`, its ports named as that example's code names them, each value input reading its default.
+ */
+function standInHalftoneCompute(): MockGraphNode {
+  const valueInput = (name: string, type: "integer" | "float", value: number): MockGraphPort => ({
+    name,
+    family: null,
+    stream_facts: null,
+    values_checked: null,
+    pin: { pin_type: { type }, flow: "value" },
+    value_read: { value, comes_from: "default" },
+    takes_a_wire: true,
+  });
+  const texture: StreamGraphPortPin = { pin_type: { type: "texture" }, flow: "stream" };
+  return {
+    name: "halftone",
+    type: HALFTONE_COMPUTE_NODE_TYPE,
+    kind: "process",
+    state: "Running",
+    config: {},
+    pins: {},
+    input_defaults: { ...HALFTONE_COMPUTE_DEFAULTS },
+    input_ports: [
+      valueInput("cell_size", "integer", HALFTONE_COMPUTE_DEFAULTS.cell_size),
+      valueInput("dot_boost", "float", HALFTONE_COMPUTE_DEFAULTS.dot_boost),
+      valueInput("background_level", "float", HALFTONE_COMPUTE_DEFAULTS.background_level),
+      { name: "camera_frame_from_upstream", family: "image", stream_facts: null, values_checked: null, pin: texture, value_read: null, takes_a_wire: true },
+    ],
+    output_ports: [{ name: "halftone_frame_to_downstream", family: "image", stream_facts: null, values_checked: null, pin: texture, value_read: null }],
+    studio: { ...NODE_STUDIO_FIELDS_NONE_SET },
+  };
+}
+
+/** The every-pin-kind sample's graph with the stand-in `halftone` beside it, `testpattern.video` linked into its `camera_frame_from_upstream`. */
+export function mockEveryPinKindGraphWithAStandInHalftone(): MockStreamGraph {
+  const graph = mockRecordedGraphOfTheEveryPinKindSample();
+  return {
+    ...graph,
+    nodes: [...graph.nodes, standInHalftoneCompute()],
+    links: [...graph.links, { id: "Lmockstandinhalftonecamera01", source_node: "testpattern", source_port: "video", target_node: "halftone", target_port: "camera_frame_from_upstream", state: "wired" }],
+  };
+}

@@ -87,21 +87,34 @@ function drawnCanvas(editing: NodeGraphCanvasEditing | null, isCollapsed = false
   );
 }
 
+/** Rests the pointer on the row of `pinKey` on `side` and waits for its pin card, returning each line the card says. */
+async function pinCardLinesOnHovering(card: HTMLElement, side: "input" | "output", pinKey: string): Promise<string[]> {
+  const name = card.querySelector(`[data-node-graph-${side}-pin="${pinKey}"]`) ?? expect.unreachable(`no ${side} ${pinKey}`);
+  const row = name.closest("[data-node-graph-pin-row]") ?? expect.unreachable(`no row of ${pinKey}`);
+  fireEvent.pointerEnter(row, { pointerType: "mouse" });
+  fireEvent.mouseEnter(row);
+  fireEvent.mouseMove(row);
+  fireEvent.pointerMove(row, { pointerType: "mouse" });
+  const pinCard = await vi.waitFor(() => document.querySelector(`[data-node-graph-pin-card="${pinKey}"]`) ?? expect.unreachable(`no card of ${pinKey}`), { timeout: 2_000 });
+  return [...pinCard.querySelectorAll("span:not(:has(span)), p")].map((line) => line.textContent ?? "").filter((line) => line !== "");
+}
+
 describe("the node graph canvas", () => {
-  it("shows a node type's description on its card's header, and a pin's type in plain words and its description on its name and its socket", async () => {
+  it("shows a node type's description on its card's header, and a pin's label, name in code, type in plain words and description on a card while the pointer rests on its row", async () => {
     const { container } = drawnCanvas(editingRecorded().editing);
     const header = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"] .node-graph-card-header') ?? expect.unreachable("no card header"));
     expect(header.getAttribute("title")).toBe("Passes each frame through.");
-    expect(container.querySelector('[data-node-graph-input-pin="video_in"]')?.getAttribute("title")).toBe("video_in · Texture, a stream\nThe frames to pass.");
-    expect(container.querySelector('[data-node-graph-input-pin="boxes"]')?.getAttribute("title")).toBe("boxes · List of Rectangle, one value at a time");
-    expect(container.querySelector('[data-node-graph-output-pin="video_out"]')?.getAttribute("title")).toBe("video_out · No exact type");
-    expect(container.querySelector('.node-graph-pin[data-handleid="input:gain"]')?.getAttribute("title")).toBe("gain · Float, one value at a time");
+    const drawnCard = container.querySelector<HTMLElement>('[data-node-graph-card="pattern"]') ?? expect.unreachable("no card");
+    expect(await pinCardLinesOnHovering(drawnCard, "input", "video_in")).toEqual(["Video in", "video_in", "Texture, a stream", "The frames to pass."]);
+    expect(await pinCardLinesOnHovering(drawnCard, "input", "boxes")).toEqual(["Boxes", "boxes", "List of Rectangle, one value at a time"]);
+    expect(await pinCardLinesOnHovering(drawnCard, "output", "video_out")).toEqual(["Video out", "video_out", "No exact type"]);
+    expect([...drawnCard.querySelectorAll("[data-node-graph-pin-row] [title]")].map((marked) => marked.getAttribute("title"))).toEqual([]);
   });
 
   it("draws one full-width row per pin, outputs first, each socket coloured by its type and shaped by its flow, an untyped one round and neutral", async () => {
     const { container } = drawnCanvas(editingRecorded().editing);
     const card = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"]') ?? expect.unreachable("no card"));
-    expect([...card.querySelectorAll("[data-node-graph-pin-row]")].map((row) => `${row.getAttribute("data-node-graph-pin-row")}:${row.textContent}`)).toEqual(["output:video_out", "input:video_in", "input:gain", "input:boxes", "input:reset"]);
+    expect([...card.querySelectorAll("[data-node-graph-pin-row]")].map((row) => `${row.getAttribute("data-node-graph-pin-row")}:${row.textContent}`)).toEqual(["output:Video out", "input:Video in", "input:Gain", "input:Boxes", "input:Reset"]);
     expect([...card.querySelectorAll(".node-graph-pin")].map((socket) => [socket.getAttribute("data-handleid"), socket.getAttribute("data-pin-type"), socket.getAttribute("data-pin-flow")])).toEqual([
       ["output:video_out", "untyped", null],
       ["input:video_in", "texture", "stream"],
@@ -159,7 +172,7 @@ describe("a card's config inputs", () => {
       />,
     );
     const drawnCard = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"]') ?? expect.unreachable("no card"));
-    expect([...drawnCard.querySelectorAll("[data-node-graph-pin-row]")].map((row) => row.textContent)).toEqual(["video_out", "width", "fps", "port", "video_in", "gain", "boxes", "reset"]);
+    expect([...drawnCard.querySelectorAll("[data-node-graph-pin-row]")].map((row) => row.textContent)).toEqual(["Video out", "Width", "FPS", "Port", "Video in", "Gain", "Boxes", "Reset"]);
     expect([...drawnCard.querySelectorAll(".node-graph-pin")].map((socket) => socket.getAttribute("data-handleid"))).toEqual(["output:video_out", "input:width", "input:video_in", "input:gain", "input:boxes", "input:reset"]);
     expect([...drawnCard.querySelectorAll("[title]")].map((marked) => marked.getAttribute("title")).filter((title) => title?.includes("rebuilds") === true)).toEqual([]);
   });
@@ -172,6 +185,16 @@ describe("a card's config inputs", () => {
     );
     const header = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"][data-collapsed] .node-graph-card-header') ?? expect.unreachable("no collapsed card header"));
     expect([...header.querySelectorAll(".node-graph-pin")].map((socket) => socket.getAttribute("data-handleid"))).toEqual(["output:video_out", "input:width", "input:video_in", "input:gain", "input:boxes", "input:reset"]);
+  });
+
+  it("opens a pin's card from its socket on a collapsed card's header, which has no row of its own", async () => {
+    const { container } = render(<NodeGraphCanvas label="Stream graph" nodes={[card("pattern", true)]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={null} />);
+    const target = await vi.waitFor(() => container.querySelector('[data-handleid="input:video_in"] [data-node-graph-pin-card-target]') ?? expect.unreachable("no pin card target on the collapsed socket"));
+    fireEvent.pointerEnter(target, { pointerType: "mouse" });
+    fireEvent.mouseEnter(target);
+    fireEvent.mouseMove(target);
+    const pinCard = await vi.waitFor(() => document.querySelector('[data-node-graph-pin-card="video_in"]') ?? expect.unreachable("no pin card of video_in"), { timeout: 2_000 });
+    expect(pinCard.querySelector(".font-mono")?.textContent).toBe("video_in");
   });
 });
 
@@ -200,14 +223,14 @@ describe("what the runtime marks on a link into an input", () => {
     const drawnCard = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"]') ?? expect.unreachable("no card"));
     const gainSocket = drawnCard.querySelector<HTMLElement>('[data-handleid="input:gain"]') ?? expect.unreachable("no gain socket");
     expect([gainSocket.getAttribute("data-pin-type"), gainSocket.getAttribute("data-converts-for-free-from"), gainSocket.querySelector(".node-graph-pin-wire-ring")?.getAttribute("data-pin-type")]).toEqual(["float", "integer", "integer"]);
-    expect(gainSocket.getAttribute("title")).toBe("gain · Float, one value at a time\nReads Integer as Float, for free\nthe output carries `seconds` and the input takes `frames`");
+    expect(await pinCardLinesOnHovering(drawnCard, "input", "gain")).toEqual(["Gain", "gain", "Float, one value at a time", "Reads Integer as Float, for free", "the output carries `seconds` and the input takes `frames`"]);
     expect([...drawnCard.querySelectorAll("[data-converts-for-free-from]")].map((socket) => socket.getAttribute("data-handleid"))).toEqual(["input:gain"]);
     expect([...drawnCard.querySelectorAll(".node-graph-pin-wire-ring")]).toHaveLength(1);
     expect([...drawnCard.querySelectorAll("[data-node-graph-free-conversion]")].map((words) => [words.getAttribute("data-node-graph-free-conversion"), words.className, words.textContent])).toEqual([
       ["gain", "sr-only", "Reads Integer as Float, for free"],
       ["reset", "sr-only", "Reads Trigger as Trigger, for free"],
     ]);
-    expect([...drawnCard.querySelectorAll("[data-node-graph-link-warning]")].map((mark) => [mark.getAttribute("data-node-graph-link-warning"), mark.getAttribute("title")])).toEqual([["gain", "the output carries `seconds` and the input takes `frames`"]]);
+    expect([...drawnCard.querySelectorAll("[data-node-graph-link-warning]")].map((mark) => [mark.getAttribute("data-node-graph-link-warning"), mark.querySelector("[aria-label]")?.getAttribute("aria-label")])).toEqual([["gain", "the output carries `seconds` and the input takes `frames`"]]);
   });
 
   it("draws a link the runtime warns of amber, its warnings read after its state", () => {
@@ -642,13 +665,26 @@ describe("a node's card previewed outside a canvas", () => {
     expect(preview.classList.contains("node-graph-card")).toBe(true);
     expect(preview.querySelector(".node-graph-card-header")?.textContent).toBe("Halftone");
     expect(preview.querySelector('.node-graph-card-header[data-kind="shader"] [data-node-graph-card-kind="shader"]')).not.toBeNull();
-    expect([...preview.querySelectorAll("[data-node-graph-input-pin]")].map((pin) => pin.textContent)).toEqual(["frames", "level"]);
-    expect([...preview.querySelectorAll("[data-node-graph-output-pin]")].map((pin) => pin.textContent)).toEqual(["image"]);
+    expect([...preview.querySelectorAll("[data-node-graph-input-pin]")].map((pin) => pin.textContent)).toEqual(["Frames", "Level"]);
+    expect([...preview.querySelectorAll("[data-node-graph-output-pin]")].map((pin) => pin.textContent)).toEqual(["Image"]);
     expect([...preview.querySelectorAll(".node-graph-pin")].map((socket) => [socket.getAttribute("data-side"), socket.getAttribute("data-pin-type"), socket.getAttribute("data-pin-flow")])).toEqual([
       ["output", "texture", "stream"],
       ["input", "texture", "stream"],
       ["input", "untyped", null],
     ]);
+  });
+
+  it("opens no pin's card while the pointer rests on a preview's row, so none covers the popover the preview sits beside", async () => {
+    const texture = { pin_type: { type: "texture" }, flow: "stream" } as const;
+    const frames: NodePin = { name: "frames", member: null, bundle: null, pin: texture, description: "The frames to screen.", annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null };
+    const { container } = render(<NodeGraphCardPreview title="Halftone" kind={{ look: "shader" }} inputs={[frames]} outputs={[]} />);
+    const row = container.querySelector('[data-node-graph-input-pin="frames"]')?.closest("[data-node-graph-pin-row]") ?? expect.unreachable("no row of frames");
+    fireEvent.pointerEnter(row, { pointerType: "mouse" });
+    fireEvent.mouseEnter(row);
+    fireEvent.mouseMove(row);
+    fireEvent.pointerMove(row, { pointerType: "mouse" });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(document.querySelector('[data-node-graph-pin-card="frames"]')).toBeNull();
   });
 });
 
@@ -724,16 +760,16 @@ describe("a bundle pin", () => {
   it("draws a doubled socket on its own row while closed, and a row and a socket of each member's type under it while open", async () => {
     const closed = drawnMix(false, null);
     const closedCard = await vi.waitFor(() => closed.container.querySelector<HTMLElement>('[data-node-graph-card="mix"]') ?? expect.unreachable("no card"));
-    expect([...closedCard.querySelectorAll("[data-node-graph-pin-row]")].map((row) => row.textContent)).toEqual(["levels"]);
+    expect([...closedCard.querySelectorAll("[data-node-graph-pin-row]")].map((row) => row.textContent)).toEqual(["Levels"]);
     expect(closedCard.querySelector('.node-graph-pin[data-handleid="input:levels"]')?.getAttribute("data-bundle")).toBe("closed");
     cleanup();
 
     const open = drawnMix(true, null);
     const openCard = await vi.waitFor(() => open.container.querySelector<HTMLElement>('[data-node-graph-card="mix"]') ?? expect.unreachable("no card"));
     expect([...openCard.querySelectorAll("[data-node-graph-pin-row]")].map((row) => [row.textContent, row.getAttribute("data-node-graph-member")])).toEqual([
-      ["levels", null],
-      ["left", "left"],
-      ["right", "right"],
+      ["Levels", null],
+      ["Left", "left"],
+      ["Right", "right"],
     ]);
     expect([...openCard.querySelectorAll(".node-graph-pin")].map((socket) => [socket.getAttribute("data-handleid"), socket.getAttribute("data-pin-type"), socket.getAttribute("data-bundle")])).toEqual([
       ["input:levels", "bundle", "open"],
