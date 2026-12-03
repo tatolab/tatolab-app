@@ -139,9 +139,9 @@ function controlOperationCallIn(request: string): { method: string; params: Reco
 /** Every place a refusal may name, named by none. */
 export const A_REFUSAL_NAMING_NOTHING_MORE = { refused_node: null, refused_link: null, refused_input: null, refused_params_pointer: null, refused_file: null, suggested_call: null };
 
-/** An HTTP/1.1 response carrying `body` as `contentType`. */
+/** An HTTP/1.1 response carrying `body` as `contentType`, saying the connection closes after it, as the fake answers one request a connection. */
 export function httpResponse(statusLine: string, contentType: string, body: string): Buffer {
-  return Buffer.from(`HTTP/1.1 ${statusLine}\r\ncontent-type: ${contentType}\r\ncontent-length: ${Buffer.byteLength(body)}\r\n\r\n${body}`, "utf8");
+  return Buffer.from(`HTTP/1.1 ${statusLine}\r\ncontent-type: ${contentType}\r\ncontent-length: ${Buffer.byteLength(body)}\r\nconnection: close\r\n\r\n${body}`, "utf8");
 }
 
 /** The `/control/ws` upgrade a status round reads the runtime's contract age on, refused with words alone: the age is left unread, as a test that is not about it needs. */
