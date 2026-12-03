@@ -478,13 +478,13 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   read_module_manager_section_last_asked: { commandArguments: undefined; answer: ModuleManagerSectionAsked | null };
   /** The catalog get.tatolab.com serves, fetched afresh, or why it was not read; never refused. */
   read_package_catalog: { commandArguments: undefined; answer: PackageCatalogReading };
-  /** From a Module manager window only: the workspace's imports from the runtime's `list_dependencies`, each source read for a newer version with `check_for_newer`; refused in the runtime's own words. */
+  /** From a project's studio window, a view popped out of it, or its Module manager window: the workspace's imports from the runtime's `list_dependencies`, each source read for a newer version with `check_for_newer`; refused in the runtime's own words. */
   list_workspace_dependencies: { commandArguments: { check_for_newer: boolean }; answer: WorkspaceDependency[] };
   /** From a Module manager window only: the desktop's open dialog for a project's folder or a `.zip` of one, as `source_kind` says; `null` when the person cancels. */
   choose_dependency_source: { commandArguments: { source_kind: DependencySourceKind }; answer: string | null };
   /** From a Module manager window only: the runtime's `add_dependency` copies `source`, an absolute folder or `.zip`, into the workspace's `imports/`; refused in the runtime's own words. */
   add_dependency_to_the_workspace: { commandArguments: { source: string }; answer: ProjectDependency };
-  /** From a Module manager window only: the runtime's `update_dependency` copies the import `project` again from its source; files edited since its copy are overwritten only with `overwrite_edited_files`. */
+  /** From a project's studio window, a view popped out of it, or its Module manager window: the runtime's `update_dependency` copies the import `project` again from its source; files edited since its copy are overwritten only with `overwrite_edited_files`. */
   update_workspace_dependency: { commandArguments: { project: string; overwrite_edited_files: boolean }; answer: WorkspaceDependencyUpdate };
   /**
    * From a project's studio window, a view popped out of it, or its Module manager window: the catalog entry `name` downloaded as its

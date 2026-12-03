@@ -110,7 +110,7 @@ describe("Module manager", () => {
     expect(fakeShell.urlsFetched).toEqual(["https://get.tatolab.com/catalog/v1.json", "https://get.tatolab.com/catalog/v1.json"]);
   });
 
-  test("lists the project's imports as the runtime lists them, each named from its copy with the views its folder brings, and only to a Module manager window", async () => {
+  test("lists the project's imports as the runtime lists them, each named from its copy with the views its folder brings, to its Module manager window and its studio window alike", async () => {
     const { fakeShell, nightShowFolder, lobbyWallFolder } = await aStudioWindowOfNightShowImportingLobbyWall();
 
     expect(await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: false }, 3)).toEqual({
@@ -134,7 +134,7 @@ describe("Module manager", () => {
       ok: true,
       value: { kind: "read", open_project: { project: { name: "night-show", project: "uuid-of-night-show" }, imports: [{ project: "uuid-of-lobby-wall", name: "lobby-wall", folder: "lobby-wall" }] } },
     });
-    expect(await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: false }, 2)).toEqual({ ok: false, refusal: "Only a Module manager window imports into a project." });
+    expect(await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: false }, 2)).toEqual(await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: false }, 3));
   });
 
   test("adds the project the dialog answers through the runtime, which the open project then lists, and says the runtime's refusal in its words", async () => {
@@ -174,7 +174,7 @@ describe("Module manager", () => {
     expect(await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: false }, 3)).toEqual({ ok: true, value: [] });
   });
 
-  test("updates an import through the runtime, holding one edited since its copy until the person overwrites it, says the runtime's refusal in its words, and only for a Module manager window", async () => {
+  test("updates an import through the runtime, holding one edited since its copy until the person overwrites it, says the runtime's refusal in its words, from its Module manager window and its studio window alike", async () => {
     const { fakeShell, lobbyWallFolder } = await aStudioWindowOfNightShowImportingLobbyWall();
     const lobbyWall = { project: "uuid-of-lobby-wall", folder: "lobby-wall", source: lobbyWallFolder, version: FAKE_IMPORT_VERSION };
 
@@ -188,7 +188,8 @@ describe("Module manager", () => {
       refusal: "update_dependency failed: the project imports no project uuid-of-doorways",
     });
     expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall" }, 3)).toMatchObject({ ok: false, refusal: expect.stringMatching(/^update_workspace_dependency: /) });
-    expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall", overwrite_edited_files: true }, 2)).toEqual({ ok: false, refusal: "Only a Module manager window imports into a project." });
+    expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall", overwrite_edited_files: true }, 2)).toEqual({ ok: true, value: { kind: "updated", dependency: lobbyWall } });
+    expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall", overwrite_edited_files: true }, 99)).toMatchObject({ ok: false, refusal: expect.stringMatching(/^Only a project's studio window/) });
   });
 
   describe("a sample of the Marketplace", () => {
@@ -331,6 +332,26 @@ describe("Module manager", () => {
       });
       expect(fakeShell.urlsFetched).toContain(CAMERA_PACKAGE_ZIP_URL);
       expect(await readdir(downloadsFolder)).toEqual(["tatolab-camera-0.68.29.zip"]);
+    });
+
+    test("Update and open brings an import downloaded from the Marketplace to the catalog's release before the project is updated, not the same old download again", async () => {
+      const { fakeShell, nightShowFolder } = await aStudioWindowOfNightShowImportingLobbyWall();
+      serveACatalogOfTheHalftoneSampleAndTheCameraPackage(fakeShell);
+      const downloadsFolder = path.join(fakeShell.tatolabElectronAppShell.appConfigDirectory, MODULE_DOWNLOADS_FOLDER_NAME);
+      await writeFile(
+        path.join(nightShowFolder, "tatolab-project.json"),
+        JSON.stringify({
+          project: "uuid-of-night-show",
+          name: "night-show",
+          dependencies: [{ project: "uuid-of-lobby-wall", folder: "lobby-wall", source: path.join(downloadsFolder, "tatolab-camera-0.68.12.zip"), version: FAKE_IMPORT_VERSION }],
+          imports_edited: ["uuid-of-lobby-wall"],
+        } satisfies FakeProjectFile),
+      );
+
+      await fakeShell.invokeTheCommand("update_and_open_recent_project", { folder: nightShowFolder, remove_unrecorded_import_folders: false });
+
+      expect(fakeShell.urlsFetched).toContain(CAMERA_PACKAGE_ZIP_URL);
+      expect(fakeShell.writtenLogLines).toContainEqual(expect.stringMatching(/brought a Marketplace import to the catalog's release before updating its project name=tatolab-camera version=0\.68\.29 /));
     });
 
     test("an import downloaded from the Marketplace whose catalog version needs a newer runtime shows no update, says why, and its Update is refused before anything downloads", async () => {

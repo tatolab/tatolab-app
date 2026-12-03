@@ -4,8 +4,8 @@ import { isAModuleManagerSectionAsked, MODULES_SHOWN, type TatolabCommandSignatu
 import { whyTheModuleBringsNothingOnThisMachine } from "../shared/package_catalog_machine_words.js";
 import { whyTheModuleNeedsANewerRuntime, type AskNeedingANewerRuntime } from "../shared/package_catalog_runtime_words.js";
 import { isAMarketplaceDownload } from "@tatolab/tato-app-view-sdk/marketplace_modules";
-import { addDependency, describeRuntime, listDependencies, listProjectViews, nameTheProject, removeDependency, updateDependency } from "./runtime_operations.js";
-import { packageCatalogForTheRuntime } from "./package_catalog.js";
+import { addDependency, listDependencies, listProjectViews, nameTheProject, removeDependency, updateDependency } from "./runtime_operations.js";
+import { catalogForTheRuntime } from "./catalog_for_the_runtime.js";
 import { makeAProjectOfItsOwnFromTheArchive } from "./open_project.js";
 import type { MarketplaceImport, PackageCatalogEntry } from "../shared/tatolab_backend_contract.js";
 import { MarketplaceImports } from "./marketplace_imports_followed.js";
@@ -47,26 +47,6 @@ const workspaceDependenciesListed = Effect.fn("workspaceDependenciesListed")(fun
     ? yield* catalogForTheRuntime().pipe(Effect.map((catalog) => listed.map((dependency) => checkedAgainstTheMarketplace(dependency, catalog))))
     : listed;
   return yield* workspaceDependenciesOf(workspaceFolder, checked, workspaceViews, nameTheProject);
-});
-
-/** The catalog read afresh, each entry judged against the release of the runtime answering, or the one a runtime of another contract names as it refuses, or none when no runtime names its release. */
-const catalogForTheRuntime = Effect.fn("catalogForTheRuntime")(function* () {
-  const [catalog, runtimeVersion] = yield* Effect.all(
-    [
-      PackageCatalog.use((packageCatalog) => packageCatalog.readTheCatalog),
-      describeRuntime().pipe(
-        Effect.map((runtimeDescription): string | null => runtimeDescription.version),
-        Effect.catch((failure) =>
-          Effect.logDebug("judged the package catalog against the release the runtime's refusal names, or none").pipe(
-            Effect.annotateLogs({ because: failure.words }),
-            Effect.as(failure._tag === "RuntimeOfAnotherContract" ? failure.mismatch.runtime_version : null),
-          ),
-        ),
-      ),
-    ],
-    { concurrency: "unbounded" },
-  );
-  return packageCatalogForTheRuntime(catalog, runtimeVersion);
 });
 
 /** Refused where `entry` needs a newer runtime than the one its catalog was judged against, in words naming the `ask` it stops. */
@@ -218,8 +198,11 @@ export function moduleManagerCommandHandlersOf(
       value: sharedState.appWindows.moduleManagerSectionLastAskedOfTheWindowWithContents(commandFromWindow.windowContentsId),
     }),
     read_package_catalog: windowCommand(studioRuntime, "read_package_catalog", Schema.Undefined, () => catalogForTheRuntime()),
-    list_workspace_dependencies: moduleManagerWindowCommand("list_workspace_dependencies", ListWorkspaceDependenciesArguments, ({ check_for_newer }, workspaceFolder) =>
-      workspaceDependenciesListed(workspaceFolder, check_for_newer),
+    list_workspace_dependencies: projectFolderCommand(
+      "list_workspace_dependencies",
+      ListWorkspaceDependenciesArguments,
+      (moduleManagerWindows, commandFromWindow) => moduleManagerWindows.projectFolderOfAWindowOfTheProject(commandFromWindow),
+      ({ check_for_newer }, workspaceFolder) => workspaceDependenciesListed(workspaceFolder, check_for_newer),
     ),
     choose_dependency_source: moduleManagerWindowCommand("choose_dependency_source", ChooseDependencySourceArguments, ({ source_kind }, workspaceFolder) =>
       ModuleManagerWindows.use((moduleManagerWindows) => moduleManagerWindows.chooseDependencySource(source_kind, path.dirname(workspaceFolder))),
@@ -227,8 +210,11 @@ export function moduleManagerCommandHandlersOf(
     add_dependency_to_the_workspace: moduleManagerWindowCommand("add_dependency_to_the_workspace", AddDependencyArguments, ({ source }, workspaceFolder) =>
       dependencyAdded(workspaceFolder, source),
     ),
-    update_workspace_dependency: moduleManagerWindowCommand("update_workspace_dependency", UpdateDependencyArguments, ({ project, overwrite_edited_files }, workspaceFolder) =>
-      dependencyUpdated(workspaceFolder, project, overwrite_edited_files),
+    update_workspace_dependency: projectFolderCommand(
+      "update_workspace_dependency",
+      UpdateDependencyArguments,
+      (moduleManagerWindows, commandFromWindow) => moduleManagerWindows.projectFolderOfAWindowOfTheProject(commandFromWindow),
+      ({ project, overwrite_edited_files }, workspaceFolder) => dependencyUpdated(workspaceFolder, project, overwrite_edited_files),
     ),
     import_from_the_marketplace: projectFolderCommand(
       "import_from_the_marketplace",

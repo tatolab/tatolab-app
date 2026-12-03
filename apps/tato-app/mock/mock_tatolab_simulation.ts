@@ -113,7 +113,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   const mockStudioViewsListedInTheProject = () => (mockTatolabOptions.isTheFixtureViewListed ? [mockStudioViewListing(), mockStudioViewListingThatDoesNotOpen()] : []);
   const workspaceDependencies = new MockWorkspaceDependencies(
     openProjectReading.kind === "read" ? openProjectReading.open_project.project.folder : fixtures.pulseStageProjectDirectory,
-    mockTatolabOptions.moduleManagerWorkspaceDependencies ?? "copied",
+    mockTatolabOptions.moduleManagerWorkspaceDependencies ?? mockTatolabOptions.studioWorkspaceDependencies,
     () => mockStudioViewsListedInTheProject(),
   );
   let recentProjects = mockRecentProjects(recentProjectsInTheQuery, fixtures.machine.homeDirectory, Date.now());
