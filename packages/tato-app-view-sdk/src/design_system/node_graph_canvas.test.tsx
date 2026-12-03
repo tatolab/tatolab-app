@@ -33,7 +33,7 @@ function card(nodeId: string, isCollapsed: boolean): NodeGraphCanvasNode {
     inputs: [
       { name: "video_in", member: null, bundle: null, pin: { pin_type: { type: "texture" }, flow: "stream" }, description: "The frames to pass.", annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null },
       { name: "gain", member: null, bundle: null, pin: { pin_type: { type: "float" }, flow: "value" }, description: null, annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null },
-      { name: "boxes", member: null, bundle: null, pin: { pin_type: { type: "list_of", element_type: { type: "rectangle" } }, flow: "value" }, description: null, annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null },
+      { name: "boxes", member: null, bundle: null, pin: { pin_type: { type: "list_of", element_type: { type: "rectangle" } }, flow: "value" }, description: null, annotations: {}, label: "Regions to watch", stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null },
       { name: "reset", member: null, bundle: null, pin: { pin_type: { type: "trigger" }, flow: "trigger" }, description: null, annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null },
     ],
     outputs: [{ name: "video_out", member: null, bundle: null, pin: null, description: null, annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null }],
@@ -100,13 +100,13 @@ async function pinCardLinesOnHovering(card: HTMLElement, side: "input" | "output
 }
 
 describe("the node graph canvas", () => {
-  it("shows a node type's description on its card's header, and a pin's label, name in code, type in plain words and description on a card while the pointer rests on its row", async () => {
+  it("shows a node type's description on its card's header, and a pin's label, its author's where it has one, name in code, type in plain words and description on a card while the pointer rests on its row", async () => {
     const { container } = drawnCanvas(editingRecorded().editing);
     const header = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"] .node-graph-card-header') ?? expect.unreachable("no card header"));
     expect(header.getAttribute("title")).toBe("Passes each frame through.");
     const drawnCard = container.querySelector<HTMLElement>('[data-node-graph-card="pattern"]') ?? expect.unreachable("no card");
     expect(await pinCardLinesOnHovering(drawnCard, "input", "video_in")).toEqual(["Video in", "video_in", "Texture, a stream", "The frames to pass."]);
-    expect(await pinCardLinesOnHovering(drawnCard, "input", "boxes")).toEqual(["Boxes", "boxes", "List of Rectangle, one value at a time"]);
+    expect(await pinCardLinesOnHovering(drawnCard, "input", "boxes")).toEqual(["Regions to watch", "boxes", "List of Rectangle, one value at a time"]);
     expect(await pinCardLinesOnHovering(drawnCard, "output", "video_out")).toEqual(["Video out", "video_out", "No exact type"]);
     expect([...drawnCard.querySelectorAll("[data-node-graph-pin-row] [title]")].map((marked) => marked.getAttribute("title"))).toEqual([]);
   });
@@ -114,7 +114,7 @@ describe("the node graph canvas", () => {
   it("draws one full-width row per pin, outputs first, each socket coloured by its type and shaped by its flow, an untyped one round and neutral", async () => {
     const { container } = drawnCanvas(editingRecorded().editing);
     const card = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"]') ?? expect.unreachable("no card"));
-    expect([...card.querySelectorAll("[data-node-graph-pin-row]")].map((row) => `${row.getAttribute("data-node-graph-pin-row")}:${row.textContent}`)).toEqual(["output:Video out", "input:Video in", "input:Gain", "input:Boxes", "input:Reset"]);
+    expect([...card.querySelectorAll("[data-node-graph-pin-row]")].map((row) => `${row.getAttribute("data-node-graph-pin-row")}:${row.textContent}`)).toEqual(["output:Video out", "input:Video in", "input:Gain", "input:Regions to watch", "input:Reset"]);
     expect([...card.querySelectorAll(".node-graph-pin")].map((socket) => [socket.getAttribute("data-handleid"), socket.getAttribute("data-pin-type"), socket.getAttribute("data-pin-flow")])).toEqual([
       ["output:video_out", "untyped", null],
       ["input:video_in", "texture", "stream"],
@@ -172,7 +172,7 @@ describe("a card's config inputs", () => {
       />,
     );
     const drawnCard = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"]') ?? expect.unreachable("no card"));
-    expect([...drawnCard.querySelectorAll("[data-node-graph-pin-row]")].map((row) => row.textContent)).toEqual(["Video out", "Width", "FPS", "Port", "Video in", "Gain", "Boxes", "Reset"]);
+    expect([...drawnCard.querySelectorAll("[data-node-graph-pin-row]")].map((row) => row.textContent)).toEqual(["Video out", "Width", "FPS", "Port", "Video in", "Gain", "Regions to watch", "Reset"]);
     expect([...drawnCard.querySelectorAll(".node-graph-pin")].map((socket) => socket.getAttribute("data-handleid"))).toEqual(["output:video_out", "input:width", "input:video_in", "input:gain", "input:boxes", "input:reset"]);
     expect([...drawnCard.querySelectorAll("[title]")].map((marked) => marked.getAttribute("title")).filter((title) => title?.includes("rebuilds") === true)).toEqual([]);
   });

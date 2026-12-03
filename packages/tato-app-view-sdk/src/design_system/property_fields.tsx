@@ -543,7 +543,10 @@ export function PropertyPortRow({
 }: {
   direction: "input" | "output";
   portName: string;
-  /** The name its row shows, where it is shorter than `portName`, as `x` for `layers 2 › x` inside its array's element. */
+  /**
+   * The words its row is labelled with, the pin's label, its author's or else its name in words, as `Ink lift` for `dot_boost`;
+   * where they differ from `portName`, the port's name in code leads what shows while the pointer rests on its name.
+   */
   shownName?: string;
   /** What a search field over the properties holds: the part of the port's name it matches is marked. */
   searchWords?: string;
@@ -568,12 +571,18 @@ export function PropertyPortRow({
   refusal?: string | null;
 }) {
   const nameTooltip = [description, typeWords, meaning].filter((words): words is string => words !== undefined && words !== "");
+  const codeName = shownName === portName ? null : portName;
   const isLinked = linkedEnds.length > 0;
   const name = (
     <WithControlTooltip
       tooltip={
-        nameTooltip.length === 0 ? undefined : (
+        nameTooltip.length === 0 && codeName === null ? undefined : (
           <span className="flex flex-col gap-0.5">
+            {codeName !== null && (
+              <span className="font-mono text-2xs break-all text-fg-3" data-properties-port-code-name>
+                {codeName}
+              </span>
+            )}
             {nameTooltip.map((words, index) => (
               <span key={index} className={index === 0 ? undefined : "text-fg-3"}>
                 {words}

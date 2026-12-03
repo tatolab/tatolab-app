@@ -93,6 +93,11 @@ function promotedInputTypeWords(input: GraphGeneratorPromotedInputReadFromSource
   return input.annotation === undefined || input.annotation === null || input.annotation === "" ? pinWords(null) : input.annotation;
 }
 
+/** What shows while the pointer rests on a declared port's row: its name in code, then its documentation, else its annotation as written. */
+function declaredPortTitle(port: NodeTypePortDescribed & { annotation?: string | null }): string {
+  return [port.name, port.documentation === "" ? port.annotation : port.documentation].filter((line): line is string => line !== undefined && line !== null && line !== "").join("\n");
+}
+
 function PortsOfTheDeclaration({ direction, ports }: { direction: "In" | "Out"; ports: readonly (NodeTypePortDescribed & { annotation?: string | null })[] }) {
   return ports.map((port) => (
     <LibraryPortRow
@@ -101,7 +106,7 @@ function PortsOfTheDeclaration({ direction, ports }: { direction: "In" | "Out"; 
       portName={port.name}
       shownWords={nodePinLabel({ name: port.name, member: null, label: port.label ?? null })}
       typeWords={describedPortTypeWords(port)}
-      portTitle={[port.name, port.documentation === "" ? port.annotation : port.documentation].filter((line) => line !== undefined && line !== null && line !== "").join("\n")}
+      portTitle={declaredPortTitle(port)}
       dataAttribute="data-library-port"
     />
   ));

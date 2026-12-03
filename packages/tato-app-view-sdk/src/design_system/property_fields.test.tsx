@@ -73,6 +73,19 @@ describe("a property port row", () => {
     expect(screen.queryAllByRole("button")).toEqual([]);
   });
 
+  it("labels a row with its pin's label, and names the port in code first while the pointer rests on its name", async () => {
+    render(<PropertyPortRow direction="input" portName="dot_boost" shownName="Ink lift" typeWords="Float" linkedEnds={[]} description="How far a dot's ink is lifted" />);
+    const name = document.querySelector<HTMLElement>("[data-properties-port-name]") ?? expect.unreachable("no name");
+    expect(name.textContent).toBe("Ink lift");
+    const column = name.closest<HTMLElement>("[data-property-port-name-column]") ?? expect.unreachable("no name column");
+    fireEvent.pointerEnter(column, { pointerType: "mouse" });
+    fireEvent.mouseEnter(column);
+    fireEvent.mouseMove(column);
+    fireEvent.pointerMove(column, { pointerType: "mouse" });
+    const codeName = await waitFor(() => document.querySelector("[data-properties-port-code-name]") ?? expect.unreachable("no code name in the tooltip"), { timeout: 2_000 });
+    expect(codeName.textContent).toBe("dot_boost");
+  });
+
   it("says nothing beside an input whose value is live, which its moving value already shows", () => {
     render(<PropertyPortRow direction="input" portName="bloom" typeWords="Float" linkedEnds={[]} valueComesFrom="live" unlinkedValue={<span>0.62</span>} />);
     expect(document.querySelector("[data-property-pill]")?.getAttribute("data-property-value-comes-from")).toBe("live");
