@@ -162,7 +162,7 @@ describe("the values on the cards of the node graph canvas", () => {
     expect(drawn.container.querySelectorAll("[data-node-graph-input-value]")).toHaveLength(1);
   });
 
-  it("draws an input that holds a value of its own as a pill holding its name and value, in its type's colour, and leaves an input with none a plain row", async () => {
+  it("draws an input that holds a value of its own as a row of its name and its field, marked with its type, and leaves an input with none unmarked", async () => {
     const drawn = render(<NodeGraphCanvas label="Stream graph" nodes={[effectWithItsOffsetAddressed]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} />);
     await vi.waitFor(() => expect(drawn.container.querySelectorAll("[data-node-graph-card]")).toHaveLength(1));
     const pills = [...drawn.container.querySelectorAll("[data-node-graph-input-pill]")];

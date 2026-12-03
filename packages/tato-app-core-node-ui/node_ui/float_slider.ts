@@ -1,6 +1,6 @@
 // The `slider` control of a Float input, and the control of a Float input that states a range: its
-// number in a field that fills as far as the number lies across the range, as Blender's slider does,
-// which a drag changes live and typed words, the arrow keys or a release commit, as `number_field.ts` draws it.
+// number in the same field as the default control, beside its ▲ and ▼, as `number_field.ts` draws
+// it; a pull or a step holds it inside the range.
 
 import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
 import controlStyles from "@tatolab/tato-app-view-sdk/node_ui/input_control.css" with { type: "css" };
@@ -14,7 +14,7 @@ export default class FloatSlider extends HTMLElement implements InputControlElem
     super();
     const shadow = this.attachShadow({ mode: "open", delegatesFocus: true });
     shadow.adoptedStyleSheets = [controlStyles];
-    this.#slider = new NumberField(shadow, { whole_numbers: false, step_buttons: false, range_fill: true, report: (eventName, value) => fireInputControlEvent(this, eventName, value) });
+    this.#slider = new NumberField(shadow, { whole_numbers: false, report: (eventName, value) => fireInputControlEvent(this, eventName, value) });
   }
 
   set pin({ declaration }: ControlledPin<"float">) {

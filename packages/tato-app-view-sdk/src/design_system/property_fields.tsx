@@ -240,10 +240,12 @@ export function PropertyRow({
 }
 
 /** A field's look; inside an input's pill it is a smaller well, since the pill draws the ground. */
-const PROPERTY_FIELD_CLASS_NAMES = "h-6 w-full min-w-0 rounded-[4px] border-0 bg-studio-control px-2 text-[11.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring in-data-[property-pill]:h-5 in-data-[property-pill]:bg-well";
+const PROPERTY_FIELD_CLASS_NAMES =
+  "h-6 w-full min-w-0 rounded-[3px] border-0 bg-well px-2 text-[11.5px] shadow-[inset_0_0_0_1px_var(--studio-graph-card-line)] outline-none hover:shadow-[inset_0_0_0_1px_var(--fg-4)] focus-visible:shadow-[inset_0_0_0_1px_var(--ring)] in-data-[node-graph-card]:h-5 in-data-[node-graph-card]:rounded-[2px] in-data-[property-pill]:h-5 in-data-[property-pill]:bg-transparent in-data-[property-pill]:shadow-none";
 
 /** A property field's look on a box holding its input, ringed while the input inside holds the keyboard's focus. */
-const PROPERTY_FIELD_HOLDING_AN_INPUT_CLASS_NAMES = "h-6 w-full min-w-0 rounded-[4px] bg-studio-control px-2 text-[11.5px] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring in-data-[property-pill]:h-5 in-data-[property-pill]:bg-well";
+const PROPERTY_FIELD_HOLDING_AN_INPUT_CLASS_NAMES =
+  "h-6 w-full min-w-0 rounded-[3px] bg-well px-2 text-[11.5px] shadow-[inset_0_0_0_1px_var(--studio-graph-card-line)] has-[:focus-visible]:shadow-[inset_0_0_0_1px_var(--ring)] in-data-[node-graph-card]:h-5 in-data-[node-graph-card]:rounded-[2px] in-data-[property-pill]:h-5 in-data-[property-pill]:bg-transparent in-data-[property-pill]:shadow-none";
 
 /** How a value that is not the node's own reads: its type's default, dimmed. */
 function valueToneClassName(isTheTypesDefault: boolean): string {
@@ -507,7 +509,7 @@ export type PropertyValueComesFrom = "default" | "saved" | "live";
 const PILL_VALUE_CLASS_NAMES: Record<PropertyValueComesFrom, string> = {
   default: "[--property-value-colour:var(--fg-2)] [--property-value-weight:400]",
   saved: "[--property-value-colour:var(--fg)] [--property-value-weight:500]",
-  live: "[--property-value-colour:var(--fg)] [--property-value-weight:500] shadow-[inset_2px_0_0_var(--warn)]",
+  live: "[--property-value-colour:var(--fg)] [--property-value-weight:500] [--property-pill-mark:inset_2px_0_0_var(--warn)]",
 };
 
 /**
@@ -604,12 +606,12 @@ export function PropertyPortRow({
         {name}
         <div
           className={cn(
-            "relative flex min-h-[26px] min-w-0 flex-wrap items-center rounded-[6px] px-2 [--property-pill-name-room:8px] [--property-range-fill:color-mix(in_oklab,var(--fg)_10%,transparent)] has-[[data-stacks-under-its-name]]:py-1",
+            "relative flex min-h-[26px] min-w-0 flex-wrap items-center rounded-[3px] px-2 [--property-pill-name-room:8px] has-[[data-stacks-under-its-name]]:py-1",
             isLinked
               ? "bg-[repeating-linear-gradient(135deg,var(--studio-control)_0_6px,color-mix(in_oklab,var(--studio-control)_78%,var(--well))_6px_12px)]"
               : unlinkedValue === undefined
                 ? "shadow-[inset_0_0_0_1px_var(--line-strong)]"
-                : "bg-studio-control",
+                : "bg-well shadow-[var(--property-pill-mark,0_0_#0000),inset_0_0_0_1px_var(--property-pill-border)] [--property-pill-border:var(--studio-graph-card-line)] hover:[--property-pill-border:var(--fg-4)] focus-within:[--property-pill-border:var(--ring)]",
             !isLinked && valueComesFrom !== undefined && PILL_VALUE_CLASS_NAMES[valueComesFrom],
           )}
           data-pin-type={pinTypeKey}

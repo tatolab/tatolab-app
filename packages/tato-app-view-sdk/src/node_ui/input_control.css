@@ -15,11 +15,12 @@
   display: none;
 }
 
-/* On a node, a control takes the row's end at one width, so the rows of a card line up; a control that cannot be read or
-   used at that width, as a code editor or a row of segments, says so with `data-takes-its-own-width`, and the card grows
-   to hold it, up to its widest. */
+/* On a node, a control fills its row's field cell, and the card's field column is as wide as its widest field, so every
+   field of a card is one width; a control that cannot be read or used at a field's width, as a code editor or a row of
+   segments, says so with `data-takes-its-own-width`, and the card grows to hold it, up to its widest. */
 :host([data-surface="node"]) {
-  width: 88px;
+  width: 100%;
+  min-width: 72px;
 }
 
 :host([data-surface="node"][data-takes-its-own-width]) {
@@ -27,6 +28,9 @@
   max-width: 260px;
 }
 
+/* A field is a dark well inside a thin border, as the fields of Unreal's details panel and Blender's are. With the pointer
+   over an editable one its border brightens, and while it holds the keyboard its border turns the ring's colour; neither
+   changes its ground. Its words are selected in the brand colour, so it is plain what a key will change. */
 .field {
   position: relative;
   display: flex;
@@ -34,35 +38,101 @@
   height: 24px;
   min-width: 0;
   overflow: hidden;
-  border-radius: 4px;
-  background: var(--studio-control);
+  border-radius: 3px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--studio-graph-card-line);
 }
 
-.field:has(:focus-visible) {
-  box-shadow: 0 0 0 2px var(--ring);
+:host([data-state="editable"]) .field:hover {
+  box-shadow: inset 0 0 0 1px var(--fg-4);
+}
+
+.field:focus-within,
+:host([data-state="editable"]) .field:focus-within {
+  box-shadow: inset 0 0 0 1px var(--ring);
 }
 
 .field input {
-  flex: 1;
-  width: 100%;
+  flex: 1 1 0;
+  width: 0;
   min-width: 0;
   height: 100%;
-  padding: 0 8px;
+  padding: 0 6px;
   border: 0;
   outline: none;
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: center;
+  text-align: right;
+  caret-color: var(--fg);
 }
 
-.field[data-dragging] {
-  cursor: ew-resize;
+.field input::selection {
+  background: color-mix(in oklab, var(--brand) 75%, transparent);
+  color: var(--on-brand);
 }
 
-.field[data-dragging] input {
-  cursor: ew-resize;
+/* A number field's ▲ and ▼ at its end: a click steps the number, a press pulled up or down moves it, the cursor ↕. */
+.arrows {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-self: stretch;
+  width: 14px;
+  margin: 1px 1px 1px 0;
+  overflow: hidden;
+  border-left: 1px solid var(--studio-graph-card-line);
+  border-radius: 0 2px 2px 0;
+  background: var(--studio-control);
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.arrow {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  color: var(--fg-3);
+}
+
+.arrow + .arrow {
+  border-top: 1px solid var(--studio-graph-card-line);
+}
+
+.arrow svg {
+  width: 8px;
+  height: 8px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.arrows:not([data-disabled]) .arrow:hover,
+.arrow[data-pressed] {
+  background: color-mix(in oklab, var(--fg) 12%, var(--studio-control));
+  color: var(--fg);
+}
+
+.arrows[data-disabled] {
+  cursor: default;
+}
+
+.arrows[data-disabled] .arrow {
+  opacity: 0.5;
+}
+
+.field[data-pulling],
+.field[data-pulling] * {
+  cursor: ns-resize;
   user-select: none;
+}
+
+.field:has(.arrows) input {
+  padding-right: 4px;
 }
 
 .unit {
@@ -72,56 +142,22 @@
 
 :host([data-surface="node"]) .field {
   height: 20px;
-  background: var(--well);
-  box-shadow: inset 0 0 0 1px var(--studio-graph-card-line);
+  border-radius: 2px;
 }
 
-:host([data-surface="node"]) .field:has(:focus-visible) {
-  box-shadow: 0 0 0 2px var(--ring);
+:host([data-surface="node"]) .arrows {
+  width: 12px;
+  border-radius: 0 1px 1px 0;
+}
+
+:host([data-surface="node"]) .slot-of-the-part,
+:host([data-surface="node"]) ::slotted(*) {
+  width: 100%;
 }
 
 :host([data-state="read_only"]) input,
 :host([data-state="driven_by_wire"]) input {
   color: var(--fg-3);
-}
-
-/* An Integer's stepper: the number field between a − and a + button. */
-.stepper {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-
-.stepper .field {
-  flex: 1;
-}
-
-.step {
-  flex: none;
-  width: 20px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: var(--studio-control);
-  color: var(--fg-2);
-  font: inherit;
-  cursor: pointer;
-}
-
-.step:hover:not(:disabled) {
-  color: var(--fg);
-}
-
-.step:disabled {
-  color: var(--fg-3);
-  cursor: default;
-}
-
-:host([data-surface="node"]) .step {
-  height: 20px;
-  background: var(--well);
 }
 
 /* A dial's number and its unit, beside its knob. */
@@ -282,6 +318,10 @@
   text-align: left;
 }
 
+:host([data-surface="node"]) .field[data-text-line] {
+  min-width: 88px;
+}
+
 /* A control that draws a design-system part in its own children, where the panel's stylesheet applies: its shadow root
    holds only the slot they show through. */
 .slot-of-the-part {
@@ -438,6 +478,28 @@
   height: 20px;
 }
 
+/* An empty List is only its add button, where a field would be beside the input's name, drawn as a field on a node. */
+:host(:not([data-stacks-under-its-name])) .list-add {
+  align-self: stretch;
+  text-align: left;
+}
+
+:host([data-surface="node"]:not([data-stacks-under-its-name])) .list-add {
+  padding: 0 6px;
+  border-radius: 2px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--studio-graph-card-line);
+  color: var(--fg-2);
+}
+
+:host([data-surface="node"]:not([data-stacks-under-its-name])) .list-add:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--fg-4);
+}
+
+:host([data-surface="node"]:not([data-stacks-under-its-name])) .list-add:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
 :host([data-surface="node"]) .list-row-button {
   width: 16px;
 }
@@ -535,9 +597,10 @@
   min-width: 0;
   padding: 4px 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 3px;
   outline: none;
-  background: var(--studio-control);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--studio-graph-card-line);
   color: inherit;
   font-family: var(--font-sans, system-ui, sans-serif);
   font-size: inherit;
@@ -545,18 +608,18 @@
   resize: none;
 }
 
-.multiline:focus-visible {
-  box-shadow: 0 0 0 2px var(--ring);
+:host([data-state="editable"]) .multiline:hover {
+  box-shadow: inset 0 0 0 1px var(--fg-4);
+}
+
+.multiline:focus,
+:host([data-state="editable"]) .multiline:focus {
+  box-shadow: inset 0 0 0 1px var(--ring);
 }
 
 :host([data-surface="node"]) .multiline {
   padding: 2px 4px;
-  background: var(--well);
-  box-shadow: inset 0 0 0 1px var(--studio-graph-card-line);
-}
-
-:host([data-surface="node"]) .multiline:focus-visible {
-  box-shadow: 0 0 0 2px var(--ring);
+  border-radius: 2px;
 }
 
 :host([data-state="read_only"]) .multiline,
@@ -745,60 +808,10 @@
   text-align: left;
 }
 
-/* A ranged number's field fills from the left as far as its number lies across the range, as Blender's slider does: in
-   Properties in its pin's colour, on a node in the Studio's range fill. */
-.field[data-range-fill] {
-  background: linear-gradient(to right, var(--studio-range-fill) var(--range-fill, 0%), var(--studio-control) var(--range-fill, 0%));
-}
-
-:host([data-surface="node"]) .field[data-range-fill] {
-  background: linear-gradient(to right, var(--studio-range-fill) var(--range-fill, 0%), var(--well) var(--range-fill, 0%));
-}
-
-/* On a node an unwired input's row is a pill, as in Properties, and a control that is one number field fills it under the
-   input's name, so a drag anywhere past the name moves it. The pill draws the ground and the range fill's colour,
-   `--node-pill-range-fill`, and leaves room for the name through `--node-pill-name-room`. A control a wire drives sits in
-   no pill. */
-:host([data-surface="node"][data-fills-the-pill]:not([data-state="driven_by_wire"])) {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  width: auto;
-}
-
-:host([data-surface="node"][data-fills-the-pill]:not([data-state="driven_by_wire"])) .field,
-:host([data-surface="node"][data-fills-the-pill]:not([data-state="driven_by_wire"])) .stepper {
-  flex: 1;
-  height: 100%;
-}
-
-:host([data-surface="node"][data-fills-the-pill]:not([data-state="driven_by_wire"])) .field {
-  border-radius: 5px;
-  background: transparent;
-  box-shadow: none;
-}
-
-:host([data-surface="node"][data-fills-the-pill]:not([data-state="driven_by_wire"])) .field:has(:focus-visible) {
-  box-shadow: inset 0 0 0 2px var(--ring);
-}
-
-:host([data-surface="node"][data-fills-the-pill]:not([data-state="driven_by_wire"])) .field input {
-  padding: 0 8px 0 var(--node-pill-name-room, 50%);
-  text-align: right;
-}
-
-:host([data-surface="node"][data-fills-the-pill]:not([data-state="driven_by_wire"])) .field[data-range-fill] {
-  background: linear-gradient(to right, var(--node-pill-range-fill, var(--studio-range-fill)) var(--range-fill, 0%), transparent var(--range-fill, 0%));
-}
-
-:host([data-surface="node"][data-fills-the-pill]:not([data-state="driven_by_wire"])) .step {
-  display: none;
-}
-
-/* In Properties a control sits in its input's pill, the value column beside the row's name. The pill draws the ground, so
-   a control draws none of its own. A control that is one number field fills the whole pill, so a drag anywhere on it
-   moves it; the row reads `data-fills-the-pill` to lay it so, and sets the room before the number through
-   `--property-pill-name-room`. How the value reads, quiet while it is its default, comes from the row through
+/* In Properties a control sits in its input's pill, the value column beside the row's name. The pill draws the field's
+   well and border, so a control's field draws none of its own. A control that is one number field fills the whole pill,
+   so its ▲ and ▼ sit at the pill's end; the row reads `data-fills-the-pill` to lay it so, and sets the room before the
+   number through `--property-pill-name-room`. How the value reads, quiet while it is its default, comes from the row through
    `--property-value-colour` and `--property-value-weight`. */
 :host([data-surface="properties"]) {
   display: flex;
@@ -807,7 +820,7 @@
   font-weight: var(--property-value-weight, 400);
 }
 
-/* The pill's slot stretches it, so the field is the whole pill: the area the pointer lights, drags and types into. */
+/* The pill's slot stretches it, so the field is the whole pill: the area the pointer clicks and types into. */
 :host([data-surface="properties"][data-fills-the-pill]) {
   flex: 1;
   align-self: stretch;
@@ -818,37 +831,45 @@
   display: block;
 }
 
-:host([data-surface="properties"][data-fills-the-pill]) .field,
-:host([data-surface="properties"][data-fills-the-pill]) .stepper {
+/* A field that is a row's whole value draws nothing of its own in the pill; one of several in a pill, as a List's element or
+   a Vector's component, is told to draw its own well and border through `--properties-field-ground` and
+   `--properties-field-border`, with its border's look while lit and while it holds the keyboard. */
+:host([data-surface="properties"]) .field {
+  height: 20px;
+  background: var(--properties-field-ground, transparent);
+  box-shadow: var(--properties-field-border, none);
+}
+
+:host([data-surface="properties"][data-state="editable"]) .field:hover {
+  box-shadow: var(--properties-field-hover-border, none);
+}
+
+:host([data-surface="properties"]) .field:focus-within,
+:host([data-surface="properties"][data-state="editable"]) .field:focus-within {
+  box-shadow: var(--properties-field-focus-border, none);
+}
+
+.list-row-control,
+.number-part {
+  --properties-field-ground: var(--well);
+  --properties-field-border: inset 0 0 0 1px var(--studio-graph-card-line);
+  --properties-field-hover-border: inset 0 0 0 1px var(--fg-4);
+  --properties-field-focus-border: inset 0 0 0 1px var(--ring);
+}
+
+:host([data-surface="properties"][data-fills-the-pill]) .field {
   flex: 1;
   height: 100%;
 }
 
-:host([data-surface="properties"][data-fills-the-pill]) .field {
-  border-radius: 6px;
-  background: transparent;
-}
-
 :host([data-surface="properties"][data-fills-the-pill]) .field input {
-  padding: 0 10px 0 var(--property-pill-name-room, 45%);
-  text-align: right;
+  padding-left: var(--property-pill-name-room, 8px);
 }
 
-:host([data-surface="properties"][data-fills-the-pill]) .field[data-range-fill] {
-  background: linear-gradient(to right, var(--property-range-fill, var(--studio-range-fill)) var(--range-fill, 0%), transparent var(--range-fill, 0%));
-}
-
-:host([data-surface="properties"][data-fills-the-pill]) .step {
-  display: none;
-}
-
-:host([data-surface="properties"]) .field:has(:focus-visible) {
-  box-shadow: inset 0 0 0 2px var(--ring);
-}
-
-:host([data-surface="properties"]:not([data-fills-the-pill])) .field {
-  height: 20px;
-  background: var(--well);
+:host([data-surface="properties"][data-fills-the-pill]) .arrows {
+  margin: 1px;
+  margin-left: 0;
+  border-radius: 0 2px 2px 0;
 }
 
 :host([data-surface="properties"]) .colour-row .field {
@@ -890,67 +911,4 @@
   font-family: var(--font-sans, system-ui, sans-serif);
   font-size: 10px;
   font-weight: 600;
-}
-
-/* A number field is worked as Blender's and Unreal's are. With the pointer over an editable one, the whole field lightens
-   and the cursor is ↔, since a drag moves the number; a drag keeps it lit. Once it takes typed words it turns to a dark
-   text box with the ring around all of it and a text cursor, its range fill hidden while the number is typed, and its
-   words selected in the brand colour, so it is plain what a key will change. The layer over the field lights it without
-   hiding a range fill under it. */
-.field[data-number-field]::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  content: "";
-  pointer-events: none;
-}
-
-:host([data-state="editable"]) .field[data-number-field] {
-  cursor: ew-resize;
-}
-
-:host([data-state="editable"]) .field[data-number-field] input {
-  cursor: inherit;
-}
-
-:host([data-state="editable"]) .field[data-number-field]:hover::after,
-.field[data-number-field][data-dragging]::after {
-  background: color-mix(in oklab, var(--fg) 9%, transparent);
-}
-
-.field[data-number-field]:focus-within,
-.field[data-number-field]:focus-within input {
-  cursor: text;
-}
-
-.field[data-number-field]:focus-within::after {
-  background: none;
-}
-
-.field input {
-  caret-color: var(--fg);
-}
-
-.field input::selection {
-  background: color-mix(in oklab, var(--brand) 75%, transparent);
-  color: var(--on-brand);
-}
-
-.field[data-number-field]:focus-within,
-:host([data-surface="node"]) .field[data-number-field]:focus-within,
-:host([data-surface="properties"]) .field[data-number-field]:focus-within {
-  background: var(--well);
-  box-shadow: inset 0 0 0 1px var(--ring);
-}
-
-:host([data-surface="node"][data-fills-the-pill]:not([data-state="driven_by_wire"])) .field[data-number-field]:focus-within {
-  background: var(--well);
-  box-shadow: inset 0 0 0 1px var(--ring);
-}
-
-:host([data-surface="properties"][data-fills-the-pill]) .field[data-number-field]:focus-within {
-  background: var(--well);
-  box-shadow:
-    inset 0 0 0 1px var(--ring),
-    0 0 0 2px color-mix(in oklab, var(--ring) 30%, transparent);
 }

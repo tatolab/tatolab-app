@@ -47,9 +47,9 @@ async function boundFloatNumber() {
   binder.bindInputControl(host, GAIN, { surface: "node", read_only: false });
   await vi.waitFor(() => expect(host.firstElementChild).toBeInstanceOf(FloatNumber));
   const control = host.firstElementChild as FloatNumber;
-  const field = control.shadowRoot?.querySelector<HTMLElement>(".field") ?? expect.unreachable("the control draws no field");
+  const arrow = control.shadowRoot?.querySelector<HTMLElement>(".arrow[data-arrow='up']") ?? expect.unreachable("the control draws no ▲");
   const words = () => control.shadowRoot?.querySelector("input")?.value;
-  const pointer = (type: string, clientX: number) => field.dispatchEvent(new PointerEvent(type, { pointerId: 1, button: 0, clientX, bubbles: true, composed: true }));
+  const pointer = (type: string, clientY: number) => arrow.dispatchEvent(new PointerEvent(type, { pointerId: 1, button: 0, clientY, bubbles: true, composed: true }));
   const settled = async () => {
     for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
   };
@@ -60,15 +60,15 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-it("a value that arrives while the Float control is dragged does not move it, and the release commits where the drag ended", async () => {
+it("a value that arrives while the Float control is pulled does not move it, and the release commits where the pull ended", async () => {
   const bound = await boundFloatNumber();
   expect(bound.words()).toBe("0.5");
   bound.pointer("pointerdown", 100);
-  bound.pointer("pointermove", 120);
+  bound.pointer("pointermove", 80);
   bound.inputValues.takeTheInputValues("/projects/demo", valuesOfTheGain(0.1));
   await bound.settled();
   expect(bound.words()).toBe("0.7");
-  bound.pointer("pointerup", 120);
+  bound.pointer("pointerup", 80);
   await bound.settled();
   expect(bound.sent).toEqual([
     { value: 0.7, mode: "live" },
@@ -77,14 +77,14 @@ it("a value that arrives while the Float control is dragged does not move it, an
   expect(bound.words()).toBe("0.7");
 });
 
-it("Escape while the Float control is dragged puts its number back and commits nothing, and the press's release sends nothing more", async () => {
+it("Escape while the Float control is pulled puts its number back and commits nothing, and the press's release sends nothing more", async () => {
   const bound = await boundFloatNumber();
   bound.pointer("pointerdown", 100);
-  bound.pointer("pointermove", 140);
+  bound.pointer("pointermove", 60);
   await bound.settled();
   document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-  bound.pointer("pointermove", 160);
-  bound.pointer("pointerup", 160);
+  bound.pointer("pointermove", 40);
+  bound.pointer("pointerup", 40);
   await bound.settled();
   expect(bound.words()).toBe("0.5");
   expect(bound.sent).toEqual([

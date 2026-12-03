@@ -2,11 +2,9 @@
 // right in columns, each node one column past the furthest node feeding it, each column ordered to untangle crossings
 // and packed so a node's first input lines up with the outputs that feed it.
 
-import { nodePinRows } from "../../pin_model/node_pins";
-
 /** A node card's header, over its pin rows. */
 export const NODE_GRAPH_CARD_HEADER_HEIGHT = 26;
-/** One pin's row, the card's full width: an output's socket at the right edge, an input's at the left. A control taller than one row grows its row past this, which a card's measured height counts. */
+/** One pin's row: the inputs fill the card's left columns from the top and the outputs its right column, an output's socket at the right edge, an input's at the left. A control taller than one row grows its row past this, which a card's measured height counts. */
 export const NODE_GRAPH_PIN_ROW_HEIGHT = 24;
 /** The space above the first pin row and below the last. */
 export const NODE_GRAPH_CARD_PIN_ROWS_PADDING = 6;
@@ -41,10 +39,10 @@ export interface NodeGraphPosition {
   y: number;
 }
 
-/** A card's height: its header, then a row per pin, then why it failed when it shows that; a collapsed card is its header alone. */
+/** A card's height: its header, then as many rows as its longer side has pins, then why it failed when it shows that; a collapsed card is its header alone. */
 export function nodeGraphCardHeight(node: Pick<NodeGraphLayoutNode, "input_pin_names" | "output_pin_names" | "shows_failure_words" | "is_collapsed">): number {
   if (node.is_collapsed) return NODE_GRAPH_CARD_HEADER_HEIGHT;
-  const pinRowCount = node.input_pin_names.length + node.output_pin_names.length;
+  const pinRowCount = Math.max(node.input_pin_names.length, node.output_pin_names.length);
   return (
     NODE_GRAPH_CARD_HEADER_HEIGHT +
     NODE_GRAPH_CARD_PIN_ROWS_PADDING * 2 +
@@ -58,9 +56,9 @@ function nodeGraphPinRowCentreOffset(rowIndex: number): number {
   return NODE_GRAPH_CARD_HEADER_HEIGHT + NODE_GRAPH_CARD_PIN_ROWS_PADDING + rowIndex * NODE_GRAPH_PIN_ROW_HEIGHT + NODE_GRAPH_PIN_ROW_HEIGHT / 2;
 }
 
-/** The row a card draws its pin `pinName` of `side` on, in the card's own row order; -1 for a pin it has none of. */
+/** The row a card draws its pin `pinName` of `side` on, counted from the top of that side's column; -1 for a pin it has none of. */
 export function nodeGraphPinRowIndex(node: Pick<NodeGraphLayoutNode, "input_pin_names" | "output_pin_names">, side: "input" | "output", pinName: string): number {
-  return nodePinRows(node.input_pin_names, node.output_pin_names).findIndex((row) => row.side === side && row.node_pin === pinName);
+  return (side === "input" ? node.input_pin_names : node.output_pin_names).indexOf(pinName);
 }
 
 /** Each node's column: one past its furthest upstream node, so every link runs left to right. */

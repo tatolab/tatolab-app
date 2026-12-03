@@ -159,8 +159,6 @@
   --studio-viewer-checker-dark: #2a2a2e;
   --studio-control: #2b2b2f;
   --studio-control-open: #34343a;
-  /* How far a ranged number lies across its range, filled behind its field. */
-  --studio-range-fill: #34497f;
   --studio-tree-guide: #34343a;
   --studio-tree-hover: #2a2a2f;
   --studio-tree-current: #37373d;

@@ -38,9 +38,9 @@ test("tidy_up_lays_a_chain_left_to_right_from_where_the_cards_start", () => {
   expect(b?.x).toBeLessThan(c?.x ?? 0);
   expect(a?.x).toBe(40);
   expect(Math.min(a?.y ?? 0, b?.y ?? 0, c?.y ?? 0)).toBe(100);
-  // A card's output row sits one row above its input row, so each wire runs straight when the card it feeds sits one row higher.
-  expect((a?.y ?? 0) - (b?.y ?? 0)).toBe(24);
-  expect((b?.y ?? 0) - (c?.y ?? 0)).toBe(24);
+  // A card's output row sits level with its input row, so each wire runs straight when the card it feeds sits level with it.
+  expect(a?.y).toBe(b?.y);
+  expect(b?.y).toBe(c?.y);
 });
 
 test("a_frames_cards_stay_together_and_frames_are_stacked_in_the_order_wires_run_without_overlapping", () => {

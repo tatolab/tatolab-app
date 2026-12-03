@@ -102,7 +102,7 @@ const NodeGraphInputValueWords = memo(function NodeGraphInputValueWords({ addres
       element.title = words;
     });
   }, [inputValues, address, pinType]);
-  return <span ref={wordsElement} className="ml-auto max-w-1/2 min-w-0 truncate pl-2 text-fg-3 tabular-nums empty:hidden" data-node-graph-input-value={address.input} />;
+  return <span ref={wordsElement} className="min-w-0 truncate text-fg-3 tabular-nums empty:hidden" data-node-graph-input-value={address.input} />;
 }, haveTheSameInputAndType);
 
 /** Whether a row's value words name the same input of the same type, so a new reading's equal address keeps the words' watch. */
@@ -113,8 +113,8 @@ function haveTheSameInputAndType(before: { address: InputAddress; pinType: PinTy
 /** The mark a card's control carries, so the canvas hides it while zoomed out past reading it. */
 const INLINE_CONTROL_HOST_ATTRIBUTES = { [NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE]: "" } as const;
 
-/** A control's place at its row's end. A control that is one number field fills its input's pill, so its place keeps the width it would take, holding the card as wide. */
-const INLINE_CONTROL_CLASS_NAMES = "ml-auto shrink-0 pl-2 has-[[data-fills-the-pill]]:w-[88px]";
+/** A control's place in its row's field cell, as wide as the cell, so every field of the card's inputs is one width. */
+const INLINE_CONTROL_CLASS_NAMES = "flex w-full min-w-0 justify-end";
 
 /**
  * What an input's row shows of its value at its end: the control `takesAControl` gives it, or its value in words where the table
@@ -139,7 +139,7 @@ function NodeGraphInputValueOfTheRow({ pin }: { pin: NodePin }) {
 /** The name of the named type an input takes, at its row's end, where no control draws the input. */
 function NodeGraphNamedTypeWords({ pinType }: { pinType: PinType }) {
   return (
-    <span className="ml-auto max-w-1/2 min-w-0 truncate pl-2 text-fg-3" data-node-graph-input-type-words>
+    <span className="min-w-0 truncate text-fg-3" data-node-graph-input-type-words>
       {pinTypeWords(pinType)}
     </span>
   );
@@ -289,36 +289,58 @@ function NodeGraphCardHeaderAndPinRows({
     rowsFolded
       .filter((row) => takesASocket(row.node_pin))
       .map((row) => <Fragment key={`${row.side}:${nodePinRowKey(row.node_pin)}`}>{socketOfThePin(row.side, row.node_pin, false)}</Fragment>);
-  const pinRow = (row: NodePinRow, isInAnElement: boolean) => (
-    <div
-      key={`${row.side}:${nodePinRowKey(row.node_pin)}`}
-      className={cn(
-        "relative flex items-center px-3 py-0.5 text-2xs text-fg-2",
-        row.side === "output" && "justify-end",
-        row.node_pin.member !== null && (row.side === "input" ? "pl-6" : "pr-6"),
-        isInAnElement && (row.side === "input" ? "pl-8" : "pr-8"),
-      )}
-      style={{ minHeight: NODE_GRAPH_PIN_ROW_HEIGHT }}
-      data-node-graph-pin-row={row.side}
-      data-node-graph-member={row.node_pin.member ?? undefined}
-      data-node-graph-pin-group={row.node_pin.slot?.group}
-      data-node-graph-slot={elementSlotOfThePin(row.node_pin)?.slot}
-    >
-      {row.side === "input" && row.node_pin.bundle !== null && beforeABundlesName(row.side, row.node_pin)}
-      {row.side === "input" && row.node_pin.value_address !== null ? (
-        <NodeGraphInputPill pin={row.node_pin} />
-      ) : (
-        <>
-          <NodeGraphPinName side={row.side} pin={row.node_pin} />
-          {row.side === "output" && row.node_pin.bundle !== null && beforeABundlesName(row.side, row.node_pin)}
-          <NodeGraphFreeConversionWordsForAScreenReader pin={row.node_pin} />
-          <NodeGraphLinkWarningMark pin={row.node_pin} />
-          {row.side === "input" && <NodeGraphInputValueOfTheRow pin={row.node_pin} />}
-        </>
-      )}
-      {takesASocket(row.node_pin) && socketOfThePin(row.side, row.node_pin, true)}
-    </div>
-  );
+  // An input's row is two cells, its name and its field, as Unreal's Blueprint node lays them; on the card's grid they are
+  // its first two columns, so every name and every field line up. A control too wide to sit beside its name goes under it.
+  // In an array's element the row has no grid to share, so its field sits at its end.
+  const pinRow = (row: NodePinRow, isInAnElement: boolean) => {
+    const pin = row.node_pin;
+    const key = `${row.side}:${nodePinRowKey(pin)}`;
+    const rowAttributes = {
+      style: { minHeight: NODE_GRAPH_PIN_ROW_HEIGHT },
+      "data-node-graph-pin-row": row.side,
+      "data-node-graph-member": pin.member ?? undefined,
+      "data-node-graph-pin-group": pin.slot?.group,
+      "data-node-graph-slot": elementSlotOfThePin(pin)?.slot,
+    };
+    if (row.side === "output") {
+      return (
+        <div key={key} className={cn("relative col-start-4 flex items-center justify-end py-0.5 pr-3 text-2xs text-fg-2", pin.member !== null && "pr-6", isInAnElement && "pr-8")} {...rowAttributes}>
+          <NodeGraphPinName side="output" pin={pin} />
+          {pin.bundle !== null && beforeABundlesName("output", pin)}
+          <NodeGraphFreeConversionWordsForAScreenReader pin={pin} />
+          <NodeGraphLinkWarningMark pin={pin} />
+          {takesASocket(pin) && socketOfThePin("output", pin, true)}
+        </div>
+      );
+    }
+    return (
+      <div
+        key={key}
+        className={cn(
+          "relative items-center gap-x-2 gap-y-1 py-0.5 pl-3 text-2xs text-fg-2",
+          isInAnElement ? "flex pr-3 pl-8" : "col-span-2 col-start-1 grid grid-cols-subgrid",
+          pin.member !== null && "pl-6",
+        )}
+        data-node-graph-input-pill={pin.value_address === null ? undefined : pin.name}
+        data-pin-type={pin.value_address === null ? undefined : pinTypeKey(pin.pin)}
+        {...rowAttributes}
+      >
+        <span className="flex min-w-0 items-center self-center" data-node-graph-input-name-cell>
+          {pin.bundle !== null && beforeABundlesName("input", pin)}
+          <NodeGraphPinName side="input" pin={pin} />
+          <NodeGraphFreeConversionWordsForAScreenReader pin={pin} />
+          <NodeGraphLinkWarningMark pin={pin} />
+        </span>
+        <span
+          className={cn("flex min-w-0 items-center justify-end empty:hidden has-[[data-stacks-under-its-name]]:col-span-full", isInAnElement ? "ml-auto" : "col-start-2")}
+          data-node-graph-input-field-cell
+        >
+          <NodeGraphInputValueOfTheRow pin={pin} />
+        </span>
+        {takesASocket(pin) && socketOfThePin("input", pin, true)}
+      </div>
+    );
+  };
   return (
     <>
       <div
@@ -344,7 +366,9 @@ function NodeGraphCardHeaderAndPinRows({
       </div>
       {!graphNode.is_collapsed && aboveTheRows}
       {!graphNode.is_collapsed && rows.length > 0 && (
-        <div style={{ paddingBlock: NODE_GRAPH_CARD_PIN_ROWS_PADDING }}>
+        // The rows on the card's grid: the inputs' names, their fields, a gap that takes what width is left, then the
+        // outputs, each side filling its columns from the top in its own turn.
+        <div className="grid grid-flow-row-dense grid-cols-[max-content_minmax(72px,max-content)_minmax(12px,1fr)_max-content] items-start" style={{ paddingBlock: NODE_GRAPH_CARD_PIN_ROWS_PADDING }} data-node-graph-pin-rows>
           {nodeGraphCardRowsInTurn(rows).map((inTurn, index, allInTurn) => {
             if (inTurn.kind === "row") return pinRow(inTurn.row, false);
             // A group whose slots hold pins on both sides draws an array on each; its buttons sit on the first only.
@@ -354,7 +378,7 @@ function NodeGraphCardHeaderAndPinRows({
             const allRows = inTurn.elements.flatMap((element) => element.rows);
             const count = new Set(allInTurn.flatMap((other) => (other.kind === "array" && other.group === inTurn.group ? other.elements.map((element) => element.slot) : []))).size;
             return (
-              <div key={arrayKey} className="flex flex-col" data-node-graph-array={inTurn.group} data-node-graph-array-side={side}>
+              <div key={arrayKey} className={cn("flex flex-col", side === "input" ? "col-span-2 col-start-1" : "col-start-4")} data-node-graph-array={inTurn.group} data-node-graph-array-side={side}>
                 <div className="relative flex items-center gap-1 px-3 py-0.5 text-2xs font-medium text-fg" style={{ minHeight: NODE_GRAPH_PIN_ROW_HEIGHT }} data-node-graph-sockets-meet={isFolded(arrayKey) || undefined}>
                   <NodeGraphFoldButton words={inTurn.group} isOpen={!isFolded(arrayKey)} onFolded={() => fold(arrayKey)} data-node-graph-array-fold={inTurn.group} />
                   <span className="truncate">{inTurn.group}</span>
@@ -417,29 +441,6 @@ function NodeGraphPinName({ side, pin }: { side: "input" | "output"; pin: NodePi
     >
       {nodePinLabel(pin)}
     </span>
-  );
-}
-
-/**
- * An unwired input's name and value in one pill, as in Properties: the name on the left and the value on the right. A control
- * that is one number field fills the whole pill under the name, so a drag anywhere past the name moves the number, and a
- * ranged number fills grey as far as it lies across its range, as in Properties. A value of several parts or a list keeps the
- * control's width beside the name, so the card stays narrow, and the pill grows as tall as it.
- */
-function NodeGraphInputPill({ pin }: { pin: NodePin }) {
-  return (
-    <div
-      className="relative flex min-h-5 min-w-0 flex-1 items-center rounded-[5px] bg-well pr-1.5 pl-2 in-data-[node-graph-array]:bg-studio-control has-[[data-stacks-under-its-name]]:py-1 [--node-pill-name-room:50%] [--node-pill-range-fill:color-mix(in_oklab,var(--fg)_10%,transparent)]"
-      data-pin-type={pinTypeKey(pin.pin)}
-      data-node-graph-input-pill={pin.name}
-    >
-      <span className="relative z-10 flex max-w-1/2 min-w-0 items-center">
-        <NodeGraphPinName side="input" pin={pin} />
-      </span>
-      <NodeGraphFreeConversionWordsForAScreenReader pin={pin} />
-      <NodeGraphLinkWarningMark pin={pin} />
-      <NodeGraphInputValueOfTheRow pin={pin} />
-    </div>
   );
 }
 
