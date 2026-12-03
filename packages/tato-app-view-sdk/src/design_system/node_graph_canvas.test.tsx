@@ -186,6 +186,16 @@ describe("a card's config inputs", () => {
     const header = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"][data-collapsed] .node-graph-card-header') ?? expect.unreachable("no collapsed card header"));
     expect([...header.querySelectorAll(".node-graph-pin")].map((socket) => socket.getAttribute("data-handleid"))).toEqual(["output:video_out", "input:width", "input:video_in", "input:gain", "input:boxes", "input:reset"]);
   });
+
+  it("opens a pin's card from its socket on a collapsed card's header, which has no row of its own", async () => {
+    const { container } = render(<NodeGraphCanvas label="Stream graph" nodes={[card("pattern", true)]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={null} />);
+    const target = await vi.waitFor(() => container.querySelector('[data-handleid="input:video_in"] [data-node-graph-pin-card-target]') ?? expect.unreachable("no pin card target on the collapsed socket"));
+    fireEvent.pointerEnter(target, { pointerType: "mouse" });
+    fireEvent.mouseEnter(target);
+    fireEvent.mouseMove(target);
+    const pinCard = await vi.waitFor(() => document.querySelector('[data-node-graph-pin-card="video_in"]') ?? expect.unreachable("no pin card of video_in"), { timeout: 2_000 });
+    expect(pinCard.querySelector(".font-mono")?.textContent).toBe("video_in");
+  });
 });
 
 describe("what the runtime marks on a link into an input", () => {
@@ -662,6 +672,19 @@ describe("a node's card previewed outside a canvas", () => {
       ["input", "texture", "stream"],
       ["input", "untyped", null],
     ]);
+  });
+
+  it("opens no pin's card while the pointer rests on a preview's row, so none covers the popover the preview sits beside", async () => {
+    const texture = { pin_type: { type: "texture" }, flow: "stream" } as const;
+    const frames: NodePin = { name: "frames", member: null, bundle: null, pin: texture, description: "The frames to screen.", annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null };
+    const { container } = render(<NodeGraphCardPreview title="Halftone" kind={{ look: "shader" }} inputs={[frames]} outputs={[]} />);
+    const row = container.querySelector('[data-node-graph-input-pin="frames"]')?.closest("[data-node-graph-pin-row]") ?? expect.unreachable("no row of frames");
+    fireEvent.pointerEnter(row, { pointerType: "mouse" });
+    fireEvent.mouseEnter(row);
+    fireEvent.mouseMove(row);
+    fireEvent.pointerMove(row, { pointerType: "mouse" });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(document.querySelector('[data-node-graph-pin-card="frames"]')).toBeNull();
   });
 });
 

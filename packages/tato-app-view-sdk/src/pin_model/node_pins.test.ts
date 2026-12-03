@@ -54,6 +54,8 @@ test("a name from a node's code reads as words, its first letter capital and its
   expect(readableName("halftone_frame_to_downstream")).toBe("Halftone frame to downstream");
   expect(readableName("cell_size")).toBe("Cell size");
   expect(readableName("device_id")).toBe("Device ID");
+  expect(readableName("device_ids")).toBe("Device IDs");
+  expect(readableName("source_urls")).toBe("Source URLs");
   expect(readableName("target_fps")).toBe("Target FPS");
   expect(readableName("videoIn")).toBe("Video in");
   expect(readableName("safe-areas")).toBe("Safe areas");

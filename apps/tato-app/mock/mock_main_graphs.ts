@@ -5,7 +5,7 @@
 // whose pins have long names, and the large graph of the canvas measurements.
 
 import { largeMockStreamGraph } from "./mock_large_stream_graph";
-import { MOCK_RECORDED_NODE_TYPES, mockEveryPinKindGraphWithAStandInBundleNode, mockEveryPinKindGraphWithAStandInCompositor, mockEveryPinKindGraphWithAStandInHalftone, mockEveryPinKindGraphWithAStandInWarnedLink, mockEveryPinKindGraphWithAStandInWiredConfigInput, mockRecordedGraphOfTheEveryPinKindSample } from "./mock_recordings";
+import { MOCK_RECORDED_NODE_TYPES, mockEveryPinKindGraphWithAStandInBundleNode, mockEveryPinKindGraphWithAStandInCompositor, mockEveryPinKindGraphWithAStandInHalftone, mockEveryPinKindGraphWithAStandInWarnedLink, mockEveryPinKindGraphWithAStandInWiredConfigInput, mockRecordedGraphOfTheEveryPinKindSample, standInHalftoneComputeDescribed } from "./mock_recordings";
 import type { MockRecordedNodeTypes } from "./mock_recordings";
 import { mockEveryPinKindGraphWithAStandInMakeBundle } from "./mock_make_bundle_stand_in";
 import type { MockStreamGraph } from "./mock_stream_fixtures";
@@ -45,9 +45,19 @@ export function mapEachMockMainGraph<Made>(made: (graph: MockStreamGraph) => Mad
   };
 }
 
-/** The node types the open project lists while `main` holds `mainGraph`, as the runtime recorded them: the every-pin-kind sample's under its graphs, else Pulse Stage's. */
+/**
+ * The node types the open project lists while `main` holds `mainGraph`, as the runtime recorded them: the every-pin-kind sample's
+ * under its graphs, else Pulse Stage's, with the stand-in Halftone Compute listed and described beside them under the graph that places it.
+ */
 export function recordedNodeTypesOfTheMainGraph(mainGraph: MockMainGraph | null): MockRecordedNodeTypes {
-  return MOCK_RECORDED_NODE_TYPES[mainGraph !== null && mainGraph.startsWith("every_pin_kind") ? "every_pin_kind" : "pulse_stage"];
+  const recorded = MOCK_RECORDED_NODE_TYPES[mainGraph !== null && mainGraph.startsWith("every_pin_kind") ? "every_pin_kind" : "pulse_stage"];
+  if (mainGraph !== "every_pin_kind_with_long_pin_names") return recorded;
+  const halftone = standInHalftoneComputeDescribed();
+  const listedHalftone = { node_type: halftone.node_type, documentation: halftone.documentation, category: halftone.category, category_from: halftone.category_from, kind: halftone.kind, described_from: halftone.described_from };
+  return {
+    listed: { ...recorded.listed, sources: recorded.listed.sources.map((source) => (source.source === "project" ? { ...source, node_types: [...source.node_types, listedHalftone] } : source)) },
+    described: { ...recorded.described, node_types: [...recorded.described.node_types, halftone] },
+  };
 }
 
 /** Each node type described while `main` holds `mainGraph`, as the runtime recorded them. */

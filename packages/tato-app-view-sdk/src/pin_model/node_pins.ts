@@ -66,12 +66,12 @@ export function nodePinLabel(pin: Pick<NodePin, "name" | "member"> & { readonly 
 }
 
 /** The abbreviations a readable name keeps in capitals, each as it is written in a name in code. */
-const ABBREVIATIONS_KEPT_IN_CAPITALS: ReadonlySet<string> = new Set(["id", "ids", "url", "uri", "fps", "rgb", "rgba", "hdr", "sdr", "uv", "ui", "ip", "gpu", "cpu", "json", "http", "https", "osc", "midi", "ndi", "srt", "rtmp", "rtsp", "whip", "whep", "moq", "lut", "hsl", "hsv", "api", "dmx", "2d", "3d"]);
+const ABBREVIATIONS_KEPT_IN_CAPITALS: ReadonlySet<string> = new Set(["id", "url", "uri", "fps", "rgb", "rgba", "hdr", "sdr", "uv", "ui", "ip", "gpu", "cpu", "json", "http", "https", "osc", "midi", "ndi", "srt", "rtmp", "rtsp", "whip", "whep", "moq", "lut", "hsl", "hsv", "api", "dmx", "2d", "3d"]);
 
 /**
  * A name from a node's code as a person reads it, as Unreal and Blender label a pin: its words split at underscores, hyphens and
- * a capital following a small letter, the first word's first letter capital, the rest small, and an abbreviation all capitals,
- * as `Device ID` for `device_id` and `Halftone frame to downstream` for `halftone_frame_to_downstream`.
+ * a capital following a small letter, the first word's first letter capital, the rest small, and an abbreviation all capitals
+ * with a plural's `s` kept small, as `Device IDs` for `device_ids`, `Device ID` for `device_id` and `Halftone frame to downstream` for `halftone_frame_to_downstream`.
  */
 export function readableName(name: string): string {
   const words = name
@@ -83,6 +83,7 @@ export function readableName(name: string): string {
   return words
     .map((word, index) => {
       if (ABBREVIATIONS_KEPT_IN_CAPITALS.has(word)) return word.toUpperCase();
+      if (word.endsWith("s") && ABBREVIATIONS_KEPT_IN_CAPITALS.has(word.slice(0, -1))) return `${word.slice(0, -1).toUpperCase()}s`;
       return index === 0 ? `${word.charAt(0).toUpperCase()}${word.slice(1)}` : word;
     })
     .join(" ");

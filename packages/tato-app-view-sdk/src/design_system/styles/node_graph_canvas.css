@@ -203,16 +203,20 @@ g[data-pin-type="untyped"] { --node-graph-pin-colour: var(--studio-graph-link); 
 /* A pin's row lights while the pointer is on it: the row brightens, its label turns full strength, and its socket grows a
    little with a halo in its type's colour, as Unreal and Blender light a pin under the pointer. A socket a dragged wire is
    being fitted to keeps the ring that says how it fits. */
-[data-node-graph-pin-row] { transition: background-color 100ms ease-out; }
-[data-node-graph-pin-row]:hover { background: var(--hover); }
-[data-node-graph-pin-row]:hover :is([data-node-graph-input-pin], [data-node-graph-output-pin]) { color: var(--fg); }
-.node-graph-canvas [data-node-graph-pin-row] > .react-flow__handle.node-graph-pin { transition: scale 100ms ease-out, box-shadow 100ms ease-out; }
+.node-graph-canvas [data-node-graph-pin-row] { transition: background-color 100ms ease-out; }
+.node-graph-canvas [data-node-graph-pin-row]:hover { background: var(--hover); }
+.node-graph-canvas [data-node-graph-pin-row]:hover :is([data-node-graph-input-pin], [data-node-graph-output-pin]) { color: var(--fg); }
+.node-graph-canvas [data-node-graph-pin-row] > .react-flow__handle.node-graph-pin { transition: scale 100ms ease-out, box-shadow 100ms ease-out, filter 100ms ease-out; }
 .node-graph-canvas [data-node-graph-pin-row]:hover > .react-flow__handle.node-graph-pin:not([data-wire-fit]) { scale: 1.2; }
 .node-graph-canvas [data-node-graph-pin-row]:hover > .react-flow__handle.node-graph-pin:not([data-wire-fit], [data-pin-flow="trigger"]) {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--node-graph-pin-colour, var(--studio-graph-pin)) 30%, transparent);
 }
+/* A trigger's arrow is drawn on its socket's pseudo-elements, so its halo is a shadow that follows the arrow, not a ring. */
+.node-graph-canvas [data-node-graph-pin-row]:hover > .react-flow__handle.node-graph-pin[data-pin-flow="trigger"]:not([data-wire-fit]) {
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--node-graph-pin-colour, var(--studio-graph-pin)) 60%, transparent));
+}
 @media (prefers-reduced-motion: reduce) {
-  [data-node-graph-pin-row],
+  .node-graph-canvas [data-node-graph-pin-row],
   .node-graph-canvas [data-node-graph-pin-row] > .react-flow__handle.node-graph-pin { transition: none; }
 }
 /* React Flow places a canvas pin on its card's edge; a preview's pin sits there by these rules. */
