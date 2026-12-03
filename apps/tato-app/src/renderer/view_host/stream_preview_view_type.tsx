@@ -4,7 +4,7 @@
 // that most streams hold no node of.
 
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
-import { MenuGroup, MenuNote, MenuSeparator, MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
+import { StudioAreaMenuShows } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import { nodeTitle } from "@tatolab/tato-app-core-views/shared/node_words";
 import { Fragment, useCallback } from "react";
@@ -125,27 +125,15 @@ function WhichViewNodeThePreviewShowsInTheTab({ streamTab, area, hostServices, v
   const shown = streamViewNodeShown(viewNodes, area.node_shown.node_id);
   if (shown === null) return null;
   const titleOf = ({ node }: StreamViewNode) => nodeTitle(node.name, node.type);
-  const { show } = area.node_shown;
   return (
-    <>
-      <MenuGroup label="Shows">
-        <MenuNote>
-          <span data-stream-preview-shows={shown.node.id}>
-            {shown.view_type.title} on the {titleOf(shown)} node in {streamTab.display_name}
-          </span>
-        </MenuNote>
-        {viewNodes.length > 1 && show !== undefined && (
-          <MenuSingleChoiceGroup
-            closesTheMenuOnChoice
-            choices={viewNodes.map((viewNode) => ({ choice: viewNode.node.id, label: `${titleOf(viewNode)} · ${viewNode.view_type.title}` }))}
-            chosen={shown.node.id}
-            onChosen={show}
-            dataAttributeOfEachChoice="data-stream-preview-node-choice"
-          />
-        )}
-      </MenuGroup>
-      <MenuSeparator />
-    </>
+    <StudioAreaMenuShows
+      words={`${shown.view_type.title} on the ${titleOf(shown)} node in ${streamTab.display_name}`}
+      data-stream-preview-shows={shown.node.id}
+      choices={viewNodes.map((viewNode) => ({ choice: viewNode.node.id, label: `${titleOf(viewNode)} · ${viewNode.view_type.title}` }))}
+      chosen={shown.node.id}
+      onChosen={area.node_shown.show}
+      dataAttributeOfEachChoice="data-stream-preview-node-choice"
+    />
   );
 }
 

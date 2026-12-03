@@ -4,8 +4,9 @@ import { createContext, useContext, useLayoutEffect, useRef, useState, type Reac
 import { createPortal } from "react-dom";
 import type { ViewHeaderRow } from "../studio_readings";
 import { Button } from "./ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./ui/dropdown-menu";
-import type { ControlDataAttributes } from "./support/control_data_attributes";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import type { ControlDataAttributeName, ControlDataAttributes } from "./support/control_data_attributes";
+import { MenuGroup, MenuSeparator, MenuSingleChoiceGroup, type MenuSingleChoice } from "./menus";
 import { Toolbar } from "./toolbar";
 import { PageTopUnderStudioContext } from "./control_tooltip";
 import { FULL_STRENGTH_FOCUS_RING_CLASS_NAMES } from "./support/full_strength_focus_ring";
@@ -36,8 +37,11 @@ function attributesOfTheAreaFocus(focus: StudioAreaFocus | undefined) {
   return { "data-studio-area-focused": focus.isFocused ? "" : undefined, onFocusCapture: focus.onFocusedWithin, onPointerDownCapture: focus.onFocusedWithin };
 }
 
-/** An area header: a bar darker than the view, holding only the area's name tab. */
-const STUDIO_AREA_HEADER_BAR_CLASS_NAMES = "flex h-(--studio-area-header-height) shrink-0 items-stretch bg-studio-area-header-bar";
+/** An area header's bar, darker than the view. */
+const STUDIO_AREA_HEADER_BAR_SURFACE_CLASS_NAMES = "shrink-0 bg-studio-area-header-bar";
+
+/** An area header: its bar, holding only the area's name tab. */
+const STUDIO_AREA_HEADER_BAR_CLASS_NAMES = cn("flex h-(--studio-area-header-height) items-stretch", STUDIO_AREA_HEADER_BAR_SURFACE_CLASS_NAMES);
 
 /** One area of the studio: a rounded pane on the window's frame, its header, holding only `nameTab`, over the view it shows. */
 export function StudioAreaFrame({ label, nameTab, focus, children, ...controlDataAttributes }: { label: string; nameTab: ReactNode; focus?: StudioAreaFocus; children: ReactNode } & ControlDataAttributes) {
@@ -106,7 +110,7 @@ export function StudioAreaOverAViewsOwnFrame({
 /** A view's own header row, drawn in its frame: an area header's bar, which holds only Studio's name tab, laid over it; an area header's height until Studio has said where the row lies, and none where Studio says the row is `0` tall. A view's tools go in a toolbar row under it. */
 export function StudioAreaHeaderRowInAFrame({ headerRow }: { headerRow: ViewHeaderRow | null }) {
   if (headerRow?.height_px === 0) return null;
-  return <div className={cn("shrink-0 bg-studio-area-header-bar", headerRow === null && "h-(--studio-area-header-height)")} style={headerRow === null ? undefined : { height: headerRow.height_px }} />;
+  return <div className={cn(STUDIO_AREA_HEADER_BAR_SURFACE_CLASS_NAMES, headerRow === null && "h-(--studio-area-header-height)")} style={headerRow === null ? undefined : { height: headerRow.height_px }} />;
 }
 
 /** The toolbar row of the view frame a component is drawn in, `null` until it is drawn; the context itself is `null` outside a view frame. */
@@ -150,9 +154,9 @@ export function StudioViewToolbarTools({ label, children }: { label: string; chi
   return viewFrame.toolbarRowElement === null ? null : createPortal(children, viewFrame.toolbarRowElement);
 }
 
-/** The header row a view's frame would draw, drawn by Studio while the area waits for the view, so the view-type menu sits on an area header as ever. */
+/** The header row a view's frame would draw, drawn by Studio while the area waits for the view, so the name tab sits on an area header as ever. */
 export function StudioAreaHeaderRowOfAWaitingView() {
-  return <div className="h-(--studio-area-header-height) shrink-0 bg-studio-area-header-bar" />;
+  return <div className={cn("h-(--studio-area-header-height)", STUDIO_AREA_HEADER_BAR_SURFACE_CLASS_NAMES)} />;
 }
 
 const STUDIO_AREA_HEADER_MENU_BUTTON_CLASS_NAMES = cn(
@@ -183,6 +187,7 @@ export function StudioAreaNameTab({
               "before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-brand before:opacity-0 group-data-studio-area-focused/area:text-fg group-data-studio-area-focused/area:before:opacity-100",
               "hover:text-fg data-popup-open:text-fg",
               FULL_STRENGTH_FOCUS_RING_CLASS_NAMES,
+              "focus-visible:ring-inset",
             )}
           />
         }
@@ -199,6 +204,37 @@ export function StudioAreaNameTab({
         {children}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/**
+ * What an area shows, at the top of its menu: `words` naming it, a menu row the keyboard and a screen reader reach though it
+ * cannot be chosen, then a choice among `choices` when there are several and `onChosen` is given, and a separator under them.
+ */
+export function StudioAreaMenuShows<Choice extends string>({
+  words,
+  choices,
+  chosen,
+  onChosen,
+  dataAttributeOfEachChoice,
+  ...controlDataAttributes
+}: {
+  words: ReactNode;
+  choices: readonly MenuSingleChoice<Choice>[];
+  chosen: Choice;
+  onChosen: ((choice: Choice) => void) | undefined;
+  dataAttributeOfEachChoice: ControlDataAttributeName;
+} & ControlDataAttributes) {
+  return (
+    <>
+      <MenuGroup label="Shows">
+        <DropdownMenuItem disabled className="px-2" {...controlDataAttributes}>
+          {words}
+        </DropdownMenuItem>
+        {choices.length > 1 && onChosen !== undefined && <MenuSingleChoiceGroup closesTheMenuOnChoice choices={choices} chosen={chosen} onChosen={onChosen} dataAttributeOfEachChoice={dataAttributeOfEachChoice} />}
+      </MenuGroup>
+      <MenuSeparator />
+    </>
   );
 }
 

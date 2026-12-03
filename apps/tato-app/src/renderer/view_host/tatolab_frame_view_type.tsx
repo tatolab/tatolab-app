@@ -8,8 +8,7 @@ import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_re
 import { VIEW_PORT_HANDOVER, type TatolabViewManifest } from "@tatolab/tato-app-view-sdk";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ListedStudioView } from "../../shared/tatolab_backend_contract";
-import { StudioAreaHeaderRowOfAWaitingView } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
-import { MenuGroup, MenuNote, MenuSeparator, MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
+import { StudioAreaHeaderRowOfAWaitingView, StudioAreaMenuShows } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { Plus } from "lucide-react";
 import { nodeTitle } from "@tatolab/tato-app-core-views/shared/node_words";
@@ -237,27 +236,15 @@ function WhereTheNodeViewsNodeIsInTheTab({ streamTab, viewTypeId, nodeShown, hos
   const viewNode = nodeShownByTheArea(viewNodes, nodeShown.node_id);
   if (viewNode === null) return null;
   const titleOf = (node: StreamGraphNode) => nodeTitle(node.name, node.type);
-  const { show } = nodeShown;
   return (
-    <>
-      <MenuGroup label="Shows">
-        <MenuNote>
-          <span data-node-view-whereabouts={viewNode.id}>
-            On the {titleOf(viewNode)} node in {streamTab.display_name}
-          </span>
-        </MenuNote>
-        {viewNodes.length > 1 && show !== undefined && (
-          <MenuSingleChoiceGroup
-            closesTheMenuOnChoice
-            choices={viewNodes.map((node) => ({ choice: node.id, label: titleOf(node) }))}
-            chosen={viewNode.id}
-            onChosen={show}
-            dataAttributeOfEachChoice="data-node-view-node-choice"
-          />
-        )}
-      </MenuGroup>
-      <MenuSeparator />
-    </>
+    <StudioAreaMenuShows
+      words={`On the ${titleOf(viewNode)} node in ${streamTab.display_name}`}
+      data-node-view-whereabouts={viewNode.id}
+      choices={viewNodes.map((node) => ({ choice: node.id, label: titleOf(node) }))}
+      chosen={viewNode.id}
+      onChosen={nodeShown.show}
+      dataAttributeOfEachChoice="data-node-view-node-choice"
+    />
   );
 }
 

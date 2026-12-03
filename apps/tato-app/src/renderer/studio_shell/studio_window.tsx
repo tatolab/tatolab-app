@@ -287,7 +287,6 @@ function openProjectTitleInTheTitleRow(openProject: OpenProjectReading): string 
   return "";
 }
 
-/** The studio: its menus in a row of their own on Linux (in the system menu bar on macOS), the open streams' tabs in the title row under them, which names the project on macOS, then the layout's areas; or the Projects window, with no menus of its own on Linux, while no project is open or File › Projects shows it. */
 /** The id of the layout's area that holds `element`, or `null` outside every area. */
 function areaIdHolding(element: Element | null): string | null {
   return element?.closest("[data-studio-area]")?.getAttribute("data-studio-area") ?? null;
@@ -311,6 +310,7 @@ function useTheAreaAViewFrameTakesIsFocused(model: StudioWindowSources["model"])
   }, [model]);
 }
 
+/** The studio: its menus in a row of their own on Linux (in the system menu bar on macOS), the open streams' tabs in the title row under them, which names the project on macOS, then the layout's areas; or the Projects window, with no menus of its own on Linux, while no project is open or File › Projects shows it. */
 export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
   const { model, platform, commands, systemMenuBar } = sources;
   useTheAreaAViewFrameTakesIsFocused(model);

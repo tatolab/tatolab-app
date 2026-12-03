@@ -76,7 +76,9 @@ afterEach(cleanUpTheWindowsOfEarlierTests);
 /** The words of `selector` at the top of `area`'s menu, which says what the area's view shows: the menu opened, read, and closed again. */
 async function whatTheAreaMenuSays(area: HTMLElement, selector: string): Promise<string | null> {
   pressAsAPointerDoes(area.querySelector<HTMLElement>("[data-area-view-type-menu]") ?? expect.unreachable("no name tab"));
-  const words = (await waitFor(() => document.querySelector(selector) ?? expect.unreachable(`no ${selector} in the area's menu`))).textContent;
+  const row = await waitFor(() => document.querySelector(selector) ?? expect.unreachable(`no ${selector} in the area's menu`));
+  expect(row.getAttribute("role"), "a row of the menu the keyboard and a screen reader reach").toBe("menuitem");
+  const words = row.textContent;
   fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   await waitFor(() => expect(document.querySelector(selector)).toBeNull());
   return words;
