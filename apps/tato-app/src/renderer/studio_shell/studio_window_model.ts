@@ -84,6 +84,13 @@ export interface OpenProjectStreamFailure {
   failed_because: string | null;
 }
 
+/** The display name of the stream `selection` holds, as the runtime lists it, or as its tab names it; `null` while it holds no stream. */
+export function selectedStreamDisplayNameOf(selection: StudioSelection, listedStreams: ListedStreamsReading, openStreamTabs: OpenStreamTabs): string | null {
+  if (selection.kind !== "stream") return null;
+  const listedStream = listedStreams.kind === "listed" ? listedStreams.streams.find((stream) => stream.stream === selection.stream) : undefined;
+  return listedStream?.display_name ?? openStreamTabs.tabs.find((tab) => tab.stream === selection.stream)?.display_name ?? selection.stream;
+}
+
 /** The failures `listedStreams` lists for streams of the project in `projectFolder`, each in the runtime's words. */
 export function streamFailuresOfTheProject(listedStreams: readonly ListedStream[], projectFolder: string): OpenProjectStreamFailure[] {
   return listedStreams
@@ -156,7 +163,9 @@ export class StudioWindowModel {
   readonly viewsOpenedOn = new WatchedStudioValue<Readonly<Record<string, ViewOpenedOnAsked>>>({});
   /** Why File › Reload project was refused, in the words of what refused it; `null` while nothing was. */
   readonly projectReloadRefusal = new WatchedStudioValue<string | null>(null);
-  /** Why holding or releasing the open project's time was refused, in the words of what refused it, until it is dismissed or it is asked again. */
+  /** Whether the global clock dialog, which Project › Global clock (experimental)… and the status bar's Global clock open, is shown. */
+  readonly globalClockShown = new WatchedStudioValue(false);
+  /** Why pausing or resuming the open project's global clock was refused, in the words of what refused it, until it is dismissed or it is asked again. */
   readonly projectTimeHoldRefusal = new WatchedStudioValue<{ asked_to_hold: boolean; because: string } | null>(null);
   /** Why the person's last undo or redo was refused, in the runtime's words, until it is dismissed or another is asked for. */
   readonly projectEditRefusal = new WatchedStudioValue<{ asked_to: "undo" | "redo"; because: string } | null>(null);
@@ -389,10 +398,11 @@ export class StudioWindowModel {
     this.streamMenuQuestion.publish({ kind: "name_a_new_stream" });
   }
 
-  /** Whether the studio window shows a dialog of its own over its stream tabs: the Stream menu's, Save layout as preset's, Settings, the New project sheet, or the asset picker. */
+  /** Whether the studio window shows a dialog of its own over its stream tabs: the Stream menu's, the global clock, Save layout as preset's, Settings, the New project sheet, or the asset picker. */
   isADialogShownOverTheStreamTabs(): boolean {
     return (
       this.streamMenuQuestion.readLatest() !== null ||
+      this.globalClockShown.readLatest() ||
       this.layoutPresetNameAsked.readLatest() ||
       this.settingsSection.readLatest() !== null ||
       this.newProjectSheetOpenedWith.readLatest() !== null ||
@@ -400,12 +410,13 @@ export class StudioWindowModel {
     );
   }
 
-  /** Ask, in the Stream menu's dialog, about the shown tab's stream: its new name, or whether to delete it. */
-  askAboutTheShownStream(asked: "rename_stream" | "delete_stream"): void {
-    const shownStreamTab = this.activeStreamTab.readLatest();
-    if (shownStreamTab === null) return;
+  /** Ask, in the Stream menu's dialog, about the stream selected in the Outliner: its new name, or whether to delete it. */
+  askAboutTheSelectedStream(asked: "rename_stream" | "delete_stream"): void {
+    const selection = this.selection.readLatest();
+    const displayName = selectedStreamDisplayNameOf(selection, this.listedStreams.readLatest(), this.openStreamTabs.readLatest());
+    if (selection.kind !== "stream" || displayName === null) return;
     this.streamDeletionRefusal.publish(null);
-    this.streamMenuQuestion.publish({ kind: asked, stream: shownStreamTab.stream, display_name: shownStreamTab.display_name });
+    this.streamMenuQuestion.publish({ kind: asked, stream: selection.stream, display_name: displayName });
   }
 
   /** Open again the tab closed last, which Reopen closed tab does. */

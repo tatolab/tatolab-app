@@ -114,6 +114,13 @@ export async function chooseFromTheMenuBar(menuLabel: string, entryLabel: RegExp
   fireEvent.click(await screen.findByRole("menuitem", { name: entryLabel }));
 }
 
+/** Chooses `entryLabel` from the `submenuLabel` submenu of the menu bar's `menuLabel` menu, as a person does. */
+export async function chooseFromTheMenuBarSubmenu(menuLabel: string, submenuLabel: string, entryLabel: RegExp): Promise<void> {
+  pressAsAPointerDoes(await waitFor(() => document.querySelector<HTMLElement>(`[data-studio-menu="${menuLabel}"]`) ?? expect.unreachable(`no ${menuLabel} menu`)));
+  fireEvent.click(await screen.findByRole("menuitem", { name: submenuLabel }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: entryLabel }));
+}
+
 /** Opens Settings from its shortcut on the section `section`, and waits for its page. */
 export async function openSettingsOn(section: string): Promise<void> {
   await waitFor(() => expect(document.querySelector("[data-studio-window]")).not.toBeNull());

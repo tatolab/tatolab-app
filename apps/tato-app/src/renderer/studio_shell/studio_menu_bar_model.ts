@@ -6,8 +6,7 @@ import type { ModulesShown } from "../../shared/tatolab_electron_bridge_contract
 import type { SystemMenuBarEntry, SystemMenuBarItems, SystemMenuBarMenu, SystemMenuOfTheDesktop, TatolabAppUpdateState, TatolabPlatform } from "../../shared/tatolab_backend_contract";
 import type { StudioMenu, StudioMenuEntry } from "@tatolab/tato-app-view-sdk/design_system/menu_bar";
 import { presentTatolabAppUpdateMenuEntry } from "../presentation/app_update_presentation";
-import { presentProjectTimeHold, type ProjectTimeHold } from "../presentation/project_time_hold_presentation";
-import { controlShortcutHint, shiftedShortcutHint, shortcutHint, viewHistoryShortcutHint } from "../presentation/platform_presentation";
+import { shiftedShortcutHint, shortcutHint, viewHistoryShortcutHint } from "../presentation/platform_presentation";
 import { STUDIO_LAYOUT_PRESETS_ON_A_DIGIT, STUDIO_LAYOUTS_SHIPPED, type StudioLayoutShipped } from "./studio_layout";
 import { STUDIO_LAYOUT_SHAPES, studioLayoutPicture, studioLayoutShapePicture, type StudioLayoutShape } from "./studio_layout_shapes";
 import type { StudioViewHistoryDirection, StudioViewHistorySteps } from "./studio_view_history";
@@ -47,19 +46,21 @@ export interface StudioMenuBarCommands {
   redoYourLastUndo(): void;
   /** File › Marketplace… and Modules…: open the project's Module manager window on the section `shows`. */
   openModuleManager(shows: ModulesShown): void;
-  /** Stream › New stream…: ask for a name, then make the stream in the open project. */
+  /** Project › Stream › New stream…: ask for a name, then make the stream in the open project. */
   createAStream(): void;
-  /** Stream › Rename stream…: ask for the shown tab's stream's new name. */
-  renameTheShownStream(): void;
-  /** Stream › Delete stream…: ask, naming the shown tab's stream, before deleting it. */
-  deleteTheShownStream(): void;
-  /** Stream › Close tab. */
+  /** Project › Stream › Rename stream…: ask for the new name of the stream selected in the Outliner. */
+  renameTheSelectedStream(): void;
+  /** Project › Stream › Delete stream…: ask, naming the stream selected in the Outliner, before deleting it. */
+  deleteTheSelectedStream(): void;
+  /** The window's ⌘W, Ctrl W on Linux: close the shown stream tab. */
   closeTheShownStreamTab(): void;
-  /** Stream › Reopen closed tab: open again the tab closed last. */
+  /** The window's ⇧⌘T, Ctrl Shift T on Linux: open again the tab closed last. */
   reopenTheLastClosedStreamTab(): void;
-  /** Stream › Next tab and Previous tab. */
+  /** The window's Ctrl Tab and Ctrl Shift Tab: show the next stream tab or the previous one. */
   showTheStreamTabBeside(direction: "next" | "previous"): void;
-  /** Stream › Freeze time, or Unfreeze time while it is held: hold the open project's time where it stands, or carry it on, every node running all the while. */
+  /** Project › Global clock (experimental)… and the status bar's Global clock: show the dialog that pauses and resumes the open project's global clock. */
+  openTheGlobalClock(): void;
+  /** The global clock dialog's Pause clock, or Resume clock while it is paused, and its shortcut: hold the open project's time where it stands, or carry it on, every node running all the while. */
   holdOrReleaseTheProjectsTime(): void;
   /** Back and Forward: show the views the window showed one step `direction` through the ones the person opened and closed. */
   stepThroughTheViewHistory(direction: StudioViewHistoryDirection): void;
@@ -70,21 +71,11 @@ export interface StudioLayoutInTheMenus {
   preset_titles_saved: readonly string[];
 }
 
-/** The stream tabs the Stream menu acts on: the shown one, how many are open, and whether a closed one is left to reopen. */
-export interface StreamTabsInTheMenus {
-  shown_stream_display_name: string | null;
-  open_tab_count: number;
-  has_a_closed_tab_to_reopen: boolean;
-}
+/** The display name of the stream selected in the Outliner, which Project › Stream's Rename stream… and Delete stream… act on; `null` while no stream is selected. */
+export type StreamSelectedInTheMenus = string | null;
 
-/** Why an entry that acts on the shown tab's stream cannot run while no tab is shown. */
-export const NO_STREAM_TAB_SHOWN_REASON = "Open a stream's tab first";
-
-/** Why Next tab and Previous tab cannot run with fewer than two tabs open. */
-export const ONE_STREAM_TAB_AT_MOST_REASON = "Open another stream's tab first";
-
-/** Why Reopen closed tab cannot run while no tab has been closed. */
-export const NO_CLOSED_STREAM_TAB_REASON = "No tab has been closed";
+/** Why Project › Stream's Rename stream… and Delete stream… cannot run while no stream is selected in the Outliner. */
+export const NO_STREAM_SELECTED_REASON = "Select a stream in the Outliner first";
 
 /** Why Back cannot run while no view was shown before the ones shown now. */
 export const NO_VIEW_TO_GO_BACK_TO_REASON = "No view was open before this one";
@@ -122,7 +113,7 @@ interface StudioMenuParts {
   undoAndRedoBesideTextEditing: StudioMenuEntry[];
   settingsEntry: StudioMenuEntry;
   addMenu: StudioMenu;
-  streamMenu: StudioMenu;
+  projectMenu: StudioMenu;
   windowEntries: StudioMenuEntry[];
   /** Back and Forward through the views the window showed. */
   viewHistoryEntries: StudioMenuEntry[];
@@ -156,20 +147,11 @@ export function studioLayoutMenuEntries(platform: TatolabPlatform, layout: Studi
   ];
 }
 
-/** Stream › Freeze time, Unfreeze time while the open project's time is held, with its shortcut; dim, saying why, while it can be neither. */
-function projectTimeHoldEntry(platform: TatolabPlatform, timeHold: ProjectTimeHold, commands: StudioMenuBarCommands): StudioMenuEntry {
-  const words = presentProjectTimeHold(timeHold.kind === "can_hold" ? timeHold.held : "not_held", platform);
-  return timeHold.kind === "can_hold"
-    ? { kind: "command", label: words.command, shortcutHint: words.shortcut_hint, onChosen: commands.holdOrReleaseTheProjectsTime }
-    : { kind: "unavailable_command", label: words.command, shortcutHint: words.shortcut_hint, unavailableBecause: timeHold.because };
-}
-
 function studioMenuParts(
   platform: TatolabPlatform,
   layout: StudioLayoutInTheMenus | null,
-  streamTabs: StreamTabsInTheMenus,
+  selectedStream: StreamSelectedInTheMenus,
   viewHistory: StudioViewHistorySteps,
-  timeHold: ProjectTimeHold,
   appUpdate: TatolabAppUpdateState,
   commands: StudioMenuBarCommands,
   settingsLabel: string,
@@ -204,19 +186,21 @@ function studioMenuParts(
     undoAndRedoBesideTextEditing: [projectCommand("Undo Your Last Edit", commands.undoYourLastEdit), projectCommand("Redo Your Last Undo", commands.redoYourLastUndo)],
     settingsEntry: { kind: "command", label: settingsLabel, shortcutHint: shortcutHint(platform, ","), onChosen: commands.openSettings },
     addMenu: { label: "Add", entries: [laterCommand("Node…", "Shift A"), laterCommand("Connection…"), laterCommand("Variable…"), laterCommand("Frame")] },
-    streamMenu: {
-      label: "Stream",
+    projectMenu: {
+      label: "Project",
       entries: [
-        projectCommand("New stream…", commands.createAStream),
-        projectCommandOrUnavailable("Rename stream…", commands.renameTheShownStream, streamTabs.shown_stream_display_name === null ? NO_STREAM_TAB_SHOWN_REASON : null),
-        projectCommandOrUnavailable("Delete stream…", commands.deleteTheShownStream, streamTabs.shown_stream_display_name === null ? NO_STREAM_TAB_SHOWN_REASON : null),
+        {
+          kind: "submenu",
+          label: "Stream",
+          entries: [
+            projectCommand("New stream…", commands.createAStream),
+            projectCommandOrUnavailable("Rename stream…", commands.renameTheSelectedStream, selectedStream === null ? NO_STREAM_SELECTED_REASON : null),
+            projectCommandOrUnavailable("Delete stream…", commands.deleteTheSelectedStream, selectedStream === null ? NO_STREAM_SELECTED_REASON : null),
+          ],
+        },
+        { kind: "submenu", label: "Node", entries: [laterCommand("Add node…"), laterCommand("Rename node…"), laterCommand("Delete node…")] },
         { kind: "separator" },
-        projectCommandOrUnavailable("Close tab", commands.closeTheShownStreamTab, streamTabs.shown_stream_display_name === null ? NO_STREAM_TAB_SHOWN_REASON : null, layout === null ? undefined : shortcutHint(platform, "W")),
-        projectCommandOrUnavailable("Reopen closed tab", commands.reopenTheLastClosedStreamTab, streamTabs.has_a_closed_tab_to_reopen ? null : NO_CLOSED_STREAM_TAB_REASON, shiftedShortcutHint(platform, "T")),
-        projectCommandOrUnavailable("Next tab", () => commands.showTheStreamTabBeside("next"), streamTabs.open_tab_count < 2 ? ONE_STREAM_TAB_AT_MOST_REASON : null, controlShortcutHint(platform, "Tab", false)),
-        projectCommandOrUnavailable("Previous tab", () => commands.showTheStreamTabBeside("previous"), streamTabs.open_tab_count < 2 ? ONE_STREAM_TAB_AT_MOST_REASON : null, controlShortcutHint(platform, "Tab", true)),
-        { kind: "separator" },
-        projectTimeHoldEntry(platform, timeHold, commands),
+        projectCommand("Global clock (experimental)…", commands.openTheGlobalClock),
       ],
     },
     windowEntries: [studioLayoutEntry, laterCommand("Maximise area"), laterCommand("New window")],
@@ -230,22 +214,21 @@ function studioMenuParts(
   };
 }
 
-/** The studio's menus along the top of its window, as Linux shows them, Window › Back and Forward following `viewHistory`, Stream › Freeze time following `timeHold`, Window › Layout offering the shapes and the presets `layout` saved, or naming why it waits while no project is open, and Help's updates entry following `appUpdate`. */
+/** The studio's menus along the top of its window, as Linux shows them, Window › Back and Forward following `viewHistory`, Project › Stream's Rename and Delete following `selectedStream`, Window › Layout offering the shapes and the presets `layout` saved, or naming why it waits while no project is open, and Help's updates entry following `appUpdate`. */
 export function studioMenuBarMenus(
   platform: TatolabPlatform,
   layout: StudioLayoutInTheMenus | null,
-  streamTabs: StreamTabsInTheMenus,
+  selectedStream: StreamSelectedInTheMenus,
   viewHistory: StudioViewHistorySteps,
-  timeHold: ProjectTimeHold,
   appUpdate: TatolabAppUpdateState,
   commands: StudioMenuBarCommands,
 ): StudioMenu[] {
-  const parts = studioMenuParts(platform, layout, streamTabs, viewHistory, timeHold, appUpdate, commands, "Settings…");
+  const parts = studioMenuParts(platform, layout, selectedStream, viewHistory, appUpdate, commands, "Settings…");
   return [
     { label: "File", entries: parts.fileEntries },
     { label: "Edit", entries: [...parts.undoAndRedoEntries, { kind: "separator" }, parts.settingsEntry] },
     parts.addMenu,
-    parts.streamMenu,
+    parts.projectMenu,
     { label: "Window", entries: [...parts.viewHistoryEntries, { kind: "separator" }, ...parts.windowEntries] },
     { label: "Help", entries: [parts.aboutEntry, parts.appUpdateEntry, { kind: "separator" }, parts.documentationEntry] },
   ];
@@ -261,16 +244,15 @@ export interface StudioMenuInTheSystemMenuBar {
   entries: readonly StudioMenuEntryInTheSystemMenuBar[];
 }
 
-/** The studio's menus as macOS's one menu bar shows them, in the places a Mac app keeps them: Back and Forward, following `viewHistory`, in View; Freeze time, following `timeHold`, in Stream; About, the updates entry following `appUpdate`, and Settings in the app menu, the desktop's text editing in Edit, its window controls in Window. */
+/** The studio's menus as macOS's one menu bar shows them, in the places a Mac app keeps them: Back and Forward, following `viewHistory`, in View; Rename stream… and Delete stream…, following `selectedStream`, in Project › Stream; About, the updates entry following `appUpdate`, and Settings in the app menu, the desktop's text editing in Edit, its window controls in Window. */
 export function studioMenusInTheSystemMenuBar(
   layout: StudioLayoutInTheMenus | null,
-  streamTabs: StreamTabsInTheMenus,
+  selectedStream: StreamSelectedInTheMenus,
   viewHistory: StudioViewHistorySteps,
-  timeHold: ProjectTimeHold,
   appUpdate: TatolabAppUpdateState,
   commands: StudioMenuBarCommands,
 ): StudioMenuInTheSystemMenuBar[] {
-  const parts = studioMenuParts("macos", layout, streamTabs, viewHistory, timeHold, appUpdate, commands, "Settings…");
+  const parts = studioMenuParts("macos", layout, selectedStream, viewHistory, appUpdate, commands, "Settings…");
   return [
     {
       label: "Tato Studio",
@@ -280,7 +262,7 @@ export function studioMenusInTheSystemMenuBar(
     { label: "File", systemMenu: null, entries: [...parts.fileEntries, { kind: "separator" }, { kind: "system_items", systemItems: layout === null ? "close_window" : "close_window_beside_close_tab" }] },
     { label: "Edit", systemMenu: null, entries: [{ kind: "system_items", systemItems: "text_editing" }, { kind: "separator" }, ...parts.undoAndRedoBesideTextEditing] },
     { ...parts.addMenu, systemMenu: null },
-    { ...parts.streamMenu, systemMenu: null },
+    { ...parts.projectMenu, systemMenu: null },
     { label: "View", systemMenu: null, entries: [...parts.viewHistoryEntries, { kind: "separator" }, { kind: "system_items", systemItems: "full_screen" }] },
     {
       label: "Window",

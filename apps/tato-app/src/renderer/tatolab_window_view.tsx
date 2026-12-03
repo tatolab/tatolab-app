@@ -243,6 +243,7 @@ export function mountTatolabWindow(
       studioWindowModel.projectReloadRefusal.publish(null);
       backend.reloadProject(openProject.open_project.project.folder, "from_scratch").catch((rejection: unknown) => studioWindowModel.projectReloadRefusal.publish(describeBackendRejection(rejection)));
     },
+    openTheGlobalClock: () => studioWindowModel.globalClockShown.publish(true),
     holdOrReleaseTheProjectsTime: () => {
       if (statusStore === null) return;
       const timeHold = projectTimeHoldReadingOf(statusStore.readLatestStatus(), studioWindowModel.openProject.readLatest());
@@ -254,8 +255,8 @@ export function mountTatolabWindow(
     undoYourLastEdit: () => undoOrRedoTheOpenProject("undo"),
     redoYourLastUndo: () => undoOrRedoTheOpenProject("redo"),
     createAStream: () => studioWindowModel.askForANewStreamName(),
-    renameTheShownStream: () => studioWindowModel.askAboutTheShownStream("rename_stream"),
-    deleteTheShownStream: () => studioWindowModel.askAboutTheShownStream("delete_stream"),
+    renameTheSelectedStream: () => studioWindowModel.askAboutTheSelectedStream("rename_stream"),
+    deleteTheSelectedStream: () => studioWindowModel.askAboutTheSelectedStream("delete_stream"),
     closeTheShownStreamTab: () => {
       const shownStreamTab = studioWindowModel.activeStreamTab.readLatest();
       if (shownStreamTab !== null) studioWindowModel.closeStreamTab(shownStreamTab.stream);
@@ -479,7 +480,8 @@ export function mountTatolabWindow(
       return;
     }
     if (key === PROJECT_TIME_HOLD_KEY && keyboardEvent.shiftKey && !keyboardEvent.altKey) {
-      if (studioWindowModel.studioLayout.readLatest() === null || studioWindowModel.isADialogShownOverTheStreamTabs()) return;
+      // The global clock's own dialog leaves its shortcut working, so the person can try it there.
+      if (studioWindowModel.studioLayout.readLatest() === null || (studioWindowModel.isADialogShownOverTheStreamTabs() && !studioWindowModel.globalClockShown.readLatest())) return;
       keyboardEvent.preventDefault();
       studioMenuBarCommands.holdOrReleaseTheProjectsTime();
       return;

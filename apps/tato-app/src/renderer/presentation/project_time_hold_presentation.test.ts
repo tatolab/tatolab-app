@@ -1,23 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { NO_STREAM_LOADED_TO_HOLD_THE_TIME_OF_REASON, presentProjectTimeHold, pressingTheControlHoldsTheTime, projectTimeHoldOf } from "./project_time_hold_presentation";
+import { NO_STREAM_LOADED_TO_HOLD_THE_TIME_OF_REASON, presentGlobalClock, pressingTheControlHoldsTheTime, projectTimeHoldOf } from "./project_time_hold_presentation";
 
-describe("the open project's time as the window says it", () => {
-  it("offers to freeze time while it carries on, says it is frozen while it is, and names what pressing does and its shortcut on each platform", () => {
-    expect(presentProjectTimeHold("not_held", "linux")).toEqual({ control: "Freeze time", is_pressed: false, command: "Freeze time", shortcut_hint: "Ctrl Shift F", tooltip: "Freeze time · Ctrl Shift F" });
-    expect(presentProjectTimeHold("held", "macos")).toEqual({ control: "Time frozen", is_pressed: true, command: "Unfreeze time", shortcut_hint: "⇧⌘F", tooltip: "Unfreeze time · ⇧⌘F" });
+describe("the open project's global clock as the window says it", () => {
+  it("offers to pause the clock while it runs, says it is paused while it is, and offers to resume it, with the shortcut on each platform", () => {
+    expect(presentGlobalClock({ kind: "can_hold", held: "not_held" }, "linux")).toEqual({ status_bar: "Global clock", state: "Running", shows_still: false, action: "Pause clock", shortcut_hint: "Ctrl Shift F" });
+    expect(presentGlobalClock({ kind: "can_hold", held: "held" }, "macos")).toEqual({ status_bar: "Global clock · paused", state: "Paused", shows_still: true, action: "Resume clock", shortcut_hint: "⇧⌘F" });
   });
 
-  it("says when only some streams' time is held, and offers to freeze it on every one", () => {
-    expect(presentProjectTimeHold("partly_held", "macos")).toEqual({ control: "Time frozen on some streams", is_pressed: false, command: "Freeze time", shortcut_hint: "⇧⌘F", tooltip: "Freeze time · ⇧⌘F" });
+  it("says when the clock is paused on only some streams, and offers to pause it on every one", () => {
+    expect(presentGlobalClock({ kind: "can_hold", held: "partly_held" }, "macos")).toMatchObject({ status_bar: "Global clock · paused on some streams", state: "Paused on some streams", shows_still: false, action: "Pause clock" });
     expect([pressingTheControlHoldsTheTime("not_held"), pressingTheControlHoldsTheTime("partly_held"), pressingTheControlHoldsTheTime("held")]).toEqual([true, true, false]);
   });
 
-  it("can hold the time once a stream of the project is loaded, and says why not before", () => {
+  it("offers nothing to press while no stream of the project is loaded, and says so", () => {
     expect(projectTimeHoldOf("held")).toEqual({ kind: "can_hold", held: "held" });
     expect(projectTimeHoldOf(null)).toEqual({ kind: "cannot_hold", because: NO_STREAM_LOADED_TO_HOLD_THE_TIME_OF_REASON });
+    expect(presentGlobalClock(projectTimeHoldOf(null), "linux")).toMatchObject({ status_bar: "Global clock", state: "No stream is running yet", action: null });
   });
 
-  it("never words held time as playback", () => {
-    for (const held of ["not_held", "partly_held", "held"] as const) expect(Object.values(presentProjectTimeHold(held, "macos")).join(" ")).not.toMatch(/Play|Pause|Stop|Resume/);
+  it("never says the clock stops anything", () => {
+    for (const held of ["not_held", "partly_held", "held"] as const) expect(Object.values(presentGlobalClock({ kind: "can_hold", held }, "macos")).join(" ")).not.toMatch(/Stop|Play/);
   });
 });

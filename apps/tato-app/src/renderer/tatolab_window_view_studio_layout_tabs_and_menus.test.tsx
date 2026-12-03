@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ProjectTransaction } from "../shared/tatolab_backend_contract";
 import { mockStreamIdOf } from "../../mock/mock_stream_fixtures";
-import { mountedWindowOverTheMock, textOf, pressAsAPointerDoes, systemMenuBarOverTheMock, chooseFromTheMenuBar, PULSE_STAGE_FOLDER, CAMERA_PROJECT, PULSE_STAGE_MAIN_STREAM, coreViewPage, inTheCoreView, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, AREAS_OF_THE_EDIT_LAYOUT, areaIdsShown, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests } from "./tatolab_window_view_test_support";
+import { mountedWindowOverTheMock, textOf, pressAsAPointerDoes, systemMenuBarOverTheMock, chooseFromTheMenuBar, chooseFromTheMenuBarSubmenu, PULSE_STAGE_FOLDER, CAMERA_PROJECT, PULSE_STAGE_MAIN_STREAM, coreViewPage, inTheCoreView, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, AREAS_OF_THE_EDIT_LAYOUT, areaIdsShown, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests } from "./tatolab_window_view_test_support";
 
 // Monaco left in the page listens on the document's body and rejects on events of every later test, so
 // Code's editor here says Monaco didn't load; the code pane's text and saves are tested beside it.
@@ -183,35 +183,44 @@ describe("the studio", () => {
     expect(streamTabs.getAllByRole("tab").map((tab) => tab.getAttribute("aria-selected"))).toEqual(["true"]);
   });
 
-  it("freezes the open project's time from its one control in the title row, says so in words, and unfreezes it from the same control, the Stream menu and Ctrl Shift F, every node still running", async () => {
+  it("pauses and resumes the open project's global clock from its dialog, which the status bar's Global clock and Project › Global clock (experimental)… open, and from Ctrl Shift F, every node still running", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux");
-    const timeHoldControl = () => document.querySelector<HTMLElement>("[data-studio-title-row] [data-studio-time-hold]") ?? expect.unreachable("no time control in the title row");
-    const timeHoldShown = () => [timeHoldControl().getAttribute("data-studio-time-hold"), timeHoldControl().textContent, timeHoldControl().getAttribute("aria-pressed")];
-    await waitFor(() => expect(timeHoldShown()).toEqual(["not_held", "Freeze time", "false"]));
-    expect(document.querySelector("[data-studio-status-bar] [data-studio-time-hold]")).toBeNull();
+    const globalClockButton = () => document.querySelector<HTMLElement>("[data-studio-status-bar] [data-studio-status-bar-global-clock]") ?? expect.unreachable("no Global clock in the status bar");
+    const globalClockDialog = () => document.querySelector<HTMLElement>("[data-global-clock-dialog]");
+    const clockShown = () => [textOf("[data-global-clock-state]"), document.querySelector("[data-global-clock-face]")?.getAttribute("data-global-clock-face"), textOf("[data-global-clock-action]"), globalClockButton().textContent];
+    await waitFor(() => expect(globalClockButton().textContent).toBe("Global clock"));
+    expect(document.querySelector("[data-studio-title-row] [data-studio-time-hold]")).toBeNull();
 
-    fireEvent.click(timeHoldControl());
-    await waitFor(() => expect(timeHoldShown()).toEqual(["held", "Time frozen", "true"]));
-    // Held time is a fact about the clock: the outliner still lists the project's stream, and no player, Play, Pause or Stop shows.
-    expect(document.body.textContent).not.toMatch(/\b(Play|Pause|Paused|Stop|Stopped|Resume)\b/);
-
-    await chooseFromTheMenuBar("Stream", /^Unfreeze time/);
-    await waitFor(() => expect(timeHoldShown()).toEqual(["not_held", "Freeze time", "false"]));
+    fireEvent.click(globalClockButton());
+    await waitFor(() => expect(globalClockDialog()).not.toBeNull());
+    expect(textOf("[data-global-clock-dialog]")).toContain("Experimental");
+    expect(textOf("[data-global-clock-dialog]")).toContain("Cameras and other live sources keep streaming");
+    await waitFor(() => expect(clockShown()).toEqual(["Running", "running", "Pause clock", "Global clock"]));
+    fireEvent.click(screen.getByRole("button", { name: "Pause clock" }));
+    await waitFor(() => expect(clockShown()).toEqual(["Paused", "still", "Resume clock", "Global clock · paused"]));
+    // The clock's dialog leaves its own shortcut working.
+    fireEvent.keyDown(document, { key: "F", ctrlKey: true, shiftKey: true });
+    await waitFor(() => expect(clockShown()).toEqual(["Running", "running", "Pause clock", "Global clock"]));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(globalClockDialog()).toBeNull());
 
     fireEvent.keyDown(document, { key: "F", ctrlKey: true, shiftKey: true });
-    await waitFor(() => expect(timeHoldShown()).toEqual(["held", "Time frozen", "true"]));
-    fireEvent.keyDown(document, { key: "F", ctrlKey: true, shiftKey: true });
-    await waitFor(() => expect(timeHoldShown()).toEqual(["not_held", "Freeze time", "false"]));
-    await chooseFromTheMenuBar("Stream", /^Freeze time/);
-    await waitFor(() => expect(timeHoldShown()).toEqual(["held", "Time frozen", "true"]));
+    await waitFor(() => expect(globalClockButton().textContent).toBe("Global clock · paused"));
+    await chooseFromTheMenuBar("Project", /^Global clock \(experimental\)…/);
+    await waitFor(() => expect(clockShown()).toEqual(["Paused", "still", "Resume clock", "Global clock · paused"]));
+    fireEvent.click(screen.getByRole("button", { name: "Resume clock" }));
+    await waitFor(() => expect(clockShown()).toEqual(["Running", "running", "Pause clock", "Global clock"]));
+    // Pausing the clock is a fact about time: the outliner still lists the project's stream, and nothing offers to stop it.
+    expect(document.body.textContent).not.toMatch(/\b(Stop|Stopped|Play)\b/);
   });
 
-  it("on Linux, makes a stream from Stream › New stream… and opens its tab, renames it, and deletes it once the question naming it is answered", async () => {
+  it("on Linux, makes a stream from Project › Stream › New stream… and opens its tab, renames it once it is selected in the outliner, and deletes it once the question naming it is answered", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux");
     const streamTabNames = () => within(screen.getByRole("tablist", { name: "Open streams" })).getAllByRole("tab").map((tab) => tab.textContent);
+    const outlinerRowNamed = (name: string) => [...coreViewPage("outliner").querySelectorAll<HTMLElement>("[data-outliner] [data-tree-row-id]")].find((row) => row.textContent === name);
     await waitFor(() => expect(streamTabNames()).toEqual(["main"]));
 
-    await chooseFromTheMenuBar("Stream", /^New stream…/);
+    await chooseFromTheMenuBarSubmenu("Project", "Stream", /^New stream…/);
     const newStreamName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"new_stream\"] [data-naming-dialog-name]") ?? expect.unreachable("no New stream dialog"));
     fireEvent.change(newStreamName, { target: { value: "  " } });
     fireEvent.keyDown(newStreamName, { key: "Enter" });
@@ -222,18 +231,25 @@ describe("the studio", () => {
     await waitFor(() => expect(streamTabNames()).toEqual(["main", "Lobby preview"]));
     await waitFor(() => expect(coreViewPage("outliner").querySelector("[data-tree-row-current]")?.textContent).toBe("Lobby preview"));
 
-    await chooseFromTheMenuBar("Stream", /^Rename stream…/);
+    const projectMenuTrigger = document.querySelector<HTMLElement>("[data-studio-menu=\"Project\"]") ?? expect.unreachable("no Project menu");
+    pressAsAPointerDoes(projectMenuTrigger);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Stream" }));
+    expect((await screen.findByRole("menuitem", { name: /^Rename stream…/ })).getAttribute("aria-disabled")).toBe("true");
+    pressAsAPointerDoes(projectMenuTrigger);
+    await waitFor(() => expect(screen.queryByRole("menuitem", { name: /^Rename stream…/ })).toBeNull());
+    fireEvent.click(outlinerRowNamed("Lobby preview") ?? expect.unreachable("no Lobby preview row"));
+    await chooseFromTheMenuBarSubmenu("Project", "Stream", /^Rename stream…/);
     const newName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"rename_stream\"] [data-naming-dialog-name]") ?? expect.unreachable("no Rename stream dialog"));
     expect(newName.value).toBe("Lobby preview");
     fireEvent.change(newName, { target: { value: "Lobby loop" } });
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
     await waitFor(() => expect(streamTabNames()).toEqual(["main", "Lobby loop"]));
 
-    await chooseFromTheMenuBar("Stream", /^Delete stream…/);
+    await chooseFromTheMenuBarSubmenu("Project", "Stream", /^Delete stream…/);
     await waitFor(() => expect(textOf("[data-delete-stream-dialog]")).toContain("Delete “Lobby loop”?"));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(streamTabNames()).toEqual(["main"]));
-    expect(document.querySelector(`[data-outliner-row-name="Lobby loop"]`)).toBeNull();
+    expect(outlinerRowNamed("Lobby loop")).toBeUndefined();
   });
 
   it("says in the runtime's words why New stream made no stream, and keeps the dialog open", async () => {
@@ -242,7 +258,7 @@ describe("the studio", () => {
         throw "create_stream failed: streams/lobby_preview.json already holds a stream asset";
       },
     });
-    await chooseFromTheMenuBar("Stream", /^New stream…/);
+    await chooseFromTheMenuBarSubmenu("Project", "Stream", /^New stream…/);
     const newStreamName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-naming-dialog-name]") ?? expect.unreachable("no New stream dialog"));
     fireEvent.change(newStreamName, { target: { value: "Lobby preview" } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
@@ -283,23 +299,23 @@ describe("the studio", () => {
     expect(shownTabName()).toBe("camera");
   });
 
-  it("on macOS, offers the Stream menu in the system menu bar with ⌘W, ⇧⌘T, ⌃Tab and ⌃⇧Tab, its tab entries unavailable until there is a tab to act on", async () => {
+  it("on macOS, offers the Project menu in the system menu bar, its Stream submenu renaming and deleting only a stream selected in the outliner, and no tab entries", async () => {
     const { backendChanges, menusShownLast, chooseFromTheSystemMenuBar } = systemMenuBarOverTheMock();
     await mountedWindowOverTheMock("state=running", backendChanges);
     await waitFor(() => expect(within(screen.getByRole("tablist", { name: "Open streams" })).getAllByRole("tab")).toHaveLength(1));
-    const streamMenu = () => menusShownLast().find((menu) => menu.label === "Stream") ?? expect.unreachable("no Stream menu");
-    const streamEntry = (label: string) => streamMenu().entries.find((entry) => entry.kind === "command" && entry.label === label) ?? expect.unreachable(`no ${label}`);
-    await waitFor(() => expect(streamEntry("Close tab")).toMatchObject({ shortcut_hint: "⌘W", unavailable_because: null }));
-    expect(streamEntry("New stream…")).toMatchObject({ shortcut_hint: null, unavailable_because: null });
-    expect(streamEntry("Reopen closed tab")).toMatchObject({ shortcut_hint: "⇧⌘T", unavailable_because: "No tab has been closed" });
-    expect(streamEntry("Next tab")).toMatchObject({ shortcut_hint: "⌃Tab" });
-    expect(streamEntry("Previous tab")).toMatchObject({ shortcut_hint: "⌃⇧Tab" });
+    const projectMenu = () => menusShownLast().find((menu) => menu.label === "Project") ?? expect.unreachable("no Project menu");
+    const streamEntry = (label: string) => {
+      const streamSubmenu = projectMenu().entries.find((entry) => entry.kind === "submenu" && entry.label === "Stream");
+      return (streamSubmenu?.kind === "submenu" ? streamSubmenu.entries.find((entry) => entry.kind === "command" && entry.label === label) : undefined) ?? expect.unreachable(`no ${label}`);
+    };
+    await waitFor(() => expect(streamEntry("New stream…")).toMatchObject({ shortcut_hint: null, unavailable_because: null }));
+    expect(streamEntry("Rename stream…")).toMatchObject({ unavailable_because: "Select a stream in the Outliner first" });
+    expect(JSON.stringify(menusShownLast())).not.toMatch(/Close tab|Reopen closed tab|Next tab|Previous tab/);
 
-    chooseFromTheSystemMenuBar("Stream › Close tab");
-    await waitFor(() => expect(streamEntry("Reopen closed tab")).toMatchObject({ unavailable_because: null }));
-    expect(streamEntry("Close tab")).toMatchObject({ unavailable_because: "Open a stream's tab first" });
-    chooseFromTheSystemMenuBar("Stream › New stream…");
-    await waitFor(() => expect(document.querySelector("[data-name-form-dialog=\"new_stream\"]")).not.toBeNull());
+    fireEvent.click(await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`)));
+    await waitFor(() => expect(streamEntry("Rename stream…")).toMatchObject({ unavailable_because: null }));
+    chooseFromTheSystemMenuBar("Project › Stream › Rename stream…");
+    await waitFor(() => expect((document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"rename_stream\"] [data-naming-dialog-name]") ?? expect.unreachable("no Rename stream dialog")).value).toBe("main"));
   });
 
   it("applies the saved presets with ⌘1 to ⌘9 in their order, and leaves the layout as it is on a digit with no preset", async () => {
@@ -463,7 +479,7 @@ describe("the studio", () => {
     await theAreasShownAre(AREAS_OF_THE_EDIT_LAYOUT);
     const titleRow = document.querySelector<HTMLElement>("[data-studio-title-row]") ?? expect.unreachable("no title row");
     expect(within(titleRow).queryByRole("button", { name: /Play|Pause|Stop|Resume/ })).toBeNull();
-    expect([...document.querySelectorAll<HTMLElement>("[data-studio-menu]")].map((menu) => menu.dataset.studioMenu)).toEqual(["File", "Edit", "Add", "Stream", "Window", "Help"]);
+    expect([...document.querySelectorAll<HTMLElement>("[data-studio-menu]")].map((menu) => menu.dataset.studioMenu)).toEqual(["File", "Edit", "Add", "Project", "Window", "Help"]);
 
     expect(fireEvent.keyDown(document, { key: "F5" })).toBe(true);
     expect(fireEvent.keyDown(document, { key: "F5", shiftKey: true })).toBe(true);
@@ -520,7 +536,7 @@ describe("the studio", () => {
       ["File", null],
       ["Edit", null],
       ["Add", null],
-      ["Stream", null],
+      ["Project", null],
       ["View", null],
       ["Window", "window"],
       ["Help", "help"],

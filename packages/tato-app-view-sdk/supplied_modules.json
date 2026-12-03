@@ -25,6 +25,7 @@
   { "name": "@tatolab/tato-app-view-sdk/design_system/dialog_over_the_window", "served_file": "design_system/dialog_over_the_window.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/document_tabs", "served_file": "design_system/document_tabs.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/empty_state", "served_file": "design_system/empty_state.js", "imports_no_library": false },
+  { "name": "@tatolab/tato-app-view-sdk/design_system/explanation_dialog", "served_file": "design_system/explanation_dialog.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/expanding_search_field", "served_file": "design_system/expanding_search_field.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/failure_banner", "served_file": "design_system/failure_banner.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/file_text_chooser_button", "served_file": "design_system/file_text_chooser_button.js", "imports_no_library": false },

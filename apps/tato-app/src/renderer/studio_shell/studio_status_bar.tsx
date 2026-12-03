@@ -2,8 +2,8 @@ import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { ProgressMeter } from "@tatolab/tato-app-view-sdk/design_system/progress_meter";
-import { StatusBarPanelButton } from "@tatolab/tato-app-view-sdk/design_system/status_bar_panel_button";
-import { TriangleAlert } from "lucide-react";
+import { StatusBarButton, StatusBarPanelButton } from "@tatolab/tato-app-view-sdk/design_system/status_bar_panel_button";
+import { Clock, TriangleAlert } from "lucide-react";
 import type { ProjectTransactionsReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { RuntimeOfAnotherAge, TatolabStatus } from "../../shared/tatolab_backend_contract";
 import {
@@ -212,13 +212,16 @@ function RuntimeOfAnotherAgePanelButton({ words, runtimeOfAnotherAge }: { words:
   );
 }
 
-/** The studio's foot: the warnings that hold, the runtime and where it runs, what downloads or installs, and the project's last edit and who made it. */
+/** The studio's foot: the warnings that hold, the runtime and where it runs, what downloads or installs, the open project's global clock, and the project's last edit and who made it. */
 export function StudioStatusBar({
   viewHostServices,
   projectFolder,
+  globalClock,
 }: {
   viewHostServices: StudioViewHostServices;
   projectFolder: string | null;
+  /** The status bar's Global clock: its words and what pressing it does; `null` while no project is open. */
+  globalClock: { words: string; onPressed: () => void } | null;
 }) {
   const status = useTatolabStatus();
   const runtimeDescription = useRuntimeDescriptionReading();
@@ -242,6 +245,9 @@ export function StudioStatusBar({
         </span>
       )}
       <StudioActivityPanelButton status={status} />
+      {globalClock !== null && (
+        <StatusBarButton words={globalClock.words} icon={<Clock className="size-3" strokeWidth={1.75} aria-hidden />} onPressed={globalClock.onPressed} data-studio-status-bar-global-clock="" />
+      )}
       <span className="flex-1" />
       {words.last_edit !== null && <span data-studio-status-bar-last-edit="">{words.last_edit}</span>}
     </footer>
