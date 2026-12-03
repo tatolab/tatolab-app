@@ -7,7 +7,7 @@ import type { TatolabViewManifest, ViewDeclaredPort } from "@tatolab/tato-app-vi
 import { setNodeInputValueAction } from "@tatolab/tato-app-view-sdk/pin_model/input_value_actions";
 import { wiringOfTheInput, type InputWiring } from "@tatolab/tato-app-view-sdk/pin_model/input_wiring";
 import { graphAddressOfTheStreamsOwnLevel } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
-import { jsonObjectMembersOf, type JsonValue, type StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { jsonObjectMembersOf, type JsonValue, type StreamGraphAction, type StreamInputValuesReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { nodeTitle } from "@tatolab/tato-app-core-views/shared/node_words";
 import type { StreamGraph, StreamGraphNode, StudioViewNodeAddress } from "./studio_view_contract";
 
@@ -41,13 +41,26 @@ export function studioViewInputWiring(stream: string, graph: StreamGraph, viewNo
 }
 
 /**
- * The settings `manifest` declares as the view node `viewNode` holds them: the value its graph document holds for each setting's input,
- * by name, a setting it holds none for left out to read its default; `undefined` for a view that declares no settings.
+ * Each setting `manifest` declares as `viewNode` holds it in its input of that name: the value the runtime announced last in
+ * `valuesReadNow`, by input, where it announced one since the graph was read, otherwise the graph's; absent where it holds none.
  */
-export function settingsTheViewNodeHolds(manifest: Pick<TatolabViewManifest, "settings">, viewNode: Pick<StreamGraphNode, "input_values">): JsonValue | undefined {
+export function settingsTheViewNodeHolds(manifest: Pick<TatolabViewManifest, "settings">, viewNode: Pick<StreamGraphNode, "input_values">, valuesReadNow: ReadonlyMap<string, JsonValue> = new Map()): JsonValue | undefined {
   if (manifest.settings === undefined) return undefined;
-  const valuesByInput = jsonObjectMembersOf(viewNode.input_values);
+  const valuesByInput = { ...jsonObjectMembersOf(viewNode.input_values), ...Object.fromEntries(valuesReadNow) };
   return Object.fromEntries(Object.keys(manifest.settings.properties).flatMap((settingName) => (Object.hasOwn(valuesByInput, settingName) ? [[settingName, valuesByInput[settingName]]] : [])));
+}
+
+/** What `reading` makes of `held`, the value each input of the stream's own level reads by node id and input, whole inputs only: every value anew, or one changed. */
+export function inputValuesReadNow(held: ReadonlyMap<string, ReadonlyMap<string, JsonValue>>, reading: StreamInputValuesReading): ReadonlyMap<string, ReadonlyMap<string, JsonValue>> {
+  const values = reading.kind === "values" ? new Map<string, Map<string, JsonValue>>() : new Map([...held].map(([nodeId, byInput]) => [nodeId, new Map(byInput)]));
+  for (const { level, node_id: nodeId, input, member, value_read: valueRead } of reading.kind === "values" ? reading.values : [reading.change]) {
+    if (level.length > 0 || member !== null) continue;
+    const byInput = values.get(nodeId) ?? new Map<string, JsonValue>();
+    if (valueRead.value === null) byInput.delete(input);
+    else byInput.set(input, valueRead.value);
+    values.set(nodeId, byInput);
+  }
+  return values;
 }
 
 /** A set of the input of each setting whose value `settings` changes from `settingsHeld`, on the view node at `viewNode`, in the settings' order; none where nothing changed. */

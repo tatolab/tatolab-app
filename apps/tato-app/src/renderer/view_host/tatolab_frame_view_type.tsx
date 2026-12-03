@@ -17,7 +17,7 @@ import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_li
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { JsonValue, StopWatching, StreamGraph, StreamGraphNode, StreamGraphReading, StreamTabAddress, StudioViewHostServices, StudioViewNodeAddress, StudioViewTypeSource } from "./studio_view_contract";
 import type { InputWiring } from "@tatolab/tato-app-view-sdk/pin_model/input_wiring";
-import { nodeShownByTheArea, nodesOfTheStudioViewType, settingsTheViewNodeHolds, studioViewInputWiring, studioViewNodeAddressOf } from "./studio_view_node_wiring";
+import { inputValuesReadNow, nodeShownByTheArea, nodesOfTheStudioViewType, settingsTheViewNodeHolds, studioViewInputWiring, studioViewNodeAddressOf } from "./studio_view_node_wiring";
 import { type RegisteredStudioViewType, type StudioAreaNodeShown, type StudioAreaOfTheView } from "./studio_view_type_registry";
 import { TatolabViewBridge, type TatolabViewAreaServices } from "./tatolab_view_bridge";
 import { WatchedStudioValue } from "./watched_studio_value";
@@ -156,6 +156,9 @@ function TatolabNodeViewOfTheTab({ streamTab, ...view }: TatolabViewOfAnArea & {
   const watchTheTabsGraph = useCallback((listener: (reading: StreamGraphReading) => void): StopWatching => hostServices.watchStreamGraph(stream, listener), [hostServices, stream]);
   const graphReading = useViewReading(watchTheTabsGraph);
   const openProject = useViewReading(hostServices.watchOpenProject);
+  // A setting set on the node reaches the graph reading only when the graph is read again, so the values the runtime announces since are read beside it.
+  const [valuesReadNow, setValuesReadNow] = useState<ReadonlyMap<string, ReadonlyMap<string, JsonValue>>>(new Map());
+  useEffect(() => hostServices.watchStreamInputValues(stream, (reading) => setValuesReadNow((held) => inputValuesReadNow(held, reading))), [hostServices, stream]);
   if (graphReading === null) {
     return (
       <TatolabViewWaiting>
@@ -187,7 +190,7 @@ function TatolabNodeViewOfTheTab({ streamTab, ...view }: TatolabViewOfAnArea & {
           {...view}
           inputWiring={studioViewInputWiring(streamTab.stream, graphReading.graph, viewNode, manifest.inputs)}
           viewNode={studioViewNodeAddressOf(projectFolder, graphReading.graph, viewNode, streamTab.display_name)}
-          settingsHeld={settingsTheViewNodeHolds(manifest, viewNode)}
+          settingsHeld={settingsTheViewNodeHolds(manifest, viewNode, valuesReadNow.get(viewNode.id))}
         />
       </div>
       <StudioAreaShowsLine data-node-view-shows={viewNode.id}>
