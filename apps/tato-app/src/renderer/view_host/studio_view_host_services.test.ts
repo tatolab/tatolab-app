@@ -135,7 +135,6 @@ test("a view reads an asset's preview picture of the window's open project, a re
   expect(readsAsked).toBe(2);
 });
 
-/** Gallery Wall's main stream, playing or held stopped. */
 /** A backend recording each project action asked of it, in order, each answered by `answerOf`. */
 function aProjectRecoveryRecording(answerOf: (action: string) => Promise<void> = async () => undefined) {
   const asked: string[] = [];

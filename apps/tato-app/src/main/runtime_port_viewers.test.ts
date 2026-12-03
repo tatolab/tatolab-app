@@ -598,12 +598,11 @@ test("a_reload_of_the_stream_reopens_its_port_once_the_runtime_lists_it_without_
   expect(channelReaders).toHaveLength(2);
 });
 
-test("a_reload_listed_closing_then_preparing_reopens_the_port_once", async () => {
+test("a_reload_listed_preparing_then_running_reopens_the_port_once", async () => {
   const { runtimePortViewers, waits } = harness();
   const windowShowingPortViewers = new FakeWindowShowingPortViewers();
   await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers);
 
-  runtimePortViewers.noticeStatus({ streams: [listedStudioStream("closing", "action-reload")] });
   runtimePortViewers.noticeStatus({ streams: [listedStudioStream("preparing", "action-reload")] });
   runtimePortViewers.noticeStatus({ streams: [listedStudioStream("running", null)] });
 

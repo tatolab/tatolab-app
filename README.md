@@ -1,8 +1,8 @@
 # Tato Studio
 
 Tato Studio, made by Tatolab LLC, is the desktop app for the [Tatolab](https://tatolab.com) runtime, on macOS and Linux: a menu-bar (tray) app
-with a window. The window lists the streams the Tatolab runtime (`tatolabd`) holds as they start
-and stop, and shows each stream's graph and logs. The app runs the runtime it carries as its own
+with a window. The window lists the streams the Tatolab runtime (`tatolabd`) holds as they load,
+run and close, and shows each stream's graph and logs. The app runs the runtime it carries as its own
 child process, the way an editor runs a language server: it starts it when the app opens and no
 runtime answers, starts it again after it exits (waiting 1 second, doubling up to 30), and stops it
 when the app quits. A runtime that already answers, such as one the `tatolab` CLI started, is used
@@ -29,17 +29,16 @@ projects the runtime's `list_dependencies` says it imports, adds one from a fold
 edited since the copy, and takes one out with `remove_dependency`. Every window shares the one runtime. It reads
 everything from the runtime's local API: each project's name from `list_assets`, `list_streams`, `logs` and `graph` over `POST /control`, with changes pushed over `/control/ws`, and
 the machine's name from `describe_runtime`. A project is open or closed, and an open one runs. Opening a
-project's window opens it with `open_project` when the runtime holds it closed, closes it with
-`close_project` and opens it again when another client left a stream of it stopped or paused, and
+project's window opens it with `open_project` when the runtime holds it closed, and
 reloads it with `reload_project` while a stream of it has failed. The removal of a whole project queues
-`remove_project`, then the window shows each stream `stopping` at each step the runtime lists until
+`remove_project`, then the window shows each stream `closing` at each step the runtime lists until
 it settles. Closing a project's window closes the project with `close_project`; while the runtime
 holds it open, the window asks first: Close Project closes the project, then its window, and Cancel
 keeps both. New project and Import project queue `create_project` and `open_project`, File › Reload
-project queues `reload_project`, which leaves a stream another client held as it is (`open_project` on a closed one), and saving a node's
+project queues `reload_project` (`open_project` on a closed one), and saving a node's
 Python file reloads an open project the same way; the window follows each load with
 `describe_stream_action` until it ends. Cancel ends an action early with `cancel_stream_action`,
-on a stream the listing shows `preparing` or `stopping`, on a Reload, and on a New project or
+on a stream the listing shows `preparing` or `closing`, on a Reload, and on a New project or
 Import project, and shows the runtime's refusal in its own words. A stream's Logs tab reads its project's log with `logs`,
 narrowed to the stream or showing the whole project; a project's page lists its streams and reads
 its whole log, narrowed to one stream or one action. The window frames only its core views' pages (Stream graph, Outliner, Library, Properties, History, Node visualizer, Code and Transactions): its content

@@ -25,7 +25,7 @@ test("closing_a_project_queues_close_project_with_its_folder_and_a_closed_one_is
   expect(failureOf(await server.run(closeProject("/tmp/tatolab-proof-projects/lobby")))).toMatchObject({
     _tag: "RuntimeRefused",
     words:
-      "Runtime error: the project in /tmp/tatolab-proof-projects/lobby is not open, so there is none to close. Loaded: hallways-main-80cbae, pattern-main-32fee2. Recorded: hallways-main-80cbae, lobby-main-298da3 (closed), pattern-main-32fee2 (stopped)",
+      "Runtime error: the project in /tmp/tatolab-proof-projects/lobby is not open, so there is none to close. Loaded: hallways-main-80cbae, pattern-main-32fee2. Recorded: hallways-main-80cbae, lobby-main-298da3 (closed), pattern-main-32fee2 (failed)",
   });
   expect(controlOperationCallsReceivedBy(server)).toEqual([
     ["close_project", { project_directory: "/tmp/tatolab-proof-projects/lobby" }],
