@@ -173,10 +173,10 @@ function AreaArrangementItems({ area, sources }: { area: StudioArea; sources: St
   );
 }
 
-/** Where a frame's header row starts before the view-type menu is measured: an area header's height, with no inset. */
+/** Where a frame's header row starts before the name tab is measured: an area header's height, with no inset. */
 const HEADER_ROW_BEFORE_IT_IS_MEASURED: ViewHeaderRow = { leading_inset_px: 0, height_px: 30 };
 
-/** One area: the view's own frame under the view-type menu, or why it shows none; a view that fails to draw says why there and nowhere else. */
+/** One area: the view's own frame under the name tab, or why it shows none; a view that fails to draw says why there and nowhere else. */
 function StudioAreaView({ area, sources }: { area: StudioArea; sources: StudioWindowSources }) {
   const projectStudioViews = useWatchedStudioValue(sources.viewTypeRegistry.projectStudioViews);
   useWatchedStudioValue(sources.viewTypeRegistry.developerMode);
@@ -287,33 +287,9 @@ function openProjectTitleInTheTitleRow(openProject: OpenProjectReading): string 
   return "";
 }
 
-/** The id of the layout's area that holds `element`, or `null` outside every area. */
-function areaIdHolding(element: Element | null): string | null {
-  return element?.closest("[data-studio-area]")?.getAttribute("data-studio-area") ?? null;
-}
-
-/**
- * Marks the area whose view's frame the person goes into: the window loses the focus to the frame, which is then the focused
- * element, as a press inside a frame reaches the window by no other event.
- */
-function useTheAreaAViewFrameTakesIsFocused(model: StudioWindowSources["model"]): void {
-  useEffect(() => {
-    const focusTheAreaOfTheFocusedFrame = () => {
-      queueMicrotask(() => {
-        const focused = document.activeElement;
-        const areaId = focused instanceof HTMLIFrameElement ? areaIdHolding(focused) : null;
-        if (areaId !== null) model.focusArea(areaId);
-      });
-    };
-    window.addEventListener("blur", focusTheAreaOfTheFocusedFrame);
-    return () => window.removeEventListener("blur", focusTheAreaOfTheFocusedFrame);
-  }, [model]);
-}
-
 /** The studio: its menus in a row of their own on Linux (in the system menu bar on macOS), the open streams' tabs in the title row under them, which names the project on macOS, then the layout's areas; or the Projects window, with no menus of its own on Linux, while no project is open or File › Projects shows it. */
 export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
   const { model, platform, commands, systemMenuBar } = sources;
-  useTheAreaAViewFrameTakesIsFocused(model);
   const status = useTatolabStatus();
   const openProject = useWatchedStudioValue(model.openProject);
   const studioLayout = useWatchedStudioValue(model.studioLayout);

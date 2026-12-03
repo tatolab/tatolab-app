@@ -207,6 +207,15 @@ export function StudioAreaNameTab({
   );
 }
 
+/** A quiet line along the bottom of an area, under the view it shows, saying what that view shows; the view above keeps all its room for its own tools. */
+export function StudioAreaShowsLine({ children, ...controlDataAttributes }: { children: ReactNode } & ControlDataAttributes) {
+  return (
+    <p className={cn("truncate border-t border-studio-area-outline px-3 py-0.5 text-xs text-fg-2", STUDIO_AREA_HEADER_BAR_SURFACE_CLASS_NAMES)} {...controlDataAttributes}>
+      {children}
+    </p>
+  );
+}
+
 /**
  * What an area shows, at the top of its menu: `words` naming it, a menu row the keyboard and a screen reader reach though it
  * cannot be chosen, then a choice among `choices` when there are several and `onChosen` is given, and a separator under them.

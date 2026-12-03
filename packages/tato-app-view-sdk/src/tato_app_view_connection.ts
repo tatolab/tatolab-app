@@ -128,7 +128,7 @@ export interface TatoAppViewConnection {
   watchSettings(listener: (settings: ViewSettings) => void): StopWatching;
   /** The file or port the view's area was opened on, at once and again whenever the area is opened on another. */
   watchOpenedOn(listener: (openedOn: ViewOpenedOn) => void): StopWatching;
-  /** Where the view's own header row lies in its frame, after Studio's view-type menu, at once and on each change. */
+  /** Where the view's own header row lies in its frame, after Studio's name tab, at once and on each change. */
   watchHeaderRow(listener: (headerRow: ViewHeaderRow) => void): StopWatching;
   /** Whether the view's area fills the window now, at once and on each change; never `true` outside a layout. */
   watchAreaExpansion(listener: (isExpanded: boolean) => void): StopWatching;

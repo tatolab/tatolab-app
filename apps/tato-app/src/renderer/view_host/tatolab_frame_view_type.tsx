@@ -8,7 +8,7 @@ import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_re
 import { VIEW_PORT_HANDOVER, type TatolabViewManifest } from "@tatolab/tato-app-view-sdk";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ListedStudioView } from "../../shared/tatolab_backend_contract";
-import { StudioAreaHeaderRowOfAWaitingView, StudioAreaMenuShows } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
+import { StudioAreaHeaderRowOfAWaitingView, StudioAreaMenuShows, StudioAreaShowsLine } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { Plus } from "lucide-react";
 import { nodeTitle } from "@tatolab/tato-app-core-views/shared/node_words";
@@ -139,7 +139,7 @@ export function TheTabsGraphNotRead({
   );
 }
 
-/** What a `node` view's area shows while there is no node to show: a header row of its own, under the view-type menu, over why, on the viewer's flat colour. */
+/** What a `node` view's area shows while there is no node to show: a header row of its own, under the name tab, over why, on the viewer's flat colour. */
 export function TatolabViewWaiting({ children }: { children: ReactNode }) {
   return (
     <div className="flex size-full flex-col">
@@ -180,13 +180,20 @@ function TatolabNodeViewOfTheTab({ streamTab, ...view }: TatolabViewOfAnArea & {
     );
   }
   return (
-    <TatolabViewFrame
-      key={viewNode.id}
-      {...view}
-      inputWiring={studioViewInputWiring(streamTab.stream, graphReading.graph, viewNode, manifest.inputs)}
-      viewNode={studioViewNodeAddressOf(projectFolder, graphReading.graph, viewNode, streamTab.display_name)}
-      settingsHeld={settingsTheViewNodeHolds(manifest, viewNode)}
-    />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="relative min-h-0 flex-1">
+        <TatolabViewFrame
+          key={viewNode.id}
+          {...view}
+          inputWiring={studioViewInputWiring(streamTab.stream, graphReading.graph, viewNode, manifest.inputs)}
+          viewNode={studioViewNodeAddressOf(projectFolder, graphReading.graph, viewNode, streamTab.display_name)}
+          settingsHeld={settingsTheViewNodeHolds(manifest, viewNode)}
+        />
+      </div>
+      <StudioAreaShowsLine data-node-view-shows={viewNode.id}>
+        {manifest.title} on the {nodeTitle(viewNode.name, viewNode.type)} node in {streamTab.display_name}
+      </StudioAreaShowsLine>
+    </div>
   );
 }
 

@@ -719,6 +719,8 @@ describe("the studio", () => {
     expect(viewFrame.getAttribute("allow")).toBe("camera 'none'; microphone 'none'");
     expect(viewFrame.getAttribute("src")).toMatch(/\/mock_studio_view\/picture_and_fader\/index\.html$/);
     expect(await whatTheAreaMenuSays(viewerArea, "[data-node-view-whereabouts]")).toBe("On the pictureandfader node in main");
+    expect(viewerArea.querySelector("[data-node-view-shows]")?.textContent, "what the view shows, said inside the area, not in its header").toBe("Picture and fader on the pictureandfader node in main");
+    expect(viewerArea.querySelector("[data-studio-area-header] [data-node-view-shows]")).toBeNull();
   });
 
   it("previews the open stream in the Composition layout's top area through the view node its graph holds, whatever view brings it", async () => {
@@ -729,6 +731,7 @@ describe("the studio", () => {
     expect(viewFrame.getAttribute("data-tatolab-view")).toBe(MOCK_STUDIO_VIEW_TYPE_ID);
     expect(previewArea.querySelector("[data-area-view-type-menu]")?.textContent).toContain("Preview");
     expect(await whatTheAreaMenuSays(previewArea, "[data-stream-preview-shows]")).toBe("Picture and fader on the pictureandfader node in main");
+    expect(previewArea.querySelector("[data-node-view-shows]")?.textContent).toBe("Picture and fader on the pictureandfader node in main");
   });
 
   it("says in the top area that the open stream has no view node to preview, while its graph holds none", async () => {

@@ -48,13 +48,16 @@ describe("an area's header", () => {
     expect(document.querySelectorAll("[data-studio-area-focused]")).toHaveLength(1);
   });
 
-  it("moves the mark to an area whose view's frame the person goes into, which the window sees only as losing the focus", async () => {
+  it("moves the mark to an area whose view's frame the person presses or tabs into, and on from one frame to the next", async () => {
     await mountedWindowOverTheMock("state=running", {}, undefined, true);
     const streamGraph = await waitFor(() => areaOf("stream-graph"));
-    const frame = await waitFor(() => streamGraph.querySelector<HTMLIFrameElement>("iframe") ?? expect.unreachable("no view frame in the stream graph"));
-    frame.focus();
-    expect(document.activeElement).toBe(frame);
-    window.dispatchEvent(new Event("blur"));
-    await waitFor(() => expect(streamGraph.hasAttribute("data-studio-area-focused")).toBe(true));
+    const outliner = areaOf("outliner");
+    const frameIn = (area: HTMLElement) => waitFor(() => area.querySelector<HTMLIFrameElement>("iframe[data-tatolab-view]")?.contentDocument?.body ?? expect.unreachable("no view frame drawn"));
+
+    fireEvent.pointerDown(await frameIn(streamGraph));
+    expect(streamGraph.hasAttribute("data-studio-area-focused")).toBe(true);
+    fireEvent.focusIn(await frameIn(outliner));
+    expect(outliner.hasAttribute("data-studio-area-focused")).toBe(true);
+    expect(streamGraph.hasAttribute("data-studio-area-focused")).toBe(false);
   });
 });
