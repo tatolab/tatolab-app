@@ -216,7 +216,7 @@ function RuntimeOfAnotherAgePanelButton({ words, runtimeOfAnotherAge }: { words:
 }
 
 /**
- * The open project's one control for its time: "Hold time" while it carries on, pressed and reading "Time held" while it is held, its
+ * The open project's one control for its time: "Hold time" while it carries on, pressed and reading "Time held" while it is held, "Time held on some streams" while only some are, its
  * tooltip naming what pressing it does and the shortcut; absent while no stream of the project is loaded. Every node keeps running either way.
  */
 function ProjectTimeHoldToggle({ platform, timeHold, onPressed }: { platform: TatolabPlatform; timeHold: ProjectTimeHold; onPressed: () => void }) {
@@ -229,9 +229,9 @@ function ProjectTimeHoldToggle({ platform, timeHold, onPressed }: { platform: Ta
         <ToggleChip
           words={words.control}
           mark={<Clock className="size-3" strokeWidth={1.75} aria-hidden />}
-          isOn={timeHold.held}
+          isOn={words.is_pressed}
           onToggled={onPressed}
-          data-studio-status-bar-time-hold={timeHold.held ? "held" : "carries_on"}
+          data-studio-status-bar-time-hold={timeHold.held}
         />
       }
     />

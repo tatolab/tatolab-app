@@ -250,7 +250,7 @@ describe("the studio's menus in macOS's system menu bar", () => {
 describe("the studio's Stream menu", () => {
   it("makes a stream with no shortcut, acts on the shown tab's stream, and moves between, closes and reopens tabs", () => {
     const commands = commandsCounted();
-    const menus = studioMenuBarMenus("macos", LAYOUT_WITH_NO_PRESET, { shown_stream_display_name: "main", open_tab_count: 2, has_a_closed_tab_to_reopen: true }, NO_VIEW_HISTORY, { kind: "can_hold", held: false }, UP_TO_DATE, commands);
+    const menus = studioMenuBarMenus("macos", LAYOUT_WITH_NO_PRESET, { shown_stream_display_name: "main", open_tab_count: 2, has_a_closed_tab_to_reopen: true }, NO_VIEW_HISTORY, { kind: "can_hold", held: "not_held" }, UP_TO_DATE, commands);
     const streamMenu = menus.find((menu) => menu.label === "Stream")?.entries ?? [];
     expect(streamMenu.map((entry) => (entry.kind === "separator" ? "—" : [entry.label, entry.kind, "shortcutHint" in entry ? entry.shortcutHint : null]))).toEqual([
       ["New stream…", "command", null],
@@ -316,11 +316,11 @@ describe("Back and Forward through the views the window showed", () => {
 
   it("offers Stream › Hold time with its shortcut, Release time while the open project's time is held, and dims it saying why while it can be neither", () => {
     const commands = commandsCounted();
-    const timeEntry = (platform: "linux" | "macos", timeHold: ProjectTimeHold) => entryOf(studioMenuBarMenus(platform, LAYOUT_WITH_NO_PRESET, NO_STREAM_TABS, NO_VIEW_HISTORY, timeHold, UP_TO_DATE, commands), "Stream", timeHold.kind === "can_hold" && timeHold.held ? "Release time" : "Hold time");
-    expect(timeEntry("linux", { kind: "can_hold", held: false })).toEqual({ kind: "command", label: "Hold time", shortcutHint: "Ctrl Shift H", onChosen: commands.holdOrReleaseTheProjectsTime });
-    expect(timeEntry("macos", { kind: "can_hold", held: true })).toEqual({ kind: "command", label: "Release time", shortcutHint: "⇧⌘H", onChosen: commands.holdOrReleaseTheProjectsTime });
+    const timeEntry = (platform: "linux" | "macos", timeHold: ProjectTimeHold) => entryOf(studioMenuBarMenus(platform, LAYOUT_WITH_NO_PRESET, NO_STREAM_TABS, NO_VIEW_HISTORY, timeHold, UP_TO_DATE, commands), "Stream", timeHold.kind === "can_hold" && timeHold.held === "held" ? "Release time" : "Hold time");
+    expect(timeEntry("linux", { kind: "can_hold", held: "not_held" })).toEqual({ kind: "command", label: "Hold time", shortcutHint: "Ctrl Shift H", onChosen: commands.holdOrReleaseTheProjectsTime });
+    expect(timeEntry("macos", { kind: "can_hold", held: "held" })).toEqual({ kind: "command", label: "Release time", shortcutHint: "⇧⌘H", onChosen: commands.holdOrReleaseTheProjectsTime });
     expect(timeEntry("linux", { kind: "cannot_hold", because: "No stream of the project is loaded yet" })).toEqual({ kind: "unavailable_command", label: "Hold time", shortcutHint: "Ctrl Shift H", unavailableBecause: "No stream of the project is loaded yet" });
-    const macStreamMenu = studioMenusInTheSystemMenuBar(LAYOUT_WITH_NO_PRESET, NO_STREAM_TABS, NO_VIEW_HISTORY, { kind: "can_hold", held: false }, UP_TO_DATE, commands).find((menu) => menu.label === "Stream");
+    const macStreamMenu = studioMenusInTheSystemMenuBar(LAYOUT_WITH_NO_PRESET, NO_STREAM_TABS, NO_VIEW_HISTORY, { kind: "can_hold", held: "not_held" }, UP_TO_DATE, commands).find((menu) => menu.label === "Stream");
     expect(macStreamMenu?.entries.at(-1)).toMatchObject({ kind: "command", label: "Hold time", shortcutHint: "⇧⌘H" });
   });
 });

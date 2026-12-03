@@ -38,12 +38,12 @@ describe("a project as the runtime lists its streams", () => {
     expect(projectAsListed([withLoad("closed", "loading")], PROJECT_FOLDER).running).toBe("loading");
     expect(projectAsListed([withLoad("closing", "unloading")], PROJECT_FOLDER).running).toBe("closed");
     expect(projectAsListed([withLoad("closed", "not_loaded")], PROJECT_FOLDER).running).toBe("closed");
-    expect(projectAsListed([withLoad("running", "loaded")], PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: false, time_held: false });
+    expect(projectAsListed([withLoad("running", "loaded")], PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: false, time_held: "not_held" });
   });
 
   it("reads only the streams of the project in the folder, and says when one of them failed", () => {
     const listedStreams = [listedStreamOf("/elsewhere", "running"), listedStreamOf(PROJECT_FOLDER, "running"), listedStreamOf(PROJECT_FOLDER, "failed", "broken")];
-    expect(projectAsListed(listedStreams, PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: true, time_held: false });
+    expect(projectAsListed(listedStreams, PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: true, time_held: "not_held" });
   });
 
   it("lists a project open while any stream of it is listed running, preparing or failed, and closed while each is closed or none is listed", () => {
@@ -55,18 +55,19 @@ describe("a project as the runtime lists its streams", () => {
     expect(openAsListed(listedStreamOf("/elsewhere", "failed"))).toBe(false);
   });
 
-  it("reads a project's time held while the runtime holds the time of every stream of it it holds loaded, and as neither while it holds none loaded, its running unchanged", () => {
+  it("reads a project's time held while the runtime holds the time of every stream of it it holds loaded, partly held while it holds only some, and as neither while it holds none loaded, its running unchanged", () => {
     const withTime = (streamName: string, load: "loading" | "loaded", timeHeld: boolean): ListedStream => ({
       ...listedStreamOf(PROJECT_FOLDER, load === "loaded" ? "running" : "preparing", streamName),
       condition: { load, health: "healthy", diagnostics: [] },
       time_held: timeHeld,
     });
-    expect(projectAsListed([withTime("main", "loaded", true), withTime("lobby", "loaded", true)], PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: false, time_held: true });
-    expect(projectAsListed([withTime("main", "loaded", true), withTime("lobby", "loaded", false)], PROJECT_FOLDER).time_held).toBe(false);
-    expect(projectAsListed([withTime("main", "loaded", true), withTime("lobby", "loading", false)], PROJECT_FOLDER).time_held).toBe(true);
+    expect(projectAsListed([withTime("main", "loaded", true), withTime("lobby", "loaded", true)], PROJECT_FOLDER)).toEqual({ running: "running", a_stream_has_failed: false, time_held: "held" });
+    expect(projectAsListed([withTime("main", "loaded", true), withTime("lobby", "loaded", false)], PROJECT_FOLDER).time_held).toBe("partly_held");
+    expect(projectAsListed([withTime("main", "loaded", true), withTime("lobby", "loading", false)], PROJECT_FOLDER).time_held).toBe("held");
+    expect(projectAsListed([withTime("main", "loaded", false), withTime("lobby", "loaded", false)], PROJECT_FOLDER).time_held).toBe("not_held");
     expect(projectAsListed([withTime("main", "loading", true)], PROJECT_FOLDER).time_held).toBeNull();
     expect(projectAsListed([], PROJECT_FOLDER).time_held).toBeNull();
-    expect(projectAsListed([{ ...listedStreamOf(PROJECT_FOLDER, "running"), time_held: true }], PROJECT_FOLDER).time_held).toBe(true);
+    expect(projectAsListed([{ ...listedStreamOf(PROJECT_FOLDER, "running"), time_held: true }], PROJECT_FOLDER).time_held).toBe("held");
   });
 
   it("names the loaded streams whose time holding or releasing their project's time changes, never one that is not loaded", () => {

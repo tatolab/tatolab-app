@@ -158,7 +158,7 @@ export function studioLayoutMenuEntries(platform: TatolabPlatform, layout: Studi
 
 /** Stream › Hold time, Release time while the open project's time is held, with its shortcut; dim, saying why, while it can be neither. */
 function projectTimeHoldEntry(platform: TatolabPlatform, timeHold: ProjectTimeHold, commands: StudioMenuBarCommands): StudioMenuEntry {
-  const words = presentProjectTimeHold(timeHold.kind === "can_hold" && timeHold.held, platform);
+  const words = presentProjectTimeHold(timeHold.kind === "can_hold" ? timeHold.held : "not_held", platform);
   return timeHold.kind === "can_hold"
     ? { kind: "command", label: words.command, shortcutHint: words.shortcut_hint, onChosen: commands.holdOrReleaseTheProjectsTime }
     : { kind: "unavailable_command", label: words.command, shortcutHint: words.shortcut_hint, unavailableBecause: timeHold.because };

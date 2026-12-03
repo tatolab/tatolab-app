@@ -187,7 +187,7 @@ describe("the studio", () => {
     await mountedWindowOverTheMock("state=running&platform=linux");
     const timeHoldControl = () => document.querySelector<HTMLElement>("[data-studio-status-bar-time-hold]") ?? expect.unreachable("no time hold control in the status bar");
     const timeHoldShown = () => [timeHoldControl().getAttribute("data-studio-status-bar-time-hold"), timeHoldControl().textContent, timeHoldControl().getAttribute("aria-pressed")];
-    await waitFor(() => expect(timeHoldShown()).toEqual(["carries_on", "Hold time", "false"]));
+    await waitFor(() => expect(timeHoldShown()).toEqual(["not_held", "Hold time", "false"]));
 
     fireEvent.click(timeHoldControl());
     await waitFor(() => expect(timeHoldShown()).toEqual(["held", "Time held", "true"]));
@@ -196,12 +196,12 @@ describe("the studio", () => {
     expect(document.body.textContent).not.toMatch(/\b(Play|Pause|Paused|Stop|Stopped|Resume)\b/);
 
     await chooseFromTheMenuBar("Stream", /^Release time/);
-    await waitFor(() => expect(timeHoldShown()).toEqual(["carries_on", "Hold time", "false"]));
+    await waitFor(() => expect(timeHoldShown()).toEqual(["not_held", "Hold time", "false"]));
 
     fireEvent.keyDown(document, { key: "H", ctrlKey: true, shiftKey: true });
     await waitFor(() => expect(timeHoldShown()).toEqual(["held", "Time held", "true"]));
     fireEvent.keyDown(document, { key: "H", ctrlKey: true, shiftKey: true });
-    await waitFor(() => expect(timeHoldShown()).toEqual(["carries_on", "Hold time", "false"]));
+    await waitFor(() => expect(timeHoldShown()).toEqual(["not_held", "Hold time", "false"]));
     await chooseFromTheMenuBar("Stream", /^Hold time/);
     await waitFor(() => expect(timeHoldShown()).toEqual(["held", "Time held", "true"]));
   });
