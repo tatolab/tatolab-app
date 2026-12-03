@@ -59,7 +59,7 @@ export interface StudioMenuBarCommands {
   reopenTheLastClosedStreamTab(): void;
   /** Stream › Next tab and Previous tab. */
   showTheStreamTabBeside(direction: "next" | "previous"): void;
-  /** Stream › Hold time, or Release time while it is held: hold the open project's time where it stands, or carry it on, every node running all the while. */
+  /** Stream › Freeze time, or Unfreeze time while it is held: hold the open project's time where it stands, or carry it on, every node running all the while. */
   holdOrReleaseTheProjectsTime(): void;
   /** Back and Forward: show the views the window showed one step `direction` through the ones the person opened and closed. */
   stepThroughTheViewHistory(direction: StudioViewHistoryDirection): void;
@@ -156,7 +156,7 @@ export function studioLayoutMenuEntries(platform: TatolabPlatform, layout: Studi
   ];
 }
 
-/** Stream › Hold time, Release time while the open project's time is held, with its shortcut; dim, saying why, while it can be neither. */
+/** Stream › Freeze time, Unfreeze time while the open project's time is held, with its shortcut; dim, saying why, while it can be neither. */
 function projectTimeHoldEntry(platform: TatolabPlatform, timeHold: ProjectTimeHold, commands: StudioMenuBarCommands): StudioMenuEntry {
   const words = presentProjectTimeHold(timeHold.kind === "can_hold" ? timeHold.held : "not_held", platform);
   return timeHold.kind === "can_hold"
@@ -230,7 +230,7 @@ function studioMenuParts(
   };
 }
 
-/** The studio's menus along the top of its window, as Linux shows them, Window › Back and Forward following `viewHistory`, Stream › Hold time following `timeHold`, Window › Layout offering the shapes and the presets `layout` saved, or naming why it waits while no project is open, and Help's updates entry following `appUpdate`. */
+/** The studio's menus along the top of its window, as Linux shows them, Window › Back and Forward following `viewHistory`, Stream › Freeze time following `timeHold`, Window › Layout offering the shapes and the presets `layout` saved, or naming why it waits while no project is open, and Help's updates entry following `appUpdate`. */
 export function studioMenuBarMenus(
   platform: TatolabPlatform,
   layout: StudioLayoutInTheMenus | null,
@@ -261,7 +261,7 @@ export interface StudioMenuInTheSystemMenuBar {
   entries: readonly StudioMenuEntryInTheSystemMenuBar[];
 }
 
-/** The studio's menus as macOS's one menu bar shows them, in the places a Mac app keeps them: Back and Forward, following `viewHistory`, in View; Hold time, following `timeHold`, in Stream; About, the updates entry following `appUpdate`, and Settings in the app menu, the desktop's text editing in Edit, its window controls in Window. */
+/** The studio's menus as macOS's one menu bar shows them, in the places a Mac app keeps them: Back and Forward, following `viewHistory`, in View; Freeze time, following `timeHold`, in Stream; About, the updates entry following `appUpdate`, and Settings in the app menu, the desktop's text editing in Edit, its window controls in Window. */
 export function studioMenusInTheSystemMenuBar(
   layout: StudioLayoutInTheMenus | null,
   streamTabs: StreamTabsInTheMenus,

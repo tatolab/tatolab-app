@@ -25,6 +25,7 @@ import type { ViewHeaderRow } from "../view_host/studio_view_contract";
 import type { StudioViewHostServices, StudioViewTypeSource } from "../view_host/studio_view_contract";
 import { A_VIEW_NOT_FOUND_TITLE, type RegisteredStudioViewType, type StudioAreaOfTheView, type StudioViewNotOpened, type StudioViewTypeRegistry } from "../view_host/studio_view_type_registry";
 import { NewProjectSheetView, type NewProjectSources } from "./new_project_sheet_view";
+import { ProjectTimeHoldToggle } from "./project_time_hold_toggle";
 import { StudioStatusBar } from "./studio_status_bar";
 import { ProjectsView, type ProjectsSources } from "./projects_view";
 import { NO_LAYOUT_WHILE_NO_PROJECT_IS_OPEN } from "./studio_view_type_areas";
@@ -369,7 +370,8 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
               whenNoneIsOpen="Open a stream from the outliner to see it here."
             />
             <div className="min-w-6 flex-1" />
-            <div className="flex shrink-0 items-center">
+            <div className="flex shrink-0 items-center gap-2">
+              <ProjectTimeHoldToggle platform={platform} timeHold={timeHold} onPressed={commands.holdOrReleaseTheProjectsTime} />
               <StudioTitleRowLayoutButtons model={model} studioLayout={studioLayout} commands={commands} platform={platform} />
             </div>
           </div>
@@ -394,9 +396,6 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
           <StudioStatusBar
             viewHostServices={sources.viewHostServices}
             projectFolder={openProjectFolderOf(openProject)}
-            platform={platform}
-            timeHold={timeHold}
-            onTimeHoldPressed={commands.holdOrReleaseTheProjectsTime}
           />
         </>
       )}
@@ -489,7 +488,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
           {projectTimeHoldRefusal !== null && (
             <WindowNotice
               tone="failure"
-              title={projectTimeHoldRefusal.asked_to_hold ? "The time wasn't held" : "The time wasn't released"}
+              title={projectTimeHoldRefusal.asked_to_hold ? "The time wasn't frozen" : "The time wasn't unfrozen"}
               detail={projectTimeHoldRefusal.because}
               onDismissed={() => model.projectTimeHoldRefusal.publish(null)}
               data-project-time-hold-refusal=""

@@ -3,12 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { ProgressMeter } from "@tatolab/tato-app-view-sdk/design_system/progress_meter";
 import { StatusBarPanelButton } from "@tatolab/tato-app-view-sdk/design_system/status_bar_panel_button";
-import { ToggleChip } from "@tatolab/tato-app-view-sdk/design_system/toggle_chip";
-import { WithControlTooltip } from "@tatolab/tato-app-view-sdk/design_system/control_tooltip";
-import { Clock, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import type { ProjectTransactionsReading } from "@tatolab/tato-app-view-sdk/studio_readings";
-import type { RuntimeOfAnotherAge, TatolabPlatform, TatolabStatus } from "../../shared/tatolab_backend_contract";
-import { presentProjectTimeHold, type ProjectTimeHold } from "../presentation/project_time_hold_presentation";
+import type { RuntimeOfAnotherAge, TatolabStatus } from "../../shared/tatolab_backend_contract";
 import {
   EMPTY_STUDIO_ACTIVITY_LOG,
   nextStudioActivityLog,
@@ -215,42 +212,13 @@ function RuntimeOfAnotherAgePanelButton({ words, runtimeOfAnotherAge }: { words:
   );
 }
 
-/**
- * The open project's one control for its time: "Hold time" while it carries on, pressed and reading "Time held" while it is held, "Time held on some streams" while only some are, its
- * tooltip naming what pressing it does and the shortcut; absent while no stream of the project is loaded. Every node keeps running either way.
- */
-function ProjectTimeHoldToggle({ platform, timeHold, onPressed }: { platform: TatolabPlatform; timeHold: ProjectTimeHold; onPressed: () => void }) {
-  if (timeHold.kind !== "can_hold") return null;
-  const words = presentProjectTimeHold(timeHold.held, platform);
-  return (
-    <WithControlTooltip
-      tooltip={words.tooltip}
-      control={
-        <ToggleChip
-          words={words.control}
-          mark={<Clock className="size-3" strokeWidth={1.75} aria-hidden />}
-          isOn={words.is_pressed}
-          onToggled={onPressed}
-          data-studio-status-bar-time-hold={timeHold.held}
-        />
-      }
-    />
-  );
-}
-
-/** The studio's foot: the warnings that hold, the runtime and where it runs, what downloads or installs, the open project's time and its one control, and the project's last edit and who made it. */
+/** The studio's foot: the warnings that hold, the runtime and where it runs, what downloads or installs, and the project's last edit and who made it. */
 export function StudioStatusBar({
   viewHostServices,
   projectFolder,
-  platform,
-  timeHold,
-  onTimeHoldPressed,
 }: {
   viewHostServices: StudioViewHostServices;
   projectFolder: string | null;
-  platform: TatolabPlatform;
-  timeHold: ProjectTimeHold;
-  onTimeHoldPressed: () => void;
 }) {
   const status = useTatolabStatus();
   const runtimeDescription = useRuntimeDescriptionReading();
@@ -275,7 +243,6 @@ export function StudioStatusBar({
       )}
       <StudioActivityPanelButton status={status} />
       <span className="flex-1" />
-      <ProjectTimeHoldToggle platform={platform} timeHold={timeHold} onPressed={onTimeHoldPressed} />
       {words.last_edit !== null && <span data-studio-status-bar-last-edit="">{words.last_edit}</span>}
     </footer>
   );
