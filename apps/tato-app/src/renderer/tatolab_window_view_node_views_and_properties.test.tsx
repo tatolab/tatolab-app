@@ -681,6 +681,7 @@ describe("the studio", () => {
     expect(deviceMissing.textContent).toMatch(/^speaker: Its device is not attached\. start\(\) failed: SpeakerSink could not open an audio output/);
     expect(deviceMissing.textContent).toContain("Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the stream runs.");
     expect(within(deviceMissing).queryByRole("button")).toBeNull();
+    expect(deviceMissing.closest("[data-stream-condition-bars]")?.getAttribute("aria-label"), "the bars sit in the holder that keeps them short over the canvas").toBe("main's condition");
   });
 
   it("keeps a stream's diagnostic bar as the graph is read under it", async () => {

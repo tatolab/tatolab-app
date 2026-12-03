@@ -35,7 +35,7 @@ import { codeOfTheNodeType, openTheCodeOfTheNodeType } from "../shared/code_of_t
 import { CODE_VIEW_TYPE_ID } from "../shared/files_the_code_view_opens";
 import { NewNodeFileForm } from "../shared/new_node_file_form";
 import { streamPreparingWords } from "../shared/stream_preparing_words";
-import { StreamDiagnosticBars } from "../shared/stream_condition_bar";
+import { StreamConditionBarsHolder, StreamDiagnosticBars } from "../shared/stream_condition_bar";
 import type { StreamDiagnosticLine, StreamDiagnosticLink } from "../shared/stream_condition_words";
 import { streamGraphCanvasContents, type StreamGraphCanvasContents } from "./stream_graph_canvas_contents";
 import { useStreamGraphEditsSentToTheRuntime } from "../shared/stream_graph_edit_sending";
@@ -511,7 +511,7 @@ function StreamGraphOfTheTab({
   const onViewportLeft = useCallback((viewport: NodeGraphCanvasViewport) => keepWhereTheStreamWasLeft({ viewport }), [keepWhereTheStreamWasLeft]);
 
   const conditionOfTheStream = (
-    <>
+    <StreamConditionBarsHolder streamWords={streamTab.display_name}>
       {streamCondition === null && listedStream?.state === "failed" && (
         <RefusalLine
           layout="bar"
@@ -522,7 +522,7 @@ function StreamGraphOfTheTab({
       )}
       <StreamDiagnosticBars condition={streamCondition} streamWords={streamTab.display_name} onActionChosen={runTheDiagnosticAction} whyTheActionCannotRun={whyTheDiagnosticActionCannotRun} />
       <RefusalOfTheLatestAskBar refusal={recoveryRefusal} />
-    </>
+    </StreamConditionBarsHolder>
   );
   const graphOfTheLevelShown = (): ReactNode => {
     if (graphReading === null) return null;

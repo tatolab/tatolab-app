@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { StreamCondition } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
@@ -36,4 +37,17 @@ export function StreamDiagnosticBars({
       data-stream-diagnostic={line.diagnostic.kind}
     />
   ));
+}
+
+/**
+ * Where a stream's condition bars sit above what a view shows: as tall as they are up to a third of the view, then scrolled, so
+ * the view under them stays in sight however many problems the stream has. Chromium lets the keyboard into a scroller with no
+ * control of its own, so bars without an action still scroll from the keyboard.
+ */
+export function StreamConditionBarsHolder({ streamWords, children }: { streamWords: string; children: ReactNode }) {
+  return (
+    <section aria-label={`${streamWords}'s condition`} className="max-h-[33%] shrink-0 overflow-y-auto empty:hidden" data-stream-condition-bars="">
+      {children}
+    </section>
+  );
 }
