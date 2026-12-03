@@ -153,7 +153,7 @@ export function studioServicesLayerForTest(overrides: StudioServicesOfATest = {}
     runtimePushesFollowedLayerOver(overrides.runtimeControlOfThePushes ?? runtimeControl, overrides.tatolabAppLog ?? quietTatolabAppLog),
     projectFeedsFollowedLayerOver(runtimeControl),
     runtimeConnectionsForPortViewersLayerOver(runtimeControl, overrides.tatolabAppLog ?? quietTatolabAppLog),
-    streamActionsFollowedLayerOver(runtimeControl, overrides.tatolabAppLog ?? quietTatolabAppLog, new StreamActionsNoticed(), () => {}),
+    streamActionsFollowedLayerOver(runtimeControl, overrides.tatolabAppLog ?? quietTatolabAppLog, new StreamActionsNoticed(() => {}), () => {}),
     Layer.succeed(StudioWindows, {
       projectFolderOfTheWindow: (commandFromWindow) =>
         commandFromWindow.windowContentsId === studioWindow.windowContentsId ? Effect.succeed(studioWindow.projectFolder) : Effect.fail(new CommandRefused({ words: "No project is open in this window." })),
@@ -337,7 +337,7 @@ export async function sharedStateOverFakes(
   return {
     controller,
     statusPublisher,
-    streamActionsNoticed: new StreamActionsNoticed(),
+    streamActionsNoticed: new StreamActionsNoticed(() => {}),
     tatolabAppUpdater,
     tatolabAppUpdateAnnouncements: new TatolabAppUpdateAnnouncements(() => {}),
     machineModulesInstallOn: { sys_platform: "darwin", platform_machine: "arm64" },
