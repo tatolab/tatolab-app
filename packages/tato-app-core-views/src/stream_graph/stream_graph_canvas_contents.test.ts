@@ -439,11 +439,11 @@ test("a_bundle_pin_carries_a_row_for_each_member_each_input_member_set_at_its_ow
   expect(contents.links.map((link) => [link.target_pin, link.target_member, link.source_member, link.description])).toEqual([["levels", "right", null, "beat.count → mix.levels.right, wired"]]);
 });
 
-test("a_pin_group_slots_pins_carry_their_slot_named_in_it_and_the_last_slot_of_a_group_that_follows_its_wires_is_its_empty_one", () => {
+test("a_pin_group_elements_pins_carry_their_element_and_an_input_named_after_a_group_is_its_count_input", () => {
   const slotPort = (group: string, slot: number, pin: string) => aGraphPort(`${group}.${slot}.${pin}`, { pin_group_slot: { group, slot, pin } });
   const compositor = graphNode("compositor", [], [], {
-    inputs: [aGraphPort("bands"), slotPort("layers", 0, "picture"), slotPort("layers", 0, "opacity"), slotPort("layers", 1, "picture"), slotPort("layers", 1, "opacity")],
-    outputs: [aGraphPort("composited"), slotPort("bands", 0, "banded"), slotPort("bands", 1, "banded")],
+    inputs: [aGraphPort("bands"), aGraphPort("layers"), slotPort("layers", 0, "picture"), slotPort("layers", 0, "opacity"), slotPort("layers", 1, "picture"), aGraphPort("width")],
+    outputs: [aGraphPort("composited"), aGraphPort("layers"), slotPort("bands", 0, "banded")],
   });
   const described: NodeTypeDescription = {
     node_type: "nodes.compositor:Effect",
@@ -453,23 +453,24 @@ test("a_pin_group_slots_pins_carry_their_slot_named_in_it_and_the_last_slot_of_a
     inputs: [],
     outputs: [],
     pin_groups: [
-      { name: "layers", documentation: "", slots: "follow_their_wires", inputs: [], outputs: [] },
-      { name: "bands", documentation: "", slots: "set_by_the_input_of_the_groups_name", inputs: [], outputs: [] },
+      { name: "layers", documentation: "", inputs: [], outputs: [] },
+      { name: "bands", documentation: "", inputs: [], outputs: [] },
     ],
   };
   const card = streamGraphCanvasContents(aStreamGraph([compositor], []), new Map([[described.node_type, described]])).nodes[0];
 
-  expect(card?.inputs.map((pin) => [pin.name, pin.slot?.slot ?? null, pin.slot?.pin ?? null, pin.slot?.is_the_empty_slot ?? null])).toEqual([
-    ["bands", null, null, null],
-    ["layers.0.picture", 0, "picture", false],
-    ["layers.0.opacity", 0, "opacity", false],
-    ["layers.1.picture", 1, "picture", true],
-    ["layers.1.opacity", 1, "opacity", true],
+  expect(card?.inputs.map((pin) => [pin.name, pin.slot])).toEqual([
+    ["bands", { kind: "count", group: "bands" }],
+    ["layers", { kind: "count", group: "layers" }],
+    ["layers.0.picture", { kind: "element", group: "layers", slot: 0, pin: "picture" }],
+    ["layers.0.opacity", { kind: "element", group: "layers", slot: 0, pin: "opacity" }],
+    ["layers.1.picture", { kind: "element", group: "layers", slot: 1, pin: "picture" }],
+    ["width", null],
   ]);
-  expect(card?.outputs.map((pin) => [pin.name, pin.slot?.slots ?? null, pin.slot?.is_the_empty_slot ?? null])).toEqual([
-    ["composited", null, null],
-    ["bands.0.banded", "set_by_the_input_of_the_groups_name", false],
-    ["bands.1.banded", "set_by_the_input_of_the_groups_name", false],
+  expect(card?.outputs.map((pin) => [pin.name, pin.slot])).toEqual([
+    ["composited", null],
+    ["layers", null],
+    ["bands.0.banded", { kind: "element", group: "bands", slot: 0, pin: "banded" }],
   ]);
 });
 

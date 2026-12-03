@@ -31,6 +31,7 @@ function wiringAnsweredByTheTest() {
     onFrameRemoved: vi.fn(),
     onCardCollapsed: vi.fn(),
     onBundleOpened: vi.fn(),
+    onArrayEdited: vi.fn(),
     onNoteChanged: applied,
     onTidiedUp: applied,
   };

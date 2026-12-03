@@ -83,6 +83,7 @@ function editingOfAReading(): NodeGraphCanvasEditing {
     onFrameRemoved: vi.fn(),
     onCardCollapsed: vi.fn(),
     onBundleOpened: vi.fn(),
+    onArrayEdited: vi.fn(),
   };
 }
 

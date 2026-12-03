@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { studioFieldsOfTheNode, type NodeTypeDescription, type StreamGraph, type StreamGraphNode, type StreamGraphNodeStudioFields } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
 import {
+  arrayEditedEdits,
   bundleOpenedEdits,
   cardCollapsedEdits,
   cardLetGoOverALinkEdits,
@@ -285,6 +286,13 @@ test("a_bundle_opened_is_kept_by_side_in_its_nodes_metadata_beside_what_else_it_
     { operation: "set_studio_fields", stream: STREAM_ASSET, node: "uuid-pattern", studio: { position: [0, 0], comment: "the source", metadata: { pinned: true } } },
   ]);
   expect(bundleOpenedEdits(edited(), "gone", "input", "levels", true)).toEqual([]);
+});
+
+test("an_array_edited_on_a_card_is_one_edit_pin_group_naming_its_node_by_uuid_and_a_node_gone_asks_nothing", () => {
+  expect(arrayEditedEdits(edited(), "halftone", "layers", { kind: "move", element: 1, to: 0 })).toEqual([
+    { operation: "edit_pin_group", stream: STREAM_ASSET, node: "uuid-halftone", group: "layers", edit: { kind: "move", element: 1, to: 0 } },
+  ]);
+  expect(arrayEditedEdits(edited(), "gone", "layers", { kind: "add" })).toEqual([]);
 });
 
 test("a_wire_drawn_to_or_from_a_member_names_the_member_and_a_link_at_a_member_is_deleted_by_it", () => {

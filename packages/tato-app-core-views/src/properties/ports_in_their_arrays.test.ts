@@ -1,22 +1,25 @@
-import type { NodePin, NodePinSlot } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
+import type { NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
 import { expect, test } from "vitest";
 import { portsInTheirArrays } from "./ports_in_their_arrays";
 
-function aPin(name: string, slot: Omit<NodePinSlot, "pin"> & { pin?: string } | null = null): { pin: Pick<NodePin, "name" | "slot"> } {
-  return { pin: { name, slot: slot === null ? null : { pin: name.split("_").at(-1) ?? name, ...slot } } };
+function aPin(name: string, slot: NodePin["slot"] = null): { pin: Pick<NodePin, "name" | "slot"> } {
+  return { pin: { name, slot } };
 }
 
-const layer = (slot: number, pin: string, isTheEmptySlot = false) => aPin(`layers_${slot}_${pin}`, { group: "layers", slot, slots: "follow_their_wires", is_the_empty_slot: isTheEmptySlot });
+const layer = (slot: number, pin: string) => aPin(`layers_${slot}_${pin}`, { kind: "element", group: "layers", slot, pin });
 
-test("a pin group is one array where its first port is listed, its slots its elements, and its empty slot no element", () => {
+test("a pin group is one array where its first port is listed, its elements holding their ports", () => {
   const width = aPin("width");
-  const rows = portsInTheirArrays([width, layer(0, "picture"), layer(0, "x"), layer(1, "picture"), layer(2, "picture", true), aPin("height")]);
+  const rows = portsInTheirArrays([width, layer(0, "picture"), layer(0, "x"), layer(1, "picture"), aPin("height")]);
   expect(rows.map((row) => (row.kind === "port" ? row.listed.pin.name : `${row.group}: ${row.elements.map((element) => element.ports.length).join(",")}`))).toEqual(["width", "layers: 2,1", "height"]);
 });
 
-test("a group whose count is set takes its count input off the rows and holds it as the array's", () => {
-  const count = aPin("taps");
-  const tap = aPin("taps_0_gain", { group: "taps", slot: 0, slots: "set_by_the_input_of_the_groups_name", is_the_empty_slot: false });
-  const rows = portsInTheirArrays([count, tap]);
-  expect(rows).toEqual([{ kind: "array", group: "taps", slots: "set_by_the_input_of_the_groups_name", countInput: count, elements: [{ slot: 0, ports: [tap] }] }]);
+test("a group's count input is off the rows and held as the array's, and a group of no element is still an array", () => {
+  const count = aPin("taps", { kind: "count", group: "taps" });
+  const tap = aPin("taps_0_gain", { kind: "element", group: "taps", slot: 0, pin: "gain" });
+  const masks = aPin("masks", { kind: "count", group: "masks" });
+  expect(portsInTheirArrays([count, tap, masks])).toEqual([
+    { kind: "array", group: "taps", countInput: count, elements: [{ slot: 0, ports: [tap] }] },
+    { kind: "array", group: "masks", countInput: masks, elements: [] },
+  ]);
 });

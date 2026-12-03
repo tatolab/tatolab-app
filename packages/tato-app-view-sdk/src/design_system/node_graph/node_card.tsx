@@ -5,7 +5,8 @@ import { Fragment, memo, useContext, useLayoutEffect, useMemo, useRef, useState,
 import { inputAddressKey, type InputAddress } from "../../pin_model/node_inputs";
 import { nodeOfABody, takesAControl } from "../../pin_model/controlled_inputs";
 import { freeConversionWords } from "../../pin_model/node_input_link";
-import { nodePinLabel, nodePinRowKey, nodePinRows, nodePinsShown, nodePinWordsBesideItsSlot, pinGroupElementWords, type NodePin, type NodePinRow } from "../../pin_model/node_pins";
+import { elementSlotOfThePin, nodePinLabel, nodePinRowKey, nodePinRows, nodePinsShown, nodePinWordsBesideItsSlot, pinGroupElementWords, type NodePin, type NodePinRow } from "../../pin_model/node_pins";
+import { arrayElementMenuItems, type NodeGraphArrayEdit } from "../../pin_model/array_edits";
 import { IconButtonMenu, MenuItem } from "../menus";
 import { valueWords, wordsOfAValueOfNoType } from "../../pin_model/value_words";
 import type { PinFlow, PinType } from "../../pin_type_readings";
@@ -82,7 +83,6 @@ function NodeGraphPinSocket({
       data-linked={isLinked || undefined}
       data-bundle={pin.bundle === null ? undefined : pin.bundle.is_open ? "open" : "closed"}
       data-converts-for-free-from={wireTypeKeyOfAFreeConversion ?? undefined}
-      data-empty-slot={pin.slot?.is_the_empty_slot === true || undefined}
     >
       {wireTypeKeyOfAFreeConversion !== null && <span aria-hidden className="node-graph-pin-wire-ring" data-pin-type={wireTypeKeyOfAFreeConversion} />}
     </Handle>
@@ -172,84 +172,78 @@ function takesASocket(pin: Pick<NodePin, "takes_a_wire">): boolean {
   return pin.takes_a_wire;
 }
 
-/** One element of a pin group's array on a card: the slot's index, whether it is the empty one a group that follows its wires keeps last, and its rows. */
+/** One element of a pin group's array on a card: its index and its rows. */
 interface NodeGraphPinGroupElementRows {
   readonly slot: number;
-  readonly is_the_empty_slot: boolean;
   readonly rows: readonly NodePinRow[];
 }
 
-/** What a card draws of its rows in turn: a pin's row, or a pin group's array of the rows of each of its slots. */
+/**
+ * What a card draws of its rows in turn: a pin's row, or a pin group's array on one side, with the row of its count input, which
+ * its own row stands for, and the rows of each of its elements.
+ */
 type NodeGraphCardRowsInTurn =
   | { readonly kind: "row"; readonly row: NodePinRow }
-  | { readonly kind: "array"; readonly group: string; readonly slots: NonNullable<NodePin["slot"]>["slots"]; readonly elements: readonly NodeGraphPinGroupElementRows[] };
+  | { readonly kind: "array"; readonly group: string; readonly side: "input" | "output"; readonly count: NodePinRow | null; readonly elements: readonly NodeGraphPinGroupElementRows[] };
 
-/** `rows` in turn, each run of rows of one pin group on one side gathered as its array, and each slot's rows as one of its elements. */
+/**
+ * `rows` in turn, the rows of each pin group on each side gathered as one array where its first row is, and each element's rows
+ * as one of its elements. A group's count input joins its first array, and makes one where the group has no element, so a group
+ * of no element is still drawn.
+ */
 function nodeGraphCardRowsInTurn(rows: readonly NodePinRow[]): NodeGraphCardRowsInTurn[] {
+  type ArrayInTurn = Extract<NodeGraphCardRowsInTurn, { kind: "array" }>;
   const inTurn: NodeGraphCardRowsInTurn[] = [];
   for (const row of rows) {
     const slot = row.node_pin.slot;
-    const last = inTurn.at(-1);
     if (slot === null) {
       inTurn.push({ kind: "row", row });
       continue;
     }
-    const array = last?.kind === "array" && last.group === slot.group && last.elements[0]?.rows[0]?.side === row.side ? last : null;
-    const elements = array === null ? [] : [...array.elements];
-    const element = elements.at(-1);
-    if (element !== undefined && element.slot === slot.slot) elements[elements.length - 1] = { ...element, rows: [...element.rows, row] };
-    else elements.push({ slot: slot.slot, is_the_empty_slot: slot.is_the_empty_slot, rows: [row] });
-    const next: NodeGraphCardRowsInTurn = { kind: "array", group: slot.group, slots: slot.slots, elements };
-    if (array === null) inTurn.push(next);
-    else inTurn[inTurn.length - 1] = next;
+    // A count input joins its group's first array, on either side, since its socket sits on the array's own row.
+    const at = inTurn.findIndex((earlier) => earlier.kind === "array" && earlier.group === slot.group && (slot.kind === "count" || earlier.side === row.side));
+    const earlier = inTurn[at];
+    const array: ArrayInTurn = earlier?.kind === "array" ? earlier : { kind: "array", group: slot.group, side: row.side, count: null, elements: [] };
+    let next: ArrayInTurn;
+    if (slot.kind === "count") next = { ...array, count: row };
+    else {
+      const ofTheElement = array.elements.find((element) => element.slot === slot.slot);
+      const others = array.elements.filter((element) => element !== ofTheElement);
+      next = { ...array, elements: [...others, { slot: slot.slot, rows: [...(ofTheElement?.rows ?? []), row] }].sort((elementA, elementB) => elementA.slot - elementB.slot) };
+    }
+    if (at === -1) inTurn.push(next);
+    else inTurn[at] = next;
   }
   return inTurn;
 }
 
-/** The most slots a group whose count is set holds, as the runtime bounds its count input. */
-const MOST_SLOTS_OF_A_GROUP_WHOSE_COUNT_IS_SET = 64;
-
-/** The count input of the pin group `group` whose count is set, and how many slots it holds, where the canvas takes edits and the count is not wired; `null` elsewhere. */
-function useCountOfThePinGroup(graphNode: Pick<NodeGraphCanvasNode, "inputs" | "outputs">, group: string, slots: NonNullable<NodePin["slot"]>["slots"]): { slotCount: number; setTheCount: (count: number) => void } | null {
-  const isEditable = useContext(NodeGraphEditableContext);
-  const inputValues = useContext(NodeGraphInputValuesContext);
-  if (slots !== "set_by_the_input_of_the_groups_name" || !isEditable || inputValues === null) return null;
-  const countAddress = graphNode.inputs.find((input) => input.name === group && input.slot === null)?.value_address ?? null;
-  if (countAddress === null) return null;
-  const slotCount = 1 + Math.max(...[...graphNode.inputs, ...graphNode.outputs].map((other) => (other.slot?.group === group ? other.slot.slot : -1)));
-  return { slotCount, setTheCount: (count: number) => inputValues.beginGesture(countAddress, "commit").release(count) };
-}
+/** The most elements a pin group holds, as the runtime bounds its count input. */
+const MOST_ELEMENTS_OF_A_PIN_GROUP = 64;
 
 /** The classes of a small button on a card's row, as a fold or an array's add. */
 const NODE_GRAPH_ROW_BUTTON_CLASS_NAMES = cn("nodrag flex size-4 shrink-0 items-center justify-center rounded-sm text-fg-3 outline-none hover:bg-hover hover:text-fg disabled:opacity-40", FULL_STRENGTH_FOCUS_RING_CLASS_NAMES);
 
-/**
- * The button on a pin group's row that adds a slot after its last, one commit of the group's count input, so one Undo step; none on a
- * group that follows its wires, where the count is wired or the canvas takes no edits. The runtime decides the slots from the count,
- * and the card draws what it then serves.
- */
-function NodeGraphPinGroupAddButton({ graphNode, group, slots }: { graphNode: Pick<NodeGraphCanvasNode, "inputs" | "outputs">; group: string; slots: NonNullable<NodePin["slot"]>["slots"] }) {
-  const count = useCountOfThePinGroup(graphNode, group, slots);
-  if (count === null) return null;
-  const words = `Add ${pinGroupElementWords({ group, slot: count.slotCount })}`;
+/** The button on a pin group's row that adds an element after its last, as one Undo step; the card draws what the runtime then serves. */
+function NodeGraphPinGroupAddButton({ group, elementCount, onEdited }: { group: string; elementCount: number; onEdited: (edit: NodeGraphArrayEdit) => void }) {
+  const words = `Add ${pinGroupElementWords({ group, slot: elementCount })}`;
   return (
-    <button type="button" className={NODE_GRAPH_ROW_BUTTON_CLASS_NAMES} aria-label={words} title={words} disabled={count.slotCount >= MOST_SLOTS_OF_A_GROUP_WHOSE_COUNT_IS_SET} onClick={() => count.setTheCount(count.slotCount + 1)} data-node-graph-add-slot={group}>
+    <button type="button" className={NODE_GRAPH_ROW_BUTTON_CLASS_NAMES} aria-label={words} title={words} disabled={elementCount >= MOST_ELEMENTS_OF_A_PIN_GROUP} onClick={() => onEdited({ kind: "add" })} data-node-graph-add-slot={group}>
       <Plus className="size-3" strokeWidth={2} aria-hidden />
     </button>
   );
 }
 
-/** The menu of the last element of a pin group whose count is set, which removes it, one commit of the group's count input; none on any other element. */
-function NodeGraphPinGroupElementMenu({ graphNode, group, slots, slot }: { graphNode: Pick<NodeGraphCanvasNode, "inputs" | "outputs">; group: string; slots: NonNullable<NodePin["slot"]>["slots"]; slot: number }) {
-  const count = useCountOfThePinGroup(graphNode, group, slots);
-  if (count === null || slot !== count.slotCount - 1 || count.slotCount <= 1) return null;
+/** The menu of an element of a pin group, which removes, duplicates or moves it, each as one Undo step. */
+function NodeGraphPinGroupElementMenu({ group, slot, elementCount, onEdited }: { group: string; slot: number; elementCount: number; onEdited: (edit: NodeGraphArrayEdit) => void }) {
   const title = pinGroupElementWords({ group, slot });
   return (
     <span className="nodrag flex" data-node-graph-element-menu={title}>
       <IconButtonMenu icon={Ellipsis} label={`More for ${title}`} size="compact">
-        <MenuItem onChosen={() => count.setTheCount(count.slotCount - 1)} data-node-graph-remove-slot={group}>
-          Remove {title}
-        </MenuItem>
+        {arrayElementMenuItems(slot, elementCount, MOST_ELEMENTS_OF_A_PIN_GROUP).map((item) => (
+          <MenuItem key={item.name} isDisabled={item.disabled} onChosen={() => onEdited(item.edit)} data-node-graph-element-edit={item.name}>
+            {item.words}
+          </MenuItem>
+        ))}
       </IconButtonMenu>
     </span>
   );
@@ -277,10 +271,10 @@ function NodeGraphCardHeaderAndPinRows({
   socketOfThePin: (side: "input" | "output", pin: NodePin, takesNewWires: boolean) => ReactNode;
   /** What leads a bundle pin's row, as the canvas's button that shows or folds its members. */
   beforeABundlesName?: (side: "input" | "output", pin: NodePin) => ReactNode;
-  /** What follows a pin group's name on its array's row, as the canvas's button that adds a slot to a group whose count is set. */
-  afterAnArraysName?: (group: string, slots: NonNullable<NodePin["slot"]>["slots"]) => ReactNode;
-  /** The menu at the end of an element's row, as the canvas's that removes the last slot of a group whose count is set. */
-  anElementsMenu?: (group: string, slots: NonNullable<NodePin["slot"]>["slots"], slot: number) => ReactNode;
+  /** What follows a pin group's name on its array's row, as the canvas's button that adds an element. */
+  afterAnArraysName?: (group: string, elementCount: number) => ReactNode;
+  /** The menu at the end of an element's row, as the canvas's that removes, duplicates or moves it. */
+  anElementsMenu?: (group: string, slot: number, elementCount: number) => ReactNode;
 }) {
   const rows = nodePinRows(nodePinsShown(graphNode.inputs), nodePinsShown(graphNode.outputs));
   const [foldedKeys, setFoldedKeys] = useState<ReadonlySet<string>>(() => new Set());
@@ -303,14 +297,12 @@ function NodeGraphCardHeaderAndPinRows({
         row.side === "output" && "justify-end",
         row.node_pin.member !== null && (row.side === "input" ? "pl-6" : "pr-6"),
         isInAnElement && (row.side === "input" ? "pl-8" : "pr-8"),
-        row.node_pin.slot?.is_the_empty_slot === true && "text-fg-3",
       )}
       style={{ minHeight: NODE_GRAPH_PIN_ROW_HEIGHT }}
       data-node-graph-pin-row={row.side}
       data-node-graph-member={row.node_pin.member ?? undefined}
       data-node-graph-pin-group={row.node_pin.slot?.group}
-      data-node-graph-slot={row.node_pin.slot?.slot}
-      data-node-graph-empty-slot={row.node_pin.slot?.is_the_empty_slot === true || undefined}
+      data-node-graph-slot={elementSlotOfThePin(row.node_pin)?.slot}
     >
       {row.side === "input" && row.node_pin.bundle !== null && beforeABundlesName(row.side, row.node_pin)}
       {row.side === "input" && row.node_pin.value_address !== null ? (
@@ -357,10 +349,10 @@ function NodeGraphCardHeaderAndPinRows({
             if (inTurn.kind === "row") return pinRow(inTurn.row, false);
             // A group whose slots hold pins on both sides draws an array on each; its buttons sit on the first only.
             const isTheGroupsFirstArray = !allInTurn.slice(0, index).some((earlier) => earlier.kind === "array" && earlier.group === inTurn.group);
-            const side = inTurn.elements[0]?.rows[0]?.side ?? "input";
+            const side = inTurn.side;
             const arrayKey = `array:${side}:${inTurn.group}`;
             const allRows = inTurn.elements.flatMap((element) => element.rows);
-            const count = inTurn.elements.filter((element) => !element.is_the_empty_slot).length;
+            const count = new Set(allInTurn.flatMap((other) => (other.kind === "array" && other.group === inTurn.group ? other.elements.map((element) => element.slot) : []))).size;
             return (
               <div key={arrayKey} className="flex flex-col" data-node-graph-array={inTurn.group} data-node-graph-array-side={side}>
                 <div className="relative flex items-center gap-1 px-3 py-0.5 text-2xs font-medium text-fg" style={{ minHeight: NODE_GRAPH_PIN_ROW_HEIGHT }} data-node-graph-sockets-meet={isFolded(arrayKey) || undefined}>
@@ -369,10 +361,11 @@ function NodeGraphCardHeaderAndPinRows({
                   <span className="font-normal text-fg-3 tabular-nums" data-node-graph-array-count={inTurn.group}>
                     {count}
                   </span>
-                  <span className="ml-auto flex">{isTheGroupsFirstArray && afterAnArraysName(inTurn.group, inTurn.slots)}</span>
+                  <span className="ml-auto flex">{isTheGroupsFirstArray && afterAnArraysName(inTurn.group, count)}</span>
+                  {inTurn.count !== null && takesASocket(inTurn.count.node_pin) && socketOfThePin(inTurn.count.side, inTurn.count.node_pin, true)}
                   {isFolded(arrayKey) && socketsMeetingTheRow(allRows)}
                 </div>
-                {!isFolded(arrayKey) && (
+                {!isFolded(arrayKey) && inTurn.elements.length > 0 && (
                   <div className="relative flex flex-col py-0.5 before:absolute before:inset-x-1.5 before:inset-y-0 before:rounded-md before:bg-well">
                     {inTurn.elements.map((element) => {
                       const title = pinGroupElementWords({ group: inTurn.group, slot: element.slot });
@@ -380,14 +373,14 @@ function NodeGraphCardHeaderAndPinRows({
                       return (
                         <Fragment key={elementKey}>
                           <div
-                            className={cn("relative flex items-center gap-1 py-0.5 pr-3 pl-4 text-2xs font-medium", element.is_the_empty_slot ? "text-fg-3" : "text-fg")}
+                            className="relative flex items-center gap-1 py-0.5 pr-3 pl-4 text-2xs font-medium text-fg"
                             style={{ minHeight: NODE_GRAPH_PIN_ROW_HEIGHT }}
                             data-node-graph-element={title}
                             data-node-graph-sockets-meet={isFolded(elementKey) || undefined}
                           >
                             <NodeGraphFoldButton words={title} isOpen={!isFolded(elementKey)} onFolded={() => fold(elementKey)} data-node-graph-element-fold={title} />
                             <span className="truncate">{title}</span>
-                            <span className="ml-auto flex">{isTheGroupsFirstArray && anElementsMenu(inTurn.group, inTurn.slots, element.slot)}</span>
+                            <span className="ml-auto flex">{isTheGroupsFirstArray && anElementsMenu(inTurn.group, element.slot, count)}</span>
                             {isFolded(elementKey) && socketsMeetingTheRow(element.rows)}
                           </div>
                           {!isFolded(elementKey) && element.rows.map((row) => pinRow(row, true))}
@@ -495,6 +488,7 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
   const bodysNode = useMemo(() => (graphNode.node_type === null ? null : nodeOfABody(graphNode.node_type, graphNode.inputs)), [graphNode.node_type, graphNode.inputs]);
   const liveOutputOfTheCard = useContext(NodeGraphCardLiveOutputContext);
   const liveOutputShown = useNodeGraphCardLiveOutputShown(graphNode.node_id);
+  const arrayEditing = cardAndFrameEditing === null || !isEditable ? null : (group: string, edit: NodeGraphArrayEdit) => cardAndFrameEditing.onArrayEdited(graphNode.node_id, group, edit);
   return (
     <div
       ref={cardElement}
@@ -528,8 +522,8 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
         aboveTheRows={bodysNode !== null && <NodeBodyMount node={bodysNode} readOnly={!isEditable} />}
         socketOfThePin={(side, pin, takesNewWires) => <NodeGraphPinSocket nodeId={graphNode.node_id} side={side} pin={pin} takesNewWires={takesNewWires} />}
         beforeABundlesName={(side, pin) => cardAndFrameEditing !== null && <NodeGraphBundleOpenButton nodeId={graphNode.node_id} side={side} pin={pin} onBundleOpened={cardAndFrameEditing.onBundleOpened} />}
-        afterAnArraysName={(group, slots) => <NodeGraphPinGroupAddButton graphNode={graphNode} group={group} slots={slots} />}
-        anElementsMenu={(group, slots, slot) => <NodeGraphPinGroupElementMenu graphNode={graphNode} group={group} slots={slots} slot={slot} />}
+        afterAnArraysName={(group, elementCount) => arrayEditing !== null && <NodeGraphPinGroupAddButton group={group} elementCount={elementCount} onEdited={(edit) => arrayEditing(group, edit)} />}
+        anElementsMenu={(group, slot, elementCount) => arrayEditing !== null && <NodeGraphPinGroupElementMenu group={group} slot={slot} elementCount={elementCount} onEdited={(edit) => arrayEditing(group, edit)} />}
       />
       {liveOutputOfTheCard !== null && liveOutputShown.isShown && !graphNode.is_collapsed && (
         <div className="node-graph-card-live-output nodrag" data-node-graph-card-live-output={graphNode.node_id}>
