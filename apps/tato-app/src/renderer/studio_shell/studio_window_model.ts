@@ -84,11 +84,11 @@ export interface OpenProjectStreamFailure {
   failed_because: string | null;
 }
 
-/** The display name of the stream `selection` holds, as the runtime lists it, or as its tab names it; `null` while it holds no stream. */
+/** The display name of the stream `selection` holds, as the runtime lists it, or as its tab names it before a listing; `null` while it holds no stream, or one the runtime no longer lists. */
 export function selectedStreamDisplayNameOf(selection: StudioSelection, listedStreams: ListedStreamsReading, openStreamTabs: OpenStreamTabs): string | null {
   if (selection.kind !== "stream") return null;
-  const listedStream = listedStreams.kind === "listed" ? listedStreams.streams.find((stream) => stream.stream === selection.stream) : undefined;
-  return listedStream?.display_name ?? openStreamTabs.tabs.find((tab) => tab.stream === selection.stream)?.display_name ?? selection.stream;
+  if (listedStreams.kind === "listed") return listedStreams.streams.find((stream) => stream.stream === selection.stream)?.display_name ?? null;
+  return openStreamTabs.tabs.find((tab) => tab.stream === selection.stream)?.display_name ?? selection.stream;
 }
 
 /** The failures `listedStreams` lists for streams of the project in `projectFolder`, each in the runtime's words. */
@@ -302,6 +302,7 @@ export class StudioWindowModel {
     this.openProject.publish(reading);
     if (folderNow === folderBefore && this.studioLayout.readLatest() !== null) return;
     if (folderNow !== folderBefore) {
+      this.globalClockShown.publish(false);
       this.openProjectStreamFailuresRaised.clear();
       this.openProjectStreamFailureRaised.publish(null);
     }
@@ -438,6 +439,8 @@ export class StudioWindowModel {
 
   /** Take away every tab of `stream`, which was deleted, open or left to reopen. */
   forgetTheTabsOfADeletedStream(stream: string): void {
+    const selection = this.selection.readLatest();
+    if ((selection.kind === "stream" || selection.kind === "node" || selection.kind === "nodes") && selection.stream === stream) this.selection.publish({ kind: "nothing" });
     this.closedStreamTabs.publish(this.closedStreamTabs.readLatest().filter((tab) => tab.stream !== stream));
     this.takeTheStreamTabAway(stream);
   }

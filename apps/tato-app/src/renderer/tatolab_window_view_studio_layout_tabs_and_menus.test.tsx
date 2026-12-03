@@ -268,6 +268,9 @@ describe("the studio", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(streamTabNames()).toEqual(["main"]));
     expect(outlinerRowNamed("Lobby loop")).toBeUndefined();
+    pressAsAPointerDoes(projectMenuTrigger);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Stream" }));
+    expect((await screen.findByRole("menuitem", { name: /^Rename stream…/ })).getAttribute("aria-disabled")).toBe("true");
   });
 
   it("says in the runtime's words why New stream made no stream, and keeps the dialog open", async () => {

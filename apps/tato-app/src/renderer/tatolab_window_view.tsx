@@ -18,7 +18,7 @@ import { THE_ASSET_PICKER_CLOSED } from "./studio_shell/project_asset_picker_dia
 import { poppedOutViewOfTheArea } from "./studio_shell/popped_out_view_pin";
 import { StudioWindow, type StudioWindowSources } from "./studio_shell/studio_window";
 import { projectTimeHoldReadingOf, StudioWindowModel } from "./studio_shell/studio_window_model";
-import { PROJECT_TIME_HOLD_KEY, pressingTheControlHoldsTheTime } from "./presentation/project_time_hold_presentation";
+import { PROJECT_TIME_HOLD_KEY, pausingIsTheClocksAction } from "./presentation/project_time_hold_presentation";
 import { STUDIO_LAYOUT_PRESETS_ON_A_DIGIT, StudioLayoutKeptInStorage } from "./studio_shell/studio_layout";
 import type { StudioViewHistoryDirection } from "./studio_shell/studio_view_history";
 
@@ -248,7 +248,7 @@ export function mountTatolabWindow(
       if (statusStore === null) return;
       const timeHold = projectTimeHoldReadingOf(statusStore.readLatestStatus(), studioWindowModel.openProject.readLatest());
       if (timeHold.kind !== "can_hold") return;
-      const toHold = pressingTheControlHoldsTheTime(timeHold.held);
+      const toHold = pausingIsTheClocksAction(timeHold.held);
       studioWindowModel.projectTimeHoldRefusal.publish(null);
       backend.setOpenProjectTimeHeld(toHold).catch((rejection: unknown) => studioWindowModel.projectTimeHoldRefusal.publish({ asked_to_hold: toHold, because: describeBackendRejection(rejection) }));
     },
