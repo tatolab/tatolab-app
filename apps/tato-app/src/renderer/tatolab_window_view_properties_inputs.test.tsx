@@ -228,7 +228,7 @@ describe("Properties' arrays of a pin group", () => {
     await waitFor(() => expect(array().querySelector("[data-property-array-count]")?.textContent).toBe("2 layers"));
     expect([...array().querySelectorAll("[data-property-array-element]")].map((element) => element.getAttribute("data-property-array-element"))).toEqual(["Layer 1", "Layer 2"]);
     const secondLayer = () => array().querySelector<HTMLElement>('[data-property-array-element="Layer 2"]') ?? expect.unreachable("no Layer 2");
-    expect([...secondLayer().querySelectorAll("[data-properties-port-name]")].map((name) => name.textContent)).toEqual(["picture", "x", "y", "opacity"]);
+    expect([...secondLayer().querySelectorAll("[data-properties-port-name]")].map((name) => name.textContent)).toEqual(["Picture", "X", "Y", "Opacity"]);
     expect(inputRow("layers 2 › x").closest("[data-property-array-element]")).toBe(secondLayer());
     expect([...inputs().querySelectorAll(":scope > div > [data-properties-port], :scope > div > [data-property-array]")].map((row) => row.getAttribute("data-properties-port") ?? row.getAttribute("data-property-array"))).toEqual(["width", "height", "layers"]);
 

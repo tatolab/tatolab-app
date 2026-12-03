@@ -27,8 +27,8 @@ describe("the studio", () => {
     const dimmer = "imports/stage-lights/nodes.dimmer:Dimmer";
     fireEvent.click(libraryRow(`source:dependency:6f1c2a52-8f0e-4d55-9a57-1f1b8f6f0a11/category:Lighting/node_type:${dimmer}`));
     await waitFor(() => expect(coreViewPage("library").querySelector(`[data-library-details="${dimmer}"]`)).not.toBeNull());
-    expect(coreViewPage("library").querySelector('[data-library-port="picture"]')?.textContent).toContain("picture");
-    expect(coreViewPage("library").querySelector('[data-library-port="dimmed"]')?.textContent).toContain("dimmed");
+    expect(coreViewPage("library").querySelector('[data-library-port="picture"]')?.textContent).toContain("Picture");
+    expect(coreViewPage("library").querySelector('[data-library-port="dimmed"]')?.textContent).toContain("Dimmed");
 
     await showInTheLibrary("graph_generators");
     await waitFor(() => expect(libraryRow("source:project/graph_generators/generators.glow_looks:warm_glow").textContent).toBe("warm_glow"));

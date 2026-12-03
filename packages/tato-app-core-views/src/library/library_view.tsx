@@ -17,7 +17,7 @@ import { TreeView } from "@tatolab/tato-app-view-sdk/design_system/tree_view";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { ImportedProject, ProjectAssetPick, StopWatching, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { type GraphGeneratorPromotedInputReadFromSource, type NodeTypeDescribedOrWhyNot, type NodeTypePortDescribed, type OpenProjectReading, type ProjectAsset, type ProjectAssetsReading, type StudioViewListed } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { exactPinOfTheDeclaredPort } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
+import { exactPinOfTheDeclaredPort, nodePinLabel } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
 import { pinTypeWords, pinWords } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
 import { studioIconNamed } from "@tatolab/tato-app-view-sdk/design_system/support/studio_icons";
 import { useNodeTypesOfTheProject } from "../shared/use_node_types_of_the_project";
@@ -51,12 +51,30 @@ import {
 } from "./library_assets_of_the_listing";
 import { libraryViewGroupsOf, libraryViewRowIdOf, studioViewPortsWords, studioViewShownWhereWords } from "./library_views_of_the_listing";
 
-/** One declared port's row: which way it faces, its name, and its type in words. It draws no pin mark, since a type found with the graph is known only on the canvas. */
-function LibraryPortRow({ direction, portName, typeWords, portTitle, dataAttribute }: { direction: "In" | "Out"; portName: string; typeWords: string; portTitle: string | undefined; dataAttribute: "data-library-port" | "data-library-view-port" }) {
+/**
+ * One declared port's row: which way it faces, its name, and its type in words. A node type's pin shows the words a person
+ * reads it by, `shownWords`, in place of its name in code; a view's port shows its name. It draws no pin mark, since a type found
+ * with the graph is known only on the canvas.
+ */
+function LibraryPortRow({
+  direction,
+  portName,
+  shownWords,
+  typeWords,
+  portTitle,
+  dataAttribute,
+}: {
+  direction: "In" | "Out";
+  portName: string;
+  shownWords?: string;
+  typeWords: string;
+  portTitle: string | undefined;
+  dataAttribute: "data-library-port" | "data-library-view-port";
+}) {
   return (
     <div className="flex h-6 min-w-0 items-center gap-2 text-xs" title={portTitle} {...{ [dataAttribute]: portName }}>
       <span className="w-6 shrink-0 text-right text-2xs text-fg-3">{direction}</span>
-      <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-fg">{portName}</span>
+      {shownWords === undefined ? <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-fg">{portName}</span> : <span className="min-w-0 flex-1 truncate text-fg">{shownWords}</span>}
       <span className="shrink-0 text-fg-3">{typeWords}</span>
     </div>
   );
@@ -81,8 +99,9 @@ function PortsOfTheDeclaration({ direction, ports }: { direction: "In" | "Out"; 
       key={`${direction}:${port.name}`}
       direction={direction}
       portName={port.name}
+      shownWords={nodePinLabel({ name: port.name, member: null, label: port.label ?? null })}
       typeWords={describedPortTypeWords(port)}
-      portTitle={port.documentation === "" ? (port.annotation ?? undefined) : port.documentation}
+      portTitle={[port.name, port.documentation === "" ? port.annotation : port.documentation].filter((line) => line !== undefined && line !== null && line !== "").join("\n")}
       dataAttribute="data-library-port"
     />
   ));

@@ -36,7 +36,7 @@ const GRAPH: StreamGraph = aStreamGraph(
 
 test("each_node_is_a_card_keyed_by_its_name_with_its_ports_as_pins_of_their_types_and_an_input_shows_the_facts_its_one_link_carries", () => {
   expect(streamGraphCanvasContents(GRAPH, NONE_DESCRIBED).nodes).toEqual([
-    { node_id: "camera", title: "camera", type_name: "Effect", node_type: "nodes.camera:Effect", description: null, condition: { look: "healthy" }, inputs: [], outputs: [{ name: "video", member: null, bundle: null, pin: { pin_type: { type: "texture" }, flow: "stream" }, description: null, annotations: {}, stream_facts_words: ["29.97 fps"], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null }], saved_position: null, frame_id: null, is_collapsed: false, subgraph: null, kind: { look: "process" } },
+    { node_id: "camera", title: "camera", type_name: "Effect", node_type: "nodes.camera:Effect", description: null, condition: { look: "healthy" }, inputs: [], outputs: [{ name: "video", member: null, bundle: null, pin: { pin_type: { type: "texture" }, flow: "stream" }, description: null, annotations: {}, label: null, stream_facts_words: ["29.97 fps"], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null }], saved_position: null, frame_id: null, is_collapsed: false, subgraph: null, kind: { look: "process" } },
     {
       node_id: "invert",
       title: "invert",
@@ -44,8 +44,8 @@ test("each_node_is_a_card_keyed_by_its_name_with_its_ports_as_pins_of_their_type
       node_type: "nodes.invert:Effect",
       description: null,
       condition: { look: "healthy" },
-      inputs: [{ name: "video_in", member: null, bundle: null, pin: null, description: null, annotations: {}, stream_facts_words: ["29.97 fps"], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null }],
-      outputs: [{ name: "video_out", member: null, bundle: null, pin: null, description: null, annotations: {}, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null }],
+      inputs: [{ name: "video_in", member: null, bundle: null, pin: null, description: null, annotations: {}, label: null, stream_facts_words: ["29.97 fps"], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null }],
+      outputs: [{ name: "video_out", member: null, bundle: null, pin: null, description: null, annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null }],
       saved_position: null,
       frame_id: null,
       is_collapsed: false,
@@ -158,6 +158,30 @@ test("a card and its pins carry their node type's descriptions, and a blank one 
   expect(invert?.inputs.map((pin) => pin.description)).toEqual(["The frames to invert."]);
   expect(invert?.outputs.map((pin) => pin.description)).toEqual([null]);
   expect(streamGraphCanvasContents(GRAPH, describedByType).nodes.find((node) => node.node_id === "camera")?.description).toBeNull();
+});
+
+test("a pin carries the label the graph serves on its port, else the one its node type describes, and none where neither labels it", () => {
+  const graph = aStreamGraph([
+    graphNode("lens", [], [], {
+      inputs: [aGraphPort("camera_frame_from_upstream", { label: "Camera" }), aGraphPort("dot_boost"), aGraphPort("cell_size")],
+      outputs: [aGraphPort("halftone_frame_to_downstream")],
+    }),
+  ], []);
+  const lensDescribed: NodeTypeDescription = {
+    node_type: "nodes.lens:Effect",
+    described_from: "interpreter",
+    documentation: "",
+    inputs: [
+      { name: "camera_frame_from_upstream", documentation: "", label: "Picture", mode: "wire_only" },
+      { name: "dot_boost", documentation: "", label: "Ink lift", mode: "wire_or_value" },
+      { name: "cell_size", documentation: "", mode: "wire_or_value" },
+    ],
+    outputs: [{ name: "halftone_frame_to_downstream", documentation: "", label: "Halftone" }],
+    source: "project",
+  };
+  const lens = streamGraphCanvasContents(graph, new Map([[lensDescribed.node_type, lensDescribed]])).nodes.find((node) => node.node_id === "lens");
+  expect(lens?.inputs.map((pin) => pin.label)).toEqual(["Camera", "Ink lift", null]);
+  expect(lens?.outputs.map((pin) => pin.label)).toEqual(["Halftone"]);
 });
 
 test("a_subgraph_card_carries_its_kind_and_a_generated_one_names_its_generator_beside_its_title", () => {

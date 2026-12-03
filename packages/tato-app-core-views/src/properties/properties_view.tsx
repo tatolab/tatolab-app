@@ -16,7 +16,7 @@ import {
   useRefusalOfTheInput,
   useWhereTheInputsValueComesFrom,
 } from "@tatolab/tato-app-view-sdk/design_system/input_control_mount";
-import { elementSlotOfThePin, nodePinCodeName, nodePinWordsBesideItsSlot, pinGroupCountWords, pinGroupElementWords, type NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
+import { nodePinLabel, nodePinWordsBesideItsSlot, pinGroupCountWords, pinGroupElementWords, type NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
 import { arrayElementMenuItems, type NodeGraphArrayEdit } from "@tatolab/tato-app-view-sdk/pin_model/array_edits";
 import { FailureBanner } from "@tatolab/tato-app-view-sdk/design_system/failure_banner";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
@@ -108,7 +108,6 @@ function whereTheInputReadsFrom(node: StreamGraphNode, port: StreamGraphPort | n
  * is `null` for an input the graph lists among no port of the node.
  */
 function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; port: StreamGraphPort | null; describedInput: NodeTypeInputDescribed | undefined; rows: PortRowsOfTheNode }) {
-  const isInAnArray = elementSlotOfThePin(pin) !== null;
   const { connection, stream, level, graph, node, streamAsset, graphEdits, searchWords } = rows;
   const place = placeOfTheInput(pin.name);
   const state = inputRowStateOf({ input: pin, value_comes_from: whereTheInputReadsFrom(node, port, describedInput)?.comes_from ?? null, driven_by: linkedEndsOfThePort(graph, node, "input", pin.name), is_editable: streamAsset !== null });
@@ -121,7 +120,7 @@ function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; 
     <PropertyPortRow
       direction="input"
       portName={nodePinWordsBesideItsSlot(pin)}
-      shownName={isInAnArray ? nodePinCodeName(pin) : undefined}
+      shownName={nodePinLabel(pin)}
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
       pinTypeKey={pinTypeKey(pin.pin)}
@@ -201,7 +200,7 @@ function OutputRowOfTheNode({ pin, port, rows }: { pin: NodePin; port: StreamGra
     <PropertyPortRow
       direction="output"
       portName={nodePinWordsBesideItsSlot(pin)}
-      shownName={elementSlotOfThePin(pin) === null ? undefined : nodePinCodeName(pin)}
+      shownName={nodePinLabel(pin)}
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
       pinTypeKey={pinTypeKey(pin.pin)}
@@ -379,11 +378,7 @@ function PropertiesOfTheSelectedNode({
   const refusalOfTheName = graphEdits.refusalsByPlace.get("name");
   const inputPins = nodeInputs(graph, node, described, valuesAt, wiresReadAtTheLevel(stream, valuesAt));
   const outputPins = nodeOutputs(node, described);
-  const matching = propertiesMatchingTheSearch(
-    inputPins.map((pin) => pin.name),
-    outputPins.map((pin) => pin.name),
-    searchWords,
-  );
+  const matching = propertiesMatchingTheSearch(inputPins, outputPins, searchWords);
   const inputsListed = inputPins.flatMap((pin) =>
     matching.inputs_listed.has(pin.name) ? [{ pin, port: node.ports.inputs.find((port) => port.name === pin.name) ?? null, describedInput: described?.inputs.find((input) => input.name === pin.name) }] : [],
   );
