@@ -226,7 +226,7 @@ async function aFakeRuntimeChangingProjects(options: {
   const projectsReloaded: string[] = [];
   const projectsClosed: string[] = [];
   let listedStreams = options.listedStreams ?? [];
-  let removalQueuedLast: { kind: "delete" | "remove" | "close"; projectDirectory: string } | null = null;
+  let streamActionQueuedLast: { kind: "delete" | "remove" | "close"; projectDirectory: string } | null = null;
   const assetsImported: Array<{ projectDirectory: string; source: string; assetPath: string }> = [];
   const projectsOpened: string[] = [];
   const projectDirectoriesCreated: string[] = [];
@@ -248,12 +248,12 @@ async function aFakeRuntimeChangingProjects(options: {
         return answered({ action: `reload-${projectsReloaded.length}`, project_directory: projectDirectory });
       case "close_project":
         projectsClosed.push(projectDirectory);
-        removalQueuedLast = { kind: "close", projectDirectory };
+        streamActionQueuedLast = { kind: "close", projectDirectory };
         return answered({ action: `close-${projectsClosed.length}`, project_directory: projectDirectory });
       case "remove_project":
         if (!listedStreams.some((listed) => listed.projectDirectory === projectDirectory)) return refused(`remove_project failed: this runtime holds no stream of the project in ${projectDirectory}`);
         removalsQueued.push(projectDirectory);
-        removalQueuedLast = { kind: "remove", projectDirectory };
+        streamActionQueuedLast = { kind: "remove", projectDirectory };
         return answered({ action: `removal-${removalsQueued.length}`, project_directory: projectDirectory });
       case "open_project":
         if (options.openRefusal !== undefined) return refused(options.openRefusal);
@@ -340,24 +340,26 @@ async function aFakeRuntimeChangingProjects(options: {
       case "delete_project":
         if ((await readAProjectFile(projectDirectory)) === null) return refused(refusalOfAFolderHoldingNoProject(projectDirectory));
         deletionsQueued.push(projectDirectory);
-        removalQueuedLast = { kind: "delete", projectDirectory };
+        streamActionQueuedLast = { kind: "delete", projectDirectory };
         return answered({ action: `deletion-${deletionsQueued.length}`, project_directory: projectDirectory });
       case "describe_stream_action": {
         describedDeletions += 1;
         const action = textParam(params, "action");
         const followed = deletionStatesLeft.length > 1 ? deletionStatesLeft.shift() : deletionStatesLeft[0];
-        if (followed !== undefined && removalQueuedLast === null && updateQueuedLast !== null) {
+        if (followed !== undefined && streamActionQueuedLast === null && updateQueuedLast !== null) {
           if ("notHeld" in followed) return refused(followed.notHeld);
           if (followed.state === "done" && options.listedStreamsOnceUpdated !== undefined) listedStreams = options.listedStreamsOnceUpdated;
           return answered({ action, project_directory: updateQueuedLast, kind: "load", state: followed.state, step: null, streams: [], failed_because: followed.failedBecause });
         }
-        if (removalQueuedLast === null || followed === undefined) return refused(`no state scripted for ${action}`);
+        if (streamActionQueuedLast === null || followed === undefined) return refused(`no state scripted for ${action}`);
         if ("notHeld" in followed) return refused(followed.notHeld);
-        const { kind, projectDirectory: removedFolder } = removalQueuedLast;
-        if (followed.state === "done" && kind === "close") listedStreams = listedStreams.map((listed) => (listed.projectDirectory === removedFolder ? { ...listed, state: "closed" } : listed));
-        else if (followed.state === "done") {
-          listedStreams = listedStreams.filter((listed) => listed.projectDirectory !== removedFolder);
-          if (kind === "delete") await rm(removedFolder, { recursive: true, force: true });
+        const { kind, projectDirectory: removedFolder } = streamActionQueuedLast;
+        if (followed.state === "done") {
+          if (kind === "close") listedStreams = listedStreams.map((listed) => (listed.projectDirectory === removedFolder ? { ...listed, state: "closed" } : listed));
+          else {
+            listedStreams = listedStreams.filter((listed) => listed.projectDirectory !== removedFolder);
+            if (kind === "delete") await rm(removedFolder, { recursive: true, force: true });
+          }
         }
         return answered({ action, project_directory: removedFolder, kind, state: followed.state, step: null, streams: [], failed_because: followed.failedBecause });
       }
