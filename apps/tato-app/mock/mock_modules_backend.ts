@@ -95,7 +95,7 @@ export function mockModulesBackendOf(simulation: MockTatolabSimulation): Pick<Ta
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS * 4);
       const update = workspaceDependencies.update(project, overwriteEditedFiles);
       // The runtime commits an import's copy as a transaction on the project's change feed, which every window following it is told.
-      if (update.kind === "updated") simulation.mockProjectTransactions?.record(MOCK_PERSON_EDITING_IN_STUDIO, [{ operation: "update_dependency", project }], []);
+      if (update.kind === "updated") simulation.mockProjectTransactions?.record(MOCK_PERSON_EDITING_IN_STUDIO, [{ operation: "place_import", import: { ...update.dependency } }], []);
       return update;
     },
     importFromTheMarketplace: async (name) => {

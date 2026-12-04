@@ -283,9 +283,9 @@ export function studioActivityLogWithTheEndedCleared(log: StudioActivityLog): St
   return { in_progress: log.in_progress, ended: [], sync_actions_ended: log.sync_actions_ended };
 }
 
-/** What the Activity panel says while its log holds nothing and no module update notice is listed, or null while it holds something to list. */
-export function studioActivityPanelEmptyWordsOf(log: StudioActivityLog, moduleUpdateNotices: readonly ModuleUpdateNotice[]): string | null {
-  return log.in_progress.length === 0 && log.ended.length === 0 && moduleUpdateNotices.length === 0 ? "Nothing is under way." : null;
+/** What the Activity panel says while its log holds nothing, no module update notice is listed and no refused check for one is said, or null while it holds something to list. */
+export function studioActivityPanelEmptyWordsOf(log: StudioActivityLog, moduleUpdateNotices: readonly ModuleUpdateNotice[], moduleUpdateCheckRefusal: string | null): string | null {
+  return log.in_progress.length === 0 && log.ended.length === 0 && moduleUpdateNotices.length === 0 && moduleUpdateCheckRefusal === null ? "Nothing is under way." : null;
 }
 
 /**

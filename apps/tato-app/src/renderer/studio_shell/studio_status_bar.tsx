@@ -114,7 +114,7 @@ function StudioActivityPanelButton({ status, moduleUpdateNotices }: { status: Ta
   const [activityLog, clearTheEndedActivities] = useStudioActivityLog(status);
   const [panelOpening, setThePanelOpen] = useStudioActivityPanelOpening(activityLog.in_progress.filter(opensTheActivityPanelAsItStarts).length);
   const words = studioActivityButtonWordsOf(activityLog, moduleUpdateNotices.notices);
-  const emptyWords = studioActivityPanelEmptyWordsOf(activityLog, moduleUpdateNotices.notices);
+  const emptyWords = studioActivityPanelEmptyWordsOf(activityLog, moduleUpdateNotices.notices, moduleUpdateNotices.checkRefusal);
   return (
     <StatusBarPanelButton
       words={words}

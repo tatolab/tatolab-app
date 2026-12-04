@@ -1,10 +1,10 @@
 // The open project's Marketplace imports with a newer release, read as the project opens, again each time its
-// history moves on, as an Update from any window moves it, and each time the runtime comes back to running; and
+// history records a change to its imports, as an Update from any window does, and each time the runtime comes back to running; and
 // what Update and What's new do to each: Update updates the import in place, and What's new opens its Marketplace
 // page. An import edited since its copy waits on the person's overwrite.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ProjectTransactionsReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { JsonValue, ProjectTransactionsReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { describeBackendRejection } from "../backend/tatolab_backend";
 import { moduleUpdateNoticesOf, type ModuleUpdateNotice } from "../presentation/module_update_notices_presentation";
 import { useTatolabStatus, useTatolabWindowEnvironment } from "../setup_and_settings/tatolab_window_context";
@@ -27,22 +27,37 @@ export interface ModuleUpdateNotices {
   showWhatsNew: (notice: ModuleUpdateNotice) => void;
 }
 
-/** What tells one reading of a project's history from the next: how many transactions it holds, and its first and last; `null` while it is not read. */
-function projectHistoryMarkOf(projectTransactions: ProjectTransactionsReading | null): string | null {
+/**
+ * The operations a transaction changing the project's imports records, as the runtime's `ProjectImportOperation` tags them: an import's folder placed, by
+ * `add_dependency` or `update_dependency`, or taken out, by `remove_dependency`. An undo or a redo of one records them too, as what it applies.
+ */
+const PROJECT_IMPORT_OPERATIONS: ReadonlySet<string> = new Set(["place_import", "remove_import"]);
+
+/** Whether `operation`, one of a transaction's operations as the runtime sent it, changes the project's imports. */
+function changesTheImports(operation: JsonValue): boolean {
+  return typeof operation === "object" && operation !== null && !Array.isArray(operation) && typeof operation["operation"] === "string" && PROJECT_IMPORT_OPERATIONS.has(operation["operation"]);
+}
+
+/**
+ * What tells one reading of a project's history from the next as far as its imports go: how many of its transactions change them, and the first and last
+ * that do; `null` while it is not read or none does, so a graph edit leaves it as it was.
+ */
+function projectImportsHistoryMarkOf(projectTransactions: ProjectTransactionsReading | null): string | null {
   if (projectTransactions?.kind !== "read") return null;
-  const { transactions } = projectTransactions.project_transactions;
-  return `${transactions.length}:${transactions[0]?.transaction ?? ""}:${transactions.at(-1)?.transaction ?? ""}`;
+  const importTransactions = projectTransactions.project_transactions.transactions.filter((transaction) => transaction.operations.some(changesTheImports));
+  if (importTransactions.length === 0) return null;
+  return `${importTransactions.length}:${importTransactions[0]?.transaction ?? ""}:${importTransactions.at(-1)?.transaction ?? ""}`;
 }
 
 /**
  * The Marketplace imports of the project in `projectFolder` with a newer release, read each time a project opens, each time `projectTransactions`, the
- * project's history, moves on, after an Update, and each time the runtime comes back to running, so a listing refused or a catalog not read is tried again;
+ * project's history, records a change to its imports, after an Update, and each time the runtime comes back to running, so a listing refused or a catalog not read is tried again;
  * none while no project is open. Only the latest listing asked is shown.
  */
 export function useModuleUpdateNotices(projectFolder: string | null, projectTransactions: ProjectTransactionsReading | null): ModuleUpdateNotices {
   const { backend } = useTatolabWindowEnvironment();
   const isTheRuntimeRunning = useTatolabStatus().runtime_state === "running";
-  const projectHistoryMark = projectHistoryMarkOf(projectTransactions);
+  const projectImportsHistoryMark = projectImportsHistoryMarkOf(projectTransactions);
   const [notices, setNotices] = useState<readonly ModuleUpdateNotice[]>([]);
   const [checkRefusal, setCheckRefusal] = useState<string | null>(null);
   const [workByProject, setWorkByProject] = useState<ReadonlyMap<string, ModuleUpdateWork>>(new Map());
@@ -73,7 +88,7 @@ export function useModuleUpdateNotices(projectFolder: string | null, projectTran
   }, [projectFolder]);
   useEffect(() => {
     if (isTheRuntimeRunning) readTheNotices();
-  }, [projectFolder, isTheRuntimeRunning, projectHistoryMark, readTheNotices]);
+  }, [projectFolder, isTheRuntimeRunning, projectImportsHistoryMark, readTheNotices]);
   const setTheWorkOf = (project: string, work: ModuleUpdateWork | null) =>
     setWorkByProject((held) => {
       const next = new Map(held);

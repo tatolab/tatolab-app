@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockTatolabBackend } from "../../mock/mock_tatolab_backend";
 import { readMockTatolabOptions } from "../../mock/mock_tatolab_options";
 import type { ModuleManagerSectionAsked } from "../shared/tatolab_electron_bridge_contract";
-import { cleanUpTheWindowsOfEarlierTests, mountedWindowOverTheMock, textOf } from "./tatolab_window_view_test_support";
+import { cleanUpTheWindowsOfEarlierTests, mountedWindowOverTheMock, PULSE_STAGE_MAIN_STREAM, textOf } from "./tatolab_window_view_test_support";
 
 vi.mock("@tatolab/tato-app-view-sdk/design_system/support/code_text_editor_monaco", () => {
   throw new Error("Monaco is not loaded in the window's tests.");
@@ -85,6 +85,7 @@ describe("the studio's Activity", () => {
     fireEvent.click(activityPhrase);
     await waitFor(() => expect(textOf("[data-module-update-check-refusal]")).toContain("Module updates were not checked:"));
     expect(textOf("[data-module-update-check-refusal]")).toContain("list_dependencies failed: no runtime answers");
+    expect(document.querySelector("[data-studio-activity-empty]")).toBeNull();
 
     isTheListingRefused = false;
     const runningStatus = await backend.getTatolabStatus();
@@ -109,6 +110,36 @@ describe("the studio's Activity", () => {
     fireEvent.click(activityPhrase);
     await waitFor(() => expect(textOf("[data-studio-activity-empty]")).toBe("Nothing is under way."));
     expect(document.querySelector("[data-module-update-notice]")).toBeNull();
+  });
+
+  it("reads the imports no second time for a graph edit, which changes none of them", async () => {
+    const pageQuery = "state=running&imports=marketplace_newer";
+    const backendOverTheMock = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams(pageQuery)));
+    let listingsAsked = 0;
+    const { backend } = await mountedWindowOverTheMock(pageQuery, {
+      ...backendOverTheMock,
+      listWorkspaceDependencies: (checkForNewer) => {
+        if (checkForNewer) listingsAsked += 1;
+        return backendOverTheMock.listWorkspaceDependencies(checkForNewer);
+      },
+    });
+    const activityPhrase = await theActivityPhrase();
+    await waitFor(() => expect(activityPhrase.textContent).toBe("Module update available"));
+    await new Promise((settled) => setTimeout(settled, 300));
+    const listingsAskedBeforeTheEdit = listingsAsked;
+    const transactionsBefore = await backend.readOpenProjectTransactions();
+
+    const graph = await backend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
+    const kaleidoscope = graph.nodes.find((node) => node.name === "kaleidoscope") ?? expect.unreachable("no Kaleidoscope");
+    await act(async () => {
+      await backend.transactInTheOpenProject([{ operation: "set_node_input_value", stream: graph.asset ?? expect.unreachable("the main stream has no asset"), node: kaleidoscope.id, input: "spin", value: 1.5 }], "commit", null);
+    });
+    const transactionsAfter = await backend.readOpenProjectTransactions();
+    expect(transactionsAfter.kind === "read" && transactionsBefore.kind === "read" && transactionsAfter.project_transactions.transactions.length).toBe(transactionsBefore.kind === "read" ? transactionsBefore.project_transactions.transactions.length + 1 : -1);
+    await new Promise((settled) => setTimeout(settled, 300));
+
+    expect(listingsAsked).toBe(listingsAskedBeforeTheEdit);
+    expect(activityPhrase.textContent).toBe("Module update available");
   });
 
   it("asks before an Update overwrites an import edited since its copy: Keep my edits leaves it as it was, and Overwrite brings it to the catalog's release", async () => {
