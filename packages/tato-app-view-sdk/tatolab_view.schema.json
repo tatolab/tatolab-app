@@ -1210,6 +1210,22 @@
         {
           "type": "string",
           "const": "nv12"
+        },
+        {
+          "type": "string",
+          "const": "r8_unorm"
+        },
+        {
+          "type": "string",
+          "const": "r16_float"
+        },
+        {
+          "type": "string",
+          "const": "r32_float"
+        },
+        {
+          "type": "string",
+          "const": "rg16_float"
         }
       ]
     }
