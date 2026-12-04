@@ -3,6 +3,7 @@ import type { AudioCaptureDevicesReading, ProjectActionRefusal, StudioViewListed
 import { readTatolabViewManifest } from "@tatolab/tato-app-view-sdk/studio_host";
 import {
   connectToTatoAppOverPort,
+  type NodeTypeSearchAsk,
   type TatoAppViewConnection,
   type TatolabViewManifest,
   type ViewInputEvent,
@@ -151,6 +152,7 @@ function recordingHostServices() {
   const graphTransactionsAsked: { projectFolder: string; operations: readonly unknown[]; mode: string; idempotencyKey: string | null }[] = [];
   const languageServers: { projectFolder: string; onEvent: (event: PythonLanguageServerConnectionEvent) => void; closed: boolean }[] = [];
   const projectAssetPickHeld = new ProjectAssetPickHeldInTheWindow();
+  const nodeTypeSearchAsk = new WatchedStudioValue<NodeTypeSearchAsk | null>(null);
   const audioCaptureDeviceReadingsToAnswer: AudioCaptureDevicesReading[] = [
     { kind: "listed", listing: { audio_backend: "stub-audio", devices: [{ id: "stub-microphone", name: "Stub Microphone", kind: "input" }] } },
     { kind: "not_listed", because: "No runtime answers." },
@@ -297,6 +299,7 @@ function recordingHostServices() {
     watchProjectAssetPickShownHere: projectAssetPickHeld.projectAssetPick.watch,
     answerTheProjectAssetPick: (asset) => projectAssetPickHeld.answer(asset),
     endTheProjectAssetPick: (because) => projectAssetPickHeld.end(because),
+    watchNodeTypeSearchAsk: nodeTypeSearchAsk.watch,
     watchPortViewer: (target, onEvent) => {
       const opened = { target, onEvent, closed: false };
       portViewersOpened.push(opened);
@@ -307,7 +310,7 @@ function recordingHostServices() {
       };
     },
   };
-  return { hostServices, projectAssetPickHeld, selection, portViewersOpened, selectionsAsked, viewsOpened, languageServers, languageServerMessagesSent, undosAsked, assetImportsAsked, assetChangesAsked, nodeTypeGroupsAsked, recoveriesAsked, modulesAndMarketplaceSectionsOpened, viewTypesShownInAreas, graphTransactionsAsked };
+  return { hostServices, projectAssetPickHeld, nodeTypeSearchAsk, selection, portViewersOpened, selectionsAsked, viewsOpened, languageServers, languageServerMessagesSent, undosAsked, assetImportsAsked, assetChangesAsked, nodeTypeGroupsAsked, recoveriesAsked, modulesAndMarketplaceSectionsOpened, viewTypesShownInAreas, graphTransactionsAsked };
 }
 
 /** An area that keeps the settings it is asked to remember, says where the view's header row lies, and expands while a layout holds it. */
@@ -391,6 +394,23 @@ describe("a view's connection to Studio, through the one bridge every view is se
     await messagesDelivered();
     projectAssetPickHeld.end("The asset picker closed.");
     expect(await pickingAgain).toEqual({ kind: "ended", because: "The asset picker closed." });
+  });
+
+  it("tells the view each ask, from Project › Node › Add node…, to open its node type search over a stream, and tells it no more once it stops watching", async () => {
+    const { connection, nodeTypeSearchAsk } = await connectedView(DJ_DECK_MANIFEST, {});
+    const asksSeen: (NodeTypeSearchAsk | null)[] = [];
+    const stopWatching = connection.watchNodeTypeSearchAsk((seen) => asksSeen.push(seen));
+    await messagesDelivered();
+    nodeTypeSearchAsk.publish({ stream: "set", ask: "ask-1" });
+    await messagesDelivered();
+    nodeTypeSearchAsk.publish({ stream: "set", ask: "ask-2" });
+    await messagesDelivered();
+    stopWatching();
+    await messagesDelivered();
+    nodeTypeSearchAsk.publish({ stream: "set", ask: "ask-3" });
+    await messagesDelivered();
+
+    expect(asksSeen).toEqual([null, { stream: "set", ask: "ask-1" }, { stream: "set", ask: "ask-2" }]);
   });
 
   it("ends the asset pick a view still holds when the view closes", async () => {

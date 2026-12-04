@@ -257,7 +257,7 @@ export function mountTatolabWindow(
     createAStream: () => studioWindowModel.askForANewStreamName(),
     renameTheSelectedStream: () => studioWindowModel.askAboutTheSelectedStream("rename_stream"),
     deleteTheSelectedStream: () => studioWindowModel.askAboutTheSelectedStream("delete_stream"),
-    addANodeToTheShownStream: () => studioWindowModel.askWhichNodeToAdd(),
+    addANodeToTheShownStream: () => studioWindowModel.askTheStreamGraphToAddANode(),
     renameTheSelectedNode: () => studioWindowModel.askAboutTheSelectedNode("rename_node"),
     deleteTheSelectedNode: () => studioWindowModel.askAboutTheSelectedNode("delete_node"),
     closeTheShownStreamTab: () => {

@@ -390,6 +390,31 @@ describe("the node graph canvas while it takes edits", () => {
     expect(onNodeAskedFor).toHaveBeenCalledWith(expect.objectContaining({ in_the_element: { x: 120, y: 480 } }));
   });
 
+  it("asks for a node at its placing point once for each ask from outside, as Tab does with the pointer off the canvas, telling the asker it asked", async () => {
+    const { editing } = editingRecorded();
+    const onNodeAskedFor = vi.fn();
+    const onAsked = vi.fn();
+    const canvasAsked = (ask: string | null) => (
+      <NodeGraphCanvas
+        label="Stream graph"
+        nodes={[card("pattern", false)]}
+        links={[]}
+        selectedNodeIds={[]}
+        onNodesSelected={vi.fn()}
+        editing={{ ...editing, onNodeAskedFor }}
+        nodeAskedFromOutside={ask === null ? null : { ask, onAsked }}
+      />
+    );
+    const { rerender } = render(canvasAsked(null));
+    rerender(canvasAsked("ask-1"));
+    await vi.waitFor(() => expect(onNodeAskedFor).toHaveBeenCalledTimes(1));
+    rerender(canvasAsked("ask-1"));
+    rerender(canvasAsked("ask-2"));
+    await vi.waitFor(() => expect(onNodeAskedFor).toHaveBeenCalledTimes(2));
+    expect(onAsked.mock.calls).toEqual([["ask-1"], ["ask-2"]]);
+    expect(onNodeAskedFor).toHaveBeenCalledWith(expect.objectContaining({ in_the_element: expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) }) }));
+  });
+
   it("draws Select and Hand, then Add node, Frame, Note, Subgraph and Tidy up, then Frame the whole graph and the zooms, in the graph's ribbon, Frame and Subgraph saying why they wait for a selection", async () => {
     const { editing } = editingRecorded();
     const onNodeAskedFor = vi.fn();

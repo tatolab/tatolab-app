@@ -29,7 +29,7 @@ import { GlobalClockDialogView } from "./global_clock_dialog_view";
 import { StudioStatusBar } from "./studio_status_bar";
 import { ProjectsView, type ProjectsSources } from "./projects_view";
 import { NO_LAYOUT_WHILE_NO_PROJECT_IS_OPEN } from "./studio_view_type_areas";
-import { areasOfTheLayout, neighbourOfTheArea, studioAreaLayoutNodeId, type StudioArea, type StudioAreaLayoutNode, type StudioAreaNeighbour } from "./studio_area_layout";
+import { areasOfTheLayout, layoutShowsTheViewType, neighbourOfTheArea, studioAreaLayoutNodeId, type StudioArea, type StudioAreaLayoutNode, type StudioAreaNeighbour } from "./studio_area_layout";
 import { studioMenuBarMenus, studioMenusInTheSystemMenuBar, type SelectionInTheMenus, type StudioLayoutInTheMenus, type StudioMenuBarCommands, type StudioMenuInTheSystemMenuBar } from "./studio_menu_bar_model";
 import { NameFormDialog } from "./name_form_dialog_view";
 import { ProjectAssetPickerDialogView } from "./project_asset_picker_dialog_view";
@@ -37,7 +37,8 @@ import { studioLayoutWithEdgesHidden } from "./studio_layout_shapes";
 import { StudioTitleRowLayoutButtons } from "./studio_title_row_layout_buttons";
 import { StreamMenuDialogsView, type StreamEditsOfTheStreamMenu } from "./stream_menu_dialogs_view";
 import { NodeMenuDialogsView } from "./node_menu_dialogs_view";
-import { openProjectFolderOf, projectTimeHoldReadingOf, selectedNodeNameOf, selectedStreamDisplayNameOf, type StudioWindowModel } from "./studio_window_model";
+import { openProjectFolderOf, projectTimeHoldReadingOf, selectedNodeNameOf, selectedStreamDisplayNameOf, STREAM_GRAPH_VIEW_TYPE_ID, type StudioWindowModel } from "./studio_window_model";
+import { NODE_NOT_CHANGED_TITLE } from "../presentation/stream_menu_presentation";
 
 /** Who the view-type menu says brings the views the app ships with itself. */
 const TATO_STUDIO_AS_A_VIEW_SOURCE = "Tato Studio";
@@ -327,9 +328,11 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
   const selectedStreamDisplayName = isAProjectShown ? selectedStreamDisplayNameOf(selection, listedStreams, openStreamTabs) : null;
   const selectedNodeName = isAProjectShown ? selectedNodeNameOf(selection) : null;
   const shownStreamDisplayName = isAProjectShown ? (activeStreamTab?.display_name ?? null) : null;
+  const viewTypeIdOf = (viewTypeId: string) => sources.viewTypeRegistry.viewTypeIdOf(viewTypeId);
+  const isTheStreamGraphShown = isAProjectShown && layoutShowsTheViewType(studioLayoutWithEdgesHidden(studioLayout.layout, studioLayout.edges_hidden), viewTypeIdOf(STREAM_GRAPH_VIEW_TYPE_ID), viewTypeIdOf);
   const selectionInTheMenus = useMemo<SelectionInTheMenus>(
-    () => ({ selected_stream: selectedStreamDisplayName, selected_node: selectedNodeName, shown_stream: shownStreamDisplayName }),
-    [selectedStreamDisplayName, selectedNodeName, shownStreamDisplayName],
+    () => ({ selected_stream: selectedStreamDisplayName, selected_node: selectedNodeName, shown_stream: shownStreamDisplayName, is_the_stream_graph_shown: isTheStreamGraphShown }),
+    [selectedStreamDisplayName, selectedNodeName, shownStreamDisplayName, isTheStreamGraphShown],
   );
   const timeHoldReading = projectTimeHoldReadingOf(status, openProject);
   const timeHeld = timeHoldReading.kind === "can_hold" ? timeHoldReading.held : null;
@@ -442,7 +445,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
           sources={{
             projectFolder: openProject.open_project.project.folder,
             hostServices: sources.viewHostServices,
-            selectTheNode: (stream, node, level) => model.select({ kind: "node", stream, node, ...(level.length === 0 ? {} : { level: [...level] }) }),
+            select: (selection) => model.select(selection),
             showTheRefusal: (refusal) => model.nodeMenuRefusal.publish(refusal),
           }}
           onClosed={() => model.nodeMenuQuestion.publish(null)}
@@ -541,7 +544,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
             />
           )}
           {nodeMenuRefusal !== null && (
-            <WindowNotice tone="failure" title="The node wasn't changed" detail={nodeMenuRefusal} onDismissed={() => model.nodeMenuRefusal.publish(null)} data-node-menu-refusal="" />
+            <WindowNotice tone="failure" title={NODE_NOT_CHANGED_TITLE} detail={nodeMenuRefusal} onDismissed={() => model.nodeMenuRefusal.publish(null)} data-node-menu-refusal="" />
           )}
           {appUpdateChoiceRefusal !== null && (
             <WindowNotice

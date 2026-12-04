@@ -52,7 +52,7 @@ export interface StudioMenuBarCommands {
   renameTheSelectedStream(): void;
   /** Project › Stream › Delete stream…: ask, naming the stream selected in the Outliner, before deleting it. */
   deleteTheSelectedStream(): void;
-  /** Project › Node › Add node…: search the open project's node types and add the one chosen to the shown stream. */
+  /** Project › Node › Add node…: open the Stream graph's own search of node types over the shown stream, the one chosen added at the level it shows. */
   addANodeToTheShownStream(): void;
   /** Project › Node › Rename node…: ask for the new name of the node selected in the Outliner or the Stream graph. */
   renameTheSelectedNode(): void;
@@ -80,12 +80,13 @@ export interface StudioLayoutInTheMenus {
 /**
  * What Project's entries act on: the display name of the stream selected in the Outliner, for Rename stream… and Delete
  * stream…; the name of the one node selected, for Rename node… and Delete node…; and the display name of the stream shown,
- * which Add node… adds to. Each is `null` while there is none.
+ * which Add node… adds to through the Stream graph, while an area of the layout shows one. Each name is `null` while there is none.
  */
 export interface SelectionInTheMenus {
   selected_stream: string | null;
   selected_node: string | null;
   shown_stream: string | null;
+  is_the_stream_graph_shown: boolean;
 }
 
 /** Why Project › Stream's Rename stream… and Delete stream… cannot run while no stream is selected in the Outliner. */
@@ -96,6 +97,15 @@ export const NO_NODE_SELECTED_REASON = "Select one node in the Outliner or the S
 
 /** Why Project › Node › Add node… cannot run while no stream tab is shown. */
 export const NO_STREAM_SHOWN_REASON = "Open a stream first";
+
+/** Why Project › Node › Add node… cannot run while no area of the layout shows the Stream graph, whose node type search it opens. */
+export const NO_STREAM_GRAPH_SHOWN_REASON = "Show the Stream graph in an area first";
+
+/** Why Project › Node › Add node… cannot run with `selection`, or `null` when it can. */
+function whyNoNodeCanBeAdded(selection: SelectionInTheMenus): string | null {
+  if (selection.shown_stream === null) return NO_STREAM_SHOWN_REASON;
+  return selection.is_the_stream_graph_shown ? null : NO_STREAM_GRAPH_SHOWN_REASON;
+}
 
 /** Why Back cannot run while no view was shown before the ones shown now. */
 export const NO_VIEW_TO_GO_BACK_TO_REASON = "No view was open before this one";
@@ -222,7 +232,7 @@ function studioMenuParts(
           kind: "submenu",
           label: "Node",
           entries: [
-            projectCommandOrUnavailable("Add node…", commands.addANodeToTheShownStream, selection.shown_stream === null ? NO_STREAM_SHOWN_REASON : null),
+            projectCommandOrUnavailable("Add node…", commands.addANodeToTheShownStream, whyNoNodeCanBeAdded(selection)),
             projectCommandOrUnavailable("Rename node…", commands.renameTheSelectedNode, selection.selected_node === null ? NO_NODE_SELECTED_REASON : null),
             projectCommandOrUnavailable("Delete node…", commands.deleteTheSelectedNode, selection.selected_node === null ? NO_NODE_SELECTED_REASON : null),
           ],

@@ -9,6 +9,7 @@ import {
   studioMenusInTheSystemMenuBar,
   studioMenusSentToTheSystemMenuBar,
   NO_NODE_SELECTED_REASON,
+  NO_STREAM_GRAPH_SHOWN_REASON,
   NO_STREAM_SELECTED_REASON,
   NO_STREAM_SHOWN_REASON,
   NO_VIEW_TO_GO_BACK_TO_REASON,
@@ -55,13 +56,13 @@ function commandsCounted(): StudioMenuBarCommands {
 
 const LAYOUT_WITH_NO_PRESET: StudioLayoutInTheMenus = { preset_titles_saved: [] };
 
-const NO_STREAM_SELECTED: SelectionInTheMenus = { selected_stream: null, selected_node: null, shown_stream: null };
+const NO_STREAM_SELECTED: SelectionInTheMenus = { selected_stream: null, selected_node: null, shown_stream: null, is_the_stream_graph_shown: true };
 
 /** The stream `main` selected in the Outliner and shown in its tab. */
-const MAIN_SELECTED: SelectionInTheMenus = { selected_stream: "main", selected_node: null, shown_stream: "main" };
+const MAIN_SELECTED: SelectionInTheMenus = { selected_stream: "main", selected_node: null, shown_stream: "main", is_the_stream_graph_shown: true };
 
 /** The node `clock` of the shown stream `main` selected. */
-const CLOCK_NODE_SELECTED: SelectionInTheMenus = { selected_stream: null, selected_node: "clock", shown_stream: "main" };
+const CLOCK_NODE_SELECTED: SelectionInTheMenus = { selected_stream: null, selected_node: "clock", shown_stream: "main", is_the_stream_graph_shown: true };
 
 const NO_VIEW_HISTORY: StudioViewHistorySteps = { can_go_back: false, can_go_forward: false };
 
@@ -327,7 +328,7 @@ describe("the studio's Project › Node menu", () => {
     expect(commands.deleteTheSelectedNode).toHaveBeenCalledOnce();
   });
 
-  it("dims Rename node… and Delete node… while no single node is selected, Add node… while no stream is shown, and every entry while no project is open", () => {
+  it("dims Rename node… and Delete node… while no single node is selected, Add node… while no stream is shown or no area shows the Stream graph, and every entry while no project is open", () => {
     const commands = commandsCounted();
     const menus = studioMenuBarMenus("linux", LAYOUT_WITH_NO_PRESET, MAIN_SELECTED, NO_VIEW_HISTORY, UP_TO_DATE, commands);
     expect(nodeEntryOf(menus, "Add node…")).toMatchObject({ kind: "command" });
@@ -335,6 +336,8 @@ describe("the studio's Project › Node menu", () => {
     expect(nodeEntryOf(menus, "Delete node…")).toEqual({ kind: "unavailable_command", label: "Delete node…", unavailableBecause: NO_NODE_SELECTED_REASON });
     const menusWithNoTab = studioMenuBarMenus("linux", LAYOUT_WITH_NO_PRESET, NO_STREAM_SELECTED, NO_VIEW_HISTORY, UP_TO_DATE, commands);
     expect(nodeEntryOf(menusWithNoTab, "Add node…")).toEqual({ kind: "unavailable_command", label: "Add node…", unavailableBecause: NO_STREAM_SHOWN_REASON });
+    const menusWithNoStreamGraph = studioMenuBarMenus("linux", LAYOUT_WITH_NO_PRESET, { ...MAIN_SELECTED, is_the_stream_graph_shown: false }, NO_VIEW_HISTORY, UP_TO_DATE, commands);
+    expect(nodeEntryOf(menusWithNoStreamGraph, "Add node…")).toEqual({ kind: "unavailable_command", label: "Add node…", unavailableBecause: NO_STREAM_GRAPH_SHOWN_REASON });
     const menusWithNoProject = studioMenuBarMenus("linux", null, CLOCK_NODE_SELECTED, NO_VIEW_HISTORY, UP_TO_DATE, commands);
     expect(nodeEntryOf(menusWithNoProject, "Rename node…")).toEqual({ kind: "unavailable_command", label: "Rename node…", unavailableBecause: NO_PROJECT_OPEN_REASON });
   });

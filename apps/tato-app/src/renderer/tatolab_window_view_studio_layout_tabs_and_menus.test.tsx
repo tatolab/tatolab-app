@@ -273,38 +273,50 @@ describe("the studio", () => {
     expect((await screen.findByRole("menuitem", { name: /^Rename stream…/ })).getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("adds a node to the shown stream, and renames and deletes the node selected, from Project › Node, each through the runtime's edit", async () => {
+  it("adds a node to the shown stream through the Stream graph's own search, and renames and deletes the node selected, from Project › Node, each an edit Undo and Redo step", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux");
+    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_STREAM}/${node}`;
     const outlinerNodeRows = () => outlinerRowIds().filter((rowId) => rowId.startsWith(`node:${PULSE_STAGE_MAIN_STREAM}/`));
-    await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`));
-    const projectMenuTrigger = document.querySelector<HTMLElement>("[data-studio-menu=\"Project\"]") ?? expect.unreachable("no Project menu");
-    pressAsAPointerDoes(projectMenuTrigger);
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Node" }));
-    expect((await screen.findByRole("menuitem", { name: /^Rename node…/ })).getAttribute("aria-disabled")).toBe("true");
-    pressAsAPointerDoes(projectMenuTrigger);
-    await waitFor(() => expect(screen.queryByRole("menuitem", { name: /^Rename node…/ })).toBeNull());
+    const isRenameNodeDimmed = async () => {
+      pressAsAPointerDoes(document.querySelector<HTMLElement>("[data-studio-menu=\"Project\"]") ?? expect.unreachable("no Project menu"));
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Node" }));
+      const isDimmed = (await screen.findByRole("menuitem", { name: /^Rename node…/ })).getAttribute("aria-disabled") === "true";
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+      pressAsAPointerDoes(document.querySelector<HTMLElement>("[data-studio-menu=\"Project\"]") ?? expect.unreachable("no Project menu"));
+      await waitFor(() => expect(screen.queryByRole("menuitem", { name: /^Rename node…/ })).toBeNull());
+      return isDimmed;
+    };
+    await waitFor(() => outlinerRow(mainNodeRowId("kaleidoscope")));
+    expect(await isRenameNodeDimmed()).toBe(true);
 
-    fireEvent.click(outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`));
+    fireEvent.click(outlinerRow(mainNodeRowId("kaleidoscope")));
     await chooseFromTheMenuBarSubmenu("Project", "Node", /^Rename node…/);
     const newName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"rename_node\"] [data-naming-dialog-name]") ?? expect.unreachable("no Rename node dialog"));
-    fireEvent.change(newName, { target: { value: "mirror" } });
+    expect(newName.value).toBe("kaleidoscope");
+    fireEvent.change(newName, { target: { value: "Mirror Ball" } });
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
-    await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/mirror`));
-    expect(outlinerNodeRows()).not.toContain(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`);
+    await waitFor(() => expect(outlinerRow(mainNodeRowId("mirror-ball")).getAttribute("aria-selected")).toBe("true"));
+    expect(outlinerNodeRows()).not.toContain(mainNodeRowId("kaleidoscope"));
 
     await chooseFromTheMenuBarSubmenu("Project", "Node", /^Delete node…/);
     await waitFor(() => expect(textOf("[data-delete-node-dialog]")).toContain("Delete “"));
     const nodeRowsBeforeTheDelete = outlinerNodeRows().length;
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(outlinerNodeRows()).toHaveLength(nodeRowsBeforeTheDelete - 1));
-    expect(outlinerNodeRows()).not.toContain(`node:${PULSE_STAGE_MAIN_STREAM}/mirror`);
+    expect(outlinerNodeRows()).not.toContain(mainNodeRowId("mirror-ball"));
+    expect(await isRenameNodeDimmed()).toBe(true);
+    await chooseFromTheMenuBar("Edit", /^Undo/);
+    await waitFor(() => expect(outlinerNodeRows()).toContain(mainNodeRowId("mirror-ball")));
+    await chooseFromTheMenuBar("Edit", /^Redo/);
+    await waitFor(() => expect(outlinerNodeRows()).not.toContain(mainNodeRowId("mirror-ball")));
 
     await chooseFromTheMenuBarSubmenu("Project", "Node", /^Add node…/);
-    const search = await waitFor(() => document.querySelector<HTMLElement>("[data-node-menu-add-node-search]") ?? expect.unreachable("no Add node search"));
+    const streamGraph = coreViewPage("stream_graph", "stream-graph");
+    const search = await waitFor(() => streamGraph.querySelector<HTMLElement>(`[data-stream-graph-node-type-search="${PULSE_STAGE_MAIN_STREAM}"]`) ?? expect.unreachable("the Stream graph opened no node type search"));
     const firstNodeType = await waitFor(() => within(search).getAllByRole("option")[0] ?? expect.unreachable("the search offers no node type"));
     fireEvent.click(firstNodeType);
     await waitFor(() => expect(outlinerNodeRows()).toHaveLength(nodeRowsBeforeTheDelete));
-    expect(document.querySelector("[data-node-menu-add-node-search]")).toBeNull();
+    expect(streamGraph.querySelector("[data-stream-graph-node-type-search]")).toBeNull();
   });
 
   it("says in the runtime's words why New stream made no stream, and keeps the dialog open", async () => {

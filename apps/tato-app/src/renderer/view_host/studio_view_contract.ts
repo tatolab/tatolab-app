@@ -34,7 +34,7 @@ import type {
   MarketplaceModuleAdding,
   MarketplaceReading,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
-import type { AreaForAViewType, ModulesAndMarketplaceSection, PortViewerEvent, ProjectAssetPick, ProjectAssetPickEnding, ViewOpeningTarget } from "@tatolab/tato-app-view-sdk";
+import type { AreaForAViewType, ModulesAndMarketplaceSection, NodeTypeSearchAsk, PortViewerEvent, ProjectAssetPick, ProjectAssetPickEnding, ViewOpeningTarget } from "@tatolab/tato-app-view-sdk";
 import type { ProjectAssetPickAnswering } from "./project_asset_pick_held_in_the_window";
 import type { NodeUiElementsReading } from "@tatolab/tato-app-view-sdk/node_ui_host";
 import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
@@ -203,6 +203,8 @@ export interface StudioViewHostServices {
   answerTheProjectAssetPick(asset: string): ProjectAssetPickAnswering;
   /** End the asset pick held, if any, with nothing chosen. */
   endTheProjectAssetPick(because: string): void;
+  /** The window's latest ask, from Project › Node › Add node…, that a view showing a stream open its node type search, at once and on each new ask; `null` until one is asked. */
+  watchNodeTypeSearchAsk(listener: (ask: NodeTypeSearchAsk | null) => void): StopWatching;
   /** Read `target`'s output port, each frame or message and the viewer's end arriving on `onEvent`. */
   watchPortViewer(target: PortViewerTarget, onEvent: (event: PortViewerEvent) => void): PortViewerConnection;
 }

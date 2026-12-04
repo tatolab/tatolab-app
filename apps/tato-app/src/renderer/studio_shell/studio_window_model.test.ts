@@ -198,6 +198,36 @@ describe("the Stream menu's tab commands", () => {
   });
 });
 
+describe("Project › Node's asks", () => {
+  const MAIN_TAB = { stream: "sheet-check-main-14aec5", project_name: "sheet-check", display_name: "Sheet Check" };
+
+  it("ask the Stream graph to open its node type search over the shown stream, afresh for each choice, until another project opens", () => {
+    const studioWindowModel = studioWindowModelOpenOnSheetCheck();
+    studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
+    studioWindowModel.openStreamTab(MAIN_TAB);
+
+    studioWindowModel.askTheStreamGraphToAddANode();
+    const firstAsk = studioWindowModel.nodeTypeSearchAsk.readLatest();
+    studioWindowModel.askTheStreamGraphToAddANode();
+    const secondAsk = studioWindowModel.nodeTypeSearchAsk.readLatest();
+    expect([firstAsk?.stream, secondAsk?.stream]).toEqual([MAIN_TAB.stream, MAIN_TAB.stream]);
+    expect(secondAsk?.ask).not.toBe(firstAsk?.ask);
+
+    studioWindowModel.showOpenProject({ kind: "read", open_project: { project: { name: "other", folder: "/other", project: "0c6b1f3e-2d4a-4e8b-9f70-5a1d3c2b4e6f" }, imports: [], imports_not_listed_because: null } });
+    expect(studioWindowModel.nodeTypeSearchAsk.readLatest()).toBeNull();
+  });
+
+  it("ask about the selected node naming its stream as the runtime lists it, at the level it sits", () => {
+    const studioWindowModel = studioWindowModelOpenOnSheetCheck();
+    studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
+    studioWindowModel.select({ kind: "node", stream: MAIN_TAB.stream, node: "glow", level: ["sub-uuid"] });
+
+    studioWindowModel.askAboutTheSelectedNode("delete_node");
+
+    expect(studioWindowModel.nodeMenuQuestion.readLatest()).toEqual({ kind: "delete_node", stream: MAIN_TAB.stream, display_name: "Sheet Check", node: "glow", level: ["sub-uuid"] });
+  });
+});
+
 describe("a new stream's tab", () => {
   it("opens once the runtime lists a stream of its stream asset", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();

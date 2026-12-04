@@ -4,14 +4,14 @@ import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_bu
 import { NODE_GRAPH_CARD_PREVIEW_NARROWEST_WIDTH_PX, NodeGraphCardPreview } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card";
 import { NodeGraphCanvas } from "@tatolab/tato-app-view-sdk/design_system/node_graph_canvas";
 import { StreamGraphCardLiveOutputShown } from "./stream_graph_card_live_output";
-import type { NodeGraphCanvasEditing, NodeGraphCanvasPoint, NodeGraphCanvasViewport, NodeGraphCardCode } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
+import type { NodeGraphCanvasEditing, NodeGraphCanvasNodeAskedFromOutside, NodeGraphCanvasPoint, NodeGraphCanvasViewport, NodeGraphCardCode } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { FormDialog } from "@tatolab/tato-app-view-sdk/design_system/form_dialog";
 import { SearchPopover, type SearchPopoverAction } from "@tatolab/tato-app-view-sdk/design_system/search_popover";
 import { Plus, Store } from "lucide-react";
 import { ReadOnlyBanner } from "@tatolab/tato-app-view-sdk/design_system/read_only_banner";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
-import type { ImportedProject, StopWatching, StudioSelection, TatoAppViewConnection, ViewSettings } from "@tatolab/tato-app-view-sdk";
+import type { ImportedProject, NodeTypeSearchAsk, StopWatching, StudioSelection, TatoAppViewConnection, ViewSettings } from "@tatolab/tato-app-view-sdk";
 import { graphAddressOfTheStreamsOwnLevel, type GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import type { InputValues } from "@tatolab/tato-app-view-sdk/pin_services/input_values";
 import { valuesOfTheInputsNotAmongThePorts } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs_not_among_its_ports";
@@ -66,7 +66,7 @@ import {
   type LooseWire,
 } from "../shared/stream_graph_edits";
 import { nodesTheSelectionHoldsInTheStream, selectionOfTheNodes } from "../shared/nodes_of_the_selection";
-import { levelOfTheSubgraphsSteppedThrough, selectionOfTheSubgraphSteppedOutOf, streamGraphLevelReached, theSubgraphKeepingTheLevelReadOnly } from "../shared/stream_graph_levels";
+import { levelOfTheSubgraphsSteppedThrough, selectionOfTheSubgraphSteppedOutOf, streamGraphLevelReached, theSubgraphKeepingTheLevelReadOnly, whyTheInsideOfTheSubgraphIsReadOnly } from "../shared/stream_graph_levels";
 import { linkCandidatesRequestOf, portsALooseWireFits, wireFitsOfTheAnswer } from "./stream_graph_wire_fits";
 import { graphGeneratorOfTheSearchItem, graphGeneratorSearchItems, nodeTypeSearchItems, nodeTypeSearchNarrowing, nodeTypeSearchPreviewCard, nodeTypesTheSearchOffers } from "../shared/node_type_search";
 import { doesChoosingThePackageAddIt, marketplaceChoiceOfTheSearchItem, marketplaceSearchItems } from "./stream_graph_marketplace_search";
@@ -123,11 +123,17 @@ function StreamGraphOfTheTab({
   inputValues,
   streamTab,
   select,
+  nodeTypeSearchAsk,
+  answerTheNodeTypeSearchAsk,
 }: {
   connection: TatoAppViewConnection;
   inputValues: InputValues;
   streamTab: StreamTabAddress;
   select: (selection: StudioSelection) => void;
+  /** Studio's ask, from Project › Node › Add node…, that the tab's node type search open, by its id; `null` while none waits. */
+  nodeTypeSearchAsk: string | null;
+  /** Told the ask `ask` was taken: its search opened, or its refusal shown. */
+  answerTheNodeTypeSearchAsk: (ask: string) => void;
 }) {
   const watchTheTabsGraph = useCallback(
     (listener: (reading: StreamGraphReading) => void): StopWatching => connection.watchStreamGraph(streamTab.stream, listener),
@@ -350,6 +356,19 @@ function StreamGraphOfTheTab({
     };
   }, [importedProjectName, editedGraph, describedByType, sendTheGestureAtTheLevelShown, sendTheStudioGesture, select, streamTab.stream, keepWhereTheStreamWasLeft, levelOfTheEdits, connection, projectFolder]);
   const editingOfTheLevelShown = subgraphKeepingTheLevelReadOnly === null ? editing : null;
+  const nodeAskedFromOutside = useMemo((): NodeGraphCanvasNodeAskedFromOutside | null => (nodeTypeSearchAsk === null ? null : { ask: nodeTypeSearchAsk, onAsked: answerTheNodeTypeSearchAsk }), [nodeTypeSearchAsk, answerTheNodeTypeSearchAsk]);
+  const [nodeTypeSearchAskRefusal, showTheRefusalOfTheNodeTypeSearchAsk] = useRefusalOfTheLatestAsk();
+  const whyTheNodeTypeSearchAskIsRefused =
+    graphReading?.kind === "not_read"
+      ? graphReading.because
+      : editedGraph === null || editingOfTheLevelShown !== null
+        ? null
+        : (whyNoEditCanBeSentTo(editedGraph, importedProjectName) ?? (subgraphKeepingTheLevelReadOnly === null ? null : whyTheInsideOfTheSubgraphIsReadOnly(subgraphKeepingTheLevelReadOnly.subgraph)));
+  useEffect(() => {
+    if (nodeTypeSearchAsk === null || whyTheNodeTypeSearchAskIsRefused === null) return;
+    answerTheNodeTypeSearchAsk(nodeTypeSearchAsk);
+    showTheRefusalOfTheNodeTypeSearchAsk("Didn't add a node:", Promise.resolve({ kind: "refused", because: whyTheNodeTypeSearchAskIsRefused }));
+  }, [nodeTypeSearchAsk, whyTheNodeTypeSearchAskIsRefused, answerTheNodeTypeSearchAsk, showTheRefusalOfTheNodeTypeSearchAsk]);
   const sendTheSubgraphGesture = useCallback(
     (depth: number, actionsOf: (edited: EditedStreamGraph, subgraphName: string) => StreamGraphAction[], returnsToItsLevel: boolean) => {
       const subgraph = subgraphsSteppedThrough[depth];
@@ -522,6 +541,7 @@ function StreamGraphOfTheTab({
       )}
       <StreamDiagnosticBars condition={streamCondition} streamWords={streamTab.display_name} onActionChosen={runTheDiagnosticAction} whyTheActionCannotRun={whyTheDiagnosticActionCannotRun} />
       <RefusalOfTheLatestAskBar refusal={recoveryRefusal} />
+      <RefusalOfTheLatestAskBar refusal={nodeTypeSearchAskRefusal} />
     </StreamConditionBarsHolder>
   );
   const graphOfTheLevelShown = (): ReactNode => {
@@ -577,6 +597,7 @@ function StreamGraphOfTheTab({
           codeOfTheCard={codeOfTheCard}
           inputValues={inputValues}
           liveOutputOfTheCard={liveOutputOfTheCard}
+          nodeAskedFromOutside={nodeAskedFromOutside}
           overlay={
             <>
               {canvasContents.nodes.length === 0 && nodeTypeSearchAsked === null && innermostSubgraph === null && (
@@ -671,12 +692,33 @@ function StreamGraphBody({ connection }: { connection: TatoAppViewConnection }) 
   const [selectionRefusal, showTheRefusalOf] = useRefusalOfTheLatestAsk();
   const select = useCallback((selection: StudioSelection) => showTheRefusalOf("Didn't select:", connection.select(selection)), [connection, showTheRefusalOf]);
   const { inputValues, inputControls } = useInputControlsOfTheFrame(connection);
+  const [nodeTypeSearchAsk, setNodeTypeSearchAsk] = useState<NodeTypeSearchAsk | null>(null);
+  useEffect(() => {
+    let isTheFirstReading = true;
+    return connection.watchNodeTypeSearchAsk((ask) => {
+      // An ask Studio made before this view watched was for the views shown then, so only one made since is taken.
+      if (!isTheFirstReading) setNodeTypeSearchAsk(ask);
+      isTheFirstReading = false;
+    });
+  }, [connection]);
+  const activeStream = activeStreamTab.kind === "read" ? (activeStreamTab.reading?.stream ?? null) : null;
+  useEffect(() => setNodeTypeSearchAsk(null), [activeStream]);
+  const answerTheNodeTypeSearchAsk = useCallback((ask: string) => setNodeTypeSearchAsk((waiting) => (waiting?.ask === ask ? null : waiting)), []);
+  const nodeTypeSearchAskOfTheTab = nodeTypeSearchAsk !== null && nodeTypeSearchAsk.stream === activeStream ? nodeTypeSearchAsk.ask : null;
   if (activeStreamTab.kind === "not_read_yet") return null;
   if (activeStreamTab.reading === null) return <WaitingState title="No stream is open" explanation="Double-click a stream in the outliner to open its tab." data-stream-graph-state="no_tab" />;
   return (
     <InputControlBinderContext value={inputControls}>
       <RefusalOfTheLatestAskBar refusal={selectionRefusal} />
-      <StreamGraphOfTheTab key={activeStreamTab.reading.stream} connection={connection} inputValues={inputValues} streamTab={activeStreamTab.reading} select={select} />
+      <StreamGraphOfTheTab
+        key={activeStreamTab.reading.stream}
+        connection={connection}
+        inputValues={inputValues}
+        streamTab={activeStreamTab.reading}
+        select={select}
+        nodeTypeSearchAsk={nodeTypeSearchAskOfTheTab}
+        answerTheNodeTypeSearchAsk={answerTheNodeTypeSearchAsk}
+      />
     </InputControlBinderContext>
   );
 }
