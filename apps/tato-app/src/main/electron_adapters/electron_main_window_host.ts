@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, sharedTexture, type SharedTextureImported } from "electron";
+import { BrowserWindow, sharedTexture, type SharedTextureImported } from "electron";
 import { describeCaughtFailure, failedWith, succeeded, type Result } from "../result.js";
 import type { TatolabAppLog } from "../tatolab_app_log.js";
 import { isACommandFromTheWindowsOwnPage, isAPermissionTheWindowLetsAViewAsk, isAViewPageTheWindowFrames, isOnTheWindowPagesOwnLocation, mediaTypesOfAPermissionCheck } from "../tatolab_window_page_source.js";
@@ -100,22 +100,6 @@ export function createElectronMainWindowHostFactory(
         },
         close: () => mainBrowserWindow.destroy(),
         isShowing: () => firstShowGate.showIsWaitingForThePage() || (mainBrowserWindow.isVisible() && !mainBrowserWindow.isMinimized()),
-        askAQuestionOverTheWindow: async (question) => {
-          try {
-            const messageBoxAnswer = await dialog.showMessageBox(mainBrowserWindow, {
-              type: "question",
-              message: question.message,
-              detail: question.detail,
-              buttons: [...question.buttonLabels],
-              defaultId: question.defaultButtonIndex,
-              cancelId: question.cancelButtonIndex,
-              noLink: true,
-            });
-            return succeeded(messageBoxAnswer.response);
-          } catch (caughtFailure) {
-            return failedWith(`The message box did not open: ${describeCaughtFailure(caughtFailure)}`);
-          }
-        },
         sendTheWindowAnEvent: (eventChannel, eventPayload) => {
           if (!windowContents.isDestroyed()) windowContents.send(eventChannel, eventPayload);
         },

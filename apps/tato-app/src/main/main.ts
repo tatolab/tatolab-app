@@ -29,10 +29,10 @@ import {
 } from "./tatolab_app_shared_state.js";
 import type { TatolabWindowCommandHandlers } from "./tatolab_command_answers.js";
 import { tatolabWindowCommandHandlers } from "./tatolab_commands.js";
-import { closeProject, listDependencies, nameTheProject } from "./runtime_operations.js";
+import { listDependencies, nameTheProject } from "./runtime_operations.js";
 import { fromResult, resultInWordsOf } from "./result_as_effect.js";
 import { answerOnTheStudioRuntime } from "./window_command.js";
-import { RuntimeConnectionsForPortViewers, ProjectFeedsFollowed, ProjectLogsFollowed, StreamActionsFollowed, StreamGraphsFollowed, studioRuntimeLayer, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
+import { RuntimeConnectionsForPortViewers, ProjectFeedsFollowed, ProjectLogsFollowed, StreamActionsFollowed, StreamGraphsFollowed, studioRuntimeLayer, type StudioServices } from "./studio_runtime.js";
 import type { MainWindowHostFactory } from "./tatolab_main_window.js";
 import { TatolabAppWindows } from "./tatolab_app_windows.js";
 import { TatolabAppUpdater, tatolabAppUpdateNotifierOver, type RepeatingTimer, type TatolabAppUpdateFeedForThisBuild } from "./tatolab_app_updater.js";
@@ -46,7 +46,7 @@ import { TatolabTrayMenu, type TrayIconHostFactory, type TrayMenuChoice } from "
 import type { Result } from "./result.js";
 import { isAnExistingFolderOnThisMachine } from "./file_system_entries_on_this_machine.js";
 import type { StreamProjectFolderDialog } from "./stream_project_adding.js";
-import { type FolderEntriesWatch, type ProjectArchiveDialog, type ProjectCoverImageDialog, type ProjectFolderDialog, type ProjectReadingsOfTheRuntime } from "./open_project.js";
+import { closeTheProjectToItsEnd, type FolderEntriesWatch, type ProjectArchiveDialog, type ProjectCoverImageDialog, type ProjectFolderDialog, type ProjectReadingsOfTheRuntime } from "./open_project.js";
 import type { DependencySourceDialog } from "./workspace_dependencies.js";
 import type { ProjectAssetFilesDialog } from "./project_assets_imported_from_chosen_files.js";
 import { PythonLanguageServers, type StartANodeLanguageServer } from "./python_language_servers.js";
@@ -208,7 +208,7 @@ export async function startTatolabApp(
       const timer = setTimeout(work, delayMs);
       return () => clearTimeout(timer);
     },
-    closeTheProjectAsItsWindowCloses: (projectFolder) => answerInWordsOnTheStudioRuntime("closing the project as its window closes", thenAStatusRound(closeProject(projectFolder)).pipe(Effect.asVoid)),
+    closeTheProjectAsItsWindowCloses: (projectFolder) => answerInWordsOnTheStudioRuntime("closing the project as its window closes", closeTheProjectToItsEnd(projectFolder)),
     whenAWindowStartingLanguageServersClosed: (languageServerOfTheWindow) => pythonLanguageServersOnceBuilt?.stopTheLanguageServersOf(languageServerOfTheWindow),
     whenAWindowShowingPortViewersClosed: (tatolabMainWindow) => {
       runtimePortViewersOnceBuilt?.closeThePortViewersOf(tatolabMainWindow);

@@ -5,6 +5,7 @@ import {
   TATOLAB_MARKETPLACE_IMPORT_PROGRESSED_EVENT,
   TATOLAB_MODULE_MANAGER_SECTION_ASKED_EVENT,
   TATOLAB_OPEN_PROJECT_CHANGED_EVENT,
+  TATOLAB_PROJECT_CLOSING_EVENT,
   TATOLAB_PROJECT_FILES_CHANGED_EVENT,
   TATOLAB_PROJECT_NODE_TYPES_CHANGED_EVENT,
   TATOLAB_PROJECT_TRANSACTIONS_CHANGED_EVENT,
@@ -17,6 +18,7 @@ import {
   TATOLAB_SYSTEM_MENU_BAR_ENTRY_CHOSEN_EVENT,
   TATOLAB_WINDOW_DREW_ITS_FIRST_STATUS_NOTICE,
   isAModuleManagerSectionAsked,
+  isAProjectClosing,
   isAStreamGraphChanged,
   isAProjectLogRecordsWritten,
   isASystemMenuBarEntryChosen,
@@ -108,6 +110,15 @@ const tatolabElectronBridge: TatolabElectronBridge = {
     ipcRenderer.on(TATOLAB_MODULE_MANAGER_SECTION_ASKED_EVENT, moduleManagerSectionAskedListener);
     return () => {
       ipcRenderer.removeListener(TATOLAB_MODULE_MANAGER_SECTION_ASKED_EVENT, moduleManagerSectionAskedListener);
+    };
+  },
+  onProjectClosing: (listener) => {
+    const projectClosingListener = (_projectClosingEvent: IpcRendererEvent, closing: unknown) => {
+      if (isAProjectClosing(closing)) listener(closing);
+    };
+    ipcRenderer.on(TATOLAB_PROJECT_CLOSING_EVENT, projectClosingListener);
+    return () => {
+      ipcRenderer.removeListener(TATOLAB_PROJECT_CLOSING_EVENT, projectClosingListener);
     };
   },
   onMarketplaceImportProgressed: (listener) => {

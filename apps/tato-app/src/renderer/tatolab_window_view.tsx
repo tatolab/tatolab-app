@@ -418,6 +418,7 @@ export function mountTatolabWindow(
     } else readTheOpenProject();
   });
   backend.onStreamPageRequested((streamId) => studioWindowModel.openStreamTabOfAListedStream(streamId));
+  backend.onProjectClosing((closing) => studioWindowModel.projectClosing.publish(closing));
 
   let statusStore: TatolabWindowStatusStore | null = null;
 

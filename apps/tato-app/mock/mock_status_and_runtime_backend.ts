@@ -23,9 +23,14 @@ export function mockPoppedOutViewPageUrl(pageUrl: string, target: PoppedOutView)
 
 /** How long after the window listens the mock's notification click arrives. */
 const MOCK_NOTIFICATION_CLICK_MILLISECONDS = 1200;
+/** How long after the window listens its project starts closing with `?closing=`, and how long the runtime takes to refuse it with `?closing=refused`. */
+const MOCK_PROJECT_CLOSE_STARTS_AFTER_MILLISECONDS = 300;
+const MOCK_PROJECT_CLOSE_REFUSED_AFTER_MILLISECONDS = 2500;
+/** The runtime's words refusing the close with `?closing=refused`. */
+const MOCK_PROJECT_CLOSE_REFUSAL = "Runtime error: the project's removal is queued ahead of this close.";
 
 /** The mock backend's status and runtime methods over `simulation`. */
-export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "getTatolabStatus" | "linkCommandLineTool" | "quitTatolabApp" | "readProjectLogRecords" | "followProjectLogRecords" | "stopFollowingProjectLogRecords" | "onProjectLogRecordsWritten" | "describeStreamGraph" | "followStreamGraphChanges" | "stopFollowingStreamGraphChanges" | "onStreamGraphChanged" | "describeRuntime" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "restartRuntime" | "openRuntimeLogFolder" | "onStreamPageRequested" | "showTheProjectsWindow" | "showTheMenusInTheSystemMenuBar" | "onSystemMenuBarEntryChosen" | "popOutView" | "readPoppedOutView" | "pathOfADroppedFile" | "onTatolabStatusChanged" | "startPythonLanguageServer" | "sendToPythonLanguageServer" | "stopPythonLanguageServer" | "onPythonLanguageServerEvent" | "openPortViewer" | "closePortViewer" | "onPortViewerEvent" | "onPortViewerImageFrame"> {
+export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "getTatolabStatus" | "linkCommandLineTool" | "quitTatolabApp" | "readProjectLogRecords" | "followProjectLogRecords" | "stopFollowingProjectLogRecords" | "onProjectLogRecordsWritten" | "describeStreamGraph" | "followStreamGraphChanges" | "stopFollowingStreamGraphChanges" | "onStreamGraphChanged" | "describeRuntime" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "restartRuntime" | "openRuntimeLogFolder" | "onStreamPageRequested" | "onProjectClosing" | "showTheProjectsWindow" | "showTheMenusInTheSystemMenuBar" | "onSystemMenuBarEntryChosen" | "popOutView" | "readPoppedOutView" | "pathOfADroppedFile" | "onTatolabStatusChanged" | "startPythonLanguageServer" | "sendToPythonLanguageServer" | "stopPythonLanguageServer" | "onPythonLanguageServerEvent" | "openPortViewer" | "closePortViewer" | "onPortViewerEvent" | "onPortViewerImageFrame"> {
   const { fixtures, statusListeners, openProjectListeners, menusKeptForTheSystemMenuBar, chooseTheSystemMenuBarEntryOnceOffered, mockProjectFiles, languageServerEventListeners, mockLanguageServersBySession, mockPortViewers, refuseWithoutAnOpenProject, streamsWhoseGraphsAreFollowed, streamGraphChangedListeners, projectsWhoseLogsAreFollowed, projectLogRecordsWrittenListeners, publishStatus, listStreams, takeRuntimeDown, startRuntime, noRuntimeAnswersRefusal, loadedStreamOfTheId, readMockProjectLog, graphOfTheStream, doesTheRuntimeKeepNoOwnLog, isTheRuntimeRestartRefused, streamPageRequestedByANotification, mockTatolabOptions } = simulation;
   return {
     getTatolabStatus: async () => {
@@ -112,6 +117,16 @@ export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation)
       if (streamPageRequestedByANotification === null) return () => {};
       const notificationClickTimer = window.setTimeout(() => streamPageRequestListener(streamPageRequestedByANotification), MOCK_NOTIFICATION_CLICK_MILLISECONDS);
       return () => window.clearTimeout(notificationClickTimer);
+    },
+    onProjectClosing: (projectClosingListener) => {
+      if (mockTatolabOptions.projectClosingScenario === "none") return () => {};
+      const closeStartTimer = window.setTimeout(() => projectClosingListener({ kind: "closing" }), MOCK_PROJECT_CLOSE_STARTS_AFTER_MILLISECONDS);
+      const closeRefusalTimer =
+        mockTatolabOptions.projectClosingScenario === "refused" ? window.setTimeout(() => projectClosingListener({ kind: "refused", because: MOCK_PROJECT_CLOSE_REFUSAL }), MOCK_PROJECT_CLOSE_REFUSED_AFTER_MILLISECONDS) : undefined;
+      return () => {
+        window.clearTimeout(closeStartTimer);
+        window.clearTimeout(closeRefusalTimer);
+      };
     },
     showTheProjectsWindow: async () => {
       simulation.openProjectReading = { kind: "none_open" };

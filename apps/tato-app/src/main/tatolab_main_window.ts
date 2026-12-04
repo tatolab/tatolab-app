@@ -7,6 +7,7 @@ import {
   TATOLAB_MARKETPLACE_IMPORT_PROGRESSED_EVENT,
   TATOLAB_MODULE_MANAGER_SECTION_ASKED_EVENT,
   TATOLAB_OPEN_PROJECT_CHANGED_EVENT,
+  TATOLAB_PROJECT_CLOSING_EVENT,
   TATOLAB_PROJECT_FILES_CHANGED_EVENT,
   TATOLAB_PROJECT_NODE_TYPES_CHANGED_EVENT,
   TATOLAB_PROJECT_TRANSACTIONS_CHANGED_EVENT,
@@ -18,6 +19,7 @@ import {
   TATOLAB_STREAM_PAGE_REQUESTED_EVENT,
   TATOLAB_SYSTEM_MENU_BAR_ENTRY_CHOSEN_EVENT,
   type ModuleManagerSectionAsked,
+  type ProjectClosing,
   type StreamGraphChanged,
   type ProjectLogRecordsWritten,
   type SystemMenuBarEntryChosen,
@@ -43,19 +45,8 @@ export interface MainWindowSpecification {
   chrome: MainWindowChrome;
 }
 
-/** Whether a close request closes the window, hides it instead, or keeps it open while the app asks the person first. */
+/** Whether a close request closes the window, hides it instead, or keeps it open while the app closes its project first. */
 export type MainWindowCloseRequestAnswer = "hide_instead" | "let_it_close" | "keep_it_open";
-
-/** A question the desktop asks in a message box over the window: its words, and the buttons it offers. */
-export interface QuestionOverTheWindow {
-  message: string;
-  detail: string;
-  buttonLabels: readonly string[];
-  /** The button Return chooses. */
-  defaultButtonIndex: number;
-  /** The button Escape, or closing the message box, chooses. */
-  cancelButtonIndex: number;
-}
 
 /** The window as the platform shows it. */
 export interface MainWindowHost {
@@ -69,8 +60,6 @@ export interface MainWindowHost {
   close(): void;
   /** Whether the window is on screen: shown and not minimized. */
   isShowing(): boolean;
-  /** Ask `question` in a message box over the window, answering the index of the button chosen; refused when the desktop could not show it. */
-  askAQuestionOverTheWindow(question: QuestionOverTheWindow): Promise<Result<number, string>>;
   /** Send the window's page `eventPayload` on `eventChannel`; a page still loading misses it. */
   sendTheWindowAnEvent(eventChannel: string, eventPayload: unknown): void;
   /** Import `sharedTextureImport` and hand it to the window's page with `frameFacts` beside it; `whenEveryReferenceIsReleased` is called once no process holds it, whether or not it reached the page. */
@@ -155,11 +144,6 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
     this.mainWindowHost?.close();
   }
 
-  /** Ask `question` in a message box over the window, answering the index of the button chosen; refused when the window is not open. */
-  askAQuestionOverTheWindow(question: QuestionOverTheWindow): Promise<Result<number, string>> {
-    return this.mainWindowHost?.askAQuestionOverTheWindow(question) ?? Promise.resolve(failedWith("the window is not open"));
-  }
-
   /** Whether the app has the window shown: shown and neither hidden nor closed since. */
   isShownNow(): boolean {
     return this.isShownByTheApp;
@@ -188,6 +172,11 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
   /** Ask the Module manager window to show the section, and page, `asked` names as `tatolab-module-manager-section-asked`; nothing, before the window is first shown, which reads the section last asked when it opens. */
   askTheWindowToShowTheModuleManagerSection(asked: ModuleManagerSectionAsked): void {
     this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_MODULE_MANAGER_SECTION_ASKED_EVENT, asked);
+  }
+
+  /** Tell the window its project is closing as it closes, or that the runtime refused to close it, as `tatolab-project-closing`; nothing, before the window is first shown. */
+  tellTheWindowItsProjectIsClosing(closing: ProjectClosing): void {
+    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_PROJECT_CLOSING_EVENT, closing);
   }
 
   /** Tell the window how far an add of a Marketplace package it asked for has come, as `tatolab-marketplace-import-progressed`; nothing, before the window is first shown. */

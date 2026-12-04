@@ -5,7 +5,7 @@ import { afterEach, expect, test } from "vitest";
 import { controlOperationResponseOfTheRecordedToolResponse, FakeLocalApiServer } from "./fake_local_api_server.js";
 import { OpenProjectOfAStudioWindow, openTheProjectFromDiskOnTheRuntime, PROJECT_REMOVAL_FOLLOW_INTERVAL_MS, readTheProjectIn } from "./open_project.js";
 import {
-  aDeletionIn,
+  aStreamActionIn,
   aFakeRuntime,
   aFolder,
   anOpenProject,
@@ -530,7 +530,7 @@ test("Update and open brings a closed recent project to the runtime from scratch
   const { openProject, loadsFromScratch, projectsStarted, projectsReloaded, waitsMs } = await anOpenProject({
     dialogAnswers: null,
     recentFolders: [{ folder: studioFolder, opened_at_wall_clock_ms: 1 }],
-    deletionStates: [aDeletionIn("queued"), aDeletionIn("in_progress"), aDeletionIn("done")],
+    streamActionStates: [aStreamActionIn("queued"), aStreamActionIn("in_progress"), aStreamActionIn("done")],
     listedStreamsOnceUpdated: [{ projectDirectory: studioFolder, state: "running" }],
   });
 
@@ -550,7 +550,7 @@ test("Update and open reloads from scratch a project the runtime already holds o
     dialogAnswers: null,
     recentFolders: [{ folder: studioFolder, opened_at_wall_clock_ms: 1 }],
     listedStreams: [{ projectDirectory: studioFolder, state: "running" }],
-    deletionStates: [aDeletionIn("done")],
+    streamActionStates: [aStreamActionIn("done")],
   });
 
   expect(await openProject.updateAndOpenRecentProject(studioFolder, false)).toEqual(succeeded(undefined));
@@ -562,14 +562,14 @@ test("an update that fails, or leaves a stream failed, is refused in the runtime
   const studioFolder = await aFolder();
   await writeAProject(studioFolder, "studio");
   const recentFolders = [{ folder: studioFolder, opened_at_wall_clock_ms: 1 }];
-  const failing = await anOpenProject({ dialogAnswers: null, recentFolders, deletionStates: [aDeletionIn("failed", "the runtime unit carries no uv")] });
+  const failing = await anOpenProject({ dialogAnswers: null, recentFolders, streamActionStates: [aStreamActionIn("failed", "the runtime unit carries no uv")] });
   expect(await failing.openProject.updateAndOpenRecentProject(studioFolder, false)).toEqual(failedWith("the runtime unit carries no uv"));
   expect(failing.openProject.readOpenProject()).toEqual({ kind: "none_open" });
 
   const leavingAStreamFailed = await anOpenProject({
     dialogAnswers: null,
     recentFolders,
-    deletionStates: [aDeletionIn("done")],
+    streamActionStates: [aStreamActionIn("done")],
     listedStreamsOnceUpdated: [{ projectDirectory: studioFolder, state: "failed" }],
   });
   expect(await leavingAStreamFailed.openProject.updateAndOpenRecentProject(studioFolder, false)).toEqual(failedWith("uv sync failed"));

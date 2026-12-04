@@ -4,14 +4,14 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, expect, test } from "vitest";
 import type { ListedStream, TatolabStatus } from "../shared/tatolab_backend_contract.js";
+import { TATOLAB_PROJECT_CLOSING_EVENT } from "../shared/tatolab_electron_bridge_contract.js";
 import { FakeTatolabElectronAppShell, PROJECTS_WINDOW_CONTENTS_ID } from "./fake_tatolab_electron_app_shell.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import { createTatolabAppLog } from "./tatolab_app_log.js";
 import type { LanguageServerOfAWindow } from "./python_language_servers.js";
-import { CLOSE_PROJECT_BUTTON_LABEL, TatolabAppWindows } from "./tatolab_app_windows.js";
+import { TatolabAppWindows } from "./tatolab_app_windows.js";
 
 const STUDIO_WINDOW_CONTENTS_ID = 2;
-const CLOSE_PROJECT_BUTTON_INDEX = 0;
 
 const foldersToRemove: string[] = [];
 afterEach(async () => {
@@ -85,28 +85,57 @@ async function windowsWithNightShowOpen(closeTheProject: (projectFolder: string)
   });
   appWindows.showTheProjectsWindow();
   await appWindows.openTheProjectInItsStudioWindow(projectFolder);
-  const projectName = path.basename(projectFolder);
-  return { fakeShell, appWindows, projectFolder, projectName, projectsClosed };
+  return { fakeShell, appWindows, projectFolder, projectsClosed };
 }
 
-/** Let the question asked over the window, and what follows the person's answer, run. */
-async function letTheQuestionRun(): Promise<void> {
+/** Let the project's close, and what follows the runtime's answer, run. */
+async function letTheCloseRun(): Promise<void> {
   for (let turn = 0; turn < 5; turn += 1) await new Promise((settled) => setImmediate(settled));
 }
 
-function questionsAskedOverTheWindow(fakeShell: FakeTatolabElectronAppShell) {
-  return fakeShell.records.flatMap((fakeShellRecord) => (fakeShellRecord.asked === "ask_a_question_over_the_window" ? [fakeShellRecord.question] : []));
+/** What the studio window was told of its project closing, in order. */
+function projectClosingToldTheStudioWindow(fakeShell: FakeTatolabElectronAppShell) {
+  return fakeShell.records.flatMap((fakeShellRecord) =>
+    fakeShellRecord.asked === "send_window_event" && fakeShellRecord.eventChannel === TATOLAB_PROJECT_CLOSING_EVENT && fakeShellRecord.windowContentsId === STUDIO_WINDOW_CONTENTS_ID ? [fakeShellRecord.eventPayload] : [],
+  );
 }
 
-test("a studio window whose project is open asks before it closes, even with a stream failed, since an open project runs", async () => {
+test("closing a running project's window asks nothing: it closes the project, never only stopping it, the window told the close is under way, then the window", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running"), aStreamOf(projectFolder, "failed")]));
-  fakeShell.buttonsChosenInTheNextQuestionsOverAWindow.push(CLOSE_PROJECT_BUTTON_INDEX);
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
 
   expect(fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID)).toBe("keep_it_open");
-  await letTheQuestionRun();
-  expect(questionsAskedOverTheWindow(fakeShell)).toHaveLength(1);
+  await letTheCloseRun();
+
+  expect(projectClosingToldTheStudioWindow(fakeShell)).toEqual([{ kind: "closing" }]);
   expect(projectsClosed).toEqual([projectFolder]);
+  expect(fakeShell.studioWindowsOpen()).toEqual([]);
+});
+
+test("a studio window whose project is open closes its project first, even with a stream failed or preparing, since an open project runs", async () => {
+  for (const state of ["failed", "preparing"]) {
+    const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
+    appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, state)]));
+
+    expect(fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID)).toBe("keep_it_open");
+    await letTheCloseRun();
+    expect(projectsClosed).toEqual([projectFolder]);
+    expect(fakeShell.studioWindowsOpen()).toEqual([]);
+  }
+});
+
+test("the window stays open, showing the close under way, until the runtime has closed its project", async () => {
+  let answerTheClose: (closed: Result<void, string>) => void = () => {};
+  const { fakeShell, appWindows, projectFolder } = await windowsWithNightShowOpen(() => new Promise((answered) => (answerTheClose = answered)));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
+
+  fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID);
+  await letTheCloseRun();
+  expect(projectClosingToldTheStudioWindow(fakeShell)).toEqual([{ kind: "closing" }]);
+  expect(fakeShell.studioWindowsOpen()).toHaveLength(1);
+
+  answerTheClose(succeeded(undefined));
+  await letTheCloseRun();
   expect(fakeShell.studioWindowsOpen()).toEqual([]);
 });
 
@@ -115,45 +144,24 @@ test("a studio window whose project the runtime holds closed closes at once and 
   appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "closed")]));
 
   expect(fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID)).toBe("let_it_close");
-  await letTheQuestionRun();
-  expect(questionsAskedOverTheWindow(fakeShell)).toEqual([]);
+  await letTheCloseRun();
+  expect(projectClosingToldTheStudioWindow(fakeShell)).toEqual([]);
   expect(projectsClosed).toEqual([]);
 });
 
-test("closing a running project's window asks to close the project, never to stop it, and Close Project closes the project, then the window", async () => {
-  const { fakeShell, appWindows, projectFolder, projectName, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
-  fakeShell.buttonsChosenInTheNextQuestionsOverAWindow.push(CLOSE_PROJECT_BUTTON_INDEX);
-
-  expect(fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID)).toBe("keep_it_open");
-  await letTheQuestionRun();
-
-  expect(questionsAskedOverTheWindow(fakeShell)).toEqual([
-    {
-      message: `Closing this window closes ${projectName}.`,
-      detail: `Every stream of ${projectName} ends and is unloaded. Open the project again to run it.`,
-      buttonLabels: [CLOSE_PROJECT_BUTTON_LABEL, "Cancel"],
-      defaultButtonIndex: 0,
-      cancelButtonIndex: 1,
-    },
-  ]);
-  expect(projectsClosed).toEqual([projectFolder]);
-  expect(fakeShell.studioWindowsOpen()).toEqual([]);
-});
-
-test("the window of a project the runtime deleted closes as main closes it, asking nothing, though the last status still lists its streams running", async () => {
+test("the window of a project the runtime deleted closes as main closes it, closing nothing, though the last status still lists its streams running", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
   appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
 
   appWindows.studioWindowOfTheProjectIn(projectFolder)?.tatolabMainWindow.close();
-  await letTheQuestionRun();
+  await letTheCloseRun();
 
-  expect(questionsAskedOverTheWindow(fakeShell)).toEqual([]);
+  expect(projectClosingToldTheStudioWindow(fakeShell)).toEqual([]);
   expect(projectsClosed).toEqual([]);
   expect(fakeShell.studioWindowsOpen()).toEqual([]);
 });
 
-test("the window of a project another client closed, removed or deleted closes asking nothing and closing nothing, and the Projects window comes back", async () => {
+test("the window of a project another client closed, removed or deleted closes closing nothing, and the Projects window comes back", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
   appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
   fakeShell.requestTheCloseOfTheWindow(PROJECTS_WINDOW_CONTENTS_ID);
@@ -161,54 +169,36 @@ test("the window of a project another client closed, removed or deleted closes a
   appWindows.closeTheStudioWindowOfAProjectTheRuntimeLetGoOf(path.join(os.tmpdir(), "some-other-project"));
   expect(fakeShell.studioWindowsOpen()).toHaveLength(1);
   appWindows.closeTheStudioWindowOfAProjectTheRuntimeLetGoOf(projectFolder);
-  await letTheQuestionRun();
+  await letTheCloseRun();
 
-  expect(questionsAskedOverTheWindow(fakeShell)).toEqual([]);
+  expect(projectClosingToldTheStudioWindow(fakeShell)).toEqual([]);
   expect(projectsClosed).toEqual([]);
   expect(fakeShell.studioWindowsOpen()).toEqual([]);
   expect(fakeShell.mainWindowShowing).toBe(true);
 });
 
-test("Cancel keeps a running project's window open and its project running", async () => {
-  const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "preparing")]));
-
-  expect(fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID)).toBe("keep_it_open");
-  await letTheQuestionRun();
-
-  expect(questionsAskedOverTheWindow(fakeShell)).toHaveLength(1);
-  expect(projectsClosed).toEqual([]);
-  expect(fakeShell.studioWindowsOpen()).toHaveLength(1);
-});
-
-test("a close the runtime refuses keeps the window open and shows the refusal in the runtime's own words", async () => {
+test("a close the runtime refuses keeps the window open and tells it the refusal in the runtime's own words", async () => {
   const refusal = "Runtime error: the project's removal is queued ahead of this close";
-  const { fakeShell, appWindows, projectFolder, projectName } = await windowsWithNightShowOpen(async () => failedWith(refusal));
+  const { fakeShell, appWindows, projectFolder } = await windowsWithNightShowOpen(async () => failedWith(refusal));
   appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
-  fakeShell.buttonsChosenInTheNextQuestionsOverAWindow.push(CLOSE_PROJECT_BUTTON_INDEX);
 
   fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID);
-  await letTheQuestionRun();
+  await letTheCloseRun();
 
-  expect(questionsAskedOverTheWindow(fakeShell).at(-1)).toEqual({
-    message: `${projectName} did not close, so its window stays open.`,
-    detail: refusal,
-    buttonLabels: ["OK"],
-    defaultButtonIndex: 0,
-    cancelButtonIndex: 0,
-  });
+  expect(projectClosingToldTheStudioWindow(fakeShell)).toEqual([{ kind: "closing" }, { kind: "refused", because: refusal }]);
   expect(fakeShell.studioWindowsOpen()).toHaveLength(1);
 });
 
-test("a second close while the question is up asks it once", async () => {
-  const { fakeShell, appWindows, projectFolder } = await windowsWithNightShowOpen(async () => succeeded(undefined));
+test("a second close while the project is closing closes it once", async () => {
+  const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(() => new Promise(() => {}));
   appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
 
   fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID);
   fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID);
-  await letTheQuestionRun();
+  await letTheCloseRun();
 
-  expect(questionsAskedOverTheWindow(fakeShell)).toHaveLength(1);
+  expect(projectsClosed).toEqual([projectFolder]);
+  expect(projectClosingToldTheStudioWindow(fakeShell)).toEqual([{ kind: "closing" }]);
 });
 
 test("closing the last project's window brings back the Projects window, and closing one as the app quits does not", async () => {
@@ -227,13 +217,13 @@ test("closing the last project's window brings back the Projects window, and clo
   expect(quitting.fakeShell.mainWindowShowing).toBe(false);
 });
 
-test("a window closing as the app quits asks nothing", async () => {
+test("a window closing as the app quits closes nothing", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
   appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
   appWindows.letEveryWindowCloseAsTheAppQuits();
 
   expect(fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID)).toBe("let_it_close");
-  expect(questionsAskedOverTheWindow(fakeShell)).toEqual([]);
+  expect(projectClosingToldTheStudioWindow(fakeShell)).toEqual([]);
   expect(projectsClosed).toEqual([]);
 });
 

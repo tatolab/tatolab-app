@@ -17,6 +17,7 @@ import { streamFailureWords } from "../presentation/stream_failure_presentation"
 import { presentProjectStreamActionFailureTitle, presentRecentProjectChangeRefusalTitle } from "../presentation/projects_presentation";
 import { AppUpdateAnnouncementDialogView } from "./app_update_announcement_dialog_view";
 import { StudioWarningDialogView } from "./studio_warning_dialog_view";
+import { ProjectClosingView } from "./project_closing_view";
 import { SettingsDialogView } from "../setup_and_settings/settings_dialog_view";
 import { useTatolabStatus } from "../setup_and_settings/tatolab_window_context";
 import { StudioViewFailureBoundary } from "../view_host/studio_view_failure_boundary";
@@ -309,6 +310,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
   const activeStreamTab = useWatchedStudioValue(model.activeStreamTab);
   const settingsSection = useWatchedStudioValue(model.settingsSection);
   const projectOpeningRefusal = useWatchedStudioValue(model.projectOpeningRefusal);
+  const projectClosing = useWatchedStudioValue(model.projectClosing);
   const viewPopOutRefusal = useWatchedStudioValue(model.viewPopOutRefusal);
   const recentProjectChangeRefusal = useWatchedStudioValue(model.recentProjectChangeRefusal);
   const projectReloadRefusal = useWatchedStudioValue(model.projectReloadRefusal);
@@ -468,8 +470,18 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
         onAnswerRefused={(because) => model.appUpdateChoiceRefusal.publish(because)}
       />
       <StudioWarningDialogView onDismissRefused={(because) => model.studioWarningDismissRefusal.publish(because)} />
+      <ProjectClosingView isClosing={projectClosing?.kind === "closing"} projectName={openProjectTitleInTheTitleRow(openProject)} />
       <div className="pointer-events-none absolute right-4 bottom-4 z-40 flex flex-col-reverse gap-2">
         <div aria-live="assertive" aria-atomic="true">
+          {projectClosing?.kind === "refused" && (
+            <WindowNotice
+              tone="failure"
+              title={`${openProjectTitleInTheTitleRow(openProject)} didn't close`}
+              detail={projectClosing.because}
+              onDismissed={() => model.projectClosing.publish(null)}
+              data-project-close-refusal=""
+            />
+          )}
           {projectOpeningRefusal !== null && (
             <WindowNotice
               tone="failure"

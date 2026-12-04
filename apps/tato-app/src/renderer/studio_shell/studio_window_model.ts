@@ -4,7 +4,7 @@
 
 import { Option } from "effect";
 import type { FailedProjectStreamAction, ListedStream, NewProjectDefaults, OpenProjectReading, PoppedOutView, ProjectArchiveChosenToImport, TatolabStatus } from "../../shared/tatolab_backend_contract";
-import type { ModuleManagerSectionAsked, ModulesShown } from "../../shared/tatolab_electron_bridge_contract";
+import type { ModuleManagerSectionAsked, ModulesShown, ProjectClosing } from "../../shared/tatolab_electron_bridge_contract";
 import type { RecentProjectChangeRefusal } from "../presentation/projects_presentation";
 import { presentRuntimeOfAnotherAge, runtimeOfAnotherAgeShownFor } from "../presentation/runtime_of_another_age_presentation";
 import { presentRuntimeStatus } from "../presentation/runtime_presentation";
@@ -170,6 +170,8 @@ export class StudioWindowModel {
   readonly recentProjectChangeRefusal = new WatchedStudioValue<RecentProjectChangeRefusal | null>(null);
   /** Why the last project asked for did not open, until it is dismissed or another opens. */
   readonly projectOpeningRefusal = new WatchedStudioValue<string | null>(null);
+  /** The project closing as this window closes, or the runtime's refusal to close it; `null` while it is not closing. */
+  readonly projectClosing = new WatchedStudioValue<ProjectClosing | null>(null);
   /** Why the last view popped out of an area did not, until it is dismissed or another pops out. */
   readonly viewPopOutRefusal = new WatchedStudioValue<string | null>(null);
   /** The open project's layout; `null` while none is open. */

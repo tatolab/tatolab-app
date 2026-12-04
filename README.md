@@ -32,9 +32,10 @@ the machine's name from `describe_runtime`. A project is open or closed, and an 
 project's window opens it with `open_project` when the runtime holds it closed, and
 reloads it with `reload_project` while a stream of it has failed. The removal of a whole project queues
 `remove_project`, then the window shows each stream `closing` at each step the runtime lists until
-it settles. Closing a project's window closes the project with `close_project`; while the runtime
-holds it open, the window asks first: Close Project closes the project, then its window, and Cancel
-keeps both. New project and Import project queue `create_project` and `open_project`, File › Reload
+it settles. Closing a project's window closes the project with `close_project`, asking nothing:
+while the runtime holds it open, the window stays until `describe_stream_action` says the close is
+done, showing its progress when it takes a moment, and shows the runtime's refusal in its own words
+when it does not close. New project and Import project queue `create_project` and `open_project`, File › Reload
 project queues `reload_project` (`open_project` on a closed one), and saving a node's
 Python file reloads an open project the same way; the window follows each load with
 `describe_stream_action` until it ends. Cancel ends an action early with `cancel_stream_action`,

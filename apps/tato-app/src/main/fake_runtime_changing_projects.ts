@@ -14,6 +14,7 @@ import {
   chooseProjectArchiveToImport,
   chooseProjectCoverImage,
   chooseProjectFolder,
+  closeTheProjectToItsEnd,
   createNewProject,
   deleteRecentProject,
   duplicateRecentProject,
@@ -124,11 +125,11 @@ export async function writeAProjectFile(folder: string, projectFile: FakeProject
 /** The words of a `.zip` the fake runtime's `import_project` refuses, as the real one does a zip holding no project. */
 export const THE_FAKE_RUNTIMES_REFUSAL_OF_A_ZIP_HOLDING_NO_PROJECT = "import_project failed: the zip holds no tatolab-project.json";
 
-/** One answer the fake runtime's `describe_stream_action` gives a deletion: the deletion in a state, or the action no longer held, in the runtime's words. */
-export type FakeDeletionState = { readonly state: string; readonly failedBecause: string | null } | { readonly notHeld: string };
+/** One answer the fake runtime's `describe_stream_action` gives a queued stream action: the action in a state, or the action no longer held, in the runtime's words. */
+export type FakeStreamActionState = { readonly state: string; readonly failedBecause: string | null } | { readonly notHeld: string };
 
-/** The deletion as `describe_stream_action` describes it in `state`. */
-export function aDeletionIn(state: string, failedBecause: string | null = null): FakeDeletionState {
+/** A queued stream action (a delete, remove, close or load from scratch) as `describe_stream_action` describes it in `state`. */
+export function aStreamActionIn(state: string, failedBecause: string | null = null): FakeStreamActionState {
   return { state, failedBecause };
 }
 
@@ -197,14 +198,14 @@ function projectSettingsOnTheWire(projectFile: FakeProjectFile) {
 /**
  * A runtime behind a fake local API that changes projects on disk as its project operations do: `create_project` writes a project named `fresh`, `rename_project`
  * rewrites the name, `duplicate_project` copies the folder under a new UUID and `<name> copy`, `import_project` unpacks a fake `.zip` (a JSON file naming the
- * project), `delete_project` and `remove_project` each queue an action that walks the states `deletionStates` gives, the folder gone once a deletion reaches
- * `done` and a removal's streams forgotten once it does, `open_project` and `reload_project` record the project, the open refused in `openRefusal` when given.
- * One asked for from scratch is recorded among `loadsFromScratch` and walks the states `deletionStates` gives too, listing `listedStreamsOnceUpdated` once it
+ * project), `delete_project`, `remove_project` and `close_project` each queue an action that walks the states `streamActionStates` gives, the folder gone once a
+ * deletion reaches `done`, a removal's streams forgotten and a close's streams closed once it does, `open_project` and `reload_project` record the project, the open refused in `openRefusal` when given.
+ * One asked for from scratch is recorded among `loadsFromScratch` and walks the states `streamActionStates` gives too, listing `listedStreamsOnceUpdated` once it
  * reaches `done`. It lists the streams `listedStreams` gives, none when it gives none, so every project it is asked about is closed, and answers
  * `describe_runtime` only when given a `runtimeVersion`.
  */
 async function aFakeRuntimeChangingProjects(options: {
-  deletionStates: readonly FakeDeletionState[];
+  streamActionStates: readonly FakeStreamActionState[];
   listedStreams?: readonly FakeListedStream[];
   listedStreamsOnceUpdated?: readonly FakeListedStream[];
   openRefusal?: string;
@@ -225,12 +226,12 @@ async function aFakeRuntimeChangingProjects(options: {
   const projectsReloaded: string[] = [];
   const projectsClosed: string[] = [];
   let listedStreams = options.listedStreams ?? [];
-  let removalQueuedLast: { kind: "delete" | "remove"; projectDirectory: string } | null = null;
+  let streamActionQueuedLast: { kind: "delete" | "remove" | "close"; projectDirectory: string } | null = null;
   const assetsImported: Array<{ projectDirectory: string; source: string; assetPath: string }> = [];
   const projectsOpened: string[] = [];
   const projectDirectoriesCreated: string[] = [];
   let describedDeletions = 0;
-  const deletionStatesLeft = [...options.deletionStates];
+  const deletionStatesLeft = [...options.streamActionStates];
   const refused = (words: string) => controlOperationFailedResponse(words);
   const answered = (result: unknown) => controlOperationResultResponse(result);
   const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
@@ -247,11 +248,12 @@ async function aFakeRuntimeChangingProjects(options: {
         return answered({ action: `reload-${projectsReloaded.length}`, project_directory: projectDirectory });
       case "close_project":
         projectsClosed.push(projectDirectory);
+        streamActionQueuedLast = { kind: "close", projectDirectory };
         return answered({ action: `close-${projectsClosed.length}`, project_directory: projectDirectory });
       case "remove_project":
         if (!listedStreams.some((listed) => listed.projectDirectory === projectDirectory)) return refused(`remove_project failed: this runtime holds no stream of the project in ${projectDirectory}`);
         removalsQueued.push(projectDirectory);
-        removalQueuedLast = { kind: "remove", projectDirectory };
+        streamActionQueuedLast = { kind: "remove", projectDirectory };
         return answered({ action: `removal-${removalsQueued.length}`, project_directory: projectDirectory });
       case "open_project":
         if (options.openRefusal !== undefined) return refused(options.openRefusal);
@@ -338,23 +340,26 @@ async function aFakeRuntimeChangingProjects(options: {
       case "delete_project":
         if ((await readAProjectFile(projectDirectory)) === null) return refused(refusalOfAFolderHoldingNoProject(projectDirectory));
         deletionsQueued.push(projectDirectory);
-        removalQueuedLast = { kind: "delete", projectDirectory };
+        streamActionQueuedLast = { kind: "delete", projectDirectory };
         return answered({ action: `deletion-${deletionsQueued.length}`, project_directory: projectDirectory });
       case "describe_stream_action": {
         describedDeletions += 1;
         const action = textParam(params, "action");
         const followed = deletionStatesLeft.length > 1 ? deletionStatesLeft.shift() : deletionStatesLeft[0];
-        if (followed !== undefined && removalQueuedLast === null && updateQueuedLast !== null) {
+        if (followed !== undefined && streamActionQueuedLast === null && updateQueuedLast !== null) {
           if ("notHeld" in followed) return refused(followed.notHeld);
           if (followed.state === "done" && options.listedStreamsOnceUpdated !== undefined) listedStreams = options.listedStreamsOnceUpdated;
           return answered({ action, project_directory: updateQueuedLast, kind: "load", state: followed.state, step: null, streams: [], failed_because: followed.failedBecause });
         }
-        if (removalQueuedLast === null || followed === undefined) return refused(`no state scripted for ${action}`);
+        if (streamActionQueuedLast === null || followed === undefined) return refused(`no state scripted for ${action}`);
         if ("notHeld" in followed) return refused(followed.notHeld);
-        const { kind, projectDirectory: removedFolder } = removalQueuedLast;
+        const { kind, projectDirectory: removedFolder } = streamActionQueuedLast;
         if (followed.state === "done") {
-          listedStreams = listedStreams.filter((listed) => listed.projectDirectory !== removedFolder);
-          if (kind === "delete") await rm(removedFolder, { recursive: true, force: true });
+          if (kind === "close") listedStreams = listedStreams.map((listed) => (listed.projectDirectory === removedFolder ? { ...listed, state: "closed" } : listed));
+          else {
+            listedStreams = listedStreams.filter((listed) => listed.projectDirectory !== removedFolder);
+            if (kind === "delete") await rm(removedFolder, { recursive: true, force: true });
+          }
         }
         return answered({ action, project_directory: removedFolder, kind, state: followed.state, step: null, streams: [], failed_because: followed.failedBecause });
       }
@@ -463,7 +468,7 @@ export async function anOpenProject(options: {
   coverImageDialogAnswers?: string | null;
   recentFolders?: RecentProjectFolderOpened[];
   creationRefusal?: string;
-  deletionStates?: readonly FakeDeletionState[];
+  streamActionStates?: readonly FakeStreamActionState[];
   listedStreams?: readonly FakeListedStream[];
   listedStreamsOnceUpdated?: readonly FakeListedStream[];
   startRefusal?: string;
@@ -488,7 +493,7 @@ export async function anOpenProject(options: {
   const statusRoundsAsEachProjectWindowOpened: Array<string | null> = [];
   const runtime = await aFakeRuntimeChangingProjects({
     onAProjectOpened: () => studioWindowShownAsEachProjectStarted.push(projectOpenedLast?.projectFolder ?? null),
-    deletionStates: options.deletionStates ?? [],
+    streamActionStates: options.streamActionStates ?? [],
     ...(options.listedStreams === undefined ? {} : { listedStreams: options.listedStreams }),
     ...(options.listedStreamsOnceUpdated === undefined ? {} : { listedStreamsOnceUpdated: options.listedStreamsOnceUpdated }),
     ...(options.runtimeVersion === undefined ? {} : { runtimeVersion: options.runtimeVersion }),
@@ -596,6 +601,7 @@ export async function anOpenProject(options: {
     duplicateRecentProject: (folder: string) => run(duplicateRecentProject(folder)),
     removeRecentProject: (folder: string) => run(removeRecentProject(folder)),
     deleteRecentProject: (folder: string) => run(deleteRecentProject(folder)),
+    closeTheProjectToItsEnd: (folder: string) => run(closeTheProjectToItsEnd(folder)),
     chooseProjectArchiveToImport: () => run(chooseProjectArchiveToImport),
     importProjectArchive: (archive: string, name: string, location: string) => run(importProjectArchive(archive, name, location)),
     makeAProjectOfItsOwnFromTheArchive: (archive: string, name: string) => run(makeAProjectOfItsOwnFromTheArchive(archive, name)),

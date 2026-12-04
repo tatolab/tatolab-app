@@ -195,6 +195,9 @@ export const TATOLAB_OPEN_PROJECT_CHANGED_EVENT = "tatolab-open-project-changed"
 /** The event a Module manager window already open is asked on to show a section, as File › Marketplace… or Modules… brings it forward; it carries a `ModuleManagerSectionAsked`. */
 export const TATOLAB_MODULE_MANAGER_SECTION_ASKED_EVENT = "tatolab-module-manager-section-asked";
 
+/** The event a studio window is told on that its project is closing as the window closes, and why it did not when the runtime refused; it carries a `ProjectClosing`. */
+export const TATOLAB_PROJECT_CLOSING_EVENT = "tatolab-project-closing";
+
 /** The event each stage of a Marketplace package's add, and its download's bytes, arrive on in the window that asked for it; it carries a `MarketplaceImportProgressed`. */
 export const TATOLAB_MARKETPLACE_IMPORT_PROGRESSED_EVENT = "tatolab-marketplace-import-progressed";
 
@@ -362,6 +365,15 @@ export interface ModuleManagerSectionAsked {
 export function isAModuleManagerSectionAsked(value: unknown): value is ModuleManagerSectionAsked {
   if (typeof value !== "object" || value === null || !("shows" in value) || !isModulesShown(value.shows)) return false;
   return "page" in value && (value.page === null || typeof value.page === "string");
+}
+
+/** What `tatolab-project-closing` carries: the window's project closing as its window closes, or the runtime's refusal to close it, the window then staying open. */
+export type ProjectClosing = { kind: "closing" } | { kind: "refused"; because: string };
+
+/** Whether an event's payload is a `ProjectClosing`. */
+export function isAProjectClosing(value: unknown): value is ProjectClosing {
+  if (typeof value !== "object" || value === null || !("kind" in value)) return false;
+  return value.kind === "closing" || (value.kind === "refused" && "because" in value && typeof value.because === "string");
 }
 
 /** What a command answers: its answer (`null` for a command that answers nothing), or a refusal in words, which the window shows as it is. A command never answers with a thrown error. */
@@ -576,6 +588,8 @@ export interface TatolabElectronBridge {
   onOpenProjectChanged(listener: (reading: OpenProjectReading) => void): () => void;
   /** Calls `listener` with each section, and page, the Module manager window is asked to show once open; the returned function stops it. */
   onModuleManagerSectionAsked(listener: (asked: ModuleManagerSectionAsked) => void): () => void;
+  /** Calls `listener` each time the main process tells the window its project is closing as the window closes, or that the runtime refused to close it; the returned function stops it. */
+  onProjectClosing(listener: (closing: ProjectClosing) => void): () => void;
   /** Calls `listener` with each stage of a Marketplace package's add this window asked for, and its download's bytes; the returned function stops it. */
   onMarketplaceImportProgressed(listener: (progressed: MarketplaceImportProgressed) => void): () => void;
   /** Calls `listener` with each reading of the window's project's change feed the main process sends; the returned function stops it. */
