@@ -141,8 +141,8 @@ export function PropertyArray({
         ) : (
           <span className="flex h-[26px] min-w-0 items-center">{title}</span>
         )}
-        {/* The count reads as a read-only field, its words where "Not connected" and every field's words start. */}
-        <span className="flex min-h-[26px] min-w-0 items-center rounded-[3px] px-2 shadow-[inset_0_0_0_1px_var(--line-strong)]" aria-readonly="true" data-property-array-count-field>
+        {/* The count sits on a plain fill, as a wired field without its stripes, its words where every field's words start. */}
+        <span className="flex min-h-[26px] min-w-0 items-center rounded-[3px] bg-(--studio-control) px-2" aria-readonly="true" data-property-array-count-field>
           <span className="min-w-0 truncate text-xs text-fg-3" data-property-array-count={name}>
             {countWords}
           </span>
