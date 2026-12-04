@@ -36,6 +36,10 @@ const EACH_PIXEL_FORMAT: Readonly<Record<TexturePixelFormat, TexturePixelFormat>
   rgba16_float: "rgba16_float",
   rgba32_float: "rgba32_float",
   nv12: "nv12",
+  r8_unorm: "r8_unorm",
+  r16_float: "r16_float",
+  r32_float: "r32_float",
+  rg16_float: "rg16_float",
 };
 
 /** What the menu says while the stream declares no bundle for it to offer. */

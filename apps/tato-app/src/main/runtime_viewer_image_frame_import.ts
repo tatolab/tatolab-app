@@ -28,7 +28,7 @@ export interface RuntimeViewerImageFrame {
   dmaBufPlanes: RuntimeViewerDmaBufPlane[] | null;
   /** Linux: Electron's `nativePixmap.modifier` for the planes: the DRM format modifier the runtime states for them, in decimal. */
   dmaBufModifier: string | null;
-  /** Linux: the first plane's bytes, copied, for memory that crossed as OPAQUE_FD. */
+  /** The first plane's rows, copied: on Linux for memory that crossed as OPAQUE_FD, and on either platform for a format Electron cannot import. */
   cpuReadBytes: Buffer | null;
   /** macOS: the frame's `IOSurfaceRef` pointer bytes. */
   ioSurface: Buffer | null;

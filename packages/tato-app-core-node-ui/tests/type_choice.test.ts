@@ -171,7 +171,7 @@ describe("the type choice", () => {
     const pixelFormat = await fieldNamed<HTMLButtonElement>(control, 'button[aria-label="Pixel format of carries"]');
     expect(pixelFormat.textContent).toBe("nv12");
     pixelFormat.click();
-    expect((await entriesOfTheOpenMenu()).map((entry) => entry.words)).toEqual(["any format", "rgba8_unorm", "rgba8_unorm_srgb", "bgra8_unorm", "bgra8_unorm_srgb", "rgba16_float", "rgba32_float", "nv12"]);
+    expect((await entriesOfTheOpenMenu()).map((entry) => entry.words)).toEqual(["any format", "rgba8_unorm", "rgba8_unorm_srgb", "bgra8_unorm", "bgra8_unorm_srgb", "rgba16_float", "rgba32_float", "nv12", "r8_unorm", "r16_float", "r32_float", "rg16_float"]);
     (await entryNamed("rgba16_float")).click();
     expect(fired).toEqual([{ name: "change", value: { type: "texture", pixel_formats: ["rgba16_float"] } }]);
     await openedMenuNamed(control, "Pixel format of carries");

@@ -984,6 +984,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "ref-cast"
+version = "1.0.27"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7e440fb4e4b4147295338efb76001ab9e4efc0e5839df2c47fc5ac2381d365c3"
+dependencies = [
+ "ref-cast-impl",
+]
+
+[[package]]
+name = "ref-cast-impl"
+version = "1.0.27"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "92ecd8964f8453721699a1ed72037b0db49ce2f5a5138486ee89bed6f67cdf3a"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.9",
+]
+
+[[package]]
 name = "regex"
 version = "1.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1054,26 +1074,28 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "schemars"
-version = "0.8.22"
+version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3fbf2ae1b8bc8e02df939598064d22402220cd5bbcca1c76f7d6a310974d5615"
+checksum = "ab508826f74a77ca9d5aba6ff19b522583ee3eaf28a19384ff3d0e5835fadf6e"
 dependencies = [
  "dyn-clone",
+ "ref-cast",
  "schemars_derive",
  "serde",
  "serde_json",
+ "uuid",
 ]
 
 [[package]]
 name = "schemars_derive"
-version = "0.8.22"
+version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32e265784ad618884abaea0600a9adf15393368d840e0222d101a072f3f7534d"
+checksum = "e1c3a92094fa7d61aa124645844facb6b554dfc797136d0f5fd1f890e2bffc69"
 dependencies = [
  "proc-macro2",
  "quote",
  "serde_derive_internals",
- "syn 2.0.119",
+ "syn 3.0.9",
 ]
 
 [[package]]
@@ -1126,13 +1148,13 @@ dependencies = [
 
 [[package]]
 name = "serde_derive_internals"
-version = "0.29.1"
+version = "0.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "18d26a20a969b9e3fdf2fc2d9f21eda6c40e2de84c9408bb5d3b05d499aae711"
+checksum = "f852137cce035d6a4df67ccce505ff6b3e9fd3a10e3e52b24dc71e650bb1a9bd"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.9",
 ]
 
 [[package]]
@@ -1201,7 +1223,7 @@ checksum = "149309498a5f7334b12ddae0cad8aba81ce785fe91755068867e017cf98fee46"
 [[package]]
 name = "streamlib-consumer-rhi"
 version = "0.68.82"
-source = "git+https://github.com/tatolab/streamlib?rev=26ad37fe8a8070451064050ae496af1238a30e8e#26ad37fe8a8070451064050ae496af1238a30e8e"
+source = "git+https://github.com/tatolab/streamlib?rev=2c3f3731b200efa30cd8e5170b409f3583b226cc#2c3f3731b200efa30cd8e5170b409f3583b226cc"
 dependencies = [
  "libc",
  "objc2",
@@ -1219,7 +1241,7 @@ dependencies = [
 [[package]]
 name = "streamlib-gpu-frame-import-client"
 version = "0.68.82"
-source = "git+https://github.com/tatolab/streamlib?rev=26ad37fe8a8070451064050ae496af1238a30e8e#26ad37fe8a8070451064050ae496af1238a30e8e"
+source = "git+https://github.com/tatolab/streamlib?rev=2c3f3731b200efa30cd8e5170b409f3583b226cc#2c3f3731b200efa30cd8e5170b409f3583b226cc"
 dependencies = [
  "objc2-core-foundation",
  "objc2-io-surface",
@@ -1234,7 +1256,7 @@ dependencies = [
 [[package]]
 name = "streamlib-ipc-types"
 version = "0.68.82"
-source = "git+https://github.com/tatolab/streamlib?rev=26ad37fe8a8070451064050ae496af1238a30e8e#26ad37fe8a8070451064050ae496af1238a30e8e"
+source = "git+https://github.com/tatolab/streamlib?rev=2c3f3731b200efa30cd8e5170b409f3583b226cc#2c3f3731b200efa30cd8e5170b409f3583b226cc"
 dependencies = [
  "iceoryx2",
  "libc",
@@ -1248,7 +1270,7 @@ dependencies = [
 [[package]]
 name = "streamlib-node-schema"
 version = "0.68.82"
-source = "git+https://github.com/tatolab/streamlib?rev=26ad37fe8a8070451064050ae496af1238a30e8e#26ad37fe8a8070451064050ae496af1238a30e8e"
+source = "git+https://github.com/tatolab/streamlib?rev=2c3f3731b200efa30cd8e5170b409f3583b226cc#2c3f3731b200efa30cd8e5170b409f3583b226cc"
 dependencies = [
  "schemars",
  "serde",
@@ -1261,7 +1283,7 @@ dependencies = [
 [[package]]
 name = "streamlib-runtime-client-contract"
 version = "0.68.82"
-source = "git+https://github.com/tatolab/streamlib?rev=26ad37fe8a8070451064050ae496af1238a30e8e#26ad37fe8a8070451064050ae496af1238a30e8e"
+source = "git+https://github.com/tatolab/streamlib?rev=2c3f3731b200efa30cd8e5170b409f3583b226cc#2c3f3731b200efa30cd8e5170b409f3583b226cc"
 dependencies = [
  "libc",
  "serde",
@@ -1275,7 +1297,7 @@ dependencies = [
 [[package]]
 name = "streamlib-slang-shader-compiler"
 version = "0.68.82"
-source = "git+https://github.com/tatolab/streamlib?rev=26ad37fe8a8070451064050ae496af1238a30e8e#26ad37fe8a8070451064050ae496af1238a30e8e"
+source = "git+https://github.com/tatolab/streamlib?rev=2c3f3731b200efa30cd8e5170b409f3583b226cc#2c3f3731b200efa30cd8e5170b409f3583b226cc"
 dependencies = [
  "libloading 0.8.9",
  "tracing",
@@ -1284,7 +1306,7 @@ dependencies = [
 [[package]]
 name = "streamlib-surface-client"
 version = "0.68.82"
-source = "git+https://github.com/tatolab/streamlib?rev=26ad37fe8a8070451064050ae496af1238a30e8e#26ad37fe8a8070451064050ae496af1238a30e8e"
+source = "git+https://github.com/tatolab/streamlib?rev=2c3f3731b200efa30cd8e5170b409f3583b226cc#2c3f3731b200efa30cd8e5170b409f3583b226cc"
 dependencies = [
  "libc",
  "mach2",
@@ -1336,7 +1358,7 @@ dependencies = [
 [[package]]
 name = "tatolab-vulkanalia"
 version = "0.35.0"
-source = "git+https://github.com/tatolab/streamlib?rev=26ad37fe8a8070451064050ae496af1238a30e8e#26ad37fe8a8070451064050ae496af1238a30e8e"
+source = "git+https://github.com/tatolab/streamlib?rev=2c3f3731b200efa30cd8e5170b409f3583b226cc#2c3f3731b200efa30cd8e5170b409f3583b226cc"
 dependencies = [
  "libloading 0.8.9",
  "tatolab-vulkanalia-sys",
@@ -1345,7 +1367,7 @@ dependencies = [
 [[package]]
 name = "tatolab-vulkanalia-sys"
 version = "0.35.0"
-source = "git+https://github.com/tatolab/streamlib?rev=26ad37fe8a8070451064050ae496af1238a30e8e#26ad37fe8a8070451064050ae496af1238a30e8e"
+source = "git+https://github.com/tatolab/streamlib?rev=2c3f3731b200efa30cd8e5170b409f3583b226cc#2c3f3731b200efa30cd8e5170b409f3583b226cc"
 dependencies = [
  "bitflags 1.3.2",
 ]
@@ -1353,7 +1375,7 @@ dependencies = [
 [[package]]
 name = "tatolab-vulkanalia-vma"
 version = "0.9.0"
-source = "git+https://github.com/tatolab/streamlib?rev=26ad37fe8a8070451064050ae496af1238a30e8e#26ad37fe8a8070451064050ae496af1238a30e8e"
+source = "git+https://github.com/tatolab/streamlib?rev=2c3f3731b200efa30cd8e5170b409f3583b226cc#2c3f3731b200efa30cd8e5170b409f3583b226cc"
 dependencies = [
  "bitflags 2.13.2",
  "cc",
