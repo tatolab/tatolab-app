@@ -8,6 +8,9 @@ import type { TatolabWindowLocalStorage } from "../tatolab_window_local_storage"
 import { NO_STUDIO_LAYOUT_EDGE_HIDDEN, type StudioLayoutEdgesHidden } from "./studio_layout_shapes";
 import { STREAM_PREVIEW_VIEW_TYPE_ID } from "../view_host/stream_preview_view_type";
 
+/** The Stream graph's view type, by the id the layouts name it; Project › Node › Add node… opens its node type search. */
+export const STREAM_GRAPH_VIEW_TYPE_ID = "stream_graph";
+
 /** How many saved presets the digits held with Ctrl or ⌘ apply, the first on 1. */
 export const STUDIO_LAYOUT_PRESETS_ON_A_DIGIT = 9;
 
@@ -36,7 +39,7 @@ function split(splitId: string, direction: "row" | "column", parts: [number, Stu
 export function compositionStudioLayout(): StudioAreaLayoutNode {
   return split("composition-columns", "row", [
     [17, area("outliner", "outliner")],
-    [61, split("composition-middle", "column", [[42, area("preview", STREAM_PREVIEW_VIEW_TYPE_ID)], [58, area("stream-graph", "stream_graph")]])],
+    [61, split("composition-middle", "column", [[42, area("preview", STREAM_PREVIEW_VIEW_TYPE_ID)], [58, area("stream-graph", STREAM_GRAPH_VIEW_TYPE_ID)]])],
     [22, area("properties", "properties")],
   ]);
 }
@@ -45,7 +48,7 @@ export function compositionStudioLayout(): StudioAreaLayoutNode {
 export function editStudioLayout(): StudioAreaLayoutNode {
   return split("main-columns", "row", [
     [18, area("outliner", "outliner")],
-    [60, area("stream-graph", "stream_graph")],
+    [60, area("stream-graph", STREAM_GRAPH_VIEW_TYPE_ID)],
     [22, split("main-right", "column", [[38, area("viewer", "viewer")], [62, area("properties", "properties")]])],
   ]);
 }
@@ -55,14 +58,14 @@ export function codeStudioLayout(): StudioAreaLayoutNode {
   return split("code-columns", "row", [
     [18, area("code-files", "files")],
     [52, area("code", "code")],
-    [30, split("code-right", "column", [[45, area("code-stream-graph", "stream_graph")], [55, area("code-viewer", "viewer")]])],
+    [30, split("code-right", "column", [[45, area("code-stream-graph", STREAM_GRAPH_VIEW_TYPE_ID)], [55, area("code-viewer", "viewer")]])],
   ]);
 }
 
 /** The Review layout: the Preview large, over a thin strip of the stream graph, with properties right. */
 export function reviewStudioLayout(): StudioAreaLayoutNode {
   return split("review-columns", "row", [
-    [80, split("review-middle", "column", [[78, area("preview", STREAM_PREVIEW_VIEW_TYPE_ID)], [22, area("stream-graph", "stream_graph")]])],
+    [80, split("review-middle", "column", [[78, area("preview", STREAM_PREVIEW_VIEW_TYPE_ID)], [22, area("stream-graph", STREAM_GRAPH_VIEW_TYPE_ID)]])],
     [20, area("properties", "properties")],
   ]);
 }

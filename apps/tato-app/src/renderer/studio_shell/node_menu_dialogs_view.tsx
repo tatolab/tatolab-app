@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ConfirmationDialog } from "@tatolab/tato-app-view-sdk/design_system/confirmation_dialog";
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import type { JsonValue, StreamGraph, StreamGraphAction, StreamGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
@@ -28,11 +28,19 @@ async function gestureSent(sources: NodeMenuSources, operations: readonly Stream
   return { kind: "applied", operations: applying.kind === "applied" ? applying.transaction.operations : [] };
 }
 
-/** The node named `node` at `level` of `graph`, with the stream asset an edit names; `null` while the graph holds none. */
-function nodeAtTheLevel(graph: StreamGraph, node: string, level: readonly string[]): { id: string; name: string; title: string; streamAsset: string } | null {
+/** A node a question asks about, as the graph held it when the question opened: its id, its name and title, and the stream asset an edit names. */
+interface NodeAsked {
+  id: string;
+  name: string;
+  title: string;
+  streamAsset: string;
+}
+
+/** The node `node` names at `level` of `graph`, by its id once it is pinned and by its name until then; `null` while the graph holds none. */
+function nodeAtTheLevel(graph: StreamGraph, node: { id: string } | { name: string }, level: readonly string[]): NodeAsked | null {
   const streamAsset = graph.asset ?? null;
   if (streamAsset === null) return null;
-  const found = streamGraphLevelAtTheSubgraphIds(graph, level)?.graph.nodes.find((graphNode) => graphNode.name === node);
+  const found = streamGraphLevelAtTheSubgraphIds(graph, level)?.graph.nodes.find((graphNode) => ("id" in node ? graphNode.id === node.id : graphNode.name === node.name));
   return found === undefined ? null : { id: found.id, name: found.name, title: nodeTitle(found.name, found.type), streamAsset };
 }
 
@@ -41,8 +49,15 @@ function RenameOrDeleteTheNode({ question, sources, onClosed }: { question: Node
   const { hostServices } = sources;
   const watchTheGraph = useCallback((listener: (reading: StreamGraphReading) => void) => hostServices.watchStreamGraph(question.stream, listener), [hostServices, question.stream]);
   const graphReading = useViewReading(watchTheGraph);
-  const node = graphReading?.kind === "read" ? nodeAtTheLevel(graphReading.graph, question.node, question.level) : null;
-  const goneBecause = graphReading === null || node !== null ? null : nodeNoLongerInTheGraphWords(question.node, question.display_name, graphReading.kind === "not_read" ? graphReading.because : null);
+  // The node is pinned as first found and followed by its id after, so a reading that shows it renamed or removed by the edit sent, before its answer, keeps the dialog as it is.
+  const [node, pinTheNode] = useState<NodeAsked | null>(null);
+  const [isTheEditSent, noteTheEditSent] = useState(false);
+  const nodeFound = graphReading?.kind === "read" ? nodeAtTheLevel(graphReading.graph, node === null ? { name: question.node } : { id: node.id }, question.level) : null;
+  useEffect(() => {
+    if (node === null && nodeFound !== null) pinTheNode(nodeFound);
+  }, [node, nodeFound]);
+  const goneBecause =
+    graphReading === null || nodeFound !== null || isTheEditSent ? null : nodeNoLongerInTheGraphWords(question.node, question.display_name, graphReading.kind === "not_read" ? graphReading.because : null);
   useEffect(() => {
     if (goneBecause === null) return;
     onClosed();
@@ -59,8 +74,12 @@ function RenameOrDeleteTheNode({ question, sources, onClosed }: { question: Node
         startingName={node.name}
         nameRefusal={nodeNameRefusal}
         nameTheThing={async (name) => {
+          noteTheEditSent(true);
           const sent = await gestureSent(sources, [{ operation: "rename_node", stream: node.streamAsset, node: node.id, name }], level);
-          if (sent.kind === "refused") throw sent.words;
+          if (sent.kind === "refused") {
+            noteTheEditSent(false);
+            throw sent.words;
+          }
           sources.select({ kind: "node", stream: question.stream, node: nameTheRenamedNodeTook(sent.operations, node.id, name), ...(level.length === 0 ? {} : { level: [...level] }) });
         }}
         onClosed={onClosed}
@@ -76,6 +95,7 @@ function RenameOrDeleteTheNode({ question, sources, onClosed }: { question: Node
       question={nodeDeletionQuestion(node.title)}
       isDestructive
       onConfirmed={() => {
+        noteTheEditSent(true);
         onClosed();
         void gestureSent(sources, [{ operation: "remove_node", stream: node.streamAsset, node: node.id }], level).then((sent) => {
           if (sent.kind === "refused") sources.showTheRefusal(sent.words);

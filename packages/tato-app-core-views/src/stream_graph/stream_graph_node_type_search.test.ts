@@ -10,7 +10,7 @@ import {
   nodeTypeSearchPreviewCard,
   nodeTypesTheSearchOffers,
   type NodeTypeOffered,
-} from "./node_type_search";
+} from "./stream_graph_node_type_search";
 
 /** A port of a node type not yet typed, as its description describes it: its family alone. */
 const untypedPort = ([name, family]: [string, "image" | "array" | null]) => ({ name, documentation: "", ...(family === null ? {} : { family: { family } }) });

@@ -82,7 +82,7 @@ export interface StudioLayoutInTheMenus {
  * stream…; the name of the one node selected, for Rename node… and Delete node…; and the display name of the stream shown,
  * which Add node… adds to through the Stream graph, while an area of the layout shows one. Each name is `null` while there is none.
  */
-export interface SelectionInTheMenus {
+export interface WhatTheProjectMenuActsOn {
   selected_stream: string | null;
   selected_node: string | null;
   shown_stream: string | null;
@@ -102,7 +102,7 @@ export const NO_STREAM_SHOWN_REASON = "Open a stream first";
 export const NO_STREAM_GRAPH_SHOWN_REASON = "Show the Stream graph in an area first";
 
 /** Why Project › Node › Add node… cannot run with `selection`, or `null` when it can. */
-function whyNoNodeCanBeAdded(selection: SelectionInTheMenus): string | null {
+function whyNoNodeCanBeAdded(selection: WhatTheProjectMenuActsOn): string | null {
   if (selection.shown_stream === null) return NO_STREAM_SHOWN_REASON;
   return selection.is_the_stream_graph_shown ? null : NO_STREAM_GRAPH_SHOWN_REASON;
 }
@@ -180,7 +180,7 @@ export function studioLayoutMenuEntries(platform: TatolabPlatform, layout: Studi
 function studioMenuParts(
   platform: TatolabPlatform,
   layout: StudioLayoutInTheMenus | null,
-  selection: SelectionInTheMenus,
+  selection: WhatTheProjectMenuActsOn,
   viewHistory: StudioViewHistorySteps,
   appUpdate: TatolabAppUpdateState,
   commands: StudioMenuBarCommands,
@@ -256,7 +256,7 @@ function studioMenuParts(
 export function studioMenuBarMenus(
   platform: TatolabPlatform,
   layout: StudioLayoutInTheMenus | null,
-  selection: SelectionInTheMenus,
+  selection: WhatTheProjectMenuActsOn,
   viewHistory: StudioViewHistorySteps,
   appUpdate: TatolabAppUpdateState,
   commands: StudioMenuBarCommands,
@@ -285,7 +285,7 @@ export interface StudioMenuInTheSystemMenuBar {
 /** The studio's menus as macOS's one menu bar shows them, in the places a Mac app keeps them: Back and Forward, following `viewHistory`, in View; Project's Stream and Node entries following `selection`; About, the updates entry following `appUpdate`, and Settings in the app menu, the desktop's text editing in Edit, its window controls in Window. */
 export function studioMenusInTheSystemMenuBar(
   layout: StudioLayoutInTheMenus | null,
-  selection: SelectionInTheMenus,
+  selection: WhatTheProjectMenuActsOn,
   viewHistory: StudioViewHistorySteps,
   appUpdate: TatolabAppUpdateState,
   commands: StudioMenuBarCommands,

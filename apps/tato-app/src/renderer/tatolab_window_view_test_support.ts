@@ -105,7 +105,7 @@ export function systemMenuBarOverTheMock() {
     act(() => {
       for (const entryChosenListener of entryChosenListeners) entryChosenListener(entryId);
     });
-  return { backendChanges, menusShownLast, chooseFromTheSystemMenuBar };
+  return { backendChanges, menusShown, menusShownLast, chooseFromTheSystemMenuBar };
 }
 
 /** Chooses `entryLabel` from the menu bar's `menuLabel` menu, as a person does. */

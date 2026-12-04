@@ -17,8 +17,8 @@ import { WatchedStudioValue } from "../view_host/watched_studio_value";
 import { ProjectAssetPickHeldInTheWindow } from "../view_host/project_asset_pick_held_in_the_window";
 import type { NodeTypeSearchAsk } from "@tatolab/tato-app-view-sdk";
 import type { JsonValue, ListedStreamsReading, StopWatching, StreamTabAddress, StudioSelection, ViewOpenedOnAsked, ViewOpening, ViewOpeningTarget } from "../view_host/studio_view_contract";
-import { layoutShowsTheViewType, layoutWithAreaClosed, layoutWithEachAreaUnderTheIdOfItsView, layoutWithAreaSettings, layoutWithAreaShowing, layoutWithAreaShowingNode, layoutWithAreaSplit, layoutWithAreaSwappedWithItsNeighbour, unusedStudioAreaLayoutNodeId, type StudioAreaLayoutNode, type StudioAreaSplitDirection } from "./studio_area_layout";
-import { shippedStudioLayoutHomeOf, STUDIO_LAYOUTS_SHIPPED, type StudioLayoutKeptInStorage, type StudioLayoutOfAFolder, type StudioLayoutShipped } from "./studio_layout";
+import { areasOfTheLayout, layoutShowsTheViewType, layoutWithAreaClosed, layoutWithEachAreaUnderTheIdOfItsView, layoutWithAreaSettings, layoutWithAreaShowing, layoutWithAreaShowingNode, layoutWithAreaSplit, layoutWithAreaSwappedWithItsNeighbour, unusedStudioAreaLayoutNodeId, type StudioAreaLayoutNode, type StudioAreaSplitDirection } from "./studio_area_layout";
+import { shippedStudioLayoutHomeOf, STREAM_GRAPH_VIEW_TYPE_ID, STUDIO_LAYOUTS_SHIPPED, type StudioLayoutKeptInStorage, type StudioLayoutOfAFolder, type StudioLayoutShipped } from "./studio_layout";
 import { poppedOutViewPinOf } from "./popped_out_view_pin";
 import {
   NO_STUDIO_LAYOUT_EDGE_HIDDEN,
@@ -126,9 +126,6 @@ export type NewProjectSheetOpening = { kind: "new_project"; defaults: NewProject
 
 /** What the Stream menu asks the person while its dialog shows: a new stream's name, the shown stream's new name, or whether to delete it. */
 export type StreamMenuQuestion = { kind: "name_a_new_stream" } | { kind: "rename_stream"; stream: string; display_name: string } | { kind: "delete_stream"; stream: string; display_name: string };
-
-/** The view type whose node type search Project › Node › Add node… opens, by the id the layout names it. */
-export const STREAM_GRAPH_VIEW_TYPE_ID = "stream_graph";
 
 /** What Project › Node asks the person while its dialog shows: the selected node's new name, or whether to delete it; the node by its name at `level`, the path of subgraph node ids it sits in, in the stream `display_name` names. */
 export type NodeMenuQuestion = { kind: "rename_node" | "delete_node"; stream: string; display_name: string; node: string; level: readonly string[] };
@@ -446,11 +443,26 @@ export class StudioWindowModel {
     this.streamMenuQuestion.publish({ kind: asked, stream: selection.stream, display_name: displayName });
   }
 
-  /** Ask the Stream graph showing the stream shown, while one is, to open its node type search, as Tab on its canvas does. */
-  askTheStreamGraphToAddANode(): void {
+  /**
+   * Ask the Stream graph showing the stream shown, while one is, to open its node type search, as Tab on its canvas does, each
+   * view type named through `viewTypeTitles`; an area grown over the layout is put back first, so the search shows. Answers
+   * the area whose Stream graph is asked, `null` while no area shows one or no stream is shown.
+   */
+  askTheStreamGraphToAddANode(viewTypeTitles: StudioViewTypeTitles): string | null {
     const activeStreamTab = this.activeStreamTab.readLatest();
+    const studioLayout = this.studioLayout.readLatest();
     this.nodeMenuRefusal.publish(null);
-    if (activeStreamTab !== null) this.nodeTypeSearchAsk.publish({ stream: activeStreamTab.stream, ask: crypto.randomUUID() });
+    if (activeStreamTab === null || studioLayout === null) return null;
+    const viewTypeIdOf = (viewTypeId: string) => viewTypeTitles.viewTypeIdOf(viewTypeId);
+    const streamGraphViewTypeId = viewTypeIdOf(STREAM_GRAPH_VIEW_TYPE_ID);
+    const streamGraphAreaIds = areasOfTheLayout(studioLayoutWithEdgesHidden(studioLayout.layout, studioLayout.edges_hidden))
+      .filter((area) => area.view_type_id !== null && viewTypeIdOf(area.view_type_id) === streamGraphViewTypeId)
+      .map((area) => area.area_id);
+    if (streamGraphAreaIds.length === 0) return null;
+    const expandedAreaId = this.expandedAreaId.readLatest();
+    if (expandedAreaId !== null && !streamGraphAreaIds.includes(expandedAreaId)) this.expandArea(expandedAreaId, false);
+    this.nodeTypeSearchAsk.publish({ stream: activeStreamTab.stream, ask: crypto.randomUUID() });
+    return expandedAreaId !== null && streamGraphAreaIds.includes(expandedAreaId) ? expandedAreaId : (streamGraphAreaIds[0] ?? null);
   }
 
   /** Ask, in Project › Node's dialog, for the selected node's new name, or whether to delete it, while one node is selected. */

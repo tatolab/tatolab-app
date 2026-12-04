@@ -297,6 +297,7 @@ describe("the studio", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
     await waitFor(() => expect(outlinerRow(mainNodeRowId("mirror-ball")).getAttribute("aria-selected")).toBe("true"));
     expect(outlinerNodeRows()).not.toContain(mainNodeRowId("kaleidoscope"));
+    expect(document.querySelector("[data-node-menu-refusal]")).toBeNull();
 
     await chooseFromTheMenuBarSubmenu("Project", "Node", /^Delete node…/);
     await waitFor(() => expect(textOf("[data-delete-node-dialog]")).toContain("Delete “"));
@@ -304,6 +305,7 @@ describe("the studio", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(outlinerNodeRows()).toHaveLength(nodeRowsBeforeTheDelete - 1));
     expect(outlinerNodeRows()).not.toContain(mainNodeRowId("mirror-ball"));
+    expect(document.querySelector("[data-node-menu-refusal]")).toBeNull();
     expect(await isRenameNodeDimmed()).toBe(true);
     await chooseFromTheMenuBar("Edit", /^Undo/);
     await waitFor(() => expect(outlinerNodeRows()).toContain(mainNodeRowId("mirror-ball")));
@@ -313,6 +315,7 @@ describe("the studio", () => {
     await chooseFromTheMenuBarSubmenu("Project", "Node", /^Add node…/);
     const streamGraph = coreViewPage("stream_graph", "stream-graph");
     const search = await waitFor(() => streamGraph.querySelector<HTMLElement>(`[data-stream-graph-node-type-search="${PULSE_STAGE_MAIN_STREAM}"]`) ?? expect.unreachable("the Stream graph opened no node type search"));
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-studio-area="stream-graph"] iframe')));
     const firstNodeType = await waitFor(() => within(search).getAllByRole("option")[0] ?? expect.unreachable("the search offers no node type"));
     fireEvent.click(firstNodeType);
     await waitFor(() => expect(outlinerNodeRows()).toHaveLength(nodeRowsBeforeTheDelete));

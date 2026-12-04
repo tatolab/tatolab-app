@@ -1,6 +1,14 @@
 import type { ConfirmationQuestion } from "@tatolab/tato-app-view-sdk/design_system/confirmation_dialog";
 import type { JsonValue } from "@tatolab/tato-app-view-sdk/studio_readings";
-import type { NameFormDialogWords } from "../studio_shell/name_form_dialog_view";
+
+/** The words of a dialog that asks for one thing's name: its title and what it does, the button that names the thing and what it says while the runtime does, and the lead of a refusal. */
+export interface NameFormDialogWords {
+  title: string;
+  description: string;
+  actionWords: string;
+  pendingWords: string;
+  refusalLead: string;
+}
 
 /** Why `displayName` cannot be a stream's name, before the runtime is asked, or `null` when it can; the runtime refuses a name that shows nothing. */
 export function streamDisplayNameRefusal(displayName: string): string | null {

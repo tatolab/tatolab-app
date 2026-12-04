@@ -18,10 +18,10 @@ import {
   type OpenProject,
   type ProjectNodeTypesDescribed,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { nodeTypeCategoryPath } from "./node_type_category_path";
-import { descriptionWords } from "./node_pins_of_the_graph";
-import { nameInWords, nodeTypeClassName } from "./node_words";
-import { inputsAWireReaches, type LooseWire } from "./stream_graph_edits";
+import { nodeTypeCategoryPath } from "../shared/node_type_category_path";
+import { descriptionWords } from "../shared/node_pins_of_the_graph";
+import { nameInWords, nodeTypeClassName } from "../shared/node_words";
+import { inputsAWireReaches, type LooseWire } from "../shared/stream_graph_edits";
 
 /** The entry above the search's categories that lists what the project's own source declares. */
 export const THIS_PROJECT_SEARCH_ENTRY = "This project";

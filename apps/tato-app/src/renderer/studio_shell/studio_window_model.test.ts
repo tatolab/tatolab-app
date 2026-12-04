@@ -200,20 +200,45 @@ describe("the Stream menu's tab commands", () => {
 
 describe("Project › Node's asks", () => {
   const MAIN_TAB = { stream: "sheet-check-main-14aec5", project_name: "sheet-check", display_name: "Sheet Check" };
+  const VIEW_TYPES_BY_THEIR_OWN_IDS: StudioViewTypeTitles = { viewTitleOf: () => null, viewTypeIdOf: (viewTypeId) => viewTypeId, watchChanges: () => () => undefined };
 
   it("ask the Stream graph to open its node type search over the shown stream, afresh for each choice, until another project opens", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
     studioWindowModel.openStreamTab(MAIN_TAB);
 
-    studioWindowModel.askTheStreamGraphToAddANode();
+    expect(studioWindowModel.askTheStreamGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS)).toBe("stream-graph");
     const firstAsk = studioWindowModel.nodeTypeSearchAsk.readLatest();
-    studioWindowModel.askTheStreamGraphToAddANode();
+    studioWindowModel.askTheStreamGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS);
     const secondAsk = studioWindowModel.nodeTypeSearchAsk.readLatest();
     expect([firstAsk?.stream, secondAsk?.stream]).toEqual([MAIN_TAB.stream, MAIN_TAB.stream]);
     expect(secondAsk?.ask).not.toBe(firstAsk?.ask);
 
     studioWindowModel.showOpenProject({ kind: "read", open_project: { project: { name: "other", folder: "/other", project: "0c6b1f3e-2d4a-4e8b-9f70-5a1d3c2b4e6f" }, imports: [], imports_not_listed_because: null } });
+    expect(studioWindowModel.nodeTypeSearchAsk.readLatest()).toBeNull();
+  });
+
+  it("put the layout back when another area is grown over the Stream graph, so its search shows, and keep a grown Stream graph as it is", () => {
+    const studioWindowModel = studioWindowModelOpenOnSheetCheck();
+    studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
+    studioWindowModel.openStreamTab(MAIN_TAB);
+
+    studioWindowModel.expandArea("outliner", true);
+    expect(studioWindowModel.askTheStreamGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS)).toBe("stream-graph");
+    expect(studioWindowModel.expandedAreaId.readLatest()).toBeNull();
+
+    studioWindowModel.expandArea("stream-graph", true);
+    expect(studioWindowModel.askTheStreamGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS)).toBe("stream-graph");
+    expect(studioWindowModel.expandedAreaId.readLatest()).toBe("stream-graph");
+  });
+
+  it("ask nothing while no area shows the Stream graph", () => {
+    const studioWindowModel = studioWindowModelOpenOnSheetCheck();
+    studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
+    studioWindowModel.openStreamTab(MAIN_TAB);
+    studioWindowModel.showViewTypeInArea("stream-graph", "viewer");
+
+    expect(studioWindowModel.askTheStreamGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS)).toBeNull();
     expect(studioWindowModel.nodeTypeSearchAsk.readLatest()).toBeNull();
   });
 

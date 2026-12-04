@@ -15,7 +15,7 @@ import {
   NO_VIEW_TO_GO_BACK_TO_REASON,
   NO_VIEW_TO_GO_FORWARD_TO_REASON,
   type StudioLayoutInTheMenus,
-  type SelectionInTheMenus,
+  type WhatTheProjectMenuActsOn,
   type StudioMenuBarCommands,
 } from "./studio_menu_bar_model";
 import type { StudioViewHistorySteps } from "./studio_view_history";
@@ -56,13 +56,13 @@ function commandsCounted(): StudioMenuBarCommands {
 
 const LAYOUT_WITH_NO_PRESET: StudioLayoutInTheMenus = { preset_titles_saved: [] };
 
-const NO_STREAM_SELECTED: SelectionInTheMenus = { selected_stream: null, selected_node: null, shown_stream: null, is_the_stream_graph_shown: true };
+const NO_STREAM_SELECTED: WhatTheProjectMenuActsOn = { selected_stream: null, selected_node: null, shown_stream: null, is_the_stream_graph_shown: true };
 
 /** The stream `main` selected in the Outliner and shown in its tab. */
-const MAIN_SELECTED: SelectionInTheMenus = { selected_stream: "main", selected_node: null, shown_stream: "main", is_the_stream_graph_shown: true };
+const MAIN_SELECTED: WhatTheProjectMenuActsOn = { selected_stream: "main", selected_node: null, shown_stream: "main", is_the_stream_graph_shown: true };
 
 /** The node `clock` of the shown stream `main` selected. */
-const CLOCK_NODE_SELECTED: SelectionInTheMenus = { selected_stream: null, selected_node: "clock", shown_stream: "main", is_the_stream_graph_shown: true };
+const CLOCK_NODE_SELECTED: WhatTheProjectMenuActsOn = { selected_stream: null, selected_node: "clock", shown_stream: "main", is_the_stream_graph_shown: true };
 
 const NO_VIEW_HISTORY: StudioViewHistorySteps = { can_go_back: false, can_go_forward: false };
 
