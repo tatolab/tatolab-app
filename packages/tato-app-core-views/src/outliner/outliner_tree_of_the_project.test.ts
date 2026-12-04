@@ -90,9 +90,17 @@ describe("searching the outliner", () => {
 
   it("keeps the rows whose name matches, ignoring case, with the rows above them open, marked with the search", () => {
     expect(tree(streams, { "lobby_wall-id": LOBBY_WALL_GRAPH }, null, { "lobby_wall-id": false }, "HALF")).toEqual(["lobby_wall expanded", "  The look expanded", "    Halftone · shader leaf"]);
-    expect(tree(streams, { "lobby_wall-id": LOBBY_WALL_GRAPH }, null, {}, "display")).toEqual(["lobby_wall expanded", "  Display · function leaf"]);
+    expect(tree(streams, { "lobby_wall-id": LOBBY_WALL_GRAPH }, null, {}, "display")).toEqual(["lobby_wall expanded", "  Display · function leaf", "  stray · unknown leaf"]);
     const rows = outlinerTreeOfTheProject(PROJECT, { kind: "listed", streams }, { "lobby_wall-id": LOBBY_WALL_GRAPH }, null, {}, "half");
     expect(rows.every(({ row }) => row.searchWords === "half")).toBe(true);
+  });
+
+  it("finds a node by its kind or its type, though its row shows neither", () => {
+    expect(tree(streams, { "lobby_wall-id": LOBBY_WALL_GRAPH }, null, {}, "shader")).toEqual(["lobby_wall expanded", "  The look expanded", "    Halftone · shader leaf"]);
+    expect(tree(streams, { "lobby_wall-id": LOBBY_WALL_GRAPH }, null, {}, "function node")).toEqual(["lobby_wall expanded", "  Display · function leaf"]);
+    expect(tree(streams, { "lobby_wall-id": LOBBY_WALL_GRAPH }, null, {}, "HalftoneLens")).toEqual(["lobby_wall expanded", "  The look expanded", "    Halftone · shader leaf"]);
+    const halftone = outlinerTreeOfTheProject(PROJECT, { kind: "listed", streams }, { "lobby_wall-id": LOBBY_WALL_GRAPH }, null, {}, "shader").find(({ row }) => row.label === "Halftone");
+    expect(halftone?.row.aside).toBeUndefined();
   });
 
   it("keeps a stream whose name matches, and nothing when no row does", () => {
