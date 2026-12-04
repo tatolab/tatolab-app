@@ -5,7 +5,7 @@ import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_li
 import { streamDiagnosticLines, type StreamDiagnosticLine } from "./stream_condition_words";
 
 /**
- * A bar per diagnostic of a stream's condition, where it applies leading the runtime's words, what recovers from it under them, with the
+ * A bar per diagnostic of a stream's condition: where it applies and what is wrong in the window's words, the runtime's words behind Details, what recovers from it under them, with the
  * action that does when there is one: `whyTheActionCannotRun` says why an action cannot run now, `null` when it can.
  */
 export function StreamDiagnosticBars({
@@ -26,6 +26,7 @@ export function StreamDiagnosticBars({
       tone={line.tone}
       lead={line.lead}
       words={line.words}
+      wordsBehindDetails={line.wordsBehindDetails}
       whatRecoversFromIt={line.whatRecoversFromIt}
       action={
         line.action.kind === "none" ? undefined : (

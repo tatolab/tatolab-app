@@ -658,7 +658,8 @@ describe("the studio", () => {
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     await waitFor(() => expect(streamGraph.querySelector('[aria-label="Graph of main"]')).not.toBeNull());
     const startRefused = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-stream-diagnostic="graph_compile_failed"]') ?? expect.unreachable("no start refused bar"));
-    expect(startRefused.textContent).toMatch(/^main: Its start was refused: its graph did not compile\. Invalid link: link `Lkrgygd6qubqrj4jviamzuzfw` feeds a function node island into `speaker`/);
+    expect(startRefused.textContent).toMatch(/^main: Its start was refused: its graph did not compile\. Being retried/);
+    expect(startRefused.querySelector("details:not([open])")?.textContent).toMatch(/^DetailsInvalid link: link `Lkrgygd6qubqrj4jviamzuzfw` feeds a function node island into `speaker`/);
     expect(startRefused.textContent).toContain("Being retried: it starts again by itself, and at once when you edit the stream.");
     expect(within(startRefused).queryByRole("button")).toBeNull();
     expect(coreViewPage("stream_graph", "stream-graph").textContent).not.toContain("Restart");
@@ -678,7 +679,8 @@ describe("the studio", () => {
     const speakerCard = await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="speaker"]') ?? expect.unreachable("no speaker card"));
     await waitFor(() => expect(speakerCard.textContent).toContain("Its device is not attached. Being retried. start() failed: SpeakerSink could not open an audio output"));
     const deviceMissing = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-stream-diagnostic="device_missing"]') ?? expect.unreachable("no device missing bar"));
-    expect(deviceMissing.textContent).toMatch(/^speaker: Its device is not attached\. start\(\) failed: SpeakerSink could not open an audio output/);
+    expect(deviceMissing.textContent).toMatch(/^speaker: Its device is not attached\. Being retried/);
+    expect(deviceMissing.querySelector("details:not([open])")?.textContent).toBe("Detailsstart() failed: SpeakerSink could not open an audio output: no output device answered on 'default'");
     expect(deviceMissing.textContent).toContain("Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the stream runs.");
     expect(within(deviceMissing).queryByRole("button")).toBeNull();
     const holder = deviceMissing.closest("[data-stream-condition-bars]");
