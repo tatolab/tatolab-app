@@ -98,31 +98,22 @@ export function nodePinWordsBesideItsSlot(pin: Pick<NodePin, "name" | "slot">): 
 }
 
 /**
- * The title an element of a pin group goes by where it is drawn inside its group, as Unreal titles an array's elements: the
- * group's name made one, its first letter capital and its underscores spaces, with its number counted from 1, as `Layer 2`
- * for the slot at index 1 of `layers` and `Video in 1` for the slot at index 0 of `video_in`.
+ * The title an element of a pin group goes by where it is drawn under its group, its number counted from 1: `Item 2` for the
+ * slot at index 1 of any group, since the group's own row already names it.
  */
-export function pinGroupElementWords(slot: Pick<NodePinElementSlot, "group" | "slot">): string {
-  const one = oneOfThePinGroup(slot.group);
-  return `${one.charAt(0).toUpperCase()}${one.slice(1)} ${slot.slot + 1}`;
+export function pinGroupElementWords(slot: Pick<NodePinElementSlot, "slot">): string {
+  return `Item ${slot.slot + 1}`;
 }
 
-/** A pin group's name made one, its underscores spaces: `layer` for `layers`, `video in` for `video_in`. */
-function oneOfThePinGroup(group: string): string {
-  const words = group.replaceAll("_", " ");
-  return words.length > 1 && words.endsWith("s") && !words.endsWith("ss") ? words.slice(0, -1) : words;
+/** How many elements a pin group holds, in words, the same for every group: `No items`, `1 item`, `4 items`. */
+export function pinGroupCountWords(count: number): string {
+  if (count === 0) return "No items";
+  return count === 1 ? "1 item" : `${count} items`;
 }
 
-/** How many elements a pin group holds, in words: `4 layers`, `1 layer`, `2 video ins`, `1 video in`. */
-export function pinGroupCountWords(group: string, count: number): string {
-  const one = oneOfThePinGroup(group);
-  return `${count} ${count === 1 ? one : manyOfThePinGroup(group, one)}`;
-}
-
-/** A pin group's name made many, its underscores spaces: `layers` for `layers`, `video ins` for `video_in`. */
-function manyOfThePinGroup(group: string, one: string): string {
-  const words = group.replaceAll("_", " ");
-  return words === one ? `${words}s` : words;
+/** What adding an element to a pin group reads as, for a screen reader: `Add an item to Video in` for `video_in`. */
+export function pinGroupAdditionWords(group: string): string {
+  return `Add an item to ${readableName(group)}`;
 }
 
 /** The words a pin group's slot goes by, counted from 1 as a person counts: `layers 2` for the slot at index 1 of `layers`. */

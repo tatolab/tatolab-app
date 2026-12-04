@@ -16,7 +16,7 @@ import {
   useRefusalOfTheInput,
   useWhereTheInputsValueComesFrom,
 } from "@tatolab/tato-app-view-sdk/design_system/input_control_mount";
-import { nodePinLabel, nodePinWordsBesideItsSlot, pinGroupCountWords, pinGroupElementWords, readableName, type NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
+import { nodePinLabel, nodePinWordsBesideItsSlot, pinGroupAdditionWords, pinGroupCountWords, pinGroupElementWords, readableName, type NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
 import { arrayElementMenuItems, type NodeGraphArrayEdit } from "@tatolab/tato-app-view-sdk/pin_model/array_edits";
 import { FailureBanner } from "@tatolab/tato-app-view-sdk/design_system/failure_banner";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
@@ -24,6 +24,7 @@ import { RuntimeFailureWords } from "@tatolab/tato-app-view-sdk/design_system/ru
 import {
   PropertyArray,
   PropertyArrayElement,
+  PropertyArrayElementMenu,
   PropertyHeadingNameField,
   PropertyPortRow,
   PropertyRow,
@@ -99,7 +100,19 @@ function whereTheInputReadsFrom(node: StreamGraphNode, port: StreamGraphPort | n
  * to default. `port`
  * is `null` for an input the graph lists among no port of the node.
  */
-function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; port: StreamGraphPort | null; describedInput: NodeTypeInputDescribed | undefined; rows: PortRowsOfTheNode }) {
+function InputRowOfTheNode({
+  pin,
+  port,
+  describedInput,
+  rows,
+  asTheElement,
+}: {
+  pin: NodePin;
+  port: StreamGraphPort | null;
+  describedInput: NodeTypeInputDescribed | undefined;
+  rows: PortRowsOfTheNode;
+  asTheElement?: ElementOfOnePort;
+}) {
   const { connection, stream, level, graph, node, streamAsset, graphEdits, searchWords } = rows;
   const place = placeOfTheInput(pin.name);
   const state = inputRowStateOf({ input: pin, value_comes_from: whereTheInputReadsFrom(node, port, describedInput)?.comes_from ?? null, driven_by: linkedEndsOfThePort(graph, node, "input", pin.name), is_editable: streamAsset !== null });
@@ -112,7 +125,8 @@ function InputRowOfTheNode({ pin, port, describedInput, rows }: { pin: NodePin; 
     <PropertyPortRow
       direction="input"
       portName={nodePinWordsBesideItsSlot(pin)}
-      shownName={nodePinLabel(pin)}
+      shownName={asTheElement?.title ?? nodePinLabel(pin)}
+      besideTheReset={asTheElement?.menu}
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
       pinTypeKey={pinTypeKey(pin.pin)}
@@ -185,14 +199,15 @@ function RefusalOfTheInputsValue({ address }: { address: InputAddress }) {
 }
 
 /** One output of the node: its type, its description, and each input it feeds. */
-function OutputRowOfTheNode({ pin, rows }: { pin: NodePin; rows: PortRowsOfTheNode }) {
+function OutputRowOfTheNode({ pin, rows, asTheElement }: { pin: NodePin; rows: PortRowsOfTheNode; asTheElement?: ElementOfOnePort }) {
   const { connection, stream, level, graph, node, searchWords } = rows;
   const linkedEnds = linkedEndsOfThePort(graph, node, "output", pin.name);
   return (
     <PropertyPortRow
       direction="output"
       portName={nodePinWordsBesideItsSlot(pin)}
-      shownName={nodePinLabel(pin)}
+      shownName={asTheElement?.title ?? nodePinLabel(pin)}
+      besideTheReset={asTheElement?.menu}
       searchWords={searchWords}
       typeWords={pinWords(pin.pin)}
       pinTypeKey={pinTypeKey(pin.pin)}
@@ -213,9 +228,16 @@ function OutputRowOfTheNode({ pin, rows }: { pin: NodePin; rows: PortRowsOfTheNo
   );
 }
 
+/** An array element of one port, drawn as that port's row: the element's title in place of the port's name, and its menu beside it. */
+interface ElementOfOnePort {
+  readonly title: string;
+  readonly menu: ReactNode;
+}
+
 /**
- * A section's rows: each port of no pin group as its row, and each pin group as an array, its count and + beside its name and an
- * element for each of its elements holding its ports' rows, titled as `Layer 2`, with a menu that removes, duplicates or moves it.
+ * A section's rows: each port of no pin group as its row, and each pin group as an array, its count and + beside its name and,
+ * under it, each of its elements titled `Item 2`, with a menu that removes, duplicates or moves it. An element of one port is
+ * that port's row under the element's title; one of several ports folds its ports' rows under its title.
  */
 function PortsAndArrays<Listed extends { pin: NodePin }>({
   rows,
@@ -225,7 +247,7 @@ function PortsAndArrays<Listed extends { pin: NodePin }>({
 }: {
   rows: readonly PortOrArrayListed<Listed>[];
   searchWords: string;
-  drawThePort: (listed: Listed) => ReactNode;
+  drawThePort: (listed: Listed, asTheElement?: ElementOfOnePort) => ReactNode;
   /** What makes an edit to the group named, as one Undo step; `null` where its array takes no edits, as a group's second array, or where the graph can't be edited. */
   editingOfTheArray?: (group: string) => ((edit: NodeGraphArrayEdit) => void) | null;
 }) {
@@ -238,12 +260,13 @@ function PortsAndArrays<Listed extends { pin: NodePin }>({
         key={`array:${row.group}`}
         name={row.group}
         words={readableName(row.group)}
-        countWords={pinGroupCountWords(row.group, count)}
+        countWords={pinGroupCountWords(count)}
+        holdsElements={count > 0}
         searchWords={searchWords}
-        addition={editArray === null || count >= MOST_ELEMENTS_OF_A_PIN_GROUP ? undefined : { label: `Add ${pinGroupElementWords({ group: row.group, slot: count })}`, onAdded: () => editArray({ kind: "add" }) }}
+        addition={editArray === null || count >= MOST_ELEMENTS_OF_A_PIN_GROUP ? undefined : { label: pinGroupAdditionWords(row.group), onAdded: () => editArray({ kind: "add" }) }}
       >
         {row.elements.map((element) => {
-          const title = pinGroupElementWords({ group: row.group, slot: element.slot });
+          const title = pinGroupElementWords(element);
           const menuItems =
             editArray === null
               ? undefined
@@ -252,9 +275,17 @@ function PortsAndArrays<Listed extends { pin: NodePin }>({
                     {item.words}
                   </MenuItem>
                 ));
+          const [onlyPort, ...otherPorts] = element.ports;
+          if (onlyPort !== undefined && otherPorts.length === 0) {
+            return (
+              <div key={element.slot} className="flex min-w-0 flex-col" data-property-array-element={title}>
+                {drawThePort(onlyPort, { title, menu: <PropertyArrayElementMenu label={`More for ${title}`} title={title} menuItems={menuItems} /> })}
+              </div>
+            );
+          }
           return (
             <PropertyArrayElement key={element.slot} title={title} menuLabel={`More for ${title}`} menuItems={menuItems}>
-              {element.ports.map(drawThePort)}
+              {element.ports.map((port) => drawThePort(port))}
             </PropertyArrayElement>
           );
         })}
@@ -464,7 +495,7 @@ function PropertiesOfTheSelectedNode({
               <PortsAndArrays
                 rows={portsInTheirArrays(inputsListed)}
                 searchWords={searchWords}
-                drawThePort={({ pin, port, describedInput }) => <InputRowOfTheNode key={pin.name} pin={pin} port={port} describedInput={describedInput} rows={portRows} />}
+                drawThePort={({ pin, port, describedInput }, asTheElement) => <InputRowOfTheNode key={pin.name} pin={pin} port={port} describedInput={describedInput} rows={portRows} asTheElement={asTheElement} />}
                 editingOfTheArray={editingOfTheArray}
               />
             )}
@@ -478,7 +509,7 @@ function PropertiesOfTheSelectedNode({
               <PortsAndArrays
                 rows={portsInTheirArrays(outputPortsListed)}
                 searchWords={searchWords}
-                drawThePort={({ port, pin }) => <OutputRowOfTheNode key={port.name} pin={pin} rows={portRows} />}
+                drawThePort={({ port, pin }, asTheElement) => <OutputRowOfTheNode key={port.name} pin={pin} rows={portRows} asTheElement={asTheElement} />}
                 editingOfTheArray={(group) => (groupsAmongTheInputs.has(group) ? null : editingOfTheArray(group))}
               />
             )}

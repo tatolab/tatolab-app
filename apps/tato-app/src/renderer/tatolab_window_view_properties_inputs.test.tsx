@@ -225,9 +225,9 @@ describe("Properties' arrays of a pin group", () => {
     await selectInTheStreamGraph("compositor");
     const inputs = () => properties().querySelector<HTMLElement>('[data-properties-section="inputs"]') ?? expect.unreachable("no Inputs section");
     const array = () => inputs().querySelector<HTMLElement>('[data-property-array="layers"]') ?? expect.unreachable("no layers array");
-    await waitFor(() => expect(array().querySelector("[data-property-array-count]")?.textContent).toBe("2 layers"));
-    expect([...array().querySelectorAll("[data-property-array-element]")].map((element) => element.getAttribute("data-property-array-element"))).toEqual(["Layer 1", "Layer 2"]);
-    const secondLayer = () => array().querySelector<HTMLElement>('[data-property-array-element="Layer 2"]') ?? expect.unreachable("no Layer 2");
+    await waitFor(() => expect(array().querySelector("[data-property-array-count]")?.textContent).toBe("2 items"));
+    expect([...array().querySelectorAll("[data-property-array-element]")].map((element) => element.getAttribute("data-property-array-element"))).toEqual(["Item 1", "Item 2"]);
+    const secondLayer = () => array().querySelector<HTMLElement>('[data-property-array-element="Item 2"]') ?? expect.unreachable("no Item 2");
     expect([...secondLayer().querySelectorAll("[data-properties-port-name]")].map((name) => name.textContent)).toEqual(["Picture", "X", "Y", "Opacity"]);
     expect(inputRow("layers 2 › x").closest("[data-property-array-element]")).toBe(secondLayer());
     expect([...inputs().querySelectorAll(":scope > div > [data-properties-port], :scope > div > [data-property-array]")].map((row) => row.getAttribute("data-properties-port") ?? row.getAttribute("data-property-array"))).toEqual(["width", "height", "layers"]);
@@ -236,5 +236,25 @@ describe("Properties' arrays of a pin group", () => {
     expect(secondLayer().querySelector("[data-properties-port]")).toBeNull();
     fireEvent.click(buttonOn(array(), "[data-property-array-fold]"));
     expect(array().querySelector("[data-property-array-element]")).toBeNull();
+  });
+  it("draws an item of one pin as that pin's row under the item's title", { timeout: 20_000 }, async () => {
+    await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_browser_source_of_several_items");
+    await selectInTheStreamGraph("browser");
+    const inputs = () => properties().querySelector<HTMLElement>('[data-properties-section="inputs"]') ?? expect.unreachable("no Inputs section");
+    const videoIn = () => inputs().querySelector<HTMLElement>('[data-property-array="video_in"]') ?? expect.unreachable("no Video in array");
+    await waitFor(() => expect(videoIn().querySelector("[data-property-array-count]")?.textContent).toBe("3 items"));
+    expect([...videoIn().querySelectorAll("[data-property-array-element] [data-properties-port-name]")].map((name) => name.textContent)).toEqual(["Item 1", "Item 2", "Item 3"]);
+    expect(videoIn().querySelector("[data-property-array-element-fold]")).toBeNull();
+  });
+
+  it("draws a pin group of no item as its words and an add button, never a number field", { timeout: 20_000 }, async () => {
+    const inputs = () => properties().querySelector<HTMLElement>('[data-properties-section="inputs"]') ?? expect.unreachable("no Inputs section");
+    const videoIn = () => inputs().querySelector<HTMLElement>('[data-property-array="video_in"]') ?? expect.unreachable("no Video in array");
+    await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_browser_source_of_no_items");
+    await selectInTheStreamGraph("browser");
+    await waitFor(() => expect(videoIn().querySelector("[data-property-array-count]")?.textContent).toBe("No items"));
+    expect(videoIn().querySelector("input")).toBeNull();
+    expect(videoIn().querySelector("[data-property-array-add]")).not.toBeNull();
+    expect(videoIn().querySelector("[data-property-array-fold]")).toBeNull();
   });
 });

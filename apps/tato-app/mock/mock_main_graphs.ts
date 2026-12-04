@@ -5,6 +5,7 @@
 // whose pins have long names, and the large graph of the canvas measurements.
 
 import { largeMockStreamGraph } from "./mock_large_stream_graph";
+import { browserSourceDescribed, mockEveryPinKindGraphWithAStandInBrowserSource } from "./mock_browser_source_stand_in";
 import { MOCK_RECORDED_NODE_TYPES, mockEveryPinKindGraphWithAStandInBundleNode, mockEveryPinKindGraphWithAStandInCompositor, mockEveryPinKindGraphWithAStandInHalftone, mockEveryPinKindGraphWithAStandInFailedLink, mockEveryPinKindGraphWithAStandInWarnedLink, mockEveryPinKindGraphWithAStandInWiredConfigInput, mockRecordedGraphOfTheEveryPinKindSample, standInHalftoneComputeDescribed } from "./mock_recordings";
 import type { MockRecordedNodeTypes } from "./mock_recordings";
 import { mockEveryPinKindGraphWithAStandInMakeBundle } from "./mock_make_bundle_stand_in";
@@ -12,7 +13,7 @@ import type { MockStreamGraph } from "./mock_stream_fixtures";
 import type { NodeTypeDescription } from "../src/shared/tatolab_backend_contract";
 
 /** What `?main_graph=` names `main` to hold in place of Pulse Stage's own graph. */
-export type MockMainGraph = "every_pin_kind" | "every_pin_kind_with_a_warned_link" | "every_pin_kind_with_a_failed_link" | "every_pin_kind_with_a_bundle" | "every_pin_kind_with_a_wired_config_input" | "every_pin_kind_with_a_make_bundle" | "every_pin_kind_with_a_compositor" | "every_pin_kind_with_long_pin_names" | "large";
+export type MockMainGraph = "every_pin_kind" | "every_pin_kind_with_a_warned_link" | "every_pin_kind_with_a_failed_link" | "every_pin_kind_with_a_bundle" | "every_pin_kind_with_a_wired_config_input" | "every_pin_kind_with_a_make_bundle" | "every_pin_kind_with_a_compositor" | "every_pin_kind_with_long_pin_names" | "every_pin_kind_with_a_browser_source_of_no_items" | "every_pin_kind_with_a_browser_source_of_one_item" | "every_pin_kind_with_a_browser_source_of_several_items" | "large";
 
 /** A fresh copy of each graph `?main_graph=` names. */
 const MOCK_MAIN_GRAPH_MADE: Record<MockMainGraph, () => MockStreamGraph> = {
@@ -24,6 +25,9 @@ const MOCK_MAIN_GRAPH_MADE: Record<MockMainGraph, () => MockStreamGraph> = {
   every_pin_kind_with_a_make_bundle: mockEveryPinKindGraphWithAStandInMakeBundle,
   every_pin_kind_with_a_compositor: mockEveryPinKindGraphWithAStandInCompositor,
   every_pin_kind_with_long_pin_names: mockEveryPinKindGraphWithAStandInHalftone,
+  every_pin_kind_with_a_browser_source_of_no_items: () => mockEveryPinKindGraphWithAStandInBrowserSource({ videoIn: 0, audioIn: 0 }),
+  every_pin_kind_with_a_browser_source_of_one_item: () => mockEveryPinKindGraphWithAStandInBrowserSource({ videoIn: 1, audioIn: 0 }),
+  every_pin_kind_with_a_browser_source_of_several_items: () => mockEveryPinKindGraphWithAStandInBrowserSource({ videoIn: 3, audioIn: 1 }),
   large: largeMockStreamGraph,
 };
 
@@ -43,6 +47,9 @@ export function mapEachMockMainGraph<Made>(made: (graph: MockStreamGraph) => Mad
     every_pin_kind_with_a_make_bundle: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind_with_a_make_bundle()),
     every_pin_kind_with_a_compositor: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind_with_a_compositor()),
     every_pin_kind_with_long_pin_names: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind_with_long_pin_names()),
+    every_pin_kind_with_a_browser_source_of_no_items: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind_with_a_browser_source_of_no_items()),
+    every_pin_kind_with_a_browser_source_of_one_item: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind_with_a_browser_source_of_one_item()),
+    every_pin_kind_with_a_browser_source_of_several_items: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind_with_a_browser_source_of_several_items()),
     large: made(MOCK_MAIN_GRAPH_MADE.large()),
   };
 }
@@ -53,12 +60,17 @@ export function mapEachMockMainGraph<Made>(made: (graph: MockStreamGraph) => Mad
  */
 export function recordedNodeTypesOfTheMainGraph(mainGraph: MockMainGraph | null): MockRecordedNodeTypes {
   const recorded = MOCK_RECORDED_NODE_TYPES[mainGraph !== null && mainGraph.startsWith("every_pin_kind") ? "every_pin_kind" : "pulse_stage"];
+  if (mainGraph !== null && mainGraph.startsWith("every_pin_kind_with_a_browser_source")) return withTheStandInListedAndDescribed(recorded, browserSourceDescribed());
   if (mainGraph !== "every_pin_kind_with_long_pin_names") return recorded;
-  const halftone = standInHalftoneComputeDescribed();
-  const listedHalftone = { node_type: halftone.node_type, documentation: halftone.documentation, category: halftone.category, category_from: halftone.category_from, kind: halftone.kind, described_from: halftone.described_from };
+  return withTheStandInListedAndDescribed(recorded, standInHalftoneComputeDescribed());
+}
+
+/** `recorded` with `standIn` listed among the project's own node types and described beside the others. */
+function withTheStandInListedAndDescribed(recorded: MockRecordedNodeTypes, standIn: NodeTypeDescription): MockRecordedNodeTypes {
+  const listedStandIn = { node_type: standIn.node_type, documentation: standIn.documentation, category: standIn.category, category_from: standIn.category_from, kind: standIn.kind, described_from: standIn.described_from };
   return {
-    listed: { ...recorded.listed, sources: recorded.listed.sources.map((source) => (source.source === "project" ? { ...source, node_types: [...source.node_types, listedHalftone] } : source)) },
-    described: { ...recorded.described, node_types: [...recorded.described.node_types, halftone] },
+    listed: { ...recorded.listed, sources: recorded.listed.sources.map((source) => (source.source === "project" ? { ...source, node_types: [...source.node_types, listedStandIn] } : source)) },
+    described: { ...recorded.described, node_types: [...recorded.described.node_types, standIn] },
   };
 }
 

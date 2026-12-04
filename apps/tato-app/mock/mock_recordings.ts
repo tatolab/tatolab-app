@@ -66,7 +66,7 @@ function partOfTheRecordedResponse(recording: string, responseText: string, part
 }
 
 /** The `result` a recorded response holds, read by the runtime client's checker as the contract type `typeName`. */
-function recordedResultOfTheContractType<TypeName extends ControlContractComponentName>(recording: string, responseText: string, typeName: TypeName): ControlContractComponents[TypeName] {
+export function recordedResultOfTheContractType<TypeName extends ControlContractComponentName>(recording: string, responseText: string, typeName: TypeName): ControlContractComponents[TypeName] {
   const recorded = readControlContractValue(typeName, partOfTheRecordedResponse(recording, responseText, "result"));
   if (!recorded.read) throw new MockRecordingUnreadable(`the recording ${recording} does not read: ${describeTheContractIssues(recorded.issues, typeName)}`);
   return recorded.value;

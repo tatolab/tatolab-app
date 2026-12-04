@@ -245,13 +245,13 @@ describe("PropertyArray", () => {
   it("names its count and always shows its add button, and an element's menu holds what can be done to it", () => {
     const pressed: string[] = [];
     render(
-      <PropertyArray name="layers" countWords="1 layer" addition={{ label: "Add a layer", onAdded: () => pressed.push("added") }}>
+      <PropertyArray name="layers" countWords="1 item" holdsElements addition={{ label: "Add a layer", onAdded: () => pressed.push("added") }}>
         <PropertyArrayElement title="Layer 1" menuLabel="More for Layer 1" menuItems={<span>Remove</span>}>
           <PropertyPortRow direction="input" portName="layers 1 › x" shownName="x" typeWords="Integer" linkedEnds={[]} />
         </PropertyArrayElement>
       </PropertyArray>,
     );
-    expect(document.querySelector("[data-property-array-count]")?.textContent).toBe("1 layer");
+    expect(document.querySelector("[data-property-array-count]")?.textContent).toBe("1 item");
     fireEvent.click(screen.getByRole("button", { name: "Add a layer" }));
     expect(pressed).toEqual(["added"]);
     expect(screen.getByRole("button", { name: "More for Layer 1" })).toBeTruthy();
@@ -259,7 +259,7 @@ describe("PropertyArray", () => {
   });
 
   it("reads its title as the words it is given, keeping the group's name to find it by", () => {
-    render(<PropertyArray name="video_in" words="Video in" countWords="2 video ins">{null}</PropertyArray>);
+    render(<PropertyArray name="video_in" words="Video in" countWords="No items" holdsElements={false}>{null}</PropertyArray>);
     const array = document.querySelector('[data-property-array="video_in"]') ?? expect.unreachable("no video_in array");
     expect(array.textContent).toContain("Video in");
     expect(array.textContent).not.toContain("video_in");

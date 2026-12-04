@@ -75,22 +75,30 @@ export function PropertySection({
   );
 }
 
-/** The chevron that folds a group of rows, in the name column ahead of the group's name. */
+/**
+ * The chevron that folds a group of rows, in the narrow column left of the names that every row keeps for it, so a name that
+ * folds lines up with the names that don't.
+ */
 function FoldChevron({ isOpen }: { isOpen: boolean }) {
   const ChevronIcon = isOpen ? ChevronDown : ChevronRight;
-  return <ChevronIcon className="size-3 shrink-0 text-fg-3" strokeWidth={2} aria-hidden />;
+  return (
+    <span className="-ml-4 flex w-4 shrink-0 justify-center" data-property-fold-chevron="">
+      <ChevronIcon className="size-3 text-fg-3" strokeWidth={2} aria-hidden />
+    </span>
+  );
 }
 
 /**
  * An array of a node's ports, as Unreal's Details panel draws one: a row in the panel's columns at the level of the ports
- * around it, its name folding it in the name column, how many elements it holds in the value column, and the button that
- * adds an element always shown in the reset column. Its elements sit under it on a slightly darker ground, so a row inside
- * the array reads as inside it.
+ * around it, its name read as any pin's name, how many elements it holds in the value column, and the button that adds an
+ * element always shown in the reset column. It folds by the chevron left of its name once it holds an element; its elements
+ * sit a step in under it.
  */
 export function PropertyArray({
   name,
   words = name,
   countWords,
+  holdsElements,
   addition,
   searchWords = "",
   children,
@@ -99,8 +107,10 @@ export function PropertyArray({
   name: string;
   /** What its title reads, as a person reads the group's name: "Video in" for `video_in`; its name when absent. */
   words?: string;
-  /** How many elements it holds, in words, as "4 layers". */
+  /** How many elements it holds, in words, as "4 items". */
   countWords: string;
+  /** Whether it holds an element, which it folds away; one that holds none has nothing to fold. */
+  holdsElements: boolean;
   /** Adds an element after its last; absent where it can't take one. */
   addition?: { label: string; onAdded: () => void };
   searchWords?: string;
@@ -108,30 +118,40 @@ export function PropertyArray({
 } & ControlDataAttributes) {
   const [isOpen, setIsOpen] = useState(true);
   const elementsId = useId();
+  const title = (
+    <span className="min-w-0 truncate text-xs text-fg-2">
+      <MatchedWords words={words} searchWords={searchWords} />
+    </span>
+  );
   return (
-    <div className="flex min-w-0 flex-col" data-property-array={name} {...controlDataAttributes}>
+    <div className="flex min-w-0 flex-col gap-1" data-property-array={name} {...controlDataAttributes}>
       <div className={cn("grid min-w-0 items-center", PROPERTY_COLUMNS_CLASS_NAMES)}>
-        <button
-          type="button"
-          className="flex h-[26px] min-w-0 items-center gap-1 text-left text-xs font-medium text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-expanded={isOpen}
-          aria-controls={elementsId}
-          onClick={() => setIsOpen(!isOpen)}
-          data-property-array-fold={name}
-        >
-          <FoldChevron isOpen={isOpen} />
-          <span className="min-w-0 truncate">
-            <MatchedWords words={words} searchWords={searchWords} />
+        {holdsElements ? (
+          <button
+            type="button"
+            className="flex h-[26px] min-w-0 items-center text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-expanded={isOpen}
+            aria-controls={elementsId}
+            onClick={() => setIsOpen(!isOpen)}
+            data-property-array-fold={name}
+          >
+            <FoldChevron isOpen={isOpen} />
+            {title}
+          </button>
+        ) : (
+          <span className="flex h-[26px] min-w-0 items-center">{title}</span>
+        )}
+        {/* The count reads as a read-only field, its words where "Not connected" and every field's words start. */}
+        <span className="flex min-h-[26px] min-w-0 items-center rounded-[3px] px-2 shadow-[inset_0_0_0_1px_var(--line-strong)]" aria-readonly="true" data-property-array-count-field>
+          <span className="min-w-0 truncate text-xs text-fg-3" data-property-array-count={name}>
+            {countWords}
           </span>
-        </button>
-        <span className="min-w-0 truncate text-xs text-fg-3" data-property-array-count={name}>
-          {countWords}
         </span>
         {addition === undefined ? <span /> : <IconButton icon={Plus} label={addition.label} size="compact" onPressed={addition.onAdded} data-property-array-add={name} />}
         <span />
       </div>
-      {isOpen && (
-        <div id={elementsId} className="-mx-1.5 flex min-w-0 flex-col gap-1 rounded-[6px] bg-well px-1.5 pt-0.5 pb-1" data-property-array-elements={name}>
+      {holdsElements && isOpen && (
+        <div id={elementsId} className="flex min-w-0 flex-col gap-1 [--property-name-indent:16px]" data-property-array-elements={name}>
           {children}
         </div>
       )}
@@ -140,8 +160,9 @@ export function PropertyArray({
 }
 
 /**
- * One element of a `PropertyArray`, folding away under its title, with a menu of what can be done to it in the reset column,
- * and its rows a step in under its title. Folded, it shows only its title.
+ * One element of a `PropertyArray` holding several ports, folding away under its title a step in, with a menu of what can
+ * be done to it in the reset column, and its rows a step in under its title. Folded, it shows only its title. An element of
+ * one port is that port's row titled as the element, with the menu beside it, so it has nothing of its own to fold.
  */
 export function PropertyArrayElement({
   title,
@@ -151,7 +172,7 @@ export function PropertyArrayElement({
   ...controlDataAttributes
 }: {
   title: string;
-  /** The accessible name of its menu, as "More for Layer 2". */
+  /** The accessible name of its menu, as "More for Item 2". */
   menuLabel: string;
   /** The items of its menu; absent where nothing can be done to it. */
   menuItems?: ReactNode;
@@ -164,31 +185,35 @@ export function PropertyArrayElement({
       <div className={cn("grid min-w-0 items-center", PROPERTY_COLUMNS_CLASS_NAMES)}>
         <button
           type="button"
-          className="flex h-[26px] min-w-0 items-center gap-1 pl-3.5 text-left text-xs font-medium text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-[26px] min-w-0 items-center pl-(--property-name-indent,0px) text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-expanded={isOpen}
           aria-controls={rowsId}
           onClick={() => setIsOpen(!isOpen)}
           data-property-array-element-fold={title}
         >
           <FoldChevron isOpen={isOpen} />
-          <span className="min-w-0 truncate">{title}</span>
+          <span className="min-w-0 truncate text-xs text-fg-2">{title}</span>
         </button>
         <span />
-        {menuItems === undefined ? (
-          <span />
-        ) : (
-          <IconButtonMenu icon={Ellipsis} label={menuLabel} size="compact" data-property-array-element-menu={title}>
-            {menuItems}
-          </IconButtonMenu>
-        )}
+        <PropertyArrayElementMenu label={menuLabel} title={title} menuItems={menuItems} />
         <span />
       </div>
       {isOpen && (
-        <div id={rowsId} className="flex min-w-0 flex-col gap-1 [--property-name-indent:30px]">
+        <div id={rowsId} className="flex min-w-0 flex-col gap-1 [--property-name-indent:32px]">
           {children}
         </div>
       )}
     </div>
+  );
+}
+
+/** The menu of what can be done to an element of an array, in the reset column; an empty cell where nothing can. */
+export function PropertyArrayElementMenu({ label, title, menuItems }: { label: string; title: string; menuItems?: ReactNode }) {
+  if (menuItems === undefined) return <span />;
+  return (
+    <IconButtonMenu icon={Ellipsis} label={label} size="compact" data-property-array-element-menu={title}>
+      {menuItems}
+    </IconButtonMenu>
   );
 }
 
@@ -532,6 +557,7 @@ export function PropertyPortRow({
   wireCarries,
   wireReading,
   reset,
+  besideTheReset,
   refusal = null,
   searchWords = "",
 }: {
@@ -564,6 +590,8 @@ export function PropertyPortRow({
   wireReading?: ReactNode;
   /** Takes the input's own value off, so it reads its default; absent while it holds none or can't be edited. */
   reset?: { label: string; onReset: () => void };
+  /** What takes the reset column while the row shows no reset, as the menu of the array element the row stands for. */
+  besideTheReset?: ReactNode;
   refusal?: string | null;
 }) {
   const isLinked = linkedEnds.length > 0;
@@ -615,7 +643,7 @@ export function PropertyPortRow({
           </div>
         </div>
         <span className="flex h-[26px] items-center justify-center" data-property-reset-column>
-          {reset !== undefined && <IconButton icon={RotateCcw} label={reset.label} size="compact" onPressed={reset.onReset} data-properties-input-reset />}
+          {reset !== undefined ? <IconButton icon={RotateCcw} label={reset.label} size="compact" onPressed={reset.onReset} data-properties-input-reset /> : besideTheReset}
         </span>
         <span className="flex h-[26px] items-center justify-center" data-property-link-column>
           {isLinked && <PropertyPortLinkMark portName={portName} linkedEnds={linkedEnds} />}
