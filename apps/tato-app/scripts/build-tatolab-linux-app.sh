@@ -305,18 +305,9 @@ app_directory="$linux_build_directory/Tato-Studio.AppDir"
 lay_out_the_app_under "$app_directory"
 cp "$app_directory/usr/share/applications/Tatolab.desktop" "$app_directory/Tatolab.desktop"
 cp "$app_directory/usr/share/icons/hicolor/256x256/apps/Tatolab.png" "$app_directory/Tatolab.png"
-# An AppImage's files are owned by whoever mounts it, so its chrome-sandbox can never be setuid
-# root. Chromium then sandboxes through unprivileged user namespaces; where the kernel or AppArmor
-# refuses them, the app runs without its sandbox and says so, rather than aborting at start.
-cat > "$app_directory/AppRun" <<'APPRUN'
-#!/bin/sh
-if unshare --user --map-root-user true 2>/dev/null; then
-  exec "$APPDIR/usr/lib/tatolab/Tatolab" "$@"
-fi
-echo "Tato Studio: could not open an unprivileged user namespace, and an AppImage's chrome-sandbox cannot be setuid root, so it runs with --no-sandbox" >&2
-exec "$APPDIR/usr/lib/tatolab/Tatolab" --no-sandbox "$@"
-APPRUN
-chmod 0755 "$app_directory/AppRun"
+# Runs the app with Chromium's sandbox where the machine lets it open its namespaces, else with
+# --no-sandbox; packaging/linux/AppRun says why an AppImage cannot use the setuid helper instead.
+install -m 0755 packaging/linux/AppRun "$app_directory/AppRun"
 rm -f "$output_appimage"
 # appimagetool is itself an AppImage; extract-and-run spares the build machine FUSE.
 APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$appimage_tools_directory/appimagetool" --no-appstream \
