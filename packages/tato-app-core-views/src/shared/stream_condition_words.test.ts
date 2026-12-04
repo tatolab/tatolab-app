@@ -17,7 +17,7 @@ const CONDITION: StreamCondition = {
 test("each_diagnostic_leads_with_where_it_applies_and_carries_the_action_that_recovers_it", () => {
   expect(streamDiagnosticLines(CONDITION, "Lobby Wall").map(({ tone, lead, words, whatRecoversFromIt, action }) => ({ tone, lead, words, whatRecoversFromIt, action }))).toEqual([
     { tone: "failure", lead: "Lobby Wall: The project's Python environment could not be made.", words: "`uv sync` did not make /w/studio/.venv.", whatRecoversFromIt: "Fix the project's Python packages, then reload the project.", action: { kind: "ask_studio", recovery: "reload_the_project", label: "Reload project" } },
-    { tone: "failure", lead: "camera.video → display.video: Refused when the graph was checked, so it is never wired.", words: "The ports take different frames.", whatRecoversFromIt: "Disconnect the link, or wire it to ports that take each other.", action: { kind: "disconnect_the_link", label: "Disconnect link", link: { on: "link", from_node: "camera", from_port: "video", to_node: "display", to_port: "video" } } },
+    { tone: "failure", lead: "camera.video → display.video: Refused when the graph was checked. It is never wired.", words: "The ports take different frames.", whatRecoversFromIt: "Disconnect the link, or wire it to ports that take each other.", action: { kind: "disconnect_the_link", label: "Disconnect link", link: { on: "link", from_node: "camera", from_port: "video", to_node: "display", to_port: "video" } } },
     { tone: "warning", lead: "camera: It is not ready yet.", words: "Waiting for the camera", whatRecoversFromIt: "It clears once the node is ready.", action: { kind: "none" } },
   ]);
 });
@@ -53,7 +53,7 @@ test("a_computed_value_still_building_warns_and_a_failed_build_fails_saying_to_c
 test("a_link_whose_pin_types_differ_fails_and_is_disconnected_from_its_line", () => {
   const link = { on: "link", from_node: "convert", from_port: "audio_out", to_node: "meter", to_port: "audio_in" } as const;
   const condition: StreamCondition = { load: "loaded", health: "degraded", diagnostics: [{ kind: "link_pin_types_differ", place: link, words: "its output carries audio with 1 channel and its input reads audio with 2 channels", recovery: "fix_the_link" }] };
-  expect(streamDiagnosticLines(condition, "Lobby Wall")).toMatchObject([{ tone: "failure", lead: "convert.audio_out → meter.audio_in: Its ends no longer carry types that connect, so it carries nothing.", action: { kind: "disconnect_the_link", label: "Disconnect link", link } }]);
+  expect(streamDiagnosticLines(condition, "Lobby Wall")).toMatchObject([{ tone: "failure", lead: "convert.audio_out → meter.audio_in: Its ends' types no longer connect. It carries nothing.", action: { kind: "disconnect_the_link", label: "Disconnect link", link } }]);
 });
 
 test("two_diagnostics_of_one_kind_at_one_place_are_keyed_apart", () => {
@@ -152,7 +152,7 @@ test("a_node_failure_on_its_card_names_what_failed_says_when_it_is_being_retried
   expect(cardWordsOf("helper_process_stopped_answering")).toBe("Its helper process stopped answering. Being retried. no answer in 5 s");
   expect(cardWordsOf("node_setup_refused")).toBe("Its setup failed. setup() failed");
   expect(diagnosticCardWords({ kind: "computed_value_build_failed", place: CAMERA, words: "the build of its computed value kernel failed", recovery: "change_an_input_the_build_read" })).toBe(
-    "A value it computes failed to build. It runs on the previous value, or no frame without one. the build of its computed value kernel failed",
+    "A value it computes failed to build. the build of its computed value kernel failed",
   );
   expect(diagnosticCardWords({ kind: "other", place: CAMERA, words: "a newer problem", recovery: "change_an_input" })).toBe("a newer problem");
 });

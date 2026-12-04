@@ -49,7 +49,7 @@ export function RefusalLine({
       {...controlDataAttributes}
     >
       <ToneIcon className={cn("mt-px shrink-0", layout === "under_field" ? "size-3" : "size-3.5", tone === "failure" ? "text-danger" : "text-warn")} strokeWidth={1.75} aria-hidden />
-      <span className={cn("min-w-0 break-words select-text", layout === "bar" && "whitespace-pre-line")}>
+      <div className={cn("min-w-0 break-words select-text", layout === "bar" && "whitespace-pre-line")}>
         {lead !== undefined && <span className={tone === "failure" ? "text-danger-text" : "text-warn-text"}>{lead} </span>}
         {!wordsBehindDetails && <span className={layout === "bar" ? "text-fg" : undefined}>{words}</span>}
         {whatRecoversFromIt !== undefined && <span className="block">{whatRecoversFromIt}</span>}
@@ -59,7 +59,7 @@ export function RefusalLine({
             <span className="mt-0.5 block font-mono text-2xs leading-4 text-fg">{words}</span>
           </details>
         )}
-      </span>
+      </div>
       {action !== undefined && <span className="ml-auto shrink-0 pl-2">{action}</span>}
     </Line>
   );
