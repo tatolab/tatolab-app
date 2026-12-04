@@ -7,6 +7,7 @@ import {
   opensTheActivityPanelAsItStarts,
   studioActivityButtonWordsOf,
   studioActivityLogWithTheEndedCleared,
+  studioActivityPanelEmptyWordsOf,
   type StudioActivitySources,
 } from "./studio_activity_presentation";
 
@@ -71,9 +72,11 @@ describe("the studio's Activity panel", () => {
     expect(waiting.in_progress.some(opensTheActivityPanelAsItStarts)).toBe(false);
     const starting = nextStudioActivityLog(waiting, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, step: "starting" }, { ...NIGHT_SHOW_LIGHTS, step: null }] });
     expect(studioActivityButtonWordsOf(starting)).toBe("Preparing Night Show · Starting its nodes…");
+    expect(studioActivityPanelEmptyWordsOf(starting)).toBeNull();
     const running = nextStudioActivityLog(starting, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "running", action: null, step: null }] });
     expect(running).toEqual({ in_progress: [], ended: [], sync_actions_ended: [] });
     expect(studioActivityButtonWordsOf(running)).toBe("Activity");
+    expect(studioActivityPanelEmptyWordsOf(running)).toBe("Nothing is under way.");
   });
 
   it("names a project making its Python environment only by its install, which opens the panel by itself", () => {

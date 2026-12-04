@@ -283,7 +283,10 @@ export function studioActivityLogWithTheEndedCleared(log: StudioActivityLog): St
 }
 
 /** What the Activity panel says while nothing is under way and nothing has ended. */
-export const NOTHING_IN_THE_ACTIVITY_LOG_WORDS = "Nothing is under way.";
+/** What the Activity panel says while its log holds nothing, or null while it holds something to list. */
+export function studioActivityPanelEmptyWordsOf(log: StudioActivityLog): string | null {
+  return log.in_progress.length === 0 && log.ended.length === 0 ? "Nothing is under way." : null;
+}
 
 /** What the status bar's Activity button says: what is under way, how many have ended, or just Activity while the log is empty, since the button is always there. */
 export function studioActivityButtonWordsOf(log: StudioActivityLog): string {
