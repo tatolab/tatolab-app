@@ -72,7 +72,10 @@ export function createElectronMainWindowHostFactory(
           mediaTypesOfAPermissionCheck(permissionCheckDetails.mediaType),
         ),
       );
-      const firstShowGate = new MainWindowFirstShowGate(() => mainBrowserWindow.show());
+      const firstShowGate = new MainWindowFirstShowGate((isItsFirstTimeOnScreen) => {
+        if (isItsFirstTimeOnScreen && mainWindowSpecification.opensMaximized) mainBrowserWindow.maximize();
+        mainBrowserWindow.show();
+      });
       mainBrowserWindow.once("ready-to-show", () => firstShowGate.pageFirstPainted());
       windowContents.ipc.on(TATOLAB_WINDOW_DREW_ITS_FIRST_STATUS_NOTICE, (noticeEvent) => {
         if (isACommandFromTheWindowsOwnPage(windowPageUrl, noticeEvent.senderFrame?.url ?? null, noticeEvent.senderFrame === windowContents.mainFrame)) {

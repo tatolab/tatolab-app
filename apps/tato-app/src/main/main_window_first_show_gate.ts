@@ -6,8 +6,10 @@ export class MainWindowFirstShowGate {
   private pageIsReadyToShow = false;
   private showWaitsForThePage = false;
   private drawWaitLimitTimer: ReturnType<typeof setTimeout> | null = null;
+  private hasBeenOnScreen = false;
 
-  constructor(private readonly putTheWindowOnScreen: () => void) {}
+  /** `putTheWindowOnScreen` is told whether this is the window's first time on screen, when a window that opens maximized is maximized. */
+  constructor(private readonly putTheWindowOnScreen: (isItsFirstTimeOnScreen: boolean) => void) {}
 
   /** The window's page painted for the first time, empty until it draws its first status. */
   pageFirstPainted(): void {
@@ -27,7 +29,7 @@ export class MainWindowFirstShowGate {
   /** Put the window on screen now, or as soon as its page is ready. */
   show(): void {
     if (this.pageIsReadyToShow) {
-      this.putTheWindowOnScreen();
+      this.putOnScreen();
       return;
     }
     this.showWaitsForThePage = true;
@@ -55,6 +57,12 @@ export class MainWindowFirstShowGate {
     this.drawWaitLimitTimer = null;
     if (this.pageIsReadyToShow) return;
     this.pageIsReadyToShow = true;
-    if (this.showWaitsForThePage) this.putTheWindowOnScreen();
+    if (this.showWaitsForThePage) this.putOnScreen();
+  }
+
+  private putOnScreen(): void {
+    const isItsFirstTimeOnScreen = !this.hasBeenOnScreen;
+    this.hasBeenOnScreen = true;
+    this.putTheWindowOnScreen(isItsFirstTimeOnScreen);
   }
 }
