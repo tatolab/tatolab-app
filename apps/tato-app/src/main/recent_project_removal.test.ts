@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { PROJECT_REMOVAL_FOLLOW_INTERVAL_MS, PROJECT_REMOVAL_LONGEST_WAIT_MS } from "./open_project.js";
-import { aDeletionIn, aFolder, anOpenProject, closeAndRemoveWhatTheTestMade, writeAProject } from "./fake_runtime_changing_projects.js";
+import { aStreamActionIn, aFolder, anOpenProject, closeAndRemoveWhatTheTestMade, writeAProject } from "./fake_runtime_changing_projects.js";
 import { failedWith, succeeded } from "./result.js";
 
 afterEach(closeAndRemoveWhatTheTestMade);
@@ -17,7 +17,7 @@ test("a deleted recent project is followed until the runtime has moved it to the
       { folder: studioFolder, opened_at_wall_clock_ms: 200 },
       { folder: otherFolder, opened_at_wall_clock_ms: 100 },
     ],
-    deletionStates: [aDeletionIn("queued"), aDeletionIn("in_progress"), aDeletionIn("done")],
+    streamActionStates: [aStreamActionIn("queued"), aStreamActionIn("in_progress"), aStreamActionIn("done")],
   });
   await openProject.openRecentProject(studioFolder);
 
@@ -35,13 +35,13 @@ test("a deletion that fails, is cancelled or is no longer held is refused in the
   const recentFolders = [{ folder: studioFolder, opened_at_wall_clock_ms: 200 }];
   const notHeld = { notHeld: "describe_stream_action failed: no action deletion-1" };
   const refusalsOfEachEnd = [
-    { deletionStates: [aDeletionIn("failed", "the folder is on another disk than the Trash")], refusal: "the folder is on another disk than the Trash" },
-    { deletionStates: [aDeletionIn("failed")], refusal: `The runtime could not delete ${studioFolder}.` },
-    { deletionStates: [aDeletionIn("cancelled")], refusal: `Deleting ${studioFolder} was cancelled; the project is where it was.` },
-    { deletionStates: [notHeld], refusal: notHeld.notHeld },
+    { streamActionStates: [aStreamActionIn("failed", "the folder is on another disk than the Trash")], refusal: "the folder is on another disk than the Trash" },
+    { streamActionStates: [aStreamActionIn("failed")], refusal: `The runtime could not delete ${studioFolder}.` },
+    { streamActionStates: [aStreamActionIn("cancelled")], refusal: `Deleting ${studioFolder} was cancelled; the project is where it was.` },
+    { streamActionStates: [notHeld], refusal: notHeld.notHeld },
   ];
-  for (const { deletionStates, refusal } of refusalsOfEachEnd) {
-    const deleting = await anOpenProject({ dialogAnswers: null, recentFolders, deletionStates });
+  for (const { streamActionStates, refusal } of refusalsOfEachEnd) {
+    const deleting = await anOpenProject({ dialogAnswers: null, recentFolders, streamActionStates });
     expect(await deleting.openProject.deleteRecentProject(studioFolder)).toEqual(failedWith(refusal));
     expect(deleting.recentFolders()).toEqual([studioFolder]);
     expect(deleting.studioWindowsClosed).toEqual([]);
@@ -59,7 +59,7 @@ test("a removed recent project is let go of by the runtime, its files kept, then
       { folder: otherFolder, opened_at_wall_clock_ms: 100 },
     ],
     listedStreams: [{ projectDirectory: studioFolder, state: "failed" }],
-    deletionStates: [aDeletionIn("in_progress"), aDeletionIn("done")],
+    streamActionStates: [aStreamActionIn("in_progress"), aStreamActionIn("done")],
   });
   await openProject.openRecentProject(studioFolder);
 
@@ -90,7 +90,7 @@ test("a recent project the runtime holds no stream of is removed without asking 
     dialogAnswers: null,
     recentFolders,
     listedStreams: [{ projectDirectory: studioFolder, state: "running" }],
-    deletionStates: [aDeletionIn("failed")],
+    streamActionStates: [aStreamActionIn("failed")],
   });
   expect(await failing.openProject.removeRecentProject(studioFolder)).toEqual(failedWith(`The runtime could not remove ${studioFolder}.`));
   expect(failing.recentFolders()).toEqual([studioFolder]);
@@ -104,7 +104,7 @@ test("a deletion still running past the longest wait is refused saying so, and o
   const { openProject, waitsMs, deletionsQueued, describedDeletions, recentFolders } = await anOpenProject({
     dialogAnswers: null,
     recentFolders: [{ folder: studioFolder, opened_at_wall_clock_ms: 200 }],
-    deletionStates: [aDeletionIn("in_progress")],
+    streamActionStates: [aStreamActionIn("in_progress")],
   });
   expect(await openProject.deleteRecentProject("/etc")).toEqual(failedWith("/etc is not one of the recent projects."));
   expect(deletionsQueued).toEqual([]);
@@ -119,19 +119,19 @@ test("closing a project as its window closes is followed until the runtime has c
   const studioFolder = await aFolder();
   await writeAProject(studioFolder, "studio");
   const listedStreams = [{ projectDirectory: studioFolder, state: "running" }];
-  const closing = await anOpenProject({ dialogAnswers: null, listedStreams, deletionStates: [aDeletionIn("in_progress"), aDeletionIn("done")] });
+  const closing = await anOpenProject({ dialogAnswers: null, listedStreams, streamActionStates: [aStreamActionIn("in_progress"), aStreamActionIn("done")] });
 
   expect(await closing.openProject.closeTheProjectToItsEnd(studioFolder)).toEqual(succeeded(undefined));
   expect(closing.projectsClosed).toEqual([studioFolder]);
   expect(closing.waitsMs).toEqual([PROJECT_REMOVAL_FOLLOW_INTERVAL_MS]);
 
   const refusalsOfEachEnd = [
-    { deletionStates: [aDeletionIn("failed", "a node of the project did not stop")], refusal: "a node of the project did not stop" },
-    { deletionStates: [aDeletionIn("failed")], refusal: `The runtime could not close ${studioFolder}.` },
-    { deletionStates: [aDeletionIn("cancelled")], refusal: `Closing ${studioFolder} was cancelled; the project is still open.` },
+    { streamActionStates: [aStreamActionIn("failed", "a node of the project did not stop")], refusal: "a node of the project did not stop" },
+    { streamActionStates: [aStreamActionIn("failed")], refusal: `The runtime could not close ${studioFolder}.` },
+    { streamActionStates: [aStreamActionIn("cancelled")], refusal: `Closing ${studioFolder} was cancelled; the project is still open.` },
   ];
-  for (const { deletionStates, refusal } of refusalsOfEachEnd) {
-    const refused = await anOpenProject({ dialogAnswers: null, listedStreams, deletionStates });
+  for (const { streamActionStates, refusal } of refusalsOfEachEnd) {
+    const refused = await anOpenProject({ dialogAnswers: null, listedStreams, streamActionStates });
     expect(await refused.openProject.closeTheProjectToItsEnd(studioFolder)).toEqual(failedWith(refusal));
   }
 });

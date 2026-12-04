@@ -125,11 +125,11 @@ export async function writeAProjectFile(folder: string, projectFile: FakeProject
 /** The words of a `.zip` the fake runtime's `import_project` refuses, as the real one does a zip holding no project. */
 export const THE_FAKE_RUNTIMES_REFUSAL_OF_A_ZIP_HOLDING_NO_PROJECT = "import_project failed: the zip holds no tatolab-project.json";
 
-/** One answer the fake runtime's `describe_stream_action` gives a deletion: the deletion in a state, or the action no longer held, in the runtime's words. */
-export type FakeDeletionState = { readonly state: string; readonly failedBecause: string | null } | { readonly notHeld: string };
+/** One answer the fake runtime's `describe_stream_action` gives a queued stream action: the action in a state, or the action no longer held, in the runtime's words. */
+export type FakeStreamActionState = { readonly state: string; readonly failedBecause: string | null } | { readonly notHeld: string };
 
-/** The deletion as `describe_stream_action` describes it in `state`. */
-export function aDeletionIn(state: string, failedBecause: string | null = null): FakeDeletionState {
+/** A queued stream action (a delete, remove, close or load from scratch) as `describe_stream_action` describes it in `state`. */
+export function aStreamActionIn(state: string, failedBecause: string | null = null): FakeStreamActionState {
   return { state, failedBecause };
 }
 
@@ -198,14 +198,14 @@ function projectSettingsOnTheWire(projectFile: FakeProjectFile) {
 /**
  * A runtime behind a fake local API that changes projects on disk as its project operations do: `create_project` writes a project named `fresh`, `rename_project`
  * rewrites the name, `duplicate_project` copies the folder under a new UUID and `<name> copy`, `import_project` unpacks a fake `.zip` (a JSON file naming the
- * project), `delete_project` and `remove_project` each queue an action that walks the states `deletionStates` gives, the folder gone once a deletion reaches
- * `done` and a removal's streams forgotten once it does, `open_project` and `reload_project` record the project, the open refused in `openRefusal` when given.
- * One asked for from scratch is recorded among `loadsFromScratch` and walks the states `deletionStates` gives too, listing `listedStreamsOnceUpdated` once it
+ * project), `delete_project`, `remove_project` and `close_project` each queue an action that walks the states `streamActionStates` gives, the folder gone once a
+ * deletion reaches `done`, a removal's streams forgotten and a close's streams closed once it does, `open_project` and `reload_project` record the project, the open refused in `openRefusal` when given.
+ * One asked for from scratch is recorded among `loadsFromScratch` and walks the states `streamActionStates` gives too, listing `listedStreamsOnceUpdated` once it
  * reaches `done`. It lists the streams `listedStreams` gives, none when it gives none, so every project it is asked about is closed, and answers
  * `describe_runtime` only when given a `runtimeVersion`.
  */
 async function aFakeRuntimeChangingProjects(options: {
-  deletionStates: readonly FakeDeletionState[];
+  streamActionStates: readonly FakeStreamActionState[];
   listedStreams?: readonly FakeListedStream[];
   listedStreamsOnceUpdated?: readonly FakeListedStream[];
   openRefusal?: string;
@@ -231,7 +231,7 @@ async function aFakeRuntimeChangingProjects(options: {
   const projectsOpened: string[] = [];
   const projectDirectoriesCreated: string[] = [];
   let describedDeletions = 0;
-  const deletionStatesLeft = [...options.deletionStates];
+  const deletionStatesLeft = [...options.streamActionStates];
   const refused = (words: string) => controlOperationFailedResponse(words);
   const answered = (result: unknown) => controlOperationResultResponse(result);
   const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
@@ -468,7 +468,7 @@ export async function anOpenProject(options: {
   coverImageDialogAnswers?: string | null;
   recentFolders?: RecentProjectFolderOpened[];
   creationRefusal?: string;
-  deletionStates?: readonly FakeDeletionState[];
+  streamActionStates?: readonly FakeStreamActionState[];
   listedStreams?: readonly FakeListedStream[];
   listedStreamsOnceUpdated?: readonly FakeListedStream[];
   startRefusal?: string;
@@ -493,7 +493,7 @@ export async function anOpenProject(options: {
   const statusRoundsAsEachProjectWindowOpened: Array<string | null> = [];
   const runtime = await aFakeRuntimeChangingProjects({
     onAProjectOpened: () => studioWindowShownAsEachProjectStarted.push(projectOpenedLast?.projectFolder ?? null),
-    deletionStates: options.deletionStates ?? [],
+    streamActionStates: options.streamActionStates ?? [],
     ...(options.listedStreams === undefined ? {} : { listedStreams: options.listedStreams }),
     ...(options.listedStreamsOnceUpdated === undefined ? {} : { listedStreamsOnceUpdated: options.listedStreamsOnceUpdated }),
     ...(options.runtimeVersion === undefined ? {} : { runtimeVersion: options.runtimeVersion }),
