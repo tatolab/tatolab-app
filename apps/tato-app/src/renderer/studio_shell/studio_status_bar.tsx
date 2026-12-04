@@ -12,6 +12,7 @@ import {
   opensTheActivityPanelAsItStarts,
   studioActivityButtonWordsOf,
   studioActivityLogWithTheEndedCleared,
+  studioActivityPanelEmptyWordsOf,
   type StudioActivity,
   type StudioActivityLog,
 } from "../presentation/studio_activity_presentation";
@@ -107,7 +108,7 @@ function StudioActivityPanelButton({ status }: { status: TatolabStatus }) {
   const [activityLog, clearTheEndedActivities] = useStudioActivityLog(status);
   const [panelOpening, setThePanelOpen] = useStudioActivityPanelOpening(activityLog.in_progress.filter(opensTheActivityPanelAsItStarts).length);
   const words = studioActivityButtonWordsOf(activityLog);
-  if (words === null) return null;
+  const emptyWords = studioActivityPanelEmptyWordsOf(activityLog);
   return (
     <StatusBarPanelButton
       words={words}
@@ -127,6 +128,11 @@ function StudioActivityPanelButton({ status }: { status: TatolabStatus }) {
       data-studio-status-bar-activity=""
     >
       <div className="flex flex-col divide-y divide-line" data-studio-activity-panel="">
+        {emptyWords !== null && (
+          <p className="py-1.5 text-xs text-fg-3" data-studio-activity-empty="">
+            {emptyWords}
+          </p>
+        )}
         {activityLog.in_progress.map((activity) => (
           <StudioActivityProgressMeter key={activity.activity_id} activity={activity} />
         ))}
