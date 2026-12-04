@@ -220,6 +220,7 @@ function projectStreamNodes(project: OpenProject, listedStreams: ListedStreamsRe
             row_id: streamRowId(stream.stream),
             label: stream.display_name,
             icon: "stream",
+            isSection: true,
             isCurrent: stream.stream === openStream,
           },
           meaning: { kind: "stream", stream: stream.stream, display_name: stream.display_name, project_name: openProject.name, project_folder: openProject.folder },
