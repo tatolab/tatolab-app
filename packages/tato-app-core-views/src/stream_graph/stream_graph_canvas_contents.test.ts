@@ -497,6 +497,23 @@ test("a_pin_group_elements_pins_carry_their_element_and_an_input_named_after_a_g
   ]);
 });
 
+test("an_input_named_after_a_group_the_nodes_elements_belong_to_is_its_count_input_while_no_description_lists_the_groups", () => {
+  const slotPort = (group: string, slot: number, pin: string) => aGraphPort(`${group}.${slot}.${pin}`, { pin_group_slot: { group, slot, pin } });
+  const browser = graphNode("browser", [], [], {
+    inputs: [aGraphPort("url"), aGraphPort("video_in"), aGraphPort("audio_in"), slotPort("video_in", 0, "video"), slotPort("audio_in", 0, "audio")],
+    outputs: [aGraphPort("video")],
+  });
+  const card = streamGraphCanvasContents(aStreamGraph([browser], []), NONE_DESCRIBED).nodes[0];
+
+  expect(card?.inputs.map((pin) => [pin.name, pin.slot])).toEqual([
+    ["url", null],
+    ["video_in", { kind: "count", group: "video_in" }],
+    ["audio_in", { kind: "count", group: "audio_in" }],
+    ["video_in.0.video", { kind: "element", group: "video_in", slot: 0, pin: "video" }],
+    ["audio_in.0.audio", { kind: "element", group: "audio_in", slot: 0, pin: "audio" }],
+  ]);
+});
+
 test("a_node_whose_computed_value_failed_to_build_is_a_failed_card_carrying_the_error_even_while_it_says_it_is_not_ready_and_one_still_building_its_first_value_a_not_ready_card", () => {
   const buildFailed = "the build of its computed value kernel failed: shader.wgsl:12: unknown identifier `colr`; the node runs on its previous value";
   const firstBuild = "its computed value kernel is building its first value; the node runs no frame until every computed value has one";
