@@ -175,3 +175,55 @@ describe("a tree whose top rows head sections", () => {
     expect(document.activeElement?.getAttribute("data-tree-row-id")).toBe("door");
   });
 });
+
+describe("renaming a row in place", () => {
+  function treeRenaming(onRenameEnded: (rowId: string, name: string | null) => void, onRowSelected = vi.fn()) {
+    render(<TreeView label="Nodes" rows={ROWS} selectedRowId={null} onRowSelected={onRowSelected} onRowActivated={vi.fn()} onExpansionToggled={vi.fn()} renamingRowId="halftone" onRenameEnded={onRenameEnded} />);
+    const field = screen.getByRole("textbox", { name: "New name of halftone" });
+    if (!(field instanceof HTMLInputElement)) throw new Error("the name field is no input");
+    return field;
+  }
+
+  it("shows the row's name as a focused field, and Return ends it with the new name", () => {
+    const onRenameEnded = vi.fn();
+    const field = treeRenaming(onRenameEnded);
+    expect(field.value).toBe("halftone");
+    expect(document.activeElement).toBe(field);
+    fireEvent.change(field, { target: { value: "dots" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(onRenameEnded.mock.calls).toEqual([["halftone", "dots"]]);
+  });
+
+  it("ends with no name on Escape, on no change and on a blank name, and leaves the tree's keys to the field", () => {
+    const onRenameEnded = vi.fn();
+    const onRowSelected = vi.fn();
+    const field = treeRenaming(onRenameEnded, onRowSelected);
+    fireEvent.change(field, { target: { value: "dots" } });
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    expect(onRowSelected).not.toHaveBeenCalled();
+    fireEvent.keyDown(field, { key: "Escape" });
+    cleanup();
+    const unchanged = treeRenaming(onRenameEnded);
+    fireEvent.blur(unchanged);
+    cleanup();
+    const blank = treeRenaming(onRenameEnded);
+    fireEvent.change(blank, { target: { value: "  " } });
+    fireEvent.blur(blank);
+    expect(onRenameEnded.mock.calls).toEqual([["halftone", null], ["halftone", null], ["halftone", null]]);
+  });
+});
+
+describe("a right-click on a row", () => {
+  it("selects a row not selected alone first where the tree asks it to, and leaves the selection where it doesn't", () => {
+    const onRowSelected = vi.fn();
+    render(<TreeView label="Nodes" rows={ROWS} selectedRowId="camera" alsoSelectedRowIds={new Set(["camera"])} onRowSelected={onRowSelected} onRowActivated={vi.fn()} onExpansionToggled={vi.fn()} selectsTheRowRightClicked />);
+    fireEvent.contextMenu(screen.getByRole("treeitem", { name: "camera" }));
+    fireEvent.contextMenu(screen.getByRole("treeitem", { name: "display" }));
+    expect(onRowSelected.mock.calls).toEqual([["display", "alone"]]);
+    cleanup();
+    onRowSelected.mockClear();
+    render(<TreeView label="Nodes" rows={ROWS} selectedRowId={null} onRowSelected={onRowSelected} onRowActivated={vi.fn()} onExpansionToggled={vi.fn()} />);
+    fireEvent.contextMenu(screen.getByRole("treeitem", { name: "display" }));
+    expect(onRowSelected).not.toHaveBeenCalled();
+  });
+});

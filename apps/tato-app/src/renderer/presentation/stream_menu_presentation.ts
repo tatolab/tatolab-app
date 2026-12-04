@@ -1,5 +1,4 @@
 import type { ConfirmationQuestion } from "@tatolab/tato-app-view-sdk/design_system/confirmation_dialog";
-import type { JsonValue } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** The words of a dialog that asks for one thing's name: its title and what it does, the button that names the thing and what it says while the runtime does, and the lead of a refusal. */
 export interface NameFormDialogWords {
@@ -34,14 +33,4 @@ export function nodeDeletionQuestion(nodeTitle: string): ConfirmationQuestion {
 /** Why Rename node… or Delete node… asked nothing: the node `node` is no longer in the graph of the stream `displayName` names, or the graph did not read. */
 export function nodeNoLongerInTheGraphWords(node: string, displayName: string, graphNotReadBecause: string | null): string {
   return graphNotReadBecause === null ? `${node} is no longer in ${displayName}'s graph.` : `${displayName}'s graph did not read, so ${node} was left as it is: ${graphNotReadBecause}`;
-}
-
-/** The name a node took from a `rename_node` the runtime applied: the `to` of the applied operation naming `nodeId`, since the runtime casts the name it is given, or `askedName` when no applied operation says. */
-export function nameTheRenamedNodeTook(appliedOperations: readonly JsonValue[], nodeId: string, askedName: string): string {
-  for (const operation of appliedOperations) {
-    if (typeof operation !== "object" || operation === null || Array.isArray(operation)) continue;
-    const to = operation["to"];
-    if (operation["operation"] === "rename_node" && operation["node"] === nodeId && typeof to === "string") return to;
-  }
-  return askedName;
 }

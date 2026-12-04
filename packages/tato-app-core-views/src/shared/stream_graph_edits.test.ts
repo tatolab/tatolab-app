@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { studioFieldsOfTheNode, type NodeTypeDescription, type StreamGraph, type StreamGraphNode, type StreamGraphNodeStudioFields } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { studioFieldsOfTheNode, type JsonValue, type NodeTypeDescription, type StreamGraph, type StreamGraphNode, type StreamGraphNodeStudioFields } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
 import {
   arrayEditedEdits,
@@ -7,6 +7,7 @@ import {
   cardCollapsedEdits,
   cardLetGoOverALinkEdits,
   cardsMovedEdits,
+  nameTheRenamedNodeTook,
   generatorSubgraphPlacedEdits,
   nameOfTheNewGeneratorSubgraph,
   NODE_PLACED_IN_THIS_TRANSACTION,
@@ -344,4 +345,11 @@ test("a_graph_generator_is_placed_under_a_name_no_node_holds_with_its_card_where
     { operation: "import_graph_generator", stream: STREAM_ASSET, generator: "generators.mics:mic_levels", name: "mic_levels-2", as: NODE_PLACED_IN_THIS_TRANSACTION },
     { operation: "set_studio_fields", stream: STREAM_ASSET, node: NODE_PLACED_IN_THIS_TRANSACTION, studio: { position: [120, 81] } },
   ]);
+});
+
+test("a renamed node goes by the name the runtime applied, which may be cast from the name asked for", () => {
+  const applied: JsonValue[] = [{ operation: "add_node", node: { id: "n2", name: "blur" } }, { operation: "rename_node", node: "n1", from: "glow", to: "mirror-ball" }];
+  expect(nameTheRenamedNodeTook(applied, "n1", "Mirror Ball")).toBe("mirror-ball");
+  expect(nameTheRenamedNodeTook(applied, "n9", "Mirror Ball")).toBe("Mirror Ball");
+  expect(nameTheRenamedNodeTook([], "n1", "shine")).toBe("shine");
 });

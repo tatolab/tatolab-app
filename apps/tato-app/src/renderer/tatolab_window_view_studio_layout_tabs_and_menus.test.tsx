@@ -106,6 +106,96 @@ describe("the studio", () => {
     await waitFor(() => expect(groupRowCount()).toBe(groupsBefore + 1), { timeout: 5000 });
   });
 
+  it("offers a node row's actions on a right-click, only those every selected node shares with several selected, and each one acts", { timeout: 30_000 }, async () => {
+    await mountedWindowOverTheMock("state=running");
+    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_STREAM}/${node}`;
+    const outliner = () => coreViewPage("outliner");
+    // The menu opens over the window, outside the Outliner's frame.
+    const choice = (name: string) => document.querySelector<HTMLElement>(`[data-outliner-choice="${name}"]`);
+    const choicesOffered = () => [...document.querySelectorAll<HTMLElement>("[data-outliner-choice]")].map((offered) => offered.dataset.outlinerChoice);
+    const closeTheMenu = async () => {
+      const anyChoice = document.querySelector<HTMLElement>("[data-outliner-choice]") ?? expect.unreachable("no menu open");
+      fireEvent.keyDown(anyChoice, { key: "Escape" });
+      await waitFor(() => expect(document.querySelector("[data-outliner-choice]")).toBeNull());
+    };
+    await waitFor(() => expect(outlinerRowIds()).toContain(mainNodeRowId("kaleidoscope")));
+
+    // A right-click on a row not selected selects it, and offers what can be done to it with the shortcuts that do it.
+    fireEvent.contextMenu(outlinerRow(mainNodeRowId("kaleidoscope")));
+    await waitFor(() => expect(outlinerRow(mainNodeRowId("kaleidoscope")).getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect(choicesOffered()).toEqual(["edit_code", "rename", "group", "collapse", "hide_pins", "delete"]));
+    expect(choice("delete")?.textContent).toContain("⌫");
+    expect(choice("rename")?.textContent).toContain("F2");
+    await closeTheMenu();
+
+    // With two selected, only what applies to both is offered, and Delete takes both away.
+    fireEvent.click(outlinerRow(mainNodeRowId("glow")), { metaKey: true });
+    await waitFor(() => expect(outlinerRow(mainNodeRowId("glow")).getAttribute("aria-selected")).toBe("true"));
+    fireEvent.contextMenu(outlinerRow(mainNodeRowId("glow")));
+    await waitFor(() => expect(choicesOffered()).toEqual(["group", "collapse", "hide_pins", "delete"]));
+    fireEvent.click(choice("delete") ?? expect.unreachable("no Delete"));
+    await waitFor(() => expect(outlinerRowIds()).not.toContain(mainNodeRowId("kaleidoscope")), { timeout: 5000 });
+    expect(outlinerRowIds()).not.toContain(mainNodeRowId("glow"));
+
+    // Rename turns the row's name into a field; Return renames the node, which stays selected by its new name.
+    fireEvent.contextMenu(outlinerRow(mainNodeRowId("orbits")));
+    fireEvent.click(await waitFor(() => choice("rename") ?? expect.unreachable("no Rename")));
+    const nameField = await waitFor(() => outliner().querySelector<HTMLInputElement>("[data-tree-row-name-field]") ?? expect.unreachable("no name field"));
+    expect(nameField.value).toBe("orbits");
+    // The runtime casts the name typed, and the node stays selected by the name it took.
+    fireEvent.change(nameField, { target: { value: "Big Spinner" } });
+    fireEvent.keyDown(nameField, { key: "Enter" });
+    fireEvent.blur(nameField);
+    await waitFor(() => expect(outlinerRowIds()).toContain(mainNodeRowId("big-spinner")), { timeout: 5000 });
+    await waitFor(() => expect(outlinerRow(mainNodeRowId("big-spinner")).getAttribute("aria-selected")).toBe("true"));
+
+    // F2 renames the selected node too, and Escape leaves its name as it was.
+    fireEvent.keyDown(outlinerRow(mainNodeRowId("big-spinner")), { key: "F2" });
+    const fieldAgain = await waitFor(() => outliner().querySelector<HTMLInputElement>("[data-tree-row-name-field]") ?? expect.unreachable("no name field on F2"));
+    fireEvent.change(fieldAgain, { target: { value: "not kept" } });
+    fireEvent.keyDown(fieldAgain, { key: "Escape" });
+    fireEvent.blur(fieldAgain);
+    await waitFor(() => expect(outliner().querySelector("[data-tree-row-name-field]")).toBeNull());
+    expect(outlinerRowIds()).toContain(mainNodeRowId("big-spinner"));
+
+    // ⌫ deletes the selected node.
+    fireEvent.keyDown(outlinerRow(mainNodeRowId("big-spinner")), { key: "Backspace" });
+    await waitFor(() => expect(outlinerRowIds()).not.toContain(mainNodeRowId("big-spinner")), { timeout: 5000 });
+  });
+
+  it("groups, hides and shows the pins of, and collapses into a subgraph every node selected, from a row's menu and from ⇧⌘G", { timeout: 30_000 }, async () => {
+    await mountedWindowOverTheMock("state=running");
+    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_STREAM}/${node}`;
+    const choice = (name: string) => document.querySelector<HTMLElement>(`[data-outliner-choice="${name}"]`);
+    const chooseOnTheRow = async (node: string, name: string) => {
+      fireEvent.contextMenu(outlinerRow(mainNodeRowId(node)));
+      fireEvent.click(await waitFor(() => choice(name) ?? expect.unreachable(`no ${name} on ${node}'s menu`)));
+      await waitFor(() => expect(document.querySelector("[data-outliner-choice]")).toBeNull());
+    };
+    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
+    const isCollapsed = (node: string) => streamGraph.querySelector<HTMLElement>(`[data-node-graph-card="${node}"]`)?.hasAttribute("data-collapsed");
+    await waitFor(() => expect(outlinerRowIds()).toContain(mainNodeRowId("canvas")));
+    fireEvent.click(outlinerRow(mainNodeRowId("canvas")));
+    await waitFor(() => expect(outlinerRow(mainNodeRowId("canvas")).getAttribute("aria-selected")).toBe("true"));
+    fireEvent.click(outlinerRow(mainNodeRowId("speed")), { metaKey: true });
+    await waitFor(() => expect(outlinerRow(mainNodeRowId("speed")).getAttribute("aria-selected")).toBe("true"));
+    expect(outlinerRow(mainNodeRowId("canvas")).getAttribute("aria-selected")).toBe("true");
+
+    await chooseOnTheRow("speed", "hide_pins");
+    await waitFor(() => expect([isCollapsed("canvas"), isCollapsed("speed")]).toEqual([true, true]), { timeout: 5000 });
+    await chooseOnTheRow("speed", "show_pins");
+    await waitFor(() => expect([isCollapsed("canvas"), isCollapsed("speed")]).toEqual([false, false]), { timeout: 5000 });
+
+    const groupsBefore = groupRowCount();
+    await chooseOnTheRow("speed", "group");
+    await waitFor(() => expect(groupRowCount()).toBe(groupsBefore + 1), { timeout: 5000 });
+
+    await waitFor(() => expect(outlinerRow(mainNodeRowId("speed")).getAttribute("aria-selected")).toBe("true"));
+    expect(fireEvent.keyDown(outlinerRow(mainNodeRowId("speed")), { key: "G", metaKey: true, shiftKey: true })).toBe(false);
+    await waitFor(() => expect(outlinerRowIds()).toContain(mainNodeRowId("subgraph")), { timeout: 5000 });
+    expect(outlinerRowIds()).not.toContain(mainNodeRowId("speed"));
+  });
+
   it("names the project once on macOS, at the start of the title row before the stream tabs, never on a tab", async () => {
     await mountedWindowOverTheMock("state=running");
     await waitFor(() => expect(document.querySelector("[data-studio-window-title]")?.textContent).toBe("Pulse Stage"));

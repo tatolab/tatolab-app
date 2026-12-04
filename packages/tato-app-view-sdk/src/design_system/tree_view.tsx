@@ -4,6 +4,7 @@ import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from "
 import { RightClickMenu } from "./menus";
 import { studioIconNamed, type StudioIconName } from "./support/studio_icons";
 import { MatchedWords } from "./matched_words";
+import { useWordsEditedInPlace } from "./support/words_edited_in_place";
 import { NodeGraphCardKindMark } from "./node_graph/node_card_kind_mark";
 import type { NodeGraphCardKind } from "./support/node_graph_canvas_contract";
 
@@ -49,6 +50,33 @@ const TREE_ROW_TONE_CLASS_NAMES: Record<NonNullable<TreeViewRow["tone"]>, string
 
 /** The aside column, a fixed width so every row's aside starts at one edge under its heading; hidden where the tree is too narrow for two columns. */
 const TREE_ASIDE_COLUMN_CLASS_NAMES = "hidden w-16 shrink-0 truncate text-left text-2xs @min-[12rem]:block";
+
+/** A row's name as a field to rename it: focused with its words selected as it shows, Enter or leaving it ends it with the new name, Escape or no change with `null`. */
+function TreeRowNameField({ label, name, onEnded }: { label: string; name: string; onEnded: (name: string | null) => void }) {
+  const nameCommitted = useRef<string | null>(null);
+  const editing = useWordsEditedInPlace(name, (words) => {
+    nameCommitted.current = words.trim() === "" ? null : words;
+  });
+  return (
+    <input
+      aria-label={label}
+      {...editing}
+      ref={(field) => {
+        if (field === null || document.activeElement === field) return;
+        field.focus();
+        field.select();
+      }}
+      onBlur={() => {
+        editing.onBlur();
+        onEnded(nameCommitted.current);
+      }}
+      onClick={(clickEvent) => clickEvent.stopPropagation()}
+      onDoubleClick={(clickEvent) => clickEvent.stopPropagation()}
+      className="h-5 min-w-0 flex-1 rounded-[3px] border-0 bg-studio-control px-1 text-xs text-fg outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      data-tree-row-name-field=""
+    />
+  );
+}
 
 /** Where a selected row sits in the block that it and the selected rows right above and below it draw as one highlight. */
 type SelectedBlockPlace = "alone" | "first" | "middle" | "last";
@@ -142,6 +170,9 @@ export function TreeView({
   rightClickChoicesOfRow,
   dragOfTheRow,
   hoverActionsOfRow,
+  renamingRowId = null,
+  onRenameEnded,
+  selectsTheRowRightClicked = false,
 }: {
   label: string;
   /** The rows that show, in order: a collapsed row's rows are left out. */
@@ -161,6 +192,12 @@ export function TreeView({
   dragOfTheRow?: (rowId: string) => ((dataTransfer: DataTransfer) => void) | null;
   /** The buttons that show at the row `rowId`'s end, over its aside, while the pointer rests on it or it holds the focus; `null`, or left out, for none. */
   hoverActionsOfRow?: (rowId: string) => ReactNode | null;
+  /** The row whose name shows as a field to rename it, focused with its words selected; `null`, or left out, for none. */
+  renamingRowId?: string | null;
+  /** The renaming of `rowId` ended: Enter or leaving the field gives the new name, Escape or no change gives `null`. */
+  onRenameEnded?: (rowId: string, name: string | null) => void;
+  /** Whether a right-click on a row not selected selects it alone first, so its menu acts on it, as Finder's does. */
+  selectsTheRowRightClicked?: boolean;
 }) {
   const treeElement = useRef<HTMLDivElement>(null);
   const [focusedRowId, setFocusedRowId] = useState<string | null>(null);
@@ -177,6 +214,7 @@ export function TreeView({
 
   const selectsSeveralRows = alsoSelectedRowIds !== undefined;
   const answerKey = (keyboardEvent: KeyboardEvent<HTMLDivElement>) => {
+    if (keyboardEvent.target instanceof HTMLInputElement) return;
     const focusedIndex = rows.findIndex((row) => row.row_id === focusableRowId);
     if (selectsSeveralRows && keyboardEvent.key === " " && focusableRowId !== null) {
       keyboardEvent.preventDefault();
@@ -230,6 +268,7 @@ export function TreeView({
           onRowSelected(row.row_id, pick);
         }}
         onDoubleClick={() => onRowActivated(row.row_id)}
+        onContextMenu={selectsTheRowRightClicked && !isSelected ? () => onRowSelected(row.row_id, "alone") : undefined}
         className={cn(
           "group/tree-row relative flex h-(--studio-tree-row-height) shrink-0 cursor-default items-center rounded-sm outline-none select-none hover:bg-studio-tree-hover focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
           isSectionRow && "rounded-b-none bg-studio-tree-section-heading",
@@ -271,9 +310,13 @@ export function TreeView({
               <NodeGraphCardKindMark kind={row.kindMark} look="glyph" />
             </span>
           )}
-          <span className={cn("min-w-0 flex-1 truncate", row.isMachineWords && "font-mono text-2xs", (row.isHeading || isSectionRow) && "font-semibold", isCurrent && "font-medium", row.tone === "imports" && "text-studio-imports")}>
-            <MatchedWords words={row.label} searchWords={row.searchWords ?? ""} />
-          </span>
+          {row.row_id === renamingRowId && onRenameEnded !== undefined ? (
+            <TreeRowNameField label={`New name of ${row.label}`} name={row.label} onEnded={(name) => onRenameEnded(row.row_id, name)} />
+          ) : (
+            <span className={cn("min-w-0 flex-1 truncate", row.isMachineWords && "font-mono text-2xs", (row.isHeading || isSectionRow) && "font-semibold", isCurrent && "font-medium", row.tone === "imports" && "text-studio-imports")}>
+              <MatchedWords words={row.label} searchWords={row.searchWords ?? ""} />
+            </span>
+          )}
           {row.aside !== undefined && (
             <span className={cn(TREE_ASIDE_COLUMN_CLASS_NAMES, isSelected ? "text-fg-2" : "text-fg-3", hoverActions !== null && "group-focus-within/tree-row:hidden group-hover/tree-row:hidden")}>
               <MatchedWords words={row.aside} searchWords={row.searchWords ?? ""} />
@@ -292,7 +335,7 @@ export function TreeView({
     );
     if (rightClickChoices === null) return rowElement;
     return (
-      <RightClickMenu key={row.row_id} label={`${row.label}: what to do`} choices={rightClickChoices}>
+      <RightClickMenu key={row.row_id} label={`${row.label}: what to do`} choices={rightClickChoices} returnsFocusToTheRowOnClosing={row.row_id !== renamingRowId}>
         {rowElement}
       </RightClickMenu>
     );

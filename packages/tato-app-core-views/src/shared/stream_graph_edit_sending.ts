@@ -3,7 +3,7 @@
 
 import { newGestureIdempotencyKey, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import type { NodeGraphCanvasEditAnswer } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
-import type { GraphEditMode, ProjectGraphTransactionApplying, StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { GraphEditMode, JsonValue, ProjectGraphTransactionApplying, StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { suggestedGraphEditOf, type SuggestedGraphEdit } from "@tatolab/tato-app-view-sdk/suggested_graph_edit_of_a_refusal";
 import { useCallback, useRef, useState } from "react";
 import { streamGraphActionsAtTheLevel } from "./stream_graph_edits";
@@ -62,14 +62,15 @@ export function useStreamGraphEditsSentToTheRuntime(
   connection: Pick<TatoAppViewConnection, "transactInTheProject">,
   projectFolder: string | null,
 ): {
-  sendTheGesture: (operations: readonly StreamGraphAction[], level?: readonly string[]) => Promise<NodeGraphCanvasEditAnswer>;
+  /** `whenApplied` hears the operations the runtime applied, as it cast them, once it applies the gesture. */
+  sendTheGesture: (operations: readonly StreamGraphAction[], level?: readonly string[], whenApplied?: (appliedOperations: readonly JsonValue[]) => void) => Promise<NodeGraphCanvasEditAnswer>;
   sendTheSuggestedEdit: (suggested: SuggestedGraphEditToSend) => Promise<NodeGraphCanvasEditAnswer>;
   refusalOfTheLatestEdit: StreamGraphEditRefusal | null;
 } {
   const [refusalOfTheLatestEdit, setRefusalOfTheLatestEdit] = useState<StreamGraphEditRefusal | null>(null);
   const latestGestureNumber = useRef(0);
   const sendAndKeepTheRefusal = useCallback(
-    async (sending: () => Promise<ProjectGraphTransactionApplying>, suggestedEditSent: SuggestedGraphEditToSend | null): Promise<NodeGraphCanvasEditAnswer> => {
+    async (sending: () => Promise<ProjectGraphTransactionApplying>, suggestedEditSent: SuggestedGraphEditToSend | null, whenApplied?: (appliedOperations: readonly JsonValue[]) => void): Promise<NodeGraphCanvasEditAnswer> => {
       latestGestureNumber.current += 1;
       const gestureNumber = latestGestureNumber.current;
       const applying = await sending();
@@ -83,16 +84,18 @@ export function useStreamGraphEditsSentToTheRuntime(
               : null;
         setRefusalOfTheLatestEdit(refusal === null ? null : { lead: refusal.lead, words: refusal.words, suggestedEdit });
       }
+      if (applying.kind === "applied") whenApplied?.(applying.transaction.operations);
       return refusal === null ? "applied" : "refused";
     },
     [],
   );
   const sendTheGesture = useCallback(
-    async (operations: readonly StreamGraphAction[], level: readonly string[] = []): Promise<NodeGraphCanvasEditAnswer> => {
+    async (operations: readonly StreamGraphAction[], level: readonly string[] = [], whenApplied?: (appliedOperations: readonly JsonValue[]) => void): Promise<NodeGraphCanvasEditAnswer> => {
       if (operations.length === 0) return "applied";
       return sendAndKeepTheRefusal(
         () => streamGraphGestureSent((folder, operationsSent, mode, idempotencyKey) => connection.transactInTheProject(folder, operationsSent, { mode, idempotencyKey }), projectFolder, operations, level),
         null,
+        whenApplied,
       );
     },
     [connection, projectFolder, sendAndKeepTheRefusal],

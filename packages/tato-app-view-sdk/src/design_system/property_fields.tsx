@@ -1,7 +1,8 @@
 import { cn } from "cn";
 import { ChevronDown, ChevronRight, Ellipsis, FolderOpen, Link2, Plus, RotateCcw, Unlink, X } from "lucide-react";
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
+import { useWordsEditedInPlace } from "./support/words_edited_in_place";
 import { WithCardTooltip, WithControlTooltip } from "./control_tooltip";
 import { RefusalLine } from "./refusal_line";
 import { IconButton } from "./icon_button";
@@ -260,30 +261,6 @@ const PROPERTY_FIELD_FILLING_THE_PILL_CLASS_NAMES =
 /** How a value that is not the node's own reads: its type's default, dimmed. */
 function valueToneClassName(isTheTypesDefault: boolean): string {
   return isTheTypesDefault ? "text-fg-3" : "text-fg";
-}
-
-/** The words a field holds while it is edited: what it shows until it is changed, Enter or leaving it commits, Escape puts it back. */
-function useWordsEditedInPlace(shownWords: string, onCommitted: ((words: string) => void) | undefined) {
-  const [editedWords, setEditedWords] = useState<string | null>(null);
-  const isPuttingTheWordsBack = useRef(false);
-  const commit = () => {
-    if (!isPuttingTheWordsBack.current && editedWords !== null && editedWords !== shownWords) onCommitted?.(editedWords);
-    isPuttingTheWordsBack.current = false;
-    setEditedWords(null);
-  };
-  return {
-    value: editedWords ?? shownWords,
-    readOnly: onCommitted === undefined,
-    onChange: (changeEvent: { target: { value: string } }) => setEditedWords(changeEvent.target.value),
-    onBlur: commit,
-    onKeyDown: (keyEvent: KeyboardEvent<HTMLInputElement>) => {
-      if (keyEvent.key === "Enter") keyEvent.currentTarget.blur();
-      if (keyEvent.key === "Escape") {
-        isPuttingTheWordsBack.current = true;
-        keyEvent.currentTarget.blur();
-      }
-    },
-  };
 }
 
 /** Words in a field: a machine word, as a path or an id, in Geist Mono; typed, they commit on Enter or on leaving it. */
