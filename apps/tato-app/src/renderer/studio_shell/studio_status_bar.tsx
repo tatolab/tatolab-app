@@ -22,8 +22,8 @@ import { RuntimeOfAnotherAgeNotice } from "../setup_and_settings/runtime_of_anot
 import { useRuntimeDescriptionReading, useTatolabStatus } from "../setup_and_settings/tatolab_window_context";
 import type { StudioViewHostServices } from "../view_host/studio_view_contract";
 import { useStudioWarningRemedy } from "./studio_warning_remedy";
-import { ModuleUpdateNoticesInTheActivityPanel, ModuleUpdateOverwriteDialog, useModuleUpdateNotices, type ModuleUpdateNotices } from "./module_update_notices";
-import { moduleUpdateNoticesButtonWordsOf } from "../presentation/module_update_notices_presentation";
+import { useModuleUpdateNotices, type ModuleUpdateNotices } from "./module_update_notices";
+import { ModuleUpdateNoticeOverwriteDialog, ModuleUpdateNoticesInTheActivityPanel } from "./module_update_notices_view";
 
 /** How often the last edit's "2 minutes ago" is said again. */
 const LAST_EDIT_WORDS_REFRESH_MS = 30_000;
@@ -106,15 +106,15 @@ function useStudioActivityPanelOpening(downloadsAndInstallsInProgressCount: numb
 }
 
 /**
- * The studio's Activity: a status bar phrase naming the project being prepared or what downloads or installs now, opening a panel of each
- * under way with its progress, each install ended since the window opened, and each Marketplace import of the open project with a newer
- * release; it opens by itself when a download or install starts.
+ * The studio's Activity: a status bar phrase naming the project being prepared or what downloads or installs now, else that a Marketplace import of the open
+ * project has a newer release, opening a panel of each under way with its progress, each install ended since the window opened, and each such import; it opens
+ * by itself when a download or install starts.
  */
 function StudioActivityPanelButton({ status, moduleUpdateNotices }: { status: TatolabStatus; moduleUpdateNotices: ModuleUpdateNotices }) {
   const [activityLog, clearTheEndedActivities] = useStudioActivityLog(status);
   const [panelOpening, setThePanelOpen] = useStudioActivityPanelOpening(activityLog.in_progress.filter(opensTheActivityPanelAsItStarts).length);
-  const words = studioActivityButtonWordsOf(activityLog);
-  const emptyWords = studioActivityPanelEmptyWordsOf(activityLog);
+  const words = studioActivityButtonWordsOf(activityLog, moduleUpdateNotices.notices);
+  const emptyWords = studioActivityPanelEmptyWordsOf(activityLog, moduleUpdateNotices.notices);
   return (
     <StatusBarPanelButton
       words={words}
@@ -259,7 +259,7 @@ export function StudioStatusBar({
         </span>
       )}
       <StudioActivityPanelButton status={status} moduleUpdateNotices={moduleUpdateNotices} />
-      <ModuleUpdateOverwriteDialog moduleUpdateNotices={moduleUpdateNotices} />
+      <ModuleUpdateNoticeOverwriteDialog moduleUpdateNotices={moduleUpdateNotices} />
       {globalClock !== null && (
         <StatusBarButton words={globalClock.words} icon={<Clock className="size-3" strokeWidth={1.75} aria-hidden />} onPressed={globalClock.onPressed} data-studio-status-bar-global-clock="" />
       )}

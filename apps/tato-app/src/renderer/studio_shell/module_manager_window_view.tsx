@@ -15,7 +15,6 @@ import type {
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { CardGrid } from "@tatolab/tato-app-view-sdk/design_system/card_grid";
 import { ConfirmationDialog } from "@tatolab/tato-app-view-sdk/design_system/confirmation_dialog";
-import { FormDialog, FormDialogFooter } from "@tatolab/tato-app-view-sdk/design_system/form_dialog";
 import { ModuleCard, ModuleMark } from "@tatolab/tato-app-view-sdk/design_system/module_card";
 import { MenuItem, MoreActionsMenu } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import { ModuleList, ModuleListRow } from "@tatolab/tato-app-view-sdk/design_system/module_list";
@@ -60,6 +59,7 @@ import {
 import type { ModulesShown } from "../../shared/tatolab_electron_bridge_contract";
 import type { ModuleManagerSectionAskNumbered } from "./studio_window_model";
 import { type ModuleAsks, ModulePage, type ModuleWork } from "./module_manager_module_page_view";
+import { ModuleOverwriteDialog } from "./module_overwrite_dialog_view";
 import { marketplaceAddFollowedOnceTold, type MarketplaceAddCancel, type MarketplaceAddFollowed } from "../presentation/marketplace_add_presentation";
 
 /** What the Marketplace window reads and asks through. */
@@ -672,42 +672,17 @@ export function ModuleManagerWindowView({
           {workInProgressWordsOf(everyWorkUnderWay)}
         </span>
       </footer>
-      <FormDialog
-        isOpen={updateWaitingOnTheOverwrite !== null}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) setUpdateWaitingOnTheOverwrite(null);
-        }}
-        title={updateWaitingOnTheOverwrite === null ? "" : `Update ${updateWaitingOnTheOverwrite.row.title}`}
+      <ModuleOverwriteDialog
+        dialogKind="module_manager"
+        waiting={updateWaitingOnTheOverwrite === null ? null : { title: updateWaitingOnTheOverwrite.row.title, edited_files: updateWaitingOnTheOverwrite.edited_files }}
         description="These files of its folder were edited since it was copied. Updating overwrites them with its source's; keeping your edits leaves the module as it is."
-        footer={
-          updateWaitingOnTheOverwrite !== null && (
-            <FormDialogFooter>
-              <ActionButton className="ml-auto" hasFocusOnOpen onPressed={() => setUpdateWaitingOnTheOverwrite(null)} data-module-manager-keep-my-edits="">
-                Keep my edits
-              </ActionButton>
-              <ActionButton
-                appearance="destructive"
-                onPressed={() => {
-                  setUpdateWaitingOnTheOverwrite(null);
-                  updateTheModule(updateWaitingOnTheOverwrite.row, true);
-                }}
-                data-module-manager-overwrite=""
-              >
-                Overwrite
-              </ActionButton>
-            </FormDialogFooter>
-          )
-        }
-        data-module-manager-overwrite-dialog=""
-      >
-        {updateWaitingOnTheOverwrite !== null && (
-          <ul className="flex flex-col gap-0.5 px-6 py-4 font-mono text-xs text-fg-2">
-            {updateWaitingOnTheOverwrite.edited_files.map((editedFile) => (
-              <li key={editedFile}>{editedFile}</li>
-            ))}
-          </ul>
-        )}
-      </FormDialog>
+        onKeepTheEdits={() => setUpdateWaitingOnTheOverwrite(null)}
+        onOverwrite={() => {
+          if (updateWaitingOnTheOverwrite === null) return;
+          setUpdateWaitingOnTheOverwrite(null);
+          updateTheModule(updateWaitingOnTheOverwrite.row, true);
+        }}
+      />
       <ConfirmationDialog
         isOpen={rowWaitingOnItsRemoval !== null}
         onOpenChange={(isOpen) => {

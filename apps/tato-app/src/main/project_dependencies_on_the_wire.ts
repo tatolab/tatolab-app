@@ -5,7 +5,7 @@
 // version. Every other key is ignored.
 
 import type { ControlOperationResult } from "./tatolab_runtime_control_operation_call.js";
-import type { ProjectDependency, WorkspaceDependencyUpdate } from "../shared/tatolab_backend_contract.js";
+import type { MarketplaceReleaseOfAnImport, ProjectDependency, WorkspaceDependencyUpdate } from "../shared/tatolab_backend_contract.js";
 import { arrayOrEmpty, everyOneRead, jsonObject, type JsonObjectOnTheWire, optionalText, requiredArray, requiredText, requiredTrueOrFalse } from "./json_on_the_wire.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 
@@ -16,6 +16,8 @@ export interface ListedProjectDependency {
   /** `null` when the sources were not read, or this one's could not be. */
   newer_version_exists: boolean | null;
   check_refused_because: string | null;
+  /** The catalog's release an Update takes, where the import is a Marketplace download checked against the catalog; `null` for every import as the runtime lists it. */
+  marketplace_release_to_update_to: MarketplaceReleaseOfAnImport | null;
 }
 
 function projectDependencyUnderTheToolResult(toolName: string, operationResult: unknown): Result<ProjectDependency, string> {
@@ -92,7 +94,7 @@ function listedProjectDependencyOnTheWire(listedValue: unknown): Result<ListedPr
   if (newerVersionExists !== undefined && newerVersionExists !== null && typeof newerVersionExists !== "boolean") return failedWith("`newer_version_exists` is not true or false");
   const checkRefusedBecause = optionalText(listed.value, "check_refused_because");
   if (!checkRefusedBecause.ok) return checkRefusedBecause;
-  return succeeded({ dependency: dependency.value, edited_files: editedFiles.value, newer_version_exists: newerVersionExists ?? null, check_refused_because: checkRefusedBecause.value });
+  return succeeded({ dependency: dependency.value, edited_files: editedFiles.value, newer_version_exists: newerVersionExists ?? null, check_refused_because: checkRefusedBecause.value, marketplace_release_to_update_to: null });
 }
 
 function textsUnder(jsonObjectOnTheWire: JsonObjectOnTheWire, key: string): Result<string[], string> {

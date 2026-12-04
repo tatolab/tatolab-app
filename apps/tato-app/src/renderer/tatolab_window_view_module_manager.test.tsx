@@ -185,14 +185,14 @@ describe("Module manager", () => {
     const editedFilesOfTheModule = async () => (await backend.listWorkspaceDependencies(false)).flatMap((dependency) => dependency.edited_files);
 
     await chosenFromTheActionsOf("lobby-wall", "update");
-    await waitFor(() => expect(document.querySelector("[data-module-manager-overwrite-dialog]")?.textContent).toContain("nodes/wall_mapping.py"));
-    pressed("[data-module-manager-keep-my-edits]");
-    await waitFor(() => expect(document.querySelector("[data-module-manager-overwrite-dialog]")).toBeNull());
+    await waitFor(() => expect(document.querySelector('[data-module-overwrite-dialog="module_manager"]')?.textContent).toContain("nodes/wall_mapping.py"));
+    pressed("[data-module-overwrite-keep-my-edits]");
+    await waitFor(() => expect(document.querySelector('[data-module-overwrite-dialog="module_manager"]')).toBeNull());
     expect(await editedFilesOfTheModule()).toEqual(["nodes/wall_mapping.py"]);
 
     await chosenFromTheActionsOf("lobby-wall", "update");
-    pressed(await waitFor(() => (document.querySelector("[data-module-manager-overwrite]") === null ? expect.unreachable("no Overwrite") : "[data-module-manager-overwrite]")));
-    await waitFor(() => expect(document.querySelector("[data-module-manager-overwrite-dialog]")).toBeNull());
+    pressed(await waitFor(() => (document.querySelector("[data-module-overwrite-confirm]") === null ? expect.unreachable("no Overwrite") : "[data-module-overwrite-confirm]")));
+    await waitFor(() => expect(document.querySelector('[data-module-overwrite-dialog="module_manager"]')).toBeNull());
     await waitFor(async () => expect(await editedFilesOfTheModule()).toEqual([]));
   });
 
@@ -208,9 +208,9 @@ describe("Module manager", () => {
     await waitFor(() => expect(textOf('[data-module-manager-status="lobby-wall"]')).toContain("Update available"));
 
     await chosenFromTheActionsOf("lobby-wall", "update");
-    pressed(await waitFor(() => (document.querySelector("[data-module-manager-overwrite]") === null ? expect.unreachable("no Overwrite") : "[data-module-manager-overwrite]")));
+    pressed(await waitFor(() => (document.querySelector("[data-module-overwrite-confirm]") === null ? expect.unreachable("no Overwrite") : "[data-module-overwrite-confirm]")));
     await waitFor(() => expect(textOf('[data-module-manager-refusal="import:lobby-wall"]')).toContain("update_dependency failed: /Users/jonathanf/streams/lobby-wall could not be read"));
-    expect(document.querySelector("[data-module-manager-overwrite-dialog]")).toBeNull();
+    expect(document.querySelector('[data-module-overwrite-dialog="module_manager"]')).toBeNull();
   });
 
   it("says Update available in a module's Status once checked, greys Update in its ⋯ menu until then, and Update takes it", async () => {

@@ -5,6 +5,7 @@
 import type { ProgressMeterPart } from "@tatolab/tato-app-view-sdk/design_system/progress_meter";
 import { preparingStepWords } from "@tatolab/tato-app-core-views/shared/stream_preparing_words";
 import type { ListedStream } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { moduleUpdateNoticesButtonWordsOf, type ModuleUpdateNotice } from "./module_update_notices_presentation";
 import { STREAM_ACTION_STEP_MAKING_THE_VENV, type FailedProjectStreamAction, type ProjectVenvSyncOfAStreamAction, type StreamActionVenvSync, type StreamActionVenvSyncPackage, type TatolabAppUpdateState } from "../../shared/tatolab_backend_contract";
 
 
@@ -282,19 +283,22 @@ export function studioActivityLogWithTheEndedCleared(log: StudioActivityLog): St
   return { in_progress: log.in_progress, ended: [], sync_actions_ended: log.sync_actions_ended };
 }
 
-/** What the Activity panel says while nothing is under way and nothing has ended. */
-/** What the Activity panel says while its log holds nothing, or null while it holds something to list. */
-export function studioActivityPanelEmptyWordsOf(log: StudioActivityLog): string | null {
-  return log.in_progress.length === 0 && log.ended.length === 0 ? "Nothing is under way." : null;
+/** What the Activity panel says while its log holds nothing and no module update notice is listed, or null while it holds something to list. */
+export function studioActivityPanelEmptyWordsOf(log: StudioActivityLog, moduleUpdateNotices: readonly ModuleUpdateNotice[]): string | null {
+  return log.in_progress.length === 0 && log.ended.length === 0 && moduleUpdateNotices.length === 0 ? "Nothing is under way." : null;
 }
 
-/** What the status bar's Activity button says: what is under way, how many have ended, or just Activity while the log is empty, since the button is always there. */
-export function studioActivityButtonWordsOf(log: StudioActivityLog): string {
+/**
+ * What the status bar's Activity button says: what is under way, else that `moduleUpdateNotices` wait, else how many have ended and failed, or just Activity
+ * while there is nothing to say, since the button is always there.
+ */
+export function studioActivityButtonWordsOf(log: StudioActivityLog, moduleUpdateNotices: readonly ModuleUpdateNotice[]): string {
   const [onlyInProgress, ...otherInProgress] = log.in_progress;
   if (onlyInProgress !== undefined) {
     if (otherInProgress.length > 0) return `${log.in_progress.length} downloads and installs…`;
     return onlyInProgress.kind === "in_progress" ? `${onlyInProgress.title} · ${onlyInProgress.detail}` : onlyInProgress.title;
   }
+  if (moduleUpdateNotices.length > 0) return moduleUpdateNoticesButtonWordsOf(moduleUpdateNotices);
   const failedCount = log.ended.filter((activity) => activity.kind === "failed").length;
   return failedCount === 0 ? "Activity" : `Activity · ${failedCount} failed`;
 }

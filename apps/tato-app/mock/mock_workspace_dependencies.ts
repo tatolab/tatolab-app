@@ -51,6 +51,7 @@ export class MockWorkspaceDependencies {
         edited_files: scenario === "edited_files" ? ["nodes/wall_mapping.py"] : [],
         newer_version_exists: scenario === "newer" || scenario === "edited_files" ? true : null,
         check_refused_because: null,
+        marketplace_release_to_update_to: null,
         views: { kind: "listed", views: [] },
       },
       ...(scenario === "marketplace_newer" ? [this.cameraDownloadedFromTheMarketplace()] : []),
@@ -64,6 +65,7 @@ export class MockWorkspaceDependencies {
 
   /** Camera as the runtime lists it once added from the Marketplace at a version the catalog has since replaced. */
   private cameraDownloadedFromTheMarketplace(): WorkspaceDependency {
+    const camera = MOCK_PACKAGE_CATALOG_ENTRIES.find((entry) => entry.name === "tatolab-camera");
     return {
       project: "a3c1e5b7-9d2f-4a6c-8e0b-1d3f5a7c9e2b",
       folder: "camera",
@@ -74,15 +76,17 @@ export class MockWorkspaceDependencies {
       edited_files: [],
       newer_version_exists: true,
       check_refused_because: null,
+      marketplace_release_to_update_to: camera === undefined ? null : { catalog_entry_name: camera.name, title: camera.title, version_downloaded: MOCK_CAMERA_VERSION_DOWNLOADED, version_listed: camera.version },
       views: { kind: "listed", views: [] },
     };
   }
 
-  /** Each import, its newer-version mark kept only when `checkForNewer`. */
+  /** Each import, its newer-version mark and the Marketplace release it updates to kept only when `checkForNewer`. */
   list(checkForNewer: boolean): WorkspaceDependency[] {
     return structuredClone(this.dependencies).map((dependency) => ({
       ...dependency,
       newer_version_exists: checkForNewer ? (dependency.newer_version_exists ?? false) : null,
+      marketplace_release_to_update_to: checkForNewer ? dependency.marketplace_release_to_update_to : null,
       views: this.viewsTheImportBrings(dependency.folder),
     }));
   }
@@ -116,6 +120,7 @@ export class MockWorkspaceDependencies {
       edited_files: [],
       newer_version_exists: null,
       check_refused_because: null,
+      marketplace_release_to_update_to: null,
       views: { kind: "listed", views: [] },
     };
     this.dependencies.push(dependency);
@@ -135,6 +140,7 @@ export class MockWorkspaceDependencies {
       dependency.source = `${this.marketplaceDownloadsFolder}/${marketplaceDownloadFileNameOf(downloadedEntry.name, downloadedEntry.version)}`;
     }
     dependency.newer_version_exists = false;
+    dependency.marketplace_release_to_update_to = null;
     return { kind: "updated", dependency: { project: dependency.project, folder: dependency.folder, source: dependency.source, version: dependency.version } };
   }
 

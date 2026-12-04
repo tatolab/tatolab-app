@@ -393,6 +393,7 @@ export function aFakeRuntime(importFolders: () => readonly string[] | null): Pro
           edited_files: [],
           newer_version_exists: null,
           check_refused_because: null,
+          marketplace_release_to_update_to: null,
         })),
       );
     },

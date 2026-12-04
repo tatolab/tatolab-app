@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { cp, readdir, writeFile } from "node:fs/promises";
+import { cp, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { MODULE_DOWNLOADS_FOLDER_NAME } from "@tatolab/tato-app-view-sdk/marketplace_modules";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -126,6 +126,7 @@ describe("Module manager", () => {
           edited_files: [],
           newer_version_exists: null,
           check_refused_because: null,
+          marketplace_release_to_update_to: null,
           views: { kind: "listed", views: [{ view_type_id: "lobby-wall:meter", manifest_json: FAKE_METER_VIEW_MANIFEST, opens: true, not_opened_because: null }] },
         },
       ],
@@ -174,9 +175,13 @@ describe("Module manager", () => {
     expect(await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: false }, 3)).toEqual({ ok: true, value: [] });
   });
 
-  test("updates an import through the runtime, holding one edited since its copy until the person overwrites it, says the runtime's refusal in its words, from its Module manager window and its studio window alike", async () => {
-    const { fakeShell, lobbyWallFolder } = await aStudioWindowOfNightShowImportingLobbyWall();
+  test("updates an import through the runtime, holding one edited since its copy until the person overwrites it, says the runtime's refusal in its words, from its Module manager window and its studio window alike, never from a view popped out of it", async () => {
+    const { fakeShell, nightShowFolder, lobbyWallFolder } = await aStudioWindowOfNightShowImportingLobbyWall();
     const lobbyWall = { project: "uuid-of-lobby-wall", folder: "lobby-wall", source: lobbyWallFolder, version: FAKE_IMPORT_VERSION };
+    await writeFile(
+      path.join(nightShowFolder, "tatolab-project.json"),
+      JSON.stringify({ project: "uuid-of-night-show", name: "night-show", dependencies: [lobbyWall], imports_edited: ["uuid-of-lobby-wall"] } satisfies FakeProjectFile),
+    );
 
     expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall", overwrite_edited_files: false }, 3)).toEqual({
       ok: true,
@@ -190,6 +195,12 @@ describe("Module manager", () => {
     expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall" }, 3)).toMatchObject({ ok: false, refusal: expect.stringMatching(/^update_workspace_dependency: /) });
     expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall", overwrite_edited_files: true }, 2)).toEqual({ ok: true, value: { kind: "updated", dependency: lobbyWall } });
     expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall", overwrite_edited_files: true }, 99)).toMatchObject({ ok: false, refusal: expect.stringMatching(/^Only a project's studio window/) });
+
+    expect(await fakeShell.invokeTheCommand("pop_out_view", { view_type_id: "stream_graph", window_title: "main · Stream graph", pinned_to: null }, 2)).toEqual({ ok: true, value: null });
+    const poppedOutWindow = fakeShell.studioWindowsOpen().find(({ title }) => title === "main · Stream graph") ?? expect.unreachable("no popped-out window");
+    const refusedToAPoppedOutView = { ok: false, refusal: "Only a project's studio window or its Module manager window updates the project's imports." };
+    expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall", overwrite_edited_files: true }, poppedOutWindow.windowContentsId)).toEqual(refusedToAPoppedOutView);
+    expect(await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: true }, poppedOutWindow.windowContentsId)).toEqual(refusedToAPoppedOutView);
   });
 
   describe("a sample of the Marketplace", () => {
@@ -317,7 +328,7 @@ describe("Module manager", () => {
         } satisfies FakeProjectFile),
       );
 
-      expect(await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: true }, 3)).toMatchObject({ ok: true, value: [{ folder: "lobby-wall", newer_version_exists: true, check_refused_because: null }] });
+      expect(await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: true }, 3)).toMatchObject({ ok: true, value: [{ folder: "lobby-wall", newer_version_exists: true, check_refused_because: null, marketplace_release_to_update_to: { catalog_entry_name: "tatolab-camera", title: "Camera", version_downloaded: "0.68.12", version_listed: "0.68.29" } }] });
       expect(await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: false }, 3)).toMatchObject({ ok: true, value: [{ folder: "lobby-wall", newer_version_exists: null }] });
 
       expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall", overwrite_edited_files: false }, 3)).toEqual({
@@ -334,24 +345,25 @@ describe("Module manager", () => {
       expect(await readdir(downloadsFolder)).toEqual(["tatolab-camera-0.68.29.zip"]);
     });
 
-    test("Update and open brings an import downloaded from the Marketplace to the catalog's release before the project is updated, not the same old download again", async () => {
+    test("Update and open brings an import downloaded from the Marketplace to the catalog's release before the project is updated, not the same old download again, and leaves one edited since its copy as it is", async () => {
       const { fakeShell, nightShowFolder } = await aStudioWindowOfNightShowImportingLobbyWall();
       serveACatalogOfTheHalftoneSampleAndTheCameraPackage(fakeShell);
       const downloadsFolder = path.join(fakeShell.tatolabElectronAppShell.appConfigDirectory, MODULE_DOWNLOADS_FOLDER_NAME);
+      const editedCamera = { project: "uuid-of-lobby-wall", folder: "lobby-wall", source: path.join(downloadsFolder, "tatolab-camera-0.68.12.zip"), version: FAKE_IMPORT_VERSION };
+      const uneditedCamera = { project: "uuid-of-doorways", folder: "doorways", source: path.join(downloadsFolder, "tatolab-camera-0.68.10.zip"), version: FAKE_IMPORT_VERSION };
       await writeFile(
         path.join(nightShowFolder, "tatolab-project.json"),
-        JSON.stringify({
-          project: "uuid-of-night-show",
-          name: "night-show",
-          dependencies: [{ project: "uuid-of-lobby-wall", folder: "lobby-wall", source: path.join(downloadsFolder, "tatolab-camera-0.68.12.zip"), version: FAKE_IMPORT_VERSION }],
-          imports_edited: ["uuid-of-lobby-wall"],
-        } satisfies FakeProjectFile),
+        JSON.stringify({ project: "uuid-of-night-show", name: "night-show", dependencies: [editedCamera, uneditedCamera], imports_edited: ["uuid-of-lobby-wall"] } satisfies FakeProjectFile),
       );
 
       await fakeShell.invokeTheCommand("update_and_open_recent_project", { folder: nightShowFolder, remove_unrecorded_import_folders: false });
 
       expect(fakeShell.urlsFetched).toContain(CAMERA_PACKAGE_ZIP_URL);
+      const projectFileAfter: FakeProjectFile = JSON.parse(await readFile(path.join(nightShowFolder, "tatolab-project.json"), "utf8"));
+      expect(projectFileAfter.dependencies).toEqual([editedCamera, { ...uneditedCamera, source: path.join(downloadsFolder, "tatolab-camera-0.68.29.zip") }]);
+      expect(projectFileAfter.imports_edited).toEqual(["uuid-of-lobby-wall"]);
       expect(fakeShell.writtenLogLines).toContainEqual(expect.stringMatching(/brought a Marketplace import to the catalog's release before updating its project name=tatolab-camera version=0\.68\.29 /));
+      expect(fakeShell.writtenLogLines).toContainEqual(expect.stringMatching(/left a Marketplace import edited since its copy at its release project=uuid-of-lobby-wall /));
     });
 
     test("an import downloaded from the Marketplace whose catalog version needs a newer runtime shows no update, says why, and its Update is refused before anything downloads", async () => {
@@ -371,7 +383,7 @@ describe("Module manager", () => {
       );
       const whyNot = "Camera runs on runtime 0.69.44 or later, which a newer Tato Studio carries. Update Tato Studio to update it.";
 
-      expect(await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: true }, 3)).toMatchObject({ ok: true, value: [{ folder: "lobby-wall", newer_version_exists: null, check_refused_because: whyNot }] });
+      expect(await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: true }, 3)).toMatchObject({ ok: true, value: [{ folder: "lobby-wall", newer_version_exists: null, check_refused_because: whyNot, marketplace_release_to_update_to: null }] });
       expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall", overwrite_edited_files: true }, 3)).toEqual({ ok: false, refusal: whyNot });
       expect(fakeShell.urlsFetched).not.toContain(CAMERA_PACKAGE_ZIP_URL);
     });

@@ -48,6 +48,7 @@ export function workspaceDependenciesOf<Services>(
             edited_files: listed.edited_files,
             newer_version_exists: listed.newer_version_exists,
             check_refused_because: listed.check_refused_because,
+            marketplace_release_to_update_to: listed.marketplace_release_to_update_to,
             views: viewsTheImportBrings(workspaceViews, listed.dependency.folder),
           }),
         ),

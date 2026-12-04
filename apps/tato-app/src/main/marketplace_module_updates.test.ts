@@ -27,12 +27,16 @@ const CATALOG: PackageCatalogReading = { kind: "read", entries: [entryNamed("pac
 
 /** An import copied from `source`, as the runtime checked its own source: the same `.zip`, so never newer. */
 function listedFrom(source: string): ListedProjectDependency {
-  return { dependency: { project: "uuid-of-camera", folder: "camera", source, version: "9f2c" }, edited_files: [], newer_version_exists: false, check_refused_because: null };
+  return { dependency: { project: "uuid-of-camera", folder: "camera", source, version: "9f2c" }, edited_files: [], newer_version_exists: false, check_refused_because: null, marketplace_release_to_update_to: null };
 }
 
-test("a Marketplace download of an older version than the catalog lists has an update, and one of the catalog's own version has none", () => {
-  expect(checkedAgainstTheMarketplace(listedFrom(`${DOWNLOADS}/tatolab-camera-0.68.97.zip`), CATALOG)).toMatchObject({ newer_version_exists: true, check_refused_because: null });
-  expect(checkedAgainstTheMarketplace(listedFrom(`${DOWNLOADS}/tatolab-camera-0.69.44.zip`), CATALOG)).toMatchObject({ newer_version_exists: false, check_refused_because: null });
+test("a Marketplace download of an older version than the catalog lists has an update carrying the release it takes, and one of the catalog's own version has none", () => {
+  expect(checkedAgainstTheMarketplace(listedFrom(`${DOWNLOADS}/tatolab-camera-0.68.97.zip`), CATALOG)).toMatchObject({
+    newer_version_exists: true,
+    check_refused_because: null,
+    marketplace_release_to_update_to: { catalog_entry_name: "tatolab-camera", title: "tatolab-camera", version_downloaded: "0.68.97", version_listed: "0.69.44" },
+  });
+  expect(checkedAgainstTheMarketplace(listedFrom(`${DOWNLOADS}/tatolab-camera-0.69.44.zip`), CATALOG)).toMatchObject({ newer_version_exists: false, check_refused_because: null, marketplace_release_to_update_to: null });
 });
 
 test("an import from a folder or a local .zip keeps the runtime's own check", () => {
@@ -67,12 +71,13 @@ test("a download of a pre-release version is told back from its file name, and t
   expect(marketplacePackageToUpdateTo(catalog, `${DOWNLOADS}/tatolab-camera-2-0.1.zip`)).toMatchObject({ name: "tatolab-camera-2", version: "0.2" });
 });
 
-test("a Marketplace download whose catalog version needs a newer runtime offers no Update, and says which runtime it needs", () => {
+test("a Marketplace download whose catalog version needs a newer runtime offers no Update and carries no release, so Activity names none, and says which runtime it needs", () => {
   const camera = { ...entryNamed("package", "tatolab-camera", "0.69.44"), title: "Camera", lowest_runtime_version: "0.69.44", newer_runtime_it_needs: "0.69.44" };
   const catalog: PackageCatalogReading = { kind: "read", entries: [camera], unreadable_entry_count: 0 };
   expect(checkedAgainstTheMarketplace(listedFrom(`${DOWNLOADS}/tatolab-camera-0.68.97.zip`), catalog)).toMatchObject({
     newer_version_exists: null,
     check_refused_because: "Camera runs on runtime 0.69.44 or later, which a newer Tato Studio carries. Update Tato Studio to update it.",
+    marketplace_release_to_update_to: null,
   });
   expect(checkedAgainstTheMarketplace(listedFrom(`${DOWNLOADS}/tatolab-camera-0.69.44.zip`), catalog)).toMatchObject({ newer_version_exists: false, check_refused_because: null });
 });

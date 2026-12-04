@@ -14,6 +14,7 @@ const LOBBY_WALL_AND_DOORWAYS: ListedProjectDependency[] = ["lobby-wall", "doorw
   edited_files: [],
   newer_version_exists: null,
   check_refused_because: null,
+  marketplace_release_to_update_to: null,
 }));
 
 async function toolResultTextRecordedIn(fixtureFileName: string): Promise<string> {

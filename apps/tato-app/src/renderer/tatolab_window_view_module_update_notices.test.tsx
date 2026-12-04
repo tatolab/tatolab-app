@@ -34,6 +34,7 @@ describe("the studio's Activity", () => {
     await waitFor(() => expect(activityPhrase.textContent).toBe("Module update available"));
     fireEvent.click(activityPhrase);
     await waitFor(() => expect(document.querySelector('[data-module-update-notice="tatolab-camera"]')).not.toBeNull());
+    expect(document.querySelector("[data-studio-activity-empty]")).toBeNull();
     expect(textOf('[data-module-update-notice="tatolab-camera"]')).toContain("Camera 0.68.29 is out");
     expect(textOf('[data-module-update-notice="tatolab-camera"]')).toContain("This project imports 0.68.12.");
 
@@ -45,11 +46,58 @@ describe("the studio's Activity", () => {
     expect((await backendOverTheMock.listWorkspaceDependencies(true)).find((dependency) => dependency.folder === "camera")?.source).toMatch(/tatolab-camera-0\.68\.29\.zip$/);
   });
 
-  it("says nothing of a project whose imports are all current", async () => {
-    await mountedWindowOverTheMock("state=running");
-    await waitFor(() => expect(document.querySelector("[data-studio-status-bar]")).not.toBeNull());
+  it("says What's new was refused in a line of its own, not as a refused Update", async () => {
+    const pageQuery = "state=running&imports=marketplace_newer";
+    const backendOverTheMock = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams(pageQuery)));
+    await mountedWindowOverTheMock(pageQuery, {
+      listWorkspaceDependencies: (checkForNewer) => backendOverTheMock.listWorkspaceDependencies(checkForNewer),
+      openModuleManagerWindow: async () => {
+        throw "the Marketplace window could not be made";
+      },
+    });
+
+    fireEvent.click(await theActivityPhrase());
+    fireEvent.click(await waitFor(() => document.querySelector<HTMLElement>("[data-module-update-notice-whats-new]") ?? expect.unreachable("no What's new")));
+
+    await waitFor(() => expect(textOf('[data-module-update-notice-refusal="whats_new"]')).toContain("The Marketplace page did not open:"));
+    expect(textOf('[data-module-update-notice-refusal="whats_new"]')).toContain("the Marketplace window could not be made");
+    expect(document.querySelector('[data-module-update-notice-refusal="update"]')).toBeNull();
+  });
+
+  it("reads the notices again once the runtime is running again, after a listing that was refused", async () => {
+    const pageQuery = "state=running&imports=marketplace_newer";
+    const backendOverTheMock = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams(pageQuery)));
+    let isTheListingRefused = true;
+    let listingsRefused = 0;
+    const { backend, showStatusAsTheBackendWould } = await mountedWindowOverTheMock(pageQuery, {
+      listWorkspaceDependencies: async (checkForNewer) => {
+        if (isTheListingRefused) {
+          listingsRefused += 1;
+          throw "list_dependencies failed: no runtime answers";
+        }
+        return backendOverTheMock.listWorkspaceDependencies(checkForNewer);
+      },
+    });
+    const activityPhrase = await theActivityPhrase();
+    await waitFor(() => expect(listingsRefused).toBeGreaterThan(0));
     await new Promise((settled) => setTimeout(settled, 300));
+    expect(activityPhrase.textContent).toBe("Activity");
+
+    isTheListingRefused = false;
+    const runningStatus = await backend.getTatolabStatus();
+    await showStatusAsTheBackendWould({ ...runningStatus, runtime_state: "not_running" });
+    await showStatusAsTheBackendWould(runningStatus);
+
+    await waitFor(() => expect(activityPhrase.textContent).toBe("Module update available"));
+  });
+
+  it("says nothing of a project whose imports are all current, its Activity saying only that nothing is under way", async () => {
+    await mountedWindowOverTheMock("state=running");
+    const activityPhrase = await theActivityPhrase();
+    await new Promise((settled) => setTimeout(settled, 300));
+    expect(activityPhrase.textContent).toBe("Activity");
+    fireEvent.click(activityPhrase);
+    await waitFor(() => expect(textOf("[data-studio-activity-empty]")).toBe("Nothing is under way."));
     expect(document.querySelector("[data-module-update-notice]")).toBeNull();
-    expect(document.querySelector("[data-studio-status-bar-activity]")).toBeNull();
   });
 });

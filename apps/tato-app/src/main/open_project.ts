@@ -43,9 +43,8 @@ import {
   summarizeTheProject,
   updateDependency,
 } from "./runtime_operations.js";
-import { PackageCatalog, ProjectDialogs, RecentProjects, StudioWindows, thenAStatusRound, ThisMachinesFolders } from "./studio_runtime.js";
-import { catalogForTheRuntime } from "./catalog_for_the_runtime.js";
-import { marketplacePackageToUpdateTo } from "./marketplace_module_updates.js";
+import { ProjectDialogs, RecentProjects, StudioWindows, thenAStatusRound, ThisMachinesFolders } from "./studio_runtime.js";
+import { catalogForTheRuntime, catalogsDownloadToUpdateTo } from "./catalog_for_the_runtime.js";
 import { isAMarketplaceDownload } from "@tatolab/tato-app-view-sdk/marketplace_modules";
 import type { RuntimeControl } from "./tatolab_runtime_control_operation_call.js";
 import { importFolderInsideTheWorkspace, PROJECT_IMPORTS_FOLDER } from "./workspace_dependencies.js";
@@ -467,29 +466,46 @@ export const openRecentProject = Effect.fn("openRecentProject")(function* (folde
 
 /**
  * Each import of the project in `folder` downloaded from the Marketplace at a release the catalog has moved on from, copied again from the catalog's current
- * download, which the runtime answering runs; an import whose current release needs a newer runtime is left as it is. Copying it again from scratch would copy
- * the same old download. A catalog that does not read, or a download or copy refused, is logged and leaves that import to the copy from scratch.
+ * download, which the runtime answering runs; copying it again from scratch would copy the same old download. An import with files edited since its copy is
+ * left as it is, as the copy from scratch leaves it, and so is one whose current release needs a newer runtime. A catalog that does not read, or a download or
+ * copy refused, is logged and leaves that import to the copy from scratch.
  */
 const marketplaceImportsBroughtToTheCatalogsRelease = Effect.fn("marketplaceImportsBroughtToTheCatalogsRelease")(function* (folder: string) {
   const marketplaceImports = (yield* listDependencies(folder, false)).filter((listed) => isAMarketplaceDownload(listed.dependency.source));
   if (marketplaceImports.length === 0) return;
   const catalog = yield* catalogForTheRuntime();
+  if (catalog.kind === "not_read") {
+    yield* Effect.logWarning("left the project's Marketplace imports at their releases; the catalog did not read").pipe(Effect.annotateLogs({ project_folder: folder, because: catalog.because }));
+    return;
+  }
   for (const listed of marketplaceImports) {
-    const entry = marketplacePackageToUpdateTo(catalog, listed.dependency.source);
-    if (entry === null || entry.newer_runtime_it_needs !== null) continue;
-    yield* PackageCatalog.use((packageCatalog) => packageCatalog.downloadTheZipOf(entry, null)).pipe(
-      Effect.flatMap((zipPath) => updateDependency(folder, listed.dependency.project, true, zipPath)),
-      Effect.flatMap(() => Effect.logInfo("brought a Marketplace import to the catalog's release before updating its project").pipe(Effect.annotateLogs({ name: entry.name, version: entry.version, project_folder: folder }))),
-      Effect.catch((failure) => Effect.logWarning("left a Marketplace import at its release; the project's update copies it again as it was").pipe(Effect.annotateLogs({ name: entry.name, project_folder: folder, because: "words" in failure ? failure.words : String(failure) }))),
+    if (listed.edited_files.length > 0) {
+      yield* Effect.logInfo("left a Marketplace import edited since its copy at its release").pipe(Effect.annotateLogs({ project: listed.dependency.project, source: listed.dependency.source, project_folder: folder }));
+      continue;
+    }
+    yield* catalogsDownloadToUpdateTo(catalog, listed).pipe(
+      Effect.flatMap((download) =>
+        download === null
+          ? Effect.void
+          : updateDependency(folder, listed.dependency.project, false, download.zipPath).pipe(
+              Effect.flatMap((update) =>
+                update.kind === "updated"
+                  ? Effect.logInfo("brought a Marketplace import to the catalog's release before updating its project").pipe(Effect.annotateLogs({ name: download.entry.name, version: download.entry.version, project_folder: folder }))
+                  : Effect.logInfo("left a Marketplace import edited since its copy at its release").pipe(Effect.annotateLogs({ project: listed.dependency.project, source: listed.dependency.source, project_folder: folder })),
+              ),
+            ),
+      ),
+      Effect.catchTag("ModuleNeedsANewerRuntime", (needed) => Effect.logDebug("left a Marketplace import at its release").pipe(Effect.annotateLogs({ project: listed.dependency.project, project_folder: folder, because: needed.words }))),
+      Effect.catch((failure) => Effect.logWarning("left a Marketplace import at its release; the project's update copies it again as it was").pipe(Effect.annotateLogs({ project: listed.dependency.project, project_folder: folder, because: failure.words }))),
     );
   }
 });
 
 /**
- * `folder`, one of the recent projects, brought to the runtime answering from scratch, then opened as `openRecentProject` opens it: its Marketplace imports
- * brought to the catalog's current release first, its imports copied again, its
- * first-party packages moved to the runtime's version, its `.venv` made again, and, when `removeUnrecordedImportFolders`, each folder under `imports/` its file
- * records no import in moved to the Trash. Refused with no window opened in the runtime's words when the update or a stream of the project failed.
+ * `folder`, one of the recent projects, brought to the runtime answering from scratch, then opened as `openRecentProject` opens it: its Marketplace imports not
+ * edited since their copy brought to the catalog's current release first, its imports copied again, its first-party packages moved to the runtime's version, its
+ * `.venv` made again, and, when `removeUnrecordedImportFolders`, each folder under `imports/` its file records no import in moved to the Trash. Refused with no
+ * window opened in the runtime's words when the update or a stream of the project failed.
  */
 export const updateAndOpenRecentProject = Effect.fn("updateAndOpenRecentProject")(function* (folder: string, removeUnrecordedImportFolders: boolean) {
   yield* oneOfTheRecentFolders(folder);
