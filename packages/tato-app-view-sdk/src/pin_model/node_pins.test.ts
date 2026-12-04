@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { nodePinCodeName, nodePinLabel, nodePinRowKey, pinGroupCountWords, readableName, pinGroupElementWords, nodePinsShown, openBundlesOfTheMetadata, openBundlesWith, pinEndOfTheRowKey, rowKeyOfTheLinkEnd, type NodePin } from "./node_pins.js";
+import { nodePinCodeName, nodePinLabel, nodePinRowKey, pinGroupAdditionWords, pinGroupCountWords, readableName, pinGroupElementWords, nodePinsShown, openBundlesOfTheMetadata, openBundlesWith, pinEndOfTheRowKey, rowKeyOfTheLinkEnd, type NodePin } from "./node_pins.js";
 
 function aPin(name: string, member: string | null, bundle: NodePin["bundle"] = null): NodePin {
   return { name, member, pin: null, description: null, annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, bundle, slot: null };
@@ -38,17 +38,19 @@ test("the bundles a node keeps open are read from its metadata by side, a list o
   expect(openBundlesWith(opened, "input", "tone", false)).toEqual({ inputs: ["levels"], outputs: [] });
 });
 
-test("an element of a pin group is titled by its group's name made one, capitalised, its underscores spaces, counted from 1", () => {
-  expect(pinGroupElementWords({ group: "layers", slot: 1 })).toBe("Layer 2");
-  expect(pinGroupElementWords({ group: "video_in", slot: 0 })).toBe("Video in 1");
-  expect(pinGroupElementWords({ group: "glass", slot: 2 })).toBe("Glass 3");
+test("an element of a pin group is titled Item and its number counted from 1, whatever its group", () => {
+  expect(pinGroupElementWords({ slot: 1 })).toBe("Item 2");
+  expect(pinGroupElementWords({ slot: 0 })).toBe("Item 1");
 });
 
-test("a pin group's count in words names the group, made one for a single element", () => {
-  expect(pinGroupCountWords("layers", 4)).toBe("4 layers");
-  expect(pinGroupCountWords("layers", 1)).toBe("1 layer");
-  expect(pinGroupCountWords("video_in", 2)).toBe("2 video ins");
-  expect(pinGroupCountWords("video_in", 1)).toBe("1 video in");
+test("a pin group's count in words reads the same for every group", () => {
+  expect(pinGroupCountWords(0)).toBe("No items");
+  expect(pinGroupCountWords(1)).toBe("1 item");
+  expect(pinGroupCountWords(4)).toBe("4 items");
+});
+
+test("adding to a pin group names the group in words", () => {
+  expect(pinGroupAdditionWords("video_in")).toBe("Add an item to Video in");
 });
 
 test("a name from a node's code reads as words, its first letter capital and its abbreviations in capitals", () => {

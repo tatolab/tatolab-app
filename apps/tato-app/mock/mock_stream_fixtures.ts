@@ -116,6 +116,8 @@ export interface MockGraphPort {
   takes_a_wire?: boolean;
   /** The slot of a pin group it is in, as `graph` serves it; absent on a port of no group. */
   pin_group_slot?: NonNullable<StreamGraphPort["pin_group_slot"]>;
+  /** On the input that counts a pin group's slots, the group, as `graph` marks it; absent on every other port. */
+  counts_the_pin_group?: string;
 }
 
 /** What one member of a bundle input reads while unlinked and where that comes from, and the default it reads while none is set. */

@@ -5,7 +5,7 @@ import { Fragment, memo, useContext, useLayoutEffect, useMemo, useRef, useState,
 import { inputAddressKey, type InputAddress } from "../../pin_model/node_inputs";
 import { nodeOfABody, takesAControl } from "../../pin_model/controlled_inputs";
 import { freeConversionWords } from "../../pin_model/node_input_link";
-import { elementSlotOfThePin, nodePinCodeName, nodePinLabel, nodePinRowKey, nodePinRows, nodePinsShown, nodePinWordsBesideItsSlot, pinGroupElementWords, readableName, type NodePin, type NodePinRow } from "../../pin_model/node_pins";
+import { elementSlotOfThePin, nodePinCodeName, nodePinLabel, nodePinRowKey, nodePinRows, nodePinsShown, nodePinWordsBesideItsSlot, pinGroupAdditionWords, pinGroupCountWords, pinGroupElementWords, readableName, type NodePin, type NodePinRow } from "../../pin_model/node_pins";
 import { arrayElementMenuItems, type NodeGraphArrayEdit } from "../../pin_model/array_edits";
 import { IconButtonMenu, MenuItem } from "../menus";
 import { valueWords, wordsOfAValueOfNoType } from "../../pin_model/value_words";
@@ -229,6 +229,15 @@ function takesASocket(pin: Pick<NodePin, "takes_a_wire">): boolean {
   return pin.takes_a_wire;
 }
 
+/** How deep a row sits on a card: a pin's own, an array's item, or a pin of an item of more than one pin. */
+type NodeGraphRowDepth = 0 | 1 | 2;
+
+/** An item of an array that holds one pin, drawn as that pin's row: the item's title in place of the pin's name, and its menu. */
+interface NodeGraphElementOfOnePin {
+  readonly title: string;
+  readonly menu: ReactNode;
+}
+
 /** One element of a pin group's array on a card: its index and its rows. */
 interface NodeGraphPinGroupElementRows {
   readonly slot: number;
@@ -282,7 +291,7 @@ const NODE_GRAPH_ROW_BUTTON_CLASS_NAMES = cn("nodrag flex size-4 shrink-0 items-
 
 /** The button on a pin group's row that adds an element after its last, as one Undo step; the card draws what the runtime then serves. */
 function NodeGraphPinGroupAddButton({ group, elementCount, onEdited }: { group: string; elementCount: number; onEdited: (edit: NodeGraphArrayEdit) => void }) {
-  const words = `Add ${pinGroupElementWords({ group, slot: elementCount })}`;
+  const words = pinGroupAdditionWords(group);
   return (
     <button type="button" className={NODE_GRAPH_ROW_BUTTON_CLASS_NAMES} aria-label={words} title={words} disabled={elementCount >= MOST_ELEMENTS_OF_A_PIN_GROUP} onClick={() => onEdited({ kind: "add" })} data-node-graph-add-slot={group}>
       <Plus className="size-3" strokeWidth={2} aria-hidden />
@@ -292,9 +301,9 @@ function NodeGraphPinGroupAddButton({ group, elementCount, onEdited }: { group: 
 
 /** The menu of an element of a pin group, which removes, duplicates or moves it, each as one Undo step. */
 function NodeGraphPinGroupElementMenu({ group, slot, elementCount, onEdited }: { group: string; slot: number; elementCount: number; onEdited: (edit: NodeGraphArrayEdit) => void }) {
-  const title = pinGroupElementWords({ group, slot });
+  const title = pinGroupElementWords({ slot });
   return (
-    <span className="nodrag flex" data-node-graph-element-menu={title}>
+    <span className="nodrag flex" data-node-graph-element-menu={title} data-node-graph-element-group={group}>
       <IconButtonMenu icon={Ellipsis} label={`More for ${title}`} size="compact">
         {arrayElementMenuItems(slot, elementCount, MOST_ELEMENTS_OF_A_PIN_GROUP).map((item) => (
           <MenuItem key={item.name} isDisabled={item.disabled} onChosen={() => onEdited(item.edit)} data-node-graph-element-edit={item.name}>
@@ -351,8 +360,9 @@ function NodeGraphCardHeaderAndPinRows({
       .map((row) => <Fragment key={`${row.side}:${nodePinRowKey(row.node_pin)}`}>{socketOfThePin(row.side, row.node_pin, false, true)}</Fragment>);
   // An input's row is two cells, its name and its field, as Unreal's Blueprint node lays them; on the card's grid they are
   // its first two columns, so every name and every field line up. A control too wide to sit beside its name goes under it.
-  // In an array's element the row has no grid to share, so its field sits at its end.
-  const pinRow = (row: NodePinRow, isInAnElement: boolean) => {
+  // In an array the rows keep the card's grid, each level of it indented, so its items' fields line up with every other
+  // field; an item of one pin is that pin's row under the item's title, with its menu after the field.
+  const pinRow = (row: NodePinRow, depth: NodeGraphRowDepth, asTheElement: NodeGraphElementOfOnePin | null = null) => {
     const pin = row.node_pin;
     const key = `${row.side}:${nodePinRowKey(pin)}`;
     const rowAttributes = {
@@ -364,8 +374,9 @@ function NodeGraphCardHeaderAndPinRows({
     };
     const rowElement =
       row.side === "output" ? (
-        <div className={cn("relative col-start-4 flex items-center justify-end py-0.5 pr-3 text-2xs text-fg-2", pin.member !== null && "pr-6", isInAnElement && "pr-8")} {...rowAttributes}>
-          <NodeGraphPinName side="output" pin={pin} />
+        <div className={cn("relative col-start-4 flex items-center justify-end gap-1 py-0.5 pr-3 text-2xs text-fg-2", pin.member !== null && "pr-6", depth === 1 && "pr-6", depth === 2 && "pr-9")} {...rowAttributes}>
+          {asTheElement?.menu}
+          <NodeGraphPinName side="output" pin={pin} shownName={asTheElement?.title} />
           {pin.bundle !== null && beforeABundlesName("output", pin)}
           <NodeGraphFreeConversionWordsForAScreenReader pin={pin} />
           <NodeGraphLinkWarningMark pin={pin} />
@@ -374,9 +385,9 @@ function NodeGraphCardHeaderAndPinRows({
       ) : (
         <div
           className={cn(
-            "relative items-center gap-x-2 gap-y-1 py-0.5 pl-3 text-2xs text-fg-2",
-            isInAnElement ? "flex pr-3 pl-8" : "col-span-2 col-start-1 grid grid-cols-subgrid",
-            pin.member !== null && "pl-6",
+            "relative col-span-2 col-start-1 grid grid-cols-subgrid items-center gap-x-2 gap-y-1 py-0.5 pl-3 text-2xs text-fg-2",
+            (pin.member !== null || depth === 1) && "pl-6",
+            depth === 2 && "pl-9",
           )}
           data-node-graph-input-pill={pin.value_address === null ? undefined : pin.name}
           data-pin-type={pin.value_address === null ? undefined : pinTypeKey(pin.pin)}
@@ -384,15 +395,16 @@ function NodeGraphCardHeaderAndPinRows({
         >
           <span className="flex min-w-0 items-center self-center" data-node-graph-input-name-cell>
             {pin.bundle !== null && beforeABundlesName("input", pin)}
-            <NodeGraphPinName side="input" pin={pin} />
+            <NodeGraphPinName side="input" pin={pin} shownName={asTheElement?.title} />
             <NodeGraphFreeConversionWordsForAScreenReader pin={pin} />
             <NodeGraphLinkWarningMark pin={pin} />
           </span>
           <span
-            className={cn("flex min-w-0 items-center justify-end empty:hidden has-[[data-stacks-under-its-name]]:col-span-full", isInAnElement ? "ml-auto" : "col-start-2")}
+            className="col-start-2 flex min-w-0 items-center justify-end gap-1 empty:hidden has-[[data-stacks-under-its-name]]:col-span-full"
             data-node-graph-input-field-cell
           >
             <NodeGraphInputValueOfTheRow pin={pin} />
+            {asTheElement?.menu}
           </span>
           {takesASocket(pin) && socketOfThePin("input", pin, true, false)}
         </div>
@@ -429,49 +441,73 @@ function NodeGraphCardHeaderAndPinRows({
         // card keeps within its widest and a label too long for it ends in an ellipsis.
         <div className="grid grid-flow-row-dense grid-cols-[minmax(0,max-content)_minmax(72px,max-content)_minmax(12px,1fr)_minmax(0,max-content)] items-start" style={{ paddingBlock: NODE_GRAPH_CARD_PIN_ROWS_PADDING }} data-node-graph-pin-rows>
           {nodeGraphCardRowsInTurn(rows).map((inTurn, index, allInTurn) => {
-            if (inTurn.kind === "row") return pinRow(inTurn.row, false);
+            if (inTurn.kind === "row") return pinRow(inTurn.row, 0);
             // A group whose slots hold pins on both sides draws an array on each; its buttons sit on the first only.
             const isTheGroupsFirstArray = !allInTurn.slice(0, index).some((earlier) => earlier.kind === "array" && earlier.group === inTurn.group);
             const side = inTurn.side;
             const arrayKey = `array:${side}:${inTurn.group}`;
             const allRows = inTurn.elements.flatMap((element) => element.rows);
             const count = new Set(allInTurn.flatMap((other) => (other.kind === "array" && other.group === inTurn.group ? other.elements.map((element) => element.slot) : []))).size;
+            const isInput = side === "input";
+            // An array's row reads as any pin's: its name where every name is, the words of its count where a field is, then
+            // its add button and the chevron that folds it; its items sit a level in, under it.
+            const arrayRow = (
+              <div
+                className={cn("relative items-center gap-x-2 py-0.5 text-2xs text-fg-2", isInput ? "col-span-2 grid grid-cols-subgrid pl-3" : "flex justify-end gap-1 pr-3")}
+                style={{ minHeight: NODE_GRAPH_PIN_ROW_HEIGHT }}
+                data-node-graph-array-row={inTurn.group}
+                data-node-graph-sockets-meet={isFolded(arrayKey) || undefined}
+              >
+                {!isInput && <span className="text-fg-3 tabular-nums" data-node-graph-array-count={inTurn.group}>{pinGroupCountWords(count)}</span>}
+                <span className={cn("truncate", !isInput && "order-last")}>{readableName(inTurn.group)}</span>
+                <span className={cn("flex min-w-0 items-center justify-end gap-1", !isInput && "contents")}>
+                  {isInput && <span className="truncate text-fg-3 tabular-nums" data-node-graph-array-count={inTurn.group}>{pinGroupCountWords(count)}</span>}
+                  {isTheGroupsFirstArray && afterAnArraysName(inTurn.group, count)}
+                  {inTurn.elements.length > 0 ? (
+                    <NodeGraphFoldButton words={readableName(inTurn.group)} isOpen={!isFolded(arrayKey)} onFolded={() => fold(arrayKey)} data-node-graph-array-fold={inTurn.group} />
+                  ) : (
+                    // An array of no items has nothing to fold; the chevron's room stays, so its add button lines up with every other array's.
+                    <span aria-hidden className="size-4 shrink-0" />
+                  )}
+                </span>
+                {inTurn.count !== null && takesASocket(inTurn.count.node_pin) && socketOfThePin(inTurn.count.side, inTurn.count.node_pin, true, true)}
+                {isFolded(arrayKey) && socketsMeetingTheRow(allRows)}
+              </div>
+            );
             return (
-              <div key={arrayKey} className={cn("flex flex-col", side === "input" ? "col-span-2 col-start-1" : "col-start-4")} data-node-graph-array={inTurn.group} data-node-graph-array-side={side}>
-                <div className="relative flex items-center gap-1 px-3 py-0.5 text-2xs font-medium text-fg" style={{ minHeight: NODE_GRAPH_PIN_ROW_HEIGHT }} data-node-graph-sockets-meet={isFolded(arrayKey) || undefined}>
-                  <NodeGraphFoldButton words={readableName(inTurn.group)} isOpen={!isFolded(arrayKey)} onFolded={() => fold(arrayKey)} data-node-graph-array-fold={inTurn.group} />
-                  <span className="truncate">{readableName(inTurn.group)}</span>
-                  <span className="font-normal text-fg-3 tabular-nums" data-node-graph-array-count={inTurn.group}>
-                    {count}
-                  </span>
-                  <span className="ml-auto flex">{isTheGroupsFirstArray && afterAnArraysName(inTurn.group, count)}</span>
-                  {inTurn.count !== null && takesASocket(inTurn.count.node_pin) && socketOfThePin(inTurn.count.side, inTurn.count.node_pin, true, true)}
-                  {isFolded(arrayKey) && socketsMeetingTheRow(allRows)}
-                </div>
-                {!isFolded(arrayKey) && inTurn.elements.length > 0 && (
-                  <div className="relative flex flex-col py-0.5 before:absolute before:inset-x-1.5 before:inset-y-0 before:rounded-md before:bg-well">
-                    {inTurn.elements.map((element) => {
-                      const title = pinGroupElementWords({ group: inTurn.group, slot: element.slot });
-                      const elementKey = `${arrayKey}:${element.slot}`;
+              <div key={arrayKey} className={cn(isInput ? "col-span-2 col-start-1 grid grid-cols-subgrid" : "col-start-4 flex flex-col")} data-node-graph-array={inTurn.group} data-node-graph-array-side={side}>
+                {arrayRow}
+                {!isFolded(arrayKey) &&
+                  inTurn.elements.map((element) => {
+                    const title = pinGroupElementWords(element);
+                    const elementKey = `${arrayKey}:${element.slot}`;
+                    const menu = isTheGroupsFirstArray ? anElementsMenu(inTurn.group, element.slot, count) : null;
+                    const [onlyRow] = element.rows;
+                    if (element.rows.length === 1 && onlyRow !== undefined) {
                       return (
-                        <Fragment key={elementKey}>
-                          <div
-                            className="relative flex items-center gap-1 py-0.5 pr-3 pl-4 text-2xs font-medium text-fg"
-                            style={{ minHeight: NODE_GRAPH_PIN_ROW_HEIGHT }}
-                            data-node-graph-element={title}
-                            data-node-graph-sockets-meet={isFolded(elementKey) || undefined}
-                          >
-                            <NodeGraphFoldButton words={title} isOpen={!isFolded(elementKey)} onFolded={() => fold(elementKey)} data-node-graph-element-fold={title} />
-                            <span className="truncate">{title}</span>
-                            <span className="ml-auto flex">{isTheGroupsFirstArray && anElementsMenu(inTurn.group, element.slot, count)}</span>
-                            {isFolded(elementKey) && socketsMeetingTheRow(element.rows)}
-                          </div>
-                          {!isFolded(elementKey) && element.rows.map((row) => pinRow(row, true))}
-                        </Fragment>
+                        <div key={elementKey} className={cn(isInput ? "col-span-2 grid grid-cols-subgrid" : "flex flex-col")} data-node-graph-element={title}>
+                          {pinRow(onlyRow, 1, { title, menu })}
+                        </div>
                       );
-                    })}
-                  </div>
-                )}
+                    }
+                    return (
+                      <div key={elementKey} className={cn(isInput ? "col-span-2 grid grid-cols-subgrid" : "flex flex-col")} data-node-graph-element={title}>
+                        <div
+                          className={cn("relative items-center gap-x-2 py-0.5 text-2xs text-fg-2", isInput ? "col-span-2 grid grid-cols-subgrid pl-6" : "flex justify-end gap-1 pr-6")}
+                          style={{ minHeight: NODE_GRAPH_PIN_ROW_HEIGHT }}
+                          data-node-graph-sockets-meet={isFolded(elementKey) || undefined}
+                        >
+                          <span className={cn("truncate", !isInput && "order-last")}>{title}</span>
+                          <span className={cn("flex min-w-0 items-center justify-end gap-1", !isInput && "contents")}>
+                            {menu}
+                            <NodeGraphFoldButton words={title} isOpen={!isFolded(elementKey)} onFolded={() => fold(elementKey)} data-node-graph-element-fold={title} />
+                          </span>
+                          {isFolded(elementKey) && socketsMeetingTheRow(element.rows)}
+                        </div>
+                        {!isFolded(elementKey) && element.rows.map((row) => pinRow(row, 2))}
+                      </div>
+                    );
+                  })}
               </div>
             );
           })}
@@ -481,23 +517,23 @@ function NodeGraphCardHeaderAndPinRows({
   );
 }
 
-/** The chevron leading a pin group's row or one of its elements', which folds its rows away. */
+/** The chevron at the end of a pin group's row or one of its items', which folds its rows away. */
 function NodeGraphFoldButton({ words, isOpen, onFolded, ...dataAttributes }: { words: string; isOpen: boolean; onFolded: () => void } & Record<`data-${string}`, string>) {
   return (
-    <button type="button" className={cn(NODE_GRAPH_ROW_BUTTON_CLASS_NAMES, "-ml-1")} aria-label={words} aria-expanded={isOpen} onClick={onFolded} {...dataAttributes}>
+    <button type="button" className={NODE_GRAPH_ROW_BUTTON_CLASS_NAMES} aria-label={words} aria-expanded={isOpen} onClick={onFolded} {...dataAttributes}>
       {isOpen ? <ChevronDown className="size-3" strokeWidth={2} aria-hidden /> : <ChevronRight className="size-3" strokeWidth={2} aria-hidden />}
     </button>
   );
 }
 
 /** A pin's label on its row, ending in an ellipsis where the card has no room for all of it; its card says it whole. */
-function NodeGraphPinName({ side, pin }: { side: "input" | "output"; pin: NodePin }) {
+function NodeGraphPinName({ side, pin, shownName }: { side: "input" | "output"; pin: NodePin; shownName?: string | undefined }) {
   return (
     <span
       className={cn("truncate", side === "output" && "text-right")}
       {...(side === "input" ? { "data-node-graph-input-pin": nodePinRowKey(pin) } : { "data-node-graph-output-pin": nodePinRowKey(pin) })}
     >
-      {nodePinLabel(pin)}
+      {shownName ?? nodePinLabel(pin)}
     </span>
   );
 }

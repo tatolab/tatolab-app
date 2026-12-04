@@ -64,19 +64,21 @@ function bundleOfThePin(whole: Pick<NodePin, "name" | "pin">, openNames: readonl
 }
 
 /**
- * Where `port` stands in its node type's pin group, as the runtime serves it: a pin of one of the group's elements, or, on an
- * input of no element named after one of the groups `described`, its node type's description, names, or after a group one of
- * `groupsOfTheNode`, the groups the node's served elements belong to, that group's count input; `null` on a port of no group.
- * The node's own elements name its groups while no description lists them, as while its node type is read from source.
+ * Where `port` stands in its node type's pin group, as the runtime serves it: a pin of one of the group's elements, or the
+ * count input of the group it marks as counted. A runtime that marks no count leaves it to the input's name: one named after
+ * one of the groups `described`, its node type's description, names, or after one of `groupsOfTheNode`, the groups the node's
+ * served elements belong to, is that group's count input; `null` on a port of no group.
  */
 function slotOfThePort(
   described: Pick<NodeTypeDescription, "pin_groups"> | undefined,
-  port: Pick<StreamGraphPort, "name" | "pin_group_slot">,
+  port: Pick<StreamGraphPort, "name" | "pin_group_slot" | "counts_the_pin_group">,
   isAnInput: boolean,
   groupsOfTheNode: ReadonlySet<string> = new Set(),
 ): NodePinSlot | null {
   const served = port.pin_group_slot;
   if (served !== undefined && served !== null) return { kind: "element", group: served.group, slot: served.slot, pin: served.pin };
+  const counted = port.counts_the_pin_group;
+  if (isAnInput && counted !== undefined && counted !== null) return { kind: "count", group: counted };
   const isAGroupsName = groupsOfTheNode.has(port.name) || described?.pin_groups?.some((group) => group.name === port.name) === true;
   return isAnInput && isAGroupsName ? { kind: "count", group: port.name } : null;
 }

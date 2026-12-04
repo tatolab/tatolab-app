@@ -66,7 +66,7 @@ function partOfTheRecordedResponse(recording: string, responseText: string, part
 }
 
 /** The `result` a recorded response holds, read by the runtime client's checker as the contract type `typeName`. */
-function recordedResultOfTheContractType<TypeName extends ControlContractComponentName>(recording: string, responseText: string, typeName: TypeName): ControlContractComponents[TypeName] {
+export function recordedResultOfTheContractType<TypeName extends ControlContractComponentName>(recording: string, responseText: string, typeName: TypeName): ControlContractComponents[TypeName] {
   const recorded = readControlContractValue(typeName, partOfTheRecordedResponse(recording, responseText, "result"));
   if (!recorded.read) throw new MockRecordingUnreadable(`the recording ${recording} does not read: ${describeTheContractIssues(recorded.issues, typeName)}`);
   return recorded.value;
@@ -421,7 +421,7 @@ function standInCompositor(): MockGraphNode {
     config: {},
     pins: saved,
     input_defaults: {},
-    input_ports: [...described.inputs.map((port) => inputOf(port, port.name, null)), inputOf(countInput, "layers", null), ...slotInputs],
+    input_ports: [...described.inputs.map((port) => inputOf(port, port.name, null)), { ...inputOf(countInput, "layers", null), counts_the_pin_group: "layers" }, ...slotInputs],
     output_ports: described.outputs.map((port) => ({ name: port.name, family: mockFamilyOfThePort(port), stream_facts: null, values_checked: null, pin: exactPinOfTheDeclaredPort(port), value_read: null })),
     studio: { ...NODE_STUDIO_FIELDS_NONE_SET },
   };

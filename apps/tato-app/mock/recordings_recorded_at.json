@@ -41,6 +41,9 @@
   "every-pin-kind-transact-refusal-for-words-as-a-float-value": {
     "contract_version": 6
   },
+  "lower-third-describe-browser-source-result": {
+    "contract_version": 6
+  },
   "pipewire-machine-list-audio-capture-devices-result": {
     "contract_version": 5
   },
