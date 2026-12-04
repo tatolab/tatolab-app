@@ -22,6 +22,7 @@ import { CoreViewFrame } from "../shared/core_view_page";
 import { RefusalOfTheLatestAskBar, useRefusalOfTheLatestAsk } from "../shared/refusal_of_the_latest_ask";
 import { useRowExpansionKeptInSettings } from "../shared/row_expansion_kept_in_settings";
 import { nodesTheSelectionHolds } from "../shared/nodes_of_the_selection";
+import { nameTheRenamedNodeTook } from "../shared/stream_graph_edits";
 import {
   doesTheFilterListEveryNode,
   doTheNodesHideTheirPins,
@@ -95,11 +96,13 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
   const editTheNodes = (edit: OutlinerNodeEdit, actedOn: OutlinerNodesActedOn | null) => {
     const editing = outlinerNodeEdits(edit, actedOn, streamGraphs);
     if (editing.kind === "cannot_edit" || actedOn === null) return;
-    void sendTheGesture(editing.actions).then((answer) => {
-      if (answer !== "applied" || openProject?.kind !== "read") return;
-      // As the Stream graph's own delete does, the stream is selected once its nodes are gone; a renamed node stays selected by its new name.
+    void sendTheGesture(editing.actions, [], (appliedOperations) => {
+      if (openProject?.kind !== "read") return;
+      // As the Stream graph's own delete does, the stream is selected once its nodes are gone; a renamed node stays selected by the name the runtime cast.
       if (edit.kind === "delete") void connection.select({ kind: "stream", stream: actedOn.stream, project_folder: openProject.open_project.project.folder });
-      if (edit.kind === "rename") void connection.select({ kind: "node", stream: actedOn.stream, node: edit.name });
+      const renamed = editing.actions[0];
+      if (edit.kind === "rename" && renamed?.operation === "rename_node")
+        void connection.select({ kind: "node", stream: actedOn.stream, node: nameTheRenamedNodeTook(appliedOperations, renamed.node, edit.name) });
     });
   };
   const answerTheNodeShortcut = (keyboardEvent: KeyboardEvent<HTMLDivElement>) => {

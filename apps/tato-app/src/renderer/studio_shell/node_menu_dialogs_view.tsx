@@ -5,7 +5,8 @@ import type { JsonValue, StreamGraph, StreamGraphAction, StreamGraphReading } fr
 import { nodeTitle } from "@tatolab/tato-app-core-views/shared/node_words";
 import { streamGraphEditRefusalOf, streamGraphGestureSent } from "@tatolab/tato-app-core-views/shared/stream_graph_edit_sending";
 import { streamGraphLevelAtTheSubgraphIds } from "@tatolab/tato-app-core-views/shared/stream_graph_levels";
-import { nameTheRenamedNodeTook, nodeDeletionQuestion, nodeNameRefusal, nodeNoLongerInTheGraphWords, RENAME_NODE_FORM_WORDS } from "../presentation/stream_menu_presentation";
+import { nameTheRenamedNodeTook } from "@tatolab/tato-app-core-views/shared/stream_graph_edits";
+import { nodeDeletionQuestion, nodeNameRefusal, nodeNoLongerInTheGraphWords, RENAME_NODE_FORM_WORDS } from "../presentation/stream_menu_presentation";
 import type { StudioSelection, StudioViewHostServices } from "../view_host/studio_view_contract";
 import { NameFormDialog } from "./name_form_dialog_view";
 import type { NodeMenuQuestion } from "./studio_window_model";

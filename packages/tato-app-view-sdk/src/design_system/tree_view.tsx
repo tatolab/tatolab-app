@@ -335,7 +335,7 @@ export function TreeView({
     );
     if (rightClickChoices === null) return rowElement;
     return (
-      <RightClickMenu key={row.row_id} label={`${row.label}: what to do`} choices={rightClickChoices} returnsFocusToTheRowOnClosing={onRenameEnded === undefined}>
+      <RightClickMenu key={row.row_id} label={`${row.label}: what to do`} choices={rightClickChoices} returnsFocusToTheRowOnClosing={row.row_id !== renamingRowId}>
         {rowElement}
       </RightClickMenu>
     );

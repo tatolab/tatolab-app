@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ListedStream, OpenProject, StreamCondition, StreamGraphNode, StreamGraphNodeKind, StreamGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ListedStream, OpenProject, StreamCondition, StreamGraphNode, StreamGraphNodeKind, StreamGraphReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { aGraphNode, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
 import { doTheNodesHideTheirPins, groupOfTheSelectedNodes, nodesTheRowActsOn, outlinerNodeEdits, outlinerRowIdsOfTheSelection, outlinerTreeOfTheProject, selectionAfterTheOutlinerPick, streamsTheOutlinerShows, type OutlinerFilter } from "./outliner_tree_of_the_project";
 
@@ -325,7 +325,7 @@ describe("selecting nodes together in the outliner", () => {
   });
 
   it("acts on every node selected with the row right-clicked, or on its node alone when it isn't selected", () => {
-    const twoSelected = { kind: "nodes", stream: "lobby_wall-id", nodes: ["display", "stray"] } as const;
+    const twoSelected: StudioSelection = { kind: "nodes", stream: "lobby_wall-id", nodes: ["display", "stray"] };
     expect(nodesTheRowActsOn(twoSelected, { stream: "lobby_wall-id", node: "stray" })).toEqual({ stream: "lobby_wall-id", nodes: ["display", "stray"] });
     expect(nodesTheRowActsOn(twoSelected, { stream: "lobby_wall-id", node: "Halftone" })).toEqual({ stream: "lobby_wall-id", nodes: ["Halftone"] });
     expect(nodesTheRowActsOn(null, { stream: "lobby_wall-id", node: "Halftone" })).toEqual({ stream: "lobby_wall-id", nodes: ["Halftone"] });
