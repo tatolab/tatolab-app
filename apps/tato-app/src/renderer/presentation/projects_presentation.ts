@@ -233,7 +233,7 @@ function importFoldersInWords(folders: readonly string[]): string {
   return new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(folders.map((folder) => `imports/${folder}`));
 }
 
-/** What the Projects window asks before it updates and opens the project `name`: both versions, what updating does, its Marketplace modules not edited by hand brought to their current release among it where the Marketplace can be reached, and the folders it moves to the Trash. */
+/** What the Projects window asks before it updates and opens the project `name`: both versions, what updating does, its Tatolab packages turned into modules, its modules not edited by hand brought to their current release among it where the Marketplace can be reached, and the folders it moves to the Trash. */
 export function presentProjectUpdateQuestion(name: string, updateOnOpen: ProjectUpdateOnOpen): ConfirmationQuestion {
   const lastUpdatedWith = updateOnOpen.last_updated_with_runtime_version;
   const versionWords =
@@ -247,7 +247,7 @@ export function presentProjectUpdateQuestion(name: string, updateOnOpen: Project
       : ` It also moves ${importFoldersInWords(leftoverFolders)} to the Trash: the project no longer lists ${leftoverFolders.length === 1 ? "it as an import" : "them as imports"}, and you can put ${leftoverFolders.length === 1 ? "it" : "them"} back from there.`;
   return {
     title: `Update “${name}” and open it?`,
-    explanation: `${versionWords} Updating reinstalls its packages for this version, copies its imports again, and brings each module added from the Marketplace to its current release when the Marketplace can be reached, unless you edited its files. Your streams and files stay as they are.${leftoverWords}`,
+    explanation: `${versionWords} Updating turns each Tatolab package it installs into a module, reinstalls its packages for this version, copies its imports again, and brings each module to its current release when the Marketplace can be reached, unless you edited its files. Your streams and files stay as they are.${leftoverWords}`,
     confirmWords: "Update and open",
   };
 }

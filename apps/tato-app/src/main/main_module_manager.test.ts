@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { cp, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { MODULE_DOWNLOADS_FOLDER_NAME } from "@tatolab/tato-app-view-sdk/marketplace_modules";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { TATOLAB_MARKETPLACE_IMPORT_PROGRESSED_EVENT } from "../shared/tatolab_electron_bridge_contract.js";
 import type { FakeTatolabElectronAppShell } from "./fake_tatolab_electron_app_shell.js";
 import { startTatolabApp } from "./main.js";
@@ -271,53 +271,27 @@ describe("Module manager", () => {
         ok: false,
         refusal: "Only a project's studio window, a view popped out of it, or its Module manager window imports into the project.",
       });
-      expect(fakeShell.urlsFetched).not.toContain(CAMERA_PACKAGE_ZIP_URL);
       const imported = await fakeShell.invokeTheCommand("import_from_the_marketplace", { name: "tatolab-camera" }, 2);
-      expect(fakeShell.urlsFetched).toContain(CAMERA_PACKAGE_ZIP_URL);
-      // The fake runtime reads a project's file from a folder, never from inside a `.zip`, so it answers the download with add_dependency's refusal.
-      expect(imported).toMatchObject({ ok: false, refusal: expect.stringMatching(/^add_dependency failed: .*tatolab-camera-0\.68\.29\.zip holds no tatolab-project\.json$/) });
+      // The runtime fetches the archive itself, so Tato Studio downloads nothing; the fake runtime reads a project's file from a folder, never from a URL, so it answers with add_dependency's refusal.
+      expect(fakeShell.urlsFetched).not.toContain(CAMERA_PACKAGE_ZIP_URL);
+      expect(imported).toMatchObject({ ok: false, refusal: expect.stringMatching(/^add_dependency failed: .*https:\/\/get\.tatolab\.com\/modules\/tatolab-camera-0\.68\.29\.zip/) });
     });
 
-    test("a package's add tells only the window that asked each stage it reaches, its bytes, the catalog's SHA-256, then its adding; Cancel is refused once none downloads", async () => {
+    test("a package's add tells only the window that asked that the runtime is adding it, which no Cancel stops", async () => {
       const { fakeShell } = await aStudioWindowOfNightShowImportingLobbyWall();
       serveACatalogOfTheHalftoneSampleAndTheCameraPackage(fakeShell);
       fakeShell.forgetTheRecords();
 
       await fakeShell.invokeTheCommand("import_from_the_marketplace", { name: "tatolab-camera" }, 3);
 
-      const zipBytes = HALFTONE_SAMPLE_ZIP_BYTES.length;
       expect(fakeShell.records.filter((fakeShellRecord) => fakeShellRecord.asked === "send_window_event" && fakeShellRecord.eventChannel === TATOLAB_MARKETPLACE_IMPORT_PROGRESSED_EVENT)).toEqual([
-        { asked: "send_window_event", windowContentsId: 3, eventChannel: TATOLAB_MARKETPLACE_IMPORT_PROGRESSED_EVENT, eventPayload: { name: "tatolab-camera", stage: { kind: "downloading", bytes_read: 0, bytes_total: null } } },
-        { asked: "send_window_event", windowContentsId: 3, eventChannel: TATOLAB_MARKETPLACE_IMPORT_PROGRESSED_EVENT, eventPayload: { name: "tatolab-camera", stage: { kind: "downloading", bytes_read: zipBytes, bytes_total: zipBytes } } },
-        {
-          asked: "send_window_event",
-          windowContentsId: 3,
-          eventChannel: TATOLAB_MARKETPLACE_IMPORT_PROGRESSED_EVENT,
-          eventPayload: { name: "tatolab-camera", stage: { kind: "verifying", sha256: createHash("sha256").update(HALFTONE_SAMPLE_ZIP_BYTES).digest("hex") } },
-        },
         { asked: "send_window_event", windowContentsId: 3, eventChannel: TATOLAB_MARKETPLACE_IMPORT_PROGRESSED_EVENT, eventPayload: { name: "tatolab-camera", stage: { kind: "adding" } } },
       ]);
       expect(await fakeShell.invokeTheCommand("cancel_marketplace_import", { name: "tatolab-camera" }, 3)).toEqual({ ok: false, refusal: "No add of tatolab-camera is under way in this window." });
       expect(await fakeShell.invokeTheCommand("cancel_marketplace_import", undefined, 3)).toMatchObject({ ok: false, refusal: expect.stringMatching(/^cancel_marketplace_import: /) });
     });
 
-    test("a package's download stops on Cancel from the window that asked, which the import answers as cancelled with nothing downloaded or added; another window's Cancel is refused", async () => {
-      const { fakeShell } = await aStudioWindowOfNightShowImportingLobbyWall();
-      serveACatalogOfTheHalftoneSampleAndTheCameraPackage(fakeShell);
-      fakeShell.urlsWhoseDownloadHoldsUntilStopped.add(CAMERA_PACKAGE_ZIP_URL);
-
-      const imported = fakeShell.invokeTheCommand("import_from_the_marketplace", { name: "tatolab-camera" }, 3);
-      await vi.waitFor(() => expect(fakeShell.urlsFetched).toContain(CAMERA_PACKAGE_ZIP_URL));
-      expect(await fakeShell.invokeTheCommand("cancel_marketplace_import", { name: "tatolab-camera" }, 2)).toEqual({ ok: false, refusal: "No add of tatolab-camera is under way in this window." });
-      expect(await fakeShell.invokeTheCommand("cancel_marketplace_import", { name: "tatolab-camera" }, 3)).toEqual({ ok: true, value: null });
-
-      expect(await imported).toEqual({ ok: true, value: { kind: "cancelled" } });
-      expect(await readdir(path.join(fakeShell.tatolabElectronAppShell.appConfigDirectory, MODULE_DOWNLOADS_FOLDER_NAME)).catch(() => [])).toEqual([]);
-      const listed = await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: false }, 3);
-      expect(listed.ok && Array.isArray(listed.value) && listed.value.map((dependency) => ("folder" in dependency ? dependency.folder : null))).toEqual(["lobby-wall"]);
-    });
-
-    test("an import downloaded from the Marketplace shows an update when the catalog lists another version, and Update copies the catalog's download in one step, downloading nothing while its edited files wait on the person", async () => {
+    test("an import downloaded from the Marketplace shows an update when the catalog lists another version, and Update has the runtime copy the catalog's archive in one step, Tato Studio downloading nothing", async () => {
       const { fakeShell, nightShowFolder } = await aStudioWindowOfNightShowImportingLobbyWall();
       serveACatalogOfTheHalftoneSampleAndTheCameraPackage(fakeShell);
       const downloadsFolder = path.join(fakeShell.tatolabElectronAppShell.appConfigDirectory, MODULE_DOWNLOADS_FOLDER_NAME);
@@ -338,17 +312,16 @@ describe("Module manager", () => {
         ok: true,
         value: { kind: "edited_since_its_copy", edited_files: ["views/meter/index.html"] },
       });
-      expect(fakeShell.urlsFetched).not.toContain(CAMERA_PACKAGE_ZIP_URL);
 
       expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall", overwrite_edited_files: true }, 3)).toMatchObject({
         ok: true,
-        value: { kind: "updated", dependency: { project: "uuid-of-lobby-wall", source: path.join(downloadsFolder, "tatolab-camera-0.68.29.zip") } },
+        value: { kind: "updated", dependency: { project: "uuid-of-lobby-wall", source: CAMERA_PACKAGE_ZIP_URL } },
       });
-      expect(fakeShell.urlsFetched).toContain(CAMERA_PACKAGE_ZIP_URL);
-      expect(await readdir(downloadsFolder)).toEqual(["tatolab-camera-0.68.29.zip"]);
+      expect(fakeShell.urlsFetched).not.toContain(CAMERA_PACKAGE_ZIP_URL);
+      expect(await readdir(downloadsFolder).catch(() => [])).toEqual([]);
     });
 
-    test("Update and open brings an import downloaded from the Marketplace to the catalog's release before the project is updated, not the same old download again, and leaves one edited since its copy as it is", async () => {
+    test("Update and open brings an import downloaded from the Marketplace to the catalog's release before the project is updated, the catalog's archive in place of the old download, and leaves one edited since its copy as it is", async () => {
       const { fakeShell, nightShowFolder } = await aStudioWindowOfNightShowImportingLobbyWall();
       serveACatalogOfTheHalftoneSampleAndTheCameraPackage(fakeShell);
       const downloadsFolder = path.join(fakeShell.tatolabElectronAppShell.appConfigDirectory, MODULE_DOWNLOADS_FOLDER_NAME);
@@ -361,9 +334,8 @@ describe("Module manager", () => {
 
       await fakeShell.invokeTheCommand("update_and_open_recent_project", { folder: nightShowFolder, remove_unrecorded_import_folders: false });
 
-      expect(fakeShell.urlsFetched).toContain(CAMERA_PACKAGE_ZIP_URL);
       const projectFileAfter: FakeProjectFile = JSON.parse(await readFile(path.join(nightShowFolder, "tatolab-project.json"), "utf8"));
-      expect(projectFileAfter.dependencies).toEqual([editedCamera, { ...uneditedCamera, source: path.join(downloadsFolder, "tatolab-camera-0.68.29.zip") }]);
+      expect(projectFileAfter.dependencies).toEqual([editedCamera, { ...uneditedCamera, source: CAMERA_PACKAGE_ZIP_URL }]);
       expect(projectFileAfter.imports_edited).toEqual(["uuid-of-lobby-wall"]);
       expect(fakeShell.writtenLogLines).toContainEqual(expect.stringMatching(/brought a Marketplace import to the catalog's release before updating its project name=tatolab-camera version=0\.68\.29 /));
       expect(fakeShell.writtenLogLines).toContainEqual(expect.stringMatching(/left a Marketplace import edited since its copy at its release project=uuid-of-lobby-wall /));
@@ -420,9 +392,10 @@ describe("Module manager", () => {
       expect(await fakeShell.invokeTheCommand("pop_out_view", { view_type_id: "stream_graph", window_title: "main · Stream graph", pinned_to: null }, 2)).toEqual({ ok: true, value: null });
       const poppedOutWindow = fakeShell.studioWindowsOpen().find(({ title }) => title === "main · Stream graph") ?? expect.unreachable("no popped-out window");
 
-      await fakeShell.invokeTheCommand("import_from_the_marketplace", { name: "tatolab-camera" }, poppedOutWindow.windowContentsId);
-
-      expect(fakeShell.urlsFetched).toContain(CAMERA_PACKAGE_ZIP_URL);
+      expect(await fakeShell.invokeTheCommand("import_from_the_marketplace", { name: "tatolab-camera" }, poppedOutWindow.windowContentsId)).toMatchObject({
+        ok: false,
+        refusal: expect.stringMatching(/^add_dependency failed: .*tatolab-camera-0\.68\.29\.zip/),
+      });
     });
 
     test("a package whose wheels leave this Mac out is refused before it is downloaded, naming the machines it is built for", async () => {

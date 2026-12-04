@@ -54,4 +54,14 @@ describe("the file a Marketplace entry is downloaded as", () => {
     expect(isAMarketplaceDownload("/home/jo/Downloads/tatolab-gone-0.1.0.zip")).toBe(false);
     expect(isAMarketplaceDownload("/home/jo/module-downloads/lobby-wall")).toBe(false);
   });
+
+  it("ties an import copied from a module's archive on get.tatolab.com to its entry and version, as one from the downloads folder", () => {
+    const source = "https://get.tatolab.com/modules/tatolab-camera-0.68.82.zip";
+    expect(isAMarketplaceDownload(source)).toBe(true);
+    expect(isAMarketplaceDownloadOf("tatolab-camera", source)).toBe(true);
+    expect(marketplaceDownloadVersionOf("tatolab-camera", source)).toBe("0.68.82");
+    expect(isAMarketplaceDownloadOf("tatolab-rive", source)).toBe(false);
+    expect(isAMarketplaceDownload("https://get.tatolab.com/modules/extra/tatolab-camera-0.68.82.zip")).toBe(false);
+    expect(isAMarketplaceDownload("https://example.com/modules/tatolab-camera-0.68.82.zip")).toBe(false);
+  });
 });

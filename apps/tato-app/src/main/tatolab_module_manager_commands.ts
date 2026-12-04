@@ -58,25 +58,26 @@ const catalogEntryNamed = Effect.fn("catalogEntryNamed")(function* (name: string
 });
 
 /**
- * The catalog entry `name`, downloaded as its `.zip` and checked, then copied into `workspaceFolder` by the runtime's `add_dependency`,
- * each stage told to the window `commandFromWindow` names, whose Cancel stops it while it downloads; a sample, a module bringing
- * nothing on this machine, or one needing a newer runtime than the one answering, is refused.
+ * The catalog entry `name`, its archive on get.tatolab.com fetched and copied into `workspaceFolder` by the runtime's `add_dependency`, which
+ * records that archive as the import's source, the add told to the window `commandFromWindow` names; a sample, a module bringing nothing on
+ * this machine, one with no download, or one needing a newer runtime than the one answering, is refused.
  */
 const marketplaceModuleImported = Effect.fn("marketplaceModuleImported")(function* (workspaceFolder: string, name: string, commandFromWindow: TatolabCommandFromWindow) {
   const entry = yield* catalogEntryNamed(name);
   if (entry.kind === "sample") return yield* new CommandRefused({ words: `${entry.title} is a sample project; clone it into a project of its own instead.` });
   if (!entry.runs_on_this_machine && entry.platforms !== null) return yield* new CommandRefused({ words: whyTheModuleBringsNothingOnThisMachine(entry.title, entry.platforms) });
   yield* refusedWhereItNeedsANewerRuntime(entry, "add");
+  const download = entry.download;
+  if (download === null) return yield* new CommandRefused({ words: `The catalog names no download for ${entry.title}.` });
   return yield* Effect.scoped(
     Effect.gen(function* () {
       const followed = yield* MarketplaceImports.use((marketplaceImports) => marketplaceImports.followed(commandFromWindow, name));
-      const zipPath = yield* PackageCatalog.use((packageCatalog) => packageCatalog.downloadTheZipOf(entry, followed.download));
       yield* followed.addingStarted;
-      const added = yield* addDependency(workspaceFolder, zipPath);
+      const added = yield* addDependency(workspaceFolder, download.url);
       yield* Effect.logInfo("imported a Marketplace module into the workspace").pipe(Effect.annotateLogs({ name, version: entry.version, folder: added.folder, project_folder: workspaceFolder }));
       return { kind: "imported", dependency: added } satisfies MarketplaceImport;
     }),
-  ).pipe(Effect.catchTag("MarketplaceDownloadStopped", () => Effect.succeed<MarketplaceImport>({ kind: "cancelled" })));
+  );
 });
 
 /** The catalog's sample `name`, downloaded and checked as an import's `.zip` is, then made into a project of its own and opened in its studio window. */
@@ -99,7 +100,7 @@ const dependencyAdded = Effect.fn("dependencyAdded")(function* (workspaceFolder:
 });
 
 /**
- * The source an Update of the import `project` of `workspaceFolder` copies from: the catalog's current download, as `catalogsDownloadToUpdateTo` fetches it, for
+ * The source an Update of the import `project` of `workspaceFolder` copies from: the catalog's current archive, as `catalogsDownloadToUpdateTo` names it, for
  * an import downloaded from the Marketplace at another version; `null`, its own source, for any other, and for one whose edited files the runtime will ask about
  * first without `overwriteEditedFiles`, so nothing is downloaded for an Update that copies nothing.
  */
@@ -108,7 +109,7 @@ const sourceToUpdateFrom = Effect.fn("sourceToUpdateFrom")(function* (workspaceF
   if (listed === undefined || !isAMarketplaceDownload(listed.dependency.source)) return null;
   if (!overwriteEditedFiles && listed.edited_files.length > 0) return null;
   const download = yield* catalogsDownloadToUpdateTo(yield* catalogForTheRuntime(), listed);
-  return download?.zipPath ?? null;
+  return download?.source ?? null;
 });
 
 /** The import `project` of `workspaceFolder` copied again by the runtime's `update_dependency`, from the Marketplace's current download where it came from there, overwriting files edited since its copy only with `overwriteEditedFiles`. */

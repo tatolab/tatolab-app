@@ -4,7 +4,7 @@
 // downloaded until a package is added; one that brings nothing on this machine offers no node. The view reads the
 // catalog and adds packages through `use_marketplace_of_the_node_search`.
 
-import { isAMarketplaceDownloadOf, isTheDistributionOfTheMarketplaceEntry, isTheModuleNamedLikeTheMarketplaceEntry } from "@tatolab/tato-app-view-sdk/marketplace_modules";
+import { isAMarketplaceDownloadOf, isTheModuleNamedLikeTheMarketplaceEntry } from "@tatolab/tato-app-view-sdk/marketplace_modules";
 import type { MarketplaceEntry, MarketplaceReading, NodeTypeSourceListed, OpenProject } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { SearchPopoverItem, SearchPopoverItemEndWords } from "@tatolab/tato-app-view-sdk/design_system/support/search_popover_rows";
 import { nameInWords } from "../shared/node_words";
@@ -32,18 +32,15 @@ export function marketplaceNodesSearchHeading(projectName: string): string {
   return `Not in ${projectName}`;
 }
 
-/** Whether the project has `entry`: an import downloaded for it or named like it, or its wheel installed, as a module added from the Marketplace brings its nodes in its wheel. */
-function isInTheProject(entry: MarketplaceEntry, openProject: OpenProject, nodeTypeSources: readonly NodeTypeSourceListed[]): boolean {
-  return (
-    openProject.imports.some((importedProject) => isAMarketplaceDownloadOf(entry.name, importedProject.copied_from) || isTheModuleNamedLikeTheMarketplaceEntry(entry.name, importedProject)) ||
-    nodeTypeSources.some((source) => source.source === "installed_distribution" && isTheDistributionOfTheMarketplaceEntry(entry.name, source.distribution))
-  );
+/** Whether the project has `entry`, by its imports alone, as the Modules window tells it: one copied from the entry's archive or named like it. */
+function isInTheProject(entry: MarketplaceEntry, openProject: OpenProject): boolean {
+  return openProject.imports.some((importedProject) => isAMarketplaceDownloadOf(entry.name, importedProject.copied_from) || isTheModuleNamedLikeTheMarketplaceEntry(entry.name, importedProject));
 }
 
-/** The catalog's names of the packages in `marketplace` the project has, by its imports and the wheels `nodeTypeSources` lists. */
-export function marketplacePackagesInTheProject(marketplace: MarketplaceReading | null, openProject: OpenProject, nodeTypeSources: readonly NodeTypeSourceListed[]): Set<string> {
+/** The catalog's names of the packages in `marketplace` the project has, by its imports. */
+export function marketplacePackagesInTheProject(marketplace: MarketplaceReading | null, openProject: OpenProject): Set<string> {
   if (marketplace?.kind !== "read") return new Set();
-  return new Set(marketplace.entries.filter((entry) => entry.kind === "package" && isInTheProject(entry, openProject, nodeTypeSources)).map((entry) => entry.name));
+  return new Set(marketplace.entries.filter((entry) => entry.kind === "package" && isInTheProject(entry, openProject)).map((entry) => entry.name));
 }
 
 /** Whether choosing a node of the package whose add stands at `add` adds it: not while an add of it is under way, or added and not yet listed. */
@@ -72,7 +69,7 @@ export function marketplaceSearchItems(
   if (marketplace?.kind !== "read") return [];
   const isWhatTheProjectHasKnown = nodeTypeSources !== null && openProject.imports_not_listed_because === null;
   const packagesNotAdded = isWhatTheProjectHasKnown
-    ? marketplace.entries.filter((entry) => entry.kind === "package" && entry.runs_on_this_machine && !entry.needs_a_newer_runtime && !isInTheProject(entry, openProject, nodeTypeSources))
+    ? marketplace.entries.filter((entry) => entry.kind === "package" && entry.runs_on_this_machine && !entry.needs_a_newer_runtime && !isInTheProject(entry, openProject))
     : [];
   const nodeItems = packagesNotAdded.flatMap((entry) =>
     entry.nodes.map(

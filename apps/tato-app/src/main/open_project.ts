@@ -503,7 +503,7 @@ const marketplaceImportsBroughtToTheCatalogsRelease = Effect.fn("marketplaceImpo
       Effect.flatMap((download) =>
         download === null
           ? Effect.void
-          : updateDependency(folder, listed.dependency.project, false, download.zipPath).pipe(
+          : updateDependency(folder, listed.dependency.project, false, download.source).pipe(
               Effect.flatMap((update) =>
                 update.kind === "updated"
                   ? Effect.logInfo("brought a Marketplace import to the catalog's release before updating its project").pipe(Effect.annotateLogs({ name: download.entry.name, version: download.entry.version, project_folder: folder }))
