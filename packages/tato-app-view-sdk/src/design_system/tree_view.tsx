@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ChevronRight, Lock } from "lucide-react";
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { RightClickMenu } from "./menus";
 import { studioIconNamed, type StudioIconName } from "./support/studio_icons";
 import { MatchedWords } from "./matched_words";
@@ -21,6 +21,8 @@ export interface TreeViewRow {
   isMachineWords?: boolean;
   /** A heading row: a project, a project, a folder. */
   isHeading?: boolean;
+  /** A row at the tree's top that heads a section, as a stream heads its nodes: it and the rows under it sit in a block of their own, apart from the next, with its own row a band across the block's top. */
+  isSection?: boolean;
   /** Rows the person cannot change from here, as an imported project, marked with a lock. */
   isReadOnly?: boolean;
   /** How the row reads: plainly, as the project's imports, or as something unreadable, failed or waiting. */
@@ -90,6 +92,18 @@ function treeKeyOutcome(
     default:
       return null;
   }
+}
+
+/** `rows` cut where each section starts: a section's row with the rows under it, and each run of rows outside every section. */
+function treeRowsInSections(rows: readonly TreeViewRow[]): { section: TreeViewRow | null; rows: TreeViewRow[] }[] {
+  const runs: { section: TreeViewRow | null; rows: TreeViewRow[] }[] = [];
+  for (const row of rows) {
+    const lastRun = runs.at(-1);
+    if (row.depth === 0 && row.isSection === true) runs.push({ section: row, rows: [row] });
+    else if (lastRun !== undefined && (row.depth > 0 || lastRun.section === null)) lastRun.rows.push(row);
+    else runs.push({ section: null, rows: [row] });
+  }
+  return runs;
 }
 
 /** The words over a tree's two columns: its rows' labels, and the kind of thing each is. */
@@ -177,6 +191,99 @@ export function TreeView({
     }
   };
 
+  const rowElementOf = (row: TreeViewRow) => {
+    const RowIcon = studioIconNamed(row.icon);
+    const isSelected = row.row_id === selectedRowId || alsoSelectedRowIds?.has(row.row_id) === true;
+    const isCurrent = row.isCurrent === true;
+    const isSectionRow = row.isSection === true && row.depth === 0;
+    const rightClickChoices = rightClickChoicesOfRow?.(row.row_id) ?? null;
+    const putTheDragOn = dragOfTheRow?.(row.row_id) ?? null;
+    const hoverActions = hoverActionsOfRow?.(row.row_id) ?? null;
+    const rowElement = (
+      <div
+        key={row.row_id}
+        role="treeitem"
+        aria-level={row.depth + 1}
+        aria-expanded={row.expansion === "leaf" ? undefined : row.expansion === "expanded"}
+        aria-selected={isSelected}
+        tabIndex={row.row_id === focusableRowId ? 0 : -1}
+        data-tree-row-id={row.row_id}
+        data-tree-row-current={isCurrent ? "" : undefined}
+        draggable={putTheDragOn === null ? undefined : true}
+        onDragStart={putTheDragOn === null ? undefined : (dragEvent) => putTheDragOn(dragEvent.dataTransfer)}
+        onFocus={() => setFocusedRowId(row.row_id)}
+        onClick={(clickEvent) => {
+          focusRow(row.row_id);
+          const pick: TreeRowPick = !selectsSeveralRows ? "alone" : clickEvent.metaKey || clickEvent.ctrlKey ? "toggled" : clickEvent.shiftKey ? "extended" : "alone";
+          onRowSelected(row.row_id, pick);
+        }}
+        onDoubleClick={() => onRowActivated(row.row_id)}
+        className={cn(
+          "group/tree-row relative flex h-(--studio-tree-row-height) shrink-0 cursor-default items-center rounded-sm outline-none select-none hover:bg-studio-tree-hover focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
+          isSectionRow && "rounded-b-none bg-studio-tree-section-heading",
+          isCurrent && "bg-studio-tree-current hover:bg-studio-tree-current",
+          isSelected && "bg-studio-tree-selected hover:bg-studio-tree-selected",
+        )}
+      >
+        {Array.from({ length: row.depth }, (_, guideIndex) => (
+          <span key={guideIndex} aria-hidden data-tree-row-guide-line="" className="absolute inset-y-0 w-px bg-studio-tree-guide" style={{ left: guideLineOffset(guideIndex + 1) }} />
+        ))}
+        {row.depth > 0 && (
+          <span
+            aria-hidden
+            data-tree-row-guide-connector=""
+            className="absolute top-1/2 h-px bg-studio-tree-guide"
+            style={{ left: guideLineOffset(row.depth), width: guideConnectorEnd(row) - guideLineOffset(row.depth) }}
+          />
+        )}
+        <span aria-hidden className="shrink-0" style={{ width: 4 + row.depth * 14 }} />
+        <span
+          aria-hidden
+          data-tree-row-toggle=""
+          onClick={(clickEvent) => {
+            if (row.expansion === "leaf") return;
+            clickEvent.stopPropagation();
+            onExpansionToggled(row.row_id, row.expansion === "collapsed");
+          }}
+          className="flex h-full w-3.5 shrink-0 items-center justify-center text-fg-3"
+        >
+          {row.expansion !== "leaf" && <ChevronRight className={cn("size-3 transition-transform", row.expansion === "expanded" && "rotate-90")} strokeWidth={2} />}
+        </span>
+        <span className={cn("flex min-w-0 flex-1 items-center gap-1.5 px-1", TREE_ROW_TONE_CLASS_NAMES[row.tone ?? "plain"], (row.tone ?? "plain") === "plain" && "group-hover/tree-row:text-fg", (row.isHeading || isCurrent || isSelected) && "text-fg")}>
+          {row.kindMark === undefined ? (
+            <RowIcon className={cn("size-3.5 shrink-0", isCurrent ? "text-brand-text" : "text-fg-3")} strokeWidth={isCurrent ? 2 : 1.5} aria-hidden />
+          ) : (
+            <span className="flex shrink-0" data-tree-row-kind={row.kindMark.look}>
+              <NodeGraphCardKindMark kind={row.kindMark} look="glyph" />
+            </span>
+          )}
+          <span className={cn("min-w-0 flex-1 truncate", row.isMachineWords && "font-mono text-2xs", (row.isHeading || isSectionRow) && "font-semibold", isCurrent && "font-medium", row.tone === "imports" && "text-studio-imports")}>
+            <MatchedWords words={row.label} searchWords={row.searchWords ?? ""} />
+          </span>
+          {row.aside !== undefined && (
+            <span className={cn(TREE_ASIDE_COLUMN_CLASS_NAMES, isSelected ? "text-fg-2" : "text-fg-3", hoverActions !== null && "group-focus-within/tree-row:hidden group-hover/tree-row:hidden")}>
+              <MatchedWords words={row.aside} searchWords={row.searchWords ?? ""} />
+            </span>
+          )}
+          {hoverActions !== null && (
+            <span className="hidden shrink-0 items-center gap-0.5 group-focus-within/tree-row:flex group-hover/tree-row:flex" data-tree-row-hover-actions="">
+              {hoverActions}
+            </span>
+          )}
+        </span>
+        <span className="flex w-5 shrink-0 justify-center text-studio-read-only">
+          {row.isReadOnly === true && <Lock className="size-[11px]" strokeWidth={1.75} role="img" aria-label="Read only" />}
+        </span>
+      </div>
+    );
+    if (rightClickChoices === null) return rowElement;
+    return (
+      <RightClickMenu key={row.row_id} label={`${row.label}: what to do`} choices={rightClickChoices}>
+        {rowElement}
+      </RightClickMenu>
+    );
+  };
+
   return (
     <div ref={treeElement} role="tree" aria-label={label} aria-multiselectable={selectsSeveralRows ? true : undefined} onKeyDown={answerKey} className="@container flex flex-col p-1 text-xs">
       {columnHeadings !== undefined && (
@@ -189,94 +296,13 @@ export function TreeView({
           <span className="w-5 shrink-0" />
         </div>
       )}
-      {rows.map((row) => {
-        const RowIcon = studioIconNamed(row.icon);
-        const isSelected = row.row_id === selectedRowId || alsoSelectedRowIds?.has(row.row_id) === true;
-        const isCurrent = row.isCurrent === true;
-        const rightClickChoices = rightClickChoicesOfRow?.(row.row_id) ?? null;
-        const putTheDragOn = dragOfTheRow?.(row.row_id) ?? null;
-        const hoverActions = hoverActionsOfRow?.(row.row_id) ?? null;
-        const rowElement = (
-          <div
-            key={row.row_id}
-            role="treeitem"
-            aria-level={row.depth + 1}
-            aria-expanded={row.expansion === "leaf" ? undefined : row.expansion === "expanded"}
-            aria-selected={isSelected}
-            tabIndex={row.row_id === focusableRowId ? 0 : -1}
-            data-tree-row-id={row.row_id}
-            data-tree-row-current={isCurrent ? "" : undefined}
-            draggable={putTheDragOn === null ? undefined : true}
-            onDragStart={putTheDragOn === null ? undefined : (dragEvent) => putTheDragOn(dragEvent.dataTransfer)}
-            onFocus={() => setFocusedRowId(row.row_id)}
-            onClick={(clickEvent) => {
-              focusRow(row.row_id);
-              const pick: TreeRowPick = !selectsSeveralRows ? "alone" : clickEvent.metaKey || clickEvent.ctrlKey ? "toggled" : clickEvent.shiftKey ? "extended" : "alone";
-              onRowSelected(row.row_id, pick);
-            }}
-            onDoubleClick={() => onRowActivated(row.row_id)}
-            className={cn(
-              "group/tree-row relative flex h-(--studio-tree-row-height) shrink-0 cursor-default items-center rounded-sm outline-none select-none hover:bg-studio-tree-hover focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
-              isCurrent && "bg-studio-tree-current hover:bg-studio-tree-current",
-              isSelected && "bg-studio-tree-selected hover:bg-studio-tree-selected",
-            )}
-          >
-            {Array.from({ length: row.depth }, (_, guideIndex) => (
-              <span key={guideIndex} aria-hidden data-tree-row-guide-line="" className="absolute inset-y-0 w-px bg-studio-tree-guide" style={{ left: guideLineOffset(guideIndex + 1) }} />
-            ))}
-            {row.depth > 0 && (
-              <span
-                aria-hidden
-                data-tree-row-guide-connector=""
-                className="absolute top-1/2 h-px bg-studio-tree-guide"
-                style={{ left: guideLineOffset(row.depth), width: guideConnectorEnd(row) - guideLineOffset(row.depth) }}
-              />
-            )}
-            <span aria-hidden className="shrink-0" style={{ width: 4 + row.depth * 14 }} />
-            <span
-              aria-hidden
-              data-tree-row-toggle=""
-              onClick={(clickEvent) => {
-                if (row.expansion === "leaf") return;
-                clickEvent.stopPropagation();
-                onExpansionToggled(row.row_id, row.expansion === "collapsed");
-              }}
-              className="flex h-full w-3.5 shrink-0 items-center justify-center text-fg-3"
-            >
-              {row.expansion !== "leaf" && <ChevronRight className={cn("size-3 transition-transform", row.expansion === "expanded" && "rotate-90")} strokeWidth={2} />}
-            </span>
-            <span className={cn("flex min-w-0 flex-1 items-center gap-1.5 px-1", TREE_ROW_TONE_CLASS_NAMES[row.tone ?? "plain"], (row.tone ?? "plain") === "plain" && "group-hover/tree-row:text-fg", (row.isHeading || isCurrent || isSelected) && "text-fg")}>
-              {row.kindMark === undefined ? (
-                <RowIcon className={cn("size-3.5 shrink-0", isCurrent ? "text-brand-text" : "text-fg-3")} strokeWidth={isCurrent ? 2 : 1.5} aria-hidden />
-              ) : (
-                <span className="flex shrink-0" data-tree-row-kind={row.kindMark.look}>
-                  <NodeGraphCardKindMark kind={row.kindMark} look="glyph" />
-                </span>
-              )}
-              <span className={cn("min-w-0 flex-1 truncate", row.isMachineWords && "font-mono text-2xs", row.isHeading && "font-semibold", isCurrent && "font-medium", row.tone === "imports" && "text-studio-imports")}>
-                <MatchedWords words={row.label} searchWords={row.searchWords ?? ""} />
-              </span>
-              {row.aside !== undefined && (
-                <span className={cn(TREE_ASIDE_COLUMN_CLASS_NAMES, isSelected ? "text-fg-2" : "text-fg-3", hoverActions !== null && "group-focus-within/tree-row:hidden group-hover/tree-row:hidden")}>
-                  <MatchedWords words={row.aside} searchWords={row.searchWords ?? ""} />
-                </span>
-              )}
-              {hoverActions !== null && (
-                <span className="hidden shrink-0 items-center gap-0.5 group-focus-within/tree-row:flex group-hover/tree-row:flex" data-tree-row-hover-actions="">
-                  {hoverActions}
-                </span>
-              )}
-            </span>
-            <span className="flex w-5 shrink-0 justify-center text-studio-read-only">
-              {row.isReadOnly === true && <Lock className="size-[11px]" strokeWidth={1.75} role="img" aria-label="Read only" />}
-            </span>
-          </div>
-        );
-        if (rightClickChoices === null) return rowElement;
+      {treeRowsInSections(rows).map((run) => {
+        const runRows = run.rows.map(rowElementOf);
+        if (run.section === null) return <Fragment key={`rows:${run.rows[0]?.row_id ?? ""}`}>{runRows}</Fragment>;
         return (
-          <RightClickMenu key={row.row_id} label={`${row.label}: what to do`} choices={rightClickChoices}>
-            {rowElement}
-          </RightClickMenu>
+          <div key={`section:${run.section.row_id}`} role="none" data-tree-section="" className="mb-1 flex flex-col rounded-md bg-studio-tree-section last:mb-0">
+            {runRows}
+          </div>
         );
       })}
     </div>

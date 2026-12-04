@@ -133,3 +133,32 @@ describe("a tree whose rows drag", () => {
     expect(carried).toEqual(["halftone"]);
   });
 });
+
+describe("a tree whose top rows head sections", () => {
+  const SECTIONED_ROWS: TreeViewRow[] = [
+    { row_id: "lobby", depth: 0, label: "Lobby wall", icon: "stream", expansion: "expanded", isSection: true },
+    { row_id: "lobby/camera", depth: 1, label: "Camera Source", icon: "graph_node", expansion: "leaf" },
+    { row_id: "door", depth: 0, label: "Door", icon: "stream", expansion: "expanded", isSection: true },
+    { row_id: "door/bell", depth: 1, label: "Doorbell", icon: "graph_node", expansion: "leaf" },
+    { row_id: "note", depth: 0, label: "Streams not read yet", icon: "waiting", expansion: "leaf" },
+  ];
+
+  it("holds each section row and the rows under it in a section of its own, and leaves a top row that heads none outside every section", () => {
+    const { container } = render(<TreeView label="Outliner" rows={SECTIONED_ROWS} selectedRowId={null} onRowSelected={vi.fn()} onRowActivated={vi.fn()} onExpansionToggled={vi.fn()} />);
+    const sections = [...container.querySelectorAll("[data-tree-section]")].map((section) => [...section.querySelectorAll("[role=treeitem]")].map((row) => row.getAttribute("data-tree-row-id")));
+    expect(sections).toEqual([
+      ["lobby", "lobby/camera"],
+      ["door", "door/bell"],
+    ]);
+    expect(screen.getByRole("treeitem", { name: "Streams not read yet" }).closest("[data-tree-section]")).toBeNull();
+    expect(screen.getAllByRole("treeitem").map((row) => row.getAttribute("data-tree-row-id"))).toEqual(SECTIONED_ROWS.map((row) => row.row_id));
+  });
+
+  it("moves from the last row of one section to the heading of the next with Down", () => {
+    const onRowSelected = vi.fn();
+    render(<TreeView label="Outliner" rows={SECTIONED_ROWS} selectedRowId="lobby/camera" onRowSelected={onRowSelected} onRowActivated={vi.fn()} onExpansionToggled={vi.fn()} />);
+    fireEvent.keyDown(screen.getByRole("treeitem", { name: "Camera Source" }), { key: "ArrowDown" });
+    expect(onRowSelected).toHaveBeenCalledWith("door", "alone");
+    expect(document.activeElement?.getAttribute("data-tree-row-id")).toBe("door");
+  });
+});

@@ -121,6 +121,37 @@ describe("filtering the outliner by kind", () => {
 });
 
 describe("the outliner's tree", () => {
+  it("heads one section per stream of the project, each holding only its own groups and nodes", () => {
+    const doorGraph: StreamGraphReading = { kind: "read", graph: aStreamGraph([graphNode("doorbell", "tatolab.stream:CameraSource", null)], [], { stream: "door-id" }) };
+    const rows = outlinerTreeOfTheProject(
+      PROJECT,
+      { kind: "listed", streams: [listedStream("/w/studio", "lobby_wall"), listedStream("/w/studio", "door")] },
+      { "lobby_wall-id": LOBBY_WALL_GRAPH, "door-id": doorGraph },
+      null,
+      { "stream:lobby_wall-id": true, "stream:door-id": true },
+    );
+    const sections = rows.reduce<{ heading: string; streamsOfItsNodes: string[] }[]>((sectionsSoFar, { row, meaning }) => {
+      if (row.isSection === true) return [...sectionsSoFar, { heading: row.label, streamsOfItsNodes: [] }];
+      if (meaning.kind === "node") sectionsSoFar.at(-1)?.streamsOfItsNodes.push(meaning.stream);
+      return sectionsSoFar;
+    }, []);
+    expect(sections).toEqual([
+      { heading: "lobby_wall", streamsOfItsNodes: ["lobby_wall-id", "lobby_wall-id", "lobby_wall-id", "lobby_wall-id"] },
+      { heading: "door", streamsOfItsNodes: ["door-id"] },
+    ]);
+    expect(rows.filter(({ row }) => row.isSection === true).every(({ row }) => row.depth === 0)).toBe(true);
+  });
+
+  it("heads one section for a project of one stream, and none while its streams aren't listed", () => {
+    const sectionRows = (listed: Parameters<typeof outlinerTreeOfTheProject>[1]) =>
+      outlinerTreeOfTheProject(PROJECT, listed, {}, null, {})
+        .filter(({ row }) => row.isSection === true)
+        .map(({ row }) => row.label);
+    expect(sectionRows({ kind: "listed", streams: [listedStream("/w/studio", "lobby_wall")] })).toEqual(["lobby_wall"]);
+    expect(sectionRows({ kind: "not_listed", because: "" })).toEqual([]);
+    expect(sectionRows({ kind: "listed", streams: [] })).toEqual([]);
+  });
+
   it("lists only the open project's streams at its top, the active tab's stream open on its groups, their nodes, then the nodes in no group", () => {
     const streams = [listedStream("/w/studio", "lobby_wall"), listedStream("/w/studio", "door"), listedStream("/elsewhere", "other")];
     expect(tree(streams, { "lobby_wall-id": LOBBY_WALL_GRAPH }, "lobby_wall-id")).toEqual([

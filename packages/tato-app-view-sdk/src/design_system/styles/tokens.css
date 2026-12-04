@@ -34,6 +34,8 @@
   --color-studio-tree-hover: var(--studio-tree-hover);
   --color-studio-tree-current: var(--studio-tree-current);
   --color-studio-tree-selected: var(--studio-tree-selected);
+  --color-studio-tree-section: var(--studio-tree-section);
+  --color-studio-tree-section-heading: var(--studio-tree-section-heading);
   --color-studio-read-only: var(--studio-read-only);
   --color-studio-imports: var(--studio-imports);
   --color-studio-graph-tools: var(--studio-graph-tools);
@@ -166,6 +168,8 @@
   --studio-tree-hover: #2a2a2f;
   --studio-tree-current: #37373d;
   --studio-tree-selected: #2a3a6a;
+  --studio-tree-section: #222226;
+  --studio-tree-section-heading: #28282d;
   --studio-read-only: #b8963a;
   --studio-imports: #f5d98a;
   --studio-person-avatar: #2a3a6a;
