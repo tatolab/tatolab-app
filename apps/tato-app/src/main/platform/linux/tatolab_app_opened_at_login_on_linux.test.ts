@@ -19,11 +19,11 @@ test("Open Tato Studio at login writes an autostart entry opening the AppImage o
       quietTatolabAppLog,
     );
     await appImage.setOpenAtLogin(true);
-    expect(await readFile(path.join(configHome, "autostart", "Tatolab.desktop"), "utf8")).toContain("\nExec=/home/ada/Applications/Tatolab-0.55.2-x86_64.AppImage\n");
+    expect(await readFile(path.join(configHome, "autostart", "Tatolab.desktop"), "utf8")).toContain("\nExec=/home/ada/Applications/Tatolab-0.55.2-x86_64.AppImage --no-sandbox\n");
 
     const installedBinary = tatolabAppOpenedAtLoginOnLinux({ kind: "deb" }, "/usr/lib/tatolab/Tatolab", configHome, "/home/ada", quietTatolabAppLog);
     await installedBinary.setOpenAtLogin(true);
-    expect(await readFile(path.join(configHome, "autostart", "Tatolab.desktop"), "utf8")).toContain("\nExec=/usr/lib/tatolab/Tatolab\n");
+    expect(await readFile(path.join(configHome, "autostart", "Tatolab.desktop"), "utf8")).toContain("\nExec=/usr/lib/tatolab/Tatolab --no-sandbox\n");
   } finally {
     await rm(configHome, { recursive: true, force: true });
   }

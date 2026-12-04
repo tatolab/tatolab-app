@@ -1,14 +1,6 @@
 #!/bin/sh
-# The AppImage's entry. An AppImage's files are owned by whoever mounts it, so its chrome-sandbox
-# can never be setuid root, and Chromium sandboxes through unprivileged user namespaces instead.
-# Opening the user namespace is not enough: Chromium opens a PID and a network namespace inside it,
-# which takes CAP_SYS_ADMIN there. Ubuntu 24.04's AppArmor lets an unconfined program open the user
-# namespace, then refuses it every capability inside (the unprivileged_userns profile), so a bare
-# `unshare --user` passes and Chromium dies with SIGTRAP at start. The probe opens both inside the
-# user namespace, as Chromium does; where either is refused, the app runs without its sandbox and
-# says so, rather than aborting at start.
-if unshare --user --map-root-user unshare --pid --net --fork true 2>/dev/null; then
-  exec "$APPDIR/usr/lib/tatolab/Tatolab" "$@"
-fi
-echo "Tato Studio: Chromium's sandbox cannot open its namespaces here (AppArmor or the kernel refuses them), and an AppImage's chrome-sandbox cannot be setuid root, so it runs with --no-sandbox" >&2
+# The AppImage's entry. Tato Studio runs on Linux without Chromium's sandbox, in every package: an
+# AppImage's chrome-sandbox can never be setuid root, and Ubuntu 24.04's AppArmor lets a program
+# open the user namespace Chromium sandboxes in, then refuses it every capability inside, so a
+# sandboxed launch dies with SIGTRAP at start.
 exec "$APPDIR/usr/lib/tatolab/Tatolab" --no-sandbox "$@"
