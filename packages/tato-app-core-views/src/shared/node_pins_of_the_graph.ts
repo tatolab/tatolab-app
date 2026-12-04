@@ -65,13 +65,25 @@ function bundleOfThePin(whole: Pick<NodePin, "name" | "pin">, openNames: readonl
 
 /**
  * Where `port` stands in its node type's pin group, as the runtime serves it: a pin of one of the group's elements, or, on an
- * input of no element named after one of the groups `described`, its node type's description, names, that group's count input;
- * `null` on a port of no group.
+ * input of no element named after one of the groups `described`, its node type's description, names, or after a group one of
+ * `groupsOfTheNode`, the groups the node's served elements belong to, that group's count input; `null` on a port of no group.
+ * The node's own elements name its groups while no description lists them, as while its node type is read from source.
  */
-function slotOfThePort(described: Pick<NodeTypeDescription, "pin_groups"> | undefined, port: Pick<StreamGraphPort, "name" | "pin_group_slot">, isAnInput: boolean): NodePinSlot | null {
+function slotOfThePort(
+  described: Pick<NodeTypeDescription, "pin_groups"> | undefined,
+  port: Pick<StreamGraphPort, "name" | "pin_group_slot">,
+  isAnInput: boolean,
+  groupsOfTheNode: ReadonlySet<string> = new Set(),
+): NodePinSlot | null {
   const served = port.pin_group_slot;
   if (served !== undefined && served !== null) return { kind: "element", group: served.group, slot: served.slot, pin: served.pin };
-  return isAnInput && described?.pin_groups?.some((group) => group.name === port.name) === true ? { kind: "count", group: port.name } : null;
+  const isAGroupsName = groupsOfTheNode.has(port.name) || described?.pin_groups?.some((group) => group.name === port.name) === true;
+  return isAnInput && isAGroupsName ? { kind: "count", group: port.name } : null;
+}
+
+/** The pin groups `node`'s ports serve an element of. */
+function pinGroupsOfTheNode(node: Pick<StreamGraphNode, "ports">): ReadonlySet<string> {
+  return new Set([...node.ports.inputs, ...node.ports.outputs].flatMap((port) => (port.pin_group_slot === undefined || port.pin_group_slot === null ? [] : [port.pin_group_slot.group])));
 }
 
 /** Where Studio reads the wires into a node's inputs: the stream whose port viewers it reads, and the level of its graph, its own; `null` where it reads none. */
@@ -106,6 +118,7 @@ export function nodeInputs(
   wiresAt: WiresReadAt | null,
 ): NodePin[] {
   const openInputs = openBundlesOfTheMetadata(studioFieldsOfTheNode(node).metadata).inputs;
+  const groupsOfTheNode = pinGroupsOfTheNode(node);
   const ofThePorts = node.ports.inputs.map((port): NodePin => {
     const takesAWire = doesTheInputPortTakeAWire(port, described?.inputs.find((input) => input.name === port.name));
     const pin = pinOfThePort(port);
@@ -136,7 +149,7 @@ export function nodeInputs(
       wire: wireIntoTheInput(graph, node, port, takesAWire, wiresAt),
       link: nodeInputLinkOfTheGraph(graph, node.name, port.name, null),
       bundle: bundleOfThePin({ name: port.name, pin }, openInputs, memberRow),
-      slot: slotOfThePort(described, port, true),
+      slot: slotOfThePort(described, port, true, groupsOfTheNode),
     };
   });
   const inputsNotAmongThePorts = inputsOfTheNodeNotAmongItsPorts(described, node).map((input) => nodePinOfTheInputNotAmongThePorts(node, described, input, valuesAt));
