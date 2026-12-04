@@ -421,7 +421,7 @@ function standInCompositor(): MockGraphNode {
     config: {},
     pins: saved,
     input_defaults: {},
-    input_ports: [...described.inputs.map((port) => inputOf(port, port.name, null)), inputOf(countInput, "layers", null), ...slotInputs],
+    input_ports: [...described.inputs.map((port) => inputOf(port, port.name, null)), { ...inputOf(countInput, "layers", null), counts_the_pin_group: "layers" }, ...slotInputs],
     output_ports: described.outputs.map((port) => ({ name: port.name, family: mockFamilyOfThePort(port), stream_facts: null, values_checked: null, pin: exactPinOfTheDeclaredPort(port), value_read: null })),
     studio: { ...NODE_STUDIO_FIELDS_NONE_SET },
   };

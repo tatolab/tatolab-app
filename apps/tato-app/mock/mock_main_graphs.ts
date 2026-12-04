@@ -5,7 +5,7 @@
 // whose pins have long names, and the large graph of the canvas measurements.
 
 import { largeMockStreamGraph } from "./mock_large_stream_graph";
-import { browserSourceDescribed, mockEveryPinKindGraphWithAStandInBrowserSource } from "./mock_browser_source_stand_in";
+import { browserSourceDescribed, browserSourceDescribedFromSource, mockEveryPinKindGraphWithAStandInBrowserSource } from "./mock_browser_source_stand_in";
 import { MOCK_RECORDED_NODE_TYPES, mockEveryPinKindGraphWithAStandInBundleNode, mockEveryPinKindGraphWithAStandInCompositor, mockEveryPinKindGraphWithAStandInHalftone, mockEveryPinKindGraphWithAStandInFailedLink, mockEveryPinKindGraphWithAStandInWarnedLink, mockEveryPinKindGraphWithAStandInWiredConfigInput, mockRecordedGraphOfTheEveryPinKindSample, standInHalftoneComputeDescribed } from "./mock_recordings";
 import type { MockRecordedNodeTypes } from "./mock_recordings";
 import { mockEveryPinKindGraphWithAStandInMakeBundle } from "./mock_make_bundle_stand_in";
@@ -60,6 +60,8 @@ export function mapEachMockMainGraph<Made>(made: (graph: MockStreamGraph) => Mad
  */
 export function recordedNodeTypesOfTheMainGraph(mainGraph: MockMainGraph | null): MockRecordedNodeTypes {
   const recorded = MOCK_RECORDED_NODE_TYPES[mainGraph !== null && mainGraph.startsWith("every_pin_kind") ? "every_pin_kind" : "pulse_stage"];
+  // With no item, Browser Source is described as from source, which lists no pin group, so only `graph`'s mark tells its count inputs apart.
+  if (mainGraph === "every_pin_kind_with_a_browser_source_of_no_items") return withTheStandInListedAndDescribed(recorded, browserSourceDescribedFromSource());
   if (mainGraph !== null && mainGraph.startsWith("every_pin_kind_with_a_browser_source")) return withTheStandInListedAndDescribed(recorded, browserSourceDescribed());
   if (mainGraph !== "every_pin_kind_with_long_pin_names") return recorded;
   return withTheStandInListedAndDescribed(recorded, standInHalftoneComputeDescribed());

@@ -20,6 +20,12 @@ export function browserSourceDescribed(): NodeTypeDescription {
   return described;
 }
 
+/** Browser Source as a runtime describes it while its node type is read from source, which lists no pin group. */
+export function browserSourceDescribedFromSource(): NodeTypeDescription {
+  const { pin_groups: _listedByTheInterpreter, ...described } = browserSourceDescribed();
+  return described;
+}
+
 /** How many elements each of the stand-in Browser Source's pin groups holds. */
 export interface BrowserSourceElements {
   readonly videoIn: number;
@@ -45,6 +51,7 @@ function standInBrowserSource(elements: BrowserSourceElements): MockGraphNode {
       ...(slot === null ? {} : { pin_group_slot: slot }),
     };
   };
+  const groupNames = new Set((described.pin_groups ?? []).map((group) => group.name));
   const slotInputs = (described.pin_groups ?? []).flatMap((group) => {
     const count = group.name === "video_in" ? elements.videoIn : elements.audioIn;
     return Array.from({ length: count }, (_, slot) => group.inputs.map((port) => inputOf(port, `${group.name}.${slot}.${port.name}`, { group: group.name, slot, pin: port.name }))).flat();
@@ -57,7 +64,7 @@ function standInBrowserSource(elements: BrowserSourceElements): MockGraphNode {
     config: {},
     pins: saved,
     input_defaults: {},
-    input_ports: [...described.inputs.map((port) => inputOf(port, port.name, null)), ...slotInputs],
+    input_ports: [...described.inputs.map((port) => (groupNames.has(port.name) ? { ...inputOf(port, port.name, null), counts_the_pin_group: port.name } : inputOf(port, port.name, null))), ...slotInputs],
     output_ports: described.outputs.map((port) => ({ name: port.name, family: mockFamilyOfThePort(port), stream_facts: null, values_checked: null, pin: exactPinOfTheDeclaredPort(port), value_read: null })),
     studio: { ...NODE_STUDIO_FIELDS_NONE_SET },
   };

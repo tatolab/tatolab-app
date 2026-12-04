@@ -161,6 +161,7 @@ export function mockStreamGraphOf(listing: ListedStream, machineName: string, gr
     ...pinAsTheRuntimeRendersIt(port),
     ...(port.annotations === undefined ? {} : { annotations: port.annotations }),
     ...(port.pin_group_slot === undefined ? {} : { pin_group_slot: port.pin_group_slot }),
+    ...(port.counts_the_pin_group === undefined ? {} : { counts_the_pin_group: port.counts_the_pin_group }),
   });
   const linkAsTheRuntimeRendersIt = (link: MockGraphLink): StreamGraphLink => ({
     id: link.id,
