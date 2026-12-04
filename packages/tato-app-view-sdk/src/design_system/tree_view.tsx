@@ -50,6 +50,14 @@ const TREE_ROW_TONE_CLASS_NAMES: Record<NonNullable<TreeViewRow["tone"]>, string
 /** The aside column, a fixed width so every row's aside starts at one edge under its heading; hidden where the tree is too narrow for two columns. */
 const TREE_ASIDE_COLUMN_CLASS_NAMES = "hidden w-16 shrink-0 truncate text-left text-2xs @min-[12rem]:block";
 
+/** Where a selected row sits in the block that it and the selected rows right above and below it draw as one highlight. */
+type SelectedBlockPlace = "alone" | "first" | "middle" | "last";
+
+function selectedBlockPlaceOf(isTheRowAboveSelected: boolean, isTheRowBelowSelected: boolean): SelectedBlockPlace {
+  if (isTheRowAboveSelected) return isTheRowBelowSelected ? "middle" : "last";
+  return isTheRowBelowSelected ? "first" : "alone";
+}
+
 /** Pixels from a row's start to the middle of its depth's chevron, where that depth's guide line runs. */
 function guideLineOffset(guideDepth: number): number {
   return 4 + (guideDepth - 1) * 14 + 7;
@@ -191,9 +199,12 @@ export function TreeView({
     }
   };
 
-  const rowElementOf = (row: TreeViewRow) => {
+  const isRowSelected = (row: TreeViewRow | undefined) => row !== undefined && (row.row_id === selectedRowId || alsoSelectedRowIds?.has(row.row_id) === true);
+
+  const rowElementOf = (row: TreeViewRow, rowIndex: number, runRows: readonly TreeViewRow[]) => {
     const RowIcon = studioIconNamed(row.icon);
-    const isSelected = row.row_id === selectedRowId || alsoSelectedRowIds?.has(row.row_id) === true;
+    const isSelected = isRowSelected(row);
+    const selectedBlockPlace = isSelected ? selectedBlockPlaceOf(isRowSelected(runRows[rowIndex - 1]), isRowSelected(runRows[rowIndex + 1])) : undefined;
     const isCurrent = row.isCurrent === true;
     const isSectionRow = row.isSection === true && row.depth === 0;
     const rightClickChoices = rightClickChoicesOfRow?.(row.row_id) ?? null;
@@ -209,6 +220,7 @@ export function TreeView({
         tabIndex={row.row_id === focusableRowId ? 0 : -1}
         data-tree-row-id={row.row_id}
         data-tree-row-current={isCurrent ? "" : undefined}
+        data-tree-row-selected-block={selectedBlockPlace}
         draggable={putTheDragOn === null ? undefined : true}
         onDragStart={putTheDragOn === null ? undefined : (dragEvent) => putTheDragOn(dragEvent.dataTransfer)}
         onFocus={() => setFocusedRowId(row.row_id)}
@@ -223,6 +235,8 @@ export function TreeView({
           isSectionRow && "rounded-b-none bg-studio-tree-section-heading",
           isCurrent && "bg-studio-tree-current hover:bg-studio-tree-current",
           isSelected && "bg-studio-tree-selected hover:bg-studio-tree-selected",
+          (selectedBlockPlace === "middle" || selectedBlockPlace === "last") && "rounded-t-none",
+          (selectedBlockPlace === "first" || selectedBlockPlace === "middle") && "rounded-b-none",
         )}
       >
         {Array.from({ length: row.depth }, (_, guideIndex) => (
@@ -297,7 +311,7 @@ export function TreeView({
         </div>
       )}
       {treeRowsInSections(rows).map((run) => {
-        const runRows = run.rows.map(rowElementOf);
+        const runRows = run.rows.map((row, rowIndex) => rowElementOf(row, rowIndex, run.rows));
         if (run.section === null) return <Fragment key={`rows:${run.rows[0]?.row_id ?? ""}`}>{runRows}</Fragment>;
         return (
           <div key={`section:${run.section.row_id}`} role="none" data-tree-section="" className="mb-1 flex flex-col overflow-hidden rounded-md bg-studio-tree-section last:mb-0">
