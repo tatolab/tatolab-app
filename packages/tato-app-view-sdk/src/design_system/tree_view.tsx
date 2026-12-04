@@ -300,7 +300,7 @@ export function TreeView({
         const runRows = run.rows.map(rowElementOf);
         if (run.section === null) return <Fragment key={`rows:${run.rows[0]?.row_id ?? ""}`}>{runRows}</Fragment>;
         return (
-          <div key={`section:${run.section.row_id}`} role="none" data-tree-section="" className="mb-1 flex flex-col rounded-md bg-studio-tree-section last:mb-0">
+          <div key={`section:${run.section.row_id}`} role="none" data-tree-section="" className="mb-1 flex flex-col overflow-hidden rounded-md bg-studio-tree-section last:mb-0">
             {runRows}
           </div>
         );
