@@ -36,8 +36,8 @@ const MARKETPLACE: MarketplaceReading = {
 /** The compositor's wheel, installed in the project's environment, as `list_node_types` lists it. */
 const COMPOSITOR_INSTALLED: NodeTypeSourceListed = { source: "installed_distribution", distribution: "tatolab-compositor", distribution_version: "0.68.82", node_types: [], graph_generators: [], unreadable_modules: [] };
 
-test("offers each node of a package the project neither imports nor has installed and the runtime can resolve, then each sample, after every category", () => {
-  const items = marketplaceSearchItems(MARKETPLACE, NIGHT_SHOW, [COMPOSITOR_INSTALLED], {});
+test("offers each node of a package the project does not import and the runtime can resolve, then each sample, after every category", () => {
+  const items = marketplaceSearchItems(MARKETPLACE, { ...NIGHT_SHOW, imports: [...NIGHT_SHOW.imports, { project: "compositor-uuid", name: "Compositor", folder: "compositor", copied_from: "https://get.tatolab.com/modules/tatolab-compositor-0.68.82.zip", source: { kind: "folder", project: { folder: "/home/sam/night-show/imports/compositor", project: "compositor-uuid", name: "Compositor" } } }] }, [], {});
   expect(items.map(({ item_id, title, origin_words, listed_after_the_categories, end_words }) => [item_id, title, origin_words, listed_after_the_categories, end_words])).toEqual([
     ["marketplace_node:tatolab-camera/CameraSource", "Camera Source", "In the Camera module", { heading: "Not in night-show", aside: "Marketplace" }, { kind: "what_choosing_does", words: "Add module" }],
     ["marketplace_sample:camera-halftone", "Camera halftone", "Sample project in the Marketplace", { heading: "Sample projects", aside: "Marketplace" }, { kind: "what_choosing_does", words: "See it" }],
@@ -57,17 +57,21 @@ test("says how a package's add stands on each of its nodes, an added one still a
   expect([{ kind: "under_way" as const }, { kind: "added" as const }].map(doesChoosingThePackageAddIt)).toEqual([false, false]);
 });
 
-test("tells a package the project has by the download its import was copied from, or by its wheel named as packaging names it", () => {
-  const cameraDownloaded: OpenProject = {
+test("tells a package the project has by its imports alone: one copied from the entry's archive or download, never its wheel installed", () => {
+  const cameraImported: OpenProject = {
     ...NIGHT_SHOW,
     imports: [
       ...NIGHT_SHOW.imports,
-      { project: "camera-uuid", name: "Camera", folder: "camera", copied_from: "/home/sam/.config/Tato Studio/module-downloads/tatolab-camera-0.68.85.zip", source: { kind: "folder", project: { folder: "/home/sam/night-show/imports/camera", project: "camera-uuid", name: "Camera" } } },
+      { project: "camera-uuid", name: "Camera", folder: "camera", copied_from: "https://get.tatolab.com/modules/tatolab-camera-0.68.85.zip", source: { kind: "folder", project: { folder: "/home/sam/night-show/imports/camera", project: "camera-uuid", name: "Camera" } } },
+      { project: "browser-uuid", name: "Web page", folder: "web-page", copied_from: "/home/sam/.config/Tato Studio/module-downloads/tatolab-browser-0.68.85.zip", source: { kind: "folder", project: { folder: "/home/sam/night-show/imports/web-page", project: "browser-uuid", name: "Web page" } } },
     ],
   };
   const compositorWheel: NodeTypeSourceListed = { ...COMPOSITOR_INSTALLED, distribution: "Tatolab_Compositor" };
-  expect([...marketplacePackagesInTheProject(MARKETPLACE, cameraDownloaded, [compositorWheel])].sort()).toEqual(["tatolab-camera", "tatolab-compositor", "tatolab-stage-lights"]);
-  expect(marketplaceSearchItems(MARKETPLACE, cameraDownloaded, [compositorWheel], {}).filter((item) => item.item_id.startsWith("marketplace_node:"))).toEqual([]);
+  expect([...marketplacePackagesInTheProject(MARKETPLACE, cameraImported)].sort()).toEqual(["tatolab-browser", "tatolab-camera", "tatolab-stage-lights"]);
+  expect(marketplaceSearchItems(MARKETPLACE, cameraImported, [compositorWheel], {}).filter((item) => item.item_id.startsWith("marketplace_node:")).map((item) => item.item_id)).toEqual([
+    "marketplace_node:tatolab-compositor/Compositor",
+    "marketplace_node:tatolab-compositor/LowerThird",
+  ]);
 });
 
 test("offers no package while the project's node types or imports are not listed, as what it has is not known, but still its samples", () => {

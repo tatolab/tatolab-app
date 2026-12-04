@@ -11,6 +11,7 @@ import { packageCatalogForTheRuntime } from "./package_catalog.js";
 import type { ListedProjectDependency } from "./project_dependencies_on_the_wire.js";
 import { describeRuntime } from "./runtime_operations.js";
 import { PackageCatalog } from "./studio_runtime.js";
+import { CommandRefused } from "./window_command.js";
 
 /** A catalog entry needs a newer runtime than the one its catalog was judged against, so it is not added, or no Update takes it. */
 export class ModuleNeedsANewerRuntime extends Data.TaggedError("ModuleNeedsANewerRuntime")<{ readonly words: string }> {}
@@ -41,15 +42,15 @@ export const refusedWhereItNeedsANewerRuntime = Effect.fn("refusedWhereItNeedsAN
 });
 
 /**
- * The catalog's current download an Update of the import `listed` copies, fetched and checked, with the catalog entry it is of, where `listed` is a Marketplace
- * download `catalog` lists at another version; `null` where the import updates from its own source. Refused where that version needs a newer runtime than the
- * one `catalog` was judged against, before anything downloads.
+ * The catalog's current archive an Update of the import `listed` copies, by the URL the runtime fetches it from, with the catalog entry it is of, where `listed`
+ * is a Marketplace import `catalog` lists at another version; `null` where the import updates from its own source. Refused where that version needs a newer
+ * runtime than the one `catalog` was judged against, or the catalog names no download for it.
  */
 export const catalogsDownloadToUpdateTo = Effect.fn("catalogsDownloadToUpdateTo")(function* (catalog: PackageCatalogReading, listed: ListedProjectDependency) {
   if (!isAMarketplaceDownload(listed.dependency.source)) return null;
   const entry = marketplacePackageToUpdateTo(catalog, listed.dependency.source);
   if (entry === null) return null;
   yield* refusedWhereItNeedsANewerRuntime(entry, "update");
-  const zipPath = yield* PackageCatalog.use((packageCatalog) => packageCatalog.downloadTheZipOf(entry, null));
-  return { zipPath, entry };
+  if (entry.download === null) return yield* new CommandRefused({ words: `The catalog names no download for ${entry.title}.` });
+  return { source: entry.download.url, entry };
 });

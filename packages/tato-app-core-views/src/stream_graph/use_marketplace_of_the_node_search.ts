@@ -36,7 +36,7 @@ export function useMarketplaceOfTheNodeSearch(
   // Run on each change of the adds too, as the project's listing of a package may arrive before the answer to its add.
   useEffect(() => {
     if (openProject === null || nodeTypeSources === null) return;
-    const packagesInTheProject = marketplacePackagesInTheProject(marketplace, openProject, nodeTypeSources);
+    const packagesInTheProject = marketplacePackagesInTheProject(marketplace, openProject);
     setAddsByEntryName((adds) => {
       const listedNow = Object.keys(adds).filter((entryName) => adds[entryName]?.kind === "added" && packagesInTheProject.has(entryName));
       if (listedNow.length === 0) return adds;
