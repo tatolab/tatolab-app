@@ -125,13 +125,12 @@ pub struct RuntimeViewerMessageRead {
 struct RuntimeViewerReaderState {
     output_port_viewer_reader: OutputPortViewerReader,
     gpu_pool_frame_importer: Option<GpuPoolFrameImporterOfAViewer>,
-    /// Linux: the importer that asks for each frame as rows the CPU reads, once a frame came in a
-    /// format Electron cannot import while the viewer asked for frames a display imports; every
-    /// later frame goes through it.
-    #[cfg(target_os = "linux")]
-    cpu_read_frame_importer: Option<GpuPoolFrameImporterOfAViewer>,
+    /// Linux: the surface-sharing address, kept to open a CPU-read importer in place of the
+    /// display-import one.
     #[cfg(target_os = "linux")]
     surface_share_address: Option<String>,
+    /// Linux: how `gpu_pool_frame_importer` asks for each frame; a display-import viewer moves to
+    /// CPU reads for good once a frame comes in a format Electron cannot import.
     #[cfg(target_os = "linux")]
     viewed_frame_read_by: streamlib_surface_client::ViewedFrameReadBy,
     held_image_frames_by_id: BTreeMap<u32, GpuPoolFrameHeldByAViewer>,
@@ -203,8 +202,6 @@ impl RuntimeViewerChannelReader {
             reader_state: Arc::new(Mutex::new(Some(RuntimeViewerReaderState {
                 output_port_viewer_reader,
                 gpu_pool_frame_importer,
-                #[cfg(target_os = "linux")]
-                cpu_read_frame_importer: None,
                 #[cfg(target_os = "linux")]
                 surface_share_address,
                 #[cfg(target_os = "linux")]
@@ -563,19 +560,56 @@ fn records_json_of(payload: &[u8]) -> std::result::Result<String, String> {
 const NO_SURFACE_SHARE_ADDRESS_REFUSAL: &str =
     "the runtime named no surface-sharing address for this viewer, so its Image frames cannot be imported";
 
-/// Hold the frame `slot` names in memory Electron's window can be handed. A viewer that asks for
-/// frames a display imports asks again for rows the CPU reads when the frame is in a format Electron
-/// cannot import, which the runtime may refuse to copy for a display at all, and asks every later
-/// frame so. A refusal of the display import stands when the frame read by the CPU is in a format
-/// Electron imports, so only the format moves a viewer to CPU reads.
+/// What a display-import viewer does with a frame its display hold answered: `held_format` is the
+/// held frame's format, `None` when the runtime refused the hold.
+#[cfg(any(target_os = "linux", test))]
+#[derive(Debug, PartialEq, Eq)]
+enum AfterADisplayHold {
+    /// The frame is in a format Electron imports: hand it over.
+    HandItOver,
+    /// The hold was refused, or the frame is in a format Electron cannot import, which the runtime
+    /// may refuse to copy for a display at all: ask for the frame again as rows the CPU reads.
+    AskForACpuRead,
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn after_a_display_hold(held_format: Option<&str>) -> AfterADisplayHold {
+    match held_format {
+        Some(format_wire_name) if electron_pixel_format_of(format_wire_name).is_some() => AfterADisplayHold::HandItOver,
+        _ => AfterADisplayHold::AskForACpuRead,
+    }
+}
+
+/// What a display-import viewer does with the CPU read it asked for after a display hold, which
+/// `display_was_refused` says was refused or held in a format Electron cannot import.
+#[cfg(any(target_os = "linux", test))]
+#[derive(Debug, PartialEq, Eq)]
+enum AfterACpuReadInPlaceOfADisplayHold {
+    /// The frame's format is why the display hold could not be shown: hand the CPU read over, and
+    /// ask every later frame of the viewer as a CPU read.
+    HandItOverAndReadByTheCpuFromNowOn,
+    /// The display hold was refused for a frame in a format Electron imports, so the format is not
+    /// why: the refusal stands, and the viewer keeps asking for display imports.
+    TheDisplayRefusalStands,
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn after_a_cpu_read_in_place_of_a_display_hold(display_was_refused: bool, cpu_read_format: &str) -> AfterACpuReadInPlaceOfADisplayHold {
+    if display_was_refused && electron_pixel_format_of(cpu_read_format).is_some() {
+        AfterACpuReadInPlaceOfADisplayHold::TheDisplayRefusalStands
+    } else {
+        AfterACpuReadInPlaceOfADisplayHold::HandItOverAndReadByTheCpuFromNowOn
+    }
+}
+
+/// Hold the frame `slot` names in memory Electron's window can be handed: a display-import viewer
+/// asks for a CPU read when the display hold cannot be shown, as [`after_a_display_hold`] and
+/// [`after_a_cpu_read_in_place_of_a_display_hold`] decide.
 #[cfg(target_os = "linux")]
 fn hold_the_frame_in_memory_the_window_reads(
     reader_state: &mut RuntimeViewerReaderState,
     slot: streamlib_ipc_types::GpuPoolSlotFrameDescriptorBody,
 ) -> std::result::Result<GpuPoolFrameHeldByAViewer, String> {
-    if let Some(cpu_read_frame_importer) = &reader_state.cpu_read_frame_importer {
-        return cpu_read_frame_importer.hold_the_frame(slot);
-    }
     let Some(gpu_pool_frame_importer) = &reader_state.gpu_pool_frame_importer else {
         return Err(NO_SURFACE_SHARE_ADDRESS_REFUSAL.to_owned());
     };
@@ -583,24 +617,25 @@ fn hold_the_frame_in_memory_the_window_reads(
     if reader_state.viewed_frame_read_by == streamlib_surface_client::ViewedFrameReadBy::CpuRead {
         return held_or_refused;
     }
-    let display_refusal = match held_or_refused {
-        Ok(held) if electron_pixel_format_of(held.pool_slot().format_wire_name()).is_some() => return Ok(held),
-        Ok(_held_in_a_format_electron_cannot_import) => None,
-        Err(refusal) => Some(refusal),
-    };
+    let held_format = held_or_refused.as_ref().ok().map(|held| held.pool_slot().format_wire_name());
+    if after_a_display_hold(held_format) == AfterADisplayHold::HandItOver {
+        return held_or_refused;
+    }
+    let display_refusal = held_or_refused.err();
     let surface_share_address = reader_state.surface_share_address.clone().ok_or(NO_SURFACE_SHARE_ADDRESS_REFUSAL)?;
     let cpu_read_frame_importer =
         GpuPoolFrameImporterOfAViewer::new(surface_share_address, streamlib_surface_client::ViewedFrameReadBy::CpuRead);
     let cpu_held = cpu_read_frame_importer
         .hold_the_frame(slot)
         .map_err(|cpu_read_refusal| display_refusal.clone().unwrap_or(cpu_read_refusal))?;
-    if let Some(display_refusal) = display_refusal
-        && electron_pixel_format_of(cpu_held.pool_slot().format_wire_name()).is_some()
-    {
-        return Err(display_refusal);
+    match (after_a_cpu_read_in_place_of_a_display_hold(display_refusal.is_some(), cpu_held.pool_slot().format_wire_name()), display_refusal) {
+        (AfterACpuReadInPlaceOfADisplayHold::TheDisplayRefusalStands, Some(display_refusal)) => Err(display_refusal),
+        _ => {
+            reader_state.gpu_pool_frame_importer = Some(cpu_read_frame_importer);
+            reader_state.viewed_frame_read_by = streamlib_surface_client::ViewedFrameReadBy::CpuRead;
+            Ok(cpu_held)
+        }
     }
-    reader_state.cpu_read_frame_importer = Some(cpu_read_frame_importer);
-    Ok(cpu_held)
 }
 
 /// The rows of `iosurface`, `bytes_per_row` apart for `height` rows, copied under a read-only lock,
@@ -710,7 +745,10 @@ fn hold_and_describe_the_image_frame(
 
 #[cfg(test)]
 mod tests {
-    use super::{descriptor_reading_of, electron_pixel_format_of, message_layout_of, records_json_of};
+    use super::{
+        AfterACpuReadInPlaceOfADisplayHold, AfterADisplayHold, after_a_cpu_read_in_place_of_a_display_hold, after_a_display_hold,
+        descriptor_reading_of, electron_pixel_format_of, message_layout_of, records_json_of,
+    };
     use streamlib_ipc_types::{
         ChannelsBlockDescriptorBody, DataChannelPayloadDescriptorKind, PacketsUnitDescriptorBody,
     };
@@ -755,6 +793,21 @@ mod tests {
         assert_eq!(electron_pixel_format_of("rgba16_float"), Some("rgbaf16"));
         assert_eq!(electron_pixel_format_of("bgra32"), Some("bgra"));
         assert_eq!(electron_pixel_format_of("rgba32_float"), None);
+    }
+
+    #[test]
+    fn a_display_hold_in_a_format_electron_imports_is_handed_over_and_any_other_asks_for_a_cpu_read() {
+        assert_eq!(after_a_display_hold(Some("bgra8_unorm")), AfterADisplayHold::HandItOver);
+        assert_eq!(after_a_display_hold(Some("r32_float")), AfterADisplayHold::AskForACpuRead);
+        assert_eq!(after_a_display_hold(None), AfterADisplayHold::AskForACpuRead);
+    }
+
+    #[test]
+    fn only_a_frame_electron_cannot_import_moves_a_display_import_viewer_to_cpu_reads() {
+        use AfterACpuReadInPlaceOfADisplayHold::{HandItOverAndReadByTheCpuFromNowOn, TheDisplayRefusalStands};
+        assert_eq!(after_a_cpu_read_in_place_of_a_display_hold(false, "rg16_float"), HandItOverAndReadByTheCpuFromNowOn);
+        assert_eq!(after_a_cpu_read_in_place_of_a_display_hold(true, "r32_float"), HandItOverAndReadByTheCpuFromNowOn);
+        assert_eq!(after_a_cpu_read_in_place_of_a_display_hold(true, "rgba32"), TheDisplayRefusalStands);
     }
 
     #[test]

@@ -167,7 +167,7 @@ export function PortViewerPicture({
         </div>
       )}
       {shown.kind === "undrawable" && (
-        <WaitingState title={`${portWords} is ${shown.format_wire_name}`} explanation={`The Node visualizer draws four-byte BGRA and RGBA frames it reads as pixels; ${shown.format_wire_name} arrives later.`} />
+        <WaitingState title={`${portWords} is ${shown.format_wire_name}`} explanation={`The Node visualizer does not draw ${shown.format_wire_name} frames it reads as pixels yet.`} />
       )}
       {shown.kind === "reopening" && (
         <PortPlaceholder title={portWords} explanation="Reopening this port…" details={shown.because} data-viewer-reopening="" />
