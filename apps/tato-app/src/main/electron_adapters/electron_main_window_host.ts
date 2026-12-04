@@ -72,8 +72,8 @@ export function createElectronMainWindowHostFactory(
           mediaTypesOfAPermissionCheck(permissionCheckDetails.mediaType),
         ),
       );
-      const firstShowGate = new MainWindowFirstShowGate(() => {
-        if (mainWindowSpecification.opensMaximized) mainBrowserWindow.maximize();
+      const firstShowGate = new MainWindowFirstShowGate((isItsFirstTimeOnScreen) => {
+        if (isItsFirstTimeOnScreen && mainWindowSpecification.opensMaximized) mainBrowserWindow.maximize();
         mainBrowserWindow.show();
       });
       mainBrowserWindow.once("ready-to-show", () => firstShowGate.pageFirstPainted());

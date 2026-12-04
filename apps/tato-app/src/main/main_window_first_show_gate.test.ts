@@ -2,13 +2,16 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { MAIN_WINDOW_FIRST_STATUS_DRAW_WAIT_LIMIT_MS, MainWindowFirstShowGate } from "./main_window_first_show_gate.js";
 
 let timesPutOnScreen = 0;
+let firstTimesOnScreen: boolean[] = [];
 let firstShowGate: MainWindowFirstShowGate;
 
 beforeEach(() => {
   vi.useFakeTimers();
   timesPutOnScreen = 0;
-  firstShowGate = new MainWindowFirstShowGate(() => {
+  firstTimesOnScreen = [];
+  firstShowGate = new MainWindowFirstShowGate((isItsFirstTimeOnScreen) => {
     timesPutOnScreen += 1;
+    firstTimesOnScreen.push(isItsFirstTimeOnScreen);
   });
 });
 
@@ -84,4 +87,14 @@ test("a hide drops the waiting show, so the page drawing its status later leaves
   firstShowGate.pageDrewItsFirstStatus();
 
   expect(timesPutOnScreen).toBe(0);
+});
+
+test("only the window's first time on screen is told it is the first, so a window that opens maximized is not maximized again each time it is brought forward", () => {
+  firstShowGate.show();
+  firstShowGate.pageDrewItsFirstStatus();
+  firstShowGate.show();
+  firstShowGate.hide();
+  firstShowGate.show();
+
+  expect(firstTimesOnScreen).toEqual([true, false, false]);
 });
