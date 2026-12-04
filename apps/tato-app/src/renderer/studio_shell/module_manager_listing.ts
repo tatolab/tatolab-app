@@ -1,7 +1,8 @@
 // What the Marketplace window lists: the catalog's packages and samples in its order, each package saying
-// whether the project has it, then the project's modules the catalog does not list.
+// whether the project has it, by a copy under `imports/` or by its wheel installed from the project's
+// `pyproject.toml`, then the project's modules the catalog does not list.
 
-import { isAMarketplaceDownload, isAMarketplaceDownloadOf, isTheModuleNamedLikeTheMarketplaceEntry, marketplaceDownloadVersionOf } from "@tatolab/tato-app-view-sdk/marketplace_modules";
+import { installedDistributionOfTheMarketplaceEntry, isAMarketplaceDownload, isAMarketplaceDownloadOf, isTheModuleNamedLikeTheMarketplaceEntry, marketplaceDownloadVersionOf, type InstalledDistribution } from "@tatolab/tato-app-view-sdk/marketplace_modules";
 import type { ModuleCardMark } from "@tatolab/tato-app-view-sdk/design_system/module_card";
 import type { ProjectCoverNumber } from "@tatolab/tato-app-view-sdk/design_system/project_card";
 import { catalogOperatingSystemsOnlyWords, whyTheModuleBringsNothingOnThisMachine } from "../../shared/package_catalog_machine_words";
@@ -20,6 +21,13 @@ export interface ModuleCardRow {
   catalog_entry: PackageCatalogEntry | null;
   /** The project's module of it, or `null` where the project has not added it. */
   module_of_the_project: WorkspaceDependency | null;
+  /** The package's wheel installed in the project's `.venv`, as its `pyproject.toml` installs it from Tatolab's index with no copy under `imports/`; `null` where none is. */
+  installed_distribution: InstalledDistribution | null;
+}
+
+/** Whether the project has the row's module: a copy of it under `imports/`, or its wheel installed from the project's `pyproject.toml`. */
+export function isInTheProject(row: ModuleCardRow): boolean {
+  return row.module_of_the_project !== null || row.installed_distribution !== null;
 }
 
 /** The row id of the catalog's entry `name`. */
@@ -48,20 +56,22 @@ function moduleOfTheProjectFor(entry: PackageCatalogEntry, dependencies: readonl
 }
 
 /**
- * Every row the window can show, before any filter: the catalog's entries in its order, then the project's modules it does not list, in the
- * runtime's order. A sample is cloned into a project of its own and never added to this one, so no module of the project is ever a sample's.
+ * Every row the window can show, before any filter: the catalog's entries in its order, each package with its copy under `imports/` and its
+ * wheel among `installedDistributions` where the project has them, then the project's modules it does not list, in the runtime's order. A
+ * sample is cloned into a project of its own and never added to this one, so no module of the project is ever a sample's.
  */
-export function everyModuleCardRowOf(catalog: PackageCatalogReading | null, dependencies: readonly WorkspaceDependency[]): ModuleCardRow[] {
+export function everyModuleCardRowOf(catalog: PackageCatalogReading | null, dependencies: readonly WorkspaceDependency[], installedDistributions: readonly InstalledDistribution[] = []): ModuleCardRow[] {
   const catalogEntries = catalog?.kind === "read" ? catalog.entries : [];
   const foldersTheCatalogLists = new Set<string>();
   const catalogRows = catalogEntries.map((entry) => {
     const moduleOfTheProject = moduleOfTheProjectFor(entry, dependencies, foldersTheCatalogLists);
     if (moduleOfTheProject !== null) foldersTheCatalogLists.add(moduleOfTheProject.folder);
-    return { row_id: rowIdOfTheCatalogEntryNamed(entry.name), title: entry.title, summary: entry.summary, catalog_entry: entry, module_of_the_project: moduleOfTheProject };
+    const installedDistribution = entry.kind === "package" ? installedDistributionOfTheMarketplaceEntry(entry.name, installedDistributions) : null;
+    return { row_id: rowIdOfTheCatalogEntryNamed(entry.name), title: entry.title, summary: entry.summary, catalog_entry: entry, module_of_the_project: moduleOfTheProject, installed_distribution: installedDistribution };
   });
   const unlistedModuleRows = dependencies
     .filter((dependency) => !foldersTheCatalogLists.has(dependency.folder))
-    .map((dependency) => ({ row_id: rowIdOfTheUnlistedModuleIn(dependency.folder), title: dependency.name ?? dependency.folder, summary: "", catalog_entry: null, module_of_the_project: dependency }));
+    .map((dependency) => ({ row_id: rowIdOfTheUnlistedModuleIn(dependency.folder), title: dependency.name ?? dependency.folder, summary: "", catalog_entry: null, module_of_the_project: dependency, installed_distribution: null }));
   return [...catalogRows, ...unlistedModuleRows];
 }
 
@@ -87,6 +97,7 @@ function rowMatchesTheSearch(row: ModuleCardRow, searchText: string): boolean {
       row.title,
       ...(entry === null ? [] : [row.summary, entry.name, ...namesOf(entry.nodes), ...namesOf(entry.streams)]),
       ...(dependency === null ? [] : [dependency.folder, dependency.source]),
+      ...(row.installed_distribution === null ? [] : [row.installed_distribution.distribution]),
     ],
     searchText,
   );
@@ -97,18 +108,18 @@ export function marketplaceRowsShownOf(everyRow: readonly ModuleCardRow[], kindS
   return everyRow.filter((row) => rowIsOfTheKind(row, kindShown) && rowMatchesTheSearch(row, searchText));
 }
 
-/** Of `everyRow`, the project's modules, narrowed to `searchText` by name, folder, source, or what the catalog says of it. */
+/** Of `everyRow`, the project's modules, narrowed to `searchText` by name, folder, source, wheel, or what the catalog says of it. */
 export function projectModuleRowsShownOf(everyRow: readonly ModuleCardRow[], searchText: string): ModuleCardRow[] {
-  return everyRow.filter((row) => row.module_of_the_project !== null && rowMatchesTheSearch(row, searchText));
+  return everyRow.filter((row) => isInTheProject(row) && rowMatchesTheSearch(row, searchText));
 }
 
 /** How many of `everyRow` each Marketplace kind holds, how many are the project's modules, and how many of those have an update where they were copied from, before the search narrows them. */
 export function moduleRowCountsOf(everyRow: readonly ModuleCardRow[]): { marketplace: Record<MarketplaceKindShown, number>; project: { all: number; updates: number } } {
   const ofTheKind = (kindShown: MarketplaceKindShown) => everyRow.filter((row) => rowIsOfTheKind(row, kindShown)).length;
-  const modulesOfTheProject = everyRow.flatMap((row) => (row.module_of_the_project === null ? [] : [row.module_of_the_project]));
+  const copiesOfTheProject = everyRow.flatMap((row) => (row.module_of_the_project === null ? [] : [row.module_of_the_project]));
   return {
     marketplace: { all: ofTheKind("all"), package: ofTheKind("package"), sample: ofTheKind("sample") },
-    project: { all: modulesOfTheProject.length, updates: modulesOfTheProject.filter((dependency) => dependency.newer_version_exists === true).length },
+    project: { all: everyRow.filter(isInTheProject).length, updates: copiesOfTheProject.filter((dependency) => dependency.newer_version_exists === true).length },
   };
 }
 
@@ -154,7 +165,7 @@ export function workByIdWithTheRowsMade<Work>(workById: Readonly<Record<string, 
 export function workByIdWithoutTheAddsNowListed<Work>(workById: Readonly<Record<string, Work>>, everyRow: readonly ModuleCardRow[], saysAnAddJustEnded: (work: Work) => boolean): Readonly<Record<string, Work>> {
   return everyRow.reduce((workKept, row) => {
     const work = workKeptForTheRow(workKept, row);
-    return row.module_of_the_project !== null && work !== null && saysAnAddJustEnded(work) ? workByIdWithTheRowsMade(workKept, row, "add", null) : workKept;
+    return isInTheProject(row) && work !== null && saysAnAddJustEnded(work) ? workByIdWithTheRowsMade(workKept, row, "add", null) : workKept;
   }, workById);
 }
 
@@ -193,6 +204,7 @@ export function moduleNotOnThisMachineMarkOf(row: ModuleCardRow): ModuleCardMark
 export function whyTheRowNeedsANewerTatoStudio(row: ModuleCardRow): string | null {
   const { catalog_entry: entry, module_of_the_project: dependency } = row;
   if (entry === null || entry.newer_runtime_it_needs === null) return null;
+  if (dependency === null && row.installed_distribution !== null) return null;
   if (dependency === null) return whyTheModuleNeedsANewerRuntime(row.title, entry.newer_runtime_it_needs, "add");
   const versionDownloaded = marketplaceDownloadVersionOf(entry.name, dependency.source);
   return versionDownloaded === null || versionDownloaded === entry.version ? null : whyTheModuleNeedsANewerRuntime(row.title, entry.newer_runtime_it_needs, "update");
@@ -206,13 +218,13 @@ export function moduleCardMarkOf(row: ModuleCardRow, askLastRefused: ModuleAsk |
   if (whyTheRowNeedsANewerTatoStudio(row) !== null && !wasJustAdded) return { words: NEEDS_A_NEWER_TATO_STUDIO_WORDS, tone: "refused" };
   const dependency = row.module_of_the_project;
   if (dependency?.newer_version_exists === true) return { words: "Update available", tone: "news" };
-  return dependency !== null || wasJustAdded ? { words: "In project", tone: "quiet" } : null;
+  return isInTheProject(row) || wasJustAdded ? { words: "In project", tone: "quiet" } : null;
 }
 
 /** Whether a card offers Add: a package the catalog gives a download for, which brings nodes on this machine, the runtime answering can resolve, the project does not have and an add has not just brought. */
 export function cardOffersAdd(row: ModuleCardRow, wasJustAdded: boolean): boolean {
   const entry = row.catalog_entry;
-  return entry?.kind === "package" && entry.download !== null && entry.runs_on_this_machine && entry.newer_runtime_it_needs === null && row.module_of_the_project === null && !wasJustAdded;
+  return entry?.kind === "package" && entry.download !== null && entry.runs_on_this_machine && entry.newer_runtime_it_needs === null && !isInTheProject(row) && !wasJustAdded;
 }
 
 function countedWords(count: number, one: string): string {
@@ -252,13 +264,16 @@ export function moduleCardContentsWordsOf(row: ModuleCardRow): string {
   return [...(row.catalog_entry?.kind === "sample" ? ["Sample project"] : []), moduleContentsWordsOf(row)].filter((words) => words !== "").join(" · ");
 }
 
-/** Where a module of the project was copied from, in words: the Marketplace, a `.zip`, or a folder. */
+/** Where a module of the project came from, in words: the Marketplace, a `.zip`, a folder, or the project's `pyproject.toml`. */
 export function moduleSourceWordsOf(row: ModuleCardRow): string {
   const { catalog_entry: entry, module_of_the_project: dependency } = row;
-  if (dependency === null) return "";
+  if (dependency === null) return row.installed_distribution === null ? "" : INSTALLED_BY_PYPROJECT_WORDS;
   if (entry !== null && isAMarketplaceDownloadOf(entry.name, dependency.source)) return "From the Marketplace";
   return dependency.source.toLowerCase().endsWith(".zip") ? "From a .zip" : "From a folder";
 }
+
+/** Where a module the project's `pyproject.toml` installs came from, in words. */
+export const INSTALLED_BY_PYPROJECT_WORDS = "Installed by pyproject.toml";
 
 /** What a module's update says: the line that offers it, and the lead of a refused check. */
 export interface ModuleUpdateWords {

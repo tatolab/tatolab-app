@@ -4,7 +4,7 @@
 // downloaded until a package is added; one that brings nothing on this machine offers no node. The view reads the
 // catalog and adds packages through `use_marketplace_of_the_node_search`.
 
-import { isAMarketplaceDownloadOf, isTheDistributionOfTheMarketplaceEntry, isTheModuleNamedLikeTheMarketplaceEntry } from "@tatolab/tato-app-view-sdk/marketplace_modules";
+import { installedDistributionOfTheMarketplaceEntry, installedDistributionsOf, isAMarketplaceDownloadOf, isTheModuleNamedLikeTheMarketplaceEntry } from "@tatolab/tato-app-view-sdk/marketplace_modules";
 import type { MarketplaceEntry, MarketplaceReading, NodeTypeSourceListed, OpenProject } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { SearchPopoverItem, SearchPopoverItemEndWords } from "@tatolab/tato-app-view-sdk/design_system/support/search_popover_rows";
 import { nameInWords } from "../shared/node_words";
@@ -36,7 +36,7 @@ export function marketplaceNodesSearchHeading(projectName: string): string {
 function isInTheProject(entry: MarketplaceEntry, openProject: OpenProject, nodeTypeSources: readonly NodeTypeSourceListed[]): boolean {
   return (
     openProject.imports.some((importedProject) => isAMarketplaceDownloadOf(entry.name, importedProject.copied_from) || isTheModuleNamedLikeTheMarketplaceEntry(entry.name, importedProject)) ||
-    nodeTypeSources.some((source) => source.source === "installed_distribution" && isTheDistributionOfTheMarketplaceEntry(entry.name, source.distribution))
+    installedDistributionOfTheMarketplaceEntry(entry.name, installedDistributionsOf(nodeTypeSources)) !== null
   );
 }
 

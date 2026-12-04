@@ -40,7 +40,8 @@ describe("Module manager", () => {
 
     await shown('[data-module-manager-row="import:lobby-wall"]');
     expect(document.querySelector("[data-studio-menu]")).toBeNull();
-    expect(textOf('[data-module-manager-show="added_to_this_project"]')).toBe("Installed modules1");
+    // Pulse Stage's pyproject.toml installs Compositor and Test pattern from Tatolab's index, beside its one copy under imports/.
+    expect(textOf('[data-module-manager-show="added_to_this_project"]')).toBe("Installed modules3");
     expect(searchField().placeholder).toBe("Search installed modules");
     expect(textOf("[data-module-manager-project-name]")).toBe("Pulse Stage");
     expect(document.body.textContent).not.toContain("This project");
@@ -314,21 +315,21 @@ describe("Module manager", () => {
 
   it("adds a package from its page under the project's name, then says it is in the project and names the nodes it brought", async () => {
     await mountedWindowOverTheMock("state=running&module_manager=open");
-    await shown('[data-module-manager-row="catalog:tatolab-compositor"]');
+    await shown('[data-module-manager-row="catalog:tatolab-microphone"]');
 
-    openThePageOf("catalog:tatolab-compositor");
-    await shown('[data-module-manager-detail="catalog:tatolab-compositor"]');
-    expect(textOf("[data-module-manager-whats-inside]")).toContain("LowerThird");
-    expect(textOf('[data-module-manager-import="tatolab-compositor"]')).toBe("Add to Pulse Stage");
-    pressed('[data-module-manager-import="tatolab-compositor"]');
+    openThePageOf("catalog:tatolab-microphone");
+    await shown('[data-module-manager-detail="catalog:tatolab-microphone"]');
+    expect(textOf("[data-module-manager-whats-inside]")).toContain("MicrophoneSource");
+    expect(textOf('[data-module-manager-import="tatolab-microphone"]')).toBe("Add to Pulse Stage");
+    pressed('[data-module-manager-import="tatolab-microphone"]');
 
-    await shown('[data-module-manager-added="catalog:tatolab-compositor"]');
-    expect(textOf('[data-module-manager-added="catalog:tatolab-compositor"]')).toContain("Compositor is in Pulse Stage");
-    expect(textOf('[data-module-manager-added="catalog:tatolab-compositor"]')).toContain("LowerThird");
-    expect(document.querySelector('[data-module-manager-import="tatolab-compositor"]')).toBeNull();
+    await shown('[data-module-manager-added="catalog:tatolab-microphone"]');
+    expect(textOf('[data-module-manager-added="catalog:tatolab-microphone"]')).toContain("Microphone is in Pulse Stage");
+    expect(textOf('[data-module-manager-added="catalog:tatolab-microphone"]')).toContain("MicrophoneSource");
+    expect(document.querySelector('[data-module-manager-import="tatolab-microphone"]')).toBeNull();
     pressed("[data-module-manager-view-in-project]");
     await waitFor(() => expect(shownTab()).toBe("added_to_this_project"));
-    await shown('[data-module-manager-row="catalog:tatolab-compositor"]');
+    await shown('[data-module-manager-row="catalog:tatolab-microphone"]');
   });
 
   it("shows a refused add in its own words on the module's page, changes nothing, and Retry asks again", async () => {
@@ -476,7 +477,7 @@ describe("Module manager", () => {
     openThePageOf("catalog:tatolab-camera");
     pressed(await waitFor(() => (document.querySelector("[data-module-manager-import]") === null ? expect.unreachable("no Add") : "[data-module-manager-import]")));
     await shown('[data-module-manager-added="catalog:tatolab-camera"]');
-    await waitFor(() => expect(textOf('[data-module-manager-show="added_to_this_project"]')).toBe("Installed modules2"));
+    await waitFor(() => expect(textOf('[data-module-manager-show="added_to_this_project"]')).toBe("Installed modules4"));
 
     pressed("[data-module-manager-back]");
     pressed('[data-module-manager-show="added_to_this_project"]');
@@ -650,5 +651,36 @@ describe("Module manager", () => {
     expect(textOf('[data-module-manager-state="not_read"]')).toContain("HTTP 404 Not Found");
     pressed('[data-module-manager-show="added_to_this_project"]');
     await shown('[data-module-manager-row="import:lobby-wall"]');
+  });
+
+  it("lists a package the project's pyproject.toml installs as installed, with no copy to update or uninstall, and offers no Add of it in the Marketplace", async () => {
+    const askedFor: string[] = [];
+    const backendOverTheMock = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams("state=running&module_manager=open")));
+    await mountedWindowOverTheMock("state=running&module_manager=open&module_manager_section=added_to_this_project", {
+      listNodeTypes: async (projectDirectory) => {
+        askedFor.push(projectDirectory);
+        const listing = await backendOverTheMock.listNodeTypes(projectDirectory);
+        return { ...listing, sources: [...listing.sources, { source: "installed_distribution", distribution: "tatolab_camera", distribution_version: "0.72.13", node_types: [], graph_generators: [], unreadable_modules: [] }] };
+      },
+    });
+
+    await shown('[data-module-manager-row="catalog:tatolab-camera"]');
+    expect(askedFor).toContain("/Users/jonathanf/streams/pulse-stage");
+    expect(textOf('[data-module-manager-show="added_to_this_project"]')).toBe("Installed modules4");
+    expect(moduleManagerRow("catalog:tatolab-camera").textContent).toContain("Installed by pyproject.toml");
+    expect(moduleManagerRow("catalog:tatolab-camera").textContent).toContain("Version 0.72.13");
+    expect(moduleManagerRow("catalog:tatolab-camera").querySelector("[data-module-manager-actions]")).toBeNull();
+
+    openThePageOf("catalog:tatolab-camera");
+    await shown('[data-module-manager-installed-by-pyproject="tatolab_camera"]');
+    expect(textOf('[data-module-manager-in-project="catalog:tatolab-camera"]')).toBe("In Pulse Stage");
+    expect(textOf("[data-module-manager-technical-details]")).toContain("tatolab_camera 0.72.13");
+    expect(document.querySelector("[data-module-manager-remove], [data-module-manager-update], [data-module-manager-import]")).toBeNull();
+
+    pressed("[data-module-manager-back]");
+    pressed('[data-module-manager-show="marketplace"]');
+    await shown('[data-module-manager-row="catalog:tatolab-camera"]');
+    expect(document.querySelector('[data-module-manager-add-from-card="catalog:tatolab-camera"]')).toBeNull();
+    expect(moduleManagerRow("catalog:tatolab-camera").textContent).toContain("In project");
   });
 });

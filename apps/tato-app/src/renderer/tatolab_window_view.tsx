@@ -2,6 +2,7 @@ import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import type { TatolabPlatform, TatolabStatus, ProjectFolderChosenFor } from "../shared/tatolab_backend_contract";
 import { describeBackendRejection, type TatolabBackend } from "./backend/tatolab_backend";
+import { installedDistributionsOf } from "@tatolab/tato-app-view-sdk/marketplace_modules";
 import { ControlTooltipProvider } from "@tatolab/tato-app-view-sdk/design_system/control_tooltip";
 import { afterTheFirstContentfulPaintIsPresented } from "./first_contentful_paint_presented";
 import { holdsWindowShortcutModifier, isTheViewHistoryKey } from "./presentation/platform_presentation";
@@ -367,6 +368,7 @@ export function mountTatolabWindow(
   const moduleManagerSources: ModuleManagerSources = {
     readPackageCatalog: () => backend.readPackageCatalog(),
     listWorkspaceDependencies: (checkForNewer) => backend.listWorkspaceDependencies(checkForNewer),
+    listInstalledDistributions: (projectFolder) => backend.listNodeTypes(projectFolder).then((listing) => installedDistributionsOf(listing.sources)),
     chooseDependencySource: (sourceKind) => backend.chooseDependencySource(sourceKind),
     addDependencyToTheWorkspace: (source) => backend.addDependencyToTheWorkspace(source),
     updateWorkspaceDependency: (project, overwriteEditedFiles) => backend.updateWorkspaceDependency(project, overwriteEditedFiles),

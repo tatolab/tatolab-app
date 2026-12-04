@@ -52,7 +52,7 @@ export class StudioWindows extends Context.Service<
     readonly openProjectReadingOfTheWindow: (commandFromWindow: TatolabCommandFromWindow) => Effect.Effect<OpenProjectReading, CommandRefused>;
     /** Whether a studio window holds the project in `projectFolder` open. */
     readonly aStudioWindowHoldsTheProjectIn: (projectFolder: string) => boolean;
-    /** `folder`, resolved, when it is the folder of the project the window a command came from holds open or of one of its imports; `null` otherwise, and in the Projects window. */
+    /** `folder`, resolved, when it is the folder of the project the window a command came from holds open or of one of its imports, the window a studio window, a view popped out of one, or its Module manager window; `null` otherwise, and in the Projects window. */
     readonly folderOfTheWindowsOpenProject: (commandFromWindow: TatolabCommandFromWindow, folder: string) => string | null;
     /** The folder the studio window a command came from was opened at, its own page alone; `null` from any other window. */
     readonly openedFolderOfTheStudioWindow: (commandFromWindow: TatolabCommandFromWindow) => string | null;
@@ -481,7 +481,9 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
         }),
       windowFollowingTheRuntimeOf: (commandFromWindow) => sharedState.appWindows.windowShowingPortViewersWithContents(commandFromWindow.windowContentsId),
       folderOfTheWindowsOpenProject: (commandFromWindow, folder) => {
-        const openProjectFolder = sharedState.appWindows.studioWindowServingTheContents(commandFromWindow.windowContentsId)?.openProject.projectFolderOfTheOpenProject(folder);
+        const studioWindow =
+          sharedState.appWindows.studioWindowServingTheContents(commandFromWindow.windowContentsId) ?? sharedState.appWindows.studioWindowOfTheModuleManagerWindowWithContents(commandFromWindow.windowContentsId);
+        const openProjectFolder = studioWindow?.openProject.projectFolderOfTheOpenProject(folder);
         return openProjectFolder?.ok === true ? openProjectFolder.value : null;
       },
     }),

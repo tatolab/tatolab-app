@@ -12,6 +12,7 @@ import { ProgressMeter } from "@tatolab/tato-app-view-sdk/design_system/progress
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { studioIconNamed } from "@tatolab/tato-app-view-sdk/design_system/support/studio_icons";
 import {
+  isInTheProject,
   MODULE_ASK_WORDS_ONCE_DONE,
   whyTheRowBringsNothingOnThisMachine,
   whyTheRowNeedsANewerTatoStudio,
@@ -248,6 +249,20 @@ function ModulePageActions({
         </div>
       );
     }
+    if (dependency === null && row.installed_distribution !== null) {
+      return (
+        <div className="flex flex-col gap-3">
+          <p className="flex items-center gap-2 text-sm text-fg-2" data-module-manager-in-project={row.row_id}>
+            <Check className="size-3.5 shrink-0 text-fg-3" strokeWidth={1.75} aria-hidden />
+            In {projectName}
+          </p>
+          {whyItBringsNothingHere !== null && <RefusalLine tone="warning" words={whyItBringsNothingHere} data-module-manager-not-on-this-machine={row.installed_distribution.distribution} />}
+          <p className="text-xs text-fg-3" data-module-manager-installed-by-pyproject={row.installed_distribution.distribution}>
+            {projectName}'s pyproject.toml installs it from Tatolab's package index, so it is updated or uninstalled there, not here.
+          </p>
+        </div>
+      );
+    }
     if (dependency === null) {
       if (entry === null) return null;
       if (entry.download === null) return <p className="text-xs text-fg-3">The catalog names no download for it yet.</p>;
@@ -375,6 +390,7 @@ export function ModulePage({
     ...(entry === null ? [] : ([["Package", entry.name], ["Version", entry.version]] as const)),
     ...(entry === null || entry.download === null ? [] : ([["Download", entry.download.url], ["SHA-256", entry.download.sha256]] as const)),
     ...(dependency === null ? [] : ([["Folder", `imports/${dependency.folder}`], ["Copied from", dependency.source], ["Its copy", dependency.version]] as const)),
+    ...(row.installed_distribution === null ? [] : ([["Installed wheel", `${row.installed_distribution.distribution} ${row.installed_distribution.distribution_version}`]] as const)),
   ];
   return (
     <div className="scrollbar-thin flex min-h-0 flex-1 flex-col overflow-y-auto px-9 py-5" data-module-manager-detail={row.row_id}>
@@ -419,7 +435,7 @@ export function ModulePage({
             <section className="flex flex-col gap-3" data-module-manager-whats-inside="">
               <div>
                 <h2 className="text-lg font-semibold text-fg">What's inside</h2>
-                <p className="text-sm text-fg-3">{isASample ? "What the new project starts with." : dependency === null ? `What adding it brings to ${projectName}.` : `What it brought to ${projectName}.`}</p>
+                <p className="text-sm text-fg-3">{isASample ? "What the new project starts with." : isInTheProject(row) ? `What it brought to ${projectName}.` : `What adding it brings to ${projectName}.`}</p>
               </div>
               {entry !== null && (
                 <>

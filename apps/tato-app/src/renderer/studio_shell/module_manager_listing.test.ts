@@ -284,6 +284,39 @@ describe("what the Marketplace window lists", () => {
       ["catalog:tatolab-opus", null],
     ]);
   });
+
+  it("counts a package the project's pyproject.toml installs as in the project, with no Add, though it has no copy under imports/", () => {
+    const installed = [
+      { distribution: "Tatolab_Camera", distribution_version: "0.72.13" },
+      { distribution: "tatolab-core-nodes", distribution_version: "0.72.13" },
+      { distribution: "camera-halftone", distribution_version: "0.1.0" },
+    ];
+    const everyRow = everyModuleCardRowOf(CATALOG, [], installed);
+    expect(everyRow.map((row) => [row.row_id, row.installed_distribution?.distribution ?? null])).toEqual([
+      ["catalog:camera-halftone", null],
+      ["catalog:tatolab-camera", "Tatolab_Camera"],
+      ["catalog:tatolab-opus", null],
+    ]);
+    const camera = everyRow[1];
+    if (camera === undefined || camera.catalog_entry === null) return expect.unreachable("no camera row");
+    expect(projectModuleRowsShownOf(everyRow, "").map((row) => row.row_id)).toEqual(["catalog:tatolab-camera"]);
+    expect(projectModuleRowsShownOf(everyRow, "Tatolab_Camera").map((row) => row.row_id)).toEqual(["catalog:tatolab-camera"]);
+    expect(moduleCountsWordsOf(moduleRowCountsOf(everyRow))).toBe("1 installed · 3 in the Marketplace");
+    expect(cardOffersAdd(camera, false)).toBe(false);
+    expect(moduleCardMarkOf(camera, null, false)).toEqual({ words: "In project", tone: "quiet" });
+    expect(moduleSourceWordsOf(camera)).toBe("Installed by pyproject.toml");
+    const needingANewerRuntime = { ...camera, catalog_entry: { ...camera.catalog_entry, newer_runtime_it_needs: "0.80.0" } };
+    expect(whyTheRowNeedsANewerTatoStudio(needingANewerRuntime)).toBeNull();
+  });
+
+  it("keeps a package with both a copy under imports/ and its wheel installed one row, its copy's", () => {
+    const everyRow = everyModuleCardRowOf(CATALOG, [aModule("tatolab-camera", "Camera")], [{ distribution: "tatolab-camera", distribution_version: "0.72.13" }]);
+    expect(projectModuleRowsShownOf(everyRow, "").map((row) => [row.row_id, row.module_of_the_project?.folder ?? null])).toEqual([["catalog:tatolab-camera", "tatolab-camera"]]);
+    expect(moduleRowCountsOf(everyRow).project.all).toBe(1);
+    const camera = everyRow[1];
+    if (camera === undefined) return expect.unreachable("no camera row");
+    expect(moduleSourceWordsOf(camera)).toBe("From a folder");
+  });
 });
 
 describe("what a module's details say of the views it adds", () => {

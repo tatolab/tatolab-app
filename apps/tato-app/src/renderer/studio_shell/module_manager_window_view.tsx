@@ -26,6 +26,7 @@ import { SearchField } from "@tatolab/tato-app-view-sdk/design_system/search_fie
 import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import { isTheKeyboardsFocusOnNothing } from "@tatolab/tato-app-view-sdk/design_system/support/keyboards_focus";
+import type { InstalledDistribution } from "@tatolab/tato-app-view-sdk/marketplace_modules";
 import { presentPlatform, windowDragRegionAttribute } from "../presentation/platform_presentation";
 import {
   everyModuleCardRowOf,
@@ -66,6 +67,8 @@ import { marketplaceAddFollowedOnceTold, type MarketplaceAddCancel, type Marketp
 export interface ModuleManagerSources {
   readPackageCatalog(): Promise<PackageCatalogReading>;
   listWorkspaceDependencies(checkForNewer: boolean): Promise<WorkspaceDependency[]>;
+  /** Each wheel installed in the `.venv` of the project in `projectFolder`, as the runtime lists the sources of its node types. */
+  listInstalledDistributions(projectFolder: string): Promise<InstalledDistribution[]>;
   chooseDependencySource(sourceKind: DependencySourceKind): Promise<string | null>;
   addDependencyToTheWorkspace(source: string): Promise<ProjectDependency>;
   updateWorkspaceDependency(project: string, overwriteEditedFiles: boolean): Promise<WorkspaceDependencyUpdate>;
@@ -169,6 +172,30 @@ function ProjectModuleListRow({ row, dependency, work, asks, onOpened }: { row: 
   );
 }
 
+/** A module the project's `pyproject.toml` installs, in its list: what it adds and where it came from; it has no copy to update or uninstall here, so no ⋯ menu. */
+function InstalledDistributionListRow({ row, installed, onOpened }: { row: ModuleCardRow; installed: InstalledDistribution; onOpened: () => void }) {
+  const notOnThisMachineMark = moduleNotOnThisMachineMarkOf(row);
+  return (
+    <ModuleListRow
+      title={row.title}
+      coverNumber={moduleCoverNumberOf(row)}
+      summary={row.summary}
+      contentsWords={moduleContentsWordsOf(row)}
+      statusWords={
+        <span className="flex min-w-0 flex-col gap-0.5" data-module-manager-status={installed.distribution}>
+          {notOnThisMachineMark !== null && <ModuleMark mark={notOnThisMachineMark} />}
+          <span className="text-xs text-fg-3">Version {installed.distribution_version}</span>
+          <span className="truncate text-2xs text-fg-3">{moduleSourceWordsOf(row)}</span>
+        </span>
+      }
+      actions={null}
+      belowTheRow={null}
+      onOpened={onOpened}
+      data-module-manager-row={row.row_id}
+    />
+  );
+}
+
 /** Whether a key press belongs to a field the person is typing in. */
 function isTypedIntoAField(keyTarget: EventTarget | null): boolean {
   return keyTarget instanceof HTMLElement && (keyTarget.isContentEditable || keyTarget.tagName === "INPUT" || keyTarget.tagName === "TEXTAREA" || keyTarget.tagName === "SELECT");
@@ -237,13 +264,23 @@ export function ModuleManagerWindowView({
     if (isTheWindowStillShown.current) setModulesOfTheProject({ kind: "listed", dependencies });
   }, []);
   const wereUpdatesCheckedFor = useRef(false);
-  const listTheModulesOfTheProject = useCallback(
-    () =>
-      sources.listWorkspaceDependencies(wereUpdatesCheckedFor.current).then(showTheModulesOfTheProject, (rejection: unknown) => {
-        if (isTheWindowStillShown.current) setModulesOfTheProject({ kind: "refused", because: sources.describeRejection(rejection) });
-      }),
-    [sources, showTheModulesOfTheProject],
-  );
+  const [installedDistributions, setInstalledDistributions] = useState<InstalledDistribution[]>([]);
+  const projectFolder = workspace.kind === "read" ? workspace.open_project.project.folder : null;
+  const listTheModulesOfTheProject = useCallback(() => {
+    // The wheels are read beside the imports, never before them: a project's node types can take the runtime a minute to list, and while
+    // they are refused the project's tab still lists its imports; the studio window's node list says why they were.
+    if (projectFolder !== null) {
+      sources.listInstalledDistributions(projectFolder).then(
+        (installed) => {
+          if (isTheWindowStillShown.current) setInstalledDistributions(installed);
+        },
+        () => undefined,
+      );
+    }
+    return sources.listWorkspaceDependencies(wereUpdatesCheckedFor.current).then(showTheModulesOfTheProject, (rejection: unknown) => {
+      if (isTheWindowStillShown.current) setModulesOfTheProject({ kind: "refused", because: sources.describeRejection(rejection) });
+    });
+  }, [sources, showTheModulesOfTheProject, projectFolder]);
   useEffect(() => {
     void listTheModulesOfTheProject();
     void sources.readPackageCatalog().then((reading) => {
@@ -275,7 +312,7 @@ export function ModuleManagerWindowView({
   };
 
   const dependencies = useMemo(() => (modulesOfTheProject.kind === "listed" ? modulesOfTheProject.dependencies : []), [modulesOfTheProject]);
-  const everyRow = useMemo(() => everyModuleCardRowOf(catalog, dependencies), [catalog, dependencies]);
+  const everyRow = useMemo(() => everyModuleCardRowOf(catalog, dependencies, installedDistributions), [catalog, dependencies, installedDistributions]);
   const marketplaceRows = useMemo(() => marketplaceRowsShownOf(everyRow, marketplaceKindShown, searchText), [everyRow, marketplaceKindShown, searchText]);
   const projectRows = useMemo(() => projectModuleRowsShownOf(everyRow, searchText), [everyRow, searchText]);
   const rowCounts = useMemo(() => moduleRowCountsOf(everyRow), [everyRow]);
@@ -512,11 +549,12 @@ export function ModuleManagerWindowView({
     }
     return (
       <ModuleList label={`Modules in ${projectName}`}>
-        {projectRows.map((row) =>
-          row.module_of_the_project === null ? null : (
-            <ProjectModuleListRow key={row.row_id} row={row} dependency={row.module_of_the_project} work={workOf(row)} asks={asks} onOpened={() => showThePageOf(row.row_id)} />
-          ),
-        )}
+        {projectRows.map((row) => {
+          if (row.module_of_the_project !== null) {
+            return <ProjectModuleListRow key={row.row_id} row={row} dependency={row.module_of_the_project} work={workOf(row)} asks={asks} onOpened={() => showThePageOf(row.row_id)} />;
+          }
+          return row.installed_distribution === null ? null : <InstalledDistributionListRow key={row.row_id} row={row} installed={row.installed_distribution} onOpened={() => showThePageOf(row.row_id)} />;
+        })}
       </ModuleList>
     );
   })();
