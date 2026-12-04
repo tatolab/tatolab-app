@@ -32,6 +32,19 @@ describe("a tree that selects several rows", () => {
     ]);
   });
 
+  it("draws neighbouring selected rows as one block, and rows apart as blocks of their own", () => {
+    const blockPlaces = () => ROWS.map(({ row_id }) => screen.getByRole("treeitem", { name: row_id }).getAttribute("data-tree-row-selected-block"));
+    treeOfThreeRows({ alsoSelectedRowIds: new Set(["camera", "halftone", "display"]) });
+    expect(blockPlaces()).toEqual(["first", "middle", "last"]);
+    expect(screen.getByRole("treeitem", { name: "camera" }).className).toContain("rounded-b-none");
+    expect(screen.getByRole("treeitem", { name: "halftone" }).className).toMatch(/rounded-t-none.*rounded-b-none/);
+    expect(screen.getByRole("treeitem", { name: "display" }).className).toContain("rounded-t-none");
+    cleanup();
+    treeOfThreeRows({ alsoSelectedRowIds: new Set(["camera", "display"]) });
+    expect(blockPlaces()).toEqual(["alone", null, "alone"]);
+    expect(screen.getByRole("treeitem", { name: "camera" }).className).not.toMatch(/rounded-[tb]-none/);
+  });
+
   it("extends with ⇧ and Down or Up, toggles the focused row with Space, and moves alone with a bare arrow", () => {
     const { onRowSelected, row } = treeOfThreeRows({ alsoSelectedRowIds: new Set(["camera"]) });
     fireEvent.keyDown(row("camera"), { key: "ArrowDown", shiftKey: true });

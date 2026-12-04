@@ -310,6 +310,23 @@ describe("the studio", () => {
     await waitFor(() => expect(inTheCoreView("properties").getByRole("textbox", { name: "Node name" })).toHaveProperty("value", "Kaleidoscope"));
   });
 
+  it("highlights the nodes selected in the Stream graph as one block in the Outliner where their rows are neighbours, and follows as the selection changes", async () => {
+    await mountedWindowOverTheMock("state=running");
+    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
+    const card = (nodeName: string) => streamGraph.querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"]`) ?? expect.unreachable(`no ${nodeName} card`);
+    const selectedBlocks = () =>
+      [...coreViewPage("outliner").querySelectorAll<HTMLElement>('[data-tree-section]:first-child [role="treeitem"][aria-selected="true"]')].map((row) => [row.textContent, row.getAttribute("data-tree-row-selected-block")]);
+    await waitFor(() => expect(card("orbits")).not.toBeNull());
+    fireEvent.click(card("orbits"));
+    await waitFor(() => expect(selectedBlocks()).toEqual([["orbits", "alone"]]));
+    fireEvent.keyDown(document, { key: "Meta", metaKey: true });
+    fireEvent.click(card("kaleidoscope"), { metaKey: true });
+    fireEvent.keyUp(document, { key: "Meta" });
+    await waitFor(() => expect(selectedBlocks()).toEqual([["orbits", "first"], ["Kaleidoscope", "last"]]));
+    fireEvent.click(card("canvas"));
+    await waitFor(() => expect(selectedBlocks()).toEqual([["canvas", "alone"]]));
+  });
+
   it("draws the recorded sample's Float, Integer, Boolean, Texture and Bundle pins each in its own look", async () => {
     await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
