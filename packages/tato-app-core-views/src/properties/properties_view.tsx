@@ -16,7 +16,7 @@ import {
   useRefusalOfTheInput,
   useWhereTheInputsValueComesFrom,
 } from "@tatolab/tato-app-view-sdk/design_system/input_control_mount";
-import { nodePinLabel, nodePinWordsBesideItsSlot, pinGroupCountWords, pinGroupElementWords, type NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
+import { nodePinLabel, nodePinWordsBesideItsSlot, pinGroupCountWords, pinGroupElementWords, readableName, type NodePin } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
 import { arrayElementMenuItems, type NodeGraphArrayEdit } from "@tatolab/tato-app-view-sdk/pin_model/array_edits";
 import { FailureBanner } from "@tatolab/tato-app-view-sdk/design_system/failure_banner";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
@@ -237,6 +237,7 @@ function PortsAndArrays<Listed extends { pin: NodePin }>({
       <PropertyArray
         key={`array:${row.group}`}
         name={row.group}
+        words={readableName(row.group)}
         countWords={pinGroupCountWords(row.group, count)}
         searchWords={searchWords}
         addition={editArray === null || count >= MOST_ELEMENTS_OF_A_PIN_GROUP ? undefined : { label: `Add ${pinGroupElementWords({ group: row.group, slot: count })}`, onAdded: () => editArray({ kind: "add" }) }}

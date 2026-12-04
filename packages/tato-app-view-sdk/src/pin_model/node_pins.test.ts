@@ -47,7 +47,8 @@ test("an element of a pin group is titled by its group's name made one, capitali
 test("a pin group's count in words names the group, made one for a single element", () => {
   expect(pinGroupCountWords("layers", 4)).toBe("4 layers");
   expect(pinGroupCountWords("layers", 1)).toBe("1 layer");
-  expect(pinGroupCountWords("video_in", 2)).toBe("2 video_in");
+  expect(pinGroupCountWords("video_in", 2)).toBe("2 video ins");
+  expect(pinGroupCountWords("video_in", 1)).toBe("1 video in");
 });
 
 test("a name from a node's code reads as words, its first letter capital and its abbreviations in capitals", () => {
