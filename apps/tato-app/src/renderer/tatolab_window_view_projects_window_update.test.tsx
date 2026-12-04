@@ -51,7 +51,7 @@ describe("a project made with an older version", () => {
 
     const question = within(await theUpdateQuestion());
     expect(question.getByText("Update “lobby-recorder” and open it?")).toBeTruthy();
-    expect(question.getByText(/^This project was last updated with version \S+\. This is version \S+\. Updating reinstalls its packages for this version, copies its imports again, and brings each module added from the Marketplace to its current release, unless you edited its files\. Your streams and files stay as they are\. It also moves imports\/halftone-lens to the Trash/)).toBeTruthy();
+    expect(question.getByText(/^This project was last updated with version \S+\. This is version \S+\. Updating reinstalls its packages for this version, copies its imports again, and brings each module added from the Marketplace to its current release when the Marketplace can be reached, unless you edited its files\. Your streams and files stay as they are\. It also moves imports\/halftone-lens to the Trash/)).toBeTruthy();
     fireEvent.click(question.getByRole("button", { name: "Cancel" }));
 
     await waitFor(() => expect(document.querySelector("[data-project-update-question]")).toBeNull());

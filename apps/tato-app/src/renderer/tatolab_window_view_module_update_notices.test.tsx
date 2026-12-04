@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { fireEvent, waitFor } from "@testing-library/react";
+import { act, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockTatolabBackend } from "../../mock/mock_tatolab_backend";
 import { readMockTatolabOptions } from "../../mock/mock_tatolab_options";
@@ -64,7 +64,7 @@ describe("the studio's Activity", () => {
     expect(document.querySelector('[data-module-update-notice-refusal="update"]')).toBeNull();
   });
 
-  it("reads the notices again once the runtime is running again, after a listing that was refused", async () => {
+  it("says a refused listing in the panel, and reads the notices again once the runtime is running again", async () => {
     const pageQuery = "state=running&imports=marketplace_newer";
     const backendOverTheMock = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams(pageQuery)));
     let isTheListingRefused = true;
@@ -82,6 +82,9 @@ describe("the studio's Activity", () => {
     await waitFor(() => expect(listingsRefused).toBeGreaterThan(0));
     await new Promise((settled) => setTimeout(settled, 300));
     expect(activityPhrase.textContent).toBe("Activity");
+    fireEvent.click(activityPhrase);
+    await waitFor(() => expect(textOf("[data-module-update-check-refusal]")).toContain("Module updates were not checked:"));
+    expect(textOf("[data-module-update-check-refusal]")).toContain("list_dependencies failed: no runtime answers");
 
     isTheListingRefused = false;
     const runningStatus = await backend.getTatolabStatus();
@@ -89,6 +92,52 @@ describe("the studio's Activity", () => {
     await showStatusAsTheBackendWould(runningStatus);
 
     await waitFor(() => expect(activityPhrase.textContent).toBe("Module update available"));
+    expect(document.querySelector("[data-module-update-check-refusal]")).toBeNull();
+  });
+
+  it("clears a notice once the import is updated outside the panel, as the project's history moves on", async () => {
+    const { backend } = await mountedWindowOverTheMock("state=running&imports=marketplace_newer");
+    const activityPhrase = await theActivityPhrase();
+    await waitFor(() => expect(activityPhrase.textContent).toBe("Module update available"));
+    const camera = (await backend.listWorkspaceDependencies(false)).find((dependency) => dependency.folder === "camera") ?? expect.unreachable("no Camera import");
+
+    await act(async () => {
+      await backend.updateWorkspaceDependency(camera.project, false);
+    });
+
+    await waitFor(() => expect(activityPhrase.textContent).toBe("Activity"));
+    fireEvent.click(activityPhrase);
+    await waitFor(() => expect(textOf("[data-studio-activity-empty]")).toBe("Nothing is under way."));
+    expect(document.querySelector("[data-module-update-notice]")).toBeNull();
+  });
+
+  it("asks before an Update overwrites an import edited since its copy: Keep my edits leaves it as it was, and Overwrite brings it to the catalog's release", async () => {
+    const { backend } = await mountedWindowOverTheMock("state=running&imports=marketplace_newer_edited");
+    const cameraImport = async () => (await backend.listWorkspaceDependencies(false)).find((dependency) => dependency.folder === "camera") ?? expect.unreachable("no Camera import");
+    const activityPhrase = await theActivityPhrase();
+    await waitFor(() => expect(activityPhrase.textContent).toBe("Module update available"));
+    fireEvent.click(activityPhrase);
+    const updateButton = () => document.querySelector<HTMLElement>("[data-module-update-notice-update]") ?? expect.unreachable("no Update");
+    const overwriteDialog = '[data-module-overwrite-dialog="module_update_notice"]';
+
+    fireEvent.click(await waitFor(updateButton));
+    await waitFor(() => expect(textOf(overwriteDialog)).toContain("nodes/camera_source.py"));
+    fireEvent.click(document.querySelector<HTMLElement>("[data-module-overwrite-keep-my-edits]") ?? expect.unreachable("no Keep my edits"));
+    await waitFor(() => expect(document.querySelector(overwriteDialog)).toBeNull());
+    expect(await cameraImport()).toMatchObject({ source: expect.stringMatching(/tatolab-camera-0\.68\.12\.zip$/), edited_files: ["nodes/camera_source.py"] });
+    expect(activityPhrase.textContent).toBe("Module update available");
+
+    // The dialog takes the focus, which closes the panel behind it.
+    if (document.querySelector("[data-module-update-notice-update]") === null) fireEvent.click(activityPhrase);
+    await waitFor(() => expect(document.querySelector('[data-module-update-notice="tatolab-camera"]')).not.toBeNull());
+    fireEvent.click(await waitFor(updateButton));
+    fireEvent.click(await waitFor(() => document.querySelector<HTMLElement>("[data-module-overwrite-confirm]") ?? expect.unreachable("no Overwrite")));
+
+    await waitFor(() => expect(activityPhrase.textContent).toBe("Activity"));
+    expect(await cameraImport()).toMatchObject({ source: expect.stringMatching(/tatolab-camera-0\.68\.29\.zip$/), edited_files: [] });
+    if (document.querySelector("[data-studio-activity-panel]") === null) fireEvent.click(activityPhrase);
+    await waitFor(() => expect(textOf("[data-studio-activity-empty]")).toBe("Nothing is under way."));
+    expect(document.querySelector('[data-module-update-notice="tatolab-camera"]')).toBeNull();
   });
 
   it("says nothing of a project whose imports are all current, its Activity saying only that nothing is under way", async () => {

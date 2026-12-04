@@ -1,6 +1,6 @@
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
-import { moduleUpdateNoticeRefusalLeadOf, moduleUpdateNoticeWordsOf, type ModuleUpdateNotice } from "../presentation/module_update_notices_presentation";
+import { MODULE_UPDATE_CHECK_REFUSAL_LEAD, moduleUpdateNoticeRefusalLeadOf, moduleUpdateNoticeWordsOf, type ModuleUpdateNotice } from "../presentation/module_update_notices_presentation";
 import type { ModuleUpdateNotices, ModuleUpdateWork } from "./module_update_notices";
 import { ModuleOverwriteDialog } from "./module_overwrite_dialog_view";
 
@@ -26,9 +26,20 @@ function ModuleUpdateNoticeRow({ notice, work, moduleUpdateNotices }: { notice: 
   );
 }
 
-/** The notices in the Activity panel. */
+/** The notices in the Activity panel, and why the project's imports could not be listed for the check while the last listing was refused. */
 export function ModuleUpdateNoticesInTheActivityPanel({ moduleUpdateNotices }: { moduleUpdateNotices: ModuleUpdateNotices }) {
-  return moduleUpdateNotices.notices.map((notice) => <ModuleUpdateNoticeRow key={notice.project} notice={notice} work={moduleUpdateNotices.workByProject.get(notice.project)} moduleUpdateNotices={moduleUpdateNotices} />);
+  return (
+    <>
+      {moduleUpdateNotices.checkRefusal !== null && (
+        <div className="py-2 first:pt-0 last:pb-0">
+          <RefusalLine lead={MODULE_UPDATE_CHECK_REFUSAL_LEAD} words={moduleUpdateNotices.checkRefusal} data-module-update-check-refusal="" />
+        </div>
+      )}
+      {moduleUpdateNotices.notices.map((notice) => (
+        <ModuleUpdateNoticeRow key={notice.project} notice={notice} work={moduleUpdateNotices.workByProject.get(notice.project)} moduleUpdateNotices={moduleUpdateNotices} />
+      ))}
+    </>
+  );
 }
 
 /** The dialog an Update of an import edited since its copy waits on, kept outside the Activity panel so it stays while the panel closes. */

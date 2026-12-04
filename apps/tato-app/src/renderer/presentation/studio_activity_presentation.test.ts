@@ -130,13 +130,14 @@ describe("the studio's Activity panel", () => {
     expect(studioActivityButtonWordsOf(EMPTY_STUDIO_ACTIVITY_LOG, [])).toBe("Activity");
   });
 
-  it("words the button by what is under way before a module update notice, by the notices before how many failed, and lists no empty line beside a notice", () => {
+  it("words the button by what is under way, then by how many failed, then by the module update notices, and lists no empty line beside a notice", () => {
     const cameraNotice: ModuleUpdateNotice = { project: "uuid-of-camera", release: { catalog_entry_name: "tatolab-camera", title: "Camera", version_downloaded: "0.71.28", version_listed: "0.72.0" } };
     const notices = [cameraNotice];
     const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
     expect(studioActivityButtonWordsOf(installing, notices)).toBe("Night Show's Python packages · Downloading and installing…");
     const failed = nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "failed", step: null, failed_because: UV_REFUSAL }] });
-    expect(studioActivityButtonWordsOf(failed, notices)).toBe("Module update available");
+    expect(studioActivityButtonWordsOf(failed, notices)).toBe("Activity · 1 failed");
+    expect(studioActivityButtonWordsOf(studioActivityLogWithTheEndedCleared(failed), notices)).toBe("Module update available");
     expect(studioActivityButtonWordsOf(EMPTY_STUDIO_ACTIVITY_LOG, [cameraNotice, { ...cameraNotice, project: "uuid-of-microphone" }])).toBe("2 module updates available");
     expect(studioActivityPanelEmptyWordsOf(EMPTY_STUDIO_ACTIVITY_LOG, notices)).toBeNull();
   });

@@ -25,7 +25,10 @@ export function moduleUpdateNoticeRefusalLeadOf(notice: ModuleUpdateNotice, refu
   return refused === "update" ? `${notice.release.title} was not updated:` : "The Marketplace page did not open:";
 }
 
-/** The Activity button's words while nothing downloads or installs and `notices` hold. */
+/** The lead of the line Activity shows while the open project's imports could not be listed for the check, before the runtime's words. */
+export const MODULE_UPDATE_CHECK_REFUSAL_LEAD = "Module updates were not checked:";
+
+/** The Activity button's words while nothing downloads or installs, nothing has failed, and `notices` hold. */
 export function moduleUpdateNoticesButtonWordsOf(notices: readonly ModuleUpdateNotice[]): string {
   return notices.length === 1 ? "Module update available" : `${notices.length} module updates available`;
 }

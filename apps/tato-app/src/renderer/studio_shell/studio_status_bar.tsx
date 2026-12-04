@@ -240,7 +240,7 @@ export function StudioStatusBar({
   const runtimeDescription = useRuntimeDescriptionReading();
   const projectTransactions = useProjectTransactionsOf(viewHostServices, projectFolder);
   const wallClockNowMs = useWallClockForDisplay(LAST_EDIT_WORDS_REFRESH_MS);
-  const moduleUpdateNotices = useModuleUpdateNotices(projectFolder);
+  const moduleUpdateNotices = useModuleUpdateNotices(projectFolder, projectTransactions);
   const words = studioStatusBarWordsOf({
     runtimeState: status.runtime_state,
     runtimeOfAnotherAge: status.runtime_of_another_age,

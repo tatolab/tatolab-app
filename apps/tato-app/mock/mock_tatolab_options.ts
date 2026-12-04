@@ -175,9 +175,9 @@ export interface MockTatolabOptions {
   assetImportScenario: MockAssetImportScenario;
   /** `?popped_out_view=<popped-out view as JSON>`: the page is a view popped out of the studio, as Pop out into a window opens it in a new tab; the studio by default. */
   poppedOutView: PoppedOutView | null;
-  /** `?module_manager=open|edited_files|newer|marketplace_newer`: the page is the open project's Modules and Marketplace window, as File › Marketplace… or Modules… opens it in a new tab, its import as copied, edited since, or with a newer version on its source, or beside Camera added from the Marketplace before the catalog's version; `null` for any other page. */
+  /** `?module_manager=open|edited_files|newer|marketplace_newer|marketplace_newer_edited`: the page is the open project's Modules and Marketplace window, as File › Marketplace… or Modules… opens it in a new tab, its import as copied, edited since, or with a newer version on its source, or beside Camera added from the Marketplace before the catalog's version, that Camera's copy edited since with `marketplace_newer_edited`; `null` for any other page. */
   moduleManagerWorkspaceDependencies: MockWorkspaceDependenciesScenario | null;
-  /** `?imports=marketplace_newer`: in the studio, the open project imports Camera from the Marketplace at a version before the catalog's, which Activity says has a newer release; its import as copied by default. */
+  /** `?imports=marketplace_newer|marketplace_newer_edited`: in the studio, the open project imports Camera from the Marketplace at a version before the catalog's, which Activity says has a newer release, its copy edited since with `marketplace_newer_edited`; its import as copied by default. */
   studioWorkspaceDependencies: MockWorkspaceDependenciesScenario;
   /** `?module_manager_section=added_to_this_project|marketplace`: the section a Modules and Marketplace window's page opens on, Marketplace when the query names none; with `?module_manager_entry=<catalog name>`, the page of that Marketplace entry, as the node search's See it asks. */
   moduleManagerSectionOpenedOn: ModuleManagerSectionAsked;
@@ -326,7 +326,7 @@ export function readMockTatolabOptions(pageQuery: URLSearchParams): MockTatolabO
     assetImportScenario: pageQuery.get("asset_import") === "refuses_one" ? "refuses_one" : "imports_one",
     poppedOutView: mockPoppedOutViewFrom(pageQuery.get(POPPED_OUT_VIEW_QUERY_PARAMETER)),
     moduleManagerWorkspaceDependencies: mockWorkspaceDependenciesScenarioNamed(pageQuery.get(MODULE_MANAGER_QUERY_PARAMETER)),
-    studioWorkspaceDependencies: pageQuery.get("imports") === "marketplace_newer" ? "marketplace_newer" : "copied",
+    studioWorkspaceDependencies: pageQuery.get("imports") === "marketplace_newer" ? "marketplace_newer" : pageQuery.get("imports") === "marketplace_newer_edited" ? "marketplace_newer_edited" : "copied",
     moduleManagerSectionOpenedOn: moduleManagerSectionNamed(pageQuery.get(MODULE_MANAGER_SECTION_QUERY_PARAMETER), pageQuery.get(MODULE_MANAGER_ENTRY_QUERY_PARAMETER)),
     catalogScenario: pageQuery.get("catalog") === "unserved" ? "unserved" : pageQuery.get("catalog") === "newer_runtime" ? "newer_runtime" : "served",
     marketplaceAddScenario: pageQuery.get("marketplace_add") === "refused" ? "refused" : pageQuery.get("marketplace_add") === "never_ends" ? "never_ends" : "succeeds",

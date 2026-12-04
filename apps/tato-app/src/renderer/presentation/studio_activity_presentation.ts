@@ -289,7 +289,7 @@ export function studioActivityPanelEmptyWordsOf(log: StudioActivityLog, moduleUp
 }
 
 /**
- * What the status bar's Activity button says: what is under way, else that `moduleUpdateNotices` wait, else how many have ended and failed, or just Activity
+ * What the status bar's Activity button says: what is under way, else how many have ended and failed, else that `moduleUpdateNotices` wait, or just Activity
  * while there is nothing to say, since the button is always there.
  */
 export function studioActivityButtonWordsOf(log: StudioActivityLog, moduleUpdateNotices: readonly ModuleUpdateNotice[]): string {
@@ -298,7 +298,7 @@ export function studioActivityButtonWordsOf(log: StudioActivityLog, moduleUpdate
     if (otherInProgress.length > 0) return `${log.in_progress.length} downloads and installs…`;
     return onlyInProgress.kind === "in_progress" ? `${onlyInProgress.title} · ${onlyInProgress.detail}` : onlyInProgress.title;
   }
-  if (moduleUpdateNotices.length > 0) return moduleUpdateNoticesButtonWordsOf(moduleUpdateNotices);
   const failedCount = log.ended.filter((activity) => activity.kind === "failed").length;
-  return failedCount === 0 ? "Activity" : `Activity · ${failedCount} failed`;
+  if (failedCount > 0) return `Activity · ${failedCount} failed`;
+  return moduleUpdateNotices.length > 0 ? moduleUpdateNoticesButtonWordsOf(moduleUpdateNotices) : "Activity";
 }
