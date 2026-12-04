@@ -66,6 +66,15 @@ afterEach(() => {
 });
 
 describe("the Float number control", () => {
+  it("names its value whole, with its unit, on the field's hover text, so a value cut off at the field's width can be read, and again after it changes", () => {
+    const control = mountedFloatNumber(48000, { unit: "Hz", step: 1 });
+    expect(fieldOf(control).title).toBe("48000 Hz");
+    control.value = 1234567.5;
+    expect(fieldOf(control).title).toBe("1234568 Hz");
+    control.value = null;
+    expect(fieldOf(control).title).toBe("None");
+  });
+
   it("is the class the Studio defines for a Float input", () => {
     expectTypeOf(FloatNumber).toExtend<InputControlElementClass<"float">>();
   });

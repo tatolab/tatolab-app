@@ -90,6 +90,8 @@ export class NumberField {
   readonly #field = document.createElement("div");
   readonly #words = document.createElement("input");
   readonly #unit = document.createElement("span");
+  /** The unit its declaration names, empty for none. */
+  #unitWords = "";
   readonly #arrows = document.createElement("div");
   readonly #shape: NumberFieldShape;
   /** The control the field is the whole of, which a Properties row's pill it fills; `null` for one field among several. */
@@ -137,8 +139,9 @@ export class NumberField {
     this.#step = this.#shape.whole_numbers ? Math.max(1, Math.round(statedStep ?? 1)) : statedStep;
     this.#words.setAttribute("aria-label", label);
     this.#controlItFills?.toggleAttribute("data-fills-the-pill", true);
-    this.#unit.textContent = unit ?? "";
-    this.#unit.hidden = (unit ?? "") === "";
+    this.#unitWords = unit ?? "";
+    this.#unit.textContent = this.#unitWords;
+    this.#unit.hidden = this.#unitWords === "";
     this.#showTheValue();
   }
 
@@ -394,12 +397,10 @@ export class NumberField {
     if (!this.#isTyping()) this.#writeTheValue();
   }
 
+  /** Writes the value, and names it whole, with its unit, on the field's hover text, for a value cut off at the field's width. */
   #writeTheValue(): void {
     this.#words.placeholder = this.#holdsNoValue ? noValueWords() : "";
-    if (this.#holdsNoValue) {
-      this.#words.value = "";
-      return;
-    }
-    this.#words.value = this.#step === null ? String(Number(this.#value.toFixed(MOST_DECIMALS))) : this.#value.toFixed(decimalsOf(this.#step));
+    this.#words.value = this.#holdsNoValue ? "" : this.#step === null ? String(Number(this.#value.toFixed(MOST_DECIMALS))) : this.#value.toFixed(decimalsOf(this.#step));
+    this.#field.title = this.#holdsNoValue ? noValueWords() : this.#unitWords === "" ? this.#words.value : `${this.#words.value} ${this.#unitWords}`;
   }
 }

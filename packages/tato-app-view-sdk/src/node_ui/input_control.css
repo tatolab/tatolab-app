@@ -150,6 +150,21 @@ textarea::placeholder {
   border-radius: 2px;
 }
 
+/* A number wider than its field ends in an ellipsis while the field is not being edited, so a cut-off number never reads
+   as a different one; the field's hover text names it whole. */
+.field[data-number-field] input {
+  text-overflow: ellipsis;
+}
+
+/* A number field on a node is as wide as its number and unit, up to a limit, so the card's field column grows to show a
+   number whole rather than cut it; a number wider still, or a row too narrow for it, ends in an ellipsis. */
+:host([data-surface="node"]) .field[data-number-field] input {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: 160px;
+  field-sizing: content;
+}
+
 :host([data-surface="node"]) .arrows {
   width: 12px;
   border-radius: 0 1px 1px 0;
