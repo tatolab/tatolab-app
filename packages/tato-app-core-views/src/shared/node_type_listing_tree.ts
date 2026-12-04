@@ -26,6 +26,8 @@ export interface StudioTreeNode<RowMeaning> {
   meaning: RowMeaning;
   isOpenByDefault: boolean;
   children: StudioTreeNode<RowMeaning>[];
+  /** Words a search finds the row by that the row does not show, as a node's kind and type. */
+  alsoFoundBy?: readonly string[];
 }
 
 /** A row of a tree as it shows, and what it stands for. */
@@ -50,15 +52,16 @@ export function shownStudioTreeRows<RowMeaning>(
 }
 
 /**
- * The nodes of `roots` a search for `searchWords` keeps: each whose label or aside matches, ignoring case, with the rows
+ * The nodes of `roots` a search for `searchWords` keeps: each whose label, aside or words it is also found by match, ignoring case, with the rows
  * above it so it stays in its place, each kept row open and marked with the search; every node for a blank search.
  */
 export function studioTreeNodesMatching<RowMeaning>(roots: readonly StudioTreeNode<RowMeaning>[], searchWords: string): StudioTreeNode<RowMeaning>[] {
   if (searchWords.trim() === "") return [...roots];
-  const rowMatches = (row: StudioTreeNode<RowMeaning>["row"]) => whereTheSearchMatches(row.label, searchWords) !== null || (row.aside !== undefined && whereTheSearchMatches(row.aside, searchWords) !== null);
+  const matches = (words: string | undefined) => words !== undefined && whereTheSearchMatches(words, searchWords) !== null;
+  const nodeMatches = ({ row, alsoFoundBy = [] }: StudioTreeNode<RowMeaning>) => matches(row.label) || matches(row.aside) || alsoFoundBy.some(matches);
   const kept = (node: StudioTreeNode<RowMeaning>): StudioTreeNode<RowMeaning>[] => {
     const childrenKept = node.children.flatMap(kept);
-    if (childrenKept.length === 0 && !rowMatches(node.row)) return [];
+    if (childrenKept.length === 0 && !nodeMatches(node)) return [];
     return [{ ...node, row: { ...node.row, searchWords }, isOpenByDefault: true, children: childrenKept }];
   };
   return roots.flatMap(kept);

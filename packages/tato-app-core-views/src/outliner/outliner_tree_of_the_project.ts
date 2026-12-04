@@ -4,6 +4,7 @@
 
 import type { TreeRowPick, TreeViewRow } from "@tatolab/tato-app-view-sdk/design_system/tree_view";
 import type { NodeGraphCardKind } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
+import { nodeGraphCardKindWords } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card_kind_mark";
 import {
   studioFieldsOfTheNode,
   type ListedStream,
@@ -159,6 +160,7 @@ function graphNodeRow(stream: ListedStream, projectName: string, node: StreamGra
     },
     isOpenByDefault: false,
     children: [],
+    alsoFoundBy: [nodeGraphCardKindWords(kindMark), node.type],
   };
 }
 
@@ -240,7 +242,7 @@ export function streamsTheOutlinerShows(project: OpenProject, listedStreams: Lis
 /**
  * The outliner's rows that show for `project`, with what each stands for: a row shows when every row above it is open, and
  * the stream of the active tab, `openStream`, opens by default and reads as the current row. A search for `searchWords`
- * keeps only the rows whose name or type matches, with the rows above them, all open; `filter` keeps only the nodes it
+ * keeps only the rows whose name, or a node's kind or type, matches, with the rows above them, all open; `filter` keeps only the nodes it
  * lists, the same way.
  */
 export function outlinerTreeOfTheProject(
