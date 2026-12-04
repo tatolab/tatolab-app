@@ -113,9 +113,16 @@ function oneOfThePinGroup(group: string): string {
   return words.length > 1 && words.endsWith("s") && !words.endsWith("ss") ? words.slice(0, -1) : words;
 }
 
-/** How many elements a pin group holds, in words: `4 layers`, `1 layer`, `2 video_in`. */
+/** How many elements a pin group holds, in words: `4 layers`, `1 layer`, `2 video ins`, `1 video in`. */
 export function pinGroupCountWords(group: string, count: number): string {
-  return `${count} ${count === 1 ? oneOfThePinGroup(group) : group}`;
+  const one = oneOfThePinGroup(group);
+  return `${count} ${count === 1 ? one : manyOfThePinGroup(group, one)}`;
+}
+
+/** A pin group's name made many, its underscores spaces: `layers` for `layers`, `video ins` for `video_in`. */
+function manyOfThePinGroup(group: string, one: string): string {
+  const words = group.replaceAll("_", " ");
+  return words === one ? `${words}s` : words;
 }
 
 /** The words a pin group's slot goes by, counted from 1 as a person counts: `layers 2` for the slot at index 1 of `layers`. */

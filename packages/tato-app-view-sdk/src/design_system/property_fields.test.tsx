@@ -257,4 +257,11 @@ describe("PropertyArray", () => {
     expect(screen.getByRole("button", { name: "More for Layer 1" })).toBeTruthy();
     expect(document.querySelector('[data-properties-port="layers 1 › x"] [data-properties-port-name]')?.textContent).toBe("x");
   });
+
+  it("reads its title as the words it is given, keeping the group's name to find it by", () => {
+    render(<PropertyArray name="video_in" words="Video in" countWords="2 video ins">{null}</PropertyArray>);
+    const array = document.querySelector('[data-property-array="video_in"]') ?? expect.unreachable("no video_in array");
+    expect(array.textContent).toContain("Video in");
+    expect(array.textContent).not.toContain("video_in");
+  });
 });

@@ -88,6 +88,7 @@ function FoldChevron({ isOpen }: { isOpen: boolean }) {
  */
 export function PropertyArray({
   name,
+  words = name,
   countWords,
   addition,
   searchWords = "",
@@ -95,6 +96,8 @@ export function PropertyArray({
   ...controlDataAttributes
 }: {
   name: string;
+  /** What its title reads, as a person reads the group's name: "Video in" for `video_in`; its name when absent. */
+  words?: string;
   /** How many elements it holds, in words, as "4 layers". */
   countWords: string;
   /** Adds an element after its last; absent where it can't take one. */
@@ -117,7 +120,7 @@ export function PropertyArray({
         >
           <FoldChevron isOpen={isOpen} />
           <span className="min-w-0 truncate">
-            <MatchedWords words={name} searchWords={searchWords} />
+            <MatchedWords words={words} searchWords={searchWords} />
           </span>
         </button>
         <span className="min-w-0 truncate text-xs text-fg-3" data-property-array-count={name}>
