@@ -13,12 +13,12 @@ import type { ListedProjectDependency } from "./project_dependencies_on_the_wire
  * `null` where `catalog` lists no package it downloads. Where two names could have made the file name, as `tatolab-camera` at `2-0.1` and
  * `tatolab-camera-2` at `0.1` both make `tatolab-camera-2-0.1.zip`, the longer name is the one downloaded.
  */
-function marketplacePackageDownloadedAs(catalog: PackageCatalogReading, source: string): { entry: PackageCatalogEntry; isListedAtAnotherVersion: boolean } | null {
+function marketplacePackageDownloadedAs(catalog: PackageCatalogReading, source: string): { entry: PackageCatalogEntry; versionDownloaded: string; isListedAtAnotherVersion: boolean } | null {
   if (catalog.kind !== "read") return null;
-  let downloaded: { entry: PackageCatalogEntry; isListedAtAnotherVersion: boolean } | null = null;
+  let downloaded: { entry: PackageCatalogEntry; versionDownloaded: string; isListedAtAnotherVersion: boolean } | null = null;
   for (const entry of catalog.entries) {
-    const downloadedVersion = entry.kind === "package" ? marketplaceDownloadVersionOf(entry.name, source) : null;
-    if (downloadedVersion !== null && (downloaded === null || entry.name.length > downloaded.entry.name.length)) downloaded = { entry, isListedAtAnotherVersion: downloadedVersion !== entry.version };
+    const versionDownloaded = entry.kind === "package" ? marketplaceDownloadVersionOf(entry.name, source) : null;
+    if (versionDownloaded !== null && (downloaded === null || entry.name.length > downloaded.entry.name.length)) downloaded = { entry, versionDownloaded, isListedAtAnotherVersion: versionDownloaded !== entry.version };
   }
   return downloaded;
 }
@@ -27,16 +27,18 @@ function marketplacePackageDownloadedAs(catalog: PackageCatalogReading, source: 
  * `listed` as checked for a newer version: an import downloaded from the Marketplace against the version `catalog` lists for it, or why
  * that could not be told; any other import as the runtime checked it. The catalog lists one version of a package, its current one, so
  * any other version downloaded is one the Marketplace has moved on from, even where it reads higher. Where that version needs a newer
- * runtime than the one `catalog` was judged against, no Update is offered, and the words say why.
+ * runtime than the one `catalog` was judged against, no Update is offered, and the words say why. One the Update takes carries the release
+ * it takes, so whoever lists it reads the catalog no second time.
  */
 export function checkedAgainstTheMarketplace(listed: ListedProjectDependency, catalog: PackageCatalogReading): ListedProjectDependency {
   if (!isAMarketplaceDownload(listed.dependency.source)) return listed;
-  if (catalog.kind === "not_read") return { ...listed, newer_version_exists: null, check_refused_because: `The Marketplace could not be read: ${catalog.because}` };
+  if (catalog.kind === "not_read") return { ...listed, newer_version_exists: null, check_refused_because: `The Marketplace could not be read: ${catalog.because}`, marketplace_release_to_update_to: null };
   const downloaded = marketplacePackageDownloadedAs(catalog, listed.dependency.source);
-  if (downloaded === null) return { ...listed, newer_version_exists: null, check_refused_because: "The Marketplace no longer lists it." };
-  const { entry, isListedAtAnotherVersion } = downloaded;
-  if (isListedAtAnotherVersion && entry.newer_runtime_it_needs !== null) return { ...listed, newer_version_exists: null, check_refused_because: whyTheModuleNeedsANewerRuntime(entry.title, entry.newer_runtime_it_needs, "update") };
-  return { ...listed, newer_version_exists: isListedAtAnotherVersion, check_refused_because: null };
+  if (downloaded === null) return { ...listed, newer_version_exists: null, check_refused_because: "The Marketplace no longer lists it.", marketplace_release_to_update_to: null };
+  const { entry, versionDownloaded, isListedAtAnotherVersion } = downloaded;
+  if (!isListedAtAnotherVersion) return { ...listed, newer_version_exists: false, check_refused_because: null, marketplace_release_to_update_to: null };
+  if (entry.newer_runtime_it_needs !== null) return { ...listed, newer_version_exists: null, check_refused_because: whyTheModuleNeedsANewerRuntime(entry.title, entry.newer_runtime_it_needs, "update"), marketplace_release_to_update_to: null };
+  return { ...listed, newer_version_exists: true, check_refused_because: null, marketplace_release_to_update_to: { catalog_entry_name: entry.name, title: entry.title, version_downloaded: versionDownloaded, version_listed: entry.version } };
 }
 
 /** The catalog package an Update of the import downloaded from `source` takes instead, where `catalog` lists another version of it; `null` where the import updates from its own source. */

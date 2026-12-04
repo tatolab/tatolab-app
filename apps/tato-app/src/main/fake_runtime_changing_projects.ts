@@ -36,7 +36,8 @@ import {
 } from "./open_project.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import { runtimeControlLayer } from "./runtime_control_layer.js";
-import { ProjectDialogs, RecentProjects, StatusRounds, StudioWindows, ThisMachinesFolders } from "./studio_runtime.js";
+import { PackageCatalog, ProjectDialogs, RecentProjects, StatusRounds, StudioWindows, ThisMachinesFolders } from "./studio_runtime.js";
+import { CommandRefused } from "./window_command.js";
 import { RuntimeControl } from "./tatolab_runtime_control_operation_call.js";
 
 
@@ -392,6 +393,7 @@ export function aFakeRuntime(importFolders: () => readonly string[] | null): Pro
           edited_files: [],
           newer_version_exists: null,
           check_refused_because: null,
+          marketplace_release_to_update_to: null,
         })),
       );
     },
@@ -449,7 +451,7 @@ function runtimeControlOnTheLiveClock(localApiSocketPath: string): Layer.Layer<R
 }
 
 /** The services the Projects window's project opening runs on. */
-type ProjectOpeningServices = RuntimeControl | ThisMachinesFolders | ProjectDialogs | RecentProjects | StudioWindows | StatusRounds;
+type ProjectOpeningServices = RuntimeControl | ThisMachinesFolders | ProjectDialogs | RecentProjects | StudioWindows | StatusRounds | PackageCatalog;
 
 /**
  * The Projects window's project opening over scripted dialogs, a Documents folder of its own, recent projects in memory, a clock the test runs, a fake runtime
@@ -497,6 +499,10 @@ export async function anOpenProject(options: {
   const projectOpeningServices: Layer.Layer<ProjectOpeningServices> = Layer.mergeAll(
     runtimeControlOnTheLiveClock(options.noRuntimeAnswers === true ? path.join(homeDirectory, "no-runtime-listens-here.sock") : runtime.localApi.localApiSocketPath),
     Layer.succeed(ThisMachinesFolders, { homeDirectory, documentsDirectory }),
+    Layer.succeed(PackageCatalog, {
+      readTheCatalog: Effect.succeed({ kind: "not_read" as const, because: "the fake reaches no network" }),
+      downloadTheZipOf: () => Effect.fail(new CommandRefused({ words: "the fake reaches no network" })),
+    }),
     Layer.mock(ProjectDialogs, {
       chooseAProjectFolder: (purpose, defaultFolder) =>
         Effect.sync(() => {

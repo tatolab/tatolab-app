@@ -533,8 +533,18 @@ export interface WorkspaceDependency extends ProjectDependency {
   newer_version_exists: boolean | null;
   /** Why its source could not be read for the check, in the runtime's words. */
   check_refused_because: string | null;
+  /** Where it is a Marketplace download the catalog lists at another version the runtime answering runs, that release, which an Update takes; `null` otherwise, or when not checked. */
+  marketplace_release_to_update_to: MarketplaceReleaseOfAnImport | null;
   /** The views its `views/` folders bring, as the runtime's `list_project_views` of the workspace lists them, or why that listing was refused, in the runtime's words. */
   views: ViewsOfAWorkspaceDependency;
+}
+
+/** The catalog's current release of an import downloaded from the Marketplace: its entry's name, which its Marketplace page is opened by, its title, and the version downloaded beside the version listed. */
+export interface MarketplaceReleaseOfAnImport {
+  catalog_entry_name: string;
+  title: string;
+  version_downloaded: string;
+  version_listed: string;
 }
 
 /** The views one import brings, or why the runtime listed none. */

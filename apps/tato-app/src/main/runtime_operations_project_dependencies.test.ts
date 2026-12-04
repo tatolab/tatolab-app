@@ -98,10 +98,10 @@ test("the_dependencies_listed_carry_their_edited_files_and_with_a_check_whether_
 
   expect(answerOf(await server.run(listDependencies("/tmp/tatolab-proof-projects/night-show", false)))).toEqual([]);
   expect(answerOf(await server.run(listDependencies("/tmp/tatolab-proof-projects/night-show", false)))).toEqual([
-    { dependency: lobbyWall, edited_files: [], newer_version_exists: null, check_refused_because: null },
+    { dependency: lobbyWall, edited_files: [], newer_version_exists: null, check_refused_because: null, marketplace_release_to_update_to: null },
   ]);
   expect(answerOf(await server.run(listDependencies("/tmp/tatolab-proof-projects/night-show", true)))).toEqual([
-    { dependency: lobbyWall, edited_files: ["nodes/brightness_meter.py"], newer_version_exists: true, check_refused_because: null },
+    { dependency: lobbyWall, edited_files: ["nodes/brightness_meter.py"], newer_version_exists: true, check_refused_because: null, marketplace_release_to_update_to: null },
   ]);
   expect(controlOperationCallsReceivedBy(server).map(([, toolArguments]) => toolArguments)).toEqual([
     { project_directory: "/tmp/tatolab-proof-projects/night-show", check_for_newer: false },

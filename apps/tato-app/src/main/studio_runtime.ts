@@ -152,6 +152,8 @@ export class ModuleManagerWindows extends Context.Service<
     readonly workspaceFolderOfTheWindow: (commandFromWindow: TatolabCommandFromWindow) => Effect.Effect<string, CommandRefused>;
     /** The folder of the project the window a command came from belongs to: its studio window, a view popped out of it, or its Module manager window; refused in any other window. */
     readonly projectFolderOfAWindowOfTheProject: (commandFromWindow: TatolabCommandFromWindow) => Effect.Effect<string, CommandRefused>;
+    /** The folder of the project whose studio window, or Module manager window, a command came from; refused in a view popped out of the studio window and in any other window. */
+    readonly projectFolderOfTheStudioOrModuleManagerWindow: (commandFromWindow: TatolabCommandFromWindow) => Effect.Effect<string, CommandRefused>;
     /** The desktop's open dialog for a project's folder or `.zip`, opened at `defaultFolder`; `null` when the person cancels. */
     readonly chooseDependencySource: (sourceKind: DependencySourceKind, defaultFolder: string) => Effect.Effect<string | null, CommandRefused>;
   }
@@ -498,6 +500,11 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
         const studioWindow =
           sharedState.appWindows.studioWindowServingTheContents(commandFromWindow.windowContentsId) ?? sharedState.appWindows.studioWindowOfTheModuleManagerWindowWithContents(commandFromWindow.windowContentsId);
         return projectFolderOrRefusal(studioWindow, "Only a project's studio window, a view popped out of it, or its Module manager window imports into the project.");
+      },
+      projectFolderOfTheStudioOrModuleManagerWindow: (commandFromWindow) => {
+        const studioWindow =
+          sharedState.appWindows.studioWindowWithContents(commandFromWindow.windowContentsId) ?? sharedState.appWindows.studioWindowOfTheModuleManagerWindowWithContents(commandFromWindow.windowContentsId);
+        return projectFolderOrRefusal(studioWindow, "Only a project's studio window or its Module manager window updates the project's imports.");
       },
       chooseDependencySource: (sourceKind, defaultFolder) => commandAnswerOfPlainCode(() => sharedState.dependencySourceDialog(sourceKind, defaultFolder)),
     }),

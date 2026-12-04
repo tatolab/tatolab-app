@@ -22,6 +22,8 @@ import { RuntimeOfAnotherAgeNotice } from "../setup_and_settings/runtime_of_anot
 import { useRuntimeDescriptionReading, useTatolabStatus } from "../setup_and_settings/tatolab_window_context";
 import type { StudioViewHostServices } from "../view_host/studio_view_contract";
 import { useStudioWarningRemedy } from "./studio_warning_remedy";
+import { useModuleUpdateNotices, type ModuleUpdateNotices } from "./module_update_notices";
+import { ModuleUpdateNoticeOverwriteDialog, ModuleUpdateNoticesInTheActivityPanel } from "./module_update_notices_view";
 
 /** How often the last edit's "2 minutes ago" is said again. */
 const LAST_EDIT_WORDS_REFRESH_MS = 30_000;
@@ -103,12 +105,16 @@ function useStudioActivityPanelOpening(downloadsAndInstallsInProgressCount: numb
   return [panelOpening, (isOpen) => setPanelOpening(isOpen ? { isOpen: true, openedBy: "the_person" } : { isOpen: false })];
 }
 
-/** The studio's Activity: a status bar phrase naming the project being prepared or what downloads or installs now, opening a panel of each under way with its progress and each install ended since the window opened; it opens by itself when a download or install starts. */
-function StudioActivityPanelButton({ status }: { status: TatolabStatus }) {
+/**
+ * The studio's Activity: a status bar phrase naming the project being prepared or what downloads or installs now, else that a Marketplace import of the open
+ * project has a newer release, opening a panel of each under way with its progress, each install ended since the window opened, and each such import; it opens
+ * by itself when a download or install starts.
+ */
+function StudioActivityPanelButton({ status, moduleUpdateNotices }: { status: TatolabStatus; moduleUpdateNotices: ModuleUpdateNotices }) {
   const [activityLog, clearTheEndedActivities] = useStudioActivityLog(status);
   const [panelOpening, setThePanelOpen] = useStudioActivityPanelOpening(activityLog.in_progress.filter(opensTheActivityPanelAsItStarts).length);
-  const words = studioActivityButtonWordsOf(activityLog);
-  const emptyWords = studioActivityPanelEmptyWordsOf(activityLog);
+  const words = studioActivityButtonWordsOf(activityLog, moduleUpdateNotices.notices);
+  const emptyWords = studioActivityPanelEmptyWordsOf(activityLog, moduleUpdateNotices.notices, moduleUpdateNotices.checkRefusal);
   return (
     <StatusBarPanelButton
       words={words}
@@ -133,6 +139,7 @@ function StudioActivityPanelButton({ status }: { status: TatolabStatus }) {
             {emptyWords}
           </p>
         )}
+        <ModuleUpdateNoticesInTheActivityPanel moduleUpdateNotices={moduleUpdateNotices} />
         {activityLog.in_progress.map((activity) => (
           <StudioActivityProgressMeter key={activity.activity_id} activity={activity} />
         ))}
@@ -233,6 +240,7 @@ export function StudioStatusBar({
   const runtimeDescription = useRuntimeDescriptionReading();
   const projectTransactions = useProjectTransactionsOf(viewHostServices, projectFolder);
   const wallClockNowMs = useWallClockForDisplay(LAST_EDIT_WORDS_REFRESH_MS);
+  const moduleUpdateNotices = useModuleUpdateNotices(projectFolder, projectTransactions);
   const words = studioStatusBarWordsOf({
     runtimeState: status.runtime_state,
     runtimeOfAnotherAge: status.runtime_of_another_age,
@@ -250,7 +258,8 @@ export function StudioStatusBar({
           {words.runtime.words}
         </span>
       )}
-      <StudioActivityPanelButton status={status} />
+      <StudioActivityPanelButton status={status} moduleUpdateNotices={moduleUpdateNotices} />
+      <ModuleUpdateNoticeOverwriteDialog moduleUpdateNotices={moduleUpdateNotices} />
       {globalClock !== null && (
         <StatusBarButton words={globalClock.words} icon={<Clock className="size-3" strokeWidth={1.75} aria-hidden />} onPressed={globalClock.onPressed} data-studio-status-bar-global-clock="" />
       )}

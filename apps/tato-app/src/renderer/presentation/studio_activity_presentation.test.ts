@@ -10,6 +10,7 @@ import {
   studioActivityPanelEmptyWordsOf,
   type StudioActivitySources,
 } from "./studio_activity_presentation";
+import type { ModuleUpdateNotice } from "./module_update_notices_presentation";
 
 const NIGHT_SHOW_MAIN: ListedStream = {
   stream: "night-show-main-ba4886",
@@ -71,12 +72,12 @@ describe("the studio's Activity panel", () => {
     ]);
     expect(waiting.in_progress.some(opensTheActivityPanelAsItStarts)).toBe(false);
     const starting = nextStudioActivityLog(waiting, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, step: "starting" }, { ...NIGHT_SHOW_LIGHTS, step: null }] });
-    expect(studioActivityButtonWordsOf(starting)).toBe("Preparing Night Show · Starting its nodes…");
-    expect(studioActivityPanelEmptyWordsOf(starting)).toBeNull();
+    expect(studioActivityButtonWordsOf(starting, [])).toBe("Preparing Night Show · Starting its nodes…");
+    expect(studioActivityPanelEmptyWordsOf(starting, [], null)).toBeNull();
     const running = nextStudioActivityLog(starting, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "running", action: null, step: null }] });
     expect(running).toEqual({ in_progress: [], ended: [], sync_actions_ended: [] });
-    expect(studioActivityButtonWordsOf(running)).toBe("Activity");
-    expect(studioActivityPanelEmptyWordsOf(running)).toBe("Nothing is under way.");
+    expect(studioActivityButtonWordsOf(running, [])).toBe("Activity");
+    expect(studioActivityPanelEmptyWordsOf(running, [], null)).toBe("Nothing is under way.");
   });
 
   it("names a project making its Python environment only by its install, which opens the panel by itself", () => {
@@ -120,13 +121,27 @@ describe("the studio's Activity panel", () => {
 
   it("words the status bar's button by what is under way, then by how many failed, and shows none for an empty log", () => {
     const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
-    expect(studioActivityButtonWordsOf(installing)).toBe("Night Show's Python packages · Downloading and installing…");
-    expect(studioActivityButtonWordsOf(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN, LOBBY_MAIN] }))).toBe("2 downloads and installs…");
-    expect(studioActivityButtonWordsOf(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "running", action: null, step: null }] }))).toBe("Activity");
-    expect(studioActivityButtonWordsOf(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "failed", step: null, failed_because: UV_REFUSAL }] }))).toBe(
+    expect(studioActivityButtonWordsOf(installing, [])).toBe("Night Show's Python packages · Downloading and installing…");
+    expect(studioActivityButtonWordsOf(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN, LOBBY_MAIN] }), [])).toBe("2 downloads and installs…");
+    expect(studioActivityButtonWordsOf(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "running", action: null, step: null }] }), [])).toBe("Activity");
+    expect(studioActivityButtonWordsOf(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "failed", step: null, failed_because: UV_REFUSAL }] }), [])).toBe(
       "Activity · 1 failed",
     );
-    expect(studioActivityButtonWordsOf(EMPTY_STUDIO_ACTIVITY_LOG)).toBe("Activity");
+    expect(studioActivityButtonWordsOf(EMPTY_STUDIO_ACTIVITY_LOG, [])).toBe("Activity");
+  });
+
+  it("words the button by what is under way, then by how many failed, then by the module update notices, and lists no empty line beside a notice or a refused check for one", () => {
+    const cameraNotice: ModuleUpdateNotice = { project: "uuid-of-camera", release: { catalog_entry_name: "tatolab-camera", title: "Camera", version_downloaded: "0.71.28", version_listed: "0.72.0" } };
+    const notices = [cameraNotice];
+    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
+    expect(studioActivityButtonWordsOf(installing, notices)).toBe("Night Show's Python packages · Downloading and installing…");
+    const failed = nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "failed", step: null, failed_because: UV_REFUSAL }] });
+    expect(studioActivityButtonWordsOf(failed, notices)).toBe("Activity · 1 failed");
+    expect(studioActivityButtonWordsOf(studioActivityLogWithTheEndedCleared(failed), notices)).toBe("Module update available");
+    expect(studioActivityButtonWordsOf(EMPTY_STUDIO_ACTIVITY_LOG, [cameraNotice, { ...cameraNotice, project: "uuid-of-microphone" }])).toBe("2 module updates available");
+    expect(studioActivityPanelEmptyWordsOf(EMPTY_STUDIO_ACTIVITY_LOG, notices, null)).toBeNull();
+    expect(studioActivityPanelEmptyWordsOf(EMPTY_STUDIO_ACTIVITY_LOG, [], "list_dependencies failed: no runtime answers")).toBeNull();
+    expect(studioActivityPanelEmptyWordsOf(EMPTY_STUDIO_ACTIVITY_LOG, [], null)).toBe("Nothing is under way.");
   });
 
   it("follows a project's sync phase by phase, naming each package: resolving, downloading by the bytes uv has finished of those it named with no known share, since uv names each download only as it starts, then installing and installed", () => {
@@ -294,7 +309,7 @@ describe("the studio's Activity panel", () => {
     expect(endedWhileStillLoading.ended[0]).toMatchObject({ kind: "done", detail: "Ended" });
     const actionFailedLater = nextStudioActivityLog(endedWhileStillLoading, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "failed", action: null, step: null }], projectStreamActionFailures: [failure] });
     expect(actionFailedLater.ended).toEqual([failedRow]);
-    expect(studioActivityButtonWordsOf(actionFailedLater)).toBe("Activity · 1 failed");
+    expect(studioActivityButtonWordsOf(actionFailedLater, [])).toBe("Activity · 1 failed");
   });
 
   it("keeps a sync that ended installed as installed when its action later fails for another reason", () => {

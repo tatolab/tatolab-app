@@ -1,4 +1,5 @@
 import { mockPackageCatalogEntryNamed, mockPackageCatalogReading } from "./mock_package_catalog";
+import { MOCK_PERSON_EDITING_IN_STUDIO } from "./mock_project_transactions";
 import { whyTheModuleBringsNothingOnThisMachine } from "../src/shared/package_catalog_machine_words";
 import { whyTheModuleNeedsANewerRuntime } from "../src/shared/package_catalog_runtime_words";
 import { marketplaceDownloadFileNameOf, MODULE_DOWNLOADS_FOLDER_NAME } from "@tatolab/tato-app-view-sdk/marketplace_modules";
@@ -92,7 +93,10 @@ export function mockModulesBackendOf(simulation: MockTatolabSimulation): Pick<Ta
     },
     updateWorkspaceDependency: async (project, overwriteEditedFiles) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS * 4);
-      return workspaceDependencies.update(project, overwriteEditedFiles);
+      const update = workspaceDependencies.update(project, overwriteEditedFiles);
+      // The runtime commits an import's copy as a transaction on the project's change feed, which every window following it is told.
+      if (update.kind === "updated") simulation.mockProjectTransactions?.record(MOCK_PERSON_EDITING_IN_STUDIO, [{ operation: "place_import", import: { ...update.dependency } }], []);
+      return update;
     },
     importFromTheMarketplace: async (name) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS * 6);

@@ -1,7 +1,8 @@
 // The mock's workspace imports, as the runtime's dependency tools would answer them: one project
 // copied from a folder beside the workspace. `?module_manager=newer` has its source hold a newer version;
 // `?module_manager=edited_files` has that and a file of its copy edited since, so Update waits on the overwrite;
-// `?module_manager=marketplace_newer` adds Camera, downloaded from the Marketplace at a version before the catalog's.
+// `?module_manager=marketplace_newer` adds Camera, downloaded from the Marketplace at a version before the catalog's;
+// `?module_manager=marketplace_newer_edited` has that Camera with a file of its copy edited since, so its Update waits on the overwrite.
 // Each import's views are those the mock's own project-views listing lists under its folder.
 
 import type { DependencySourceKind, ListedStudioView, ProjectDependency, ViewsOfAWorkspaceDependency, WorkspaceDependency, WorkspaceDependencyUpdate } from "../src/shared/tatolab_backend_contract";
@@ -9,7 +10,7 @@ import { isAMarketplaceDownloadOf, marketplaceDownloadFileNameOf, moduleFolderNa
 import { MOCK_PACKAGE_CATALOG_ENTRIES } from "./mock_package_catalog";
 
 /** The state the mock workspace's imports start in. */
-export type MockWorkspaceDependenciesScenario = "copied" | "edited_files" | "newer" | "marketplace_newer";
+export type MockWorkspaceDependenciesScenario = "copied" | "edited_files" | "newer" | "marketplace_newer" | "marketplace_newer_edited";
 
 /** The scenario `?module_manager=` names, or `null` where the page is no Module manager window. */
 export function mockWorkspaceDependenciesScenarioNamed(moduleManagerQueryValue: string | null): MockWorkspaceDependenciesScenario | null {
@@ -19,6 +20,7 @@ export function mockWorkspaceDependenciesScenarioNamed(moduleManagerQueryValue: 
     case "edited_files":
     case "newer":
     case "marketplace_newer":
+    case "marketplace_newer_edited":
       return moduleManagerQueryValue;
     default:
       return null;
@@ -51,9 +53,10 @@ export class MockWorkspaceDependencies {
         edited_files: scenario === "edited_files" ? ["nodes/wall_mapping.py"] : [],
         newer_version_exists: scenario === "newer" || scenario === "edited_files" ? true : null,
         check_refused_because: null,
+        marketplace_release_to_update_to: null,
         views: { kind: "listed", views: [] },
       },
-      ...(scenario === "marketplace_newer" ? [this.cameraDownloadedFromTheMarketplace()] : []),
+      ...(scenario === "marketplace_newer" || scenario === "marketplace_newer_edited" ? [this.cameraDownloadedFromTheMarketplace(scenario === "marketplace_newer_edited" ? ["nodes/camera_source.py"] : [])] : []),
     ];
   }
 
@@ -62,8 +65,9 @@ export class MockWorkspaceDependencies {
     return `${this.workspaceFolder.slice(0, this.workspaceFolder.lastIndexOf("/"))}/${MODULE_DOWNLOADS_FOLDER_NAME}`;
   }
 
-  /** Camera as the runtime lists it once added from the Marketplace at a version the catalog has since replaced. */
-  private cameraDownloadedFromTheMarketplace(): WorkspaceDependency {
+  /** Camera as the runtime lists it once added from the Marketplace at a version the catalog has since replaced, with `editedFiles` of its copy edited since. */
+  private cameraDownloadedFromTheMarketplace(editedFiles: string[]): WorkspaceDependency {
+    const camera = MOCK_PACKAGE_CATALOG_ENTRIES.find((entry) => entry.name === "tatolab-camera");
     return {
       project: "a3c1e5b7-9d2f-4a6c-8e0b-1d3f5a7c9e2b",
       folder: "camera",
@@ -71,18 +75,20 @@ export class MockWorkspaceDependencies {
       version: MOCK_VERSION_COPIED,
       folder_path: `${this.workspaceFolder}/imports/camera`,
       name: "Camera",
-      edited_files: [],
+      edited_files: editedFiles,
       newer_version_exists: true,
       check_refused_because: null,
+      marketplace_release_to_update_to: camera === undefined ? null : { catalog_entry_name: camera.name, title: camera.title, version_downloaded: MOCK_CAMERA_VERSION_DOWNLOADED, version_listed: camera.version },
       views: { kind: "listed", views: [] },
     };
   }
 
-  /** Each import, its newer-version mark kept only when `checkForNewer`. */
+  /** Each import, its newer-version mark and the Marketplace release it updates to kept only when `checkForNewer`. */
   list(checkForNewer: boolean): WorkspaceDependency[] {
     return structuredClone(this.dependencies).map((dependency) => ({
       ...dependency,
       newer_version_exists: checkForNewer ? (dependency.newer_version_exists ?? false) : null,
+      marketplace_release_to_update_to: checkForNewer ? dependency.marketplace_release_to_update_to : null,
       views: this.viewsTheImportBrings(dependency.folder),
     }));
   }
@@ -116,6 +122,7 @@ export class MockWorkspaceDependencies {
       edited_files: [],
       newer_version_exists: null,
       check_refused_because: null,
+      marketplace_release_to_update_to: null,
       views: { kind: "listed", views: [] },
     };
     this.dependencies.push(dependency);
@@ -135,6 +142,7 @@ export class MockWorkspaceDependencies {
       dependency.source = `${this.marketplaceDownloadsFolder}/${marketplaceDownloadFileNameOf(downloadedEntry.name, downloadedEntry.version)}`;
     }
     dependency.newer_version_exists = false;
+    dependency.marketplace_release_to_update_to = null;
     return { kind: "updated", dependency: { project: dependency.project, folder: dependency.folder, source: dependency.source, version: dependency.version } };
   }
 
