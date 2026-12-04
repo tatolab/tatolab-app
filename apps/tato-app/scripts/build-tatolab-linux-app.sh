@@ -186,7 +186,9 @@ lay_out_the_app_under() {
   # The package, its paths, the executable and the desktop entry keep the names earlier builds
   # installed, so apt upgrades the tatolab package in place and the person's autostart entry still
   # opens the app; only the names a person reads are Tato Studio's.
-  ln -s "../lib/tatolab/Tatolab" "$install_root/usr/bin/Tatolab"
+  # Tato Studio runs on Linux without Chromium's sandbox; packaging/linux/AppRun says why.
+  printf '#!/bin/sh\nexec /%s/Tatolab --no-sandbox "$@"\n' "$installed_app_directory" > "$install_root/usr/bin/Tatolab"
+  chmod 0755 "$install_root/usr/bin/Tatolab"
   cat > "$install_root/usr/share/applications/Tatolab.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
@@ -213,7 +215,8 @@ DESKTOP
 echo "==> .deb"
 deb_root="$linux_build_directory/deb-root"
 lay_out_the_app_under "$deb_root"
-# Chromium's setuid sandbox helper: without it, where unprivileged user namespaces are off, every
+# Chromium's setuid sandbox helper, which only a launch without --no-sandbox uses, such as one
+# of /usr/lib/tatolab/Tatolab itself: without it, where unprivileged user namespaces are off, every
 # renderer refuses to start. dpkg-deb --root-owner-group makes it root's.
 chmod 4755 "$deb_root/$installed_app_directory/chrome-sandbox"
 shared_library_scan_directory="$linux_build_directory/shlibdeps"
@@ -261,8 +264,11 @@ grep -qE '^-rwsr-xr-x root/root .*[[:space:]]\./usr/lib/tatolab/chrome-sandbox$'
   || { echo "the .deb's chrome-sandbox is not setuid root" >&2; exit 1; }
 unreadable_deb_members="$(awk '$1 !~ /^l/ && $1 !~ /^[-d]r[-w][-xs]r-[-x]r-[-x]$/ {print $1, $6}' <<<"$deb_contents")"
 [ -z "$unreadable_deb_members" ] || { echo "the .deb carries members other users cannot read: $unreadable_deb_members" >&2; exit 1; }
-grep -qE '[[:space:]]\./usr/bin/Tatolab -> \.\./lib/tatolab/Tatolab$' <<<"$deb_contents" \
-  || { echo "the .deb does not link usr/bin/Tatolab to the app" >&2; exit 1; }
+grep -qE '^-rwxr-xr-x .*[[:space:]]\./usr/bin/Tatolab$' <<<"$deb_contents" \
+  || { echo "the .deb carries no runnable usr/bin/Tatolab" >&2; exit 1; }
+deb_launcher_text="$(dpkg-deb --fsys-tarfile "$output_deb" | tar -xO ./usr/bin/Tatolab)"
+grep -qxF 'exec /usr/lib/tatolab/Tatolab --no-sandbox "$@"' <<<"$deb_launcher_text" \
+  || { echo "the .deb's usr/bin/Tatolab does not open the app with --no-sandbox: $deb_launcher_text" >&2; exit 1; }
 ! grep -qE '[[:space:]]\./usr/lib/tatolab/resources/(uv|python)(/|$)' <<<"$deb_contents" \
   || { echo "the .deb carries a uv or Python of the app's own under usr/lib/tatolab/resources" >&2; exit 1; }
 for carried_runtime_member in bin/tatolabd bin/tatolab bin/uv bin/tatolab-video-poster-frame bin/tatolab-video-codec-host; do
@@ -305,8 +311,7 @@ app_directory="$linux_build_directory/Tato-Studio.AppDir"
 lay_out_the_app_under "$app_directory"
 cp "$app_directory/usr/share/applications/Tatolab.desktop" "$app_directory/Tatolab.desktop"
 cp "$app_directory/usr/share/icons/hicolor/256x256/apps/Tatolab.png" "$app_directory/Tatolab.png"
-# Runs the app with Chromium's sandbox where the machine lets it open its namespaces, else with
-# --no-sandbox; packaging/linux/AppRun says why an AppImage cannot use the setuid helper instead.
+# Opens the app with --no-sandbox, as the .deb's usr/bin/Tatolab does.
 install -m 0755 packaging/linux/AppRun "$app_directory/AppRun"
 rm -f "$output_appimage"
 # appimagetool is itself an AppImage; extract-and-run spares the build machine FUSE.

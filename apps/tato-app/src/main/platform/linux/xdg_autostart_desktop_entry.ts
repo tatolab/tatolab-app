@@ -31,14 +31,14 @@ export function desktopEntryExecArgument(programPath: string): string {
   return quotedArgument.replace(/\\/g, "\\\\");
 }
 
-/** The autostart entry that opens `appProgramPath` at login. */
+/** The autostart entry that opens `appProgramPath` at login, with `--no-sandbox`: Tato Studio runs on Linux without Chromium's sandbox. */
 export function tatolabAutostartDesktopEntry(appProgramPath: string): string {
   return [
     "[Desktop Entry]",
     "Type=Application",
     "Name=Tato Studio",
     "Comment=Opens Tato Studio at login",
-    `Exec=${desktopEntryExecArgument(appProgramPath)}`,
+    `Exec=${desktopEntryExecArgument(appProgramPath)} --no-sandbox`,
     "Icon=Tatolab",
     "Terminal=false",
     "X-GNOME-Autostart-enabled=true",

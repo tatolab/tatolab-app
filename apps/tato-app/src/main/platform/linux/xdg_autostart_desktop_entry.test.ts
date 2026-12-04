@@ -45,7 +45,7 @@ test("turning_it_on_writes_an_entry_that_opens_the_app_and_off_removes_it", asyn
   expect(await autostartEntry.setOpenAtLogin(true)).toEqual(succeeded(undefined));
   const desktopEntryText = await readFile(path.join(autostartDirectory, "Tatolab.desktop"), "utf8");
   expect(desktopEntryText).toContain("[Desktop Entry]\nType=Application\nName=Tato Studio\n");
-  expect(desktopEntryText).toContain("\nExec=/home/u/Apps/Tatolab.AppImage\n");
+  expect(desktopEntryText).toContain("\nExec=/home/u/Apps/Tatolab.AppImage --no-sandbox\n");
   expect(await autostartEntry.readOpenAtLogin()).toEqual({ kind: "on" });
 
   expect(await autostartEntry.setOpenAtLogin(false)).toEqual(succeeded(undefined));

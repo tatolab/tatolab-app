@@ -45,7 +45,7 @@ import { answerProjectViewFileRequestsWith, registerTheWindowPageSchemeBeforeRea
 
 const tatolabAppLog = createTatolabAppLogToStandardError();
 const tatolabPlatformItems = tatolabPlatformItemsForThisBuild();
-// The AppImage's AppRun passes it where the machine refuses Chromium's sandbox.
+// Every Linux launcher passes it: the AppImage's AppRun, the .deb's /usr/bin/Tatolab and the autostart entry.
 if (app.commandLine.hasSwitch("no-sandbox")) tatolabAppLog.warn("the app runs without Chromium's sandbox, as --no-sandbox asks");
 process.on("unhandledRejection", (unhandledRejection) => {
   tatolabAppLog.error("a promise was rejected and nothing handled it", { failure: describeCaughtFailure(unhandledRejection) });
@@ -113,7 +113,8 @@ const tatolabElectronAppShell: TatolabElectronAppShell = {
     app.on("second-instance", (_event, _argv, _workingDirectory, additionalData) => listener(tatolabAppCopyHandedOverOnTheSingleInstanceLock(additionalData)));
     app.on("activate", () => listener(null));
   },
-  openAnotherCopyOnceThisOneExits: (executable) => app.relaunch({ execPath: executable, args: [] }),
+  // The copy opens as this one did, without Chromium's sandbox where this one runs without it.
+  openAnotherCopyOnceThisOneExits: (executable) => app.relaunch({ execPath: executable, args: app.commandLine.hasSwitch("no-sandbox") ? ["--no-sandbox"] : [] }),
   onTheAppQuitting: (listener) => {
     app.on("before-quit", listener);
     // An update's quitAndInstall closes the windows before `before-quit`, so the window learns here that it may close.
