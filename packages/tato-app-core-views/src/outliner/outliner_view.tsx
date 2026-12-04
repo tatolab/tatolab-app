@@ -4,8 +4,8 @@ import { TreeView } from "@tatolab/tato-app-view-sdk/design_system/tree_view";
 import { SearchField } from "@tatolab/tato-app-view-sdk/design_system/search_field";
 import { StudioViewToolbarTools } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
-import { IconButtonMenu, MenuItem, MenuItemThatCannotBeChosen, RightClickMenuItem, RightClickMenuItemThatCannotBeChosen } from "@tatolab/tato-app-view-sdk/design_system/menus";
-import { Code, ExternalLink, ListFilter, Plus } from "lucide-react";
+import { IconButtonMenu, MenuItem, MenuItemThatCannotBeChosen, RightClickMenuItem, RightClickMenuItemThatCannotBeChosen, RightClickMenuSeparator } from "@tatolab/tato-app-view-sdk/design_system/menus";
+import { ChevronDown, ChevronRight, Code, Combine, ExternalLink, Frame, ListFilter, Pencil, Plus, Trash2 } from "lucide-react";
 import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button";
 import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggle_icon_button";
 import { ToggleChip } from "@tatolab/tato-app-view-sdk/design_system/toggle_chip";
@@ -21,9 +21,15 @@ import { codeOfTheNodeType, openTheCodeOfTheNodeType } from "../shared/code_of_t
 import { CoreViewFrame } from "../shared/core_view_page";
 import { RefusalOfTheLatestAskBar, useRefusalOfTheLatestAsk } from "../shared/refusal_of_the_latest_ask";
 import { useRowExpansionKeptInSettings } from "../shared/row_expansion_kept_in_settings";
+import { nodesTheSelectionHolds } from "../shared/nodes_of_the_selection";
 import {
   doesTheFilterListEveryNode,
+  doTheNodesHideTheirPins,
   groupOfTheSelectedNodes,
+  nodesTheRowActsOn,
+  outlinerNodeEdits,
+  type OutlinerNodeEdit,
+  type OutlinerNodesActedOn,
   OUTLINER_FILTER_OF_EVERY_NODE,
   type OutlinerFilter,
   outlinerRowIdsOfTheSelection,
@@ -85,13 +91,34 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
   const groupTheSelectedNodes = useCallback(() => {
     if (groupOfTheSelection.kind === "groups") void sendTheGesture(groupOfTheSelection.actions);
   }, [groupOfTheSelection, sendTheGesture]);
-  const groupTheSelectedNodesOnFOrCommandG = (keyboardEvent: KeyboardEvent<HTMLDivElement>) => {
-    if (groupOfTheSelection.kind !== "groups" || keyboardEvent.altKey) return;
-    const isF = (keyboardEvent.key === "f" || keyboardEvent.key === "F") && !keyboardEvent.metaKey && !keyboardEvent.ctrlKey;
-    const isCommandG = (keyboardEvent.key === "g" || keyboardEvent.key === "G") && (keyboardEvent.metaKey || keyboardEvent.ctrlKey) && !keyboardEvent.shiftKey;
-    if (!isF && !isCommandG) return;
+  const [renamingRowId, renameTheRow] = useState<string | null>(null);
+  const editTheNodes = (edit: OutlinerNodeEdit, actedOn: OutlinerNodesActedOn | null) => {
+    const editing = outlinerNodeEdits(edit, actedOn, streamGraphs);
+    if (editing.kind === "cannot_edit" || actedOn === null) return;
+    void sendTheGesture(editing.actions).then((answer) => {
+      if (answer !== "applied" || openProject?.kind !== "read") return;
+      // As the Stream graph's own delete does, the stream is selected once its nodes are gone; a renamed node stays selected by its new name.
+      if (edit.kind === "delete") void connection.select({ kind: "stream", stream: actedOn.stream, project_folder: openProject.open_project.project.folder });
+      if (edit.kind === "rename") void connection.select({ kind: "node", stream: actedOn.stream, node: edit.name });
+    });
+  };
+  const answerTheNodeShortcut = (keyboardEvent: KeyboardEvent<HTMLDivElement>) => {
+    if (keyboardEvent.altKey || keyboardEvent.target instanceof HTMLInputElement) return;
+    const selectedNodes = nodesTheSelectionHolds(selection);
+    if (selectedNodes === null) return;
+    const key = keyboardEvent.key.toLowerCase();
+    const isCommand = keyboardEvent.metaKey || keyboardEvent.ctrlKey;
+    const edit = ((): OutlinerNodeEdit | "rename" | null => {
+      if ((key === "f" && !isCommand && !keyboardEvent.shiftKey) || (key === "g" && isCommand && !keyboardEvent.shiftKey)) return { kind: "group" };
+      if (key === "g" && isCommand && keyboardEvent.shiftKey) return { kind: "collapse" };
+      if ((key === "delete" || key === "backspace") && !isCommand) return { kind: "delete" };
+      if (key === "f2" && selectedNodes.nodes.length === 1) return "rename";
+      return null;
+    })();
+    if (edit === null) return;
     keyboardEvent.preventDefault();
-    groupTheSelectedNodes();
+    if (edit === "rename") renameTheRow(outlinerRowIdsOfTheSelection(selection ?? { kind: "nothing" }).picked_last);
+    else editTheNodes(edit, selectedNodes);
   };
   const [searchWords, setSearchWords] = useState("");
   const [isTheFilterShown, showTheFilter] = useState(false);
@@ -140,15 +167,48 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
   const rightClickChoicesOfRow = (rowId: string) => {
     const meaning = meaningOfRow(rowId);
     if (meaning.kind !== "node") return null;
+    const actedOn = nodesTheRowActsOn(selection, meaning);
+    const isOneNode = actedOn.nodes.length === 1;
     const code = codeOfTheNodeTypeOf(meaning.node_type);
-    return code.kind === "opens" ? (
-      <RightClickMenuItem icon={Code} onChosen={() => openTheCodeOf(meaning.node_type)} data-outliner-choice="edit_code">
-        Edit code
-      </RightClickMenuItem>
-    ) : (
-      <RightClickMenuItemThatCannotBeChosen icon={Code} whyItCannotBeChosen={code.because} data-outliner-choice="edit_code">
-        Edit code
-      </RightClickMenuItemThatCannotBeChosen>
+    const hidesThePins = doTheNodesHideTheirPins(actedOn, streamGraphs);
+    const editChoice = (edit: OutlinerNodeEdit, choice: { icon: typeof Code; words: string; shortcutHint?: string; isDestructive?: boolean; dataName: string }) => {
+      const editing = outlinerNodeEdits(edit, actedOn, streamGraphs);
+      return editing.kind === "edits" ? (
+        <RightClickMenuItem icon={choice.icon} shortcutHint={choice.shortcutHint} isDestructive={choice.isDestructive} onChosen={() => editTheNodes(edit, actedOn)} data-outliner-choice={choice.dataName}>
+          {choice.words}
+        </RightClickMenuItem>
+      ) : (
+        <RightClickMenuItemThatCannotBeChosen icon={choice.icon} whyItCannotBeChosen={editing.because} data-outliner-choice={choice.dataName}>
+          {choice.words}
+        </RightClickMenuItemThatCannotBeChosen>
+      );
+    };
+    return (
+      <>
+        {isOneNode &&
+          (code.kind === "opens" ? (
+            <RightClickMenuItem icon={Code} onChosen={() => openTheCodeOf(meaning.node_type)} data-outliner-choice="edit_code">
+              Edit code
+            </RightClickMenuItem>
+          ) : (
+            <RightClickMenuItemThatCannotBeChosen icon={Code} whyItCannotBeChosen={code.because} data-outliner-choice="edit_code">
+              Edit code
+            </RightClickMenuItemThatCannotBeChosen>
+          ))}
+        {isOneNode && (
+          <RightClickMenuItem icon={Pencil} shortcutHint="F2" onChosen={() => renameTheRow(rowId)} data-outliner-choice="rename">
+            Rename
+          </RightClickMenuItem>
+        )}
+        {isOneNode && <RightClickMenuSeparator />}
+        {editChoice({ kind: "group" }, { icon: Frame, words: "Group", shortcutHint: "F", dataName: "group" })}
+        {editChoice({ kind: "collapse" }, { icon: Combine, words: "Collapse", shortcutHint: "⇧⌘G", dataName: "collapse" })}
+        {hidesThePins
+          ? editChoice({ kind: "show_pins" }, { icon: ChevronDown, words: "Show pins", dataName: "show_pins" })
+          : editChoice({ kind: "hide_pins" }, { icon: ChevronRight, words: "Hide pins", dataName: "hide_pins" })}
+        <RightClickMenuSeparator />
+        {editChoice({ kind: "delete" }, { icon: Trash2, words: "Delete", shortcutHint: "⌫", isDestructive: true, dataName: "delete" })}
+      </>
     );
   };
   return (
@@ -194,7 +254,7 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
       )}
       <RefusalOfTheLatestAskBar refusal={askRefusal} />
       <StreamGraphEditRefusalBar refusal={refusalOfTheLatestEdit} sendTheSuggestedEdit={sendTheSuggestedEdit} />
-      <div className="scrollbar-thin min-h-0 flex-1 overflow-auto" data-outliner="" onKeyDown={groupTheSelectedNodesOnFOrCommandG}>
+      <div className="scrollbar-thin min-h-0 flex-1 overflow-auto" data-outliner="" onKeyDown={answerTheNodeShortcut}>
         {isSearching && outlinerRows.length === 0 ? (
           <WaitingState title={searchWords.trim() === "" ? "No node matches the filter" : `Nothing matches “${searchWords.trim()}”`} data-outliner-state="no_row_matches" />
         ) : (
@@ -215,6 +275,13 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
               if (meaning.kind === "node") openTheCodeOf(meaning.node_type);
             }}
             rightClickChoicesOfRow={rightClickChoicesOfRow}
+            selectsTheRowRightClicked
+            renamingRowId={renamingRowId}
+            onRenameEnded={(rowId, name) => {
+              renameTheRow(null);
+              const meaning = meaningOfRow(rowId);
+              if (name !== null && meaning.kind === "node") editTheNodes({ kind: "rename", name }, { stream: meaning.stream, nodes: [meaning.node] });
+            }}
             onExpansionToggled={(rowId, expand) => (isSearching ? setExpansionChoicesWhileSearching((choicesSoFar) => ({ ...choicesSoFar, [rowId]: expand })) : toggleTheRow(rowId, expand))}
           />
         )}

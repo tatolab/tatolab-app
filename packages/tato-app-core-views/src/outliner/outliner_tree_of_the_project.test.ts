@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ListedStream, OpenProject, StreamCondition, StreamGraphNode, StreamGraphNodeKind, StreamGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { aGraphNode, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
-import { groupOfTheSelectedNodes, outlinerRowIdsOfTheSelection, outlinerTreeOfTheProject, selectionAfterTheOutlinerPick, streamsTheOutlinerShows, type OutlinerFilter } from "./outliner_tree_of_the_project";
+import { doTheNodesHideTheirPins, groupOfTheSelectedNodes, nodesTheRowActsOn, outlinerNodeEdits, outlinerRowIdsOfTheSelection, outlinerTreeOfTheProject, selectionAfterTheOutlinerPick, streamsTheOutlinerShows, type OutlinerFilter } from "./outliner_tree_of_the_project";
 
 const HALL_OF_LIGHT_PROJECT = "6f1c2a52-8f0e-4d55-9a57-1f1b8f6f0a11";
 
@@ -322,6 +322,33 @@ describe("selecting nodes together in the outliner", () => {
       stream: "lobby_wall-id",
       nodes: ["camerasource", "Halftone", "display"],
     });
+  });
+
+  it("acts on every node selected with the row right-clicked, or on its node alone when it isn't selected", () => {
+    const twoSelected = { kind: "nodes", stream: "lobby_wall-id", nodes: ["display", "stray"] } as const;
+    expect(nodesTheRowActsOn(twoSelected, { stream: "lobby_wall-id", node: "stray" })).toEqual({ stream: "lobby_wall-id", nodes: ["display", "stray"] });
+    expect(nodesTheRowActsOn(twoSelected, { stream: "lobby_wall-id", node: "Halftone" })).toEqual({ stream: "lobby_wall-id", nodes: ["Halftone"] });
+    expect(nodesTheRowActsOn(null, { stream: "lobby_wall-id", node: "Halftone" })).toEqual({ stream: "lobby_wall-id", nodes: ["Halftone"] });
+  });
+
+  it("sends the Stream graph's own edits for each node action, and says why one can't", () => {
+    const graphs = { "lobby_wall-id": LOBBY_WALL_GRAPH };
+    const asset = "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68";
+    const both = { stream: "lobby_wall-id", nodes: ["display", "stray"] };
+    expect(outlinerNodeEdits({ kind: "delete" }, both, graphs)).toEqual({
+      kind: "edits",
+      actions: [
+        { operation: "remove_node", stream: asset, node: "display-uuid" },
+        { operation: "remove_node", stream: asset, node: "stray-uuid" },
+      ],
+    });
+    expect(outlinerNodeEdits({ kind: "collapse" }, both, graphs)).toEqual({ kind: "edits", actions: [{ operation: "collapse_selection_into_subgraph", stream: asset, nodes: ["display-uuid", "stray-uuid"], name: "subgraph" }] });
+    expect(outlinerNodeEdits({ kind: "hide_pins" }, both, graphs)).toMatchObject({ kind: "edits", actions: [{ operation: "set_studio_fields", node: "display-uuid" }, { operation: "set_studio_fields", node: "stray-uuid" }] });
+    expect(doTheNodesHideTheirPins(both, graphs)).toBe(false);
+    expect(outlinerNodeEdits({ kind: "rename", name: "screen" }, { stream: "lobby_wall-id", nodes: ["display"] }, graphs)).toEqual({ kind: "edits", actions: [{ operation: "rename_node", stream: asset, node: "display-uuid", name: "screen" }] });
+    expect(outlinerNodeEdits({ kind: "rename", name: "screen" }, both, graphs)).toEqual({ kind: "cannot_edit", because: "The nodes aren't in the stream's graph." });
+    expect(outlinerNodeEdits({ kind: "delete" }, both, {})).toEqual({ kind: "cannot_edit", because: "The stream's graph isn't read yet." });
+    expect(outlinerNodeEdits({ kind: "delete" }, null, graphs)).toEqual({ kind: "cannot_edit", because: "Select the nodes first." });
   });
 
   it("groups the selected nodes with the edit the Stream graph's F sends, and says why it can't", () => {

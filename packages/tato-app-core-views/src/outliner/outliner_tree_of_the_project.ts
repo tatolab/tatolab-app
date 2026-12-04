@@ -19,7 +19,7 @@ import {
 import { shownStudioTreeRows, studioTreeNodesMatching, type StudioTreeNode } from "../shared/node_type_listing_tree";
 import { nodeTitle } from "../shared/node_words";
 import { cardKindOf } from "../shared/node_card_kind";
-import { editedStreamGraphOf, selectionFramedEdits } from "../shared/stream_graph_edits";
+import { cardCollapsedEdits, deletedEdits, editedStreamGraphOf, nameOfTheNewSubgraph, selectionCollapsedEdits, selectionFramedEdits } from "../shared/stream_graph_edits";
 import { nodesTheSelectionHolds, nodesTheSelectionHoldsInTheStream, selectionOfTheNodes } from "../shared/nodes_of_the_selection";
 
 /** What a row stands for, so choosing it selects or opens the right thing. */
@@ -98,17 +98,67 @@ export function selectionAfterTheOutlinerPick(selection: StudioSelection, picked
   return { kind: "node", stream: picked.stream, node: picked.node };
 }
 
+/** What the Outliner does to nodes, each as the Stream graph does it to selected cards: group them in a frame, collapse them into a subgraph, hide or show their pins, delete them, or rename one. */
+export type OutlinerNodeEdit = { kind: "group" } | { kind: "collapse" } | { kind: "hide_pins" } | { kind: "show_pins" } | { kind: "delete" } | { kind: "rename"; name: string };
+
+/** The nodes of one stream an edit acts on, by name. */
+export interface OutlinerNodesActedOn {
+  stream: string;
+  nodes: readonly string[];
+}
+
+/** The nodes an action chosen on the node row `row` acts on: every node selected with it, or the node alone when it isn't selected. */
+export function nodesTheRowActsOn(selection: StudioSelection | null, row: { stream: string; node: string }): OutlinerNodesActedOn {
+  const selectedNodes = nodesTheSelectionHoldsInTheStream(selection, row.stream);
+  return { stream: row.stream, nodes: selectedNodes.includes(row.node) ? selectedNodes : [row.node] };
+}
+
+/** The graph actions `edit` sends for `actedOn`; or why there are none to send. */
+export function outlinerNodeEdits(edit: OutlinerNodeEdit, actedOn: OutlinerNodesActedOn | null, streamGraphs: OutlinerStreamGraphReadings): { kind: "edits"; actions: StreamGraphAction[] } | { kind: "cannot_edit"; because: string } {
+  if (actedOn === null || actedOn.nodes.length === 0) return { kind: "cannot_edit", because: "Select the nodes first." };
+  const graphReading = streamGraphs[actedOn.stream];
+  if (graphReading === undefined) return { kind: "cannot_edit", because: "The stream's graph isn't read yet." };
+  if (graphReading.kind === "not_read") return { kind: "cannot_edit", because: graphReading.because };
+  const editedGraph = editedStreamGraphOf(graphReading.graph);
+  if ("because" in editedGraph) return { kind: "cannot_edit", because: editedGraph.because };
+  const { nodes } = actedOn;
+  const actions = ((): StreamGraphAction[] => {
+    switch (edit.kind) {
+      case "group":
+        return selectionFramedEdits(editedGraph, nodes);
+      case "collapse":
+        return selectionCollapsedEdits(editedGraph, nodes, nameOfTheNewSubgraph(editedGraph.graph));
+      case "hide_pins":
+      case "show_pins":
+        return nodes.flatMap((node) => cardCollapsedEdits(editedGraph, node, edit.kind === "hide_pins"));
+      case "delete":
+        return deletedEdits(editedGraph, { node_ids: nodes, link_ids: [], note_ids: [] });
+      case "rename": {
+        const nodeId = nodes.length === 1 ? editedGraph.nodeIdByName.get(nodes[0] ?? "") : undefined;
+        return nodeId === undefined ? [] : [{ operation: "rename_node", stream: editedGraph.streamAsset, node: nodeId, name: edit.name }];
+      }
+    }
+  })();
+  if (actions.length > 0) return { kind: "edits", actions };
+  return { kind: "cannot_edit", because: edit.kind === "hide_pins" || edit.kind === "show_pins" ? "Their pins already show that way." : "The nodes aren't in the stream's graph." };
+}
+
+/** Whether every node of `actedOn` hides its pins, so the Outliner offers Show pins rather than Hide pins; `false` while its graph isn't read. */
+export function doTheNodesHideTheirPins(actedOn: OutlinerNodesActedOn, streamGraphs: OutlinerStreamGraphReadings): boolean {
+  const graphReading = streamGraphs[actedOn.stream];
+  if (graphReading?.kind !== "read") return false;
+  return actedOn.nodes.every((nodeName) => {
+    const node = graphReading.graph.nodes.find((graphNode) => graphNode.name === nodeName);
+    return node !== undefined && studioFieldsOfTheNode(node).collapsed === true;
+  });
+}
+
 /** The edit Group selected nodes sends for `selection`: a labelled group of its nodes, as the Stream graph's F frames them; or why there is none to send. */
 export function groupOfTheSelectedNodes(selection: StudioSelection | null, streamGraphs: OutlinerStreamGraphReadings): { kind: "groups"; actions: StreamGraphAction[] } | { kind: "cannot_group"; because: string } {
   const selectedNodes = nodesTheSelectionHolds(selection);
   if (selectedNodes === null) return { kind: "cannot_group", because: "Select the nodes to group first." };
-  const graphReading = streamGraphs[selectedNodes.stream];
-  if (graphReading === undefined) return { kind: "cannot_group", because: "The stream's graph isn't read yet." };
-  if (graphReading.kind === "not_read") return { kind: "cannot_group", because: graphReading.because };
-  const editedGraph = editedStreamGraphOf(graphReading.graph);
-  if ("because" in editedGraph) return { kind: "cannot_group", because: editedGraph.because };
-  const actions = selectionFramedEdits(editedGraph, selectedNodes.nodes);
-  return actions.length === 0 ? { kind: "cannot_group", because: "The selected nodes aren't in the stream's graph." } : { kind: "groups", actions };
+  const grouping = outlinerNodeEdits({ kind: "group" }, selectedNodes, streamGraphs);
+  return grouping.kind === "edits" ? { kind: "groups", actions: grouping.actions } : { kind: "cannot_group", because: grouping.because };
 }
 
 /** Which nodes the outliner lists: those of the kinds chosen, every kind while none is. */
