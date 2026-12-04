@@ -301,6 +301,9 @@ export class TatolabViewBridge {
       case "project_asset_pick":
         keep(this.hostServices.watchProjectAssetPickShownHere((reading) => sendReading({ subject: "project_asset_pick", reading })));
         return;
+      case "node_type_search_ask":
+        keep(this.hostServices.watchNodeTypeSearchAsk((reading) => sendReading({ subject: "node_type_search_ask", reading })));
+        return;
       case "area_expansion":
         keep(this.areaServices.expansion.watchIsExpanded((isExpanded) => sendReading({ subject: "area_expansion", reading: { is_expanded: isExpanded } })));
         return;

@@ -89,6 +89,9 @@ export type ProjectAssetPick = {
   chosen_now: string | null;
 };
 
+/** Studio's ask, from Project › Node › Add node…, that a view showing the stream `stream` open its search of node types, as Tab on its canvas does; `ask` is fresh for each choice of the menu entry. */
+export type NodeTypeSearchAsk = { stream: string; ask: string };
+
 /** What a view may watch. */
 export type ViewWatchedSubject =
   | { kind: "open_project" }
@@ -123,7 +126,9 @@ export type ViewWatchedSubject =
   /** The layout's areas for the view type `view_type_id`, read again as the layout or the view types change. */
   | { kind: "areas_for_the_view_type"; view_type_id: string }
   /** The asset pick the view is shown in Studio's asset picker to answer; `null` for a view shown anywhere else. */
-  | { kind: "project_asset_pick" };
+  | { kind: "project_asset_pick" }
+  /** Studio's latest ask that a view showing a stream open its node type search, at once and on each new ask; `null` until one is asked. */
+  | { kind: "node_type_search_ask" };
 
 /** A file of the open project or its imports, at its line `line` when one is named, or a running node's output port, that a view of some type is opened on. */
 export type ViewOpeningTarget = { kind: "file"; file: string; line?: number } | { kind: "port"; target: PortViewerTarget };
@@ -220,7 +225,8 @@ export type ViewWatchedReading =
   | { subject: "header_row"; reading: ViewHeaderRow }
   | { subject: "area_expansion"; reading: { is_expanded: boolean } }
   | { subject: "areas_for_the_view_type"; reading: AreasForAViewTypeReading }
-  | { subject: "project_asset_pick"; reading: ProjectAssetPick | null };
+  | { subject: "project_asset_pick"; reading: ProjectAssetPick | null }
+  | { subject: "node_type_search_ask"; reading: NodeTypeSearchAsk | null };
 
 /** What Studio answers an ask with: done, refused in words, or what was read, saved or listed. */
 export type ViewAskAnswer =

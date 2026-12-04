@@ -3,7 +3,7 @@
 
 import { newGestureIdempotencyKey, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import type { NodeGraphCanvasEditAnswer } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
-import type { ProjectGraphTransactionApplying, StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { GraphEditMode, ProjectGraphTransactionApplying, StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { suggestedGraphEditOf, type SuggestedGraphEdit } from "@tatolab/tato-app-view-sdk/suggested_graph_edit_of_a_refusal";
 import { useCallback, useRef, useState } from "react";
 import { streamGraphActionsAtTheLevel } from "./stream_graph_edits";
@@ -34,6 +34,25 @@ export function streamGraphEditRefusalOf(applying: ProjectGraphTransactionApplyi
 }
 
 const NO_PROJECT_TO_EDIT_IN = "The runtime lists this stream in no project, so Studio has no project to edit it in.";
+
+/** How a gesture's transaction reaches the runtime: a view's connection or the window's own host services, each sending `operations` to `projectFolder` in `mode` under `idempotencyKey`. */
+export type StreamGraphTransactionSender = (projectFolder: string, operations: readonly StreamGraphAction[], mode: GraphEditMode, idempotencyKey: string) => Promise<ProjectGraphTransactionApplying>;
+
+/**
+ * Sends one gesture's `operations` to `projectFolder`'s runtime through `sendTheTransaction` as one committed transaction under a key of its own, inside the subgraph
+ * `level` names when given, answering what the runtime applied, its refusal, or why Studio never sent it; the one path the views' gestures and the window's menus edit a graph by.
+ */
+export function streamGraphGestureSent(
+  sendTheTransaction: StreamGraphTransactionSender,
+  projectFolder: string | null,
+  operations: readonly StreamGraphAction[],
+  level: readonly string[] = [],
+): Promise<ProjectGraphTransactionApplying> {
+  if (projectFolder === null) return Promise.resolve({ kind: "not_sent", because: NO_PROJECT_TO_EDIT_IN });
+  const operationsAtTheLevel = streamGraphActionsAtTheLevel(operations, level);
+  if ("because" in operationsAtTheLevel) return Promise.resolve({ kind: "not_sent", because: operationsAtTheLevel.because });
+  return sendTheTransaction(projectFolder, operationsAtTheLevel, "commit", newGestureIdempotencyKey());
+}
 
 /**
  * Sends each gesture's actions to `projectFolder`'s runtime as one transaction, inside the subgraph `level` names when given, answering whether it applied, and a suggested
@@ -71,12 +90,10 @@ export function useStreamGraphEditsSentToTheRuntime(
   const sendTheGesture = useCallback(
     async (operations: readonly StreamGraphAction[], level: readonly string[] = []): Promise<NodeGraphCanvasEditAnswer> => {
       if (operations.length === 0) return "applied";
-      const operationsAtTheLevel = streamGraphActionsAtTheLevel(operations, level);
-      return sendAndKeepTheRefusal(async (): Promise<ProjectGraphTransactionApplying> => {
-        if (projectFolder === null) return { kind: "not_sent", because: NO_PROJECT_TO_EDIT_IN };
-        if ("because" in operationsAtTheLevel) return { kind: "not_sent", because: operationsAtTheLevel.because };
-        return connection.transactInTheProject(projectFolder, operationsAtTheLevel, { mode: "commit", idempotencyKey: newGestureIdempotencyKey() });
-      }, null);
+      return sendAndKeepTheRefusal(
+        () => streamGraphGestureSent((folder, operationsSent, mode, idempotencyKey) => connection.transactInTheProject(folder, operationsSent, { mode, idempotencyKey }), projectFolder, operations, level),
+        null,
+      );
     },
     [connection, projectFolder, sendAndKeepTheRefusal],
   );

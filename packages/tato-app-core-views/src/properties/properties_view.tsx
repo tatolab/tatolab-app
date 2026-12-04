@@ -52,7 +52,7 @@ import { nodeTitle, nodeTypeClassName, wordsForTheSeveralSelectedNodes } from ".
 import { propertiesListedWords, propertiesMatchingTheSearch } from "./properties_matching_the_search";
 import { areasToShowTheViewIn, viewShownInAreasWords } from "./view_node_areas";
 import { useGraphEditsInTheOpenProject, type GraphEditsInTheOpenProject, type GraphEditsOfTheNode, type PlaceOfAnEdit } from "./graph_edits_in_the_open_project";
-import { streamGraphLevelAtTheSubgraphIds } from "../stream_graph/stream_graph_levels";
+import { streamGraphLevelAtTheSubgraphIds } from "../shared/stream_graph_levels";
 import { nodeInputs, nodeOutputs, wiresReadAtTheLevel } from "../shared/node_pins_of_the_graph";
 import { selectionOfTheNodes } from "../shared/nodes_of_the_selection";
 import { inputRowStateOf } from "./input_row_state";

@@ -9,7 +9,7 @@ import { createMockTatolabBackend } from "../../mock/mock_tatolab_backend";
 import { readMockTatolabOptions } from "../../mock/mock_tatolab_options";
 import { mockStreamIdOf } from "../../mock/mock_stream_fixtures";
 import { studioLayoutStorageKey } from "./studio_shell/studio_layout";
-import { mountedWindowOverTheMock, textOf, pressAsAPointerDoes, PULSE_STAGE_FOLDER, PULSE_STAGE_MAIN_STREAM, coreViewPage, inTheCoreView, libraryRow, showTheLibraryInTheViewerArea, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests, tagOfTheStudiosControl, nodeTypesListingImageFile } from "./tatolab_window_view_test_support";
+import { mountedWindowOverTheMock, systemMenuBarOverTheMock, textOf, pressAsAPointerDoes, PULSE_STAGE_FOLDER, PULSE_STAGE_MAIN_STREAM, coreViewPage, inTheCoreView, libraryRow, showTheLibraryInTheViewerArea, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests, tagOfTheStudiosControl, nodeTypesListingImageFile } from "./tatolab_window_view_test_support";
 import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState, type NodeUiElementHost } from "@tatolab/tato-app-view-sdk/node_ui";
 import type { AssetPinValue } from "@tatolab/tato-app-view-sdk/pin_types";
 import { MOCK_STUDIO_VIEW_TYPE_ID } from "../../mock/mock_studio_view/mock_studio_view_listing";
@@ -268,6 +268,19 @@ describe("the studio", () => {
 
     await waitFor(() => expect(outlinerRowIds()).toContain(`stream:${PULSE_STAGE_MAIN_STREAM}`));
     expect(document.querySelector('[data-popped-out-view="outliner"]')).not.toBeNull();
+  });
+
+  it("gives a popped-out view's window no menus of its own, so no Project › Node acts there: none drawn on Linux, and macOS's bar left to the app's default", async () => {
+    const poppedOutOutliner: PoppedOutView = { view_type_id: "outliner", window_title: "Pulse Stage · Outliner", pinned_to: { stream_tab: null, selection: { kind: "nothing" }, settings: null } };
+    const { backendChanges, menusShown } = systemMenuBarOverTheMock();
+    await mountedWindowOverTheMock(`state=running&popped_out_view=${encodeURIComponent(JSON.stringify(poppedOutOutliner))}`, backendChanges);
+    await waitFor(() => expect(outlinerRowIds()).toContain(`stream:${PULSE_STAGE_MAIN_STREAM}`));
+    expect(menusShown).toEqual([]);
+    document.body.replaceChildren();
+
+    await mountedWindowOverTheMock(`state=running&platform=linux&popped_out_view=${encodeURIComponent(JSON.stringify(poppedOutOutliner))}`);
+    await waitFor(() => expect(outlinerRowIds()).toContain(`stream:${PULSE_STAGE_MAIN_STREAM}`));
+    expect(document.querySelector("[data-studio-menu]")).toBeNull();
   });
 
   it("shows the view an area's view-type menu chooses, each of the app's own views saying it comes with Tato Studio, and the project reopens with it", async () => {

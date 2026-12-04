@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { Combine, Frame, Hand, MousePointer2, Plus, Scan, Search, StickyNote, Workflow, ZoomIn, ZoomOut } from "lucide-react";
 import { ColourPickerDialog, isAHexColour } from "./colour_picker_dialog";
 import { RightClickMenu } from "./menus";
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { IconButton } from "./icon_button";
 import { ToggleIconButton } from "./toggle_icon_button";
@@ -12,7 +12,7 @@ import { StudioViewToolbarTools } from "./studio_area_frame";
 import { NodeGraphFindBar, NodeGraphNodesFoundContext } from "./node_graph_find_bar";
 import { isPartOfTheGraphOutsideTheView } from "./support/node_graph_map_visibility";
 import { frameACardIsLetGoIn, frameRectangleAroundCards, linkUnderACard, placeClearBelowTheCards, type NodeGraphLinkMidpoint } from "./support/node_graph_editing";
-import { type NodeGraphCanvasNode, type NodeGraphCanvasFrame, NODE_GRAPH_FRAME_COLOURS, type NodeGraphCanvasNote, type NodeGraphCanvasLink, type NodeGraphCanvasPoint, type NodeGraphCanvasViewport, type NodeGraphCanvasCardMove, type NodeGraphCanvasEditing, type NodeGraphCardCode } from "./support/node_graph_canvas_contract";
+import { type NodeGraphCanvasNode, type NodeGraphCanvasFrame, NODE_GRAPH_FRAME_COLOURS, type NodeGraphCanvasNote, type NodeGraphCanvasLink, type NodeGraphCanvasPoint, type NodeGraphCanvasViewport, type NodeGraphCanvasCardMove, type NodeGraphCanvasEditing, type NodeGraphCanvasNodeAskedFromOutside, type NodeGraphCardCode } from "./support/node_graph_canvas_contract";
 import { theDragCarriesANodeType, theNodeTypeTheDragCarries } from "./support/node_type_drag";
 import { NodeGraphCardView } from "./node_graph/node_card";
 import { pinTypeKeyOfTheLink } from "./support/node_graph_link_colour";
@@ -92,6 +92,7 @@ function NodeGraphFlow({
   onViewportLeft,
   onSubgraphOpened,
   codeOfTheCard,
+  nodeAskedFromOutside,
   overlay,
 }: {
   label: string;
@@ -108,6 +109,7 @@ function NodeGraphFlow({
   onViewportLeft: ((viewport: NodeGraphCanvasViewport) => void) | null;
   onSubgraphOpened: ((nodeId: string) => void) | null;
   codeOfTheCard: ((nodeId: string) => NodeGraphCardCode) | null;
+  nodeAskedFromOutside: NodeGraphCanvasNodeAskedFromOutside | null;
   overlay?: ReactNode;
 }) {
   const reactFlow = useReactFlow();
@@ -253,6 +255,14 @@ function NodeGraphFlow({
     const inTheElement = placingPointInTheElement();
     return canvasPointOf({ x: (elementBox?.left ?? 0) + inTheElement.x, y: (elementBox?.top ?? 0) + inTheElement.y });
   }, [canvasPointOf, placingPointInTheElement]);
+
+  const nodeAskedFromOutsideLast = useRef<string | null>(null);
+  useEffect(() => {
+    if (nodeAskedFromOutside === null || editing === null || nodeAskedFromOutsideLast.current === nodeAskedFromOutside.ask) return;
+    nodeAskedFromOutsideLast.current = nodeAskedFromOutside.ask;
+    nodeAskedFromOutside.onAsked(nodeAskedFromOutside.ask);
+    editing.onNodeAskedFor(middleOfTheView());
+  }, [nodeAskedFromOutside, editing, middleOfTheView]);
 
   /** A place clear of every card and note, the view moved so it sits at the placing point, for what a tool places. */
   const clearPlaceBroughtIntoView = useCallback((): NodeGraphCanvasPoint => {
@@ -681,6 +691,7 @@ export function NodeGraphCanvas({
   codeOfTheCard = null,
   inputValues = null,
   liveOutputOfTheCard = null,
+  nodeAskedFromOutside = null,
   overlay,
   ...controlDataAttributes
 }: {
@@ -707,6 +718,8 @@ export function NodeGraphCanvas({
   inputValues?: InputValues | null;
   /** What the card `nodeId` draws of its node's live output while the pointer rests on it or it is the one card selected; `null` draws none. */
   liveOutputOfTheCard?: ((nodeId: string) => ReactNode) | null;
+  /** An ask from outside the canvas for a node at its placing point, as Tab asks, asked once `editing` is given; `null` asks none. */
+  nodeAskedFromOutside?: NodeGraphCanvasNodeAskedFromOutside | null;
   overlay?: ReactNode;
 } & ControlDataAttributes) {
   return (
@@ -727,6 +740,7 @@ export function NodeGraphCanvas({
           onViewportLeft={onViewportLeft}
           onSubgraphOpened={onSubgraphOpened}
           codeOfTheCard={codeOfTheCard}
+          nodeAskedFromOutside={nodeAskedFromOutside}
           overlay={overlay}
         />
       </ReactFlowProvider>

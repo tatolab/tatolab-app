@@ -15,9 +15,10 @@ import type { SettingsSection } from "../presentation/settings_presentation";
 import type { StudioWindowValuesServedToViews } from "../view_host/studio_view_host_services";
 import { WatchedStudioValue } from "../view_host/watched_studio_value";
 import { ProjectAssetPickHeldInTheWindow } from "../view_host/project_asset_pick_held_in_the_window";
+import type { NodeTypeSearchAsk } from "@tatolab/tato-app-view-sdk";
 import type { JsonValue, ListedStreamsReading, StopWatching, StreamTabAddress, StudioSelection, ViewOpenedOnAsked, ViewOpening, ViewOpeningTarget } from "../view_host/studio_view_contract";
-import { layoutShowsTheViewType, layoutWithAreaClosed, layoutWithEachAreaUnderTheIdOfItsView, layoutWithAreaSettings, layoutWithAreaShowing, layoutWithAreaShowingNode, layoutWithAreaSplit, layoutWithAreaSwappedWithItsNeighbour, unusedStudioAreaLayoutNodeId, type StudioAreaLayoutNode, type StudioAreaSplitDirection } from "./studio_area_layout";
-import { shippedStudioLayoutHomeOf, STUDIO_LAYOUTS_SHIPPED, type StudioLayoutKeptInStorage, type StudioLayoutOfAFolder, type StudioLayoutShipped } from "./studio_layout";
+import { areasOfTheLayout, layoutShowsTheViewType, layoutWithAreaClosed, layoutWithEachAreaUnderTheIdOfItsView, layoutWithAreaSettings, layoutWithAreaShowing, layoutWithAreaShowingNode, layoutWithAreaSplit, layoutWithAreaSwappedWithItsNeighbour, unusedStudioAreaLayoutNodeId, type StudioAreaLayoutNode, type StudioAreaSplitDirection } from "./studio_area_layout";
+import { shippedStudioLayoutHomeOf, STREAM_GRAPH_VIEW_TYPE_ID, STUDIO_LAYOUTS_SHIPPED, type StudioLayoutKeptInStorage, type StudioLayoutOfAFolder, type StudioLayoutShipped } from "./studio_layout";
 import { poppedOutViewPinOf } from "./popped_out_view_pin";
 import {
   NO_STUDIO_LAYOUT_EDGE_HIDDEN,
@@ -86,9 +87,13 @@ export interface OpenProjectStreamFailure {
 
 /** The display name of the stream `selection` holds, as the runtime lists it, or as its tab names it before a listing; `null` while it holds no stream, or one the runtime no longer lists. */
 export function selectedStreamDisplayNameOf(selection: StudioSelection, listedStreams: ListedStreamsReading, openStreamTabs: OpenStreamTabs): string | null {
-  if (selection.kind !== "stream") return null;
-  if (listedStreams.kind === "listed") return listedStreams.streams.find((stream) => stream.stream === selection.stream)?.display_name ?? null;
-  return openStreamTabs.tabs.find((tab) => tab.stream === selection.stream)?.display_name ?? selection.stream;
+  return selection.kind === "stream" ? streamDisplayNameOf(selection.stream, listedStreams, openStreamTabs) : null;
+}
+
+/** The display name of the stream `stream` as the runtime lists it, `null` when it lists no such stream; while it lists none, as its tab shows it, or its id. */
+export function streamDisplayNameOf(stream: string, listedStreams: ListedStreamsReading, openStreamTabs: OpenStreamTabs): string | null {
+  if (listedStreams.kind === "listed") return listedStreams.streams.find((listed) => listed.stream === stream)?.display_name ?? null;
+  return openStreamTabs.tabs.find((tab) => tab.stream === stream)?.display_name ?? stream;
 }
 
 /** The failures `listedStreams` lists for streams of the project in `projectFolder`, each in the runtime's words. */
@@ -122,6 +127,14 @@ export type NewProjectSheetOpening = { kind: "new_project"; defaults: NewProject
 /** What the Stream menu asks the person while its dialog shows: a new stream's name, the shown stream's new name, or whether to delete it. */
 export type StreamMenuQuestion = { kind: "name_a_new_stream" } | { kind: "rename_stream"; stream: string; display_name: string } | { kind: "delete_stream"; stream: string; display_name: string };
 
+/** What Project › Node asks the person while its dialog shows: the selected node's new name, or whether to delete it; the node by its name at `level`, the path of subgraph node ids it sits in, in the stream `display_name` names. */
+export type NodeMenuQuestion = { kind: "rename_node" | "delete_node"; stream: string; display_name: string; node: string; level: readonly string[] };
+
+/** The name of the one node `selection` holds, or `null` while it holds none or several. */
+export function selectedNodeNameOf(selection: StudioSelection): string | null {
+  return selection.kind === "node" ? selection.node : null;
+}
+
 /** What a studio window shows of the open project's views, one step of its view history: the layout's areas and the edges hidden, the area grown to fill the window, and what each view type was last opened on. */
 export interface StudioViewsShown {
   layout: StudioAreaLayoutNode;
@@ -139,6 +152,12 @@ export class StudioWindowModel {
   readonly activeStreamTab = new WatchedStudioValue<StreamTabAddress | null>(null);
   /** What the Stream menu's dialog asks while it shows; `null` while none does. */
   readonly streamMenuQuestion = new WatchedStudioValue<StreamMenuQuestion | null>(null);
+  /** What Project › Node's dialog asks while it shows; `null` while none does. */
+  readonly nodeMenuQuestion = new WatchedStudioValue<NodeMenuQuestion | null>(null);
+  /** The latest ask, from Project › Node › Add node…, that the Stream graph showing the stream open its node type search; `null` until one is asked, and again when another project opens. */
+  readonly nodeTypeSearchAsk = new WatchedStudioValue<NodeTypeSearchAsk | null>(null);
+  /** Why the last node Project › Node was asked to rename or delete was not, in the runtime's words, until it is dismissed or another is asked for. */
+  readonly nodeMenuRefusal = new WatchedStudioValue<string | null>(null);
   /** Why the last stream the person asked to delete was not, in the runtime's words, until it is dismissed or another is asked for. */
   readonly streamDeletionRefusal = new WatchedStudioValue<string | null>(null);
   /** The tabs closed in this window, the last closed last, which Reopen closed tab opens again. */
@@ -233,6 +252,7 @@ export class StudioWindowModel {
       pickAProjectAsset: (pick) => this.projectAssetPickHeld.start(pick, this.openProject.readLatest().kind === "read" ? null : "No project is open to choose an asset of."),
       answerTheProjectAssetPick: (asset) => this.projectAssetPickHeld.answer(asset),
       endTheProjectAssetPick: (because) => this.projectAssetPickHeld.end(because),
+      nodeTypeSearchAsk: this.nodeTypeSearchAsk,
     };
   }
 
@@ -305,6 +325,7 @@ export class StudioWindowModel {
     if (folderNow === folderBefore && this.studioLayout.readLatest() !== null) return;
     if (folderNow !== folderBefore) {
       this.globalClockShown.publish(false);
+      this.nodeTypeSearchAsk.publish(null);
       this.openProjectStreamFailuresRaised.clear();
       this.openProjectStreamFailureRaised.publish(null);
     }
@@ -420,6 +441,37 @@ export class StudioWindowModel {
     if (selection.kind !== "stream" || displayName === null) return;
     this.streamDeletionRefusal.publish(null);
     this.streamMenuQuestion.publish({ kind: asked, stream: selection.stream, display_name: displayName });
+  }
+
+  /**
+   * Ask the Stream graph showing the stream shown, while one is, to open its node type search, as Tab on its canvas does, each
+   * view type named through `viewTypeTitles`; an area grown over the layout is put back first, so the search shows. Answers
+   * the area whose Stream graph is asked, `null` while no area shows one or no stream is shown.
+   */
+  askTheStreamGraphToAddANode(viewTypeTitles: StudioViewTypeTitles): string | null {
+    const activeStreamTab = this.activeStreamTab.readLatest();
+    const studioLayout = this.studioLayout.readLatest();
+    this.nodeMenuRefusal.publish(null);
+    if (activeStreamTab === null || studioLayout === null) return null;
+    const viewTypeIdOf = (viewTypeId: string) => viewTypeTitles.viewTypeIdOf(viewTypeId);
+    const streamGraphViewTypeId = viewTypeIdOf(STREAM_GRAPH_VIEW_TYPE_ID);
+    const streamGraphAreaIds = areasOfTheLayout(studioLayoutWithEdgesHidden(studioLayout.layout, studioLayout.edges_hidden))
+      .filter((area) => area.view_type_id !== null && viewTypeIdOf(area.view_type_id) === streamGraphViewTypeId)
+      .map((area) => area.area_id);
+    if (streamGraphAreaIds.length === 0) return null;
+    const expandedAreaId = this.expandedAreaId.readLatest();
+    if (expandedAreaId !== null && !streamGraphAreaIds.includes(expandedAreaId)) this.expandArea(expandedAreaId, false);
+    this.nodeTypeSearchAsk.publish({ stream: activeStreamTab.stream, ask: crypto.randomUUID() });
+    return expandedAreaId !== null && streamGraphAreaIds.includes(expandedAreaId) ? expandedAreaId : (streamGraphAreaIds[0] ?? null);
+  }
+
+  /** Ask, in Project › Node's dialog, for the selected node's new name, or whether to delete it, while one node is selected. */
+  askAboutTheSelectedNode(asked: "rename_node" | "delete_node"): void {
+    const selection = this.selection.readLatest();
+    this.nodeMenuRefusal.publish(null);
+    if (selection.kind !== "node") return;
+    const displayName = streamDisplayNameOf(selection.stream, this.listedStreams.readLatest(), this.openStreamTabs.readLatest()) ?? selection.stream;
+    this.nodeMenuQuestion.publish({ kind: asked, stream: selection.stream, display_name: displayName, node: selection.node, level: selection.level ?? [] });
   }
 
   /** Open again the tab closed last, which Reopen closed tab does. */

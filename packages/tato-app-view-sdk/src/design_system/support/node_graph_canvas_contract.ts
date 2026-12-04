@@ -148,6 +148,12 @@ export interface NodeGraphCanvasPoint {
   in_the_element: { x: number; y: number };
 }
 
+/** An ask from outside the canvas, by an id fresh for each, for a node at the canvas's placing point, as Tab asks with the pointer off the canvas; `onAsked` is told once it is asked. */
+export interface NodeGraphCanvasNodeAskedFromOutside {
+  ask: string;
+  onAsked: (ask: string) => void;
+}
+
 /** The canvas's pan and zoom, as React Flow keeps its viewport. */
 export interface NodeGraphCanvasViewport {
   x: number;

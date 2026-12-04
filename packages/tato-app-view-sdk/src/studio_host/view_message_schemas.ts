@@ -44,6 +44,7 @@ export const viewWatchedSubjectSchema = schemaOfThePublicType<ViewWatchedSubject
     subjectOfKind("area_expansion"),
     Schema.Struct({ kind: Schema.Literal("areas_for_the_view_type"), view_type_id: Schema.String }),
     subjectOfKind("project_asset_pick"),
+    subjectOfKind("node_type_search_ask"),
   ]),
 );
 

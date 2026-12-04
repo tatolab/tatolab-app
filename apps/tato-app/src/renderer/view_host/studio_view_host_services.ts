@@ -10,7 +10,7 @@ import type { AreasForAViewTypeInTheWindow, ListedStreamsReading, OpenProjectRea
 import type { StreamGraphReadings } from "./stream_graph_readings";
 import type { ProjectNodeTypesDescribedReadings } from "./project_node_types_described_readings";
 import type { WatchedStudioValue } from "./watched_studio_value";
-import type { ProjectAssetPick, ProjectAssetPickEnding } from "@tatolab/tato-app-view-sdk";
+import type { NodeTypeSearchAsk, ProjectAssetPick, ProjectAssetPickEnding } from "@tatolab/tato-app-view-sdk";
 import type { ProjectAssetPickAnswering } from "./project_asset_pick_held_in_the_window";
 import type { NodeUiElementsReading } from "@tatolab/tato-app-view-sdk/node_ui_host";
 
@@ -29,6 +29,7 @@ export interface StudioWindowValuesServedToViews {
   pickAProjectAsset(pick: ProjectAssetPick): Promise<ProjectAssetPickEnding>;
   answerTheProjectAssetPick(asset: string): ProjectAssetPickAnswering;
   endTheProjectAssetPick(because: string): void;
+  nodeTypeSearchAsk: WatchedStudioValue<NodeTypeSearchAsk | null>;
 }
 
 /** What the host reads and writes of the open project and its imports for its views: their files through the backend, their logs, node types, assets and history, their language servers, and the port viewers of their running nodes. */
@@ -172,6 +173,7 @@ export function studioViewHostServicesOf(
     },
     answerTheProjectAssetPick: (asset) => sources.answerTheProjectAssetPick(asset),
     endTheProjectAssetPick: (because) => sources.endTheProjectAssetPick(because),
+    watchNodeTypeSearchAsk: sources.nodeTypeSearchAsk.watch,
     watchActiveStreamTab: sources.activeStreamTab.watch,
     openStreamTab: (streamTab) => sources.openStreamTab(streamTab),
     watchStreamGraph: streamReadings.watchStreamGraph,

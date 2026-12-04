@@ -48,6 +48,7 @@ import {
   type AreasForAViewTypeReading,
   type MessageFromTheView,
   type ModulesAndMarketplaceSection,
+  type NodeTypeSearchAsk,
   type PortViewerEvent,
   type ProjectAssetPick,
   type ViewAsk,
@@ -200,6 +201,8 @@ export interface TatoAppViewConnection {
   watchProjectAssetPick(listener: (pick: ProjectAssetPick | null) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** End the asset pick held with the asset `asset` chosen, by its UUID. */
   answerTheProjectAssetPick(asset: string): Promise<ViewAskDone>;
+  /** Studio's latest ask, from Project › Node › Add node…, that a view showing a stream open its node type search, at once and on each new ask; `null` until one is asked. */
+  watchNodeTypeSearchAsk(listener: (ask: NodeTypeSearchAsk | null) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /**
    * Send `payload` on the `node` view's output `output`, an Array, Channels or Records output: Studio sets it, live, on the view node's input of the output's name, whose value the node
    * publishes on the output. Refused in the runtime's words when it does not take the value, and in Studio's for an Image or Packets output, which a panel never writes.
@@ -413,6 +416,8 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
       watchProjectAssetPick: (listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "project_asset_pick" }, (watched) => watched.subject === "project_asset_pick" && listener(watched.reading), whenRefused),
       answerTheProjectAssetPick: (asset) => ask({ kind: "answer_the_project_asset_pick", asset }).then(doneOf),
+      watchNodeTypeSearchAsk: (listener, whenRefused = IGNORE_THE_REFUSAL) =>
+        watchFor({ kind: "node_type_search_ask" }, (watched) => watched.subject === "node_type_search_ask" && listener(watched.reading), whenRefused),
       readThePersonEditing: () =>
         ask({ kind: "read_the_person_editing" }).then((answer): ThePersonEditingReading => {
           if (answer.kind === "the_person_editing") return { kind: "read", author: answer.author };

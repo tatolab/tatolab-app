@@ -107,6 +107,13 @@ function listTheOpenProjectsStudioViews(backend: TatolabBackend, studioWindowMod
   );
 }
 
+/** Focus the frame of the view area `areaId` shows, so a field the view focuses inside it takes the keys; again once the menu that asked has closed, which puts the focus back on its trigger. */
+function focusTheViewFrameOfTheArea(areaId: string): void {
+  const focusTheFrame = () => document.querySelector<HTMLIFrameElement>(`[data-studio-area="${CSS.escape(areaId)}"] iframe`)?.focus();
+  focusTheFrame();
+  requestAnimationFrame(focusTheFrame);
+}
+
 /** The studio, one view alone in a window popped out of one, or a studio window's Module manager window: the window's one screen from the first status on. */
 function TatolabWindowRoot({
   studioWindowSources,
@@ -257,6 +264,12 @@ export function mountTatolabWindow(
     createAStream: () => studioWindowModel.askForANewStreamName(),
     renameTheSelectedStream: () => studioWindowModel.askAboutTheSelectedStream("rename_stream"),
     deleteTheSelectedStream: () => studioWindowModel.askAboutTheSelectedStream("delete_stream"),
+    addANodeToTheShownStream: () => {
+      const streamGraphAreaId = studioWindowModel.askTheStreamGraphToAddANode(studioViewTypeTitlesOf(viewTypeRegistry));
+      if (streamGraphAreaId !== null) focusTheViewFrameOfTheArea(streamGraphAreaId);
+    },
+    renameTheSelectedNode: () => studioWindowModel.askAboutTheSelectedNode("rename_node"),
+    deleteTheSelectedNode: () => studioWindowModel.askAboutTheSelectedNode("delete_node"),
     closeTheShownStreamTab: () => {
       const shownStreamTab = studioWindowModel.activeStreamTab.readLatest();
       if (shownStreamTab !== null) studioWindowModel.closeStreamTab(shownStreamTab.stream);

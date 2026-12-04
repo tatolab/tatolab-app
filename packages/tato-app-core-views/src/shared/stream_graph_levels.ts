@@ -2,7 +2,7 @@
 // stepped into from it, reached by the names of the subgraph nodes stepped through and edited by their UUIDs.
 
 import { fragmentKindOfTheNode, fragmentOfTheNode, jsonObjectMembersOf, type StreamGraph, type StreamGraphNode, type StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { selectionOfTheNodes } from "../shared/nodes_of_the_selection";
+import { selectionOfTheNodes } from "./nodes_of_the_selection";
 
 /** One level of a stream's graph: what the canvas draws there, and the subgraph nodes stepped through to reach it, outermost first. */
 export interface StreamGraphLevel {

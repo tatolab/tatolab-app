@@ -1,15 +1,7 @@
 import { useState } from "react";
 import { describeBackendRejection } from "../backend/tatolab_backend";
 import { NamingDialog } from "@tatolab/tato-app-view-sdk/design_system/naming_dialog";
-
-/** The words of a dialog that asks for one thing's name: its title and what it does, the button that names the thing and what it says while the runtime does, and the lead of a refusal. */
-export interface NameFormDialogWords {
-  title: string;
-  description: string;
-  actionWords: string;
-  pendingWords: string;
-  refusalLead: string;
-}
+import type { NameFormDialogWords } from "../presentation/stream_menu_presentation";
 
 /**
  * A dialog that asks for one thing's name, starting from `startingName`, and names it through `nameTheThing`; it closes
