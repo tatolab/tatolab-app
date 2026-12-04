@@ -81,56 +81,108 @@ function fillFromFourBytes(imageData: ImageData, width: number, height: number, 
   }
 }
 
+let float16ValueOfEachBitPattern: Float32Array | null = null;
+
+/** The value of every half-precision bit pattern, indexed by the pattern, made on the first ask. */
+function float16Values(): Float32Array {
+  if (float16ValueOfEachBitPattern === null) {
+    float16ValueOfEachBitPattern = new Float32Array(0x10000);
+    for (let bits = 0; bits < 0x10000; bits += 1) float16ValueOfEachBitPattern[bits] = float16Value(bits);
+  }
+  return float16ValueOfEachBitPattern;
+}
+
 /**
- * Fill `imageData` from `pixels` in a one- or two-channel `format`: one channel as grey, two as red and green. An 8-bit
- * channel is shown as it is; a float channel is stretched so its lowest finite value in the frame is black and its highest
- * full brightness, because a depth or flow map holds values in no fixed range. A channel with one value throughout shows it
- * clamped to 0–1, and a sample that is not finite shows as black.
+ * A frame's float samples, indexed from the start of its pixels: 32-bit floats as they are, or half floats as bit patterns
+ * whose value `valueOfBits` holds.
  */
-function fillFromFewChannels(imageData: ImageData, width: number, height: number, format: FewChannelsFormat, bytesPerRow: number, pixels: Uint8Array): void {
-  const { channelCount, sampleType } = format;
-  const sampleCount = width * height * channelCount;
-  const samples = new Float32Array(sampleCount);
-  const sampleBytes = new DataView(pixels.buffer, pixels.byteOffset, pixels.byteLength);
-  const sampleByteLength = SAMPLE_BYTE_LENGTH[sampleType];
-  for (let row = 0; row < height; row += 1) {
-    for (let sampleInRow = 0; sampleInRow < width * channelCount; sampleInRow += 1) {
-      const byteOffset = row * bytesPerRow + sampleInRow * sampleByteLength;
-      samples[row * width * channelCount + sampleInRow] =
-        sampleType === "unorm8" ? (pixels[byteOffset] ?? 0) / 255 : sampleType === "float16" ? float16Value(sampleBytes.getUint16(byteOffset, true)) : sampleBytes.getFloat32(byteOffset, true);
-    }
-  }
-  const lowest = new Array<number>(channelCount).fill(Infinity);
-  const highest = new Array<number>(channelCount).fill(-Infinity);
-  if (sampleType !== "unorm8") {
-    for (let sample = 0; sample < sampleCount; sample += 1) {
-      const value = samples[sample] ?? NaN;
-      if (!Number.isFinite(value)) continue;
-      const channel = sample % channelCount;
-      if (value < (lowest[channel] ?? Infinity)) lowest[channel] = value;
-      if (value > (highest[channel] ?? -Infinity)) highest[channel] = value;
-    }
-  }
-  const brightnessOf = (value: number, channel: number): number => {
-    if (!Number.isFinite(value)) return 0;
-    const low = lowest[channel] ?? Infinity;
-    const high = highest[channel] ?? -Infinity;
-    const stretched = sampleType === "unorm8" || !(high > low) ? value : (value - low) / (high - low);
-    return Math.round(Math.min(Math.max(stretched, 0), 1) * 255);
-  };
+interface FloatSamples {
+  samples: Float32Array | Uint16Array;
+  valueOfBits: Float32Array | null;
+}
+
+/** `pixels`'s float samples of `sampleType`, through a typed view on bytes aligned to a sample. */
+function floatSamplesOf(pixels: Uint8Array, sampleType: "float16" | "float32"): FloatSamples {
+  const aligned = pixels.byteOffset % SAMPLE_BYTE_LENGTH[sampleType] === 0 ? pixels : pixels.slice();
+  if (sampleType === "float32") return { samples: new Float32Array(aligned.buffer, aligned.byteOffset, Math.floor(aligned.byteLength / 4)), valueOfBits: null };
+  return { samples: new Uint16Array(aligned.buffer, aligned.byteOffset, Math.floor(aligned.byteLength / 2)), valueOfBits: float16Values() };
+}
+
+/** Fill `imageData` from `pixels` holding one 8-bit channel per pixel: grey, the byte as it is. */
+function fillFromOneByteChannel(imageData: ImageData, width: number, height: number, bytesPerRow: number, pixels: Uint8Array): void {
   const rgba = imageData.data;
-  for (let pixel = 0; pixel < width * height; pixel += 1) {
-    const first = brightnessOf(samples[pixel * channelCount] ?? NaN, 0);
-    if (channelCount === 1) {
-      rgba[pixel * 4] = first;
-      rgba[pixel * 4 + 1] = first;
-      rgba[pixel * 4 + 2] = first;
-    } else {
-      rgba[pixel * 4] = first;
-      rgba[pixel * 4 + 1] = brightnessOf(samples[pixel * channelCount + 1] ?? NaN, 1);
-      rgba[pixel * 4 + 2] = 0;
+  for (let row = 0; row < height; row += 1) {
+    let sample = row * bytesPerRow;
+    let pixel = row * width * 4;
+    for (let column = 0; column < width; column += 1, sample += 1, pixel += 4) {
+      const grey = pixels[sample] ?? 0;
+      rgba[pixel] = grey;
+      rgba[pixel + 1] = grey;
+      rgba[pixel + 2] = grey;
+      rgba[pixel + 3] = 255;
     }
-    rgba[pixel * 4 + 3] = 255;
+  }
+}
+
+/**
+ * Fill `imageData` from `pixels` in a one- or two-channel float `format`: one channel as grey, two as red and green. Each
+ * channel is stretched so its lowest finite value in the frame is black and its highest full brightness, because a depth or
+ * flow map holds values in no fixed range. A channel with one value throughout shows it clamped to 0–1, and a sample that is
+ * not finite shows as black. Two passes over the samples, the first finding each channel's range, so nothing the size of the
+ * frame is made beyond the canvas's own `ImageData`.
+ */
+function fillFromFloatChannels(imageData: ImageData, width: number, height: number, channelCount: 1 | 2, { samples, valueOfBits }: FloatSamples, samplesPerRow: number): void {
+  const sampleAt = (sampleIndex: number): number => {
+    const sample = samples[sampleIndex] ?? NaN;
+    return valueOfBits === null ? sample : (valueOfBits[sample] ?? NaN);
+  };
+  let lowestFirst = Infinity;
+  let highestFirst = -Infinity;
+  let lowestSecond = Infinity;
+  let highestSecond = -Infinity;
+  for (let row = 0; row < height; row += 1) {
+    let sample = row * samplesPerRow;
+    for (let column = 0; column < width; column += 1, sample += channelCount) {
+      const first = sampleAt(sample);
+      // `value - value` is 0 only for a finite value: NaN and ±Infinity give NaN.
+      if (first - first === 0) {
+        if (first < lowestFirst) lowestFirst = first;
+        if (first > highestFirst) highestFirst = first;
+      }
+      if (channelCount === 2) {
+        const second = sampleAt(sample + 1);
+        if (second - second === 0) {
+          if (second < lowestSecond) lowestSecond = second;
+          if (second > highestSecond) highestSecond = second;
+        }
+      }
+    }
+  }
+  // Brightness is (value - offset) × scale, which the Uint8ClampedArray rounds and clamps to 0–255.
+  const firstIsStretched = highestFirst > lowestFirst;
+  const firstOffset = firstIsStretched ? lowestFirst : 0;
+  const firstScale = firstIsStretched ? 255 / (highestFirst - lowestFirst) : 255;
+  const secondIsStretched = highestSecond > lowestSecond;
+  const secondOffset = secondIsStretched ? lowestSecond : 0;
+  const secondScale = secondIsStretched ? 255 / (highestSecond - lowestSecond) : 255;
+  const rgba = imageData.data;
+  for (let row = 0; row < height; row += 1) {
+    let sample = row * samplesPerRow;
+    let pixel = row * width * 4;
+    for (let column = 0; column < width; column += 1, sample += channelCount, pixel += 4) {
+      const first = sampleAt(sample);
+      const firstBrightness = first - first === 0 ? (first - firstOffset) * firstScale : 0;
+      rgba[pixel] = firstBrightness;
+      if (channelCount === 1) {
+        rgba[pixel + 1] = firstBrightness;
+        rgba[pixel + 2] = firstBrightness;
+      } else {
+        const second = sampleAt(sample + 1);
+        rgba[pixel + 1] = second - second === 0 ? (second - secondOffset) * secondScale : 0;
+        rgba[pixel + 2] = 0;
+      }
+      rgba[pixel + 3] = 255;
+    }
   }
 }
 
@@ -145,11 +197,13 @@ export function drawThePortViewerPixels(canvas: HTMLCanvasElement, width: number
   if (fewChannelsFormat === undefined && !isBgra && !RGBA_BYTE_ORDER_FORMAT_WIRE_NAMES.has(formatWireName)) return false;
   const rowByteLength = width * (fewChannelsFormat === undefined ? 4 : fewChannelsFormat.channelCount * SAMPLE_BYTE_LENGTH[fewChannelsFormat.sampleType]);
   if (pixels.length < (height - 1) * bytesPerRow + rowByteLength) return false;
+  if (fewChannelsFormat !== undefined && bytesPerRow % SAMPLE_BYTE_LENGTH[fewChannelsFormat.sampleType] !== 0) return false;
   const drawing = canvas.getContext("2d");
   if (drawing === null) return false;
   const imageData = imageDataOf(canvas, width, height);
   if (fewChannelsFormat === undefined) fillFromFourBytes(imageData, width, height, isBgra, bytesPerRow, pixels);
-  else fillFromFewChannels(imageData, width, height, fewChannelsFormat, bytesPerRow, pixels);
+  else if (fewChannelsFormat.sampleType === "unorm8") fillFromOneByteChannel(imageData, width, height, bytesPerRow, pixels);
+  else fillFromFloatChannels(imageData, width, height, fewChannelsFormat.channelCount, floatSamplesOf(pixels, fewChannelsFormat.sampleType), bytesPerRow / SAMPLE_BYTE_LENGTH[fewChannelsFormat.sampleType]);
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
   drawing.putImageData(imageData, 0, 0);

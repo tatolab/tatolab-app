@@ -182,3 +182,34 @@ test("a_one_channel_picture_too_short_for_its_last_row_is_not_drawn", () => {
   expect(drawThePortViewerPixels(canvas, 2, 2, "r32_float", 8, new Uint8Array(12))).toBe(false);
   expect(picturesPut).toEqual([]);
 });
+
+test("half_float_infinities_nans_and_subnormals_read_as_their_values", () => {
+  const { canvas, picturesPut } = aCanvasCountingItsResizes();
+  // The smallest subnormal (2^-24), +Infinity, a NaN, and 1.0.
+  const halves = new Uint16Array([0x0001, 0x7c00, 0x7e00, 0x3c00]);
+
+  expect(drawThePortViewerPixels(canvas, 4, 1, "r16_float", 8, new Uint8Array(halves.buffer))).toBe(true);
+
+  expect([...(picturesPut[0] ?? [])]).toEqual([0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255]);
+});
+
+test("a_sample_that_is_not_finite_in_the_second_channel_shows_black_there_and_is_left_out_of_its_range", () => {
+  const { canvas, picturesPut } = aCanvasCountingItsResizes();
+  // Three pixels: (r 0, g 0), (r 1, g NaN), (r 2, g 4).
+  const halves = new Uint16Array([0x0000, 0x0000, 0x3c00, 0x7e00, 0x4000, 0x4400]);
+
+  expect(drawThePortViewerPixels(canvas, 3, 1, "rg16_float", 12, new Uint8Array(halves.buffer))).toBe(true);
+
+  expect([...(picturesPut[0] ?? [])]).toEqual([0, 0, 0, 255, 128, 0, 0, 255, 255, 255, 0, 255]);
+});
+
+test("float_pixels_that_start_off_a_sample_boundary_in_their_buffer_read_the_same", () => {
+  const { canvas, picturesPut } = aCanvasCountingItsResizes();
+  const depths = new Uint8Array(new Float32Array([2, 4, 3]).buffer);
+  const offByOne = new Uint8Array(depths.length + 1);
+  offByOne.set(depths, 1);
+
+  expect(drawThePortViewerPixels(canvas, 3, 1, "r32_float", 12, offByOne.subarray(1))).toBe(true);
+
+  expect([...(picturesPut[0] ?? [])]).toEqual([0, 0, 0, 255, 255, 255, 255, 255, 128, 128, 128, 255]);
+});
