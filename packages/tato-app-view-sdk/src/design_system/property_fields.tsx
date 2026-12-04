@@ -125,11 +125,11 @@ export function PropertyArray({
   );
   return (
     <div className="flex min-w-0 flex-col gap-1" data-property-array={name} {...controlDataAttributes}>
-      <div className={cn("grid min-w-0 items-center", PROPERTY_COLUMNS_CLASS_NAMES)}>
+      <div className={cn("-mx-1.5 grid min-w-0 items-center rounded-[4px] px-1.5 hover:bg-hover", PROPERTY_COLUMNS_CLASS_NAMES)} data-property-array-row>
         {holdsElements ? (
           <button
             type="button"
-            className="flex h-[26px] min-w-0 items-center text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-[26px] min-w-0 items-center rounded-[3px] text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-expanded={isOpen}
             aria-controls={elementsId}
             onClick={() => setIsOpen(!isOpen)}
@@ -182,10 +182,10 @@ export function PropertyArrayElement({
   const rowsId = useId();
   return (
     <div className="flex min-w-0 flex-col gap-1" data-property-array-element={title} {...controlDataAttributes}>
-      <div className={cn("grid min-w-0 items-center", PROPERTY_COLUMNS_CLASS_NAMES)}>
+      <div className={cn("-mx-1.5 grid min-w-0 items-center rounded-[4px] px-1.5 hover:bg-hover", PROPERTY_COLUMNS_CLASS_NAMES)} data-property-array-element-row>
         <button
           type="button"
-          className="flex h-[26px] min-w-0 items-center pl-(--property-name-indent,0px) text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-[26px] min-w-0 items-center pl-(--property-name-indent,0px) rounded-[3px] text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-expanded={isOpen}
           aria-controls={rowsId}
           onClick={() => setIsOpen(!isOpen)}
