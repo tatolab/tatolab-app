@@ -474,9 +474,13 @@ function NodeGraphCardHeaderAndPinRows({
                 {isFolded(arrayKey) && socketsMeetingTheRow(allRows)}
               </div>
             );
+            // The count takes no wire, so the array's row opens its pin's card as the row of any input that takes none does.
+            const countsRow = inTurn.count;
+            const arrayRowOpeningTheCountsCard =
+              countsRow !== null && !takesASocket(countsRow.node_pin) ? <NodeGraphPinCard side={countsRow.side} pin={countsRow.node_pin} isShut={arePinCardsShut} target={arrayRow} /> : arrayRow;
             return (
               <div key={arrayKey} className={cn(isInput ? "col-span-2 col-start-1 grid grid-cols-subgrid" : "col-start-4 flex flex-col")} data-node-graph-array={inTurn.group} data-node-graph-array-side={side}>
-                {arrayRow}
+                {arrayRowOpeningTheCountsCard}
                 {!isFolded(arrayKey) &&
                   inTurn.elements.map((element) => {
                     const title = pinGroupElementWords(element);

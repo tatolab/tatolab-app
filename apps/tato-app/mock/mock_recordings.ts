@@ -383,7 +383,7 @@ const ALPHA_OVER_COMPOSITOR_NODE_TYPE = "tatolab.compositor.alpha_over_composito
 /**
  * A stand-in, since no recording holds a node of a pin group: an `AlphaOverCompositor` placed as `compositor`, its ports as the
  * runtime described its node type, its `layers` holding two elements, with the count input named after the group, which the
- * runtime declares beside every group and the recording predates, holding 2. `testpattern.video` and `glow.result` are wired
+ * runtime declares beside every group and the recording predates, holding 2 and taking no wire. `testpattern.video` and `glow.result` are wired
  * into the two elements' pictures by `mockEveryPinKindGraphWithAStandInCompositor`, and the second element's `x` and `y` hold
  * saved values.
  */
@@ -395,7 +395,7 @@ function standInCompositor(): MockGraphNode {
   const saved: Record<string, JsonValue> = { layers: 2, "layers.1.x": 64, "layers.1.y": 796 };
   const anIntegerOfTheGroup = layers.inputs.find((port) => port.name === "x");
   if (anIntegerOfTheGroup === undefined) throw new MockRecordingUnreadable(`the recorded ${ALPHA_OVER_COMPOSITOR_NODE_TYPE} declares no x in its layers`);
-  const countInput: NodeTypeDescription["inputs"][number] = { ...anIntegerOfTheGroup, name: "layers", documentation: "How many layers it composites.", default_value: null };
+  const countInput: NodeTypeDescription["inputs"][number] = { ...anIntegerOfTheGroup, name: "layers", documentation: "How many layers it composites.", default_value: null, takes_a_wire: false };
   const inputOf = (port: NodeTypeDescription["inputs"][number], name: string, slot: NonNullable<MockGraphPort["pin_group_slot"]> | null): MockGraphPort => {
     const family = mockFamilyOfThePort(port);
     const defaultValue = port.default_value !== undefined && port.default_value !== null && isAJsonValue(port.default_value) ? port.default_value : null;
