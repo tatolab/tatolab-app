@@ -26,7 +26,7 @@ function aSlotPin(group: string, slot: number, pin: string): NodePin {
 }
 
 function aCountPin(group: string): NodePin {
-  return aPin(group, { pin: { pin_type: { type: "integer" }, flow: "value" }, value_address: { graph: GRAPH, node_id: "compositor", input: group, member: null }, slot: { kind: "count", group } });
+  return aPin(group, { pin: { pin_type: { type: "integer" }, flow: "value" }, takes_a_wire: false, value_address: { graph: GRAPH, node_id: "compositor", input: group, member: null }, slot: { kind: "count", group } });
 }
 
 const COMPOSITOR: NodeGraphCanvasNode = {
@@ -96,7 +96,7 @@ async function isDisabledInTheMenuOf(container: HTMLElement, element: string, it
 }
 
 describe("a card's pin groups", () => {
-  it("draws each pin group as an array of its items, its count input on the array's own row, an item of one pin as that pin's row under the item's title, and a group of no item as an empty array", async () => {
+  it("draws each pin group as an array of its items, its count input on the array's own row with no socket, an item of one pin as that pin's row under the item's title, and a group of no item as an empty array", async () => {
     const { container } = await drawnCompositor(null);
 
     expect([...container.querySelectorAll("[data-node-graph-input-pin]")].map((label) => label.textContent)).toEqual(["Picture", "Opacity", "Picture", "Opacity"]);
@@ -108,7 +108,8 @@ describe("a card's pin groups", () => {
     ]);
     expect([...container.querySelectorAll("[data-node-graph-array] [data-node-graph-element]")].map((element) => `${element.closest("[data-node-graph-array]")?.getAttribute("data-node-graph-array")} ${element.getAttribute("data-node-graph-element")}`)).toEqual(["bands Item 1", "bands Item 2", "layers Item 1", "layers Item 2"]);
     expect(container.querySelector("[data-node-graph-array-fold=\"masks\"]")).toBeNull();
-    expect(container.querySelector('[data-node-graph-array="masks"] [data-handleid="input:masks"]')).not.toBeNull();
+    expect(container.querySelector('[data-node-graph-array="masks"]')).not.toBeNull();
+    expect(container.querySelectorAll('[data-handleid="input:bands"], [data-handleid="input:layers"], [data-handleid="input:masks"]')).toHaveLength(0);
     const rowOfLayer2sPicture = container.querySelector('[data-handleid="input:layers.1.picture"]')?.closest("[data-node-graph-pin-row]") ?? expect.unreachable("no row of layer 2's picture");
     fireEvent.pointerEnter(rowOfLayer2sPicture, { pointerType: "mouse" });
     fireEvent.mouseEnter(rowOfLayer2sPicture);
@@ -116,11 +117,6 @@ describe("a card's pin groups", () => {
     fireEvent.pointerMove(rowOfLayer2sPicture, { pointerType: "mouse" });
     const pinCard = await vi.waitFor(() => document.querySelector('[data-node-graph-pin-card="layers.1.picture"]') ?? expect.unreachable("no pin card"), { timeout: 2_000 });
     expect(pinCard.querySelector(".font-mono")?.textContent).toBe("layers 2 › picture");
-    const countTarget = container.querySelector('[data-handleid="input:masks"] [data-node-graph-pin-card-target]') ?? expect.unreachable("no pin card target on the count socket");
-    fireEvent.pointerEnter(countTarget, { pointerType: "mouse" });
-    fireEvent.mouseEnter(countTarget);
-    fireEvent.mouseMove(countTarget);
-    await vi.waitFor(() => document.querySelector('[data-node-graph-pin-card="masks"]') ?? expect.unreachable("no pin card of the count"), { timeout: 2_000 });
   });
 
   it("folds an element away, its sockets meeting its row, and the whole array the same", async () => {

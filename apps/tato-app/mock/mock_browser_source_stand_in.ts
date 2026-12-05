@@ -64,7 +64,7 @@ function standInBrowserSource(elements: BrowserSourceElements): MockGraphNode {
     config: {},
     pins: saved,
     input_defaults: {},
-    input_ports: [...described.inputs.map((port) => (groupNames.has(port.name) ? { ...inputOf(port, port.name, null), counts_the_pin_group: port.name } : inputOf(port, port.name, null))), ...slotInputs],
+    input_ports: [...described.inputs.map((port) => (groupNames.has(port.name) ? { ...inputOf(port, port.name, null), takes_a_wire: false, counts_the_pin_group: port.name } : inputOf(port, port.name, null))), ...slotInputs],
     output_ports: described.outputs.map((port) => ({ name: port.name, family: mockFamilyOfThePort(port), stream_facts: null, values_checked: null, pin: exactPinOfTheDeclaredPort(port), value_read: null })),
     studio: { ...NODE_STUDIO_FIELDS_NONE_SET },
   };
