@@ -203,6 +203,7 @@ export function mockStreamGraphOf(listing: ListedStream, machineName: string, gr
           process_raising_because: moment.hasSettled ? (node.process_raising_because ?? null) : null,
           not_ready_because: moment.hasSettled ? (node.not_ready_because ?? null) : null,
           ...(graphInterface === null ? {} : { graph_interface: graphInterface }),
+          ...(node.contents === undefined || !moment.hasSettled ? {} : { contents: node.contents }),
           ...(state === null
             ? {}
             : {
