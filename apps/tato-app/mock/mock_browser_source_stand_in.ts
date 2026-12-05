@@ -12,12 +12,16 @@ import type { MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_strea
 import { mockFamilyOfThePort } from "./mock_port_families";
 import { mockRecordedGraphOfTheEveryPinKindSample, recordedResultOfTheContractType } from "./mock_recordings";
 
-/** Browser Source, as the runtime described it in the lower-third example's interpreter. */
+/**
+ * Browser Source, as the runtime described it in the lower-third example's interpreter, each group's count input taking no
+ * wire, as the runtime describes it since TAT-886 and the recording predates.
+ */
 export function browserSourceDescribed(): NodeTypeDescription {
   const recorded = recordedResultOfTheContractType("lower-third-describe-browser-source-result", lowerThirdDescribeBrowserSourceResult, "DescribeNodeTypesToolResult");
   const [described] = recorded.node_types;
   if (described === undefined || "not_described_because" in described) throw new Error("the recording lower-third-describe-browser-source-result describes no Browser Source");
-  return described;
+  const groupNames = new Set((described.pin_groups ?? []).map((group) => group.name));
+  return { ...described, inputs: described.inputs.map((input) => (groupNames.has(input.name) ? { ...input, takes_a_wire: false } : input)) };
 }
 
 /** Browser Source as a runtime describes it while its node type is read from source, which lists no pin group. */
@@ -64,7 +68,7 @@ function standInBrowserSource(elements: BrowserSourceElements): MockGraphNode {
     config: {},
     pins: saved,
     input_defaults: {},
-    input_ports: [...described.inputs.map((port) => (groupNames.has(port.name) ? { ...inputOf(port, port.name, null), takes_a_wire: false, counts_the_pin_group: port.name } : inputOf(port, port.name, null))), ...slotInputs],
+    input_ports: [...described.inputs.map((port) => (groupNames.has(port.name) ? { ...inputOf(port, port.name, null), counts_the_pin_group: port.name } : inputOf(port, port.name, null))), ...slotInputs],
     output_ports: described.outputs.map((port) => ({ name: port.name, family: mockFamilyOfThePort(port), stream_facts: null, values_checked: null, pin: exactPinOfTheDeclaredPort(port), value_read: null })),
     studio: { ...NODE_STUDIO_FIELDS_NONE_SET },
   };

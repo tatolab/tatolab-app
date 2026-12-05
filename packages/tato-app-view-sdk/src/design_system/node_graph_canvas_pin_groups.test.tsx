@@ -117,6 +117,12 @@ describe("a card's pin groups", () => {
     fireEvent.pointerMove(rowOfLayer2sPicture, { pointerType: "mouse" });
     const pinCard = await vi.waitFor(() => document.querySelector('[data-node-graph-pin-card="layers.1.picture"]') ?? expect.unreachable("no pin card"), { timeout: 2_000 });
     expect(pinCard.querySelector(".font-mono")?.textContent).toBe("layers 2 › picture");
+    const rowOfMasks = container.querySelector('[data-node-graph-array-row="masks"]') ?? expect.unreachable("no row of the masks array");
+    fireEvent.pointerEnter(rowOfMasks, { pointerType: "mouse" });
+    fireEvent.mouseEnter(rowOfMasks);
+    fireEvent.mouseMove(rowOfMasks);
+    fireEvent.pointerMove(rowOfMasks, { pointerType: "mouse" });
+    await vi.waitFor(() => document.querySelector('[data-node-graph-pin-card="masks"]') ?? expect.unreachable("no pin card of the count"), { timeout: 2_000 });
   });
 
   it("folds an element away, its sockets meeting its row, and the whole array the same", async () => {
