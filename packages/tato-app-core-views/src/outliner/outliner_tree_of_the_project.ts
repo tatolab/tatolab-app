@@ -203,13 +203,14 @@ function pathWithoutOuterSeparators(path: string): string {
 /**
  * The rows of what `node` holds, as it last reported it, in its own hierarchy: each row named by the last part of its path, under
  * the row whose path is its own less that part, every one closed until the person opens it. A row whose parent the node did not
- * report sits at the top, so nothing it holds is lost.
+ * report sits at the top, so nothing it holds is lost; a row of no name, or a second row of one path, is left out.
  */
 function nodeContentsRows(stream: string, node: StreamGraphNode): OutlinerTreeNode[] {
   const roots: OutlinerTreeNode[] = [];
   const rowsByPath = new Map<string, OutlinerTreeNode>();
   for (const contentsRow of node.components.contents ?? []) {
     const path = pathWithoutOuterSeparators(contentsRow.path);
+    if (path === "" || rowsByPath.has(path)) continue;
     const lastSeparator = path.lastIndexOf("/");
     const treeNode: OutlinerTreeNode = {
       row: { row_id: nodeContentsRowId(stream, node.name, `/${path}`), label: path.slice(lastSeparator + 1), icon: "node_contents_row" },
