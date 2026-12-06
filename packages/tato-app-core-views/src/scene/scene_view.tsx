@@ -191,17 +191,12 @@ function SceneSurface({
     const steering = new EditorViewInputsSender(
       graphAddress,
       renderer.id,
-      (operations) => connection.transactInTheProject(projectFolder, operations, { mode: "live", idempotencyKey: null }).then(sendingWordsOf),
+      (operations) => connection.transactInTheProject(projectFolder, operations, { mode: "live", idempotencyKey: null, endsWithTheView: true }).then(sendingWordsOf),
       setSendingRefusal,
     );
     setSender(steering);
-    // A view closed with its page goes without unmounting, so it lets go as the page goes too.
-    const letGo = () => steering.letGo();
-    window.addEventListener("pagehide", letGo);
-    return () => {
-      window.removeEventListener("pagehide", letGo);
-      letGo();
-    };
+    // Studio sets the inputs back once the view closes; this lets go of a node the view stops steering while it stays open.
+    return () => steering.letGo();
   }, [connection, graphAddress, projectFolder, renderer.id]);
   useEffect(() => {
     if (size === null || sender === null) return;

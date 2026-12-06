@@ -45,8 +45,8 @@ export class EditorViewInputsSender {
   }
 
   /**
-   * Sets every input this has set back to its saved value at once, as a page going away sends nothing later, and again once a
-   * send under way is answered, so its values don't land after; then sends nothing more.
+   * Sets every input this has set back to its saved value at once, and again once a send under way is answered, so its values don't
+   * land after; then sends nothing more.
    */
   letGo(): void {
     if (this.#isLetGo) return;

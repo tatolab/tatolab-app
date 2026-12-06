@@ -157,7 +157,7 @@ export type ViewAsk =
   /** Redo what `author`'s latest undo in the project reversed, through the runtime's `redo`. */
   | { kind: "redo_in_the_project"; project_folder: string; author: ProjectTransactionAuthor }
   /** Apply `operations`, at least one, on the graphs of the project's streams as one transaction through the runtime's `transact`; `idempotency_key` is minted once per gesture, so a retry answers the first transaction. */
-  | { kind: "transact_in_the_project"; project_folder: string; operations: StreamGraphAction[]; mode: GraphEditMode; idempotency_key: string | null }
+  | { kind: "transact_in_the_project"; project_folder: string; operations: StreamGraphAction[]; mode: GraphEditMode; idempotency_key: string | null; ends_with_the_view: boolean }
   /** What the runtime's `check_link_candidates` answers for `request`, on a stream of the project: how a link from its placed pin to each candidate would connect, or why it would not. */
   | { kind: "check_link_candidates"; project_folder: string; request: CheckLinkCandidatesRequest }
   /** The person editing in Studio, the author history records their edits under and their own undo takes. */

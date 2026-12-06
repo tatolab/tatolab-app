@@ -68,7 +68,7 @@ function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTrans
 /** The Scene view mounted on a connection the test drives: the graph it reads, the selection, and what it sends. */
 function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { kind: "nothing" }, { areCommitsHeld = false } = {}) {
   const commitsHeld: (() => void)[] = [];
-  const transactions: { operations: readonly StreamGraphAction[]; mode: string }[] = [];
+  const transactions: { operations: readonly StreamGraphAction[]; mode: string; ends_with_the_view: boolean }[] = [];
   const selected: StudioSelection[] = [];
   let showTheGraph: (reading: StreamGraphReading) => void = () => undefined;
   let showTheSelection: (selection: StudioSelection) => void = () => undefined;
@@ -85,8 +85,8 @@ function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { 
       listener(selection);
       return () => undefined;
     },
-    transactInTheProject: (_folder: string, operations: readonly StreamGraphAction[], sending: { mode: string }) => {
-      transactions.push({ operations, mode: sending.mode });
+    transactInTheProject: (_folder: string, operations: readonly StreamGraphAction[], sending: { mode: string; endsWithTheView?: boolean }) => {
+      transactions.push({ operations, mode: sending.mode, ends_with_the_view: sending.endsWithTheView ?? false });
       const applied = { kind: "applied", transaction: {} };
       if (areCommitsHeld && sending.mode === "commit") return new Promise((resolve) => commitsHeld.push(() => resolve(applied)));
       return Promise.resolve(applied);
@@ -145,16 +145,12 @@ test("steers the Scene Render node's editor view live from its camera at the vie
   ]);
 });
 
-test("lets go of the editor view as its page goes, as when the view is closed", async () => {
-  const view = theSceneViewMounted(theGraph());
+test("steers the editor view with live values that end with the view, which Studio sets back as its page goes", async () => {
+  const view = theSceneViewMounted(theGraph(), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
   await view.settle();
-  act(() => window.dispatchEvent(new Event("pagehide")));
-  await view.settle();
-  expect(liveSets(view.transactions).slice(3)).toEqual([
-    ["view_camera", null],
-    ["view_width", null],
-    ["view_height", null],
-  ]);
+  const live = view.transactions.filter((each) => each.mode === "live");
+  expect(live.length).toBeGreaterThan(0);
+  expect(live.every((each) => each.ends_with_the_view)).toBe(true);
 });
 
 test("picks the prim under a press and selects it in the Scene node once the node reports the pick", async () => {
