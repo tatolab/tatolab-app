@@ -18,7 +18,7 @@ use napi::threadsafe_function::{ThreadsafeFunction, ThreadsafeFunctionCallMode};
 use napi::{Env, Error, Result, Status, Task};
 use napi_derive::napi;
 use parking_lot::Mutex;
-use streamlib_gpu_frame_import_client::{GpuPoolFrameHeldByAViewer, GpuPoolFrameImporterOfAViewer};
+use streamlib_gpu_frame_import_client::{GpuPoolFrameHeldByAViewer, GpuPoolFrameHoldRefusal, GpuPoolFrameImporterOfAViewer};
 use streamlib_ipc_types::{
     ArrayFrameAttributeResidency, ArrayFrameDescriptorBody, ChannelsBlockDescriptorBody,
     ChannelsBlockSampleType, DataChannelPayloadDescriptorKind, ImageFrameDescriptorBody,
@@ -344,14 +344,17 @@ impl Task for ReadTheLatestViewerMessage {
         else {
             return Ok(None);
         };
-        the_latest_message_read_past_refused_frames(
+        the_latest_message_read_past_recycled_frames(
             reader_state,
             message,
-            |reader_state| reader_state.output_port_viewer_reader.read_the_latest_message().map_err(Error::from_reason),
+            |reader_state| reader_state.output_port_viewer_reader.read_the_latest_message().map_err(|failure| MessageNotRead::Failed(Error::from_reason(failure))),
             read_the_message,
+            |not_read| matches!(not_read, MessageNotRead::FrameRecycled(_)),
+            |message| message.lost_since_last_read,
             |read, passed_over| read.skipped_since_last_read = read.skipped_since_last_read.saturating_add(passed_over),
         )
         .map(Some)
+        .map_err(Error::from)
     }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
@@ -359,40 +362,44 @@ impl Task for ReadTheLatestViewerMessage {
     }
 }
 
-/// How many messages written after a refused one a latest-message read tries before the refusal stands.
-const NEWER_MESSAGES_TRIED_AFTER_A_REFUSAL: usize = 3;
+/// How many newer messages a latest-message read tries after a recycled frame before the refusal stands.
+const NEWER_MESSAGES_TRIED_AFTER_A_RECYCLED_FRAME: usize = 3;
 
-/// Read `message`, or, when it is refused and the node has written a newer one since, the newer
-/// one instead, counting each refused message as skipped. A frame whose pool slot was handed out
-/// again before the viewer held it is refused this way while its newer frame already waits, so a
-/// latest-message read moves on to it; a refusal with nothing newer written stands.
-fn the_latest_message_read_past_refused_frames<State, Message, Read, Refusal>(
+/// Read `message`, or, when its frame was recycled before the viewer held it and the node has
+/// written a newer one since, the newer one instead: a recycled frame's newer frame already waits,
+/// so a latest-message read moves on to it. Each message passed over counts as skipped, with the
+/// messages lost before it. Any other refusal, or a recycled frame with nothing newer written,
+/// stands.
+fn the_latest_message_read_past_recycled_frames<State, Message, Read, NotRead>(
     state: &mut State,
     message: Message,
-    mut read_a_newer_message: impl FnMut(&mut State) -> std::result::Result<Option<Message>, Refusal>,
-    mut read: impl FnMut(&mut State, Message) -> std::result::Result<Read, Refusal>,
+    mut read_a_newer_message: impl FnMut(&mut State) -> std::result::Result<Option<Message>, NotRead>,
+    mut read: impl FnMut(&mut State, Message) -> std::result::Result<Read, NotRead>,
+    was_recycled: impl Fn(&NotRead) -> bool,
+    lost_before: impl Fn(&Message) -> u64,
     count_as_skipped: impl Fn(&mut Read, u64),
-) -> std::result::Result<Read, Refusal> {
+) -> std::result::Result<Read, NotRead> {
     let mut message = message;
-    let mut refused_and_passed_over = 0_u64;
-    for _ in 0..NEWER_MESSAGES_TRIED_AFTER_A_REFUSAL {
-        let refusal = match read(state, message) {
+    let mut passed_over = 0_u64;
+    for newer_messages_tried in 0..=NEWER_MESSAGES_TRIED_AFTER_A_RECYCLED_FRAME {
+        let lost_before_this_one = lost_before(&message);
+        let not_read = match read(state, message) {
             Ok(mut message_read) => {
-                count_as_skipped(&mut message_read, refused_and_passed_over);
+                count_as_skipped(&mut message_read, passed_over);
                 return Ok(message_read);
             }
-            Err(refusal) => refusal,
+            Err(not_read) => not_read,
         };
+        if !was_recycled(&not_read) || newer_messages_tried == NEWER_MESSAGES_TRIED_AFTER_A_RECYCLED_FRAME {
+            return Err(not_read);
+        }
         let Some(newer) = read_a_newer_message(state)? else {
-            return Err(refusal);
+            return Err(not_read);
         };
-        refused_and_passed_over += 1;
+        passed_over = passed_over.saturating_add(lost_before_this_one).saturating_add(1);
         message = newer;
     }
-    read(state, message).map(|mut message_read| {
-        count_as_skipped(&mut message_read, refused_and_passed_over);
-        message_read
-    })
+    unreachable!("the last message tried returns above")
 }
 
 /// One `readEveryMessage`, run on libuv's thread pool.
@@ -410,7 +417,7 @@ impl Task for ReadEveryViewerMessage {
             return Err(Error::from_reason("the viewer's channel reader is closed"));
         };
         let messages = reader_state.output_port_viewer_reader.read_every_message().map_err(Error::from_reason)?;
-        messages.into_iter().map(|message| read_the_message(reader_state, message)).collect()
+        messages.into_iter().map(|message| read_the_message(reader_state, message).map_err(Error::from)).collect()
     }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
@@ -476,10 +483,41 @@ fn message_layout_of(descriptor_kind: Option<DataChannelPayloadDescriptorKind>) 
     }
 }
 
+/// Why a message was not read: its frame was recycled before the viewer held it, so a newer one is
+/// already written, or any other failure.
+enum MessageNotRead {
+    FrameRecycled(String),
+    Failed(Error),
+}
+
+impl From<Error> for MessageNotRead {
+    fn from(failure: Error) -> Self {
+        Self::Failed(failure)
+    }
+}
+
+impl From<GpuPoolFrameHoldRefusal> for MessageNotRead {
+    fn from(refusal: GpuPoolFrameHoldRefusal) -> Self {
+        match refusal {
+            GpuPoolFrameHoldRefusal::Recycled(words) => Self::FrameRecycled(words),
+            GpuPoolFrameHoldRefusal::Refused(words) => Self::Failed(Error::from_reason(words)),
+        }
+    }
+}
+
+impl From<MessageNotRead> for Error {
+    fn from(not_read: MessageNotRead) -> Self {
+        match not_read {
+            MessageNotRead::FrameRecycled(words) => Error::from_reason(words),
+            MessageNotRead::Failed(failure) => failure,
+        }
+    }
+}
+
 fn read_the_message(
     reader_state: &mut RuntimeViewerReaderState,
     message: MessageReadFromAReservedSlot,
-) -> Result<ViewerMessageReadOffTheEventLoop> {
+) -> std::result::Result<ViewerMessageReadOffTheEventLoop, MessageNotRead> {
     let descriptor_kind = message.payload_descriptor.known_kind().ok();
     let message_layout = message_layout_of(descriptor_kind);
     let image_frame_slot = match descriptor_kind {
@@ -652,9 +690,9 @@ fn after_a_cpu_read_in_place_of_a_display_hold(display_was_refused: bool, cpu_re
 fn hold_the_frame_in_memory_the_window_reads(
     reader_state: &mut RuntimeViewerReaderState,
     slot: streamlib_ipc_types::GpuPoolSlotFrameDescriptorBody,
-) -> std::result::Result<GpuPoolFrameHeldByAViewer, String> {
+) -> std::result::Result<GpuPoolFrameHeldByAViewer, GpuPoolFrameHoldRefusal> {
     let Some(gpu_pool_frame_importer) = &reader_state.gpu_pool_frame_importer else {
-        return Err(NO_SURFACE_SHARE_ADDRESS_REFUSAL.to_owned());
+        return Err(GpuPoolFrameHoldRefusal::Refused(NO_SURFACE_SHARE_ADDRESS_REFUSAL.to_owned()));
     };
     let held_or_refused = gpu_pool_frame_importer.hold_the_frame(slot);
     if reader_state.viewed_frame_read_by == streamlib_surface_client::ViewedFrameReadBy::CpuRead {
@@ -665,7 +703,10 @@ fn hold_the_frame_in_memory_the_window_reads(
         return held_or_refused;
     }
     let display_refusal = held_or_refused.err();
-    let surface_share_address = reader_state.surface_share_address.clone().ok_or(NO_SURFACE_SHARE_ADDRESS_REFUSAL)?;
+    let surface_share_address = reader_state
+        .surface_share_address
+        .clone()
+        .ok_or_else(|| GpuPoolFrameHoldRefusal::Refused(NO_SURFACE_SHARE_ADDRESS_REFUSAL.to_owned()))?;
     let cpu_read_frame_importer =
         GpuPoolFrameImporterOfAViewer::new(surface_share_address, streamlib_surface_client::ViewedFrameReadBy::CpuRead);
     let cpu_held = cpu_read_frame_importer
@@ -703,16 +744,15 @@ fn rows_copied_from(iosurface: &objc2_io_surface::IOSurfaceRef, height: u32) -> 
 fn hold_and_describe_the_image_frame(
     reader_state: &mut RuntimeViewerReaderState,
     slot: streamlib_ipc_types::GpuPoolSlotFrameDescriptorBody,
-) -> Result<ImageFrameReadOffTheEventLoop> {
+) -> std::result::Result<ImageFrameReadOffTheEventLoop, MessageNotRead> {
     #[cfg(target_os = "linux")]
-    let held = hold_the_frame_in_memory_the_window_reads(reader_state, slot).map_err(Error::from_reason)?;
+    let held = hold_the_frame_in_memory_the_window_reads(reader_state, slot)?;
     #[cfg(target_os = "macos")]
     let held = reader_state
         .gpu_pool_frame_importer
         .as_ref()
         .ok_or_else(|| Error::from_reason(NO_SURFACE_SHARE_ADDRESS_REFUSAL))?
-        .hold_the_frame(slot)
-        .map_err(Error::from_reason)?;
+        .hold_the_frame(slot)?;
     let pool_slot = held.pool_slot();
     let width = pool_slot.width();
     let height = pool_slot.height();
@@ -791,7 +831,7 @@ mod tests {
     use super::{
         AfterACpuReadInPlaceOfADisplayHold, AfterADisplayHold, after_a_cpu_read_in_place_of_a_display_hold, after_a_display_hold,
         descriptor_reading_of, electron_pixel_format_of, message_layout_of, records_json_of,
-        the_latest_message_read_past_refused_frames,
+        the_latest_message_read_past_recycled_frames,
     };
     use std::collections::VecDeque;
     use streamlib_ipc_types::{
@@ -863,30 +903,37 @@ mod tests {
         assert!(reading.unreadable_because.unwrap().contains("Bundle frame"));
     }
 
-    /// Reads `"recycled …"` messages as refused and every other as itself, with what is written next queued.
-    fn read_past_refusals(first: &str, written_after: &[&str]) -> Result<(String, u64), String> {
-        let mut written: VecDeque<String> = written_after.iter().map(|message| message.to_string()).collect();
-        the_latest_message_read_past_refused_frames(
+    /// A message as its lost count and its name: `"recycled …"` is refused as recycled, `"broken …"`
+    /// refused otherwise, and any other read; what is written next is queued.
+    fn read_past_recycled(first: (u64, &str), written_after: &[(u64, &str)]) -> Result<(String, u64), String> {
+        let mut written: VecDeque<(u64, String)> = written_after.iter().map(|(lost, name)| (*lost, name.to_string())).collect();
+        the_latest_message_read_past_recycled_frames(
             &mut written,
-            first.to_owned(),
+            (first.0, first.1.to_owned()),
             |written| Ok(written.pop_front()),
-            |_, message| if message.starts_with("recycled") { Err(format!("{message} was refused")) } else { Ok((message, 0)) },
+            |_, (lost, name)| {
+                if name.starts_with("recycled") || name.starts_with("broken") { Err(format!("{name} was refused")) } else { Ok((name, lost)) }
+            },
+            |refusal| refusal.starts_with("recycled"),
+            |(lost, _)| *lost,
             |read, passed_over| read.1 += passed_over,
         )
     }
 
     #[test]
-    fn a_refused_frame_with_a_newer_one_written_is_skipped_for_it() {
-        assert_eq!(read_past_refusals("recycled #68", &["#69"]), Ok(("#69".to_owned(), 1)));
-        assert_eq!(read_past_refusals("recycled #68", &["recycled #69", "#70"]), Ok(("#70".to_owned(), 2)));
-        assert_eq!(read_past_refusals("#68", &["#69"]), Ok(("#68".to_owned(), 0)));
+    fn a_recycled_frame_with_a_newer_one_written_is_skipped_for_it_with_what_was_lost_before_it() {
+        assert_eq!(read_past_recycled((0, "recycled #68"), &[(0, "#69")]), Ok(("#69".to_owned(), 1)));
+        assert_eq!(read_past_recycled((2, "recycled #68"), &[(0, "recycled #69"), (1, "#71")]), Ok(("#71".to_owned(), 5)));
+        assert_eq!(read_past_recycled((3, "#68"), &[(0, "#69")]), Ok(("#68".to_owned(), 3)));
     }
 
     #[test]
-    fn a_refusal_with_nothing_newer_written_or_one_refused_each_time_stands() {
-        assert_eq!(read_past_refusals("recycled #68", &[]), Err("recycled #68 was refused".to_owned()));
+    fn any_other_refusal_or_a_recycled_frame_with_nothing_newer_written_stands() {
+        assert_eq!(read_past_recycled((0, "broken #68"), &[(0, "#69")]), Err("broken #68 was refused".to_owned()));
+        assert_eq!(read_past_recycled((0, "recycled #68"), &[(0, "broken #69"), (0, "#70")]), Err("broken #69 was refused".to_owned()));
+        assert_eq!(read_past_recycled((0, "recycled #68"), &[]), Err("recycled #68 was refused".to_owned()));
         assert_eq!(
-            read_past_refusals("recycled #1", &["recycled #2", "recycled #3", "recycled #4", "#5"]),
+            read_past_recycled((0, "recycled #1"), &[(0, "recycled #2"), (0, "recycled #3"), (0, "recycled #4"), (0, "#5")]),
             Err("recycled #4 was refused".to_owned())
         );
     }
