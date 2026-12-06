@@ -1,4 +1,4 @@
-import type { StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { isAJsonValue, type JsonValue, type StreamGraphAction, type StreamInputValue } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { expect, test, vi } from "vitest";
 import { EditorViewInputsSender, SENT_AGAIN_AFTER_A_REFUSAL_MS } from "./editor_view_inputs_sender";
 
@@ -74,7 +74,7 @@ test("lets go by setting every input it set back to its saved value at once, and
   expect(sent).toEqual([[set("view_camera", [1]), set("pick_at", { x: 1, y: 2, z: 1 })], setBack, setBack]);
 });
 
-const read = (input: string, value: unknown, comesFrom: "live" | "saved" | "default" | "wire", node = "draw-id") => ({ level: [], node_id: node, input, member: null, value_read: { value, comes_from: comesFrom } }) as const;
+const read = (input: string, value: JsonValue, comesFrom: "live" | "saved" | "default" | "wire", node = "draw-id"): StreamInputValue => ({ level: [], node_id: node, input, member: null, value_read: { value, comes_from: comesFrom } });
 
 test("sends an input it set again once it reads its saved value, as another window's view letting go leaves it, though not one another view set live or a link feeds", async () => {
   const { sender, sent, answerTheNext } = aSenderRecordingItsSends();
@@ -110,6 +110,7 @@ test("two Scene views in two windows on one node: closing either leaves the othe
     await Promise.resolve();
     for (const operation of operations) {
       if (operation.operation !== "set_node_input_value") continue;
+      if (!isAJsonValue(operation.value)) throw new Error(`${operation.input} is set to a value that is not JSON`);
       if (operation.value === null) live.delete(operation.input);
       else live.set(operation.input, operation.value);
       const change = read(operation.input, operation.value, operation.value === null ? "saved" : "live");
