@@ -105,6 +105,20 @@ test("a renamed node keeps its id, and each change answers its `from` as the run
   expect(graph.nodes[0]).toMatchObject({ name: "backdrop", config: { width: 640 } });
 });
 
+test("an edit of a node's contents sets the properties it names on the row of its path, recording the values they had as its inverse, and refuses a row or property the node lacks", () => {
+  const graph = aCanvasAlone();
+  const canvas = graph.nodes[0];
+  if (canvas === undefined) throw new Error("the graph holds no canvas");
+  canvas.contents = [{ path: "/World/Sofa", kind: "Mesh", properties: { translate: [0, 0, 0], roughness: 0.5 } }];
+  const edited = apply(graph, [{ operation: "edit_node_contents", stream: STREAM_ASSET, node: CANVAS, edit: { path: "/World/Sofa", properties: { translate: [1, 2, 3] } } }]);
+  expect(graph.nodes[0]?.contents?.[0]?.properties).toEqual({ translate: [1, 2, 3], roughness: 0.5 });
+  expect(edited.inverse_operations.map(graphActionApplyingTheHistoryOperation)).toEqual([
+    { operation: "edit_node_contents", stream: STREAM_ASSET, node: CANVAS, edit: { path: "/World/Sofa", properties: { translate: [0, 0, 0] } } },
+  ]);
+  expect(() => apply(graph, [{ operation: "edit_node_contents", stream: STREAM_ASSET, node: CANVAS, edit: { path: "/World/Gone", properties: { translate: [1, 2, 3] } } }])).toThrow(MockGraphEditNotApplicable);
+  expect(() => apply(graph, [{ operation: "edit_node_contents", stream: STREAM_ASSET, node: CANVAS, edit: { path: "/World/Sofa", properties: { metallic: 1 } } }])).toThrow(MockGraphEditNotApplicable);
+});
+
 test("an operation history records is turned back into the graph action that applies it, so an undo or a redo changes the mock graph", () => {
   const graph = aCanvasAlone();
   const removed = apply(graph, [{ operation: "remove_node", stream: STREAM_ASSET, node: CANVAS }]);

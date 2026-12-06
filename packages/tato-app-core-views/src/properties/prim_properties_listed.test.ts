@@ -1,7 +1,7 @@
 import { aGraphLink, aGraphNode, aGraphPort } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
 import type { StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { describe, expect, it } from "vitest";
-import { controlJsonOfThePrimProperty, controlOfThePrimProperty, editedValueOfTheControlJson, primPropertiesListed, primPropertyValueWords } from "./prim_properties_listed";
+import { controlJsonOfThePrimProperty, controlledInputOfThePrimProperty, controlOfThePrimProperty, editedValueOfTheControlJson, primKindWords, primNameOf, primPropertiesListed, primPropertyEdit, primPropertyValueWords } from "./prim_properties_listed";
 
 const CONTENTS: StreamGraphNode["components"]["contents"] = [
   { path: "/World", kind: "Xform", properties: {} },
@@ -75,5 +75,23 @@ describe("a prim's properties", () => {
   it("reads a value in words where no control shows it", () => {
     expect(primPropertyValueWords({ kind: "vector", numbers: [-2.6, 0, 1 / 3] })).toBe("-2.6, 0, 0.333");
     expect(primPropertyValueWords({ kind: "texture", file: "textures/glow.png" })).toBe("glow.png");
+  });
+
+  it("is bound as an input named after the node and the property, and edited through the node's contents", () => {
+    const where = { project_folder: "/projects/set", stream_asset: "asset", node_id: "id-room", path: "/World/Talent" };
+    const [position] = primPropertiesListed({ nodes: [scene], links: [] }, scene, "/World/Talent");
+    if (position === undefined) throw new Error("the prim lists no position");
+    expect(controlledInputOfThePrimProperty(position, where)).toEqual({
+      address: { graph: { project_folder: "/projects/set", stream_asset: "asset", level: [] }, node_id: "id-room", input: "/World/Talent translate", member: null },
+      declaration: { input_name: "translate", label: "Position", pin_type: { type: "vector", component_count: "three" }, annotations: { unit: null, step: null }, may_be_unset: false },
+      driven_by: null,
+    });
+    expect(controlledInputOfThePrimProperty({ ...position, value: { kind: "texture", file: "glow.png" } }, where)).toBeNull();
+    expect(primPropertyEdit(where, "translate", [1, 2, 3])).toEqual({ operation: "edit_node_contents", stream: "asset", node: "id-room", edit: { path: "/World/Talent", properties: { translate: [1, 2, 3] } } });
+  });
+
+  it("heads its panel with its name and what it is in the node holding it", () => {
+    expect([primNameOf("/World/Talent"), primNameOf("/")]).toEqual(["Talent", "/"]);
+    expect([primKindWords("Mesh", "Room"), primKindWords("", "Room")]).toEqual(["Mesh in Room", "In Room"]);
   });
 });

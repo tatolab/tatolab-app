@@ -5,9 +5,10 @@
 // and from a control in the form of the pin type that draws it, and back to the node as the edit
 // `edit_node_contents` takes.
 
+import type { ControlledInput } from "@tatolab/tato-app-view-sdk/pin_model/controlled_inputs";
 import { readableName } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
 import type { PinAnnotations, PinType } from "@tatolab/tato-app-view-sdk/pin_types";
-import type { JsonValue, StreamGraph, StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { JsonValue, StreamGraph, StreamGraphAction, StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { linkedEndsOfThePort, type LinkedEndOfAPort } from "./properties_graph_edits";
 
 /** The section a prim's property is listed in: its pose, or what the rest of its properties are, its material's inputs. */
@@ -171,4 +172,43 @@ export function primPropertyValueWords(value: PrimPropertyValue): string {
     case "unreadable":
       return value.words;
   }
+}
+
+/** A prim's name, the last part of its path, such as `Chair` for `/World/Chair`; the path itself where it has no parts. */
+export function primNameOf(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1) || path;
+}
+
+/** What a prim is and the node holding it, as its panel's heading says under its name, such as `Mesh in Room`. */
+export function primKindWords(kind: string, holderTitle: string): string {
+  return kind === "" ? `In ${holderTitle}` : `${kind} in ${holderTitle}`;
+}
+
+/** Where the edits of a prim's properties go: the open project, the stream's asset, and the node holding the prim. */
+export interface WhereThePrimIsEdited {
+  readonly project_folder: string;
+  readonly stream_asset: string;
+  readonly node_id: string;
+  readonly path: string;
+}
+
+/** The edit setting the property `name` of the prim to `value`, as the value its control sends reads for the edit. */
+export function primPropertyEdit(where: WhereThePrimIsEdited, name: string, value: JsonValue): StreamGraphAction {
+  return { operation: "edit_node_contents", stream: where.stream_asset, node: where.node_id, edit: { path: where.path, properties: { [name]: value } } };
+}
+
+/**
+ * The input a control of `listed` is bound as: its declaration, read from the value's form, and, since no input of the node
+ * holds the property, an address naming the node and the property, `<path> <name>`, which keys the control and reaches the
+ * project but is never sent, the control reading and sending through the property's own value source; `null` for a property
+ * no control edits.
+ */
+export function controlledInputOfThePrimProperty(listed: PrimPropertyListed, where: WhereThePrimIsEdited): ControlledInput | null {
+  const control = controlOfThePrimProperty(listed.name, listed.value);
+  if (control === null) return null;
+  return {
+    address: { graph: { project_folder: where.project_folder, stream_asset: where.stream_asset, level: [] }, node_id: where.node_id, input: `${where.path} ${listed.name}`, member: null },
+    declaration: { input_name: listed.name, label: listed.words, pin_type: control.pin_type, annotations: control.annotations, may_be_unset: false },
+    driven_by: null,
+  };
 }
