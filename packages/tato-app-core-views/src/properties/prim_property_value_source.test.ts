@@ -1,7 +1,7 @@
 import type { ShownValue } from "@tatolab/tato-app-view-sdk/pin_services/input_values";
 import type { JsonValue } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { describe, expect, it } from "vitest";
-import { PrimPropertyValueSource } from "./prim_property_value_source";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { HELD_AFTER_THE_COMMIT_MS, PrimPropertyValueSource } from "./prim_property_value_source";
 
 /** A source whose commits wait until answered, with every value it showed. */
 function aSource(reported: JsonValue | null) {
@@ -50,5 +50,34 @@ describe("the value source of a prim's property", () => {
     gesture.cancel();
     expect(source.shownValue().value).toBe(1);
     expect(commits).toHaveLength(1);
+  });
+
+  describe("once its commit is applied and the node reports nothing new", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("shows the reported value again a moment later, as where an undo lands before the node reports the edit", async () => {
+      vi.useFakeTimers();
+      const { source, commits } = aSource(1);
+      source.beginGesture().release(5);
+      commits[0]?.answer(true);
+      await vi.advanceTimersByTimeAsync(0);
+      source.takeTheReportedValue(1);
+      expect(source.shownValue().value).toBe(5);
+      await vi.advanceTimersByTimeAsync(HELD_AFTER_THE_COMMIT_MS);
+      expect(source.shownValue().value).toBe(1);
+    });
+
+    it("keeps a later release held past the moment the earlier one's ends", async () => {
+      vi.useFakeTimers();
+      const { source, commits } = aSource(1);
+      source.beginGesture().release(5);
+      commits[0]?.answer(true);
+      await vi.advanceTimersByTimeAsync(HELD_AFTER_THE_COMMIT_MS - 1);
+      source.beginGesture().release(8);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(source.shownValue().value).toBe(8);
+    });
   });
 });

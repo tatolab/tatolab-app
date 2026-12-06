@@ -1,8 +1,11 @@
 // What Properties lists of a prim a node holds, such as a prim of a Scene: its pose as Position,
 // Rotation and Scale, and the rest of the properties the node reports of it, as its material's inputs,
-// each with the value the node reports and, where an element of the node's `prim_inputs` names the prim
-// and the property and a link feeds its number, the link that drives it. A property's value goes to
-// and from a control in the form of the pin type that draws it, and back to the node as the edit
+// each with the value the node reports and the link that drives it, if any. A Scene drives the USD
+// attribute an element of its `prim_inputs` names on the prim, with the number a link feeds the element:
+// a pose part through its transform op, as `xformOp:translate`, whose value the pose reports as it
+// composes; any other attribute is reported as a property of its own name, unless the prim already
+// reports a property of that name, which the wire then does not drive. A property's value goes to and
+// from a control in the form of the pin type that draws it, and back to the node as the edit
 // `edit_node_contents` takes.
 
 import type { ControlledInput } from "@tatolab/tato-app-view-sdk/pin_model/controlled_inputs";
@@ -32,11 +35,11 @@ export interface PrimPropertyListed {
   readonly wire: { readonly input: string; readonly driven_by: readonly LinkedEndOfAPort[] } | null;
 }
 
-/** A pose part's name, the words its row is labelled with, and its unit. */
-const POSE_PARTS: readonly { readonly name: string; readonly words: string; readonly unit: string | null }[] = [
-  { name: "translate", words: "Position", unit: null },
-  { name: "rotate", words: "Rotation", unit: "°" },
-  { name: "scale", words: "Scale", unit: null },
+/** A pose part's name, the words its row is labelled with, its unit, and the transform op a wire drives it through. */
+const POSE_PARTS: readonly { readonly name: string; readonly words: string; readonly unit: string | null; readonly op: string }[] = [
+  { name: "translate", words: "Position", unit: null, op: "xformOp:translate" },
+  { name: "rotate", words: "Rotation", unit: "°", op: "xformOp:rotateXYZ" },
+  { name: "scale", words: "Scale", unit: null, op: "xformOp:scale" },
 ];
 
 /** The pin group of a Scene whose elements each drive one prim attribute with the number wired into it. */
@@ -63,7 +66,7 @@ function primPropertyValueOf(name: string, value: unknown): PrimPropertyValue {
   return { kind: "unreadable", words: JSON.stringify(value) ?? String(value) };
 }
 
-/** Each property each element of `node`'s `prim_inputs` drives, by its prim's path and the property's name, with the element's number input; an element a link feeds the number of alone drives one. */
+/** Each attribute each element of `node`'s `prim_inputs` drives, by its prim's path and the attribute's name as the element names it, with the element's number input; an element a link feeds the number of alone drives one. */
 function propertiesTheWiresDrive(graph: Pick<StreamGraph, "nodes" | "links">, node: StreamGraphNode): Map<string, { input: string; driven_by: LinkedEndOfAPort[] }> {
   const elements = new Map<number, { prim?: unknown; attribute?: unknown; number_input?: string }>();
   for (const port of node.ports.inputs) {
@@ -102,17 +105,20 @@ export function contentsRowOfTheNode(node: StreamGraphNode, path: string): { rea
 export function primPropertiesListed(graph: Pick<StreamGraph, "nodes" | "links">, node: StreamGraphNode, path: string): PrimPropertyListed[] {
   const properties = contentsRowOfTheNode(node, path)?.properties ?? {};
   const wires = propertiesTheWiresDrive(graph, node);
-  const listed = (name: string, words: string, section: PrimPropertySection): PrimPropertyListed => ({
+  const listed = (name: string, words: string, section: PrimPropertySection, drivenThrough: string): PrimPropertyListed => ({
     name,
     words,
     section,
     value: primPropertyValueOf(name, properties[name]),
-    wire: wires.get(primPropertyKey(path, name)) ?? null,
+    wire: wires.get(primPropertyKey(path, drivenThrough)) ?? null,
   });
-  const pose = POSE_PARTS.filter((part) => part.name in properties).map((part) => listed(part.name, part.words, "transform"));
+  const pose = POSE_PARTS.filter((part) => part.name in properties).map((part) => listed(part.name, part.words, "transform", part.op));
+  // A wired op is reported under its own name too, as `xformOp:translate`, and its value is the pose part's, which the part's
+  // row shows; a wire naming a pose part's name, such as `translate`, authors an attribute the pose doesn't read, so it drives
+  // no row.
   const rest = Object.keys(properties)
-    .filter((name) => !POSE_PARTS.some((part) => part.name === name))
-    .map((name) => listed(name, readableName(name), "material"));
+    .filter((name) => !POSE_PARTS.some((part) => part.name === name || part.op === name))
+    .map((name) => listed(name, readableName(name), "material", name));
   return [...pose, ...rest];
 }
 

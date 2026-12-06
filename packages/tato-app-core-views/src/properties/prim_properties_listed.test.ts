@@ -8,7 +8,16 @@ const CONTENTS: StreamGraphNode["components"]["contents"] = [
   {
     path: "/World/Talent",
     kind: "Mesh",
-    properties: { diffuseColor: [0.8, 0.1, 0.1], scale: [1.5, 1.5, 1.5], translate: [-2.6, 0, -0.35], rotate: [0, 75.7, 0], roughness: 0.4, emissiveColor: { texture: "textures/glow.png" } },
+    properties: {
+      diffuseColor: [0.8, 0.1, 0.1],
+      scale: [1.5, 1.5, 1.5],
+      translate: [-2.6, 0, -0.35],
+      rotate: [0, 75.7, 0],
+      roughness: 0.4,
+      emissiveColor: { texture: "textures/glow.png" },
+      "xformOp:rotateXYZ": [0, 75.7, 0],
+      glow: 0.6,
+    },
   },
 ];
 
@@ -26,13 +35,25 @@ const scene = aGraphNode("Room", {
   id: "id-room",
   type: "tatolab.scene:Scene",
   kind: "process",
-  inputs: [...primInputsElement(0, "/World/Talent", "roughness"), ...primInputsElement(1, "/World/Other", "roughness"), ...primInputsElement(2, "/World/Talent", "translate")],
+  inputs: [
+    ...primInputsElement(0, "/World/Talent", "roughness"),
+    ...primInputsElement(1, "/World/Other", "glow"),
+    ...primInputsElement(2, "/World/Talent", "translate"),
+    ...primInputsElement(3, "/World/Talent", "xformOp:rotateXYZ"),
+    ...primInputsElement(4, "/World/Talent", "glow"),
+  ],
   components: { state: "Running", contents: CONTENTS },
 });
-const WIRED = [aGraphLink("L1", ["Lfo", "value"], ["Room", "prim_inputs_0_value"]), aGraphLink("L2", ["Lfo", "value"], ["Room", "prim_inputs_1_value"])];
+const WIRED = [
+  aGraphLink("L1", ["Lfo", "value"], ["Room", "prim_inputs_0_value"]),
+  aGraphLink("L2", ["Lfo", "value"], ["Room", "prim_inputs_1_value"]),
+  aGraphLink("L3", ["Lfo", "value"], ["Room", "prim_inputs_2_value"]),
+  aGraphLink("L4", ["Lfo", "value"], ["Room", "prim_inputs_3_value"]),
+  aGraphLink("L5", ["Lfo", "value"], ["Room", "prim_inputs_4_value"]),
+];
 
 describe("a prim's properties", () => {
-  it("lists its pose as Position, Rotation and Scale first, then the rest in the order its node reports them", () => {
+  it("lists its pose as Position, Rotation and Scale first, then the rest in the order its node reports them, leaving out the transform ops a wire drives", () => {
     const listed = primPropertiesListed({ nodes: [scene, lfo], links: WIRED }, scene, "/World/Talent");
     expect(listed.map(({ name, words, section, value }) => [name, words, section, value])).toEqual([
       ["translate", "Position", "transform", { kind: "vector", numbers: [-2.6, 0, -0.35] }],
@@ -41,13 +62,21 @@ describe("a prim's properties", () => {
       ["diffuseColor", "Diffuse color", "material", { kind: "colour", numbers: [0.8, 0.1, 0.1] }],
       ["roughness", "Roughness", "material", { kind: "number", number: 0.4 }],
       ["emissiveColor", "Emissive color", "material", { kind: "texture", file: "textures/glow.png" }],
+      ["glow", "Glow", "material", { kind: "number", number: 0.6 }],
     ]);
   });
 
-  it("names the link that drives a property through an element of prim_inputs naming the prim, and none where no link feeds the element", () => {
+  it("names the link that drives a pose part through its transform op, and an attribute the Scene authors under its own name", () => {
     const listed = primPropertiesListed({ nodes: [scene, lfo], links: WIRED }, scene, "/World/Talent");
-    const wires = Object.fromEntries(listed.map(({ name, wire }) => [name, wire === null ? null : { input: wire.input, from: wire.driven_by.map(({ node, port }) => `${node.name}.${port}`) }]));
-    expect(wires).toEqual({ translate: null, rotate: null, scale: null, diffuseColor: null, roughness: { input: "prim_inputs_0_value", from: ["Lfo.value"] }, emissiveColor: null });
+    const wires = Object.fromEntries(listed.map(({ name, wire }) => [name, wire?.input ?? null]));
+    expect(wires).toEqual({ translate: null, rotate: "prim_inputs_3_value", scale: null, diffuseColor: null, roughness: "prim_inputs_0_value", emissiveColor: null, glow: "prim_inputs_4_value" });
+    expect(listed.find(({ name }) => name === "rotate")?.wire?.driven_by.map(({ node, port }) => `${node.name}.${port}`)).toEqual(["Lfo.value"]);
+  });
+
+  it("leaves Position editable where a wire names translate, an attribute the pose doesn't read, and drives nothing where no link feeds the element", () => {
+    const position = (links: typeof WIRED) => primPropertiesListed({ nodes: [scene, lfo], links }, scene, "/World/Talent").find(({ name }) => name === "translate");
+    expect(position(WIRED)?.wire).toBeNull();
+    expect(primPropertiesListed({ nodes: [scene, lfo], links: [] }, scene, "/World/Talent").every(({ wire }) => wire === null)).toBe(true);
   });
 
   it("lists nothing of a prim with no properties, and of a path the node no longer reports", () => {
