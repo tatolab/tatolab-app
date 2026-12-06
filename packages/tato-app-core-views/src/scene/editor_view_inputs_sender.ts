@@ -16,6 +16,9 @@ export type SendLive = (operations: readonly StreamGraphAction[]) => Promise<str
 /** How long after a refusal the inputs it refused are sent again. */
 export const SENT_AGAIN_AFTER_A_REFUSAL_MS = 1000;
 
+/** What an input set back to its saved value was last sent as. */
+const SET_BACK = JSON.stringify(null);
+
 export class EditorViewInputsSender {
   readonly #graph: GraphAddress;
   readonly #nodeId: string;
@@ -46,16 +49,18 @@ export class EditorViewInputsSender {
   }
 
   /**
-   * Sends again, with the next send, each input this set to a value that `reading` of the stream's input values says reads anything but a live
-   * value now. Another view's live value is left to stand, so two views steering the node don't send theirs back and forth.
+   * Sends again, with the next send, each input this set to a value that `reading` of the stream's input values says reads its saved or default
+   * value now, rather than a live one or what a link feeds it. Another view's live value is left to stand, so two views steering the node don't send theirs back and forth.
    */
   takeTheInputValues(reading: StreamInputValuesReading): void {
     if (this.#isLetGo || reading.stream_asset !== this.#graph.stream_asset) return;
     const level = JSON.stringify(this.#graph.level);
     for (const read of reading.kind === "values" ? reading.values : [reading.change]) {
-      if (read.node_id !== this.#nodeId || read.member !== null || read.value_read.comes_from === "live" || JSON.stringify(read.level) !== level) continue;
+      const comesFrom = read.value_read.comes_from;
+      if (read.node_id !== this.#nodeId || read.member !== null || comesFrom === "live" || comesFrom === "wire" || JSON.stringify(read.level) !== level) continue;
+      // An input this set back already reads its saved value. A pick sent again is run again and reported under a request no longer awaited, so nothing follows it.
       const sent = this.#sent.get(read.input);
-      if (sent !== undefined && sent !== "null") this.#sent.delete(read.input);
+      if (sent !== undefined && sent !== SET_BACK) this.#sent.delete(read.input);
     }
     this.#sendWhatChanged();
   }
