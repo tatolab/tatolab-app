@@ -73,8 +73,8 @@ function PrimPropertyControl({ listed, input, commit, fallback }: { listed: Prim
 
 /**
  * One property of the prim as a row of the panel's columns, as a node's input is: its control in a pill, a ▲▼ field for each
- * number; or, where a link drives it, the striped pill with its live value and the link mark naming what drives it; where the
- * number set on an element of the node's `prim_inputs` drives it, its value and the input, with no control, since an edit
+ * number; or, where a link drives it, the striped pill with its live value and the link mark naming what drives it; where a
+ * value set on the element of the node's pin group its row names as driving it drives it, its value and the input, with no control, since an edit
  * would sit under the value driven; or, for a value no control edits, as a texture's file, its words.
  */
 function PrimPropertyRow({ listed, rows }: { listed: PrimPropertyListed; rows: PropertyRowsOfThePrim }) {

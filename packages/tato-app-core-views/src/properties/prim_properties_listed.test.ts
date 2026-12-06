@@ -27,13 +27,13 @@ const CONTENTS: StreamGraphNode["components"]["contents"] = [
   },
 ];
 
-/** One element of a Scene's `prim_inputs` at `slot`, naming `prim` and `attribute`, its number and transform inputs left for a link. */
+/** One element of a Scene's `prim_inputs` at `slot`, naming `prim` and `attribute`, its number fed by a wire, and its transform too at slot 6, else reading nothing. */
 function primInputsElement(slot: number, prim: string, attribute: string) {
   return [
     aGraphPort(`prim_inputs_${slot}_prim`, { value: prim, value_comes_from: "saved", pin_group_slot: { group: "prim_inputs", slot, pin: "prim" } }),
     aGraphPort(`prim_inputs_${slot}_attribute`, { value: attribute, value_comes_from: "saved", pin_group_slot: { group: "prim_inputs", slot, pin: "attribute" } }),
     aGraphPort(`prim_inputs_${slot}_value`, { value_comes_from: "wire", pin_group_slot: { group: "prim_inputs", slot, pin: "value" } }),
-    aGraphPort(`prim_inputs_${slot}_transform`, { value_comes_from: "wire", pin_group_slot: { group: "prim_inputs", slot, pin: "transform" } }),
+    aGraphPort(`prim_inputs_${slot}_transform`, { value_comes_from: slot === 6 ? "wire" : null, pin_group_slot: { group: "prim_inputs", slot, pin: "transform" } }),
   ];
 }
 
@@ -105,6 +105,11 @@ describe("a prim's properties", () => {
     });
     const rotation = primPropertiesListed({ nodes: [typed], links: [] }, typed, "/World/Talent").find(({ name }) => name === "rotate");
     expect(rotation?.wire).toEqual({ input: "prim_inputs_3_value", driven_by: [] });
+  });
+
+  it("names an element's transform input fed by a wire from outside the level, with no link at it", () => {
+    const [knee] = primPropertiesListed({ nodes: [scene, lfo], links: WIRED.filter(({ id }) => id !== "L7") }, scene, "/World/Rig");
+    expect(knee?.wire).toEqual({ input: "prim_inputs_6_transform", driven_by: [] });
   });
 
   it("marks nothing of a row that names nothing under wired, whatever the elements name", () => {

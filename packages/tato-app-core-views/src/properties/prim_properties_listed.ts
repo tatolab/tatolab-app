@@ -31,8 +31,8 @@ export interface PrimPropertyListed {
   readonly section: PrimPropertySection;
   readonly value: PrimPropertyValue;
   /**
-   * The input of the node's `prim_inputs` element that drives the property, with the links feeding it; none where the number
-   * typed on the input drives it; `null` where no element drives it.
+   * The input of the element the row's `wired` names as driving the property, its transform where one is fed, else its
+   * number, with the links feeding it; none where a value typed on the input drives it; `null` where the row names none.
    */
   readonly wire: { readonly input: string; readonly driven_by: readonly LinkedEndOfAPort[] } | null;
 }
@@ -65,11 +65,11 @@ function primPropertyValueOf(name: string, value: unknown): PrimPropertyValue {
   return { kind: "unreadable", words: JSON.stringify(value) ?? String(value) };
 }
 
-/** Where a wire into a node drives a property of its contents row: an element of one of its pin groups, as the row's `wired` names it. */
-interface WiredProperty {
-  readonly input: string;
-  readonly element: number;
-}
+/** One row of a node's contents, as the node reports it. */
+type ContentsRow = NonNullable<StreamGraphNode["components"]["contents"]>[number];
+
+/** Where a wire into the node drives a property of its contents row: an element of one of its pin groups. */
+type WiredProperty = NonNullable<ContentsRow["wired"]>[string];
 
 /**
  * The input of `node` that drives the property `wired` names, with the links feeding it: of that element of the pin group, its
@@ -81,16 +81,13 @@ function inputDrivingTheProperty(graph: Pick<StreamGraph, "nodes" | "links">, no
   const transform = pinOfTheElement("transform");
   const number = pinOfTheElement("value");
   const transformDrivenBy = transform === undefined ? [] : linkedEndsOfThePort(graph, node, "input", transform.name);
-  if (transform !== undefined && (transformDrivenBy.length > 0 || (transform.value_comes_from !== "wire" && transform.value != null))) return { input: transform.name, driven_by: transformDrivenBy };
+  if (transform !== undefined && (transformDrivenBy.length > 0 || transform.value_comes_from === "wire" || transform.value != null)) return { input: transform.name, driven_by: transformDrivenBy };
   if (number === undefined) return null;
   return { input: number.name, driven_by: linkedEndsOfThePort(graph, node, "input", number.name) };
 }
 
 /** The row `node` reports at `path` among its contents; `undefined` once it reports none there. */
-export function contentsRowOfTheNode(
-  node: StreamGraphNode,
-  path: string,
-): { readonly path: string; readonly kind: string; readonly properties?: { readonly [key: string]: unknown }; readonly wired?: { readonly [key: string]: WiredProperty } } | undefined {
+export function contentsRowOfTheNode(node: StreamGraphNode, path: string): ContentsRow | undefined {
   return node.components.contents?.find((row) => row.path === path);
 }
 
