@@ -44,14 +44,19 @@ export class EditorViewInputsSender {
     this.#sendWhatChanged();
   }
 
-  /** Sets every input this has set back to its saved value, once the send under way is answered, and sends nothing more. */
+  /**
+   * Sets every input this has set back to its saved value at once, as a page going away sends nothing later, and again once a
+   * send under way is answered, so its values don't land after; then sends nothing more.
+   */
   letGo(): void {
     if (this.#isLetGo) return;
     this.#isLetGo = true;
     if (this.#sendingAgain !== null) clearTimeout(this.#sendingAgain);
     const inputs = [...new Set([...this.#sent.keys(), ...this.#wanted.keys()])];
     if (inputs.length === 0) return;
-    void (this.#sending ?? Promise.resolve()).then(() => this.#sendLive(inputs.map((input) => this.#action(input, null))));
+    const setBack = () => this.#sendLive(inputs.map((input) => this.#action(input, null)));
+    void setBack();
+    if (this.#sending !== null) void this.#sending.then(setBack);
   }
 
   #action(input: string, value: JsonValue | null): StreamGraphAction {

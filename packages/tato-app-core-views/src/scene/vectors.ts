@@ -117,6 +117,20 @@ export function rotationOfTheEulerAngles(degrees: Vector): Matrix {
   return matrixTimes(rotationAbout(2, degrees[2]), matrixTimes(rotationAbout(1, degrees[1]), rotationAbout(0, degrees[0])));
 }
 
+/**
+ * Of the two sets of angles `xformOp:rotateXYZ` can hold for `rotation`, each turned by whole turns, the one nearest `near`, so a
+ * turn about one axis from `near` reads as that turn and not as the same rotation written another way.
+ */
+export function eulerAnglesNearest(rotation: Matrix, near: Vector): Vector {
+  const [x, y, z] = eulerAnglesOfTheRotation(rotation);
+  const towardNear = (angle: number, axis: 0 | 1 | 2) => angle + 360 * Math.round((near[axis] - angle) / 360);
+  const nearestOf = (angles: Vector): Vector => [towardNear(angles[0], 0), towardNear(angles[1], 1), towardNear(angles[2], 2)];
+  const apart = (angles: Vector) => Math.abs(angles[0] - near[0]) + Math.abs(angles[1] - near[1]) + Math.abs(angles[2] - near[2]);
+  const first = nearestOf([x, y, z]);
+  const second = nearestOf([x + 180, 180 - y, z + 180]);
+  return apart(second) < apart(first) ? second : first;
+}
+
 /** The angles, in degrees, `xformOp:rotateXYZ` holds for the rotation `rotation`; at a quarter turn about Y, where X and Z turn alike, all of the turn is X's. */
 export function eulerAnglesOfTheRotation(rotation: Matrix): Vector {
   const sineOfY = Math.max(-1, Math.min(1, -rotation[2][0]));

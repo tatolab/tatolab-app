@@ -11,7 +11,7 @@ import {
   added,
   cross,
   diagonal,
-  eulerAnglesOfTheRotation,
+  eulerAnglesNearest,
   inverseOf,
   lengthOf,
   columnsOf,
@@ -186,7 +186,7 @@ function turned(reported: EditorViewReported, drag: GizmoDrag, pointer: PointInT
   const rotation = matrixTimes(rotationOfTheEulerAngles(pose.rotate), rotationAbout(drag.axis, turnedDegrees));
   const parent = parentMatrixOf(placement, pose);
   const axes = parent === null ? placement.axes : columnsOf(matrixTimes(parent, matrixTimes(rotation, diagonal(pose.scale))));
-  return { ...drag, last_angle: angle, turned_degrees: turnedDegrees, pose: { ...pose, rotate: eulerAnglesOfTheRotation(rotation) }, placement: { ...placement, axes } };
+  return { ...drag, last_angle: angle, turned_degrees: turnedDegrees, pose: { ...pose, rotate: eulerAnglesNearest(rotation, pose.rotate) }, placement: { ...placement, axes } };
 }
 
 function scaled(reported: EditorViewReported, drag: GizmoDrag, pointer: PointInTheView): GizmoDrag {

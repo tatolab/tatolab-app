@@ -63,12 +63,13 @@ test("sends nothing to set back an input it never set", () => {
   expect(sent).toEqual([]);
 });
 
-test("lets go by setting every input it set back to its saved value once the send under way is answered, then sends nothing", async () => {
+test("lets go by setting every input it set back to its saved value at once, and again once the send under way is answered, then sends nothing", async () => {
   const { sender, sent, answerTheNext } = aSenderRecordingItsSends();
   sender.set({ view_camera: [1], pick_at: { x: 1, y: 2, z: 1 } });
   sender.letGo();
   sender.set({ view_camera: [2] });
-  expect(sent).toHaveLength(1);
+  const setBack = [set("view_camera", null), set("pick_at", null)];
+  expect(sent).toEqual([[set("view_camera", [1]), set("pick_at", { x: 1, y: 2, z: 1 })], setBack]);
   await answerTheNext();
-  expect(sent[1]).toEqual([set("view_camera", null), set("pick_at", null)]);
+  expect(sent).toEqual([[set("view_camera", [1]), set("pick_at", { x: 1, y: 2, z: 1 })], setBack, setBack]);
 });

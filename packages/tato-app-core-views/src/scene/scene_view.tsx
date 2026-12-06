@@ -245,6 +245,7 @@ function SceneSurface({
     const pointer = pointInTheView(event, reported);
     if (pointer === null) return;
     event.stopPropagation();
+    surface?.focus({ preventScroll: true });
     surface?.setPointerCapture(event.pointerId);
     setPress({ kind: "gizmo", pointer_id: event.pointerId, drag: gizmoDragBegun(reported, gizmoTool, axis, pose, placement, pointer) });
   };
@@ -256,6 +257,8 @@ function SceneSurface({
     else if (event.button === 0) setPress({ kind: "orbit_or_pick", pointer_id: event.pointerId, began: at, last: at, has_orbited: false });
     else return;
     event.preventDefault();
+    // A press keeps the browser from focusing, so the view takes the focus itself, and with it the keys that choose a tool.
+    event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
@@ -311,7 +314,8 @@ function SceneSurface({
       <RefusalOfTheLatestAskBar refusal={editRefusal ?? (sendingRefusal === null ? null : { lead: "Can't steer the view:", because: sendingRefusal })} />
       <div
         ref={setSurface}
-        className={`port-preview-surface relative min-h-0 flex-1 touch-none overflow-hidden select-none${press?.kind === "gizmo" ? " cursor-grabbing" : ""}`}
+        tabIndex={-1}
+        className={`port-preview-surface relative min-h-0 flex-1 touch-none overflow-hidden select-none outline-none${press?.kind === "gizmo" ? " cursor-grabbing" : ""}`}
         data-scene-surface={hasAPicture ? "picture" : "waiting"}
         data-scene-tool={tool}
         data-scene-dragging={press?.kind === "gizmo" ? press.drag.tool : undefined}

@@ -157,6 +157,7 @@ test("picks the prim under a press and selects it in the Scene node once the nod
   await view.settle();
   await view.pointer(view.surface(), "pointerdown", 120, 80);
   await view.pointer(view.surface(), "pointerup", 121, 81);
+  expect(document.activeElement).toBe(view.surface());
   const [input, pick] = liveSets(view.transactions).at(-1) ?? [];
   expect(input).toBe("pick_at");
   expect(pick).toMatchObject({ x: 121, y: 81 });
