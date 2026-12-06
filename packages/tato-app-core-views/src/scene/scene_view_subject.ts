@@ -3,6 +3,7 @@
 // selects and a gizmo edits.
 
 import type { StreamGraph, StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { linkedEndsOfThePort } from "../properties/properties_graph_edits";
 
 /** The inputs a node that draws an editor view takes, and the output it draws it on. */
 export const EDITOR_VIEW_INPUTS = { camera: "view_camera", width: "view_width", height: "view_height", pick: "pick_at", prim: "view_prim" } as const;
@@ -25,7 +26,6 @@ function drawsAnEditorView(node: StreamGraphNode): boolean {
 export function sceneViewSubjectOf(graph: Pick<StreamGraph, "nodes" | "links">): SceneViewSubject {
   const renderer = graph.nodes.find(drawsAnEditorView);
   if (renderer === undefined) return { kind: "no_editor_view" };
-  const stageLink = graph.links.find((link) => link.target.node === renderer.id && link.target.port === STAGE_INPUT);
-  const scene = stageLink === undefined ? undefined : graph.nodes.find((node) => node.id === stageLink.source.node);
+  const scene = linkedEndsOfThePort(graph, renderer, "input", STAGE_INPUT)[0]?.node;
   return scene === undefined ? { kind: "no_stage_linked", renderer } : { kind: "scene", renderer, scene };
 }

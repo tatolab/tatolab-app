@@ -2,10 +2,10 @@ import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-
 import { expect, test } from "vitest";
 import { sceneViewSubjectOf } from "./scene_view_subject";
 
-const SCENE = aGraphNode("room", { outputs: [aGraphPort("stage"), aGraphPort("prims")] });
-const RENDERER = aGraphNode("draw", { inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("pick_at")], outputs: [aGraphPort("render"), aGraphPort("editor_view")] });
+const SCENE = aGraphNode("room", { id: "room-id", outputs: [aGraphPort("stage"), aGraphPort("prims")] });
+const RENDERER = aGraphNode("draw", { id: "draw-id", inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("pick_at")], outputs: [aGraphPort("render"), aGraphPort("editor_view")] });
 
-test("shows the node drawing an editor view with the Scene node whose stage is linked into it", () => {
+test("shows the node drawing an editor view with the Scene node whose stage is linked into it, the link naming nodes by name", () => {
   expect(sceneViewSubjectOf(aStreamGraph([SCENE, RENDERER], [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])]))).toEqual({ kind: "scene", renderer: RENDERER, scene: SCENE });
 });
 

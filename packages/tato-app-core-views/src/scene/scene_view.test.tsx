@@ -59,7 +59,7 @@ function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTrans
         components: { state: "Running", contents: [editorViewRow] },
       }),
     ],
-    [aGraphLink("stage-in", ["room-id", "stage"], ["draw-id", "scene"])],
+    [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])],
     { asset: STREAM_ASSET },
   );
 }
