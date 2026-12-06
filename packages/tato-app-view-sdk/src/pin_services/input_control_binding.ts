@@ -12,7 +12,10 @@
 // version is blocked stays drawn, marked, and the table never falls through to another control. A
 // slot its type's default draws is marked too while the table passes over another module's default
 // for that type, with the findings that block it, so a project's breaking entry is seen. A
-// card's node body binds through the same binder, reading the same table and store. DOM only, no React.
+// card's node body binds through the same binder, reading the same table and store. A surface that edits
+// a value no input holds, such as a property of what a node holds, binds a control through the same
+// slot to a value source of its own, which shows its value and takes its gestures in place of the
+// store. DOM only, no React.
 
 import { inputAddressKey, type InputAddress } from "../pin_model/node_inputs.js";
 import type { ControlledInput, NodeOfABody } from "../pin_model/controlled_inputs.js";
@@ -65,10 +68,23 @@ export interface InputValueBinding {
   clear(): void;
 }
 
+/**
+ * Where a slot's control reads its value and sends each gesture: the store's value of its input, or one a surface keeps of its
+ * own, such as a property of what a node holds, which the store has no input for.
+ */
+export interface InputControlValueSource {
+  shownValue(): ShownValue;
+  watchValue(listener: (shown: ShownValue) => void): StopWatching;
+  beginGesture(): InputValueGesture;
+}
+
 /** A frame's one binder. */
 export interface InputControlBinder {
-  /** Draws the control for `input` inside `host`, telling `whenShown` what the slot shows each time it changes. */
-  bindInputControl(host: HTMLElement, input: ControlledInput, place: InputControlPlace, whenShown?: (shown: InputControlShown) => void): InputControlBinding;
+  /**
+   * Draws the control for `input` inside `host`, telling `whenShown` what the slot shows each time it changes. It reads and
+   * sends through `valueSource` where one is given, else through the store's value of the input.
+   */
+  bindInputControl(host: HTMLElement, input: ControlledInput, place: InputControlPlace, whenShown?: (shown: InputControlShown) => void, valueSource?: InputControlValueSource): InputControlBinding;
   /** Binds a surface's reading of the input at `address`, its clear taking off the value `release` keeps. */
   bindInputValue(address: InputAddress, release: InputValueRelease): InputValueBinding;
   /** Draws, inside `host`, the body `node`'s node type registers, telling `whenShown` what the slot shows each time it changes; `no_body` where it registers none. */
@@ -175,7 +191,14 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
     inputControlFor,
   });
 
-  /** One slot: the element it holds, the gesture open on it, and its watch of the store. */
+  /** The store's value of the input at `address`, as a slot reads it and sends each gesture of its control. */
+  const storeValueOf = (input: ControlledInput, place: InputControlPlace): InputControlValueSource => ({
+    shownValue: () => inputValues.shownValue(input.address),
+    watchValue: (listener) => inputValues.watchValue(input.address, listener),
+    beginGesture: () => inputValues.beginGesture(input.address, releaseOfAGestureOn(place.surface)),
+  });
+
+  /** One slot: the element it holds, the gesture open on it, and its watch of its value source. */
   class SlotBinding implements InputControlBinding {
     readonly #host: HTMLElement;
     readonly #whenShown: (shown: InputControlShown) => void;
@@ -190,15 +213,20 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
     #isIgnoringTheElementUntilAPress = false;
     #isUnbound = false;
     readonly #wireWatches = new Set<WireWatch>();
+    /** The source a surface handed the slot, `null` for one reading the store's value of its input. */
+    readonly #ownValueSource: InputControlValueSource | null;
+    #valueSource: InputControlValueSource;
     #shownValue: ShownValue;
     #stopWatchingTheValue: StopWatching;
 
-    constructor(host: HTMLElement, input: ControlledInput, place: InputControlPlace, whenShown: (shown: InputControlShown) => void) {
+    constructor(host: HTMLElement, input: ControlledInput, place: InputControlPlace, whenShown: (shown: InputControlShown) => void, valueSource: InputControlValueSource | null) {
       this.#host = host;
       this.#whenShown = whenShown;
       this.#input = input;
       this.#place = place;
-      this.#shownValue = inputValues.shownValue(input.address);
+      this.#ownValueSource = valueSource;
+      this.#valueSource = valueSource ?? storeValueOf(input, place);
+      this.#shownValue = this.#valueSource.shownValue();
       this.#stopWatchingTheValue = this.#watchTheValue();
       host.addEventListener("pointercancel", this.#pressGivenUp);
       host.addEventListener("pointerdown", this.#pressBegun, { capture: true });
@@ -213,9 +241,10 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
       this.#input = input;
       this.#place = place;
       if (isWiredOtherwise) for (const watch of this.#wireWatches) this.#readTheWire(watch);
-      if (isAnotherAddress) {
+      if (this.#ownValueSource === null) this.#valueSource = storeValueOf(input, place);
+      if (isAnotherAddress && this.#ownValueSource === null) {
         this.#stopWatchingTheValue();
-        this.#shownValue = inputValues.shownValue(input.address);
+        this.#shownValue = this.#valueSource.shownValue();
         this.#stopWatchingTheValue = this.#watchTheValue();
       }
       this.refresh();
@@ -263,7 +292,7 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
       });
     }
 
-    /** Sets the element's value to the one the store shows, `null` while the input holds none, unless a gesture is open on it; a control driven by its wire holds none. */
+    /** Sets the element's value to the one its source shows, `null` while the input holds none, unless a gesture is open on it; a control driven by its wire holds none. */
     setTheShownValue(): void {
       const element = this.#element;
       if (element === null || this.#gesture !== null) return;
@@ -273,7 +302,7 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
     }
 
     #watchTheValue(): StopWatching {
-      return inputValues.watchValue(this.#input.address, (shown) => {
+      return this.#valueSource.watchValue((shown) => {
         this.#shownValue = shown;
         flushTheValueOf(this);
       });
@@ -400,7 +429,7 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
 
     #openGesture(): InputValueGesture {
       if (this.#gesture !== null) return this.#gesture;
-      const gesture = inputValues.beginGesture(this.#input.address, releaseOfAGestureOn(this.#place.surface));
+      const gesture = this.#valueSource.beginGesture();
       this.#gesture = gesture;
       this.#host.ownerDocument.addEventListener("keydown", this.#keyPressedInTheGesture, { capture: true });
       return gesture;
@@ -499,8 +528,8 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
       binding.refresh();
       return binding;
     },
-    bindInputControl: (host, input, place, whenShown = () => undefined) => {
-      const binding = new SlotBinding(host, input, place, whenShown);
+    bindInputControl: (host, input, place, whenShown = () => undefined, valueSource) => {
+      const binding = new SlotBinding(host, input, place, whenShown, valueSource ?? null);
       bindings.add(binding);
       startWatchingTheListing();
       binding.refresh();

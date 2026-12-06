@@ -290,6 +290,8 @@ export function graphActionApplyingTheHistoryOperation(historyOperation: JsonVal
     }
     case "rename_node":
       return typeof node === "string" && typeof to === "string" ? { operation, stream, node, name: to } : null;
+    case "edit_node_contents":
+      return typeof node === "string" && isAJsonObject(to) ? { operation, stream, node, edit: to } : null;
     case "remove_node":
       return typeof node === "string" ? { operation, stream, node } : null;
     case "add_node": {
@@ -488,6 +490,23 @@ export function applyMockGraphTransaction(
         retypeThePortsTheBundleTypeChooses(node, operation.input);
         if (applying === "a_live_transaction") break;
         recordInHistory({ operation: "set_node_input_value", node: nodeIdOf(node), input: operation.input, from, to }, { operation: "set_node_input_value", node: nodeIdOf(node), input: operation.input, from: to, to: from });
+        break;
+      }
+      case "edit_node_contents": {
+        // As a Scene does: each property the edit names set on the row of its path, which must hold it already.
+        const node = nodeNamed(operation.node);
+        const { path, properties } = operation.edit;
+        const row = node.contents?.find((candidate) => candidate.path === path);
+        if (typeof path !== "string" || row === undefined) throw new MockGraphEditNotApplicable(`\`${node.name}\` holds no row at ${String(path)} to edit`);
+        const to = jsonTheActionCarries(properties ?? null, "properties");
+        if (!isAJsonObject(to)) throw new MockGraphEditNotApplicable("an edit of a node's contents names the properties it sets");
+        const rowProperties: { [key: string]: unknown } = row.properties ?? {};
+        const missing = Object.keys(to).find((name) => !(name in rowProperties));
+        if (missing !== undefined) throw new MockGraphEditNotApplicable(`${path} has no property ${missing} to set`);
+        const from = Object.fromEntries(Object.keys(to).map((name) => [name, jsonTheActionCarries(rowProperties[name] ?? null, name)]));
+        row.properties = { ...rowProperties, ...to };
+        const nodeId = nodeIdOf(node);
+        recordInHistory({ operation: "edit_node_contents", node: nodeId, to: { path, properties: to } }, { operation: "edit_node_contents", node: nodeId, to: { path, properties: from } });
         break;
       }
       case "rename_node": {

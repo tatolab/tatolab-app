@@ -257,6 +257,10 @@
   --danger-soft: rgba(242, 85, 77, 0.1);
   --danger-solid: #d93a33;
   --danger-solid-hover: #c62f28;
+  /* The axes of space, as a 3D tool colours a value's X, Y and Z: red, green and blue, each light enough to read on a field's well. */
+  --axis-x: #ff6b62;
+  --axis-y: #6fd38a;
+  --axis-z: #6f9bff;
   --status-positive-ground: #13261d;
   --status-positive-text: #9fe3c2;
   --status-danger-ground: #3a1a18;

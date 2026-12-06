@@ -1,5 +1,6 @@
-// The default control of a Vector input: a number field for each of its components, `x` and `y`,
-// with `z` and `w` for a Vector of three or four, as `number_parts.ts` draws them.
+// The default control of a Vector input: a number field for each of its components, `X` and `Y`,
+// with `Z` and `W` for a Vector of three or four, as `number_parts.ts` draws them, each of X, Y and Z
+// named in its axis's colour.
 
 import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
 import controlStyles from "@tatolab/tato-app-view-sdk/node_ui/input_control.css" with { type: "css" };
@@ -41,7 +42,7 @@ export default class VectorFields extends HTMLElement implements InputControlEle
     this.#parts = new NumberParts(
       this.#shadow,
       "line",
-      components.map((component) => ({ shown_name: component, spoken_name: component })),
+      components.map((component) => ({ shown_name: component.toUpperCase(), spoken_name: component, ...(component === "w" ? {} : { axis: component }) })),
       (eventName, numbers) => fireInputControlEvent(this, eventName, vectorOf(components, numbers)),
     );
     this.#parts.takeTheDeclaration(declaration.annotations, declaration.label);

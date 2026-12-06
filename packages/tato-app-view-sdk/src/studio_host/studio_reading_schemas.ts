@@ -18,6 +18,7 @@ export const studioSelectionSchema = schemaOfThePublicType<StudioSelection>()(
     Schema.Struct({ kind: Schema.Literal("stream"), stream: Schema.String, project_folder: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("node"), stream: Schema.String, node: Schema.String, level: levelSchema }),
     Schema.Struct({ kind: Schema.Literal("nodes"), stream: Schema.String, nodes: Schema.mutable(Schema.Array(Schema.String)).check(Schema.isMinLength(2)), level: levelSchema }),
+    Schema.Struct({ kind: Schema.Literal("node_contents_row"), stream: Schema.String, node: Schema.String, path: Schema.String }),
   ]),
 );
 

@@ -130,6 +130,18 @@ describe("selecting a stream or one of its nodes", () => {
     expect(studioWindowModel.openStreamTabs.readLatest().active_stream).toBe("sheet-check-main-14aec5");
   });
 
+  it("opens the tab of a prim's stream, and lets the prim go once its stream is deleted", () => {
+    const studioWindowModel = studioWindowModelOpenOnSheetCheck();
+    studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING, PREVIEW_RUNNING]));
+    const sofa = { kind: "node_contents_row", stream: "sheet-check-preview-0b19d2", node: "room", path: "/World/Sofa" } as const;
+    studioWindowModel.select(sofa);
+    expect(studioWindowModel.openStreamTabs.readLatest().active_stream).toBe("sheet-check-preview-0b19d2");
+    expect(studioWindowModel.selection.readLatest()).toEqual(sofa);
+
+    studioWindowModel.forgetTheTabsOfADeletedStream("sheet-check-preview-0b19d2");
+    expect(studioWindowModel.selection.readLatest()).toEqual({ kind: "nothing" });
+  });
+
   it("moves no tab in a popped-out view's window, which stays on the stream it popped out with", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING, PREVIEW_RUNNING]));

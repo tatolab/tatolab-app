@@ -71,17 +71,19 @@ describe("the Vector, Rectangle and Transform controls", () => {
     expectTypeOf(TransformFields).toExtend<InputControlElementClass<"transform">>();
   });
 
-  it("draw a Vector's components as one labelled field each, as many as its size", () => {
+  it("draw a Vector's components as one labelled field each, as many as its size, X, Y and Z named in their axis's colour", () => {
     expect(fieldsOf(mountedVector("two", { x: 0.5, y: 0.25 }))).toEqual([
-      { shown: "x", spoken: "spot x", words: "0.5" },
-      { shown: "y", spoken: "spot y", words: "0.25" },
+      { shown: "X", spoken: "spot x", words: "0.5" },
+      { shown: "Y", spoken: "spot y", words: "0.25" },
     ]);
-    expect(fieldsOf(mountedVector("four", { x: 1, y: 2, z: 3, w: 4 })).map(({ shown, words }) => [shown, words])).toEqual([
-      ["x", "1"],
-      ["y", "2"],
-      ["z", "3"],
-      ["w", "4"],
+    const four = mountedVector("four", { x: 1, y: 2, z: 3, w: 4 });
+    expect(fieldsOf(four).map(({ shown, words }) => [shown, words])).toEqual([
+      ["X", "1"],
+      ["Y", "2"],
+      ["Z", "3"],
+      ["W", "4"],
     ]);
+    expect([...(four.shadowRoot?.querySelectorAll(".number-part-name") ?? [])].map((name) => name.getAttribute("data-axis"))).toEqual(["x", "y", "z", null]);
   });
 
   it("fire the whole Vector as a component changes", () => {

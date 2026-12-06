@@ -60,6 +60,7 @@ import { inputRowStateOf } from "./input_row_state";
 import { ValueTheWireCarries } from "./value_the_wire_carries";
 import { portsInTheirArrays, type PortOrArrayListed } from "./ports_in_their_arrays";
 import { linkDrivingTheInputTakenOut, linkedEndsOfThePort } from "./properties_graph_edits";
+import { PropertiesOfTheSelectedPrim } from "./prim_properties_view";
 
 /** The stream's own level, which a node selection with no `level` is at. */
 const NO_LEVEL: readonly string[] = [];
@@ -537,17 +538,39 @@ function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
   const graphEditsInTheProject = useGraphEditsInTheOpenProject(connection, projectFolder);
   const [searchWords, setSearchWords] = useState("");
   const { inputValues, inputControls } = useInputControlsOfTheFrame(connection);
+  const searchTools = (
+    <StudioViewToolbarTools label="Properties search">
+      <SearchField label="Search properties" placeholder="Search properties" text={searchWords} onTextChanged={setSearchWords} width="fills_the_row" data-properties-search="" />
+    </StudioViewToolbarTools>
+  );
   if (selection?.kind === "nodes" && activeStreamTab?.stream === selection.stream) {
     return <SummaryOfTheSeveralSelectedNodes connection={connection} stream={selection.stream} level={selection.level ?? NO_LEVEL} nodeNames={selection.nodes} />;
   }
+  if (selection?.kind === "node_contents_row" && activeStreamTab?.stream === selection.stream) {
+    return (
+      <>
+        {searchTools}
+        <InputControlBinderContext value={inputControls}>
+          <PropertiesOfTheSelectedPrim
+            key={`${selection.stream}/${selection.node}${selection.path}`}
+            connection={connection}
+            stream={selection.stream}
+            nodeName={selection.node}
+            path={selection.path}
+            graphEditsInTheProject={graphEditsInTheProject}
+            projectFolder={projectFolder}
+            searchWords={searchWords}
+          />
+        </InputControlBinderContext>
+      </>
+    );
+  }
   if (selection?.kind !== "node" || activeStreamTab?.stream !== selection.stream) {
-    return <WaitingState title="Nothing to show" explanation="Select a node in the stream graph to set its inputs and see what it's connected to." data-properties-state="no_node" />;
+    return <WaitingState title="Nothing to show" explanation="Select a node in the stream graph to set its inputs and see what it's connected to, or a prim in the Outliner to move it and set its material." data-properties-state="no_node" />;
   }
   return (
     <>
-      <StudioViewToolbarTools label="Properties search">
-        <SearchField label="Search properties" placeholder="Search properties" text={searchWords} onTextChanged={setSearchWords} width="fills_the_row" data-properties-search="" />
-      </StudioViewToolbarTools>
+      {searchTools}
         <InputControlBinderContext value={inputControls}>
           <PropertiesOfTheSelectedNode
             key={`${selection.stream}/${(selection.level ?? []).join("/")}`}
