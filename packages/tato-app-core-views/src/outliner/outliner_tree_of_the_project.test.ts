@@ -129,7 +129,7 @@ describe("what a node holds, under its row", () => {
     expect(tree(streams, scene(renamedAndRemoved), "lobby_wall-id", opened)).toEqual(["lobby_wall expanded", "  Room · process expanded", "    World expanded", "      Armchair leaf"]);
   });
 
-  it("keeps a row whose parent the node did not report at the top, leaves out a row of no name or a repeated path, and shows a node that reports nothing as a leaf", () => {
+  it("keeps a row whose parent the node did not report at the top, leaves out a row of no name, a repeated path or an editor view, and shows a node that reports nothing as a leaf", () => {
     expect(tree(streams, scene([{ path: "/World/Chair/", kind: "Mesh", properties: {} }]), "lobby_wall-id", { "node:lobby_wall-id/Room": true })).toEqual([
       "lobby_wall expanded",
       "  Room · process expanded",
@@ -139,6 +139,7 @@ describe("what a node holds, under its row", () => {
       tree(streams, scene([{ path: "/", kind: "Xform", properties: {} }, { path: "/World", kind: "Xform", properties: {} }, { path: "/World/", kind: "Mesh", properties: {} }]), "lobby_wall-id", { "node:lobby_wall-id/Room": true }),
     ).toEqual(["lobby_wall expanded", "  Room · process expanded", "    World leaf"]);
     expect(tree(streams, scene(undefined), "lobby_wall-id")).toEqual(["lobby_wall expanded", "  Room · process leaf"]);
+    expect(tree(streams, scene([{ path: "/EditorView", kind: "EditorView", properties: { width: 640 } }]), "lobby_wall-id")).toEqual(["lobby_wall expanded", "  Room · process leaf"]);
     expect(tree(streams, scene([]), "lobby_wall-id")).toEqual(["lobby_wall expanded", "  Room · process leaf"]);
   });
 

@@ -1,0 +1,194 @@
+import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
+import type { StreamGraph, StreamGraphAction, StreamGraphReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { PickReported } from "./editor_view_report";
+import { anEditorViewFrom } from "./editor_view_test_support";
+import { FIRST_ORBIT_CAMERA, orbitCameraTransform } from "./orbit_camera";
+import { SceneView } from "./scene_view";
+
+Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+
+const PROJECT_FOLDER = "/projects/room";
+const STREAM_ASSET = "streams/main.graph.json";
+const SURFACE = { left: 0, top: 0, width: 400, height: 300 };
+const mountedRoots: Root[] = [];
+
+beforeEach(() => {
+  vi.stubGlobal("requestAnimationFrame", () => 1);
+  vi.stubGlobal("cancelAnimationFrame", () => undefined);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe(): void {}
+      disconnect(): void {}
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ ...SURFACE, x: 0, y: 0, right: SURFACE.width, bottom: SURFACE.height, toJSON: () => SURFACE });
+  Reflect.set(Element.prototype, "setPointerCapture", () => undefined);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => new Proxy(Object.create(null), { get: () => () => undefined }));
+});
+
+afterEach(() => {
+  for (const root of mountedRoots.splice(0)) act(() => root.unmount());
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const SCENE_ROWS = [{ path: "/World/Cube", kind: "Mesh", properties: { translate: [0, 0, 0], rotate: [0, 0, 0], scale: [1, 1, 1] } }];
+
+function theGraph(picked: PickReported | null): StreamGraph {
+  const reported = anEditorViewFrom({ target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 }, SURFACE.width, SURFACE.height, 90, picked);
+  const editorViewRow = { path: "/EditorView", kind: "EditorView", properties: { view: reported.view, projection: reported.projection, width: reported.width, height: reported.height, ...(picked === null ? {} : { picked }) } };
+  return aStreamGraph(
+    [
+      aGraphNode("room", { id: "room-id", outputs: [aGraphPort("stage")], components: { state: "Running", contents: SCENE_ROWS } }),
+      aGraphNode("draw", {
+        id: "draw-id",
+        inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("view_width"), aGraphPort("view_height"), aGraphPort("pick_at")],
+        outputs: [aGraphPort("editor_view")],
+        components: { state: "Running", contents: [editorViewRow] },
+      }),
+    ],
+    [aGraphLink("stage-in", ["room-id", "stage"], ["draw-id", "scene"])],
+    { asset: STREAM_ASSET },
+  );
+}
+
+/** The Scene view mounted on a connection the test drives: the graph it reads, the selection, and what it sends. */
+function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { kind: "nothing" }) {
+  const transactions: { operations: readonly StreamGraphAction[]; mode: string }[] = [];
+  const selected: StudioSelection[] = [];
+  let showTheGraph: (reading: StreamGraphReading) => void = () => undefined;
+  let showTheSelection: (selection: StudioSelection) => void = () => undefined;
+  const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
+    watchActiveStreamTab: (listener: (tab: unknown) => void) => (listener({ stream: "main", project_name: "room", display_name: "Main" }), () => undefined),
+    watchOpenProject: (listener: (reading: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: PROJECT_FOLDER } } }), () => undefined),
+    watchStreamGraph: (_stream: string, listener: (reading: StreamGraphReading) => void) => {
+      showTheGraph = listener;
+      listener({ kind: "read", graph });
+      return () => undefined;
+    },
+    watchSelection: (listener: (selection: StudioSelection) => void) => {
+      showTheSelection = listener;
+      listener(selection);
+      return () => undefined;
+    },
+    transactInTheProject: (_folder: string, operations: readonly StreamGraphAction[], sending: { mode: string }) => {
+      transactions.push({ operations, mode: sending.mode });
+      return Promise.resolve({ kind: "applied", transaction: {} });
+    },
+    select: (selection: StudioSelection) => {
+      selected.push(selection);
+      return Promise.resolve({ kind: "done" });
+    },
+  };
+  const connection: TatoAppViewConnection = new Proxy(Object.create(null), {
+    get: (_target, property: string): unknown => Reflect.get(methods, property) ?? (property.startsWith("watch") ? () => () => undefined : undefined),
+  });
+  const holder = document.createElement("div");
+  document.body.append(holder);
+  const root = createRoot(holder);
+  act(() => root.render(<SceneView connection={connection} />));
+  mountedRoots.push(root);
+  const surface = () => document.querySelector<HTMLElement>("[data-scene-surface]");
+  const pointer = (target: Element | null, type: string, x: number, y: number) =>
+    act(async () => {
+      target?.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0, pointerId: 1 }));
+      await Promise.resolve();
+    });
+  return {
+    transactions,
+    selected,
+    surface,
+    pointer,
+    showTheGraph: (next: StreamGraph) => act(() => showTheGraph({ kind: "read", graph: next })),
+    showTheSelection: (next: StudioSelection) => act(() => showTheSelection(next)),
+    press: (key: string) => act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key }))),
+    settle: () => act(async () => await Promise.resolve()),
+    unmount: () => act(() => root.unmount()),
+  };
+}
+
+const liveSets = (transactions: { operations: readonly StreamGraphAction[]; mode: string }[]) =>
+  transactions.filter((each) => each.mode === "live").flatMap((each) => each.operations.map((operation) => (operation.operation === "set_node_input_value" ? [operation.input, operation.value] : [])));
+
+test("steers the Scene Render node's editor view live from its camera at the view's size, and lets go when closed", async () => {
+  const view = theSceneViewMounted(theGraph(null));
+  await view.settle();
+  expect(liveSets(view.transactions)).toEqual([
+    ["view_camera", orbitCameraTransform(FIRST_ORBIT_CAMERA)],
+    ["view_width", 400],
+    ["view_height", 300],
+  ]);
+  expect(view.transactions[0]?.operations[0]).toMatchObject({ stream: STREAM_ASSET, node: "draw-id" });
+  view.unmount();
+  await view.settle();
+  expect(liveSets(view.transactions).slice(3)).toEqual([
+    ["view_camera", null],
+    ["view_width", null],
+    ["view_height", null],
+  ]);
+});
+
+test("picks the prim under a press and selects it in the Scene node once the node reports the pick", async () => {
+  const view = theSceneViewMounted(theGraph(null));
+  await view.settle();
+  await view.pointer(view.surface(), "pointerdown", 120, 80);
+  await view.pointer(view.surface(), "pointerup", 121, 81);
+  expect(liveSets(view.transactions).at(-1)).toEqual(["pick_at", { x: 121, y: 81, z: 1 }]);
+  expect(view.selected).toEqual([]);
+  view.showTheGraph(theGraph({ request: 1, path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }));
+  expect(view.selected).toEqual([{ kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" }]);
+});
+
+test("orbits rather than picks when a press is dragged", async () => {
+  const view = theSceneViewMounted(theGraph(null));
+  await view.settle();
+  await view.pointer(view.surface(), "pointerdown", 120, 80);
+  await view.pointer(view.surface(), "pointermove", 160, 80);
+  await view.pointer(view.surface(), "pointerup", 160, 80);
+  await view.settle();
+  const cameras = liveSets(view.transactions).filter(([input]) => input === "view_camera");
+  expect(cameras.length).toBeGreaterThan(1);
+  expect(liveSets(view.transactions).some(([input]) => input === "pick_at")).toBe(false);
+});
+
+test("moves the picked prim with the Move gizmo, sending the drag as one commit of the Scene node's contents", async () => {
+  const picked: PickReported = { request: 1, path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
+  const view = theSceneViewMounted(theGraph(picked), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+  await view.settle();
+  expect(document.querySelector("[data-scene-gizmo]")).toBeNull();
+  view.press("w");
+  expect(document.querySelector("[data-scene-gizmo]")?.getAttribute("data-scene-gizmo")).toBe("move");
+  // 10 units off with a 90° view over 300 pixels, one unit at the pivot is 15 pixels.
+  await view.pointer(document.querySelector("[data-scene-gizmo-handle='X'] polyline"), "pointerdown", 260, 150);
+  await view.pointer(view.surface(), "pointermove", 290, 150);
+  await view.pointer(view.surface(), "pointerup", 290, 150);
+  const commits = view.transactions.filter((each) => each.mode === "commit");
+  expect(commits).toHaveLength(1);
+  const edit = commits[0]?.operations[0];
+  expect(edit).toMatchObject({
+    operation: "edit_node_contents",
+    stream: STREAM_ASSET,
+    node: "room-id",
+    edit: { path: "/World/Cube", properties: { translate: [expect.closeTo(2, 6), expect.closeTo(0, 6), expect.closeTo(0, 6)] } },
+  });
+});
+
+test("draws no gizmo on a prim selected elsewhere that the view hasn't picked", async () => {
+  const picked: PickReported = { request: 1, path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
+  const view = theSceneViewMounted(theGraph(picked), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Lamp" });
+  view.press("e");
+  expect(document.querySelector("[data-scene-gizmo]")).toBeNull();
+  view.showTheSelection({ kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+  expect(document.querySelector("[data-scene-gizmo]")?.getAttribute("data-scene-gizmo")).toBe("rotate");
+});
+
+test("says what to add while the stream has no node drawing an editor view", () => {
+  theSceneViewMounted(aStreamGraph([aGraphNode("room", { outputs: [aGraphPort("stage")] })], [], { asset: STREAM_ASSET }));
+  expect(document.querySelector("[data-scene-state]")?.getAttribute("data-scene-state")).toBe("no_editor_view");
+});

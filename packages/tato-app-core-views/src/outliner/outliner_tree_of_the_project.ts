@@ -18,6 +18,7 @@ import {
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { shownStudioTreeRows, studioTreeNodesMatching, type StudioTreeNode } from "../shared/node_type_listing_tree";
 import { nodeTitle } from "../shared/node_words";
+import { EDITOR_VIEW_ROW_KIND } from "../scene/editor_view_report";
 import { cardKindOf } from "../shared/node_card_kind";
 import { cardCollapsedEdits, deletedEdits, editedStreamGraphOf, nameOfTheNewSubgraph, selectionCollapsedEdits, selectionFramedEdits } from "../shared/stream_graph_edits";
 import { nodesTheSelectionHolds, nodesTheSelectionHoldsInTheStream, selectionOfTheNodes } from "../shared/nodes_of_the_selection";
@@ -209,14 +210,15 @@ function pathWithoutOuterSeparators(path: string): string {
 /**
  * The rows of what `node` holds, as it last reported it, in its own hierarchy: each row named by the last part of its path, under
  * the row whose path is its own less that part, every one closed until the person opens it. A row whose parent the node did not
- * report sits at the top, so nothing it holds is lost; a row of no name, or a second row of one path, is left out.
+ * report sits at the top, so nothing it holds is lost; a row of no name, or a second row of one path, is left out, as is the row
+ * of the editor view a node draws for a Scene view, which it holds only while the view is open.
  */
 function nodeContentsRows(stream: string, node: StreamGraphNode): OutlinerTreeNode[] {
   const roots: OutlinerTreeNode[] = [];
   const rowsByPath = new Map<string, OutlinerTreeNode>();
   for (const contentsRow of node.components.contents ?? []) {
     const path = pathWithoutOuterSeparators(contentsRow.path);
-    if (path === "" || rowsByPath.has(path)) continue;
+    if (path === "" || rowsByPath.has(path) || contentsRow.kind === EDITOR_VIEW_ROW_KIND) continue;
     const lastSeparator = path.lastIndexOf("/");
     const treeNode: OutlinerTreeNode = {
       row: { row_id: nodeContentsRowId(stream, node.name, `/${path}`), label: path.slice(lastSeparator + 1), icon: "node_contents_row" },

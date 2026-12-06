@@ -1,0 +1,57 @@
+import { aGraphNode } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
+import { expect, test } from "vitest";
+import { editorViewReportedBy, fieldOfViewDegreesOf, isOnTheView, pointInTheView, pointsTowardTheCamera, pointUnderThePointer, worldLengthOfAPixelAt } from "./editor_view_report";
+import { anEditorViewFrom } from "./editor_view_test_support";
+
+const LOOKING_DOWN_MINUS_Z = { target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 } as const;
+
+test("reads the EditorView row a Scene Render node reports, with the prim its latest pick found", () => {
+  const view = Array.from({ length: 16 }, (_, index) => index);
+  const node = aGraphNode("render", {
+    components: {
+      contents: [
+        { path: "/EditorView", kind: "EditorView", properties: { view, projection: view, width: 640, height: 360, picked: { request: 3, path: "/World/Cube", pivot: [1, 2, 3], axes: [[1, 0, 0], [0, 2, 0], [0, 0, 1]] } } },
+      ],
+    },
+  });
+  expect(editorViewReportedBy(node)).toEqual({ view, projection: view, width: 640, height: 360, picked: { request: 3, path: "/World/Cube", pivot: [1, 2, 3], axes: [[1, 0, 0], [0, 2, 0], [0, 0, 1]] } });
+});
+
+test("reads a pick that found nothing, and no report from a node reporting none or one of another form", () => {
+  const view = Array.from({ length: 16 }, () => 0);
+  const reportOf = (properties: Record<string, unknown>) => editorViewReportedBy(aGraphNode("render", { components: { contents: [{ path: "/EditorView", kind: "EditorView", properties }] } }));
+  expect(reportOf({ view, projection: view, width: 4, height: 4, picked: { request: 1, path: null, pivot: null, axes: null } })?.picked).toEqual({ request: 1, path: null, pivot: null, axes: null });
+  expect(reportOf({ view, projection: view.slice(1), width: 4, height: 4 })).toBeNull();
+  expect(reportOf({ view, projection: view, width: 0, height: 4 })).toBeNull();
+  expect(editorViewReportedBy(aGraphNode("render"))).toBeNull();
+});
+
+test("places a world point in the view's pixels, y down, and none behind the camera", () => {
+  const reported = anEditorViewFrom(LOOKING_DOWN_MINUS_Z, 800, 600, 90);
+  expect(pointInTheView(reported, [0, 0, 0])).toEqual({ x: 400, y: 300 });
+  const up = pointInTheView(reported, [0, 1, 0]);
+  const right = pointInTheView(reported, [1, 0, 0]);
+  expect(up?.x).toBeCloseTo(400, 9);
+  expect(up?.y).toBeCloseTo(270, 9);
+  expect(right?.x).toBeCloseTo(430, 9);
+  expect(pointInTheView(reported, [0, 0, 20])).toBeNull();
+});
+
+test("tells a direction toward the camera from one away, a pixel's length in the world, and the field of view", () => {
+  const reported = anEditorViewFrom(LOOKING_DOWN_MINUS_Z, 800, 600, 90);
+  expect(pointsTowardTheCamera(reported, [0, 0, 1])).toBe(true);
+  expect(pointsTowardTheCamera(reported, [0, 0, -1])).toBe(false);
+  // 10 units off with a 90° view, the view is 20 units tall across 600 pixels.
+  expect(worldLengthOfAPixelAt(reported, [0, 0, 0])).toBeCloseTo(20 / 600, 9);
+  expect(fieldOfViewDegreesOf(reported)).toBeCloseTo(90, 9);
+});
+
+test("finds the view's pixel under the pointer, the picture fitted whole and centred in its box", () => {
+  const box = { left: 100, top: 50, width: 400, height: 400 };
+  // An 800 by 400 view fits 400 by 200, centred 100 down the box.
+  expect(pointUnderThePointer(box, 800, 400, 300, 250)).toEqual({ x: 400, y: 200 });
+  const above = pointUnderThePointer(box, 800, 400, 300, 100);
+  expect(above).toEqual({ x: 400, y: -100 });
+  expect(above !== null && isOnTheView(above, 800, 400)).toBe(false);
+  expect(pointUnderThePointer({ ...box, width: 0 }, 800, 400, 0, 0)).toBeNull();
+});
