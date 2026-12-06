@@ -1,6 +1,6 @@
 import type { StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { expect, test } from "vitest";
-import { LiveInputValuesEndingWithViews } from "./live_input_values_ending_with_views";
+import { LiveInputValuesEndingWithViews, liveInputValuesOfTheWindow } from "./live_input_values_ending_with_views";
 
 const at = (input: string, value: number[] | null, stream = "s-uuid") => ({ operation: "set_node_input_value", stream, node: "draw-uuid", input, value }) as const;
 
@@ -64,4 +64,31 @@ test("hands an input a view sets back itself to the view that set it before, tho
   liveInputValues.hold(otherSceneView, "/set", [at("view_prim", [2])]);
   liveInputValues.hold(otherSceneView, "/set", [at("view_prim", null)]);
   expect(sent).toEqual([{ projectFolder: "/set", operations: [at("view_prim", [1])] }]);
+});
+
+test("the window sets its views' live values back straight through the backend as its page goes, past an undo still unanswered, for its open project alone", () => {
+  const sentToTheBackend: { operations: readonly StreamGraphAction[]; mode: string }[] = [];
+  const page = new EventTarget();
+  let openProjectFolder: string | null = "/set";
+  const liveInputValues = liveInputValuesOfTheWindow(
+    page,
+    {
+      transactInTheOpenProject: (operations, mode) => {
+        sentToTheBackend.push({ operations, mode });
+        return new Promise(() => undefined);
+      },
+    },
+    () => openProjectFolder,
+    // Every transaction in order waits on an undo that is never answered.
+    { transactInTheProject: () => new Promise(() => undefined) },
+  );
+  liveInputValues.hold({}, "/set", [at("view_camera", [1, 2, 3])]);
+  liveInputValues.hold({}, "/closed", [at("view_camera", [4], "c-uuid")]);
+  page.dispatchEvent(new Event("pagehide"));
+  expect(sentToTheBackend).toEqual([{ operations: [at("view_camera", null)], mode: "live" }]);
+
+  openProjectFolder = null;
+  liveInputValues.hold({}, "/set", [at("view_camera", [1, 2, 3])]);
+  page.dispatchEvent(new Event("pagehide"));
+  expect(sentToTheBackend).toHaveLength(1);
 });

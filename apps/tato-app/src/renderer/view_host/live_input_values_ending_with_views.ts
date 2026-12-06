@@ -1,4 +1,6 @@
 import type { StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { TatolabBackend } from "../backend/tatolab_backend";
+import type { ProjectTransactionsReadings } from "./project_transactions_readings";
 import type { StopWatching } from "./studio_view_contract";
 
 type InputValueSet = Extract<StreamGraphAction, { operation: "set_node_input_value" }>;
@@ -84,4 +86,21 @@ export class LiveInputValuesEndingWithViews {
       );
     }
   }
+}
+
+/**
+ * The window's live input values, sent in order with its other transactions while it shows, and set back straight through `backend` once `page` goes for
+ * good, past the wait on an unanswered undo, since a page going has no later turn to send in. The page owns the listener for its life.
+ */
+export function liveInputValuesOfTheWindow(
+  page: EventTarget,
+  backend: Pick<TatolabBackend, "transactInTheOpenProject">,
+  readTheOpenProjectFolder: () => string | null,
+  projectTransactions: Pick<ProjectTransactionsReadings, "transactInTheProject">,
+): LiveInputValuesEndingWithViews {
+  const liveInputValues = new LiveInputValuesEndingWithViews((projectFolder, operations) => void projectTransactions.transactInTheProject(projectFolder, operations, "live", null));
+  liveInputValues.setEveryOneBackWhenThePageGoes(page, (projectFolder, operations) => {
+    if (readTheOpenProjectFolder() === projectFolder) backend.transactInTheOpenProject(operations, "live", null).catch(() => {});
+  });
+  return liveInputValues;
 }
