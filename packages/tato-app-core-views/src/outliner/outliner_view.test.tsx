@@ -1,0 +1,102 @@
+import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import { aGraphNode, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
+import type { JsonValue, ListedStream, StreamGraph, StreamGraphNode, StreamGraphReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, expect, test, vi } from "vitest";
+import { OutlinerView } from "./outliner_view";
+
+Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+
+const PROJECT_FOLDER = "/w/room";
+const STREAM = "main-id";
+const mountedRoots: Root[] = [];
+
+afterEach(() => {
+  for (const root of mountedRoots.splice(0)) act(() => root.unmount());
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+});
+
+const LISTED: ListedStream = {
+  stream: STREAM,
+  display_name: "main",
+  location: { project_directory: PROJECT_FOLDER, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "streams/main.graph.json" },
+  state: "running",
+  node_count: 1,
+  failed_because: null,
+  capture_devices_whose_access_was_never_asked_for: [],
+  time_held: false,
+  condition: null,
+  action: null,
+  step: null,
+};
+
+const ROOM_PRIMS: StreamGraphNode["components"]["contents"] = [
+  { path: "/World", kind: "Xform", properties: {} },
+  { path: "/World/Lamp", kind: "Xform", properties: {} },
+  { path: "/World/Lamp/Bulb", kind: "Sphere", properties: {} },
+];
+
+function theGraph(): StreamGraph {
+  const room = aGraphNode("Room", { id: "room-id", type: "tatolab.scene:Scene", kind: "process", studio: { contract: 1, group: null } });
+  return aStreamGraph([{ ...room, components: { ...room.components, contents: ROOM_PRIMS } }], [], { stream: STREAM });
+}
+
+/** The Outliner mounted on a connection the test drives: its selection and graph, and the settings it remembers. */
+function theOutlinerMounted() {
+  const remembered: JsonValue[] = [];
+  let showTheSelection: (selection: StudioSelection) => void = () => undefined;
+  let showTheGraph: (reading: StreamGraphReading) => void = () => undefined;
+  const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
+    watchOpenProject: (listener: (reading: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: PROJECT_FOLDER, project: "p-uuid", name: "room" }, imports: [], imports_not_listed_because: null } }), () => undefined),
+    watchListedStreams: (listener: (reading: unknown) => void) => (listener({ kind: "listed", streams: [LISTED] }), () => undefined),
+    watchActiveStreamTab: (listener: (tab: unknown) => void) => (listener({ stream: STREAM, project_name: "room", display_name: "main" }), () => undefined),
+    watchStreamGraph: (_stream: string, listener: (reading: StreamGraphReading) => void) => {
+      showTheGraph = listener;
+      listener({ kind: "read", graph: theGraph() });
+      return () => undefined;
+    },
+    watchSelection: (listener: (selection: StudioSelection) => void) => {
+      showTheSelection = listener;
+      listener({ kind: "nothing" });
+      return () => undefined;
+    },
+    rememberSettings: (settings: JsonValue) => {
+      remembered.push(settings);
+      return Promise.resolve({ kind: "done" });
+    },
+  };
+  const connection: TatoAppViewConnection = new Proxy(Object.create(null), {
+    get: (_target, property: string): unknown => Reflect.get(methods, property) ?? (property.startsWith("watch") ? () => () => undefined : undefined),
+  });
+  const holder = document.createElement("div");
+  document.body.append(holder);
+  const root = createRoot(holder);
+  act(() => root.render(<OutlinerView connection={connection} />));
+  mountedRoots.push(root);
+  const row = (rowId: string) => document.querySelector<HTMLElement>(`[data-tree-row-id="${CSS.escape(rowId)}"]`);
+  return {
+    remembered,
+    row,
+    showTheSelection: (selection: StudioSelection) => act(() => showTheSelection(selection)),
+    showTheGraph: () => act(() => showTheGraph({ kind: "read", graph: theGraph() })),
+    toggle: (rowId: string) => act(() => row(rowId)?.querySelector<HTMLElement>("[data-tree-row-toggle]")?.click()),
+  };
+}
+
+test("opens the rows above a prim selected elsewhere, as by a pick in a Scene view, once, so the person may close them again", () => {
+  const outliner = theOutlinerMounted();
+  const bulb = "contents:main-id/Room/World/Lamp/Bulb";
+  expect(outliner.row("node:main-id/Room")?.getAttribute("aria-expanded")).toBe("false");
+  expect(outliner.row(bulb)).toBeNull();
+
+  outliner.showTheSelection({ kind: "node_contents_row", stream: STREAM, node: "Room", path: "/World/Lamp/Bulb" });
+  expect(outliner.row(bulb)?.getAttribute("aria-selected")).toBe("true");
+  expect(outliner.remembered).toEqual([{ row_expansion: { "node:main-id/Room": true, "contents:main-id/Room/World": true, "contents:main-id/Room/World/Lamp": true } }]);
+
+  outliner.toggle("node:main-id/Room");
+  outliner.showTheGraph();
+  expect(outliner.row("node:main-id/Room")?.getAttribute("aria-expanded")).toBe("false");
+  expect(outliner.remembered).toHaveLength(2);
+});

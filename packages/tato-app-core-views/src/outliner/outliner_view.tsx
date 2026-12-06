@@ -1,5 +1,5 @@
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { TreeView } from "@tatolab/tato-app-view-sdk/design_system/tree_view";
 import { SearchField } from "@tatolab/tato-app-view-sdk/design_system/search_field";
 import { StudioViewToolbarTools } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
@@ -24,6 +24,7 @@ import { useRowExpansionKeptInSettings } from "../shared/row_expansion_kept_in_s
 import { nodesTheSelectionHolds } from "../shared/nodes_of_the_selection";
 import { nameTheRenamedNodeTook } from "../shared/stream_graph_edits";
 import {
+  closedOutlinerRowIdsAbove,
   doesTheFilterListEveryNode,
   doTheNodesHideTheirPins,
   groupOfTheSelectedNodes,
@@ -85,7 +86,7 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
   const openProjectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
   const nodeTypesReading = useNodeTypesOfTheProject(connection, openProjectFolder);
   const settings = useViewReading(connection.watchSettings);
-  const [expansionChoices, toggleTheRow]: [OutlinerRowExpansionChoices, (rowId: string, expand: boolean) => void] = useRowExpansionKeptInSettings(connection.rememberSettings, settings);
+  const [expansionChoices, toggleTheRow, openTheRows] = useRowExpansionKeptInSettings(connection.rememberSettings, settings);
   const [askRefusal, showTheRefusalOf] = useRefusalOfTheLatestAsk();
   const { sendTheGesture, sendTheSuggestedEdit, refusalOfTheLatestEdit } = useStreamGraphEditsSentToTheRuntime(connection, openProject?.kind === "read" ? openProject.open_project.project.folder : null);
   const groupOfTheSelection = useMemo(() => groupOfTheSelectedNodes(selection, streamGraphs), [selection, streamGraphs]);
@@ -144,6 +145,16 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
         : [],
     [openProject, listedStreams, streamGraphs, activeStreamTab, expansionChoices, expansionChoicesWhileSearching, isSearching, searchWords, filter],
   );
+  // A row selected anywhere else, as a prim picked in a Scene view, opens the rows above it once, so it shows; the person may close them again.
+  const rowPickedLast = selection === null ? null : outlinerRowIdsOfTheSelection(selection).picked_last;
+  const rowShownLast = useRef<string | null>(null);
+  useEffect(() => {
+    if (rowPickedLast === null || rowPickedLast === rowShownLast.current || isSearching || openProject?.kind !== "read") return;
+    const closedRowsAbove = closedOutlinerRowIdsAbove(openProject.open_project, listedStreams ?? { kind: "not_listed", because: "" }, streamGraphs, activeStreamTab?.stream ?? null, expansionChoices, rowPickedLast);
+    if (closedRowsAbove === null) return;
+    rowShownLast.current = rowPickedLast;
+    if (closedRowsAbove.length > 0) openTheRows(closedRowsAbove);
+  }, [rowPickedLast, isSearching, openProject, listedStreams, streamGraphs, activeStreamTab, expansionChoices, openTheRows]);
   if (openProject === null) return null;
   if (openProject.kind === "none_open") return <WaitingState title="No project is open" explanation="Open or create one from the File menu." />;
   if (openProject.kind === "unreadable") return <WaitingState isFailure title={`${openProject.folder} can't be read`} explanation={openProject.refusal} />;

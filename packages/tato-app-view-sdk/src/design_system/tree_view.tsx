@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ChevronRight, Lock } from "lucide-react";
-import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { RightClickMenu } from "./menus";
 import { studioIconNamed, type StudioIconName } from "./support/studio_icons";
 import { MatchedWords } from "./matched_words";
@@ -206,6 +206,13 @@ export function TreeView({
     : rows.some((row) => row.row_id === selectedRowId)
       ? selectedRowId
       : (rows[0]?.row_id ?? null);
+
+  // The row selected scrolls into sight once it shows, as when a pick elsewhere selects a row the tree had scrolled past or opens the rows above it.
+  const isTheSelectedRowShown = rows.some((row) => row.row_id === selectedRowId);
+  useEffect(() => {
+    if (selectedRowId === null || !isTheSelectedRowShown) return;
+    treeElement.current?.querySelector<HTMLElement>(`[data-tree-row-id="${CSS.escape(selectedRowId)}"]`)?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedRowId, isTheSelectedRowShown]);
 
   const focusRow = (rowId: string) => {
     setFocusedRowId(rowId);

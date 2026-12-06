@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ListedStream, OpenProject, StreamCondition, StreamGraphNode, StreamGraphNodeKind, StreamGraphReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { aGraphNode, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
-import { doTheNodesHideTheirPins, groupOfTheSelectedNodes, nodesTheRowActsOn, outlinerNodeEdits, outlinerRowIdsOfTheSelection, outlinerTreeOfTheProject, selectionAfterTheOutlinerPick, streamsTheOutlinerShows, type OutlinerFilter } from "./outliner_tree_of_the_project";
+import { closedOutlinerRowIdsAbove, doTheNodesHideTheirPins, groupOfTheSelectedNodes, nodesTheRowActsOn, outlinerNodeEdits, outlinerRowIdsOfTheSelection, outlinerTreeOfTheProject, selectionAfterTheOutlinerPick, streamsTheOutlinerShows, type OutlinerFilter } from "./outliner_tree_of_the_project";
 
 const HALL_OF_LIGHT_PROJECT = "6f1c2a52-8f0e-4d55-9a57-1f1b8f6f0a11";
 
@@ -141,6 +141,16 @@ describe("what a node holds, under its row", () => {
     expect(tree(streams, scene(undefined), "lobby_wall-id")).toEqual(["lobby_wall expanded", "  Room · process leaf"]);
     expect(tree(streams, scene([{ path: "/EditorView", kind: "EditorView", properties: { width: 640 } }]), "lobby_wall-id")).toEqual(["lobby_wall expanded", "  Room · process leaf"]);
     expect(tree(streams, scene([]), "lobby_wall-id")).toEqual(["lobby_wall expanded", "  Room · process leaf"]);
+  });
+
+  it("names the closed rows above a prim, top first, which open to show it, and none while the node has not reported the prim", () => {
+    const listed = { kind: "listed", streams } as const;
+    const bulb = "contents:lobby_wall-id/Room/World/Lamp/Bulb";
+    expect(closedOutlinerRowIdsAbove(PROJECT, listed, scene(ROOM_PRIMS), "lobby_wall-id", {}, bulb)).toEqual(["node:lobby_wall-id/Room", "contents:lobby_wall-id/Room/World", "contents:lobby_wall-id/Room/World/Lamp"]);
+    expect(closedOutlinerRowIdsAbove(PROJECT, listed, scene(ROOM_PRIMS), "lobby_wall-id", { "node:lobby_wall-id/Room": true, "contents:lobby_wall-id/Room/World": true }, bulb)).toEqual(["contents:lobby_wall-id/Room/World/Lamp"]);
+    expect(closedOutlinerRowIdsAbove(PROJECT, listed, scene(ROOM_PRIMS), null, {}, "contents:lobby_wall-id/Room/World")).toEqual(["stream:lobby_wall-id", "node:lobby_wall-id/Room"]);
+    expect(closedOutlinerRowIdsAbove(PROJECT, listed, scene(ROOM_PRIMS), "lobby_wall-id", {}, "node:lobby_wall-id/Room")).toEqual([]);
+    expect(closedOutlinerRowIdsAbove(PROJECT, listed, scene(ROOM_PRIMS), "lobby_wall-id", {}, "contents:lobby_wall-id/Room/World/Sofa")).toBeNull();
   });
 
   it("is found by a search for a prim's name, with the rows above it open", () => {

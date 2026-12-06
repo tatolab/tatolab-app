@@ -52,6 +52,20 @@ export function shownStudioTreeRows<RowMeaning>(
 }
 
 /**
+ * The rows above the row `rowId` in `roots`, top first, that are closed, as `expansionChoices` or their default has it, so opening
+ * them shows it; `null` where no row of `roots` has that id.
+ */
+export function closedStudioTreeRowIdsAbove<RowMeaning>(roots: readonly StudioTreeNode<RowMeaning>[], expansionChoices: Readonly<Record<string, boolean>>, rowId: string): string[] | null {
+  for (const node of roots) {
+    if (node.row.row_id === rowId) return [];
+    const closedBelow = closedStudioTreeRowIdsAbove(node.children, expansionChoices, rowId);
+    if (closedBelow === null) continue;
+    return (expansionChoices[node.row.row_id] ?? node.isOpenByDefault) ? closedBelow : [node.row.row_id, ...closedBelow];
+  }
+  return null;
+}
+
+/**
  * The nodes of `roots` a search for `searchWords` keeps: each whose label, aside or words it is also found by match, ignoring case, with the rows
  * above it so it stays in its place, each kept row open and marked with the search; every node for a blank search.
  */
