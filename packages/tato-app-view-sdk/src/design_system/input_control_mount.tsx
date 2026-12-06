@@ -6,7 +6,7 @@ import type { NodeUiSurface } from "../node_ui/input_control_element";
 import { valueWords } from "../pin_model/value_words";
 import type { PinType } from "../pin_types";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
-import { createInputControlBinder, type InputControlBinder, type InputControlBinding, type InputControlShown, type InputValueBinding, type InputValueRelease } from "../pin_services/input_control_binding";
+import { createInputControlBinder, type InputControlBinder, type InputControlBinding, type InputControlShown, type InputControlValueSource, type InputValueBinding, type InputValueRelease } from "../pin_services/input_control_binding";
 import { createInputValues, type InputValues, type ShownValue } from "../pin_services/input_values";
 import { jsonTextOf, type InputValueComesFrom, type StreamInputValue, type StreamInputValuesReading } from "../studio_readings";
 import { newGestureIdempotencyKey, type TatoAppViewConnection } from "../tato_app_view_connection";
@@ -66,6 +66,8 @@ interface InputControlMountProps {
   className?: string;
   /** Attributes the control's host carries, as a canvas's mark for a card's inline controls; give a constant, since another object binds nothing again but draws the slot again. */
   hostAttributes?: Readonly<Record<`data-${string}`, string>>;
+  /** Where the control reads its value and sends each gesture in place of the store's value of `input`, as a property of what a node holds; give one that lasts as long as the slot, since the slot binds to the first it is given. */
+  valueSource?: InputControlValueSource;
 }
 
 /** The dashed amber outline round a slot that draws its control while a registration bearing on it is blocked; the binder sets the attribute, and the slot's `title` gives why. */
@@ -81,7 +83,7 @@ function keptByTheControl(keyEvent: KeyboardEvent): void {
  * drawn again while the bound control is not; the host binds through the frame's binder in a layout effect and never sees a
  * value: the binder sets each one on the element.
  */
-export function InputControlMount({ input, surface, readOnly, fallback, noControl = fallback, className, hostAttributes }: InputControlMountProps) {
+export function InputControlMount({ input, surface, readOnly, fallback, noControl = fallback, className, hostAttributes, valueSource }: InputControlMountProps) {
   const binder = useContext(InputControlBinderContext);
   const [shown, setShown] = useState<InputControlShown>("pending");
   const hasNoControl = binder === null || shown === "no_control";
@@ -89,7 +91,7 @@ export function InputControlMount({ input, surface, readOnly, fallback, noContro
   return (
     <>
       {hasNoControl ? noControl : shown === "pending" && fallback}
-      <InputControlHost binder={binder} input={input} surface={surface} readOnly={readOnly} isHidden={drawsTheFallback} shown={shown} whenShown={setShown} className={className} hostAttributes={hostAttributes} />
+      <InputControlHost binder={binder} input={input} surface={surface} readOnly={readOnly} isHidden={drawsTheFallback} shown={shown} whenShown={setShown} className={className} hostAttributes={hostAttributes} valueSource={valueSource} />
     </>
   );
 }
@@ -104,25 +106,26 @@ interface InputControlHostProps {
   whenShown: (shown: InputControlShown) => void;
   className: string | undefined;
   hostAttributes: Readonly<Record<`data-${string}`, string>> | undefined;
+  valueSource: InputControlValueSource | undefined;
 }
 
 /**
  * The element a control is bound in. It carries `nodrag nopan`, so a drag inside the control moves neither a card nor the
  * canvas, lets the wheel through, so the wheel still zooms the canvas, and stops `keydown` at itself.
  */
-const InputControlHost = memo(function InputControlHost({ binder, input, surface, readOnly, isHidden, shown, whenShown, className, hostAttributes }: InputControlHostProps) {
+const InputControlHost = memo(function InputControlHost({ binder, input, surface, readOnly, isHidden, shown, whenShown, className, hostAttributes, valueSource }: InputControlHostProps) {
   const hostElement = useRef<HTMLDivElement>(null);
   const binding = useRef<InputControlBinding | null>(null);
-  const latest = useRef({ input, surface, readOnly });
+  const latest = useRef({ input, surface, readOnly, valueSource });
   useLayoutEffect(() => {
-    latest.current = { input, surface, readOnly };
+    latest.current = { input, surface, readOnly, valueSource };
   });
   useLayoutEffect(() => {
     const host = hostElement.current;
     if (binder === null || host === null) return;
     host.addEventListener("keydown", keptByTheControl);
-    const { input: boundInput, surface: boundSurface, readOnly: isBoundReadOnly } = latest.current;
-    const bound = binder.bindInputControl(host, boundInput, { surface: boundSurface, read_only: isBoundReadOnly }, whenShown);
+    const { input: boundInput, surface: boundSurface, readOnly: isBoundReadOnly, valueSource: boundValueSource } = latest.current;
+    const bound = binder.bindInputControl(host, boundInput, { surface: boundSurface, read_only: isBoundReadOnly }, whenShown, boundValueSource);
     binding.current = bound;
     return () => {
       binding.current = null;

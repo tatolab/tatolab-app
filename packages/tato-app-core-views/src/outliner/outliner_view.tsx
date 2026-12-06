@@ -271,6 +271,7 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
               const meaning = meaningOfRow(rowId);
               if (meaning.kind === "stream") showTheRefusalOf("Didn't select:", connection.select({ kind: "stream", stream: meaning.stream, project_folder: meaning.project_folder }));
               if (meaning.kind === "node") showTheRefusalOf("Didn't select:", connection.select(selectionAfterTheOutlinerPick(selection ?? { kind: "nothing" }, meaning, pick, outlinerRows)));
+              if (meaning.kind === "node_contents_row") showTheRefusalOf("Didn't select:", connection.select({ kind: "node_contents_row", stream: meaning.stream, node: meaning.node, path: meaning.path }));
             }}
             onRowActivated={(rowId) => {
               const meaning = meaningOfRow(rowId);

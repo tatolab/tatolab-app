@@ -334,6 +334,18 @@ textarea::placeholder {
   color: var(--fg-3);
 }
 
+.number-part-name[data-axis="x"] {
+  color: var(--axis-x);
+}
+
+.number-part-name[data-axis="y"] {
+  color: var(--axis-y);
+}
+
+.number-part-name[data-axis="z"] {
+  color: var(--axis-z);
+}
+
 :host([data-surface="node"]) .number-parts {
   gap: 2px;
 }

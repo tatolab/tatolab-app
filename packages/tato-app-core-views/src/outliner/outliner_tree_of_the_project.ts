@@ -26,6 +26,8 @@ import { nodesTheSelectionHolds, nodesTheSelectionHoldsInTheStream, selectionOfT
 export type OutlinerRowMeaning =
   | { kind: "stream"; stream: string; display_name: string; project_name: string; project_folder: string }
   | { kind: "node"; stream: string; node: string; node_type: string; display_name: string; project_name: string; kind_look: NodeGraphCardKind["look"] }
+  /** A row of what a node holds, as a prim of a Scene, by its node's name and its path among the node's contents. */
+  | { kind: "node_contents_row"; stream: string; node: string; path: string }
   | { kind: "nothing_to_select" };
 
 /** A row of the outliner and what it stands for. */
@@ -70,6 +72,10 @@ export function outlinerRowIdsOfTheSelection(selection: StudioSelection): { pick
     case "nodes": {
       const pickedLastNode = selection.nodes.at(-1);
       return { picked_last: pickedLastNode === undefined ? null : nodeRowId(selection.stream, pickedLastNode), all: new Set(selection.nodes.map((node) => nodeRowId(selection.stream, node))) };
+    }
+    case "node_contents_row": {
+      const rowId = nodeContentsRowId(selection.stream, selection.node, selection.path);
+      return { picked_last: rowId, all: new Set([rowId]) };
     }
   }
 }
@@ -214,7 +220,7 @@ function nodeContentsRows(stream: string, node: StreamGraphNode): OutlinerTreeNo
     const lastSeparator = path.lastIndexOf("/");
     const treeNode: OutlinerTreeNode = {
       row: { row_id: nodeContentsRowId(stream, node.name, `/${path}`), label: path.slice(lastSeparator + 1), icon: "node_contents_row" },
-      meaning: { kind: "nothing_to_select" },
+      meaning: { kind: "node_contents_row", stream, node: node.name, path: `/${path}` },
       isOpenByDefault: false,
       children: [],
     };

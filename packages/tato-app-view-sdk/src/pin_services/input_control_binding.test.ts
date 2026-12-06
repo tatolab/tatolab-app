@@ -8,8 +8,8 @@ import type { ListedNodeUiElement, NodeUiElementsReading } from "../node_ui/node
 import { NO_PROJECT, listedElementOf } from "../node_ui/test_fixtures/node_ui_listing_fixtures.js";
 import type { GraphEditMode, JsonValue, StreamInputValuesReading } from "../studio_readings.js";
 import type { PinType } from "../pin_types.js";
-import { createInputControlBinder, BLOCKED_REGISTRATION_ATTRIBUTE, releaseOfAGestureOn, type InputControlShown } from "./input_control_binding.js";
-import { createInputValues } from "./input_values.js";
+import { createInputControlBinder, BLOCKED_REGISTRATION_ATTRIBUTE, releaseOfAGestureOn, type InputControlShown, type InputControlValueSource } from "./input_control_binding.js";
+import { createInputValues, type ShownValue } from "./input_values.js";
 
 const PROJECT = "/projects/demo";
 const STREAM_ASSET = "11111111-2222-3333-4444-555555555555";
@@ -62,7 +62,7 @@ function valuesRead(gain: JsonValue, comesFrom: "saved" | "default" | "live" = "
 }
 
 /** A binder over a store whose every write applies at once, with the listing, the loads and the flushes in the test's hands. */
-function binderUnderTest({ loading = { kind: "defined", tag: STAND_IN_TAG }, surface = "node", input = FLOAT_GAIN }: { loading?: NodeUiElementLoading; surface?: NodeUiSurface; input?: ControlledInput } = {}) {
+function binderUnderTest({ loading = { kind: "defined", tag: STAND_IN_TAG }, surface = "node", input = FLOAT_GAIN, valueSource }: { loading?: NodeUiElementLoading; surface?: NodeUiSurface; input?: ControlledInput; valueSource?: InputControlValueSource } = {}) {
   const sent: { value: unknown; mode: GraphEditMode }[] = [];
   const inputValues = createInputValues({
     transactInTheProject: (_projectFolder, operations, sending) => {
@@ -97,7 +97,7 @@ function binderUnderTest({ loading = { kind: "defined", tag: STAND_IN_TAG }, sur
   const host = document.createElement("div");
   document.body.append(host);
   const shown: InputControlShown[] = [];
-  const binding = binder.bindInputControl(host, input, { surface, read_only: false }, (each) => shown.push(each));
+  const binding = binder.bindInputControl(host, input, { surface, read_only: false }, (each) => shown.push(each), valueSource);
   const control = (): StandInFloatControl => {
     const element = host.firstElementChild;
     if (!(element instanceof StandInFloatControl)) throw new Error("the slot holds no control");
@@ -124,6 +124,37 @@ test("a slot holds nothing until the listing arrives, then the element the table
   expect(control.pinsHanded.map((pin) => [pin.declaration, pin.surface])).toEqual([[FLOAT_GAIN.declaration, "node"]]);
   expect(control.valuesHanded).toEqual([0.5]);
   expect([control.getAttribute("data-surface"), control.getAttribute("data-state")]).toEqual(["node", "editable"]);
+});
+
+test("a control bound to a surface's own value source shows its value, follows it, and sends each gesture to it and nothing to the store", async () => {
+  const gestures: string[] = [];
+  const listeners = new Set<(shown: ShownValue) => void>();
+  let shownBySource: ShownValue = { value: 2, comes_from: "saved" };
+  const valueSource: InputControlValueSource = {
+    shownValue: () => shownBySource,
+    watchValue: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    beginGesture: () => ({ move: (value) => gestures.push(`move ${String(value)}`), release: (value) => gestures.push(`release ${String(value)}`), cancel: () => gestures.push("cancel") }),
+  };
+  const slot = binderUnderTest({ valueSource });
+  slot.list([FLOAT_DEFAULT]);
+  await slot.settled();
+  const control = slot.control();
+  expect(control.valuesHanded).toEqual([2]);
+  shownBySource = { value: 3, comes_from: "saved" };
+  for (const listener of listeners) listener(shownBySource);
+  slot.flush();
+  expect(control.valuesHanded).toEqual([2, 3]);
+  control.dragTo(4);
+  control.release();
+  control.commitTyped(6);
+  await slot.settled();
+  expect(gestures).toEqual(["move 4", "release 4", "release 6"]);
+  expect(slot.sent).toEqual([]);
+  slot.binding.unbind();
+  expect(listeners.size).toBe(0);
 });
 
 test("a drag sends each move live and its release one commit, and a value that arrives mid-drag is not set on the control", async () => {

@@ -376,10 +376,10 @@ export class StudioWindowModel {
     this.publishStreamTabs({ tabs: tabs.map((tab) => ({ ...tab, display_name: displayNameListedFor(tab) })), active_stream });
   }
 
-  /** Select `selection`; in a studio window, a stream or nodes of it open the stream's tab, or show it where it is open. */
+  /** Select `selection`; in a studio window, a stream, nodes of it or a row a node of it holds open the stream's tab, or show it where it is open. */
   select(selection: StudioSelection): void {
     this.selection.publish(selection);
-    if (this.poppedOutView.readLatest() !== null || (selection.kind !== "stream" && selection.kind !== "node" && selection.kind !== "nodes")) return;
+    if (this.poppedOutView.readLatest() !== null || selection.kind === "nothing" || selection.kind === "project") return;
     if (this.openStreamTabs.readLatest().active_stream !== selection.stream) this.openStreamTabOfAListedStream(selection.stream);
   }
 
@@ -496,7 +496,7 @@ export class StudioWindowModel {
   /** Take away every tab of `stream`, which was deleted, open or left to reopen. */
   forgetTheTabsOfADeletedStream(stream: string): void {
     const selection = this.selection.readLatest();
-    if ((selection.kind === "stream" || selection.kind === "node" || selection.kind === "nodes") && selection.stream === stream) this.selection.publish({ kind: "nothing" });
+    if (selection.kind !== "nothing" && selection.kind !== "project" && selection.stream === stream) this.selection.publish({ kind: "nothing" });
     this.closedStreamTabs.publish(this.closedStreamTabs.readLatest().filter((tab) => tab.stream !== stream));
     this.takeTheStreamTabAway(stream);
   }

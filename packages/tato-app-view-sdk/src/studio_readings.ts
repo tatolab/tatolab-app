@@ -664,7 +664,9 @@ export type StudioSelection =
   /** One node of a stream, by name, at `level`: the path of subgraph node UUIDs from the stream's own level inward, its own level when absent. */
   | { kind: "node"; stream: string; node: string; level?: string[] | undefined }
   /** Two or more nodes of one level of a stream selected together, by name, the one picked last at the end. */
-  | { kind: "nodes"; stream: string; nodes: string[]; level?: string[] | undefined };
+  | { kind: "nodes"; stream: string; nodes: string[]; level?: string[] | undefined }
+  /** One row of what a node of a stream's own level holds, by the node's name and the row's `/`-separated path, such as a prim of a Scene at `/World/Chair`. */
+  | { kind: "node_contents_row"; stream: string; node: string; path: string };
 
 /** A stream a tab is open on: its id, and the project and words its tab is labelled with. */
 export type StreamTabAddress = { stream: string; project_name: string; display_name: string };

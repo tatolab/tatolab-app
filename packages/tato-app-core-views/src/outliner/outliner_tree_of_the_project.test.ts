@@ -146,9 +146,16 @@ describe("what a node holds, under its row", () => {
     expect(tree(streams, scene(ROOM_PRIMS), null, {}, "bulb")).toEqual(["lobby_wall expanded", "  Room · process expanded", "    World expanded", "      Lamp expanded", "        Bulb leaf"]);
   });
 
-  it("selects nothing when a prim's row is picked, and keeps the prim's rows under the node a filter lists", () => {
+  it("selects a prim by its node and path when its row is picked, shows that row selected, and keeps the prim's rows under the node a filter lists", () => {
     const rows = outlinerTreeOfTheProject(PROJECT, { kind: "listed", streams }, scene(ROOM_PRIMS), "lobby_wall-id", { "node:lobby_wall-id/Room": true });
-    expect(rows.filter(({ row }) => row.icon === "node_contents_row").map(({ meaning }) => meaning.kind)).toEqual(["nothing_to_select", "nothing_to_select"]);
+    expect(rows.filter(({ row }) => row.icon === "node_contents_row").map(({ meaning }) => meaning)).toEqual([
+      { kind: "node_contents_row", stream: "lobby_wall-id", node: "Room", path: "/World" },
+      { kind: "node_contents_row", stream: "lobby_wall-id", node: "Room", path: "/Looks" },
+    ]);
+    expect(outlinerRowIdsOfTheSelection({ kind: "node_contents_row", stream: "lobby_wall-id", node: "Room", path: "/World/Chair" })).toEqual({
+      picked_last: "contents:lobby_wall-id/Room/World/Chair",
+      all: new Set(["contents:lobby_wall-id/Room/World/Chair"]),
+    });
     expect(tree(streams, scene(ROOM_PRIMS), null, { "node:lobby_wall-id/Room": true }, "", { kinds: new Set(["process"]) })).toEqual([
       "lobby_wall expanded",
       "  Room · process expanded",
