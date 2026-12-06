@@ -212,6 +212,12 @@ export function gizmoDragMovedTo(reported: EditorViewReported, drag: GizmoDrag, 
   }
 }
 
+/** Whether the drag has changed the prim's pose from the one it began at. */
+export function hasTheDragChangedThePose(drag: GizmoDrag): boolean {
+  const before = drag.began_at.pose;
+  return (["translate", "rotate", "scale"] as const).some((part) => drag.pose[part].some((each, axis) => each !== before[part][axis]));
+}
+
 /** The pose part a drag of `tool` edits, by the name the Scene node edits it by, and its value now. */
 export function poseEditOfTheDrag(drag: GizmoDrag): { readonly name: "translate" | "rotate" | "scale"; readonly value: [number, number, number] } {
   const name = drag.tool === "move" ? "translate" : drag.tool;

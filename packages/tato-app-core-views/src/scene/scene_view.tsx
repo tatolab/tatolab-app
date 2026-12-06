@@ -11,6 +11,7 @@ import { primPropertyEdit } from "../properties/prim_properties_listed";
 import { CoreViewFrame } from "../shared/core_view_page";
 import { nodeTitle } from "../shared/node_words";
 import { RefusalOfTheLatestAskBar, useRefusalOfTheLatestAsk } from "../shared/refusal_of_the_latest_ask";
+import { isTypingIn } from "../shared/is_typing";
 import { streamPreparingWords } from "../shared/stream_preparing_words";
 import { EditorViewInputsSender } from "./editor_view_inputs_sender";
 import {
@@ -23,7 +24,7 @@ import {
   type PointInTheView,
 } from "./editor_view_report";
 import { FIRST_ORBIT_CAMERA, framedOn, orbitCameraTransform, orbited, panned, zoomed, type OrbitCamera } from "./orbit_camera";
-import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, poseEditOfTheDrag, primPoseOf, type GizmoAxis, type GizmoDrag, type GizmoHandleDrawn, type GizmoPlacement, type GizmoTool, type SceneTool } from "./scene_gizmo";
+import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, hasTheDragChangedThePose, poseEditOfTheDrag, primPoseOf, type GizmoAxis, type GizmoDrag, type GizmoHandleDrawn, type GizmoPlacement, type GizmoTool, type SceneTool } from "./scene_gizmo";
 import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, sceneViewSubjectOf } from "./scene_view_subject";
 
 /** Each tool of the toolbar, in its order, with its icon and the key that chooses it. */
@@ -74,9 +75,15 @@ function useTheEditorViewPicture(connection: TatoAppViewConnection, stream: stri
       { stream, node_id: nodeId, port: EDITOR_VIEW_OUTPUT },
       (event) => {
         if (event.kind === "image_frame" || event.kind === "image_pixels") pictureDrawn.drawOnTheNextAnimationFrame(event);
-        else if (event.kind === "ended") setEnded(event.because);
+        else if (event.kind === "ended") {
+          pictureDrawn.dropTheWaitingPicture();
+          setEnded(event.because);
+        }
       },
-      (because) => setEnded(because),
+      (because) => {
+        pictureDrawn.dropTheWaitingPicture();
+        setEnded(because);
+      },
     );
     return () => {
       stopWatching();
@@ -114,6 +121,7 @@ function GizmoHandles({ handles, tool, onPressed }: { handles: readonly GizmoHan
         return (
           <g key={axis} data-scene-gizmo-handle={AXIS_NAMES[axis]} style={{ stroke: AXIS_COLOURS[axis], fill: AXIS_COLOURS[axis] }} className="cursor-grab" onPointerDown={(event) => onPressed(axis, event)}>
             <polyline points={pointsText} fill="none" strokeWidth={14} strokeOpacity={0} vectorEffect="non-scaling-stroke" pointerEvents="stroke" />
+            <polyline points={pointsText} fill="none" stroke="var(--studio-viewer)" strokeOpacity={0.7} strokeWidth={4.5} vectorEffect="non-scaling-stroke" pointerEvents="none" />
             <polyline points={pointsText} fill="none" strokeWidth={2} vectorEffect="non-scaling-stroke" pointerEvents="none" />
             {tool !== "rotate" && end !== undefined && (tool === "move" ? <circle cx={end.x} cy={end.y} r={5} pointerEvents="all" /> : <rect x={end.x - 4.5} y={end.y - 4.5} width={9} height={9} pointerEvents="all" />)}
           </g>
@@ -152,25 +160,26 @@ function SceneSurface({
   const [press, setPress] = useState<PressUnderWay | null>(null);
   const [sendingRefusal, setSendingRefusal] = useState<string | null>(null);
   const [editRefusal, showTheRefusalOf] = useRefusalOfTheLatestAsk();
-  const pickRequests = useRef(0);
+  // Numbered from a start of this view's own, so a pick an earlier view or another Scene view sent isn't taken for this one's.
+  const pickRequests = useRef(Math.floor(Math.random() * 1_000_000));
   const [pickAwaited, setPickAwaited] = useState<number | null>(null);
   const { canvasRef, hasAPicture, ended } = useTheEditorViewPicture(connection, stream, renderer.id);
   const reported = editorViewReportedBy(renderer);
   const projectFolder = graphAddress.project_folder;
 
-  const sender = useMemo(
-    () =>
-      new EditorViewInputsSender(
-        graphAddress,
-        renderer.id,
-        (operations) => connection.transactInTheProject(projectFolder, operations, { mode: "live", idempotencyKey: null }).then(sendingWordsOf),
-        setSendingRefusal,
-      ),
-    [connection, graphAddress, projectFolder, renderer.id],
-  );
-  useEffect(() => () => sender.letGo(), [sender]);
+  const [sender, setSender] = useState<EditorViewInputsSender | null>(null);
   useEffect(() => {
-    if (size === null) return;
+    const steering = new EditorViewInputsSender(
+      graphAddress,
+      renderer.id,
+      (operations) => connection.transactInTheProject(projectFolder, operations, { mode: "live", idempotencyKey: null }).then(sendingWordsOf),
+      setSendingRefusal,
+    );
+    setSender(steering);
+    return () => steering.letGo();
+  }, [connection, graphAddress, projectFolder, renderer.id]);
+  useEffect(() => {
+    if (size === null || sender === null) return;
     sender.set({ [EDITOR_VIEW_INPUTS.camera]: orbitCameraTransform(camera), [EDITOR_VIEW_INPUTS.width]: size.width, [EDITOR_VIEW_INPUTS.height]: size.height });
   }, [sender, camera, size]);
 
@@ -189,7 +198,7 @@ function SceneSurface({
 
   useEffect(() => {
     const frameThePickedPrim = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== FRAME_KEY || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key.toLowerCase() !== FRAME_KEY || isTypingIn(event) || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
       if (placement !== null && picked !== null) setCamera((before) => framedOn(before, placement.pivot, sizeOfThePickedPrim(picked)));
     };
     window.addEventListener("keydown", frameThePickedPrim);
@@ -242,8 +251,8 @@ function SceneSurface({
     if (press === null || event.pointerId !== press.pointer_id) return;
     setPress(null);
     if (press.kind === "gizmo") {
+      if (selectedPath === null || !hasTheDragChangedThePose(press.drag)) return;
       const edit = poseEditOfTheDrag(press.drag);
-      if (selectedPath === null || JSON.stringify(press.drag.pose) === JSON.stringify(press.drag.began_at.pose)) return;
       const where = { project_folder: projectFolder, stream_asset: graphAddress.stream_asset, node_id: scene.id, path: selectedPath };
       showTheRefusalOf("Didn't edit:", connection.transactInTheProject(projectFolder, [primPropertyEdit(where, edit.name, edit.value)], { mode: "commit", idempotencyKey: newGestureIdempotencyKey() }).then(viewAskDoneOf));
       return;
@@ -253,7 +262,7 @@ function SceneSurface({
       if (pointer === null || !isOnTheView(pointer, reported.width, reported.height)) return;
       pickRequests.current += 1;
       setPickAwaited(pickRequests.current);
-      sender.set({ [EDITOR_VIEW_INPUTS.pick]: { x: pointer.x, y: pointer.y, z: pickRequests.current } });
+      sender?.set({ [EDITOR_VIEW_INPUTS.pick]: { x: pointer.x, y: pointer.y, z: pickRequests.current } });
     }
   };
 
@@ -264,9 +273,10 @@ function SceneSurface({
       <RefusalOfTheLatestAskBar refusal={editRefusal ?? (sendingRefusal === null ? null : { lead: "Can't steer the view:", because: sendingRefusal })} />
       <div
         ref={setSurface}
-        className="port-preview-surface relative min-h-0 flex-1 touch-none overflow-hidden select-none"
+        className={`port-preview-surface relative min-h-0 flex-1 touch-none overflow-hidden select-none${press?.kind === "gizmo" ? " cursor-grabbing" : ""}`}
         data-scene-surface={hasAPicture ? "picture" : "waiting"}
         data-scene-tool={tool}
+        data-scene-dragging={press?.kind === "gizmo" ? press.drag.tool : undefined}
         onPointerDown={pressThePicture}
         onPointerMove={moveThePointer}
         onPointerUp={releaseThePointer}
@@ -274,7 +284,7 @@ function SceneSurface({
         onWheel={zoomTheCamera}
         onContextMenu={(event) => event.preventDefault()}
       >
-        <canvas ref={canvasRef} aria-label={`The scene of ${nodeTitle(scene.name, scene.type)}`} className={hasAPicture ? "absolute inset-0 size-full object-contain" : "hidden"} data-scene-picture="" />
+        <canvas ref={canvasRef} role="img" aria-label={`The scene of ${nodeTitle(scene.name, scene.type)}`} className={hasAPicture ? "absolute inset-0 size-full object-contain" : "hidden"} data-scene-picture="" />
         {!hasAPicture && (
           <PortPlaceholder
             title={nodeTitle(renderer.name, renderer.type)}
@@ -390,7 +400,7 @@ export function SceneView({ connection }: { connection: TatoAppViewConnection })
   const [tool, setTool] = useState<SceneTool>("select");
   useEffect(() => {
     const chooseTheToolOfTheKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isTypingIn(event) || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
       const chosen = SCENE_TOOLS.find((each) => each.key === event.key.toUpperCase());
       if (chosen !== undefined) setTool(chosen.tool);
     };

@@ -139,9 +139,14 @@ test("picks the prim under a press and selects it in the Scene node once the nod
   await view.settle();
   await view.pointer(view.surface(), "pointerdown", 120, 80);
   await view.pointer(view.surface(), "pointerup", 121, 81);
-  expect(liveSets(view.transactions).at(-1)).toEqual(["pick_at", { x: 121, y: 81, z: 1 }]);
+  const [input, pick] = liveSets(view.transactions).at(-1) ?? [];
+  expect(input).toBe("pick_at");
+  expect(pick).toMatchObject({ x: 121, y: 81 });
+  const request = typeof pick === "object" && pick !== null && "z" in pick && typeof pick.z === "number" ? pick.z : Number.NaN;
+  // A pick reported under another number, as one an earlier view sent, selects nothing.
+  view.showTheGraph(theGraph({ request: request - 1, path: "/World/Lamp", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }));
   expect(view.selected).toEqual([]);
-  view.showTheGraph(theGraph({ request: 1, path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }));
+  view.showTheGraph(theGraph({ request, path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }));
   expect(view.selected).toEqual([{ kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" }]);
 });
 

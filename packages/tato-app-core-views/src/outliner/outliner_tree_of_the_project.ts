@@ -18,7 +18,7 @@ import {
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { shownStudioTreeRows, studioTreeNodesMatching, type StudioTreeNode } from "../shared/node_type_listing_tree";
 import { nodeTitle } from "../shared/node_words";
-import { EDITOR_VIEW_ROW_KIND } from "../scene/editor_view_report";
+import { EDITOR_VIEW_ROW_KIND } from "../shared/editor_view_row";
 import { cardKindOf } from "../shared/node_card_kind";
 import { cardCollapsedEdits, deletedEdits, editedStreamGraphOf, nameOfTheNewSubgraph, selectionCollapsedEdits, selectionFramedEdits } from "../shared/stream_graph_edits";
 import { nodesTheSelectionHolds, nodesTheSelectionHoldsInTheStream, selectionOfTheNodes } from "../shared/nodes_of_the_selection";

@@ -5,11 +5,9 @@
 // pivot and the world directions of its X, Y and Z, as the node finds them each frame.
 
 import type { StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { EDITOR_VIEW_ROW_KIND, EDITOR_VIEW_ROW_PATH } from "../shared/editor_view_row";
 import { lengthOf, vectorOfTheJson, type Vector } from "./vectors";
 
-/** The path and kind of the row a Scene Render node reports its editor view in. */
-export const EDITOR_VIEW_ROW_PATH = "/EditorView";
-export const EDITOR_VIEW_ROW_KIND = "EditorView";
 
 /** The prim the latest pick found, by the number its `pick_at` was sent with; `path` is `null` where the pick hit nothing. */
 export interface PickReported {
