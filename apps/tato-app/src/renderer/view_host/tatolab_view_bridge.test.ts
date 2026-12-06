@@ -375,6 +375,40 @@ describe("a view's connection to Studio, through the one bridge every view is se
     expect(graphTransactionsAsked[0]).toEqual({ projectFolder: "/set", operations: [addHoldFrame], mode: "commit", idempotencyKey: "gesture-1" });
   });
 
+  it("sets back each input value a view set live to end with it once it closes, though not one it set back itself, nor a live value it keeps", async () => {
+    const { connection, bridge, graphTransactionsAsked } = await connectedView(DJ_DECK_MANIFEST, {});
+    const at = (input: string, value: JsonValue | null) => ({ operation: "set_node_input_value", stream: "s-uuid", node: "draw-uuid", input, value }) as const;
+    const endingWithTheView = { mode: "live", idempotencyKey: null, endsWithTheView: true } as const;
+    await connection.transactInTheProject("/set", [at("view_camera", [1, 2, 3]), at("view_width", 640)], endingWithTheView);
+    await connection.transactInTheProject("/set", [at("view_width", 800)], endingWithTheView);
+    await connection.transactInTheProject("/set", [at("pick_at", { x: 1, y: 2, z: 3 })], endingWithTheView);
+    await connection.transactInTheProject("/set", [at("pick_at", null)], endingWithTheView);
+    await connection.transactInTheProject("/set", [at("gain", 0.5)], { mode: "live", idempotencyKey: null });
+    const askedBeforeClosing = graphTransactionsAsked.length;
+    bridge.close();
+    expect(graphTransactionsAsked.slice(askedBeforeClosing)).toEqual([{ projectFolder: "/set", operations: [at("view_camera", null), at("view_width", null)], mode: "live", idempotencyKey: null }]);
+  });
+
+  it("sets back an input value a view set live to end with it whose set is answered only after the view closed, though not a value set back the same way", async () => {
+    const { connection, bridge, hostServices, graphTransactionsAsked } = await connectedView(DJ_DECK_MANIFEST, {});
+    const transacting = hostServices.transactInTheProject;
+    const answersHeld: (() => void)[] = [];
+    hostServices.transactInTheProject = (...asked) => {
+      const answering = transacting(...asked);
+      return new Promise((resolve) => answersHeld.push(() => void answering.then(resolve)));
+    };
+    const at = (input: string, value: JsonValue | null) => ({ operation: "set_node_input_value", stream: "s-uuid", node: "draw-uuid", input, value }) as const;
+    const endingWithTheView = { mode: "live", idempotencyKey: null, endsWithTheView: true } as const;
+    void connection.transactInTheProject("/set", [at("view_camera", [1, 2, 3])], endingWithTheView);
+    void connection.transactInTheProject("/set", [at("pick_at", null)], endingWithTheView);
+    await messagesDelivered();
+    bridge.close();
+    const askedBeforeTheAnswers = graphTransactionsAsked.length;
+    for (const answer of answersHeld.splice(0)) answer();
+    await messagesDelivered();
+    expect(graphTransactionsAsked.slice(askedBeforeTheAnswers)).toEqual([{ projectFolder: "/set", operations: [at("view_camera", null)], mode: "live", idempotencyKey: null }]);
+  });
+
   it("carries an asset pick from the view asking to the asset picker answering it, and its end in words", async () => {
     const { connection, projectAssetPickHeld } = await connectedView(DJ_DECK_MANIFEST, {});
     const pick = { media: ["image"], chosen_now: null };

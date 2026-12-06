@@ -76,6 +76,7 @@ function studioViewTypeRegistry(): StudioViewTypeRegistry {
       ...coreViewTypeIn("properties"),
       ...coreViewTypeIn("history"),
       ...coreViewTypeIn("viewer"),
+      ...coreViewTypeIn("scene"),
       ...coreViewTypeIn("code"),
       ...coreViewTypeIn("files"),
       ...coreViewTypeIn("controls"),

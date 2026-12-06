@@ -89,6 +89,8 @@ export class TatolabViewBridge {
   /** Each setting a `node` view last set on its node, kept until its node is read holding that value, so a set made before then is judged against it. */
   private settingsSetAhead: { [settingName: string]: JsonValue } = {};
   private assetPicksOfTheViewHeld = 0;
+  /** Each input the view set live to end with it and has not set back, by its project and address, with the action setting it back, which closing the view sends. */
+  private readonly liveInputValuesEndingWithTheView = new Map<string, { projectFolder: string; settingBack: StreamGraphAction }>();
 
   private readonly onMessageFromTheView = (event: MessageEvent<unknown>): void => {
     const sentPayload: unknown = typeof event.data === "object" && event.data !== null && "payload" in event.data ? event.data.payload : null;
@@ -148,7 +150,7 @@ export class TatolabViewBridge {
     this.viewNode = viewNode;
   }
 
-  /** Stop every watch, port viewer and language server the view holds, and close its port. */
+  /** Stop every watch, port viewer and language server the view holds, set back each input value it set live to end with it, and close its port. */
   close(): void {
     if (this.isClosed) return;
     this.isClosed = true;
@@ -159,8 +161,30 @@ export class TatolabViewBridge {
     this.inputWatchesByWatchId.clear();
     for (const pythonLanguageServer of this.pythonLanguageServersByWatchId.values()) pythonLanguageServer.close();
     this.pythonLanguageServersByWatchId.clear();
+    this.setTheLiveInputValuesBack([...this.liveInputValuesEndingWithTheView.values()]);
+    this.liveInputValuesEndingWithTheView.clear();
     this.port.removeEventListener("message", this.onMessageFromTheView);
     this.port.close();
+  }
+
+  /** Notes each input value `operations`, applied live in `projectFolder`, set, so closing the view sets it back; once it is closed, sets it back at once. */
+  private noteTheLiveInputValuesEndingWithTheView(projectFolder: string, operations: readonly StreamGraphAction[]): void {
+    for (const operation of operations) {
+      if (operation.operation !== "set_node_input_value") continue;
+      const settingBack: StreamGraphAction = { ...operation, value: null };
+      const key = JSON.stringify([projectFolder, operation.stream, operation.level ?? [], operation.node, operation.input, operation.member ?? null]);
+      if (operation.value === null) this.liveInputValuesEndingWithTheView.delete(key);
+      else if (this.isClosed) this.setTheLiveInputValuesBack([{ projectFolder, settingBack }]);
+      else this.liveInputValuesEndingWithTheView.set(key, { projectFolder, settingBack });
+    }
+  }
+
+  /** Sets each of `inputs` back to its saved value, live, in one transaction per project. */
+  private setTheLiveInputValuesBack(inputs: readonly { projectFolder: string; settingBack: StreamGraphAction }[]): void {
+    for (const projectFolder of new Set(inputs.map((input) => input.projectFolder))) {
+      const settingBack = inputs.filter((input) => input.projectFolder === projectFolder).map((input) => input.settingBack);
+      void this.hostServices.transactInTheProject(projectFolder, settingBack, "live", null);
+    }
   }
 
   private send(message: MessageFromStudio, transfer: Transferable[] = []): void {
@@ -490,6 +514,7 @@ export class TatolabViewBridge {
       }
       case "transact_in_the_project": {
         const applying = await this.hostServices.transactInTheProject(ask.project_folder, ask.operations, ask.mode, ask.idempotency_key);
+        if (applying.kind === "applied" && ask.mode === "live" && ask.ends_with_the_view) this.noteTheLiveInputValuesEndingWithTheView(ask.project_folder, ask.operations);
         if (applying.kind === "applied") return { kind: "project_graph_transaction_applied", transaction: applying.transaction };
         if (applying.kind === "refused") return { kind: "project_action_refused", refusal: applying.refusal };
         return { kind: "refused", because: applying.because };

@@ -7,6 +7,7 @@ import libraryManifestText from "./library/tatolab_view.json?raw";
 import propertiesManifestText from "./properties/tatolab_view.json?raw";
 import streamGraphManifestText from "./stream_graph/tatolab_view.json?raw";
 import viewerManifestText from "./viewer/tatolab_view.json?raw";
+import sceneManifestText from "./scene/tatolab_view.json?raw";
 import historyManifestText from "./history/tatolab_view.json?raw";
 import codeManifestText from "./code/tatolab_view.json?raw";
 import filesManifestText from "./files/tatolab_view.json?raw";
@@ -27,6 +28,7 @@ export const CORE_VIEWS: readonly CoreView[] = [
   { folder: "properties", manifest_text: propertiesManifestText },
   { folder: "history", manifest_text: historyManifestText },
   { folder: "viewer", manifest_text: viewerManifestText },
+  { folder: "scene", manifest_text: sceneManifestText },
   { folder: "code", manifest_text: codeManifestText },
   { folder: "files", manifest_text: filesManifestText },
   { folder: "controls", manifest_text: controlsManifestText },

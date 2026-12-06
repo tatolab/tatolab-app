@@ -78,6 +78,7 @@ export const viewAskSchema = schemaOfThePublicType<ViewAsk>()(
       operations: Schema.mutable(Schema.Array(contractValue("StreamGraphAction"))).check(Schema.isNonEmpty()),
       mode: contractValue("GraphEditMode"),
       idempotency_key: Schema.NullOr(Schema.String),
+      ends_with_the_view: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
     }),
     Schema.Struct({ kind: Schema.Literal("check_link_candidates"), project_folder: Schema.String, request: contractValue("CheckLinkCandidatesRequest") }),
     Schema.Struct({ kind: Schema.Literal("read_the_person_editing") }),

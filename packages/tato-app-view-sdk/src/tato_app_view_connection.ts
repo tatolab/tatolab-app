@@ -69,10 +69,16 @@ export type WhenStudioRefuses = (because: string) => void;
 /** What a view sends on an output: JSON, as the output's family takes it. A panel writes Array, Channels and Records outputs, never Image or Packets. */
 export type ViewOutputPayload = JsonValue;
 
-/** How a graph transaction is sent: kept or live, and the key of the person's gesture it belongs to, `null` for none. */
+/**
+ * How a graph transaction is sent: kept or live, and the key of the person's gesture it belongs to, `null` for none. With
+ * `endsWithTheView`, each input value it sets live is the view's to steer only while it is open: Studio sets each back to its saved
+ * value when the view closes, as a view going away sends nothing more itself; a commit, and any action but setting an input's value,
+ * pays it no heed.
+ */
 export interface GraphTransactionSending {
-  mode: GraphEditMode;
-  idempotencyKey: string | null;
+  readonly mode: GraphEditMode;
+  readonly idempotencyKey: string | null;
+  readonly endsWithTheView?: boolean;
 }
 
 /** A new idempotency key for one gesture of the person's: its live edits may share it, its one committed transaction is sent under it, and a retry of that commit answers the first. */
@@ -361,7 +367,7 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
       undoInTheProject: (projectFolder, author) => ask({ kind: "undo_in_the_project", project_folder: projectFolder, author }).then(transactionApplyingOf),
       redoInTheProject: (projectFolder, author) => ask({ kind: "redo_in_the_project", project_folder: projectFolder, author }).then(transactionApplyingOf),
       transactInTheProject: (projectFolder, operations, sending) =>
-        ask({ kind: "transact_in_the_project", project_folder: projectFolder, operations: [...operations], mode: sending.mode, idempotency_key: sending.idempotencyKey }).then(graphTransactionApplyingOf),
+        ask({ kind: "transact_in_the_project", project_folder: projectFolder, operations: [...operations], mode: sending.mode, idempotency_key: sending.idempotencyKey, ends_with_the_view: sending.endsWithTheView ?? false }).then(graphTransactionApplyingOf),
       checkLinkCandidates: (projectFolder, request) =>
         ask({ kind: "check_link_candidates", project_folder: projectFolder, request }).then((answer): LinkCandidatesChecking => {
           if (answer.kind === "link_candidates_checked") return { kind: "checked", result: answer.result };
