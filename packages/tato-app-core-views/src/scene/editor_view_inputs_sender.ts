@@ -3,11 +3,12 @@
 // inputs changed since the one before, so a drag of the camera sends its latest place and skips the ones it
 // passed through while a send was under way. A refused send is sent again a moment later, so a stream
 // reloading or a runtime starting doesn't leave the view without a camera. Letting go sets every input it set back to its saved value, so
-// the node stops drawing the editor view once no Scene view steers it.
+// the node stops drawing the editor view once no Scene view steers it. An input it set that reads its saved value again, as a Scene
+// view on the same stream in another window letting go leaves it, is sent again, so this view keeps drawing.
 
 import { setNodeInputValueAction } from "@tatolab/tato-app-view-sdk/pin_model/input_value_actions";
 import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
-import type { JsonValue, StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { JsonValue, StreamGraphAction, StreamInputValuesReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** Sends `operations` live as one transaction; the refusal's words, or `null` once applied. */
 export type SendLive = (operations: readonly StreamGraphAction[]) => Promise<string | null>;
@@ -40,6 +41,21 @@ export class EditorViewInputsSender {
       // An input this never set already reads its saved value, so setting it back sends nothing.
       if (value === null && !this.#sent.has(input)) this.#wanted.delete(input);
       else this.#wanted.set(input, value);
+    }
+    this.#sendWhatChanged();
+  }
+
+  /**
+   * Sends again, with the next send, each input this set to a value that `reading` of the stream's input values says reads anything but a live
+   * value now. Another view's live value is left to stand, so two views steering the node don't send theirs back and forth.
+   */
+  takeTheInputValues(reading: StreamInputValuesReading): void {
+    if (this.#isLetGo || reading.stream_asset !== this.#graph.stream_asset) return;
+    const level = JSON.stringify(this.#graph.level);
+    for (const read of reading.kind === "values" ? reading.values : [reading.change]) {
+      if (read.node_id !== this.#nodeId || read.member !== null || read.value_read.comes_from === "live" || JSON.stringify(read.level) !== level) continue;
+      const sent = this.#sent.get(read.input);
+      if (sent !== undefined && sent !== "null") this.#sent.delete(read.input);
     }
     this.#sendWhatChanged();
   }

@@ -195,9 +195,13 @@ function SceneSurface({
       setSendingRefusal,
     );
     setSender(steering);
+    const stopWatching = connection.watchStreamInputValues(stream, (reading) => steering.takeTheInputValues(reading));
     // Studio sets the inputs back once the view closes; this lets go of a node the view stops steering while it stays open.
-    return () => steering.letGo();
-  }, [connection, graphAddress, projectFolder, renderer.id]);
+    return () => {
+      stopWatching();
+      steering.letGo();
+    };
+  }, [connection, stream, graphAddress, projectFolder, renderer.id]);
   useEffect(() => {
     if (size === null || sender === null) return;
     sender.set({ [EDITOR_VIEW_INPUTS.camera]: orbitCameraTransform(camera), [EDITOR_VIEW_INPUTS.width]: size.width, [EDITOR_VIEW_INPUTS.height]: size.height });

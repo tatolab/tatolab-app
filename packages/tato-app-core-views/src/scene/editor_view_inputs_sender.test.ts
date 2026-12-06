@@ -73,3 +73,30 @@ test("lets go by setting every input it set back to its saved value at once, and
   await answerTheNext();
   expect(sent).toEqual([[set("view_camera", [1]), set("pick_at", { x: 1, y: 2, z: 1 })], setBack, setBack]);
 });
+
+const read = (input: string, value: unknown, comesFrom: "live" | "saved" | "default", node = "draw-id") => ({ level: [], node_id: node, input, member: null, value_read: { value, comes_from: comesFrom } }) as const;
+
+test("sends an input it set again once it reads its saved value, as another window's view letting go leaves it, though not one another view set live", async () => {
+  const { sender, sent, answerTheNext } = aSenderRecordingItsSends();
+  sender.set({ view_camera: [1], view_width: 640, view_prim: null });
+  await answerTheNext();
+  expect(sent).toEqual([[set("view_camera", [1]), set("view_width", 640)]]);
+
+  sender.takeTheInputValues({ kind: "changed", stream_asset: GRAPH.stream_asset, change: read("view_camera", [9], "live") });
+  sender.takeTheInputValues({ kind: "changed", stream_asset: "streams/other.graph.json", change: read("view_camera", null, "saved") });
+  sender.takeTheInputValues({ kind: "changed", stream_asset: GRAPH.stream_asset, change: read("view_camera", null, "saved", "other-id") });
+  expect(sent).toHaveLength(1);
+
+  sender.takeTheInputValues({
+    kind: "values",
+    stream_asset: GRAPH.stream_asset,
+    values: [read("view_camera", null, "saved"), read("view_width", 1280, "default"), read("view_prim", null, "saved"), read("view_height", null, "saved")],
+  });
+  expect(sent[1]).toEqual([set("view_camera", [1]), set("view_width", 640)]);
+  await answerTheNext();
+  expect(sent).toHaveLength(2);
+
+  sender.letGo();
+  sender.takeTheInputValues({ kind: "changed", stream_asset: GRAPH.stream_asset, change: read("view_camera", null, "saved") });
+  expect(sent).toHaveLength(3);
+});
