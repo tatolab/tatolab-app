@@ -3,8 +3,9 @@
 // each with the value the node reports and the link that drives it, if any. A Scene drives the USD
 // attribute an element of its `prim_inputs` names on the prim, with the number a link feeds the element:
 // a pose part through its transform op, as `xformOp:translate`, whose value the pose reports as it
-// composes; any other attribute is reported as a property of its own name, unless the prim already
-// reports a property of that name, which the wire then does not drive. A property's value goes to and
+// composes; any other attribute is reported as a property of its own name. A wire naming a material
+// input the prim reports authors an attribute of that name beside the material, which its row can't tell
+// apart from the input, so the input's row is marked as driven. A property's value goes to and
 // from a control in the form of the pin type that draws it, and back to the node as the edit
 // `edit_node_contents` takes.
 
@@ -31,7 +32,10 @@ export interface PrimPropertyListed {
   readonly words: string;
   readonly section: PrimPropertySection;
   readonly value: PrimPropertyValue;
-  /** The input of the node's `prim_inputs` element whose link drives the property, with what feeds it; `null` where none does. */
+  /**
+   * The input of the node's `prim_inputs` element that drives the property, with the links feeding it; none where the number
+   * typed on the input drives it; `null` where no element drives it.
+   */
   readonly wire: { readonly input: string; readonly driven_by: readonly LinkedEndOfAPort[] } | null;
 }
 
@@ -66,16 +70,22 @@ function primPropertyValueOf(name: string, value: unknown): PrimPropertyValue {
   return { kind: "unreadable", words: JSON.stringify(value) ?? String(value) };
 }
 
-/** Each attribute each element of `node`'s `prim_inputs` drives, by its prim's path and the attribute's name as the element names it, with the element's number input; an element a link feeds the number of alone drives one. */
+/**
+ * Each attribute each element of `node`'s `prim_inputs` drives, by its prim's path and the attribute's name as the element
+ * names it, with the element's number input: as the Scene drives it, an element whose number has a value, linked or typed.
+ */
 function propertiesTheWiresDrive(graph: Pick<StreamGraph, "nodes" | "links">, node: StreamGraphNode): Map<string, { input: string; driven_by: LinkedEndOfAPort[] }> {
-  const elements = new Map<number, { prim?: unknown; attribute?: unknown; number_input?: string }>();
+  const elements = new Map<number, { prim?: unknown; attribute?: unknown; number_input?: string; number_typed?: unknown }>();
   for (const port of node.ports.inputs) {
     const slot = port.pin_group_slot;
     if (slot === null || slot === undefined || slot.group !== PRIM_INPUTS_GROUP) continue;
     const element = elements.get(slot.slot) ?? {};
     if (slot.pin === "prim") element.prim = port.value;
     else if (slot.pin === "attribute") element.attribute = port.value;
-    else if (slot.pin === "value") element.number_input = port.name;
+    else if (slot.pin === "value") {
+      element.number_input = port.name;
+      element.number_typed = port.value_comes_from === "wire" ? null : port.value;
+    }
     elements.set(slot.slot, element);
   }
   const driven = new Map<string, { input: string; driven_by: LinkedEndOfAPort[] }>();
@@ -83,7 +93,7 @@ function propertiesTheWiresDrive(graph: Pick<StreamGraph, "nodes" | "links">, no
     if (typeof element.prim !== "string" || typeof element.attribute !== "string" || element.number_input === undefined) continue;
     const drivenBy = linkedEndsOfThePort(graph, node, "input", element.number_input);
     // A later element driving the same attribute wins, as the Scene drives it.
-    if (drivenBy.length > 0) driven.set(primPropertyKey(element.prim, element.attribute), { input: element.number_input, driven_by: drivenBy });
+    if (drivenBy.length > 0 || isAFiniteNumber(element.number_typed)) driven.set(primPropertyKey(element.prim, element.attribute), { input: element.number_input, driven_by: drivenBy });
   }
   return driven;
 }

@@ -73,6 +73,22 @@ describe("a prim's properties", () => {
     expect(listed.find(({ name }) => name === "rotate")?.wire?.driven_by.map(({ node, port }) => `${node.name}.${port}`)).toEqual(["Lfo.value"]);
   });
 
+  it("names the input whose typed number drives a pose part, with no link, as the Scene drives an element whose number has a value", () => {
+    const typed = aGraphNode("Room", {
+      id: "id-room",
+      type: "tatolab.scene:Scene",
+      kind: "process",
+      inputs: [
+        aGraphPort("prim_inputs_0_prim", { value: "/World/Talent", value_comes_from: "saved", pin_group_slot: { group: "prim_inputs", slot: 0, pin: "prim" } }),
+        aGraphPort("prim_inputs_0_attribute", { value: "xformOp:rotateXYZ", value_comes_from: "saved", pin_group_slot: { group: "prim_inputs", slot: 0, pin: "attribute" } }),
+        aGraphPort("prim_inputs_0_value", { value: 30, value_comes_from: "saved", pin_group_slot: { group: "prim_inputs", slot: 0, pin: "value" } }),
+      ],
+      components: { state: "Running", contents: CONTENTS },
+    });
+    const rotation = primPropertiesListed({ nodes: [typed], links: [] }, typed, "/World/Talent").find(({ name }) => name === "rotate");
+    expect(rotation?.wire).toEqual({ input: "prim_inputs_0_value", driven_by: [] });
+  });
+
   it("leaves Position editable where a wire names translate, an attribute the pose doesn't read, and drives nothing where no link feeds the element", () => {
     const position = (links: typeof WIRED) => primPropertiesListed({ nodes: [scene, lfo], links }, scene, "/World/Talent").find(({ name }) => name === "translate");
     expect(position(WIRED)?.wire).toBeNull();

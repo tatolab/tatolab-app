@@ -73,8 +73,9 @@ function PrimPropertyControl({ listed, input, commit, fallback }: { listed: Prim
 
 /**
  * One property of the prim as a row of the panel's columns, as a node's input is: its control in a pill, a ▲▼ field for each
- * number; or, where a link drives it, the striped pill with its live value and the link mark naming what drives it; or, for a
- * value no control edits, as a texture's file, its words.
+ * number; or, where a link drives it, the striped pill with its live value and the link mark naming what drives it; where the
+ * number set on an element of the node's `prim_inputs` drives it, its value and the input, with no control, since an edit
+ * would sit under the value driven; or, for a value no control edits, as a texture's file, its words.
  */
 function PrimPropertyRow({ listed, rows }: { listed: PrimPropertyListed; rows: PropertyRowsOfThePrim }) {
   const { connection, stream, node, path, editedAt, graphEdits, searchWords } = rows;
@@ -118,7 +119,17 @@ function PrimPropertyRow({ listed, rows }: { listed: PrimPropertyListed; rows: P
             })
       }
       wireCarries={words}
-      unlinkedValue={input === null ? words : <PrimPropertyControl listed={listed} input={input} commit={commit} fallback={words} />}
+      unlinkedValue={
+        wire !== null ? (
+          <span className="min-w-0 truncate text-xs text-fg-3" title={`Driven by the number set on ${nodeTitle(node.name, node.type)} › ${wire.input}`} data-properties-prim-driven-by-a-number={listed.name}>
+            {valueWords} · set on {wire.input}
+          </span>
+        ) : input === null ? (
+          words
+        ) : (
+          <PrimPropertyControl listed={listed} input={input} commit={commit} fallback={words} />
+        )
+      }
     />
   );
 }
