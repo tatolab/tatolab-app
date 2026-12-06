@@ -101,3 +101,38 @@ test("sends an input it set again once it reads its saved value, as another wind
   sender.takeTheInputValues({ kind: "changed", stream_asset: GRAPH.stream_asset, change: read("view_camera", null, "saved") });
   expect(sent).toHaveLength(3);
 });
+
+test("two Scene views in two windows on one node: closing either leaves the other's values standing, and closing the last sets them back", async () => {
+  // The runtime's live values, each one told to both views as it changes, as every window's input values reading tells it.
+  const live = new Map<string, unknown>();
+  const views: EditorViewInputsSender[] = [];
+  const sendLive = async (operations: readonly StreamGraphAction[]) => {
+    await Promise.resolve();
+    for (const operation of operations) {
+      if (operation.operation !== "set_node_input_value") continue;
+      if (operation.value === null) live.delete(operation.input);
+      else live.set(operation.input, operation.value);
+      const change = read(operation.input, operation.value, operation.value === null ? "saved" : "live");
+      for (const view of views) view.takeTheInputValues({ kind: "changed", stream_asset: GRAPH.stream_asset, change });
+    }
+    return null;
+  };
+  const settle = async () => {
+    for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
+  };
+  const studioWindowView = new EditorViewInputsSender(GRAPH, "draw-id", sendLive, () => undefined);
+  const poppedOutView = new EditorViewInputsSender(GRAPH, "draw-id", sendLive, () => undefined);
+  views.push(studioWindowView, poppedOutView);
+  studioWindowView.set({ view_camera: [1], view_width: 640 });
+  await settle();
+  poppedOutView.set({ view_camera: [2], view_width: 320 });
+  await settle();
+
+  poppedOutView.letGo();
+  await settle();
+  expect(Object.fromEntries(live)).toEqual({ view_camera: [1], view_width: 640 });
+
+  studioWindowView.letGo();
+  await settle();
+  expect(live.size).toBe(0);
+});
