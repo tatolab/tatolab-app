@@ -1,6 +1,6 @@
 // The outliner's tree, derived from what the view is handed: the streams the runtime lists from the open
 // project's folder, and each one's graph as the runtime renders it, its groups holding the nodes that name
-// them as their `studio.group`. Each row is a name and a mark of what it is, as Blender's and Unreal's outliners draw them: no state, problem, count or type beside it.
+// them as their `studio.group`, and each node what it holds, such as a scene's prims, under its own row. Each row is a name and a mark of what it is, as Blender's and Unreal's outliners draw them: no state, problem, count or type beside it.
 
 import type { TreeRowPick, TreeViewRow } from "@tatolab/tato-app-view-sdk/design_system/tree_view";
 import type { NodeGraphCardKind } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
@@ -50,6 +50,11 @@ function streamRowId(stream: string): string {
 /** The id of the outliner's row for the node named `node` of the stream `stream`. */
 function nodeRowId(stream: string, node: string): string {
   return `node:${stream}/${node}`;
+}
+
+/** The id of the outliner's row for what the node named `node` of the stream `stream` holds at `path`, such as a prim at `/World/Chair`. */
+function nodeContentsRowId(stream: string, node: string, path: string): string {
+  return `contents:${stream}/${node}${path}`;
 }
 
 /** The rows that stand for `selection`: the one picked last, and every one selected with it. */
@@ -190,6 +195,36 @@ function leafNode(row: OutlinerTreeNode["row"]): OutlinerTreeNode {
   return { row, meaning: { kind: "nothing_to_select" }, isOpenByDefault: false, children: [] };
 }
 
+/** `path` without the separators it starts or ends with, so `/World/Chair/` and `/World/Chair` are one place. */
+function pathWithoutOuterSeparators(path: string): string {
+  return path.replace(/^\/+|\/+$/g, "");
+}
+
+/**
+ * The rows of what `node` holds, as it last reported it, in its own hierarchy: each row named by the last part of its path, under
+ * the row whose path is its own less that part, every one closed until the person opens it. A row whose parent the node did not
+ * report sits at the top, so nothing it holds is lost; a row of no name, or a second row of one path, is left out.
+ */
+function nodeContentsRows(stream: string, node: StreamGraphNode): OutlinerTreeNode[] {
+  const roots: OutlinerTreeNode[] = [];
+  const rowsByPath = new Map<string, OutlinerTreeNode>();
+  for (const contentsRow of node.components.contents ?? []) {
+    const path = pathWithoutOuterSeparators(contentsRow.path);
+    if (path === "" || rowsByPath.has(path)) continue;
+    const lastSeparator = path.lastIndexOf("/");
+    const treeNode: OutlinerTreeNode = {
+      row: { row_id: nodeContentsRowId(stream, node.name, `/${path}`), label: path.slice(lastSeparator + 1), icon: "node_contents_row" },
+      meaning: { kind: "nothing_to_select" },
+      isOpenByDefault: false,
+      children: [],
+    };
+    rowsByPath.set(path, treeNode);
+    const parent = lastSeparator === -1 ? undefined : rowsByPath.get(path.slice(0, lastSeparator));
+    (parent?.children ?? roots).push(treeNode);
+  }
+  return roots;
+}
+
 function graphNodeRow(stream: ListedStream, projectName: string, node: StreamGraphNode): OutlinerTreeNode {
   const kindMark = cardKindOf(node);
   return {
@@ -209,7 +244,7 @@ function graphNodeRow(stream: ListedStream, projectName: string, node: StreamGra
       kind_look: kindMark.look,
     },
     isOpenByDefault: false,
-    children: [],
+    children: nodeContentsRows(stream.stream, node),
     alsoFoundBy: [nodeGraphCardKindWords(kindMark), node.type],
   };
 }

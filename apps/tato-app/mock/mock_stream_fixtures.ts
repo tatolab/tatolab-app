@@ -176,6 +176,8 @@ export interface MockGraphNode {
   studio?: StreamGraphNodeStudioFields;
   /** What it holds when it is a subgraph; absent on every other node. */
   fragment?: MockGraphFragment;
+  /** What it holds, as a Scene node reports its prims, parents before their children; absent on a node that reports none. */
+  contents?: StreamGraphNode["components"]["contents"];
   /** Whether the runtime serves it as a value source, as it serves a view node: each output carries what its input of the same name is set to. */
   is_a_value_source?: true;
 }

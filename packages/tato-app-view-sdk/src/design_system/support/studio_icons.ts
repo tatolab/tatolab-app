@@ -1,4 +1,5 @@
 import {
+  Axis3d,
   Blocks,
   Box,
   Code,
@@ -41,6 +42,7 @@ export type StudioIconName =
   | "node_category"
   | "node_type"
   | "graph_generator"
+  | "node_contents_row"
   | "waiting"
   | "unreadable"
   | "not_ready"
@@ -66,6 +68,7 @@ const STUDIO_ICONS: Record<StudioIconName, LucideIcon> = {
   node_category: Folder,
   node_type: Blocks,
   graph_generator: Network,
+  node_contents_row: Axis3d,
   waiting: Hourglass,
   unreadable: TriangleAlert,
   not_ready: TriangleAlert,

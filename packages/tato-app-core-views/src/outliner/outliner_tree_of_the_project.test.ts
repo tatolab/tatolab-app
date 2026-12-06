@@ -85,6 +85,79 @@ function tree(streams: ListedStream[], graphs: Record<string, StreamGraphReading
   );
 }
 
+describe("what a node holds, under its row", () => {
+  const streams = [listedStream("/w/studio", "lobby_wall")];
+  const scene = (contents: StreamGraphNode["components"]["contents"]): Record<string, StreamGraphReading> => ({
+    "lobby_wall-id": { kind: "read", graph: aStreamGraph([withComponents(graphNode("Room", "tatolab.scene:Scene", null), { contents })], [], { stream: "lobby_wall-id" }) },
+  });
+  const ROOM_PRIMS: StreamGraphNode["components"]["contents"] = [
+    { path: "/World", kind: "Xform", properties: {} },
+    { path: "/World/Chair", kind: "Mesh", properties: { translate: [1, 0, 0] } },
+    { path: "/World/Lamp", kind: "Xform", properties: {} },
+    { path: "/World/Lamp/Bulb", kind: "Sphere", properties: {} },
+    { path: "/Looks", kind: "Scope", properties: {} },
+  ];
+
+  it("lists a scene's prims in the scene's own hierarchy, named by the last part of their paths, once its row is opened", () => {
+    expect(tree(streams, scene(ROOM_PRIMS), "lobby_wall-id", { "node:lobby_wall-id/Room": true, "contents:lobby_wall-id/Room/World": true, "contents:lobby_wall-id/Room/World/Lamp": true })).toEqual([
+      "lobby_wall expanded",
+      "  Room · process expanded",
+      "    World expanded",
+      "      Chair leaf",
+      "      Lamp expanded",
+      "        Bulb leaf",
+      "    Looks leaf",
+    ]);
+  });
+
+  it("is closed by default, the node's row and each row under it alike", () => {
+    expect(tree(streams, scene(ROOM_PRIMS), "lobby_wall-id")).toEqual(["lobby_wall expanded", "  Room · process collapsed"]);
+    expect(tree(streams, scene(ROOM_PRIMS), "lobby_wall-id", { "node:lobby_wall-id/Room": true })).toEqual([
+      "lobby_wall expanded",
+      "  Room · process expanded",
+      "    World collapsed",
+      "    Looks leaf",
+    ]);
+  });
+
+  it("follows what the node last reported: a renamed prim keeps its parent's place, a removed one and the rows under it go", () => {
+    const opened = { "node:lobby_wall-id/Room": true, "contents:lobby_wall-id/Room/World": true };
+    const renamedAndRemoved: StreamGraphNode["components"]["contents"] = [
+      { path: "/World", kind: "Xform", properties: {} },
+      { path: "/World/Armchair", kind: "Mesh", properties: {} },
+    ];
+    expect(tree(streams, scene(renamedAndRemoved), "lobby_wall-id", opened)).toEqual(["lobby_wall expanded", "  Room · process expanded", "    World expanded", "      Armchair leaf"]);
+  });
+
+  it("keeps a row whose parent the node did not report at the top, leaves out a row of no name or a repeated path, and shows a node that reports nothing as a leaf", () => {
+    expect(tree(streams, scene([{ path: "/World/Chair/", kind: "Mesh", properties: {} }]), "lobby_wall-id", { "node:lobby_wall-id/Room": true })).toEqual([
+      "lobby_wall expanded",
+      "  Room · process expanded",
+      "    Chair leaf",
+    ]);
+    expect(
+      tree(streams, scene([{ path: "/", kind: "Xform", properties: {} }, { path: "/World", kind: "Xform", properties: {} }, { path: "/World/", kind: "Mesh", properties: {} }]), "lobby_wall-id", { "node:lobby_wall-id/Room": true }),
+    ).toEqual(["lobby_wall expanded", "  Room · process expanded", "    World leaf"]);
+    expect(tree(streams, scene(undefined), "lobby_wall-id")).toEqual(["lobby_wall expanded", "  Room · process leaf"]);
+    expect(tree(streams, scene([]), "lobby_wall-id")).toEqual(["lobby_wall expanded", "  Room · process leaf"]);
+  });
+
+  it("is found by a search for a prim's name, with the rows above it open", () => {
+    expect(tree(streams, scene(ROOM_PRIMS), null, {}, "bulb")).toEqual(["lobby_wall expanded", "  Room · process expanded", "    World expanded", "      Lamp expanded", "        Bulb leaf"]);
+  });
+
+  it("selects nothing when a prim's row is picked, and keeps the prim's rows under the node a filter lists", () => {
+    const rows = outlinerTreeOfTheProject(PROJECT, { kind: "listed", streams }, scene(ROOM_PRIMS), "lobby_wall-id", { "node:lobby_wall-id/Room": true });
+    expect(rows.filter(({ row }) => row.icon === "node_contents_row").map(({ meaning }) => meaning.kind)).toEqual(["nothing_to_select", "nothing_to_select"]);
+    expect(tree(streams, scene(ROOM_PRIMS), null, { "node:lobby_wall-id/Room": true }, "", { kinds: new Set(["process"]) })).toEqual([
+      "lobby_wall expanded",
+      "  Room · process expanded",
+      "    World collapsed",
+      "    Looks leaf",
+    ]);
+  });
+});
+
 describe("searching the outliner", () => {
   const streams = [listedStream("/w/studio", "lobby_wall"), listedStream("/w/studio", "door")];
 
