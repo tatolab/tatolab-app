@@ -20,7 +20,7 @@ interface InputHeld {
  * Every input value the window's open views set live to end with them, by its project and address. When the last view holding an input lets it go, the
  * input is set back to its saved value; while another view still holds it, it is set to that view's value, so a second Scene view on the same stream keeps
  * drawing from its own camera when the first closes. The window going sets every one back. A popped-out view's window holds its own, so a view there and
- * one in the main window on the same stream are not held together.
+ * one in the main window on the same stream are not held together: a view still open sends its values again once it reads them set back.
  */
 export class LiveInputValuesEndingWithViews {
   private readonly inputsHeld = new Map<string, InputHeld>();

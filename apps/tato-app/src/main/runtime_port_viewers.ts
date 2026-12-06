@@ -312,6 +312,7 @@ export class RuntimePortViewers {
   private everyPortViewerEnded(targetKey: string, heldOpen: RuntimeViewerHeldOpen, ended: RuntimePortViewerReadsEnded): Effect.Effect<void> {
     return Effect.suspend(() => {
       if (this.runtimeViewersByTargetKey.get(targetKey) !== heldOpen) return Effect.void;
+      this.sources.tatolabAppLog.info("a runtime viewer's reads ended", { viewer: heldOpen.openedViewer.viewer, because: ended.words });
       return this.stopReopening(targetKey).pipe(Effect.andThen(this.everyPortViewerOfThePortEnded(targetKey, ended.words, RECOVERY_ONCE_THE_READS_ENDED[ended.kind])));
     });
   }

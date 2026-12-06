@@ -89,19 +89,19 @@ function useTheEditorViewPicture(connection: TatoAppViewConnection, stream: stri
     setHasAPicture(false);
     setEnded(null);
     const pictureDrawn = new LatestPortViewerPictureDrawnEachAnimationFrame(canvas, (_picture, isDrawn) => setHasAPicture(isDrawn));
+    const endedBecause = (because: string) => {
+      pictureDrawn.dropTheWaitingPicture();
+      // The last picture is the node's from before it stopped, so it is not shown as if it were live.
+      setHasAPicture(false);
+      setEnded(because);
+    };
     const stopWatching = connection.watchPortViewer(
       { stream, node_id: nodeId, port: EDITOR_VIEW_OUTPUT },
       (event) => {
         if (event.kind === "image_frame" || event.kind === "image_pixels") pictureDrawn.drawOnTheNextAnimationFrame(event);
-        else if (event.kind === "ended") {
-          pictureDrawn.dropTheWaitingPicture();
-          setEnded(event.because);
-        }
+        else if (event.kind === "ended") endedBecause(event.because);
       },
-      (because) => {
-        pictureDrawn.dropTheWaitingPicture();
-        setEnded(because);
-      },
+      endedBecause,
     );
     return () => {
       stopWatching();
@@ -195,9 +195,13 @@ function SceneSurface({
       setSendingRefusal,
     );
     setSender(steering);
+    const stopWatching = connection.watchStreamInputValues(stream, (reading) => steering.takeTheInputValues(reading));
     // Studio sets the inputs back once the view closes; this lets go of a node the view stops steering while it stays open.
-    return () => steering.letGo();
-  }, [connection, graphAddress, projectFolder, renderer.id]);
+    return () => {
+      stopWatching();
+      steering.letGo();
+    };
+  }, [connection, stream, graphAddress, projectFolder, renderer.id]);
   useEffect(() => {
     if (size === null || sender === null) return;
     sender.set({ [EDITOR_VIEW_INPUTS.camera]: orbitCameraTransform(camera), [EDITOR_VIEW_INPUTS.width]: size.width, [EDITOR_VIEW_INPUTS.height]: size.height });
