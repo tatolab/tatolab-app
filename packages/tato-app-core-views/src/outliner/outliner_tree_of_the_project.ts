@@ -16,7 +16,7 @@ import {
   type StreamGraphReading,
   type StudioSelection,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { shownStudioTreeRows, studioTreeNodesMatching, type StudioTreeNode } from "../shared/node_type_listing_tree";
+import { closedStudioTreeRowIdsAbove, shownStudioTreeRows, studioTreeNodesMatching, type StudioTreeNode } from "../shared/node_type_listing_tree";
 import { nodeTitle } from "../shared/node_words";
 import { EDITOR_VIEW_ROW_KIND } from "../shared/editor_view_row";
 import { cardKindOf } from "../shared/node_card_kind";
@@ -348,4 +348,19 @@ export function outlinerTreeOfTheProject(
   filter: OutlinerFilter = OUTLINER_FILTER_OF_EVERY_NODE,
 ): OutlinerRow[] {
   return shownStudioTreeRows(studioTreeNodesMatching(outlinerTreeNodesFiltered(projectStreamNodes(project, listedStreams, streamGraphs, openStream), filter), searchWords), expansionChoices);
+}
+
+/**
+ * The closed rows above the outliner's row `rowId` for `project`, top first, which open to show it, as a prim picked in a Scene view
+ * shows under its node; `null` while the outliner has no such row, as before the node reports the prim.
+ */
+export function closedOutlinerRowIdsAbove(
+  project: OpenProject,
+  listedStreams: ListedStreamsReading,
+  streamGraphs: OutlinerStreamGraphReadings,
+  openStream: string | null,
+  expansionChoices: OutlinerRowExpansionChoices,
+  rowId: string,
+): string[] | null {
+  return closedStudioTreeRowIdsAbove(projectStreamNodes(project, listedStreams, streamGraphs, openStream), expansionChoices, rowId);
 }

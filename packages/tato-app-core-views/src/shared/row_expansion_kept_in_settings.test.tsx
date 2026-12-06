@@ -8,14 +8,19 @@ import { useRowExpansionKeptInSettings } from "./row_expansion_kept_in_settings"
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
 function drawTheRowExpansion(settings: ViewSettings | null, settingsRemembered: JsonValue[]) {
-  const drawn: { choices: RowExpansionChoices; toggleTheRow: (rowId: string, expand: boolean) => void } = { choices: {}, toggleTheRow: () => undefined };
+  const drawn: { choices: RowExpansionChoices; toggleTheRow: (rowId: string, expand: boolean) => void; openTheRows: (rowIds: readonly string[]) => void } = {
+    choices: {},
+    toggleTheRow: () => undefined,
+    openTheRows: () => undefined,
+  };
   function RowExpansionReader({ settingsNow }: { settingsNow: ViewSettings | null }) {
-    const [choices, toggleTheRow] = useRowExpansionKeptInSettings(async (rememberedSettings) => {
+    const [choices, toggleTheRow, openTheRows] = useRowExpansionKeptInSettings(async (rememberedSettings) => {
       settingsRemembered.push(rememberedSettings);
       return { kind: "done" };
     }, settingsNow);
     drawn.choices = choices;
     drawn.toggleTheRow = toggleTheRow;
+    drawn.openTheRows = openTheRows;
     return null;
   }
   const root = createRoot(document.createElement("div"));
@@ -37,4 +42,14 @@ test("the settings Studio reads back replace the rows drawn", () => {
   act(() => drawn.toggleTheRow("node_types", true));
   settingsArrive({ row_expansion: { imports: true } });
   expect(drawn.choices).toEqual({ imports: true });
+});
+
+test("opens several rows as one toggle, on top of the toggles before it", () => {
+  const settingsRemembered: JsonValue[] = [];
+  const { drawn } = drawTheRowExpansion({ row_expansion: { imports: false } }, settingsRemembered);
+  act(() => drawn.toggleTheRow("node_types", false));
+  act(() => drawn.openTheRows(["imports", "node_types/effects"]));
+  expect(drawn.choices).toEqual({ imports: true, node_types: false, "node_types/effects": true });
+  expect(settingsRemembered.at(-1)).toEqual({ row_expansion: { imports: true, node_types: false, "node_types/effects": true } });
+  expect(settingsRemembered).toHaveLength(2);
 });

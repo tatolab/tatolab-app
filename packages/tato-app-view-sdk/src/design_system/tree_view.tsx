@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ChevronRight, Lock } from "lucide-react";
-import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { RightClickMenu } from "./menus";
 import { studioIconNamed, type StudioIconName } from "./support/studio_icons";
 import { MatchedWords } from "./matched_words";
@@ -148,6 +148,9 @@ export interface TreeViewColumnHeadings {
   aside: string;
 }
 
+/** A row scrolled into sight by the nearest scroller only, never an area frame around the tree; TypeScript's DOM types don't name `container` yet. */
+const SCROLLED_IN_THE_NEAREST_SCROLLER: ScrollIntoViewOptions & { container: "nearest" } = { block: "nearest", container: "nearest" };
+
 /** How a row was picked: on its own, toggled in or out of the rows selected with ⌘ or Ctrl, or extended to with ⇧. */
 export type TreeRowPick = "alone" | "toggled" | "extended";
 
@@ -206,6 +209,13 @@ export function TreeView({
     : rows.some((row) => row.row_id === selectedRowId)
       ? selectedRowId
       : (rows[0]?.row_id ?? null);
+
+  // The row selected scrolls into sight once it shows, as when a pick elsewhere selects a row the tree had scrolled past or opens the rows above it.
+  const isTheSelectedRowShown = rows.some((row) => row.row_id === selectedRowId);
+  useLayoutEffect(() => {
+    if (selectedRowId === null || !isTheSelectedRowShown) return;
+    treeElement.current?.querySelector<HTMLElement>(`[data-tree-row-id="${CSS.escape(selectedRowId)}"]`)?.scrollIntoView?.(SCROLLED_IN_THE_NEAREST_SCROLLER);
+  }, [selectedRowId, isTheSelectedRowShown]);
 
   const focusRow = (rowId: string) => {
     setFocusedRowId(rowId);
@@ -357,7 +367,8 @@ export function TreeView({
         const runRows = run.rows.map((row, rowIndex) => rowElementOf(row, rowIndex, run.rows));
         if (run.section === null) return <Fragment key={`rows:${run.rows[0]?.row_id ?? ""}`}>{runRows}</Fragment>;
         return (
-          <div key={`section:${run.section.row_id}`} role="none" data-tree-section="" className="mb-1 flex flex-col overflow-hidden rounded-md bg-studio-tree-section last:mb-0">
+          // Clipped, not hidden: an overflow-hidden section would be the nearest scroller a row scrolls into sight in, and never move.
+          <div key={`section:${run.section.row_id}`} role="none" data-tree-section="" className="mb-1 flex flex-col overflow-clip rounded-md bg-studio-tree-section last:mb-0">
             {runRows}
           </div>
         );

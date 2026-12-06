@@ -76,6 +76,38 @@ describe("a tree that selects one row", () => {
   });
 });
 
+describe("the row selected", () => {
+  it("scrolls into sight once it shows, as when a pick elsewhere opens the rows above it, and not again while it stays selected", () => {
+    const scrolled: string[] = [];
+    const scrolledWith: unknown[] = [];
+    const scrollIntoView = vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(function (this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
+      scrolled.push(this.getAttribute("data-tree-row-id") ?? "");
+      scrolledWith.push(options);
+    });
+    try {
+      const tree = (rows: readonly TreeViewRow[], selectedRowId: string | null) => (
+        <TreeView label="Nodes" rows={rows} selectedRowId={selectedRowId} onRowSelected={vi.fn()} onRowActivated={vi.fn()} onExpansionToggled={vi.fn()} />
+      );
+      const parent: TreeViewRow = { row_id: "room", depth: 0, label: "room", icon: "graph_node", expansion: "collapsed" };
+      const child: TreeViewRow = { row_id: "room/chair", depth: 1, label: "chair", icon: "node_contents_row", expansion: "leaf" };
+      const { rerender } = render(tree([parent], "room/chair"));
+      expect(scrolled).toEqual([]);
+      rerender(tree([{ ...parent, expansion: "expanded" }, child], "room/chair"));
+      rerender(tree([{ ...parent, expansion: "expanded" }, child], "room/chair"));
+      expect(scrolled).toEqual(["room/chair"]);
+      rerender(tree([{ ...parent, expansion: "expanded" }, child], "room"));
+      expect(scrolled).toEqual(["room/chair", "room"]);
+      // Only the tree's own scroller moves, never an area frame around it.
+      expect(scrolledWith).toEqual([
+        { block: "nearest", container: "nearest" },
+        { block: "nearest", container: "nearest" },
+      ]);
+    } finally {
+      scrollIntoView.mockRestore();
+    }
+  });
+});
+
 describe("a tree's guide lines", () => {
   it("connects each nested row to its parent's guide line, and leaves a row at the top unconnected", () => {
     const rows: TreeViewRow[] = [
@@ -164,6 +196,8 @@ describe("a tree whose top rows head sections", () => {
       ["door", "door/bell"],
     ]);
     expect(screen.getByRole("treeitem", { name: "Streams not read yet" }).closest("[data-tree-section]")).toBeNull();
+    // A section clips its rows to its rounded corners without becoming a scroller, so a row scrolled into sight moves the tree's own scroller.
+    for (const section of container.querySelectorAll("[data-tree-section]")) expect(section.className.split(" ")).toContain("overflow-clip");
     expect(screen.getAllByRole("treeitem").map((row) => row.getAttribute("data-tree-row-id"))).toEqual(SECTIONED_ROWS.map((row) => row.row_id));
   });
 
