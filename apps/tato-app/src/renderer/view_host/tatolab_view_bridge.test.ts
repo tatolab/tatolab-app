@@ -33,6 +33,7 @@ import type {
   ViewOpeningTarget,
 } from "./studio_view_contract";
 import type { InputWiring } from "@tatolab/tato-app-view-sdk/pin_model/input_wiring";
+import { LiveInputValuesEndingWithViews } from "./live_input_values_ending_with_views";
 import { TatolabViewBridge, type TatolabViewAreaServices } from "./tatolab_view_bridge";
 
 function manifestOf(manifestJson: unknown): TatolabViewManifest {
@@ -282,6 +283,7 @@ function recordingHostServices() {
       if (operations[0]?.operation === "set_node_input_value" && operations[0].input === "play_a") return { kind: "refused", refusal: VIEW_OUTPUT_VALUE_REFUSAL };
       return { kind: "applied", transaction: GRAPH_TRANSACTION_APPLIED };
     },
+    liveInputValuesEndingWithViews: new LiveInputValuesEndingWithViews((projectFolder, operations) => void hostServices.transactInTheProject(projectFolder, operations, "live", null)),
     checkLinkCandidates: async (projectFolder, request) =>
       projectFolder === "/set" ? { kind: "checked", result: { candidates: [{ end: { kind: "placed_port", node: "n-uuid", port: "video" }, check: { outcome: "connects" } }] } } : { kind: "not_checked", because: `No runtime follows ${request.stream}.` },
     readThePersonEditing: async () => ({ kind: "read", author: { kind: "person", name: "sam" } }),
@@ -342,8 +344,7 @@ afterEach(() => {
   for (const connection of connectionsOpen.splice(0)) connection.close();
 });
 
-async function connectedView(manifest: TatolabViewManifest, inputWiring: Record<string, InputWiring>, savedSettings?: JsonValue, viewNode: StudioViewNodeAddress | null = null) {
-  const host = recordingHostServices();
+async function connectedView(manifest: TatolabViewManifest, inputWiring: Record<string, InputWiring>, savedSettings?: JsonValue, viewNode: StudioViewNodeAddress | null = null, host = recordingHostServices()) {
   const area = recordingAreaServices(savedSettings);
   const channel = new MessageChannel();
   const bridge = new TatolabViewBridge(channel.port1, "acme-dj:deck", manifest, host.hostServices, area.areaServices, inputWiring, viewNode);
@@ -407,6 +408,24 @@ describe("a view's connection to Studio, through the one bridge every view is se
     for (const answer of answersHeld.splice(0)) answer();
     await messagesDelivered();
     expect(graphTransactionsAsked.slice(askedBeforeTheAnswers)).toEqual([{ projectFolder: "/set", operations: [at("view_camera", null)], mode: "live", idempotencyKey: null }]);
+  });
+
+  it("sets an input value two views set live to end with them to the other's value when one closes, and back once both have", async () => {
+    const first = await connectedView(DJ_DECK_MANIFEST, {});
+    const second = await connectedView(DJ_DECK_MANIFEST, {}, undefined, null, first);
+    const at = (input: string, value: JsonValue | null) => ({ operation: "set_node_input_value", stream: "s-uuid", node: "draw-uuid", input, value }) as const;
+    const endingWithTheView = { mode: "live", idempotencyKey: null, endsWithTheView: true } as const;
+    await first.connection.transactInTheProject("/set", [at("view_camera", [1, 2, 3]), at("view_prim", "/World")], endingWithTheView);
+    await second.connection.transactInTheProject("/set", [at("view_camera", [4, 5, 6])], endingWithTheView);
+    const asked = first.graphTransactionsAsked;
+
+    const askedBeforeTheSecondCloses = asked.length;
+    second.bridge.close();
+    expect(asked.slice(askedBeforeTheSecondCloses)).toEqual([{ projectFolder: "/set", operations: [at("view_camera", [1, 2, 3])], mode: "live", idempotencyKey: null }]);
+
+    const askedBeforeTheFirstCloses = asked.length;
+    first.bridge.close();
+    expect(asked.slice(askedBeforeTheFirstCloses)).toEqual([{ projectFolder: "/set", operations: [at("view_camera", null), at("view_prim", null)], mode: "live", idempotencyKey: null }]);
   });
 
   it("carries an asset pick from the view asking to the asset picker answering it, and its end in words", async () => {
