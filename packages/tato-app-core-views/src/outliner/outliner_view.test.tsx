@@ -86,6 +86,13 @@ function theOutlinerMounted({ areTheSettingsReadAtOnce = true } = {}) {
     remembered,
     row,
     showTheSelection: (selection: StudioSelection) => act(() => showTheSelection(selection)),
+    search: (words: string) =>
+      act(() => {
+        const field = document.querySelector<HTMLInputElement>("input[aria-label='Search the outliner']");
+        if (field === null) throw new Error("no search field");
+        Reflect.get(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value") ?? {}, "set")?.call(field, words);
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      }),
     showTheSettings: (settings: ViewSettings) => act(() => showTheSettings(settings)),
     showTheGraph: () => act(() => showTheGraph({ kind: "read", graph: theGraph() })),
     toggle: (rowId: string) => act(() => row(rowId)?.querySelector<HTMLElement>("[data-tree-row-toggle]")?.click()),
@@ -120,4 +127,13 @@ test("waits for the area's settings before opening the rows above a row selected
   expect(outliner.remembered).toEqual([]);
   outliner.showTheSettings({ row_expansion: { "group:main-id/kept": true, "node:main-id/Room": true } });
   expect(outliner.remembered).toEqual([{ row_expansion: { "group:main-id/kept": true, "node:main-id/Room": true, "contents:main-id/Room/World": true, "contents:main-id/Room/World/Lamp": true } }]);
+});
+
+test("opens nothing for a row selected while a search shows every row it keeps, even once the search is cleared", () => {
+  const outliner = theOutlinerMounted();
+  outliner.search("lamp");
+  outliner.showTheSelection({ kind: "node_contents_row", stream: STREAM, node: "Room", path: "/World/Lamp/Bulb" });
+  outliner.search("");
+  expect(outliner.remembered).toEqual([]);
+  expect(outliner.row("node:main-id/Room")?.getAttribute("aria-expanded")).toBe("false");
 });

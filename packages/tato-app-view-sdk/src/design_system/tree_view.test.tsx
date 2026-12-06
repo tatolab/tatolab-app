@@ -79,8 +79,10 @@ describe("a tree that selects one row", () => {
 describe("the row selected", () => {
   it("scrolls into sight once it shows, as when a pick elsewhere opens the rows above it, and not again while it stays selected", () => {
     const scrolled: string[] = [];
-    const scrollIntoView = vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(function (this: HTMLElement) {
+    const scrolledWith: unknown[] = [];
+    const scrollIntoView = vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(function (this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
       scrolled.push(this.getAttribute("data-tree-row-id") ?? "");
+      scrolledWith.push(options);
     });
     try {
       const tree = (rows: readonly TreeViewRow[], selectedRowId: string | null) => (
@@ -95,6 +97,11 @@ describe("the row selected", () => {
       expect(scrolled).toEqual(["room/chair"]);
       rerender(tree([{ ...parent, expansion: "expanded" }, child], "room"));
       expect(scrolled).toEqual(["room/chair", "room"]);
+      // Only the tree's own scroller moves, never an area frame around it.
+      expect(scrolledWith).toEqual([
+        { block: "nearest", container: "nearest" },
+        { block: "nearest", container: "nearest" },
+      ]);
     } finally {
       scrollIntoView.mockRestore();
     }
