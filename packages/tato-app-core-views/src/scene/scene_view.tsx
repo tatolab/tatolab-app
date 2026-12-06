@@ -36,6 +36,9 @@ const SCENE_TOOLS: readonly { readonly tool: SceneTool; readonly label: string; 
   { tool: "scale", label: "Scale", key: "R", icon: Scale3d },
 ];
 
+/** How long after the editor view's port ended, or refused to open, it is opened again. */
+export const EDITOR_VIEW_PICTURE_OPENED_AGAIN_AFTER_MS = 1000;
+
 /** The key that frames the picked prim. */
 const FRAME_KEY = "f";
 /** How far a press may move, in pixels on screen, and still pick rather than orbit. */
@@ -83,31 +86,36 @@ function useTheEditorViewPicture(connection: TatoAppViewConnection, stream: stri
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hasAPicture, setHasAPicture] = useState(false);
   const [ended, setEnded] = useState<string | null>(null);
+  // Counts each opening of the port, so a port that ended is opened again: the node draws its editor view again once a Scene view sets it, as one in another window letting go and this one sending its inputs again does.
+  const [opening, setOpening] = useState(0);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) return;
     setHasAPicture(false);
     setEnded(null);
     const pictureDrawn = new LatestPortViewerPictureDrawnEachAnimationFrame(canvas, (_picture, isDrawn) => setHasAPicture(isDrawn));
+    let openedAgain: ReturnType<typeof setTimeout> | null = null;
+    const endedBecause = (because: string) => {
+      pictureDrawn.dropTheWaitingPicture();
+      // The last picture is the node's from before it stopped, so it is not shown as if it were live.
+      setHasAPicture(false);
+      setEnded(because);
+      openedAgain ??= setTimeout(() => setOpening((before) => before + 1), EDITOR_VIEW_PICTURE_OPENED_AGAIN_AFTER_MS);
+    };
     const stopWatching = connection.watchPortViewer(
       { stream, node_id: nodeId, port: EDITOR_VIEW_OUTPUT },
       (event) => {
         if (event.kind === "image_frame" || event.kind === "image_pixels") pictureDrawn.drawOnTheNextAnimationFrame(event);
-        else if (event.kind === "ended") {
-          pictureDrawn.dropTheWaitingPicture();
-          setEnded(event.because);
-        }
+        else if (event.kind === "ended") endedBecause(event.because);
       },
-      (because) => {
-        pictureDrawn.dropTheWaitingPicture();
-        setEnded(because);
-      },
+      endedBecause,
     );
     return () => {
+      if (openedAgain !== null) clearTimeout(openedAgain);
       stopWatching();
       pictureDrawn.dropTheWaitingPicture();
     };
-  }, [connection, stream, nodeId]);
+  }, [connection, stream, nodeId, opening]);
   return { canvasRef, hasAPicture, ended };
 }
 

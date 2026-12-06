@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { PickReported, PrimShown } from "./editor_view_report";
 import { anEditorViewFrom } from "./editor_view_test_support";
 import { FIRST_ORBIT_CAMERA, orbitCameraTransform } from "./orbit_camera";
-import { SceneView } from "./scene_view";
+import { EDITOR_VIEW_PICTURE_OPENED_AGAIN_AFTER_MS, SceneView } from "./scene_view";
 import { HELD_AFTER_THE_COMMIT_MS } from "../properties/prim_property_value_source";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -73,6 +73,7 @@ function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { 
   let showTheGraph: (reading: StreamGraphReading) => void = () => undefined;
   let showTheSelection: (selection: StudioSelection) => void = () => undefined;
   let showTheInputValues: (reading: StreamInputValuesReading) => void = () => undefined;
+  const portViewerOpenings: ((event: { kind: "ended"; because: string; recovery: "shows_once_the_node_runs" }) => void)[] = [];
   const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
     watchActiveStreamTab: (listener: (tab: unknown) => void) => (listener({ stream: "main", project_name: "room", display_name: "Main" }), () => undefined),
     watchOpenProject: (listener: (reading: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: PROJECT_FOLDER } } }), () => undefined),
@@ -91,6 +92,10 @@ function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { 
       const applied = { kind: "applied", transaction: {} };
       if (areCommitsHeld && sending.mode === "commit") return new Promise((resolve) => commitsHeld.push(() => resolve(applied)));
       return Promise.resolve(applied);
+    },
+    watchPortViewer: (_target: unknown, onEvent: (event: { kind: "ended"; because: string; recovery: "shows_once_the_node_runs" }) => void) => {
+      portViewerOpenings.push(onEvent);
+      return () => undefined;
     },
     watchStreamInputValues: (_stream: string, listener: (reading: StreamInputValuesReading) => void) => {
       showTheInputValues = listener;
@@ -123,6 +128,7 @@ function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { 
     pointer,
     showTheGraph: (next: StreamGraph) => act(() => showTheGraph({ kind: "read", graph: next })),
     showTheSelection: (next: StudioSelection) => act(() => showTheSelection(next)),
+    portViewerOpenings,
     showTheInputValues: (next: StreamInputValuesReading) => act(async () => (showTheInputValues(next), await Promise.resolve())),
     press: (key: string) => act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key }))),
     settle: () => act(async () => await Promise.resolve()),
@@ -159,6 +165,24 @@ test("sends its camera and size again once a Scene view in another window lets g
   await view.showTheInputValues({ kind: "values", stream_asset: STREAM_ASSET, values: ["view_camera", "view_width", "view_height"].map(savedAgain) });
   await view.settle();
   expect(liveSets(view.transactions)).toEqual([...sentFirst, ...sentFirst]);
+});
+
+test("opens its picture's port again a moment after it ended, saying why meanwhile rather than showing the last picture as live", async () => {
+  vi.useFakeTimers();
+  try {
+    const view = theSceneViewMounted(theGraph());
+    await view.settle();
+    expect(view.portViewerOpenings).toHaveLength(1);
+    act(() => view.portViewerOpenings[0]?.({ kind: "ended", because: "the node stopped writing", recovery: "shows_once_the_node_runs" }));
+    expect(document.querySelector("[data-scene-waiting]")?.textContent).toContain("can't be read now");
+    act(() => vi.advanceTimersByTime(EDITOR_VIEW_PICTURE_OPENED_AGAIN_AFTER_MS - 1));
+    expect(view.portViewerOpenings).toHaveLength(1);
+    act(() => vi.advanceTimersByTime(1));
+    expect(view.portViewerOpenings).toHaveLength(2);
+    expect(document.querySelector("[data-scene-waiting]")?.textContent).toContain("Waiting for the scene's first frame");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("sends its editor view inputs live, to end with the view", async () => {
