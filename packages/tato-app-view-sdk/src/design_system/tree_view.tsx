@@ -367,7 +367,8 @@ export function TreeView({
         const runRows = run.rows.map((row, rowIndex) => rowElementOf(row, rowIndex, run.rows));
         if (run.section === null) return <Fragment key={`rows:${run.rows[0]?.row_id ?? ""}`}>{runRows}</Fragment>;
         return (
-          <div key={`section:${run.section.row_id}`} role="none" data-tree-section="" className="mb-1 flex flex-col overflow-hidden rounded-md bg-studio-tree-section last:mb-0">
+          // Clipped, not hidden: an overflow-hidden section would be the nearest scroller a row scrolls into sight in, and never move.
+          <div key={`section:${run.section.row_id}`} role="none" data-tree-section="" className="mb-1 flex flex-col overflow-clip rounded-md bg-studio-tree-section last:mb-0">
             {runRows}
           </div>
         );

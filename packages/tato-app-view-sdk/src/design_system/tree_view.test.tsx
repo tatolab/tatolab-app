@@ -196,6 +196,8 @@ describe("a tree whose top rows head sections", () => {
       ["door", "door/bell"],
     ]);
     expect(screen.getByRole("treeitem", { name: "Streams not read yet" }).closest("[data-tree-section]")).toBeNull();
+    // A section clips its rows to its rounded corners without becoming a scroller, so a row scrolled into sight moves the tree's own scroller.
+    for (const section of container.querySelectorAll("[data-tree-section]")) expect(section.className.split(" ")).toContain("overflow-clip");
     expect(screen.getAllByRole("treeitem").map((row) => row.getAttribute("data-tree-row-id"))).toEqual(SECTIONED_ROWS.map((row) => row.row_id));
   });
 
