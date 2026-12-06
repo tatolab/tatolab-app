@@ -191,7 +191,7 @@ export interface StudioViewHostServices {
   /** The runtime's `transact` of `operations` on the open project's streams as one transaction, answering what it applied, its structured refusal, or why it was never sent. */
   transactInTheProject(projectFolder: string, operations: readonly StreamGraphAction[], mode: GraphEditMode, idempotencyKey: string | null): Promise<ProjectGraphTransactionApplying>;
   /** The input values the window's open views set live to end with them, set back as the last view holding each closes and as the window goes. */
-  liveInputValuesEndingWithViews: LiveInputValuesEndingWithViews;
+  readonly liveInputValuesEndingWithViews: Pick<LiveInputValuesEndingWithViews, "hold" | "letGo">;
   /** The person editing in Studio, the author their graph edits are recorded under, or why it was not read. */
   /** The runtime's `check_link_candidates` of `request` on a stream of the open project, answering how a link from its placed pin to each candidate would connect, or why it was not checked. */
   checkLinkCandidates(projectFolder: string, request: CheckLinkCandidatesRequest): Promise<LinkCandidatesChecking>;

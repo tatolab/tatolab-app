@@ -292,7 +292,11 @@ export function mountTatolabWindow(
   listTheOpenProjectsStudioViews(backend, studioWindowModel, viewTypeRegistry);
   const nodeUiElementsListed = new NodeUiElementsListedForViews();
   const liveInputValuesEndingWithViews = new LiveInputValuesEndingWithViews((projectFolder, operations) => void projectTransactionsReadings.transactInTheProject(projectFolder, operations, "live", null));
-  liveInputValuesEndingWithViews.setEveryOneBackWhenThePageGoes(window);
+  // Straight to the backend, past the wait on an unanswered undo, since a page going has no later turn to send in; the page owns the listener for its life.
+  void liveInputValuesEndingWithViews.setEveryOneBackWhenThePageGoes(window, (projectFolder, operations) => {
+    const openProject = studioWindowModel.openProject.readLatest();
+    if (openProject.kind === "read" && openProject.open_project.project.folder === projectFolder) backend.transactInTheOpenProject(operations, "live", null).catch(() => {});
+  });
   nodeUiElementsListed.listForEachOpenProject(backend, studioWindowModel.openProject.watch);
   const studioWindowSources: StudioWindowSources = {
     model: studioWindowModel,
