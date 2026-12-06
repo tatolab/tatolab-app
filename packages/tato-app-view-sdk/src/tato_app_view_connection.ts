@@ -72,12 +72,13 @@ export type ViewOutputPayload = JsonValue;
 /**
  * How a graph transaction is sent: kept or live, and the key of the person's gesture it belongs to, `null` for none. With
  * `endsWithTheView`, each input value it sets live is the view's to steer only while it is open: Studio sets each back to its saved
- * value when the view closes, as a view going away sends nothing more itself.
+ * value when the view closes, as a view going away sends nothing more itself; a commit, and any action but setting an input's value,
+ * pays it no heed.
  */
 export interface GraphTransactionSending {
-  mode: GraphEditMode;
-  idempotencyKey: string | null;
-  endsWithTheView?: boolean;
+  readonly mode: GraphEditMode;
+  readonly idempotencyKey: string | null;
+  readonly endsWithTheView?: boolean;
 }
 
 /** A new idempotency key for one gesture of the person's: its live edits may share it, its one committed transaction is sent under it, and a retry of that commit answers the first. */

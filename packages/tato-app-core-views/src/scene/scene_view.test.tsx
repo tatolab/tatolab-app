@@ -145,7 +145,7 @@ test("steers the Scene Render node's editor view live from its camera at the vie
   ]);
 });
 
-test("steers the editor view with live values that end with the view, which Studio sets back as its page goes", async () => {
+test("sends its editor view inputs live, to end with the view", async () => {
   const view = theSceneViewMounted(theGraph(), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
   await view.settle();
   const live = view.transactions.filter((each) => each.mode === "live");

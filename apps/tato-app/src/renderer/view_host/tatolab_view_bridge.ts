@@ -89,7 +89,7 @@ export class TatolabViewBridge {
   /** Each setting a `node` view last set on its node, kept until its node is read holding that value, so a set made before then is judged against it. */
   private settingsSetAhead: { [settingName: string]: JsonValue } = {};
   private assetPicksOfTheViewHeld = 0;
-  /** Each input the view set live to end with it and has not set back, by its project and the action setting it back, which closing the view sends. */
+  /** Each input the view set live to end with it and has not set back, by its project and address, with the action setting it back, which closing the view sends. */
   private readonly liveInputValuesEndingWithTheView = new Map<string, { projectFolder: string; settingBack: StreamGraphAction }>();
 
   private readonly onMessageFromTheView = (event: MessageEvent<unknown>): void => {
@@ -172,7 +172,7 @@ export class TatolabViewBridge {
     for (const operation of operations) {
       if (operation.operation !== "set_node_input_value") continue;
       const settingBack: StreamGraphAction = { ...operation, value: null };
-      const key = JSON.stringify([projectFolder, settingBack]);
+      const key = JSON.stringify([projectFolder, operation.stream, operation.level ?? [], operation.node, operation.input, operation.member ?? null]);
       if (operation.value === null) this.liveInputValuesEndingWithTheView.delete(key);
       else if (this.isClosed) this.setTheLiveInputValuesBack([{ projectFolder, settingBack }]);
       else this.liveInputValuesEndingWithTheView.set(key, { projectFolder, settingBack });
