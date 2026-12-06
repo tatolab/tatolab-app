@@ -104,7 +104,7 @@ describe("a prim's properties", () => {
     const position = { kind: "vector", numbers: [1, 2, 3] } as const;
     const colour = { kind: "colour", numbers: [0.5, 0.25, 1] } as const;
     const roughness = { kind: "number", number: 0.4 } as const;
-    expect(controlOfThePrimProperty("rotate", position)).toEqual({ pin_type: { type: "vector", component_count: "three" }, annotations: { unit: "°", step: 1 } });
+    expect(controlOfThePrimProperty("rotate", position)).toEqual({ pin_type: { type: "vector", component_count: "three" }, annotations: { unit: "°", step: null } });
     expect(controlOfThePrimProperty("diffuseColor", colour)?.pin_type).toEqual({ type: "color" });
     expect(controlOfThePrimProperty("roughness", roughness)?.pin_type).toEqual({ type: "float" });
     expect(controlOfThePrimProperty("emissiveColor", { kind: "texture", file: "glow.png" })).toBeNull();

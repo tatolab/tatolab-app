@@ -136,7 +136,7 @@ export function primPropertiesListed(graph: Pick<StreamGraph, "nodes" | "links">
 export function controlOfThePrimProperty(name: string, value: PrimPropertyValue): { pin_type: PinType; annotations: PinAnnotations } | null {
   switch (value.kind) {
     case "vector":
-      return { pin_type: { type: "vector", component_count: "three" }, annotations: { unit: POSE_PARTS.find((part) => part.name === name)?.unit ?? null, step: name === "rotate" ? 1 : null } };
+      return { pin_type: { type: "vector", component_count: "three" }, annotations: { unit: POSE_PARTS.find((part) => part.name === name)?.unit ?? null, step: null } };
     case "colour":
       return { pin_type: { type: "color" }, annotations: {} };
     case "number":

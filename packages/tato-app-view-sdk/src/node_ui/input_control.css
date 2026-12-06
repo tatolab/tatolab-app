@@ -952,12 +952,23 @@ textarea::placeholder {
 }
 
 :host([data-surface="properties"]) .number-parts[data-layout="line"] {
-  flex-wrap: nowrap;
   gap: 2px;
 }
 
 :host([data-surface="properties"]) .number-part {
   flex: 1 1 0;
+}
+
+/* A line of number parts in a pill too narrow for each part's number and its ▲▼ stacks its parts, one to a line, so each
+   number shows whole. */
+:host([data-surface="properties"]) .number-parts[data-layout="line"] {
+  container-type: inline-size;
+}
+
+@container (max-width: 260px) {
+  :host([data-surface="properties"]) .number-part {
+    flex: 1 0 100%;
+  }
 }
 
 :host([data-surface="properties"]) .number-part-name {
