@@ -1,7 +1,8 @@
 // Sends the inputs a Scene view steers a node's editor view with, its camera, its size and a pick, as live
 // values, which the project never saves and Undo never sees: one transaction at a time, each holding the
 // inputs changed since the one before, so a drag of the camera sends its latest place and skips the ones it
-// passed through while a send was under way. Letting go sets every input it set back to its saved value, so
+// passed through while a send was under way. A refused send is sent again a moment later, so a stream
+// reloading or a runtime starting doesn't leave the view without a camera. Letting go sets every input it set back to its saved value, so
 // the node stops drawing the editor view once no Scene view steers it.
 
 import { setNodeInputValueAction } from "@tatolab/tato-app-view-sdk/pin_model/input_value_actions";
@@ -10,6 +11,9 @@ import type { JsonValue, StreamGraphAction } from "@tatolab/tato-app-view-sdk/st
 
 /** Sends `operations` live as one transaction; the refusal's words, or `null` once applied. */
 export type SendLive = (operations: readonly StreamGraphAction[]) => Promise<string | null>;
+
+/** How long after a refusal the inputs it refused are sent again. */
+export const SENT_AGAIN_AFTER_A_REFUSAL_MS = 1000;
 
 export class EditorViewInputsSender {
   readonly #graph: GraphAddress;
@@ -20,6 +24,7 @@ export class EditorViewInputsSender {
   readonly #sent = new Map<string, string>();
   #sending: Promise<void> | null = null;
   #isLetGo = false;
+  #sendingAgain: ReturnType<typeof setTimeout> | null = null;
 
   constructor(graph: GraphAddress, nodeId: string, sendLive: SendLive, whenRefused: (because: string | null) => void) {
     this.#graph = graph;
@@ -31,7 +36,11 @@ export class EditorViewInputsSender {
   /** Sets each input `values` names to its value, live, with the next send. */
   set(values: Readonly<Record<string, JsonValue>>): void {
     if (this.#isLetGo) return;
-    for (const [input, value] of Object.entries(values)) this.#wanted.set(input, value);
+    for (const [input, value] of Object.entries(values)) {
+      // An input this never set already reads its saved value, so setting it back sends nothing.
+      if (value === null && !this.#sent.has(input)) this.#wanted.delete(input);
+      else this.#wanted.set(input, value);
+    }
     this.#sendWhatChanged();
   }
 
@@ -39,6 +48,7 @@ export class EditorViewInputsSender {
   letGo(): void {
     if (this.#isLetGo) return;
     this.#isLetGo = true;
+    if (this.#sendingAgain !== null) clearTimeout(this.#sendingAgain);
     const inputs = [...new Set([...this.#sent.keys(), ...this.#wanted.keys()])];
     if (inputs.length === 0) return;
     void (this.#sending ?? Promise.resolve()).then(() => this.#sendLive(inputs.map((input) => this.#action(input, null))));
@@ -52,10 +62,19 @@ export class EditorViewInputsSender {
     if (this.#sending !== null || this.#isLetGo) return;
     const changed = [...this.#wanted].filter(([input, value]) => this.#sent.get(input) !== JSON.stringify(value));
     if (changed.length === 0) return;
-    for (const [input, value] of changed) this.#sent.set(input, JSON.stringify(value));
+    const sentNow = changed.map(([input, value]) => [input, JSON.stringify(value)] as const);
+    for (const [input, json] of sentNow) this.#sent.set(input, json);
     this.#sending = this.#sendLive(changed.map(([input, value]) => this.#action(input, value))).then((refusal) => {
       this.#whenRefused(refusal);
       this.#sending = null;
+      if (refusal !== null) {
+        for (const [input, json] of sentNow) if (this.#sent.get(input) === json) this.#sent.delete(input);
+        this.#sendingAgain ??= setTimeout(() => {
+          this.#sendingAgain = null;
+          this.#sendWhatChanged();
+        }, SENT_AGAIN_AFTER_A_REFUSAL_MS);
+        return;
+      }
       this.#sendWhatChanged();
     });
   }

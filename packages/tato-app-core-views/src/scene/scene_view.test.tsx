@@ -4,7 +4,7 @@ import type { StreamGraph, StreamGraphAction, StreamGraphReading, StudioSelectio
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { PickReported } from "./editor_view_report";
+import type { PickReported, PrimShown } from "./editor_view_report";
 import { anEditorViewFrom } from "./editor_view_test_support";
 import { FIRST_ORBIT_CAMERA, orbitCameraTransform } from "./orbit_camera";
 import { SceneView } from "./scene_view";
@@ -38,14 +38,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const SCENE_ROWS = [{ path: "/World/Cube", kind: "Mesh", properties: { translate: [0, 0, 0], rotate: [0, 0, 0], scale: [1, 1, 1] } }];
+const CUBE_SHOWN: PrimShown = { path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
 
-function theGraph(picked: PickReported | null): StreamGraph {
-  const reported = anEditorViewFrom({ target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 }, SURFACE.width, SURFACE.height, 90, picked);
-  const editorViewRow = { path: "/EditorView", kind: "EditorView", properties: { view: reported.view, projection: reported.projection, width: reported.width, height: reported.height, ...(picked === null ? {} : { picked }) } };
+function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[] } = {}): StreamGraph {
+  const { picked, shown, cubeTranslate = [0, 0, 0] } = reports;
+  const reported = anEditorViewFrom({ target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 }, SURFACE.width, SURFACE.height, 90);
+  const editorViewRow = {
+    path: "/EditorView",
+    kind: "EditorView",
+    properties: { view: reported.view, projection: reported.projection, width: reported.width, height: reported.height, ...(picked === undefined ? {} : { picked }), ...(shown === undefined ? {} : { shown }) },
+  };
+  const sceneRows = [{ path: "/World/Cube", kind: "Mesh", properties: { translate: cubeTranslate, rotate: [0, 0, 0], scale: [1, 1, 1] } }];
   return aStreamGraph(
     [
-      aGraphNode("room", { id: "room-id", outputs: [aGraphPort("stage")], components: { state: "Running", contents: SCENE_ROWS } }),
+      aGraphNode("room", { id: "room-id", outputs: [aGraphPort("stage")], components: { state: "Running", contents: sceneRows } }),
       aGraphNode("draw", {
         id: "draw-id",
         inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("view_width"), aGraphPort("view_height"), aGraphPort("pick_at")],
@@ -117,7 +123,7 @@ const liveSets = (transactions: { operations: readonly StreamGraphAction[]; mode
   transactions.filter((each) => each.mode === "live").flatMap((each) => each.operations.map((operation) => (operation.operation === "set_node_input_value" ? [operation.input, operation.value] : [])));
 
 test("steers the Scene Render node's editor view live from its camera at the view's size, and lets go when closed", async () => {
-  const view = theSceneViewMounted(theGraph(null));
+  const view = theSceneViewMounted(theGraph());
   await view.settle();
   expect(liveSets(view.transactions)).toEqual([
     ["view_camera", orbitCameraTransform(FIRST_ORBIT_CAMERA)],
@@ -134,8 +140,20 @@ test("steers the Scene Render node's editor view live from its camera at the vie
   ]);
 });
 
+test("lets go of the editor view as its page goes, as when the view is closed", async () => {
+  const view = theSceneViewMounted(theGraph());
+  await view.settle();
+  act(() => window.dispatchEvent(new Event("pagehide")));
+  await view.settle();
+  expect(liveSets(view.transactions).slice(3)).toEqual([
+    ["view_camera", null],
+    ["view_width", null],
+    ["view_height", null],
+  ]);
+});
+
 test("picks the prim under a press and selects it in the Scene node once the node reports the pick", async () => {
-  const view = theSceneViewMounted(theGraph(null));
+  const view = theSceneViewMounted(theGraph());
   await view.settle();
   await view.pointer(view.surface(), "pointerdown", 120, 80);
   await view.pointer(view.surface(), "pointerup", 121, 81);
@@ -144,14 +162,14 @@ test("picks the prim under a press and selects it in the Scene node once the nod
   expect(pick).toMatchObject({ x: 121, y: 81 });
   const request = typeof pick === "object" && pick !== null && "z" in pick && typeof pick.z === "number" ? pick.z : Number.NaN;
   // A pick reported under another number, as one an earlier view sent, selects nothing.
-  view.showTheGraph(theGraph({ request: request - 1, path: "/World/Lamp", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }));
+  view.showTheGraph(theGraph({ picked: { request: request - 1, path: "/World/Lamp" } }));
   expect(view.selected).toEqual([]);
-  view.showTheGraph(theGraph({ request, path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }));
+  view.showTheGraph(theGraph({ picked: { request, path: "/World/Cube" } }));
   expect(view.selected).toEqual([{ kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" }]);
 });
 
 test("orbits rather than picks when a press is dragged", async () => {
-  const view = theSceneViewMounted(theGraph(null));
+  const view = theSceneViewMounted(theGraph());
   await view.settle();
   await view.pointer(view.surface(), "pointerdown", 120, 80);
   await view.pointer(view.surface(), "pointermove", 160, 80);
@@ -162,9 +180,8 @@ test("orbits rather than picks when a press is dragged", async () => {
   expect(liveSets(view.transactions).some(([input]) => input === "pick_at")).toBe(false);
 });
 
-test("moves the picked prim with the Move gizmo, sending the drag as one commit of the Scene node's contents", async () => {
-  const picked: PickReported = { request: 1, path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
-  const view = theSceneViewMounted(theGraph(picked), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+test("moves the selected prim with the Move gizmo, sending the drag as one commit, and holds it where it was left until the nodes report it", async () => {
+  const view = theSceneViewMounted(theGraph({ shown: CUBE_SHOWN }), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
   await view.settle();
   expect(document.querySelector("[data-scene-gizmo]")).toBeNull();
   view.press("w");
@@ -182,14 +199,27 @@ test("moves the picked prim with the Move gizmo, sending the drag as one commit 
     node: "room-id",
     edit: { path: "/World/Cube", properties: { translate: [expect.closeTo(2, 6), expect.closeTo(0, 6), expect.closeTo(0, 6)] } },
   });
+  const arrowEndX = () => Number(document.querySelector("[data-scene-gizmo-handle='X'] circle")?.getAttribute("cx"));
+  // Released, the gizmo stays two units along X while the nodes still report the pose from before, then follows their report.
+  view.showTheGraph(theGraph({ shown: CUBE_SHOWN }));
+  expect(arrowEndX()).toBeCloseTo(200 + 30 + 90, 6);
+  view.showTheGraph(theGraph({ shown: { ...CUBE_SHOWN, pivot: [2, 0, 0] }, cubeTranslate: [2, 0, 0] }));
+  expect(arrowEndX()).toBeCloseTo(200 + 30 + 90, 6);
+  view.showTheGraph(theGraph({ shown: { ...CUBE_SHOWN, pivot: [1, 0, 0] }, cubeTranslate: [1, 0, 0] }));
+  expect(arrowEndX()).toBeCloseTo(200 + 15 + 90, 6);
 });
 
-test("draws no gizmo on a prim selected elsewhere that the view hasn't picked", async () => {
-  const picked: PickReported = { request: 1, path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
-  const view = theSceneViewMounted(theGraph(picked), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Lamp" });
+test("asks the node to show the prim selected anywhere, and draws its gizmo once the node reports where it is", async () => {
+  const view = theSceneViewMounted(theGraph(), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Lamp" });
+  await view.settle();
   view.press("e");
-  expect(document.querySelector("[data-scene-gizmo]")).toBeNull();
   view.showTheSelection({ kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+  await view.settle();
+  expect(liveSets(view.transactions).filter(([input]) => input === "view_prim")).toEqual([["view_prim", "/World/Lamp"], ["view_prim", "/World/Cube"]]);
+  expect(document.querySelector("[data-scene-gizmo]")).toBeNull();
+  view.showTheGraph(theGraph({ shown: { ...CUBE_SHOWN, path: "/World/Lamp" } }));
+  expect(document.querySelector("[data-scene-gizmo]")).toBeNull();
+  view.showTheGraph(theGraph({ shown: CUBE_SHOWN }));
   expect(document.querySelector("[data-scene-gizmo]")?.getAttribute("data-scene-gizmo")).toBe("rotate");
 });
 

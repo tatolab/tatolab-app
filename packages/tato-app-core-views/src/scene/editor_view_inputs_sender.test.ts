@@ -1,6 +1,6 @@
 import type { StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { expect, test } from "vitest";
-import { EditorViewInputsSender } from "./editor_view_inputs_sender";
+import { expect, test, vi } from "vitest";
+import { EditorViewInputsSender, SENT_AGAIN_AFTER_A_REFUSAL_MS } from "./editor_view_inputs_sender";
 
 const GRAPH = { project_folder: "/projects/room", stream_asset: "streams/main.graph.json", level: [] };
 
@@ -35,10 +35,32 @@ test("sends each change live, one transaction at a time, the latest value of eac
   expect(sent).toEqual([[set("view_camera", [1]), set("view_width", 640)]]);
   await answerTheNext();
   expect(sent[1]).toEqual([set("view_camera", [3])]);
-  await answerTheNext("the node is gone");
-  expect(refusals).toEqual([null, "the node is gone"]);
-  sender.set({ view_camera: [3] });
-  expect(sent).toHaveLength(2);
+  expect(refusals).toEqual([null]);
+});
+
+test("sends what was refused again a moment later, or at once with the next change", async () => {
+  vi.useFakeTimers();
+  try {
+    const { sender, sent, refusals, answerTheNext } = aSenderRecordingItsSends();
+    sender.set({ view_camera: [1], view_width: 640 });
+    await answerTheNext("the stream is reloading");
+    expect(refusals).toEqual(["the stream is reloading"]);
+    vi.advanceTimersByTime(SENT_AGAIN_AFTER_A_REFUSAL_MS);
+    expect(sent[1]).toEqual([set("view_camera", [1]), set("view_width", 640)]);
+    await answerTheNext("the stream is reloading");
+    // A change while waiting to send again goes at once, with what was refused.
+    sender.set({ view_camera: [2] });
+    expect(sent[2]).toEqual([set("view_camera", [2]), set("view_width", 640)]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("sends nothing to set back an input it never set", () => {
+  const { sender, sent } = aSenderRecordingItsSends();
+  sender.set({ view_prim: null });
+  sender.letGo();
+  expect(sent).toEqual([]);
 });
 
 test("lets go by setting every input it set back to its saved value once the send under way is answered, then sends nothing", async () => {

@@ -8,6 +8,7 @@ import type { ProjectGraphTransactionApplying, StreamGraph, StreamGraphNode, Str
 import { Move3d, MousePointer2, Rotate3d, Scale3d, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { primPropertyEdit } from "../properties/prim_properties_listed";
+import { HELD_AFTER_THE_COMMIT_MS } from "../properties/prim_property_value_source";
 import { CoreViewFrame } from "../shared/core_view_page";
 import { nodeTitle } from "../shared/node_words";
 import { RefusalOfTheLatestAskBar, useRefusalOfTheLatestAsk } from "../shared/refusal_of_the_latest_ask";
@@ -19,12 +20,12 @@ import {
   fieldOfViewDegreesOf,
   isOnTheView,
   pointUnderThePointer,
-  sizeOfThePickedPrim,
+  sizeOfThePrimShown,
   type EditorViewReported,
   type PointInTheView,
 } from "./editor_view_report";
 import { FIRST_ORBIT_CAMERA, framedOn, orbitCameraTransform, orbited, panned, zoomed, type OrbitCamera } from "./orbit_camera";
-import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, hasTheDragChangedThePose, poseEditOfTheDrag, primPoseOf, type GizmoAxis, type GizmoDrag, type GizmoHandleDrawn, type GizmoPlacement, type GizmoTool, type SceneTool } from "./scene_gizmo";
+import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, hasTheDragChangedThePose, poseEditOfTheDrag, primPoseOf, type GizmoAxis, type GizmoDrag, type GizmoHandleDrawn, type GizmoPlacement, type GizmoTool, type PrimPose, type SceneTool } from "./scene_gizmo";
 import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, sceneViewSubjectOf } from "./scene_view_subject";
 
 /** Each tool of the toolbar, in its order, with its icon and the key that chooses it. */
@@ -43,6 +44,19 @@ const PICK_SLOP_PIXELS = 4;
 const LARGEST_VIEW_SIDE = 4096;
 const AXIS_COLOURS: readonly string[] = ["var(--axis-x)", "var(--axis-y)", "var(--axis-z)"];
 const AXIS_NAMES: readonly string[] = ["X", "Y", "Z"];
+
+/** A drag released whose commit the Scene node has yet to report: the prim it moved, where the drag left it, and what the nodes reported of it before. */
+interface ReleasedDrag {
+  readonly path: string;
+  readonly pose: PrimPose;
+  readonly placement: GizmoPlacement;
+  readonly pose_before: PrimPose;
+  readonly placement_before: GizmoPlacement;
+}
+
+function isTheSameJson(before: unknown, after: unknown): boolean {
+  return JSON.stringify(before) === JSON.stringify(after);
+}
 
 /** What a press on the picture is doing until it is released. */
 type PressUnderWay =
@@ -132,9 +146,10 @@ function GizmoHandles({ handles, tool, onPressed }: { handles: readonly GizmoHan
 }
 
 /**
- * The editor view of the node `renderer` with the picked prim's gizmo over it: the view steered live while it is shown, a press
+ * The editor view of the node `renderer` with the selected prim's gizmo over it: the view steered live while it is shown, a press
  * picking the prim under it, a drag orbiting, a middle or Shift drag panning, the wheel zooming, and a drag on the gizmo editing
- * the prim's pose, sent as one commit when released, so one drag is one undo step.
+ * the prim's pose, sent as one commit when released, so one drag is one undo step. A released drag stays shown until the nodes
+ * report the edit, or a moment after the commit at the latest, so the gizmo doesn't jump back to the pose from before it.
  */
 function SceneSurface({
   connection,
@@ -176,12 +191,19 @@ function SceneSurface({
       setSendingRefusal,
     );
     setSender(steering);
-    return () => steering.letGo();
+    // A view closed with its page goes without unmounting, so it lets go as the page goes too.
+    const letGo = () => steering.letGo();
+    window.addEventListener("pagehide", letGo);
+    return () => {
+      window.removeEventListener("pagehide", letGo);
+      letGo();
+    };
   }, [connection, graphAddress, projectFolder, renderer.id]);
   useEffect(() => {
     if (size === null || sender === null) return;
     sender.set({ [EDITOR_VIEW_INPUTS.camera]: orbitCameraTransform(camera), [EDITOR_VIEW_INPUTS.width]: size.width, [EDITOR_VIEW_INPUTS.height]: size.height });
   }, [sender, camera, size]);
+  useEffect(() => sender?.set({ [EDITOR_VIEW_INPUTS.prim]: selectedPath }), [sender, selectedPath]);
 
   const picked = reported?.picked ?? null;
   useEffect(() => {
@@ -190,8 +212,18 @@ function SceneSurface({
     void connection.select(picked.path === null ? { kind: "nothing" } : { kind: "node_contents_row", stream, node: scene.name, path: picked.path });
   }, [connection, stream, scene.name, pickAwaited, picked]);
 
-  const placement: GizmoPlacement | null = picked !== null && picked.path !== null && picked.path === selectedPath && picked.pivot !== null && picked.axes !== null ? { pivot: picked.pivot, axes: picked.axes } : null;
-  const pose = selectedPath === null ? null : primPoseOf(scene, selectedPath);
+  const [released, setReleased] = useState<ReleasedDrag | null>(null);
+  useEffect(() => {
+    if (released === null) return;
+    const letGoOfTheRelease = setTimeout(() => setReleased(null), HELD_AFTER_THE_COMMIT_MS);
+    return () => clearTimeout(letGoOfTheRelease);
+  }, [released]);
+  const shown = reported?.shown ?? null;
+  const reportedPlacement: GizmoPlacement | null = shown !== null && shown.path === selectedPath ? { pivot: shown.pivot, axes: shown.axes } : null;
+  const reportedPose = selectedPath === null ? null : primPoseOf(scene, selectedPath);
+  const isTheReleaseShown = released !== null && released.path === selectedPath;
+  const pose = isTheReleaseShown && isTheSameJson(reportedPose, released.pose_before) ? released.pose : reportedPose;
+  const placement = isTheReleaseShown && isTheSameJson(reportedPlacement, released.placement_before) ? released.placement : reportedPlacement;
   const shownPlacement = press?.kind === "gizmo" ? press.drag.placement : placement;
   const gizmoTool = tool === "select" ? null : tool;
   const handles = reported !== null && gizmoTool !== null && shownPlacement !== null && pose !== null ? gizmoHandlesDrawn(reported, shownPlacement, gizmoTool) : [];
@@ -199,11 +231,11 @@ function SceneSurface({
   useEffect(() => {
     const frameThePickedPrim = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== FRAME_KEY || isTypingIn(event) || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (placement !== null && picked !== null) setCamera((before) => framedOn(before, placement.pivot, sizeOfThePickedPrim(picked)));
+      if (shown !== null && shown.path === selectedPath) setCamera((before) => framedOn(before, shown.pivot, sizeOfThePrimShown(shown)));
     };
     window.addEventListener("keydown", frameThePickedPrim);
     return () => window.removeEventListener("keydown", frameThePickedPrim);
-  }, [placement, picked]);
+  }, [shown, selectedPath]);
 
   const pointInTheView = (event: { clientX: number; clientY: number }, viewReported: EditorViewReported): PointInTheView | null =>
     surface === null ? null : pointUnderThePointer(surface.getBoundingClientRect(), viewReported.width, viewReported.height, event.clientX, event.clientY);
@@ -251,10 +283,16 @@ function SceneSurface({
     if (press === null || event.pointerId !== press.pointer_id) return;
     setPress(null);
     if (press.kind === "gizmo") {
-      if (selectedPath === null || !hasTheDragChangedThePose(press.drag)) return;
+      if (selectedPath === null || !hasTheDragChangedThePose(press.drag) || reportedPose === null || reportedPlacement === null) return;
       const edit = poseEditOfTheDrag(press.drag);
       const where = { project_folder: projectFolder, stream_asset: graphAddress.stream_asset, node_id: scene.id, path: selectedPath };
-      showTheRefusalOf("Didn't edit:", connection.transactInTheProject(projectFolder, [primPropertyEdit(where, edit.name, edit.value)], { mode: "commit", idempotencyKey: newGestureIdempotencyKey() }).then(viewAskDoneOf));
+      const release: ReleasedDrag = { path: selectedPath, pose: press.drag.pose, placement: press.drag.placement, pose_before: reportedPose, placement_before: reportedPlacement };
+      setReleased(release);
+      const committing = connection.transactInTheProject(projectFolder, [primPropertyEdit(where, edit.name, edit.value)], { mode: "commit", idempotencyKey: newGestureIdempotencyKey() }).then(viewAskDoneOf);
+      showTheRefusalOf("Didn't edit:", committing);
+      void committing.then((answer) => {
+        if (answer.kind === "refused") setReleased((held) => (held === release ? null : held));
+      });
       return;
     }
     if (press.kind === "orbit_or_pick" && !press.has_orbited && reported !== null) {

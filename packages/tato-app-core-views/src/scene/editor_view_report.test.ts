@@ -5,22 +5,31 @@ import { anEditorViewFrom } from "./editor_view_test_support";
 
 const LOOKING_DOWN_MINUS_Z = { target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 } as const;
 
-test("reads the EditorView row a Scene Render node reports, with the prim its latest pick found", () => {
+test("reads the EditorView row a Scene Render node reports, with the prim its latest pick found and the prim it was asked to show", () => {
   const view = Array.from({ length: 16 }, (_, index) => index);
   const node = aGraphNode("render", {
     components: {
       contents: [
-        { path: "/EditorView", kind: "EditorView", properties: { view, projection: view, width: 640, height: 360, picked: { request: 3, path: "/World/Cube", pivot: [1, 2, 3], axes: [[1, 0, 0], [0, 2, 0], [0, 0, 1]] } } },
+        { path: "/EditorView", kind: "EditorView", properties: { view, projection: view, width: 640, height: 360, picked: { request: 3, path: "/World/Cube", pivot: [1, 2, 3], axes: [[1, 0, 0], [0, 2, 0], [0, 0, 1]] }, shown: { path: "/World/Lamp", pivot: [0, 1, 0], axes: [[2, 0, 0], [0, 2, 0], [0, 0, 2]] } } },
       ],
     },
   });
-  expect(editorViewReportedBy(node)).toEqual({ view, projection: view, width: 640, height: 360, picked: { request: 3, path: "/World/Cube", pivot: [1, 2, 3], axes: [[1, 0, 0], [0, 2, 0], [0, 0, 1]] } });
+  expect(editorViewReportedBy(node)).toEqual({
+    view,
+    projection: view,
+    width: 640,
+    height: 360,
+    picked: { request: 3, path: "/World/Cube" },
+    shown: { path: "/World/Lamp", pivot: [0, 1, 0], axes: [[2, 0, 0], [0, 2, 0], [0, 0, 2]] },
+  });
 });
 
-test("reads a pick that found nothing, and no report from a node reporting none or one of another form", () => {
+test("reads a pick that found nothing, a shown path naming no mesh as none, and no report from a node reporting none or one of another form", () => {
   const view = Array.from({ length: 16 }, () => 0);
   const reportOf = (properties: Record<string, unknown>) => editorViewReportedBy(aGraphNode("render", { components: { contents: [{ path: "/EditorView", kind: "EditorView", properties }] } }));
-  expect(reportOf({ view, projection: view, width: 4, height: 4, picked: { request: 1, path: null, pivot: null, axes: null } })?.picked).toEqual({ request: 1, path: null, pivot: null, axes: null });
+  const nothing = reportOf({ view, projection: view, width: 4, height: 4, picked: { request: 1, path: null, pivot: null, axes: null }, shown: { path: "/World", pivot: null, axes: null } });
+  expect(nothing?.picked).toEqual({ request: 1, path: null });
+  expect(nothing?.shown).toBeNull();
   expect(reportOf({ view, projection: view.slice(1), width: 4, height: 4 })).toBeNull();
   expect(reportOf({ view, projection: view, width: 0, height: 4 })).toBeNull();
   expect(editorViewReportedBy(aGraphNode("render"))).toBeNull();

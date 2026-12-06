@@ -5,7 +5,7 @@
 import type { StreamGraph, StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** The inputs a node that draws an editor view takes, and the output it draws it on. */
-export const EDITOR_VIEW_INPUTS = { camera: "view_camera", width: "view_width", height: "view_height", pick: "pick_at" } as const;
+export const EDITOR_VIEW_INPUTS = { camera: "view_camera", width: "view_width", height: "view_height", pick: "pick_at", prim: "view_prim" } as const;
 export const EDITOR_VIEW_OUTPUT = "editor_view";
 /** The input of a node drawing an editor view that a Scene node's stage is linked into. */
 const STAGE_INPUT = "scene";

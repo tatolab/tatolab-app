@@ -1,21 +1,25 @@
 // What a Scene Render node reports of the editor view it draws while a Scene view steers its `view_camera`:
 // an `EditorView` row among its contents holding the view's `view` and `projection` matrices, 16 numbers
 // each, row by row, multiplying a column, as Vulkan's clip space takes them, with y down; the view's size in
-// pixels; and the prim its `pick_at` last picked, by the number the pick was sent with, with that prim's
-// pivot and the world directions of its X, Y and Z, as the node finds them each frame.
+// pixels; the prim its `pick_at` last picked, by the number the pick was sent with; and the prim its
+// `view_prim` names, with that prim's pivot and where its X, Y and Z go in the world, as the node finds them
+// each frame.
 
 import type { StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { EDITOR_VIEW_ROW_KIND, EDITOR_VIEW_ROW_PATH } from "../shared/editor_view_row";
 import { lengthOf, vectorOfTheJson, type Vector } from "./vectors";
 
-
 /** The prim the latest pick found, by the number its `pick_at` was sent with; `path` is `null` where the pick hit nothing. */
 export interface PickReported {
   readonly request: number;
   readonly path: string | null;
-  /** The prim's pivot, and the world directions of its X, Y and Z, each as long as the prim is scaled along it; `null` with no prim. */
-  readonly pivot: Vector | null;
-  readonly axes: readonly [Vector, Vector, Vector] | null;
+}
+
+/** The prim `view_prim` names, with its pivot and where its X, Y and Z go in the world, each as long as it is scaled along it; `null` for a path naming no mesh. */
+export interface PrimShown {
+  readonly path: string;
+  readonly pivot: Vector;
+  readonly axes: readonly [Vector, Vector, Vector];
 }
 
 export interface EditorViewReported {
@@ -24,6 +28,7 @@ export interface EditorViewReported {
   readonly width: number;
   readonly height: number;
   readonly picked: PickReported | null;
+  readonly shown: PrimShown | null;
 }
 
 /** A point of the editor view in its pixels, from its top left. */
@@ -42,12 +47,14 @@ function matrixNumbersOf(value: unknown): number[] | null {
 
 function pickOf(value: unknown): PickReported | null {
   if (typeof value !== "object" || value === null || !("request" in value) || !isAFiniteNumber(value.request)) return null;
-  const path = "path" in value && typeof value.path === "string" ? value.path : null;
-  const pivot = path === null || !("pivot" in value) ? null : vectorOfTheJson(value.pivot);
-  const axesListed = "axes" in value && Array.isArray(value.axes) && value.axes.length === 3 ? value.axes.map(vectorOfTheJson) : [];
-  const [x, y, z] = axesListed;
-  const axes = path !== null && x != null && y != null && z != null ? ([x, y, z] as const) : null;
-  return { request: value.request, path, pivot, axes };
+  return { request: value.request, path: "path" in value && typeof value.path === "string" ? value.path : null };
+}
+
+function primShownOf(value: unknown): PrimShown | null {
+  if (typeof value !== "object" || value === null || !("path" in value) || typeof value.path !== "string" || !("pivot" in value) || !("axes" in value)) return null;
+  const pivot = vectorOfTheJson(value.pivot);
+  const [x, y, z] = Array.isArray(value.axes) && value.axes.length === 3 ? value.axes.map(vectorOfTheJson) : [];
+  return pivot !== null && x != null && y != null && z != null ? { path: value.path, pivot, axes: [x, y, z] } : null;
 }
 
 /** What `node` reports of its editor view; `null` while it reports none, as before its first frame from a view camera, or one of another form. */
@@ -60,7 +67,7 @@ export function editorViewReportedBy(node: StreamGraphNode): EditorViewReported 
   const width = properties["width"];
   const height = properties["height"];
   if (view === null || projection === null || !isAFiniteNumber(width) || !isAFiniteNumber(height) || width <= 0 || height <= 0) return null;
-  return { view, projection, width, height, picked: pickOf(properties["picked"]) };
+  return { view, projection, width, height, picked: pickOf(properties["picked"]), shown: primShownOf(properties["shown"]) };
 }
 
 /** `matrix` times the column `(point, w)`. */
@@ -95,9 +102,9 @@ export function fieldOfViewDegreesOf(reported: EditorViewReported): number {
   return focal > 0 ? (2 * Math.atan(1 / focal) * 180) / Math.PI : 45;
 }
 
-/** How large the picked prim is, for framing it: its longest axis, at least a little, so a prim scaled to nothing is still framed. */
-export function sizeOfThePickedPrim(picked: PickReported): number {
-  return Math.max(0.1, ...(picked.axes ?? []).map(lengthOf));
+/** How large the prim shown is, for framing it: its longest axis, at least a little, so a prim scaled to nothing is still framed. */
+export function sizeOfThePrimShown(shown: PrimShown): number {
+  return Math.max(0.1, ...shown.axes.map(lengthOf));
 }
 
 /** The box a picture is drawn in on screen, as `getBoundingClientRect` gives it. */
