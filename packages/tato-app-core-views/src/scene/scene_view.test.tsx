@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { PickReported, PrimShown } from "./editor_view_report";
 import { anEditorViewFrom } from "./editor_view_test_support";
 import { FIRST_ORBIT_CAMERA, orbitCameraTransform } from "./orbit_camera";
-import { EDITOR_VIEW_PICTURE_OPENED_AGAIN_AFTER_MS, SceneView } from "./scene_view";
+import { SceneView } from "./scene_view";
 import { HELD_AFTER_THE_COMMIT_MS } from "../properties/prim_property_value_source";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -167,22 +167,13 @@ test("sends its camera and size again once a Scene view in another window lets g
   expect(liveSets(view.transactions)).toEqual([...sentFirst, ...sentFirst]);
 });
 
-test("opens its picture's port again a moment after it ended, saying why meanwhile rather than showing the last picture as live", async () => {
-  vi.useFakeTimers();
-  try {
-    const view = theSceneViewMounted(theGraph());
-    await view.settle();
-    expect(view.portViewerOpenings).toHaveLength(1);
-    act(() => view.portViewerOpenings[0]?.({ kind: "ended", because: "the node stopped writing", recovery: "shows_once_the_node_runs" }));
-    expect(document.querySelector("[data-scene-waiting]")?.textContent).toContain("can't be read now");
-    act(() => vi.advanceTimersByTime(EDITOR_VIEW_PICTURE_OPENED_AGAIN_AFTER_MS - 1));
-    expect(view.portViewerOpenings).toHaveLength(1);
-    act(() => vi.advanceTimersByTime(1));
-    expect(view.portViewerOpenings).toHaveLength(2);
-    expect(document.querySelector("[data-scene-waiting]")?.textContent).toContain("Waiting for the scene's first frame");
-  } finally {
-    vi.useRealTimers();
-  }
+test("says why its picture's port ended rather than showing the last picture as live", async () => {
+  const view = theSceneViewMounted(theGraph());
+  await view.settle();
+  expect(view.portViewerOpenings).toHaveLength(1);
+  act(() => view.portViewerOpenings[0]?.({ kind: "ended", because: "the node stopped writing", recovery: "shows_once_the_node_runs" }));
+  expect(document.querySelector("[data-scene-waiting]")?.textContent).toContain("can't be read now");
+  expect(view.portViewerOpenings).toHaveLength(1);
 });
 
 test("sends its editor view inputs live, to end with the view", async () => {

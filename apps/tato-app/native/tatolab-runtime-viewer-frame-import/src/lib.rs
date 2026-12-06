@@ -344,12 +344,55 @@ impl Task for ReadTheLatestViewerMessage {
         else {
             return Ok(None);
         };
-        read_the_message(reader_state, message).map(Some)
+        the_latest_message_read_past_refused_frames(
+            reader_state,
+            message,
+            |reader_state| reader_state.output_port_viewer_reader.read_the_latest_message().map_err(Error::from_reason),
+            read_the_message,
+            |read, passed_over| read.skipped_since_last_read = read.skipped_since_last_read.saturating_add(passed_over),
+        )
+        .map(Some)
     }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
         Ok(output.map(runtime_viewer_message_read_of))
     }
+}
+
+/// How many messages written after a refused one a latest-message read tries before the refusal stands.
+const NEWER_MESSAGES_TRIED_AFTER_A_REFUSAL: usize = 3;
+
+/// Read `message`, or, when it is refused and the node has written a newer one since, the newer
+/// one instead, counting each refused message as skipped. A frame whose pool slot was handed out
+/// again before the viewer held it is refused this way while its newer frame already waits, so a
+/// latest-message read moves on to it; a refusal with nothing newer written stands.
+fn the_latest_message_read_past_refused_frames<State, Message, Read, Refusal>(
+    state: &mut State,
+    message: Message,
+    mut read_a_newer_message: impl FnMut(&mut State) -> std::result::Result<Option<Message>, Refusal>,
+    mut read: impl FnMut(&mut State, Message) -> std::result::Result<Read, Refusal>,
+    count_as_skipped: impl Fn(&mut Read, u64),
+) -> std::result::Result<Read, Refusal> {
+    let mut message = message;
+    let mut refused_and_passed_over = 0_u64;
+    for _ in 0..NEWER_MESSAGES_TRIED_AFTER_A_REFUSAL {
+        let refusal = match read(state, message) {
+            Ok(mut message_read) => {
+                count_as_skipped(&mut message_read, refused_and_passed_over);
+                return Ok(message_read);
+            }
+            Err(refusal) => refusal,
+        };
+        let Some(newer) = read_a_newer_message(state)? else {
+            return Err(refusal);
+        };
+        refused_and_passed_over += 1;
+        message = newer;
+    }
+    read(state, message).map(|mut message_read| {
+        count_as_skipped(&mut message_read, refused_and_passed_over);
+        message_read
+    })
 }
 
 /// One `readEveryMessage`, run on libuv's thread pool.
@@ -748,7 +791,9 @@ mod tests {
     use super::{
         AfterACpuReadInPlaceOfADisplayHold, AfterADisplayHold, after_a_cpu_read_in_place_of_a_display_hold, after_a_display_hold,
         descriptor_reading_of, electron_pixel_format_of, message_layout_of, records_json_of,
+        the_latest_message_read_past_refused_frames,
     };
+    use std::collections::VecDeque;
     use streamlib_ipc_types::{
         ChannelsBlockDescriptorBody, DataChannelPayloadDescriptorKind, PacketsUnitDescriptorBody,
     };
@@ -817,4 +862,33 @@ mod tests {
         let reading = descriptor_reading_of(bundle_frame, &[0; streamlib_ipc_types::DATA_CHANNEL_PAYLOAD_DESCRIPTOR_BODY_BYTES], &[]);
         assert!(reading.unreadable_because.unwrap().contains("Bundle frame"));
     }
+
+    /// Reads `"recycled …"` messages as refused and every other as itself, with what is written next queued.
+    fn read_past_refusals(first: &str, written_after: &[&str]) -> Result<(String, u64), String> {
+        let mut written: VecDeque<String> = written_after.iter().map(|message| message.to_string()).collect();
+        the_latest_message_read_past_refused_frames(
+            &mut written,
+            first.to_owned(),
+            |written| Ok(written.pop_front()),
+            |_, message| if message.starts_with("recycled") { Err(format!("{message} was refused")) } else { Ok((message, 0)) },
+            |read, passed_over| read.1 += passed_over,
+        )
+    }
+
+    #[test]
+    fn a_refused_frame_with_a_newer_one_written_is_skipped_for_it() {
+        assert_eq!(read_past_refusals("recycled #68", &["#69"]), Ok(("#69".to_owned(), 1)));
+        assert_eq!(read_past_refusals("recycled #68", &["recycled #69", "#70"]), Ok(("#70".to_owned(), 2)));
+        assert_eq!(read_past_refusals("#68", &["#69"]), Ok(("#68".to_owned(), 0)));
+    }
+
+    #[test]
+    fn a_refusal_with_nothing_newer_written_or_one_refused_each_time_stands() {
+        assert_eq!(read_past_refusals("recycled #68", &[]), Err("recycled #68 was refused".to_owned()));
+        assert_eq!(
+            read_past_refusals("recycled #1", &["recycled #2", "recycled #3", "recycled #4", "#5"]),
+            Err("recycled #4 was refused".to_owned())
+        );
+    }
+
 }
