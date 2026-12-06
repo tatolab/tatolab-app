@@ -33,6 +33,7 @@ import { coreViewTypesOf, servedCoreViewFolderUrl } from "./view_host/core_view_
 import { CORE_VIEWS } from "@tatolab/tato-app-core-views";
 import { watchTheStudioViewsOfTheRegistry } from "./view_host/studio_views_listed_for_views";
 import { NodeUiElementsListedForViews } from "./view_host/node_ui_elements_listed_for_views";
+import { liveInputValuesOfTheWindow } from "./view_host/live_input_values_ending_with_views";
 import { listForEachOpenProject } from "./view_host/list_for_each_open_project";
 import { ProjectLogReadings } from "./view_host/project_log_readings";
 import { ProjectTransactionsReadings } from "./view_host/project_transactions_readings";
@@ -290,6 +291,7 @@ export function mountTatolabWindow(
   const viewTypeRegistry = studioViewTypeRegistry();
   listTheOpenProjectsStudioViews(backend, studioWindowModel, viewTypeRegistry);
   const nodeUiElementsListed = new NodeUiElementsListedForViews();
+  const liveInputValuesEndingWithViews = liveInputValuesOfTheWindow(window, backend, readTheOpenProjectFolder, projectTransactionsReadings);
   nodeUiElementsListed.listForEachOpenProject(backend, studioWindowModel.openProject.watch);
   const studioWindowSources: StudioWindowSources = {
     model: studioWindowModel,
@@ -302,6 +304,7 @@ export function mountTatolabWindow(
       projectTransactionsReadings,
       pythonLanguageServerConnections,
       portViewerConnections,
+      liveInputValuesEndingWithViews,
       watchStudioViews: (listener) => watchTheStudioViewsOfTheRegistry(viewTypeRegistry, listener),
       watchNodeUiElements: nodeUiElementsListed.watch,
     }),

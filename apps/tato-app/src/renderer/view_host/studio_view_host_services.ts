@@ -5,6 +5,7 @@ import type { AssetPreviewPicture, AssetPreviewReading, AudioCaptureDevicesReadi
 import type { ProjectTransactionsReadings } from "./project_transactions_readings";
 import type { PythonLanguageServerConnections } from "./python_language_server_connections";
 import type { PortViewerConnections } from "./port_viewer_connections";
+import type { LiveInputValuesEndingWithViews } from "./live_input_values_ending_with_views";
 import type { MarketplaceModuleAdding, MarketplaceReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { AreasForAViewTypeInTheWindow, ListedStreamsReading, OpenProjectReading, StopWatching, ProjectChanging, ProjectStreamsRecovering, ProjectAssetsImporting, StreamTabAddress, StudioSelection, StudioViewHostServices, StudioViewsReading, ViewOpenedOnAsked, ViewOpening, ViewOpeningTarget } from "./studio_view_contract";
 import type { StreamGraphReadings } from "./stream_graph_readings";
@@ -41,6 +42,7 @@ export interface StudioViewHostProjectServices {
   projectTransactionsReadings: ProjectTransactionsReadings;
   pythonLanguageServerConnections: PythonLanguageServerConnections;
   portViewerConnections: PortViewerConnections;
+  liveInputValuesEndingWithViews: Pick<LiveInputValuesEndingWithViews, "hold" | "letGo">;
   /** The views an area can show, at once and again each time the open project's are listed. */
   watchStudioViews(listener: (reading: StudioViewsReading) => void): StopWatching;
   /** The node UI elements every view's control table picks from, once listed and again on each change. */
@@ -260,6 +262,7 @@ export function studioViewHostServicesOf(
     undoInTheProject: projectServices.projectTransactionsReadings.undoInTheProject,
     redoInTheProject: projectServices.projectTransactionsReadings.redoInTheProject,
     transactInTheProject: projectServices.projectTransactionsReadings.transactInTheProject,
+    liveInputValuesEndingWithViews: projectServices.liveInputValuesEndingWithViews,
     checkLinkCandidates: projectServices.projectTransactionsReadings.checkLinkCandidates,
     readThePersonEditing: projectServices.projectTransactionsReadings.readThePersonEditing,
     connectToPythonLanguageServer: projectServices.pythonLanguageServerConnections.connectToPythonLanguageServer,

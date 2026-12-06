@@ -33,6 +33,7 @@ import type {
   ViewOpeningTarget,
 } from "./studio_view_contract";
 import type { InputWiring } from "@tatolab/tato-app-view-sdk/pin_model/input_wiring";
+import { LiveInputValuesEndingWithViews } from "./live_input_values_ending_with_views";
 import { TatolabViewBridge, type TatolabViewAreaServices } from "./tatolab_view_bridge";
 
 function manifestOf(manifestJson: unknown): TatolabViewManifest {
@@ -282,6 +283,7 @@ function recordingHostServices() {
       if (operations[0]?.operation === "set_node_input_value" && operations[0].input === "play_a") return { kind: "refused", refusal: VIEW_OUTPUT_VALUE_REFUSAL };
       return { kind: "applied", transaction: GRAPH_TRANSACTION_APPLIED };
     },
+    liveInputValuesEndingWithViews: new LiveInputValuesEndingWithViews((projectFolder, operations) => void hostServices.transactInTheProject(projectFolder, operations, "live", null)),
     checkLinkCandidates: async (projectFolder, request) =>
       projectFolder === "/set" ? { kind: "checked", result: { candidates: [{ end: { kind: "placed_port", node: "n-uuid", port: "video" }, check: { outcome: "connects" } }] } } : { kind: "not_checked", because: `No runtime follows ${request.stream}.` },
     readThePersonEditing: async () => ({ kind: "read", author: { kind: "person", name: "sam" } }),
