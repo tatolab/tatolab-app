@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ChevronRight, Lock } from "lucide-react";
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { RightClickMenu } from "./menus";
 import { studioIconNamed, type StudioIconName } from "./support/studio_icons";
 import { MatchedWords } from "./matched_words";
@@ -148,6 +148,9 @@ export interface TreeViewColumnHeadings {
   aside: string;
 }
 
+/** A row scrolled into sight by the nearest scroller only, never an area frame around the tree; TypeScript's DOM types don't name `container` yet. */
+const SCROLLED_IN_THE_NEAREST_SCROLLER: ScrollIntoViewOptions & { container: "nearest" } = { block: "nearest", container: "nearest" };
+
 /** How a row was picked: on its own, toggled in or out of the rows selected with ⌘ or Ctrl, or extended to with ⇧. */
 export type TreeRowPick = "alone" | "toggled" | "extended";
 
@@ -209,9 +212,9 @@ export function TreeView({
 
   // The row selected scrolls into sight once it shows, as when a pick elsewhere selects a row the tree had scrolled past or opens the rows above it.
   const isTheSelectedRowShown = rows.some((row) => row.row_id === selectedRowId);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (selectedRowId === null || !isTheSelectedRowShown) return;
-    treeElement.current?.querySelector<HTMLElement>(`[data-tree-row-id="${CSS.escape(selectedRowId)}"]`)?.scrollIntoView?.({ block: "nearest" });
+    treeElement.current?.querySelector<HTMLElement>(`[data-tree-row-id="${CSS.escape(selectedRowId)}"]`)?.scrollIntoView?.(SCROLLED_IN_THE_NEAREST_SCROLLER);
   }, [selectedRowId, isTheSelectedRowShown]);
 
   const focusRow = (rowId: string) => {

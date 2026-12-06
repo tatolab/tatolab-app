@@ -1,4 +1,4 @@
-import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import type { TatoAppViewConnection, ViewSettings } from "@tatolab/tato-app-view-sdk";
 import { aGraphNode, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
 import type { JsonValue, ListedStream, StreamGraph, StreamGraphNode, StreamGraphReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act } from "react";
@@ -44,8 +44,9 @@ function theGraph(): StreamGraph {
 }
 
 /** The Outliner mounted on a connection the test drives: its selection and graph, and the settings it remembers. */
-function theOutlinerMounted() {
+function theOutlinerMounted({ areTheSettingsReadAtOnce = true } = {}) {
   const remembered: JsonValue[] = [];
+  let showTheSettings: (settings: ViewSettings) => void = () => undefined;
   let showTheSelection: (selection: StudioSelection) => void = () => undefined;
   let showTheGraph: (reading: StreamGraphReading) => void = () => undefined;
   const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
@@ -60,6 +61,11 @@ function theOutlinerMounted() {
     watchSelection: (listener: (selection: StudioSelection) => void) => {
       showTheSelection = listener;
       listener({ kind: "nothing" });
+      return () => undefined;
+    },
+    watchSettings: (listener: (settings: ViewSettings) => void) => {
+      showTheSettings = listener;
+      if (areTheSettingsReadAtOnce) listener({});
       return () => undefined;
     },
     rememberSettings: (settings: JsonValue) => {
@@ -80,6 +86,7 @@ function theOutlinerMounted() {
     remembered,
     row,
     showTheSelection: (selection: StudioSelection) => act(() => showTheSelection(selection)),
+    showTheSettings: (settings: ViewSettings) => act(() => showTheSettings(settings)),
     showTheGraph: () => act(() => showTheGraph({ kind: "read", graph: theGraph() })),
     toggle: (rowId: string) => act(() => row(rowId)?.querySelector<HTMLElement>("[data-tree-row-toggle]")?.click()),
   };
@@ -99,4 +106,18 @@ test("opens the rows above a prim selected elsewhere, as by a pick in a Scene vi
   outliner.showTheGraph();
   expect(outliner.row("node:main-id/Room")?.getAttribute("aria-expanded")).toBe("false");
   expect(outliner.remembered).toHaveLength(2);
+
+  // Picked again after nothing was selected, as a click on empty space in the Scene view leaves it, the row shows again.
+  outliner.showTheSelection({ kind: "nothing" });
+  outliner.showTheSelection({ kind: "node_contents_row", stream: STREAM, node: "Room", path: "/World/Lamp/Bulb" });
+  expect(outliner.row("node:main-id/Room")?.getAttribute("aria-expanded")).toBe("true");
+  expect(outliner.row(bulb)?.getAttribute("aria-selected")).toBe("true");
+});
+
+test("waits for the area's settings before opening the rows above a row selected elsewhere, so the rows kept open stay open", () => {
+  const outliner = theOutlinerMounted({ areTheSettingsReadAtOnce: false });
+  outliner.showTheSelection({ kind: "node_contents_row", stream: STREAM, node: "Room", path: "/World/Lamp/Bulb" });
+  expect(outliner.remembered).toEqual([]);
+  outliner.showTheSettings({ row_expansion: { "group:main-id/kept": true, "node:main-id/Room": true } });
+  expect(outliner.remembered).toEqual([{ row_expansion: { "group:main-id/kept": true, "node:main-id/Room": true, "contents:main-id/Room/World": true, "contents:main-id/Room/World/Lamp": true } }]);
 });

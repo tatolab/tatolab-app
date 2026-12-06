@@ -16,7 +16,7 @@ import { useNodeTypesOfTheProject } from "../shared/use_node_types_of_the_projec
 import { useStreamGraphEditsSentToTheRuntime } from "../shared/stream_graph_edit_sending";
 import { StreamGraphEditRefusalBar } from "../shared/stream_graph_edit_refusal_bar";
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { StreamGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ListedStreamsReading, StreamGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { codeOfTheNodeType, openTheCodeOfTheNodeType } from "../shared/code_of_the_node_type";
 import { CoreViewFrame } from "../shared/core_view_page";
 import { RefusalOfTheLatestAskBar, useRefusalOfTheLatestAsk } from "../shared/refusal_of_the_latest_ask";
@@ -130,31 +130,36 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
   const isFiltering = !doesTheFilterListEveryNode(filter);
   const [expansionChoicesWhileSearching, setExpansionChoicesWhileSearching] = useState<OutlinerRowExpansionChoices>({});
   const isSearching = searchWords.trim() !== "" || isFiltering;
+  const listedStreamsReading = useMemo<ListedStreamsReading>(() => listedStreams ?? { kind: "not_listed", because: "" }, [listedStreams]);
+  const openStream = activeStreamTab?.stream ?? null;
   const outlinerRows = useMemo(
     () =>
       openProject?.kind === "read"
         ? outlinerTreeOfTheProject(
             openProject.open_project,
-            listedStreams ?? { kind: "not_listed", because: "" },
+            listedStreamsReading,
             streamGraphs,
-            activeStreamTab?.stream ?? null,
+            openStream,
             isSearching ? expansionChoicesWhileSearching : expansionChoices,
             searchWords,
             filter,
           )
         : [],
-    [openProject, listedStreams, streamGraphs, activeStreamTab, expansionChoices, expansionChoicesWhileSearching, isSearching, searchWords, filter],
+    [openProject, listedStreamsReading, streamGraphs, openStream, expansionChoices, expansionChoicesWhileSearching, isSearching, searchWords, filter],
   );
-  // A row selected anywhere else, as a prim picked in a Scene view, opens the rows above it once, so it shows; the person may close them again.
+  // A row selected anywhere else, as a prim picked in a Scene view, opens the rows above it once, so it shows; the person may close them
+  // again. Not before the area's settings are read, so the rows it opens join the ones kept, and not for a row picked while a search
+  // shows every row it keeps open.
   const rowPickedLast = selection === null ? null : outlinerRowIdsOfTheSelection(selection).picked_last;
   const rowShownLast = useRef<string | null>(null);
   useEffect(() => {
-    if (rowPickedLast === null || rowPickedLast === rowShownLast.current || isSearching || openProject?.kind !== "read") return;
-    const closedRowsAbove = closedOutlinerRowIdsAbove(openProject.open_project, listedStreams ?? { kind: "not_listed", because: "" }, streamGraphs, activeStreamTab?.stream ?? null, expansionChoices, rowPickedLast);
+    if (rowPickedLast === null || isSearching) rowShownLast.current = rowPickedLast;
+    if (rowPickedLast === null || rowPickedLast === rowShownLast.current || settings === null || openProject?.kind !== "read") return;
+    const closedRowsAbove = closedOutlinerRowIdsAbove(openProject.open_project, listedStreamsReading, streamGraphs, openStream, expansionChoices, rowPickedLast);
     if (closedRowsAbove === null) return;
     rowShownLast.current = rowPickedLast;
     if (closedRowsAbove.length > 0) openTheRows(closedRowsAbove);
-  }, [rowPickedLast, isSearching, openProject, listedStreams, streamGraphs, activeStreamTab, expansionChoices, openTheRows]);
+  }, [rowPickedLast, isSearching, settings, openProject, listedStreamsReading, streamGraphs, openStream, expansionChoices, openTheRows]);
   if (openProject === null) return null;
   if (openProject.kind === "none_open") return <WaitingState title="No project is open" explanation="Open or create one from the File menu." />;
   if (openProject.kind === "unreadable") return <WaitingState isFailure title={`${openProject.folder} can't be read`} explanation={openProject.refusal} />;
