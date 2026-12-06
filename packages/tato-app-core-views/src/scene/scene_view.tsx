@@ -45,9 +45,13 @@ const LARGEST_VIEW_SIDE = 4096;
 const AXIS_COLOURS: readonly string[] = ["var(--axis-x)", "var(--axis-y)", "var(--axis-z)"];
 const AXIS_NAMES: readonly string[] = ["X", "Y", "Z"];
 
-/** A drag released whose commit the Scene node has yet to report: the prim it moved, where the drag left it, and what the nodes reported of it before. */
+/**
+ * A drag released whose commit the Scene node has yet to report: the prim it moved, where the drag left it, what the nodes
+ * reported of it before, and whether the commit has been applied yet.
+ */
 interface ReleasedDrag {
   readonly path: string;
+  readonly is_applied: boolean;
   readonly pose: PrimPose;
   readonly placement: GizmoPlacement;
   readonly pose_before: PrimPose;
@@ -149,7 +153,7 @@ function GizmoHandles({ handles, tool, onPressed }: { handles: readonly GizmoHan
  * The editor view of the node `renderer` with the selected prim's gizmo over it: the view steered live while it is shown, a press
  * picking the prim under it, a drag orbiting, a middle or Shift drag panning, the wheel zooming, and a drag on the gizmo editing
  * the prim's pose, sent as one commit when released, so one drag is one undo step. A released drag stays shown until the nodes
- * report the edit, or a moment after the commit at the latest, so the gizmo doesn't jump back to the pose from before it.
+ * report the edit, or a moment after the commit is applied at the latest, so the gizmo doesn't jump back to the pose from before it.
  */
 function SceneSurface({
   connection,
@@ -214,7 +218,7 @@ function SceneSurface({
 
   const [released, setReleased] = useState<ReleasedDrag | null>(null);
   useEffect(() => {
-    if (released === null) return;
+    if (released === null || !released.is_applied) return;
     const letGoOfTheRelease = setTimeout(() => setReleased(null), HELD_AFTER_THE_COMMIT_MS);
     return () => clearTimeout(letGoOfTheRelease);
   }, [released]);
@@ -289,12 +293,12 @@ function SceneSurface({
       if (selectedPath === null || !hasTheDragChangedThePose(press.drag) || reportedPose === null || reportedPlacement === null) return;
       const edit = poseEditOfTheDrag(press.drag);
       const where = { project_folder: projectFolder, stream_asset: graphAddress.stream_asset, node_id: scene.id, path: selectedPath };
-      const release: ReleasedDrag = { path: selectedPath, pose: press.drag.pose, placement: press.drag.placement, pose_before: reportedPose, placement_before: reportedPlacement };
+      const release: ReleasedDrag = { path: selectedPath, is_applied: false, pose: press.drag.pose, placement: press.drag.placement, pose_before: reportedPose, placement_before: reportedPlacement };
       setReleased(release);
       const committing = connection.transactInTheProject(projectFolder, [primPropertyEdit(where, edit.name, edit.value)], { mode: "commit", idempotencyKey: newGestureIdempotencyKey() }).then(viewAskDoneOf);
       showTheRefusalOf("Didn't edit:", committing);
       void committing.then((answer) => {
-        if (answer.kind === "refused") setReleased((held) => (held === release ? null : held));
+        setReleased((held) => (held !== release ? held : answer.kind === "refused" ? null : { ...held, is_applied: true }));
       });
       return;
     }

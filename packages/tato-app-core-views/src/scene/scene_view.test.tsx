@@ -8,6 +8,7 @@ import type { PickReported, PrimShown } from "./editor_view_report";
 import { anEditorViewFrom } from "./editor_view_test_support";
 import { FIRST_ORBIT_CAMERA, orbitCameraTransform } from "./orbit_camera";
 import { SceneView } from "./scene_view";
+import { HELD_AFTER_THE_COMMIT_MS } from "../properties/prim_property_value_source";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
@@ -65,7 +66,8 @@ function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTrans
 }
 
 /** The Scene view mounted on a connection the test drives: the graph it reads, the selection, and what it sends. */
-function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { kind: "nothing" }) {
+function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { kind: "nothing" }, { areCommitsHeld = false } = {}) {
+  const commitsHeld: (() => void)[] = [];
   const transactions: { operations: readonly StreamGraphAction[]; mode: string }[] = [];
   const selected: StudioSelection[] = [];
   let showTheGraph: (reading: StreamGraphReading) => void = () => undefined;
@@ -85,7 +87,9 @@ function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { 
     },
     transactInTheProject: (_folder: string, operations: readonly StreamGraphAction[], sending: { mode: string }) => {
       transactions.push({ operations, mode: sending.mode });
-      return Promise.resolve({ kind: "applied", transaction: {} });
+      const applied = { kind: "applied", transaction: {} };
+      if (areCommitsHeld && sending.mode === "commit") return new Promise((resolve) => commitsHeld.push(() => resolve(applied)));
+      return Promise.resolve(applied);
     },
     select: (selection: StudioSelection) => {
       selected.push(selection);
@@ -108,6 +112,7 @@ function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { 
     });
   return {
     transactions,
+    applyTheCommits: () => act(async () => (commitsHeld.splice(0).forEach((apply) => apply()), await Promise.resolve())),
     selected,
     surface,
     pointer,
@@ -208,6 +213,28 @@ test("moves the selected prim with the Move gizmo, sending the drag as one commi
   expect(arrowEndX()).toBeCloseTo(200 + 30 + 90, 6);
   view.showTheGraph(theGraph({ shown: { ...CUBE_SHOWN, pivot: [1, 0, 0] }, cubeTranslate: [1, 0, 0] }));
   expect(arrowEndX()).toBeCloseTo(200 + 15 + 90, 6);
+});
+
+test("holds a released drag for as long as its commit takes to apply, and only a moment after", async () => {
+  vi.useFakeTimers();
+  try {
+    const view = theSceneViewMounted(theGraph({ shown: CUBE_SHOWN }), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" }, { areCommitsHeld: true });
+    await view.settle();
+    view.press("w");
+    await view.pointer(document.querySelector("[data-scene-gizmo-handle='X'] polyline"), "pointerdown", 260, 150);
+    await view.pointer(view.surface(), "pointermove", 290, 150);
+    await view.pointer(view.surface(), "pointerup", 290, 150);
+    const arrowEndX = () => Number(document.querySelector("[data-scene-gizmo-handle='X'] circle")?.getAttribute("cx"));
+    act(() => vi.advanceTimersByTime(HELD_AFTER_THE_COMMIT_MS * 3));
+    expect(arrowEndX()).toBeCloseTo(200 + 30 + 90, 6);
+    await view.applyTheCommits();
+    act(() => vi.advanceTimersByTime(HELD_AFTER_THE_COMMIT_MS - 1));
+    expect(arrowEndX()).toBeCloseTo(200 + 30 + 90, 6);
+    act(() => vi.advanceTimersByTime(1));
+    expect(arrowEndX()).toBeCloseTo(200 + 90, 6);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("asks the node to show the prim selected anywhere, and draws its gizmo once the node reports where it is", async () => {
