@@ -6,6 +6,7 @@ describe("presentTatolabAppUpdate", () => {
     expect(presentTatolabAppUpdate({ kind: "not_checked" })).toEqual({
       description: APP_UPDATE_SCHEDULE_EXPLANATION,
       action: { label: "Check for Updates…", command: "check_for_updates", isEnabled: true },
+      checkAgainLabel: null,
       failure: null,
     });
     expect(presentTatolabAppUpdate({ kind: "up_to_date" }).description).toBe("Tato Studio is up to date.");
@@ -27,24 +28,53 @@ describe("presentTatolabAppUpdate", () => {
     expect(presentTatolabAppUpdate({ kind: "ready_to_restart", version: "0.47.0" })).toEqual({
       description: "Tato Studio 0.47.0 is ready. Restart to Update installs it.",
       action: { label: "Restart to Update", command: "take_the_newer_version", isEnabled: true },
+      checkAgainLabel: "Check Again",
       failure: null,
     });
   });
 
-  it("offers to download a newer version that did not download in the background, or to open a .deb's download", () => {
+  it("offers to download a newer version that did not download in the background, or a .deb's download through the browser", () => {
     expect(presentTatolabAppUpdate({ kind: "available", version: "0.47.0", delivery: "install_and_relaunch" })).toMatchObject({
       description: "Tato Studio 0.47.0 is available.",
       action: { label: "Download Update", command: "take_the_newer_version", isEnabled: true },
     });
     expect(presentTatolabAppUpdate({ kind: "available", version: "0.47.0", delivery: "open_the_download" })).toMatchObject({
-      action: { label: "Open Download", command: "take_the_newer_version", isEnabled: true },
+      description: "Tato Studio 0.47.0 is available. Download Update downloads its .deb in your browser, for your package manager to install.",
+      action: { label: "Download Update", command: "take_the_newer_version", isEnabled: true },
     });
+  });
+
+  it("names a failed check beside a version found or staged, which stays offered", () => {
+    expect(presentTatolabAppUpdate({ kind: "ready_to_restart", version: "0.47.0", last_check_refusal: "HttpError: 503" })).toMatchObject({
+      action: { label: "Restart to Update" },
+      failure: "Couldn't check for a newer Tato Studio: HttpError: 503",
+    });
+    expect(presentTatolabAppUpdate({ kind: "available", version: "0.47.0", delivery: "open_the_download", last_check_refusal: "HttpError: 503" }).failure).toBe(
+      "Couldn't check for a newer Tato Studio: HttpError: 503",
+    );
+  });
+
+  it("offers Check Again beside the update control only while a version is found or staged", () => {
+    expect(presentTatolabAppUpdate({ kind: "available", version: "0.47.0", delivery: "open_the_download" }).checkAgainLabel).toBe("Check Again");
+    expect(presentTatolabAppUpdate({ kind: "available", version: "0.47.0", delivery: "install_and_relaunch" }).checkAgainLabel).toBe("Check Again");
+    expect(presentTatolabAppUpdate({ kind: "ready_to_restart", version: "0.47.0" }).checkAgainLabel).toBe("Check Again");
+    for (const appUpdate of [
+      { kind: "not_checked" },
+      { kind: "checking" },
+      { kind: "up_to_date" },
+      { kind: "downloading", version: "0.47.0", percent: 42 },
+      { kind: "installing", version: "0.47.0" },
+      { kind: "failed", refusal: "HttpError: 404" },
+    ] as const) {
+      expect(presentTatolabAppUpdate(appUpdate).checkAgainLabel).toBeNull();
+    }
   });
 
   it("shows a failure in the updater's own words and offers the check again", () => {
     expect(presentTatolabAppUpdate({ kind: "failed", refusal: "net::ERR_NAME_NOT_RESOLVED" })).toEqual({
       description: APP_UPDATE_SCHEDULE_EXPLANATION,
       action: { label: "Check for Updates…", command: "check_for_updates", isEnabled: true },
+      checkAgainLabel: null,
       failure: "Couldn't update Tato Studio: net::ERR_NAME_NOT_RESOLVED",
     });
   });
@@ -53,6 +83,7 @@ describe("presentTatolabAppUpdate", () => {
     expect(presentTatolabAppUpdate({ kind: "not_offered", reason: "Only a packaged Tato Studio updates itself." })).toEqual({
       description: "Only a packaged Tato Studio updates itself.",
       action: null,
+      checkAgainLabel: null,
       failure: null,
     });
   });

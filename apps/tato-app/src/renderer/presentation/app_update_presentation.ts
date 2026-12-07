@@ -11,10 +11,14 @@ export interface TatolabAppUpdateAction {
   isEnabled: boolean;
 }
 
-/** How Settings' Updates row reads: its description, its button (`null` for none), and a failure line (`null` for none). */
+/**
+ * How Settings' Updates row reads: its description, its button (`null` for none), the label of the check offered beside it while a
+ * version is found or staged (`null` otherwise), and a failure line (`null` for none).
+ */
 export interface TatolabAppUpdatePresentation {
   description: string;
   action: TatolabAppUpdateAction | null;
+  checkAgainLabel: string | null;
   failure: string | null;
 }
 
@@ -35,7 +39,7 @@ export function presentTatolabAppUpdateAction(appUpdate: TatolabAppUpdateState):
     case "checking":
       return { label: "Checking for Updates…", command: "check_for_updates", isEnabled: false };
     case "available":
-      return { label: appUpdate.delivery === "install_and_relaunch" ? "Download Update" : "Open Download", command: "take_the_newer_version", isEnabled: true };
+      return { label: "Download Update", command: "take_the_newer_version", isEnabled: true };
     case "downloading":
       return { label: `Downloading Update… ${appUpdate.percent}%`, command: "take_the_newer_version", isEnabled: false };
     case "ready_to_restart":
@@ -47,6 +51,11 @@ export function presentTatolabAppUpdateAction(appUpdate: TatolabAppUpdateState):
 
 /** The Updates row for `appUpdate`; a failure is shown in the updater's own words. */
 export function presentTatolabAppUpdate(appUpdate: TatolabAppUpdateState): TatolabAppUpdatePresentation {
+  const checkAgainLabel = appUpdate.kind === "available" || appUpdate.kind === "ready_to_restart" ? "Check Again" : null;
+  return { ...describeTatolabAppUpdate(appUpdate), checkAgainLabel };
+}
+
+function describeTatolabAppUpdate(appUpdate: TatolabAppUpdateState): Omit<TatolabAppUpdatePresentation, "checkAgainLabel"> {
   const action = presentTatolabAppUpdateAction(appUpdate);
   switch (appUpdate.kind) {
     case "not_offered":
@@ -62,19 +71,24 @@ export function presentTatolabAppUpdate(appUpdate: TatolabAppUpdateState): Tatol
         description:
           appUpdate.delivery === "install_and_relaunch"
             ? `Tato Studio ${appUpdate.version} is available.`
-            : `Tato Studio ${appUpdate.version} is available. Its download opens in your browser.`,
+            : `Tato Studio ${appUpdate.version} is available. Download Update downloads its .deb in your browser, for your package manager to install.`,
         action,
-        failure: null,
+        failure: lastCheckFailure(appUpdate.last_check_refusal),
       };
     case "downloading":
       return { description: `Downloading Tato Studio ${appUpdate.version}… ${appUpdate.percent}%`, action, failure: null };
     case "ready_to_restart":
-      return { description: `Tato Studio ${appUpdate.version} is ready. Restart to Update installs it.`, action, failure: null };
+      return { description: `Tato Studio ${appUpdate.version} is ready. Restart to Update installs it.`, action, failure: lastCheckFailure(appUpdate.last_check_refusal) };
     case "installing":
       return { description: `Installing Tato Studio ${appUpdate.version}. Tato Studio reopens when it's done.`, action, failure: null };
     case "failed":
       return { description: APP_UPDATE_SCHEDULE_EXPLANATION, action, failure: `Couldn't update Tato Studio: ${appUpdate.refusal}` };
   }
+}
+
+/** The failure line of a check that failed while a version was found or staged, which stays offered. */
+function lastCheckFailure(lastCheckRefusal: string | undefined): string | null {
+  return lastCheckRefusal === undefined ? null : `Couldn't check for a newer Tato Studio: ${lastCheckRefusal}`;
 }
 
 /**

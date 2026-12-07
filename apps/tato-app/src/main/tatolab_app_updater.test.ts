@@ -49,15 +49,19 @@ class FakeTatolabAppUpdateFeedOpeningTheDownload implements TatolabAppUpdateFeed
   readonly delivery = "open_the_download";
   newerVersion: Result<string | null, string> = succeeded(null);
   openCount = 0;
+  readonly versionsOpened: string[] = [];
+  private versionFound: string | null = null;
 
   followTheChannel(): void {}
 
   async findANewerVersion(): Promise<Result<string | null, string>> {
+    if (this.newerVersion.ok) this.versionFound = this.newerVersion.value;
     return this.newerVersion;
   }
 
   async openTheNewerVersionsDownload(): Promise<Result<void, string>> {
     this.openCount += 1;
+    if (this.versionFound !== null) this.versionsOpened.push(this.versionFound);
     return succeeded(undefined);
   }
 }
@@ -396,4 +400,107 @@ test("an app that cannot update itself still remembers the channel chosen, and c
   expect(await updater.chooseTheChannel("nightly")).toEqual(succeeded(undefined));
   expect(updateChannel.channelsRemembered).toEqual(["nightly"]);
   expect(statesSeen).toEqual([]);
+});
+
+test("Restart to Update asks the feed first, and downloads and installs a version newer than the one staged in one choice", async () => {
+  const { updater, feed, versionsAnnouncedReady, statesSeen } = updaterOverAFeedInstallingInPlace();
+  feed.newerVersion = succeeded("0.47.0");
+  await updater.checkOnItsOwn();
+  feed.newerVersion = succeeded("0.48.0");
+  await updater.takeTheNewerVersion("window");
+  expect(feed.downloadCount).toBe(2);
+  expect(feed.installCount).toBe(1);
+  expect(statesSeen).toContainEqual({ kind: "downloading", version: "0.48.0", percent: 0 });
+  expect(updater.state()).toEqual({ kind: "installing", version: "0.48.0" });
+  expect(versionsAnnouncedReady).toEqual(["0.47.0"]);
+});
+
+test("Restart to Update installs the version staged when the feed still offers it, without downloading it again", async () => {
+  const { updater, feed } = updaterOverAFeedInstallingInPlace();
+  feed.newerVersion = succeeded("0.47.0");
+  await updater.checkOnItsOwn();
+  await updater.takeTheNewerVersion("window");
+  expect(feed.downloadCount).toBe(1);
+  expect(feed.installCount).toBe(1);
+  expect(updater.state()).toEqual({ kind: "installing", version: "0.47.0" });
+});
+
+test("Restart to Update installs the version staged when the check before it fails", async () => {
+  const { updater, feed, notifications } = updaterOverAFeedInstallingInPlace();
+  feed.newerVersion = succeeded("0.47.0");
+  await updater.checkOnItsOwn();
+  feed.newerVersion = failedWith("net::ERR_INTERNET_DISCONNECTED");
+  await updater.respondToTheTrayUpdatesItem();
+  expect(feed.installCount).toBe(1);
+  expect(updater.state()).toEqual({ kind: "installing", version: "0.47.0" });
+  expect(notifications).toEqual([]);
+});
+
+test("Restart to Update whose newer download fails installs nothing and says why", async () => {
+  const { updater, feed } = updaterOverAFeedInstallingInPlace();
+  feed.newerVersion = succeeded("0.47.0");
+  await updater.checkOnItsOwn();
+  feed.newerVersion = succeeded("0.48.0");
+  feed.downloading = failedWith("HttpError: 503");
+  await updater.takeTheNewerVersion("window");
+  expect(feed.installCount).toBe(0);
+  expect(updater.state()).toEqual({ kind: "failed", refusal: "HttpError: 503" });
+});
+
+test("a .deb taken after a newer version shipped asks the feed first and opens the newest download", async () => {
+  const { updater, feed, notifications } = updaterOverADebFeed();
+  feed.newerVersion = succeeded("0.47.0");
+  await updater.checkOnItsOwn();
+  feed.newerVersion = succeeded("0.48.0");
+  await updater.takeTheNewerVersion("tray");
+  expect(feed.openCount).toBe(1);
+  expect(feed.versionsOpened).toEqual(["0.48.0"]);
+  expect(updater.state()).toEqual({ kind: "available", version: "0.48.0", delivery: "open_the_download" });
+  expect(notifications).toEqual(["available 0.47.0"]);
+});
+
+test("a .deb taken while the feed cannot be read opens the download already found", async () => {
+  const { updater, feed } = updaterOverADebFeed();
+  feed.newerVersion = succeeded("0.47.0");
+  await updater.checkOnItsOwn();
+  feed.newerVersion = failedWith("net::ERR_INTERNET_DISCONNECTED");
+  await updater.takeTheNewerVersion("window");
+  expect(feed.versionsOpened).toEqual(["0.47.0"]);
+  expect(updater.state()).toEqual({ kind: "available", version: "0.47.0", delivery: "open_the_download" });
+});
+
+test("Check Again while a version is staged finds and stages a newer one", async () => {
+  const { updater, feed } = updaterOverAFeedInstallingInPlace();
+  feed.newerVersion = succeeded("0.47.0");
+  await updater.checkOnItsOwn();
+  feed.newerVersion = succeeded("0.48.0");
+  await updater.checkForUpdatesOnRequest("window");
+  expect(updater.state()).toEqual({ kind: "ready_to_restart", version: "0.48.0" });
+  expect(feed.installCount).toBe(0);
+});
+
+test("Check Again that fails keeps the version staged, says why, and the next check that succeeds drops the refusal", async () => {
+  const { updater, feed, notifications } = updaterOverAFeedInstallingInPlace();
+  feed.newerVersion = succeeded("0.47.0");
+  await updater.checkOnItsOwn();
+  feed.newerVersion = failedWith("net::ERR_INTERNET_DISCONNECTED");
+  await updater.checkForUpdatesOnRequest("window");
+  expect(updater.state()).toEqual({ kind: "ready_to_restart", version: "0.47.0", last_check_refusal: "net::ERR_INTERNET_DISCONNECTED" });
+  await updater.checkForUpdatesOnRequest("tray");
+  expect(notifications).toEqual(["failed"]);
+  feed.newerVersion = succeeded("0.47.0");
+  await updater.checkForUpdatesOnRequest("window");
+  expect(updater.state()).toEqual({ kind: "ready_to_restart", version: "0.47.0" });
+  expect(feed.downloadCount).toBe(1);
+});
+
+test("Check Again that fails on a .deb keeps the download found", async () => {
+  const { updater, feed } = updaterOverADebFeed();
+  feed.newerVersion = succeeded("0.47.0");
+  await updater.checkOnItsOwn();
+  feed.newerVersion = failedWith("HttpError: 503");
+  await updater.checkForUpdatesOnRequest("window");
+  expect(updater.state()).toEqual({ kind: "available", version: "0.47.0", delivery: "open_the_download", last_check_refusal: "HttpError: 503" });
+  await updater.takeTheNewerVersion("window");
+  expect(feed.versionsOpened).toEqual(["0.47.0"]);
 });
