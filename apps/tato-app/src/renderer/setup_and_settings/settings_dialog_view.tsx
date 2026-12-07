@@ -416,14 +416,22 @@ function AboutSection() {
             )}
           />
           <SettingsRow
+            data-settings-row="updates"
             label="Updates"
             description={appUpdate.description}
             refusal={runTheUpdateAction.refusal ?? (appUpdate.failure === null ? null : { lead: "The last check failed:", words: appUpdate.failure })}
             control={() =>
               runTheUpdateAction.action !== null && (
-                <ActionButton isDisabled={!runTheUpdateAction.action.isEnabled || runTheUpdateAction.isPending} onPressed={runTheUpdateAction.run}>
-                  {runTheUpdateAction.action.label}
-                </ActionButton>
+                <div className="flex gap-2">
+                  {appUpdate.checkAgainLabel !== null && (
+                    <ActionButton appearance="quiet" isDisabled={runTheUpdateAction.isPending} onPressed={runTheUpdateAction.checkAgain} data-app-update-check-again="">
+                      {appUpdate.checkAgainLabel}
+                    </ActionButton>
+                  )}
+                  <ActionButton isDisabled={!runTheUpdateAction.action.isEnabled || runTheUpdateAction.isPending} onPressed={runTheUpdateAction.run}>
+                    {runTheUpdateAction.action.label}
+                  </ActionButton>
+                </div>
               )
             }
           />

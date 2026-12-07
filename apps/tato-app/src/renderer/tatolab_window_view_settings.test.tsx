@@ -259,6 +259,27 @@ describe("Settings", () => {
     expect(screen.getByRole("button", { name: "Check for Updates…" })).toBeTruthy();
   });
 
+  it("offers Check Again beside a .deb's Download Update, and shows only the refusal of the latest of the two", async () => {
+    const checksAsked: string[] = [];
+    await mountedWindowOverTheMock("state=running&platform=linux&update=download", {
+      takeTheNewerTatolabAppVersion: async () => {
+        throw new Error("no browser opened the download");
+      },
+      checkForTatolabAppUpdates: async () => {
+        checksAsked.push("check");
+      },
+    });
+    await openSettingsOn("about");
+
+    const updatesRow = () => settingsRow("updates");
+    expect(within(updatesRow()).getByText("Tato Studio 0.46.0 is available. Download Update downloads its .deb in your browser, for your package manager to install.")).toBeTruthy();
+    fireEvent.click(within(updatesRow()).getByRole("button", { name: "Download Update" }));
+    await waitFor(() => expect(within(updatesRow()).getByText(/no browser opened the download/)).toBeTruthy());
+    fireEvent.click(within(updatesRow()).getByRole("button", { name: "Check Again" }));
+    await waitFor(() => expect(checksAsked).toEqual(["check"]));
+    await waitFor(() => expect(within(updatesRow()).queryByText(/no browser opened the download/)).toBeNull());
+  });
+
   it("chooses the update channel in About from a menu of Stable, Nightly and Dev, saying what the chosen one is, Stable by default", async () => {
     const channelsAsked: string[] = [];
     await mountedWindowOverTheMock("state=running", {

@@ -109,7 +109,8 @@ export type TatolabAppUpdateDelivery = "install_and_relaunch" | "open_the_downlo
  * Where checking for a newer Tatolab stands. `not_offered` is an app that cannot update itself (an
  * unpackaged one), with why; `available` is a newer version a check found that has not downloaded (a
  * `.deb`'s, or one whose background download failed); `ready_to_restart` is a newer version downloaded
- * and staged, which installs only when the person restarts to update; `failed` carries the updater's own words, and
+ * and staged, which installs only when the person restarts to update; either keeps its version through a check the person
+ * asked for that failed, naming the updater's words for it in `last_check_refusal`; `failed` carries the updater's own words, and
  * the installed app keeps working.
  */
 export type TatolabAppUpdateState =
@@ -117,9 +118,9 @@ export type TatolabAppUpdateState =
   | { kind: "not_checked" }
   | { kind: "checking" }
   | { kind: "up_to_date" }
-  | { kind: "available"; version: string; delivery: TatolabAppUpdateDelivery }
+  | { kind: "available"; version: string; delivery: TatolabAppUpdateDelivery; last_check_refusal?: string }
   | { kind: "downloading"; version: string; percent: number }
-  | { kind: "ready_to_restart"; version: string }
+  | { kind: "ready_to_restart"; version: string; last_check_refusal?: string }
   | { kind: "installing"; version: string }
   | { kind: "failed"; refusal: string };
 

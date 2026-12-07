@@ -1,7 +1,8 @@
 // Checking for a newer Tatolab, downloading it and installing it. The app checks at launch and once
 // a day; a newer version that installs in place downloads in the background, a dialog says it is
 // ready, and it installs only when the person chooses Install Update or Restart to Update: quitting
-// never installs it. A `.deb`'s newer version only opens its download, once the person chooses it. Every state reaches the tray, the menus and
+// never installs it. A `.deb`'s newer version only opens its download, once the person chooses it. Taking a newer version asks the feed
+// first, so the person gets the newest one in one choice, not the one found earlier. Every state reaches the tray, the menus and
 // Settings as the status's `app_update`. The feed is the release channel the person chose, stable until
 // they choose another; choosing one checks it at once.
 
@@ -75,8 +76,21 @@ export type AnnounceTheDownloadedVersionIsReady = (version: string) => void;
 /** Starts `work` every `intervalMs`, as `setInterval` does. */
 export type RepeatingTimer = (intervalMs: number, work: () => void) => void;
 
-/** Who started a check: the app on its own, which tells the person once per version, or the person, from `chosenFrom`. */
-type TatolabAppUpdateCheckStartedBy = { kind: "the_app_on_its_own" } | { kind: "the_person"; chosenFrom: TatolabAppUpdateCheckChosenFrom };
+/**
+ * Who started a check: the app on its own, which tells the person once per version; the person, from `chosenFrom`; or the person taking
+ * the version found or staged, whose check tells nobody, since the version it leaves is taken at once, and keeps that version when it fails.
+ */
+type TatolabAppUpdateCheckStartedBy =
+  | { kind: "the_app_on_its_own" }
+  | { kind: "the_person"; chosenFrom: TatolabAppUpdateCheckChosenFrom }
+  | { kind: "the_person_taking_the_newer_version"; chosenFrom: TatolabAppUpdateCheckChosenFrom };
+
+/** `appUpdateState` without the refusal of a check that failed after its version was found, which a later check replaces. */
+function withoutALastCheckRefusal(appUpdateState: TatolabAppUpdateState): TatolabAppUpdateState {
+  if (appUpdateState.kind !== "available" && appUpdateState.kind !== "ready_to_restart") return appUpdateState;
+  const { last_check_refusal: _replaced, ...withoutTheRefusal } = appUpdateState;
+  return withoutTheRefusal;
+}
 
 /** Where checking for a newer Tatolab stands, and how it moves. */
 export class TatolabAppUpdater {
@@ -151,23 +165,30 @@ export class TatolabAppUpdater {
     await this.checkAndDownload({ kind: "the_person", chosenFrom });
   }
 
-  /** Take the newer version, chosen from `chosenFrom`: restart into a staged one, download one a check found, or open a `.deb`'s download; nothing in any other state. */
+  /**
+   * Take the newer version, chosen from `chosenFrom`, asking the feed first so the newest is taken: restart into a staged one, after
+   * downloading one newer than it; download one a check found; or open a `.deb`'s newest download. When the feed cannot be read, the
+   * version already found or staged is taken. Nothing in any other state.
+   */
   async takeTheNewerVersion(chosenFrom: TatolabAppUpdateCheckChosenFrom): Promise<void> {
     if (this.feedForThisBuild.kind === "not_offered") return;
     const feed = this.feedForThisBuild.feed;
-    const currentState = this.appUpdateState;
-    if (currentState.kind === "ready_to_restart" && feed.delivery === "install_and_relaunch") {
-      this.tatolabAppLog.info("restarting to install a newer Tatolab", { version: currentState.version });
-      this.changeStateTo({ kind: "installing", version: currentState.version });
+    const stateBeforeTheCheck = this.appUpdateState;
+    if (stateBeforeTheCheck.kind === "available" && feed.delivery === "install_and_relaunch") {
+      await this.checkForUpdatesOnRequest(chosenFrom);
+      return;
+    }
+    if (stateBeforeTheCheck.kind !== "available" && stateBeforeTheCheck.kind !== "ready_to_restart") return;
+    await this.checkAndDownload({ kind: "the_person_taking_the_newer_version", chosenFrom });
+    const newestState = this.appUpdateState;
+    if (newestState.kind === "ready_to_restart" && feed.delivery === "install_and_relaunch") {
+      this.tatolabAppLog.info("restarting to install a newer Tatolab", { version: newestState.version });
+      this.changeStateTo({ kind: "installing", version: newestState.version });
       const installed = await feed.installTheDownloadedVersionAndRelaunch();
       if (!installed.ok) this.failChosenUpdate(chosenFrom, installed.failure);
       return;
     }
-    if (currentState.kind !== "available") return;
-    if (feed.delivery === "install_and_relaunch") {
-      await this.checkForUpdatesOnRequest(chosenFrom);
-      return;
-    }
+    if (newestState.kind !== "available" || feed.delivery !== "open_the_download") return;
     const opened = await feed.openTheNewerVersionsDownload();
     if (!opened.ok) this.failChosenUpdate(chosenFrom, opened.failure);
   }
@@ -184,7 +205,7 @@ export class TatolabAppUpdater {
   private async checkAndDownload(startedBy: TatolabAppUpdateCheckStartedBy): Promise<void> {
     if (this.feedForThisBuild.kind === "not_offered" || this.anUpdateIsUnderWay()) return;
     const feed = this.feedForThisBuild.feed;
-    const previousState = this.appUpdateState;
+    const previousState = withoutALastCheckRefusal(this.appUpdateState);
     const channelsChosenAtTheStart = this.channelsChosen;
     const checkAgainIfTheChannelChanged = async (): Promise<boolean> => {
       if (this.channelsChosen === channelsChosenAtTheStart) return false;
@@ -197,7 +218,18 @@ export class TatolabAppUpdater {
     const newerVersion = await feed.findANewerVersion();
     if (await checkAgainIfTheChannelChanged()) return;
     if (!newerVersion.ok) {
+      if (startedBy.kind === "the_person_taking_the_newer_version") {
+        this.tatolabAppLog.warn("the check before taking the newer version failed; taking the version already found", { refusal: newerVersion.failure });
+        this.changeStateTo(previousState);
+        return;
+      }
       if (startedBy.kind === "the_person") {
+        if (previousState.kind === "available" || previousState.kind === "ready_to_restart") {
+          this.tatolabAppLog.warn("a check the person asked for failed; the version already found stays", { refusal: newerVersion.failure });
+          this.changeStateTo({ ...previousState, last_check_refusal: newerVersion.failure });
+          if (startedBy.chosenFrom === "tray") this.notifier.notifyTheUpdateFailed();
+          return;
+        }
         this.failChosenUpdate(startedBy.chosenFrom, newerVersion.failure);
         return;
       }
@@ -227,7 +259,7 @@ export class TatolabAppUpdater {
     });
     if (await checkAgainIfTheChannelChanged()) return;
     if (!downloaded.ok) {
-      if (startedBy.kind === "the_person") {
+      if (startedBy.kind !== "the_app_on_its_own") {
         this.failChosenUpdate(startedBy.chosenFrom, downloaded.failure);
         return;
       }
@@ -238,9 +270,9 @@ export class TatolabAppUpdater {
     }
     this.changeStateTo({ kind: "ready_to_restart", version });
     this.versionsAlreadyNotified.add(version);
-    if (this.versionsAnnouncedReady.has(version)) return;
+    const announcedBefore = this.versionsAnnouncedReady.has(version);
     this.versionsAnnouncedReady.add(version);
-    this.announceTheDownloadedVersionIsReady(version);
+    if (!announcedBefore && startedBy.kind !== "the_person_taking_the_newer_version") this.announceTheDownloadedVersionIsReady(version);
   }
 
   /** Install Update in the update dialog for `version`: install it as Restart to Update does, while it is still the version staged; nothing otherwise. */
@@ -249,10 +281,13 @@ export class TatolabAppUpdater {
     await this.takeTheNewerVersion("window");
   }
 
-  /** Tell the person through `notify`: once per version for a check on its own, every time for a choice from the tray, and never for one from the window, which shows it. */
+  /**
+   * Tell the person through `notify`: once per version for a check on its own, every time for a choice from the tray, and never for one
+   * from the window, which shows it, or for the check before taking a version, which is taken at once.
+   */
   private notifyOnce(startedBy: TatolabAppUpdateCheckStartedBy, version: string, notify: () => void): void {
-    if (startedBy.kind === "the_person") {
-      if (startedBy.chosenFrom === "tray") notify();
+    if (startedBy.kind !== "the_app_on_its_own") {
+      if (startedBy.kind === "the_person" && startedBy.chosenFrom === "tray") notify();
       this.versionsAlreadyNotified.add(version);
       return;
     }
