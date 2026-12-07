@@ -15,18 +15,25 @@ const CONTENTS: StreamGraphNode["components"]["contents"] = [
       rotate: [0, 75.7, 0],
       roughness: 0.4,
       emissiveColor: { texture: "textures/glow.png" },
-      "xformOp:rotateXYZ": [0, 75.7, 0],
       glow: 0.6,
     },
+    wired: { rotate: { input: "prim_inputs", element: 3 }, roughness: { input: "prim_inputs", element: 5 }, glow: { input: "prim_inputs", element: 4 } },
+  },
+  {
+    path: "/World/Rig",
+    kind: "Skeleton",
+    properties: { "joint:Hip:Knee": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+    wired: { "joint:Hip:Knee": { input: "prim_inputs", element: 6 } },
   },
 ];
 
-/** One element of a Scene's `prim_inputs` at `slot`, naming `prim` and `attribute`, its number input left for a link. */
+/** One element of a Scene's `prim_inputs` at `slot`, naming `prim` and `attribute`, its number fed by a wire, and its transform too at slot 6, else reading nothing. */
 function primInputsElement(slot: number, prim: string, attribute: string) {
   return [
     aGraphPort(`prim_inputs_${slot}_prim`, { value: prim, value_comes_from: "saved", pin_group_slot: { group: "prim_inputs", slot, pin: "prim" } }),
     aGraphPort(`prim_inputs_${slot}_attribute`, { value: attribute, value_comes_from: "saved", pin_group_slot: { group: "prim_inputs", slot, pin: "attribute" } }),
     aGraphPort(`prim_inputs_${slot}_value`, { value_comes_from: "wire", pin_group_slot: { group: "prim_inputs", slot, pin: "value" } }),
+    aGraphPort(`prim_inputs_${slot}_transform`, { value_comes_from: slot === 6 ? "wire" : null, pin_group_slot: { group: "prim_inputs", slot, pin: "transform" } }),
   ];
 }
 
@@ -41,6 +48,8 @@ const scene = aGraphNode("Room", {
     ...primInputsElement(2, "/World/Talent", "translate"),
     ...primInputsElement(3, "/World/Talent", "xformOp:rotateXYZ"),
     ...primInputsElement(4, "/World/Talent", "glow"),
+    ...primInputsElement(5, "/World/Looks/Surface", "inputs:roughness"),
+    ...primInputsElement(6, "/World/Rig", "joint:Hip:Knee"),
   ],
   components: { state: "Running", contents: CONTENTS },
 });
@@ -50,10 +59,13 @@ const WIRED = [
   aGraphLink("L3", ["Lfo", "value"], ["Room", "prim_inputs_2_value"]),
   aGraphLink("L4", ["Lfo", "value"], ["Room", "prim_inputs_3_value"]),
   aGraphLink("L5", ["Lfo", "value"], ["Room", "prim_inputs_4_value"]),
+  aGraphLink("L6", ["Lfo", "value"], ["Room", "prim_inputs_5_value"]),
+  aGraphLink("L7", ["Pose", "transform"], ["Room", "prim_inputs_6_transform"]),
 ];
+const pose = aGraphNode("Pose", { id: "id-pose", type: "tatolab.ops:Pose", kind: "process" });
 
 describe("a prim's properties", () => {
-  it("lists its pose as Position, Rotation and Scale first, then the rest in the order its node reports them, leaving out the transform ops a wire drives", () => {
+  it("lists its pose as Position, Rotation and Scale first, then the rest in the order its node reports them", () => {
     const listed = primPropertiesListed({ nodes: [scene, lfo], links: WIRED }, scene, "/World/Talent");
     expect(listed.map(({ name, words, section, value }) => [name, words, section, value])).toEqual([
       ["translate", "Position", "transform", { kind: "vector", numbers: [-2.6, 0, -0.35] }],
@@ -66,33 +78,43 @@ describe("a prim's properties", () => {
     ]);
   });
 
-  it("names the link that drives a pose part through its transform op, and an attribute the Scene authors under its own name", () => {
+  it("marks as wired only what the row's wired names, at the element it names: a material input fed on its shader's inputs: attribute, not the mesh's own colliding attribute", () => {
     const listed = primPropertiesListed({ nodes: [scene, lfo], links: WIRED }, scene, "/World/Talent");
     const wires = Object.fromEntries(listed.map(({ name, wire }) => [name, wire?.input ?? null]));
-    expect(wires).toEqual({ translate: null, rotate: "prim_inputs_3_value", scale: null, diffuseColor: null, roughness: "prim_inputs_0_value", emissiveColor: null, glow: "prim_inputs_4_value" });
+    expect(wires).toEqual({ translate: null, rotate: "prim_inputs_3_value", scale: null, diffuseColor: null, roughness: "prim_inputs_5_value", emissiveColor: null, glow: "prim_inputs_4_value" });
     expect(listed.find(({ name }) => name === "rotate")?.wire?.driven_by.map(({ node, port }) => `${node.name}.${port}`)).toEqual(["Lfo.value"]);
   });
 
-  it("names the input whose typed number drives a pose part, with no link, as the Scene drives an element whose number has a value", () => {
+  it("names an element's transform input where a link feeds it, as the Scene poses a joint by it over the number", () => {
+    const [knee] = primPropertiesListed({ nodes: [scene, lfo, pose], links: WIRED }, scene, "/World/Rig");
+    expect(knee?.wire?.input).toBe("prim_inputs_6_transform");
+    expect(knee?.wire?.driven_by.map(({ node, port }) => `${node.name}.${port}`)).toEqual(["Pose.transform"]);
+  });
+
+  it("names the input whose typed number drives a property the row marks, with no link", () => {
     const typed = aGraphNode("Room", {
       id: "id-room",
       type: "tatolab.scene:Scene",
       kind: "process",
       inputs: [
-        aGraphPort("prim_inputs_0_prim", { value: "/World/Talent", value_comes_from: "saved", pin_group_slot: { group: "prim_inputs", slot: 0, pin: "prim" } }),
-        aGraphPort("prim_inputs_0_attribute", { value: "xformOp:rotateXYZ", value_comes_from: "saved", pin_group_slot: { group: "prim_inputs", slot: 0, pin: "attribute" } }),
-        aGraphPort("prim_inputs_0_value", { value: 30, value_comes_from: "saved", pin_group_slot: { group: "prim_inputs", slot: 0, pin: "value" } }),
+        aGraphPort("prim_inputs_3_prim", { value: "/World/Talent", value_comes_from: "saved", pin_group_slot: { group: "prim_inputs", slot: 3, pin: "prim" } }),
+        aGraphPort("prim_inputs_3_attribute", { value: "xformOp:rotateXYZ", value_comes_from: "saved", pin_group_slot: { group: "prim_inputs", slot: 3, pin: "attribute" } }),
+        aGraphPort("prim_inputs_3_value", { value: 30, value_comes_from: "saved", pin_group_slot: { group: "prim_inputs", slot: 3, pin: "value" } }),
       ],
       components: { state: "Running", contents: CONTENTS },
     });
     const rotation = primPropertiesListed({ nodes: [typed], links: [] }, typed, "/World/Talent").find(({ name }) => name === "rotate");
-    expect(rotation?.wire).toEqual({ input: "prim_inputs_0_value", driven_by: [] });
+    expect(rotation?.wire).toEqual({ input: "prim_inputs_3_value", driven_by: [] });
   });
 
-  it("leaves Position editable where a wire names translate, an attribute the pose doesn't read, and drives nothing where no link feeds the element", () => {
-    const position = (links: typeof WIRED) => primPropertiesListed({ nodes: [scene, lfo], links }, scene, "/World/Talent").find(({ name }) => name === "translate");
-    expect(position(WIRED)?.wire).toBeNull();
-    expect(primPropertiesListed({ nodes: [scene, lfo], links: [] }, scene, "/World/Talent").every(({ wire }) => wire === null)).toBe(true);
+  it("names an element's transform input fed by a wire from outside the level, with no link at it", () => {
+    const [knee] = primPropertiesListed({ nodes: [scene, lfo], links: WIRED.filter(({ id }) => id !== "L7") }, scene, "/World/Rig");
+    expect(knee?.wire).toEqual({ input: "prim_inputs_6_transform", driven_by: [] });
+  });
+
+  it("marks nothing of a row that names nothing under wired, whatever the elements name", () => {
+    const unmarked = aGraphNode("Room", { id: "id-room", type: "tatolab.scene:Scene", kind: "process", inputs: scene.ports.inputs, components: { state: "Running", contents: CONTENTS?.map(({ wired: _wired, ...row }) => row) } });
+    expect(primPropertiesListed({ nodes: [unmarked, lfo], links: WIRED }, unmarked, "/World/Talent").every(({ wire }) => wire === null)).toBe(true);
   });
 
   it("lists nothing of a prim with no properties, and of a path the node no longer reports", () => {
