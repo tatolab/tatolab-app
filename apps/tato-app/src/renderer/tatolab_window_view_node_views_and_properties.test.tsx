@@ -149,6 +149,25 @@ describe("the studio", () => {
     await waitFor(() => expect(coreViewPage("properties").querySelector("[data-properties-not-ready-because]")).toBeNull());
   });
 
+  it("shows the timings a node reports in Properties, marking one over the 60 fps frame budget, and no Timings for a node reporting none", async () => {
+    await mountedWindowOverTheMock("state=node-timings&outliner=open");
+    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
+    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
+    fireEvent.click(await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`)));
+
+    const timings = await waitFor(() => coreViewPage("properties").querySelector<HTMLElement>('[data-properties-section="timings"]') ?? expect.unreachable("no Timings in Properties"));
+    const wholeFrame = timings.querySelector<HTMLElement>('[data-properties-timing="whole frame"]') ?? expect.unreachable("no whole frame row");
+    expect(wholeFrame.textContent).toContain("19.00 ms");
+    expect(wholeFrame.textContent).toContain("over 16.7 ms");
+    expect(wholeFrame.hasAttribute("data-properties-timing-over-the-frame-budget")).toBe(true);
+    const colourDraw = timings.querySelector<HTMLElement>('[data-properties-timing="colour draw"]') ?? expect.unreachable("no colour draw row");
+    expect(colourDraw.textContent).toContain("8.10 ms");
+    expect(colourDraw.hasAttribute("data-properties-timing-over-the-frame-budget")).toBe(false);
+
+    fireEvent.click(outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/speaker`));
+    await waitFor(() => expect(coreViewPage("properties").querySelector('[data-properties-section="timings"]')).toBeNull());
+  });
+
   it("shows a node that does not run yet as a loading placeholder in the Node visualizer, never as stopped, opening no read of it", async () => {
     await mountedWindowOverTheMock("state=running&node_states=stopped&outliner=open");
     await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));

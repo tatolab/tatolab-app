@@ -3,13 +3,17 @@
 // The graph is read as a view starts watching it, and again at once on each change the runtime
 // pushes, and, for a stream the runtime does not list loaded, which it pushes no change of, on each
 // transaction the project's feed announces; one read at a time. A change of the value an input reads is applied to the values kept and
-// reads nothing.
+// reads nothing. The runtime pushes no change for the timings a node reports, which it averages over each second, so a graph the
+// runtime holds loaded whose last read carried a timing is read again each second while it is watched.
 
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
 import { StreamInputValuesReadings } from "./stream_input_values_readings";
 import type { ListedStream } from "../../shared/tatolab_backend_contract";
 import type { StopWatching, StreamGraphReading, StreamInputValuesReading } from "./studio_view_contract";
-import { jsonTextOf } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { doesAnyNodeReportATiming, jsonTextOf } from "@tatolab/tato-app-view-sdk/studio_readings";
+
+/** How often a loaded graph whose nodes report timings is read again: the second the runtime averages each timing over. */
+export const NODE_TIMINGS_READ_AGAIN_AFTER_MS = 1000;
 
 /** What the host reads a stream's graph through, and is told of its graph's changes by. */
 type StreamGraphBackend = Pick<TatolabBackend, "describeStreamGraph" | "followStreamGraphChanges" | "stopFollowingStreamGraphChanges" | "onStreamGraphChanged" | "onProjectTransactionsChanged">;
@@ -58,6 +62,8 @@ class OneStreamsReadings {
   private isGraphReadInFlight = false;
   private isAnotherGraphReadWanted = false;
   private isFollowingTheGraphChanges = false;
+  private isLoadedByTheRuntime = false;
+  private timingsReadAgain: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly stream: string,
@@ -74,7 +80,14 @@ class OneStreamsReadings {
       return;
     }
     this.isAnotherGraphReadWanted = false;
+    this.stopReadingTheTimingsAgain();
     void this.backend.stopFollowingStreamGraphChanges(this.stream).catch(() => undefined);
+  }
+
+  /** Take whether the runtime holds the stream loaded, whose nodes' timings then change each second. */
+  setLoadedByTheRuntime(isLoaded: boolean): void {
+    this.isLoadedByTheRuntime = isLoaded;
+    if (!isLoaded) this.stopReadingTheTimingsAgain();
   }
 
   /** Read the graph again at once, or right after the read in flight, as the runtime pushed a change to it. */
@@ -100,10 +113,24 @@ class OneStreamsReadings {
       const graph = await this.backend.describeStreamGraph(this.stream);
       this.inputValues.readLanded(graph);
       this.graph.publish({ kind: "read", graph });
+      if (this.isLoadedByTheRuntime && doesAnyNodeReportATiming(graph)) this.readTheTimingsAgainInASecond();
     } catch (rejection) {
       this.inputValues.readLanded(null);
       this.graph.publish({ kind: "not_read", because: describeBackendRejection(rejection) });
     }
+  }
+
+  private readTheTimingsAgainInASecond(): void {
+    this.stopReadingTheTimingsAgain();
+    this.timingsReadAgain = setTimeout(() => {
+      this.timingsReadAgain = null;
+      if (this.isLoadedByTheRuntime) this.readTheGraphAgain();
+    }, NODE_TIMINGS_READ_AGAIN_AFTER_MS);
+  }
+
+  private stopReadingTheTimingsAgain(): void {
+    if (this.timingsReadAgain !== null) clearTimeout(this.timingsReadAgain);
+    this.timingsReadAgain = null;
   }
 }
 
@@ -132,6 +159,7 @@ export class StreamGraphReadings {
     const pushedBefore = new Set(this.streamsWhoseChangesThePushesCarry);
     this.streamsWhoseChangesThePushesCarry.clear();
     for (const listed of streams ?? []) if (doesTheRuntimePushTheChangesOf(listed)) this.streamsWhoseChangesThePushesCarry.add(listed.stream);
+    for (const [stream, readings] of this.readingsByStream) readings.setLoadedByTheRuntime(this.streamsWhoseChangesThePushesCarry.has(stream));
     for (const [stream, readings] of this.readingsByStream) if (pushedBefore.has(stream) !== this.streamsWhoseChangesThePushesCarry.has(stream)) readings.readTheGraphAgain();
   }
 
@@ -155,6 +183,7 @@ export class StreamGraphReadings {
     const knownReadings = this.readingsByStream.get(stream);
     if (knownReadings !== undefined) return knownReadings;
     const readings = new OneStreamsReadings(stream, this.backend);
+    readings.setLoadedByTheRuntime(this.streamsWhoseChangesThePushesCarry.has(stream));
     this.readingsByStream.set(stream, readings);
     return readings;
   }

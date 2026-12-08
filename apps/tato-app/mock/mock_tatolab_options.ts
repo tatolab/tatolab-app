@@ -27,7 +27,8 @@ import { TATOLAB_APP_UPDATE_CHANNELS } from "../src/shared/tatolab_backend_contr
 /**
  * Browser-only stand-ins for the app backend, picked with `?state=`: `starting` is the app's runtime coming up, `not-running`
  * one that exited, `refused-at-start` the runtime holding `main` failed, its nodes stopped, after it refused to start a link,
- * `build-failed` `main` running with a computed value whose build failed, one building its first value and a link that no longer fits.
+ * `build-failed` `main` running with a computed value whose build failed, one building its first value and a link that no longer fits,
+ * `node-timings` `main` running with its kaleidoscope reporting the timings of its frame, its whole frame over the 60 fps budget.
  */
 export type MockTatolabScenario =
   | "running"
@@ -35,6 +36,7 @@ export type MockTatolabScenario =
   | "loading"
   | "node-error"
   | "node-not-ready"
+  | "node-timings"
   | "build-failed"
   | "refused-at-start"
   | "camera-access"
@@ -49,6 +51,7 @@ const MOCK_TATOLAB_SCENARIOS: readonly MockTatolabScenario[] = [
   "loading",
   "node-error",
   "node-not-ready",
+  "node-timings",
   "build-failed",
   "refused-at-start",
   "camera-access",
@@ -461,6 +464,7 @@ export function initialMockStatus(
     case "loading":
     case "node-error":
     case "node-not-ready":
+    case "node-timings":
     case "build-failed":
     case "refused-at-start":
     case "camera-access":
