@@ -172,6 +172,8 @@ export interface MockGraphNode {
   config_inputs?: string[];
   input_ports: MockGraphPort[];
   output_ports: MockGraphPort[];
+  /** The parts of its work it times, as a node reports each part's average over the last second; none when absent. */
+  timings?: NonNullable<StreamGraphNode["components"]["metrics"]>["timings"];
   /** Its studio fields; none set when absent. */
   studio?: StreamGraphNodeStudioFields;
   /** What it holds when it is a subgraph; absent on every other node. */
@@ -430,6 +432,9 @@ function valueInputReadingNothing(name: string, pinType: PinType): MockGraphPort
   return { name, family, stream_facts: null, values_checked: family === "records" ? false : null, pin: { pin_type: pinType, flow: "value" }, value_read: { value: null, comes_from: null } };
 }
 
+/** The parts of its frame the kaleidoscope reports timing, in the order Scene Render reports its own: each part as it ends, then its whole frame, over the 60 fps budget. */
+const KALEIDOSCOPE_TIMINGS = [8.1, 8.2, 1.4, 19.0].map((average_ms, index) => ({ name: ["colour draw", "depth draw", "depth copy", "whole frame"][index] ?? "", average_ms }));
+
 /** A Core Nodes `ImageFile` naming no asset, so it reports itself not ready and keeps running, holding a stand-in `device_id` input a test lists it with; the graph lists both among its input ports, each reading nothing while its config holds no value. */
 const IMAGE_FILE_NOT_READY_NODE: MockGraphNode = {
   name: "posterimage",
@@ -569,12 +574,19 @@ function createPulseStageStream(
     withExtraGraphInputs: boolean;
     withAnImageFileNotReady: boolean;
     withABuildFailedAndALinkThatNoLongerFits: boolean;
+    withTheKaleidoscopeTimed: boolean;
   },
 ): MockStreamFixture {
   const { projectDirectory, recordsTheStream } = options;
   const recorded = mockRecordedGraphOfThePulseStageSample();
   const nodes: MockGraphNode[] = [
-    ...recorded.nodes.map((node) => (options.withTheSpeakerInError && node.name === "speaker" ? { ...node, state: "Error", failed_because: SPEAKER_FAILED_BECAUSE } : node)),
+    ...recorded.nodes.map((node) =>
+      options.withTheSpeakerInError && node.name === "speaker"
+        ? { ...node, state: "Error", failed_because: SPEAKER_FAILED_BECAUSE }
+        : options.withTheKaleidoscopeTimed && node.name === "kaleidoscope"
+          ? { ...node, timings: KALEIDOSCOPE_TIMINGS }
+          : node,
+    ),
     ...(recordsTheStream === null ? [] : [RECORDER_OF_MAIN_NODE]),
     ...(options.withTheFixtureViewsNode ? [PICTURE_AND_FADER_VIEW_NODE, FADER_METER_NODE] : []),
     ...(options.withTheCompositorNode ? [ALPHA_OVER_COMPOSITOR_NODE] : []),
@@ -830,6 +842,7 @@ export function mockMainStreamChosen(
   const ofTheScenario = new Map<string, MockStreamFixture>([
     ["node-error", fixtures.mainStreamWithTheSpeakerInError],
     ["node-not-ready", fixtures.mainStreamWithAnImageFileNotReady],
+    ["node-timings", fixtures.mainStreamWithTheKaleidoscopeTimed],
     ["build-failed", fixtures.mainStreamWithABuildFailedAndALinkThatNoLongerFits],
     ["dropping", fixtures.mainStreamWithItsGlowFallingBehind],
   ]).get(scenario);
@@ -854,6 +867,8 @@ export interface MockStreamFixtures {
   mainStreamDeclaringExtraGraphInputs: MockStreamFixture;
   /** `main` with an `ImageFile` that names no asset, so it reports itself not ready. */
   mainStreamWithAnImageFileNotReady: MockStreamFixture;
+  /** `main` whose `kaleidoscope` reports the timings of its frame, its whole frame over the 60 fps budget. */
+  mainStreamWithTheKaleidoscopeTimed: MockStreamFixture;
   /** `main` whose `orbits` kernel failed to build, whose `kaleidoscope` kernel builds its first value, and whose link into `program`'s audio no longer fits. */
   mainStreamWithABuildFailedAndALinkThatNoLongerFits: MockStreamFixture;
   /** `main` holding each graph `?main_graph=` names: one recorded from a sample, with a stand-in warned link or a stand-in node with bundle pins, or the large graph of the canvas measurements. */
@@ -888,6 +903,7 @@ function plainPulseStageStreamOptions(projectDirectory: string, streamName: stri
     withExtraGraphInputs: false,
     withAnImageFileNotReady: false,
     withABuildFailedAndALinkThatNoLongerFits: false,
+    withTheKaleidoscopeTimed: false,
   };
 }
 
@@ -911,6 +927,7 @@ export function createMockStreamFixtures(platform: TatolabPlatform): MockStreamF
     mainStreamDeclaringExtraGraphInputs: createPulseStageStream(machine, { ...mainStreamOptions, withExtraGraphInputs: true }),
     mainStreamWithAnImageFileNotReady: createPulseStageStream(machine, { ...mainStreamOptions, withAnImageFileNotReady: true }),
     mainStreamWithABuildFailedAndALinkThatNoLongerFits: createPulseStageStream(machine, { ...mainStreamOptions, withABuildFailedAndALinkThatNoLongerFits: true }),
+    mainStreamWithTheKaleidoscopeTimed: createPulseStageStream(machine, { ...mainStreamOptions, withTheKaleidoscopeTimed: true }),
     mainStreamHoldingTheGraph: mapEachMockMainGraph((graph) => ({ ...mainStream, listing: { ...mainStream.listing, node_count: graph.nodes.length }, graph })),
     cameraStream,
     cameraStreamWaitingForCameraAccess: { ...cameraStream, listing: { ...cameraStream.listing, capture_devices_whose_access_was_never_asked_for: ["camera"] } },

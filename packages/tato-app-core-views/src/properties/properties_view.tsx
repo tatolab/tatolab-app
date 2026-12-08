@@ -61,6 +61,7 @@ import { ValueTheWireCarries } from "./value_the_wire_carries";
 import { portsInTheirArrays, type PortOrArrayListed } from "./ports_in_their_arrays";
 import { linkDrivingTheInputTakenOut, linkedEndsOfThePort } from "./properties_graph_edits";
 import { PropertiesOfTheSelectedPrim } from "./prim_properties_view";
+import { NodeTimingsSection } from "./node_timings_section";
 
 /** The stream's own level, which a node selection with no `level` is at. */
 const NO_LEVEL: readonly string[] = [];
@@ -487,6 +488,7 @@ function PropertiesOfTheSelectedNode({
           </p>
         )}
         {!matching.is_searching && <ViewNodeShownInAreasRow connection={connection} viewTypeId={node.type} />}
+        {!matching.is_searching && <NodeTimingsSection node={node} />}
         {(!matching.is_searching || matching.inputs_listed.size > 0) && (
           <PropertySection title="Inputs" aside={inputPins.length > 0 ? portsInTheirArrays(inputPins.map((pin) => ({ pin }))).length : undefined} hasColumnRules data-properties-section="inputs">
             {nodeTypesReading?.kind === "not_listed" && <p className="text-xs text-fg-3" data-properties-node-types-not-listed="">{nodeTypesReading.because}</p>}

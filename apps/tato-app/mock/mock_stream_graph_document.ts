@@ -220,6 +220,7 @@ export function mockStreamGraphOf(listing: ListedStream, machineName: string, gr
                     ]),
                   ),
                   written_bags_by_output_port: {},
+                  ...(node.timings === undefined ? {} : { timings: node.timings }),
                 },
               }),
         },
