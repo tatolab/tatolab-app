@@ -25,6 +25,16 @@ test("a timing longer than a frame at 60 fps is marked, and one exactly at it is
   expect(shown.map(({ isOverTheFrameBudget }) => isOverTheFrameBudget)).toEqual([true, false]);
 });
 
+test("each timing's share of the node's longest is what its bar draws", () => {
+  const shown = nodeTimingsShown(sceneRender([{ name: "colour draw", average_ms: 8 }, { name: "depth copy", average_ms: 2 }, { name: "whole frame", average_ms: 16 }]));
+
+  expect(shown.map(({ shareOfTheLongest }) => shareOfTheLongest)).toEqual([0.5, 0.125, 1]);
+});
+
+test("timings that all read zero draw no bar", () => {
+  expect(nodeTimingsShown(sceneRender([{ name: "cards", average_ms: 0 }]))[0]?.shareOfTheLongest).toBe(0);
+});
+
 test("a node that reports no timings shows none", () => {
   expect(nodeTimingsShown(aGraphNode("camera", { id: "id-camera", type: "tatolab.ops:Camera", kind: "process", components: { state: "Running" } }))).toEqual([]);
 });

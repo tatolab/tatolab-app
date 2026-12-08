@@ -432,10 +432,12 @@ function valueInputReadingNothing(name: string, pinType: PinType): MockGraphPort
   return { name, family, stream_facts: null, values_checked: family === "records" ? false : null, pin: { pin_type: pinType, flow: "value" }, value_read: { value: null, comes_from: null } };
 }
 
-/** The parts of its frame the kaleidoscope reports timing, as Scene Render reports its own: its whole frame over the 60 fps budget, its colour draw within it. */
+/** The parts of its frame the kaleidoscope reports timing, in the order Scene Render reports its own: each part as it ends, then its whole frame, over the 60 fps budget. */
 const KALEIDOSCOPE_TIMINGS = [
-  { name: "whole frame", average_ms: 19.0 },
   { name: "colour draw", average_ms: 8.1 },
+  { name: "depth draw", average_ms: 8.2 },
+  { name: "depth copy", average_ms: 1.4 },
+  { name: "whole frame", average_ms: 19.0 },
 ];
 
 /** A Core Nodes `ImageFile` naming no asset, so it reports itself not ready and keeps running, holding a stand-in `device_id` input a test lists it with; the graph lists both among its input ports, each reading nothing while its config holds no value. */

@@ -163,6 +163,8 @@ describe("the studio", () => {
     const colourDraw = timings.querySelector<HTMLElement>('[data-properties-timing="colour draw"]') ?? expect.unreachable("no colour draw row");
     expect(colourDraw.textContent).toContain("8.10 ms");
     expect(colourDraw.hasAttribute("data-properties-timing-over-the-frame-budget")).toBe(false);
+    expect([...timings.querySelectorAll<HTMLElement>("[data-properties-timing]")].map((row) => row.dataset.propertiesTiming)).toEqual(["colour draw", "depth draw", "depth copy", "whole frame"]);
+    expect(colourDraw.querySelector<HTMLElement>("[data-properties-timing-share]")?.style.width).toBe("42.6%");
 
     fireEvent.click(outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/speaker`));
     await waitFor(() => expect(coreViewPage("properties").querySelector('[data-properties-section="timings"]')).toBeNull());
