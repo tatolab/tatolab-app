@@ -53,7 +53,7 @@ test("it looks past a Model earlier in the chain, climbs to the nearest parent h
   expect(missingObjectOfTheModel(graph, lens, [])).toMatchObject({ file: "glasses", parent: "/World", objectsThere: [{ name: "Face", path: "/World/Face" }] });
 });
 
-test("nothing is missing for a Model at work, one driving no part, a part the scene holds, or a scene not read yet", () => {
+test("nothing is missing for a Model at work, one driving no part, a part the scene holds, a scene not read yet, or an object a Model adds", () => {
   const link = aGraphLink("1", ["glasses", "stage"], ["lens", "scene"]);
   const atWork = aModel("lens", "/World/Face/Lens", null);
   expect(missingObjectOfTheModel(aStreamGraph([theGlasses(), atWork], [link]), atWork, ASSETS)).toBeNull();
@@ -64,5 +64,7 @@ test("nothing is missing for a Model at work, one driving no part, a part the sc
   const lens = aModel("lens", "/World/Face/Lens");
   expect(missingObjectOfTheModel(aStreamGraph([theGlasses([]), lens], [link]), lens, ASSETS)).toBeNull();
   expect(missingObjectOfTheModel(aStreamGraph([lens], []), lens, ASSETS)).toBeNull();
+  const drivesAnAddedObject = aModel("lens", "/Added/frames");
+  expect(missingObjectOfTheModel(aStreamGraph([theGlasses(), drivesAnAddedObject], [link]), drivesAnAddedObject, ASSETS)).toBeNull();
   expect(holdsAModelWhosePartMayBeMissing(aStreamGraph([theGlasses(), atWork], [link]))).toBe(false);
 });

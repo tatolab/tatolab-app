@@ -21,7 +21,7 @@ import { nodeGraphPinKey, type NodeGraphCardCondition, type NodeGraphCardKind, t
 import { NodeGraphCardKindMark, NodeGraphCardLanguageTag } from "./node_card_kind_mark";
 import { type NodeGraphCardFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, connectionLookupKeyOfTheHandle, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphCardAndFrameEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE } from "../support/node_graph_flow_elements";
 import { useNodeGraphCardLiveOutputShown } from "../support/use_node_graph_card_live_output";
-import { NODE_GRAPH_CARD_FAILURE_WORDS_HEIGHT, NODE_GRAPH_CARD_HEADER_HEIGHT, NODE_GRAPH_CARD_PIN_ROWS_PADDING, NODE_GRAPH_PIN_ROW_HEIGHT } from "../support/node_graph_layout";
+import { NODE_GRAPH_CARD_CONDITION_WORDS_HEIGHT, NODE_GRAPH_CARD_HEADER_HEIGHT, NODE_GRAPH_CARD_PIN_ROWS_PADDING, NODE_GRAPH_PIN_ROW_HEIGHT } from "../support/node_graph_layout";
 import { isAPinSocketOfTheCardUnmeasured } from "../support/node_graph_pin_socket_measurement";
 
 /**
@@ -636,8 +636,8 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
       )}
       {conditionWords !== null && !graphNode.is_collapsed && (
         <p
-          className={`node-graph-card-failure-words w-0 min-w-full px-2.5 py-1.5 text-2xs leading-4 ${graphNode.condition.look === "failed" ? "text-danger-text" : "text-warn-text"}`}
-          style={{ height: NODE_GRAPH_CARD_FAILURE_WORDS_HEIGHT }}
+          className={`node-graph-card-condition-words w-0 min-w-full px-2.5 py-1.5 text-2xs leading-4 ${graphNode.condition.look === "failed" ? "text-danger-text" : "text-warn-text"}`}
+          style={{ height: NODE_GRAPH_CARD_CONDITION_WORDS_HEIGHT }}
           title={conditionWords}
           data-node-graph-failure-words={graphNode.condition.look === "failed" ? "" : undefined}
           data-node-graph-not-ready-words={graphNode.condition.look === "not_ready" ? "" : undefined}

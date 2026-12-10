@@ -6,7 +6,7 @@
 import type { ProjectAsset, StreamGraph, StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { jsonObjectMembersOf } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { nodeTitle } from "../shared/node_words";
-import { partTheModelDrives, sceneChainInto } from "./scene_view_subject";
+import { ADDED_PRIM, partTheModelDrives, sceneChainInto } from "./scene_view_subject";
 
 /** The input of a Scene node naming the scene file it opens, as `{"asset": <uuid>}`. */
 const SCENE_FILE_INPUT = "scene";
@@ -47,12 +47,12 @@ function sceneFileNameOf(holder: StreamGraphNode, assets: readonly ProjectAsset[
 
 /**
  * The part `model` drives that its scene does not hold, while the runtime reports the Model passes the scene on
- * unchanged; `null` for a node driving no part, one at work, or one whose chain starts at a node with no contents rows
- * to look among, as one not running yet.
+ * unchanged; `null` for a node driving no part, one at work, one driving an object a Model before it adds, which the
+ * holder's rows never list, or one whose chain starts at a node with no contents rows to look among, as one not running yet.
  */
 export function missingObjectOfTheModel(graph: Pick<StreamGraph, "nodes" | "links">, model: StreamGraphNode, assets: readonly ProjectAsset[]): MissingObjectOfAModel | null {
   const part = partTheModelDrives(model);
-  if (part === null || (model.components.not_ready_because ?? null) === null) return null;
+  if (part === null || part === ADDED_PRIM || part.startsWith(`${ADDED_PRIM}/`) || (model.components.not_ready_because ?? null) === null) return null;
   const holder = sceneChainInto(graph, model)[0];
   const rows = holder?.components.contents ?? [];
   if (holder === undefined || rows.length === 0) return null;

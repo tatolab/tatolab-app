@@ -2,11 +2,11 @@ import { expect, test } from "vitest";
 import { nodeGraphCardHeight, type NodeGraphLayoutLink, type NodeGraphPosition } from "./node_graph_layout";
 import { tidyUpNodeGraph, type NodeGraphTidyCard } from "./node_graph_tidy_up";
 
-const HEIGHT = nodeGraphCardHeight({ input_pin_names: ["in"], output_pin_names: ["out"], shows_failure_words: false, is_collapsed: false });
+const HEIGHT = nodeGraphCardHeight({ input_pin_names: ["in"], output_pin_names: ["out"], shows_condition_words: false, is_collapsed: false });
 
 /** A card 180 wide with one input and one output, at (`x`, `y`) now, in `frame_id`. */
 const card = (node_id: string, x: number, y: number, frame_id: string | null = null): NodeGraphTidyCard => ({
-  layout: { node_id, input_pin_names: ["in"], output_pin_names: ["out"], shows_failure_words: false, is_collapsed: false, card_width: 180, card_height: HEIGHT },
+  layout: { node_id, input_pin_names: ["in"], output_pin_names: ["out"], shows_condition_words: false, is_collapsed: false, card_width: 180, card_height: HEIGHT },
   position: { x, y },
   frame_id,
 });

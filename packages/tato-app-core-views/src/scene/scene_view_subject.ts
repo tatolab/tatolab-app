@@ -14,7 +14,7 @@ const SCENE_INPUT = "scene";
 /** The inputs of a Model: the shape it adds, and the part of the scene it drives in its place. */
 export const MODEL_INPUTS = { shape: "shape", part: "part" } as const;
 /** The prim the objects that Models add are placed under, each named for its Model. */
-const ADDED_PRIM = "/Added";
+export const ADDED_PRIM = "/Added";
 
 /** An object of the scene a Model along the chain owns: the prim of the shape it adds, or of the part it drives. */
 export interface ObjectOfAModel {

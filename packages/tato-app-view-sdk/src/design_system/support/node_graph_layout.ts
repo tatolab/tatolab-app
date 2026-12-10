@@ -8,18 +8,18 @@ export const NODE_GRAPH_CARD_HEADER_HEIGHT = 26;
 export const NODE_GRAPH_PIN_ROW_HEIGHT = 24;
 /** The space above the first pin row and below the last. */
 export const NODE_GRAPH_CARD_PIN_ROWS_PADDING = 6;
-/** The band under a failed card's pin rows that holds why it failed, two lines at most. */
-export const NODE_GRAPH_CARD_FAILURE_WORDS_HEIGHT = 44;
+/** The band under a card's pin rows that holds why it failed, or why it is not ready, two lines at most. */
+export const NODE_GRAPH_CARD_CONDITION_WORDS_HEIGHT = 44;
 const NODE_GRAPH_COLUMN_GAP = 72;
 const NODE_GRAPH_ROW_GAP = 28;
 const CROSSING_REDUCTION_SWEEPS = 4;
 
-/** What the layout reads of one node: its id, the key of each row each side draws, as `nodePinRowKey` writes it, whether its card shows why it failed or is collapsed to its header, and its card's width and height as drawn, its height `null` until measured. */
+/** What the layout reads of one node: its id, the key of each row each side draws, as `nodePinRowKey` writes it, whether its card shows why it failed or is not ready, or is collapsed to its header, and its card's width and height as drawn, its height `null` until measured. */
 export interface NodeGraphLayoutNode {
   node_id: string;
   input_pin_names: readonly string[];
   output_pin_names: readonly string[];
-  shows_failure_words: boolean;
+  shows_condition_words: boolean;
   is_collapsed: boolean;
   card_width: number;
   card_height: number | null;
@@ -40,14 +40,14 @@ export interface NodeGraphPosition {
 }
 
 /** A card's height: its header, then as many rows as its longer side has pins, then why it failed when it shows that; a collapsed card is its header alone. */
-export function nodeGraphCardHeight(node: Pick<NodeGraphLayoutNode, "input_pin_names" | "output_pin_names" | "shows_failure_words" | "is_collapsed">): number {
+export function nodeGraphCardHeight(node: Pick<NodeGraphLayoutNode, "input_pin_names" | "output_pin_names" | "shows_condition_words" | "is_collapsed">): number {
   if (node.is_collapsed) return NODE_GRAPH_CARD_HEADER_HEIGHT;
   const pinRowCount = Math.max(node.input_pin_names.length, node.output_pin_names.length);
   return (
     NODE_GRAPH_CARD_HEADER_HEIGHT +
     NODE_GRAPH_CARD_PIN_ROWS_PADDING * 2 +
     pinRowCount * NODE_GRAPH_PIN_ROW_HEIGHT +
-    (node.shows_failure_words ? NODE_GRAPH_CARD_FAILURE_WORDS_HEIGHT : 0)
+    (node.shows_condition_words ? NODE_GRAPH_CARD_CONDITION_WORDS_HEIGHT : 0)
   );
 }
 

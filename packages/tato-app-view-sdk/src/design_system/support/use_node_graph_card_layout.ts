@@ -53,7 +53,7 @@ export function layoutNodeOf(node: NodeGraphCanvasNode, measuredSize: { width: n
     node_id: node.node_id,
     input_pin_names: nodePinsShown(node.inputs).map(nodePinRowKey),
     output_pin_names: nodePinsShown(node.outputs).map(nodePinRowKey),
-    shows_failure_words: conditionWordsTheCardShows(node) !== null,
+    shows_condition_words: conditionWordsTheCardShows(node) !== null,
     is_collapsed: node.is_collapsed,
     card_width: measuredSize?.width ?? NODE_GRAPH_CARD_SMALLEST_WIDTH,
     card_height: measuredSize?.height ?? null,
@@ -126,7 +126,7 @@ export function useNodeGraphCardLayout(nodes: readonly NodeGraphCanvasNode[], li
     (node: NodeGraphCanvasNode) =>
       cardSizeByNode.get(node.node_id) ?? {
         width: NODE_GRAPH_CARD_SMALLEST_WIDTH,
-        height: nodeGraphCardHeight({ input_pin_names: nodePinsShown(node.inputs).map(nodePinRowKey), output_pin_names: nodePinsShown(node.outputs).map(nodePinRowKey), shows_failure_words: conditionWordsTheCardShows(node) !== null, is_collapsed: node.is_collapsed }),
+        height: nodeGraphCardHeight({ input_pin_names: nodePinsShown(node.inputs).map(nodePinRowKey), output_pin_names: nodePinsShown(node.outputs).map(nodePinRowKey), shows_condition_words: conditionWordsTheCardShows(node) !== null, is_collapsed: node.is_collapsed }),
       },
     [cardSizeByNode],
   );
