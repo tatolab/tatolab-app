@@ -338,3 +338,14 @@ test("offers a menu of the stream's Scene Renders only where it has several, the
   expect(document.querySelector("[data-scene-renderer-menu]")?.getAttribute("aria-label")).toBe("Scene shown: draw two");
   expect(view.transactions.filter((each) => each.mode === "live").at(-1)?.operations[0]).toMatchObject({ node: "draw two-id" });
 });
+
+test("keeps its frame and toolbar in place while the stream's graph is read again and its Scene Renders change", async () => {
+  const view = theSceneViewMounted(theGraph());
+  await view.settle();
+  const selectButton = document.querySelector("[data-scene-tool-button='select']");
+  view.showTheGraph(theGraph({ withASecondRenderer: true }));
+  expect(document.querySelector("[data-scene-renderer-menu]")).not.toBeNull();
+  view.showTheGraph(theGraph());
+  expect(document.querySelector("[data-scene-renderer-menu]")).toBeNull();
+  expect(document.querySelector("[data-scene-tool-button='select']")).toBe(selectButton);
+});

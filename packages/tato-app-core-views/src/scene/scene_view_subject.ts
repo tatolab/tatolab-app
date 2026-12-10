@@ -3,7 +3,7 @@
 // scene, at its start, whose prims a pick selects and a gizmo edits, then each Model passing the scene on, whose added
 // object a pick selects the Model of.
 
-import type { StreamGraph, StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { StreamGraph, StreamGraphNode, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { linkedEndsOfThePort } from "../properties/properties_graph_edits";
 
 /** The inputs a node that draws an editor view takes, and the output it draws it on. */
@@ -91,6 +91,16 @@ function addedObjectsOfTheChain(chain: readonly StreamGraphNode[]): AddedObjectO
 /** The Model whose added object holds the prim at `path`, `undefined` for a prim of the scene's own. */
 export function modelAddingThePrim(added: readonly AddedObjectOfTheChain[], path: string): StreamGraphNode | undefined {
   return added.find((object) => path === object.path || path.startsWith(`${object.path}/`))?.model;
+}
+
+/**
+ * The prim of `subject` that `selection` selects in the stream `stream`: a row of the node at the chain's start, or the
+ * object a Model selected adds; `null` for a selection of anything else.
+ */
+export function selectedPathOf(subject: Extract<SceneViewSubject, { kind: "scene" }>, selection: StudioSelection | null, stream: string): string | null {
+  if (selection?.kind === "node_contents_row") return selection.stream === stream && selection.node === subject.scene.name ? selection.path : null;
+  if (selection?.kind === "node") return selection.stream === stream && (selection.level ?? []).length === 0 ? (subject.added.find((object) => object.model.name === selection.node)?.path ?? null) : null;
+  return null;
 }
 
 /**

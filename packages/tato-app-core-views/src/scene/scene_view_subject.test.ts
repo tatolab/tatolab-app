@@ -1,6 +1,6 @@
 import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
 import { expect, test } from "vitest";
-import { modelAddingThePrim, sceneViewSubjectOf } from "./scene_view_subject";
+import { modelAddingThePrim, sceneViewSubjectOf, selectedPathOf } from "./scene_view_subject";
 
 const SCENE = aGraphNode("room", { id: "room-id", outputs: [aGraphPort("stage"), aGraphPort("prims")] });
 const RENDERER = aGraphNode("draw", { id: "draw-id", inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("pick_at")], outputs: [aGraphPort("render"), aGraphPort("editor_view")] });
@@ -92,4 +92,18 @@ test("a prim under an added object's prim belongs to its Model, and a prim of th
   expect(modelAddingThePrim(added, "/Added/Logo/Mesh_0")).toBe(logo);
   expect(modelAddingThePrim(added, "/Added/Logo_1")).toBeUndefined();
   expect(modelAddingThePrim(added, "/World/Desk")).toBeUndefined();
+});
+
+test("the prim selected is a row of the Scene node, or the object a Model selected adds, and nothing of another stream or kind", () => {
+  const logo = aModel("Logo");
+  const subject = sceneViewSubjectOf(aStreamGraph([SCENE, logo, RENDERER], [aGraphLink("1", ["room", "stage"], ["Logo", "scene"]), aGraphLink("2", ["Logo", "stage"], ["draw", "scene"])]));
+  if (subject.kind !== "scene") throw new Error("the chain is not followed");
+  expect(selectedPathOf(subject, { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Desk" }, "main")).toBe("/World/Desk");
+  expect(selectedPathOf(subject, { kind: "node", stream: "main", node: "Logo" }, "main")).toBe("/Added/Logo");
+  expect(selectedPathOf(subject, { kind: "node", stream: "main", node: "Logo", level: ["look"] }, "main")).toBeNull();
+  expect(selectedPathOf(subject, { kind: "node", stream: "main", node: "draw" }, "main")).toBeNull();
+  expect(selectedPathOf(subject, { kind: "node_contents_row", stream: "other", node: "room", path: "/World/Desk" }, "main")).toBeNull();
+  expect(selectedPathOf(subject, { kind: "node", stream: "other", node: "Logo" }, "main")).toBeNull();
+  expect(selectedPathOf(subject, { kind: "nothing" }, "main")).toBeNull();
+  expect(selectedPathOf(subject, null, "main")).toBeNull();
 });
