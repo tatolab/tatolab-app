@@ -128,6 +128,7 @@
 [data-pin-type="trigger"] { --node-graph-pin-colour: var(--studio-pin-type-trigger); }
 [data-pin-type="bundle"] { --node-graph-pin-colour: var(--studio-pin-type-bundle); }
 [data-pin-type="named"] { --node-graph-pin-colour: var(--studio-pin-type-named); }
+[data-pin-type="scene"] { --node-graph-pin-colour: var(--studio-pin-type-scene); }
 [data-pin-type="connection"] { --node-graph-pin-colour: var(--studio-pin-type-connection); }
 [data-pin-type="node_reference"] { --node-graph-pin-colour: var(--studio-pin-type-node-reference); }
 [data-pin-type="pin_type_choice"] { --node-graph-pin-colour: var(--studio-pin-type-pin-type-choice); }
@@ -230,6 +231,8 @@ g[data-pin-type="untyped"] { --node-graph-pin-colour: var(--studio-graph-link); 
 .node-graph-pin-mark-slot { display: inline-flex; flex: none; justify-content: center; width: 10px; }
 
 .node-graph-link { stroke: var(--node-graph-pin-colour, var(--studio-graph-link)); stroke-width: 2.2; }
+/* The scene wire draws thicker than the rest, so the scene's way through the graph reads at a glance. */
+g[data-pin-type="scene"] .node-graph-link:not(.node-graph-link-failed) { stroke-width: 3.4; }
 .node-graph-link-waiting { stroke-dasharray: 6 5; }
 .node-graph-link-ending { stroke-dasharray: 6 5; opacity: 0.5; }
 /* A link the runtime warns of is amber, and never blocked; one that failed stays red. */
@@ -241,6 +244,7 @@ g[data-warned] .node-graph-link:not(.node-graph-link-failed) { stroke: var(--war
 .node-graph-link-failed-mark path { fill: none; stroke: var(--on-brand); stroke-width: 1.6; stroke-linecap: round; }
 
 .node-graph-link-selected { stroke-width: 3.4; filter: drop-shadow(0 0 2px var(--studio-graph-card-selected)); }
+g[data-pin-type="scene"] .node-graph-link-selected:not(.node-graph-link-failed) { stroke-width: 4.4; }
 
 .node-graph-note {
   overflow: hidden;

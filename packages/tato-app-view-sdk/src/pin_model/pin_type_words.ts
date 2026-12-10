@@ -24,6 +24,7 @@ export const PIN_TYPE_KEYS = [
   "trigger",
   "bundle",
   "named",
+  "scene",
   "connection",
   "node_reference",
   "pin_type_choice",
@@ -33,9 +34,14 @@ export const PIN_TYPE_KEYS = [
 /** The key a socket's colour is picked by. */
 export type PinTypeKey = (typeof PIN_TYPE_KEYS)[number];
 
-/** The key that picks the colour of a socket of type `pinType`: its own tag, a List taking its element's. */
+/** The named type a scene wire carries, from a Scene node or a Model on to the next Model or a Scene Render. */
+export const SCENE_PIN_TYPE = "tatolab.scene.scene_state:SceneState";
+
+/** The key that picks the colour of a socket of type `pinType`: its own tag, a List taking its element's, and `scene` for the scene wire's named type. */
 export function pinTypeKeyOfTheType(pinType: PinType): Exclude<PinTypeKey, "untyped"> {
-  return pinType.type === "list_of" ? pinTypeKeyOfTheType(pinType.element_type) : pinType.type;
+  if (pinType.type === "list_of") return pinTypeKeyOfTheType(pinType.element_type);
+  if (pinType.type === "named" && pinType.named_pin_type === SCENE_PIN_TYPE) return "scene";
+  return pinType.type;
 }
 
 /** The key that picks the colour of the socket of `pin`; `untyped` for a pin with no exact type. */
@@ -110,7 +116,7 @@ export function pinTypeWords(pinType: PinType): string {
     case "bundle":
       return qualified(pinType.name === null || pinType.name === undefined ? "Bundle" : `Bundle ${pinType.name}`, pinType.members.map((member) => member.name).join(", "));
     case "named":
-      return pinType.named_pin_type;
+      return pinType.named_pin_type === SCENE_PIN_TYPE ? "Scene" : pinType.named_pin_type;
     case "connection":
       return qualified("Connection", pinType.connection_type);
     case "node_reference":
