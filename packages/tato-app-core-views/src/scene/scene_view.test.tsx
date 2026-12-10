@@ -41,8 +41,8 @@ afterEach(() => {
 
 const CUBE_SHOWN: PrimShown = { path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
 
-function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[] } = {}): StreamGraph {
-  const { picked, shown, cubeTranslate = [0, 0, 0] } = reports;
+function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[]; withALogoModel?: boolean; withASecondRenderer?: boolean } = {}): StreamGraph {
+  const { picked, shown, cubeTranslate = [0, 0, 0], withALogoModel = false, withASecondRenderer = false } = reports;
   const reported = anEditorViewFrom({ target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 }, SURFACE.width, SURFACE.height, 90);
   const editorViewRow = {
     path: "/EditorView",
@@ -50,17 +50,23 @@ function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTrans
     properties: { view: reported.view, projection: reported.projection, width: reported.width, height: reported.height, ...(picked === undefined ? {} : { picked }), ...(shown === undefined ? {} : { shown }) },
   };
   const sceneRows = [{ path: "/World/Cube", kind: "Mesh", properties: { translate: cubeTranslate, rotate: [0, 0, 0], scale: [1, 1, 1] } }];
+  const renderer = (name: string) =>
+    aGraphNode(name, {
+      id: `${name}-id`,
+      inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("view_width"), aGraphPort("view_height"), aGraphPort("pick_at")],
+      outputs: [aGraphPort("editor_view")],
+      components: { state: "Running", contents: [editorViewRow] },
+    });
+  const logo = aGraphNode("Logo", { id: "logo-id", inputs: [aGraphPort("scene"), aGraphPort("shape", { value: { asset: "logo.glb" } }), aGraphPort("part", { value: "" })], outputs: [aGraphPort("stage")], components: { state: "Running" } });
+  const intoTheRenderer = withALogoModel ? [aGraphLink("room-logo", ["room", "stage"], ["Logo", "scene"]), aGraphLink("logo-draw", ["Logo", "stage"], ["draw", "scene"])] : [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])];
   return aStreamGraph(
     [
       aGraphNode("room", { id: "room-id", outputs: [aGraphPort("stage")], components: { state: "Running", contents: sceneRows } }),
-      aGraphNode("draw", {
-        id: "draw-id",
-        inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("view_width"), aGraphPort("view_height"), aGraphPort("pick_at")],
-        outputs: [aGraphPort("editor_view")],
-        components: { state: "Running", contents: [editorViewRow] },
-      }),
+      ...(withALogoModel ? [logo] : []),
+      renderer("draw"),
+      ...(withASecondRenderer ? [renderer("draw two")] : []),
     ],
-    [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])],
+    [...intoTheRenderer, ...(withASecondRenderer ? [aGraphLink("stage-in-two", ["room", "stage"], ["draw two", "scene"])] : [])],
     { asset: STREAM_ASSET },
   );
 }
@@ -281,4 +287,54 @@ test("asks the node to show the prim selected anywhere, and draws its gizmo once
 test("says what to add while the stream has no node drawing an editor view", () => {
   theSceneViewMounted(aStreamGraph([aGraphNode("room", { outputs: [aGraphPort("stage")] })], [], { asset: STREAM_ASSET }));
   expect(document.querySelector("[data-scene-state]")?.getAttribute("data-scene-state")).toBe("no_editor_view");
+});
+
+test("a press on an object a Model added selects the Model, and the Model selected anywhere is the prim the node shows", async () => {
+  const view = theSceneViewMounted(theGraph({ withALogoModel: true }));
+  await view.settle();
+  await view.pointer(view.surface(), "pointerdown", 120, 80);
+  await view.pointer(view.surface(), "pointerup", 120, 80);
+  const pick = liveSets(view.transactions).at(-1)?.[1];
+  const request = typeof pick === "object" && pick !== null && "z" in pick && typeof pick.z === "number" ? pick.z : Number.NaN;
+  view.showTheGraph(theGraph({ withALogoModel: true, picked: { request, path: "/Added/Logo/Mesh_0" } }));
+  expect(view.selected).toEqual([{ kind: "node", stream: "main", node: "Logo" }]);
+  view.showTheSelection({ kind: "node", stream: "main", node: "Logo" });
+  await view.settle();
+  expect(liveSets(view.transactions).filter(([input]) => input === "view_prim").at(-1)).toEqual(["view_prim", "/Added/Logo"]);
+  // A prim of the Scene node's own file, drawn through the Model, still selects its row in the Scene node.
+  view.showTheGraph(theGraph({ withALogoModel: true, picked: { request, path: "/World/Cube" } }));
+  await view.pointer(view.surface(), "pointerdown", 120, 80);
+  await view.pointer(view.surface(), "pointerup", 120, 80);
+  const secondPick = liveSets(view.transactions).at(-1)?.[1];
+  const secondRequest = typeof secondPick === "object" && secondPick !== null && "z" in secondPick && typeof secondPick.z === "number" ? secondPick.z : Number.NaN;
+  view.showTheGraph(theGraph({ withALogoModel: true, picked: { request: secondRequest, path: "/World/Cube" } }));
+  expect(view.selected.at(-1)).toEqual({ kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+});
+
+test("offers a menu of the stream's Scene Renders only where it has several, the first shown until another is chosen", async () => {
+  theSceneViewMounted(theGraph());
+  expect(document.querySelector("[data-scene-renderer-menu]")).toBeNull();
+  for (const root of mountedRoots.splice(0)) act(() => root.unmount());
+  document.body.replaceChildren();
+  const view = theSceneViewMounted(theGraph({ withASecondRenderer: true }));
+  await view.settle();
+  const menu = document.querySelector<HTMLElement>("[data-scene-renderer-menu]");
+  expect(menu?.getAttribute("aria-label")).toBe("Scene shown: draw");
+  expect(view.transactions.find((each) => each.mode === "live")?.operations[0]).toMatchObject({ node: "draw-id" });
+  await act(async () => {
+    menu?.click();
+    await Promise.resolve();
+  });
+  const choice = await vi.waitFor(() => {
+    const found = document.querySelector<HTMLElement>("[data-scene-renderer-choice='draw two-id']");
+    if (found === null) throw new Error("the menu has not opened");
+    return found;
+  });
+  await act(async () => {
+    choice.click();
+    await Promise.resolve();
+  });
+  await view.settle();
+  expect(document.querySelector("[data-scene-renderer-menu]")?.getAttribute("aria-label")).toBe("Scene shown: draw two");
+  expect(view.transactions.filter((each) => each.mode === "live").at(-1)?.operations[0]).toMatchObject({ node: "draw two-id" });
 });
