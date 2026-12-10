@@ -7,7 +7,9 @@ import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_s
 import type { ControlledInput } from "@tatolab/tato-app-view-sdk/pin_model/controlled_inputs";
 import type { StopWatching, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import type { JsonValue, StreamGraph, StreamGraphNode, StreamGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { Link } from "lucide-react";
 import { nodeTitle } from "../shared/node_words";
+import { modelDrivingTheRow } from "../scene/scene_view_subject";
 import { selectionOfTheNodes } from "../shared/nodes_of_the_selection";
 import type { GraphEditsInTheOpenProject, GraphEditsOfTheNode, PlaceOfAnEdit } from "./graph_edits_in_the_open_project";
 import { linkDrivingTheInputTakenOut } from "./properties_graph_edits";
@@ -185,6 +187,8 @@ export function PropertiesOfTheSelectedPrim({
     searchWords,
   );
   const holder = nodeTitle(node.name, node.type);
+  const drivingModel = modelDrivingTheRow(graph, node, path);
+  const selectionOfTheDrivingModel = drivingModel === undefined ? null : selectionOfTheNodes(stream, [drivingModel.name]);
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-properties-of-prim={path}>
       <header className="flex min-w-0 flex-col border-b pt-2 pr-2 pb-2.5 pl-3">
@@ -194,6 +198,27 @@ export function PropertiesOfTheSelectedPrim({
         </span>
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {drivingModel !== undefined && (
+          <p className="flex items-center gap-1.5 border-b px-3 py-1.5 text-xs text-fg-2" data-properties-prim-driven-by-a-model={drivingModel.name}>
+            <Link className="size-3.5 shrink-0 text-fg-3" strokeWidth={1.75} aria-hidden />
+            <span className="min-w-0">
+              This object is driven by the node{" "}
+              {selectionOfTheDrivingModel === null ? (
+                <span className="font-medium text-fg">{drivingModel.name}</span>
+              ) : (
+                <button
+                  type="button"
+                  className="rounded-[3px] font-medium text-fg underline decoration-fg-3 underline-offset-2 outline-none hover:decoration-fg focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => void connection.select(selectionOfTheDrivingModel)}
+                  data-properties-prim-driving-model-jump=""
+                >
+                  {drivingModel.name}
+                </button>
+              )}{" "}
+              (Model, a part of {holder}).
+            </span>
+          </p>
+        )}
         {node.components.not_ready_because !== null && <RefusalLine lead={`${holder} isn't ready:`} words={node.components.not_ready_because} tone="warning" layout="bar" />}
         {streamAsset === null && <p className="border-b px-3 py-1.5 text-xs text-fg-3">This runtime names no stream asset for this stream, so its prims can't be edited from here.</p>}
         {matching.is_searching && (

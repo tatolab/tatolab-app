@@ -41,8 +41,8 @@ afterEach(() => {
 
 const CUBE_SHOWN: PrimShown = { path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
 
-function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[]; withALogoModel?: boolean; withASecondRenderer?: boolean } = {}): StreamGraph {
-  const { picked, shown, cubeTranslate = [0, 0, 0], withALogoModel = false, withASecondRenderer = false } = reports;
+function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[]; withALogoModel?: boolean; withASecondRenderer?: boolean; withACubeModel?: boolean } = {}): StreamGraph {
+  const { picked, shown, cubeTranslate = [0, 0, 0], withALogoModel = false, withASecondRenderer = false, withACubeModel = false } = reports;
   const reported = anEditorViewFrom({ target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 }, SURFACE.width, SURFACE.height, 90);
   const editorViewRow = {
     path: "/EditorView",
@@ -58,11 +58,14 @@ function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTrans
       components: { state: "Running", contents: [editorViewRow] },
     });
   const logo = aGraphNode("Logo", { id: "logo-id", inputs: [aGraphPort("scene"), aGraphPort("shape", { value: { asset: "logo.glb" } }), aGraphPort("part", { value: "" })], outputs: [aGraphPort("stage")], components: { state: "Running" } });
-  const intoTheRenderer = withALogoModel ? [aGraphLink("room-logo", ["room", "stage"], ["Logo", "scene"]), aGraphLink("logo-draw", ["Logo", "stage"], ["draw", "scene"])] : [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])];
+  const cube = aGraphNode("cube", { id: "cube-id", inputs: [aGraphPort("scene"), aGraphPort("shape"), aGraphPort("part", { value: "/World/Cube" })], outputs: [aGraphPort("stage")], components: { state: "Running" } });
+  const throughTheCube = [aGraphLink("room-cube", ["room", "stage"], ["cube", "scene"]), aGraphLink("cube-draw", ["cube", "stage"], ["draw", "scene"])];
+  const intoTheRenderer = withACubeModel ? throughTheCube : withALogoModel ? [aGraphLink("room-logo", ["room", "stage"], ["Logo", "scene"]), aGraphLink("logo-draw", ["Logo", "stage"], ["draw", "scene"])] : [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])];
   return aStreamGraph(
     [
       aGraphNode("room", { id: "room-id", outputs: [aGraphPort("stage")], components: { state: "Running", contents: sceneRows } }),
       ...(withALogoModel ? [logo] : []),
+      ...(withACubeModel ? [cube] : []),
       renderer("draw"),
       ...(withASecondRenderer ? [renderer("draw two")] : []),
     ],
@@ -309,6 +312,20 @@ test("a press on an object a Model added selects the Model, and the Model select
   const secondRequest = typeof secondPick === "object" && secondPick !== null && "z" in secondPick && typeof secondPick.z === "number" ? secondPick.z : Number.NaN;
   view.showTheGraph(theGraph({ withALogoModel: true, picked: { request: secondRequest, path: "/World/Cube" } }));
   expect(view.selected.at(-1)).toEqual({ kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+});
+
+test("a press on an object a Model drives selects the Model, and the Model selected anywhere is the prim the node shows", async () => {
+  const view = theSceneViewMounted(theGraph({ withACubeModel: true }));
+  await view.settle();
+  await view.pointer(view.surface(), "pointerdown", 120, 80);
+  await view.pointer(view.surface(), "pointerup", 120, 80);
+  const pick = liveSets(view.transactions).at(-1)?.[1];
+  const request = typeof pick === "object" && pick !== null && "z" in pick && typeof pick.z === "number" ? pick.z : Number.NaN;
+  view.showTheGraph(theGraph({ withACubeModel: true, picked: { request, path: "/World/Cube" } }));
+  expect(view.selected).toEqual([{ kind: "node", stream: "main", node: "cube" }]);
+  view.showTheSelection({ kind: "node", stream: "main", node: "cube" });
+  await view.settle();
+  expect(liveSets(view.transactions).filter(([input]) => input === "view_prim").at(-1)).toEqual(["view_prim", "/World/Cube"]);
 });
 
 test("offers a menu of the stream's Scene Renders only where it has several, the first shown until another is chosen", async () => {

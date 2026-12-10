@@ -19,6 +19,7 @@ import {
 import { closedStudioTreeRowIdsAbove, shownStudioTreeRows, studioTreeNodesMatching, type StudioTreeNode } from "../shared/node_type_listing_tree";
 import { nodeTitle } from "../shared/node_words";
 import { EDITOR_VIEW_ROW_KIND } from "../shared/editor_view_row";
+import { modelDrivingTheRow } from "../scene/scene_view_subject";
 import { cardKindOf } from "../shared/node_card_kind";
 import { cardCollapsedEdits, deletedEdits, editedStreamGraphOf, nameOfTheNewSubgraph, selectionCollapsedEdits, selectionFramedEdits } from "../shared/stream_graph_edits";
 import { nodesTheSelectionHolds, nodesTheSelectionHoldsInTheStream, selectionOfTheNodes } from "../shared/nodes_of_the_selection";
@@ -211,17 +212,24 @@ function pathWithoutOuterSeparators(path: string): string {
  * The rows of what `node` holds, as it last reported it, in its own hierarchy: each row named by the last part of its path, under
  * the row whose path is its own less that part, every one closed until the person opens it. A row whose parent the node did not
  * report sits at the top, so nothing it holds is lost; a row of no name, or a second row of one path, is left out, as is the row
- * of the editor view a node draws for a Scene view, which it holds only while the view is open.
+ * of the editor view a node draws for a Scene view, which it holds only while the view is open. A row a Model node of
+ * `graph` drives says so.
  */
-function nodeContentsRows(stream: string, node: StreamGraphNode): OutlinerTreeNode[] {
+function nodeContentsRows(stream: string, graph: Pick<StreamGraph, "nodes" | "links">, node: StreamGraphNode): OutlinerTreeNode[] {
   const roots: OutlinerTreeNode[] = [];
   const rowsByPath = new Map<string, OutlinerTreeNode>();
   for (const contentsRow of node.components.contents ?? []) {
     const path = pathWithoutOuterSeparators(contentsRow.path);
     if (path === "" || rowsByPath.has(path) || contentsRow.kind === EDITOR_VIEW_ROW_KIND) continue;
     const lastSeparator = path.lastIndexOf("/");
+    const drivingModel = modelDrivingTheRow(graph, node, `/${path}`);
     const treeNode: OutlinerTreeNode = {
-      row: { row_id: nodeContentsRowId(stream, node.name, `/${path}`), label: path.slice(lastSeparator + 1), icon: "node_contents_row" },
+      row: {
+        row_id: nodeContentsRowId(stream, node.name, `/${path}`),
+        label: path.slice(lastSeparator + 1),
+        icon: "node_contents_row",
+        ...(drivingModel === undefined ? {} : { drivenBy: `Driven by the Model node ${drivingModel.name}` }),
+      },
       meaning: { kind: "node_contents_row", stream, node: node.name, path: `/${path}` },
       isOpenByDefault: false,
       children: [],
@@ -233,7 +241,7 @@ function nodeContentsRows(stream: string, node: StreamGraphNode): OutlinerTreeNo
   return roots;
 }
 
-function graphNodeRow(stream: ListedStream, projectName: string, node: StreamGraphNode): OutlinerTreeNode {
+function graphNodeRow(stream: ListedStream, projectName: string, graph: Pick<StreamGraph, "nodes" | "links">, node: StreamGraphNode): OutlinerTreeNode {
   const kindMark = cardKindOf(node);
   return {
     row: {
@@ -252,7 +260,7 @@ function graphNodeRow(stream: ListedStream, projectName: string, node: StreamGra
       kind_look: kindMark.look,
     },
     isOpenByDefault: false,
-    children: nodeContentsRows(stream.stream, node),
+    children: nodeContentsRows(stream.stream, graph, node),
     alsoFoundBy: [nodeGraphCardKindWords(kindMark), node.type],
   };
 }
@@ -263,8 +271,8 @@ function nodesOfTheGroup(group: string, nodes: readonly StreamGraphNode[]): Stre
 }
 
 /** The rows of the nodes in the group `group`, or a row saying it holds none. */
-function groupChildren(stream: ListedStream, projectName: string, group: string, nodes: readonly StreamGraphNode[]): OutlinerTreeNode[] {
-  const nodeRows = nodesOfTheGroup(group, nodes).map((node) => graphNodeRow(stream, projectName, node));
+function groupChildren(stream: ListedStream, projectName: string, group: string, graph: StreamGraph): OutlinerTreeNode[] {
+  const nodeRows = nodesOfTheGroup(group, graph.nodes).map((node) => graphNodeRow(stream, projectName, graph, node));
   return nodeRows.length > 0 ? nodeRows : [leafNode({ row_id: `group:${stream.stream}/${group}/empty`, label: "No nodes", icon: "waiting", tone: "waiting" })];
 }
 
@@ -278,13 +286,13 @@ function streamGraphRows(stream: ListedStream, projectName: string, graph: Strea
       row: { row_id: `group:${stream.stream}/${group.id}`, label: group.title, icon: "graph_group" },
       meaning: { kind: "nothing_to_select" },
       isOpenByDefault: true,
-      children: groupChildren(stream, projectName, group.id, nodes),
+      children: groupChildren(stream, projectName, group.id, graph),
     }),
   );
   const ungroupedNodeRows = nodes.filter((node) => {
     const { group } = studioFieldsOfTheNode(node);
     return group === null || !groupIds.has(group);
-  }).map((node) => graphNodeRow(stream, projectName, node));
+  }).map((node) => graphNodeRow(stream, projectName, graph, node));
   return [...groupRows, ...ungroupedNodeRows];
 }
 

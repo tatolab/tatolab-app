@@ -1,5 +1,5 @@
 import type { TatoAppViewConnection, ViewSettings } from "@tatolab/tato-app-view-sdk";
-import { aGraphNode, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
+import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
 import type { JsonValue, ListedStream, StreamGraph, StreamGraphNode, StreamGraphReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -38,13 +38,16 @@ const ROOM_PRIMS: StreamGraphNode["components"]["contents"] = [
   { path: "/World/Lamp/Bulb", kind: "Sphere", properties: {} },
 ];
 
-function theGraph(): StreamGraph {
-  const room = aGraphNode("Room", { id: "room-id", type: "tatolab.scene:Scene", kind: "process", studio: { contract: 1, group: null } });
-  return aStreamGraph([{ ...room, components: { ...room.components, contents: ROOM_PRIMS } }], [], { stream: STREAM });
+function theGraph({ withALampModel = false } = {}): StreamGraph {
+  const room = aGraphNode("Room", { id: "room-id", type: "tatolab.scene:Scene", kind: "process", studio: { contract: 1, group: null }, outputs: [aGraphPort("stage")] });
+  const roomWithItsPrims = { ...room, components: { ...room.components, contents: ROOM_PRIMS } };
+  if (!withALampModel) return aStreamGraph([roomWithItsPrims], [], { stream: STREAM });
+  const lamp = aGraphNode("lamp", { id: "lamp-id", type: "tatolab.scene.model:Model", inputs: [aGraphPort("scene"), aGraphPort("shape"), aGraphPort("part", { value: "/World/Lamp" })], outputs: [aGraphPort("stage")] });
+  return aStreamGraph([roomWithItsPrims, lamp], [aGraphLink("room-lamp", ["Room", "stage"], ["lamp", "scene"])], { stream: STREAM });
 }
 
 /** The Outliner mounted on a connection the test drives: its selection and graph, and the settings it remembers. */
-function theOutlinerMounted({ areTheSettingsReadAtOnce = true } = {}) {
+function theOutlinerMounted({ areTheSettingsReadAtOnce = true, withALampModel = false } = {}) {
   const remembered: JsonValue[] = [];
   let showTheSettings: (settings: ViewSettings) => void = () => undefined;
   let showTheSelection: (selection: StudioSelection) => void = () => undefined;
@@ -55,7 +58,7 @@ function theOutlinerMounted({ areTheSettingsReadAtOnce = true } = {}) {
     watchActiveStreamTab: (listener: (tab: unknown) => void) => (listener({ stream: STREAM, project_name: "room", display_name: "main" }), () => undefined),
     watchStreamGraph: (_stream: string, listener: (reading: StreamGraphReading) => void) => {
       showTheGraph = listener;
-      listener({ kind: "read", graph: theGraph() });
+      listener({ kind: "read", graph: theGraph({ withALampModel }) });
       return () => undefined;
     },
     watchSelection: (listener: (selection: StudioSelection) => void) => {
@@ -94,7 +97,7 @@ function theOutlinerMounted({ areTheSettingsReadAtOnce = true } = {}) {
         field.dispatchEvent(new Event("input", { bubbles: true }));
       }),
     showTheSettings: (settings: ViewSettings) => act(() => showTheSettings(settings)),
-    showTheGraph: () => act(() => showTheGraph({ kind: "read", graph: theGraph() })),
+    showTheGraph: () => act(() => showTheGraph({ kind: "read", graph: theGraph({ withALampModel }) })),
     toggle: (rowId: string) => act(() => row(rowId)?.querySelector<HTMLElement>("[data-tree-row-toggle]")?.click()),
   };
 }
@@ -136,4 +139,35 @@ test("opens nothing for a row selected while a search shows every row it keeps, 
   outliner.search("");
   expect(outliner.remembered).toEqual([]);
   expect(outliner.row("node:main-id/Room")?.getAttribute("aria-expanded")).toBe("false");
+});
+
+test("marks a prim a Model node drives with a link, and says under the tree what the link marks", () => {
+  const outliner = theOutlinerMounted({ withALampModel: true });
+  outliner.toggle("node:main-id/Room");
+  outliner.toggle("contents:main-id/Room/World");
+  expect(outliner.row("contents:main-id/Room/World/Lamp")?.querySelector("[data-tree-row-driven]")?.getAttribute("aria-label")).toBe("Driven by the Model node lamp");
+  expect(outliner.row("contents:main-id/Room/World")?.querySelector("[data-tree-row-driven]")).toBeNull();
+  expect(document.querySelector("[data-outliner-driven-key]")?.textContent).toBe("marks an object a Model node is driving.");
+});
+
+test("says nothing of links while no Model drives a prim shown", () => {
+  const outliner = theOutlinerMounted();
+  outliner.toggle("node:main-id/Room");
+  outliner.toggle("contents:main-id/Room/World");
+  expect(document.querySelector("[data-tree-row-driven]")).toBeNull();
+  expect(document.querySelector("[data-outliner-driven-key]")).toBeNull();
+});
+
+test("a prim's row drags its object, to make a Model node for it on the canvas; a node's row drags nothing", () => {
+  const outliner = theOutlinerMounted();
+  outliner.toggle("node:main-id/Room");
+  outliner.toggle("contents:main-id/Room/World");
+  const lamp = outliner.row("contents:main-id/Room/World/Lamp");
+  expect(lamp?.getAttribute("draggable")).toBe("true");
+  expect(outliner.row("node:main-id/Room")?.getAttribute("draggable")).toBeNull();
+  const dragged = new DataTransfer();
+  const dragStart = new Event("dragstart", { bubbles: true });
+  Object.defineProperty(dragStart, "dataTransfer", { value: dragged });
+  act(() => lamp?.dispatchEvent(dragStart));
+  expect(JSON.parse(dragged.getData("application/x-tatolab-scene-object"))).toEqual({ stream: STREAM, node: "Room", path: "/World/Lamp", name: "Lamp" });
 });

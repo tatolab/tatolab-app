@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ChevronRight, Lock } from "lucide-react";
+import { ChevronRight, Link, Lock } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { RightClickMenu } from "./menus";
 import { studioIconNamed, type StudioIconName } from "./support/studio_icons";
@@ -26,6 +26,8 @@ export interface TreeViewRow {
   isSection?: boolean;
   /** Rows the person cannot change from here, as an imported project, marked with a lock. */
   isReadOnly?: boolean;
+  /** A row of a scene that a Model node drives, marked with a link; its words say which. */
+  drivenBy?: string;
   /** How the row reads: plainly, as the project's imports, or as something unreadable, failed or waiting. */
   tone?: "plain" | "imports" | "unreadable" | "not_ready" | "failed" | "waiting";
   /** Quiet words in the row's second column that say what kind of thing it is, as a node's type or `group`. */
@@ -340,6 +342,7 @@ export function TreeView({
         </span>
         <span className="flex w-5 shrink-0 justify-center text-studio-read-only">
           {row.isReadOnly === true && <Lock className="size-[11px]" strokeWidth={1.75} role="img" aria-label="Read only" />}
+          {row.drivenBy !== undefined && <Link className="size-[11px] text-fg-3" strokeWidth={1.75} role="img" aria-label={row.drivenBy} data-tree-row-driven="" />}
         </span>
       </div>
     );
