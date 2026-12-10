@@ -6,7 +6,7 @@ const SCENE = aGraphNode("room", { id: "room-id", outputs: [aGraphPort("stage"),
 const RENDERER = aGraphNode("draw", { id: "draw-id", inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("pick_at")], outputs: [aGraphPort("render"), aGraphPort("editor_view")] });
 
 /** A Model named `name` adding the shape `shape`, or driving `part` in its place. */
-function aModel(name: string, { shape = { asset: "logo.glb" } as unknown, part = "" } = {}) {
+function aModel(name: string, { shape = { asset: "logo.glb" }, part = "" }: { shape?: { asset: string } | null; part?: string } = {}) {
   return aGraphNode(name, { id: `${name}-id`, inputs: [aGraphPort("scene"), aGraphPort("shape", { value: shape }), aGraphPort("part", { value: part })], outputs: [aGraphPort("stage")] });
 }
 
