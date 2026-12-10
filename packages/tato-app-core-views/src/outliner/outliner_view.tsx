@@ -5,7 +5,8 @@ import { SearchField } from "@tatolab/tato-app-view-sdk/design_system/search_fie
 import { StudioViewToolbarTools } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import { IconButtonMenu, MenuItem, MenuItemThatCannotBeChosen, RightClickMenuItem, RightClickMenuItemThatCannotBeChosen, RightClickMenuSeparator } from "@tatolab/tato-app-view-sdk/design_system/menus";
-import { ChevronDown, ChevronRight, Code, Combine, ExternalLink, Frame, ListFilter, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Code, Combine, ExternalLink, Frame, Link, ListFilter, Pencil, Plus, Trash2 } from "lucide-react";
+import { putTheSceneObjectOnTheDrag } from "@tatolab/tato-app-view-sdk/design_system/support/scene_object_drag";
 import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button";
 import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggle_icon_button";
 import { ToggleChip } from "@tatolab/tato-app-view-sdk/design_system/toggle_chip";
@@ -176,6 +177,13 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
   const openTheCodeOf = (nodeType: string) => showTheRefusalOf("Didn't open the code:", openTheCodeOfTheNodeType(connection, codeOfTheNodeTypeOf(nodeType)));
   const openTheStreamTab = (meaning: { stream: string; project_name: string; display_name: string }) =>
     showTheRefusalOf("Didn't open the stream:", connection.openStreamTab({ stream: meaning.stream, project_name: meaning.project_name, display_name: meaning.display_name }));
+  const dragOfTheRow = (rowId: string) => {
+    const meaning = meaningOfRow(rowId);
+    if (meaning.kind !== "node_contents_row") return null;
+    const name = meaning.path.slice(meaning.path.lastIndexOf("/") + 1);
+    return (dataTransfer: DataTransfer) => putTheSceneObjectOnTheDrag(dataTransfer, { stream: meaning.stream, node: meaning.node, path: meaning.path, name });
+  };
+  const isARowDriven = outlinerRows.some((outlinerRow) => outlinerRow.row.drivenBy !== undefined);
   const hoverActionsOfRow = (rowId: string) => {
     const meaning = meaningOfRow(rowId);
     if (meaning.kind === "stream") return <IconButton icon={ExternalLink} label={`Open ${meaning.display_name} in a tab`} size="compact" onPressed={() => openTheStreamTab(meaning)} data-outliner-row-action="open_stream" />;
@@ -280,6 +288,7 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
           <TreeView
             label="Outliner"
             hoverActionsOfRow={hoverActionsOfRow}
+            dragOfTheRow={dragOfTheRow}
             rows={outlinerRows.map((outlinerRow) => outlinerRow.row)}
             selectedRowId={rowsOfTheSelection.picked_last}
             alsoSelectedRowIds={rowsOfTheSelection.all}
@@ -306,6 +315,12 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
           />
         )}
       </div>
+      {isARowDriven && (
+        <p className="flex shrink-0 items-center gap-1.5 border-t px-3 py-1.5 text-2xs text-fg-3" data-outliner-driven-key="">
+          <Link className="size-[11px] shrink-0" strokeWidth={1.75} aria-hidden />
+          marks an object a Model node is driving.
+        </p>
+      )}
     </>
   );
 }

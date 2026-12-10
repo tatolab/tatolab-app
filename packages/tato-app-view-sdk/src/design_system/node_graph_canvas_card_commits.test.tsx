@@ -73,6 +73,7 @@ function editingOfAReading(): NodeGraphCanvasEditing {
     onWireLetGoOverTheCanvas: vi.fn(),
     onNodeAskedFor: vi.fn(),
     onNodeTypeDropped: vi.fn(),
+    onSceneObjectDropped: vi.fn(),
     onNoteAskedFor: vi.fn(),
     onDeleted: vi.fn(),
     onFrameAskedFor: applied,

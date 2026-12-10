@@ -27,7 +27,7 @@ import {
 } from "./editor_view_report";
 import { FIRST_ORBIT_CAMERA, framedOn, orbitCameraTransform, orbited, panned, zoomed, type OrbitCamera } from "./orbit_camera";
 import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, hasTheDragChangedThePose, poseEditOfTheDrag, primPoseOf, type GizmoAxis, type GizmoDrag, type GizmoHandleDrawn, type GizmoPlacement, type GizmoTool, type PrimPose, type SceneTool } from "./scene_gizmo";
-import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, modelAddingThePrim, sceneViewSubjectOf, selectedPathOf, type AddedObjectOfTheChain, type SceneViewSubject } from "./scene_view_subject";
+import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, modelOfThePrim, sceneViewSubjectOf, selectedPathOf, type ObjectOfAModel, type SceneViewSubject } from "./scene_view_subject";
 
 /** Each tool of the toolbar, in its order, with its icon and the key that chooses it. */
 const SCENE_TOOLS: readonly { readonly tool: SceneTool; readonly label: string; readonly key: string; readonly icon: LucideIcon }[] = [
@@ -162,7 +162,7 @@ function SceneSurface({
   graphAddress,
   renderer,
   scene,
-  added,
+  objects,
   tool,
   selectedPath,
 }: {
@@ -171,8 +171,8 @@ function SceneSurface({
   graphAddress: GraphAddress;
   renderer: StreamGraphNode;
   scene: StreamGraphNode;
-  /** The objects the Models along the chain add, a pick on one selecting its Model. */
-  added: readonly AddedObjectOfTheChain[];
+  /** The objects the Models along the chain add or drive, a pick on one selecting its Model. */
+  objects: readonly ObjectOfAModel[];
   tool: SceneTool;
   /** The path of the prim selected, of `scene` or of an object a Model adds, `null` while none is. */
   selectedPath: string | null;
@@ -220,9 +220,9 @@ function SceneSurface({
       void connection.select({ kind: "nothing" });
       return;
     }
-    const model = modelAddingThePrim(added, picked.path);
+    const model = modelOfThePrim(objects, picked.path);
     void connection.select(model === undefined ? { kind: "node_contents_row", stream, node: scene.name, path: picked.path } : { kind: "node", stream, node: model.name });
-  }, [connection, stream, scene.name, added, pickAwaited, picked]);
+  }, [connection, stream, scene.name, objects, pickAwaited, picked]);
 
   const [released, setReleased] = useState<ReleasedDrag | null>(null);
   useEffect(() => {
@@ -440,7 +440,7 @@ function SceneOfTheGraph({ connection, streamTab, graph, subject, projectFolder,
       graphAddress={graphAddress}
       renderer={subject.renderer}
       scene={subject.scene}
-      added={subject.added}
+      objects={subject.objects}
       tool={tool}
       selectedPath={selectedPathOf(subject, selection, streamTab.stream)}
     />

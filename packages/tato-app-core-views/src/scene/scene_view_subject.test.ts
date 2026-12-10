@@ -1,6 +1,6 @@
 import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
 import { expect, test } from "vitest";
-import { modelAddingThePrim, sceneViewSubjectOf, selectedPathOf } from "./scene_view_subject";
+import { modelDrivingTheRow, modelOfThePrim, sceneViewSubjectOf, selectedPathOf } from "./scene_view_subject";
 
 const SCENE = aGraphNode("room", { id: "room-id", outputs: [aGraphPort("stage"), aGraphPort("prims")] });
 const RENDERER = aGraphNode("draw", { id: "draw-id", inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("pick_at")], outputs: [aGraphPort("render"), aGraphPort("editor_view")] });
@@ -11,7 +11,7 @@ function aModel(name: string, { shape = { asset: "logo.glb" }, part = "" }: { sh
 }
 
 test("shows the node drawing an editor view with the Scene node whose stage is linked into it, the link naming nodes by name", () => {
-  expect(sceneViewSubjectOf(aStreamGraph([SCENE, RENDERER], [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])]))).toEqual({ kind: "scene", renderer: RENDERER, renderers: [RENDERER], scene: SCENE, added: [] });
+  expect(sceneViewSubjectOf(aStreamGraph([SCENE, RENDERER], [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])]))).toEqual({ kind: "scene", renderer: RENDERER, renderers: [RENDERER], scene: SCENE, objects: [] });
 });
 
 test("says when no node draws an editor view, or none has a stage linked in", () => {
@@ -32,9 +32,9 @@ test("follows a chain of Models back to the Scene node at its start, each Model 
     renderer: RENDERER,
     renderers: [RENDERER],
     scene: SCENE,
-    added: [
-      { path: "/Added/Logo", model: logo },
-      { path: "/Added/potted_plant", model: plant },
+    objects: [
+      { path: "/Added/Logo", model: logo, how: "added" },
+      { path: "/Added/potted_plant", model: plant, how: "added" },
     ],
   });
 });
@@ -42,10 +42,10 @@ test("follows a chain of Models back to the Scene node at its start, each Model 
 test("a chain starting at a Model with nothing linked in starts its scene there", () => {
   const logo = aModel("Logo");
   const subject = sceneViewSubjectOf(aStreamGraph([logo, RENDERER], [aGraphLink("logo-draw", ["Logo", "stage"], ["draw", "scene"])]));
-  expect(subject).toMatchObject({ kind: "scene", scene: logo, added: [{ path: "/Added/Logo", model: logo }] });
+  expect(subject).toMatchObject({ kind: "scene", scene: logo, objects: [{ path: "/Added/Logo", model: logo, how: "added" }] });
 });
 
-test("a Model driving a part, or picking no shape, adds nothing, and names the scene would take twice are numbered as the scene numbers them", () => {
+test("a Model driving a part drives it in place of adding, one picking no shape adds nothing, and names the scene would take twice are numbered as the scene numbers them", () => {
   const driving = aModel("glasses", { part: "/World/Face" });
   const shapeless = aModel("empty", { shape: null });
   const first = aModel("a-b");
@@ -63,10 +63,11 @@ test("a Model driving a part, or picking no shape, adds nothing, and names the s
     ],
   );
   const subject = sceneViewSubjectOf(graph);
-  expect(subject.kind === "scene" ? subject.added.map((object) => [object.path, object.model.name]) : []).toEqual([
-    ["/Added/a_b", "a-b"],
-    ["/Added/a_b_1", "a b"],
-    ["/Added/_2d", "2d"],
+  expect(subject.kind === "scene" ? subject.objects.map((object) => [object.path, object.model.name, object.how]) : []).toEqual([
+    ["/World/Face", "glasses", "driven"],
+    ["/Added/a_b", "a-b", "added"],
+    ["/Added/a_b_1", "a b", "added"],
+    ["/Added/_2d", "2d", "added"],
   ]);
 });
 
@@ -85,21 +86,49 @@ test("shows the Scene Render the person chose where a stream has several, the fi
   expect(sceneViewSubjectOf(graph, "gone-id")).toMatchObject({ renderer: RENDERER });
 });
 
-test("a prim under an added object's prim belongs to its Model, and a prim of the scene's own or one only sharing its name's start to none", () => {
+test("a prim under a Model's object belongs to the Model nearest it, and a prim of the scene's own or one only sharing its name's start to none", () => {
   const logo = aModel("Logo");
-  const added = [{ path: "/Added/Logo", model: logo }];
-  expect(modelAddingThePrim(added, "/Added/Logo")).toBe(logo);
-  expect(modelAddingThePrim(added, "/Added/Logo/Mesh_0")).toBe(logo);
-  expect(modelAddingThePrim(added, "/Added/Logo_1")).toBeUndefined();
-  expect(modelAddingThePrim(added, "/World/Desk")).toBeUndefined();
+  const glasses = aModel("glasses", { part: "/World/Face" });
+  const lens = aModel("lens", { part: "/World/Face/Lens" });
+  const objects = [
+    { path: "/Added/Logo", model: logo, how: "added" as const },
+    { path: "/World/Face/Lens", model: lens, how: "driven" as const },
+    { path: "/World/Face", model: glasses, how: "driven" as const },
+  ];
+  expect(modelOfThePrim(objects, "/Added/Logo")).toBe(logo);
+  expect(modelOfThePrim(objects, "/Added/Logo/Mesh_0")).toBe(logo);
+  expect(modelOfThePrim(objects, "/Added/Logo_1")).toBeUndefined();
+  expect(modelOfThePrim(objects, "/World/Desk")).toBeUndefined();
+  expect(modelOfThePrim(objects, "/World/Face/Frames")).toBe(glasses);
+  expect(modelOfThePrim(objects, "/World/Face/Lens/Glass")).toBe(lens);
 });
 
-test("the prim selected is a row of the Scene node, or the object a Model selected adds, and nothing of another stream or kind", () => {
+test("a row of the Scene node is driven by the Model at work whose part it is, along a chain from that Scene node", () => {
+  const lens = aModel("lens", { part: "World/Face/Lens/" });
+  const elsewhere = aModel("elsewhere", { part: "/World/Desk" });
+  const notReady = { ...aModel("gone", { part: "/World/Lamp" }), components: { failed_because: null, process_raising_because: null, not_ready_because: "Model passes the scene on unchanged: no /World/Lamp" } };
+  const otherScene = aGraphNode("other", { id: "other-id", outputs: [aGraphPort("stage")] });
+  const graph = aStreamGraph(
+    [SCENE, otherScene, lens, elsewhere, notReady, RENDERER],
+    [aGraphLink("1", ["room", "stage"], ["lens", "scene"]), aGraphLink("2", ["lens", "stage"], ["gone", "scene"]), aGraphLink("3", ["other", "stage"], ["elsewhere", "scene"]), aGraphLink("4", ["gone", "stage"], ["draw", "scene"])],
+  );
+  expect(modelDrivingTheRow(graph, SCENE, "/World/Face/Lens")).toBe(lens);
+  expect(modelDrivingTheRow(graph, SCENE, "/World/Face")).toBeUndefined();
+  expect(modelDrivingTheRow(graph, SCENE, "/World/Desk")).toBeUndefined();
+  expect(modelDrivingTheRow(graph, otherScene, "/World/Desk")).toBe(elsewhere);
+  expect(modelDrivingTheRow(graph, SCENE, "/World/Lamp")).toBeUndefined();
+});
+
+test("the prim selected is a row of the Scene node, or the object a Model selected adds or drives, and nothing of another stream or kind", () => {
   const logo = aModel("Logo");
-  const subject = sceneViewSubjectOf(aStreamGraph([SCENE, logo, RENDERER], [aGraphLink("1", ["room", "stage"], ["Logo", "scene"]), aGraphLink("2", ["Logo", "stage"], ["draw", "scene"])]));
+  const lens = aModel("lens", { part: "/World/Face/Lens" });
+  const subject = sceneViewSubjectOf(
+    aStreamGraph([SCENE, logo, lens, RENDERER], [aGraphLink("1", ["room", "stage"], ["Logo", "scene"]), aGraphLink("2", ["Logo", "stage"], ["lens", "scene"]), aGraphLink("3", ["lens", "stage"], ["draw", "scene"])]),
+  );
   if (subject.kind !== "scene") throw new Error("the chain is not followed");
   expect(selectedPathOf(subject, { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Desk" }, "main")).toBe("/World/Desk");
   expect(selectedPathOf(subject, { kind: "node", stream: "main", node: "Logo" }, "main")).toBe("/Added/Logo");
+  expect(selectedPathOf(subject, { kind: "node", stream: "main", node: "lens" }, "main")).toBe("/World/Face/Lens");
   expect(selectedPathOf(subject, { kind: "node", stream: "main", node: "Logo", level: ["look"] }, "main")).toBeNull();
   expect(selectedPathOf(subject, { kind: "node", stream: "main", node: "draw" }, "main")).toBeNull();
   expect(selectedPathOf(subject, { kind: "node_contents_row", stream: "other", node: "room", path: "/World/Desk" }, "main")).toBeNull();
@@ -113,5 +142,5 @@ test("a Model reporting it passes the scene on unchanged, as one whose shape is 
   const next = aModel("a b");
   const graph = aStreamGraph([SCENE, missing, next, RENDERER], [aGraphLink("1", ["room", "stage"], ["a-b", "scene"]), aGraphLink("2", ["a-b", "stage"], ["a b", "scene"]), aGraphLink("3", ["a b", "stage"], ["draw", "scene"])]);
   const subject = sceneViewSubjectOf(graph);
-  expect(subject.kind === "scene" ? subject.added.map((object) => [object.path, object.model.name]) : []).toEqual([["/Added/a_b", "a b"]]);
+  expect(subject.kind === "scene" ? subject.objects.map((object) => [object.path, object.model.name]) : []).toEqual([["/Added/a_b", "a b"]]);
 });

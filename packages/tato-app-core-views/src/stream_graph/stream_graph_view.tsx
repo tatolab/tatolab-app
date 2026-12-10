@@ -1,4 +1,5 @@
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
+import { modelForTheSceneObjectEdits } from "../scene/model_for_a_scene_object";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { NODE_GRAPH_CARD_PREVIEW_NARROWEST_WIDTH_PX, NodeGraphCardPreview } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card";
@@ -334,6 +335,10 @@ function StreamGraphOfTheTab({
       },
       onNodeAskedFor: (at) => setNodeTypeSearchAsked({ at, looseWire: null, portsTheWireFits: null }),
       onNodeTypeDropped: (nodeType, at) => void sendTheGestureAtTheLevelShown(nodePlacedEdits(editedGraph, nodeType, at.on_the_canvas, null)),
+      onSceneObjectDropped: (object, at) => {
+        // The object's node, and the chain its scene runs along, sit on the stream's own level.
+        if (levelOfTheEdits.length === 0) void sendTheGestureAtTheLevelShown(modelForTheSceneObjectEdits(editedGraph, streamTab.stream, object, at.on_the_canvas));
+      },
       onNoteAskedFor: (at) => void sendTheGestureAtTheLevelShown(notePlacedEdits(editedGraph, at.on_the_canvas)),
       onDeleted: (deleted) => void sendTheGestureAtTheLevelShown(deletedEdits(editedGraph, deleted)),
       onFrameAskedFor: (nodeIds) => sendTheGestureAtTheLevelShown(selectionFramedEdits(editedGraph, nodeIds)),

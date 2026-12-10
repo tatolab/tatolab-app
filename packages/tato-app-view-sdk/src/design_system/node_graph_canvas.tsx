@@ -14,6 +14,7 @@ import { isPartOfTheGraphOutsideTheView } from "./support/node_graph_map_visibil
 import { frameACardIsLetGoIn, frameRectangleAroundCards, linkUnderACard, placeClearBelowTheCards, type NodeGraphLinkMidpoint } from "./support/node_graph_editing";
 import { type NodeGraphCanvasNode, type NodeGraphCanvasFrame, NODE_GRAPH_FRAME_COLOURS, type NodeGraphCanvasNote, type NodeGraphCanvasLink, type NodeGraphCanvasPoint, type NodeGraphCanvasViewport, type NodeGraphCanvasCardMove, type NodeGraphCanvasEditing, type NodeGraphCanvasNodeAskedFromOutside, type NodeGraphCardCode } from "./support/node_graph_canvas_contract";
 import { theDragCarriesANodeType, theNodeTypeTheDragCarries } from "./support/node_type_drag";
+import { nameOfTheSceneObjectTheDragCarries, theSceneObjectTheDragCarries } from "./support/scene_object_drag";
 import { NodeGraphCardView } from "./node_graph/node_card";
 import { pinTypeKeyOfTheLink } from "./support/node_graph_link_colour";
 import { rowKeyOfTheLinkEnd } from "../pin_model/node_pins";
@@ -371,6 +372,8 @@ function NodeGraphFlow({
   }, [editing, selectedIds, selectedLinkIds, selectedNoteIds, clearTheSelectionAfterADelete]);
   const { nodeFind, changeTheFindWords, stepTheFind, nodeIdsFound, currentNodeIdFound, nodesFound, openTheNodeFind, closeTheNodeFind } = useNodeGraphNodeFind(nodes, reactFlow, canvasElement);
   const [rightClicked, setRightClicked] = useState<NodeGraphRightClicked | null>(null);
+  /** The name of the scene object a drag holds over the canvas, `""` for one of no name the drag can say; `null` while none is held over. */
+  const [sceneObjectHeldOver, setSceneObjectHeldOver] = useState<string | null>(null);
   const followTheRightClick = useCallback(
     (event: ReactMouseEvent<HTMLDivElement>) => {
       const target = event.target instanceof Element ? event.target : null;
@@ -551,18 +554,41 @@ function NodeGraphFlow({
                 if (isThePointerInUse) pressTheCanvas(event);
               }}
               onDragOver={(event: ReactDragEvent<HTMLDivElement>) => {
-                if (editing === null || !theDragCarriesANodeType(event.dataTransfer)) return;
+                if (editing === null) return;
+                const sceneObjectName = nameOfTheSceneObjectTheDragCarries(event.dataTransfer);
+                if (sceneObjectName === null && !theDragCarriesANodeType(event.dataTransfer)) return;
                 event.preventDefault();
-                event.dataTransfer.dropEffect = "copy";
+                event.dataTransfer.dropEffect = sceneObjectName === null ? "copy" : "link";
+                if (sceneObjectName !== sceneObjectHeldOver) setSceneObjectHeldOver(sceneObjectName);
+              }}
+              onDragLeave={(event: ReactDragEvent<HTMLDivElement>) => {
+                if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+                setSceneObjectHeldOver(null);
               }}
               onDrop={(event: ReactDragEvent<HTMLDivElement>) => {
-                const nodeType = editing === null ? null : theNodeTypeTheDragCarries(event.dataTransfer);
-                if (editing === null || nodeType === null) return;
+                setSceneObjectHeldOver(null);
+                if (editing === null) return;
+                const at = canvasPointOf({ x: event.clientX, y: event.clientY });
+                const sceneObject = theSceneObjectTheDragCarries(event.dataTransfer);
+                if (sceneObject !== null) {
+                  event.preventDefault();
+                  editing.onSceneObjectDropped(sceneObject, at);
+                  return;
+                }
+                const nodeType = theNodeTypeTheDragCarries(event.dataTransfer);
+                if (nodeType === null) return;
                 event.preventDefault();
-                editing.onNodeTypeDropped(nodeType, canvasPointOf({ x: event.clientX, y: event.clientY }));
+                editing.onNodeTypeDropped(nodeType, at);
               }}
               data-node-graph-editable={editing !== null || undefined}
             >
+              {sceneObjectHeldOver !== null && (
+                <div role="status" className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center" data-node-graph-drop-hint="">
+                  <span className="rounded-md border border-line bg-studio-graph-tools px-2.5 py-1 text-xs text-fg shadow-lg">
+                    {sceneObjectHeldOver === "" ? "Drop to make a Model node for this object" : `Drop to make a Model node for ${sceneObjectHeldOver}`}
+                  </span>
+                </div>
+              )}
               {nodeFind !== null && (
                 <NodeGraphFindBar
                   findWords={nodeFind.find_words}
