@@ -69,6 +69,8 @@ test("the finish is switched off with each off value, and back on by taking each
     { operations: [setOf("s1", "bloom", null), setOf("c2", "saturation", null)], mode: "live", key: null },
   ]);
 
+  answer = { kind: "refused", refusal: new Proxy(Object.create(null), { get: (_target, property) => (property === "runtime_words" ? "Colour Grade is not running." : null) }) };
+  expect(await switchTheFinish(connection, PROJECT, [BLOOM], true)).toEqual({ kind: "refused", because: "Colour Grade is not running." });
   answer = { kind: "not_sent", because: "No runtime is running." };
   expect(await switchTheFinish(connection, PROJECT, [BLOOM], true)).toEqual({ kind: "refused", because: "No runtime is running." });
 });

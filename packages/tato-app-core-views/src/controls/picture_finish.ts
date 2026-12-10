@@ -2,6 +2,8 @@
 // marks it with `finish_off`, the value that turns its part of the finish off. The finish is off while
 // each of them reads that value live, and it is switched in one live transaction: off sets each to its
 // value, on takes each live value off, so each input reads its saved value again and nothing is recorded.
+// The switch is sent as that one transaction, not through the frame's input-values store, which sets one
+// input per write: the finish goes off or on whole, and the store shows the result as the runtime announces it.
 
 import type { GraphAddress, InputAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import { setNodeInputValueAction } from "@tatolab/tato-app-view-sdk/pin_model/input_value_actions";
