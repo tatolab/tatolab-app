@@ -62,6 +62,10 @@ import { portsInTheirArrays, type PortOrArrayListed } from "./ports_in_their_arr
 import { linkDrivingTheInputTakenOut, linkedEndsOfThePort } from "./properties_graph_edits";
 import { PropertiesOfTheSelectedPrim } from "./prim_properties_view";
 import { NodeTimingsSection } from "./node_timings_section";
+import { MissingPartChoices, type PartPickAwaited } from "./missing_part_choices";
+import { holdsAModelWhosePartMayBeMissing, missingObjectOfTheModel } from "../scene/missing_object_of_a_model";
+import { MODEL_INPUTS } from "../scene/scene_view_subject";
+import { useAssetsOfTheProject } from "../shared/use_assets_of_the_project";
 
 /** The stream's own level, which a node selection with no `level` is at. */
 const NO_LEVEL: readonly string[] = [];
@@ -351,6 +355,8 @@ function PropertiesOfTheSelectedNode({
   projectFolder,
   inputValues,
   searchWords,
+  partPickAwaited,
+  onPartPickAwaited,
 }: {
   connection: TatoAppViewConnection;
   stream: string;
@@ -361,6 +367,9 @@ function PropertiesOfTheSelectedNode({
   projectFolder: string | null;
   inputValues: InputValues;
   searchWords: string;
+  /** A pick in the Scene view awaited for a Model's missing part, `null` while none is. */
+  partPickAwaited: PartPickAwaited | null;
+  onPartPickAwaited: (pick: PartPickAwaited | null) => void;
 }) {
   const watchTheStreamsGraph = useCallback((listener: (reading: StreamGraphReading) => void): StopWatching => connection.watchStreamGraph(stream, listener), [connection, stream]);
   const graphReading = useViewReading(watchTheStreamsGraph);
@@ -386,6 +395,7 @@ function PropertiesOfTheSelectedNode({
     (): GraphAddress | null => (projectFolder === null || streamAssetOfTheGraph === null ? null : { project_folder: projectFolder, stream_asset: streamAssetOfTheGraph, level }),
     [projectFolder, streamAssetOfTheGraph, level],
   );
+  const assets = useAssetsOfTheProject(connection, projectFolder, level.length === 0 && graph !== null && holdsAModelWhosePartMayBeMissing(graph));
   const nameTheNodeGoesByNow = node?.name;
   useEffect(() => {
     if (nameTheNodeGoesByNow === undefined || nameTheNodeGoesByNow === nodeName) return;
@@ -398,6 +408,8 @@ function PropertiesOfTheSelectedNode({
   if (graph === null || node === undefined)
     return <WaitingState title={`${nodeName} is gone`} explanation="Its stream's graph no longer has it." data-properties-state="node_gone" />;
   const streamAsset = graph.asset ?? null;
+  const missingPart = level.length === 0 ? missingObjectOfTheModel(graph, node, assets) : null;
+  const partAddress = valuesAt === null ? null : { graph: valuesAt, node_id: node.id, input: MODEL_INPUTS.part, member: null };
   const listedStream = listedStreams?.kind === "listed" ? listedStreams.streams.find((candidate) => candidate.stream === stream) : undefined;
   const streamName = listedStream?.display_name ?? stream;
   const typeClassName = nodeTypeClassName(node.type);
@@ -481,6 +493,19 @@ function PropertiesOfTheSelectedNode({
             <RefusalLine lead="This node isn't ready:" words={node.components.not_ready_because} tone="warning" layout="bar" data-properties-not-ready-because={node.name} />
           </div>
         )}
+        {missingPart !== null && (
+          <MissingPartChoices
+            missing={missingPart}
+            isPicking={partPickAwaited?.stream === stream && partPickAwaited.part.node_id === node.id}
+            onUsed={(path) => {
+              if (partAddress !== null) inputValues.beginGesture(partAddress, "commit").release(path);
+            }}
+            onPickAskedFor={() => {
+              if (partAddress !== null) onPartPickAwaited({ stream, model: node.name, part: partAddress, holder: missingPart.holder.name });
+            }}
+            onPickCancelled={() => onPartPickAwaited(null)}
+          />
+        )}
         {streamAsset === null && <p className="border-b px-3 py-1.5 text-xs text-fg-3">This runtime names no stream asset for {streamName}, so its nodes can't be edited from here.</p>}
         {matching.is_searching && (
           <p role="status" className="border-b px-3 py-1.5 text-xs text-fg-3" data-properties-listed-count="">
@@ -540,6 +565,19 @@ function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
   const graphEditsInTheProject = useGraphEditsInTheOpenProject(connection, projectFolder);
   const [searchWords, setSearchWords] = useState("");
   const { inputValues, inputControls } = useInputControlsOfTheFrame(connection);
+  const [partPickAwaited, setPartPickAwaited] = useState<PartPickAwaited | null>(null);
+  // A pick awaited for a Model's part is taken by the next prim of its holder selected, as a pick in the Scene view selects
+  // one, and the Model is selected again; selecting anything else lets it go.
+  useEffect(() => {
+    if (partPickAwaited === null || selection === null) return;
+    const { stream, model, part, holder } = partPickAwaited;
+    if (selection.kind === "node" && selection.stream === stream && selection.node === model) return;
+    setPartPickAwaited(null);
+    if (selection.kind !== "node_contents_row" || selection.stream !== stream || selection.node !== holder) return;
+    inputValues.beginGesture(part, "commit").release(selection.path);
+    const selectionOfTheModel = selectionOfTheNodes(stream, [model]);
+    if (selectionOfTheModel !== null) void connection.select(selectionOfTheModel);
+  }, [selection, partPickAwaited, inputValues, connection]);
   const searchTools = (
     <StudioViewToolbarTools label="Properties search">
       <SearchField label="Search properties" placeholder="Search properties" text={searchWords} onTextChanged={setSearchWords} width="fills_the_row" data-properties-search="" />
@@ -584,6 +622,8 @@ function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
             projectFolder={projectFolder}
             inputValues={inputValues}
             searchWords={searchWords}
+            partPickAwaited={partPickAwaited}
+            onPartPickAwaited={setPartPickAwaited}
           />
         </InputControlBinderContext>
     </>

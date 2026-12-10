@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { NodeChange, ReactFlowInstance } from "@xyflow/react";
-import { failureWordsTheCardShows } from "../node_graph/node_card";
+import { conditionWordsTheCardShows } from "../node_graph/node_card";
 import { layOutNodeGraph, nodeGraphCardHeight, type NodeGraphLayoutLink, type NodeGraphLayoutNode, type NodeGraphPosition } from "./node_graph_layout";
 import type { NodeGraphCanvasCardMove, NodeGraphCanvasEditing, NodeGraphCanvasLink, NodeGraphCanvasNode, NodeGraphCanvasNote, NodeGraphCanvasViewport } from "./node_graph_canvas_contract";
 import type { NodeGraphFlowNode } from "./node_graph_flow_elements";
@@ -24,7 +24,7 @@ function nodeGraphShapeKey(
       node.title,
       nodePinsShown(node.inputs).map(nodePinRowKey),
       nodePinsShown(node.outputs).map(nodePinRowKey),
-      failureWordsTheCardShows(node) !== null,
+      conditionWordsTheCardShows(node) !== null,
     ]),
     links.map((link) => [
       link.source_node_id,
@@ -53,7 +53,7 @@ export function layoutNodeOf(node: NodeGraphCanvasNode, measuredSize: { width: n
     node_id: node.node_id,
     input_pin_names: nodePinsShown(node.inputs).map(nodePinRowKey),
     output_pin_names: nodePinsShown(node.outputs).map(nodePinRowKey),
-    shows_failure_words: failureWordsTheCardShows(node) !== null,
+    shows_failure_words: conditionWordsTheCardShows(node) !== null,
     is_collapsed: node.is_collapsed,
     card_width: measuredSize?.width ?? NODE_GRAPH_CARD_SMALLEST_WIDTH,
     card_height: measuredSize?.height ?? null,
@@ -126,7 +126,7 @@ export function useNodeGraphCardLayout(nodes: readonly NodeGraphCanvasNode[], li
     (node: NodeGraphCanvasNode) =>
       cardSizeByNode.get(node.node_id) ?? {
         width: NODE_GRAPH_CARD_SMALLEST_WIDTH,
-        height: nodeGraphCardHeight({ input_pin_names: nodePinsShown(node.inputs).map(nodePinRowKey), output_pin_names: nodePinsShown(node.outputs).map(nodePinRowKey), shows_failure_words: failureWordsTheCardShows(node) !== null, is_collapsed: node.is_collapsed }),
+        height: nodeGraphCardHeight({ input_pin_names: nodePinsShown(node.inputs).map(nodePinRowKey), output_pin_names: nodePinsShown(node.outputs).map(nodePinRowKey), shows_failure_words: conditionWordsTheCardShows(node) !== null, is_collapsed: node.is_collapsed }),
       },
     [cardSizeByNode],
   );

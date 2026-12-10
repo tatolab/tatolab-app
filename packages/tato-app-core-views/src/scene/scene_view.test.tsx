@@ -41,8 +41,8 @@ afterEach(() => {
 
 const CUBE_SHOWN: PrimShown = { path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
 
-function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[]; withALogoModel?: boolean; withASecondRenderer?: boolean; withACubeModel?: boolean } = {}): StreamGraph {
-  const { picked, shown, cubeTranslate = [0, 0, 0], withALogoModel = false, withASecondRenderer = false, withACubeModel = false } = reports;
+function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[]; withALogoModel?: boolean; withASecondRenderer?: boolean; withACubeModel?: boolean; drivingALidGoneFromTheFile?: boolean } = {}): StreamGraph {
+  const { picked, shown, cubeTranslate = [0, 0, 0], withALogoModel = false, withASecondRenderer = false, withACubeModel = false, drivingALidGoneFromTheFile = false } = reports;
   const reported = anEditorViewFrom({ target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 }, SURFACE.width, SURFACE.height, 90);
   const editorViewRow = {
     path: "/EditorView",
@@ -58,7 +58,7 @@ function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTrans
       components: { state: "Running", contents: [editorViewRow] },
     });
   const logo = aGraphNode("Logo", { id: "logo-id", inputs: [aGraphPort("scene"), aGraphPort("shape", { value: { asset: "logo.glb" } }), aGraphPort("part", { value: "" })], outputs: [aGraphPort("stage")], components: { state: "Running" } });
-  const cube = aGraphNode("cube", { id: "cube-id", inputs: [aGraphPort("scene"), aGraphPort("shape"), aGraphPort("part", { value: "/World/Cube" })], outputs: [aGraphPort("stage")], components: { state: "Running" } });
+  const cube = aGraphNode("cube", { id: "cube-id", inputs: [aGraphPort("scene"), aGraphPort("shape"), aGraphPort("part", { value: drivingALidGoneFromTheFile ? "/World/Lid" : "/World/Cube" })], outputs: [aGraphPort("stage")], components: { state: "Running", not_ready_because: drivingALidGoneFromTheFile ? "Model passes the scene on unchanged: /World/Lid is not in the scene." : null } });
   const throughTheCube = [aGraphLink("room-cube", ["room", "stage"], ["cube", "scene"]), aGraphLink("cube-draw", ["cube", "stage"], ["draw", "scene"])];
   const intoTheRenderer = withACubeModel ? throughTheCube : withALogoModel ? [aGraphLink("room-logo", ["room", "stage"], ["Logo", "scene"]), aGraphLink("logo-draw", ["Logo", "stage"], ["draw", "scene"])] : [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])];
   return aStreamGraph(
@@ -326,6 +326,15 @@ test("a press on an object a Model drives selects the Model, and the Model selec
   view.showTheSelection({ kind: "node", stream: "main", node: "cube" });
   await view.settle();
   expect(liveSets(view.transactions).filter(([input]) => input === "view_prim").at(-1)).toEqual(["view_prim", "/World/Cube"]);
+});
+
+test("notes a part a Model drives that the scene no longer holds as not being driven", async () => {
+  const view = theSceneViewMounted(theGraph({ withACubeModel: true, drivingALidGoneFromTheFile: true }));
+  await view.settle();
+  expect([...document.querySelectorAll("[data-scene-object-missing]")].map((note) => [note.getAttribute("data-scene-object-missing"), note.textContent])).toEqual([["cube", "Lid is not being driven: cube can't find it in room"]]);
+  view.showTheGraph(theGraph({ withACubeModel: true }));
+  await view.settle();
+  expect(document.querySelector("[data-scene-objects-missing]")).toBeNull();
 });
 
 test("offers a menu of the stream's Scene Renders only where it has several, the first shown until another is chosen", async () => {

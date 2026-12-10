@@ -87,9 +87,12 @@ function socketLookAttributes(pin: StreamGraphPortPin | null): { "data-pin-type"
   return { "data-pin-type": pinTypeKey(pin), "data-pin-flow": pin?.flow };
 }
 
-/** Why a card's node failed, when the card shows it under its pins. */
-export function failureWordsTheCardShows(graphNode: Pick<NodeGraphCanvasNode, "condition">): string | null {
-  return graphNode.condition.look === "failed" ? graphNode.condition.failed_because : null;
+/** What the card says under its pins of how its node is doing: why it failed, or the window's words of why it is not ready; `null` for nothing. */
+export function conditionWordsTheCardShows(graphNode: Pick<NodeGraphCanvasNode, "condition">): string | null {
+  const { condition } = graphNode;
+  if (condition.look === "failed") return condition.failed_because;
+  if (condition.look === "not_ready") return condition.card_words ?? null;
+  return null;
 }
 
 /** The narrowest and the widest a card is drawn, in the canvas and in a preview outside it. */
@@ -582,7 +585,7 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
   const nodesFound = useContext(NodeGraphNodesFoundContext);
   const { graphNode } = data;
   const findLook = nodesFound.current_node_id === graphNode.node_id ? "current" : nodesFound.found_node_ids.has(graphNode.node_id) ? "found" : undefined;
-  const failureWords = failureWordsTheCardShows(graphNode);
+  const conditionWords = conditionWordsTheCardShows(graphNode);
   const isEditable = useContext(NodeGraphEditableContext);
   const bodysNode = useMemo(() => (graphNode.node_type === null ? null : nodeOfABody(graphNode.node_type, graphNode.inputs)), [graphNode.node_type, graphNode.inputs]);
   const liveOutputOfTheCard = useContext(NodeGraphCardLiveOutputContext);
@@ -631,14 +634,15 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
           {liveOutputOfTheCard(graphNode.node_id)}
         </div>
       )}
-      {failureWords !== null && !graphNode.is_collapsed && (
+      {conditionWords !== null && !graphNode.is_collapsed && (
         <p
-          className="node-graph-card-failure-words w-0 min-w-full px-2.5 py-1.5 text-2xs leading-4 text-danger-text"
+          className={`node-graph-card-failure-words w-0 min-w-full px-2.5 py-1.5 text-2xs leading-4 ${graphNode.condition.look === "failed" ? "text-danger-text" : "text-warn-text"}`}
           style={{ height: NODE_GRAPH_CARD_FAILURE_WORDS_HEIGHT }}
-          title={failureWords}
-          data-node-graph-failure-words
+          title={conditionWords}
+          data-node-graph-failure-words={graphNode.condition.look === "failed" ? "" : undefined}
+          data-node-graph-not-ready-words={graphNode.condition.look === "not_ready" ? "" : undefined}
         >
-          <span className="line-clamp-2 break-words">{failureWords}</span>
+          <span className="line-clamp-2 break-words">{conditionWords}</span>
         </p>
       )}
     </div>

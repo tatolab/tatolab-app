@@ -3,11 +3,15 @@ import type { NodePin } from "../../pin_model/node_pins";
 import type { NodeGraphArrayEdit } from "../../pin_model/array_edits";
 import type { NodeGraphPosition } from "./node_graph_layout";
 
-/** How a card shows its node is doing: as every healthy card, restarting (a quiet tag), not ready (amber, why in the runtime's words on the tag's tooltip), or failed (red, with why in the runtime's words when it gave them). */
+/**
+ * How a card shows its node is doing: as every healthy card, restarting (a quiet tag), not ready (amber, why in the
+ * runtime's words on the tag's tooltip, and under its pins the window's own words where it has them), or failed (red,
+ * with why in the runtime's words when it gave them).
+ */
 export type NodeGraphCardCondition =
   | { look: "healthy" }
   | { look: "restarting" }
-  | { look: "not_ready"; not_ready_because: string }
+  | { look: "not_ready"; not_ready_because: string; card_words?: string }
   | { look: "failed"; failed_because: string | null };
 
 /** One node a graph canvas draws: its name on the card's header, how it is doing, its pins as the pin model's rows (an input's socket on the left, an output's on the right), where it was left, and the frame it sits in. */
