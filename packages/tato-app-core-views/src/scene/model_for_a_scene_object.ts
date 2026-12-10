@@ -7,7 +7,7 @@ import type { SceneObjectOnTheDrag } from "@tatolab/tato-app-view-sdk/design_sys
 import { linkedEndsOfThePort } from "../properties/properties_graph_edits";
 import { castAsTheRuntimeNamesAnUnnamedNode } from "../shared/node_words";
 import { NODE_PLACED_IN_THIS_TRANSACTION, type EditedStreamGraph, type StreamGraphCanvasPosition } from "../shared/stream_graph_edits";
-import { MODEL_NODE_TYPE } from "./scene_view_subject";
+import { MODEL_NODE_TYPE, modelDrivingTheRow } from "./scene_view_subject";
 
 /** The output a scene node hands its scene on by, and the inputs of a Model: the scene it takes, the part it drives. */
 const STAGE_OUTPUT = "stage";
@@ -43,13 +43,15 @@ export function nameOfTheModelFor(graph: Pick<StreamGraph, "nodes">, objectName:
 
 /**
  * A Model placed at `position` driving `object`, wired after the end of the chain its scene runs along from the node
- * holding it: whatever that end's scene ran into now runs from the Model. Nothing for an object of another stream, or
- * of a node the graph no longer holds.
+ * holding it: whatever that end's scene ran into now runs from the Model. Nothing where no Model is made: on a level
+ * inside a subgraph (`level` not empty), for an object of another stream, of a node the graph no longer holds or that
+ * hands no scene on, or one a Model already drives.
  */
-export function modelForTheSceneObjectEdits(edited: EditedStreamGraph, stream: string, object: SceneObjectOnTheDrag, position: StreamGraphCanvasPosition): StreamGraphAction[] {
-  if (object.stream !== stream) return [];
+export function modelForTheSceneObjectEdits(edited: EditedStreamGraph, stream: string, level: readonly string[], object: SceneObjectOnTheDrag, position: StreamGraphCanvasPosition): StreamGraphAction[] {
+  if (level.length > 0 || object.stream !== stream) return [];
   const holder = edited.graph.nodes.find((node) => node.name === object.node);
-  if (holder === undefined) return [];
+  if (holder === undefined || !holder.ports.outputs.some((port) => port.name === STAGE_OUTPUT)) return [];
+  if (modelDrivingTheRow(edited.graph, holder, object.path) !== undefined) return [];
   const end = endOfTheChainFrom(edited.graph, holder);
   const endId = edited.nodeIdByName.get(end.name);
   if (endId === undefined) return [];

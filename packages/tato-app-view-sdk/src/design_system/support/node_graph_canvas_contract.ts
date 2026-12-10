@@ -187,6 +187,8 @@ export interface NodeGraphCanvasEditing {
   /** A node type dragged in from a list of node types and let go of over the canvas, to place a node of it there. */
   onNodeTypeDropped(nodeType: string, at: NodeGraphCanvasPoint): void;
   /** An object of a scene dragged in from a row of the node holding it and let go of over the canvas, to make a Model node for it there. */
+  /** Whether a Model node can be made here for `object`, held over the canvas; a drag of one it cannot is left to the browser, which refuses it. */
+  doesItTakeTheSceneObject(object: SceneObjectOnTheDrag): boolean;
   onSceneObjectDropped(object: SceneObjectOnTheDrag, at: NodeGraphCanvasPoint): void;
   /** Note pressed, to place a note in the middle of the view. */
   onNoteAskedFor(at: NodeGraphCanvasPoint): void;

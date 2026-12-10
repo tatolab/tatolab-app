@@ -40,6 +40,7 @@ function editingRecorded() {
     onWireLetGoOverTheCanvas: vi.fn(),
     onNodeAskedFor: vi.fn(),
     onNodeTypeDropped: vi.fn(),
+    doesItTakeTheSceneObject: () => true,
     onSceneObjectDropped: vi.fn(),
     onNoteAskedFor: vi.fn(),
     onDeleted: vi.fn(),
@@ -129,5 +130,20 @@ describe("a scene object dragged onto the canvas", () => {
     expect(container.querySelector("[data-node-graph-drop-hint]")?.textContent).toBe("Drop to make a Model node for Café Ünïcode");
     fireEvent.dragLeave(canvas, { relatedTarget: null });
     expect(container.querySelector("[data-node-graph-drop-hint]")).toBeNull();
+  });
+
+  it("leaves to the browser, with no hint, an object it cannot make a Model node for, and makes none when it is let go", async () => {
+    const recorded = editingRecorded();
+    const editing = { ...recorded.editing, doesItTakeTheSceneObject: vi.fn(() => false) };
+    const { container } = drawnCanvas(editing);
+    const canvas = await vi.waitFor(() => container.querySelector<HTMLElement>("[data-node-graph-editable]") ?? expect.unreachable("no editable canvas"));
+    const carrying = dragHolding();
+    const elsewhere = { stream: "other-stream", node: "n", path: "/World/Lamp", name: "Lamp" };
+    putTheSceneObjectOnTheDrag(carrying, elsewhere);
+    expect(dragFired(canvas, "dragOver", carrying)).toBe(true);
+    expect(editing.doesItTakeTheSceneObject).toHaveBeenCalledWith(elsewhere);
+    expect(container.querySelector("[data-node-graph-drop-hint]")).toBeNull();
+    expect(dragFired(canvas, "drop", carrying)).toBe(true);
+    expect(editing.onSceneObjectDropped).not.toHaveBeenCalled();
   });
 });

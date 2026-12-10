@@ -58,6 +58,7 @@ function editingRecorded() {
     onWireLetGoOverTheCanvas: vi.fn(),
     onNodeAskedFor: vi.fn(),
     onNodeTypeDropped: vi.fn(),
+    doesItTakeTheSceneObject: () => true,
     onSceneObjectDropped: vi.fn(),
     onNoteAskedFor: vi.fn(),
     onDeleted: vi.fn(),

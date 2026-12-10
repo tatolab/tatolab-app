@@ -335,10 +335,8 @@ function StreamGraphOfTheTab({
       },
       onNodeAskedFor: (at) => setNodeTypeSearchAsked({ at, looseWire: null, portsTheWireFits: null }),
       onNodeTypeDropped: (nodeType, at) => void sendTheGestureAtTheLevelShown(nodePlacedEdits(editedGraph, nodeType, at.on_the_canvas, null)),
-      onSceneObjectDropped: (object, at) => {
-        // The object's node, and the chain its scene runs along, sit on the stream's own level.
-        if (levelOfTheEdits.length === 0) void sendTheGestureAtTheLevelShown(modelForTheSceneObjectEdits(editedGraph, streamTab.stream, object, at.on_the_canvas));
-      },
+      doesItTakeTheSceneObject: (object) => modelForTheSceneObjectEdits(editedGraph, streamTab.stream, levelOfTheEdits, object, { x: 0, y: 0 }).length > 0,
+      onSceneObjectDropped: (object, at) => void sendTheGestureAtTheLevelShown(modelForTheSceneObjectEdits(editedGraph, streamTab.stream, levelOfTheEdits, object, at.on_the_canvas)),
       onNoteAskedFor: (at) => void sendTheGestureAtTheLevelShown(notePlacedEdits(editedGraph, at.on_the_canvas)),
       onDeleted: (deleted) => void sendTheGestureAtTheLevelShown(deletedEdits(editedGraph, deleted)),
       onFrameAskedFor: (nodeIds) => sendTheGestureAtTheLevelShown(selectionFramedEdits(editedGraph, nodeIds)),

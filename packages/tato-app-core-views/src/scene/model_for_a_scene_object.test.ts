@@ -31,7 +31,7 @@ const partSet = { operation: "set_node_input_value", stream: "stream-asset", nod
 
 test("a Model for the object is wired between the Scene node holding it and what its scene ran into", () => {
   const graph = edited(aStreamGraph([SCENE, RENDERER], [aGraphLink("1", ["glasses", "stage"], ["draw", "scene"])]));
-  expect(modelForTheSceneObjectEdits(graph, "main", FRAMES, AT)).toEqual([
+  expect(modelForTheSceneObjectEdits(graph, "main", [], FRAMES, AT)).toEqual([
     addedFrames,
     partSet,
     { operation: "disconnect", stream: "stream-asset", source: { node: "glasses-id", port: "stage" }, target: { node: "draw-id", port: "scene" } },
@@ -46,7 +46,7 @@ test("it goes after the last Model the scene already passes through, and every n
   const graph = edited(
     aStreamGraph([SCENE, lens, RENDERER, other], [aGraphLink("1", ["glasses", "stage"], ["lens", "scene"]), aGraphLink("2", ["lens", "stage"], ["draw", "scene"]), aGraphLink("3", ["lens", "stage"], ["draw two", "scene"])]),
   );
-  expect(modelForTheSceneObjectEdits(graph, "main", FRAMES, AT)).toEqual([
+  expect(modelForTheSceneObjectEdits(graph, "main", [], FRAMES, AT)).toEqual([
     addedFrames,
     partSet,
     { operation: "disconnect", stream: "stream-asset", source: { node: "lens-id", port: "stage" }, target: { node: "draw-id", port: "scene" } },
@@ -59,24 +59,36 @@ test("it goes after the last Model the scene already passes through, and every n
 
 test("a scene running into nothing gets the Model at its end alone; an object of another stream or of a node gone makes nothing", () => {
   const graph = edited(aStreamGraph([SCENE], []));
-  expect(modelForTheSceneObjectEdits(graph, "main", FRAMES, AT)).toEqual([
+  expect(modelForTheSceneObjectEdits(graph, "main", [], FRAMES, AT)).toEqual([
     addedFrames,
     partSet,
     { operation: "connect", stream: "stream-asset", source: { node: "glasses-id", port: "stage" }, target: { node: "placed", port: "scene" } },
   ]);
-  expect(modelForTheSceneObjectEdits(graph, "other", FRAMES, AT)).toEqual([]);
-  expect(modelForTheSceneObjectEdits(graph, "main", { ...FRAMES, node: "gone" }, AT)).toEqual([]);
+  expect(modelForTheSceneObjectEdits(graph, "other", [], FRAMES, AT)).toEqual([]);
+  expect(modelForTheSceneObjectEdits(graph, "main", [], { ...FRAMES, node: "gone" }, AT)).toEqual([]);
 });
 
 test("a chain that loops back on itself stops where it would come round again", () => {
   const first = aModel("first");
   const second = aModel("second");
   const graph = edited(aStreamGraph([SCENE, first, second], [aGraphLink("1", ["glasses", "stage"], ["first", "scene"]), aGraphLink("2", ["first", "stage"], ["second", "scene"]), aGraphLink("3", ["second", "stage"], ["first", "scene"])]));
-  expect(modelForTheSceneObjectEdits(graph, "main", FRAMES, AT).at(-1)).toEqual({ operation: "connect", stream: "stream-asset", source: { node: "second-id", port: "stage" }, target: { node: "placed", port: "scene" } });
+  expect(modelForTheSceneObjectEdits(graph, "main", [], FRAMES, AT).at(-1)).toEqual({ operation: "connect", stream: "stream-asset", source: { node: "second-id", port: "stage" }, target: { node: "placed", port: "scene" } });
 });
 
 test("the Model is named for the object as the runtime casts a name, numbered past a name taken", () => {
   expect(nameOfTheModelFor(aStreamGraph([SCENE], []), "Left Lens")).toBe("left-lens");
   expect(nameOfTheModelFor(aStreamGraph([SCENE, aModel("frames"), aModel("frames-2")], []), "Frames")).toBe("frames-3");
   expect(nameOfTheModelFor(aStreamGraph([], []), "★")).toBe("model");
+});
+
+test("no Model is made inside a subgraph, for an object a Model already drives, or of a node handing no scene on", () => {
+  const frames = aModel("frames");
+  const driven = edited(
+    aStreamGraph([SCENE, { ...frames, ports: { ...frames.ports, inputs: frames.ports.inputs.map((port) => (port.name === "part" ? { ...port, value: "/World/Face/Frames" } : port)) } }], [aGraphLink("1", ["glasses", "stage"], ["frames", "scene"])]),
+  );
+  expect(modelForTheSceneObjectEdits(driven, "main", [], FRAMES, AT)).toEqual([]);
+  expect(modelForTheSceneObjectEdits(driven, "main", [], { ...FRAMES, path: "/World/Face/Lens", name: "Lens" }, AT)).not.toEqual([]);
+  expect(modelForTheSceneObjectEdits(edited(aStreamGraph([SCENE], [])), "main", ["inner"], FRAMES, AT)).toEqual([]);
+  const noScene = aGraphNode("glasses", { id: "glasses-id", outputs: [aGraphPort("video")] });
+  expect(modelForTheSceneObjectEdits(edited(aStreamGraph([noScene], [])), "main", [], FRAMES, AT)).toEqual([]);
 });
