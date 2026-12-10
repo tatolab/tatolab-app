@@ -107,3 +107,11 @@ test("the prim selected is a row of the Scene node, or the object a Model select
   expect(selectedPathOf(subject, { kind: "nothing" }, "main")).toBeNull();
   expect(selectedPathOf(subject, null, "main")).toBeNull();
 });
+
+test("a Model reporting it passes the scene on unchanged, as one whose shape is missing does, adds nothing, so the next one keeps the name the scene gives it", () => {
+  const missing = { ...aModel("a-b"), components: { failed_because: null, process_raising_because: null, not_ready_because: "Model passes the scene on unchanged: its shape logo.glb is missing" } };
+  const next = aModel("a b");
+  const graph = aStreamGraph([SCENE, missing, next, RENDERER], [aGraphLink("1", ["room", "stage"], ["a-b", "scene"]), aGraphLink("2", ["a-b", "stage"], ["a b", "scene"]), aGraphLink("3", ["a b", "stage"], ["draw", "scene"])]);
+  const subject = sceneViewSubjectOf(graph);
+  expect(subject.kind === "scene" ? subject.added.map((object) => [object.path, object.model.name]) : []).toEqual([["/Added/a_b", "a b"]]);
+});

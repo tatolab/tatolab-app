@@ -59,10 +59,14 @@ function valueOfTheInput(node: StreamGraphNode, input: string): unknown {
   return node.ports.inputs.find((port) => port.name === input)?.value ?? null;
 }
 
-/** Whether `node` is a Model adding its shape: it picks a shape and drives no part of the scene in its place. */
+/**
+ * Whether `node` is a Model adding its shape: it picks a shape, drives no part of the scene in its place, and is not
+ * reporting that it passes the scene on unchanged, as one whose shape is missing does.
+ */
 function addsAShape(node: StreamGraphNode): boolean {
   const inputs = new Set(node.ports.inputs.map((port) => port.name));
   if (!inputs.has(SCENE_INPUT) || !inputs.has(MODEL_INPUTS.shape)) return false;
+  if ((node.components.not_ready_because ?? null) !== null) return false;
   const part = valueOfTheInput(node, MODEL_INPUTS.part);
   return valueOfTheInput(node, MODEL_INPUTS.shape) !== null && (typeof part !== "string" || part.trim() === "");
 }
