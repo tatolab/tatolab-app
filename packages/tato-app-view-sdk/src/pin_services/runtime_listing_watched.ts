@@ -4,6 +4,7 @@
 // the runtime was down fills in; a listing that follows something else as well, such as the project's
 // history, is listed again each time that moves too.
 
+import { projectOcioChangesIn, type ColorSpacesReading } from "../studio_readings.js";
 import type { StopWatching, TatoAppViewConnection } from "../tato_app_view_connection.js";
 
 /** What the watch asks of the frame's connection besides the listing itself. */
@@ -42,4 +43,24 @@ export function watchARuntimeListing<Reading>(
     stopWatchingTheStreams();
     stopWatchingTheOtherAsks?.();
   };
+}
+
+/** What watching a project's color spaces asks of the frame's connection. */
+export type ColorSpacesWatchedBy = Pick<TatoAppViewConnection, "watchListedStreams" | "watchProjectTransactions" | "listColorSpacesInTheProject">;
+
+/**
+ * Hands `listener` each listing of the color spaces of the project at `projectFolder`: listed once the watch starts, again as the
+ * runtime starts listing streams, and again each time the project names another OpenColorIO setup, an undo or a redo of one
+ * included, after the first reading of its history.
+ */
+export function watchTheColorSpacesOfTheProject(connection: ColorSpacesWatchedBy, projectFolder: string, listener: (reading: ColorSpacesReading) => void): StopWatching {
+  const watchTheProjectsOcioChanges = (changed: () => void): StopWatching => {
+    let changesSoFar: string | null = null;
+    return connection.watchProjectTransactions(projectFolder, (reading) => {
+      const changesNow = projectOcioChangesIn(reading);
+      if (changesSoFar !== null && changesNow !== changesSoFar) changed();
+      changesSoFar = changesNow;
+    });
+  };
+  return watchARuntimeListing(connection, () => connection.listColorSpacesInTheProject(projectFolder), listener, watchTheProjectsOcioChanges);
 }

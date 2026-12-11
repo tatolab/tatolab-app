@@ -148,7 +148,7 @@ test("telling the app the window drew its first status sends the notice on its o
   expect(fakeElectron.ipcRenderer.invoke).not.toHaveBeenCalled();
 });
 
-test("each shared texture a port viewer hands over reaches every listener as a VideoFrame of its own, and the import is released at once", async () => {
+test("each shared texture a port viewer hands over reaches every listener as a VideoFrame of its own, a picture drawn through a display view among them, and the import is released at once", async () => {
   const tatolabElectronBridge = await exposedTatolabElectronBridge();
   const receiveASharedTexture = fakeElectron.sharedTextureReceiverSet.receiver;
   if (typeof receiveASharedTexture !== "function") return expect.fail("the preload set no shared texture receiver");
@@ -164,8 +164,9 @@ test("each shared texture a port viewer hands over reaches every listener as a V
   stopTheFirst();
   await receiveASharedTexture({ importedSharedTexture }, { not: "facts" });
   await receiveASharedTexture({ importedSharedTexture }, { ...frameFacts, picture: { ...frameFacts.picture, shown_through: "tone_mapped" } });
+  await receiveASharedTexture({ importedSharedTexture }, { ...frameFacts, format_wire_name: "rgba8_unorm", picture: { color_space: { names: "a_color_space", name: "sRGB - Display", encoding: "sdr-video" }, holds_8_bit_channels: true, shown_through: "display_view" } });
 
-  expect(framesHeard).toEqual(["frame clone for port-viewer-1", "frame"]);
-  expect(importedSharedTexture.release).toHaveBeenCalledTimes(3);
+  expect(framesHeard).toEqual(["frame clone for port-viewer-1", "frame", "frame for port-viewer-1"]);
+  expect(importedSharedTexture.release).toHaveBeenCalledTimes(4);
   expect(framesClosed).toEqual(["frame", "frame"]);
 });

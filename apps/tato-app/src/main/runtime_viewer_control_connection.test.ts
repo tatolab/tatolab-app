@@ -86,6 +86,26 @@ test("a_viewer_of_a_port_whose_open_viewer_answers_no_pin_type_opens_with_none",
   expect(answerOf(await settled(connection.openViewer(A_TARGET)))).toEqual({ ...LINUX_VIEWER, pin_type: null });
 });
 
+test("a_viewer_through_a_display_view_asks_open_viewer_for_it_and_reads_the_color_space_a_frame_drawn_through_it_names", async () => {
+  const displayView = { display: "sRGB - Display", view: "ACES 2.0 - SDR 100 nits (Rec.709)" };
+  const runtime = await fakeControlWebSocketRuntime((call) => [resultLine(call["id"], { ...OPEN_VIEWER_RESULT_ON_LINUX, display_view: { ...displayView, color_space: "sRGB - Display" } })]);
+  const { connection } = await connectionOver(runtimeControlLayer(runtime.localApiSocketPath, 2_000));
+
+  const openedViewer = answerOf(await settled(connection.openViewer({ ...A_TARGET, display_view: displayView })));
+
+  expect(openedViewer.display_view).toEqual({ ...displayView, color_space: "sRGB - Display" });
+  expect(runtime.callsRead).toEqual([
+    { jsonrpc: "2.0", id: expect.anything(), method: "open_viewer", params: { stream: "pattern-main-1a2b3c", node_id: "7f3a", port: "video", viewer_process_id: 4242, display_view: displayView } },
+  ]);
+});
+
+test("a_viewer_whose_open_viewer_answers_a_display_view_naming_no_color_space_is_not_opened", async () => {
+  const answered = JSON.parse(JSON.stringify({ ...OPEN_VIEWER_RESULT_ON_LINUX, display_view: { display: "sRGB - Display", view: "ACES 2.0 - SDR 100 nits (Rec.709)" } }));
+  const { connection } = await connectionOver(fakeRuntimeOfConnections({ open_viewer: () => Effect.succeed(answered) }).layer);
+
+  expect(failureOf(await settled(connection.openViewer(A_TARGET))).words).toMatch(/the runtime's open_viewer result could not be read: its display_view missing field `color_space`$/);
+});
+
 test("a_viewer_whose_open_viewer_answers_a_pin_type_that_is_none_is_not_opened_and_is_not_the_runtimes_refusal", async () => {
   const answeredWithNoPinType = JSON.parse(JSON.stringify({ ...OPEN_VIEWER_RESULT_ON_LINUX, pin_type: { type: 42 } }));
   const { connection } = await connectionOver(fakeRuntimeOfConnections({ open_viewer: () => Effect.succeed(answeredWithNoPinType) }).layer);

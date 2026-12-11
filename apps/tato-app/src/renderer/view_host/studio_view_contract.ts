@@ -1,6 +1,6 @@
 // Every value crossing this contract is JSON, carried over the MessagePort each view's frame is handed.
 
-import type { JsonValue, OpenProjectReading, PortViewerTarget } from "../../shared/tatolab_backend_contract";
+import type { JsonValue, OpenProjectReading, PortViewerTargetShown } from "../../shared/tatolab_backend_contract";
 import type {
   ListedStreamsReading,
   ProjectNodeTypesDescribedReading,
@@ -45,6 +45,7 @@ export type {
   JsonValue,
   OpenProjectReading,
   PortViewerTarget,
+  PortViewerTargetShown,
   StreamGraphNode,
   StreamGraph,
   ProjectFileRead,
@@ -211,8 +212,8 @@ export interface StudioViewHostServices {
   endTheProjectAssetPick(because: string): void;
   /** The window's latest ask, from Project › Node › Add node…, that a view showing a stream open its node type search, at once and on each new ask; `null` until one is asked. */
   watchNodeTypeSearchAsk(listener: (ask: NodeTypeSearchAsk | null) => void): StopWatching;
-  /** Read `target`'s output port, each frame or message and the viewer's end arriving on `onEvent`. */
-  watchPortViewer(target: PortViewerTarget, onEvent: (event: PortViewerEvent) => void): PortViewerConnection;
+  /** Read `target`'s output port, through `target.display_view` where it names one, each frame or message and the viewer's end arriving on `onEvent`. */
+  watchPortViewer(target: PortViewerTargetShown, onEvent: (event: PortViewerEvent) => void): PortViewerConnection;
 }
 
 /** Who brought a view type: the studio itself, or the open project or one of its imports. */

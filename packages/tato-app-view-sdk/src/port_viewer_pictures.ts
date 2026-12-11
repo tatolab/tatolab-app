@@ -35,6 +35,11 @@ const FOUR_FLOAT_CHANNELS_FORMATS: ReadonlyMap<string, "float16" | "float32"> = 
   ["rgba32_float", "float32"],
 ]);
 
+/** Whether `formatWireName` names a four-channel float format, which holds a color picture rather than a map of values. */
+export function isAFourChannelFloatFormat(formatWireName: string): boolean {
+  return FOUR_FLOAT_CHANNELS_FORMATS.has(formatWireName);
+}
+
 const imageDataReusedByEachCanvas = new WeakMap<HTMLCanvasElement, ImageData>();
 
 /** A picture a port viewer delivers: an Image frame as its `VideoFrame`, or as its pixels. */

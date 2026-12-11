@@ -78,6 +78,8 @@ export type {
   LinkCandidatesCheckResult,
   ThePersonEditingReading,
   PortViewerTarget,
+  PortViewerTargetShown,
+  PortViewerDisplayView,
   PortViewerChannelWaveform,
   PortViewerArrayAttributeReading,
   PortViewerMessageReading,

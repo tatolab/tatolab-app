@@ -20,6 +20,7 @@ import type {
   PortViewerPictureDescription,
   PortViewerRecovery,
   PortViewerTarget,
+  PortViewerTargetShown,
   ProjectActionRefusal,
   ProjectAssetsImported,
   ProjectAssetsReading,
@@ -117,7 +118,7 @@ export type ViewWatchedSubject =
   /** The node UI elements the Studio and the open project bring, each panel's control table read from them. */
   | { kind: "node_ui_elements" }
   /** A running node's output port, read until the watch stops. */
-  | { kind: "port_viewer"; target: PortViewerTarget }
+  | { kind: "port_viewer"; target: PortViewerTargetShown }
   /** What is wired into one of a `node` view's own inputs. */
   | { kind: "input"; input: string }
   /** Pyright's language server for a project folder, started for this watch and stopped with it; messages to it go as `send_to_python_language_server` asks. */

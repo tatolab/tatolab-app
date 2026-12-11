@@ -41,6 +41,9 @@ import type {
 } from "@tatolab/runtime-client/contract";
 import type { PinFlow, PinType } from "./pin_type_readings.js";
 import type { PortFamily } from "./port_families.js";
+import type { PortViewerDisplayView } from "./port_viewer_picture_words.js";
+
+export * from "./port_viewer_picture_words.js";
 
 export { jsonTextOf } from "./json_text.js";
 
@@ -616,6 +619,13 @@ export type ProjectLogRecord = {
 /** The output port of a running node a port viewer reads: the stream's id, the node's id as `graph` lists it, and the port's name. */
 export type PortViewerTarget = { stream: string; node_id: string; port: string };
 
+/**
+ * The output port a port viewer reads, and the display view its pictures are drawn through, as an Output transform on the port
+ * draws them; without `display_view`, its pictures come as the node writes them. A picture naming no color space, or a display
+ * color space, comes through a display view unchanged.
+ */
+export type PortViewerTargetShown = PortViewerTarget & { display_view?: PortViewerDisplayView };
+
 /** One channel of a Channels block: the lowest and highest sample of each of its columns, its peak and its RMS. */
 export type PortViewerChannelWaveform = {
   column_minimums: number[];
@@ -675,65 +685,6 @@ export function wordsOfTheMessageRead(reading: PortViewerMessageReading): string
   if (reading.message !== "unreadable") return WORDS_OF_A_MESSAGE_LAYOUT[reading.message];
   const layout = Object.keys(WORDS_OF_A_MESSAGE_LAYOUT).find((named): named is PortViewerMessageLayout => named === reading.described_as);
   return layout === undefined ? `a ${reading.described_as} message` : WORDS_OF_A_MESSAGE_LAYOUT[layout];
-}
-
-/** The color space a picture names, by the runtime's table of color space names: one of its names, with how it encodes light as OCIO spells it (`scene-linear`, `log`, `sdr-video`, …); an id a newer runtime's table has and this Studio's lacks; or none. */
-export type PortViewerPictureColorSpace = { names: "a_color_space"; name: string; encoding: string | null } | { names: "an_unknown_color_space"; id: number } | { names: "no_color_space" };
-
-/**
- * How the window shows a picture: its values as they are stored, or, for a float picture in Linear Rec.709 (sRGB), through the
- * sRGB display encoding, which turns linear light into display color with no tone mapping, so values above 1 clip. That
- * encoding is the only color Studio applies; every other picture is shown as stored.
- */
-export type PortViewerPictureShownThrough = "stored_values" | "srgb_display_encoding";
-
-/** What the runtime states of a picture a port viewer reads, beside its pixels: the color space it names, whether its format holds 8 bits a channel (`null` for a format the runtime's table lacks; every format of the runtime's table that is not 8-bit is float), and how the window shows it. */
-export type PortViewerPictureDescription = {
-  color_space: PortViewerPictureColorSpace;
-  holds_8_bit_channels: boolean | null;
-  shown_through: PortViewerPictureShownThrough;
-};
-
-/** The color space a picture names, in words: its name, an id this Studio does not know, or that it names none. */
-export function colorSpaceWords(colorSpace: PortViewerPictureColorSpace): string {
-  if (colorSpace.names === "a_color_space") return colorSpace.name;
-  if (colorSpace.names === "an_unknown_color_space") return `color space ${colorSpace.id}, unknown to this Studio`;
-  return "no color space named";
-}
-
-/** Whether a picture's format holds 8 bits a channel or float, in a word, as every format of the runtime's texture table is one or the other; `null` for a format the runtime did not state. */
-export function channelDepthWords(holds8BitChannels: boolean | null): string | null {
-  if (holds8BitChannels === null) return null;
-  return holds8BitChannels ? "8-bit" : "float";
-}
-
-/** What a picture is, as its wire and the port viewer write it: its color space, then 8-bit or float, as `Linear Rec.709 (sRGB) · float`. */
-export function pictureDescriptionWords(picture: Pick<PortViewerPictureDescription, "color_space" | "holds_8_bit_channels">): string {
-  const depthWords = channelDepthWords(picture.holds_8_bit_channels);
-  return depthWords === null ? colorSpaceWords(picture.color_space) : `${colorSpaceWords(picture.color_space)} · ${depthWords}`;
-}
-
-/** The encodings, as OCIO spells them, whose values are not display color on an SDR display, so a picture in one that is shown as stored does not look as it will once taken to a display. */
-const ENCODINGS_THAT_ARE_NOT_DISPLAY_COLOR: ReadonlySet<string> = new Set(["scene-linear", "display-linear", "log", "hdr-video", "edr-video"]);
-
-/**
- * How the window shows a picture, as the port viewer says it, and what that means: through the sRGB display encoding, or as
- * stored where the color space it names is not display color, such as ACEScg, a camera's log or Rec.2100-PQ; `null` for a
- * picture shown as stored that is display color already, or that names no color space to tell.
- */
-export function pictureShownThroughWords(picture: Pick<PortViewerPictureDescription, "color_space" | "shown_through">): { words: string; meaning: string } | null {
-  if (picture.shown_through === "srgb_display_encoding") {
-    return {
-      words: "Shown through the sRGB display encoding",
-      meaning: "Studio turns this picture's linear light into display color with the sRGB encoding, not tone mapped: values above 1 clip. Link an Output transform to see it through a view.",
-    };
-  }
-  const { color_space: colorSpace } = picture;
-  if (colorSpace.names !== "a_color_space" || colorSpace.encoding === null || !ENCODINGS_THAT_ARE_NOT_DISPLAY_COLOR.has(colorSpace.encoding)) return null;
-  return {
-    words: "Shown as stored, not as display color",
-    meaning: `Studio shows this picture's ${colorSpace.encoding} values as they are stored, so it does not look as it will on a display. Link an Output transform to see it through a view.`,
-  };
 }
 
 /** What Studio has selected, which every view shows and any view may change. */

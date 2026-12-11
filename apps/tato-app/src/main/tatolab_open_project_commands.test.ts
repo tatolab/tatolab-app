@@ -422,3 +422,20 @@ test("holding and releasing the open project's time sets each stream of it the r
   expect(await setTheTimeHeld({}, fromTheStudioWindow)).toEqual({ ok: false, refusal: expect.stringMatching(/^set_open_project_time_held: Missing key/) });
   expect([timesSet, statusRounds]).toEqual([[], 2]);
 });
+
+test("a port viewer asked for through a display view names its display and view, or is refused saying so before the runtime is asked", async () => {
+  const localApiServer = await FakeLocalApiServer.answeringEachControlOperation(async () => null);
+  cleanUps.push(() => localApiServer.close());
+  const studioRuntime = ManagedRuntime.make(studioServicesLayerForTest({ localApiSocketPath: localApiServer.localApiSocketPath }));
+  cleanUps.push(() => studioRuntime.dispose());
+  const { open_port_viewer: openPortViewer } = openProjectCommandHandlersOf(await sharedStateOverFakes([], "linux"), studioRuntime);
+  const fromTheStudioWindow = { windowContentsId: STUDIO_WINDOW_UNDER_TEST.windowContentsId };
+  const port = { stream: "hallways-main-running", node_id: "grade-id", port: "graded" };
+
+  for (const displayView of [{ display: "sRGB - Display" }, "sRGB - Display / ACES 2.0", { display: "sRGB - Display", view: 7 }]) {
+    expect(await openPortViewer({ ...port, display_view: displayView }, fromTheStudioWindow)).toEqual({
+      ok: false,
+      refusal: "open_port_viewer's `display_view`, when given, names a `display` and a `view` of the project's OpenColorIO setup",
+    });
+  }
+});

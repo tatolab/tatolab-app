@@ -1,7 +1,7 @@
 // The port viewers the host opens for its views, one per connection, each event and Image frame
 // the backend relays routed to the connection whose port viewer it names.
 
-import type { PortViewerEvent, PortViewerImageFrameFacts, PortViewerRecovery, PortViewerTarget } from "../../shared/tatolab_backend_contract";
+import type { PortViewerEvent, PortViewerImageFrameFacts, PortViewerRecovery, PortViewerTargetShown } from "../../shared/tatolab_backend_contract";
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
 import type { PortViewerConnection, PortViewerConnectionEvent } from "./studio_view_contract";
 
@@ -16,7 +16,7 @@ export class PortViewerConnections {
     backend.onPortViewerImageFrame((videoFrame, frameFacts) => this.routeTheImageFrame(videoFrame, frameFacts));
   }
 
-  readonly watchPortViewer = (target: PortViewerTarget, onEvent: (event: PortViewerConnectionEvent) => void): PortViewerConnection => {
+  readonly watchPortViewer = (target: PortViewerTargetShown, onEvent: (event: PortViewerConnectionEvent) => void): PortViewerConnection => {
     let portViewer: string | null = null;
     let isClosed = false;
     const endWith = (because: string, recovery: PortViewerRecovery) => {

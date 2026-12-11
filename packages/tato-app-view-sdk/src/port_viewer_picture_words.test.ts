@@ -19,3 +19,11 @@ test("a_picture_says_it_is_shown_through_the_srgb_display_encoding_or_shown_as_s
   expect(pictureShownThroughWords({ color_space: { names: "a_color_space", name: "sRGB - Display", encoding: "sdr-video" }, shown_through: "stored_values" })).toBeNull();
   expect(pictureShownThroughWords({ color_space: { names: "no_color_space" }, shown_through: "stored_values" })).toBeNull();
 });
+
+test("a_picture_drawn_through_the_display_view_says_the_view_and_display_it_is_shown_through", () => {
+  const drawn = { color_space: { names: "a_color_space", name: "sRGB - Display", encoding: "sdr-video" }, shown_through: "display_view" } as const;
+  const shown = pictureShownThroughWords(drawn, { display: "sRGB - Display", view: "ACES 2.0 - SDR 100 nits (Rec.709)" });
+  expect(shown?.words).toBe("Shown through ACES 2.0 - SDR 100 nits (Rec.709) · sRGB - Display");
+  expect(shown?.meaning).toContain("as an Output transform on this port would show it");
+  expect(pictureShownThroughWords(drawn)?.words).toBe("Shown through the display's view");
+});

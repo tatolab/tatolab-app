@@ -1,9 +1,16 @@
 import { cn } from "cn";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { PictureCaption } from "@tatolab/tato-app-view-sdk/design_system/picture_caption";
-import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import {
+  LatestPortViewerPictureDrawnEachAnimationFrame,
+  watchThePortThroughTheDisplayView,
+  type PortPictureThroughTheDisplayView,
+  type PortPicturesWatchedThroughTheDisplayView,
+  type PortViewerEvent,
+  type TatoAppViewConnection,
+} from "@tatolab/tato-app-view-sdk";
 import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
-import type { PortViewerPictureDescription, StreamGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PortViewerDisplayView, PortViewerPictureDescription, StreamGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { nodeTitle } from "../shared/node_words";
 import { PictureCaptions } from "./picture_captions";
 import { nodeVisualizerPortKey, type NodeVisualizerComparedInput, type NodeVisualizerPortAddress } from "./node_visualizer_subject";
@@ -49,6 +56,7 @@ export function NodeVisualizerComparison({
   graph,
   played,
   comparedInputs,
+  displayView,
   renderThePlayedPicture,
 }: {
   connection: TatoAppViewConnection;
@@ -56,6 +64,8 @@ export function NodeVisualizerComparison({
   graph: StreamGraph;
   played: NodeVisualizerPortAddress;
   comparedInputs: readonly NodeVisualizerComparedInput[];
+  /** The project's display view, which a scene-linear or log picture is shown through on either side; `null` while it is not listed. */
+  displayView: PortViewerDisplayView | null;
   /** The played port's own view, told each time it starts or stops showing a picture, and whether the picture before the node covers it whole. */
   renderThePlayedPicture: (onIsAPictureChanged: (isAPicture: boolean) => void, isCoveredWhole: boolean) => ReactNode;
 }) {
@@ -105,6 +115,7 @@ export function NodeVisualizerComparison({
             isShownWhole={isComparing && shown === "before"}
             wipeAt={shown === "before" ? 1 : wipeAt}
             onIsDrawnChanged={setIsTheInputDrawn}
+            displayView={displayView}
           />
         )}
         {isComparing && shown !== "after" && <ComparedSideCaption side="in" title={inputTitle} />}
@@ -126,6 +137,7 @@ function ComparedInputPicture({
   isShownWhole,
   wipeAt,
   onIsDrawnChanged,
+  displayView,
 }: {
   connection: TatoAppViewConnection;
   stream: string;
@@ -137,9 +149,11 @@ function ComparedInputPicture({
   isShownWhole: boolean;
   wipeAt: number;
   onIsDrawnChanged: (isDrawn: boolean) => void;
+  displayView: PortViewerDisplayView | null;
 }) {
   const { node_id, port } = source;
-  const [describedPicture, setDescribedPicture] = useState<PortViewerPictureDescription | null>(null);
+  const [described, setDescribed] = useState<{ picture: PortViewerPictureDescription; through_the_display_view: PortPictureThroughTheDisplayView | null } | null>(null);
+  const watchRef = useRef<PortPicturesWatchedThroughTheDisplayView | null>(null);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) return;
@@ -147,6 +161,8 @@ function ComparedInputPicture({
     let pictureAspect = "";
     // Sized by its picture's aspect as the played picture is, so the two fit the same box alike and line up.
     let describedKey = "";
+    // The drawer draws the latest picture handed to it, so what the latest said of the display view is the drawn one's.
+    let latestThroughTheDisplayView: PortPictureThroughTheDisplayView | null = null;
     const picturesDrawn = new LatestPortViewerPictureDrawnEachAnimationFrame(canvas, (picture, isDrawn) => {
       const drawnAspect = canvas.height > 0 ? String(canvas.width / canvas.height) : "";
       if (isDrawn && drawnAspect !== pictureAspect) {
@@ -154,10 +170,10 @@ function ComparedInputPicture({
         canvas.style.setProperty("--port-preview-picture-aspect", drawnAspect);
       }
       // A port's pictures keep one color space frame after frame, so what is said of them changes only when that does.
-      const shownKey = isDrawn ? JSON.stringify(picture.picture) : "";
+      const shownKey = isDrawn ? JSON.stringify([picture.picture, latestThroughTheDisplayView]) : "";
       if (shownKey !== describedKey) {
         describedKey = shownKey;
-        setDescribedPicture(isDrawn ? picture.picture : null);
+        setDescribed(isDrawn ? { picture: picture.picture, through_the_display_view: latestThroughTheDisplayView } : null);
       }
       onIsDrawnChanged(isDrawn);
     });
@@ -165,24 +181,32 @@ function ComparedInputPicture({
       picturesDrawn.dropTheWaitingPicture();
       onIsDrawnChanged(false);
     };
-    const stopWatching = connection.watchPortViewer(
+    const watch = watchThePortThroughTheDisplayView(
+      connection,
       { stream, node_id, port },
-      (event: PortViewerEvent) => {
-        if (event.kind === "image_frame" || event.kind === "image_pixels") picturesDrawn.drawOnTheNextAnimationFrame(event);
-        else if (event.kind !== "message") showNoPicture();
+      null,
+      (event: PortViewerEvent, throughTheDisplayView) => {
+        if (event.kind === "image_frame" || event.kind === "image_pixels") {
+          latestThroughTheDisplayView = throughTheDisplayView;
+          picturesDrawn.drawOnTheNextAnimationFrame(event);
+        } else if (event.kind !== "message") showNoPicture();
       },
       showNoPicture,
     );
+    watchRef.current = watch;
     return () => {
-      stopWatching();
+      watchRef.current = null;
+      watch.stop();
       picturesDrawn.dropTheWaitingPicture();
       onIsDrawnChanged(false);
     };
   }, [connection, stream, node_id, port, canvasRef, onIsDrawnChanged]);
+  // Declared after the watch, so it names the display view to each watch as it starts, and again as the display view changes.
+  useEffect(() => watchRef.current?.changeTheDisplayView(displayView), [displayView, connection, stream, node_id, port, canvasRef, onIsDrawnChanged]);
   return (
     <div className={isShown ? "port-preview-picture-area pointer-events-none absolute inset-0" : "hidden"} data-viewer-compared-picture={`${source.node_name}/${port}`}>
       <canvas ref={canvasRef} aria-label={`Live picture of ${sourceWords}`} className="port-preview-picture block" style={{ clipPath: `inset(0 ${percentOf(1 - wipeAt)} 0 0)` }} />
-      {isShownWhole && describedPicture !== null && <PictureCaptions picture={describedPicture} />}
+      {isShownWhole && described !== null && <PictureCaptions picture={described.picture} throughTheDisplayView={described.through_the_display_view} />}
     </div>
   );
 }

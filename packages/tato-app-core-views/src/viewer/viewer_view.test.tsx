@@ -1,4 +1,4 @@
-import type { PortViewerEvent, TatoAppViewConnection, WhenStudioRefuses } from "@tatolab/tato-app-view-sdk";
+import type { PortViewerDisplayView, PortViewerEvent, PortViewerTargetShown, TatoAppViewConnection, WhenStudioRefuses } from "@tatolab/tato-app-view-sdk";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -45,15 +45,15 @@ function aVideoFrameThatCountsItsCloses(): { videoFrame: VideoFrame; closes: () 
   return { videoFrame, closes: () => closes };
 }
 
-/** The Viewer's picture of an Image port, mounted on a connection that hands its port viewer's watch to the test. */
-function theViewerMountedOnAnImagePort() {
-  let onEvent: ((event: PortViewerEvent) => void) | null = null;
-  let whenRefused: WhenStudioRefuses | null = null;
-  const watchPortViewer: TatoAppViewConnection["watchPortViewer"] = (_target, listener, refusal) => {
-    onEvent = listener;
-    whenRefused = refusal ?? null;
+/** The Viewer's picture of an Image port, shown through `displayView`, mounted on a connection that hands each of its port viewers' watches to the test. */
+function theViewerMountedOnAnImagePort(displayView: PortViewerDisplayView | null = null) {
+  const watches: { target: PortViewerTargetShown; onEvent: (event: PortViewerEvent) => void; whenRefused: WhenStudioRefuses | null }[] = [];
+  const watchPortViewer: TatoAppViewConnection["watchPortViewer"] = (target, listener, refusal) => {
+    watches.push({ target, onEvent: listener, whenRefused: refusal ?? null });
     return () => undefined;
   };
+  const onEvent = (event: PortViewerEvent) => watches[0]?.onEvent(event);
+  const whenRefused = (because: string) => watches[0]?.whenRefused?.(because);
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => (property === "watchPortViewer" ? watchPortViewer : undefined) });
   const holder = document.createElement("div");
   document.body.append(holder);
@@ -67,16 +67,19 @@ function theViewerMountedOnAnImagePort() {
         portWords="camera › video"
         streamFactsOfThePort={{ stream_facts: null, values_checked: false, pin_type: { type: "texture" } }}
         isTheNodeNotReady={false}
+        displayView={displayView}
       />,
     ),
   );
   mountedRoots.push(root);
   const framesArriving = [aVideoFrameThatCountsItsCloses(), aVideoFrameThatCountsItsCloses(), aVideoFrameThatCountsItsCloses()];
-  for (const frame of framesArriving) act(() => onEvent?.({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "bgra32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 }));
+  for (const frame of framesArriving) act(() => onEvent({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "bgra32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 }));
   return {
     framesArriving,
-    send: (event: PortViewerEvent) => act(() => onEvent?.(event)),
-    refuse: (because: string) => act(() => whenRefused?.(because)),
+    watches,
+    send: (event: PortViewerEvent) => act(() => onEvent(event)),
+    sendThroughTheDisplayView: (event: PortViewerEvent) => act(() => watches[1]?.onEvent(event)),
+    refuse: (because: string) => act(() => whenRefused(because)),
     unmount: () => {
       mountedRoots.splice(mountedRoots.indexOf(root), 1);
       act(() => root.unmount());
@@ -152,6 +155,29 @@ test("a_float_acescg_picture_shown_as_stored_says_it_is_not_display_color", () =
   expect(shownAsStored?.textContent).toMatch(/^Shown as stored, not as display color\. /);
 });
 
+test("an_acescg_picture_is_shown_through_the_projects_display_view_once_drawn_by_it_saying_what_the_port_carries_and_the_display_and_view", () => {
+  const sdrView = { display: "sRGB - Display", view: "ACES 2.0 - SDR 100 nits (Rec.709)" };
+  const viewer = theViewerMountedOnAnImagePort(sdrView);
+  const acesCg = { color_space: { names: "a_color_space", name: "ACEScg", encoding: "scene-linear" }, holds_8_bit_channels: false, shown_through: "stored_values" } as const;
+  viewer.send({ kind: "image_frame", video_frame: aVideoFrameThatCountsItsCloses().videoFrame, format_wire_name: "rgba16_float", picture: acesCg, skipped_since_last_read: 0 });
+  expect(viewer.watches.map((watch) => watch.target)).toEqual([CAMERA_VIDEO, { ...CAMERA_VIDEO, display_view: sdrView }]);
+  act(() => runTheAnimationFrames());
+  expect(document.querySelector("[data-viewer-picture-shown-through]")?.getAttribute("data-viewer-picture-shown-through")).toBe("stored_values");
+
+  viewer.sendThroughTheDisplayView({
+    kind: "image_frame",
+    video_frame: aVideoFrameThatCountsItsCloses().videoFrame,
+    format_wire_name: "rgba8_unorm",
+    picture: { color_space: { names: "a_color_space", name: "sRGB - Display", encoding: "sdr-video" }, holds_8_bit_channels: true, shown_through: "display_view" },
+    skipped_since_last_read: 0,
+  });
+  act(() => runTheAnimationFrames());
+  expect(document.querySelector("[data-viewer-picture-description]")?.getAttribute("data-viewer-picture-description")).toBe("ACEScg · float");
+  const shownThrough = document.querySelector("[data-viewer-picture-shown-through]");
+  expect(shownThrough?.getAttribute("data-viewer-picture-shown-through")).toBe("display_view");
+  expect(shownThrough?.textContent).toMatch(/^Shown through ACES 2\.0 - SDR 100 nits \(Rec\.709\) · sRGB - Display\. Studio shows this picture through the project's display and view/);
+});
+
 /** The Viewer of a port that is no Image port, its pin type absent, mounted on a connection that hands its port viewer's watch to the test. */
 function theViewerMountedOnAPortWithNoFamily() {
   let onEvent: ((event: PortViewerEvent) => void) | null = null;
@@ -172,6 +198,7 @@ function theViewerMountedOnAPortWithNoFamily() {
         portWords="counter › count"
         streamFactsOfThePort={{ stream_facts: undefined, values_checked: undefined, pin_type: null }}
         isTheNodeNotReady={false}
+        displayView={null}
       />,
     ),
   );

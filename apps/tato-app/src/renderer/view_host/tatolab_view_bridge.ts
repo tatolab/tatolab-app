@@ -22,7 +22,7 @@ import { Result, Schema } from "effect";
 import type {
   JsonValue,
   PortViewerConnection,
-  PortViewerTarget,
+  PortViewerTargetShown,
   PythonLanguageServerConnection,
   StopWatching,
   StudioAreaExpansion,
@@ -333,7 +333,7 @@ export class TatolabViewBridge {
 
   /** Reads `target`'s output port, each event going to `sendEvent`, an Image frame's `VideoFrame` or its pixels' buffer transferred. */
   private readThePortViewer(
-    target: PortViewerTarget,
+    target: PortViewerTargetShown,
     sendEvent: (event: Extract<ViewWatchedReading, { subject: "port_viewer" }>["reading"], transfer: Transferable[]) => void,
   ): PortViewerConnection {
     let isWatched = true;

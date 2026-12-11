@@ -4,7 +4,8 @@
 
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
 import { Data, Deferred, Effect, Exit, Scope } from "effect";
-import { jsonObject, optionalText, requiredText, type JsonObjectOnTheWire } from "./json_on_the_wire.js";
+import type { PortViewerDisplayView } from "../shared/tatolab_backend_contract.js";
+import { jsonObject, optionalObject, optionalText, requiredText, type JsonObjectOnTheWire } from "./json_on_the_wire.js";
 import { describeCaughtFailure, failedWith, succeeded, type Result } from "./result.js";
 import type { RuntimeControlFailure } from "./runtime_control_failures.js";
 import {
@@ -38,6 +39,13 @@ export interface OpenedRuntimeViewer {
   viewer_reads: RuntimeViewerReads;
   /** The surface-sharing socket's path on Linux, its Mach service's name on macOS; `null` on macOS when the open named no `viewer_process_id`. */
   surface_share_address: string | null;
+  /** The display view the viewer's frames are drawn through, as the open asked; `null` for a viewer of the port's frames as written. */
+  display_view: DisplayViewOfARuntimeViewer | null;
+}
+
+/** The display view a runtime viewer's frames are drawn through, and the color space a frame drawn through it names; a frame naming none, or another display color space, was handed on unchanged. */
+export interface DisplayViewOfARuntimeViewer extends PortViewerDisplayView {
+  color_space: string;
 }
 
 /** Which of a port's messages a viewer reads, as `open_viewer` answers it. */
@@ -55,6 +63,8 @@ export interface RuntimeViewerTarget {
   port: string;
   /** The pid of the process that imports the frames; the runtime's surface-sharing service on macOS admits only that process. */
   viewer_process_id: number;
+  /** The display view to draw the port's frames through, as an Output transform on the port does; omitted, the frames come as written. */
+  display_view?: PortViewerDisplayView;
 }
 
 /** An `open_viewer` result read field for field; unknown fields are ignored. */
@@ -88,6 +98,8 @@ function openedRuntimeViewerOnTheWire(toolResult: JsonObjectOnTheWire): Result<O
   if (!surfaceShareAddress.ok) return surfaceShareAddress;
   const pinType = pinTypeOfTheViewedPort(toolResult["pin_type"]);
   if (!pinType.ok) return pinType;
+  const displayView = displayViewOfTheViewer(toolResult);
+  if (!displayView.ok) return displayView;
   return succeeded({
     viewer: viewer.value,
     stream: stream.value,
@@ -100,7 +112,22 @@ function openedRuntimeViewerOnTheWire(toolResult: JsonObjectOnTheWire): Result<O
     pin_type: pinType.value,
     viewer_reads: viewerReads.value,
     surface_share_address: surfaceShareAddress.value,
+    display_view: displayView.value,
   });
+}
+
+/** The `display_view` an `open_viewer` result answers; `null` when it answers none. */
+function displayViewOfTheViewer(toolResult: JsonObjectOnTheWire): Result<DisplayViewOfARuntimeViewer | null, string> {
+  const displayViewOnTheWire = optionalObject(toolResult, "display_view");
+  if (!displayViewOnTheWire.ok) return displayViewOnTheWire;
+  if (displayViewOnTheWire.value === null) return succeeded(null);
+  const display = requiredText(displayViewOnTheWire.value, "display");
+  if (!display.ok) return failedWith(`its display_view ${display.failure}`);
+  const view = requiredText(displayViewOnTheWire.value, "view");
+  if (!view.ok) return failedWith(`its display_view ${view.failure}`);
+  const colorSpace = requiredText(displayViewOnTheWire.value, "color_space");
+  if (!colorSpace.ok) return failedWith(`its display_view ${colorSpace.failure}`);
+  return succeeded({ display: display.value, view: view.value, color_space: colorSpace.value });
 }
 
 /** The `pin_type` an `open_viewer` result answers, read by the contract's client as its `PinType`; `null` when it answers none. */
@@ -176,7 +203,13 @@ export function runtimeViewerConnectionOpenedIn(outerScope: Scope.Scope): Effect
       openViewer: (target) =>
         answerOf(
           "open_viewer",
-          { stream: target.stream, node_id: target.node_id, port: target.port, viewer_process_id: target.viewer_process_id },
+          {
+            stream: target.stream,
+            node_id: target.node_id,
+            port: target.port,
+            viewer_process_id: target.viewer_process_id,
+            ...(target.display_view === undefined ? {} : { display_view: target.display_view }),
+          },
           openedRuntimeViewerFromTheOpenViewerToolResult,
         ),
       closeViewer: (viewer) => answerOf("close_viewer", { viewer }, closedViewerFromTheCloseViewerToolResult),

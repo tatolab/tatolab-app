@@ -34,8 +34,7 @@ import type { InputValueGesture, InputValues, ShownValue } from "./input_values.
 import { markTheBlockedRegistrations, newReadOnlyValueLine, releaseOfAGestureOn, whyTheElementDidNotLoad, linesOfTheRegistrationPassedOver, type InputValueRelease, type ProjectAControlReaches } from "./element_slot_support.js";
 import { NodeBodySlot, type NodeBodyBinding, type NodeBodyShown } from "./node_body_binding.js";
 import { readWhatTheWiringCarries } from "./wire_reading.js";
-import { watchARuntimeListing } from "./runtime_listing_watched.js";
-import { projectOcioChangesIn } from "../studio_readings.js";
+import { watchARuntimeListing, watchTheColorSpacesOfTheProject } from "./runtime_listing_watched.js";
 
 export { BLOCKED_REGISTRATION_ATTRIBUTE, releaseOfAGestureOn, type InputValueRelease, type ProjectAControlReaches } from "./element_slot_support.js";
 
@@ -181,16 +180,6 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
     return control;
   };
 
-  /** Calls `changed` each time the project at `projectFolder` names another OpenColorIO setup, an undo or a redo of one included, after the first reading of its history. */
-  const watchTheProjectsOcioChanges = (projectFolder: string, changed: () => void): StopWatching => {
-    let changesSoFar: string | null = null;
-    return project.watchProjectTransactions(projectFolder, (reading) => {
-      const changesNow = projectOcioChangesIn(reading);
-      if (changesSoFar !== null && changesNow !== changesSoFar) changed();
-      changesSoFar = changesNow;
-    });
-  };
-
   /** The Studio as a control of an input of a stream in the project at `projectFolder` reaches it, reading the wire into its input through `watchWhatIsWiredInto`. */
   const studioOfTheProject = (projectFolder: string, watchWhatIsWiredInto: NodeUiElementHost["watchWhatIsWiredInto"]): NodeUiElementHost => ({
     pickAProjectAsset: (pick) => project.pickAProjectAsset(pick),
@@ -198,8 +187,7 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
     watchProjectAssets: (listener) => project.watchProjectAssets(projectFolder, listener),
     watchAudioCaptureDevices: (listener) => watchARuntimeListing(project, () => project.listAudioCaptureDevices(), listener),
     watchVideoCaptureDevices: (listener) => watchARuntimeListing(project, () => project.listVideoCaptureDevices(), listener),
-    watchColorSpaces: (listener) =>
-      watchARuntimeListing(project, () => project.listColorSpacesInTheProject(projectFolder), listener, (listAgain) => watchTheProjectsOcioChanges(projectFolder, listAgain)),
+    watchColorSpaces: (listener) => watchTheColorSpacesOfTheProject(project, projectFolder, listener),
     watchWhatIsWiredInto,
     inputControlFor,
   });

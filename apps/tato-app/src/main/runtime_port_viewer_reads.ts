@@ -115,7 +115,7 @@ export class RuntimePortViewerReads {
       return;
     }
     const releaseTheFrame = () => this.sources.channelReader.releaseHeldImageFrame(imageFrame.heldFrameId);
-    const picture = portViewerPictureDescriptionOf(imageFrame);
+    const picture = portViewerPictureDescriptionOf(imageFrame, this.sources.openedViewer.display_view);
     const sharedTextureImport = sharedTextureImportOfARuntimeViewerFrame(imageFrame, messageRead.timestampNs);
     if (!sharedTextureImport.ok) {
       const { cpuReadBytes } = imageFrame;

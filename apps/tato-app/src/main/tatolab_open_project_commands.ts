@@ -1,7 +1,7 @@
 import path from "node:path";
 import { projectTransactionAuthorSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
 import { Effect, Schema, type ManagedRuntime } from "effect";
-import type { JsonValue, OpenProjectReading, PoppedOutView, PortViewerTarget, ProjectTransactionAuthor } from "../shared/tatolab_backend_contract.js";
+import type { JsonValue, OpenProjectReading, PoppedOutView, PortViewerTargetShown, ProjectTransactionAuthor } from "../shared/tatolab_backend_contract.js";
 import { isAJsonObject, isAJsonValue } from "./json_on_the_wire.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import type { TatolabAppSharedState } from "./tatolab_app_shared_state.js";
@@ -147,7 +147,7 @@ function sendToPythonLanguageServerArgumentsFrom(commandArguments: unknown): Res
 }
 
 /** `open_port_viewer`'s arguments as the window sends them, or why they are not. */
-function openPortViewerArgumentsFrom(commandArguments: unknown): Result<PortViewerTarget, string> {
+function openPortViewerArgumentsFrom(commandArguments: unknown): Result<PortViewerTargetShown, string> {
   if (
     !isAJsonObject(commandArguments) ||
     typeof commandArguments["stream"] !== "string" ||
@@ -156,7 +156,13 @@ function openPortViewerArgumentsFrom(commandArguments: unknown): Result<PortView
   ) {
     return failedWith("open_port_viewer needs `stream`, a stream's id, `node_id`, a node's id as the graph lists it, and `port`, one of its output ports");
   }
-  return succeeded({ stream: commandArguments["stream"], node_id: commandArguments["node_id"], port: commandArguments["port"] });
+  const target = { stream: commandArguments["stream"], node_id: commandArguments["node_id"], port: commandArguments["port"] };
+  const displayView = commandArguments["display_view"];
+  if (displayView === undefined) return succeeded(target);
+  if (!isAJsonObject(displayView) || typeof displayView["display"] !== "string" || typeof displayView["view"] !== "string") {
+    return failedWith("open_port_viewer's `display_view`, when given, names a `display` and a `view` of the project's OpenColorIO setup");
+  }
+  return succeeded({ ...target, display_view: { display: displayView["display"], view: displayView["view"] } });
 }
 
 type OpenProjectCommandName =
