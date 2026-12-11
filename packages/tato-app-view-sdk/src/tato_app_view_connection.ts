@@ -24,7 +24,7 @@ import type {
   AssetPreviewReading,
   AudioCaptureDevicesReading,
   VideoCaptureDevicesReading,
-  ColourSpacesReading,
+  ColorSpacesReading,
   ProjectAssetsReading,
   ProjectTransactionApplying,
   ProjectStreamsRecovery,
@@ -192,8 +192,8 @@ export interface TatoAppViewConnection {
   listAudioCaptureDevices(): Promise<AudioCaptureDevicesReading>;
   /** The machine's cameras, each by the id a Camera Source's `device_id` takes, the one an unset `device_id` opens first, or why they were not listed. */
   listVideoCaptureDevices(): Promise<VideoCaptureDevicesReading>;
-  /** The colour spaces, displays, views and looks of the OpenColorIO setup the project in `projectFolder` takes its colour from, each by the name a Colour transform takes, or why they were not listed. */
-  listColourSpacesInTheProject(projectFolder: string): Promise<ColourSpacesReading>;
+  /** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectFolder` takes its color from, each by the name a Color transform takes, or why they were not listed. */
+  listColorSpacesInTheProject(projectFolder: string): Promise<ColorSpacesReading>;
   /** File the node type `nodeType`, as the project lists it, under `group`, a `/`-separated path such as `Effects/Stylize`, a group no node type is filed under made by filing it there, by the person editing, one edit Undo takes back; `null` puts it back where an import or its author files it. Refused in the runtime's own words, as for a group with a blank name in it. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ViewAskDone>;
   /** Recover the project's streams with `recovery`: every stream of the project read again from disk; answered once asked, refused in Studio's or the runtime's own words. */
@@ -401,9 +401,9 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
           if (answer.kind === "video_capture_devices_listed") return { kind: "listed", listing: answer.listing };
           return { kind: "not_listed", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
-      listColourSpacesInTheProject: (projectFolder) =>
-        ask({ kind: "list_colour_spaces_in_the_project", project_folder: projectFolder }).then((answer): ColourSpacesReading => {
-          if (answer.kind === "colour_spaces_listed") return { kind: "listed", listing: answer.listing };
+      listColorSpacesInTheProject: (projectFolder) =>
+        ask({ kind: "list_color_spaces_in_the_project", project_folder: projectFolder }).then((answer): ColorSpacesReading => {
+          if (answer.kind === "color_spaces_listed") return { kind: "listed", listing: answer.listing };
           return { kind: "not_listed", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
       setNodeTypeGroupInTheProject: (projectFolder, nodeType, group) =>

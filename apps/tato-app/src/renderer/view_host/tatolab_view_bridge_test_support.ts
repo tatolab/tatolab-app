@@ -233,10 +233,10 @@ export function recordingHostServices() {
     },
     listAudioCaptureDevices: async () => audioCaptureDeviceReadingsToAnswer.shift() ?? { kind: "not_listed", because: "This test answers no more listings." },
     listVideoCaptureDevices: async () => videoCaptureDeviceReadingsToAnswer.shift() ?? { kind: "not_listed", because: "This test answers no more listings." },
-    listColourSpacesInTheProject: async (projectFolder) =>
+    listColorSpacesInTheProject: async (projectFolder) =>
       projectFolder === "/set"
         ? { kind: "listed", listing: STUDIO_OCIO_LISTING }
-        : { kind: "not_listed", because: `Tato Studio lists the colour spaces of this window's project only, not ${projectFolder}.` },
+        : { kind: "not_listed", because: `Tato Studio lists the color spaces of this window's project only, not ${projectFolder}.` },
     deleteAssetFromTheProject: async (projectFolder, asset) => {
       assetChangesAsked.push(["delete", projectFolder, asset]);
       return { kind: "changed" };

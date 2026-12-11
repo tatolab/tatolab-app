@@ -451,9 +451,9 @@ export class TatolabViewBridge {
         const camerasReading = await this.hostServices.listVideoCaptureDevices();
         return camerasReading.kind === "listed" ? { kind: "video_capture_devices_listed", listing: camerasReading.listing } : { kind: "refused", because: camerasReading.because };
       }
-      case "list_colour_spaces_in_the_project": {
-        const colourSpacesReading = await this.hostServices.listColourSpacesInTheProject(ask.project_folder);
-        return colourSpacesReading.kind === "listed" ? { kind: "colour_spaces_listed", listing: colourSpacesReading.listing } : { kind: "refused", because: colourSpacesReading.because };
+      case "list_color_spaces_in_the_project": {
+        const colorSpacesReading = await this.hostServices.listColorSpacesInTheProject(ask.project_folder);
+        return colorSpacesReading.kind === "listed" ? { kind: "color_spaces_listed", listing: colorSpacesReading.listing } : { kind: "refused", because: colorSpacesReading.because };
       }
       case "delete_asset_from_the_project": {
         const changing = await this.hostServices.deleteAssetFromTheProject(ask.project_folder, ask.asset);

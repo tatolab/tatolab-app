@@ -534,8 +534,8 @@ export type VideoCaptureDevicesReading = { kind: "listed"; listing: ListVideoCap
 
 export type { ColourSpaceInAnOcio, DisplayInAnOcio, ListColourSpacesToolResult, LookInAnOcio };
 
-/** The colour spaces, displays, views and looks of the OpenColorIO setup a project takes its colour from, as the runtime's `list_colour_spaces` lists them, or why they were not listed, in Studio's or the runtime's words. */
-export type ColourSpacesReading = { kind: "listed"; listing: ListColourSpacesToolResult } | { kind: "not_listed"; because: string };
+/** The color spaces, displays, views and looks of the OpenColorIO setup a project takes its color from, as the runtime's `list_colour_spaces` lists them, or why they were not listed, in Studio's or the runtime's words. */
+export type ColorSpacesReading = { kind: "listed"; listing: ListColourSpacesToolResult } | { kind: "not_listed"; because: string };
 
 /** Files the person chose imported into the project, nothing chosen, or why nothing was asked of the runtime. */
 export type ProjectAssetsImporting = { kind: "imported"; assets_imported: ProjectAssetsImported } | { kind: "nothing_chosen" } | { kind: "not_imported"; because: string };

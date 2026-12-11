@@ -198,8 +198,8 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
     watchProjectAssets: (listener) => project.watchProjectAssets(projectFolder, listener),
     watchAudioCaptureDevices: (listener) => watchARuntimeListing(project, () => project.listAudioCaptureDevices(), listener),
     watchVideoCaptureDevices: (listener) => watchARuntimeListing(project, () => project.listVideoCaptureDevices(), listener),
-    watchColourSpaces: (listener) =>
-      watchARuntimeListing(project, () => project.listColourSpacesInTheProject(projectFolder), listener, (listAgain) => watchTheProjectsOcioChanges(projectFolder, listAgain)),
+    watchColorSpaces: (listener) =>
+      watchARuntimeListing(project, () => project.listColorSpacesInTheProject(projectFolder), listener, (listAgain) => watchTheProjectsOcioChanges(projectFolder, listAgain)),
     watchWhatIsWiredInto,
     inputControlFor,
   });

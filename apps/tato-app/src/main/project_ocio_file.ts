@@ -1,4 +1,4 @@
-// The OpenColorIO setup file a person chooses for a project to take its colour from: an `.ocio`
+// The OpenColorIO setup file a person chooses for a project to take its color from: an `.ocio`
 // chosen in the desktop's open dialog, opened at the project's folder, named as the runtime's
 // `set_project_ocio` takes it, by its `/`-separated path inside the project. A file outside the
 // project is refused here, as the runtime refuses it: a setup reads its LUTs from beside it, so it

@@ -9,7 +9,7 @@ export type ProjectOcioReading = { kind: "reading" } | { kind: "listed"; listing
 /** A change of the project's OCIO config Settings asks for: a config file chosen and named, or OCIO's ACES studio config again. */
 export type ProjectOcioChange = "choosing_a_file" | "going_back_to_the_studio_config";
 
-/** How Settings shows the OCIO config a project takes its colour from. */
+/** How Settings shows the OCIO config a project takes its color from. */
 export interface ProjectOcioPresentation {
   /** The config by the name the runtime gives it, an `ocio://` name or a file's path inside the project; `null` while it is not listed. */
   ocioName: string | null;
@@ -34,7 +34,7 @@ export function presentProjectOcio(reading: ProjectOcioReading): ProjectOcioPres
     case "listed": {
       const { ocio, colour_spaces, displays, looks } = reading.listing;
       const isBuiltIn = ocio.startsWith(BUILT_IN_OCIO_SCHEME);
-      const offers = `${countOf(colour_spaces.length, "colour space")}, ${countOf(displays.length, "display")} and ${countOf(looks.length, "look")}`;
+      const offers = `${countOf(colour_spaces.length, "color space")}, ${countOf(displays.length, "display")} and ${countOf(looks.length, "look")}`;
       return { ocioName: ocio, description: `${isBuiltIn ? "Built into OpenColorIO" : "A config file in the project"}, with ${offers}.`, offersTheStudioConfig: !isBuiltIn };
     }
   }

@@ -236,7 +236,7 @@ describe("a property choice field", () => {
   it("lists each group's choices together under its label, in the order each group first comes", async () => {
     const chosen: string[] = [];
     const choice = (words: string, group?: string) => ({ words, ...(group === undefined ? {} : { group }), onChosen: () => chosen.push(words) });
-    render(<PropertyChoiceField fieldId="colour-space-field" label="source" words="" choices={[choice("The picture's own"), choice("ACEScg", "ACES"), choice("Raw", "Utility"), choice("ACES2065-1", "ACES")]} />);
+    render(<PropertyChoiceField fieldId="color-space-field" label="source" words="" choices={[choice("The picture's own"), choice("ACEScg", "ACES"), choice("Raw", "Utility"), choice("ACES2065-1", "ACES")]} />);
     fireEvent.click(screen.getByRole("button", { name: "source" }));
     const groups = await screen.findAllByRole("group");
     expect(groups.map((group) => [...group.querySelectorAll("[role=menuitem]")].map((entry) => entry.textContent))).toEqual([

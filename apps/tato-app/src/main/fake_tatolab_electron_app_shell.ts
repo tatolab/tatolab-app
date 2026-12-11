@@ -117,7 +117,7 @@ export class FakeTatolabElectronAppShell {
   projectArchiveTheDialogAnswers: string | null = null;
   /** The image the project cover image dialog answers, or `null` for the person cancelling. */
   projectCoverImageTheDialogAnswers: string | null = null;
-  /** The OCIO config file the OCIO file dialog answers, or `null` for the person cancelling. */
+  /** The OCIO config file the OCIO file dialog answers, or `null` for the person canceling. */
   ocioFileTheDialogAnswers: string | null = null;
   readonly systemNotifications = new FakeSystemNotifications((notificationShown) => this.records.push({ asked: "notify", ...notificationShown }));
   readonly appConfigDirectory = path.join(os.tmpdir(), `tl-app-config-${randomUUID()}`);

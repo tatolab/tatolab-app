@@ -70,7 +70,7 @@ function OpenProjectSettings({ projectFolder, projectSettingsSources }: { projec
 }
 
 /** What Settings' Project section reads the open project's OCIO config through and changes it through, each rejecting in Studio's or the runtime's own words. */
-type ProjectOcioSources = Pick<TatolabBackend, "listColourSpacesOfTheOpenProject" | "chooseOcioFileOfTheOpenProject" | "setOcioOfTheOpenProject" | "onProjectTransactionsChanged">;
+type ProjectOcioSources = Pick<TatolabBackend, "listColorSpacesOfTheOpenProject" | "chooseOcioFileOfTheOpenProject" | "setOcioOfTheOpenProject" | "onProjectTransactionsChanged">;
 
 /** The open project's OCIO config, listed at once, again each time `timesChanged` moves on, and again each time its history names another config, as an Undo of one. */
 function useProjectOcioReading(ocioSources: ProjectOcioSources, timesChanged: number): ProjectOcioReading {
@@ -79,7 +79,7 @@ function useProjectOcioReading(ocioSources: ProjectOcioSources, timesChanged: nu
   useEffect(() => ocioSources.onProjectTransactionsChanged((historyReading) => setOcioChangesInTheHistory(projectOcioChangesIn(historyReading))), [ocioSources]);
   useEffect(() => {
     let isStillShown = true;
-    ocioSources.listColourSpacesOfTheOpenProject().then(
+    ocioSources.listColorSpacesOfTheOpenProject().then(
       (listing) => isStillShown && setReading({ kind: "listed", listing }),
       (rejection: unknown) => isStillShown && setReading({ kind: "not_listed", because: describeBackendRejection(rejection) }),
     );
@@ -90,7 +90,7 @@ function useProjectOcioReading(ocioSources: ProjectOcioSources, timesChanged: nu
   return reading;
 }
 
-/** The OCIO config the open project takes its colour from, what it offers, and the choice of a config file in the project, or going back to OCIO's ACES studio config. */
+/** The OCIO config the open project takes its color from, what it offers, and the choice of a config file in the project, or going back to OCIO's ACES studio config. */
 function ProjectOcioSettings() {
   const ocioSources: ProjectOcioSources = useTatolabWindowEnvironment().backend;
   const [timesChanged, setTimesChanged] = useState(0);
@@ -114,9 +114,9 @@ function ProjectOcioSettings() {
   const presented = presentProjectOcio(reading);
   return (
     <SettingsGroup
-      title="Colour"
-      description="The OpenColorIO config every Colour transform and Output transform in the project names its colour spaces, displays, views and looks from."
-      data-project-settings-group="colour"
+      title="Color"
+      description="The OpenColorIO config every Color transform and Output transform in the project names its color spaces, displays, views and looks from."
+      data-project-settings-group="color"
     >
       <SettingsRow
         label="OCIO config"
@@ -149,11 +149,11 @@ function ProjectOcioSettings() {
   );
 }
 
-/** Settings' Project section: the open project's cover, name and description, as the Projects window's Project details changes them, and the OCIO config it takes its colour from. */
+/** Settings' Project section: the open project's cover, name and description, as the Projects window's Project details changes them, and the OCIO config it takes its color from. */
 export function ProjectSettingsSectionView({ openProjectFolder, projectSettingsSources }: { openProjectFolder: string; projectSettingsSources: ProjectSettingsSources }) {
   return (
     <>
-      <SettingsSectionExplanation>The name, description and cover the Projects window shows the open project by, and the colour its nodes work in.</SettingsSectionExplanation>
+      <SettingsSectionExplanation>The name, description and cover the Projects window shows the open project by, and the color its nodes work in.</SettingsSectionExplanation>
       <div className="max-w-md" data-project-settings={openProjectFolder}>
         <OpenProjectSettings key={openProjectFolder} projectFolder={openProjectFolder} projectSettingsSources={projectSettingsSources} />
       </div>

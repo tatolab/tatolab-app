@@ -500,7 +500,7 @@ test("each press of a Trigger's control fires it once, live on every surface and
   expect(previewsAsked).toEqual([[PROJECT, "an-asset"]]);
 });
 
-test("a control's watch of the colour spaces lists its input's project's OCIO setup, and lists it again only once the project names another setup or undoes naming one", async () => {
+test("a control's watch of the color spaces lists its input's project's OCIO setup, and lists it again only once the project names another setup or undoes naming one", async () => {
   const foldersListed: string[] = [];
   const historyListeners: ((reading: ProjectTransactionsReading) => void)[] = [];
   const transactionNaming = (transaction: string, operation: string): ProjectTransaction => ({
@@ -527,7 +527,7 @@ test("a control's watch of the colour spaces lists its input's project's OCIO se
     inputValues: createInputValues({ transactInTheProject: () => Promise.reject(new Error("nothing is sent here")), newGestureIdempotencyKey: () => "gesture" }),
     project: {
       ...NO_PROJECT,
-      listColourSpacesInTheProject: (projectFolder) => {
+      listColorSpacesInTheProject: (projectFolder) => {
         foldersListed.push(projectFolder);
         return Promise.resolve({ kind: "not_listed", because: "no runtime in this test" });
       },
@@ -544,7 +544,7 @@ test("a control's watch of the colour spaces lists its input's project's OCIO se
   document.body.append(host);
   binder.bindInputControl(host, FLASH, { surface: "properties", read_only: false });
   const control = await vi.waitFor(() => (host.firstElementChild instanceof StandInTriggerControl ? host.firstElementChild : expect.unreachable("no control yet")));
-  const stop = control.pinsHanded[0]?.studio.watchColourSpaces(() => undefined) ?? expect.unreachable("no studio handed");
+  const stop = control.pinsHanded[0]?.studio.watchColorSpaces(() => undefined) ?? expect.unreachable("no studio handed");
   const tellTheHistory = (reading: ProjectTransactionsReading) => {
     for (const listener of historyListeners) listener(reading);
   };

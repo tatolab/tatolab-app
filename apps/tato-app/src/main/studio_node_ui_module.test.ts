@@ -230,10 +230,10 @@ test("the Studio lists its own controls, a default for each type that stores a v
     {
       module: "studio",
       brought_by: "studio",
-      script: "ocio_colour_space_menu.ts",
+      script: "ocio_color_space_menu.ts",
       folder_version: "0.45.0",
       registration: { kind: "control", type: "string", control: "ocio_colour_space" },
-      script_serving: { kind: "served", script_url: "tatolab-app://app/core_node_ui/ocio_colour_space_menu.ts" },
+      script_serving: { kind: "served", script_url: "tatolab-app://app/core_node_ui/ocio_color_space_menu.ts" },
     },
     {
       module: "studio",

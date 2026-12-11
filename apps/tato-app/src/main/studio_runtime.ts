@@ -90,7 +90,7 @@ export class ProjectDialogs extends Context.Service<
     readonly chooseAProjectArchive: (defaultFolder: string) => Effect.Effect<string | null, CommandRefused>;
     /** An image to show a project by, the dialog opened at `defaultFolder`. */
     readonly chooseAProjectCoverImage: (defaultFolder: string) => Effect.Effect<string | null, CommandRefused>;
-    /** An OpenColorIO setup file for a project to take its colour from, the dialog opened at `defaultFolder`. */
+    /** An OpenColorIO setup file for a project to take its color from, the dialog opened at `defaultFolder`. */
     readonly chooseAnOcioFile: (defaultFolder: string) => Effect.Effect<string | null, CommandRefused>;
     /** The files to import as assets, the dialog opened at `defaultFolder` offering `fileFilters`, the first chosen. */
     readonly chooseAssetFilesToImport: (defaultFolder: string, fileFilters: readonly ProjectAssetFileFilter[]) => Effect.Effect<readonly string[] | null, CommandRefused>;

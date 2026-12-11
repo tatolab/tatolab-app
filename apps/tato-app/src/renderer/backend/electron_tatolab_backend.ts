@@ -59,7 +59,7 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     setOpenProjectTimeHeld: async (held) => {
       await invokeTatolabCommand("set_open_project_time_held", { held });
     },
-    listColourSpacesOfTheOpenProject: () => invokeTatolabCommand("list_colour_spaces_of_the_open_project", undefined),
+    listColorSpacesOfTheOpenProject: () => invokeTatolabCommand("list_color_spaces_of_the_open_project", undefined),
     chooseOcioFileOfTheOpenProject: () => invokeTatolabCommand("choose_ocio_file_of_the_open_project", undefined),
     setOcioOfTheOpenProject: async (ocio) => {
       await invokeTatolabCommand("set_ocio_of_the_open_project", { ocio });

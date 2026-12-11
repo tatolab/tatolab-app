@@ -38,7 +38,7 @@ export async function askThePersonForAProjectCoverImageThroughElectron(defaultFo
   );
 }
 
-/** The desktop's open dialog, sheeted over the focused window, for an OpenColorIO setup file a project takes its colour from; `null` when the person cancels. */
+/** The desktop's open dialog, sheeted over the focused window, for an OpenColorIO setup file a project takes its color from; `null` when the person cancels. */
 export async function askThePersonForAnOcioFileThroughElectron(defaultFolder: string): Promise<Result<string | null, string>> {
   return askThePersonThroughAnOpenDialogOverTheFocusedWindow(
     { title: "Choose an OCIO config", buttonLabel: "Choose", defaultPath: defaultFolder, properties: ["openFile"], filters: [{ name: "OCIO config", extensions: ["ocio"] }] },

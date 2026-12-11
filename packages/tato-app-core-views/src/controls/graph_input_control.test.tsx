@@ -21,7 +21,7 @@ const NO_PROJECT: ProjectAControlReaches = {
   watchPortViewer: () => () => undefined,
   listAudioCaptureDevices: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
   listVideoCaptureDevices: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
-  listColourSpacesInTheProject: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
+  listColorSpacesInTheProject: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
   watchProjectTransactions: () => () => undefined,
   watchListedStreams: () => () => undefined,
 };

@@ -63,7 +63,7 @@ export interface TatolabAppSharedState {
   projectArchiveDialog: ProjectArchiveDialog;
   /** The desktop's dialog for an image to show a project by. */
   projectCoverImageDialog: ProjectCoverImageDialog;
-  /** The desktop's dialog for an OpenColorIO setup file a project takes its colour from. */
+  /** The desktop's dialog for an OpenColorIO setup file a project takes its color from. */
   ocioFileDialog: OcioFileDialog;
   /** The projects opened before, remembered between launches. */
   recentProjectFolders: RecentProjectFolders;

@@ -220,10 +220,10 @@ describe("a view's connection to Studio, through the one bridge every view is se
     expect(await connection.listVideoCaptureDevices()).toEqual({ kind: "not_listed", because: "No runtime answers." });
   });
 
-  it("lists the colour spaces of the window's project as the runtime answered, a refusal in Studio's words for another folder", async () => {
+  it("lists the color spaces of the window's project as the runtime answered, a refusal in Studio's words for another folder", async () => {
     const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
-    expect(await connection.listColourSpacesInTheProject("/set")).toEqual({ kind: "listed", listing: STUDIO_OCIO_LISTING });
-    expect(await connection.listColourSpacesInTheProject("/elsewhere")).toEqual({ kind: "not_listed", because: "Tato Studio lists the colour spaces of this window's project only, not /elsewhere." });
+    expect(await connection.listColorSpacesInTheProject("/set")).toEqual({ kind: "listed", listing: STUDIO_OCIO_LISTING });
+    expect(await connection.listColorSpacesInTheProject("/elsewhere")).toEqual({ kind: "not_listed", because: "Tato Studio lists the color spaces of this window's project only, not /elsewhere." });
   });
 
   it("reads an asset's preview picture, a refusal in the runtime's words", async () => {

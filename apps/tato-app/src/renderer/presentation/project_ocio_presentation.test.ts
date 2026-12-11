@@ -16,21 +16,21 @@ describe("the project's OCIO config in Settings", () => {
   it("names a built-in config by its ocio:// name, as built into OpenColorIO, counting what it offers, with nothing to go back to", () => {
     expect(presentProjectOcio({ kind: "listed", listing: { ...LISTING, ocio: "ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6" } })).toEqual({
       ocioName: "ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6",
-      description: "Built into OpenColorIO, with 2 colour spaces, 1 display and 1 look.",
+      description: "Built into OpenColorIO, with 2 color spaces, 1 display and 1 look.",
       offersTheStudioConfig: false,
     });
   });
 
   it("names a config file by its path in the project, which the project may go back from", () => {
-    expect(presentProjectOcio({ kind: "listed", listing: { ...LISTING, ocio: "colour/studio.ocio", looks: [] } })).toEqual({
-      ocioName: "colour/studio.ocio",
-      description: "A config file in the project, with 2 colour spaces, 1 display and 0 looks.",
+    expect(presentProjectOcio({ kind: "listed", listing: { ...LISTING, ocio: "color/studio.ocio", looks: [] } })).toEqual({
+      ocioName: "color/studio.ocio",
+      description: "A config file in the project, with 2 color spaces, 1 display and 0 looks.",
       offersTheStudioConfig: true,
     });
   });
 
   it("offers going back to OCIO's ACES studio config from a config that does not list, and says it reads the config while it does", () => {
-    expect(presentProjectOcio({ kind: "not_listed", because: "the OCIO setup colour/broken.ocio does not open" })).toEqual({ ocioName: null, description: null, offersTheStudioConfig: true });
+    expect(presentProjectOcio({ kind: "not_listed", because: "the OCIO setup color/broken.ocio does not open" })).toEqual({ ocioName: null, description: null, offersTheStudioConfig: true });
     expect(presentProjectOcio({ kind: "reading" })).toEqual({ ocioName: null, description: "Reading the project's config…", offersTheStudioConfig: false });
   });
 

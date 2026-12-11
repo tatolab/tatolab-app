@@ -208,10 +208,10 @@ test("a studio window lists the Studio's own controls, named by this copy's vers
       {
         module: "studio",
         brought_by: "studio",
-        script: "ocio_colour_space_menu.ts",
+        script: "ocio_color_space_menu.ts",
         folder_version: "0.46.0",
         registration: { kind: "control", type: "string", control: "ocio_colour_space" },
-        script_serving: { kind: "served", script_url: "tatolab-app://app/core_node_ui/ocio_colour_space_menu.ts" },
+        script_serving: { kind: "served", script_url: "tatolab-app://app/core_node_ui/ocio_color_space_menu.ts" },
       },
       {
         module: "studio",

@@ -46,7 +46,7 @@ export type {
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
   ListColourSpacesToolResult,
-  ColourSpacesReading,
+  ColorSpacesReading,
   VideoCaptureDeviceOnTheWire,
   VideoCaptureDevicesReading,
   ProjectAssetListing,

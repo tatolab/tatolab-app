@@ -3,7 +3,7 @@ import { PictureCaption } from "@tatolab/tato-app-view-sdk/design_system/picture
 import type { PortViewerPictureDescription } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /**
- * What the Node visualizer says of a picture it shows, at its bottom-left corner: its colour space and bit depth, with what its port
+ * What the Node visualizer says of a picture it shows, at its bottom-left corner: its color space and bit depth, with what its port
  * states of its stream, and how the picture is shown when not as stored.
  */
 export function PictureCaptions({ picture, streamFactsWords = "" }: { picture: PortViewerPictureDescription; streamFactsWords?: string }) {

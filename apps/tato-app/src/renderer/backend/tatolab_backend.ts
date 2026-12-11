@@ -115,11 +115,11 @@ export interface TatolabBackend {
   setNodeTypeGroupInTheOpenProject(nodeType: string, group: string | null): Promise<void>;
   /** Hold the open project's time where it stands when `held`, or carry it on from where it stood when not, every node running and every edit applying all the while; resolving once each loaded stream of it is so and rejecting in the runtime's own words. Its streams' `time_held` arrives as the next status. */
   setOpenProjectTimeHeld(held: boolean): Promise<void>;
-  /** The colour spaces, displays, views and looks of the OpenColorIO setup this studio window's project takes its colour from, as the runtime's `list_colour_spaces` lists them; rejects in the runtime's own words, as for a setup that does not open. */
-  listColourSpacesOfTheOpenProject(): Promise<ListColourSpacesToolResult>;
+  /** The color spaces, displays, views and looks of the OpenColorIO setup this studio window's project takes its color from, as the runtime's `list_colour_spaces` lists them; rejects in the runtime's own words, as for a setup that does not open. */
+  listColorSpacesOfTheOpenProject(): Promise<ListColourSpacesToolResult>;
   /** Ask the person for an OpenColorIO setup file in the desktop's open dialog, opened at the window's project folder, answering it by its `/`-separated path inside the project; `null` when they cancel, rejecting in Studio's words for a file outside the project. */
   chooseOcioFileOfTheOpenProject(): Promise<string | null>;
-  /** The window's project taking its colour from the OpenColorIO setup `ocio` names, by the person editing, one edit Undo takes back; `null` takes OCIO's ACES studio setup again. Rejects in the runtime's own words. */
+  /** The window's project taking its color from the OpenColorIO setup `ocio` names, by the person editing, one edit Undo takes back; `null` takes OCIO's ACES studio setup again. Rejects in the runtime's own words. */
   setOcioOfTheOpenProject(ocio: string | null): Promise<void>;
   /** Check for a newer Tato Studio, downloading one that installs in place; how that goes arrives as the status's `app_update`. */
   checkForTatolabAppUpdates(): Promise<void>;

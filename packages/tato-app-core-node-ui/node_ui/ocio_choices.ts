@@ -2,8 +2,8 @@
 // from the setup as the runtime's `list_colour_spaces` lists it: each name of the kind the input takes,
 // and a held name the setup does not list, kept and marked as not in it, an alias among them, since a
 // node takes a setup's names, not its aliases. No entry sets the empty name: only some inputs take it,
-// such as Colour transform's `source`, which then reads the colour space the picture names, so an
-// input holding it shows None and goes back to it through its row's reset. Colour spaces are grouped
+// such as Color transform's `source`, which then reads the color space the picture names, so an
+// input holding it shows None and goes back to it through its row's reset. Color spaces are grouped
 // by the category OCIO sorts them under, its family, and views by the display they are onto.
 
 import type { ListColourSpacesToolResult } from "@tatolab/tato-app-view-sdk/studio_readings";
@@ -30,8 +30,8 @@ function ocioChoicesOf(listing: ListingForTheMenu<ListColourSpacesToolResult>, h
   return choices;
 }
 
-/** The colour spaces of `listing`, each under its category, those of none ungrouped. */
-export function colourSpacesOffered(listing: ListColourSpacesToolResult): OcioNameOffered[] {
+/** The color spaces of `listing`, each under its category, those of none ungrouped. */
+export function colorSpacesOffered(listing: ListColourSpacesToolResult): OcioNameOffered[] {
   return listing.colour_spaces.map(({ name, category }) => ({ name, ...(category === "" ? {} : { group: category }) }));
 }
 
@@ -54,7 +54,7 @@ export function looksOffered(listing: ListColourSpacesToolResult): OcioNameOffer
 export function ocioMenuKind(offered: (listing: ListColourSpacesToolResult) => OcioNameOffered[]): ListingMenuKind<ListColourSpacesToolResult> {
   return {
     refusalLead: OCIO_REFUSAL_LEAD,
-    watchTheListing: (studio, listener) => studio.watchColourSpaces((reading) => listener(listingForTheMenuOf(reading))),
+    watchTheListing: (studio, listener) => studio.watchColorSpaces((reading) => listener(listingForTheMenuOf(reading))),
     choicesOf: (listing, held) => ocioChoicesOf(listing, held, offered),
   };
 }

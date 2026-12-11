@@ -153,7 +153,7 @@ function ComparedInputPicture({
         pictureAspect = drawnAspect;
         canvas.style.setProperty("--port-preview-picture-aspect", drawnAspect);
       }
-      // A port's pictures keep one colour space frame after frame, so what is said of them changes only when that does.
+      // A port's pictures keep one color space frame after frame, so what is said of them changes only when that does.
       const shownKey = isDrawn ? JSON.stringify(picture.picture) : "";
       if (shownKey !== describedKey) {
         describedKey = shownKey;

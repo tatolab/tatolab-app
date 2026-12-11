@@ -10,7 +10,7 @@
 // of `transact` a scenario replays are from a contract 6 `tatolabd` built from streamlib at 3e5a4cc. The
 // machine's audio capture devices, a virtual microphone and the monitor of PipeWire's dummy output, are
 // from a contract 5 runtime listing PipeWire's virtual devices, and the cameras from a Linux machine's
-// runtime listing them over V4L2. OCIO's ACES studio setup's colour spaces, displays, views and looks are
+// runtime listing them over V4L2. OCIO's ACES studio setup's color spaces, displays, views and looks are
 // from a contract 6 `tatolabd` built from streamlib at a86c7c7 under a test root, listing them for a
 // project naming no setup. The mock holds no node type, graph or refusal of its own for this work, but
 // for one warning on a link, one node with bundle pins and a value input a link feeds, which no
@@ -29,7 +29,7 @@ import transactRefusalForASweepIntoAFloat from "./recordings/every-pin-kind-tran
 import pulseStageGraphResultOfMain from "./recordings/pulse-stage-graph-result-of-main.json?raw";
 import pipewireMachineListAudioCaptureDevicesResult from "./recordings/pipewire-machine-list-audio-capture-devices-result.json?raw";
 import v4l2MachineListVideoCaptureDevicesResult from "./recordings/v4l2-machine-list-video-capture-devices-result.json?raw";
-import studioSetupListColourSpacesResult from "./recordings/studio-setup-list-colour-spaces-result.json?raw";
+import studioSetupListColorSpacesResult from "./recordings/studio-setup-list-colour-spaces-result.json?raw";
 import { projectActionRefusalOfTheContract } from "../src/main/project_transactions_on_the_wire";
 import { controlContractRefusalOf, describeTheContractIssues, readControlContractValue } from "../src/main/tatolab_runtime_control_operation_call";
 import { isAJsonValue } from "../src/main/json_on_the_wire";
@@ -210,9 +210,9 @@ export const MOCK_RECORDED_VIDEO_CAPTURE_DEVICES: ListVideoCaptureDevicesToolRes
 );
 
 /** What the runtime's `list_colour_spaces` answered for a project naming no OpenColorIO setup, which takes OCIO's ACES studio setup. */
-export const MOCK_RECORDED_STUDIO_SETUP_COLOUR_SPACES: ListColourSpacesToolResult = recordedResultOfTheContractType(
+export const MOCK_RECORDED_STUDIO_SETUP_COLOR_SPACES: ListColourSpacesToolResult = recordedResultOfTheContractType(
   "studio-setup-list-colour-spaces-result",
-  studioSetupListColourSpacesResult,
+  studioSetupListColorSpacesResult,
   "ListColourSpacesToolResult",
 );
 

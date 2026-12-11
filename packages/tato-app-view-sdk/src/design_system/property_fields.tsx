@@ -406,7 +406,7 @@ export function PropertyChoiceField({
 export interface PropertyChoice {
   /** The value, in words. */
   words: string;
-  /** The pin type it is, when it is one, whose socket colour marks it. */
+  /** The pin type it is, when it is one, whose socket color marks it. */
   pinType?: PinType;
   /** What its tooltip says of it. */
   tooltip?: string;

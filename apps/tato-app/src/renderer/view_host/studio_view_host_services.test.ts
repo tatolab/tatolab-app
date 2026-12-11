@@ -3,7 +3,7 @@ import type { OpenProjectReading, ProjectAssetsImported } from "../../shared/tat
 import {
   changeTheOpenProjectForAView,
   importAssetsIntoTheOpenProjectForAView,
-  listTheColourSpacesOfTheOpenProjectForAView,
+  listTheColorSpacesOfTheOpenProjectForAView,
   readAnAssetPreviewOfTheOpenProjectForAView,
   recoverTheOpenProjectsStreamsForAView,
 } from "./studio_view_host_services";
@@ -141,7 +141,7 @@ test("a view reads an asset's preview picture of the window's open project, a re
   expect(readsAsked).toBe(2);
 });
 
-test("a view lists the colour spaces of the window's open project, a rejection in the runtime's own words, and any other folder refused with nothing asked", async () => {
+test("a view lists the color spaces of the window's open project, a rejection in the runtime's own words, and any other folder refused with nothing asked", async () => {
   const listing = { ocio: "ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6", default_display: "sRGB - Display", default_view: "Un-tone-mapped", colour_spaces: [], displays: [], looks: [] };
   let listingsAsked = 0;
   const listAnswering = (answer: () => Promise<typeof listing>) => () => {
@@ -149,14 +149,14 @@ test("a view lists the colour spaces of the window's open project, a rejection i
     return answer();
   };
 
-  expect(await listTheColourSpacesOfTheOpenProjectForAView("/projects/gallery-wall", () => GALLERY_WALL_OPEN, listAnswering(async () => listing))).toEqual({ kind: "listed", listing });
-  expect(await listTheColourSpacesOfTheOpenProjectForAView("/projects/gallery-wall", () => GALLERY_WALL_OPEN, listAnswering(() => Promise.reject("list_colour_spaces failed: the OCIO setup does not open")))).toEqual({
+  expect(await listTheColorSpacesOfTheOpenProjectForAView("/projects/gallery-wall", () => GALLERY_WALL_OPEN, listAnswering(async () => listing))).toEqual({ kind: "listed", listing });
+  expect(await listTheColorSpacesOfTheOpenProjectForAView("/projects/gallery-wall", () => GALLERY_WALL_OPEN, listAnswering(() => Promise.reject("list_colour_spaces failed: the OCIO setup does not open")))).toEqual({
     kind: "not_listed",
     because: "list_colour_spaces failed: the OCIO setup does not open",
   });
-  expect(await listTheColourSpacesOfTheOpenProjectForAView("/projects/elsewhere", () => GALLERY_WALL_OPEN, listAnswering(async () => listing))).toEqual({
+  expect(await listTheColorSpacesOfTheOpenProjectForAView("/projects/elsewhere", () => GALLERY_WALL_OPEN, listAnswering(async () => listing))).toEqual({
     kind: "not_listed",
-    because: "Tato Studio lists the colour spaces of this window's project only, not /projects/elsewhere.",
+    because: "Tato Studio lists the color spaces of this window's project only, not /projects/elsewhere.",
   });
   expect(listingsAsked).toBe(2);
 });

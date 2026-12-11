@@ -1,7 +1,7 @@
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
 import type { ProjectLogReadings } from "./project_log_readings";
 import type { ProjectListingReadingsWhileWatched } from "./project_listing_readings_while_watched";
-import type { AssetPreviewPicture, AssetPreviewReading, AudioCaptureDevicesReading, ColourSpacesReading, ListColourSpacesToolResult, PackageCatalogReading, ProjectAssetListing, VideoCaptureDevicesReading } from "../../shared/tatolab_backend_contract";
+import type { AssetPreviewPicture, AssetPreviewReading, AudioCaptureDevicesReading, ColorSpacesReading, ListColourSpacesToolResult, PackageCatalogReading, ProjectAssetListing, VideoCaptureDevicesReading } from "../../shared/tatolab_backend_contract";
 import type { ProjectTransactionsReadings } from "./project_transactions_readings";
 import type { PythonLanguageServerConnections } from "./python_language_server_connections";
 import type { PortViewerConnections } from "./port_viewer_connections";
@@ -35,7 +35,7 @@ export interface StudioWindowValuesServedToViews {
 
 /** What the host reads and writes of the open project and its imports for its views: their files through the backend, their logs, node types, assets and history, their language servers, and the port viewers of their running nodes. */
 export interface StudioViewHostProjectServices {
-  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColourSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject">;
+  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject">;
   projectLogReadings: ProjectLogReadings;
   projectNodeTypesDescribedReadings: ProjectNodeTypesDescribedReadings;
   projectAssetReadings: ProjectListingReadingsWhileWatched<ProjectAssetListing>;
@@ -146,15 +146,15 @@ export function readAnAssetPreviewOfTheOpenProjectForAView(projectFolder: string
   );
 }
 
-/** The colour spaces of the OpenColorIO setup of the window's project, when `projectFolder` names it, as `listThem` reads them; refused for any other folder, or in the runtime's own words. */
-export function listTheColourSpacesOfTheOpenProjectForAView(projectFolder: string, readTheOpenProject: () => OpenProjectReading, listThem: () => Promise<ListColourSpacesToolResult>): Promise<ColourSpacesReading> {
+/** The color spaces of the OpenColorIO setup of the window's project, when `projectFolder` names it, as `listThem` reads them; refused for any other folder, or in the runtime's own words. */
+export function listTheColorSpacesOfTheOpenProjectForAView(projectFolder: string, readTheOpenProject: () => OpenProjectReading, listThem: () => Promise<ListColourSpacesToolResult>): Promise<ColorSpacesReading> {
   const openProject = readTheOpenProject();
   if (openProject.kind !== "read" || openProject.open_project.project.folder !== projectFolder) {
-    return Promise.resolve({ kind: "not_listed", because: `Tato Studio lists the colour spaces of this window's project only, not ${projectFolder}.` });
+    return Promise.resolve({ kind: "not_listed", because: `Tato Studio lists the color spaces of this window's project only, not ${projectFolder}.` });
   }
   return listThem().then(
-    (listing): ColourSpacesReading => ({ kind: "listed", listing }),
-    (rejection: unknown): ColourSpacesReading => ({ kind: "not_listed", because: describeBackendRejection(rejection) }),
+    (listing): ColorSpacesReading => ({ kind: "listed", listing }),
+    (rejection: unknown): ColorSpacesReading => ({ kind: "not_listed", because: describeBackendRejection(rejection) }),
   );
 }
 
@@ -255,7 +255,7 @@ export function studioViewHostServicesOf(
         (listing): VideoCaptureDevicesReading => ({ kind: "listed", listing }),
         (rejection: unknown): VideoCaptureDevicesReading => ({ kind: "not_listed", because: describeBackendRejection(rejection) }),
       ),
-    listColourSpacesInTheProject: (projectFolder) => listTheColourSpacesOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, () => backend.listColourSpacesOfTheOpenProject()),
+    listColorSpacesInTheProject: (projectFolder) => listTheColorSpacesOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, () => backend.listColorSpacesOfTheOpenProject()),
     setNodeTypeGroupInTheProject: (projectFolder, nodeType, group) =>
       changeTheOpenProjectForAView(projectFolder, nodeTypeGroupChangeSources, () => backend.setNodeTypeGroupInTheOpenProject(nodeType, group)),
     recoverTheProjectsStreams: (projectFolder) => recoverTheOpenProjectsStreamsForAView(projectFolder, { readTheOpenProject: sources.openProject.readLatest, backend }),

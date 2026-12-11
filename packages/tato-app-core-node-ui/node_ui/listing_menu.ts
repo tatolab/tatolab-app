@@ -2,7 +2,7 @@
 // system's menu of what the listing offers, each by its words, under its group where it has one.
 // Choosing an entry other than the one held is one `change` carrying the value it sets; a menu has no
 // move to show live, so it fires no `input`. A refused listing is said under the menu. Each kind of
-// menu, such as the camera menu or the colour space menu, says how it watches its listing and what
+// menu, such as the camera menu or the color space menu, says how it watches its listing and what
 // entries the listing makes for the value held.
 // The menu is the design system's React part, which the Studio supplies by name. It is drawn from a
 // root in the control's own children, which its shadow root shows through a slot so the design

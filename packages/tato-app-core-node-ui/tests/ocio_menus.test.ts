@@ -1,8 +1,8 @@
 import type { ControlledPin, InputControlElementClass, NodeUiElementHost } from "@tatolab/tato-app-view-sdk/node_ui";
-import type { ColourSpacesReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ColorSpacesReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import type { ListingMenu } from "../node_ui/listing_menu.ts";
-import OcioColourSpaceMenu from "../node_ui/ocio_colour_space_menu.ts";
+import OcioColorSpaceMenu from "../node_ui/ocio_color_space_menu.ts";
 import OcioDisplayMenu from "../node_ui/ocio_display_menu.ts";
 import OcioLookMenu from "../node_ui/ocio_look_menu.ts";
 import OcioViewMenu from "../node_ui/ocio_view_menu.ts";
@@ -10,13 +10,13 @@ import { eventsFiredBy, NO_STUDIO_CALLS } from "./control_test_support.ts";
 
 vi.mock("@tatolab/tato-app-view-sdk/node_ui/input_control.css", () => ({ default: new CSSStyleSheet() }));
 
-customElements.define("tato-studio-ocio_colour_space_menu-test", OcioColourSpaceMenu);
+customElements.define("tato-studio-ocio_color_space_menu-test", OcioColorSpaceMenu);
 customElements.define("tato-studio-ocio_display_menu-test", OcioDisplayMenu);
 customElements.define("tato-studio-ocio_view_menu-test", OcioViewMenu);
 customElements.define("tato-studio-ocio_look_menu-test", OcioLookMenu);
 
 /** A few names of OCIO's ACES studio setup, as the runtime's `list_colour_spaces` answers them. */
-const STUDIO_SETUP: ColourSpacesReading = {
+const STUDIO_SETUP: ColorSpacesReading = {
   kind: "listed",
   listing: {
     ocio: "ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6",
@@ -36,17 +36,17 @@ const STUDIO_SETUP: ColourSpacesReading = {
   },
 };
 
-/** A Studio that hands each watch of the project's colour spaces to `tell`, and counts the watches still open. */
+/** A Studio that hands each watch of the project's color spaces to `tell`, and counts the watches still open. */
 function studioListingTheSetup() {
-  const listeners = new Set<(reading: ColourSpacesReading) => void>();
+  const listeners = new Set<(reading: ColorSpacesReading) => void>();
   const studio: NodeUiElementHost = {
     ...NO_STUDIO_CALLS,
-    watchColourSpaces: (listener) => {
+    watchColorSpaces: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
   };
-  const tell = (reading: ColourSpacesReading) => {
+  const tell = (reading: ColorSpacesReading) => {
     for (const listener of listeners) listener(reading);
   };
   return { studio, tell, watchesOpen: () => listeners.size };
@@ -86,7 +86,7 @@ async function openedGroupsOf(control: HTMLElement, label: string): Promise<[str
   return [["", ungrouped], ...groups.map((group): [string, string[]] => [group.firstElementChild?.textContent ?? "", [...group.querySelectorAll("[role=menuitem]")].map((entry) => entry.textContent ?? "")])];
 }
 
-/** Chooses the entry of `words` in the open menu, under the group labelled `group` when given. */
+/** Chooses the entry of `words` in the open menu, under the group labeled `group` when given. */
 function choose(words: string, group?: string): void {
   const within = group === undefined ? document : [...document.querySelectorAll("[role=group]")].find((candidate) => candidate.firstElementChild?.textContent === group);
   const entry = [...(within ?? document).querySelectorAll<HTMLElement>("[role=menuitem]")].find((candidate) => candidate.textContent === words);
@@ -100,15 +100,15 @@ afterEach(() => {
 
 describe("the OCIO menus", () => {
   it("are classes the Studio defines for a String input", () => {
-    expectTypeOf(OcioColourSpaceMenu).toExtend<InputControlElementClass<"string">>();
+    expectTypeOf(OcioColorSpaceMenu).toExtend<InputControlElementClass<"string">>();
     expectTypeOf(OcioDisplayMenu).toExtend<InputControlElementClass<"string">>();
     expectTypeOf(OcioViewMenu).toExtend<InputControlElementClass<"string">>();
     expectTypeOf(OcioLookMenu).toExtend<InputControlElementClass<"string">>();
   });
 
-  it("offer the setup's colour spaces grouped by family, none setting the empty name, and fire one change carrying the name chosen", async () => {
+  it("offer the setup's color spaces grouped by family, none setting the empty name, and fire one change carrying the name chosen", async () => {
     const { studio, tell } = studioListingTheSetup();
-    const control = mountedMenu(new OcioColourSpaceMenu(), studio, "destination", "ocio_colour_space", "ACEScg");
+    const control = mountedMenu(new OcioColorSpaceMenu(), studio, "destination", "ocio_colour_space", "ACEScg");
     tell(STUDIO_SETUP);
     const fired = eventsFiredBy(control);
     expect(await openedGroupsOf(control, "destination")).toEqual([
@@ -121,9 +121,9 @@ describe("the OCIO menus", () => {
     expect(fired).toEqual([{ name: "change", value: "Raw" }]);
   });
 
-  it("show None for an input holding the empty name, as a Colour transform's source reading the picture's own colour space does", async () => {
+  it("show None for an input holding the empty name, as a Color transform's source reading the picture's own color space does", async () => {
     const { studio, tell } = studioListingTheSetup();
-    const control = mountedMenu(new OcioColourSpaceMenu(), studio, "source", "ocio_colour_space", "");
+    const control = mountedMenu(new OcioColorSpaceMenu(), studio, "source", "ocio_colour_space", "");
     tell(STUDIO_SETUP);
     await vi.waitFor(async () => expect((await triggerOf(control, "source")).textContent).toBe("None"));
     expect((await openedGroupsOf(control, "source"))[0]).toEqual(["", ["None", "sRGB Encoded Rec.709 (sRGB)"]]);
@@ -131,8 +131,8 @@ describe("the OCIO menus", () => {
 
   it("keep a held name the setup does not list, an alias among them, marked as not in it, since a node takes the setup's names alone", async () => {
     const { studio, tell } = studioListingTheSetup();
-    const byAlias = mountedMenu(new OcioColourSpaceMenu(), studio, "source", "ocio_colour_space", "acescg");
-    const unknown = mountedMenu(new OcioColourSpaceMenu(), studio, "destination", "ocio_colour_space", "Gone Space");
+    const byAlias = mountedMenu(new OcioColorSpaceMenu(), studio, "source", "ocio_colour_space", "acescg");
+    const unknown = mountedMenu(new OcioColorSpaceMenu(), studio, "destination", "ocio_colour_space", "Gone Space");
     await vi.waitFor(async () => expect((await triggerOf(unknown, "destination")).textContent).toBe("Gone Space"));
     tell(STUDIO_SETUP);
     await vi.waitFor(async () => expect((await triggerOf(byAlias, "source")).textContent).toBe("acescg (not in the config)"));
@@ -166,10 +166,10 @@ describe("the OCIO menus", () => {
     const { studio, tell, watchesOpen } = studioListingTheSetup();
     const control = mountedMenu(new OcioLookMenu(), studio, "look", "ocio_look", "");
     expect(watchesOpen()).toBe(1);
-    tell({ kind: "not_listed", because: "the setup at colour/broken.ocio does not open" });
+    tell({ kind: "not_listed", because: "the setup at color/broken.ocio does not open" });
     await vi.waitFor(() => expect(control.textContent).toContain("The project's OCIO config wasn't listed:"));
     expect(control.hasAttribute("data-fills-the-pill")).toBe(false);
-    expect(control.textContent).toContain("colour/broken.ocio does not open");
+    expect(control.textContent).toContain("color/broken.ocio does not open");
     control.remove();
     expect(watchesOpen()).toBe(0);
   });
