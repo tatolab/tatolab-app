@@ -18,5 +18,5 @@ export const OPEN_VIEWER_RESULT_ON_LINUX = {
 };
 
 /** `OPEN_VIEWER_RESULT_ON_LINUX` as the app reads it. */
-export const LINUX_VIEWER: OpenedRuntimeViewer = OPEN_VIEWER_RESULT_ON_LINUX;
+export const LINUX_VIEWER: OpenedRuntimeViewer = { ...OPEN_VIEWER_RESULT_ON_LINUX, display_view: null };
 

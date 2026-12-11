@@ -1,14 +1,22 @@
-import { pictureDescriptionWords, pictureShownThroughWords } from "@tatolab/tato-app-view-sdk";
+import { pictureCaptionWords, type PortPictureThroughTheDisplayView } from "@tatolab/tato-app-view-sdk";
 import { PictureCaption } from "@tatolab/tato-app-view-sdk/design_system/picture_caption";
 import type { PortViewerPictureDescription } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /**
  * What the Node visualizer says of a picture it shows, at its bottom-left corner: its color space and bit depth, with what its port
- * states of its stream, and how the picture is shown when not as stored.
+ * states of its stream, and how the picture is shown when not as stored. A picture drawn through the display view says what the
+ * port carries, and the display and view it is shown through; one the runtime would not show through it says so, in its words.
  */
-export function PictureCaptions({ picture, streamFactsWords = "" }: { picture: PortViewerPictureDescription; streamFactsWords?: string }) {
-  const pictureWords = pictureDescriptionWords(picture);
-  const shownThrough = pictureShownThroughWords(picture);
+export function PictureCaptions({
+  picture,
+  throughTheDisplayView = null,
+  streamFactsWords = "",
+}: {
+  picture: PortViewerPictureDescription;
+  throughTheDisplayView?: PortPictureThroughTheDisplayView | null;
+  streamFactsWords?: string;
+}) {
+  const { pictureWords, shownThrough } = pictureCaptionWords(picture, throughTheDisplayView);
   return (
     <div
       className="pointer-events-none absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-1rem)] flex-col items-start gap-0.5"

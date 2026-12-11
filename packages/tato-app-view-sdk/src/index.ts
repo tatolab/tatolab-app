@@ -7,3 +7,4 @@ export * from "./view_settings.js";
 export * from "./view_wire_messages.js";
 export * from "./tato_app_view_connection.js";
 export * from "./port_viewer_pictures.js";
+export * from "./port_pictures_through_the_display_view.js";

@@ -1,7 +1,7 @@
 import path from "node:path";
-import { projectTransactionAuthorSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
-import { Effect, Schema, type ManagedRuntime } from "effect";
-import type { JsonValue, OpenProjectReading, PoppedOutView, PortViewerTarget, ProjectTransactionAuthor } from "../shared/tatolab_backend_contract.js";
+import { portViewerTargetThroughADisplayViewSchema, projectTransactionAuthorSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
+import { Data, Effect, Schema, type ManagedRuntime } from "effect";
+import type { JsonValue, OpenProjectReading, PoppedOutView, ProjectTransactionAuthor } from "../shared/tatolab_backend_contract.js";
 import { isAJsonObject, isAJsonValue } from "./json_on_the_wire.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import type { TatolabAppSharedState } from "./tatolab_app_shared_state.js";
@@ -13,6 +13,7 @@ import { chooseOcioFileOfTheProject } from "./project_ocio_file.js";
 import { aStreamOfTheProjectIsLoaded, loadedStreamsWhoseTimeIsNot } from "../shared/project_as_listed.js";
 import { ListedStreams, PersonEditingInStudio, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
 import { CommandRefused, windowCommand } from "./window_command.js";
+import { fromResult } from "./result_as_effect.js";
 import { type TatolabCommandFromWindow, NO_PROJECT_IN_THE_PROJECTS_WINDOW_REFUSAL, studioWindowTheCommandCameFrom, oneTextArgumentFrom, type TatolabWindowCommandHandlers, commandAnswerFrom, commandAnswerOfNothingFrom } from "./tatolab_command_answers.js";
 
 /** The asking window's project's folder handed to `ofTheFolder`; refused in the Projects window. */
@@ -146,18 +147,8 @@ function sendToPythonLanguageServerArgumentsFrom(commandArguments: unknown): Res
   return succeeded({ session, message });
 }
 
-/** `open_port_viewer`'s arguments as the window sends them, or why they are not. */
-function openPortViewerArgumentsFrom(commandArguments: unknown): Result<PortViewerTarget, string> {
-  if (
-    !isAJsonObject(commandArguments) ||
-    typeof commandArguments["stream"] !== "string" ||
-    typeof commandArguments["node_id"] !== "string" ||
-    typeof commandArguments["port"] !== "string"
-  ) {
-    return failedWith("open_port_viewer needs `stream`, a stream's id, `node_id`, a node's id as the graph lists it, and `port`, one of its output ports");
-  }
-  return succeeded({ stream: commandArguments["stream"], node_id: commandArguments["node_id"], port: commandArguments["port"] });
-}
+/** The port viewer the window asked for did not open, in the runtime's or the viewer addon's words. */
+class PortViewerNotOpened extends Data.TaggedError("PortViewerNotOpened")<{ readonly words: string }> {}
 
 type OpenProjectCommandName =
   | "pop_out_view"
@@ -274,13 +265,15 @@ export function openProjectCommandHandlersOf(
       sharedState.pythonLanguageServers.stopALanguageServer(session.value);
       return { ok: true, value: null };
     },
-    open_port_viewer: async (commandArguments, commandFromWindow) => {
-      const target = openPortViewerArgumentsFrom(commandArguments);
-      if (!target.ok) return { ok: false, refusal: target.failure };
-      const windowShowingPortViewers = sharedState.appWindows.windowShowingPortViewersWithContents(commandFromWindow.windowContentsId);
-      if (windowShowingPortViewers === null) return { ok: false, refusal: "Only a studio window or a popped-out view shows a port." };
-      return commandAnswerFrom(await sharedState.runtimePortViewers.openAPortViewer(target.value, windowShowingPortViewers));
-    },
+    open_port_viewer: windowCommand(studioRuntime, "open_port_viewer", portViewerTargetThroughADisplayViewSchema, (target, commandFromWindow) =>
+      Effect.suspend((): Effect.Effect<{ port_viewer: string }, CommandRefused | PortViewerNotOpened> => {
+        const windowShowingPortViewers = sharedState.appWindows.windowShowingPortViewersWithContents(commandFromWindow.windowContentsId);
+        if (windowShowingPortViewers === null) return Effect.fail(new CommandRefused({ words: "Only a studio window or a popped-out view shows a port." }));
+        return Effect.promise(() => sharedState.runtimePortViewers.openAPortViewer(target, windowShowingPortViewers)).pipe(
+          Effect.flatMap((opened) => fromResult(opened, (words) => new PortViewerNotOpened({ words }))),
+        );
+      }),
+    ),
     close_port_viewer: async (commandArguments, commandFromWindow) => {
       const portViewer = oneTextArgumentFrom("close_port_viewer", commandArguments, "port_viewer", "a port viewer the window opened");
       if (!portViewer.ok) return { ok: false, refusal: portViewer.failure };

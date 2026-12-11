@@ -69,7 +69,7 @@ test("a_frame_that_crossed_as_cpu_readable_memory_has_no_shared_texture_import",
 });
 
 test("a_float_linear_rec709_picture_is_shown_through_the_srgb_display_encoding_and_its_texture_says_it_holds_linear_light", () => {
-  expect(portViewerPictureDescriptionOf(FLOAT_LINEAR_REC709_FRAME)).toEqual({
+  expect(portViewerPictureDescriptionOf(FLOAT_LINEAR_REC709_FRAME, null)).toEqual({
     color_space: { names: "a_color_space", name: "Linear Rec.709 (sRGB)", encoding: "scene-linear" },
     holds_8_bit_channels: false,
     shown_through: "srgb_display_encoding",
@@ -82,16 +82,30 @@ test("every_other_picture_is_shown_as_stored_and_its_texture_names_no_color_spac
   const acesCgFloat: RuntimeViewerImageFrame = { ...FLOAT_LINEAR_REC709_FRAME, colorSpaceId: 13, colorSpaceName: "ACEScg" };
   const linearRec709In8Bits: RuntimeViewerImageFrame = { ...FLOAT_LINEAR_REC709_FRAME, formatWireName: "rgba8_unorm", electronPixelFormat: "rgba", holds8BitChannels: true };
   const oneFloatChannelNamedLinearRec709: RuntimeViewerImageFrame = { ...FLOAT_LINEAR_REC709_FRAME, formatWireName: "r16_float", electronPixelFormat: null, dmaBufPlanes: null, cpuReadBytes: Buffer.alloc(8) };
-  expect(portViewerPictureDescriptionOf(oneFloatChannelNamedLinearRec709).shown_through).toBe("stored_values");
+  expect(portViewerPictureDescriptionOf(oneFloatChannelNamedLinearRec709, null).shown_through).toBe("stored_values");
   for (const frame of [LINUX_DMA_BUF_FRAME, acesCgFloat, linearRec709In8Bits]) {
-    expect(portViewerPictureDescriptionOf(frame).shown_through).toBe("stored_values");
+    expect(portViewerPictureDescriptionOf(frame, null).shown_through).toBe("stored_values");
     const sharedTextureImport = sharedTextureImportOfARuntimeViewerFrame(frame, 0);
     expect(sharedTextureImport.ok && "colorSpace" in sharedTextureImport.value).toBe(false);
   }
 });
 
+test("a_picture_a_viewer_reads_through_a_display_view_is_shown_as_the_view_drew_it_where_it_names_the_color_space_the_view_writes", () => {
+  const sdrView = { display: "sRGB - Display", view: "ACES 2.0 - SDR 100 nits (Rec.709)", color_space: "sRGB - Display" };
+  const drawnThroughTheView: RuntimeViewerImageFrame = { ...LINUX_DMA_BUF_FRAME, formatWireName: "rgba8_unorm", electronPixelFormat: "rgba", colorSpaceId: 2, colorSpaceName: "sRGB - Display", colorSpaceEncoding: "sdr-video", holds8BitChannels: true };
+  expect(portViewerPictureDescriptionOf(drawnThroughTheView, sdrView)).toEqual({
+    color_space: { names: "a_color_space", name: "sRGB - Display", encoding: "sdr-video" },
+    holds_8_bit_channels: true,
+    shown_through: "display_view",
+  });
+  expect(portViewerPictureDescriptionOf(drawnThroughTheView, null).shown_through).toBe("stored_values");
+  const handedOnUnchanged: RuntimeViewerImageFrame = { ...drawnThroughTheView, colorSpaceId: 0, colorSpaceName: null, colorSpaceEncoding: null };
+  expect(portViewerPictureDescriptionOf(handedOnUnchanged, sdrView).shown_through).toBe("stored_values");
+  expect(portViewerPictureDescriptionOf({ ...drawnThroughTheView, colorSpaceName: "Rec.2100-PQ - Display", colorSpaceEncoding: "hdr-video" }, sdrView).shown_through).toBe("stored_values");
+});
+
 test("a_picture_names_its_color_space_an_id_this_studio_lacks_or_none", () => {
-  expect(portViewerPictureDescriptionOf(LINUX_DMA_BUF_FRAME).color_space).toEqual({ names: "no_color_space" });
-  expect(portViewerPictureDescriptionOf({ ...LINUX_DMA_BUF_FRAME, colorSpaceId: 900 }).color_space).toEqual({ names: "an_unknown_color_space", id: 900 });
-  expect(portViewerPictureDescriptionOf({ ...LINUX_DMA_BUF_FRAME, holds8BitChannels: null }).holds_8_bit_channels).toBeNull();
+  expect(portViewerPictureDescriptionOf(LINUX_DMA_BUF_FRAME, null).color_space).toEqual({ names: "no_color_space" });
+  expect(portViewerPictureDescriptionOf({ ...LINUX_DMA_BUF_FRAME, colorSpaceId: 900 }, null).color_space).toEqual({ names: "an_unknown_color_space", id: 900 });
+  expect(portViewerPictureDescriptionOf({ ...LINUX_DMA_BUF_FRAME, holds8BitChannels: null }, null).holds_8_bit_channels).toBeNull();
 });

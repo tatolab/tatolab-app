@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect";
 import type { MessageFromTheView, ModulesAndMarketplaceSection, ProjectAssetPick, ViewAsk, ViewOpeningTarget, ViewWatchedSubject } from "../view_wire_messages.js";
 import { contractValue } from "./contract_value.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
-import { jsonValueSchema, portViewerTargetSchema, projectStreamsRecoverySchema, projectTransactionAuthorSchema, streamTabAddressSchema, studioSelectionSchema } from "./studio_reading_schemas.js";
+import { jsonValueSchema, portViewerTargetSchema, portViewerTargetThroughADisplayViewSchema, projectStreamsRecoverySchema, projectTransactionAuthorSchema, streamTabAddressSchema, studioSelectionSchema } from "./studio_reading_schemas.js";
 
 const watchOrAskIdSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
@@ -35,7 +35,7 @@ export const viewWatchedSubjectSchema = schemaOfThePublicType<ViewWatchedSubject
     Schema.Struct({ kind: Schema.Literal("project_transactions"), project_folder: Schema.String }),
     subjectOfKind("studio_views"),
     subjectOfKind("node_ui_elements"),
-    Schema.Struct({ kind: Schema.Literal("port_viewer"), target: portViewerTargetSchema }),
+    Schema.Struct({ kind: Schema.Literal("port_viewer"), target: portViewerTargetThroughADisplayViewSchema }),
     Schema.Struct({ kind: Schema.Literal("input"), input: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("python_language_server"), project_folder: Schema.String }),
     subjectOfKind("settings"),

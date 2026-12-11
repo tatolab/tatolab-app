@@ -6,6 +6,7 @@
 
 import type { PortViewerPictureDescription } from "../shared/tatolab_backend_contract.js";
 import { failedWith, succeeded, type Result } from "./result.js";
+import type { DisplayViewOfARuntimeViewer } from "./runtime_viewer_control_connection.js";
 
 /** One plane of a DMA-BUF frame, its fd valid until the frame is released. */
 export interface RuntimeViewerDmaBufPlane {
@@ -142,15 +143,21 @@ function isShownThroughTheSrgbDisplayEncoding(imageFrame: RuntimeViewerImageFram
   return FLOAT_COLOR_FORMAT_WIRE_NAMES.has(imageFrame.formatWireName) && imageFrame.colorSpaceName === COLOR_SPACE_SHOWN_THROUGH_THE_SRGB_DISPLAY_ENCODING;
 }
 
-/** What the runtime states of `imageFrame`'s color, and how the window shows it: a four-channel float picture in Linear Rec.709 (sRGB) through the sRGB display encoding, every other as stored. */
-export function portViewerPictureDescriptionOf(imageFrame: RuntimeViewerImageFrame): PortViewerPictureDescription {
+/** How the window shows `imageFrame`, read through `displayView` or as written: as the view drew it where it names the color space the view writes; a four-channel float picture in Linear Rec.709 (sRGB) through the sRGB display encoding; every other as stored. */
+function shownThroughOf(imageFrame: RuntimeViewerImageFrame, displayView: DisplayViewOfARuntimeViewer | null): PortViewerPictureDescription["shown_through"] {
+  if (displayView !== null && imageFrame.colorSpaceName === displayView.color_space) return "display_view";
+  return isShownThroughTheSrgbDisplayEncoding(imageFrame) ? "srgb_display_encoding" : "stored_values";
+}
+
+/** What the runtime states of `imageFrame`'s color, and how the window shows it, for a viewer reading through `displayView`, or as written where it is `null`. */
+export function portViewerPictureDescriptionOf(imageFrame: RuntimeViewerImageFrame, displayView: DisplayViewOfARuntimeViewer | null): PortViewerPictureDescription {
   const colorSpace: PortViewerPictureDescription["color_space"] =
     imageFrame.colorSpaceName !== null
       ? { names: "a_color_space", name: imageFrame.colorSpaceName, encoding: imageFrame.colorSpaceEncoding }
       : imageFrame.colorSpaceId === 0
         ? { names: "no_color_space" }
         : { names: "an_unknown_color_space", id: imageFrame.colorSpaceId };
-  return { color_space: colorSpace, holds_8_bit_channels: imageFrame.holds8BitChannels, shown_through: isShownThroughTheSrgbDisplayEncoding(imageFrame) ? "srgb_display_encoding" : "stored_values" };
+  return { color_space: colorSpace, holds_8_bit_channels: imageFrame.holds8BitChannels, shown_through: shownThroughOf(imageFrame, displayView) };
 }
 
 /** The shared-texture import of `imageFrame` stamped `timestampNs`, or why it has none: a format Electron cannot import, or memory that crossed only as CPU-readable bytes. */

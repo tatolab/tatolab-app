@@ -4,8 +4,15 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import { PortPlaceholder } from "@tatolab/tato-app-view-sdk/design_system/port_placeholder";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
-import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, type StopWatching, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import {
+  LatestPortViewerPictureDrawnEachAnimationFrame,
+  type PortPictureThroughTheDisplayView,
+  type PortViewerEvent,
+  type StopWatching,
+  type TatoAppViewConnection,
+} from "@tatolab/tato-app-view-sdk";
+import {
+  type PortViewerDisplayView,
   type PortViewerMessageReading,
   type PortViewerPictureDescription,
   type PortViewerRecovery,
@@ -23,6 +30,8 @@ import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggl
 import { Maximize2, Minimize2 } from "lucide-react";
 import { nodeTitle } from "../shared/node_words";
 import { portStreamFactsWords } from "../shared/port_stream_facts_words";
+import { projectFolderOfTheStream } from "../shared/project_folder_of_the_stream";
+import { useTheDisplayViewOfTheProject, useWatchingThroughTheDisplayView } from "./display_view_of_the_project";
 import { NodeVisualizerComparison } from "./node_visualizer_comparison";
 import { PictureCaptions } from "./picture_captions";
 import { PortViewerMessageReadingShown, packetsUnitsSeenWith, type PacketsUnitSeen } from "./port_viewer_message_readings";
@@ -35,10 +44,10 @@ import {
   type NodeVisualizerSubject,
 } from "./node_visualizer_subject";
 
-/** What a port's visualizer shows besides its picture: waiting for the first message, the picture with what the runtime states of its color, the latest message of a port carrying no picture, read by its kind, a format it cannot draw, or why it is reopening or has ended. */
+/** What a port's visualizer shows besides its picture: waiting for the first message, the picture with what the runtime states of its color and, drawn through the display view, what the port carries, the latest message of a port carrying no picture, read by its kind, a format it cannot draw, or why it is reopening or has ended. */
 type PortViewerShown =
   | { kind: "waiting" }
-  | { kind: "picture"; format_wire_name: string; picture: PortViewerPictureDescription }
+  | { kind: "picture"; format_wire_name: string; picture: PortViewerPictureDescription; through_the_display_view: PortPictureThroughTheDisplayView | null }
   | { kind: "messages"; reading: PortViewerMessageReading; pin_type: PinType | null; packets_units_seen: readonly PacketsUnitSeen[]; messages_read: number }
   | { kind: "undrawable"; format_wire_name: string }
   | { kind: "reopening"; because: string }
@@ -62,9 +71,12 @@ export function PortViewerPicture({
   isTheNodeNotReady,
   onIsAPictureChanged,
   isCoveredWhole = false,
+  displayView,
 }: {
   connection: TatoAppViewConnection;
   target: PortViewerTarget;
+  /** The project's display view, which a scene-linear or log picture is shown through; `null` while it is not listed. */
+  displayView: PortViewerDisplayView | null;
   nodeName: string;
   portWords: string;
   /** What the played port states of its stream, with the pin type it carries, `null` for none. */
@@ -80,6 +92,7 @@ export function PortViewerPicture({
   const [shown, setShown] = useState<PortViewerShown>({ kind: "waiting" });
   const [timesOpenedAgain, setTimesOpenedAgain] = useState(0);
   const { stream, node_id, port } = target;
+  const watchThePort = useWatchingThroughTheDisplayView(displayView);
   useEffect(() => {
     setShown({ kind: "waiting" });
     let shownKind: PortViewerShown["kind"] = "waiting";
@@ -92,12 +105,14 @@ export function PortViewerPicture({
     };
     let pictureShownKey = "";
     // A port's pictures keep one color space frame after frame, so the caption is drawn again only when what it says changes.
-    const showThePicture = (formatWireName: string, picture: PortViewerPictureDescription) => {
-      const shownKey = JSON.stringify([formatWireName, picture]);
+    const showThePicture = (formatWireName: string, picture: PortViewerPictureDescription, throughTheDisplayView: PortPictureThroughTheDisplayView | null) => {
+      const shownKey = JSON.stringify([formatWireName, picture, throughTheDisplayView]);
       if (shownKind === "picture" && shownKey === pictureShownKey) return;
       pictureShownKey = shownKey;
-      show({ kind: "picture", format_wire_name: formatWireName, picture });
+      show({ kind: "picture", format_wire_name: formatWireName, picture, through_the_display_view: throughTheDisplayView });
     };
+    // The drawer draws the latest picture handed to it, so what the latest said of the display view is the drawn one's.
+    let latestThroughTheDisplayView: PortPictureThroughTheDisplayView | null = null;
     const canvas = canvasRef.current;
     if (canvas === null) return;
     let pictureAspect = "";
@@ -107,11 +122,12 @@ export function PortViewerPicture({
         pictureAspect = drawnAspect;
         canvas.style.setProperty("--port-preview-picture-aspect", drawnAspect);
       }
-      if (isDrawn) showThePicture(picture.format_wire_name, picture.picture);
+      if (isDrawn) showThePicture(picture.format_wire_name, picture.picture, latestThroughTheDisplayView);
       else if (shownKind !== "undrawable") show({ kind: "undrawable", format_wire_name: picture.format_wire_name });
     });
-    const handleTheEvent = (event: PortViewerEvent) => {
+    const handleTheEvent = (event: PortViewerEvent, throughTheDisplayView: PortPictureThroughTheDisplayView | null) => {
       if (event.kind === "image_frame" || event.kind === "image_pixels") {
+        latestThroughTheDisplayView = throughTheDisplayView;
         pictureDrawn.drawOnTheNextAnimationFrame(event);
         return;
       }
@@ -129,7 +145,7 @@ export function PortViewerPicture({
       }
     };
     // Studio refuses only a watch it holds under the same id already, which opening again, under a new watch id, does not repeat.
-    const stopWatching = connection.watchPortViewer({ stream, node_id, port }, handleTheEvent, (because) => {
+    const stopWatching = watchThePort(connection, { stream, node_id, port }, handleTheEvent, (because) => {
       pictureDrawn.dropTheWaitingPicture();
       show({ kind: "ended", because, recovery: "open_the_port_again" });
     });
@@ -137,7 +153,7 @@ export function PortViewerPicture({
       stopWatching();
       pictureDrawn.dropTheWaitingPicture();
     };
-  }, [connection, stream, node_id, port, timesOpenedAgain]);
+  }, [connection, watchThePort, stream, node_id, port, timesOpenedAgain]);
   const isAPicture = shown.kind === "picture";
   useEffect(() => onIsAPictureChanged?.(isAPicture), [onIsAPictureChanged, isAPicture]);
   const streamFactsWords = portStreamFactsWords(streamFactsOfThePort).join(" · ");
@@ -151,7 +167,7 @@ export function PortViewerPicture({
       <div className={isAPicture ? "port-preview-picture-area" : "hidden"}>
         <canvas ref={canvasRef} aria-label={`Live picture of ${portWords}`} className="port-preview-picture block" data-viewer-picture="" />
       </div>
-      {shown.kind === "picture" && !isCoveredWhole && <PictureCaptions picture={shown.picture} streamFactsWords={streamFactsWords} />}
+      {shown.kind === "picture" && !isCoveredWhole && <PictureCaptions picture={shown.picture} throughTheDisplayView={shown.through_the_display_view} streamFactsWords={streamFactsWords} />}
       {shown.kind === "waiting" && (
         <PortPlaceholder
           title={portWords}
@@ -214,7 +230,19 @@ function nodeNotRunningWords(state: string): string {
 }
 
 /** The Node visualizer of a graph it has read: the live picture of the selected node's port while that node runs, or else a placeholder saying what to do. */
-function ViewerOfTheGraph({ connection, streamTab, graph, subject }: { connection: TatoAppViewConnection; streamTab: StreamTabAddress; graph: StreamGraph; subject: NodeVisualizerSubject }) {
+function ViewerOfTheGraph({
+  connection,
+  streamTab,
+  graph,
+  subject,
+  displayView,
+}: {
+  connection: TatoAppViewConnection;
+  streamTab: StreamTabAddress;
+  graph: StreamGraph;
+  subject: NodeVisualizerSubject;
+  displayView: PortViewerDisplayView | null;
+}) {
   if (subject.kind === "nothing_selected") {
     return <PortPlaceholder title="Select a node to visualize it" explanation="Click a node in the stream graph and what it outputs shows here." data-viewer-state="nothing_selected" />;
   }
@@ -252,6 +280,7 @@ function ViewerOfTheGraph({ connection, streamTab, graph, subject }: { connectio
       graph={graph}
       played={playedPort}
       comparedInputs={subject.compared_inputs}
+      displayView={displayView}
       renderThePlayedPicture={(onIsAPictureChanged, isCoveredWhole) => (
         <PortViewerPicture
           connection={connection}
@@ -262,6 +291,7 @@ function ViewerOfTheGraph({ connection, streamTab, graph, subject }: { connectio
           isTheNodeNotReady={(playedNode?.components.not_ready_because ?? null) !== null}
           onIsAPictureChanged={onIsAPictureChanged}
           isCoveredWhole={isCoveredWhole}
+          displayView={displayView}
         />
       )}
     />
@@ -300,6 +330,7 @@ function ViewerOfTheTab({ connection, streamTab }: { connection: TatoAppViewConn
   const graphReading = useTheGraphOfTheTab(connection, streamTab.stream);
   const listedStreams = useViewReading(connection.watchListedStreams);
   const selection = useViewReading(connection.watchSelection);
+  const displayView = useTheDisplayViewOfTheProject(connection, projectFolderOfTheStream(listedStreams, streamTab.stream));
   if (graphReading === null) return <NodeVisualizerFrame connection={connection}>{null}</NodeVisualizerFrame>;
   if (graphReading.kind === "not_read") {
     const preparingWords = streamPreparingWords(listedStreams?.kind === "listed" ? listedStreams.streams.find((listed) => listed.stream === streamTab.stream) : undefined, streamTab.display_name);
@@ -320,7 +351,7 @@ function ViewerOfTheTab({ connection, streamTab }: { connection: TatoAppViewConn
   }
   return (
     <NodeVisualizerFrame connection={connection}>
-      <ViewerOfTheGraph connection={connection} streamTab={streamTab} graph={graphReading.graph} subject={nodeVisualizerSubjectOf(graphReading.graph, selection)} />
+      <ViewerOfTheGraph connection={connection} streamTab={streamTab} graph={graphReading.graph} subject={nodeVisualizerSubjectOf(graphReading.graph, selection)} displayView={displayView} />
     </NodeVisualizerFrame>
   );
 }

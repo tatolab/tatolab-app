@@ -1,4 +1,4 @@
-import type { PortViewerEvent, PortViewerTarget, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import type { PortViewerDisplayView, PortViewerEvent, PortViewerTargetThroughADisplayView, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -38,7 +38,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-type WatchHeld = { target: PortViewerTarget; onEvent: (event: PortViewerEvent) => void; isStopped: boolean };
+type WatchHeld = { target: PortViewerTargetThroughADisplayView; onEvent: (event: PortViewerEvent) => void; isStopped: boolean };
 
 /** A connection whose port viewer watches the test holds. */
 function aConnectionHoldingItsWatches(): { connection: TatoAppViewConnection; watches: WatchHeld[] } {
@@ -65,7 +65,7 @@ const COMPARED_INPUTS = [
 
 const aPicture: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), skipped_since_last_read: 0 };
 
-function mounted(connection: TatoAppViewConnection): HTMLElement {
+function mounted(connection: TatoAppViewConnection, displayView: PortViewerDisplayView | null = null): HTMLElement {
   const holder = document.createElement("div");
   document.body.append(holder);
   const root = createRoot(holder);
@@ -78,6 +78,7 @@ function mounted(connection: TatoAppViewConnection): HTMLElement {
         graph={GRAPH}
         played={FILM_FINISH}
         comparedInputs={COMPARED_INPUTS}
+        displayView={displayView}
         renderThePlayedPicture={(onIsAPictureChanged, isCoveredWhole) => (
           <PortViewerPicture
             connection={connection}
@@ -88,6 +89,7 @@ function mounted(connection: TatoAppViewConnection): HTMLElement {
             isTheNodeNotReady={false}
             onIsAPictureChanged={onIsAPictureChanged}
             isCoveredWhole={isCoveredWhole}
+            displayView={displayView}
           />
         )}
       />,
@@ -204,5 +206,24 @@ describe("the Node visualizer's comparison of a node's input with its output", (
 
     act(() => watchOf(watches, "film_finish-id")?.onEvent({ kind: "ended", because: "The stream stopped.", recovery: "shows_once_the_node_runs" }));
     expect(holder.querySelector("[data-viewer-wipe]")).toBeNull();
+  });
+  it("shows an ACEScg input through the project's display view too, said of in the played one's place before the node", () => {
+    const sdrView = { display: "sRGB - Display", view: "ACES 2.0 - SDR 100 nits (Rec.709)" };
+    const { connection, watches } = aConnectionHoldingItsWatches();
+    const holder = mounted(connection, sdrView);
+    const acesCg: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba16_float", picture: { color_space: { names: "a_color_space", name: "ACEScg", encoding: "scene-linear" }, holds_8_bit_channels: false, shown_through: "stored_values" }, bytes_per_row: 8, pixels: new Uint8Array(8), skipped_since_last_read: 0 };
+    const drawnThroughTheView: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "a_color_space", name: "sRGB - Display", encoding: "sdr-video" }, holds_8_bit_channels: true, shown_through: "display_view" }, bytes_per_row: 4, pixels: new Uint8Array(4), skipped_since_last_read: 0 };
+    act(() => {
+      watchOf(watches, "neon_grade-id")?.onEvent(acesCg);
+      watchOf(watches, "film_finish-id")?.onEvent(aPicture);
+    });
+    expect(watchOf(watches, "neon_grade-id")?.target).toEqual({ stream: "gulf-stream", node_id: "neon_grade-id", port: "result", display_view: sdrView });
+    act(() => watchOf(watches, "neon_grade-id")?.onEvent(drawnThroughTheView));
+    runTheAnimationFrames();
+    act(() => holder.querySelector<HTMLElement>('[data-viewer-comparison-shown="before"]')?.click());
+    const caption = holder.querySelector("[data-viewer-compared-picture] [data-viewer-picture-caption]");
+    expect(caption?.querySelector("[data-viewer-picture-description]")?.getAttribute("data-viewer-picture-description")).toBe("ACEScg · float");
+    expect(caption?.querySelector("[data-viewer-picture-shown-through]")?.getAttribute("data-viewer-picture-shown-through")).toBe("display_view");
+    expect(watches.filter((watch) => watch.target.node_id === "neon_grade-id").map((watch) => watch.isStopped)).toEqual([true, false]);
   });
 });

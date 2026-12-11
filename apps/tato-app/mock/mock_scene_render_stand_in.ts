@@ -33,6 +33,9 @@ export const MOCK_DISPLAYED_RENDER_PICTURE: PortViewerPictureDescription = {
   shown_through: "stored_values",
 };
 
+/** The stand-in render as a port viewer through the project's display view gets it: drawn by the view, naming the color space it writes. */
+export const MOCK_RENDER_DRAWN_THROUGH_THE_DISPLAY_VIEW_PICTURE: PortViewerPictureDescription = { ...MOCK_DISPLAYED_RENDER_PICTURE, shown_through: "display_view" };
+
 /** What the port `portName` of a node of `nodeType` plays: the stand-ins' render, or the test pattern every other Image port plays. */
 export function mockPicturePlayedBy(nodeType: string, portName: string): MockPicturePlayed {
   if (nodeType === SCENE_RENDER_TYPE && portName === "scene_linear") return "linear_render";
