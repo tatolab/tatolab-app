@@ -17,7 +17,7 @@ import { WatchedStudioValue } from "../view_host/watched_studio_value";
 import { ProjectAssetPickHeldInTheWindow } from "../view_host/project_asset_pick_held_in_the_window";
 import type { NodeTypeSearchAsk } from "@tatolab/tato-app-view-sdk";
 import type { JsonValue, ListedStreamsReading, StopWatching, StreamTabAddress, StudioSelection, ViewOpenedOnAsked, ViewOpening, ViewOpeningTarget } from "../view_host/studio_view_contract";
-import { areasOfTheLayout, layoutShowsTheViewType, layoutWithAreaClosed, layoutWithEachAreaUnderTheIdOfItsView, layoutWithAreaSettings, layoutWithAreaShowing, layoutWithAreaShowingNode, layoutWithAreaSplit, layoutWithAreaSwappedWithItsNeighbour, unusedStudioAreaLayoutNodeId, type StudioAreaLayoutNode, type StudioAreaSplitDirection } from "./studio_area_layout";
+import { areasOfTheLayout, layoutShowsTheViewType, layoutWithAreaClosed, layoutWithEachAreaUnderTheIdOfItsView, layoutWithAreaSettings, layoutWithAreaShowing, layoutWithAreaShowingNode, layoutWithAreaSplit, layoutWithAreaSwappedWithItsNeighbor, unusedStudioAreaLayoutNodeId, type StudioAreaLayoutNode, type StudioAreaSplitDirection } from "./studio_area_layout";
 import { shippedStudioLayoutHomeOf, STREAM_GRAPH_VIEW_TYPE_ID, STUDIO_LAYOUTS_SHIPPED, type StudioLayoutKeptInStorage, type StudioLayoutOfAFolder, type StudioLayoutShipped } from "./studio_layout";
 import { poppedOutViewPinOf } from "./popped_out_view_pin";
 import {
@@ -587,9 +587,9 @@ export class StudioWindowModel {
     });
   }
 
-  /** Trade the places of area `areaId` and its neighbour in the split that holds it. */
-  swapAreaWithItsNeighbour(areaId: string): void {
-    this.changeTheLayoutTree((tree) => layoutWithAreaSwappedWithItsNeighbour(tree, areaId));
+  /** Trade the places of area `areaId` and its neighbor in the split that holds it. */
+  swapAreaWithItsNeighbor(areaId: string): void {
+    this.changeTheLayoutTree((tree) => layoutWithAreaSwappedWithItsNeighbor(tree, areaId));
   }
 
   /** Close area `areaId`, its room given to the parts beside it; the layout's only area stays. */

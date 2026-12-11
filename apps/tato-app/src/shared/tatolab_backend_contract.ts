@@ -20,7 +20,7 @@ export type {
   StreamGraphPortPin,
   ImageStreamFrameRate,
   ImageStreamContentLightLevel,
-  ImageStreamMasteringDisplayColourVolume,
+  ImageStreamMasteringDisplayColorVolume,
   PortStreamFacts,
   StudioCanvasPair,
   StreamGraphNodeStudioFields,
@@ -371,7 +371,7 @@ export interface StreamActionDescription {
   project_directory: string;
   /** `load`, or a kind newer than this app. */
   kind: string;
-  /** `queued`, `in_progress`, `done`, `failed`, `cancelled`, or a state newer than this app. */
+  /** `queued`, `in_progress`, `done`, `failed`, `canceled`, or a state newer than this app. */
   state: string;
   /** `reading_the_graph_documents`, `making_the_venv` or `starting` while `in_progress`; `null` otherwise. */
   step: string | null;
@@ -429,7 +429,7 @@ export interface FailedProjectStreamAction {
   failed_because: string;
 }
 
-/** What `cancel_stream_action` answers: the action, `cancelled` for one dropped from its queue, or `in_progress` for one stopping at the step it is on, or a state newer than this app. */
+/** What `cancel_stream_action` answers: the action, `canceled` for one dropped from its queue, or `in_progress` for one stopping at the step it is on, or a state newer than this app. */
 export interface StreamActionCancelAnswer {
   action: string;
   state: string;
@@ -507,7 +507,7 @@ export interface ProjectDependency {
 /**
  * How far adding a Marketplace package has come: its `.zip` downloading, `bytes_read` of `bytes_total` (`null` where the server
  * announced no length); the download checked against the catalog's `sha256`; or the runtime's `add_dependency` adding it to the
- * project, which can no longer be cancelled.
+ * project, which can no longer be canceled.
  */
 export type MarketplaceImportStage =
   | { kind: "downloading"; bytes_read: number; bytes_total: number | null }
@@ -520,8 +520,8 @@ export interface MarketplaceImportProgressed {
   stage: MarketplaceImportStage;
 }
 
-/** A Marketplace package added to the project, as the runtime's `add_dependency` copied it, or its download cancelled with nothing imported. */
-export type MarketplaceImport = { kind: "imported"; dependency: ProjectDependency } | { kind: "cancelled" };
+/** A Marketplace package added to the project, as the runtime's `add_dependency` copied it, or its download canceled with nothing imported. */
+export type MarketplaceImport = { kind: "imported"; dependency: ProjectDependency } | { kind: "canceled" };
 
 /** One of the workspace's imports as Module manager lists it: what the runtime says of it, and its name from `imports/<folder>/tatolab-project.json`. */
 export interface WorkspaceDependency extends ProjectDependency {
@@ -668,7 +668,7 @@ export interface PortViewerImageFrameFacts {
   port_viewer: string;
   /** The runtime's wire name of the frame's pixel format (`bgra32`, `rgba32`, `nv12`, …). */
   format_wire_name: string;
-  /** What the runtime states of the picture's colour, and how the window shows it. */
+  /** What the runtime states of the picture's color, and how the window shows it. */
   picture: PortViewerPictureDescription;
   /** Messages the viewer skipped before this one, because a viewer reads only the latest. */
   skipped_since_last_read: number;

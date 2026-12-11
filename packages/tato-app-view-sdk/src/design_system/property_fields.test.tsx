@@ -66,9 +66,9 @@ describe("a property port row", () => {
   });
 
   it("shows an unjoined input's value in its pill where it has no link, its description for a screen reader, and where its value comes from", () => {
-    render(<PropertyPortRow direction="input" portName="tint" typeWords="Array" linkedEnds={[]} description="The colour laid over each frame" valueComesFrom="saved" unlinkedValue={<span>0.5, 0.7</span>} />);
+    render(<PropertyPortRow direction="input" portName="tint" typeWords="Array" linkedEnds={[]} description="The color laid over each frame" valueComesFrom="saved" unlinkedValue={<span>0.5, 0.7</span>} />);
     expect(document.querySelector("[data-property-pill-value]")?.textContent).toBe("0.5, 0.7");
-    expect(document.querySelector("[data-properties-input-description]")?.textContent).toBe("The colour laid over each frame");
+    expect(document.querySelector("[data-properties-input-description]")?.textContent).toBe("The color laid over each frame");
     expect(document.querySelector("[data-property-pill]")?.getAttribute("data-property-value-comes-from")).toBe("saved");
     expect(screen.queryAllByRole("button")).toEqual([]);
   });

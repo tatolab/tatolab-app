@@ -55,7 +55,7 @@ export type PortViewerEvent =
       height: number;
       /** The runtime's wire name of the frame's pixel format (`bgra32`, `rgba32`, `nv12`, …). */
       format_wire_name: string;
-      /** What the runtime states of the picture's colour, and how the window shows it. */
+      /** What the runtime states of the picture's color, and how the window shows it. */
       picture: PortViewerPictureDescription;
       bytes_per_row: number;
       pixels: Uint8Array;

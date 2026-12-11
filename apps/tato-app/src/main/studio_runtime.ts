@@ -514,7 +514,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
         Effect.promise(() => downloadTheCatalogEntrysZip(entry, sharedState.fetchBytesOverHttps, sharedState.moduleDownloadsFolder, following)).pipe(
           Effect.flatMap((downloaded) =>
             fromResult(downloaded, (failure) =>
-              failure.kind === "stopped" ? new MarketplaceDownloadStopped({ words: `The download of ${entry.title} was cancelled; nothing was imported.` }) : new CommandRefused({ words: failure.because }),
+              failure.kind === "stopped" ? new MarketplaceDownloadStopped({ words: `The download of ${entry.title} was canceled; nothing was imported.` }) : new CommandRefused({ words: failure.because }),
             ),
           ),
         ),

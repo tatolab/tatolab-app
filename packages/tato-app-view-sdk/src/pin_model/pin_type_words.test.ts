@@ -79,10 +79,10 @@ test("a_declared_port_shows_an_exact_type_only_where_its_node_type_states_one", 
   expect(exactPinOfTheDeclaredPort({})).toBeNull();
 });
 
-test("every_pin_type_key_has_a_socket_colour_rule_and_a_colour_token", () => {
+test("every_pin_type_key_has_a_socket_color_rule_and_a_color_token", () => {
   const canvasStyles = readFileSync(new URL("../design_system/styles/node_graph_canvas.css", import.meta.url), "utf8");
   const tokens = readFileSync(new URL("../design_system/styles/tokens.css", import.meta.url), "utf8");
-  const keysWithoutARule = PIN_TYPE_KEYS.filter((key) => !canvasStyles.includes(`[data-pin-type="${key}"] { --node-graph-pin-colour: var(--studio-pin-type-${key.replaceAll("_", "-")}); }`));
+  const keysWithoutARule = PIN_TYPE_KEYS.filter((key) => !canvasStyles.includes(`[data-pin-type="${key}"] { --node-graph-pin-color: var(--studio-pin-type-${key.replaceAll("_", "-")}); }`));
   const keysWithoutAToken = PIN_TYPE_KEYS.filter((key) => !new RegExp(`--studio-pin-type-${key.replaceAll("_", "-")}:`).test(tokens));
   expect({ keysWithoutARule, keysWithoutAToken }).toEqual({ keysWithoutARule: [], keysWithoutAToken: [] });
 });

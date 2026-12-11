@@ -156,9 +156,9 @@ describe("the mock backend's stream actions", () => {
     if (grouped.kind !== "applied") return expect.unreachable("the group was added");
     const group = (await settled(backend.describeStreamGraph(MAIN))).groups?.at(-1);
     expect(group?.id).toBe(grouped.transaction.added_groups[0]?.group);
-    const coloured = await settled(backend.transactInTheOpenProject([{ operation: "set_group_fields", stream: streamAsset, group: group?.id ?? "", colour: "#3fcf8e", description: "The source" }], "commit", null));
-    expect(coloured.kind).toBe("applied");
-    expect((await settled(backend.describeStreamGraph(MAIN))).groups?.at(-1)).toMatchObject({ colour: "#3fcf8e", description: "The source" });
+    const colored = await settled(backend.transactInTheOpenProject([{ operation: "set_group_fields", stream: streamAsset, group: group?.id ?? "", color: "#3fcf8e", description: "The source" }], "commit", null));
+    expect(colored.kind).toBe("applied");
+    expect((await settled(backend.describeStreamGraph(MAIN))).groups?.at(-1)).toMatchObject({ color: "#3fcf8e", description: "The source" });
   });
 
   it("answers a wire drag's question about the sample's pins with the runtime's recorded answer, unchanged, and refuses one it holds no recording of, judging none", async () => {
@@ -511,7 +511,7 @@ describe("the mock backend's New project and Import project", () => {
       const description = await settled(() => backend.describeStreamAction(action), 500);
       if (!("answer" in description)) throw new Error("the mock refused to describe the action");
       followed.push(description.answer);
-      if (description.answer.kind === "not_held" || ["done", "failed", "cancelled"].includes(description.answer.description.state)) return followed;
+      if (description.answer.kind === "not_held" || ["done", "failed", "canceled"].includes(description.answer.description.state)) return followed;
     }
     return followed;
   }
@@ -584,7 +584,7 @@ describe("the mock backend's New project and Import project", () => {
     });
   });
 
-  it("fails the load when the runtime's uv cannot make the .venv with ?add_venv=refused, answers no load held with ?add_action=not_held, and a cancelled dialog with null", async () => {
+  it("fails the load when the runtime's uv cannot make the .venv with ?add_venv=refused, answers no load held with ?add_action=not_held, and a canceled dialog with null", async () => {
     vi.useFakeTimers();
     const refused = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams("add_venv=refused&add_folder=no-venv")));
     await settled(() => refused.getTatolabStatus());

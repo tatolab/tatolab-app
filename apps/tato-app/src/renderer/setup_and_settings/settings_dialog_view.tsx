@@ -28,7 +28,7 @@ import {
   presentStreamFailureNotifications,
   DEVELOPER_MODE_DESCRIPTION,
   restartRuntimeUnavailableBecause,
-  RUNTIME_LICENCE,
+  RUNTIME_LICENSE,
   SETTINGS_SECTION_GROUPS,
   TATOLAB_MCP_COMMAND,
   TATOLAB_MCP_CONFIG,
@@ -97,7 +97,7 @@ function useSwitchSetThroughTheBackend(
   return { isOn: setting.value, isSwitching: setting.isSetting, refusal: setting.refusal, onSwitched: setting.onChosen };
 }
 
-/** A state word's colour: only a problem is coloured, in the text tones that keep 4.5:1 on every surface. */
+/** A state word's color: only a problem is colored, in the text tones that keep 4.5:1 on every surface. */
 const STATUS_WORDS_TONE_CLASS_NAMES: Record<StatusTone, string | undefined> = {
   ok: undefined,
   progress: undefined,
@@ -146,7 +146,7 @@ function GeneralSection() {
                   isOn={openAtLoginSwitch.isOn}
                   isDisabled={openAtLoginSwitch.isSwitching}
                   onSwitched={openAtLoginSwitch.onSwitched}
-                  labelledBy={labelId}
+                  labeledBy={labelId}
                   describedBy={descriptionId}
                   data-settings-switch="open-at-login"
                 />
@@ -166,7 +166,7 @@ function GeneralSection() {
               isOn={notificationsSwitch.isOn}
               isDisabled={notificationsSwitch.isSwitching}
               onSwitched={notificationsSwitch.onSwitched}
-              labelledBy={labelId}
+              labeledBy={labelId}
               describedBy={descriptionId}
               data-settings-switch="stream-failure-notifications"
             />
@@ -204,7 +204,7 @@ function DeveloperSection() {
             isOn={developerModeSwitch.isOn}
             isDisabled={developerModeSwitch.isSwitching}
             onSwitched={developerModeSwitch.onSwitched}
-            labelledBy={labelId}
+            labeledBy={labelId}
             describedBy={descriptionId}
             data-settings-switch="developer-mode"
           />
@@ -438,7 +438,7 @@ function AboutSection() {
         </SettingsGroup>
       </div>
       <p className="max-w-sm text-xs text-fg-3">
-        Runtime licensed {RUNTIME_LICENCE}.
+        Runtime licensed {RUNTIME_LICENSE}.
         <br />
         {presentAboutCopyright(new Date())}
       </p>

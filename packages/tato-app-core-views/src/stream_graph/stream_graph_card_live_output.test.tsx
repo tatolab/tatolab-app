@@ -82,7 +82,7 @@ describe("a card's live output", () => {
     const panel = holder.querySelector<HTMLElement>("[data-node-graph-card-live-picture]");
     expect(panel?.hidden).toBe(true);
 
-    act(() => watches[0]?.onEvent({ kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), skipped_since_last_read: 0 }));
+    act(() => watches[0]?.onEvent({ kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), skipped_since_last_read: 0 }));
     runTheAnimationFrames();
     expect(panel?.hidden).toBe(false);
 

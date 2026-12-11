@@ -166,7 +166,7 @@ export function doTheNodesHideTheirPins(actedOn: OutlinerNodesActedOn, streamGra
   });
 }
 
-/** The edit Group selected nodes sends for `selection`: a labelled group of its nodes, as the Stream graph's F frames them; or why there is none to send. */
+/** The edit Group selected nodes sends for `selection`: a labeled group of its nodes, as the Stream graph's F frames them; or why there is none to send. */
 export function groupOfTheSelectedNodes(selection: StudioSelection | null, streamGraphs: OutlinerStreamGraphReadings): { kind: "groups"; actions: StreamGraphAction[] } | { kind: "cannot_group"; because: string } {
   const selectedNodes = nodesTheSelectionHolds(selection);
   if (selectedNodes === null) return { kind: "cannot_group", because: "Select the nodes to group first." };

@@ -503,7 +503,7 @@ function PropertiesOfTheSelectedNode({
             onPickAskedFor={() => {
               if (partAddress !== null) onPartPickAwaited({ stream, model: node.name, part: partAddress, holder: missingPart.holder.name });
             }}
-            onPickCancelled={() => onPartPickAwaited(null)}
+            onPickCanceled={() => onPartPickAwaited(null)}
           />
         )}
         {streamAsset === null && <p className="border-b px-3 py-1.5 text-xs text-fg-3">This runtime names no stream asset for {streamName}, so its nodes can't be edited from here.</p>}

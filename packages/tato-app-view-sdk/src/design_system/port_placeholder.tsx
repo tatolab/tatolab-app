@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 
-/** What a port's preview shows while nothing live reaches it, on the viewer's flat colour as a monitor shows no signal: what it previews, when it will show live, and, folded under Details, words such as the runtime's own. */
+/** What a port's preview shows while nothing live reaches it, on the viewer's flat color as a monitor shows no signal: what it previews, when it will show live, and, folded under Details, words such as the runtime's own. */
 export function PortPlaceholder({
   title,
   explanation,

@@ -18,13 +18,13 @@ import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { FULL_STRENGTH_FOCUS_RING_CLASS_NAMES } from "./support/full_strength_focus_ring";
 import { ICON_BUTTON_CLASS_NAMES, STOCK_ICON_BUTTON_SIZE } from "./icon_button";
 
-/** One rectangle of a menu entry's picture, in percent of the picture's width and height; the emphasised one is drawn in the brand colour. */
+/** One rectangle of a menu entry's picture, in percent of the picture's width and height; the emphasized one is drawn in the brand color. */
 export interface StudioMenuEntryPictureArea {
   left_percent: number;
   top_percent: number;
   width_percent: number;
   height_percent: number;
-  is_emphasised: boolean;
+  is_emphasized: boolean;
 }
 
 /** One entry of a menu bar's menu: a command (with a small picture of rectangles before its label, where it has one), one that cannot run now, one of a set of choices (ticked when chosen), a submenu, or a hairline. */
@@ -62,7 +62,7 @@ function StudioMenuEntryPicture({ areas }: { areas: readonly StudioMenuEntryPict
           className="absolute p-px"
           style={{ left: `${area.left_percent}%`, top: `${area.top_percent}%`, width: `${area.width_percent}%`, height: `${area.height_percent}%` }}
         >
-          <span className={cn("block size-full rounded-[2px] border", area.is_emphasised ? "border-brand-text bg-brand-soft" : "border-fg-3")} />
+          <span className={cn("block size-full rounded-[2px] border", area.is_emphasized ? "border-brand-text bg-brand-soft" : "border-fg-3")} />
         </span>
       ))}
     </span>

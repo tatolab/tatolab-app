@@ -67,7 +67,7 @@ test("a name from a node's code reads as words, its first letter capital and its
   expect(readableName("_")).toBe("_");
 });
 
-test("a row is labelled by the name its pin goes by in code, as a person reads it", () => {
+test("a row is labeled by the name its pin goes by in code, as a person reads it", () => {
   expect(nodePinLabel(aPin("output_pool_rotation_depth", null))).toBe("Output pool rotation depth");
   expect(nodePinLabel(LEFT)).toBe("Left");
   expect(nodePinCodeName(LEFT)).toBe("left");
@@ -76,9 +76,9 @@ test("a row is labelled by the name its pin goes by in code, as a person reads i
   expect(nodePinCodeName(ofAnElement)).toBe("picture_in");
 });
 
-test("a row is labelled by the label its node's author gives the pin, its name in words where the author gives none", () => {
-  const labelled: NodePin = { ...aPin("output_pool_rotation_depth", null), label: "Frame pool size" };
-  expect(nodePinLabel(labelled)).toBe("Frame pool size");
-  expect(nodePinCodeName(labelled)).toBe("output_pool_rotation_depth");
-  expect(nodePinLabel({ ...labelled, label: null })).toBe("Output pool rotation depth");
+test("a row is labeled by the label its node's author gives the pin, its name in words where the author gives none", () => {
+  const labeled: NodePin = { ...aPin("output_pool_rotation_depth", null), label: "Frame pool size" };
+  expect(nodePinLabel(labeled)).toBe("Frame pool size");
+  expect(nodePinCodeName(labeled)).toBe("output_pool_rotation_depth");
+  expect(nodePinLabel({ ...labeled, label: null })).toBe("Output pool rotation depth");
 });

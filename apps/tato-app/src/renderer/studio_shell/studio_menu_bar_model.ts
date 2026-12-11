@@ -241,7 +241,7 @@ function studioMenuParts(
         projectCommand("Global clock (experimental)…", commands.openTheGlobalClock),
       ],
     },
-    windowEntries: [studioLayoutEntry, laterCommand("Maximise area"), laterCommand("New window")],
+    windowEntries: [studioLayoutEntry, laterCommand("Maximize area"), laterCommand("New window")],
     viewHistoryEntries: [
       projectCommandOrUnavailable("Back", () => commands.stepThroughTheViewHistory("back"), viewHistory.can_go_back ? null : NO_VIEW_TO_GO_BACK_TO_REASON, viewHistoryShortcutHint(platform, "back")),
       projectCommandOrUnavailable("Forward", () => commands.stepThroughTheViewHistory("forward"), viewHistory.can_go_forward ? null : NO_VIEW_TO_GO_FORWARD_TO_REASON, viewHistoryShortcutHint(platform, "forward")),

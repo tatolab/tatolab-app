@@ -71,7 +71,7 @@ describe("a prim's properties", () => {
       ["translate", "Position", "transform", { kind: "vector", numbers: [-2.6, 0, -0.35] }],
       ["rotate", "Rotation", "transform", { kind: "vector", numbers: [0, 75.7, 0] }],
       ["scale", "Scale", "transform", { kind: "vector", numbers: [1.5, 1.5, 1.5] }],
-      ["diffuseColor", "Diffuse color", "material", { kind: "colour", numbers: [0.8, 0.1, 0.1] }],
+      ["diffuseColor", "Diffuse color", "material", { kind: "color", numbers: [0.8, 0.1, 0.1] }],
       ["roughness", "Roughness", "material", { kind: "number", number: 0.4 }],
       ["emissiveColor", "Emissive color", "material", { kind: "texture", file: "textures/glow.png" }],
       ["glow", "Glow", "material", { kind: "number", number: 0.6 }],
@@ -124,16 +124,16 @@ describe("a prim's properties", () => {
 
   it("goes to each control as its pin type holds it, and back as the edit takes it", () => {
     const position = { kind: "vector", numbers: [1, 2, 3] } as const;
-    const colour = { kind: "colour", numbers: [0.5, 0.25, 1] } as const;
+    const color = { kind: "color", numbers: [0.5, 0.25, 1] } as const;
     const roughness = { kind: "number", number: 0.4 } as const;
     expect(controlOfThePrimProperty("rotate", position)).toEqual({ pin_type: { type: "vector", component_count: "three" }, annotations: { unit: "°", step: null } });
-    expect(controlOfThePrimProperty("diffuseColor", colour)?.pin_type).toEqual({ type: "color" });
+    expect(controlOfThePrimProperty("diffuseColor", color)?.pin_type).toEqual({ type: "color" });
     expect(controlOfThePrimProperty("roughness", roughness)?.pin_type).toEqual({ type: "float" });
     expect(controlOfThePrimProperty("emissiveColor", { kind: "texture", file: "glow.png" })).toBeNull();
     expect(controlJsonOfThePrimProperty(position)).toEqual({ x: 1, y: 2, z: 3 });
-    expect(controlJsonOfThePrimProperty(colour)).toEqual({ red: 0.5, green: 0.25, blue: 1, alpha: 1 });
+    expect(controlJsonOfThePrimProperty(color)).toEqual({ red: 0.5, green: 0.25, blue: 1, alpha: 1 });
     expect(editedValueOfTheControlJson(position, { x: 4, y: 5, z: 6 })).toEqual([4, 5, 6]);
-    expect(editedValueOfTheControlJson(colour, { red: 1, green: 0, blue: 0, alpha: 0.5 })).toEqual([1, 0, 0]);
+    expect(editedValueOfTheControlJson(color, { red: 1, green: 0, blue: 0, alpha: 0.5 })).toEqual([1, 0, 0]);
     expect(editedValueOfTheControlJson(roughness, 0.7)).toBe(0.7);
     expect(editedValueOfTheControlJson(roughness, { x: 1 })).toBeNull();
     expect(editedValueOfTheControlJson(position, { x: 4, y: 5 })).toBeNull();

@@ -40,22 +40,22 @@ const GRAPH_OVER_LOGS: StudioAreaLayoutNode = {
 const viewTypesOf = (layout: StudioAreaLayoutNode) => areasOfTheLayout(layout).map(({ view_type_id }) => view_type_id);
 
 describe("a shape's picture in the layout menu", () => {
-  it("draws each slot as its share of the whole, the main slot emphasised", () => {
-    expect(studioLayoutShapePicture("single")).toEqual([{ left_percent: 0, top_percent: 0, width_percent: 100, height_percent: 100, is_emphasised: true }]);
+  it("draws each slot as its share of the whole, the main slot emphasized", () => {
+    expect(studioLayoutShapePicture("single")).toEqual([{ left_percent: 0, top_percent: 0, width_percent: 100, height_percent: 100, is_emphasized: true }]);
     expect(studioLayoutShapePicture("main_and_bottom")).toEqual([
-      { left_percent: 0, top_percent: 0, width_percent: 100, height_percent: 70, is_emphasised: true },
-      { left_percent: 0, top_percent: 70, width_percent: 100, height_percent: 30, is_emphasised: false },
+      { left_percent: 0, top_percent: 0, width_percent: 100, height_percent: 70, is_emphasized: true },
+      { left_percent: 0, top_percent: 70, width_percent: 100, height_percent: 30, is_emphasized: false },
     ]);
     expect(studioLayoutShapePicture("grid").map(({ left_percent, top_percent }) => [left_percent, top_percent])).toEqual([[0, 0], [50, 0], [0, 50], [50, 50]]);
   });
 
-  it("draws a layout Studio ships by its areas, the one it gives the most room emphasised", () => {
-    const picture = studioLayoutPicture(codeStudioLayout()).map(({ left_percent, top_percent, width_percent, height_percent, is_emphasised }) => [
+  it("draws a layout Studio ships by its areas, the one it gives the most room emphasized", () => {
+    const picture = studioLayoutPicture(codeStudioLayout()).map(({ left_percent, top_percent, width_percent, height_percent, is_emphasized }) => [
       Math.round(left_percent),
       Math.round(top_percent),
       Math.round(width_percent),
       Math.round(height_percent),
-      is_emphasised,
+      is_emphasized,
     ]);
     expect(picture).toEqual([
       [0, 0, 18, 100, false],
@@ -65,11 +65,11 @@ describe("a shape's picture in the layout menu", () => {
     ]);
   });
 
-  it("covers the whole picture, with one emphasised slot, for every shape", () => {
+  it("covers the whole picture, with one emphasized slot, for every shape", () => {
     for (const { shape } of STUDIO_LAYOUT_SHAPES) {
       const picture = studioLayoutShapePicture(shape);
       expect(picture.reduce((covered, area) => covered + area.width_percent * area.height_percent, 0)).toBeCloseTo(10000);
-      expect(picture.filter(({ is_emphasised }) => is_emphasised)).toHaveLength(1);
+      expect(picture.filter(({ is_emphasized }) => is_emphasized)).toHaveLength(1);
     }
   });
 });

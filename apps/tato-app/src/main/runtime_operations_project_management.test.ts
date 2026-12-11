@@ -174,62 +174,62 @@ test("covering_a_project_imports_the_image_with_import_asset_then_names_it_with_
 
 test("an_asset_the_person_renames_or_moves_keeps_its_uuid_at_its_new_path_recorded_under_them_and_a_path_another_asset_takes_is_refused_in_the_runtimes_words", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-relocate-asset-answer-for-poster-png-renamed-to-harbour-poster-png-by-a-person.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-relocate-asset-answer-for-harbour-poster-png-moved-into-media-posters.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-relocate-asset-refusal-for-a-path-another-asset-of-harbour-lights-takes.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-relocate-asset-answer-for-poster-png-renamed-to-harbor-poster-png-by-a-person.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-relocate-asset-answer-for-harbor-poster-png-moved-into-media-posters.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-relocate-asset-refusal-for-a-path-another-asset-of-harbor-lights-takes.json")),
   ]);
-  const harbourLights = "/tmp/tatolab-proof-projects/harbour-lights";
+  const harborLights = "/tmp/tatolab-proof-projects/harbor-lights";
   const poster = "7fc01c14-399c-4749-a45b-2c99a77ce0a6";
   const sam = { kind: "person", name: "sam" } as const;
 
-  expect(answerOf(await server.run(relocateAsset(harbourLights, poster, "media/harbour-poster.png", sam)))).toEqual({ asset: poster, path: "media/harbour-poster.png" });
-  expect(answerOf(await server.run(relocateAsset(harbourLights, poster, "media/posters/harbour-poster.png", sam)))).toEqual({ asset: poster, path: "media/posters/harbour-poster.png" });
-  expect(failureOf(await server.run(relocateAsset(harbourLights, poster, "media/opening.png", sam)))).toMatchObject({
+  expect(answerOf(await server.run(relocateAsset(harborLights, poster, "media/harbor-poster.png", sam)))).toEqual({ asset: poster, path: "media/harbor-poster.png" });
+  expect(answerOf(await server.run(relocateAsset(harborLights, poster, "media/posters/harbor-poster.png", sam)))).toEqual({ asset: poster, path: "media/posters/harbor-poster.png" });
+  expect(failureOf(await server.run(relocateAsset(harborLights, poster, "media/opening.png", sam)))).toMatchObject({
     _tag: "RuntimeRefused",
     words: "relocate_asset failed: `media/opening.png` is already the path of the asset 4ce7c229-734b-4210-9bb5-e321bf4183de",
   });
   expect(controlOperationCallsReceivedBy(server)).toEqual([
-    ["relocate_asset", { project_directory: harbourLights, asset: poster, to_path: "media/harbour-poster.png", author: sam }],
-    ["relocate_asset", { project_directory: harbourLights, asset: poster, to_path: "media/posters/harbour-poster.png", author: sam }],
-    ["relocate_asset", { project_directory: harbourLights, asset: poster, to_path: "media/opening.png", author: sam }],
+    ["relocate_asset", { project_directory: harborLights, asset: poster, to_path: "media/harbor-poster.png", author: sam }],
+    ["relocate_asset", { project_directory: harborLights, asset: poster, to_path: "media/posters/harbor-poster.png", author: sam }],
+    ["relocate_asset", { project_directory: harborLights, asset: poster, to_path: "media/opening.png", author: sam }],
   ]);
 });
 
 test("an_asset_the_person_deletes_is_answered_as_it_was_recorded_under_them_and_one_the_project_does_not_hold_is_refused_in_the_runtimes_words", async () => {
   const server = await fakeLocalApiServerAnswering([
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-delete-asset-answer-for-opening-png-deleted-by-a-person.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-delete-asset-refusal-for-an-asset-harbour-lights-does-not-hold.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-delete-asset-refusal-for-an-asset-harbor-lights-does-not-hold.json")),
   ]);
-  const harbourLights = "/tmp/tatolab-proof-projects/harbour-lights";
+  const harborLights = "/tmp/tatolab-proof-projects/harbor-lights";
   const sam = { kind: "person", name: "sam" } as const;
 
-  expect(answerOf(await server.run(deleteAsset(harbourLights, "4ce7c229-734b-4210-9bb5-e321bf4183de", sam)))).toEqual({ asset: "4ce7c229-734b-4210-9bb5-e321bf4183de", path: "media/opening.png" });
-  expect(failureOf(await server.run(deleteAsset(harbourLights, "00000000-0000-4000-8000-000000000000", sam)))).toMatchObject({
+  expect(answerOf(await server.run(deleteAsset(harborLights, "4ce7c229-734b-4210-9bb5-e321bf4183de", sam)))).toEqual({ asset: "4ce7c229-734b-4210-9bb5-e321bf4183de", path: "media/opening.png" });
+  expect(failureOf(await server.run(deleteAsset(harborLights, "00000000-0000-4000-8000-000000000000", sam)))).toMatchObject({
     _tag: "RuntimeRefused",
     words: "delete_asset failed: the project holds no asset 00000000-0000-4000-8000-000000000000",
   });
   expect(controlOperationCallsReceivedBy(server)).toEqual([
-    ["delete_asset", { project_directory: harbourLights, asset: "4ce7c229-734b-4210-9bb5-e321bf4183de", author: sam }],
-    ["delete_asset", { project_directory: harbourLights, asset: "00000000-0000-4000-8000-000000000000", author: sam }],
+    ["delete_asset", { project_directory: harborLights, asset: "4ce7c229-734b-4210-9bb5-e321bf4183de", author: sam }],
+    ["delete_asset", { project_directory: harborLights, asset: "00000000-0000-4000-8000-000000000000", author: sam }],
   ]);
 });
 
 test("a_node_type_the_person_moves_into_a_group_or_puts_back_is_filed_by_the_project_recorded_under_them_and_a_group_with_a_blank_name_is_refused_in_the_runtimes_words", async () => {
-  const harbourLights = "/tmp/tatolab-proof-projects/harbour-lights";
+  const harborLights = "/tmp/tatolab-proof-projects/harbor-lights";
   const filedAnswer = (group: string | null) =>
     controlOperationResponseOfTheResultText(
-      JSON.stringify({ project: harbourLights, node_type: "nodes.mix:Mixer", group, transaction: "0b9e4f61-3c2a-4d7e-9a51-6f0c2b8d1e73", commit: "5d2f0e1c9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d" }),
+      JSON.stringify({ project: harborLights, node_type: "nodes.mix:Mixer", group, transaction: "0b9e4f61-3c2a-4d7e-9a51-6f0c2b8d1e73", commit: "5d2f0e1c9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d" }),
     );
   const blankName = "set_node_type_group failed: \"Show//Levels\" cannot file `nodes.mix:Mixer`: a group is one or more names split by `/`, none of them blank, as `Effects/Stylize`";
   const server = await fakeLocalApiServerAnswering([filedAnswer("Show/Levels"), filedAnswer(null), controlOperationFailedResponse(blankName)]);
   const sam = { kind: "person", name: "sam" } as const;
 
-  answerOf(await server.run(setNodeTypeGroup(harbourLights, "nodes.mix:Mixer", "Show/Levels", sam)));
-  answerOf(await server.run(setNodeTypeGroup(harbourLights, "nodes.mix:Mixer", null, sam)));
-  expect(failureOf(await server.run(setNodeTypeGroup(harbourLights, "nodes.mix:Mixer", "Show//Levels", sam)))).toMatchObject({ _tag: "RuntimeRefused", words: blankName });
+  answerOf(await server.run(setNodeTypeGroup(harborLights, "nodes.mix:Mixer", "Show/Levels", sam)));
+  answerOf(await server.run(setNodeTypeGroup(harborLights, "nodes.mix:Mixer", null, sam)));
+  expect(failureOf(await server.run(setNodeTypeGroup(harborLights, "nodes.mix:Mixer", "Show//Levels", sam)))).toMatchObject({ _tag: "RuntimeRefused", words: blankName });
   expect(controlOperationCallsReceivedBy(server)).toEqual([
-    ["set_node_type_group", { project_directory: harbourLights, node_type: "nodes.mix:Mixer", group: "Show/Levels", author: sam }],
-    ["set_node_type_group", { project_directory: harbourLights, node_type: "nodes.mix:Mixer", group: null, author: sam }],
-    ["set_node_type_group", { project_directory: harbourLights, node_type: "nodes.mix:Mixer", group: "Show//Levels", author: sam }],
+    ["set_node_type_group", { project_directory: harborLights, node_type: "nodes.mix:Mixer", group: "Show/Levels", author: sam }],
+    ["set_node_type_group", { project_directory: harborLights, node_type: "nodes.mix:Mixer", group: null, author: sam }],
+    ["set_node_type_group", { project_directory: harborLights, node_type: "nodes.mix:Mixer", group: "Show//Levels", author: sam }],
   ]);
 });

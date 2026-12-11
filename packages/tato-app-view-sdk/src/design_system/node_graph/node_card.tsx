@@ -73,7 +73,7 @@ function NodeGraphPinCard({ side, pin, isShut, target }: { side: "input" | "outp
   return <WithCardTooltip card={<NodeGraphPinCardWords pin={pin} />} control={target} side={side === "input" ? "left" : "right"} sideOffset={NODE_GRAPH_PIN_CARD_OFFSET_PX} isShut={isShut} />;
 }
 
-/** A small tag of words on a card or a pin's card, as a condition or a fact of a pin's stream; `className` gives its colours. */
+/** A small tag of words on a card or a pin's card, as a condition or a fact of a pin's stream; `className` gives its colors. */
 function NodeGraphTag({ className, children, ...attributes }: { className: string; children: ReactNode } & Omit<HTMLAttributes<HTMLSpanElement>, "className" | "children">) {
   return (
     <span className={cn("rounded-sm px-1.5 text-[10px] leading-4", className)} {...attributes}>
@@ -82,7 +82,7 @@ function NodeGraphTag({ className, children, ...attributes }: { className: strin
   );
 }
 
-/** The attributes a socket's shape and colour are picked by: its flow (round while it has none) and its type's key. */
+/** The attributes a socket's shape and color are picked by: its flow (round while it has none) and its type's key. */
 function socketLookAttributes(pin: StreamGraphPortPin | null): { "data-pin-type": PinTypeKey; "data-pin-flow": PinFlow | undefined } {
   return { "data-pin-type": pinTypeKey(pin), "data-pin-flow": pin?.flow };
 }
@@ -101,7 +101,7 @@ const NODE_GRAPH_CARD_WIDTHS_PX = { narrowest: 180, widest: 360 } as const;
 /** The box every card is drawn in, in the canvas and in a preview outside it. */
 const NODE_GRAPH_CARD_CLASS_NAMES = "node-graph-card relative";
 
-/** A pin's socket at the card's edge, shaped by its flow and coloured by its type, filled while a link joins it, and ringed in the wire's type where the runtime converts that link for free. */
+/** A pin's socket at the card's edge, shaped by its flow and colored by its type, filled while a link joins it, and ringed in the wire's type where the runtime converts that link for free. */
 function NodeGraphPinSocket({
   nodeId,
   side,

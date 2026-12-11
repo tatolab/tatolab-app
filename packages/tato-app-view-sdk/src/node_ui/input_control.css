@@ -1,5 +1,5 @@
 /* The look of a control drawn in a shadow root, which adopts this sheet as a CSS module script. The panel's tokens are
-   custom properties, which inherit into the shadow root, so a control reads the same colours as the panel around it.
+   custom properties, which inherit into the shadow root, so a control reads the same colors as the panel around it.
    The host writes `data-surface` and `data-state` on the control, so a rule here adapts it with no code. */
 
 :host {
@@ -29,8 +29,8 @@
 }
 
 /* A field is a dark well inside a thin border, as the fields of Unreal's details panel and Blender's are. With the pointer
-   over an editable one its border brightens, and while it holds the keyboard its border turns the ring's colour; neither
-   changes its ground. Its words are selected in the brand colour, so it is plain what a key will change. */
+   over an editable one its border brightens, and while it holds the keyboard its border turns the ring's color; neither
+   changes its ground. Its words are selected in the brand color, so it is plain what a key will change. */
 .field {
   position: relative;
   display: flex;
@@ -247,16 +247,16 @@ textarea::placeholder {
   color: var(--fg-3);
 }
 
-/* A Color's row: its swatch, which opens the picker, then its hex value. The swatch lays the colour over a checkerboard,
-   so a colour with alpha shows through. */
-.colour-row {
+/* A Color's row: its swatch, which opens the picker, then its hex value. The swatch lays the color over a checkerboard,
+   so a color with alpha shows through. */
+.color-row {
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
 }
 
-.colour-row .field {
+.color-row .field {
   flex: 1;
 }
 
@@ -269,13 +269,13 @@ textarea::placeholder {
   border-radius: 4px;
   outline: none;
   background:
-    linear-gradient(var(--swatch-colour), var(--swatch-colour)),
+    linear-gradient(var(--swatch-color), var(--swatch-color)),
     repeating-conic-gradient(var(--fg-3) 0 25%, var(--fg) 0 50%) 0 0 / 8px 8px;
   box-shadow: inset 0 0 0 1px var(--studio-graph-card-line);
   cursor: pointer;
 }
 
-/* A colour that holds no value: a slash across a plain well, never the checkerboard a clear colour shows through. */
+/* A color that holds no value: a slash across a plain well, never the checkerboard a clear color shows through. */
 .swatch[data-holds-no-value] {
   background: linear-gradient(to top right, transparent calc(50% - 1px), var(--fg-3) calc(50% - 1px), var(--fg-3) calc(50% + 1px), transparent calc(50% + 1px)), var(--well);
 }
@@ -293,7 +293,7 @@ textarea::placeholder {
   height: 20px;
 }
 
-:host([data-surface="node"]) .colour-row .field input {
+:host([data-surface="node"]) .color-row .field input {
   padding: 0 2px;
 }
 
@@ -557,7 +557,7 @@ textarea::placeholder {
   width: 100%;
 }
 
-/* A Boolean's checkbox: a box ticked in the brand colour while true. */
+/* A Boolean's checkbox: a box ticked in the brand color while true. */
 .checkbox {
   display: block;
   width: 14px;
@@ -855,11 +855,11 @@ textarea::placeholder {
    well and border, so a control's field draws none of its own. A control that is one number field fills the whole pill,
    so its ▲ and ▼ sit at the pill's end; the row reads `data-fills-the-pill` to lay it so, and sets the room before the
    number through `--property-pill-name-room`. How the value reads, quiet while it is its default, comes from the row through
-   `--property-value-colour` and `--property-value-weight`. */
+   `--property-value-color` and `--property-value-weight`. */
 :host([data-surface="properties"]) {
   display: flex;
   justify-content: flex-end;
-  color: var(--property-value-colour, var(--fg));
+  color: var(--property-value-color, var(--fg));
   font-weight: var(--property-value-weight, 400);
 }
 
@@ -925,7 +925,7 @@ textarea::placeholder {
   border-radius: 0 2px 2px 0;
 }
 
-:host([data-surface="properties"]) .colour-row .field {
+:host([data-surface="properties"]) .color-row .field {
   flex: none;
   width: 11ch;
 }

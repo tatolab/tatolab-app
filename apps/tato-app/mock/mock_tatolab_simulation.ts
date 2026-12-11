@@ -317,20 +317,20 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
 
   /** Each running action `cancel_stream_action` asked to stop, which the work on it ends at its next step. */
   const streamActionsAskedToCancel = new Set<string>();
-  /** Each removal under way, which is past cancelling once it runs. */
+  /** Each removal under way, which is past canceling once it runs. */
   const unloadingStreamActions = new Map<string, "remove">();
   /** How each start and removal ended, which a cancel of it is refused with. */
-  const endedStreamActions = new Map<string, "done" | "cancelled">();
-  const streamNotLoadedForTheCancelWords = (streamId: string): string => `Runtime error: the stream \`${streamId}\` was not loaded: its stream action was cancelled`;
+  const endedStreamActions = new Map<string, "done" | "canceled">();
+  const streamNotLoadedForTheCancelWords = (streamId: string): string => `Runtime error: the stream \`${streamId}\` was not loaded: its stream action was canceled`;
 
   /** `cancel_stream_action` as the runtime does it: a queued load dropped, a running load or start stopped at its next step; refused for a running removal, an ended action and one never queued. */
   const cancelMockStreamAction = (action: string): StreamActionCancelAnswer => {
     const projectLoad = projectLoadsQueued.get(action);
     if (projectLoad !== undefined) {
       if (projectLoad.state === "queued") {
-        writeProjectRecord(projectLoad.project_directory, action, "info", `the stream action ${action} was cancelled before it began`);
-        Object.assign(projectLoad, { state: "cancelled", step: null });
-        return { action, state: "cancelled" };
+        writeProjectRecord(projectLoad.project_directory, action, "info", `the stream action ${action} was canceled before it began`);
+        Object.assign(projectLoad, { state: "canceled", step: null });
+        return { action, state: "canceled" };
       }
       if (projectLoad.state !== "in_progress") throw `Invalid configuration: the stream action \`${action}\` is already ${projectLoad.state}, so there is nothing to cancel`;
       streamActionsAskedToCancel.add(action);
@@ -356,8 +356,8 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
       const listing = listedStreamsNotLoaded.get(streamId);
       if (listing !== undefined) listedStreamsNotLoaded.set(streamId, { ...listing, state: "failed", failed_because: streamNotLoadedForTheCancelWords(streamId), action: null, step: null });
     }
-    writeProjectRecord(description.project_directory, description.action, "info", `the stream action ${description.action} was cancelled at the step it was on`);
-    Object.assign(description, { state: "cancelled", step: null });
+    writeProjectRecord(description.project_directory, description.action, "info", `the stream action ${description.action} was canceled at the step it was on`);
+    Object.assign(description, { state: "canceled", step: null });
     publishStatus({ streams: listStreams(), project_venv_syncs_under_way: projectVenvSyncsUnderWay() });
     return true;
   };
@@ -438,7 +438,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     // An open's streams are listed preparing, with no step yet, as soon as it is queued, as the runtime lists an action waiting its turn.
     if (description.kind === "open") listEveryStreamPreparingAt(null);
     await sleep(MOCK_STREAM_ACTION_STEP_MILLISECONDS);
-    if (description.state === "cancelled") return;
+    if (description.state === "canceled") return;
     Object.assign(description, { state: "in_progress", step: "reading_the_graph_documents" });
     listEveryStreamPreparingAt("reading_the_graph_documents");
     await sleep(MOCK_STREAM_ACTION_STEP_MILLISECONDS);
@@ -451,7 +451,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
         description.venv_sync = structuredClone(venvSyncStage);
         publishStatus({ project_venv_syncs_under_way: projectVenvSyncsUnderWay() });
         await sleep(MOCK_PYTHON_ENVIRONMENT_MILLISECONDS / MOCK_VENV_SYNC_STAGES.length);
-        if (description.state === "cancelled" || streamActionsAskedToCancel.has(description.action)) break;
+        if (description.state === "canceled" || streamActionsAskedToCancel.has(description.action)) break;
       }
       if (endTheLoadAtItsCancel(description)) return;
       if (isMakingThePythonEnvironmentRefused) {
@@ -468,7 +468,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     for (const step of ["starting"]) {
       if (!isTheRuntimeStillUp()) {
         streamActionsAskedToCancel.delete(description.action);
-        Object.assign(description, { state: "cancelled", step: null });
+        Object.assign(description, { state: "canceled", step: null });
         return;
       }
       if (endTheLoadAtItsCancel(description)) return;
@@ -660,7 +660,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     const endTheStartAtItsCancel = (): boolean => {
       if (!streamActionsAskedToCancel.delete(action)) return false;
       streamActionOfEachStream.delete(listing.stream);
-      endedStreamActions.set(action, "cancelled");
+      endedStreamActions.set(action, "canceled");
       writeRuntimeRecord(listing, action, "error", streamNotLoadedForTheCancelWords(listing.stream));
       listedStreamsNotLoaded.set(listing.stream, { ...listing, state: "failed", node_count: null, failed_because: streamNotLoadedForTheCancelWords(listing.stream), action: null, step: null });
       publishStatus({ streams: listStreams() });

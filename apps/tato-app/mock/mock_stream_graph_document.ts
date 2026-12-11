@@ -82,7 +82,7 @@ function pinAsTheRuntimeRendersIt(port: MockGraphPort): Pick<StreamGraphPort, "p
   return port.pin === null ? {} : { pin_type: port.pin.pin_type, flow: port.pin.flow };
 }
 
-/** The runtime's capitalised link state in `components`. */
+/** The runtime's capitalized link state in `components`. */
 const LINK_COMPONENT_STATE = { pending: "Pending", wired: "Wired", disconnecting: "Disconnecting", disconnected: "Disconnected", error: "Error" } as const;
 
 /** A node's studio fields as the runtime renders them: each one set, under the studio contract. */
@@ -92,7 +92,7 @@ export function studioAsTheRuntimeRendersIt(studio: StreamGraphNodeStudioFields)
     ...(studio.position === null ? {} : { position: studio.position }),
     ...(studio.group === null ? {} : { group: studio.group }),
     ...(studio.comment === null ? {} : { comment: studio.comment }),
-    ...(studio.colour === null ? {} : { colour: studio.colour }),
+    ...(studio.color === null ? {} : { color: studio.color }),
     ...(studio.collapsed === null ? {} : { collapsed: studio.collapsed }),
     ...(Object.keys(studio.metadata).length === 0 ? {} : { metadata: studio.metadata }),
   };

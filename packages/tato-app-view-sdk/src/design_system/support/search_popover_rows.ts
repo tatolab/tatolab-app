@@ -27,7 +27,7 @@ export type SearchPopoverItemEndWords = { kind: "what_choosing_does"; words: str
 export interface SearchPopoverEntry {
   entry_id: string;
   words: string;
-  kind: "above_the_categories" | "category" | "uncategorised";
+  kind: "above_the_categories" | "category" | "uncategorized";
   /** A category's own path; empty for any other entry. */
   category_path: readonly string[];
   /** How many of the matching items it lists, those of the categories inside it included. */
@@ -46,7 +46,7 @@ export interface SearchPopoverSection {
   items: SearchPopoverItem[];
 }
 
-const UNCATEGORISED_ENTRY_ID = "uncategorised";
+const UNCATEGORIZED_ENTRY_ID = "uncategorized";
 
 function entryIdAboveTheCategories(entry: string): string {
   return `above:${entry}`;
@@ -85,9 +85,9 @@ export function searchPopoverItemsMatching(items: readonly SearchPopoverItem[], 
 /**
  * The left-hand list of `items`, top to bottom: each entry above the categories in the order the items first name it,
  * each category by name with the categories inside it under it, then the entry of the items filed under none, named
- * `uncategorisedWords`. Each counts the `matchingItems` it lists.
+ * `uncategorizedWords`. Each counts the `matchingItems` it lists.
  */
-export function searchPopoverEntries(items: readonly SearchPopoverItem[], matchingItems: readonly SearchPopoverItem[], uncategorisedWords: string): SearchPopoverEntry[] {
+export function searchPopoverEntries(items: readonly SearchPopoverItem[], matchingItems: readonly SearchPopoverItem[], uncategorizedWords: string): SearchPopoverEntry[] {
   const entriesAbove = [...new Set(items.flatMap((item) => (item.listed_above_the_categories === null ? [] : [item.listed_above_the_categories.entry])))];
   const categoryPathsById = new Map<string, readonly string[]>();
   for (const item of items) {
@@ -98,7 +98,7 @@ export function searchPopoverEntries(items: readonly SearchPopoverItem[], matchi
   }
   const categoryPaths = [...categoryPathsById.values()].sort(compareCategoryPaths);
   const matchingCategoryPaths = matchingItems.flatMap((item) => (item.category_path === null ? [] : [item.category_path]));
-  const isAnyItemUncategorised = items.some((item) => item.category_path?.length === 0);
+  const isAnyItemUncategorized = items.some((item) => item.category_path?.length === 0);
   return [
     ...entriesAbove.map(
       (entry): SearchPopoverEntry => ({
@@ -120,12 +120,12 @@ export function searchPopoverEntries(items: readonly SearchPopoverItem[], matchi
         holds_categories: categoryPaths.some((otherPath) => otherPath.length === categoryPath.length + 1 && isFiledInsideTheCategory(otherPath, categoryPath)),
       }),
     ),
-    ...(isAnyItemUncategorised
+    ...(isAnyItemUncategorized
       ? [
           {
-            entry_id: UNCATEGORISED_ENTRY_ID,
-            words: uncategorisedWords,
-            kind: "uncategorised",
+            entry_id: UNCATEGORIZED_ENTRY_ID,
+            words: uncategorizedWords,
+            kind: "uncategorized",
             category_path: [],
             match_count: matchingCategoryPaths.filter((itemCategoryPath) => itemCategoryPath.length === 0).length,
             holds_categories: false,
@@ -161,13 +161,13 @@ function itemUnderItsHeadingAboveTheCategories(item: SearchPopoverItem): SearchP
   return { section_id: `above:${heading ?? ""}`, heading, item };
 }
 
-function sectionsByCategory(categorisedItems: readonly SearchPopoverItem[], uncategorisedWords: string): SearchPopoverSection[] {
-  const inCategoryOrder = categorisedItems
+function sectionsByCategory(categorizedItems: readonly SearchPopoverItem[], uncategorizedWords: string): SearchPopoverSection[] {
+  const inCategoryOrder = categorizedItems
     .map((item, index) => ({ item, index, categoryPath: item.category_path ?? [] }))
     .sort((left, right) => Number(left.categoryPath.length === 0) - Number(right.categoryPath.length === 0) || compareCategoryPaths(left.categoryPath, right.categoryPath) || left.index - right.index);
   return sectionsInTheOrderFirstNamed(
     inCategoryOrder.map(({ item, categoryPath }) =>
-      categoryPath.length === 0 ? { section_id: UNCATEGORISED_ENTRY_ID, heading: uncategorisedWords, item } : { section_id: searchPopoverCategoryEntryId(categoryPath), heading: categoryPath.join(" / "), item },
+      categoryPath.length === 0 ? { section_id: UNCATEGORIZED_ENTRY_ID, heading: uncategorizedWords, item } : { section_id: searchPopoverCategoryEntryId(categoryPath), heading: categoryPath.join(" / "), item },
     ),
   );
 }
@@ -183,22 +183,22 @@ function itemUnderItsHeadingAfterTheCategories(item: SearchPopoverItem): SearchP
  * `null` lists every item, those no category lists first, under their headings above the categories, and those listed
  * after the categories last, under their headings there.
  */
-export function searchPopoverSectionsShown(matchingItems: readonly SearchPopoverItem[], chosenEntryId: string | null, uncategorisedWords: string): SearchPopoverSection[] {
+export function searchPopoverSectionsShown(matchingItems: readonly SearchPopoverItem[], chosenEntryId: string | null, uncategorizedWords: string): SearchPopoverSection[] {
   if (chosenEntryId === null) {
     const itemsListedAfter = matchingItems.filter((item) => item.listed_after_the_categories !== undefined);
     return [
       ...sectionsInTheOrderFirstNamed(matchingItems.filter((item) => item.category_path === null && item.listed_after_the_categories === undefined).map(itemUnderItsHeadingAboveTheCategories)),
       ...sectionsByCategory(
         matchingItems.filter((item) => item.category_path !== null),
-        uncategorisedWords,
+        uncategorizedWords,
       ),
       ...sectionsInTheOrderFirstNamed(itemsListedAfter.map(itemUnderItsHeadingAfterTheCategories)),
     ];
   }
-  if (chosenEntryId === UNCATEGORISED_ENTRY_ID) {
+  if (chosenEntryId === UNCATEGORIZED_ENTRY_ID) {
     return sectionsByCategory(
       matchingItems.filter((item) => item.category_path?.length === 0),
-      uncategorisedWords,
+      uncategorizedWords,
     );
   }
   const itemsListedAbove = matchingItems.filter((item) => item.listed_above_the_categories !== null && entryIdAboveTheCategories(item.listed_above_the_categories.entry) === chosenEntryId);
@@ -208,7 +208,7 @@ export function searchPopoverSectionsShown(matchingItems: readonly SearchPopover
       const categoryPath = item.category_path ?? [];
       return categoryPath.length > 0 && categoryPath.some((_, depth) => searchPopoverCategoryEntryId(categoryPath.slice(0, depth + 1)) === chosenEntryId);
     }),
-    uncategorisedWords,
+    uncategorizedWords,
   );
 }
 

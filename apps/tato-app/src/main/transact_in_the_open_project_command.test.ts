@@ -302,7 +302,7 @@ test("a refused link, rename or input value answers the runtime's structured ref
         refused_node: RECORDED_TEST_PATTERN,
         refused_input: "no_such_input",
         refused_params_pointer: "/operations/0/value",
-        suggested_call: { operation: "describe_node_types", params: { project_directory: "/tmp/claude-0/proj/harbour", node_types: ["tatolab.testpattern:TestPatternSource"] } },
+        suggested_call: { operation: "describe_node_types", params: { project_directory: "/tmp/claude-0/proj/harbor", node_types: ["tatolab.testpattern:TestPatternSource"] } },
         runtime_words: "node `testpatternsource` (`tatolab.testpattern:TestPatternSource`) has no input `no_such_input`; its inputs are `width`, `height`. To fix: name one of them",
       },
     },

@@ -17,7 +17,7 @@ import type { PortFamily } from "@tatolab/tato-app-view-sdk/port_families";
 import { MOCK_DISPLAYED_RENDER_PICTURE, MOCK_LINEAR_RENDER_PICTURE, mockDisplayedRenderPixels, mockLinearRenderPixels, type MockPicturePlayed } from "./mock_scene_render_stand_in";
 
 /** What the runtime states of the mock's test pattern: an 8-bit picture in sRGB - Display, drawn as a canvas draws. */
-const MOCK_TEST_PATTERN_PICTURE: PortViewerImageFrameFacts["picture"] = { colour_space: { names: "a_colour_space", name: "sRGB - Display", encoding: "sdr-video" }, holds_8_bit_channels: true, shown_through: "stored_values" };
+const MOCK_TEST_PATTERN_PICTURE: PortViewerImageFrameFacts["picture"] = { color_space: { names: "a_color_space", name: "sRGB - Display", encoding: "sdr-video" }, holds_8_bit_channels: true, shown_through: "stored_values" };
 
 const MOCK_IMAGE_FRAME_EVERY_MILLISECONDS = 33;
 const MOCK_MESSAGE_EVERY_MILLISECONDS = 33;
@@ -225,10 +225,10 @@ export class MockPortViewers {
 }
 
 function drawAMockTestPattern(drawing: OffscreenCanvasRenderingContext2D, framesDrawn: number, label: string): void {
-  const barColours = ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"];
-  const barWidth = MOCK_IMAGE_FRAME_WIDTH / barColours.length;
-  barColours.forEach((barColour, barIndex) => {
-    drawing.fillStyle = barColour;
+  const barColors = ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"];
+  const barWidth = MOCK_IMAGE_FRAME_WIDTH / barColors.length;
+  barColors.forEach((barColor, barIndex) => {
+    drawing.fillStyle = barColor;
     drawing.fillRect(barIndex * barWidth, 0, barWidth, MOCK_IMAGE_FRAME_HEIGHT);
   });
   const sweepX = (framesDrawn * 6) % MOCK_IMAGE_FRAME_WIDTH;

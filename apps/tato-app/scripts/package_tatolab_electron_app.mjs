@@ -53,7 +53,7 @@ const builtDirectoriesTheAppCarries = targetPlatform === "darwin" ? ["main", "pr
 for (const builtProcessDirectory of builtDirectoriesTheAppCarries) {
   await cp(path.join(tatoAppRoot, "out", builtProcessDirectory), path.join(stagedAppDirectory, "out", builtProcessDirectory), { recursive: true });
 }
-for (const trayIconFileName of ["tray-template.png", "tray-template@2x.png", "tray-coloured.png"]) {
+for (const trayIconFileName of ["tray-template.png", "tray-template@2x.png", "tray-colored.png"]) {
   await cp(path.join(tatoAppRoot, "resources", trayIconFileName), path.join(stagedAppDirectory, "resources", trayIconFileName));
 }
 // The main process's runtime dependencies, as `npm ci` installed them from the lockfile: every

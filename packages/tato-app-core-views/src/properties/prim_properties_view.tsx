@@ -55,7 +55,7 @@ interface PropertyRowsOfThePrim {
 }
 
 /**
- * The ▲▼ fields, colour swatch or other control the table draws for one property, reading and sending through the property's
+ * The ▲▼ fields, color swatch or other control the table draws for one property, reading and sending through the property's
  * own value source, which lasts as long as the control and is told each value the node reports; each release commits one edit
  * of the node's contents.
  */

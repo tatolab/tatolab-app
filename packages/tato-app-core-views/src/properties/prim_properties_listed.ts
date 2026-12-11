@@ -18,7 +18,7 @@ export type PrimPropertySection = "transform" | "material";
 
 /** A property's value as the node reports it: three numbers drawn as a Vector or a Color, one number, the file of a texture feeding it, or a value of no form Properties edits, in words. */
 export type PrimPropertyValue =
-  | { readonly kind: "vector" | "colour"; readonly numbers: readonly [number, number, number] }
+  | { readonly kind: "vector" | "color"; readonly numbers: readonly [number, number, number] }
   | { readonly kind: "number"; readonly number: number }
   | { readonly kind: "texture"; readonly file: string }
   | { readonly kind: "unreadable"; readonly words: string };
@@ -37,7 +37,7 @@ export interface PrimPropertyListed {
   readonly wire: { readonly input: string; readonly driven_by: readonly LinkedEndOfAPort[] } | null;
 }
 
-/** A pose part's name, the words its row is labelled with, and its unit. */
+/** A pose part's name, the words its row is labeled with, and its unit. */
 const POSE_PARTS: readonly { readonly name: string; readonly words: string; readonly unit: string | null }[] = [
   { name: "translate", words: "Position", unit: null },
   { name: "rotate", words: "Rotation", unit: "°" },
@@ -48,8 +48,8 @@ function isAFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-/** Whether a property of three numbers named `name` is a colour, as a Preview Surface names its colour inputs, such as `diffuseColor`. */
-function isAColourName(name: string): boolean {
+/** Whether a property of three numbers named `name` is a color, as a Preview Surface names its color inputs, such as `diffuseColor`. */
+function isAColorName(name: string): boolean {
   return /colou?r$/i.test(name);
 }
 
@@ -59,7 +59,7 @@ function primPropertyValueOf(name: string, value: unknown): PrimPropertyValue {
   const [first, second, third] = Array.isArray(value) && value.length === 3 ? value : [];
   if (isAFiniteNumber(first) && isAFiniteNumber(second) && isAFiniteNumber(third)) {
     const isAPosePart = POSE_PARTS.some((part) => part.name === name);
-    return { kind: !isAPosePart && isAColourName(name) ? "colour" : "vector", numbers: [first, second, third] };
+    return { kind: !isAPosePart && isAColorName(name) ? "color" : "vector", numbers: [first, second, third] };
   }
   if (typeof value === "object" && value !== null && "texture" in value && typeof value.texture === "string") return { kind: "texture", file: value.texture };
   return { kind: "unreadable", words: JSON.stringify(value) ?? String(value) };
@@ -115,7 +115,7 @@ export function controlOfThePrimProperty(name: string, value: PrimPropertyValue)
   switch (value.kind) {
     case "vector":
       return { pin_type: { type: "vector", component_count: "three" }, annotations: { unit: POSE_PARTS.find((part) => part.name === name)?.unit ?? null, step: null } };
-    case "colour":
+    case "color":
       return { pin_type: { type: "color" }, annotations: {} };
     case "number":
       return { pin_type: { type: "float" }, annotations: {} };
@@ -132,7 +132,7 @@ export function controlJsonOfThePrimProperty(value: PrimPropertyValue): JsonValu
       const [x, y, z] = value.numbers;
       return { x, y, z };
     }
-    case "colour": {
+    case "color": {
       const [red, green, blue] = value.numbers;
       return { red, green, blue, alpha: 1 };
     }
@@ -148,7 +148,7 @@ export function controlJsonOfThePrimProperty(value: PrimPropertyValue): JsonValu
 export function editedValueOfTheControlJson(value: PrimPropertyValue, json: JsonValue | null): JsonValue | null {
   if (typeof json === "number") return value.kind === "number" && Number.isFinite(json) ? json : null;
   if (typeof json !== "object" || json === null || Array.isArray(json)) return null;
-  const numbers = value.kind === "vector" ? [json["x"], json["y"], json["z"]] : value.kind === "colour" ? [json["red"], json["green"], json["blue"]] : [];
+  const numbers = value.kind === "vector" ? [json["x"], json["y"], json["z"]] : value.kind === "color" ? [json["red"], json["green"], json["blue"]] : [];
   return numbers.length === 3 && numbers.every(isAFiniteNumber) ? numbers : null;
 }
 
@@ -157,7 +157,7 @@ export function primPropertyValueWords(value: PrimPropertyValue): string {
   const number = (each: number) => String(Number(each.toFixed(3)));
   switch (value.kind) {
     case "vector":
-    case "colour":
+    case "color":
       return value.numbers.map(number).join(", ");
     case "number":
       return number(value.number);

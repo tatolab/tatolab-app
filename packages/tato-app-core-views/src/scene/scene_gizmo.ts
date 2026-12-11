@@ -127,14 +127,14 @@ export function gizmoHandlesDrawn(reported: EditorViewReported, placement: Gizmo
   });
 }
 
-function angleAbout(centre: PointInTheView, pointer: PointInTheView): number {
-  return Math.atan2(pointer.y - centre.y, pointer.x - centre.x);
+function angleAbout(center: PointInTheView, pointer: PointInTheView): number {
+  return Math.atan2(pointer.y - center.y, pointer.x - center.x);
 }
 
 /** A drag of `tool`'s handle `axis` beginning with a press at `pointer`, from the prim's `pose` and `placement`. */
 export function gizmoDragBegun(reported: EditorViewReported, tool: GizmoTool, axis: GizmoAxis, pose: PrimPose, placement: GizmoPlacement, pointer: PointInTheView): GizmoDrag {
-  const centre = pointInTheView(reported, placement.pivot) ?? pointer;
-  return { tool, axis, began_at: { pose, placement, pointer }, last_angle: angleAbout(centre, pointer), turned_degrees: 0, pose, placement };
+  const center = pointInTheView(reported, placement.pivot) ?? pointer;
+  return { tool, axis, began_at: { pose, placement, pointer }, last_angle: angleAbout(center, pointer), turned_degrees: 0, pose, placement };
 }
 
 /** How far the pointer has gone along the handle's direction on screen, in the world, and the handle's length on screen; `null` for a handle seen end on. */
@@ -174,9 +174,9 @@ function moved(reported: EditorViewReported, drag: GizmoDrag, pointer: PointInTh
 
 function turned(reported: EditorViewReported, drag: GizmoDrag, pointer: PointInTheView): GizmoDrag {
   const { pose, placement } = drag.began_at;
-  const centre = pointInTheView(reported, placement.pivot);
-  if (centre === null) return drag;
-  const angle = angleAbout(centre, pointer);
+  const center = pointInTheView(reported, placement.pivot);
+  if (center === null) return drag;
+  const angle = angleAbout(center, pointer);
   let step = angle - drag.last_angle;
   if (step > Math.PI) step -= 2 * Math.PI;
   if (step < -Math.PI) step += 2 * Math.PI;

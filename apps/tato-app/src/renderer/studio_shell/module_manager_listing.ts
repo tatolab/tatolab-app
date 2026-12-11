@@ -119,7 +119,7 @@ export function everyIdTheRowGoesBy(row: ModuleCardRow): string[] {
 }
 
 /** The row `rowId` names among `rows` by any id it goes by, where it stands among them counted from 1, and the rows before and after it; `null` when none of them is it. */
-export function moduleRowAndItsNeighboursOf(rows: readonly ModuleCardRow[], rowId: string): { row: ModuleCardRow; position: number; previousRowId: string | null; nextRowId: string | null } | null {
+export function moduleRowAndItsNeighborsOf(rows: readonly ModuleCardRow[], rowId: string): { row: ModuleCardRow; position: number; previousRowId: string | null; nextRowId: string | null } | null {
   const index = rows.findIndex((row) => everyIdTheRowGoesBy(row).includes(rowId));
   const row = rows[index];
   if (row === undefined) return null;

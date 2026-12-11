@@ -51,8 +51,8 @@ export function nodeGraphCardHeight(node: Pick<NodeGraphLayoutNode, "input_pin_n
   );
 }
 
-/** How far below a card's top the centre of its pin row `rowIndex` sits. */
-function nodeGraphPinRowCentreOffset(rowIndex: number): number {
+/** How far below a card's top the center of its pin row `rowIndex` sits. */
+function nodeGraphPinRowCenterOffset(rowIndex: number): number {
   return NODE_GRAPH_CARD_HEADER_HEIGHT + NODE_GRAPH_CARD_PIN_ROWS_PADDING + rowIndex * NODE_GRAPH_PIN_ROW_HEIGHT + NODE_GRAPH_PIN_ROW_HEIGHT / 2;
 }
 
@@ -81,19 +81,19 @@ function assignColumns(nodeIds: readonly string[], upstreamIdsByNode: Map<string
   return columnByNode;
 }
 
-function averageRow(neighbourIds: readonly string[], rowByNode: Map<string, number>): number | null {
-  const neighbourRows = neighbourIds.map((neighbourId) => rowByNode.get(neighbourId)).filter((row): row is number => row !== undefined);
-  if (neighbourRows.length === 0) return null;
-  return neighbourRows.reduce((sum, row) => sum + row, 0) / neighbourRows.length;
+function averageRow(neighborIds: readonly string[], rowByNode: Map<string, number>): number | null {
+  const neighborRows = neighborIds.map((neighborId) => rowByNode.get(neighborId)).filter((row): row is number => row !== undefined);
+  if (neighborRows.length === 0) return null;
+  return neighborRows.reduce((sum, row) => sum + row, 0) / neighborRows.length;
 }
 
-/** Orders each column by its neighbours' average row, sweeping both ways to untangle crossings. */
+/** Orders each column by its neighbors' average row, sweeping both ways to untangle crossings. */
 function orderColumnsToReduceCrossings(columns: string[][], upstreamIdsByNode: Map<string, string[]>, downstreamIdsByNode: Map<string, string[]>): void {
   const rowByNode = new Map<string, number>();
   const recordRows = (column: string[]) => column.forEach((nodeId, row) => rowByNode.set(nodeId, row));
   columns.forEach(recordRows);
-  const reorderColumn = (column: string[], neighboursOf: (nodeId: string) => string[]) => {
-    const keyed = column.map((nodeId, currentRow) => ({ nodeId, sortKey: averageRow(neighboursOf(nodeId), rowByNode) ?? currentRow }));
+  const reorderColumn = (column: string[], neighborsOf: (nodeId: string) => string[]) => {
+    const keyed = column.map((nodeId, currentRow) => ({ nodeId, sortKey: averageRow(neighborsOf(nodeId), rowByNode) ?? currentRow }));
     keyed.sort((first, second) => first.sortKey - second.sortKey);
     column.splice(0, column.length, ...keyed.map((entry) => entry.nodeId));
     recordRows(column);
@@ -175,10 +175,10 @@ function cardEntry(node: NodeGraphLayoutNode): LayoutEntry {
     id: node.node_id,
     width: node.card_width,
     height: node.card_height ?? nodeGraphCardHeight(node),
-    inputRowOffset: (pin) => nodeGraphPinRowCentreOffset(Math.max(0, nodeGraphPinRowIndex(node, "input", pin))),
+    inputRowOffset: (pin) => nodeGraphPinRowCenterOffset(Math.max(0, nodeGraphPinRowIndex(node, "input", pin))),
     outputRowOffset: (pin) => {
       const outputRow = nodeGraphPinRowIndex(node, "output", pin);
-      return outputRow === -1 ? null : nodeGraphPinRowCentreOffset(outputRow);
+      return outputRow === -1 ? null : nodeGraphPinRowCenterOffset(outputRow);
     },
   };
 }
@@ -212,8 +212,8 @@ function linksThroughLanes(links: readonly NodeGraphLayoutLink[], columnByNode: 
   return { links: linksRun, lanes };
 }
 
-/** Each link's ends as upstream and downstream neighbours, and the first link into each node. */
-function neighboursOf(links: readonly NodeGraphLayoutLink[]) {
+/** Each link's ends as upstream and downstream neighbors, and the first link into each node. */
+function neighborsOf(links: readonly NodeGraphLayoutLink[]) {
   const upstreamIdsByNode = new Map<string, string[]>();
   const downstreamIdsByNode = new Map<string, string[]>();
   const firstLinkIndexIntoNode = new Map<string, number>();
@@ -234,13 +234,13 @@ export function layOutNodeGraph(nodes: readonly NodeGraphLayoutNode[], links: re
   const nodeById = new Map(nodes.map((node) => [node.node_id, node]));
   const linksWithinTheGraph = links.filter((link) => nodeById.has(link.source_node_id) && nodeById.has(link.target_node_id));
   const nodeIds = nodes.map((node) => node.node_id);
-  const betweenNodes = neighboursOf(linksWithinTheGraph);
+  const betweenNodes = neighborsOf(linksWithinTheGraph);
   const columnByNode = assignColumns(nodeIds, betweenNodes.upstreamIdsByNode);
   pullTheSourcesRight(columnByNode, betweenNodes.upstreamIdsByNode, betweenNodes.downstreamIdsByNode);
   const { links: linksRun, lanes } = linksThroughLanes(linksWithinTheGraph, columnByNode);
   for (const lane of lanes) columnByNode.set(lane.id, lane.column);
   const entryById = new Map<string, LayoutEntry>([...nodes.map((node): [string, LayoutEntry] => [node.node_id, cardEntry(node)]), ...lanes.map((lane): [string, LayoutEntry] => [lane.id, laneEntry(lane.id)])]);
-  const { upstreamIdsByNode, downstreamIdsByNode, firstLinkIndexIntoNode } = neighboursOf(linksRun);
+  const { upstreamIdsByNode, downstreamIdsByNode, firstLinkIndexIntoNode } = neighborsOf(linksRun);
 
   const columnCount = Math.max(0, ...columnByNode.values()) + 1;
   const columns: string[][] = Array.from({ length: columnCount }, () => []);
@@ -252,7 +252,7 @@ export function layOutNodeGraph(nodes: readonly NodeGraphLayoutNode[], links: re
   orderColumnsToReduceCrossings(columns, upstreamIdsByNode, downstreamIdsByNode);
 
   const positionById = new Map<string, NodeGraphPosition>();
-  const outputRowCentreY = (entryId: string, pin: string): number | null => {
+  const outputRowCenterY = (entryId: string, pin: string): number | null => {
     const entry = entryById.get(entryId);
     const position = positionById.get(entryId);
     const offset = entry?.outputRowOffset(pin) ?? null;
@@ -288,7 +288,7 @@ export function layOutNodeGraph(nodes: readonly NodeGraphLayoutNode[], links: re
         const feedingTops = linksRun
           .filter((link) => link.target_node_id === entry.id)
           .map((link) => {
-            const sourceY = outputRowCentreY(link.source_node_id, link.source_pin);
+            const sourceY = outputRowCenterY(link.source_node_id, link.source_pin);
             return sourceY === null ? null : sourceY - entry.inputRowOffset(link.target_pin);
           })
           .filter((wantedTop): wantedTop is number => wantedTop !== null);

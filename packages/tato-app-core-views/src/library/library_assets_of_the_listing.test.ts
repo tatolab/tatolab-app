@@ -73,14 +73,14 @@ describe("the Library's assets", () => {
   it("renames an asset in the folder it sits in and moves it under the name it has, the project's top an empty folder", () => {
     expect(assetFolderOf("media/posters/poster.png")).toBe("media/posters");
     expect(assetFolderOf("readme-cover.jpg")).toBe("");
-    expect(assetPathRenamed("media/poster.png", " harbour-poster.png ")).toBe("media/harbour-poster.png");
+    expect(assetPathRenamed("media/poster.png", " harbor-poster.png ")).toBe("media/harbor-poster.png");
     expect(assetPathRenamed("readme-cover.jpg", "cover.jpg")).toBe("cover.jpg");
     expect(assetPathMoved("media/poster.png", "/media/archive/")).toBe("media/archive/poster.png");
     expect(assetPathMoved("media/poster.png", "")).toBe("poster.png");
   });
 
   it("refuses a file name that is empty or names a folder, and a folder outside the project", () => {
-    expect(assetFileNameRefusal("harbour-poster.png")).toBeNull();
+    expect(assetFileNameRefusal("harbor-poster.png")).toBeNull();
     expect(assetFileNameRefusal("  ")).toBe("Name the file.");
     expect(assetFileNameRefusal("archive/poster.png")).toBe("A file name holds no “/”. Move puts the asset in another folder.");
     expect(assetFolderRefusal("media/archive")).toBeNull();

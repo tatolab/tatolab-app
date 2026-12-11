@@ -67,7 +67,7 @@ export function marketplaceImportsTelling(tellTheWindow: (windowContentsId: numb
       Effect.suspend(() => {
         const underWay = underWayByKey.get(keyOf(commandFromWindow, name));
         if (underWay === undefined) return Effect.fail(new CommandRefused({ words: `No add of ${name} is under way in this window.` }));
-        if (underWay.stage.kind !== "downloading") return Effect.fail(new CommandRefused({ words: `${name} is downloaded already and being added; it can no longer be cancelled.` }));
+        if (underWay.stage.kind !== "downloading") return Effect.fail(new CommandRefused({ words: `${name} is downloaded already and being added; it can no longer be canceled.` }));
         underWay.stopper.abort();
         return Effect.void;
       }),

@@ -334,12 +334,12 @@ export function PropertyHeadingNameField({
   );
 }
 
-/** The socket colour of the pin type `pinType` as a mark before its words, as a choice of a type shows each it offers. */
+/** The socket color of the pin type `pinType` as a mark before its words, as a choice of a type shows each it offers. */
 function PinTypeMark({ pinType }: { pinType: PinType }) {
   return <span aria-hidden className="node-graph-pin-mark shrink-0" data-pin-type={pinTypeKeyOfTheType(pinType)} data-property-pin-type-mark="" />;
 }
 
-/** One of a fixed set of values, drawn as the menu it chooses from; read only without `choices`. A choice of a pin type marks the type held and each type offered with its socket's colour. */
+/** One of a fixed set of values, drawn as the menu it chooses from; read only without `choices`. A choice of a pin type marks the type held and each type offered with its socket's color. */
 export function PropertyChoiceField({
   fieldId,
   words,
@@ -352,7 +352,7 @@ export function PropertyChoiceField({
 }: {
   fieldId: string;
   words: string;
-  /** The pin type the field holds, when it chooses one, whose socket colour marks its words. */
+  /** The pin type the field holds, when it chooses one, whose socket color marks its words. */
   pinType?: PinType;
   /** The field's accessible name where no label points at it, as "Value of blend". */
   label?: string;
@@ -521,11 +521,11 @@ function PropertyPortLinkMark({ portName, linkedEnds }: { portName: string; link
 /** Where the value an unwired input shows comes from: its type's default, the value saved with the stream, or a live value Perform holds over it. */
 export type PropertyValueComesFrom = "default" | "saved" | "live";
 
-/** How a pill reads its value in each state: quiet at its default, brighter and heavier once saved or held live, with an edge of the warning colour while held live. */
+/** How a pill reads its value in each state: quiet at its default, brighter and heavier once saved or held live, with an edge of the warning color while held live. */
 const PILL_VALUE_CLASS_NAMES: Record<PropertyValueComesFrom, string> = {
-  default: "[--property-value-colour:var(--fg-2)] [--property-value-weight:400]",
-  saved: "[--property-value-colour:var(--fg)] [--property-value-weight:500]",
-  live: "[--property-value-colour:var(--fg)] [--property-value-weight:500]",
+  default: "[--property-value-color:var(--fg-2)] [--property-value-weight:400]",
+  saved: "[--property-value-color:var(--fg)] [--property-value-weight:500]",
+  live: "[--property-value-color:var(--fg)] [--property-value-weight:500]",
 };
 
 /** How far under a port's name its pin's card opens. */
@@ -537,7 +537,7 @@ const PROPERTY_PIN_CARD_OFFSET_PX = 4;
  * in the second; its reset in the third whenever the input holds a value of its own, saved or live, so it stays while a wheel
  * turn or a pull moves the value; and in the fourth its link mark while it is linked. A control that is one number field
  * fills the whole pill, its ▲ and ▼ at the pill's end. A value made of
- * several parts, a list or lines of text fill the pill's width. As in Unreal or Houdini, a row carries no colour of its pin
+ * several parts, a list or lines of text fill the pill's width. As in Unreal or Houdini, a row carries no color of its pin
  * type, which the graph's sockets show; the pointer resting on it lights the row as a node card lights a pin's. A linked port, input or
  * output, reads one way, as TouchDesigner and Houdini show a driven parameter: its pill keeps its place, read-only on a faint
  * stripe, with what its wire carries live in its value's place, and its link mark names each `Node › port` at the wire's
@@ -563,7 +563,7 @@ export function PropertyPortRow({
 }: {
   direction: "input" | "output";
   portName: string;
-  /** The words its row is labelled with, the pin's label, its author's or else its name in words, as `Ink lift` for `dot_boost`. */
+  /** The words its row is labeled with, the pin's label, its author's or else its name in words, as `Ink lift` for `dot_boost`. */
   shownName?: string;
   /** What a search field over the properties holds: the part of the port's name it matches is marked. */
   searchWords?: string;

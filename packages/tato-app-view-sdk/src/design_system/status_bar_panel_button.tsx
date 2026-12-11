@@ -20,7 +20,7 @@ export function StatusBarButton({ words, icon, onPressed, ...controlDataAttribut
 
 /**
  * A phrase of a window's status bar that opens a panel above it when pressed: with a spinner while `isBusy`, in the danger
- * colour while `isFailing`, and the panel titled `panelTitle` with `panelActions` beside the title. With `icon`, the button shows
+ * color while `isFailing`, and the panel titled `panelTitle` with `panelActions` beside the title. With `icon`, the button shows
  * only the icon and its `words` are read to a screen reader. `isOpen` and `onOpenChange` let the screen open it too; opened that way,
  * with `takesFocusOnOpen` false, it leaves the keyboard focus where the person had it.
  */

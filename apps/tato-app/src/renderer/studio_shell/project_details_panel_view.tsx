@@ -162,7 +162,7 @@ export function ProjectDetailsFieldsView({
             <RefusalLine lead={refusal.lead} words={refusal.words} />
           </div>
         )}
-        <p className="text-xs text-fg-3">With no image, the card shows a plain cover in a colour picked from the name.</p>
+        <p className="text-xs text-fg-3">With no image, the card shows a plain cover in a color picked from the name.</p>
     </div>
   );
 }

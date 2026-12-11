@@ -85,7 +85,7 @@ export const MOCK_NEWER_TATOLAB_VERSION = "0.46.0";
 /**
  * The project folder the mock's folder dialog chooses, picked with `?add_folder=`: one ready to run (the default), one with no
  * `.venv` yet, which the runtime makes first, one with two streams, one of which fails, the project `main` is already
- * imported from, one with no `tatolab-project.json`, or none, the person cancelling.
+ * imported from, one with no `tatolab-project.json`, or none, the person canceling.
  */
 export type MockChosenProjectFolder = "ready" | "no-venv" | "several" | "recorded" | "no-project-file" | "cancel";
 

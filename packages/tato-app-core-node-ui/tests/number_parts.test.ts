@@ -71,7 +71,7 @@ describe("the Vector, Rectangle and Transform controls", () => {
     expectTypeOf(TransformFields).toExtend<InputControlElementClass<"transform">>();
   });
 
-  it("draw a Vector's components as one labelled field each, as many as its size, X, Y and Z named in their axis's colour", () => {
+  it("draw a Vector's components as one labeled field each, as many as its size, X, Y and Z named in their axis's color", () => {
     expect(fieldsOf(mountedVector("two", { x: 0.5, y: 0.25 }))).toEqual([
       { shown: "X", spoken: "spot x", words: "0.5" },
       { shown: "Y", spoken: "spot y", words: "0.25" },

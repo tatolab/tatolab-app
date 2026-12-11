@@ -17,7 +17,7 @@ describe("a code area's settings and words", () => {
     expect(codeViewSettingsOf({ shown_file: "x" })).toMatchObject({ open_files: [], shown_file: null });
   });
 
-  it("opens a file at the end of the tabs, and closing the shown one shows its neighbour", () => {
+  it("opens a file at the end of the tabs, and closing the shown one shows its neighbor", () => {
     const opened = withTheFileShown(withTheFileShown(withTheFileShown(DEFAULT_CODE_VIEW_SETTINGS, "/a.py"), "/b.py"), "/c.py");
     expect(withTheFileShown(opened, "/a.py")).toMatchObject({ open_files: ["/a.py", "/b.py", "/c.py"], shown_file: "/a.py" });
     expect(withTheFileClosed({ ...opened, shown_file: "/b.py" }, "/b.py")).toMatchObject({ open_files: ["/a.py", "/c.py"], shown_file: "/c.py" });

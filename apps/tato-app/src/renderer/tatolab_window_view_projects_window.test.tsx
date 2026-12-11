@@ -350,7 +350,7 @@ describe("the studio", () => {
     await waitFor(async () => expect(await statesOfTheStreamsListedIn(backend, "/halftone-webcam-main")).toEqual(["running"]), { timeout: 8000 });
   }, 15_000);
 
-  it("keeps the Import project sheet open with the runtime's words when it refuses the zip, and a cancelled dialog opens no sheet", async () => {
+  it("keeps the Import project sheet open with the runtime's words when it refuses the zip, and a canceled dialog opens no sheet", async () => {
     const chosenArchives = [null, { archive: "/Users/jonathanf/Downloads/notes.zip", location: "/Users/jonathanf/Documents/Tato Studio", name: "notes" }];
     await mountedWindowOverTheMock("state=running&project=none", {
       chooseProjectArchiveToImport: async () => chosenArchives.shift() ?? null,

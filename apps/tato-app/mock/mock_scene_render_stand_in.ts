@@ -18,14 +18,14 @@ const OUTPUT_TRANSFORM_TYPE = "core_nodes.output_transform:OutputTransform";
 
 /** The picture the stand-in's float output names, as the runtime describes it. */
 export const MOCK_LINEAR_RENDER_PICTURE: PortViewerPictureDescription = {
-  colour_space: { names: "a_colour_space", name: "Linear Rec.709 (sRGB)", encoding: "scene-linear" },
+  color_space: { names: "a_color_space", name: "Linear Rec.709 (sRGB)", encoding: "scene-linear" },
   holds_8_bit_channels: false,
   shown_through: "srgb_display_encoding",
 };
 
 /** The picture the stand-in Output transform sends, as the runtime describes it. */
 export const MOCK_DISPLAYED_RENDER_PICTURE: PortViewerPictureDescription = {
-  colour_space: { names: "a_colour_space", name: "sRGB - Display", encoding: "sdr-video" },
+  color_space: { names: "a_color_space", name: "sRGB - Display", encoding: "sdr-video" },
   holds_8_bit_channels: true,
   shown_through: "stored_values",
 };
@@ -81,8 +81,8 @@ function halfFloatBitsOf(value: number): number {
   return fraction === 1024 ? ((exponent + 16) << 10) : ((exponent + 15) << 10) | fraction;
 }
 
-/** The colours of the render's bands, as linear light at an exposure of 1: grey, then a warm, a red, a green and a blue surface. */
-const BAND_COLOURS: readonly (readonly [number, number, number])[] = [
+/** The colors of the render's bands, as linear light at an exposure of 1: gray, then a warm, a red, a green and a blue surface. */
+const BAND_COLORS: readonly (readonly [number, number, number])[] = [
   [1, 1, 1],
   [1, 0.55, 0.2],
   [0.9, 0.08, 0.05],
@@ -93,9 +93,9 @@ const BAND_COLOURS: readonly (readonly [number, number, number])[] = [
 /** The brightest light the render's exposure ramp reaches at its right edge, past what a display shows. */
 const RAMP_REACHES = 4;
 
-/** The linear light at pixel (`x`, `y`) of the stand-in render `width` by `height`, its sun at `sunX`: bands of colour lit from 0 at the left to `RAMP_REACHES` at the right, and a sun far brighter than the display. */
+/** The linear light at pixel (`x`, `y`) of the stand-in render `width` by `height`, its sun at `sunX`: bands of color lit from 0 at the left to `RAMP_REACHES` at the right, and a sun far brighter than the display. */
 function linearLightAt(x: number, y: number, width: number, height: number, sunX: number): [number, number, number] {
-  const band = BAND_COLOURS[Math.min(BAND_COLOURS.length - 1, Math.floor((y / height) * BAND_COLOURS.length))] ?? [1, 1, 1];
+  const band = BAND_COLORS[Math.min(BAND_COLORS.length - 1, Math.floor((y / height) * BAND_COLORS.length))] ?? [1, 1, 1];
   const exposure = (x / (width - 1)) * RAMP_REACHES;
   const sunDistance = Math.hypot(x - sunX, y - height / 2) / (height / 6);
   const sun = sunDistance < 1 ? 16 * (1 - sunDistance * sunDistance) : 0;

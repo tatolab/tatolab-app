@@ -44,7 +44,7 @@ customElements.define("stand-in-preview", StandInPreview);
 function aFrame(): { event: PortViewerEvent; wasClosed: () => boolean } {
   let isClosed = false;
   const videoFrame: VideoFrame = new Proxy(Object.create(null), { get: (_target, property) => (property === "close" ? () => (isClosed = true) : undefined) });
-  return { event: { kind: "image_frame", video_frame: videoFrame, format_wire_name: "rgba32", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 }, wasClosed: () => isClosed };
+  return { event: { kind: "image_frame", video_frame: videoFrame, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 }, wasClosed: () => isClosed };
 }
 
 /** A binder whose port viewers the test holds, each refused with `refusal` where it is given, drawing `input` in a slot, and what reached the store. */

@@ -184,21 +184,21 @@ test("importing assets into the open project copies each file the person chooses
 test("renaming, moving and deleting an asset of the open project reach the runtime by the person editing, answering nothing, or the runtime's refusal in its own words", async () => {
   const sharedState = await sharedStateOverFakes(
     [
-      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-relocate-asset-answer-for-poster-png-renamed-to-harbour-poster-png-by-a-person.json")),
-      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-relocate-asset-refusal-for-a-path-another-asset-of-harbour-lights-takes.json")),
+      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-relocate-asset-answer-for-poster-png-renamed-to-harbor-poster-png-by-a-person.json")),
+      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-relocate-asset-refusal-for-a-path-another-asset-of-harbor-lights-takes.json")),
       controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-delete-asset-answer-for-opening-png-deleted-by-a-person.json")),
-      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-delete-asset-refusal-for-an-asset-harbour-lights-does-not-hold.json")),
+      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-delete-asset-refusal-for-an-asset-harbor-lights-does-not-hold.json")),
     ],
     "linux",
   );
-  const projectFolder = await mkdtemp(path.join(os.tmpdir(), "harbour-lights-"));
+  const projectFolder = await mkdtemp(path.join(os.tmpdir(), "harbor-lights-"));
   cleanUps.push(() => rm(projectFolder, { recursive: true, force: true }));
   await sharedState.appWindows.openTheProjectInItsStudioWindow(projectFolder);
   const fromTheStudioWindow = { windowContentsId: PROJECTS_WINDOW_CONTENTS_ID + 1 };
   const commandHandlers = commandHandlersOver(sharedState);
   const poster = "7fc01c14-399c-4749-a45b-2c99a77ce0a6";
 
-  expect(await commandHandlers.relocate_asset_in_the_open_project({ asset: poster, to_path: "media/harbour-poster.png" }, fromTheStudioWindow)).toEqual({ ok: true, value: null });
+  expect(await commandHandlers.relocate_asset_in_the_open_project({ asset: poster, to_path: "media/harbor-poster.png" }, fromTheStudioWindow)).toEqual({ ok: true, value: null });
   expect(await commandHandlers.relocate_asset_in_the_open_project({ asset: poster, to_path: "media/opening.png" }, fromTheStudioWindow)).toEqual({
     ok: false,
     refusal: "relocate_asset failed: `media/opening.png` is already the path of the asset 4ce7c229-734b-4210-9bb5-e321bf4183de",
@@ -217,9 +217,9 @@ test("renaming, moving and deleting an asset of the open project reach the runti
 
 test("filing a node type of the open project under a group, and putting it back, reach the runtime by the person editing, answering nothing, or the runtime's refusal in its own words", async () => {
   const blankName = 'set_node_type_group failed: "Show//Levels" cannot file `nodes.mix:Mixer`: a group is one or more names split by `/`, none of them blank, as `Effects/Stylize`';
-  const filed = (group: string | null) => controlOperationResultResponse({ project: "/tmp/harbour-lights", node_type: "nodes.mix:Mixer", group, transaction: "0b9e4f61-3c2a-4d7e-9a51-6f0c2b8d1e73", commit: "5d2f0e1c9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d" });
+  const filed = (group: string | null) => controlOperationResultResponse({ project: "/tmp/harbor-lights", node_type: "nodes.mix:Mixer", group, transaction: "0b9e4f61-3c2a-4d7e-9a51-6f0c2b8d1e73", commit: "5d2f0e1c9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d" });
   const sharedState = await sharedStateOverFakes([filed("Show/Levels"), controlOperationFailedResponse(blankName), filed(null)], "linux");
-  const projectFolder = await mkdtemp(path.join(os.tmpdir(), "harbour-lights-"));
+  const projectFolder = await mkdtemp(path.join(os.tmpdir(), "harbor-lights-"));
   cleanUps.push(() => rm(projectFolder, { recursive: true, force: true }));
   await sharedState.appWindows.openTheProjectInItsStudioWindow(projectFolder);
   const fromTheStudioWindow = { windowContentsId: PROJECTS_WINDOW_CONTENTS_ID + 1 };
@@ -238,12 +238,12 @@ test("filing a node type of the open project under a group, and putting it back,
 test("an asset's preview picture of the open project reaches the window as a data URL, or the runtime's refusal in its own words, and only a studio window may ask", async () => {
   const sharedState = await sharedStateOverFakes(
     [
-      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-read-asset-preview-tool-result-of-harbour-dusk-png.json")),
+      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-read-asset-preview-tool-result-of-harbor-dusk-png.json")),
       controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-read-asset-preview-refusal-for-quay-walk-mp4-with-no-poster-frame.json")),
     ],
     "linux",
   );
-  const projectFolder = await mkdtemp(path.join(os.tmpdir(), "harbour-lights-"));
+  const projectFolder = await mkdtemp(path.join(os.tmpdir(), "harbor-lights-"));
   cleanUps.push(() => rm(projectFolder, { recursive: true, force: true }));
   await sharedState.appWindows.openTheProjectInItsStudioWindow(projectFolder);
   const fromTheStudioWindow = {

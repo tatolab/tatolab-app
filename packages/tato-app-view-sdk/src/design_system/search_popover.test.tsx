@@ -17,7 +17,7 @@ const ITEMS: SearchPopoverItem[] = [
 function openedPopover(popoverProps: Partial<Parameters<typeof SearchPopover>[0]> = {}) {
   const onItemChosen = vi.fn();
   const onClosed = vi.fn();
-  render(<SearchPopover label="Add a node" placeholder="Search nodes" items={ITEMS} emptyWords="No node type matches." uncategorisedWords="Ungrouped" at={{ x: 10, y: 10 }} onItemChosen={onItemChosen} onClosed={onClosed} {...popoverProps} />);
+  render(<SearchPopover label="Add a node" placeholder="Search nodes" items={ITEMS} emptyWords="No node type matches." uncategorizedWords="Ungrouped" at={{ x: 10, y: 10 }} onItemChosen={onItemChosen} onClosed={onClosed} {...popoverProps} />);
   return { onItemChosen, onClosed, searchInput: screen.getByRole("combobox", { name: "Add a node" }) };
 }
 
@@ -36,7 +36,7 @@ describe("the search popover", () => {
     expect(onItemChosen).toHaveBeenCalledWith("nodes.halftone:Halftone", false);
   });
 
-  it("lists the entries above the categories, a divider, each top category with its count, then the uncategorised", () => {
+  it("lists the entries above the categories, a divider, each top category with its count, then the uncategorized", () => {
     openedPopover();
     expect(entriesListed()).toEqual(["This project1", "Effects2", "Math1", "Ungrouped1"]);
     expect(screen.getAllByRole("separator")).toHaveLength(1);
@@ -60,7 +60,7 @@ describe("the search popover", () => {
 
   it("a category chosen before the categories inside it arrive shows them once they do", () => {
     const popoverOf = (items: SearchPopoverItem[]) => (
-      <SearchPopover label="Add a node" placeholder="Search nodes" items={items} emptyWords="No node type matches." uncategorisedWords="Ungrouped" at={{ x: 10, y: 10 }} onItemChosen={vi.fn()} onClosed={vi.fn()} />
+      <SearchPopover label="Add a node" placeholder="Search nodes" items={items} emptyWords="No node type matches." uncategorizedWords="Ungrouped" at={{ x: 10, y: 10 }} onItemChosen={vi.fn()} onClosed={vi.fn()} />
     );
     const { rerender } = render(popoverOf(ITEMS.filter((item) => item.category_path?.length !== 2)));
     fireEvent.click(entryButton("category:Math"));
@@ -330,7 +330,7 @@ describe("the search popover", () => {
     canvas.tabIndex = 0;
     document.body.append(canvas);
     canvas.focus();
-    const { unmount } = render(<SearchPopover label="Add a node" placeholder="Search nodes" items={ITEMS} emptyWords="No node type matches." uncategorisedWords="Ungrouped" at={{ x: 10, y: 10 }} onItemChosen={vi.fn()} onClosed={vi.fn()} />);
+    const { unmount } = render(<SearchPopover label="Add a node" placeholder="Search nodes" items={ITEMS} emptyWords="No node type matches." uncategorizedWords="Ungrouped" at={{ x: 10, y: 10 }} onItemChosen={vi.fn()} onClosed={vi.fn()} />);
     expect(document.activeElement).not.toBe(canvas);
     unmount();
     expect(document.activeElement).toBe(canvas);

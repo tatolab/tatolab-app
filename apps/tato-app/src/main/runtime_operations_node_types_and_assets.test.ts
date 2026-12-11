@@ -9,9 +9,9 @@ afterEach(cleanUpWhatTheTestStarted);
 
 const EVERY_PIN_KIND = "/home/user/streamlib/examples/every-pin-kind";
 
-const RECORDED_HARBOUR_LIGHTS = "/tmp/claude-0/live/home/Tato Studio/Harbour Lights";
+const RECORDED_HARBOR_LIGHTS = "/tmp/claude-0/live/home/Tato Studio/Harbor Lights";
 
-const RECORDED_HARBOUR_DUSK_PNG = "38ab4435-5f49-4cd1-b60e-f03acf54db34";
+const RECORDED_HARBOR_DUSK_PNG = "38ab4435-5f49-4cd1-b60e-f03acf54db34";
 
 const RECORDED_QUAY_WALK_MP4 = "23199eb3-ea3c-4d31-8f0f-2bf9395590d2";
 
@@ -86,16 +86,16 @@ test("a_real_asset_listing_names_the_project_and_a_folder_that_is_not_a_project_
 
 test("a_real_asset_listing_sizes_an_images_preview_picture_and_a_video_whose_poster_frame_did_not_decode_has_none", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-assets-tool-result-of-harbour-lights-holding-a-previewed-image-and-a-video-with-no-poster.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-assets-tool-result-of-harbor-lights-holding-a-previewed-image-and-a-video-with-no-poster.json")),
   ]);
-  const listing = answerOf(await server.run(listProjectAssets(RECORDED_HARBOUR_LIGHTS)));
+  const listing = answerOf(await server.run(listProjectAssets(RECORDED_HARBOR_LIGHTS)));
   expect(listing.assets.map((asset) => [asset.path, asset.preview])).toEqual([
-    ["media/harbour-dusk.png", { pixel_width: 512, pixel_height: 320, media_type: "image/png" }],
+    ["media/harbor-dusk.png", { pixel_width: 512, pixel_height: 320, media_type: "image/png" }],
     ["media/quay-walk.mp4", null],
     ["streams/main.graph.json", null],
   ]);
   expect(listing.assets.map((asset) => [asset.path, asset.media_its_bytes_hold])).toEqual([
-    ["media/harbour-dusk.png", ["image"]],
+    ["media/harbor-dusk.png", ["image"]],
     ["media/quay-walk.mp4", ["video"]],
     ["streams/main.graph.json", null],
   ]);
@@ -103,27 +103,27 @@ test("a_real_asset_listing_sizes_an_images_preview_picture_and_a_video_whose_pos
 
 test("a_real_preview_picture_read_answers_the_png_and_a_video_with_no_poster_frame_is_refused_in_the_runtimes_own_words", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-read-asset-preview-tool-result-of-harbour-dusk-png.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-read-asset-preview-tool-result-of-harbor-dusk-png.json")),
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-read-asset-preview-refusal-for-quay-walk-mp4-with-no-poster-frame.json")),
   ]);
-  const picture = answerOf(await server.run(readAssetPreview(RECORDED_HARBOUR_LIGHTS, RECORDED_HARBOUR_DUSK_PNG)));
+  const picture = answerOf(await server.run(readAssetPreview(RECORDED_HARBOR_LIGHTS, RECORDED_HARBOR_DUSK_PNG)));
   expect([picture.pixel_width, picture.pixel_height, picture.media_type, picture.picture_bytes.length]).toEqual([512, 320, "image/png", 36974]);
   expect(picture.picture_bytes.subarray(1, 4).toString("latin1")).toBe("PNG");
-  expect(failureOf(await server.run(readAssetPreview(RECORDED_HARBOUR_LIGHTS, RECORDED_QUAY_WALK_MP4))).words).toBe(
+  expect(failureOf(await server.run(readAssetPreview(RECORDED_HARBOR_LIGHTS, RECORDED_QUAY_WALK_MP4))).words).toBe(
     "read_asset_preview failed: asset 23199eb3-ea3c-4d31-8f0f-2bf9395590d2 has no preview picture; the runtime makes one for an image",
   );
   expect(controlOperationCallsReceivedBy(server)).toEqual([
     [
       "read_asset_preview",
       {
-        project_directory: RECORDED_HARBOUR_LIGHTS,
-        asset: RECORDED_HARBOUR_DUSK_PNG,
+        project_directory: RECORDED_HARBOR_LIGHTS,
+        asset: RECORDED_HARBOR_DUSK_PNG,
       },
     ],
     [
       "read_asset_preview",
       {
-        project_directory: RECORDED_HARBOUR_LIGHTS,
+        project_directory: RECORDED_HARBOR_LIGHTS,
         asset: RECORDED_QUAY_WALK_MP4,
       },
     ],
@@ -131,10 +131,10 @@ test("a_real_preview_picture_read_answers_the_png_and_a_video_with_no_poster_fra
 });
 
 test("a_preview_picture_answered_for_another_asset_is_refused", async () => {
-  const server = await fakeLocalApiServerAnswering([controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-read-asset-preview-tool-result-of-harbour-dusk-png.json"))]);
-  expect(failureOf(await server.run(readAssetPreview(RECORDED_HARBOUR_LIGHTS, RECORDED_QUAY_WALK_MP4)))).toMatchObject({
+  const server = await fakeLocalApiServerAnswering([controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-read-asset-preview-tool-result-of-harbor-dusk-png.json"))]);
+  expect(failureOf(await server.run(readAssetPreview(RECORDED_HARBOR_LIGHTS, RECORDED_QUAY_WALK_MP4)))).toMatchObject({
     _tag: "ContractMismatch",
-    words: `the runtime's answer to \`read_asset_preview\` is not the contract's \`ReadAssetPreviewToolResult\`: the runtime's read_asset_preview result could not be read: it answers the asset ${RECORDED_HARBOUR_DUSK_PNG}, not ${RECORDED_QUAY_WALK_MP4}`,
+    words: `the runtime's answer to \`read_asset_preview\` is not the contract's \`ReadAssetPreviewToolResult\`: the runtime's read_asset_preview result could not be read: it answers the asset ${RECORDED_HARBOR_DUSK_PNG}, not ${RECORDED_QUAY_WALK_MP4}`,
   });
 });
 

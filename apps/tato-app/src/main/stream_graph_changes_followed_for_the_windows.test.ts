@@ -47,7 +47,7 @@ function streamGraphsFollowedOverAFakeRuntime(refused: "subscribe_stream_graph_c
   return { ...runtime, followed: controlPushesFollowedForTheWindows(STREAM_GRAPH_CHANGES, tellTheWindowTheStreamGraphChanged) };
 }
 
-/** The notifications of a drag on Mix's gain and a colour set on the lobby wall, then a link fed into the gain, and a label that reads nothing, as `input_value_changed` carries them. */
+/** The notifications of a drag on Mix's gain and a color set on the lobby wall, then a link fed into the gain, and a label that reads nothing, as `input_value_changed` carries them. */
 async function recordedInputValueChanges(): Promise<ControlNotifications["input_value_changed"][]> {
   const recorded: unknown = JSON.parse(await readFile(new URL("./test-fixtures/control-ws-input-value-changed-notifications-of-a-drag-on-mix-gain-then-a-wire.json", import.meta.url), "utf8"));
   if (!Array.isArray(recorded)) return expect.unreachable("the fixture holds a list of notifications");
@@ -136,7 +136,7 @@ test("each_recorded_value_change_reaches_only_the_windows_following_its_stream_a
   ]);
   expect(lobbyWindow.sent).toEqual([
     ["lobby-wall-3a91f0", null],
-    ["lobby-wall-3a91f0", { node: "1d0b6a55-2f48-4e7c-8b19-7c3e9d04f612", input: "colour", member: null, value_read: { value: { r: 1, g: 0.5, b: 0, a: 1 }, comes_from: "live" } }],
+    ["lobby-wall-3a91f0", { node: "1d0b6a55-2f48-4e7c-8b19-7c3e9d04f612", input: "color", member: null, value_read: { value: { r: 1, g: 0.5, b: 0, a: 1 }, comes_from: "live" } }],
   ]);
 });
 

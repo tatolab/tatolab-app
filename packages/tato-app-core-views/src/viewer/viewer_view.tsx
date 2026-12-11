@@ -35,7 +35,7 @@ import {
   type NodeVisualizerSubject,
 } from "./node_visualizer_subject";
 
-/** What a port's visualizer shows besides its picture: waiting for the first message, the picture with what the runtime states of its colour, the latest message of a port carrying no picture, read by its kind, a format it cannot draw, or why it is reopening or has ended. */
+/** What a port's visualizer shows besides its picture: waiting for the first message, the picture with what the runtime states of its color, the latest message of a port carrying no picture, read by its kind, a format it cannot draw, or why it is reopening or has ended. */
 type PortViewerShown =
   | { kind: "waiting" }
   | { kind: "picture"; format_wire_name: string; picture: PortViewerPictureDescription }
@@ -88,7 +88,7 @@ export function PortViewerPicture({
       setShown(nextShown);
     };
     let pictureShownKey = "";
-    // A port's pictures keep one colour space frame after frame, so the caption is drawn again only when what it says changes.
+    // A port's pictures keep one color space frame after frame, so the caption is drawn again only when what it says changes.
     const showThePicture = (formatWireName: string, picture: PortViewerPictureDescription) => {
       const shownKey = JSON.stringify([formatWireName, picture]);
       if (shownKind === "picture" && shownKey === pictureShownKey) return;

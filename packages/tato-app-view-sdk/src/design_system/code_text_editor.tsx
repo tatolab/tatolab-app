@@ -49,7 +49,7 @@ export interface CodeTextEditorLineAskedFor {
   asked_id: string;
 }
 
-/** A document's text in Monaco, coloured, marked with its diagnostics, completing and describing symbols through `languageHelp`. */
+/** A document's text in Monaco, colored, marked with its diagnostics, completing and describing symbols through `languageHelp`. */
 export function CodeTextEditor({ documentKey, language, text, isReadOnly, diagnostics, languageHelp, onTextEdited, onSaveAsked, lineBroughtIntoView = null, onLineBroughtIntoView, ...controlDataAttributes }: CodeTextEditorProps) {
   const editorHostRef = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<{ monacoModule: CodeTextEditorMonaco; editor: import("./support/code_text_editor_monaco").monaco.editor.IStandaloneCodeEditor } | null>(null);

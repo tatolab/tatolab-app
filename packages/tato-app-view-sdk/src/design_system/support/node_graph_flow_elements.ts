@@ -27,7 +27,7 @@ export type NodeGraphFrameFlowNode = Node<
 /** Any node React Flow holds for the canvas: a card, a note or a frame. */
 export type NodeGraphFlowNode = NodeGraphCardFlowNode | NodeGraphNoteFlowNode | NodeGraphFrameFlowNode;
 
-/** A link as React Flow holds it, with the type key of the pin it starts from, which colours it. */
+/** A link as React Flow holds it, with the type key of the pin it starts from, which colors it. */
 export type NodeGraphLinkFlowEdge = Edge<
   { graphLink: NodeGraphCanvasLink; pin_type_key: PinTypeKey },
   "node_graph_link"
@@ -95,11 +95,11 @@ export const NodeGraphNoteResizingContext = createContext<((noteId: string, resi
 /** What a card's chevron and a frame's title ask for on an editable canvas; `null` on a read-only one. */
 export const NodeGraphCardAndFrameEditingContext = createContext<Pick<NodeGraphCanvasEditing, "onFrameChanged" | "onFrameRemoved" | "onCardCollapsed" | "onBundleOpened" | "onArrayEdited"> | null>(null);
 
-/** The colours the canvas's frames use beyond the presets, which each frame's Color menu offers again. */
-export const NodeGraphFrameColoursUsedContext = createContext<readonly string[]>([]);
+/** The colors the canvas's frames use beyond the presets, which each frame's Color menu offers again. */
+export const NodeGraphFrameColorsUsedContext = createContext<readonly string[]>([]);
 
-/** Opens the colour picker for the frame it names. */
-export const NodeGraphFrameColourPickingContext = createContext<(frameId: string) => void>(() => undefined);
+/** Opens the color picker for the frame it names. */
+export const NodeGraphFrameColorPickingContext = createContext<(frameId: string) => void>(() => undefined);
 
 /** Which of a frame's words is typed on its tab: its title or its description. */
 export type NodeGraphFrameWordsFieldName = "title" | "description";

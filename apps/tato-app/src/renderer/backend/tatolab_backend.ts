@@ -148,7 +148,7 @@ export interface TatolabBackend {
   reloadProject(projectDirectory: string, howMuch?: ProjectReloadKind): Promise<ProjectStreamActionQueued>;
   /** Where the stream action `action` has got to, or the runtime's words that it no longer holds it; rejects when the runtime does not answer. */
   describeStreamAction(action: string): Promise<StreamActionFollowed>;
-  /** End the stream action `action` early, resolving once the runtime has dropped it or begun stopping it and rejecting in its own words, as for a stop past cancelling; the streams it leaves arrive as the next statuses. */
+  /** End the stream action `action` early, resolving once the runtime has dropped it or begun stopping it and rejecting in its own words, as for a stop past canceling; the streams it leaves arrive as the next statuses. */
   cancelStreamAction(action: string): Promise<StreamActionCancelAnswer>;
   /** How the running runtime describes itself, rejecting in its own words when it does not answer. */
   describeRuntime(): Promise<RuntimeDescription>;
@@ -205,7 +205,7 @@ export interface TatolabBackend {
   addDependencyToTheWorkspace(source: string): Promise<ProjectDependency>;
   /** Copy the import `project` again from its source, overwriting files edited since its copy only with `overwriteEditedFiles`; rejects in the runtime's own words. */
   updateWorkspaceDependency(project: string, overwriteEditedFiles: boolean): Promise<WorkspaceDependencyUpdate>;
-  /** Download the catalog entry `name`'s `.zip`, check it, and import it into the workspace, each stage told through `onMarketplaceImportProgressed`; `cancelled` once its Cancel stopped the download. Rejects in words. */
+  /** Download the catalog entry `name`'s `.zip`, check it, and import it into the workspace, each stage told through `onMarketplaceImportProgressed`; `canceled` once its Cancel stopped the download. Rejects in words. */
   importFromTheMarketplace(name: string): Promise<MarketplaceImport>;
   /** Stop this window's download of the catalog entry `name`; rejects in words once it is checked or being added, or where none is under way. */
   cancelMarketplaceImport(name: string): Promise<void>;

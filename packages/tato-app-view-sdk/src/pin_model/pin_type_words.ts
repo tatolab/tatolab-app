@@ -1,10 +1,10 @@
 // A pin's type and flow as a person reads them off the pin itself: the key that picks its socket's
-// colour, the plain words its tooltip names it by, and the words for how its messages are read.
+// color, the plain words its tooltip names it by, and the words for how its messages are read.
 
 import type { PinFlow, PinType } from "../pin_type_readings.js";
 import type { StreamGraphPortPin } from "../studio_readings.js";
 
-/** Every key a socket's colour is picked by, `untyped` for a pin with no exact type. */
+/** Every key a socket's color is picked by, `untyped` for a pin with no exact type. */
 export const PIN_TYPE_KEYS = [
   "boolean",
   "integer",
@@ -31,20 +31,20 @@ export const PIN_TYPE_KEYS = [
   "untyped",
 ] as const;
 
-/** The key a socket's colour is picked by. */
+/** The key a socket's color is picked by. */
 export type PinTypeKey = (typeof PIN_TYPE_KEYS)[number];
 
 /** The named type a scene wire carries, from a Scene node or a Model on to the next Model or a Scene Render. */
 export const SCENE_PIN_TYPE = "tatolab.scene.scene_state:SceneState";
 
-/** The key that picks the colour of a socket of type `pinType`: its own tag, a List taking its element's, and `scene` for the scene wire's named type. */
+/** The key that picks the color of a socket of type `pinType`: its own tag, a List taking its element's, and `scene` for the scene wire's named type. */
 export function pinTypeKeyOfTheType(pinType: PinType): Exclude<PinTypeKey, "untyped"> {
   if (pinType.type === "list_of") return pinTypeKeyOfTheType(pinType.element_type);
   if (pinType.type === "named" && pinType.named_pin_type === SCENE_PIN_TYPE) return "scene";
   return pinType.type;
 }
 
-/** The key that picks the colour of the socket of `pin`; `untyped` for a pin with no exact type. */
+/** The key that picks the color of the socket of `pin`; `untyped` for a pin with no exact type. */
 export function pinTypeKey(pin: StreamGraphPortPin | null): PinTypeKey {
   return pin === null ? "untyped" : pinTypeKeyOfTheType(pin.pin_type);
 }

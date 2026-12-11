@@ -83,7 +83,7 @@ describe("the meter of an Audio input", () => {
     expect(words.textContent).toBe("Nothing is wired into audio_in.");
     expect(partOf(control, ".meter-track").hidden).toBe(true);
     const frame = aVideoFrameThatCountsItsCloses();
-    send({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "rgba32", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
+    send({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
     expect(frame.closes()).toBe(1);
     expect(words.textContent).toBe("What is wired in carries pictures, not audio.");
   });

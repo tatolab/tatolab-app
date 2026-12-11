@@ -1,6 +1,6 @@
 // The default control of a Vector input: a number field for each of its components, `X` and `Y`,
 // with `Z` and `W` for a Vector of three or four, as `number_parts.ts` draws them, each of X, Y and Z
-// named in its axis's colour.
+// named in its axis's color.
 
 import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
 import controlStyles from "@tatolab/tato-app-view-sdk/node_ui/input_control.css" with { type: "css" };

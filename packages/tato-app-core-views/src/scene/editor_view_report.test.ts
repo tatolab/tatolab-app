@@ -55,9 +55,9 @@ test("tells a direction toward the camera from one away, a pixel's length in the
   expect(fieldOfViewDegreesOf(reported)).toBeCloseTo(90, 9);
 });
 
-test("finds the view's pixel under the pointer, the picture fitted whole and centred in its box", () => {
+test("finds the view's pixel under the pointer, the picture fitted whole and centered in its box", () => {
   const box = { left: 100, top: 50, width: 400, height: 400 };
-  // An 800 by 400 view fits 400 by 200, centred 100 down the box.
+  // An 800 by 400 view fits 400 by 200, centered 100 down the box.
   expect(pointUnderThePointer(box, 800, 400, 300, 250)).toEqual({ x: 400, y: 200 });
   const above = pointUnderThePointer(box, 800, 400, 300, 100);
   expect(above).toEqual({ x: 400, y: -100 });

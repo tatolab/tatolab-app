@@ -39,7 +39,7 @@ describe("the value source of a prim's property", () => {
     expect(shown.at(-1)).toBe(4.9999);
   });
 
-  it("shows the reported value again once its commit is refused, and the value it began at once cancelled", async () => {
+  it("shows the reported value again once its commit is refused, and the value it began at once canceled", async () => {
     const { source, commits } = aSource(1);
     source.beginGesture().release(5);
     commits[0]?.answer(false);

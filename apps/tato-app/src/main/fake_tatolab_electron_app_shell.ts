@@ -92,7 +92,7 @@ export class FakeTatolabElectronAppShell {
   readonly systemMediaAccess = new FakeSystemMediaAccess();
   appUpdatePackaging: TatolabAppUpdatePackaging = { kind: "not_offered", reason: "this fake platform updates nothing" };
   appUpdateFeedForThisBuild: TatolabAppUpdateFeedForThisBuild = { kind: "not_offered", reason: "this fake platform updates nothing" };
-  /** The folder the fake dialog answers with; `null` reads as the person cancelling it. */
+  /** The folder the fake dialog answers with; `null` reads as the person canceling it. */
   streamProjectFolderTheDialogAnswers: string | null = null;
   /** The package catalog the fake network serves; `null` refuses every fetch. */
   packageCatalogTextServed: string | null = null;
@@ -106,15 +106,15 @@ export class FakeTatolabElectronAppShell {
   readonly urlsFetched: string[] = [];
   /** How the running app answers a request for a project view's file, once it has handed that over. */
   answerAProjectViewFileRequest: AnswerAProjectViewFileRequest | null = null;
-  /** The folder the project dialog answers, or `null` for the person cancelling. */
+  /** The folder the project dialog answers, or `null` for the person canceling. */
   projectFolderTheDialogAnswers: string | null = null;
-  /** The folder or `.zip` the dependency source dialog answers, or `null` for the person cancelling. */
+  /** The folder or `.zip` the dependency source dialog answers, or `null` for the person canceling. */
   dependencySourceTheDialogAnswers: string | null = null;
-  /** The files the import-assets dialog answers, or `null` for the person cancelling. */
+  /** The files the import-assets dialog answers, or `null` for the person canceling. */
   assetFilesTheDialogAnswers: readonly string[] | null = null;
-  /** The `.zip` the project archive dialog answers, or `null` for the person cancelling. */
+  /** The `.zip` the project archive dialog answers, or `null` for the person canceling. */
   projectArchiveTheDialogAnswers: string | null = null;
-  /** The image the project cover image dialog answers, or `null` for the person cancelling. */
+  /** The image the project cover image dialog answers, or `null` for the person canceling. */
   projectCoverImageTheDialogAnswers: string | null = null;
   readonly systemNotifications = new FakeSystemNotifications((notificationShown) => this.records.push({ asked: "notify", ...notificationShown }));
   readonly appConfigDirectory = path.join(os.tmpdir(), `tl-app-config-${randomUUID()}`);

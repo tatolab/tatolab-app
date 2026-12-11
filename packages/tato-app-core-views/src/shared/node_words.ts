@@ -11,7 +11,7 @@ export function nodeTypeClassName(nodeType: string): string {
   return nodeType.slice(Math.max(nodeType.lastIndexOf(":"), nodeType.lastIndexOf(".")) + 1);
 }
 
-/** A class name or a snake-case key in words, each capitalised: `TestPatternSource` → `Test Pattern Source`, `device_id` → `Device ID`. */
+/** A class name or a snake-case key in words, each capitalized: `TestPatternSource` → `Test Pattern Source`, `device_id` → `Device ID`. */
 export function nameInWords(name: string): string {
   const words = name
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")

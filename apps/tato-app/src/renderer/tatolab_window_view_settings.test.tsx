@@ -203,7 +203,7 @@ describe("Settings", () => {
     await waitFor(() => expect(notificationsSwitch.getAttribute("aria-checked")).toBe("true"), { timeout: 5_000 });
   });
 
-  it("colours a runtime that is not running and says why in the app's words", async () => {
+  it("colors a runtime that is not running and says why in the app's words", async () => {
     await mountedWindowOverTheMock("state=not-running");
     await openSettingsOn("runtime");
 
@@ -250,7 +250,7 @@ describe("Settings", () => {
     expect(textOf("[data-coding-agent-config]")).toContain('"args": ["mcp"]');
   });
 
-  it("names the app's and the runtime's versions and the runtime's licence in About", async () => {
+  it("names the app's and the runtime's versions and the runtime's license in About", async () => {
     await mountedWindowOverTheMock("state=running");
     await openSettingsOn("about");
 

@@ -6,7 +6,7 @@ body:
     id: symptom
     attributes:
       label: Symptom
-      description: "exact text on screen, log lines, exit codes, or observable behaviour; a screenshot if it is visual"
+      description: "exact text on screen, log lines, exit codes, or observable behavior; a screenshot if it is visual"
     validations:
       required: true
   - type: textarea

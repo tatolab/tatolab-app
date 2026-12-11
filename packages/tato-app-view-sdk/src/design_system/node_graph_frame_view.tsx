@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { RightClickMenu } from "./menus";
 import { useContext, type CSSProperties } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
-import { type NodeGraphFrameFlowNode, type NodeGraphFrameWordsFieldName, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColourPickingContext, NodeGraphFrameWordsEditingContext } from "./support/node_graph_flow_elements";
+import { type NodeGraphFrameFlowNode, type NodeGraphFrameWordsFieldName, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColorPickingContext, NodeGraphFrameWordsEditingContext } from "./support/node_graph_flow_elements";
 import { NodeGraphFrameRightClickChoices } from "./node_graph_right_click_choices";
 
 /** A frame's title or description typed in place: Enter or leaving the field keeps it, Escape puts the words back. */
@@ -46,7 +46,7 @@ export function NodeGraphFrameWordsField({
   );
 }
 
-/** A frame behind its cards: its title on a coloured tab and its description under it, each edited on a double-click or from the tab's right-click menu on an editable canvas. */
+/** A frame behind its cards: its title on a colored tab and its description under it, each edited on a double-click or from the tab's right-click menu on an editable canvas. */
 export function NodeGraphFrameView({ data }: NodeProps<NodeGraphFrameFlowNode>) {
   const { graphFrame } = data;
   const cardAndFrameEditing = useContext(NodeGraphCardAndFrameEditingContext);
@@ -65,8 +65,8 @@ export function NodeGraphFrameView({ data }: NodeProps<NodeGraphFrameFlowNode>) 
   };
   const editTheWords = (field: NodeGraphFrameWordsFieldName) => frameWordsEditing?.editTheFrameWords({ frame_id: graphFrame.frame_id, field });
   const editTheWordsOnADoubleClick = (field: NodeGraphFrameWordsFieldName) => (cardAndFrameEditing === null ? undefined : () => editTheWords(field));
-  const pickTheFramesColour = useContext(NodeGraphFrameColourPickingContext);
-  const titleTabStyle = graphFrame.colour === null ? undefined : { backgroundColor: `color-mix(in srgb, ${graphFrame.colour} 30%, var(--studio-area))` };
+  const pickTheFramesColor = useContext(NodeGraphFrameColorPickingContext);
+  const titleTabStyle = graphFrame.color === null ? undefined : { backgroundColor: `color-mix(in srgb, ${graphFrame.color} 30%, var(--studio-area))` };
   const titleTab = (
     <span
       className="node-graph-frame-title nopan truncate text-xs font-semibold"
@@ -80,7 +80,7 @@ export function NodeGraphFrameView({ data }: NodeProps<NodeGraphFrameFlowNode>) 
   return (
     <div
       className="node-graph-frame size-full"
-      style={graphFrame.colour === null ? undefined : { borderColor: `color-mix(in srgb, ${graphFrame.colour} 45%, transparent)`, backgroundColor: `color-mix(in srgb, ${graphFrame.colour} 7%, transparent)` }}
+      style={graphFrame.color === null ? undefined : { borderColor: `color-mix(in srgb, ${graphFrame.color} 45%, transparent)`, backgroundColor: `color-mix(in srgb, ${graphFrame.color} 7%, transparent)` }}
       data-node-graph-frame={graphFrame.frame_id}
     >
       {fieldBeingEdited === "title" ? (
@@ -98,7 +98,7 @@ export function NodeGraphFrameView({ data }: NodeProps<NodeGraphFrameFlowNode>) 
       ) : (
         <RightClickMenu
           label={`Frame ${graphFrame.title}`}
-          choices={<NodeGraphFrameRightClickChoices graphFrame={graphFrame} frameEditing={cardAndFrameEditing} editTheFrameWords={editTheWords} openTheColourPicker={() => pickTheFramesColour(graphFrame.frame_id)} />}
+          choices={<NodeGraphFrameRightClickChoices graphFrame={graphFrame} frameEditing={cardAndFrameEditing} editTheFrameWords={editTheWords} openTheColorPicker={() => pickTheFramesColor(graphFrame.frame_id)} />}
           returnsFocusToTheRowOnClosing={false}
         >
           {titleTab}

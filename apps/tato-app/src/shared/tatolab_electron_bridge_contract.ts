@@ -246,21 +246,21 @@ export interface PortViewerVideoFrame {
   close(): void;
 }
 
-/** Whether `value` is a `PortViewerPictureDescription`, its colour space read by what it names. */
+/** Whether `value` is a `PortViewerPictureDescription`, its color space read by what it names. */
 function isAPortViewerPictureDescription(value: unknown): value is PortViewerPictureDescription {
-  if (typeof value !== "object" || value === null || !("colour_space" in value) || !("holds_8_bit_channels" in value) || !("shown_through" in value)) return false;
-  const { colour_space: colourSpace, holds_8_bit_channels: holds8BitChannels, shown_through: shownThrough } = value;
+  if (typeof value !== "object" || value === null || !("color_space" in value) || !("holds_8_bit_channels" in value) || !("shown_through" in value)) return false;
+  const { color_space: colorSpace, holds_8_bit_channels: holds8BitChannels, shown_through: shownThrough } = value;
   if (holds8BitChannels !== null && typeof holds8BitChannels !== "boolean") return false;
   if (shownThrough !== "stored_values" && shownThrough !== "srgb_display_encoding") return false;
-  if (typeof colourSpace !== "object" || colourSpace === null || !("names" in colourSpace)) return false;
-  if (colourSpace.names === "no_colour_space") return true;
-  if (colourSpace.names === "an_unknown_colour_space") return "id" in colourSpace && typeof colourSpace.id === "number";
+  if (typeof colorSpace !== "object" || colorSpace === null || !("names" in colorSpace)) return false;
+  if (colorSpace.names === "no_color_space") return true;
+  if (colorSpace.names === "an_unknown_color_space") return "id" in colorSpace && typeof colorSpace.id === "number";
   return (
-    colourSpace.names === "a_colour_space" &&
-    "name" in colourSpace &&
-    typeof colourSpace.name === "string" &&
-    "encoding" in colourSpace &&
-    (colourSpace.encoding === null || typeof colourSpace.encoding === "string")
+    colorSpace.names === "a_color_space" &&
+    "name" in colorSpace &&
+    typeof colorSpace.name === "string" &&
+    "encoding" in colorSpace &&
+    (colorSpace.encoding === null || typeof colorSpace.encoding === "string")
   );
 }
 
@@ -444,7 +444,7 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   reload_project: { commandArguments: { project_directory: string; from_scratch: boolean }; answer: ProjectStreamActionQueued };
   /** The action's description, or the runtime's words that it no longer holds it; refused when the runtime could not be asked. */
   describe_stream_action: { commandArguments: { action: string }; answer: StreamActionFollowed };
-  /** Answers once the runtime has dropped the action or begun stopping it, which the listing and `describe_stream_action` then show; refused in the runtime's own words, as for a stop past cancelling. */
+  /** Answers once the runtime has dropped the action or begun stopping it, which the listing and `describe_stream_action` then show; refused in the runtime's own words, as for a stop past canceling. */
   cancel_stream_action: { commandArguments: { action: string }; answer: StreamActionCancelAnswer };
   describe_runtime: { commandArguments: undefined; answer: RuntimeDescription };
   restart_runtime: { commandArguments: undefined; answer: null };
@@ -522,7 +522,7 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   /**
    * From a project's studio window, a view popped out of it, or its Module manager window: the catalog entry `name` downloaded as its
    * `.zip`, checked against the catalog's SHA-256, then imported as `add_dependency_to_the_workspace` imports one, each stage told to
-   * the asking window on `tatolab-marketplace-import-progressed`; answers `cancelled` where `cancel_marketplace_import` stopped the
+   * the asking window on `tatolab-marketplace-import-progressed`; answers `canceled` where `cancel_marketplace_import` stopped the
    * download, refused in words.
    */
   import_from_the_marketplace: { commandArguments: { name: string }; answer: MarketplaceImport };

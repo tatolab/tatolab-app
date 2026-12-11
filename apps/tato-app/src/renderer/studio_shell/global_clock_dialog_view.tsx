@@ -7,7 +7,7 @@ import { GLOBAL_CLOCK_EXPLANATION, globalClockRefusalTitle, presentGlobalClock, 
 const CLOCK_FACE_HOUR_MARKS = Array.from({ length: 12 }, (_, hour) => hour * 30);
 
 /**
- * The global clock as a big clock face in the window's text colour: its second hand sweeps while the clock runs, and while it is paused the
+ * The global clock as a big clock face in the window's text color: its second hand sweeps while the clock runs, and while it is paused the
  * face dims, its rim breaks into dashes and its hands stand still. The second hand stands still too where the person asks for less motion.
  */
 function GlobalClockFace({ showsStill }: { showsStill: boolean }) {

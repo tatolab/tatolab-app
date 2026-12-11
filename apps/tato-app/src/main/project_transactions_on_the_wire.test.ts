@@ -89,7 +89,7 @@ test("the refusals a recorded feed holds read apart from its transactions, newes
 });
 
 test("the refused edits a recorded feed holds read with each code and place the runtime sent and its words unchanged", async () => {
-  const feed = answerOf(projectTransactionsFromTheChangeFeed(await recordedControlResult("local-api-read-project-changes-of-harbour-after-three-refused-edits.json")));
+  const feed = answerOf(projectTransactionsFromTheChangeFeed(await recordedControlResult("local-api-read-project-changes-of-harbor-after-three-refused-edits.json")));
   const testPattern = "777c0dab-ae92-4df3-9d8f-bb1c4d4e98b6";
   const halftone = "02a2b427-bbc4-4d9f-a376-854af4fa8755";
   expect(feed.refused_actions.map((refused) => refused.refusal)).toEqual([
@@ -109,7 +109,7 @@ test("the refused edits a recorded feed holds read with each code and place the 
       refused_node: testPattern,
       refused_input: "no_such_input",
       refused_params_pointer: "/operations/0/value",
-      suggested_call: { operation: "describe_node_types", params: { project_directory: "/tmp/claude-0/proj/harbour", node_types: ["tatolab.testpattern:TestPatternSource"] } },
+      suggested_call: { operation: "describe_node_types", params: { project_directory: "/tmp/claude-0/proj/harbor", node_types: ["tatolab.testpattern:TestPatternSource"] } },
       runtime_words: "node `testpatternsource` (`tatolab.testpattern:TestPatternSource`) has no input `no_such_input`; its inputs are `width`, `height`. To fix: name one of them",
     },
     {
@@ -138,7 +138,7 @@ test("a recorded refusal that suggests a call reads its code, the pointer into t
       refused_node: "777c0dab-ae92-4df3-9d8f-bb1c4d4e98b6",
       refused_input: "no_such_input",
       refused_params_pointer: "/operations/0/value",
-      suggested_call: { operation: "describe_node_types", params: { project_directory: "/tmp/claude-0/proj/harbour", node_types: ["tatolab.testpattern:TestPatternSource"] } },
+      suggested_call: { operation: "describe_node_types", params: { project_directory: "/tmp/claude-0/proj/harbor", node_types: ["tatolab.testpattern:TestPatternSource"] } },
       runtime_words: "node `testpatternsource` (`tatolab.testpattern:TestPatternSource`) has no input `no_such_input`; its inputs are `width`, `height`. To fix: name one of them",
     },
   });

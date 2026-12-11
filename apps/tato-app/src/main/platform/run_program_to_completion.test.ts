@@ -7,8 +7,8 @@ test("a program's exit status, signal and standard error come back, and one that
     value: { exitStatus: 113, endingSignal: null, standardOutput: "out", standardError: "err" },
   });
 
-  const signalled = await runProgramToCompletion("/bin/sh", ["-c", "kill -TERM $$"]);
-  expect(signalled.ok && describeHowTheProgramEnded(signalled.value)).toBe("signal: 15 (SIGTERM)");
+  const signaled = await runProgramToCompletion("/bin/sh", ["-c", "kill -TERM $$"]);
+  expect(signaled.ok && describeHowTheProgramEnded(signaled.value)).toBe("signal: 15 (SIGTERM)");
 
   const unstartable = await runProgramToCompletion("/nonexistent/launchctl", ["kickstart"]);
   expect(unstartable.ok ? "" : unstartable.failure).toMatch(/^\/nonexistent\/launchctl could not be run: .*ENOENT/);

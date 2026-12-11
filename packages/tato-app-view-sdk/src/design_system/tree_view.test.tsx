@@ -32,7 +32,7 @@ describe("a tree that selects several rows", () => {
     ]);
   });
 
-  it("draws neighbouring selected rows as one block, and rows apart as blocks of their own", () => {
+  it("draws neighboring selected rows as one block, and rows apart as blocks of their own", () => {
     const blockPlaces = () => ROWS.map(({ row_id }) => screen.getByRole("treeitem", { name: row_id }).getAttribute("data-tree-row-selected-block"));
     treeOfThreeRows({ alsoSelectedRowIds: new Set(["camera", "halftone", "display"]) });
     expect(blockPlaces()).toEqual(["first", "middle", "last"]);

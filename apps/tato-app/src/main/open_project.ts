@@ -377,12 +377,12 @@ export const setRecentProjectCover = Effect.fn("setRecentProjectCover")(function
 /** How a removal, a deletion or an update of a project is told when it does not end done. */
 interface ProjectStreamActionEndWords {
   readonly failed: string;
-  readonly cancelled: string;
+  readonly canceled: string;
   readonly stillRunning: string;
 }
 
 /**
- * The removal, deletion or update `action` of a project, asked about until it ends: done, or refused with why it failed, was cancelled, is no longer held, or is
+ * The removal, deletion or update `action` of a project, asked about until it ends: done, or refused with why it failed, was canceled, is no longer held, or is
  * still running past `longestWaitMs`, as `words` tell each when the runtime gives no words of its own.
  */
 const followTheStreamActionToItsEnd = Effect.fn("followTheStreamActionToItsEnd")(function* (action: string, words: ProjectStreamActionEndWords, longestWaitMs: number = PROJECT_REMOVAL_LONGEST_WAIT_MS) {
@@ -394,7 +394,7 @@ const followTheStreamActionToItsEnd = Effect.fn("followTheStreamActionToItsEnd")
     const { state, failed_because: failedBecause } = followed.description;
     if (state === "done") return;
     if (state === "failed") return yield* new CommandRefused({ words: failedBecause ?? words.failed });
-    if (state === "cancelled") return yield* new CommandRefused({ words: words.cancelled });
+    if (state === "canceled") return yield* new CommandRefused({ words: words.canceled });
     yield* Effect.sleep(PROJECT_REMOVAL_FOLLOW_INTERVAL_MS);
   }
   return yield* new CommandRefused({ words: words.stillRunning });
@@ -418,7 +418,7 @@ export const removeRecentProject = Effect.fn("removeRecentProject")(function* (f
     const action = yield* removeProject(folder);
     yield* followTheStreamActionToItsEnd(action, {
       failed: `The runtime could not remove ${folder}.`,
-      cancelled: `Removing ${folder} was cancelled; the project is still here.`,
+      canceled: `Removing ${folder} was canceled; the project is still here.`,
       stillRunning: `The runtime is still removing ${folder}. Its card stays here until it has.`,
     });
   }
@@ -435,7 +435,7 @@ export const deleteRecentProject = Effect.fn("deleteRecentProject")(function* (f
   const action = yield* deleteProject(folder);
   yield* followTheStreamActionToItsEnd(action, {
     failed: `The runtime could not delete ${folder}.`,
-    cancelled: `Deleting ${folder} was cancelled; the project is where it was.`,
+    canceled: `Deleting ${folder} was canceled; the project is where it was.`,
     stillRunning: `The runtime is still deleting ${folder}. Its card stays here, and reads as gone from disk once the folder is in the Trash.`,
   });
   yield* closeAndForgetTheProject(folder, "The project is in the Trash");
@@ -450,7 +450,7 @@ export const closeTheProjectToItsEnd = Effect.fn("closeTheProjectToItsEnd")(func
   yield* thenAStatusRound(
     followTheStreamActionToItsEnd(action, {
       failed: `The runtime could not close ${folder}.`,
-      cancelled: `Closing ${folder} was cancelled; the project is still open.`,
+      canceled: `Closing ${folder} was canceled; the project is still open.`,
       stillRunning: `The runtime is still closing ${folder}, so its window stays open.`,
     }),
   );
@@ -535,7 +535,7 @@ export const updateAndOpenRecentProject = Effect.fn("updateAndOpenRecentProject"
     queued.action,
     {
       failed: `The runtime could not update ${folder}.`,
-      cancelled: `Updating ${folder} was cancelled.`,
+      canceled: `Updating ${folder} was canceled.`,
       stillRunning: `The runtime is still updating ${folder}. Open it once it has finished.`,
     },
     PROJECT_UPDATE_LONGEST_WAIT_MS,

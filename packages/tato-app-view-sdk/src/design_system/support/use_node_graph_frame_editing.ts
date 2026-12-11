@@ -1,19 +1,19 @@
 import type { NodeGraphArrayEdit } from "../../pin_model/array_edits";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { NODE_GRAPH_FRAME_COLOURS, type NodeGraphCanvasEditing, type NodeGraphCanvasFrame, type NodeGraphCanvasFrameChange } from "./node_graph_canvas_contract";
+import { NODE_GRAPH_FRAME_COLORS, type NodeGraphCanvasEditing, type NodeGraphCanvasFrame, type NodeGraphCanvasFrameChange } from "./node_graph_canvas_contract";
 import type { NodeGraphFrameWordsBeingEdited } from "./node_graph_flow_elements";
 
-/** How many colours other frames use beyond the presets a frame's menu offers again. */
-const FRAME_COLOURS_USED_ELSEWHERE_OFFERED = 3;
+/** How many colors other frames use beyond the presets a frame's menu offers again. */
+const FRAME_COLORS_USED_ELSEWHERE_OFFERED = 3;
 
-/** The colours the canvas's frames use that no preset is, newest frame first, at most `FRAME_COLOURS_USED_ELSEWHERE_OFFERED`. */
-function frameColoursUsedBeyondThePresets(frames: readonly NodeGraphCanvasFrame[]): readonly string[] {
-  const presetColours = new Set(NODE_GRAPH_FRAME_COLOURS.map(({ colour }) => colour.toLowerCase()));
-  const usedColours = frames.flatMap((frame) => (frame.colour === null || presetColours.has(frame.colour.toLowerCase()) ? [] : [frame.colour.toLowerCase()]));
-  return [...new Set(usedColours.reverse())].slice(0, FRAME_COLOURS_USED_ELSEWHERE_OFFERED);
+/** The colors the canvas's frames use that no preset is, newest frame first, at most `FRAME_COLORS_USED_ELSEWHERE_OFFERED`. */
+function frameColorsUsedBeyondThePresets(frames: readonly NodeGraphCanvasFrame[]): readonly string[] {
+  const presetColors = new Set(NODE_GRAPH_FRAME_COLORS.map(({ color }) => color.toLowerCase()));
+  const usedColors = frames.flatMap((frame) => (frame.color === null || presetColors.has(frame.color.toLowerCase()) ? [] : [frame.color.toLowerCase()]));
+  return [...new Set(usedColors.reverse())].slice(0, FRAME_COLORS_USED_ELSEWHERE_OFFERED);
 }
 
-/** The editing of the canvas's frames: framing the selection with a title typed ahead, the frame words being edited, and the frame whose colour is picked. */
+/** The editing of the canvas's frames: framing the selection with a title typed ahead, the frame words being edited, and the frame whose color is picked. */
 export function useNodeGraphFrameEditing(editing: NodeGraphCanvasEditing | null, frames: readonly NodeGraphCanvasFrame[], selectedIds: ReadonlySet<string>) {
   const [frameWordsBeingEdited, setFrameWordsBeingEdited] = useState<NodeGraphFrameWordsBeingEdited | null>(null);
   const frameIdsWhenAFrameWasAskedFor = useRef<ReadonlySet<string> | null>(null);
@@ -56,9 +56,9 @@ export function useNodeGraphFrameEditing(editing: NodeGraphCanvasEditing | null,
     setFrameWordsBeingEdited({ frame_id: newFrame.frame_id, field: "title", ...(typed === "" ? {} : { typed_ahead: typed }) });
   }, [frames, editing]);
   const frameWordsEditing = useMemo(() => ({ frameWordsBeingEdited, editTheFrameWords: setFrameWordsBeingEdited }), [frameWordsBeingEdited]);
-  const [frameIdWhoseColourIsPicked, setFrameIdWhoseColourIsPicked] = useState<string | null>(null);
-  const frameWhoseColourIsPicked = frames.find((frame) => frame.frame_id === frameIdWhoseColourIsPicked) ?? null;
-  const frameColoursUsed = useMemo(() => frameColoursUsedBeyondThePresets(frames), [frames]);
+  const [frameIdWhoseColorIsPicked, setFrameIdWhoseColorIsPicked] = useState<string | null>(null);
+  const frameWhoseColorIsPicked = frames.find((frame) => frame.frame_id === frameIdWhoseColorIsPicked) ?? null;
+  const frameColorsUsed = useMemo(() => frameColorsUsedBeyondThePresets(frames), [frames]);
   // A caller hands new editing on every reading of its graph; the cards and frames are handed calls that reach the newest
   // one, so a reading does not draw every card again.
   const newestEditing = useRef(editing);
@@ -79,5 +79,5 @@ export function useNodeGraphFrameEditing(editing: NodeGraphCanvasEditing | null,
         : null,
     [isEditable],
   );
-  return { takeAKeyTypedWhileTheFrameIsMade, frameTheSelection, frameWordsEditing, setFrameIdWhoseColourIsPicked, frameWhoseColourIsPicked, frameColoursUsed, cardAndFrameEditing };
+  return { takeAKeyTypedWhileTheFrameIsMade, frameTheSelection, frameWordsEditing, setFrameIdWhoseColorIsPicked, frameWhoseColorIsPicked, frameColorsUsed, cardAndFrameEditing };
 }

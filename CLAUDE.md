@@ -2,14 +2,18 @@
 
 ## Licensing
 
-`LICENSE` covers every file in the repository, so a source file carries no licence header.
+`LICENSE` covers every file in the repository, so a source file carries no license header.
 
 ---
 
 Tatolab.app is the desktop app for the Tatolab runtime (`tatolabd`). It is a **consumer** of the
 runtime: it reads the runtime's local API and runs the runtime it carries as its own child
-process, the way an editor runs a language server, and it never grows runtime behaviour of its own. ONE system per concern — extend the existing one, never build
+process, the way an editor runs a language server, and it never grows runtime behavior of its own. ONE system per concern — extend the existing one, never build
 a parallel one. Search first.
+
+Write American English everywhere, window text and names included: `color`, not the British
+spelling. `npm run lint` fails on a British spelling; a name someone else owns goes in
+`british_spelling_exceptions.txt`.
 
 ## How work happens
 

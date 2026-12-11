@@ -129,7 +129,7 @@ test("a_node_left_somewhere_draws_there_in_the_frame_of_its_group_and_the_graphs
       graphNode("camera", [], ["video"], { studio: { contract: 1, position: [40, -12], group: groupId } }),
       graphNode("invert", ["video_in"], ["video_out"], { studio: { contract: 1, group: "9a9a9a9a-0000-4000-8000-000000000000" } }),
     ],
-    groups: [{ id: groupId, title: "Inputs", colour: "#3b82f6" }],
+    groups: [{ id: groupId, title: "Inputs", color: "#3b82f6" }],
     studio: { contract: 1, notes: [{ id: "n1", text: "Tune here", position: [300, 80], size: [220, 90] }] },
   };
 
@@ -139,7 +139,7 @@ test("a_node_left_somewhere_draws_there_in_the_frame_of_its_group_and_the_graphs
     ["camera", { x: 40, y: -12 }, groupId],
     ["invert", null, null],
   ]);
-  expect(contents.frames).toEqual([{ frame_id: groupId, title: "Inputs", description: null, colour: "#3b82f6" }]);
+  expect(contents.frames).toEqual([{ frame_id: groupId, title: "Inputs", description: null, color: "#3b82f6" }]);
   expect(contents.notes).toEqual([{ note_id: "n1", text: "Tune here", position: { x: 300, y: 80 }, size: { width: 220, height: 90 } }]);
 });
 
@@ -147,14 +147,14 @@ test("a card and its pins carry their node type's descriptions, and a blank one 
   const invertDescribed: NodeTypeDescription = {
     node_type: "nodes.invert:Effect",
     described_from: "interpreter",
-    documentation: "Inverts each frame's colours.",
+    documentation: "Inverts each frame's colors.",
     inputs: [{ name: "video_in", documentation: "The frames to invert.", mode: "wire_only" }],
     outputs: [{ name: "video_out", documentation: "  " }],
     source: "project",
   };
   const describedByType = new Map([[invertDescribed.node_type, invertDescribed]]);
   const invert = streamGraphCanvasContents(GRAPH, describedByType).nodes.find((node) => node.node_id === "invert");
-  expect(invert?.description).toBe("Inverts each frame's colours.");
+  expect(invert?.description).toBe("Inverts each frame's colors.");
   expect(invert?.inputs.map((pin) => pin.description)).toEqual(["The frames to invert."]);
   expect(invert?.outputs.map((pin) => pin.description)).toEqual([null]);
   expect(streamGraphCanvasContents(GRAPH, describedByType).nodes.find((node) => node.node_id === "camera")?.description).toBeNull();

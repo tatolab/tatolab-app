@@ -139,7 +139,7 @@ export function TheTabsGraphNotRead({
   );
 }
 
-/** What a `node` view's area shows while there is no node to show: a header row of its own, under the name tab, over why, on the viewer's flat colour. */
+/** What a `node` view's area shows while there is no node to show: a header row of its own, under the name tab, over why, on the viewer's flat color. */
 export function TatolabViewWaiting({ children }: { children: ReactNode }) {
   return (
     <div className="flex size-full flex-col">

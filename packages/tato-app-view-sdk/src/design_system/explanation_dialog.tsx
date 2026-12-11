@@ -35,7 +35,7 @@ export function ExplanationDialog({
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   title: string;
-  /** Drawn before the title, in the title's colour. */
+  /** Drawn before the title, in the title's color. */
   icon?: ReactNode;
   /** A word or two beside the title, in a quiet outline, as "Experimental"; `null` for none. */
   tag?: string | null;

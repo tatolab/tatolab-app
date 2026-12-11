@@ -207,7 +207,7 @@ function recordingHostServices() {
     },
     importAssetsIntoTheProject: async (projectFolder, media) => {
       assetImportsAsked.push({ projectFolder, media });
-      if (projectFolder === "/cancelled") return { kind: "nothing_chosen" };
+      if (projectFolder === "/canceled") return { kind: "nothing_chosen" };
       return {
         kind: "imported",
         assets_imported: { imported: [{ asset: "a-uuid", path: "media/intro.mp4" }], refused: [{ file_name: "main.graph.json", because: "import_asset failed: `data/main.graph.json` is not an asset path: it names a stream's graph document, which only the stream verbs write" }] },
@@ -501,10 +501,10 @@ describe("a view's connection to Studio, through the one bridge every view is se
       kind: "imported",
       assets_imported: { imported: [{ asset: "a-uuid", path: "media/intro.mp4" }], refused: [{ file_name: "main.graph.json", because: "import_asset failed: `data/main.graph.json` is not an asset path: it names a stream's graph document, which only the stream verbs write" }] },
     });
-    expect(await connection.importAssetsIntoTheProject("/cancelled", null)).toEqual({ kind: "nothing_chosen" });
+    expect(await connection.importAssetsIntoTheProject("/canceled", null)).toEqual({ kind: "nothing_chosen" });
     expect(assetImportsAsked).toEqual([
       { projectFolder: "/set", media: ["image"] },
-      { projectFolder: "/cancelled", media: null },
+      { projectFolder: "/canceled", media: null },
     ]);
   });
 
@@ -814,7 +814,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     bridgesOpen.push(bridge);
     bridge.start();
     for (const listener of listenersOfThePort) listener(new MessageEvent("message", { data: { kind: "watch", watch_id: 1, subject: { kind: "input", input: "deck_a" } } }));
-    host.portViewersOpened[0]?.onEvent({ kind: "image_frame", video_frame: videoFrame, format_wire_name: "bgra8", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
+    host.portViewersOpened[0]?.onEvent({ kind: "image_frame", video_frame: videoFrame, format_wire_name: "bgra8", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
 
     const framesPosted = postedToTheView.filter((posted) => posted.transfer.length > 0);
     expect(framesPosted).toHaveLength(1);
@@ -851,7 +851,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     bridge.start();
     for (const listener of listenersOfThePort) listener(new MessageEvent("message", { data: { kind: "watch", watch_id: 1, subject: { kind: "input", input: "deck_a" } } }));
     const pixels = new Uint8Array(16);
-    host.portViewersOpened[0]?.onEvent({ kind: "image_pixels", width: 2, height: 2, format_wire_name: "bgra32", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 8, pixels, skipped_since_last_read: 0 });
+    host.portViewersOpened[0]?.onEvent({ kind: "image_pixels", width: 2, height: 2, format_wire_name: "bgra32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 8, pixels, skipped_since_last_read: 0 });
 
     const picturesPosted = postedToTheView.filter((posted) => posted.transfer.length > 0);
     expect(picturesPosted).toHaveLength(1);

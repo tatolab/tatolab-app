@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { NodePin } from "../../pin_model/node_pins";
-import { pinTypeKeyOfTheLink } from "./node_graph_link_colour";
+import { pinTypeKeyOfTheLink } from "./node_graph_link_color";
 
 const pin = (name: string, typed: NodePin["pin"]): NodePin => ({ name, member: null, bundle: null, pin: typed, description: null, annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null });
 

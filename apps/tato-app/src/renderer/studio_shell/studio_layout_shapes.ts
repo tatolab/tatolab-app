@@ -67,10 +67,10 @@ function areasWithTheirShares(layout: StudioAreaLayoutNode, shareOfTheWhole = 1)
   return layout.parts.flatMap(({ size_percent, part }) => areasWithTheirShares(part, (shareOfTheWhole * size_percent) / sizeOfTheParts));
 }
 
-/** `outline`'s picture for a menu entry: each slot as a rectangle of the whole, the main slot emphasised. */
+/** `outline`'s picture for a menu entry: each slot as a rectangle of the whole, the main slot emphasized. */
 function pictureOfTheOutline(outline: StudioLayoutShapeOutline): StudioMenuEntryPictureArea[] {
   const rectanglesOf = (outline: StudioLayoutShapeOutline, left: number, top: number, width: number, height: number): StudioMenuEntryPictureArea[] => {
-    if (outline.kind === "slot") return [{ left_percent: left, top_percent: top, width_percent: width, height_percent: height, is_emphasised: outline.is_main }];
+    if (outline.kind === "slot") return [{ left_percent: left, top_percent: top, width_percent: width, height_percent: height, is_emphasized: outline.is_main }];
     const sizeOfTheParts = outline.parts.reduce((sum, [sizePercent]) => sum + sizePercent, 0);
     let offset = 0;
     return outline.parts.flatMap(([sizePercent, part]) => {
@@ -86,12 +86,12 @@ function pictureOfTheOutline(outline: StudioLayoutShapeOutline): StudioMenuEntry
   return rectanglesOf(outline, 0, 0, 100, 100);
 }
 
-/** `shape`'s picture for its menu entry: each slot as a rectangle of the whole, the main slot emphasised. */
+/** `shape`'s picture for its menu entry: each slot as a rectangle of the whole, the main slot emphasized. */
 export function studioLayoutShapePicture(shape: StudioLayoutShape): StudioMenuEntryPictureArea[] {
   return pictureOfTheOutline(studioLayoutShapeOutline(shape));
 }
 
-/** `layout`'s picture for its menu entry: each area as a rectangle of the whole, the one it gives the most room emphasised. */
+/** `layout`'s picture for its menu entry: each area as a rectangle of the whole, the one it gives the most room emphasized. */
 export function studioLayoutPicture(layout: StudioAreaLayoutNode): StudioMenuEntryPictureArea[] {
   const largestShare = Math.max(...areasWithTheirShares(layout).map(({ share }) => share));
   const outlineOf = (node: StudioAreaLayoutNode, share: number): StudioLayoutShapeOutline => {

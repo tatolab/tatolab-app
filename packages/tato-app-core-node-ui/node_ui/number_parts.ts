@@ -14,7 +14,7 @@ import { NumberField } from "./number_field.ts";
 export interface NumberPart {
   readonly shown_name: string | null;
   readonly spoken_name: string;
-  /** The axis of space the part is along, whose colour its name is drawn in, as a 3D tool colours X, Y and Z; absent for a part along none. */
+  /** The axis of space the part is along, whose color its name is drawn in, as a 3D tool colors X, Y and Z; absent for a part along none. */
   readonly axis?: "x" | "y" | "z";
   /** The annotations its field reads in place of the input's own, as a size that is never below 0. */
   readonly annotations_of_the_part?: (annotations: PinAnnotations) => PinAnnotations;

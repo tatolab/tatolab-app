@@ -37,7 +37,7 @@ function gestureEventsOf(control: HTMLElement): { name: string; value?: unknown 
 /** Opens the picker from the swatch and waits for its hex field. */
 async function pickerOpenedFrom(control: ColorSwatch): Promise<HTMLInputElement> {
   partOf<HTMLButtonElement>(control, ".swatch").click();
-  return vi.waitFor(() => document.querySelector<HTMLInputElement>("[data-colour-swatch-picker] [data-colour-picker-hex]") ?? expect.unreachable("the picker is not open"));
+  return vi.waitFor(() => document.querySelector<HTMLInputElement>("[data-color-swatch-picker] [data-color-picker-hex]") ?? expect.unreachable("the picker is not open"));
 }
 
 /** Types `typed` into the open picker's hex field, as a person does, and lets the picker draw it before the next key. */
@@ -49,11 +49,11 @@ async function typedInThePicker(hexField: HTMLInputElement, typed: string): Prom
 }
 
 function pickerAction(action: "use" | "cancel"): HTMLElement {
-  return document.querySelector<HTMLElement>(`[data-colour-swatch-picker] [data-colour-picker-action="${action}"]`) ?? expect.unreachable(`no ${action}`);
+  return document.querySelector<HTMLElement>(`[data-color-swatch-picker] [data-color-picker-action="${action}"]`) ?? expect.unreachable(`no ${action}`);
 }
 
 async function pickerClosed(): Promise<void> {
-  await vi.waitFor(() => expect(document.querySelector("[data-colour-swatch-picker] [data-colour-picker-hex]")).toBeNull());
+  await vi.waitFor(() => expect(document.querySelector("[data-color-swatch-picker] [data-color-picker-hex]")).toBeNull());
 }
 
 /** Types `typed` into the row's own hex value and commits it with Enter. */
@@ -73,16 +73,16 @@ describe("the Color swatch", () => {
     expectTypeOf(ColorSwatch).toExtend<InputControlElementClass<"color">>();
   });
 
-  it("shows the colour as its hex value, its alpha pair only when alpha is not full, and a part outside 0 to 1 held to that span", () => {
+  it("shows the color as its hex value, its alpha pair only when alpha is not full, and a part outside 0 to 1 held to that span", () => {
     const control = mountedSwatch(ORANGE);
     const words = partOf<HTMLInputElement>(control, ".field input");
     expect(words.value).toBe("#ff9933");
-    expect(partOf(control, ".swatch").style.getPropertyValue("--swatch-colour")).toBe("#ff9933");
+    expect(partOf(control, ".swatch").style.getPropertyValue("--swatch-color")).toBe("#ff9933");
     control.value = { red: 1.5, green: -0.2, blue: 0.2, alpha: 0.5 };
     expect(words.value).toBe("#ff003380");
   });
 
-  it("fires input at each colour picked and change once on Use, all one gesture", async () => {
+  it("fires input at each color picked and change once on Use, all one gesture", async () => {
     const control = mountedSwatch(ORANGE);
     const fired = gestureEventsOf(control);
     const hexField = await pickerOpenedFrom(control);
@@ -99,7 +99,7 @@ describe("the Color swatch", () => {
     expect(partOf<HTMLInputElement>(control, ".field input").value).toBe("#ffffff80");
   });
 
-  it("fires cancel and shows the colour it opened on when the picker closes other than by Use after a pick", async () => {
+  it("fires cancel and shows the color it opened on when the picker closes other than by Use after a pick", async () => {
     const control = mountedSwatch(ORANGE);
     const fired = gestureEventsOf(control);
     const hexField = await pickerOpenedFrom(control);
@@ -122,7 +122,7 @@ describe("the Color swatch", () => {
     expect(fired).toEqual([]);
   });
 
-  it("closes the picker, putting the colour back and firing nothing, when the input stops being editable", async () => {
+  it("closes the picker, putting the color back and firing nothing, when the input stops being editable", async () => {
     const control = mountedSwatch(ORANGE);
     const fired = gestureEventsOf(control);
     const hexField = await pickerOpenedFrom(control);

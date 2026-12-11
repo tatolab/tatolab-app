@@ -74,7 +74,7 @@ export function fireInputControlEvent<TypeName extends string>(control: InputCon
 
 /** The detail of the `cancel` a control fires through `fireInputControlCancel`, which tells it from a native `cancel`, such as a dialog's. */
 export interface InputControlCancelDetail {
-  readonly gesture_cancelled: true;
+  readonly gesture_canceled: true;
 }
 
 /**
@@ -83,6 +83,6 @@ export interface InputControlCancelDetail {
  * does not bubble.
  */
 export function fireInputControlCancel<TypeName extends string>(control: InputControlElement<TypeName>): void {
-  const detail: InputControlCancelDetail = { gesture_cancelled: true };
+  const detail: InputControlCancelDetail = { gesture_canceled: true };
   control.dispatchEvent(new CustomEvent("cancel", { detail, bubbles: false, composed: false }));
 }

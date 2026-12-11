@@ -48,7 +48,7 @@ export interface CodeEditorCompletion {
   filter_text: string | null;
 }
 
-/** The language a document is coloured as. */
+/** The language a document is colored as. */
 export type CodeEditorLanguage = "python" | "typescript" | "ini" | "plaintext";
 
 /** Where the editor asks what to suggest and what a symbol is, at a line and character both counted from 0. */

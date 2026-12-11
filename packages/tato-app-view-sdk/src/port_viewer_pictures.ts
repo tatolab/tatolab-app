@@ -1,6 +1,6 @@
 // How a picture a port viewer delivers is drawn onto a canvas: an Image frame as the `VideoFrame` it
-// arrives as, or as its pixels: a four-byte colour format as it is, a float colour format as stored or
-// through the sRGB display encoding, a one-channel format as grey, and a two-channel format as red and
+// arrives as, or as its pixels: a four-byte color format as it is, a float color format as stored or
+// through the sRGB display encoding, a one-channel format as gray, and a two-channel format as red and
 // green. Whatever reads a port's pictures draws them so.
 
 import type { PortViewerPictureShownThrough } from "./studio_readings.js";
@@ -12,7 +12,7 @@ const RGBA_BYTE_ORDER_FORMAT_WIRE_NAMES = new Set(["rgba32", "rgba8_unorm", "rgb
 /** How a one- or two-channel format's samples are stored. */
 type ChannelSampleType = "unorm8" | "float16" | "float32";
 
-/** A format of one or two channels: grey for one, red and green for two. */
+/** A format of one or two channels: gray for one, red and green for two. */
 interface FewChannelsFormat {
   channelCount: 1 | 2;
   sampleType: ChannelSampleType;
@@ -29,7 +29,7 @@ const FEW_CHANNELS_FORMATS: ReadonlyMap<string, FewChannelsFormat> = new Map([
   ["rg16_float", { channelCount: 2, sampleType: "float16" }],
 ]);
 
-/** The four-channel float formats, by their texture wire names, drawn as colour. */
+/** The four-channel float formats, by their texture wire names, drawn as color. */
 const FOUR_FLOAT_CHANNELS_FORMATS: ReadonlyMap<string, "float16" | "float32"> = new Map([
   ["rgba16_float", "float16"],
   ["rgba32_float", "float32"],
@@ -116,24 +116,24 @@ function floatSamplesOf(pixels: Uint8Array, sampleType: "float16" | "float32"): 
   return { samples: new Uint16Array(aligned.buffer, aligned.byteOffset, Math.floor(aligned.byteLength / 2)), valueOfBits: float16Values() };
 }
 
-/** Fill `imageData` from `pixels` holding one 8-bit channel per pixel: grey, the byte as it is. */
+/** Fill `imageData` from `pixels` holding one 8-bit channel per pixel: gray, the byte as it is. */
 function fillFromOneByteChannel(imageData: ImageData, width: number, height: number, bytesPerRow: number, pixels: Uint8Array): void {
   const rgba = imageData.data;
   for (let row = 0; row < height; row += 1) {
     let sample = row * bytesPerRow;
     let pixel = row * width * 4;
     for (let column = 0; column < width; column += 1, sample += 1, pixel += 4) {
-      const grey = pixels[sample] ?? 0;
-      rgba[pixel] = grey;
-      rgba[pixel + 1] = grey;
-      rgba[pixel + 2] = grey;
+      const gray = pixels[sample] ?? 0;
+      rgba[pixel] = gray;
+      rgba[pixel + 1] = gray;
+      rgba[pixel + 2] = gray;
       rgba[pixel + 3] = 255;
     }
   }
 }
 
 /**
- * Fill `imageData` from `pixels` in a one- or two-channel float `format`: one channel as grey, two as red and green. Each
+ * Fill `imageData` from `pixels` in a one- or two-channel float `format`: one channel as gray, two as red and green. Each
  * channel is stretched so its lowest finite value in the frame is black and its highest full brightness, because a depth or
  * flow map holds values in no fixed range. A channel with one value throughout shows it clamped to 0–1, and a sample that is
  * not finite shows as black. Two passes over the samples, the first finding each channel's range, so nothing the size of the
@@ -199,15 +199,15 @@ function srgbDisplayEncodingOf(linear: number): number {
   return linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055;
 }
 
-/** A float colour sample's 0–255 brightness: clamped to 0–1, through the sRGB display encoding when `shownThrough` asks for it, and black for a sample that is not finite. */
-function brightnessOfAFloatColourSample(sample: number, shownThrough: PortViewerPictureShownThrough): number {
+/** A float color sample's 0–255 brightness: clamped to 0–1, through the sRGB display encoding when `shownThrough` asks for it, and black for a sample that is not finite. */
+function brightnessOfAFloatColorSample(sample: number, shownThrough: PortViewerPictureShownThrough): number {
   if (!(sample > 0)) return 0;
   const clamped = Math.min(sample, 1);
   return 255 * (shownThrough === "srgb_display_encoding" ? srgbDisplayEncodingOf(clamped) : clamped);
 }
 
-/** How finely a 32-bit float colour sample in 0–1 is looked up: steps fine enough that the encoding's steepest part, near black, moves under a quarter of a level a step. */
-const FLOAT32_COLOUR_LOOKUP_STEPS = 16_384;
+/** How finely a 32-bit float color sample in 0–1 is looked up: steps fine enough that the encoding's steepest part, near black, moves under a quarter of a level a step. */
+const FLOAT32_COLOR_LOOKUP_STEPS = 16_384;
 
 const brightnessByHalfFloatBitsShownThrough = new Map<PortViewerPictureShownThrough, Uint8ClampedArray>();
 const brightnessByFloat32StepShownThrough = new Map<PortViewerPictureShownThrough, Uint8ClampedArray>();
@@ -218,7 +218,7 @@ function brightnessByHalfFloatBits(shownThrough: PortViewerPictureShownThrough):
   if (brightness === undefined) {
     const values = float16Values();
     brightness = new Uint8ClampedArray(values.length);
-    for (let bits = 0; bits < values.length; bits += 1) brightness[bits] = brightnessOfAFloatColourSample(values[bits] ?? NaN, shownThrough);
+    for (let bits = 0; bits < values.length; bits += 1) brightness[bits] = brightnessOfAFloatColorSample(values[bits] ?? NaN, shownThrough);
     brightnessByHalfFloatBitsShownThrough.set(shownThrough, brightness);
   }
   return brightness;
@@ -228,8 +228,8 @@ function brightnessByHalfFloatBits(shownThrough: PortViewerPictureShownThrough):
 function brightnessByFloat32Step(shownThrough: PortViewerPictureShownThrough): Uint8ClampedArray {
   let brightness = brightnessByFloat32StepShownThrough.get(shownThrough);
   if (brightness === undefined) {
-    brightness = new Uint8ClampedArray(FLOAT32_COLOUR_LOOKUP_STEPS + 1);
-    for (let step = 0; step <= FLOAT32_COLOUR_LOOKUP_STEPS; step += 1) brightness[step] = brightnessOfAFloatColourSample(step / FLOAT32_COLOUR_LOOKUP_STEPS, shownThrough);
+    brightness = new Uint8ClampedArray(FLOAT32_COLOR_LOOKUP_STEPS + 1);
+    for (let step = 0; step <= FLOAT32_COLOR_LOOKUP_STEPS; step += 1) brightness[step] = brightnessOfAFloatColorSample(step / FLOAT32_COLOR_LOOKUP_STEPS, shownThrough);
     brightnessByFloat32StepShownThrough.set(shownThrough, brightness);
   }
   return brightness;
@@ -242,12 +242,12 @@ function brightnessByFloat32Step(shownThrough: PortViewerPictureShownThrough): U
  */
 function fillFromFourFloatChannels(imageData: ImageData, width: number, height: number, { samples, valueOfBits }: FloatSamples, samplesPerRow: number, shownThrough: PortViewerPictureShownThrough): void {
   const rgba = imageData.data;
-  const colourOfBits = valueOfBits === null ? null : brightnessByHalfFloatBits(shownThrough);
+  const colorOfBits = valueOfBits === null ? null : brightnessByHalfFloatBits(shownThrough);
   const alphaOfBits = valueOfBits === null ? null : brightnessByHalfFloatBits("stored_values");
-  const colourOfStep = brightnessByFloat32Step(shownThrough);
+  const colorOfStep = brightnessByFloat32Step(shownThrough);
   const alphaOfStep = brightnessByFloat32Step("stored_values");
   // A 32-bit sample's brightness is looked up at its step of 0–1; NaN fails `> 0` and lands on step 0.
-  const brightnessOfFloat32 = (sample: number, ofStep: Uint8ClampedArray): number => ofStep[sample > 0 ? Math.round(Math.min(sample, 1) * FLOAT32_COLOUR_LOOKUP_STEPS) : 0] ?? 0;
+  const brightnessOfFloat32 = (sample: number, ofStep: Uint8ClampedArray): number => ofStep[sample > 0 ? Math.round(Math.min(sample, 1) * FLOAT32_COLOR_LOOKUP_STEPS) : 0] ?? 0;
   for (let row = 0; row < height; row += 1) {
     let sample = row * samplesPerRow;
     let pixel = row * width * 4;
@@ -256,9 +256,9 @@ function fillFromFourFloatChannels(imageData: ImageData, width: number, height: 
         const stored = samples[sample + channel] ?? NaN;
         const isAlpha = channel === 3;
         rgba[pixel + channel] =
-          colourOfBits !== null && alphaOfBits !== null
-            ? ((isAlpha ? alphaOfBits : colourOfBits)[stored] ?? 0)
-            : brightnessOfFloat32(stored, isAlpha ? alphaOfStep : colourOfStep);
+          colorOfBits !== null && alphaOfBits !== null
+            ? ((isAlpha ? alphaOfBits : colorOfBits)[stored] ?? 0)
+            : brightnessOfFloat32(stored, isAlpha ? alphaOfStep : colorOfStep);
       }
     }
   }
@@ -266,7 +266,7 @@ function fillFromFourFloatChannels(imageData: ImageData, width: number, height: 
 
 /**
  * Draw `pixels`, rows of `bytesPerRow`, onto `canvas`: a four-byte BGRA or RGBA format as it is, a four-channel float format
- * as `shownThrough` says, a one-channel format as grey and a two-channel one as red and green; `false` for any other format,
+ * as `shownThrough` says, a one-channel format as gray and a two-channel one as red and green; `false` for any other format,
  * or for pixels too few to reach the end of the last row.
  */
 export function drawThePortViewerPixels(

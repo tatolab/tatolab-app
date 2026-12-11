@@ -65,7 +65,7 @@ export function SearchPopover({
   items,
   narrowedTo = null,
   emptyWords,
-  uncategorisedWords,
+  uncategorizedWords,
   categoriesWords = "Categories",
   at,
   onItemChosen,
@@ -84,7 +84,7 @@ export function SearchPopover({
   /** What the list says when nothing matches. */
   emptyWords: string;
   /** What the entry of the items filed under no category is called, as "Ungrouped". */
-  uncategorisedWords: string;
+  uncategorizedWords: string;
   /** What the left-hand list of every category is called to a person, as "Groups". */
   categoriesWords?: string;
   /** Its top-left corner, in pixels of the element it opens over. */
@@ -103,14 +103,14 @@ export function SearchPopover({
   const [isOpenByEntryId, setIsOpenByEntryId] = useState<Readonly<Record<string, boolean>>>({});
   const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
   const matchingItems = useMemo(() => searchPopoverItemsMatching(items, searchText), [items, searchText]);
-  const entries = useMemo(() => searchPopoverEntries(items, matchingItems, uncategorisedWords), [items, matchingItems, uncategorisedWords]);
-  const entryItOpensOn = useMemo(() => searchPopoverEntryItOpensOn(searchPopoverEntries(items, items, uncategorisedWords)), [items, uncategorisedWords]);
+  const entries = useMemo(() => searchPopoverEntries(items, matchingItems, uncategorizedWords), [items, matchingItems, uncategorizedWords]);
+  const entryItOpensOn = useMemo(() => searchPopoverEntryItOpensOn(searchPopoverEntries(items, items, uncategorizedWords)), [items, uncategorizedWords]);
   const chosenEntryId = entryChoice.kind === "chosen" ? entryChoice.entry_id : entryChoice.kind === "every_entry" ? null : entryItOpensOn;
   const sectionsShown = useMemo(
     (): SearchPopoverSection[] => (narrowedTo !== null
         ? [{ section_id: "narrowed", heading: null, aside: null, items: searchText.trim() === "" ? matchingItems.filter((item) => item.listed_after_the_categories === undefined) : matchingItems }]
-        : searchPopoverSectionsShown(matchingItems, chosenEntryId, uncategorisedWords)),
-    [matchingItems, chosenEntryId, narrowedTo, uncategorisedWords, searchText],
+        : searchPopoverSectionsShown(matchingItems, chosenEntryId, uncategorizedWords)),
+    [matchingItems, chosenEntryId, narrowedTo, uncategorizedWords, searchText],
   );
   const shownItems = useMemo(() => sectionsShown.flatMap((section) => section.items), [sectionsShown]);
   const highlighted = shownItems.find((item) => item.item_id === highlightedItemId) ?? shownItems[0] ?? null;

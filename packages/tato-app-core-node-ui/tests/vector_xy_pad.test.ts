@@ -14,7 +14,7 @@ const PAD_AREA = { left: 0, top: 0, width: 100, height: 100, right: 100, bottom:
 function mountedPad(value: VectorPinValue, { annotations = {}, componentCount = "two", state = "editable" }: { annotations?: PinAnnotations; componentCount?: VectorComponentCount; state?: InputControlState } = {}): VectorXyPad {
   const control = new VectorXyPad();
   const pin: ControlledPin<"vector"> = {
-    declaration: { input_name: "centre", label: "Centre", pin_type: { type: "vector", component_count: componentCount }, annotations: { ...annotations, control: "xy_pad" }, may_be_unset: false },
+    declaration: { input_name: "center", label: "Center", pin_type: { type: "vector", component_count: componentCount }, annotations: { ...annotations, control: "xy_pad" }, may_be_unset: false },
     surface: "properties",
     studio: NO_STUDIO_CALLS,
   };
@@ -48,7 +48,7 @@ describe("the Vector two-axis pad", () => {
     const point = partOf(control, ".xy-pad-point");
     expect([point.style.left, point.style.bottom]).toEqual(["25%", "75%"]);
     expect(partOf<HTMLOutputElement>(control, ".xy-pad-words").value).toBe("x 0.25  y 0.75");
-    expect(partOf(control, ".xy-pad-area").getAttribute("aria-label")).toBe("Centre: x across, y up");
+    expect(partOf(control, ".xy-pad-area").getAttribute("aria-label")).toBe("Center: x across, y up");
   });
 
   it("spans −1 to 1 when the input states no range", () => {

@@ -13,12 +13,12 @@ const assetAt = (path: string, mediaItsBytesHold: string[] | null): ProjectAsset
   media_its_bytes_hold: mediaItsBytesHold,
 });
 
-const HARBOUR_LIGHTS = [assetAt("luts/warm.cube", ["lut"]), assetAt("media/harbour-dusk.png", ["image"]), assetAt("media/just-imported.png", null), assetAt("media/quay-walk.mp4", ["video", "audio"])];
+const HARBOR_LIGHTS = [assetAt("luts/warm.cube", ["lut"]), assetAt("media/harbor-dusk.png", ["image"]), assetAt("media/just-imported.png", null), assetAt("media/quay-walk.mp4", ["video", "audio"])];
 
 test("an_image_field_offers_the_images_whose_facts_were_read_and_a_field_taking_any_offers_every_asset", () => {
-  expect(projectAssetsTheFieldOffers(HARBOUR_LIGHTS, ["image"]).map((asset) => asset.path)).toEqual(["media/harbour-dusk.png"]);
-  expect(projectAssetsTheFieldOffers(HARBOUR_LIGHTS, ["image", "audio"]).map((asset) => asset.path)).toEqual(["media/harbour-dusk.png", "media/quay-walk.mp4"]);
-  expect(projectAssetsTheFieldOffers(HARBOUR_LIGHTS, null)).toHaveLength(HARBOUR_LIGHTS.length);
+  expect(projectAssetsTheFieldOffers(HARBOR_LIGHTS, ["image"]).map((asset) => asset.path)).toEqual(["media/harbor-dusk.png"]);
+  expect(projectAssetsTheFieldOffers(HARBOR_LIGHTS, ["image", "audio"]).map((asset) => asset.path)).toEqual(["media/harbor-dusk.png", "media/quay-walk.mp4"]);
+  expect(projectAssetsTheFieldOffers(HARBOR_LIGHTS, null)).toHaveLength(HARBOR_LIGHTS.length);
 });
 
 test("the_media_a_field_takes_read_in_the_windows_words_and_title_the_asset_picker", () => {

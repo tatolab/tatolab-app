@@ -327,7 +327,7 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
       this.setTheShownValue();
       element.addEventListener("input", this.#elementMoved);
       element.addEventListener("change", this.#elementReleased);
-      element.addEventListener("cancel", this.#elementCancelled);
+      element.addEventListener("cancel", this.#elementCanceled);
       this.#host.append(element);
       this.#tell(element instanceof ReadOnlyValueLineElement ? "read_only_line" : "element");
     }
@@ -350,7 +350,7 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
       if (element === null) return;
       element.removeEventListener("input", this.#elementMoved);
       element.removeEventListener("change", this.#elementReleased);
-      element.removeEventListener("cancel", this.#elementCancelled);
+      element.removeEventListener("cancel", this.#elementCanceled);
       this.#cancelTheGesture();
       this.#stopEveryWireWatch();
       this.#element = null;
@@ -392,7 +392,7 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
       this.#wireWatches.clear();
     }
 
-    /** Hands the element the state of its place; a gesture open on a control that is no longer editable is cancelled. */
+    /** Hands the element the state of its place; a gesture open on a control that is no longer editable is canceled. */
     #setTheState(): void {
       const element = this.#element;
       if (element === null) return;
@@ -471,7 +471,7 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
     };
 
     /** The element's own `cancel` ends the gesture it opened with nothing used; a native `cancel`, or one with no gesture open, is not acted on. */
-    readonly #elementCancelled = (event: Event): void => {
+    readonly #elementCanceled = (event: Event): void => {
       if (this.#isIgnoringTheElement || this.#isUnbound || !isTheCancelOfAnInputControl(event)) return;
       this.#cancelTheGesture();
     };
@@ -501,12 +501,12 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
       this.#isIgnoringTheElementUntilAPress = false;
     };
 
-    /** A key in the slot, other than the Escape that cancelled, begins what the element fires next. */
+    /** A key in the slot, other than the Escape that canceled, begins what the element fires next. */
     readonly #keyBegun = (keyEvent: KeyboardEvent): void => {
       if (keyEvent.key !== "Escape") this.#isIgnoringTheElementUntilAPress = false;
     };
 
-    /** A press the pointer gave up ends no gesture with a `change`, so the gesture it opened is cancelled. */
+    /** A press the pointer gave up ends no gesture with a `change`, so the gesture it opened is canceled. */
     readonly #pressGivenUp = (): void => {
       this.#cancelTheGesture();
     };

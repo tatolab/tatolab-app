@@ -62,7 +62,7 @@ export function nodePinCodeName(pin: Pick<NodePin, "name" | "member"> & { readon
   return pin.member ?? elementSlotOfThePin(pin)?.pin ?? pin.name;
 }
 
-/** The words a row is labelled with: the label its node's author gives the pin, else the name it goes by in its node's code, as a person reads it. */
+/** The words a row is labeled with: the label its node's author gives the pin, else the name it goes by in its node's code, as a person reads it. */
 export function nodePinLabel(pin: Pick<NodePin, "name" | "member"> & { readonly slot?: NodePinSlot | null; readonly label?: string | null }): string {
   return pin.label ?? readableName(nodePinCodeName(pin));
 }

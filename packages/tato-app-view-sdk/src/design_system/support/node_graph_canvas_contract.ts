@@ -35,7 +35,7 @@ export interface NodeGraphCanvasNode {
   is_collapsed: boolean;
   /** How the subgraph it holds came to be, which a double-click steps inside; `null` for a node that holds none. */
   subgraph: NodeGraphSubgraphKind | null;
-  /** What kind of node it is, which its header shows by an icon and a colour. */
+  /** What kind of node it is, which its header shows by an icon and a color. */
   kind: NodeGraphCardKind;
 }
 
@@ -61,29 +61,29 @@ export type NodeGraphCardCode = { kind: "opens"; onOpened: () => void } | { kind
 /** How a subgraph came to be: a graph generator's read-only output, a collapsed selection, or another stream placed by reference. */
 export type NodeGraphSubgraphKind = "generated" | "placed_stream";
 
-/** A labelled frame drawn around the cards that name it, with its title on a tab, its description under it, and a tint of its colour. */
+/** A labeled frame drawn around the cards that name it, with its title on a tab, its description under it, and a tint of its color. */
 export interface NodeGraphCanvasFrame {
   frame_id: string;
   title: string;
   description: string | null;
-  /** A CSS colour the frame is tinted with; `null` for the canvas's own. */
-  colour: string | null;
+  /** A CSS color the frame is tinted with; `null` for the canvas's own. */
+  color: string | null;
 }
 
-/** What an edit of a frame changes: its title, its description or its colour, each one given. */
+/** What an edit of a frame changes: its title, its description or its color, each one given. */
 export interface NodeGraphCanvasFrameChange {
   title?: string;
   description?: string;
-  colour?: string;
+  color?: string;
 }
 
-/** The colours a frame's right-click menu offers before Custom color…, each a hex colour as the runtime stores a group's. */
-export const NODE_GRAPH_FRAME_COLOURS: readonly { name: string; colour: string }[] = [
-  { name: "Red", colour: "#c46a6a" },
-  { name: "Yellow", colour: "#c9b45a" },
-  { name: "Green", colour: "#6f9e6a" },
-  { name: "Blue", colour: "#5f86b8" },
-  { name: "Purple", colour: "#8f72b5" },
+/** The colors a frame's right-click menu offers before Custom color…, each a hex color as the runtime stores a group's. */
+export const NODE_GRAPH_FRAME_COLORS: readonly { name: string; color: string }[] = [
+  { name: "Red", color: "#c46a6a" },
+  { name: "Yellow", color: "#c9b45a" },
+  { name: "Green", color: "#6f9e6a" },
+  { name: "Blue", color: "#5f86b8" },
+  { name: "Purple", color: "#8f72b5" },
 ];
 
 /** A note on the canvas beside the cards: its text, where its top-left corner sits and its size. */
@@ -202,7 +202,7 @@ export interface NodeGraphCanvasEditing {
   onFrameAskedFor(nodeIds: readonly string[]): Promise<NodeGraphCanvasEditAnswer>;
   /** ⌘⇧G or Subgraph pressed with cards selected, to collapse them into one subgraph. */
   onSubgraphAskedFor(nodeIds: readonly string[]): void;
-  /** A frame's title or description edited on its tab, or a colour chosen from its right-click menu; a field not given is kept. */
+  /** A frame's title or description edited on its tab, or a color chosen from its right-click menu; a field not given is kept. */
   onFrameChanged(frameId: string, change: NodeGraphCanvasFrameChange): void;
   /** Remove frame chosen from a frame's right-click menu: the frame goes and its cards stay. */
   onFrameRemoved(frameId: string): void;

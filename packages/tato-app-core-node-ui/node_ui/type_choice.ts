@@ -2,7 +2,7 @@
 // declaration allows, which is its `among` list, every built-in type written by its name alone when
 // that list is empty, or the bundles its stream declares, which may be none. A bundle is named by the
 // class that declares it, with its members on its entry's tooltip, and any other type as the
-// generated list of built-in types names it; each is marked with its socket's colour, so the control
+// generated list of built-in types names it; each is marked with its socket's color, so the control
 // holds no list of types of its own.
 // Beside the menu, a type that can be narrowed keeps its narrowing in a second field: an encoded
 // type's codecs as one line of text, a Texture's pixel format as a menu of the format names.

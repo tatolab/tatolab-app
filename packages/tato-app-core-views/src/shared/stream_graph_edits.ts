@@ -69,7 +69,7 @@ function studioObjectOf(studio: Readonly<StreamGraphNodeStudioFields>): Record<s
     ...(studio.position === null ? {} : { position: studio.position }),
     ...(studio.group === null ? {} : { group: studio.group }),
     ...(studio.comment === null ? {} : { comment: studio.comment }),
-    ...(studio.colour === null ? {} : { colour: studio.colour }),
+    ...(studio.color === null ? {} : { color: studio.color }),
     ...(studio.collapsed === null ? {} : { collapsed: studio.collapsed }),
     ...(Object.keys(studio.metadata).length === 0 ? {} : { metadata: studio.metadata }),
   };
@@ -95,13 +95,13 @@ const isTrueOrFalse = (value: unknown): value is boolean => typeof value === "bo
 
 /** The studio fields a `set_studio_fields` action's `studio` sets, a field it leaves out unset; `null` when one it sets is not of its field's type. */
 function studioFieldsOfTheAction(studio: { readonly [field: string]: unknown }): StreamGraphNodeStudioFields | null {
-  const { position, group, comment, colour, collapsed, metadata } = { ...NODE_STUDIO_FIELDS_NONE_SET, ...studio };
-  if (!unsetOr(position, isACanvasPair) || !unsetOr(group, isText) || !unsetOr(comment, isText) || !unsetOr(colour, isText) || !unsetOr(collapsed, isTrueOrFalse)) return null;
+  const { position, group, comment, color, collapsed, metadata } = { ...NODE_STUDIO_FIELDS_NONE_SET, ...studio };
+  if (!unsetOr(position, isACanvasPair) || !unsetOr(group, isText) || !unsetOr(comment, isText) || !unsetOr(color, isText) || !unsetOr(collapsed, isTrueOrFalse)) return null;
   if (typeof metadata !== "object" || metadata === null || Array.isArray(metadata)) return null;
   const metadataEntries = Object.entries(metadata);
   const jsonMetadataEntries = metadataEntries.filter((entry): entry is [string, JsonValue] => isAJsonValue(entry[1]));
   if (jsonMetadataEntries.length !== metadataEntries.length) return null;
-  return { position, group, comment, colour, collapsed, metadata: Object.fromEntries(jsonMetadataEntries) };
+  return { position, group, comment, color, collapsed, metadata: Object.fromEntries(jsonMetadataEntries) };
 }
 
 /** Each node's studio fields that `actions` set, by node UUID, so a second edit sent before the graph shows the first builds on it. */
@@ -264,7 +264,7 @@ export function cardLetGoOverALinkEdits(edited: EditedStreamGraph, describedByTy
   ];
 }
 
-/** A labelled group of the selected nodes, titled to be renamed. */
+/** A labeled group of the selected nodes, titled to be renamed. */
 export function selectionFramedEdits(edited: EditedStreamGraph, nodeNames: readonly string[]): StreamGraphAction[] {
   const nodes = nodeNames.flatMap((nodeName) => {
     const nodeId = edited.nodeIdByName.get(nodeName);
@@ -273,8 +273,8 @@ export function selectionFramedEdits(edited: EditedStreamGraph, nodeNames: reado
   return nodes.length === 0 ? [] : [{ operation: "add_group", stream: edited.streamAsset, title: PLACED_FRAME_TITLE, nodes }];
 }
 
-/** A frame's new title, description or colour, each one that differs from the frame's; a blank title is no edit, since the runtime refuses a group with no title. */
-export function frameChangedEdits(edited: EditedStreamGraph, group: string, change: { title?: string; description?: string; colour?: string }): StreamGraphAction[] {
+/** A frame's new title, description or color, each one that differs from the frame's; a blank title is no edit, since the runtime refuses a group with no title. */
+export function frameChangedEdits(edited: EditedStreamGraph, group: string, change: { title?: string; description?: string; color?: string }): StreamGraphAction[] {
   const frame = (edited.graph.groups ?? []).find((graphGroup) => graphGroup.id === group);
   if (frame === undefined) return [];
   const title = change.title?.trim();
@@ -282,7 +282,7 @@ export function frameChangedEdits(edited: EditedStreamGraph, group: string, chan
   const changedFields = {
     ...(title === undefined || title === "" || title === frame.title ? {} : { title }),
     ...(description === undefined || description === (frame.description ?? "") ? {} : { description }),
-    ...(change.colour === undefined || change.colour === frame.colour ? {} : { colour: change.colour }),
+    ...(change.color === undefined || change.color === frame.color ? {} : { color: change.color }),
   };
   return Object.keys(changedFields).length === 0 ? [] : [{ operation: "set_group_fields", stream: edited.streamAsset, group, ...changedFields }];
 }

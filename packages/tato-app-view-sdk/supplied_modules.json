@@ -16,7 +16,7 @@
   { "name": "@tatolab/tato-app-view-sdk/design_system/code_block", "served_file": "design_system/code_block.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/code_file_tab_strip", "served_file": "design_system/code_file_tab_strip.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/code_text_editor", "served_file": "design_system/code_text_editor.js", "imports_no_library": false },
-  { "name": "@tatolab/tato-app-view-sdk/design_system/colour_picker_dialog", "served_file": "design_system/colour_picker_dialog.js", "imports_no_library": false },
+  { "name": "@tatolab/tato-app-view-sdk/design_system/color_picker_dialog", "served_file": "design_system/color_picker_dialog.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/confirmation_dialog", "served_file": "design_system/confirmation_dialog.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/control_tooltip", "served_file": "design_system/control_tooltip.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/copy_icon_button", "served_file": "design_system/copy_icon_button.js", "imports_no_library": false },

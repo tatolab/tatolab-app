@@ -218,24 +218,24 @@ describe("the studio", () => {
     pressTheForms("rename");
     const refusal = await waitFor(() => library.querySelector<HTMLElement>("[data-library-asset-change-refusal]") ?? expect.unreachable("no refusal"));
     expect(refusal.textContent).toContain("relocate_asset failed: `media/lobby-intro.mp4` is already the path of the asset 207ef246-3d00-4167-b394-bb591f7c4b8f");
-    fireEvent.change(formField(), { target: { value: "harbour-poster.png" } });
+    fireEvent.change(formField(), { target: { value: "harbor-poster.png" } });
     pressTheForms("rename");
-    await waitFor(() => expect(library.querySelector('[data-library-asset="media/harbour-poster.png"]')).not.toBeNull());
+    await waitFor(() => expect(library.querySelector('[data-library-asset="media/harbor-poster.png"]')).not.toBeNull());
     await waitFor(() => expect(library.querySelector("[data-library-asset-change-form]")).toBeNull());
-    await waitFor(() => expect(library.activeElement?.closest("[data-project-asset-more-actions]")?.parentElement?.parentElement?.querySelector("[data-library-asset]")?.getAttribute("data-library-asset")).toBe("media/harbour-poster.png"));
+    await waitFor(() => expect(library.activeElement?.closest("[data-project-asset-more-actions]")?.parentElement?.parentElement?.querySelector("[data-library-asset]")?.getAttribute("data-library-asset")).toBe("media/harbor-poster.png"));
 
-    await chooseFromTheCardsMenu("media/harbour-poster.png", "move");
+    await chooseFromTheCardsMenu("media/harbor-poster.png", "move");
     await waitFor(() => expect(formField().value).toBe("media"));
     fireEvent.change(formField(), { target: { value: "media/posters" } });
-    expect(library.querySelector("[data-library-asset-change-lands-at]")?.textContent).toBe("media/posters/harbour-poster.png");
+    expect(library.querySelector("[data-library-asset-change-lands-at]")?.textContent).toBe("media/posters/harbor-poster.png");
     pressTheForms("move");
-    await waitFor(() => expect(library.querySelector('[data-library-asset="media/posters/harbour-poster.png"]')).not.toBeNull());
+    await waitFor(() => expect(library.querySelector('[data-library-asset="media/posters/harbor-poster.png"]')).not.toBeNull());
     await waitFor(() => expect(library.querySelector("[data-library-asset-change-form]")).toBeNull());
 
-    await chooseFromTheCardsMenu("media/posters/harbour-poster.png", "delete");
+    await chooseFromTheCardsMenu("media/posters/harbor-poster.png", "delete");
     await waitFor(() => library.querySelector('[data-library-asset-change-action="delete"]') ?? expect.unreachable("no Delete button"));
     pressTheForms("delete");
-    await waitFor(() => expect(library.querySelector('[data-library-asset="media/posters/harbour-poster.png"]')).toBeNull());
+    await waitFor(() => expect(library.querySelector('[data-library-asset="media/posters/harbor-poster.png"]')).toBeNull());
     expect(library.querySelector("[data-library-asset-change-form]")).toBeNull();
   });
 

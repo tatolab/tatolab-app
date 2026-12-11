@@ -294,34 +294,34 @@ test("a_failed_action_reads_its_reason_one_the_tool_no_longer_holds_answers_its_
   });
 });
 
-test("a_cancel_answers_cancelled_for_a_queued_action_and_in_progress_for_one_it_stops_at_its_step_the_action_then_read_cancelled", async () => {
+test("a_cancel_answers_canceled_for_a_queued_action_and_in_progress_for_one_it_stops_at_its_step_the_action_then_read_canceled", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-stream-action-answer-for-a-queued-run-of-slowpoke-cancelled.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-stream-action-answer-for-a-queued-run-of-slowpoke-canceled.json")),
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-stream-action-answer-for-a-run-of-slowpoke-making-the-venv-in-progress.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-the-run-of-slowpoke-cancelled-while-making-the-venv.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-stream-action-answer-for-a-queued-stop-of-doorways-front-door-cancelled.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-the-run-of-slowpoke-canceled-while-making-the-venv.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-stream-action-answer-for-a-queued-stop-of-doorways-front-door-canceled.json")),
   ]);
 
-  expect(answerOf(await server.run(cancelStreamAction("Ra19ljkh20wimdvgya5udt9v1-10")))).toEqual({ action: "Ra19ljkh20wimdvgya5udt9v1-10", state: "cancelled" });
+  expect(answerOf(await server.run(cancelStreamAction("Ra19ljkh20wimdvgya5udt9v1-10")))).toEqual({ action: "Ra19ljkh20wimdvgya5udt9v1-10", state: "canceled" });
   expect(answerOf(await server.run(cancelStreamAction("Ra19ljkh20wimdvgya5udt9v1-9")))).toEqual({ action: "Ra19ljkh20wimdvgya5udt9v1-9", state: "in_progress" });
   expect(describedOf(answerOf(await server.run(describeStreamAction("Ra19ljkh20wimdvgya5udt9v1-9"))))).toEqual({
     action: "Ra19ljkh20wimdvgya5udt9v1-9",
     project_directory: "/tmp/tatolab-proof-projects/slowpoke",
     kind: "load",
-    state: "cancelled",
+    state: "canceled",
     step: null,
     streams: [],
     failed_because: null,
     venv_sync: null,
   });
-  expect(answerOf(await server.run(cancelStreamAction("Ra19ljkh20wimdvgya5udt9v1-12")))).toEqual({ action: "Ra19ljkh20wimdvgya5udt9v1-12", state: "cancelled" });
+  expect(answerOf(await server.run(cancelStreamAction("Ra19ljkh20wimdvgya5udt9v1-12")))).toEqual({ action: "Ra19ljkh20wimdvgya5udt9v1-12", state: "canceled" });
   expect(controlOperationCallsReceivedBy(server)[0]).toEqual(["cancel_stream_action", { action: "Ra19ljkh20wimdvgya5udt9v1-10" }]);
 });
 
-test("a_cancel_the_runtime_declines_carries_its_own_words_a_running_stop_past_cancelling_among_them", async () => {
+test("a_cancel_the_runtime_declines_carries_its_own_words_a_running_stop_past_canceling_among_them", async () => {
   const server = await fakeLocalApiServerAnswering([
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-stream-action-refusal-for-a-running-stop-of-doorways-front-door.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-stream-action-refusal-for-an-action-already-cancelled.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-stream-action-refusal-for-an-action-already-canceled.json")),
   ]);
 
   expect(failureOf(await server.run(cancelStreamAction("Ra19ljkh20wimdvgya5udt9v1-13")))).toMatchObject({
@@ -330,7 +330,7 @@ test("a_cancel_the_runtime_declines_carries_its_own_words_a_running_stop_past_ca
       "Invalid configuration: the stream action `Ra19ljkh20wimdvgya5udt9v1-13` is a running stop, which has begun unloading its streams and cannot be cut short; it ends done",
   });
   expect(failureOf(await server.run(cancelStreamAction("Ra19ljkh20wimdvgya5udt9v1-9"))).words).toBe(
-    "Invalid configuration: the stream action `Ra19ljkh20wimdvgya5udt9v1-9` is already cancelled, so there is nothing to cancel",
+    "Invalid configuration: the stream action `Ra19ljkh20wimdvgya5udt9v1-9` is already canceled, so there is nothing to cancel",
   );
 });
 

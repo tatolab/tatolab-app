@@ -68,7 +68,7 @@ test("Cancel is refused once the download is checked or being added, and where n
         const followed = yield* marketplaceImports.followed(MODULE_MANAGER_WINDOW, "tatolab-camera");
         expect(yield* refusalOf(marketplaceImports.cancel(STUDIO_WINDOW, "tatolab-camera"))).toBe("No add of tatolab-camera is under way in this window.");
         followed.download.stageReached({ kind: "verifying", sha256: "4f7a" });
-        expect(yield* refusalOf(marketplaceImports.cancel(MODULE_MANAGER_WINDOW, "tatolab-camera"))).toBe("tatolab-camera is downloaded already and being added; it can no longer be cancelled.");
+        expect(yield* refusalOf(marketplaceImports.cancel(MODULE_MANAGER_WINDOW, "tatolab-camera"))).toBe("tatolab-camera is downloaded already and being added; it can no longer be canceled.");
         expect(followed.download.stopped.aborted).toBe(false);
       }),
     ),

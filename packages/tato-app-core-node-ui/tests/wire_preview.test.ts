@@ -82,7 +82,7 @@ describe("the preview of a Texture input", () => {
     expect(picture.hidden).toBe(true);
     expect(words.textContent).toBe("Waiting for a picture");
     const frame = aVideoFrameThatCountsItsCloses();
-    wire.send({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "rgba32", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
+    wire.send({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
     display.runTheAnimationFrames();
     expect(frame.closes()).toBe(1);
     expect(picture.hidden).toBe(false);
@@ -94,7 +94,7 @@ describe("the preview of a Texture input", () => {
     const wire = studioReadingTheWire();
     mountedPreview(wire.studio);
     const framesArriving = [aVideoFrameThatCountsItsCloses(), aVideoFrameThatCountsItsCloses(), aVideoFrameThatCountsItsCloses()];
-    for (const frame of framesArriving) wire.send({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "rgba32", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
+    for (const frame of framesArriving) wire.send({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
 
     expect(framesArriving.map((frame) => frame.closes())).toEqual([1, 1, 0]);
     expect(display.animationFramesAskedFor()).toBe(1);
@@ -107,7 +107,7 @@ describe("the preview of a Texture input", () => {
     const wire = studioReadingTheWire();
     const control = mountedPreview(wire.studio);
     const frame = aVideoFrameThatCountsItsCloses();
-    wire.send({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "rgba32", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
+    wire.send({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
     control.remove();
     expect(frame.closes()).toBe(1);
   });
@@ -121,7 +121,7 @@ describe("the preview of a Texture input", () => {
     expect(words.textContent).toBe("Nothing is wired into video_in.");
     wire.send({ kind: "ended", because: "camera stopped", recovery: "shows_once_the_node_runs" });
     expect(words.textContent).toBe("camera stopped");
-    wire.send({ kind: "image_pixels", width: 2, height: 2, format_wire_name: "nv12", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 2, pixels: new Uint8Array(6), skipped_since_last_read: 0 });
+    wire.send({ kind: "image_pixels", width: 2, height: 2, format_wire_name: "nv12", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 2, pixels: new Uint8Array(6), skipped_since_last_read: 0 });
     display.runTheAnimationFrames();
     expect(words.textContent).toBe("A picture in nv12 is not drawn here.");
     expect(partOf<HTMLCanvasElement>(control, ".wire-picture").hidden).toBe(true);

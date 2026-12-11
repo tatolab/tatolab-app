@@ -102,7 +102,7 @@ describe("a control whose input is set back to unset", () => {
     expect(control.textContent).not.toContain("fill");
   });
 
-  it("slashes a colour's swatch and clears its hex", () => {
+  it("slashes a color's swatch and clears its hex", () => {
     const control = setBackToUnset(new ColorSwatch(), { type: "color" }, { red: 1, green: 0.6, blue: 0.2, alpha: 1 });
     expect(partOf(control, ".swatch").hasAttribute("data-holds-no-value")).toBe(true);
     const words = partOf<HTMLInputElement>(control, ".field input");
@@ -110,7 +110,7 @@ describe("a control whose input is set back to unset", () => {
     expect(words.placeholder).toBe(noValueWords());
   });
 
-  it("gives an unset colour black when #000000 is typed, though black is where a pick starts", () => {
+  it("gives an unset color black when #000000 is typed, though black is where a pick starts", () => {
     const control = setBackToUnset(new ColorSwatch(), { type: "color" }, { red: 1, green: 0.6, blue: 0.2, alpha: 1 });
     const words = partOf<HTMLInputElement>(control, ".field input");
     const fired = eventsFiredBy(control);
