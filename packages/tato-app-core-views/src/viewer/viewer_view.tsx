@@ -1,4 +1,5 @@
 import { streamPreparingWords } from "../shared/stream_preparing_words";
+import { PictureCaption } from "@tatolab/tato-app-view-sdk/design_system/picture_caption";
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
@@ -137,7 +138,8 @@ export function PortViewerPicture({
   const isAPicture = shown.kind === "picture";
   useEffect(() => onIsAPictureChanged?.(isAPicture), [onIsAPictureChanged, isAPicture]);
   const streamFactsWords = portStreamFactsWords(streamFactsOfThePort).join(" · ");
-  const pictureCaptionWords = shown.kind === "picture" ? [pictureDescriptionWords(shown.picture), ...(streamFactsWords === "" ? [] : [streamFactsWords])].join(" · ") : "";
+  const pictureWords = shown.kind === "picture" ? pictureDescriptionWords(shown.picture) : "";
+  const pictureCaptionWords = [pictureWords, ...(streamFactsWords === "" ? [] : [streamFactsWords])].join(" · ");
   const shownThrough = shown.kind === "picture" ? pictureShownThroughWords(shown.picture.shown_through) : null;
   return (
     <div
@@ -151,17 +153,17 @@ export function PortViewerPicture({
       </div>
       {shown.kind === "picture" && (
         <div
-          className="absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-1rem)] flex-col items-start gap-0.5 text-2xs text-white/85"
+          className="pointer-events-none absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-1rem)] flex-col items-start gap-0.5"
           data-viewer-picture-caption=""
           data-viewer-stream-facts={streamFactsWords === "" ? undefined : streamFactsWords}
         >
-          <span className="pointer-events-none max-w-full truncate rounded bg-black/60 px-1.5 py-0.5" data-viewer-picture-description={pictureDescriptionWords(shown.picture)}>
+          <PictureCaption className="max-w-full" data-viewer-picture-description={pictureWords}>
             {pictureCaptionWords}
-          </span>
+          </PictureCaption>
           {shownThrough !== null && (
-            <span className="max-w-full truncate rounded bg-black/60 px-1.5 py-0.5" title={shownThrough.meaning} data-viewer-picture-shown-through={shown.picture.shown_through}>
+            <PictureCaption className="max-w-full" meaning={shownThrough.meaning} data-viewer-picture-shown-through={shown.picture.shown_through}>
               {shownThrough.words}
-            </span>
+            </PictureCaption>
           )}
         </div>
       )}

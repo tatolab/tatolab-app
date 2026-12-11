@@ -577,14 +577,16 @@ fn read_the_message(
 ) -> std::result::Result<ViewerMessageReadOffTheEventLoop, MessageNotRead> {
     let descriptor_kind = message.payload_descriptor.known_kind().ok();
     let message_layout = message_layout_of(descriptor_kind);
-    let image_frame_descriptor = (descriptor_kind == Some(DataChannelPayloadDescriptorKind::ImageFrame))
-        .then(|| ImageFrameDescriptorBody::from_descriptor_body(&message.payload_descriptor.body));
-    let image_frame_slot = match descriptor_kind {
-        Some(DataChannelPayloadDescriptorKind::ImageFrame) => image_frame_descriptor.map(|descriptor| descriptor.slot),
-        Some(DataChannelPayloadDescriptorKind::GpuPoolSlotFrame) => Some(
-            streamlib_ipc_types::GpuPoolSlotFrameDescriptorBody::from_descriptor_body(&message.payload_descriptor.body),
+    let (image_frame_slot, image_frame_descriptor) = match descriptor_kind {
+        Some(DataChannelPayloadDescriptorKind::ImageFrame) => {
+            let descriptor = ImageFrameDescriptorBody::from_descriptor_body(&message.payload_descriptor.body);
+            (Some(descriptor.slot), Some(descriptor))
+        }
+        Some(DataChannelPayloadDescriptorKind::GpuPoolSlotFrame) => (
+            Some(streamlib_ipc_types::GpuPoolSlotFrameDescriptorBody::from_descriptor_body(&message.payload_descriptor.body)),
+            None,
         ),
-        _ => None,
+        _ => (None, None),
     };
     let image_frame = match image_frame_slot {
         Some(slot) => Some(hold_and_describe_the_image_frame(reader_state, slot, image_frame_descriptor.as_ref())?),

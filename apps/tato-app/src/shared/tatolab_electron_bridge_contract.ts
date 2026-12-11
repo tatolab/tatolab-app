@@ -24,6 +24,7 @@ import type {
   PoppedOutView,
   PortViewerEvent,
   PortViewerImageFrameFacts,
+  PortViewerPictureDescription,
   PortViewerTarget,
   RecentProject,
   ProjectCreationQueued,
@@ -246,7 +247,7 @@ export interface PortViewerVideoFrame {
 }
 
 /** Whether `value` is a `PortViewerPictureDescription`, its colour space read by what it names. */
-function isAPortViewerPictureDescription(value: unknown): boolean {
+function isAPortViewerPictureDescription(value: unknown): value is PortViewerPictureDescription {
   if (typeof value !== "object" || value === null || !("colour_space" in value) || !("holds_8_bit_channels" in value) || !("shown_through" in value)) return false;
   const { colour_space: colourSpace, holds_8_bit_channels: holds8BitChannels, shown_through: shownThrough } = value;
   if (holds8BitChannels !== null && typeof holds8BitChannels !== "boolean") return false;

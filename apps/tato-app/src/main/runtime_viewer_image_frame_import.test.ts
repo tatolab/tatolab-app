@@ -81,6 +81,8 @@ test("a_float_linear_rec709_picture_is_shown_through_the_srgb_display_encoding_a
 test("every_other_picture_is_shown_as_stored_and_its_texture_names_no_colour_space", () => {
   const acesCgFloat: RuntimeViewerImageFrame = { ...FLOAT_LINEAR_REC709_FRAME, colourSpaceId: 13, colourSpaceName: "ACEScg" };
   const linearRec709In8Bits: RuntimeViewerImageFrame = { ...FLOAT_LINEAR_REC709_FRAME, formatWireName: "rgba8_unorm", electronPixelFormat: "rgba", holds8BitChannels: true };
+  const oneFloatChannelNamedLinearRec709: RuntimeViewerImageFrame = { ...FLOAT_LINEAR_REC709_FRAME, formatWireName: "r16_float", electronPixelFormat: null, dmaBufPlanes: null, cpuReadBytes: Buffer.alloc(8) };
+  expect(portViewerPictureDescriptionOf(oneFloatChannelNamedLinearRec709).shown_through).toBe("stored_values");
   for (const frame of [LINUX_DMA_BUF_FRAME, acesCgFloat, linearRec709In8Bits]) {
     expect(portViewerPictureDescriptionOf(frame).shown_through).toBe("stored_values");
     const sharedTextureImport = sharedTextureImportOfARuntimeViewerFrame(frame, 0);

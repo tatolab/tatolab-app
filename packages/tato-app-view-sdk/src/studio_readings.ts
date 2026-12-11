@@ -678,7 +678,7 @@ export type PortViewerPictureColourSpace = { names: "a_colour_space"; name: stri
  */
 export type PortViewerPictureShownThrough = "stored_values" | "srgb_display_encoding";
 
-/** What the runtime states of a picture a port viewer reads, beside its pixels: the colour space it names, whether its format holds 8 bits a channel (`null` for a format the runtime's table lacks), and how the window shows it. */
+/** What the runtime states of a picture a port viewer reads, beside its pixels: the colour space it names, whether its format holds 8 bits a channel (`null` for a format the runtime's table lacks; every format of the runtime's table that is not 8-bit is float), and how the window shows it. */
 export type PortViewerPictureDescription = {
   colour_space: PortViewerPictureColourSpace;
   holds_8_bit_channels: boolean | null;
@@ -692,7 +692,7 @@ export function colourSpaceWords(colourSpace: PortViewerPictureColourSpace): str
   return "no colour space named";
 }
 
-/** Whether a picture's format holds 8 bits a channel or float, in a word; `null` for a format the runtime did not state. */
+/** Whether a picture's format holds 8 bits a channel or float, in a word, as every format of the runtime's texture table is one or the other; `null` for a format the runtime did not state. */
 export function channelDepthWords(holds8BitChannels: boolean | null): string | null {
   if (holds8BitChannels === null) return null;
   return holds8BitChannels ? "8-bit" : "float";

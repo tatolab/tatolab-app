@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { pictureDescriptionWords, type PortViewerEvent, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { mayCarryAPicture, type PortViewerTarget, type StreamGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { PictureCaption } from "@tatolab/tato-app-view-sdk/design_system/picture_caption";
 import { linkIdAsTheCanvasKeysIt } from "../shared/stream_graph_edits";
 
 /** The output a link of `graph` keyed `linkId` on the canvas starts at, read as a port viewer reads it, when it may carry pictures; `null` for a link that carries something else, or that the graph no longer holds. */
@@ -36,8 +37,20 @@ export function StreamGraphWirePictureWords({ connection, output }: { connection
   }, [connection, stream, nodeId, port]);
   if (words === null) return null;
   return (
-    <span className="truncate rounded bg-black/70 px-1.5 py-0.5 text-2xs text-white/90 shadow" data-stream-graph-wire-picture={words}>
+    <PictureCaption className="block max-w-80" data-stream-graph-wire-picture={words}>
       {words}
-    </span>
+    </PictureCaption>
   );
+}
+
+/**
+ * What each link of `graph` draws while the pointer rests on it: a picture wire, what its pictures are. `null` inside a
+ * subgraph, as the runtime reads the outputs of a stream's own level only, or while the level's graph is not read.
+ */
+export function liveWordsOfTheLinksOf(graph: Pick<StreamGraph, "nodes" | "links"> | null, isInsideASubgraph: boolean, stream: string, connection: TatoAppViewConnection): ((linkId: string) => ReactNode) | null {
+  if (graph === null || isInsideASubgraph) return null;
+  return (linkId) => {
+    const output = pictureOutputOfTheLink(graph, stream, linkId);
+    return output === null ? null : <StreamGraphWirePictureWords connection={connection} output={output} />;
+  };
 }

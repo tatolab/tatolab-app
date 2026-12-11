@@ -2,7 +2,7 @@ import { BaseEdge, EdgeLabelRenderer, getBezierPath, useStore, type EdgeProps } 
 import { cn } from "cn";
 import { useContext, type ReactNode } from "react";
 import { NodeGraphLinkLiveWordsContext, NodeGraphWireRoutesContext, type NodeGraphLinkFlowEdge } from "./support/node_graph_flow_elements";
-import { useNodeGraphPointerRestedOn } from "./support/use_node_graph_card_live_output";
+import { useNodeGraphPointerRestedOn } from "./support/use_node_graph_pointer_rested_on";
 import { nodeGraphWireMarkPoint, nodeGraphWirePath, type NodeGraphWireRoute } from "./support/node_graph_wire_routing";
 
 /** Whether `route` runs between the two ends React Flow draws the link at now, so it is not a route laid before a card moved. */

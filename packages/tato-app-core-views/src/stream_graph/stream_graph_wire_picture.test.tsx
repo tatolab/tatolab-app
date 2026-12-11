@@ -4,7 +4,8 @@ import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
-import { pictureOutputOfTheLink, StreamGraphWirePictureWords } from "./stream_graph_wire_picture";
+import { isValidElement } from "react";
+import { liveWordsOfTheLinksOf, pictureOutputOfTheLink, StreamGraphWirePictureWords } from "./stream_graph_wire_picture";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
@@ -101,5 +102,17 @@ describe("a picture wire's words", () => {
 
     act(() => watches[0]?.onEvent({ kind: "ended", because: "The stream stopped.", recovery: "shows_once_the_node_runs" }));
     expect(holder.innerHTML).toBe("");
+  });
+});
+
+describe("the live words of a stream graph's links", () => {
+  it("draw a picture wire's words at the stream's own level, nothing on a number wire, and none inside a subgraph", () => {
+    const { connection } = aConnectionHoldingItsWatches();
+    const atTheStreamsLevel = liveWordsOfTheLinksOf(GRAPH, false, "studio", connection) ?? expect.unreachable("no live words at the stream's own level");
+    const pictureWireWords = atTheStreamsLevel("render-to-transform");
+    expect(isValidElement(pictureWireWords) && pictureWireWords.type === StreamGraphWirePictureWords && pictureWireWords.props).toEqual({ connection, output: { stream: "studio", node_id: "render-id", port: "picture" } });
+    expect(atTheStreamsLevel("level-to-gain")).toBeNull();
+    expect(liveWordsOfTheLinksOf(GRAPH, true, "studio", connection)).toBeNull();
+    expect(liveWordsOfTheLinksOf(null, false, "studio", connection)).toBeNull();
   });
 });

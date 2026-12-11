@@ -131,7 +131,18 @@ function electronSharedTexturePixelFormatNamed(pixelFormatName: string | null): 
 /** The colour space whose float pictures the window shows through the sRGB display encoding: linear light in sRGB's own primaries, so the encoding alone makes display colour of it, with no change of primaries. */
 const COLOUR_SPACE_SHOWN_THROUGH_THE_SRGB_DISPLAY_ENCODING = "Linear Rec.709 (sRGB)";
 
-/** What the runtime states of `imageFrame`'s colour, and how the window shows it: a float picture in Linear Rec.709 (sRGB) through the sRGB display encoding, every other as stored. */
+/** The formats of a colour picture the window draws through the sRGB display encoding: four float channels; a one- or two-channel float format is a map of values, drawn stretched rather than as colour. */
+const FLOAT_COLOUR_FORMAT_WIRE_NAMES: ReadonlySet<string> = new Set(["rgba16_float", "rgba32_float"]);
+
+/** The Electron colour space a shared texture holding linear Rec.709 light is imported in. */
+const ELECTRON_LINEAR_REC709_COLOUR_SPACE: ElectronLinearRec709ColourSpace = { primaries: "bt709", transfer: "linear", matrix: "rgb", range: "full" };
+
+/** Whether the window shows `imageFrame` through the sRGB display encoding: a four-channel float picture in Linear Rec.709 (sRGB). */
+function isShownThroughTheSrgbDisplayEncoding(imageFrame: RuntimeViewerImageFrame): boolean {
+  return FLOAT_COLOUR_FORMAT_WIRE_NAMES.has(imageFrame.formatWireName) && imageFrame.colourSpaceName === COLOUR_SPACE_SHOWN_THROUGH_THE_SRGB_DISPLAY_ENCODING;
+}
+
+/** What the runtime states of `imageFrame`'s colour, and how the window shows it: a four-channel float picture in Linear Rec.709 (sRGB) through the sRGB display encoding, every other as stored. */
 export function portViewerPictureDescriptionOf(imageFrame: RuntimeViewerImageFrame): PortViewerPictureDescription {
   const colourSpace: PortViewerPictureDescription["colour_space"] =
     imageFrame.colourSpaceName !== null
@@ -139,20 +150,18 @@ export function portViewerPictureDescriptionOf(imageFrame: RuntimeViewerImageFra
       : imageFrame.colourSpaceId === 0
         ? { names: "no_colour_space" }
         : { names: "an_unknown_colour_space", id: imageFrame.colourSpaceId };
-  const isFloatLinearRec709 = imageFrame.holds8BitChannels === false && imageFrame.colourSpaceName === COLOUR_SPACE_SHOWN_THROUGH_THE_SRGB_DISPLAY_ENCODING;
-  return { colour_space: colourSpace, holds_8_bit_channels: imageFrame.holds8BitChannels, shown_through: isFloatLinearRec709 ? "srgb_display_encoding" : "stored_values" };
+  return { colour_space: colourSpace, holds_8_bit_channels: imageFrame.holds8BitChannels, shown_through: isShownThroughTheSrgbDisplayEncoding(imageFrame) ? "srgb_display_encoding" : "stored_values" };
 }
 
 /** The shared-texture import of `imageFrame` stamped `timestampNs`, or why it has none: a format Electron cannot import, or memory that crossed only as CPU-readable bytes. */
 export function sharedTextureImportOfARuntimeViewerFrame(imageFrame: RuntimeViewerImageFrame, timestampNs: number): Result<SharedTextureImportOfARuntimeViewerFrame, string> {
   const pixelFormat = electronSharedTexturePixelFormatNamed(imageFrame.electronPixelFormat);
   if (pixelFormat === null) return failedWith(`Electron cannot import a ${imageFrame.formatWireName} frame as a shared texture`);
-  const isShownThroughTheSrgbDisplayEncoding = portViewerPictureDescriptionOf(imageFrame).shown_through === "srgb_display_encoding";
   const shared = {
     pixelFormat,
     codedSize: { width: imageFrame.width, height: imageFrame.height },
     timestamp: Math.round(timestampNs / 1000),
-    ...(isShownThroughTheSrgbDisplayEncoding ? { colorSpace: { primaries: "bt709", transfer: "linear", matrix: "rgb", range: "full" } as const } : {}),
+    ...(isShownThroughTheSrgbDisplayEncoding(imageFrame) ? { colorSpace: ELECTRON_LINEAR_REC709_COLOUR_SPACE } : {}),
   };
   if (imageFrame.ioSurface !== null) return succeeded({ ...shared, handle: { ioSurface: imageFrame.ioSurface } });
   if (imageFrame.dmaBufPlanes !== null && imageFrame.dmaBufPlanes.length > 0 && imageFrame.dmaBufModifier !== null) {

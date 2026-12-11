@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { PictureCaption } from "@tatolab/tato-app-view-sdk/design_system/picture_caption";
 import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 import type { StreamGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
@@ -196,12 +197,12 @@ function ComparisonWipe({
   };
   return (
     <>
-      <span className="pointer-events-none absolute top-2 left-2 max-w-[45%] truncate rounded bg-black/60 px-1.5 py-0.5 text-2xs text-white/85" data-viewer-compared-side="in">
+      <PictureCaption className="absolute top-2 left-2 max-w-[45%]" data-viewer-compared-side="in">
         In · {inputTitle}
-      </span>
-      <span className="pointer-events-none absolute top-2 right-2 max-w-[45%] truncate rounded bg-black/60 px-1.5 py-0.5 text-2xs text-white/85" data-viewer-compared-side="out">
+      </PictureCaption>
+      <PictureCaption className="absolute top-2 right-2 max-w-[45%]" data-viewer-compared-side="out">
         Out · {playedTitle}
-      </span>
+      </PictureCaption>
       <div
         role="slider"
         tabIndex={0}

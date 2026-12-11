@@ -9,7 +9,7 @@ import { NodeGraphLinkView } from "./node_graph_link_view";
 import type { NodePin } from "../pin_model/node_pins";
 import type { NodeGraphCanvasEditing, NodeGraphCanvasNode, NodeGraphCardKind } from "./support/node_graph_canvas_contract";
 import { NodeGraphLinkLiveWordsContext, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
-import { NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS, NODE_GRAPH_CARD_LIVE_OUTPUT_SHOWN_AFTER_RESTING_MS } from "./support/use_node_graph_card_live_output";
+import { NODE_GRAPH_POINTER_REST_KEPT_AFTER_LEAVING_MS, NODE_GRAPH_POINTER_RESTS_AFTER_MS } from "./support/use_node_graph_pointer_rested_on";
 
 afterEach(cleanup);
 
@@ -289,7 +289,7 @@ describe("a link's live words", () => {
       const { container } = render(linkWithLiveWords((linkId) => <span data-live-words-of={linkId}>ACEScg · float</span>));
       const link = container.querySelector<SVGGElement>('[data-node-graph-link="L1"]') ?? expect.unreachable("no link");
       fireEvent.pointerEnter(link);
-      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_SHOWN_AFTER_RESTING_MS - 1));
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_RESTS_AFTER_MS - 1));
       expect(container.querySelector("[data-live-words-of]")).toBeNull();
       act(() => vi.advanceTimersByTime(1));
       const liveWords = container.querySelector<HTMLElement>("[data-node-graph-link-live-words]");
@@ -298,7 +298,7 @@ describe("a link's live words", () => {
       expect(liveWords?.style.transform).toBe("translate(50px, 20px) scale(1) translate(-50%, calc(-100% - 6px))");
 
       fireEvent.pointerLeave(link);
-      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS));
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_REST_KEPT_AFTER_LEAVING_MS));
       expect(container.querySelector("[data-node-graph-link-live-words]")).toBeNull();
     } finally {
       vi.useRealTimers();
@@ -310,7 +310,7 @@ describe("a link's live words", () => {
     try {
       const { container } = render(linkWithLiveWords(null));
       fireEvent.pointerEnter(container.querySelector<SVGGElement>('[data-node-graph-link="L1"]') ?? expect.unreachable("no link"));
-      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_SHOWN_AFTER_RESTING_MS));
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_RESTS_AFTER_MS));
       expect(container.querySelector("[data-node-graph-link-live-words]")).toBeNull();
     } finally {
       vi.useRealTimers();
@@ -969,20 +969,20 @@ describe("a card's live output", () => {
       const { container } = render(canvasWithLiveOutput([]));
       const blur = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="blur"]') ?? expect.unreachable("no card"));
       fireEvent.pointerEnter(blur);
-      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_SHOWN_AFTER_RESTING_MS - 1));
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_RESTS_AFTER_MS - 1));
       expect(container.querySelector('[data-live-output-of="blur"]')).toBeNull();
       act(() => vi.advanceTimersByTime(1));
       expect(container.querySelector('[data-live-output-of="blur"]')).not.toBeNull();
 
       fireEvent.pointerLeave(blur);
-      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS - 1));
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_REST_KEPT_AFTER_LEAVING_MS - 1));
       expect(container.querySelector('[data-live-output-of="blur"]')).not.toBeNull();
       fireEvent.pointerEnter(blur);
-      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS));
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_REST_KEPT_AFTER_LEAVING_MS));
       expect(container.querySelector('[data-live-output-of="blur"]')).not.toBeNull();
 
       fireEvent.pointerLeave(blur);
-      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS));
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_REST_KEPT_AFTER_LEAVING_MS));
       expect(container.querySelector('[data-live-output-of="blur"]')).toBeNull();
     } finally {
       vi.useRealTimers();

@@ -133,7 +133,7 @@ test("a_float_linear_picture_says_so_and_that_it_is_shown_through_the_srgb_displ
   act(() => runTheAnimationFrames());
   expect(document.querySelector("[data-viewer-picture-description]")?.getAttribute("data-viewer-picture-description")).toBe("Linear Rec.709 (sRGB) · float");
   const shownThrough = document.querySelector("[data-viewer-picture-shown-through]");
-  expect(shownThrough?.textContent).toBe("Shown through the sRGB display encoding");
+  expect(shownThrough?.textContent).toMatch(/^Shown through the sRGB display encoding\. Studio turns/);
   expect(shownThrough?.getAttribute("title")).toContain("values above 1 clip");
 });
 
