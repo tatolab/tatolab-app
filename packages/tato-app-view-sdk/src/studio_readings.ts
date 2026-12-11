@@ -704,12 +704,26 @@ export function pictureDescriptionWords(picture: Pick<PortViewerPictureDescripti
   return depthWords === null ? colourSpaceWords(picture.colour_space) : `${colourSpaceWords(picture.colour_space)} · ${depthWords}`;
 }
 
-/** How the window shows a picture, as the port viewer says it, and what that means; `null` for a picture shown as stored. */
-export function pictureShownThroughWords(shownThrough: PortViewerPictureShownThrough): { words: string; meaning: string } | null {
-  if (shownThrough === "stored_values") return null;
+/** The encodings, as OCIO spells them, whose values are not display colour on an SDR display, so a picture in one that is shown as stored does not look as it will once taken to a display. */
+const ENCODINGS_THAT_ARE_NOT_DISPLAY_COLOUR: ReadonlySet<string> = new Set(["scene-linear", "display-linear", "log", "hdr-video", "edr-video"]);
+
+/**
+ * How the window shows a picture, as the port viewer says it, and what that means: through the sRGB display encoding, or as
+ * stored where the colour space it names is not display colour, such as ACEScg, a camera's log or Rec.2100-PQ; `null` for a
+ * picture shown as stored that is display colour already, or that names no colour space to tell.
+ */
+export function pictureShownThroughWords(picture: Pick<PortViewerPictureDescription, "colour_space" | "shown_through">): { words: string; meaning: string } | null {
+  if (picture.shown_through === "srgb_display_encoding") {
+    return {
+      words: "Shown through the sRGB display encoding",
+      meaning: "Studio turns this picture's linear light into display colour with the sRGB encoding, not tone mapped: values above 1 clip. Link an Output transform to see it through a view.",
+    };
+  }
+  const { colour_space: colourSpace } = picture;
+  if (colourSpace.names !== "a_colour_space" || colourSpace.encoding === null || !ENCODINGS_THAT_ARE_NOT_DISPLAY_COLOUR.has(colourSpace.encoding)) return null;
   return {
-    words: "Shown through the sRGB display encoding",
-    meaning: "Studio turns this picture's linear light into display colour with the sRGB encoding, not tone mapped: values above 1 clip. Link an Output transform to see it through a view.",
+    words: "Shown as stored, not as display colour",
+    meaning: `Studio shows this picture's ${colourSpace.encoding} values as they are stored, so it does not look as it will on a display. Link an Output transform to see it through a view.`,
   };
 }
 

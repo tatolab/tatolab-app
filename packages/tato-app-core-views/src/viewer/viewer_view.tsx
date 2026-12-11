@@ -140,7 +140,7 @@ export function PortViewerPicture({
   const streamFactsWords = portStreamFactsWords(streamFactsOfThePort).join(" · ");
   const pictureWords = shown.kind === "picture" ? pictureDescriptionWords(shown.picture) : "";
   const pictureCaptionWords = [pictureWords, ...(streamFactsWords === "" ? [] : [streamFactsWords])].join(" · ");
-  const shownThrough = shown.kind === "picture" ? pictureShownThroughWords(shown.picture.shown_through) : null;
+  const shownThrough = shown.kind === "picture" ? pictureShownThroughWords(shown.picture) : null;
   return (
     <div
       className="port-preview-surface relative flex min-h-0 flex-1 flex-col"

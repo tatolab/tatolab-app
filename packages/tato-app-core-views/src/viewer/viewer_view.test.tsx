@@ -137,6 +137,21 @@ test("a_float_linear_picture_says_so_and_that_it_is_shown_through_the_srgb_displ
   expect(shownThrough?.getAttribute("title")).toContain("values above 1 clip");
 });
 
+test("a_float_acescg_picture_shown_as_stored_says_it_is_not_display_colour", () => {
+  const viewer = theViewerMountedOnAnImagePort();
+  viewer.send({
+    kind: "image_frame",
+    video_frame: aVideoFrameThatCountsItsCloses().videoFrame,
+    format_wire_name: "rgba16_float",
+    picture: { colour_space: { names: "a_colour_space", name: "ACEScg", encoding: "scene-linear" }, holds_8_bit_channels: false, shown_through: "stored_values" },
+    skipped_since_last_read: 0,
+  });
+  act(() => runTheAnimationFrames());
+  const shownAsStored = document.querySelector("[data-viewer-picture-shown-through]");
+  expect(shownAsStored?.getAttribute("data-viewer-picture-shown-through")).toBe("stored_values");
+  expect(shownAsStored?.textContent).toMatch(/^Shown as stored, not as display colour\. /);
+});
+
 /** The Viewer of a port that is no Image port, its pin type absent, mounted on a connection that hands its port viewer's watch to the test. */
 function theViewerMountedOnAPortWithNoFamily() {
   let onEvent: ((event: PortViewerEvent) => void) | null = null;
