@@ -26,7 +26,14 @@ const DMA_BUF_FRAME: RuntimeViewerImageFrame = {
   dmaBufModifier: "0",
   cpuReadBytes: null,
   ioSurface: null,
+  colourSpaceId: 1,
+  colourSpaceName: "sRGB - Display",
+  colourSpaceEncoding: "sdr-video",
+  holds8BitChannels: true,
 };
+
+/** What the window is told of `DMA_BUF_FRAME`'s colour. */
+const DMA_BUF_FRAME_PICTURE = { colour_space: { names: "a_colour_space", name: "sRGB - Display", encoding: "sdr-video" }, holds_8_bit_channels: true, shown_through: "stored_values" } as const;
 
 function listedStudioStream(state: string, action: string | null): ListedStream {
   return {
@@ -332,7 +339,7 @@ test("an_image_frame_reaches_every_window_and_is_released_once_the_last_lets_go"
 
   await writeAndSettle();
 
-  expect(firstWindow.imageFramesReceived[0]?.frameFacts).toEqual({ port_viewer: "port-viewer-1", format_wire_name: "bgra32", skipped_since_last_read: 2 });
+  expect(firstWindow.imageFramesReceived[0]?.frameFacts).toEqual({ port_viewer: "port-viewer-1", format_wire_name: "bgra32", picture: DMA_BUF_FRAME_PICTURE, skipped_since_last_read: 2 });
   expect(secondWindow.imageFramesReceived[0]?.imageFrame.codedSize).toEqual({ width: 640, height: 480 });
   firstWindow.imageFramesReceived[0]?.letGo();
   expect(channelReader?.releasedHeldFrameIds).toEqual([]);
@@ -356,6 +363,7 @@ test("a_frame_that_crossed_as_cpu_memory_reaches_the_window_as_its_pixels_and_is
       width: 640,
       height: 480,
       format_wire_name: "bgra32",
+      picture: DMA_BUF_FRAME_PICTURE,
       bytes_per_row: 2560,
       pixels: new Uint8Array([9, 8, 7, 6]),
       skipped_since_last_read: 2,

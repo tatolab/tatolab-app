@@ -53,10 +53,10 @@ test("a port viewer's events and frames reach the connection that opened it, and
   const eventsHeard: PortViewerConnectionEvent["kind"][] = [];
   connections.watchPortViewer(CAMERA_VIDEO, (event) => eventsHeard.push(event.kind));
   const frameForNoConnection = aVideoFrameThatCountsItsCloses();
-  fake.sendAnImageFrame(frameForNoConnection.videoFrame, { port_viewer: "port-viewer-1", format_wire_name: "bgra32", skipped_since_last_read: 0 });
+  fake.sendAnImageFrame(frameForNoConnection.videoFrame, { port_viewer: "port-viewer-1", format_wire_name: "bgra32", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
   await settled();
 
-  fake.sendAnImageFrame(aVideoFrameThatCountsItsCloses().videoFrame, { port_viewer: "port-viewer-1", format_wire_name: "bgra32", skipped_since_last_read: 0 });
+  fake.sendAnImageFrame(aVideoFrameThatCountsItsCloses().videoFrame, { port_viewer: "port-viewer-1", format_wire_name: "bgra32", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
   fake.sendAnEvent({ port_viewer: "port-viewer-1", kind: "message", reading: { message: "records_message", record: { label: "face" } }, pin_type: null, skipped_since_last_read: 0 });
   fake.sendAnEvent({ port_viewer: "port-viewer-9", kind: "message", reading: { message: "records_message", record: { label: "face" } }, pin_type: null, skipped_since_last_read: 0 });
   fake.sendAnEvent({ port_viewer: "port-viewer-1", kind: "reopening", because: "the runtime stopped" });

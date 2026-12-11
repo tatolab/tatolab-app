@@ -4,6 +4,7 @@
 // takes `SharedTextureImportTextureInfo` (electron.d.ts, Electron 44), mirrored here so only
 // `electron_adapters/` imports Electron.
 
+import type { PortViewerPictureDescription } from "../shared/tatolab_backend_contract.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 
 /** One plane of a DMA-BUF frame, its fd valid until the frame is released. */
@@ -32,6 +33,14 @@ export interface RuntimeViewerImageFrame {
   cpuReadBytes: Buffer | null;
   /** macOS: the frame's `IOSurfaceRef` pointer bytes. */
   ioSurface: Buffer | null;
+  /** The id of the colour space the frame names, from the runtime's table of colour space names; 0 for a frame that names none. */
+  colourSpaceId: number;
+  /** That colour space's name, as OCIO's ACES studio config spells it; `null` for none, or an id the addon's table lacks. */
+  colourSpaceName: string | null;
+  /** How that colour space encodes light, as OCIO's `encoding` attribute spells it (`scene-linear`, `log`, `sdr-video`, …). */
+  colourSpaceEncoding: string | null;
+  /** Whether the frame's format holds 8 bits a channel, as the runtime states it; `null` for a format the runtime's table lacks. */
+  holds8BitChannels: boolean | null;
 }
 
 /** A Channels block's layout as its descriptor states it; the payload holds `channelCount` runs of `samplesPerChannel` samples. */
@@ -94,10 +103,20 @@ export interface RuntimeViewerChannelReaderOfTheAddon {
 /** The pixel formats Electron's `sharedTexture` imports. */
 export type ElectronSharedTexturePixelFormat = "bgra" | "rgba" | "rgbaf16" | "nv12" | "nv16" | "p010le";
 
+/** Electron's `ColorSpace`, as far as a shared texture import names one: linear light in Rec.709's primaries. */
+interface ElectronLinearRec709ColourSpace {
+  primaries: "bt709";
+  transfer: "linear";
+  matrix: "rgb";
+  range: "full";
+}
+
 /** Electron's `SharedTextureImportTextureInfo`, as the addon's frame fills it. */
 export interface SharedTextureImportOfARuntimeViewerFrame {
   pixelFormat: ElectronSharedTexturePixelFormat;
   codedSize: { width: number; height: number };
+  /** Set for a picture the window shows through the sRGB display encoding, which Chromium applies as it draws the frame into the window's sRGB canvas; absent, Chromium reads the texture as it always has. */
+  colorSpace?: ElectronLinearRec709ColourSpace;
   /** Microseconds, which Electron reflects into the `VideoFrame`. */
   timestamp: number;
   handle: { nativePixmap: { planes: RuntimeViewerDmaBufPlane[]; modifier: string; supportsZeroCopyWebGpuImport: boolean } } | { ioSurface: Buffer };
@@ -109,11 +128,41 @@ function electronSharedTexturePixelFormatNamed(pixelFormatName: string | null): 
   return ELECTRON_SHARED_TEXTURE_PIXEL_FORMATS.find((pixelFormat) => pixelFormat === pixelFormatName) ?? null;
 }
 
+/** The colour space whose float pictures the window shows through the sRGB display encoding: linear light in sRGB's own primaries, so the encoding alone makes display colour of it, with no change of primaries. */
+const COLOUR_SPACE_SHOWN_THROUGH_THE_SRGB_DISPLAY_ENCODING = "Linear Rec.709 (sRGB)";
+
+/** The formats of a colour picture the window draws through the sRGB display encoding: four float channels; a one- or two-channel float format is a map of values, drawn stretched rather than as colour. */
+const FLOAT_COLOUR_FORMAT_WIRE_NAMES: ReadonlySet<string> = new Set(["rgba16_float", "rgba32_float"]);
+
+/** The Electron colour space a shared texture holding linear Rec.709 light is imported in. */
+const ELECTRON_LINEAR_REC709_COLOUR_SPACE: ElectronLinearRec709ColourSpace = { primaries: "bt709", transfer: "linear", matrix: "rgb", range: "full" };
+
+/** Whether the window shows `imageFrame` through the sRGB display encoding: a four-channel float picture in Linear Rec.709 (sRGB). */
+function isShownThroughTheSrgbDisplayEncoding(imageFrame: RuntimeViewerImageFrame): boolean {
+  return FLOAT_COLOUR_FORMAT_WIRE_NAMES.has(imageFrame.formatWireName) && imageFrame.colourSpaceName === COLOUR_SPACE_SHOWN_THROUGH_THE_SRGB_DISPLAY_ENCODING;
+}
+
+/** What the runtime states of `imageFrame`'s colour, and how the window shows it: a four-channel float picture in Linear Rec.709 (sRGB) through the sRGB display encoding, every other as stored. */
+export function portViewerPictureDescriptionOf(imageFrame: RuntimeViewerImageFrame): PortViewerPictureDescription {
+  const colourSpace: PortViewerPictureDescription["colour_space"] =
+    imageFrame.colourSpaceName !== null
+      ? { names: "a_colour_space", name: imageFrame.colourSpaceName, encoding: imageFrame.colourSpaceEncoding }
+      : imageFrame.colourSpaceId === 0
+        ? { names: "no_colour_space" }
+        : { names: "an_unknown_colour_space", id: imageFrame.colourSpaceId };
+  return { colour_space: colourSpace, holds_8_bit_channels: imageFrame.holds8BitChannels, shown_through: isShownThroughTheSrgbDisplayEncoding(imageFrame) ? "srgb_display_encoding" : "stored_values" };
+}
+
 /** The shared-texture import of `imageFrame` stamped `timestampNs`, or why it has none: a format Electron cannot import, or memory that crossed only as CPU-readable bytes. */
 export function sharedTextureImportOfARuntimeViewerFrame(imageFrame: RuntimeViewerImageFrame, timestampNs: number): Result<SharedTextureImportOfARuntimeViewerFrame, string> {
   const pixelFormat = electronSharedTexturePixelFormatNamed(imageFrame.electronPixelFormat);
   if (pixelFormat === null) return failedWith(`Electron cannot import a ${imageFrame.formatWireName} frame as a shared texture`);
-  const shared = { pixelFormat, codedSize: { width: imageFrame.width, height: imageFrame.height }, timestamp: Math.round(timestampNs / 1000) };
+  const shared = {
+    pixelFormat,
+    codedSize: { width: imageFrame.width, height: imageFrame.height },
+    timestamp: Math.round(timestampNs / 1000),
+    ...(isShownThroughTheSrgbDisplayEncoding(imageFrame) ? { colorSpace: ELECTRON_LINEAR_REC709_COLOUR_SPACE } : {}),
+  };
   if (imageFrame.ioSurface !== null) return succeeded({ ...shared, handle: { ioSurface: imageFrame.ioSurface } });
   if (imageFrame.dmaBufPlanes !== null && imageFrame.dmaBufPlanes.length > 0 && imageFrame.dmaBufModifier !== null) {
     return succeeded({

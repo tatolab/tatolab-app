@@ -24,6 +24,7 @@ import type {
   PoppedOutView,
   PortViewerEvent,
   PortViewerImageFrameFacts,
+  PortViewerPictureDescription,
   PortViewerTarget,
   RecentProject,
   ProjectCreationQueued,
@@ -245,6 +246,24 @@ export interface PortViewerVideoFrame {
   close(): void;
 }
 
+/** Whether `value` is a `PortViewerPictureDescription`, its colour space read by what it names. */
+function isAPortViewerPictureDescription(value: unknown): value is PortViewerPictureDescription {
+  if (typeof value !== "object" || value === null || !("colour_space" in value) || !("holds_8_bit_channels" in value) || !("shown_through" in value)) return false;
+  const { colour_space: colourSpace, holds_8_bit_channels: holds8BitChannels, shown_through: shownThrough } = value;
+  if (holds8BitChannels !== null && typeof holds8BitChannels !== "boolean") return false;
+  if (shownThrough !== "stored_values" && shownThrough !== "srgb_display_encoding") return false;
+  if (typeof colourSpace !== "object" || colourSpace === null || !("names" in colourSpace)) return false;
+  if (colourSpace.names === "no_colour_space") return true;
+  if (colourSpace.names === "an_unknown_colour_space") return "id" in colourSpace && typeof colourSpace.id === "number";
+  return (
+    colourSpace.names === "a_colour_space" &&
+    "name" in colourSpace &&
+    typeof colourSpace.name === "string" &&
+    "encoding" in colourSpace &&
+    (colourSpace.encoding === null || typeof colourSpace.encoding === "string")
+  );
+}
+
 /** Whether a shared texture's companion argument is a `PortViewerImageFrameFacts`. */
 export function isPortViewerImageFrameFacts(companionArgument: unknown): companionArgument is PortViewerImageFrameFacts {
   return (
@@ -254,6 +273,8 @@ export function isPortViewerImageFrameFacts(companionArgument: unknown): compani
     typeof companionArgument.port_viewer === "string" &&
     "format_wire_name" in companionArgument &&
     typeof companionArgument.format_wire_name === "string" &&
+    "picture" in companionArgument &&
+    isAPortViewerPictureDescription(companionArgument.picture) &&
     "skipped_since_last_read" in companionArgument &&
     typeof companionArgument.skipped_since_last_read === "number"
   );

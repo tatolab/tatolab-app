@@ -668,6 +668,65 @@ export function wordsOfTheMessageRead(reading: PortViewerMessageReading): string
   return layout === undefined ? `a ${reading.described_as} message` : WORDS_OF_A_MESSAGE_LAYOUT[layout];
 }
 
+/** The colour space a picture names, by the runtime's table of colour space names: one of its names, with how it encodes light as OCIO spells it (`scene-linear`, `log`, `sdr-video`, …); an id a newer runtime's table has and this Studio's lacks; or none. */
+export type PortViewerPictureColourSpace = { names: "a_colour_space"; name: string; encoding: string | null } | { names: "an_unknown_colour_space"; id: number } | { names: "no_colour_space" };
+
+/**
+ * How the window shows a picture: its values as they are stored, or, for a float picture in Linear Rec.709 (sRGB), through the
+ * sRGB display encoding, which turns linear light into display colour with no tone mapping, so values above 1 clip. That
+ * encoding is the only colour Studio applies; every other picture is shown as stored.
+ */
+export type PortViewerPictureShownThrough = "stored_values" | "srgb_display_encoding";
+
+/** What the runtime states of a picture a port viewer reads, beside its pixels: the colour space it names, whether its format holds 8 bits a channel (`null` for a format the runtime's table lacks; every format of the runtime's table that is not 8-bit is float), and how the window shows it. */
+export type PortViewerPictureDescription = {
+  colour_space: PortViewerPictureColourSpace;
+  holds_8_bit_channels: boolean | null;
+  shown_through: PortViewerPictureShownThrough;
+};
+
+/** The colour space a picture names, in words: its name, an id this Studio does not know, or that it names none. */
+export function colourSpaceWords(colourSpace: PortViewerPictureColourSpace): string {
+  if (colourSpace.names === "a_colour_space") return colourSpace.name;
+  if (colourSpace.names === "an_unknown_colour_space") return `colour space ${colourSpace.id}, unknown to this Studio`;
+  return "no colour space named";
+}
+
+/** Whether a picture's format holds 8 bits a channel or float, in a word, as every format of the runtime's texture table is one or the other; `null` for a format the runtime did not state. */
+export function channelDepthWords(holds8BitChannels: boolean | null): string | null {
+  if (holds8BitChannels === null) return null;
+  return holds8BitChannels ? "8-bit" : "float";
+}
+
+/** What a picture is, as its wire and the port viewer write it: its colour space, then 8-bit or float, as `Linear Rec.709 (sRGB) · float`. */
+export function pictureDescriptionWords(picture: Pick<PortViewerPictureDescription, "colour_space" | "holds_8_bit_channels">): string {
+  const depthWords = channelDepthWords(picture.holds_8_bit_channels);
+  return depthWords === null ? colourSpaceWords(picture.colour_space) : `${colourSpaceWords(picture.colour_space)} · ${depthWords}`;
+}
+
+/** The encodings, as OCIO spells them, whose values are not display colour on an SDR display, so a picture in one that is shown as stored does not look as it will once taken to a display. */
+const ENCODINGS_THAT_ARE_NOT_DISPLAY_COLOUR: ReadonlySet<string> = new Set(["scene-linear", "display-linear", "log", "hdr-video", "edr-video"]);
+
+/**
+ * How the window shows a picture, as the port viewer says it, and what that means: through the sRGB display encoding, or as
+ * stored where the colour space it names is not display colour, such as ACEScg, a camera's log or Rec.2100-PQ; `null` for a
+ * picture shown as stored that is display colour already, or that names no colour space to tell.
+ */
+export function pictureShownThroughWords(picture: Pick<PortViewerPictureDescription, "colour_space" | "shown_through">): { words: string; meaning: string } | null {
+  if (picture.shown_through === "srgb_display_encoding") {
+    return {
+      words: "Shown through the sRGB display encoding",
+      meaning: "Studio turns this picture's linear light into display colour with the sRGB encoding, not tone mapped: values above 1 clip. Link an Output transform to see it through a view.",
+    };
+  }
+  const { colour_space: colourSpace } = picture;
+  if (colourSpace.names !== "a_colour_space" || colourSpace.encoding === null || !ENCODINGS_THAT_ARE_NOT_DISPLAY_COLOUR.has(colourSpace.encoding)) return null;
+  return {
+    words: "Shown as stored, not as display colour",
+    meaning: `Studio shows this picture's ${colourSpace.encoding} values as they are stored, so it does not look as it will on a display. Link an Output transform to see it through a view.`,
+  };
+}
+
 /** What Studio has selected, which every view shows and any view may change. */
 export type StudioSelection =
   | { kind: "nothing" }

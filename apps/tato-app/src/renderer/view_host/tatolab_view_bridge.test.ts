@@ -814,7 +814,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     bridgesOpen.push(bridge);
     bridge.start();
     for (const listener of listenersOfThePort) listener(new MessageEvent("message", { data: { kind: "watch", watch_id: 1, subject: { kind: "input", input: "deck_a" } } }));
-    host.portViewersOpened[0]?.onEvent({ kind: "image_frame", video_frame: videoFrame, format_wire_name: "bgra8", skipped_since_last_read: 0 });
+    host.portViewersOpened[0]?.onEvent({ kind: "image_frame", video_frame: videoFrame, format_wire_name: "bgra8", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
 
     const framesPosted = postedToTheView.filter((posted) => posted.transfer.length > 0);
     expect(framesPosted).toHaveLength(1);
@@ -851,7 +851,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     bridge.start();
     for (const listener of listenersOfThePort) listener(new MessageEvent("message", { data: { kind: "watch", watch_id: 1, subject: { kind: "input", input: "deck_a" } } }));
     const pixels = new Uint8Array(16);
-    host.portViewersOpened[0]?.onEvent({ kind: "image_pixels", width: 2, height: 2, format_wire_name: "bgra32", bytes_per_row: 8, pixels, skipped_since_last_read: 0 });
+    host.portViewersOpened[0]?.onEvent({ kind: "image_pixels", width: 2, height: 2, format_wire_name: "bgra32", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 8, pixels, skipped_since_last_read: 0 });
 
     const picturesPosted = postedToTheView.filter((posted) => posted.transfer.length > 0);
     expect(picturesPosted).toHaveLength(1);

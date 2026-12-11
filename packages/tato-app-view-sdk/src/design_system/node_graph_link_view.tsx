@@ -1,7 +1,8 @@
-import { BaseEdge, getBezierPath, type EdgeProps } from "@xyflow/react";
+import { BaseEdge, EdgeLabelRenderer, getBezierPath, useStore, type EdgeProps } from "@xyflow/react";
 import { cn } from "cn";
-import { useContext } from "react";
-import { NodeGraphWireRoutesContext, type NodeGraphLinkFlowEdge } from "./support/node_graph_flow_elements";
+import { useContext, type ReactNode } from "react";
+import { NodeGraphLinkLiveWordsContext, NodeGraphWireRoutesContext, type NodeGraphLinkFlowEdge } from "./support/node_graph_flow_elements";
+import { useNodeGraphPointerRestedOn } from "./support/use_node_graph_pointer_rested_on";
 import { nodeGraphWireMarkPoint, nodeGraphWirePath, type NodeGraphWireRoute } from "./support/node_graph_wire_routing";
 
 /** Whether `route` runs between the two ends React Flow draws the link at now, so it is not a route laid before a card moved. */
@@ -12,11 +13,41 @@ function runsBetween(route: NodeGraphWireRoute, sourceX: number, sourceY: number
   return isAt(first, sourceX, sourceY) && isAt(last, targetX, targetY);
 }
 
+/** How far above a link's middle its live words sit, in screen pixels. */
+const LIVE_WORDS_ABOVE_THE_MIDDLE_PX = 6;
+
+/** Above every card, a selected one included, which React Flow lifts to a z-index of 1000, so a link's live words are never hidden under a card. */
+const LIVE_WORDS_Z_INDEX = 1001;
+
+/**
+ * A link's live words centred above `middle`, in the canvas's layer of link labels, over the cards, and drawn at the same size on
+ * screen whatever the canvas's zoom, so they read as well zoomed out to the whole graph as zoomed in.
+ */
+function NodeGraphLinkLiveWords({ middle, children }: { middle: { x: number; y: number }; children: ReactNode }) {
+  const zoom = useStore((flow) => flow.transform[2]);
+  return (
+    <EdgeLabelRenderer>
+      <div
+        className="pointer-events-none absolute top-0 left-0 whitespace-nowrap"
+        style={{
+          transform: `translate(${middle.x}px, ${middle.y}px) scale(${1 / zoom}) translate(-50%, calc(-100% - ${LIVE_WORDS_ABOVE_THE_MIDDLE_PX}px))`,
+          transformOrigin: "0 0",
+          zIndex: LIVE_WORDS_Z_INDEX,
+        }}
+        data-node-graph-link-live-words=""
+      >
+        {children}
+      </div>
+    </EdgeLabelRenderer>
+  );
+}
+
 /**
  * A link on the canvas, drawn in the colour of the pin it starts from and in its look, amber while the runtime warns of
  * it, and red with a cross at its middle when it failed, so a failed link stands out from a working one by more than its
  * colour. It runs along its route around the cards in its way, or as a curve while it has none, as when a card it joins is
- * dragged or a card covers one of its pins.
+ * dragged or a card covers one of its pins. While the pointer rests on it, it draws above its middle what the canvas's live
+ * words of the link give, such as what the picture it carries is.
  */
 export function NodeGraphLinkView({
   id,
@@ -30,12 +61,16 @@ export function NodeGraphLinkView({
   targetPosition,
 }: EdgeProps<NodeGraphLinkFlowEdge>) {
   const route = useContext(NodeGraphWireRoutesContext).get(id);
+  const liveWordsOfTheLink = useContext(NodeGraphLinkLiveWordsContext);
+  const pointerRestedOn = useNodeGraphPointerRestedOn();
   if (data === undefined) return null;
   const isRouted = route !== undefined && runsBetween(route, sourceX, sourceY, targetX, targetY);
   const [curvePath, curveMiddleX, curveMiddleY] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, curvature: 0.4 });
   const linkPath = isRouted ? nodeGraphWirePath(route) : curvePath;
   const { look, description, warning_words: warningWords } = data.graphLink;
-  const failedMarkAt = look !== "failed" ? null : isRouted ? nodeGraphWireMarkPoint(route) : { x: curveMiddleX, y: curveMiddleY };
+  const middle = isRouted ? nodeGraphWireMarkPoint(route) : { x: curveMiddleX, y: curveMiddleY };
+  const failedMarkAt = look !== "failed" ? null : middle;
+  const liveWords = liveWordsOfTheLink !== null && pointerRestedOn.isRestedOn ? liveWordsOfTheLink(data.graphLink.link_id) : null;
   return (
     <g
       data-node-graph-link={data.graphLink.link_id}
@@ -44,6 +79,8 @@ export function NodeGraphLinkView({
       data-routed={isRouted || undefined}
       data-selected={selected || undefined}
       data-warned={warningWords.length > 0 || undefined}
+      onPointerEnter={liveWordsOfTheLink === null ? undefined : pointerRestedOn.onPointerEnter}
+      onPointerLeave={liveWordsOfTheLink === null ? undefined : pointerRestedOn.onPointerLeave}
     >
       <title>{description}</title>
       <BaseEdge
@@ -58,6 +95,7 @@ export function NodeGraphLinkView({
           <path d="M -2.5 -2.5 L 2.5 2.5 M 2.5 -2.5 L -2.5 2.5" />
         </g>
       )}
+      {middle !== null && liveWords !== null && liveWords !== undefined && <NodeGraphLinkLiveWords middle={middle}>{liveWords}</NodeGraphLinkLiveWords>}
     </g>
   );
 }

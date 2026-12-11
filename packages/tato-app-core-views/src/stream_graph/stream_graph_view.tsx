@@ -7,6 +7,7 @@ import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_bu
 import { NODE_GRAPH_CARD_PREVIEW_NARROWEST_WIDTH_PX, NodeGraphCardPreview } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card";
 import { NodeGraphCanvas } from "@tatolab/tato-app-view-sdk/design_system/node_graph_canvas";
 import { StreamGraphCardLiveOutputShown } from "./stream_graph_card_live_output";
+import { liveWordsOfTheLinksOf } from "./stream_graph_wire_picture";
 import type { NodeGraphCanvasEditing, NodeGraphCanvasNodeAskedFromOutside, NodeGraphCanvasPoint, NodeGraphCanvasViewport, NodeGraphCardCode } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { FormDialog } from "@tatolab/tato-app-view-sdk/design_system/form_dialog";
@@ -309,6 +310,10 @@ function StreamGraphOfTheTab({
       return node === undefined ? null : <StreamGraphCardLiveOutputShown connection={connection} stream={stream} node={node} />;
     };
   }, [levelShown, subgraphNamesReached, streamTab.stream, connection]);
+  const liveWordsOfTheLink = useMemo(
+    () => liveWordsOfTheLinksOf(levelShown?.graph ?? null, subgraphNamesReached.length > 0, streamTab.stream, connection),
+    [levelShown, subgraphNamesReached, streamTab.stream, connection],
+  );
   const closeTheNodeTypeSearch = useCallback(() => setNodeTypeSearchAsked(null), []);
   useEffect(() => {
     setNodeTypeSearchAsked(null);
@@ -604,6 +609,7 @@ function StreamGraphOfTheTab({
           codeOfTheCard={codeOfTheCard}
           inputValues={inputValues}
           liveOutputOfTheCard={liveOutputOfTheCard}
+          liveWordsOfTheLink={liveWordsOfTheLink}
           nodeAskedFromOutside={nodeAskedFromOutside}
           overlay={
             <>

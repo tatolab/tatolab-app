@@ -1,14 +1,15 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
-import { Position } from "@xyflow/react";
+import { Position, ReactFlow, ReactFlowProvider } from "@xyflow/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 import { NodeGraphCanvas } from "./node_graph_canvas";
 import { NodeGraphCardPreview, NodeGraphPinMark, NodeGraphPinMarkSlot } from "./node_graph/node_card";
 import { NodeGraphLinkView } from "./node_graph_link_view";
 import type { NodePin } from "../pin_model/node_pins";
 import type { NodeGraphCanvasEditing, NodeGraphCanvasNode, NodeGraphCardKind } from "./support/node_graph_canvas_contract";
-import { NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
-import { NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS, NODE_GRAPH_CARD_LIVE_OUTPUT_SHOWN_AFTER_RESTING_MS } from "./support/use_node_graph_card_live_output";
+import { NodeGraphLinkLiveWordsContext, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
+import { NODE_GRAPH_POINTER_REST_KEPT_AFTER_LEAVING_MS, NODE_GRAPH_POINTER_RESTS_AFTER_MS } from "./support/use_node_graph_pointer_rested_on";
 
 afterEach(cleanup);
 
@@ -254,6 +255,66 @@ describe("what the runtime marks on a link into an input", () => {
     );
     const link = container.querySelector('[data-node-graph-link="L1"]');
     expect([link?.getAttribute("data-warned"), link?.querySelector("title")?.textContent]).toEqual(["true", "a.out → b.in, wired\nA Vector is read as a Color"]);
+  });
+});
+
+describe("a link's live words", () => {
+  function linkWithLiveWords(liveWordsOfTheLink: ((linkId: string) => ReactNode) | null) {
+    return (
+      <ReactFlowProvider>
+      <ReactFlow nodes={[]} edges={[]} />
+      <NodeGraphLinkLiveWordsContext value={liveWordsOfTheLink}>
+        <svg>
+          <NodeGraphLinkView
+            id="L1"
+            source="a"
+            target="b"
+            sourceX={0}
+            sourceY={0}
+            targetX={100}
+            targetY={40}
+            sourcePosition={Position.Right}
+            targetPosition={Position.Left}
+            data={{ graphLink: { link_id: "L1", source_node_id: "a", source_pin: "out", source_member: null, target_node_id: "b", target_pin: "in", target_member: null, look: "carrying", description: "a.out → b.in", warning_words: [] }, pin_type_key: "texture" }}
+          />
+        </svg>
+      </NodeGraphLinkLiveWordsContext>
+      </ReactFlowProvider>
+    );
+  }
+
+  it("are drawn above the link's middle once the pointer has rested on it, and taken off soon after it leaves", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { container } = render(linkWithLiveWords((linkId) => <span data-live-words-of={linkId}>ACEScg · float</span>));
+      const link = container.querySelector<SVGGElement>('[data-node-graph-link="L1"]') ?? expect.unreachable("no link");
+      fireEvent.pointerEnter(link);
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_RESTS_AFTER_MS - 1));
+      expect(container.querySelector("[data-live-words-of]")).toBeNull();
+      act(() => vi.advanceTimersByTime(1));
+      const liveWords = container.querySelector<HTMLElement>("[data-node-graph-link-live-words]");
+      expect(liveWords?.querySelector('[data-live-words-of="L1"]')?.textContent).toBe("ACEScg · float");
+      expect(liveWords?.closest(".react-flow__edgelabel-renderer")).not.toBeNull();
+      expect(liveWords?.style.transform).toBe("translate(50px, 20px) scale(1) translate(-50%, calc(-100% - 6px))");
+
+      fireEvent.pointerLeave(link);
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_REST_KEPT_AFTER_LEAVING_MS));
+      expect(container.querySelector("[data-node-graph-link-live-words]")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("are never drawn on a canvas that gives none", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { container } = render(linkWithLiveWords(null));
+      fireEvent.pointerEnter(container.querySelector<SVGGElement>('[data-node-graph-link="L1"]') ?? expect.unreachable("no link"));
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_RESTS_AFTER_MS));
+      expect(container.querySelector("[data-node-graph-link-live-words]")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -908,20 +969,20 @@ describe("a card's live output", () => {
       const { container } = render(canvasWithLiveOutput([]));
       const blur = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="blur"]') ?? expect.unreachable("no card"));
       fireEvent.pointerEnter(blur);
-      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_SHOWN_AFTER_RESTING_MS - 1));
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_RESTS_AFTER_MS - 1));
       expect(container.querySelector('[data-live-output-of="blur"]')).toBeNull();
       act(() => vi.advanceTimersByTime(1));
       expect(container.querySelector('[data-live-output-of="blur"]')).not.toBeNull();
 
       fireEvent.pointerLeave(blur);
-      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS - 1));
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_REST_KEPT_AFTER_LEAVING_MS - 1));
       expect(container.querySelector('[data-live-output-of="blur"]')).not.toBeNull();
       fireEvent.pointerEnter(blur);
-      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS));
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_REST_KEPT_AFTER_LEAVING_MS));
       expect(container.querySelector('[data-live-output-of="blur"]')).not.toBeNull();
 
       fireEvent.pointerLeave(blur);
-      act(() => vi.advanceTimersByTime(NODE_GRAPH_CARD_LIVE_OUTPUT_KEPT_AFTER_LEAVING_MS));
+      act(() => vi.advanceTimersByTime(NODE_GRAPH_POINTER_REST_KEPT_AFTER_LEAVING_MS));
       expect(container.querySelector('[data-live-output-of="blur"]')).toBeNull();
     } finally {
       vi.useRealTimers();

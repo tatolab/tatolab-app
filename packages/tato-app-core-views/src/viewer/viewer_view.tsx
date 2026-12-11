@@ -1,12 +1,14 @@
 import { streamPreparingWords } from "../shared/stream_preparing_words";
+import { PictureCaption } from "@tatolab/tato-app-view-sdk/design_system/picture_caption";
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import { PortPlaceholder } from "@tatolab/tato-app-view-sdk/design_system/port_placeholder";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
-import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, type StopWatching, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import { LatestPortViewerPictureDrawnEachAnimationFrame, pictureDescriptionWords, pictureShownThroughWords, type PortViewerEvent, type StopWatching, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import {
   type PortViewerMessageReading,
+  type PortViewerPictureDescription,
   type PortViewerRecovery,
   type PortViewerTarget,
   type StreamGraph,
@@ -33,10 +35,10 @@ import {
   type NodeVisualizerSubject,
 } from "./node_visualizer_subject";
 
-/** What a port's visualizer shows besides its picture: waiting for the first message, the latest message of a port carrying no picture, read by its kind, a format it cannot draw, or why it is reopening or has ended. */
+/** What a port's visualizer shows besides its picture: waiting for the first message, the picture with what the runtime states of its colour, the latest message of a port carrying no picture, read by its kind, a format it cannot draw, or why it is reopening or has ended. */
 type PortViewerShown =
   | { kind: "waiting" }
-  | { kind: "picture"; format_wire_name: string }
+  | { kind: "picture"; format_wire_name: string; picture: PortViewerPictureDescription }
   | { kind: "messages"; reading: PortViewerMessageReading; pin_type: PinType | null; packets_units_seen: readonly PacketsUnitSeen[]; messages_read: number }
   | { kind: "undrawable"; format_wire_name: string }
   | { kind: "reopening"; because: string }
@@ -85,8 +87,13 @@ export function PortViewerPicture({
       shownKind = nextShown.kind;
       setShown(nextShown);
     };
-    const showThePicture = (formatWireName: string) => {
-      if (shownKind !== "picture") show({ kind: "picture", format_wire_name: formatWireName });
+    let pictureShownKey = "";
+    // A port's pictures keep one colour space frame after frame, so the caption is drawn again only when what it says changes.
+    const showThePicture = (formatWireName: string, picture: PortViewerPictureDescription) => {
+      const shownKey = JSON.stringify([formatWireName, picture]);
+      if (shownKind === "picture" && shownKey === pictureShownKey) return;
+      pictureShownKey = shownKey;
+      show({ kind: "picture", format_wire_name: formatWireName, picture });
     };
     const canvas = canvasRef.current;
     if (canvas === null) return;
@@ -97,7 +104,7 @@ export function PortViewerPicture({
         pictureAspect = drawnAspect;
         canvas.style.setProperty("--port-preview-picture-aspect", drawnAspect);
       }
-      if (isDrawn) showThePicture(picture.format_wire_name);
+      if (isDrawn) showThePicture(picture.format_wire_name, picture.picture);
       else if (shownKind !== "undrawable") show({ kind: "undrawable", format_wire_name: picture.format_wire_name });
     });
     const handleTheEvent = (event: PortViewerEvent) => {
@@ -131,6 +138,9 @@ export function PortViewerPicture({
   const isAPicture = shown.kind === "picture";
   useEffect(() => onIsAPictureChanged?.(isAPicture), [onIsAPictureChanged, isAPicture]);
   const streamFactsWords = portStreamFactsWords(streamFactsOfThePort).join(" · ");
+  const pictureWords = shown.kind === "picture" ? pictureDescriptionWords(shown.picture) : "";
+  const pictureCaptionWords = [pictureWords, ...(streamFactsWords === "" ? [] : [streamFactsWords])].join(" · ");
+  const shownThrough = shown.kind === "picture" ? pictureShownThroughWords(shown.picture) : null;
   return (
     <div
       className="port-preview-surface relative flex min-h-0 flex-1 flex-col"
@@ -141,9 +151,20 @@ export function PortViewerPicture({
       <div className={isAPicture ? "port-preview-picture-area" : "hidden"}>
         <canvas ref={canvasRef} aria-label={`Live picture of ${portWords}`} className="port-preview-picture block" data-viewer-picture="" />
       </div>
-      {isAPicture && streamFactsWords !== "" && (
-        <div className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[calc(100%-1rem)] truncate rounded bg-black/60 px-1.5 py-0.5 text-2xs text-white/85" data-viewer-stream-facts={streamFactsWords}>
-          {streamFactsWords}
+      {shown.kind === "picture" && (
+        <div
+          className="pointer-events-none absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-1rem)] flex-col items-start gap-0.5"
+          data-viewer-picture-caption=""
+          data-viewer-stream-facts={streamFactsWords === "" ? undefined : streamFactsWords}
+        >
+          <PictureCaption className="max-w-full" data-viewer-picture-description={pictureWords}>
+            {pictureCaptionWords}
+          </PictureCaption>
+          {shownThrough !== null && (
+            <PictureCaption className="max-w-full" meaning={shownThrough.meaning} data-viewer-picture-shown-through={shown.picture.shown_through}>
+              {shownThrough.words}
+            </PictureCaption>
+          )}
         </div>
       )}
       {shown.kind === "waiting" && (

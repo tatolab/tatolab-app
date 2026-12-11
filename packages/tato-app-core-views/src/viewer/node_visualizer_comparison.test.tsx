@@ -63,7 +63,7 @@ const COMPARED_INPUTS = [
   { input: "dust", source: { node_id: "lens_dust-id", node_name: "lens_dust", port: "result" } },
 ];
 
-const aPicture: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", bytes_per_row: 4, pixels: new Uint8Array(4), skipped_since_last_read: 0 };
+const aPicture: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), skipped_since_last_read: 0 };
 
 function mounted(connection: TatoAppViewConnection): HTMLElement {
   const holder = document.createElement("div");

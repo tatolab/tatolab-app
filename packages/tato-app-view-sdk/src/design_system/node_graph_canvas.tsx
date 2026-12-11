@@ -18,7 +18,7 @@ import { theDragCarriesASceneObject, theSceneObjectHeldOver, theSceneObjectTheDr
 import { NodeGraphCardView } from "./node_graph/node_card";
 import { pinTypeKeyOfTheLink } from "./support/node_graph_link_colour";
 import { rowKeyOfTheLinkEnd } from "../pin_model/node_pins";
-import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColoursUsedContext, NodeGraphFrameColourPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphTheOneCardSelectedContext, createNodeGraphTheOneCardSelected, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
+import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColoursUsedContext, NodeGraphFrameColourPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphLinkLiveWordsContext, NodeGraphTheOneCardSelectedContext, createNodeGraphTheOneCardSelected, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
 import type { InputValues } from "../pin_services/input_values";
 import { type NodeGraphRightClicked, NodeGraphRightClickChoices } from "./node_graph_right_click_choices";
 import { NodeGraphFrameView } from "./node_graph_frame_view";
@@ -725,6 +725,7 @@ export function NodeGraphCanvas({
   codeOfTheCard = null,
   inputValues = null,
   liveOutputOfTheCard = null,
+  liveWordsOfTheLink = null,
   nodeAskedFromOutside = null,
   overlay,
   ...controlDataAttributes
@@ -752,6 +753,8 @@ export function NodeGraphCanvas({
   inputValues?: InputValues | null;
   /** What the card `nodeId` draws of its node's live output while the pointer rests on it or it is the one card selected; `null` draws none. */
   liveOutputOfTheCard?: ((nodeId: string) => ReactNode) | null;
+  /** What the link `linkId` draws above its middle of what it carries live while the pointer rests on it; `null` draws nothing. */
+  liveWordsOfTheLink?: ((linkId: string) => ReactNode) | null;
   /** An ask from outside the canvas for a node at its placing point, as Tab asks, asked once `editing` is given; `null` asks none. */
   nodeAskedFromOutside?: NodeGraphCanvasNodeAskedFromOutside | null;
   overlay?: ReactNode;
@@ -760,6 +763,7 @@ export function NodeGraphCanvas({
     <div className="relative min-h-0 flex-1" {...controlDataAttributes}>
       <NodeGraphInputValuesContext value={inputValues}>
       <NodeGraphCardLiveOutputContext value={liveOutputOfTheCard}>
+      <NodeGraphLinkLiveWordsContext value={liveWordsOfTheLink}>
       <ReactFlowProvider>
         <NodeGraphFlow
           label={label}
@@ -778,6 +782,7 @@ export function NodeGraphCanvas({
           overlay={overlay}
         />
       </ReactFlowProvider>
+      </NodeGraphLinkLiveWordsContext>
       </NodeGraphCardLiveOutputContext>
       </NodeGraphInputValuesContext>
     </div>

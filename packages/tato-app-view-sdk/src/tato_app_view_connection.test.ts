@@ -52,7 +52,7 @@ describe("connectToTatoAppOverPort", () => {
     const { connection, viewsEnd } = await connectionToAStandInStudio(() => []);
     const events: unknown[] = [];
     connection.watchPortViewer({ stream: "s", node_id: "camera", port: "video" }, (event) => events.push(event));
-    const frame: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", bytes_per_row: 4, pixels: new Uint8Array([1, 2, 3, 4]), skipped_since_last_read: 0 };
+    const frame: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array([1, 2, 3, 4]), skipped_since_last_read: 0 };
     const arrived: MessageFromStudio = { kind: "watched", watch_id: 1, watched: { subject: "port_viewer", reading: frame } };
     viewsEnd.dispatchEvent(new MessageEvent("message", { data: arrived }));
     expect(events).toHaveLength(1);

@@ -72,7 +72,7 @@ function theViewerMountedOnAnImagePort() {
   );
   mountedRoots.push(root);
   const framesArriving = [aVideoFrameThatCountsItsCloses(), aVideoFrameThatCountsItsCloses(), aVideoFrameThatCountsItsCloses()];
-  for (const frame of framesArriving) act(() => onEvent?.({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "bgra32", skipped_since_last_read: 0 }));
+  for (const frame of framesArriving) act(() => onEvent?.({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "bgra32", picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 }));
   return {
     framesArriving,
     send: (event: PortViewerEvent) => act(() => onEvent?.(event)),
@@ -110,6 +110,46 @@ test("a_watch_that_ends_before_the_display_draws_closes_the_waiting_frame_and_dr
   expect(ended.framesArriving.map((frame) => frame.closes())).toEqual([1, 1, 1]);
   expect(refused.framesArriving.map((frame) => frame.closes())).toEqual([1, 1, 1]);
   expect(framesDrawn).toBe(0);
+});
+
+test("a_drawn_picture_says_the_colour_space_it_names_and_that_it_is_8_bit_and_says_nothing_of_how_it_is_shown_when_shown_as_stored", () => {
+  const viewer = theViewerMountedOnAnImagePort();
+  act(() => runTheAnimationFrames());
+  expect(document.querySelector("[data-viewer-picture-description]")?.getAttribute("data-viewer-picture-description")).toBe("no colour space named · 8-bit");
+  expect(document.querySelector("[data-viewer-picture-shown-through]")).toBeNull();
+  viewer.unmount();
+});
+
+test("a_float_linear_picture_says_so_and_that_it_is_shown_through_the_srgb_display_encoding", () => {
+  const viewer = theViewerMountedOnAnImagePort();
+  const linearFrame = aVideoFrameThatCountsItsCloses();
+  viewer.send({
+    kind: "image_frame",
+    video_frame: linearFrame.videoFrame,
+    format_wire_name: "rgba16_float",
+    picture: { colour_space: { names: "a_colour_space", name: "Linear Rec.709 (sRGB)", encoding: "scene-linear" }, holds_8_bit_channels: false, shown_through: "srgb_display_encoding" },
+    skipped_since_last_read: 0,
+  });
+  act(() => runTheAnimationFrames());
+  expect(document.querySelector("[data-viewer-picture-description]")?.getAttribute("data-viewer-picture-description")).toBe("Linear Rec.709 (sRGB) · float");
+  const shownThrough = document.querySelector("[data-viewer-picture-shown-through]");
+  expect(shownThrough?.textContent).toMatch(/^Shown through the sRGB display encoding\. Studio turns/);
+  expect(shownThrough?.getAttribute("title")).toContain("values above 1 clip");
+});
+
+test("a_float_acescg_picture_shown_as_stored_says_it_is_not_display_colour", () => {
+  const viewer = theViewerMountedOnAnImagePort();
+  viewer.send({
+    kind: "image_frame",
+    video_frame: aVideoFrameThatCountsItsCloses().videoFrame,
+    format_wire_name: "rgba16_float",
+    picture: { colour_space: { names: "a_colour_space", name: "ACEScg", encoding: "scene-linear" }, holds_8_bit_channels: false, shown_through: "stored_values" },
+    skipped_since_last_read: 0,
+  });
+  act(() => runTheAnimationFrames());
+  const shownAsStored = document.querySelector("[data-viewer-picture-shown-through]");
+  expect(shownAsStored?.getAttribute("data-viewer-picture-shown-through")).toBe("stored_values");
+  expect(shownAsStored?.textContent).toMatch(/^Shown as stored, not as display colour\. /);
 });
 
 /** The Viewer of a port that is no Image port, its pin type absent, mounted on a connection that hands its port viewer's watch to the test. */

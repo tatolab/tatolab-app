@@ -16,6 +16,7 @@ import type {
   MarketplaceEntry,
   OpenProjectReading,
   PortViewerMessageReading,
+  PortViewerPictureDescription,
   PortViewerRecovery,
   PortViewerTarget,
   ProjectActionRefusal,
@@ -47,13 +48,15 @@ import type { TatolabViewManifest } from "./tatolab_view_manifest.js";
 
 /** What a port viewer delivers: an Image frame as a `VideoFrame` the view closes once drawn, or as its pixels; another message, read by its kind, with the pin type the port carries, `null` for a port with none; or the viewer reopening, with why, or ending, with why and how it recovers. */
 export type PortViewerEvent =
-  | { kind: "image_frame"; video_frame: VideoFrame; format_wire_name: string; skipped_since_last_read: number }
+  | { kind: "image_frame"; video_frame: VideoFrame; format_wire_name: string; picture: PortViewerPictureDescription; skipped_since_last_read: number }
   | {
       kind: "image_pixels";
       width: number;
       height: number;
       /** The runtime's wire name of the frame's pixel format (`bgra32`, `rgba32`, `nv12`, …). */
       format_wire_name: string;
+      /** What the runtime states of the picture's colour, and how the window shows it. */
+      picture: PortViewerPictureDescription;
       bytes_per_row: number;
       pixels: Uint8Array;
       /** Messages the viewer skipped before this one, because a viewer reads only the latest. */
