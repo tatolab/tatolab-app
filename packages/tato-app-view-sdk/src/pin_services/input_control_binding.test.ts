@@ -6,7 +6,7 @@ import { fireInputControlCancel, fireInputControlEvent, type ControlledPin, type
 import type { NodeUiElementLoading } from "../node_ui/load_node_ui_element.js";
 import type { ListedNodeUiElement, NodeUiElementsReading } from "../node_ui/node_ui_elements_listing.js";
 import { NO_PROJECT, listedElementOf } from "../node_ui/test_fixtures/node_ui_listing_fixtures.js";
-import type { GraphEditMode, JsonValue, StreamInputValuesReading } from "../studio_readings.js";
+import type { GraphEditMode, JsonValue, ProjectTransaction, ProjectTransactionsReading, StreamInputValuesReading } from "../studio_readings.js";
 import type { PinType } from "../pin_types.js";
 import { createInputControlBinder, BLOCKED_REGISTRATION_ATTRIBUTE, releaseOfAGestureOn, type InputControlShown, type InputControlValueSource } from "./input_control_binding.js";
 import { createInputValues, type ShownValue } from "./input_values.js";
@@ -498,6 +498,73 @@ test("each press of a Trigger's control fires it once, live on every surface and
   ]);
   await control.pinsHanded[0]?.studio.readAssetPreview("an-asset");
   expect(previewsAsked).toEqual([[PROJECT, "an-asset"]]);
+});
+
+test("a control's watch of the colour spaces lists its input's project's OCIO setup, and lists it again only once the project names another setup or undoes naming one", async () => {
+  const foldersListed: string[] = [];
+  const historyListeners: ((reading: ProjectTransactionsReading) => void)[] = [];
+  const transactionNaming = (transaction: string, operation: string): ProjectTransaction => ({
+    format_version: 2,
+    transaction,
+    commit: `commit-${transaction}`,
+    parent_commit: null,
+    author_kind: "person",
+    author_name: "Sam",
+    operations: [{ operation }],
+    inverse_operations: [],
+    undoes: null,
+    redoes: null,
+    idempotency_key: null,
+    undo_state: null,
+    applied_at: "2026-12-10T18:00:00Z",
+  });
+  const historyOf = (...transactions: ProjectTransaction[]): ProjectTransactionsReading => ({
+    kind: "read",
+    project_transactions: { project: "p-uuid", project_directory: PROJECT, transactions, refused_actions: [] },
+  });
+  const binder = createInputControlBinder({
+    watchNodeUiElements: (listener) => (listener({ elements: [listedElementOf("studio", { kind: "control", type: "trigger", control: null }, { script: "trigger_button.ts" })] }), () => undefined),
+    inputValues: createInputValues({ transactInTheProject: () => Promise.reject(new Error("nothing is sent here")), newGestureIdempotencyKey: () => "gesture" }),
+    project: {
+      ...NO_PROJECT,
+      listColourSpacesInTheProject: (projectFolder) => {
+        foldersListed.push(projectFolder);
+        return Promise.resolve({ kind: "not_listed", because: "no runtime in this test" });
+      },
+      watchProjectTransactions: (_projectFolder, listener) => {
+        historyListeners.push(listener);
+        return () => undefined;
+      },
+    },
+    loadElement: () => Promise.resolve({ kind: "defined", tag: "stand-in-trigger-control" }),
+    requestAFlush: (flush) => flush(),
+  });
+  const FLASH: ControlledInput = { address: { ...GAIN, node_id: "FLASH-ID", input: "flash" }, declaration: { input_name: "flash", label: "flash", pin_type: { type: "trigger" }, annotations: {}, may_be_unset: false }, driven_by: null };
+  const host = document.createElement("div");
+  document.body.append(host);
+  binder.bindInputControl(host, FLASH, { surface: "properties", read_only: false });
+  const control = await vi.waitFor(() => (host.firstElementChild instanceof StandInTriggerControl ? host.firstElementChild : expect.unreachable("no control yet")));
+  const stop = control.pinsHanded[0]?.studio.watchColourSpaces(() => undefined) ?? expect.unreachable("no studio handed");
+  const tellTheHistory = (reading: ProjectTransactionsReading) => {
+    for (const listener of historyListeners) listener(reading);
+  };
+  const settle = async () => {
+    for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
+  };
+  await settle();
+  expect(foldersListed).toEqual([PROJECT]);
+
+  tellTheHistory(historyOf(transactionNaming("t1", "set_node_input_value")));
+  tellTheHistory(historyOf(transactionNaming("t1", "set_node_input_value"), transactionNaming("t2", "add_node")));
+  await settle();
+  expect(foldersListed).toEqual([PROJECT]);
+
+  tellTheHistory(historyOf(transactionNaming("t1", "set_node_input_value"), transactionNaming("t2", "add_node"), transactionNaming("t3", "set_project_ocio")));
+  await settle();
+  tellTheHistory(historyOf(transactionNaming("t1", "set_node_input_value"), transactionNaming("t2", "add_node"), transactionNaming("t3", "set_project_ocio"), transactionNaming("t4", "set_project_ocio")));
+  await settle();
+  expect(foldersListed).toEqual([PROJECT, PROJECT, PROJECT]);
+  stop();
 });
 
 /** A Pin type choice's control as the binder meets one: it keeps the types it is handed, and a pick is one `change` carrying the whole type. */

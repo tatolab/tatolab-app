@@ -14,6 +14,7 @@ import type {
   AssetPreviewReading,
   AudioCaptureDevicesReading,
   VideoCaptureDevicesReading,
+  ColourSpacesReading,
   ProjectAssetsReading,
   ProjectTransactionApplying,
   ProjectTransactionAuthor,
@@ -172,6 +173,8 @@ export interface StudioViewHostServices {
   listAudioCaptureDevices(): Promise<AudioCaptureDevicesReading>;
   /** The machine's cameras, listed afresh by the runtime, or why they were not listed, in its own words. */
   listVideoCaptureDevices(): Promise<VideoCaptureDevicesReading>;
+  /** The colour spaces, displays, views and looks of the OpenColorIO setup the window's project takes its colour from, when `projectFolder` names it, listed afresh by the runtime; refused for any other folder, or in the runtime's own words. */
+  listColourSpacesInTheProject(projectFolder: string): Promise<ColourSpacesReading>;
   /** Stop tracking the asset `asset` of the window's project, when `projectFolder` names it, by the person editing, the project's assets listed again at once; refused for any other folder, or in the runtime's own words. */
   deleteAssetFromTheProject(projectFolder: string, asset: string): Promise<ProjectChanging>;
   /** File the node type `nodeType` of the window's project, when `projectFolder` names it, under `group`, a `/`-separated path, or with `null` put it back where an import or its author files it, by the person editing, the project's node types listed again at once; refused for any other folder, or in the runtime's own words. */

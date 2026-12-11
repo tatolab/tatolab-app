@@ -3,6 +3,8 @@
 // opens its own default, then each device, and a saved id the machine does not list, kept and marked
 // as missing.
 
+import type { ListingForTheMenu } from "./listing_menu.ts";
+
 /** The words of an audio capture device menu's first entry, the backend's default device. */
 export const DEFAULT_INPUT_WORDS = "Default input";
 
@@ -16,7 +18,7 @@ export interface CaptureDeviceListed {
 }
 
 /** The machine's devices as the menu holds them: listed, not listed yet, or refused in Studio's or the runtime's words. */
-export type CaptureDevicesForTheDeviceMenu = { kind: "listed"; devices: readonly CaptureDeviceListed[] } | { kind: "not_listed_yet" } | { kind: "refused"; because: string };
+export type CaptureDevicesForTheDeviceMenu = ListingForTheMenu<readonly CaptureDeviceListed[]>;
 
 /** One entry of the menu: its words, and the id it sets, the empty id for the backend's default. */
 export interface CaptureDeviceChoice {
@@ -27,7 +29,7 @@ export interface CaptureDeviceChoice {
 /** The menu's entries for an input holding `savedDeviceId`, given the machine's `devices`, the first `defaultWords`; each entry's words are its own, as the menu keys it by them. */
 export function captureDeviceChoicesOf(devices: CaptureDevicesForTheDeviceMenu, savedDeviceId: string, defaultWords: string): CaptureDeviceChoice[] {
   const choices: CaptureDeviceChoice[] = [{ words: defaultWords, device_id: "" }];
-  const listed = devices.kind === "listed" ? devices.devices : [];
+  const listed = devices.kind === "listed" ? devices.listing : [];
   for (const device of listed) {
     const wordsTaken = choices.some((choice) => choice.words === device.name);
     choices.push({ words: wordsTaken ? `${device.name} (${device.id})` : device.name, device_id: device.id });
@@ -36,9 +38,4 @@ export function captureDeviceChoicesOf(devices: CaptureDevicesForTheDeviceMenu, 
     choices.push({ words: devices.kind === "listed" ? `${savedDeviceId} (missing)` : savedDeviceId, device_id: savedDeviceId });
   }
   return choices;
-}
-
-/** The entry of `choices` the input holding `savedDeviceId` shows as chosen. */
-export function chosenCaptureDeviceChoice(choices: readonly CaptureDeviceChoice[], savedDeviceId: string): CaptureDeviceChoice | undefined {
-  return choices.find((choice) => choice.device_id === savedDeviceId);
 }

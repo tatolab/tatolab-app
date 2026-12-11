@@ -64,6 +64,7 @@ export type FakeShellRecord = (
   | { asked: "ask_for_files_to_import_as_assets"; defaultFolder: string; fileFilters: readonly ProjectAssetFileFilter[] }
   | { asked: "ask_for_a_project_archive"; defaultFolder: string }
   | { asked: "ask_for_a_project_cover_image"; defaultFolder: string }
+  | { asked: "ask_for_an_ocio_file"; defaultFolder: string }
 ) & { windowContentsId?: number };
 
 /** A fake Electron app shell for the lifecycle's tests. */
@@ -116,6 +117,8 @@ export class FakeTatolabElectronAppShell {
   projectArchiveTheDialogAnswers: string | null = null;
   /** The image the project cover image dialog answers, or `null` for the person cancelling. */
   projectCoverImageTheDialogAnswers: string | null = null;
+  /** The OCIO config file the OCIO file dialog answers, or `null` for the person cancelling. */
+  ocioFileTheDialogAnswers: string | null = null;
   readonly systemNotifications = new FakeSystemNotifications((notificationShown) => this.records.push({ asked: "notify", ...notificationShown }));
   readonly appConfigDirectory = path.join(os.tmpdir(), `tl-app-config-${randomUUID()}`);
   private tatolabWindowCommandHandlers: TatolabWindowCommandHandlers | null = null;
@@ -185,6 +188,10 @@ export class FakeTatolabElectronAppShell {
     askThePersonForAProjectCoverImage: async (defaultFolder) => {
       this.records.push({ asked: "ask_for_a_project_cover_image", defaultFolder });
       return succeeded(this.projectCoverImageTheDialogAnswers);
+    },
+    askThePersonForAnOcioFile: async (defaultFolder) => {
+      this.records.push({ asked: "ask_for_an_ocio_file", defaultFolder });
+      return succeeded(this.ocioFileTheDialogAnswers);
     },
     askThePersonForADependencySource: async (sourceKind, defaultFolder) => {
       this.records.push({ asked: "ask_for_a_dependency_source", sourceKind, defaultFolder });

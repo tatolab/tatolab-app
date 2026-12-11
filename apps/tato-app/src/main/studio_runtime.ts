@@ -80,7 +80,7 @@ export class ThisMachinesFolders extends Context.Service<
   }
 >()("tatolab-app/ThisMachinesFolders") {}
 
-/** The desktop's dialogs that ask the person for a project's folder, its `.zip`, its cover image or files to import into it; each answers `null` when they cancel. */
+/** The desktop's dialogs that ask the person for a project's folder, its `.zip`, its cover image, its OpenColorIO setup file or files to import into it; each answers `null` when they cancel. */
 export class ProjectDialogs extends Context.Service<
   ProjectDialogs,
   {
@@ -90,6 +90,8 @@ export class ProjectDialogs extends Context.Service<
     readonly chooseAProjectArchive: (defaultFolder: string) => Effect.Effect<string | null, CommandRefused>;
     /** An image to show a project by, the dialog opened at `defaultFolder`. */
     readonly chooseAProjectCoverImage: (defaultFolder: string) => Effect.Effect<string | null, CommandRefused>;
+    /** An OpenColorIO setup file for a project to take its colour from, the dialog opened at `defaultFolder`. */
+    readonly chooseAnOcioFile: (defaultFolder: string) => Effect.Effect<string | null, CommandRefused>;
     /** The files to import as assets, the dialog opened at `defaultFolder` offering `fileFilters`, the first chosen. */
     readonly chooseAssetFilesToImport: (defaultFolder: string, fileFilters: readonly ProjectAssetFileFilter[]) => Effect.Effect<readonly string[] | null, CommandRefused>;
     /** A folder from the Projects window's add menu, an existing project to open or a new project's folder as `chosenFor` says, the dialog opened at `defaultFolder`. */
@@ -524,6 +526,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
       chooseAProjectFolder: (purpose, defaultFolder) => commandAnswerOfPlainCode(() => sharedState.projectFolderDialog(purpose, defaultFolder)),
       chooseAProjectArchive: (defaultFolder) => commandAnswerOfPlainCode(() => sharedState.projectArchiveDialog(defaultFolder)),
       chooseAProjectCoverImage: (defaultFolder) => commandAnswerOfPlainCode(() => sharedState.projectCoverImageDialog(defaultFolder)),
+      chooseAnOcioFile: (defaultFolder) => commandAnswerOfPlainCode(() => sharedState.ocioFileDialog(defaultFolder)),
       chooseAssetFilesToImport: (defaultFolder, fileFilters) => commandAnswerOfPlainCode(() => sharedState.projectAssetFilesDialog(defaultFolder, fileFilters)),
       chooseAStreamProjectFolder: (chosenFor, defaultFolder) => commandAnswerOfPlainCode(() => sharedState.streamProjectFolderDialog(chosenFor, defaultFolder)),
     }),

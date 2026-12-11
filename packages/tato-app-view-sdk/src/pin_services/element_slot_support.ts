@@ -23,7 +23,7 @@ export function releaseOfAGestureOn(surface: NodeUiSurface): InputValueRelease {
 /** What a control asks of the project an input's stream is in, through the frame's connection. */
 export type ProjectAControlReaches = Pick<
   TatoAppViewConnection,
-  "pickAProjectAsset" | "readAssetPreviewInTheProject" | "watchProjectAssets" | "watchPortViewer" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "watchListedStreams"
+  "pickAProjectAsset" | "readAssetPreviewInTheProject" | "watchProjectAssets" | "watchPortViewer" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColourSpacesInTheProject" | "watchProjectTransactions" | "watchListedStreams"
 >;
 
 /** The tag the read-only line is defined under in a frame. */

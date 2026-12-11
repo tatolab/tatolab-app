@@ -1,12 +1,12 @@
 import { cn } from "cn";
 import { ChevronDown, ChevronRight, Ellipsis, FolderOpen, Link2, Plus, RotateCcw, Unlink, X } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { useWordsEditedInPlace } from "./support/words_edited_in_place";
 import { WithCardTooltip, WithControlTooltip } from "./control_tooltip";
 import { RefusalLine } from "./refusal_line";
 import { IconButton } from "./icon_button";
-import { IconButtonMenu, MenuItem, MenuNote, RightClickMenu, RightClickMenuItem } from "./menus";
+import { IconButtonMenu, MenuGroup, MenuItem, MenuNote, MenuSeparator, RightClickMenu, RightClickMenuItem } from "./menus";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { MatchedWords } from "./matched_words";
 import type { PinType } from "../pin_type_readings";
@@ -357,8 +357,8 @@ export function PropertyChoiceField({
   /** The field's accessible name where no label points at it, as "Value of blend". */
   label?: string;
   isTheTypesDefault?: boolean;
-  /** Each value the menu offers, in words, with the pin type it is when it is one, what its tooltip says of it, and what choosing it does. */
-  choices?: { words: string; pinType?: PinType; tooltip?: string; onChosen: () => void }[];
+  /** Each value the menu offers, in words, with the pin type it is when it is one, what its tooltip says of it, the group it is listed under, and what choosing it does; choices of one group are listed together under its label, in the order the first of each comes. */
+  choices?: PropertyChoice[];
   /** What the menu says while `choices` is empty. */
   whyItOffersNoChoice?: string;
   /** Whether, as a row's whole value in Properties, it is its input's whole pill, as a number field is, the pill drawing its border and focus ring. */
@@ -384,14 +384,47 @@ export function PropertyChoiceField({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-auto min-w-40">
         {choices.length === 0 && whyItOffersNoChoice !== undefined && <MenuNote>{whyItOffersNoChoice}</MenuNote>}
-        {choices.map((choice, index) => (
-          <MenuItem key={`${index}-${choice.words}`} tooltip={choice.tooltip} onChosen={choice.onChosen} leading={choice.pinType === undefined ? undefined : <PinTypeMark pinType={choice.pinType} />}>
-            <span className="font-mono text-xs">{choice.words}</span>
-          </MenuItem>
-        ))}
+        {choicesInTheirGroups(choices).map(({ group, choicesOfTheGroup }, groupIndex) => {
+          const items = choicesOfTheGroup.map((choice, index) => (
+            <MenuItem key={`${index}-${choice.words}`} tooltip={choice.tooltip} onChosen={choice.onChosen} leading={choice.pinType === undefined ? undefined : <PinTypeMark pinType={choice.pinType} />}>
+              <span className="font-mono text-xs">{choice.words}</span>
+            </MenuItem>
+          ));
+          return (
+            <Fragment key={`${groupIndex}-${group ?? ""}`}>
+              {groupIndex > 0 && <MenuSeparator />}
+              {group === undefined ? items : <MenuGroup label={group}>{items}</MenuGroup>}
+            </Fragment>
+          );
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );
+}
+
+/** One value a choice field's menu offers. */
+export interface PropertyChoice {
+  /** The value, in words. */
+  words: string;
+  /** The pin type it is, when it is one, whose socket colour marks it. */
+  pinType?: PinType;
+  /** What its tooltip says of it. */
+  tooltip?: string;
+  /** The group the menu lists it under, by its label; ungrouped choices are listed together, with no label. */
+  group?: string;
+  /** What choosing it does. */
+  onChosen: () => void;
+}
+
+/** `choices` gathered by their group, each group where its first choice comes, the choices of each in their order. */
+function choicesInTheirGroups(choices: readonly PropertyChoice[]): { group: string | undefined; choicesOfTheGroup: PropertyChoice[] }[] {
+  const groups: { group: string | undefined; choicesOfTheGroup: PropertyChoice[] }[] = [];
+  for (const choice of choices) {
+    const groupOfTheChoice = groups.find(({ group }) => group === choice.group);
+    if (groupOfTheChoice === undefined) groups.push({ group: choice.group, choicesOfTheGroup: [choice] });
+    else groupOfTheChoice.choicesOfTheGroup.push(choice);
+  }
+  return groups;
 }
 
 /** Two fields that set one value, side by side and sharing the row's width, as a choice of a type and the narrowing beside it. */

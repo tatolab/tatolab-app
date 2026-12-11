@@ -8,7 +8,8 @@ import type { TatolabAppSharedState } from "./tatolab_app_shared_state.js";
 import { studioViewsOfTheOpenProject } from "./open_project_views.js";
 import { checkTheOpenProjectsFile, createANodeFileInTheOpenProject, listTheOpenProjectsFiles, readTheOpenProjectsFile, saveTheOpenProjectsFile } from "./open_project_files.js";
 import { importTheFilesThePersonChooses } from "./project_assets_imported_from_chosen_files.js";
-import { deleteAsset, readAssetPreview, relocateAsset, reloadProject, setNodeTypeGroup, setStreamTimeHeld, undoOrRedo } from "./runtime_operations.js";
+import { deleteAsset, listColourSpaces, readAssetPreview, relocateAsset, reloadProject, setNodeTypeGroup, setProjectOcio, setStreamTimeHeld, undoOrRedo } from "./runtime_operations.js";
+import { chooseOcioFileOfTheProject } from "./project_ocio_file.js";
 import { aStreamOfTheProjectIsLoaded, loadedStreamsWhoseTimeIsNot } from "../shared/project_as_listed.js";
 import { ListedStreams, PersonEditingInStudio, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
 import { CommandRefused, windowCommand } from "./window_command.js";
@@ -72,6 +73,9 @@ const setTheProjectsTimeHeld = Effect.fn("setTheProjectsTimeHeld")(function* (pr
 
 /** The arguments of the commands on one asset of the open project: its UUID. */
 const AssetArguments = Schema.Struct({ asset: Schema.String });
+
+/** The arguments of `set_ocio_of_the_open_project`: the OpenColorIO setup the open project takes its colour from, `null` for OCIO's ACES studio setup. */
+const SetOcioArguments = Schema.Struct({ ocio: Schema.NullOr(Schema.String) });
 
 /** After a save of `savedFile`, a `.py` file of `projectDirectory`, the open project read again as `tatolab dev` does on a save, then a status round; a closed one is left alone, and a refusal is logged in the runtime's own words. */
 export const reloadTheOpenProjectAfterASaveOfItsPythonFile = Effect.fn("reloadTheOpenProjectAfterASaveOfItsPythonFile")(function* (projectDirectory: string, savedFile: string) {
@@ -172,6 +176,9 @@ type OpenProjectCommandName =
   | "delete_asset_from_the_open_project"
   | "set_node_type_group_in_the_open_project"
   | "set_open_project_time_held"
+  | "list_colour_spaces_of_the_open_project"
+  | "choose_ocio_file_of_the_open_project"
+  | "set_ocio_of_the_open_project"
   | "read_the_person_editing_in_studio"
   | "redo_in_the_open_project"
   | "start_python_language_server"
@@ -237,6 +244,15 @@ export function openProjectCommandHandlersOf(
     ),
     set_open_project_time_held: windowCommand(studioRuntime, "set_open_project_time_held", SetOpenProjectTimeHeldArguments, ({ held }, commandFromWindow) =>
       ofTheWindowsProject(commandFromWindow, (projectFolder) => setTheProjectsTimeHeld(projectFolder, held)),
+    ),
+    list_colour_spaces_of_the_open_project: windowCommand(studioRuntime, "list_colour_spaces_of_the_open_project", Schema.Undefined, (_commandArguments, commandFromWindow) =>
+      ofTheWindowsProject(commandFromWindow, listColourSpaces),
+    ),
+    choose_ocio_file_of_the_open_project: windowCommand(studioRuntime, "choose_ocio_file_of_the_open_project", Schema.Undefined, (_commandArguments, commandFromWindow) =>
+      ofTheWindowsProject(commandFromWindow, chooseOcioFileOfTheProject),
+    ),
+    set_ocio_of_the_open_project: windowCommand(studioRuntime, "set_ocio_of_the_open_project", SetOcioArguments, ({ ocio }, commandFromWindow) =>
+      byThePersonEditingInTheWindowsProject(commandFromWindow, (projectFolder, author) => setProjectOcio(projectFolder, ocio, author)),
     ),
     read_the_person_editing_in_studio: async () => ({ ok: true, value: sharedState.thePersonEditingInStudio }),
     redo_in_the_open_project: undoOrRedoCommand(studioRuntime, "redo"),

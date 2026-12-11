@@ -107,6 +107,9 @@ export type ProjectArchiveDialog = (defaultFolder: string) => Promise<PlainResul
 /** Asks the person for an image to show a project by, in the desktop's open dialog, opened at `defaultFolder`. `null` when they cancel. */
 export type ProjectCoverImageDialog = (defaultFolder: string) => Promise<PlainResult<string | null, string>>;
 
+/** Asks the person for an OpenColorIO setup file, an `.ocio`, for a project to take its colour from, in the desktop's open dialog, opened at `defaultFolder`. `null` when they cancel. */
+export type OcioFileDialog = (defaultFolder: string) => Promise<PlainResult<string | null, string>>;
+
 /** The image files a project cover can be chosen from, by extension, with the media type each is read back as. */
 export const PROJECT_COVER_IMAGE_MEDIA_TYPES: Readonly<Record<string, string>> = {
   ".png": "image/png",

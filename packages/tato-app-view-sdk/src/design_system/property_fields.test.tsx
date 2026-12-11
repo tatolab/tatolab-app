@@ -233,6 +233,23 @@ describe("a property choice field", () => {
     reactWarnings.mockRestore();
   });
 
+  it("lists each group's choices together under its label, in the order each group first comes", async () => {
+    const chosen: string[] = [];
+    const choice = (words: string, group?: string) => ({ words, ...(group === undefined ? {} : { group }), onChosen: () => chosen.push(words) });
+    render(<PropertyChoiceField fieldId="colour-space-field" label="source" words="" choices={[choice("The picture's own"), choice("ACEScg", "ACES"), choice("Raw", "Utility"), choice("ACES2065-1", "ACES")]} />);
+    fireEvent.click(screen.getByRole("button", { name: "source" }));
+    const groups = await screen.findAllByRole("group");
+    expect(groups.map((group) => [...group.querySelectorAll("[role=menuitem]")].map((entry) => entry.textContent))).toEqual([
+      ["ACEScg", "ACES2065-1"],
+      ["Raw"],
+    ]);
+    expect(groups.map((group) => group.firstElementChild?.textContent)).toEqual(["ACES", "Utility"]);
+    expect(screen.getAllByRole("menuitem").map((entry) => entry.textContent)).toEqual(["The picture's own", "ACEScg", "ACES2065-1", "Raw"]);
+    expect(screen.getAllByRole("separator")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Raw" }));
+    expect(chosen).toEqual(["Raw"]);
+  });
+
   it("says why its menu offers nothing when it has no choice", async () => {
     render(<PropertyChoiceField fieldId="bundle-type-field" label="bundle_type" words="" choices={[]} whyItOffersNoChoice="No node type in this stream declares a bundle." />);
     fireEvent.click(screen.getByRole("button", { name: "bundle_type" }));
