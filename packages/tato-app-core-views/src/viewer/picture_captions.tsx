@@ -1,4 +1,4 @@
-import { displayViewRefusedWords, pictureDescriptionWords, pictureShownThroughWords, type PortPictureThroughTheDisplayView } from "@tatolab/tato-app-view-sdk";
+import { pictureCaptionWords, type PortPictureThroughTheDisplayView } from "@tatolab/tato-app-view-sdk";
 import { PictureCaption } from "@tatolab/tato-app-view-sdk/design_system/picture_caption";
 import type { PortViewerPictureDescription } from "@tatolab/tato-app-view-sdk/studio_readings";
 
@@ -16,12 +16,7 @@ export function PictureCaptions({
   throughTheDisplayView?: PortPictureThroughTheDisplayView | null;
   streamFactsWords?: string;
 }) {
-  const isDrawnThroughTheView = throughTheDisplayView?.shown === "through_the_display_view";
-  const pictureWords = pictureDescriptionWords(isDrawnThroughTheView ? throughTheDisplayView.port_picture : picture);
-  const shownThrough =
-    throughTheDisplayView?.shown === "as_written"
-      ? displayViewRefusedWords(throughTheDisplayView.display_view, throughTheDisplayView.display_view_refused_because, picture.shown_through)
-      : pictureShownThroughWords(picture, throughTheDisplayView?.display_view);
+  const { pictureWords, shownThrough } = pictureCaptionWords(picture, throughTheDisplayView);
   return (
     <div
       className="pointer-events-none absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-1rem)] flex-col items-start gap-0.5"

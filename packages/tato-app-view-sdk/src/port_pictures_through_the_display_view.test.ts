@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { displayViewOfTheProjectIn, isShownThroughTheDisplayView, watchThePortThroughTheDisplayView, type PortPictureThroughTheDisplayView } from "./port_pictures_through_the_display_view.js";
+import { displayViewOfTheProjectIn, isShownThroughTheDisplayView, pictureCaptionWords, watchThePortThroughTheDisplayView, type PortPictureThroughTheDisplayView } from "./port_pictures_through_the_display_view.js";
 import type { PortViewerDisplayView, PortViewerPictureDescription, PortViewerTargetThroughADisplayView } from "./studio_readings.js";
 import type { WhenStudioRefuses } from "./tato_app_view_connection.js";
 import type { PortViewerEvent } from "./view_wire_messages.js";
@@ -184,7 +184,7 @@ test("a color space one view handed on unchanged asks for the view again at the 
   expect(open()).toEqual([portViewers[2], portViewers[3]]);
 });
 
-test("a display view the runtime refused is asked for no more, and a changed one is asked for at the next picture, its pictures no longer said refused", () => {
+test("a display view the runtime refused is asked for no more, and a changed one is asked for at once, its pictures no longer said refused", () => {
   const { portViewers, told, watch } = watchedThroughTheView(SDR_VIEW);
   portViewers[0]?.onEvent(pixelsOf("rgba16_float", ACESCG));
   portViewers[1]?.whenRefused?.("open_viewer failed: the setup has no view `ACES 2.0 - SDR 100 nits (Rec.709)`");
@@ -199,4 +199,34 @@ test("a display view the runtime refused is asked for no more, and a changed one
   expect(told.at(-1)?.throughTheDisplayView).toBeNull();
   portViewers[2]?.onEvent(pixelsOf("rgba8_unorm", DRAWN_THROUGH_THE_VIEW));
   expect(told.at(-1)?.throughTheDisplayView).toEqual({ shown: "through_the_display_view", port_picture: ACESCG, display_view: filmicView });
+});
+
+test("a replaced display view's port viewer that ends while the new one opens is not said refused, and the new one takes over once it draws", () => {
+  const { portViewers, open, told, watch } = watchedThroughTheView(SDR_VIEW);
+  portViewers[0]?.onEvent(pixelsOf("rgba16_float", ACESCG));
+  portViewers[1]?.onEvent(pixelsOf("rgba8_unorm", DRAWN_THROUGH_THE_VIEW));
+  const p3View = { display: "Display P3 - Display", view: "ACES 2.0 - SDR 100 nits (P3 D65)" };
+  watch.changeTheDisplayView(p3View);
+  expect(portViewers[2]?.target).toEqual({ ...TARGET, display_view: p3View });
+
+  portViewers[1]?.onEvent({ kind: "ended", because: "open_viewer failed: the setup no longer has that view", recovery: "open_the_port_again" });
+  expect(portViewers[3]?.target).toEqual(TARGET);
+  expect(open()).toEqual([portViewers[2], portViewers[3]]);
+  portViewers[3]?.onEvent(pixelsOf("rgba16_float", ACESCG));
+  expect(told.at(-1)?.throughTheDisplayView).toBeNull();
+
+  portViewers[2]?.onEvent(pixelsOf("rgba8_unorm", { ...DRAWN_THROUGH_THE_VIEW, color_space: { names: "a_color_space", name: "Display P3 - Display", encoding: "sdr-video" } }));
+  expect(told.at(-1)?.throughTheDisplayView).toEqual({ shown: "through_the_display_view", port_picture: ACESCG, display_view: p3View });
+  expect(open()).toEqual([portViewers[2]]);
+});
+
+test("a caption names what the port carries and the view a drawn picture is shown through, the runtime's refusal, or how a picture as written is shown", () => {
+  expect(pictureCaptionWords(DRAWN_THROUGH_THE_VIEW, { shown: "through_the_display_view", port_picture: ACESCG, display_view: SDR_VIEW })).toEqual({
+    pictureWords: "ACEScg · float",
+    shownThrough: { words: "Shown through ACES 2.0 - SDR 100 nits (Rec.709) · sRGB - Display", meaning: expect.stringContaining("as an Output transform") },
+  });
+  const refused = pictureCaptionWords(ACESCG, { shown: "as_written", display_view: SDR_VIEW, display_view_refused_because: "open_viewer failed: no such view" });
+  expect(refused.pictureWords).toBe("ACEScg · float");
+  expect(refused.shownThrough).toEqual({ words: "Not shown through ACES 2.0 - SDR 100 nits (Rec.709) · sRGB - Display", meaning: expect.stringContaining("as stored since the runtime did not show it through the project's display and view: open_viewer failed: no such view") });
+  expect(pictureCaptionWords(SRGB_DISPLAY, null)).toEqual({ pictureWords: "sRGB - Display · 8-bit", shownThrough: null });
 });

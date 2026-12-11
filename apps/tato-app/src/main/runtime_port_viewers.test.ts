@@ -407,6 +407,24 @@ test("a_display_view_port_viewer_closed_while_its_port_reopens_lets_its_connecti
   expect(connections.map((connection) => connection.isOpenNow())).toEqual([false, false]);
 });
 
+test("a_display_view_port_viewer_closed_while_its_reopening_is_still_opening_lets_its_connection_go_once_the_opening_ends", async () => {
+  const { runtimePortViewers, connections, waits, holdConnectionOpenings, releaseHeldConnectionOpenings } = harness();
+  const throughTheView = new FakeWindowShowingPortViewers();
+  await runtimePortViewers.openAPortViewer({ ...CAMERA_VIDEO, display_view: SDR_VIEW }, throughTheView);
+
+  connections[0]?.dropByTheRuntime("the runtime restarted");
+  await settle();
+  holdConnectionOpenings();
+  waits[0]?.then();
+  await settle();
+  runtimePortViewers.closeAPortViewer("port-viewer-1", throughTheView);
+  await settle();
+  releaseHeldConnectionOpenings();
+  await settle();
+  expect(connections).toHaveLength(2);
+  expect(connections.map((connection) => connection.isOpenNow())).toEqual([false, false]);
+});
+
 test("a_display_view_port_whose_reopening_ends_lets_its_connection_go", async () => {
   const { runtimePortViewers, connections, waits, refuseInTheAddon } = harness();
   const throughTheView = new FakeWindowShowingPortViewers();

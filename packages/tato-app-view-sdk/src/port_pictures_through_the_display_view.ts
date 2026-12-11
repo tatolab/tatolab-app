@@ -6,7 +6,7 @@
 // naming display color or none, takes the port back to as written the same way.
 
 import { isAFourChannelFloatFormat, type PortViewerPicture } from "./port_viewer_pictures.js";
-import type { ListColorSpacesToolResult, PortViewerDisplayView, PortViewerPictureDescription, PortViewerTarget } from "./studio_readings.js";
+import { displayViewRefusedWords, pictureDescriptionWords, pictureShownThroughWords, type ListColorSpacesToolResult, type PortViewerDisplayView, type PortViewerPictureDescription, type PortViewerTarget } from "./studio_readings.js";
 import type { StopWatching, TatoAppViewConnection, WhenStudioRefuses } from "./tato_app_view_connection.js";
 import type { PortViewerEvent } from "./view_wire_messages.js";
 
@@ -34,6 +34,23 @@ export function isShownThroughTheDisplayView(formatWireName: string, picture: Po
 export type PortPictureThroughTheDisplayView =
   | { shown: "through_the_display_view"; port_picture: PortViewerPictureDescription; display_view: PortViewerDisplayView }
   | { shown: "as_written"; display_view: PortViewerDisplayView; display_view_refused_because: string };
+
+/**
+ * What a caption says of a picture the port viewer drew, with what it said of the display view: the picture the port carries in
+ * words, and how the picture is shown, `null` where it is shown as stored and that needs no word.
+ */
+export function pictureCaptionWords(
+  picture: PortViewerPictureDescription,
+  throughTheDisplayView: PortPictureThroughTheDisplayView | null,
+): { pictureWords: string; shownThrough: { words: string; meaning: string } | null } {
+  if (throughTheDisplayView?.shown === "through_the_display_view") {
+    return { pictureWords: pictureDescriptionWords(throughTheDisplayView.port_picture), shownThrough: pictureShownThroughWords(picture, throughTheDisplayView.display_view) };
+  }
+  if (throughTheDisplayView?.shown === "as_written") {
+    return { pictureWords: pictureDescriptionWords(picture), shownThrough: displayViewRefusedWords(throughTheDisplayView.display_view, throughTheDisplayView.display_view_refused_because, picture.shown_through) };
+  }
+  return { pictureWords: pictureDescriptionWords(picture), shownThrough: pictureShownThroughWords(picture) };
+}
 
 /** One port viewer of the port: as written, or through `display_view`. */
 interface PortViewerWatch {
@@ -112,14 +129,20 @@ export function watchThePortThroughTheDisplayView(
 
   /** Give up reading the port through the display view `watch` reads it through, `because` in the runtime's words, and read it as written. */
   const giveUpTheDisplayViewOf = (watch: PortViewerWatch, because: string): void => {
-    displayViewRefusedBecause = because;
+    // Only the display view named now is said refused; one already replaced says nothing of the one that replaced it.
+    if (isTheSameDisplayView(watch.display_view, displayViewNow)) displayViewRefusedBecause = because;
     if (watch === coming) {
       coming.stop();
       coming = null;
       return;
     }
-    // The shown port viewer through the view has ended, so the one as written takes its place at once.
+    // The shown port viewer through the view has ended, so one as written takes its place at once: the one opening already, if any, and a port viewer through the display view named now stays opening.
     watch.stop();
+    if (coming !== null && coming.display_view === null) {
+      shown = coming;
+      coming = null;
+      return;
+    }
     watchThePort(null, (asWritten) => {
       shown = asWritten;
     });
