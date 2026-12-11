@@ -25,6 +25,10 @@ import type {
   LinkCheckResult,
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
+  ListColourSpacesToolResult,
+  ColourSpaceInAnOcio,
+  DisplayInAnOcio,
+  LookInAnOcio,
   ListNodeTypesToolResult,
   NodeTypeDescribedOrWhyNot,
   NodeTypeDescription,
@@ -528,6 +532,11 @@ export type { ListVideoCaptureDevicesToolResult, VideoCaptureDeviceOnTheWire };
 /** The machine's cameras as the runtime's `list_video_capture_devices` lists them, the one an unset `device_id` opens first, or why they were not listed, in Studio's or the runtime's words. */
 export type VideoCaptureDevicesReading = { kind: "listed"; listing: ListVideoCaptureDevicesToolResult } | { kind: "not_listed"; because: string };
 
+export type { ColourSpaceInAnOcio, DisplayInAnOcio, ListColourSpacesToolResult, LookInAnOcio };
+
+/** The color spaces, displays, views and looks of the OpenColorIO setup a project takes its color from, as the runtime's `list_colour_spaces` lists them, or why they were not listed, in Studio's or the runtime's words. */
+export type ColorSpacesReading = { kind: "listed"; listing: ListColourSpacesToolResult } | { kind: "not_listed"; because: string };
+
 /** Files the person chose imported into the project, nothing chosen, or why nothing was asked of the runtime. */
 export type ProjectAssetsImporting = { kind: "imported"; assets_imported: ProjectAssetsImported } | { kind: "nothing_chosen" } | { kind: "not_imported"; because: string };
 
@@ -880,6 +889,19 @@ export type ProjectTransactions = {
 
 /** A project's change feed as last read, or why the runtime gives none now, in its own words. */
 export type ProjectTransactionsReading = { kind: "read"; project_transactions: ProjectTransactions } | { kind: "not_read"; because: string };
+
+/**
+ * The transactions of `reading` that named the project's OpenColorIO setup, its `set_project_ocio` and the undos and redos of one,
+ * as one key, which changes only when such a transaction comes, so a listing of the setup is read again on that alone.
+ */
+export function projectOcioChangesIn(reading: ProjectTransactionsReading): string {
+  if (reading.kind !== "read") return "";
+  const namesTheSetup = (operation: JsonValue): boolean => typeof operation === "object" && operation !== null && !Array.isArray(operation) && operation["operation"] === "set_project_ocio";
+  return reading.project_transactions.transactions
+    .filter((transaction) => transaction.operations.some(namesTheSetup))
+    .map((transaction) => transaction.transaction)
+    .join(" ");
+}
 
 /** The name Tato Studio gives the runtime as its MCP client, which the runtime records Studio's own edits under while Studio names no author. */
 export const TATO_STUDIO_MCP_CLIENT_NAME = "tatolab-app";

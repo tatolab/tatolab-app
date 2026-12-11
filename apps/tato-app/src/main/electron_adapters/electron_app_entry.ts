@@ -26,6 +26,7 @@ import { askThePersonForAStreamProjectFolderThroughElectron } from "./electron_s
 import {
   askThePersonForAProjectArchiveThroughElectron,
   askThePersonForAProjectCoverImageThroughElectron,
+  askThePersonForAnOcioFileThroughElectron,
   askThePersonForAProjectFolderThroughElectron,
   askThePersonForFilesToImportAsAssetsThroughElectron,
 } from "./electron_project_folder_dialog.js";
@@ -154,6 +155,7 @@ const tatolabElectronAppShell: TatolabElectronAppShell = {
   askThePersonForAProjectFolder: askThePersonForAProjectFolderThroughElectron,
   askThePersonForAProjectArchive: askThePersonForAProjectArchiveThroughElectron,
   askThePersonForAProjectCoverImage: askThePersonForAProjectCoverImageThroughElectron,
+  askThePersonForAnOcioFile: askThePersonForAnOcioFileThroughElectron,
   askThePersonForADependencySource: askThePersonForADependencySourceThroughElectron,
   askThePersonForFilesToImportAsAssets: askThePersonForFilesToImportAsAssetsThroughElectron,
   startANodeLanguageServer: startANodeLanguageServerInAUtilityProcess,

@@ -46,7 +46,7 @@ import { TatolabTrayMenu, type TrayIconHostFactory, type TrayMenuChoice } from "
 import type { Result } from "./result.js";
 import { isAnExistingFolderOnThisMachine } from "./file_system_entries_on_this_machine.js";
 import type { StreamProjectFolderDialog } from "./stream_project_adding.js";
-import { closeTheProjectToItsEnd, type FolderEntriesWatch, type ProjectArchiveDialog, type ProjectCoverImageDialog, type ProjectFolderDialog, type ProjectReadingsOfTheRuntime } from "./open_project.js";
+import { closeTheProjectToItsEnd, type FolderEntriesWatch, type OcioFileDialog, type ProjectArchiveDialog, type ProjectCoverImageDialog, type ProjectFolderDialog, type ProjectReadingsOfTheRuntime } from "./open_project.js";
 import type { DependencySourceDialog } from "./workspace_dependencies.js";
 import type { ProjectAssetFilesDialog } from "./project_assets_imported_from_chosen_files.js";
 import { PythonLanguageServers, type StartANodeLanguageServer } from "./python_language_servers.js";
@@ -105,6 +105,8 @@ export interface TatolabElectronAppShell {
   askThePersonForAProjectArchive: ProjectArchiveDialog;
   /** The desktop's open dialog over the window, which the Project details panel's Choose image… asks through. */
   askThePersonForAProjectCoverImage: ProjectCoverImageDialog;
+  /** The desktop's open dialog over the window, which Settings' Project section chooses an OpenColorIO setup file through. */
+  askThePersonForAnOcioFile: OcioFileDialog;
   /** The desktop's open dialog over the window, which Module manager imports a project's folder or `.zip` through. */
   askThePersonForADependencySource: DependencySourceDialog;
   /** The desktop's open dialog over the window, which the Library's Import asset… asks for files through. */
@@ -377,6 +379,7 @@ export async function startTatolabApp(
     projectFolderDialog: tatolabElectronAppShell.askThePersonForAProjectFolder,
     projectArchiveDialog: tatolabElectronAppShell.askThePersonForAProjectArchive,
     projectCoverImageDialog: tatolabElectronAppShell.askThePersonForAProjectCoverImage,
+    ocioFileDialog: tatolabElectronAppShell.askThePersonForAnOcioFile,
     recentProjectFolders: recentProjectFoldersFileIn(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog),
     appWindows: tatolabAppWindows,
     pythonLanguageServers,

@@ -7,6 +7,7 @@ import path from "node:path";
 import { SUPPLIED_MODULES_IMPORT_MAP_TEXT, SUPPLIED_MODULES_PATH } from "@tatolab/tato-app-view-sdk/supplied_modules";
 import { isAProjectViewFileUrl, PROJECT_VIEW_FILES_PATH } from "./extension_files_served_with_types_removed.js";
 import { isOnTheLocationUnderThePath, TATOLAB_WINDOW_PAGE_ROOT_URL } from "./window_page_locations.js";
+import { isInsideTheFolder } from "./paths_inside_a_folder.js";
 
 /** The shipped window's page. */
 export const TATOLAB_WINDOW_PAGE_URL = `${TATOLAB_WINDOW_PAGE_ROOT_URL}index.html`;
@@ -24,8 +25,7 @@ export function builtWindowFileForRequest(builtWindowDirectory: string, requestU
     return null;
   }
   const builtWindowFile = path.join(builtWindowDirectory, requestedPath === "/" ? "index.html" : requestedPath);
-  const relativeToTheBuiltWindow = path.relative(builtWindowDirectory, builtWindowFile);
-  if (relativeToTheBuiltWindow === "" || relativeToTheBuiltWindow.startsWith("..") || path.isAbsolute(relativeToTheBuiltWindow)) return null;
+  if (!isInsideTheFolder(builtWindowFile, builtWindowDirectory)) return null;
   return builtWindowFile;
 }
 

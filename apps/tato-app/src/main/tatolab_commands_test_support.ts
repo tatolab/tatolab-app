@@ -194,6 +194,7 @@ export function studioServicesLayerForTest(overrides: StudioServicesOfATest = {}
       chooseAProjectFolder: () => Effect.succeed(null),
       chooseAProjectArchive: () => Effect.succeed(null),
       chooseAProjectCoverImage: () => Effect.succeed(null),
+      chooseAnOcioFile: () => Effect.succeed(null),
       chooseAssetFilesToImport: () => Effect.succeed(null),
       chooseAStreamProjectFolder: () => Effect.succeed(null),
     }),
@@ -368,6 +369,7 @@ export async function sharedStateOverFakes(
     projectFolderDialog: async () => succeeded(null),
     projectArchiveDialog: async () => succeeded(null),
     projectCoverImageDialog: async () => succeeded(null),
+    ocioFileDialog: async () => succeeded(null),
     recentProjectFolders: recentProjectFoldersFileIn(appConfigDirectory, quietTatolabAppLog),
     appWindows,
     pythonLanguageServers: new PythonLanguageServers({

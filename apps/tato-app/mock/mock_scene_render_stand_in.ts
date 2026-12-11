@@ -1,6 +1,8 @@
-// A stand-in Scene Render and Output transform on the every-pin-kind sample's graph, since no graph recording holds them:
-// `render` sends a float picture in Linear Rec.709 (sRGB) on `scene_linear`, as Scene Render names its scene-linear output,
-// and `output_transform` takes it to `displayed` as an 8-bit sRGB - Display picture. Their port viewers play the same drawn
+// A stand-in Scene Render, Color transform and Output transform on the every-pin-kind sample's graph, since no graph recording
+// holds them: `render` sends a float picture in Linear Rec.709 (sRGB) on `scene_linear`, as Scene Render names its scene-linear
+// output, and `output_transform` takes it to `displayed` as an 8-bit sRGB - Display picture. `color_transform` takes the same
+// picture to a display through a view, its color spaces, display, view and look each a String naming one of the project's
+// OCIO config, annotated with the control the runtime's Color transform states, and its `changed` plays the displayed render. Their port viewers play the same drawn
 // render both ways: the float one as its half-float pixels, which Studio shows through the sRGB display encoding, and the
 // display one as those pixels already taken to the display. The runtime's Output transform draws through an OCIO view
 // with ACES tone mapping; the stand-in rolls highlights off with a plain x / (1 + x) curve before the same encoding, only
@@ -15,6 +17,7 @@ export type MockPicturePlayed = "test_pattern" | "linear_render" | "displayed_re
 
 const SCENE_RENDER_TYPE = "tatolab.scene:SceneRender";
 const OUTPUT_TRANSFORM_TYPE = "core_nodes.output_transform:OutputTransform";
+const COLOR_TRANSFORM_TYPE = "core_nodes.colour_transform:ColourTransform";
 
 /** The picture the stand-in's float output names, as the runtime describes it. */
 export const MOCK_LINEAR_RENDER_PICTURE: PortViewerPictureDescription = {
@@ -34,6 +37,7 @@ export const MOCK_DISPLAYED_RENDER_PICTURE: PortViewerPictureDescription = {
 export function mockPicturePlayedBy(nodeType: string, portName: string): MockPicturePlayed {
   if (nodeType === SCENE_RENDER_TYPE && portName === "scene_linear") return "linear_render";
   if (nodeType === OUTPUT_TRANSFORM_TYPE && portName === "displayed") return "displayed_render";
+  if (nodeType === COLOR_TRANSFORM_TYPE && portName === "changed") return "displayed_render";
   return "test_pattern";
 }
 
@@ -63,12 +67,60 @@ const STAND_IN_OUTPUT_TRANSFORM: MockGraphNode = {
   output_ports: [texturePort("displayed")],
 };
 
+/** A String input of the stand-in Color transform holding `value`, drawn with the control `control` names, when it names one. */
+function stringInput(name: string, value: string, control?: string): MockGraphPort {
+  return {
+    name,
+    family: null,
+    stream_facts: null,
+    values_checked: null,
+    pin: { pin_type: { type: "string" }, flow: "value" },
+    value_read: { value, comes_from: "default" },
+    takes_a_wire: true,
+    ...(control === undefined ? {} : { annotations: { control } }),
+  };
+}
+
+const STAND_IN_COLOR_TRANSFORM: MockGraphNode = {
+  name: "color_transform",
+  type: COLOR_TRANSFORM_TYPE,
+  kind: "process",
+  state: "Running",
+  config: {},
+  input_defaults: { change: "display and view", source: "", destination: "ACEScg", display: "sRGB - Display", view: "ACES 2.0 - SDR 100 nits (Rec.709)", look: "", config: "" },
+  input_ports: [
+    texturePort("picture"),
+    {
+      name: "change",
+      family: null,
+      stream_facts: null,
+      values_checked: null,
+      pin: { pin_type: { type: "menu", option_names: ["colour space", "display and view", "look"] }, flow: "value" },
+      value_read: { value: "display and view", comes_from: "default" },
+      takes_a_wire: true,
+    },
+    stringInput("source", "", "ocio_colour_space"),
+    stringInput("destination", "ACEScg", "ocio_colour_space"),
+    stringInput("display", "sRGB - Display", "ocio_display"),
+    stringInput("view", "ACES 2.0 - SDR 100 nits (Rec.709)", "ocio_view"),
+    stringInput("look", "", "ocio_look"),
+    stringInput("config", ""),
+  ],
+  output_ports: [texturePort("changed")],
+};
+
+const RENDER_INTO_THE_COLOR_TRANSFORM: MockGraphLink = { id: "render-into-the-color-transform-link", source_node: "render", source_port: "scene_linear", target_node: "color_transform", target_port: "picture", state: "wired" };
+
 const RENDER_INTO_THE_OUTPUT_TRANSFORM: MockGraphLink = { id: "render-scene-linear-link", source_node: "render", source_port: "scene_linear", target_node: "output_transform", target_port: "picture", state: "wired" };
 
-/** The every-pin-kind sample's graph with the stand-in `render` linked into the stand-in `output_transform`. */
+/** The every-pin-kind sample's graph with the stand-in `render` linked into the stand-in `color_transform` and `output_transform`. */
 export function mockEveryPinKindGraphWithAStandInSceneRender(): MockStreamGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
-  return { ...graph, nodes: [...graph.nodes, STAND_IN_SCENE_RENDER, STAND_IN_OUTPUT_TRANSFORM], links: [...graph.links, RENDER_INTO_THE_OUTPUT_TRANSFORM] };
+  return {
+    ...graph,
+    nodes: [...graph.nodes, STAND_IN_SCENE_RENDER, STAND_IN_COLOR_TRANSFORM, STAND_IN_OUTPUT_TRANSFORM],
+    links: [...graph.links, RENDER_INTO_THE_COLOR_TRANSFORM, RENDER_INTO_THE_OUTPUT_TRANSFORM],
+  };
 }
 
 /** The IEEE 754 half-precision bits nearest `value`, for the finite, non-negative light the stand-in draws. */

@@ -66,6 +66,45 @@ describe("Settings", () => {
     await waitFor(() => expect(setRecentProjectCover).toHaveBeenCalledWith(PULSE_STAGE_FOLDER, "/Users/jonathanf/Pictures/stage.png"));
   });
 
+  it("names the open project's OCIO config and what it offers, chooses a config file in the project, and goes back to OCIO's ACES studio config", async () => {
+    await mountedWindowOverTheMock("state=running");
+    await openSettingsOn("project");
+    const ocioRow = await waitFor(() => document.querySelector<HTMLElement>('[data-settings-row="project-ocio"]') ?? expect.unreachable("no OCIO config row"));
+    await waitFor(() => expect(ocioRow.textContent).toContain("ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6"));
+    expect(ocioRow.textContent).toContain("Built into OpenColorIO, with 59 color spaces, 9 displays and 1 look.");
+    expect(within(ocioRow).queryByRole("button", { name: "Use ACES studio config" })).toBeNull();
+
+    fireEvent.click(within(ocioRow).getByRole("button", { name: "Choose config file…" }));
+    await waitFor(() => expect(ocioRow.textContent).toContain("color/studio.ocio"));
+    expect(ocioRow.textContent).toContain("A config file in the project, with 59 color spaces");
+
+    fireEvent.click(within(ocioRow).getByRole("button", { name: "Use ACES studio config" }));
+    await waitFor(() => expect(ocioRow.textContent).toContain("ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6"));
+  });
+
+  it("says why the open project's OCIO config was not changed, in the backend's words", async () => {
+    const chooseOcioFileOfTheOpenProject = vi.fn<() => Promise<string | null>>(async () => Promise.reject(new Error("studio.ocio is not inside the project.")));
+    await mountedWindowOverTheMock("state=running", { chooseOcioFileOfTheOpenProject });
+    await openSettingsOn("project");
+    const ocioRow = await waitFor(() => document.querySelector<HTMLElement>('[data-settings-row="project-ocio"]') ?? expect.unreachable("no OCIO config row"));
+    await waitFor(() => expect(ocioRow.textContent).toContain("ocio://"));
+    fireEvent.click(within(ocioRow).getByRole("button", { name: "Choose config file…" }));
+    await waitFor(() => expect(ocioRow.textContent).toContain("The OCIO config wasn't changed:"));
+    expect(ocioRow.textContent).toContain("studio.ocio is not inside the project.");
+  });
+
+  it("says why the open project's OCIO config couldn't be listed, and still offers going back to OCIO's ACES studio config", async () => {
+    const listColorSpacesOfTheOpenProject = vi.fn(async () => Promise.reject(new Error("list_colour_spaces failed: the OCIO setup color/broken.ocio does not open")));
+    const setOcioOfTheOpenProject = vi.fn<(ocio: string | null) => Promise<void>>(async () => undefined);
+    await mountedWindowOverTheMock("state=running", { listColorSpacesOfTheOpenProject, setOcioOfTheOpenProject });
+    await openSettingsOn("project");
+    const ocioRow = await waitFor(() => document.querySelector<HTMLElement>('[data-settings-row="project-ocio"]') ?? expect.unreachable("no OCIO config row"));
+    await waitFor(() => expect(ocioRow.textContent).toContain("The project's OCIO config couldn't be listed:"));
+    expect(ocioRow.textContent).toContain("color/broken.ocio does not open");
+    fireEvent.click(within(ocioRow).getByRole("button", { name: "Use ACES studio config" }));
+    await waitFor(() => expect(setOcioOfTheOpenProject).toHaveBeenCalledWith(null));
+  });
+
   it("lists no Project section in Settings opened from the Projects window", async () => {
     await mountedWindowOverTheMock("state=running&project=none");
     await waitFor(() => expect(document.querySelectorAll("[data-projects-project]").length).toBeGreaterThan(0));

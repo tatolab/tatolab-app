@@ -78,7 +78,7 @@ function mounted(connection: TatoAppViewConnection): HTMLElement {
         graph={GRAPH}
         played={FILM_FINISH}
         comparedInputs={COMPARED_INPUTS}
-        renderThePlayedPicture={(onIsAPictureChanged) => (
+        renderThePlayedPicture={(onIsAPictureChanged, isCoveredWhole) => (
           <PortViewerPicture
             connection={connection}
             target={{ stream: "gulf-stream", ...FILM_FINISH }}
@@ -87,6 +87,7 @@ function mounted(connection: TatoAppViewConnection): HTMLElement {
             streamFactsOfThePort={{ stream_facts: null, values_checked: false, pin_type: { type: "texture" } }}
             isTheNodeNotReady={false}
             onIsAPictureChanged={onIsAPictureChanged}
+            isCoveredWhole={isCoveredWhole}
           />
         )}
       />,
@@ -150,6 +151,38 @@ describe("the Node visualizer's comparison of a node's input with its output", (
     expect(wipe.getAttribute("aria-valuenow")).toBe("25");
     act(() => wipe.dispatchEvent(new PointerEvent("pointerdown", { clientX: 100, pointerId: 1, bubbles: true })));
     expect(wipe.getAttribute("aria-valuenow")).toBe("0");
+  });
+
+  it("shows the same picture before the node, the input's alone and said of in the played one's place, and after it, the played one alone, then the wipe again where it was left", () => {
+    const { connection, watches } = aConnectionHoldingItsWatches();
+    const holder = mounted(connection);
+    act(() => {
+      watchOf(watches, "neon_grade-id")?.onEvent(aPicture);
+      watchOf(watches, "film_finish-id")?.onEvent(aPicture);
+    });
+    runTheAnimationFrames();
+    const comparedPicture = () => holder.querySelector<HTMLElement>("[data-viewer-compared-picture]");
+    const captions = () => [...holder.querySelectorAll("[data-viewer-compared-side]")].map((caption) => caption.textContent);
+    const segment = (shown: string) => holder.querySelector<HTMLElement>(`[data-viewer-comparison-shown="${shown}"]`);
+    expect(segment("wipe")?.getAttribute("aria-pressed")).toBe("true");
+    act(() => holder.querySelector<HTMLElement>("[data-viewer-wipe]")?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })));
+
+    act(() => segment("before")?.click());
+    expect(comparedPicture()?.classList.contains("hidden")).toBe(false);
+    expect(comparedPicture()?.querySelector("canvas")?.style.clipPath).toBe("inset(0 0% 0 0)");
+    expect(holder.querySelector("[data-viewer-wipe]")).toBeNull();
+    expect(captions()).toEqual(["In · neon_grade"]);
+    expect([...holder.querySelectorAll("[data-viewer-picture-caption]")].map((caption) => caption.closest("[data-viewer-compared-picture]") !== null)).toEqual([true]);
+
+    act(() => segment("after")?.click());
+    expect(comparedPicture()?.classList.contains("hidden")).toBe(true);
+    expect(holder.querySelector("[data-viewer-wipe]")).toBeNull();
+    expect(captions()).toEqual(["Out · film_finish"]);
+    expect([...holder.querySelectorAll("[data-viewer-picture-caption]")].map((caption) => caption.closest("[data-viewer-compared-picture]") !== null)).toEqual([false]);
+
+    act(() => segment("wipe")?.click());
+    expect(holder.querySelector("[data-viewer-wipe]")?.getAttribute("aria-valuenow")).toBe("45");
+    expect(captions()).toEqual(["In · neon_grade", "Out · film_finish"]);
   });
 
   it("reads the input chosen among several instead, and takes the wipe off once the played port stops showing a picture", () => {
