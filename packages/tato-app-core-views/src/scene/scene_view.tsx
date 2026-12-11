@@ -6,7 +6,7 @@ import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggl
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import type { ProjectGraphTransactionApplying, StreamGraph, StreamGraphNode, StreamGraphReading, StreamTabAddress } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { Move3d, MousePointer2, Rotate3d, Scale3d, type LucideIcon } from "lucide-react";
+import { Move3d, MousePointer2, Rotate3d, Scale3d, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { primPropertyEdit } from "../properties/prim_properties_listed";
 import { HELD_AFTER_THE_COMMIT_MS } from "../properties/prim_property_value_source";
@@ -27,7 +27,9 @@ import {
 } from "./editor_view_report";
 import { FIRST_ORBIT_CAMERA, framedOn, orbitCameraTransform, orbited, panned, zoomed, type OrbitCamera } from "./orbit_camera";
 import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, hasTheDragChangedThePose, poseEditOfTheDrag, primPoseOf, type GizmoAxis, type GizmoDrag, type GizmoHandleDrawn, type GizmoPlacement, type GizmoTool, type PrimPose, type SceneTool } from "./scene_gizmo";
-import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, modelOfThePrim, sceneViewSubjectOf, selectedPathOf, type ObjectOfAModel, type SceneViewSubject } from "./scene_view_subject";
+import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, modelOfThePrim, sceneChainInto, sceneViewSubjectOf, selectedPathOf, type ObjectOfAModel, type SceneViewSubject } from "./scene_view_subject";
+import { holdsAModelWhosePartMayBeMissing, missingObjectOfTheModel, type MissingObjectOfAModel } from "./missing_object_of_a_model";
+import { useAssetsOfTheProject } from "../shared/use_assets_of_the_project";
 
 /** Each tool of the toolbar, in its order, with its icon and the key that chooses it. */
 const SCENE_TOOLS: readonly { readonly tool: SceneTool; readonly label: string; readonly key: string; readonly icon: LucideIcon }[] = [
@@ -165,6 +167,7 @@ function SceneSurface({
   objects,
   tool,
   selectedPath,
+  objectsMissing,
 }: {
   connection: TatoAppViewConnection;
   stream: string;
@@ -176,6 +179,8 @@ function SceneSurface({
   tool: SceneTool;
   /** The path of the prim selected, of `scene` or of an object a Model adds, `null` while none is. */
   selectedPath: string | null;
+  /** The parts Models along the chain drive that the scene no longer holds, each noted as not being driven. */
+  objectsMissing: readonly MissingObjectOfAModel[];
 }) {
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const size = useTheSurfaceSize(surface);
@@ -347,6 +352,16 @@ function SceneSurface({
             data-scene-waiting=""
           />
         )}
+        {objectsMissing.length > 0 && (
+          <ul className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-col items-start gap-1" data-scene-objects-missing="">
+            {objectsMissing.map((missing) => (
+              <li key={missing.model.id} className="flex max-w-full items-center gap-1.5 rounded-md border border-line bg-raised px-2 py-1 text-xs text-warn-text shadow-md" data-scene-object-missing={missing.model.name}>
+                <TriangleAlert className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
+                <span className="min-w-0 truncate">{`${missing.name} is not being driven: ${nodeTitle(missing.model.name, missing.model.type)} can't find it in ${missing.file}`}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         {reported !== null && gizmoTool !== null && handles.length > 0 && (
           <svg className="absolute inset-0 size-full" viewBox={`0 0 ${reported.width} ${reported.height}`} preserveAspectRatio="xMidYMid meet" pointerEvents="none" aria-hidden="true">
             <g pointerEvents="auto">
@@ -412,6 +427,7 @@ function nodeNotRunningWords(state: string): string {
 
 function SceneOfTheGraph({ connection, streamTab, graph, subject, projectFolder, tool }: { connection: TatoAppViewConnection; streamTab: StreamTabAddress; graph: StreamGraph; subject: SceneViewSubject; projectFolder: string | null; tool: SceneTool }) {
   const selection = useViewReading(connection.watchSelection);
+  const assets = useAssetsOfTheProject(connection, projectFolder, holdsAModelWhosePartMayBeMissing(graph));
   const streamAsset = graph.asset ?? null;
   const graphAddress = useMemo((): GraphAddress | null => (projectFolder === null || streamAsset === null ? null : { project_folder: projectFolder, stream_asset: streamAsset, level: [] }), [projectFolder, streamAsset]);
   if (subject.kind === "no_editor_view") {
@@ -443,6 +459,7 @@ function SceneOfTheGraph({ connection, streamTab, graph, subject, projectFolder,
       objects={subject.objects}
       tool={tool}
       selectedPath={selectedPathOf(subject, selection, streamTab.stream)}
+      objectsMissing={sceneChainInto(graph, subject.renderer).flatMap((model) => missingObjectOfTheModel(graph, model, assets) ?? [])}
     />
   );
 }

@@ -1,5 +1,7 @@
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { modelForTheSceneObjectEdits } from "../scene/model_for_a_scene_object";
+import { holdsAModelWhosePartMayBeMissing } from "../scene/missing_object_of_a_model";
+import { useAssetsOfTheProject } from "../shared/use_assets_of_the_project";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { NODE_GRAPH_CARD_PREVIEW_NARROWEST_WIDTH_PX, NodeGraphCardPreview } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card";
@@ -167,6 +169,7 @@ function StreamGraphOfTheTab({
     },
     [projectFolder, streamAsset, levelOfTheEdits],
   );
+  const assetsOfTheProject = useAssetsOfTheProject(connection, projectFolder, levelShown !== null && holdsAModelWhosePartMayBeMissing(levelShown.graph));
   // Each reading is drawn from the one before, so the cards of the nodes it left as they were are not drawn again.
   const canvasContentsBefore = useRef<StreamGraphCanvasContents | null>(null);
   const canvasContents = useMemo(
@@ -180,8 +183,9 @@ function StreamGraphOfTheTab({
             valuesOfTheLevelShown,
             levelShown.subgraphs_stepped_through.length === 0 ? streamCondition : null,
             wiresReadAtTheLevel(streamTab.stream, valuesOfTheLevelShown),
+            assetsOfTheProject,
           ),
-    [levelShown, describedByType, valuesOfTheLevelShown, streamCondition, streamTab.stream],
+    [levelShown, describedByType, valuesOfTheLevelShown, streamCondition, streamTab.stream, assetsOfTheProject],
   );
   useLayoutEffect(() => {
     canvasContentsBefore.current = canvasContents;

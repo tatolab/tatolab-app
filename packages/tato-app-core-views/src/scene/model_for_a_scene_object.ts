@@ -7,12 +7,11 @@ import type { SceneObjectOnTheDrag } from "@tatolab/tato-app-view-sdk/design_sys
 import { linkedEndsOfThePort } from "../properties/properties_graph_edits";
 import { castAsTheRuntimeNamesAnUnnamedNode } from "../shared/node_words";
 import { NODE_PLACED_IN_THIS_TRANSACTION, type EditedStreamGraph, type StreamGraphCanvasPosition } from "../shared/stream_graph_edits";
-import { MODEL_NODE_TYPE, modelDrivingTheRow } from "./scene_view_subject";
+import { MODEL_INPUTS, MODEL_NODE_TYPE, modelDrivingTheRow } from "./scene_view_subject";
 
-/** The output a scene node hands its scene on by, and the inputs of a Model: the scene it takes, the part it drives. */
+/** The output a scene node hands its scene on by, and the input a Model takes the scene in by. */
 const STAGE_OUTPUT = "stage";
 const SCENE_INPUT = "scene";
-const PART_INPUT = "part";
 
 /** Whether `node` takes a scene in and hands it on, as a Model does. */
 function passesTheSceneOn(node: StreamGraphNode): boolean {
@@ -76,7 +75,7 @@ export function modelForTheSceneObjectEdits(edited: EditedStreamGraph, stream: s
       studio: { position: [Math.round(position.x), Math.round(position.y)] },
       as: placed,
     },
-    { operation: "set_node_input_value", stream: streamAsset, node: placed, input: PART_INPUT, value: object.path },
+    { operation: "set_node_input_value", stream: streamAsset, node: placed, input: MODEL_INPUTS.part, value: object.path },
     ...rewired,
     { operation: "connect", stream: streamAsset, source: endStage, target: { node: placed, port: SCENE_INPUT } },
   ];

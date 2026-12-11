@@ -86,7 +86,7 @@
 }
 .node-graph-card[data-condition="failed"] { border-color: var(--danger); }
 .node-graph-card[data-condition="not_ready"] { border-color: var(--warn); }
-.node-graph-card-failure-words { border-top: 1px solid var(--studio-graph-card-line); }
+.node-graph-card-condition-words { border-top: 1px solid var(--studio-graph-card-line); }
 /* A card's live output hangs under the card, as wide as it, over the wires and the cards below, so it neither moves the
    card's sockets nor changes the size the layout reads. Its panel shows only once its output has something to show, and
    lifts its card over the others meanwhile. */

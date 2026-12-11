@@ -1,14 +1,14 @@
 import { expect, test } from "vitest";
 import { layOutNodeGraph, nodeGraphCardHeight, nodeGraphPinRowIndex } from "./node_graph_layout";
 
-const card = (node_id: string, input_pin_names: string[], output_pin_names: string[]) => ({ node_id, input_pin_names, output_pin_names, shows_failure_words: false, is_collapsed: false, card_width: 180, card_height: null });
+const card = (node_id: string, input_pin_names: string[], output_pin_names: string[]) => ({ node_id, input_pin_names, output_pin_names, shows_condition_words: false, is_collapsed: false, card_width: 180, card_height: null });
 
 test("a_card_is_as_tall_as_a_row_per_pin_of_its_longer_side", () => {
-  expect(nodeGraphCardHeight({ input_pin_names: ["a"], output_pin_names: ["b", "c"], shows_failure_words: false, is_collapsed: false })).toBe(26 + 12 + 2 * 24);
+  expect(nodeGraphCardHeight({ input_pin_names: ["a"], output_pin_names: ["b", "c"], shows_condition_words: false, is_collapsed: false })).toBe(26 + 12 + 2 * 24);
 });
 
 test("a_card_showing_why_it_failed_is_taller_by_the_band_that_holds_the_words", () => {
-  expect(nodeGraphCardHeight({ input_pin_names: ["a"], output_pin_names: [], shows_failure_words: true, is_collapsed: false })).toBe(26 + 12 + 24 + 44);
+  expect(nodeGraphCardHeight({ input_pin_names: ["a"], output_pin_names: [], shows_condition_words: true, is_collapsed: false })).toBe(26 + 12 + 24 + 44);
 });
 
 test("each_node_sits_one_column_past_the_furthest_node_feeding_it", () => {
@@ -32,7 +32,7 @@ test("unlinked_nodes_share_the_first_column_without_overlapping", () => {
   const first = positions.get("a");
   const second = positions.get("b");
   expect(first?.x).toBe(second?.x);
-  expect(Math.abs((first?.y ?? 0) - (second?.y ?? 0))).toBeGreaterThanOrEqual(nodeGraphCardHeight({ input_pin_names: [], output_pin_names: ["x"], shows_failure_words: false, is_collapsed: false }));
+  expect(Math.abs((first?.y ?? 0) - (second?.y ?? 0))).toBeGreaterThanOrEqual(nodeGraphCardHeight({ input_pin_names: [], output_pin_names: ["x"], shows_condition_words: false, is_collapsed: false }));
 });
 
 test("a_pins_row_is_counted_from_the_top_of_its_sides_column", () => {
@@ -80,7 +80,7 @@ test("a_link_skipping_columns_keeps_a_lane_clear_past_the_cards_between", () => 
       { source_node_id: "source", source_pin: "video", target_node_id: "sink", target_pin: "direct" },
     ],
   );
-  const height = nodeGraphCardHeight({ input_pin_names: ["video"], output_pin_names: ["video"], shows_failure_words: false, is_collapsed: false });
+  const height = nodeGraphCardHeight({ input_pin_names: ["video"], output_pin_names: ["video"], shows_condition_words: false, is_collapsed: false });
   const sourceRowY = (positions.get("source")?.y ?? 0) + 26 + 6 + 12;
   for (const between of ["one", "two"]) {
     const top = positions.get(between)?.y ?? 0;

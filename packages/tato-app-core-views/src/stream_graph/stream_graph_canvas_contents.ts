@@ -19,6 +19,7 @@ import {
   fragmentOfTheNode,
   studioFieldsOfTheNode,
   type NodeTypeDescription,
+  type ProjectAsset,
   type StreamCondition,
   type StreamDiagnosticKind,
   type StreamGraph,
@@ -27,6 +28,7 @@ import {
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { descriptionWords, nodeInputs, nodeOutputs, type WiresReadAt } from "../shared/node_pins_of_the_graph";
 import { isANameTheCodeGave, nodeTitle, nodeTypeClassName } from "../shared/node_words";
+import { missingObjectOfTheModel, missingObjectWords } from "../scene/missing_object_of_a_model";
 import { linkIdAsTheCanvasKeysIt } from "../shared/stream_graph_edits";
 import { cardKindOf } from "../shared/node_card_kind";
 import { diagnosticCardWords, diagnosticsAtTheLink, diagnosticsAtTheNode, doesTheDiagnosticSayWhyTheNodeFailed, doesTheDiagnosticWarn, theDiagnosticShown, whatTheWindowSaysIsWrong } from "../shared/stream_condition_words";
@@ -68,14 +70,17 @@ function linkLookAndWords(linkState: StreamGraphLink["state"]): {
  * fails, in the card's words; a node not ready yet not ready with the runtime's reason, then a diagnostic that warns in its words;
  * `Restarting` restarting; every other state healthy.
  */
-function cardConditionOf(node: StreamGraphNode, condition: StreamCondition | null): NodeGraphCardCondition {
+function cardConditionOf(node: StreamGraphNode, condition: StreamCondition | null, graph: StreamGraph, assets: readonly ProjectAsset[]): NodeGraphCardCondition {
   const { components } = node;
   const diagnostic = theDiagnosticShown(diagnosticsAtTheNode(condition, node.name).filter(({ kind }) => !DIAGNOSTICS_THE_NODE_CARRIES.has(kind)));
   const failing = diagnostic !== undefined && !doesTheDiagnosticWarn(diagnostic.kind) ? diagnostic : undefined;
   if (components.state === "Error") return { look: "failed", failed_because: failing !== undefined && doesTheDiagnosticSayWhyTheNodeFailed(failing.kind) ? diagnosticCardWords(failing) : components.failed_because };
   if (components.process_raising_because !== null) return { look: "failed", failed_because: [whatTheWindowSaysIsWrong("node_raising"), components.process_raising_because].filter((words) => words !== null).join(" ") };
   if (failing !== undefined) return { look: "failed", failed_because: diagnosticCardWords(failing) };
-  if (components.not_ready_because !== null) return { look: "not_ready", not_ready_because: components.not_ready_because };
+  if (components.not_ready_because !== null) {
+    const missing = missingObjectOfTheModel(graph, node, assets);
+    return { look: "not_ready", not_ready_because: components.not_ready_because, ...(missing === null ? {} : { card_words: missingObjectWords(missing) }) };
+  }
   if (diagnostic !== undefined) return { look: "not_ready", not_ready_because: diagnosticCardWords(diagnostic) };
   if (components.state === "Restarting") return { look: "restarting" };
   return { look: "healthy" };
@@ -164,7 +169,7 @@ function holdTheSameValues(a: unknown, b: unknown): boolean {
  * linked input is addressed by none. A node that `previous` draws the same is drawn by the very object `previous` holds, so its
  * card is not drawn again; a value is not part of it. Each diagnostic of `condition`, the stream's as the runtime lists it, shows
  * on the node or link it names; a level inside a subgraph is handed none. Each input that takes a wire reads it at `wiresAt`,
- * `null` reading none.
+ * `null` reading none. A Model whose part its scene no longer holds says so on its card, naming the scene file by `assets`.
  */
 export function streamGraphCanvasContents(
   graph: StreamGraph,
@@ -173,6 +178,7 @@ export function streamGraphCanvasContents(
   valuesAt: GraphAddress | null = null,
   condition: StreamCondition | null = null,
   wiresAt: WiresReadAt | null = null,
+  assets: readonly ProjectAsset[] = [],
 ): StreamGraphCanvasContents {
   const groups = graph.groups ?? [];
   const groupIds = new Set(groups.map((group) => group.id));
@@ -196,7 +202,7 @@ export function streamGraphCanvasContents(
         description: descriptionWords(
           describedByType.get(node.type)?.documentation,
         ),
-        condition: cardConditionOf(node, condition),
+        condition: cardConditionOf(node, condition, graph, assets),
         inputs: nodeInputs(
           graph,
           node,

@@ -611,3 +611,22 @@ test("a_card_names_no_type_beside_its_title_that_is_an_id", () => {
     ["glow", "Effect"],
   ]);
 });
+
+test("a_model_whose_part_its_scene_no_longer_holds_says_so_on_its_card_naming_the_scene_file", () => {
+  const notReadyBecause = "Model passes the scene on unchanged: /World/Lens is not in glasses.usdz.";
+  const glasses = graphNode("glasses", ["scene"], ["stage"], { components: { state: "Running", contents: [{ path: "/World", kind: "Xform", properties: {} }, { path: "/World/Lens_L", kind: "Mesh", properties: {} }] } });
+  const graph: StreamGraph = aStreamGraph(
+    [
+      { ...glasses, ports: { ...glasses.ports, inputs: [aGraphPort("scene", { value: { asset: "A1" } })] } },
+      graphNode("lens", ["scene", "shape"], ["stage"], { inputs: [aGraphPort("scene"), aGraphPort("part", { value: "/World/Lens" })], components: { state: "Running", not_ready_because: notReadyBecause } }),
+    ],
+    [aGraphLink("L1", ["glasses", "stage"], ["lens", "scene"])],
+  );
+  const assets = [{ asset: "A1", kind: "scene", path: "assets/glasses.usdz", content_sha256: "", content_byte_len: 1, import_settings: {}, preview: null, media_its_bytes_hold: null }];
+
+  expect(streamGraphCanvasContents(graph, NONE_DESCRIBED, null, null, null, null, assets).nodes.find((node) => node.node_id === "lens")?.condition).toEqual({
+    look: "not_ready",
+    not_ready_because: notReadyBecause,
+    card_words: "Lens not found in glasses.usdz",
+  });
+});
