@@ -38,6 +38,14 @@ export async function askThePersonForAProjectCoverImageThroughElectron(defaultFo
   );
 }
 
+/** The desktop's open dialog, sheeted over the focused window, for an OpenColorIO setup file a project takes its color from; `null` when the person cancels. */
+export async function askThePersonForAnOcioFileThroughElectron(defaultFolder: string): Promise<Result<string | null, string>> {
+  return askThePersonThroughAnOpenDialogOverTheFocusedWindow(
+    { title: "Choose an OCIO config", buttonLabel: "Choose", defaultPath: defaultFolder, properties: ["openFile"], filters: [{ name: "OCIO config", extensions: ["ocio"] }] },
+    "The OCIO config dialog",
+  );
+}
+
 /** The desktop's open dialog, sheeted over the focused window, for the files to import into a project as assets, offering `fileFilters`; `null` when the person cancels. */
 export async function askThePersonForFilesToImportAsAssetsThroughElectron(defaultFolder: string, fileFilters: readonly ProjectAssetFileFilter[]): Promise<Result<readonly string[] | null, string>> {
   return askThePersonForEveryPathThroughAnOpenDialogOverTheFocusedWindow(

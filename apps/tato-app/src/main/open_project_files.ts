@@ -15,6 +15,7 @@ import { createNodeFile, listProjectFiles, readProjectFile, writeProjectFile } f
 import { IdempotencyKeys, PersonEditingInStudio } from "./studio_runtime.js";
 import { RuntimeControl, type ControlContractComponents } from "./tatolab_runtime_control_operation_call.js";
 import { CommandRefused } from "./window_command.js";
+import { isInsideTheFolder, slashSeparated } from "./paths_inside_a_folder.js";
 
 /** The folder every import's copy sits in, inside the project that imports it. */
 const IMPORTS_FOLDER_NAME = "imports";
@@ -35,15 +36,6 @@ interface OpenProjectFileAddress {
 interface FoldersOfTheOpenProject {
   open_project_folder: string;
   import_folders: string[];
-}
-
-function slashSeparated(relativePath: string): string {
-  return relativePath.split(path.sep).join("/");
-}
-
-function isInsideTheFolder(fileSystemPath: string, folder: string): boolean {
-  const relativePath = path.relative(folder, fileSystemPath);
-  return relativePath !== "" && !relativePath.startsWith("..") && !path.isAbsolute(relativePath);
 }
 
 function refusalOfAnImportsFile(file: string): CommandRefused {

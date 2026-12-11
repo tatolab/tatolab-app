@@ -10,6 +10,7 @@ import type {
   ListNodeTypesToolResult,
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
+  ListColorSpacesToolResult,
   ProjectCreationQueued,
   ProjectDependency,
   ProjectTheRuntimeNames,
@@ -123,6 +124,16 @@ export function listAudioCaptureDevices(): Effect.Effect<ListAudioCaptureDevices
 /** The machine's cameras, the one an unset `device_id` opens first, the runtime's `list_video_capture_devices` answer passed on as the contract types it. */
 export function listVideoCaptureDevices(): Effect.Effect<ListVideoCaptureDevicesToolResult, RuntimeControlFailure, RuntimeControl> {
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_video_capture_devices", {}));
+}
+
+/** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectDirectory` takes its color from, the runtime's `list_color_spaces` answer passed on as the contract types it. */
+export function listColorSpaces(projectDirectory: string): Effect.Effect<ListColorSpacesToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_color_spaces", { project_directory: projectDirectory }));
+}
+
+/** The project in `projectDirectory` taking its color from the OpenColorIO setup `ocio` names, through the runtime's `set_project_ocio`, one transaction on its history by `author`; `null` takes OCIO's ACES studio setup again. */
+export function setProjectOcio(projectDirectory: string, ocio: string | null, author: ProjectTransactionAuthor): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("set_project_ocio", { project_directory: projectDirectory, ocio, author: authorOnTheWire(author) })).pipe(Effect.asVoid);
 }
 
 /** Each of `nodeTypes`, as the project in `projectDirectory` lists them, described or with why not, the runtime's `describe_node_types` answer passed on as the contract types it. */

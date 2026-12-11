@@ -34,6 +34,7 @@ function studioOfTheDemoProject(ending: ProjectAssetPickEnding): { studio: NodeU
   const studio: NodeUiElementHost = {
     watchAudioCaptureDevices: () => () => undefined,
     watchVideoCaptureDevices: () => () => undefined,
+    watchColorSpaces: () => () => undefined,
     pickAProjectAsset: (pick) => {
       picks.push(pick);
       return Promise.resolve(ending);

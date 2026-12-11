@@ -1,11 +1,10 @@
 import { streamPreparingWords } from "../shared/stream_preparing_words";
-import { PictureCaption } from "@tatolab/tato-app-view-sdk/design_system/picture_caption";
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import { PortPlaceholder } from "@tatolab/tato-app-view-sdk/design_system/port_placeholder";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
-import { LatestPortViewerPictureDrawnEachAnimationFrame, pictureDescriptionWords, pictureShownThroughWords, type PortViewerEvent, type StopWatching, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, type StopWatching, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import {
   type PortViewerMessageReading,
   type PortViewerPictureDescription,
@@ -25,6 +24,7 @@ import { Maximize2, Minimize2 } from "lucide-react";
 import { nodeTitle } from "../shared/node_words";
 import { portStreamFactsWords } from "../shared/port_stream_facts_words";
 import { NodeVisualizerComparison } from "./node_visualizer_comparison";
+import { PictureCaptions } from "./picture_captions";
 import { PortViewerMessageReadingShown, packetsUnitsSeenWith, type PacketsUnitSeen } from "./port_viewer_message_readings";
 import {
   nodeVisualizerPortKey,
@@ -61,6 +61,7 @@ export function PortViewerPicture({
   streamFactsOfThePort,
   isTheNodeNotReady,
   onIsAPictureChanged,
+  isCoveredWhole = false,
 }: {
   connection: TatoAppViewConnection;
   target: PortViewerTarget;
@@ -72,6 +73,8 @@ export function PortViewerPicture({
   isTheNodeNotReady: boolean;
   /** Told each time the port starts or stops showing a picture. */
   onIsAPictureChanged?: (isAPicture: boolean) => void;
+  /** Whether another picture covers this one whole, as the picture before the node does in the comparison, which then says nothing of this one. */
+  isCoveredWhole?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [shown, setShown] = useState<PortViewerShown>({ kind: "waiting" });
@@ -138,9 +141,6 @@ export function PortViewerPicture({
   const isAPicture = shown.kind === "picture";
   useEffect(() => onIsAPictureChanged?.(isAPicture), [onIsAPictureChanged, isAPicture]);
   const streamFactsWords = portStreamFactsWords(streamFactsOfThePort).join(" · ");
-  const pictureWords = shown.kind === "picture" ? pictureDescriptionWords(shown.picture) : "";
-  const pictureCaptionWords = [pictureWords, ...(streamFactsWords === "" ? [] : [streamFactsWords])].join(" · ");
-  const shownThrough = shown.kind === "picture" ? pictureShownThroughWords(shown.picture) : null;
   return (
     <div
       className="port-preview-surface relative flex min-h-0 flex-1 flex-col"
@@ -151,22 +151,7 @@ export function PortViewerPicture({
       <div className={isAPicture ? "port-preview-picture-area" : "hidden"}>
         <canvas ref={canvasRef} aria-label={`Live picture of ${portWords}`} className="port-preview-picture block" data-viewer-picture="" />
       </div>
-      {shown.kind === "picture" && (
-        <div
-          className="pointer-events-none absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-1rem)] flex-col items-start gap-0.5"
-          data-viewer-picture-caption=""
-          data-viewer-stream-facts={streamFactsWords === "" ? undefined : streamFactsWords}
-        >
-          <PictureCaption className="max-w-full" data-viewer-picture-description={pictureWords}>
-            {pictureCaptionWords}
-          </PictureCaption>
-          {shownThrough !== null && (
-            <PictureCaption className="max-w-full" meaning={shownThrough.meaning} data-viewer-picture-shown-through={shown.picture.shown_through}>
-              {shownThrough.words}
-            </PictureCaption>
-          )}
-        </div>
-      )}
+      {shown.kind === "picture" && !isCoveredWhole && <PictureCaptions picture={shown.picture} streamFactsWords={streamFactsWords} />}
       {shown.kind === "waiting" && (
         <PortPlaceholder
           title={portWords}
@@ -267,7 +252,7 @@ function ViewerOfTheGraph({ connection, streamTab, graph, subject }: { connectio
       graph={graph}
       played={playedPort}
       comparedInputs={subject.compared_inputs}
-      renderThePlayedPicture={(onIsAPictureChanged) => (
+      renderThePlayedPicture={(onIsAPictureChanged, isCoveredWhole) => (
         <PortViewerPicture
           connection={connection}
           target={{ stream: streamTab.stream, node_id: playedPort.node_id, port: playedPort.port }}
@@ -276,6 +261,7 @@ function ViewerOfTheGraph({ connection, streamTab, graph, subject }: { connectio
           streamFactsOfThePort={declaredPort}
           isTheNodeNotReady={(playedNode?.components.not_ready_because ?? null) !== null}
           onIsAPictureChanged={onIsAPictureChanged}
+          isCoveredWhole={isCoveredWhole}
         />
       )}
     />

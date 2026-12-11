@@ -9,6 +9,7 @@ import type {
   ListNodeTypesToolResult,
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
+  ListColorSpacesToolResult,
   ProjectAssetListing,
   ProjectAssetsImported,
   AssetPreviewPicture,
@@ -90,6 +91,9 @@ export const TATOLAB_COMMAND_NAMES = [
   "delete_asset_from_the_open_project",
   "set_node_type_group_in_the_open_project",
   "set_open_project_time_held",
+  "list_color_spaces_of_the_open_project",
+  "choose_ocio_file_of_the_open_project",
+  "set_ocio_of_the_open_project",
   "check_for_tatolab_app_updates",
   "take_the_newer_tatolab_app_version",
   "answer_the_app_update_announcement",
@@ -565,6 +569,12 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   set_node_type_group_in_the_open_project: { commandArguments: { node_type: string; group: string | null }; answer: null };
   /** The open project's time, whose folder the window never names, held where it stands when `held` or carried on from where it stood when not: `set_stream_time_held` on each stream of it the runtime holds loaded, every node of it running and every edit applying all the while. Refused while none of its streams is loaded, or in the runtime's own words. */
   set_open_project_time_held: { commandArguments: { held: boolean }; answer: null };
+  /** From a studio window only: the runtime's `list_color_spaces` of the window's project, the color spaces, displays, views and looks of the OpenColorIO setup it takes its color from, as the contract types them; refused in the runtime's own words, as for a setup that does not open. */
+  list_color_spaces_of_the_open_project: { commandArguments: undefined; answer: ListColorSpacesToolResult };
+  /** From a studio window only: the desktop's open dialog for an OpenColorIO setup file, opened at the window's project folder, answering the file chosen by its `/`-separated path inside the project; `null` when the person cancels. Refused for a file outside the project. */
+  choose_ocio_file_of_the_open_project: { commandArguments: undefined; answer: string | null };
+  /** From a studio window only: the runtime's `set_project_ocio` of the window's project, naming `ocio`, a built-in setup by its `ocio://` name or an `.ocio` file by its path inside the project, by the person editing; `null` takes OCIO's ACES studio setup again. Refused in the runtime's own words, as for a path that holds no file. */
+  set_ocio_of_the_open_project: { commandArguments: { ocio: string | null }; answer: null };
   /** The person editing in Studio, whose graph edits the runtime records under them. */
   read_the_person_editing_in_studio: { commandArguments: undefined; answer: ProjectTransactionAuthor };
   /** The runtime's `redo` by `author` on the asking studio window's project, answering the redo it applied; refused in the runtime's own words. */
