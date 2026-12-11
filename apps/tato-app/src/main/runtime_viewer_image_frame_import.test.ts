@@ -12,9 +12,9 @@ const LINUX_DMA_BUF_FRAME: RuntimeViewerImageFrame = {
   dmaBufModifier: "0",
   cpuReadBytes: null,
   ioSurface: null,
-  colourSpaceId: 0,
-  colourSpaceName: null,
-  colourSpaceEncoding: null,
+  colorSpaceId: 0,
+  colorSpaceName: null,
+  colorSpaceEncoding: null,
   holds8BitChannels: true,
 };
 
@@ -24,9 +24,9 @@ const FLOAT_LINEAR_REC709_FRAME: RuntimeViewerImageFrame = {
   formatWireName: "rgba16_float",
   electronPixelFormat: "rgbaf16",
   bytesPerRow: 15_360,
-  colourSpaceId: 56,
-  colourSpaceName: "Linear Rec.709 (sRGB)",
-  colourSpaceEncoding: "scene-linear",
+  colorSpaceId: 56,
+  colorSpaceName: "Linear Rec.709 (sRGB)",
+  colorSpaceEncoding: "scene-linear",
   holds8BitChannels: false,
 };
 
@@ -70,7 +70,7 @@ test("a_frame_that_crossed_as_cpu_readable_memory_has_no_shared_texture_import",
 
 test("a_float_linear_rec709_picture_is_shown_through_the_srgb_display_encoding_and_its_texture_says_it_holds_linear_light", () => {
   expect(portViewerPictureDescriptionOf(FLOAT_LINEAR_REC709_FRAME)).toEqual({
-    colour_space: { names: "a_colour_space", name: "Linear Rec.709 (sRGB)", encoding: "scene-linear" },
+    color_space: { names: "a_color_space", name: "Linear Rec.709 (sRGB)", encoding: "scene-linear" },
     holds_8_bit_channels: false,
     shown_through: "srgb_display_encoding",
   });
@@ -78,8 +78,8 @@ test("a_float_linear_rec709_picture_is_shown_through_the_srgb_display_encoding_a
   expect(sharedTextureImport.ok && sharedTextureImport.value.colorSpace).toEqual({ primaries: "bt709", transfer: "linear", matrix: "rgb", range: "full" });
 });
 
-test("every_other_picture_is_shown_as_stored_and_its_texture_names_no_colour_space", () => {
-  const acesCgFloat: RuntimeViewerImageFrame = { ...FLOAT_LINEAR_REC709_FRAME, colourSpaceId: 13, colourSpaceName: "ACEScg" };
+test("every_other_picture_is_shown_as_stored_and_its_texture_names_no_color_space", () => {
+  const acesCgFloat: RuntimeViewerImageFrame = { ...FLOAT_LINEAR_REC709_FRAME, colorSpaceId: 13, colorSpaceName: "ACEScg" };
   const linearRec709In8Bits: RuntimeViewerImageFrame = { ...FLOAT_LINEAR_REC709_FRAME, formatWireName: "rgba8_unorm", electronPixelFormat: "rgba", holds8BitChannels: true };
   const oneFloatChannelNamedLinearRec709: RuntimeViewerImageFrame = { ...FLOAT_LINEAR_REC709_FRAME, formatWireName: "r16_float", electronPixelFormat: null, dmaBufPlanes: null, cpuReadBytes: Buffer.alloc(8) };
   expect(portViewerPictureDescriptionOf(oneFloatChannelNamedLinearRec709).shown_through).toBe("stored_values");
@@ -90,8 +90,8 @@ test("every_other_picture_is_shown_as_stored_and_its_texture_names_no_colour_spa
   }
 });
 
-test("a_picture_names_its_colour_space_an_id_this_studio_lacks_or_none", () => {
-  expect(portViewerPictureDescriptionOf(LINUX_DMA_BUF_FRAME).colour_space).toEqual({ names: "no_colour_space" });
-  expect(portViewerPictureDescriptionOf({ ...LINUX_DMA_BUF_FRAME, colourSpaceId: 900 }).colour_space).toEqual({ names: "an_unknown_colour_space", id: 900 });
+test("a_picture_names_its_color_space_an_id_this_studio_lacks_or_none", () => {
+  expect(portViewerPictureDescriptionOf(LINUX_DMA_BUF_FRAME).color_space).toEqual({ names: "no_color_space" });
+  expect(portViewerPictureDescriptionOf({ ...LINUX_DMA_BUF_FRAME, colorSpaceId: 900 }).color_space).toEqual({ names: "an_unknown_color_space", id: 900 });
   expect(portViewerPictureDescriptionOf({ ...LINUX_DMA_BUF_FRAME, holds8BitChannels: null }).holds_8_bit_channels).toBeNull();
 });

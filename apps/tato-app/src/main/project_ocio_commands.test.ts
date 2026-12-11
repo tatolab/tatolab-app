@@ -10,12 +10,12 @@ import { cleanUpTheFakesTheLastTestMade, cleanUps, commandHandlersOver, FROM_THE
 
 afterEach(cleanUpTheFakesTheLastTestMade);
 
-/** What the runtime's `list_colour_spaces` answers for a project naming no setup, cut to one name of each kind. */
+/** What the runtime's `list_color_spaces` answers for a project naming no setup, cut to one name of each kind. */
 const STUDIO_SETUP_LISTED = {
   ocio: "ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6",
   default_display: "sRGB - Display",
   default_view: "ACES 2.0 - SDR 100 nits (Rec.709)",
-  colour_spaces: [{ name: "ACEScg", category: "ACES", encoding: "scene-linear", aliases: ["acescg"] }],
+  color_spaces: [{ name: "ACEScg", category: "ACES", encoding: "scene-linear", aliases: ["acescg"] }],
   displays: [{ name: "sRGB - Display", views: ["ACES 2.0 - SDR 100 nits (Rec.709)"] }],
   looks: [{ name: "ACES 1.3 Reference Gamut Compression", process_space: "ACES2065-1" }],
 };
@@ -42,16 +42,16 @@ test("a file inside the project is named by its /-separated path in it, and one 
   expect(ocioFilePathInTheProject("/shows/harbor", "/shows/harbor/..grade.ocio")).toEqual(succeeded("..grade.ocio"));
 });
 
-test("the open project's color spaces are the runtime's list_colour_spaces of its folder, or its refusal in its own words, and only a studio window may ask", async () => {
-  const doesNotOpen = "list_colour_spaces failed: the OCIO setup color/broken.ocio does not open: it is not an OCIO config";
+test("the open project's color spaces are the runtime's list_color_spaces of its folder, or its refusal in its own words, and only a studio window may ask", async () => {
+  const doesNotOpen = "list_color_spaces failed: the OCIO setup color/broken.ocio does not open: it is not an OCIO config";
   const { sharedState, projectFolder, fromTheStudioWindow, commandHandlers } = await aStudioWindowOverTheRuntimeAnswering([controlOperationResultResponse(STUDIO_SETUP_LISTED), controlOperationFailedResponse(doesNotOpen)]);
 
   expect(await commandHandlers.list_color_spaces_of_the_open_project(undefined, fromTheStudioWindow)).toEqual({ ok: true, value: STUDIO_SETUP_LISTED });
   expect(await commandHandlers.list_color_spaces_of_the_open_project(undefined, fromTheStudioWindow)).toEqual({ ok: false, refusal: doesNotOpen });
   expect(await commandHandlers.list_color_spaces_of_the_open_project(undefined, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "No project is open in this window." });
-  expect(sharedState.localApiControlOperationCallsReceived().filter(([method]) => method === "list_colour_spaces")).toEqual([
-    ["list_colour_spaces", { project_directory: projectFolder }],
-    ["list_colour_spaces", { project_directory: projectFolder }],
+  expect(sharedState.localApiControlOperationCallsReceived().filter(([method]) => method === "list_color_spaces")).toEqual([
+    ["list_color_spaces", { project_directory: projectFolder }],
+    ["list_color_spaces", { project_directory: projectFolder }],
   ]);
 });
 

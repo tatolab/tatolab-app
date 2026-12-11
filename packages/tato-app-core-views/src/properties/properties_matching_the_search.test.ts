@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { propertiesListedWords, propertiesMatchingTheSearch, type PropertyNamed } from "./properties_matching_the_search";
 
-/** Properties named `names`, none labelled. */
+/** Properties named `names`, none labeled. */
 function named(...names: string[]): PropertyNamed[] {
   return names.map((name) => ({ name, label: null }));
 }

@@ -6,7 +6,7 @@ export function whereTheSearchMatches(words: string, searchWords: string): { sta
   return start === -1 ? null : { start, end: start + needle.length };
 }
 
-/** `words` with the part that matches `searchWords` marked in the brand's text colour, as a search field's matches read. */
+/** `words` with the part that matches `searchWords` marked in the brand's text color, as a search field's matches read. */
 export function MatchedWords({ words, searchWords }: { words: string; searchWords: string }) {
   const match = whereTheSearchMatches(words, searchWords);
   if (match === null) return words;

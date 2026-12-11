@@ -28,7 +28,7 @@ const GAIN = aGraphNode("gain", { id: "gain-id", type: "Gain", inputs: [aGraphPo
 const GRAPH = aStreamGraph([RENDER, OUTPUT_TRANSFORM, LEVEL, GAIN], [aGraphLink("render-to-transform", ["render", "picture"], ["output_transform", "picture"]), aGraphLink("level-to-gain", ["level", "value"], ["gain", "amount"])]);
 
 const LINEAR_REC709_FLOAT: PortViewerPictureDescription = {
-  colour_space: { names: "a_colour_space", name: "Linear Rec.709 (sRGB)", encoding: "scene-linear" },
+  color_space: { names: "a_color_space", name: "Linear Rec.709 (sRGB)", encoding: "scene-linear" },
   holds_8_bit_channels: false,
   shown_through: "srgb_display_encoding",
 };
@@ -66,7 +66,7 @@ function mounted(connection: TatoAppViewConnection): { holder: HTMLElement; take
 }
 
 describe("a picture wire's words", () => {
-  it("say nothing until a picture arrives, then its colour space and that it is float, closing each frame, and stop reading once taken off", () => {
+  it("say nothing until a picture arrives, then its color space and that it is float, closing each frame, and stop reading once taken off", () => {
     const { connection, watches } = aConnectionHoldingItsWatches();
     const { holder, takeOff } = mounted(connection);
     expect(watches.map((watch) => watch.target)).toEqual([{ stream: "studio", node_id: "render-id", port: "picture" }]);
@@ -83,7 +83,7 @@ describe("a picture wire's words", () => {
     expect(watches[0]?.isStopped).toBe(true);
   });
 
-  it("say a picture names no colour space and is 8-bit, and go once the read ends", () => {
+  it("say a picture names no color space and is 8-bit, and go once the read ends", () => {
     const { connection, watches } = aConnectionHoldingItsWatches();
     const { holder } = mounted(connection);
     act(() =>
@@ -92,13 +92,13 @@ describe("a picture wire's words", () => {
         width: 1,
         height: 1,
         format_wire_name: "bgra8_unorm",
-        picture: { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" },
+        picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" },
         bytes_per_row: 4,
         pixels: new Uint8Array(4),
         skipped_since_last_read: 0,
       }),
     );
-    expect(holder.querySelector("[data-stream-graph-wire-picture]")?.textContent).toBe("no colour space named · 8-bit");
+    expect(holder.querySelector("[data-stream-graph-wire-picture]")?.textContent).toBe("no color space named · 8-bit");
 
     act(() => watches[0]?.onEvent({ kind: "ended", because: "The stream stopped.", recovery: "shows_once_the_node_runs" }));
     expect(holder.innerHTML).toBe("");

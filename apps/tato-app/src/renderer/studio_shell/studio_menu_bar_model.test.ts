@@ -228,7 +228,7 @@ describe("the studio's menus in macOS's system menu bar", () => {
     expect(labelsOf("File")?.slice(-2)).toEqual(["—", "[close_window_beside_close_tab]"]);
     expect(labelsOf("Edit")).toEqual(["[text_editing]", "—", "Undo Your Last Edit", "Redo Your Last Undo"]);
     expect(labelsOf("View")).toEqual(["Back", "Forward", "—", "[full_screen]"]);
-    expect(labelsOf("Window")).toEqual(["[window_arrangement]", "—", "Layout", "Maximise area", "New window", "—", "[bring_all_to_front]"]);
+    expect(labelsOf("Window")).toEqual(["[window_arrangement]", "—", "Layout", "Maximize area", "New window", "—", "[bring_all_to_front]"]);
     expect(labelsOf("Help")).toEqual(["Documentation"]);
   });
 
@@ -354,7 +354,7 @@ describe("Back and Forward through the views the window showed", () => {
     ]);
     const linuxMenus = studioMenuBarMenus("linux", LAYOUT_WITH_NO_PRESET, NO_STREAM_SELECTED, canGoBothWays, UP_TO_DATE, commands);
     const linuxWindowMenu = linuxMenus.find((menu) => menu.label === "Window")?.entries ?? [];
-    expect(linuxWindowMenu.map((entry) => (entry.kind === "separator" ? "—" : entry.label))).toEqual(["Back", "Forward", "—", "Layout", "Maximise area", "New window"]);
+    expect(linuxWindowMenu.map((entry) => (entry.kind === "separator" ? "—" : entry.label))).toEqual(["Back", "Forward", "—", "Layout", "Maximize area", "New window"]);
     expect(linuxWindowMenu.slice(0, 2)).toMatchObject([{ shortcutHint: "Alt ←" }, { shortcutHint: "Alt →" }]);
     for (const entry of linuxWindowMenu.slice(0, 2)) if (entry.kind === "command") entry.onChosen();
     expect(commands.stepThroughTheViewHistory).toHaveBeenNthCalledWith(1, "back");

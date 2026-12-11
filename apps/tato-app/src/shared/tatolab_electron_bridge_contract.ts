@@ -9,7 +9,7 @@ import type {
   ListNodeTypesToolResult,
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
-  ListColourSpacesToolResult,
+  ListColorSpacesToolResult,
   ProjectAssetListing,
   ProjectAssetsImported,
   AssetPreviewPicture,
@@ -250,21 +250,21 @@ export interface PortViewerVideoFrame {
   close(): void;
 }
 
-/** Whether `value` is a `PortViewerPictureDescription`, its colour space read by what it names. */
+/** Whether `value` is a `PortViewerPictureDescription`, its color space read by what it names. */
 function isAPortViewerPictureDescription(value: unknown): value is PortViewerPictureDescription {
-  if (typeof value !== "object" || value === null || !("colour_space" in value) || !("holds_8_bit_channels" in value) || !("shown_through" in value)) return false;
-  const { colour_space: colourSpace, holds_8_bit_channels: holds8BitChannels, shown_through: shownThrough } = value;
+  if (typeof value !== "object" || value === null || !("color_space" in value) || !("holds_8_bit_channels" in value) || !("shown_through" in value)) return false;
+  const { color_space: colorSpace, holds_8_bit_channels: holds8BitChannels, shown_through: shownThrough } = value;
   if (holds8BitChannels !== null && typeof holds8BitChannels !== "boolean") return false;
   if (shownThrough !== "stored_values" && shownThrough !== "srgb_display_encoding") return false;
-  if (typeof colourSpace !== "object" || colourSpace === null || !("names" in colourSpace)) return false;
-  if (colourSpace.names === "no_colour_space") return true;
-  if (colourSpace.names === "an_unknown_colour_space") return "id" in colourSpace && typeof colourSpace.id === "number";
+  if (typeof colorSpace !== "object" || colorSpace === null || !("names" in colorSpace)) return false;
+  if (colorSpace.names === "no_color_space") return true;
+  if (colorSpace.names === "an_unknown_color_space") return "id" in colorSpace && typeof colorSpace.id === "number";
   return (
-    colourSpace.names === "a_colour_space" &&
-    "name" in colourSpace &&
-    typeof colourSpace.name === "string" &&
-    "encoding" in colourSpace &&
-    (colourSpace.encoding === null || typeof colourSpace.encoding === "string")
+    colorSpace.names === "a_color_space" &&
+    "name" in colorSpace &&
+    typeof colorSpace.name === "string" &&
+    "encoding" in colorSpace &&
+    (colorSpace.encoding === null || typeof colorSpace.encoding === "string")
   );
 }
 
@@ -448,7 +448,7 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   reload_project: { commandArguments: { project_directory: string; from_scratch: boolean }; answer: ProjectStreamActionQueued };
   /** The action's description, or the runtime's words that it no longer holds it; refused when the runtime could not be asked. */
   describe_stream_action: { commandArguments: { action: string }; answer: StreamActionFollowed };
-  /** Answers once the runtime has dropped the action or begun stopping it, which the listing and `describe_stream_action` then show; refused in the runtime's own words, as for a stop past cancelling. */
+  /** Answers once the runtime has dropped the action or begun stopping it, which the listing and `describe_stream_action` then show; refused in the runtime's own words, as for a stop past canceling. */
   cancel_stream_action: { commandArguments: { action: string }; answer: StreamActionCancelAnswer };
   describe_runtime: { commandArguments: undefined; answer: RuntimeDescription };
   restart_runtime: { commandArguments: undefined; answer: null };
@@ -526,7 +526,7 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   /**
    * From a project's studio window, a view popped out of it, or its Module manager window: the catalog entry `name` downloaded as its
    * `.zip`, checked against the catalog's SHA-256, then imported as `add_dependency_to_the_workspace` imports one, each stage told to
-   * the asking window on `tatolab-marketplace-import-progressed`; answers `cancelled` where `cancel_marketplace_import` stopped the
+   * the asking window on `tatolab-marketplace-import-progressed`; answers `canceled` where `cancel_marketplace_import` stopped the
    * download, refused in words.
    */
   import_from_the_marketplace: { commandArguments: { name: string }; answer: MarketplaceImport };
@@ -569,8 +569,8 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   set_node_type_group_in_the_open_project: { commandArguments: { node_type: string; group: string | null }; answer: null };
   /** The open project's time, whose folder the window never names, held where it stands when `held` or carried on from where it stood when not: `set_stream_time_held` on each stream of it the runtime holds loaded, every node of it running and every edit applying all the while. Refused while none of its streams is loaded, or in the runtime's own words. */
   set_open_project_time_held: { commandArguments: { held: boolean }; answer: null };
-  /** From a studio window only: the runtime's `list_colour_spaces` of the window's project, the color spaces, displays, views and looks of the OpenColorIO setup it takes its color from, as the contract types them; refused in the runtime's own words, as for a setup that does not open. */
-  list_color_spaces_of_the_open_project: { commandArguments: undefined; answer: ListColourSpacesToolResult };
+  /** From a studio window only: the runtime's `list_color_spaces` of the window's project, the color spaces, displays, views and looks of the OpenColorIO setup it takes its color from, as the contract types them; refused in the runtime's own words, as for a setup that does not open. */
+  list_color_spaces_of_the_open_project: { commandArguments: undefined; answer: ListColorSpacesToolResult };
   /** From a studio window only: the desktop's open dialog for an OpenColorIO setup file, opened at the window's project folder, answering the file chosen by its `/`-separated path inside the project; `null` when the person cancels. Refused for a file outside the project. */
   choose_ocio_file_of_the_open_project: { commandArguments: undefined; answer: string | null };
   /** From a studio window only: the runtime's `set_project_ocio` of the window's project, naming `ocio`, a built-in setup by its `ocio://` name or an `.ocio` file by its path inside the project, by the person editing; `null` takes OCIO's ACES studio setup again. Refused in the runtime's own words, as for a path that holds no file. */

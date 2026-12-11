@@ -6,7 +6,7 @@ test("a_node_type_names_its_class_after_its_module", () => {
   expect(nodeTypeClassName("nodes.stage_shaders:Kaleidoscope")).toBe("Kaleidoscope");
 });
 
-test("a_class_name_or_a_key_reads_as_capitalised_words", () => {
+test("a_class_name_or_a_key_reads_as_capitalized_words", () => {
   expect(nameInWords("TestPatternSource")).toBe("Test Pattern Source");
   expect(nameInWords("H264Encoder")).toBe("H264 Encoder");
   expect(nameInWords("device_id")).toBe("Device ID");

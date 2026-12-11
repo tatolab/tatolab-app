@@ -45,7 +45,7 @@ const FRAME_KEY = "f";
 const PICK_SLOP_PIXELS = 4;
 /** The largest side an editor view is drawn at, in pixels. */
 const LARGEST_VIEW_SIDE = 4096;
-const AXIS_COLOURS: readonly string[] = ["var(--axis-x)", "var(--axis-y)", "var(--axis-z)"];
+const AXIS_COLORS: readonly string[] = ["var(--axis-x)", "var(--axis-y)", "var(--axis-z)"];
 const AXIS_NAMES: readonly string[] = ["X", "Y", "Z"];
 
 /**
@@ -140,7 +140,7 @@ function GizmoHandles({ handles, tool, onPressed }: { handles: readonly GizmoHan
         const pointsText = points.map((point) => `${point.x},${point.y}`).join(" ");
         const end = points[points.length - 1];
         return (
-          <g key={axis} data-scene-gizmo-handle={AXIS_NAMES[axis]} style={{ stroke: AXIS_COLOURS[axis], fill: AXIS_COLOURS[axis] }} className="cursor-grab" onPointerDown={(event) => onPressed(axis, event)}>
+          <g key={axis} data-scene-gizmo-handle={AXIS_NAMES[axis]} style={{ stroke: AXIS_COLORS[axis], fill: AXIS_COLORS[axis] }} className="cursor-grab" onPointerDown={(event) => onPressed(axis, event)}>
             <polyline points={pointsText} fill="none" strokeWidth={14} strokeOpacity={0} vectorEffect="non-scaling-stroke" pointerEvents="stroke" />
             <polyline points={pointsText} fill="none" stroke="var(--studio-viewer)" strokeOpacity={0.7} strokeWidth={4.5} vectorEffect="non-scaling-stroke" pointerEvents="none" />
             <polyline points={pointsText} fill="none" strokeWidth={2} vectorEffect="non-scaling-stroke" pointerEvents="none" />

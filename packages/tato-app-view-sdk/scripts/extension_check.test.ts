@@ -74,16 +74,16 @@ describe("checking an extension folder against the kit", () => {
     const answer = checkAnExtensionFolder(
       folderHolding({
         "float_words.ts": controlTemplateFor("float"),
-        "colour_words.ts": controlTemplateFor("color"),
+        "color_words.ts": controlTemplateFor("color"),
         "tatolab_node_ui.json": nodeUiManifestOf([
           { type: "float", script: "float_words.ts" },
-          { type: "float", script: "colour_words.ts" },
+          { type: "float", script: "color_words.ts" },
         ]),
       }),
       kitFolder,
     );
     expect(answer.passed).toBe(false);
-    expect(answer.compiler_printed).toContain(`tatolab_node_ui.json controls[1] {"type":"float","script":"colour_words.ts"}: error TS2322`);
+    expect(answer.compiler_printed).toContain(`tatolab_node_ui.json controls[1] {"type":"float","script":"color_words.ts"}: error TS2322`);
     expect(answer.compiler_printed).toContain(`Type '"color"' is not assignable to type '"float"'`);
     expect(answer.compiler_printed).not.toContain("controls[0]");
   });

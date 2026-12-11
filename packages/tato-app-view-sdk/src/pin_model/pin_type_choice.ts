@@ -50,20 +50,20 @@ export interface PinTypesTheChoiceOffers {
 }
 
 /** `value` with each absent or null field of an object left out and its keys sorted, so two writings of one type read the same. */
-function normalised(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(normalised);
+function normalized(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(normalized);
   if (typeof value !== "object" || value === null) return value;
   return Object.fromEntries(
     Object.entries(value)
       .filter(([, field]) => field !== null && field !== undefined)
       .sort(([key], [otherKey]) => (key < otherKey ? -1 : key > otherKey ? 1 : 0))
-      .map(([key, field]) => [key, normalised(field)]),
+      .map(([key, field]) => [key, normalized(field)]),
   );
 }
 
 /** Whether `pinType` and `other` are one type, their absent and null fields left out and their keys in any order. */
 export function isTheSamePinType(pinType: PinType, other: PinType): boolean {
-  return jsonTextOf(normalised(pinType)) === jsonTextOf(normalised(other));
+  return jsonTextOf(normalized(pinType)) === jsonTextOf(normalized(other));
 }
 
 /** The entries `choice` offers, each once. */

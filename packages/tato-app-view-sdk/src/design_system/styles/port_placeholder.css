@@ -1,4 +1,4 @@
-/* What a port's preview draws, the way Resolve, Blender and TouchDesigner draw a viewer: one flat colour behind the picture and
+/* What a port's preview draws, the way Resolve, Blender and TouchDesigner draw a viewer: one flat color behind the picture and
    behind the words of an empty preview, and the checker only behind the picture itself, where its transparent pixels show it. */
 .port-preview-surface { background: var(--studio-viewer); }
 

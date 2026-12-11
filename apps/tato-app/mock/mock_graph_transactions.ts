@@ -70,14 +70,14 @@ function jsonObjectTheActionCarries(value: { [key: string]: unknown }, where: st
 
 /** The studio fields of a `studio` object an action gives, as the runtime keeps them: every key it does not know under `metadata`. */
 function studioFieldsOfTheAction(studio: Record<string, JsonValue>, node: string): StreamGraphNodeStudioFields {
-  const { contract: _contract, position, group, comment, colour, collapsed, metadata, ...unknownKeys } = studio;
+  const { contract: _contract, position, group, comment, color, collapsed, metadata, ...unknownKeys } = studio;
   if (position !== undefined && !isACanvasPair(position)) throw new MockGraphEditNotApplicable(`node ${node}'s studio.position is not [x, y]`);
   if (metadata !== undefined && (metadata === null || typeof metadata !== "object" || Array.isArray(metadata))) throw new MockGraphEditNotApplicable(`node ${node}'s studio.metadata is not an object`);
   return {
     position: position ?? null,
     group: typeof group === "string" ? group : null,
     comment: typeof comment === "string" ? comment : null,
-    colour: typeof colour === "string" ? colour : null,
+    color: typeof color === "string" ? color : null,
     collapsed: typeof collapsed === "boolean" ? collapsed : null,
     metadata: { ...(metadata ?? {}), ...unknownKeys },
   };
@@ -306,17 +306,17 @@ export function graphActionApplyingTheHistoryOperation(historyOperation: JsonVal
     case "set_group_fields": {
       const group = historyOperation["group"];
       if (typeof group !== "string" || !isAJsonObject(to)) return null;
-      const { title, description, colour } = to;
-      return { operation, stream, group, ...(typeof title === "string" ? { title } : {}), ...(typeof description === "string" ? { description } : description === null ? { description: "" } : {}), ...(typeof colour === "string" ? { colour } : {}) };
+      const { title, description, color } = to;
+      return { operation, stream, group, ...(typeof title === "string" ? { title } : {}), ...(typeof description === "string" ? { description } : description === null ? { description: "" } : {}), ...(typeof color === "string" ? { color } : {}) };
     }
     case "add_group":
     case "remove_group": {
       const group = historyOperation["group"];
       if (!isAJsonObject(group) || typeof group["id"] !== "string" || typeof group["title"] !== "string") return null;
       if (operation === "remove_group") return { operation, stream, group: group["id"] };
-      const { title, description, colour, nodes } = group;
+      const { title, description, color, nodes } = group;
       const memberIds = Array.isArray(nodes) ? nodes.flatMap((member) => (typeof member === "string" ? [member] : [])) : [];
-      return { operation, stream, title, nodes: memberIds, ...(typeof description === "string" ? { description } : description === null ? { description: "" } : {}), ...(typeof colour === "string" ? { colour } : {}) };
+      return { operation, stream, title, nodes: memberIds, ...(typeof description === "string" ? { description } : description === null ? { description: "" } : {}), ...(typeof color === "string" ? { color } : {}) };
     }
     case "set_note_fields": {
       const note = historyOperation["note"];
@@ -628,7 +628,7 @@ export function applyMockGraphTransaction(
         const groups = (graph.groups ??= []);
         mockGroupsAndNotesMade += 1;
         const group = idTheReplayedOperationKept("group") ?? mockUuidOf(`group\n${target.stream_id}\n${mockGroupsAndNotesMade}\n${operation.title}`);
-        const added: StreamGraphGroup = { id: group, title: operation.title, ...(operation.description === undefined || operation.description === null ? {} : { description: operation.description }), ...(operation.colour === undefined || operation.colour === null ? {} : { colour: operation.colour }) };
+        const added: StreamGraphGroup = { id: group, title: operation.title, ...(operation.description === undefined || operation.description === null ? {} : { description: operation.description }), ...(operation.color === undefined || operation.color === null ? {} : { color: operation.color }) };
         groups.push(added);
         for (const member of members) member.studio = { ...(member.studio ?? NODE_STUDIO_FIELDS_NONE_SET), group };
         const memberIds = members.map(nodeIdOf);
@@ -639,11 +639,11 @@ export function applyMockGraphTransaction(
       case "set_group_fields": {
         const group = graph.groups?.find((candidate) => candidate.id === operation.group);
         if (group === undefined) throw new MockGraphEditNotApplicable(`no group ${operation.group} in the stream's graph`);
-        const from = { title: group.title, description: group.description ?? null, colour: group.colour ?? null };
+        const from = { title: group.title, description: group.description ?? null, color: group.color ?? null };
         group.title = operation.title ?? group.title;
         group.description = operation.description ?? group.description;
-        group.colour = operation.colour ?? group.colour;
-        const to = { title: group.title, description: group.description ?? null, colour: group.colour ?? null };
+        group.color = operation.color ?? group.color;
+        const to = { title: group.title, description: group.description ?? null, color: group.color ?? null };
         recordInHistory({ operation: "set_group_fields", group: group.id, from, to }, { operation: "set_group_fields", group: group.id, from: to, to: from });
         break;
       }

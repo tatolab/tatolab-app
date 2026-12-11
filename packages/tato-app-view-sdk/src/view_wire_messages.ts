@@ -10,7 +10,7 @@ import type {
   AssetPreviewPicture,
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
-  ListColourSpacesToolResult,
+  ListColorSpacesToolResult,
   GraphEditMode,
   JsonValue,
   ListedStreamsReading,
@@ -56,7 +56,7 @@ export type PortViewerEvent =
       height: number;
       /** The runtime's wire name of the frame's pixel format (`bgra32`, `rgba32`, `nv12`, …). */
       format_wire_name: string;
-      /** What the runtime states of the picture's colour, and how the window shows it. */
+      /** What the runtime states of the picture's color, and how the window shows it. */
       picture: PortViewerPictureDescription;
       bytes_per_row: number;
       pixels: Uint8Array;
@@ -178,7 +178,7 @@ export type ViewAsk =
   | { kind: "list_audio_capture_devices" }
   /** The machine's cameras, through the runtime's `list_video_capture_devices`. */
   | { kind: "list_video_capture_devices" }
-  /** The color spaces, displays, views and looks of the OpenColorIO setup the project takes its color from, through the runtime's `list_colour_spaces`. */
+  /** The color spaces, displays, views and looks of the OpenColorIO setup the project takes its color from, through the runtime's `list_color_spaces`. */
   | { kind: "list_color_spaces_in_the_project"; project_folder: string }
   /** File the node type `node_type` under `group`, a `/`-separated path, in the project through the runtime's `set_node_type_group`, by the person editing; `null` puts it back where an import or its author files it. */
   | { kind: "set_node_type_group_in_the_project"; project_folder: string; node_type: string; group: string | null }
@@ -258,8 +258,8 @@ export type ViewAskAnswer =
   | { kind: "audio_capture_devices_listed"; listing: ListAudioCaptureDevicesToolResult }
   /** What the runtime's `list_video_capture_devices` answered, the contract's own answer. */
   | { kind: "video_capture_devices_listed"; listing: ListVideoCaptureDevicesToolResult }
-  /** What the runtime's `list_colour_spaces` answered, the contract's own answer. */
-  | { kind: "color_spaces_listed"; listing: ListColourSpacesToolResult }
+  /** What the runtime's `list_color_spaces` answered, the contract's own answer. */
+  | { kind: "color_spaces_listed"; listing: ListColorSpacesToolResult }
   /** The person closed the open dialog choosing no file. */
   | { kind: "nothing_chosen" }
   /** The asset the person chose in the asset picker, by its UUID. */

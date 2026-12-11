@@ -11,7 +11,7 @@ export const PROJECT_COVER_NUMBERS = [1, 2, 3, 4, 5, 6] as const;
 /** Which of the plain covers a project's card wears. */
 export type ProjectCoverNumber = (typeof PROJECT_COVER_NUMBERS)[number];
 
-/** Each plain cover's colour and the colour of what is drawn on it, an initial or a name. */
+/** Each plain cover's color and the color of what is drawn on it, an initial or a name. */
 export const PROJECT_COVER_CLASS_NAMES: Record<ProjectCoverNumber, string> = {
   1: "bg-project-cover-1-ground text-project-cover-1-mark",
   2: "bg-project-cover-2-ground text-project-cover-2-mark",
@@ -33,7 +33,7 @@ const PROJECT_COVER_SIZE_CLASS_NAMES: Record<ProjectCoverSize, string> = {
 const PROJECT_CARD_COVER_LIFT_CLASS_NAMES =
   "transition-[transform,box-shadow,border-color] duration-150 ease-(--ease) group-hover/project:-translate-y-0.5 group-hover/project:border-line-strong group-hover/project:shadow-(--shadow-pop) group-has-[[data-popup-open]]/project:-translate-y-0.5 group-has-[[data-popup-open]]/project:shadow-(--shadow-pop) group-focus-visible/open:-translate-y-0.5 group-focus-visible/open:border-line-strong group-focus-visible/open:shadow-(--shadow-pop)";
 
-/** The tile a plain cover draws its initial on, in the colour picked from the project's name, as the Project details panel draws it too. */
+/** The tile a plain cover draws its initial on, in the color picked from the project's name, as the Project details panel draws it too. */
 export function ProjectCoverInitialTile({ coverNumber, coverInitial }: { coverNumber: ProjectCoverNumber; coverInitial: string }) {
   return (
     <span aria-hidden className={cn("flex size-14 items-center justify-center rounded-2xl text-[22px] font-bold select-none", PROJECT_COVER_CLASS_NAMES[coverNumber])}>
@@ -44,7 +44,7 @@ export function ProjectCoverInitialTile({ coverNumber, coverInitial }: { coverNu
 
 /**
  * A project's cover: the image chosen for it, or its plain cover, which on a card is the initial's tile on the well and in a list row the initial on
- * its colour.
+ * its color.
  */
 function ProjectCover({ coverNumber, coverInitial, coverImageUrl, size }: { coverNumber: ProjectCoverNumber; coverInitial: string; coverImageUrl: string | null; size: ProjectCoverSize }) {
   const isAPlainThumbnail = coverImageUrl === null && size === "thumbnail";

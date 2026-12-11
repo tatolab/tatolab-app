@@ -19,14 +19,14 @@ import type {
   GraphNodeOnTheWire,
   GraphNodePortOnTheWire,
   InputValueComesFromOnTheWire,
-  LabelledNodeGroup,
+  LabeledNodeGroup,
   LinkCandidateEnd,
   LinkCandidatesCheckResult,
   LinkCheckResult,
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
-  ListColourSpacesToolResult,
-  ColourSpaceInAnOcio,
+  ListColorSpacesToolResult,
+  ColorSpaceInAnOcio,
   DisplayInAnOcio,
   LookInAnOcio,
   ListNodeTypesToolResult,
@@ -122,7 +122,7 @@ export type ImageStreamFrameRate = { numerator: number; denominator: number };
 export type ImageStreamContentLightLevel = { max_content_light_level: number; max_frame_average_light_level: number };
 
 /** The mastering display an HDR stream was graded on (SMPTE ST 2086): luminance in steps of 0.0001 cd/m². */
-export type ImageStreamMasteringDisplayColourVolume = { max_display_mastering_luminance: number; min_display_mastering_luminance: number };
+export type ImageStreamMasteringDisplayColorVolume = { max_display_mastering_luminance: number; min_display_mastering_luminance: number };
 
 /**
  * An output port's stream facts as the runtime renders them under `stream_facts`, read by the pin type they name under `type`:
@@ -135,7 +135,7 @@ export type PortStreamFacts =
       type: "texture";
       frame_rate: ImageStreamFrameRate | null;
       content_light_level: ImageStreamContentLightLevel | null;
-      mastering_display_colour_volume: ImageStreamMasteringDisplayColourVolume | null;
+      mastering_display_colour_volume: ImageStreamMasteringDisplayColorVolume | null;
     }
   | {
       facts_of: "encoded_units";
@@ -157,7 +157,7 @@ export type {
   GraphNodePortOnTheWire as StreamGraphPort,
   GraphLinkOnTheWire as StreamGraphLink,
   PinLinkWarningOnTheWire as StreamGraphLinkWarning,
-  LabelledNodeGroup as StreamGraphGroup,
+  LabeledNodeGroup as StreamGraphGroup,
   GraphFragmentOnTheWire as StreamGraphFragment,
   GraphInterfacePortOnTheWire as StreamGraphInterfacePort,
   GraphNodeKindOnTheWire as StreamGraphNodeKind,
@@ -241,13 +241,13 @@ export function streamFactsOfThePort(port: { readonly stream_facts?: unknown }):
   if (factsOf.facts_of === "pictures") {
     const frameRate = jsonObjectOrNull(streamFacts["frame_rate"]);
     const lightLevel = jsonObjectOrNull(streamFacts["content_light_level"]);
-    const colourVolume = jsonObjectOrNull(streamFacts["mastering_display_colour_volume"]);
+    const colorVolume = jsonObjectOrNull(streamFacts["mastering_display_colour_volume"]);
     const numerator = wholeNumberOrNull(frameRate?.["numerator"]);
     const denominator = wholeNumberOrNull(frameRate?.["denominator"]);
     const maxContentLightLevel = wholeNumberOrNull(lightLevel?.["max_content_light_level"]);
     const maxFrameAverageLightLevel = wholeNumberOrNull(lightLevel?.["max_frame_average_light_level"]);
-    const maxLuminance = wholeNumberOrNull(colourVolume?.["max_display_mastering_luminance"]);
-    const minLuminance = wholeNumberOrNull(colourVolume?.["min_display_mastering_luminance"]);
+    const maxLuminance = wholeNumberOrNull(colorVolume?.["max_display_mastering_luminance"]);
+    const minLuminance = wholeNumberOrNull(colorVolume?.["min_display_mastering_luminance"]);
     return {
       ...factsOf,
       frame_rate: numerator === null || denominator === null || numerator === 0 || denominator === 0 ? null : { numerator, denominator },
@@ -286,16 +286,16 @@ export type StudioCanvasPair = [number, number];
 /** A node's fixed `studio` fields, each `null` while the graph document holds none, and `metadata` what a client keeps beside them; written back whole, an unset field stays unset. */
 export type StreamGraphNodeStudioFields = {
   position: StudioCanvasPair | null;
-  /** The labelled group it belongs to, by the group's UUID. */
+  /** The labeled group it belongs to, by the group's UUID. */
   group: string | null;
   comment: string | null;
-  colour: string | null;
+  color: string | null;
   collapsed: boolean | null;
   metadata: { [key: string]: JsonValue };
 };
 
 /** The `studio` fields of a node whose graph document sets none. */
-export const NODE_STUDIO_FIELDS_NONE_SET: Readonly<StreamGraphNodeStudioFields> = Object.freeze({ position: null, group: null, comment: null, colour: null, collapsed: null, metadata: Object.freeze({}) });
+export const NODE_STUDIO_FIELDS_NONE_SET: Readonly<StreamGraphNodeStudioFields> = Object.freeze({ position: null, group: null, comment: null, color: null, collapsed: null, metadata: Object.freeze({}) });
 
 /** The studio contract version this app reads; a `studio` under another version is read as a free map. */
 const STUDIO_CONTRACT_READ = 1;
@@ -324,8 +324,8 @@ function readANodeStudioFixedKey(fields: StreamGraphNodeStudioFields, key: strin
     case "comment":
       if (typeof value === "string") fields.comment = value;
       return typeof value === "string";
-    case "colour":
-      if (typeof value === "string") fields.colour = value;
+    case "color":
+      if (typeof value === "string") fields.color = value;
       return typeof value === "string";
     case "collapsed":
       if (typeof value === "boolean") fields.collapsed = value;
@@ -532,10 +532,10 @@ export type { ListVideoCaptureDevicesToolResult, VideoCaptureDeviceOnTheWire };
 /** The machine's cameras as the runtime's `list_video_capture_devices` lists them, the one an unset `device_id` opens first, or why they were not listed, in Studio's or the runtime's words. */
 export type VideoCaptureDevicesReading = { kind: "listed"; listing: ListVideoCaptureDevicesToolResult } | { kind: "not_listed"; because: string };
 
-export type { ColourSpaceInAnOcio, DisplayInAnOcio, ListColourSpacesToolResult, LookInAnOcio };
+export type { ColorSpaceInAnOcio, DisplayInAnOcio, ListColorSpacesToolResult, LookInAnOcio };
 
-/** The color spaces, displays, views and looks of the OpenColorIO setup a project takes its color from, as the runtime's `list_colour_spaces` lists them, or why they were not listed, in Studio's or the runtime's words. */
-export type ColorSpacesReading = { kind: "listed"; listing: ListColourSpacesToolResult } | { kind: "not_listed"; because: string };
+/** The color spaces, displays, views and looks of the OpenColorIO setup a project takes its color from, as the runtime's `list_color_spaces` lists them, or why they were not listed, in Studio's or the runtime's words. */
+export type ColorSpacesReading = { kind: "listed"; listing: ListColorSpacesToolResult } | { kind: "not_listed"; because: string };
 
 /** Files the person chose imported into the project, nothing chosen, or why nothing was asked of the runtime. */
 export type ProjectAssetsImporting = { kind: "imported"; assets_imported: ProjectAssetsImported } | { kind: "nothing_chosen" } | { kind: "not_imported"; because: string };
@@ -677,28 +677,28 @@ export function wordsOfTheMessageRead(reading: PortViewerMessageReading): string
   return layout === undefined ? `a ${reading.described_as} message` : WORDS_OF_A_MESSAGE_LAYOUT[layout];
 }
 
-/** The colour space a picture names, by the runtime's table of colour space names: one of its names, with how it encodes light as OCIO spells it (`scene-linear`, `log`, `sdr-video`, …); an id a newer runtime's table has and this Studio's lacks; or none. */
-export type PortViewerPictureColourSpace = { names: "a_colour_space"; name: string; encoding: string | null } | { names: "an_unknown_colour_space"; id: number } | { names: "no_colour_space" };
+/** The color space a picture names, by the runtime's table of color space names: one of its names, with how it encodes light as OCIO spells it (`scene-linear`, `log`, `sdr-video`, …); an id a newer runtime's table has and this Studio's lacks; or none. */
+export type PortViewerPictureColorSpace = { names: "a_color_space"; name: string; encoding: string | null } | { names: "an_unknown_color_space"; id: number } | { names: "no_color_space" };
 
 /**
  * How the window shows a picture: its values as they are stored, or, for a float picture in Linear Rec.709 (sRGB), through the
- * sRGB display encoding, which turns linear light into display colour with no tone mapping, so values above 1 clip. That
- * encoding is the only colour Studio applies; every other picture is shown as stored.
+ * sRGB display encoding, which turns linear light into display color with no tone mapping, so values above 1 clip. That
+ * encoding is the only color Studio applies; every other picture is shown as stored.
  */
 export type PortViewerPictureShownThrough = "stored_values" | "srgb_display_encoding";
 
-/** What the runtime states of a picture a port viewer reads, beside its pixels: the colour space it names, whether its format holds 8 bits a channel (`null` for a format the runtime's table lacks; every format of the runtime's table that is not 8-bit is float), and how the window shows it. */
+/** What the runtime states of a picture a port viewer reads, beside its pixels: the color space it names, whether its format holds 8 bits a channel (`null` for a format the runtime's table lacks; every format of the runtime's table that is not 8-bit is float), and how the window shows it. */
 export type PortViewerPictureDescription = {
-  colour_space: PortViewerPictureColourSpace;
+  color_space: PortViewerPictureColorSpace;
   holds_8_bit_channels: boolean | null;
   shown_through: PortViewerPictureShownThrough;
 };
 
-/** The colour space a picture names, in words: its name, an id this Studio does not know, or that it names none. */
-export function colourSpaceWords(colourSpace: PortViewerPictureColourSpace): string {
-  if (colourSpace.names === "a_colour_space") return colourSpace.name;
-  if (colourSpace.names === "an_unknown_colour_space") return `colour space ${colourSpace.id}, unknown to this Studio`;
-  return "no colour space named";
+/** The color space a picture names, in words: its name, an id this Studio does not know, or that it names none. */
+export function colorSpaceWords(colorSpace: PortViewerPictureColorSpace): string {
+  if (colorSpace.names === "a_color_space") return colorSpace.name;
+  if (colorSpace.names === "an_unknown_color_space") return `color space ${colorSpace.id}, unknown to this Studio`;
+  return "no color space named";
 }
 
 /** Whether a picture's format holds 8 bits a channel or float, in a word, as every format of the runtime's texture table is one or the other; `null` for a format the runtime did not state. */
@@ -707,32 +707,32 @@ export function channelDepthWords(holds8BitChannels: boolean | null): string | n
   return holds8BitChannels ? "8-bit" : "float";
 }
 
-/** What a picture is, as its wire and the port viewer write it: its colour space, then 8-bit or float, as `Linear Rec.709 (sRGB) · float`. */
-export function pictureDescriptionWords(picture: Pick<PortViewerPictureDescription, "colour_space" | "holds_8_bit_channels">): string {
+/** What a picture is, as its wire and the port viewer write it: its color space, then 8-bit or float, as `Linear Rec.709 (sRGB) · float`. */
+export function pictureDescriptionWords(picture: Pick<PortViewerPictureDescription, "color_space" | "holds_8_bit_channels">): string {
   const depthWords = channelDepthWords(picture.holds_8_bit_channels);
-  return depthWords === null ? colourSpaceWords(picture.colour_space) : `${colourSpaceWords(picture.colour_space)} · ${depthWords}`;
+  return depthWords === null ? colorSpaceWords(picture.color_space) : `${colorSpaceWords(picture.color_space)} · ${depthWords}`;
 }
 
-/** The encodings, as OCIO spells them, whose values are not display colour on an SDR display, so a picture in one that is shown as stored does not look as it will once taken to a display. */
-const ENCODINGS_THAT_ARE_NOT_DISPLAY_COLOUR: ReadonlySet<string> = new Set(["scene-linear", "display-linear", "log", "hdr-video", "edr-video"]);
+/** The encodings, as OCIO spells them, whose values are not display color on an SDR display, so a picture in one that is shown as stored does not look as it will once taken to a display. */
+const ENCODINGS_THAT_ARE_NOT_DISPLAY_COLOR: ReadonlySet<string> = new Set(["scene-linear", "display-linear", "log", "hdr-video", "edr-video"]);
 
 /**
  * How the window shows a picture, as the port viewer says it, and what that means: through the sRGB display encoding, or as
- * stored where the colour space it names is not display colour, such as ACEScg, a camera's log or Rec.2100-PQ; `null` for a
- * picture shown as stored that is display colour already, or that names no colour space to tell.
+ * stored where the color space it names is not display color, such as ACEScg, a camera's log or Rec.2100-PQ; `null` for a
+ * picture shown as stored that is display color already, or that names no color space to tell.
  */
-export function pictureShownThroughWords(picture: Pick<PortViewerPictureDescription, "colour_space" | "shown_through">): { words: string; meaning: string } | null {
+export function pictureShownThroughWords(picture: Pick<PortViewerPictureDescription, "color_space" | "shown_through">): { words: string; meaning: string } | null {
   if (picture.shown_through === "srgb_display_encoding") {
     return {
       words: "Shown through the sRGB display encoding",
-      meaning: "Studio turns this picture's linear light into display colour with the sRGB encoding, not tone mapped: values above 1 clip. Link an Output transform to see it through a view.",
+      meaning: "Studio turns this picture's linear light into display color with the sRGB encoding, not tone mapped: values above 1 clip. Link an Output transform to see it through a view.",
     };
   }
-  const { colour_space: colourSpace } = picture;
-  if (colourSpace.names !== "a_colour_space" || colourSpace.encoding === null || !ENCODINGS_THAT_ARE_NOT_DISPLAY_COLOUR.has(colourSpace.encoding)) return null;
+  const { color_space: colorSpace } = picture;
+  if (colorSpace.names !== "a_color_space" || colorSpace.encoding === null || !ENCODINGS_THAT_ARE_NOT_DISPLAY_COLOR.has(colorSpace.encoding)) return null;
   return {
-    words: "Shown as stored, not as display colour",
-    meaning: `Studio shows this picture's ${colourSpace.encoding} values as they are stored, so it does not look as it will on a display. Link an Output transform to see it through a view.`,
+    words: "Shown as stored, not as display color",
+    meaning: `Studio shows this picture's ${colorSpace.encoding} values as they are stored, so it does not look as it will on a display. Link an Output transform to see it through a view.`,
   };
 }
 
@@ -748,7 +748,7 @@ export type StudioSelection =
   /** One row of what a node of a stream's own level holds, by the node's name and the row's `/`-separated path, such as a prim of a Scene at `/World/Chair`. */
   | { kind: "node_contents_row"; stream: string; node: string; path: string };
 
-/** A stream a tab is open on: its id, and the project and words its tab is labelled with. */
+/** A stream a tab is open on: its id, and the project and words its tab is labeled with. */
 export type StreamTabAddress = { stream: string; project_name: string; display_name: string };
 
 /** The streams the runtime lists; why none are listed while the runtime is not running; or why listing them failed while it runs, in the failure's own words. */

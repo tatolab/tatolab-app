@@ -1,4 +1,4 @@
-/* The window's design language: the studio is dark only, so one value for every colour, the type ladder, radii and
+/* The window's design language: the studio is dark only, so one value for every color, the type ladder, radii and
    the window's structural sizes. */
 
 @theme inline {
@@ -154,7 +154,7 @@
   --studio-area: #1d1d20;
   --studio-area-outline: #2c2c31;
   --studio-area-header: #202023;
-  /* An area header's bar, darker than the area, so the area's name tab, in the area's own colour, reads as the view's. */
+  /* An area header's bar, darker than the area, so the area's name tab, in the area's own color, reads as the view's. */
   --studio-area-header-bar: #131315;
   --studio-area-header-line: #111113;
   /* What a viewer draws behind its picture and in place of one: flat, and darker than an area, as a monitor is. */
@@ -258,7 +258,7 @@
   --danger-soft: rgba(242, 85, 77, 0.1);
   --danger-solid: #d93a33;
   --danger-solid-hover: #c62f28;
-  /* The axes of space, as a 3D tool colours a value's X, Y and Z: red, green and blue, each light enough to read on a field's well. */
+  /* The axes of space, as a 3D tool colors a value's X, Y and Z: red, green and blue, each light enough to read on a field's well. */
   --axis-x: #ff6b62;
   --axis-y: #6fd38a;
   --axis-z: #6f9bff;

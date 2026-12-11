@@ -5,9 +5,9 @@ import {
   layoutWithAreaShowing,
   layoutWithAreaShowingNode,
   layoutWithAreaSplit,
-  layoutWithAreaSwappedWithItsNeighbour,
+  layoutWithAreaSwappedWithItsNeighbor,
   layoutWithSplitSizes,
-  neighbourOfTheArea,
+  neighborOfTheArea,
   studioAreaLayoutFromSaved,
   studioAreaLayoutNodeId,
   type StudioAreaLayoutNode,
@@ -143,10 +143,10 @@ describe("arranging an area", () => {
   });
 
   it("swaps an area with the part after it, or before it when it is last, each place keeping its size", () => {
-    expect(neighbourOfTheArea(editStudioLayout(), "viewer")).toEqual({ direction: "column", lies: "after" });
-    expect(neighbourOfTheArea(editStudioLayout(), "properties")).toEqual({ direction: "column", lies: "before" });
-    expect(neighbourOfTheArea(ONLY_THE_VIEWER, "only")).toBeNull();
-    const swapped = layoutWithAreaSwappedWithItsNeighbour(editStudioLayout(), "outliner");
+    expect(neighborOfTheArea(editStudioLayout(), "viewer")).toEqual({ direction: "column", lies: "after" });
+    expect(neighborOfTheArea(editStudioLayout(), "properties")).toEqual({ direction: "column", lies: "before" });
+    expect(neighborOfTheArea(ONLY_THE_VIEWER, "only")).toBeNull();
+    const swapped = layoutWithAreaSwappedWithItsNeighbor(editStudioLayout(), "outliner");
     expect(swapped.kind === "split" && swapped.parts.map(({ size_percent, part }) => [studioAreaLayoutNodeId(part), size_percent])).toEqual([
       ["stream-graph", 18],
       ["outliner", 60],

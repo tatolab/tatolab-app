@@ -5,7 +5,7 @@ import { expect } from "vitest";
 import type { ListedNodeUiElement } from "@tatolab/tato-app-view-sdk/node_ui_host";
 import type {
   AudioCaptureDevicesReading,
-  ListColourSpacesToolResult,
+  ListColorSpacesToolResult,
   ProjectActionRefusal,
   StudioViewListed,
   VideoCaptureDevicesReading,
@@ -34,12 +34,12 @@ import type { InputWiring } from "@tatolab/tato-app-view-sdk/pin_model/input_wir
 import { LiveInputValuesEndingWithViews } from "./live_input_values_ending_with_views";
 import { TatolabViewBridge, type TatolabViewAreaServices } from "./tatolab_view_bridge";
 
-/** What the runtime's `list_colour_spaces` answers for OCIO's ACES studio setup, cut to one name of each kind. */
-export const STUDIO_OCIO_LISTING: ListColourSpacesToolResult = {
+/** What the runtime's `list_color_spaces` answers for OCIO's ACES studio setup, cut to one name of each kind. */
+export const STUDIO_OCIO_LISTING: ListColorSpacesToolResult = {
   ocio: "ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6",
   default_display: "sRGB - Display",
   default_view: "ACES 2.0 - SDR 100 nits (Rec.709)",
-  colour_spaces: [{ name: "ACEScg", category: "ACES", encoding: "scene-linear", aliases: ["acescg"] }],
+  color_spaces: [{ name: "ACEScg", category: "ACES", encoding: "scene-linear", aliases: ["acescg"] }],
   displays: [{ name: "sRGB - Display", views: ["ACES 2.0 - SDR 100 nits (Rec.709)"] }],
   looks: [],
 };
@@ -215,7 +215,7 @@ export function recordingHostServices() {
     },
     importAssetsIntoTheProject: async (projectFolder, media) => {
       assetImportsAsked.push({ projectFolder, media });
-      if (projectFolder === "/cancelled") return { kind: "nothing_chosen" };
+      if (projectFolder === "/canceled") return { kind: "nothing_chosen" };
       return {
         kind: "imported",
         assets_imported: { imported: [{ asset: "a-uuid", path: "media/intro.mp4" }], refused: [{ file_name: "main.graph.json", because: "import_asset failed: `data/main.graph.json` is not an asset path: it names a stream's graph document, which only the stream verbs write" }] },

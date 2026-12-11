@@ -117,7 +117,7 @@ export interface BoxOnScreen {
 
 /**
  * The point of a view `width` by `height` pixels under the pointer at `clientX`, `clientY`, the view fitted whole into `box`
- * and centred in it, as the picture is drawn, past its edges for a pointer outside it; `null` for a box with no room.
+ * and centered in it, as the picture is drawn, past its edges for a pointer outside it; `null` for a box with no room.
  */
 export function pointUnderThePointer(box: BoxOnScreen, width: number, height: number, clientX: number, clientY: number): PointInTheView | null {
   const fit = Math.min(box.width / width, box.height / height);

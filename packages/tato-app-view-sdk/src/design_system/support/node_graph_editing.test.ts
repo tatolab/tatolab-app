@@ -23,9 +23,9 @@ test("a_card_dropped_over_a_links_midpoint_lands_on_that_link_and_the_nearest_of
     linkUnderACard(card, [
       { link_id: "outside", midpoint: { x: 300, y: 50 } },
       { link_id: "corner", midpoint: { x: 5, y: 5 } },
-      { link_id: "centre", midpoint: { x: 98, y: 52 } },
+      { link_id: "center", midpoint: { x: 98, y: 52 } },
     ]),
-  ).toBe("centre");
+  ).toBe("center");
   expect(linkUnderACard(card, [{ link_id: "outside", midpoint: { x: 300, y: 50 } }])).toBeNull();
 });
 
@@ -42,7 +42,7 @@ test("something_placed_from_a_tool_lands_under_the_lowest_card_level_with_the_le
   expect(placeClearBelowTheCards([], { x: 7, y: 9 })).toEqual({ x: 7, y: 9 });
 });
 
-test("a_dragged_card_joins_the_frame_its_centre_lands_in_leaves_its_own_when_let_go_outside_and_keeps_a_frame_dragged_whole", () => {
+test("a_dragged_card_joins_the_frame_its_center_lands_in_leaves_its_own_when_let_go_outside_and_keeps_a_frame_dragged_whole", () => {
   const card = (x: number, y: number) => ({ position: { x, y }, width: 100, height: 60 });
   const inputs = { frame_id: "inputs", rectangle: { x: 0, y: 0, width: 400, height: 300 } };
   const outputs = { frame_id: "outputs", rectangle: { x: 600, y: 0, width: 400, height: 300 } };

@@ -97,10 +97,10 @@ test("a_viewer_whose_open_viewer_answers_a_pin_type_that_is_none_is_not_opened_a
 });
 
 test("a_viewer_whose_open_viewer_answers_a_pin_type_a_later_runtime_adds_opens_with_that_type_as_it_was_answered", async () => {
-  const answeredWithALaterPinType = JSON.parse(JSON.stringify({ ...OPEN_VIEWER_RESULT_ON_LINUX, pin_type: { type: "colour_wheel" } }));
+  const answeredWithALaterPinType = JSON.parse(JSON.stringify({ ...OPEN_VIEWER_RESULT_ON_LINUX, pin_type: { type: "color_wheel" } }));
   const { connection } = await connectionOver(fakeRuntimeOfConnections({ open_viewer: () => Effect.succeed(answeredWithALaterPinType) }).layer);
 
-  expect(answerOf(await settled(connection.openViewer(A_TARGET))).pin_type).toEqual({ type: "colour_wheel" });
+  expect(answerOf(await settled(connection.openViewer(A_TARGET))).pin_type).toEqual({ type: "color_wheel" });
 });
 
 test("a_viewer_of_a_float_output_opens_with_the_pin_type_a_real_open_viewer_answered", async () => {

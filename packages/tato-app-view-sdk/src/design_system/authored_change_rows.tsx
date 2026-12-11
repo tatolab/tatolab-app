@@ -26,7 +26,7 @@ export interface AuthoredChange {
   choice_words: string;
 }
 
-/** The round initial for a change's author, in their kind's colour. */
+/** The round initial for a change's author, in their kind's color. */
 export function ChangeAuthorAvatar({ authorKind, authorName }: { authorKind: ChangeAuthorKind; authorName: string }) {
   return (
     <span

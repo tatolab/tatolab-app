@@ -16,7 +16,7 @@ test("the import map resolves every supplied module by its name to its file unde
     "@tatolab/tato-app-view-sdk": "/studio_sdk/index.js",
     "@tatolab/tato-app-view-sdk/node_ui": "/studio_sdk/node_ui.js",
     "@tatolab/tato-app-view-sdk/node_ui/input_control.css": "/studio_sdk/input_control.css",
-    "@tatolab/tato-app-view-sdk/design_system/colour_picker_dialog": "/studio_sdk/design_system/colour_picker_dialog.js",
+    "@tatolab/tato-app-view-sdk/design_system/color_picker_dialog": "/studio_sdk/design_system/color_picker_dialog.js",
     "@tatolab/tato-app-view-sdk/design_system/styles/design_system.css": "/studio_sdk/design_system/styles/design_system.css",
     react: "/studio_sdk/react.js",
     "react/jsx-runtime": "/studio_sdk/react/jsx-runtime.js",

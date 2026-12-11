@@ -15,7 +15,7 @@ export function pictureOutputOfTheLink(graph: Pick<StreamGraph, "nodes" | "links
 }
 
 /**
- * What a picture wire says of the pictures it carries while the pointer rests on it: the colour space the latest one names and
+ * What a picture wire says of the pictures it carries while the pointer rests on it: the color space the latest one names and
  * whether it is 8-bit or float, as the runtime states them, read from the output the wire starts at only while it is drawn.
  * It says nothing until a picture arrives, so a wire whose node sends none stays as it was.
  */

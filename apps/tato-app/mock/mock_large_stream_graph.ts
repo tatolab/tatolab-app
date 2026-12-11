@@ -47,7 +47,7 @@ export function largeMockStreamGraph(): MockStreamGraph {
       position: [Math.floor(index / LARGE_GRAPH_ROWS) * LARGE_GRAPH_COLUMN_STEP, (index % LARGE_GRAPH_ROWS) * LARGE_GRAPH_ROW_STEP],
       group: null,
       comment: null,
-      colour: null,
+      color: null,
       collapsed: null,
       metadata: {},
     },

@@ -12,7 +12,7 @@ const STATUS_CHIP_TONE_CLASSES: Record<StatusChipTone, string> = {
   neutral: "bg-status-neutral-ground text-status-neutral-text",
 };
 
-/** A short word naming a record's status, as `applied` or `live`, on a small ground of its tone; the word carries the status, the colour only repeats it. */
+/** A short word naming a record's status, as `applied` or `live`, on a small ground of its tone; the word carries the status, the color only repeats it. */
 export function StatusChip({ tone, children, ...controlDataAttributes }: { tone: StatusChipTone; children: ReactNode } & ControlDataAttributes) {
   return (
     <span className={cn("inline-block rounded-[3px] px-1.5 py-px text-2xs leading-4 whitespace-nowrap", STATUS_CHIP_TONE_CLASSES[tone])} data-status-chip-tone={tone} {...controlDataAttributes}>

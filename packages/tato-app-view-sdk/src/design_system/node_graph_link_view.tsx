@@ -20,7 +20,7 @@ const LIVE_WORDS_ABOVE_THE_MIDDLE_PX = 6;
 const LIVE_WORDS_Z_INDEX = 1001;
 
 /**
- * A link's live words centred above `middle`, in the canvas's layer of link labels, over the cards, and drawn at the same size on
+ * A link's live words centered above `middle`, in the canvas's layer of link labels, over the cards, and drawn at the same size on
  * screen whatever the canvas's zoom, so they read as well zoomed out to the whole graph as zoomed in.
  */
 function NodeGraphLinkLiveWords({ middle, children }: { middle: { x: number; y: number }; children: ReactNode }) {
@@ -43,9 +43,9 @@ function NodeGraphLinkLiveWords({ middle, children }: { middle: { x: number; y: 
 }
 
 /**
- * A link on the canvas, drawn in the colour of the pin it starts from and in its look, amber while the runtime warns of
+ * A link on the canvas, drawn in the color of the pin it starts from and in its look, amber while the runtime warns of
  * it, and red with a cross at its middle when it failed, so a failed link stands out from a working one by more than its
- * colour. It runs along its route around the cards in its way, or as a curve while it has none, as when a card it joins is
+ * color. It runs along its route around the cards in its way, or as a curve while it has none, as when a card it joins is
  * dragged or a card covers one of its pins. While the pointer rests on it, it draws above its middle what the canvas's live
  * words of the link give, such as what the picture it carries is.
  */

@@ -9,7 +9,7 @@ export interface RecordTableColumn {
   isMachineWords?: boolean;
 }
 
-/** How a record's row reads: plain, or tinted with the danger colour, as for a change the runtime refused. */
+/** How a record's row reads: plain, or tinted with the danger color, as for a change the runtime refused. */
 export type RecordTableRowTone = "plain" | "danger";
 
 /** One record's row: its id, one cell per column, its tone, and what ends it, such as its ⋯ menu. */

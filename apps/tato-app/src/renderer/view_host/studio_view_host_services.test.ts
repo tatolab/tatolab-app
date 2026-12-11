@@ -142,7 +142,7 @@ test("a view reads an asset's preview picture of the window's open project, a re
 });
 
 test("a view lists the color spaces of the window's open project, a rejection in the runtime's own words, and any other folder refused with nothing asked", async () => {
-  const listing = { ocio: "ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6", default_display: "sRGB - Display", default_view: "Un-tone-mapped", colour_spaces: [], displays: [], looks: [] };
+  const listing = { ocio: "ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6", default_display: "sRGB - Display", default_view: "Un-tone-mapped", color_spaces: [], displays: [], looks: [] };
   let listingsAsked = 0;
   const listAnswering = (answer: () => Promise<typeof listing>) => () => {
     listingsAsked += 1;
@@ -150,9 +150,9 @@ test("a view lists the color spaces of the window's open project, a rejection in
   };
 
   expect(await listTheColorSpacesOfTheOpenProjectForAView("/projects/gallery-wall", () => GALLERY_WALL_OPEN, listAnswering(async () => listing))).toEqual({ kind: "listed", listing });
-  expect(await listTheColorSpacesOfTheOpenProjectForAView("/projects/gallery-wall", () => GALLERY_WALL_OPEN, listAnswering(() => Promise.reject("list_colour_spaces failed: the OCIO setup does not open")))).toEqual({
+  expect(await listTheColorSpacesOfTheOpenProjectForAView("/projects/gallery-wall", () => GALLERY_WALL_OPEN, listAnswering(() => Promise.reject("list_color_spaces failed: the OCIO setup does not open")))).toEqual({
     kind: "not_listed",
-    because: "list_colour_spaces failed: the OCIO setup does not open",
+    because: "list_color_spaces failed: the OCIO setup does not open",
   });
   expect(await listTheColorSpacesOfTheOpenProjectForAView("/projects/elsewhere", () => GALLERY_WALL_OPEN, listAnswering(async () => listing))).toEqual({
     kind: "not_listed",

@@ -16,7 +16,7 @@ const MODULE_COVER_SIZE_CLASS_NAMES: Record<ModuleCoverSize, string> = {
   thumbnail: "h-11 w-20 shrink-0 gap-1 rounded-md border border-line p-1.5 text-2xs leading-3 bg-[size:10px_10px]",
 };
 
-/** A module's cover while it has no picture: its name set large over fine linework, with a rule drawn under it, in the colours of the plain cover `coverNumber`. */
+/** A module's cover while it has no picture: its name set large over fine linework, with a rule drawn under it, in the colors of the plain cover `coverNumber`. */
 export function ModuleCover({ title, coverNumber, size }: { title: string; coverNumber: ProjectCoverNumber; size: ModuleCoverSize }) {
   return (
     <span
@@ -47,7 +47,7 @@ const MODULE_MARK_TONES = {
   refused: { icon: TriangleAlert, classNames: "font-medium text-danger-text" },
 } as const;
 
-/** A module's mark as a card and a list row draw it: news in the brand's colour behind an arrow, a refusal in the danger colour behind a warning sign, anything else quiet behind a check. */
+/** A module's mark as a card and a list row draw it: news in the brand's color behind an arrow, a refusal in the danger color behind a warning sign, anything else quiet behind a check. */
 export function ModuleMark({ mark }: { mark: ModuleCardMark }) {
   const { icon: MarkIcon, classNames } = MODULE_MARK_TONES[mark.tone];
   return (

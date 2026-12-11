@@ -29,7 +29,7 @@ import transactRefusalForASweepIntoAFloat from "./recordings/every-pin-kind-tran
 import pulseStageGraphResultOfMain from "./recordings/pulse-stage-graph-result-of-main.json?raw";
 import pipewireMachineListAudioCaptureDevicesResult from "./recordings/pipewire-machine-list-audio-capture-devices-result.json?raw";
 import v4l2MachineListVideoCaptureDevicesResult from "./recordings/v4l2-machine-list-video-capture-devices-result.json?raw";
-import studioSetupListColorSpacesResult from "./recordings/studio-setup-list-colour-spaces-result.json?raw";
+import studioSetupListColorSpacesResult from "./recordings/studio-setup-list-color-spaces-result.json?raw";
 import { projectActionRefusalOfTheContract } from "../src/main/project_transactions_on_the_wire";
 import { controlContractRefusalOf, describeTheContractIssues, readControlContractValue } from "../src/main/tatolab_runtime_control_operation_call";
 import { isAJsonValue } from "../src/main/json_on_the_wire";
@@ -45,7 +45,7 @@ import {
   studioFieldsOfTheNode,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { ControlContractComponentName, ControlContractComponents } from "@tatolab/runtime-client/contract";
-import type { DescribeNodeTypesToolResult, JsonValue, ListAudioCaptureDevicesToolResult, ListColourSpacesToolResult, ListNodeTypesToolResult, ListVideoCaptureDevicesToolResult, NodeTypeDescription, ProjectActionRefusal, StreamGraph, StreamGraphLink, StreamGraphLinkWarning, StreamGraphNode, StreamGraphPort, StreamGraphPortPin } from "../src/shared/tatolab_backend_contract";
+import type { DescribeNodeTypesToolResult, JsonValue, ListAudioCaptureDevicesToolResult, ListColorSpacesToolResult, ListNodeTypesToolResult, ListVideoCaptureDevicesToolResult, NodeTypeDescription, ProjectActionRefusal, StreamGraph, StreamGraphLink, StreamGraphLinkWarning, StreamGraphNode, StreamGraphPort, StreamGraphPortPin } from "../src/shared/tatolab_backend_contract";
 import type { MockGraphLink, MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_stream_fixtures";
 import { mockFamilyOfThePort } from "./mock_port_families";
 
@@ -209,11 +209,11 @@ export const MOCK_RECORDED_VIDEO_CAPTURE_DEVICES: ListVideoCaptureDevicesToolRes
   "ListVideoCaptureDevicesToolResult",
 );
 
-/** What the runtime's `list_colour_spaces` answered for a project naming no OpenColorIO setup, which takes OCIO's ACES studio setup. */
-export const MOCK_RECORDED_STUDIO_SETUP_COLOR_SPACES: ListColourSpacesToolResult = recordedResultOfTheContractType(
-  "studio-setup-list-colour-spaces-result",
+/** What the runtime's `list_color_spaces` answered for a project naming no OpenColorIO setup, which takes OCIO's ACES studio setup. */
+export const MOCK_RECORDED_STUDIO_SETUP_COLOR_SPACES: ListColorSpacesToolResult = recordedResultOfTheContractType(
+  "studio-setup-list-color-spaces-result",
   studioSetupListColorSpacesResult,
-  "ListColourSpacesToolResult",
+  "ListColorSpacesToolResult",
 );
 
 /** The runtime's refusal of a `connect` from `tally.tally`, a Bundle output, into `warmth.base`, a Float input of the sample, which no node type converts between. */
@@ -485,8 +485,8 @@ export function standInHalftoneComputeDescribed(): NodeTypeDescription {
     declared_at: { path: "nodes/halftone_compute.py", line: 127 },
     inputs: [
       valueInput("cell_size", "integer", 2, 64, "Pixels across one dot cell; bigger is a coarser screen."),
-      valueInput("dot_boost", "float", 0.01, 4.0, "How far a dot's ink is lifted above the colour it sampled.", "Ink lift"),
-      valueInput("background_level", "float", 0.0, 1.0, "The grey the paper is, from 0.0 (black) to 1.0 (white)."),
+      valueInput("dot_boost", "float", 0.01, 4.0, "How far a dot's ink is lifted above the color it sampled.", "Ink lift"),
+      valueInput("background_level", "float", 0.0, 1.0, "The gray the paper is, from 0.0 (black) to 1.0 (white)."),
       { name: "camera_frame_from_upstream", documentation: "Frames from the camera", label: "Camera", pin_type: { kind: "is", pin_type: { type: "texture" } }, flow: "stream", mode: "wire_only", takes_a_wire: true, lifetime: "kept" },
     ],
     outputs: [{ name: "halftone_frame_to_downstream", documentation: "The same frames screened into halftone dots by the kernel", label: "Halftone", pin_type: { kind: "is", pin_type: { type: "texture" } }, flow: "stream" }],

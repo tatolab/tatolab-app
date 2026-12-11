@@ -1,4 +1,4 @@
-// What the node graph canvas decides on its own while a person edits a graph: the rectangle a labelled
+// What the node graph canvas decides on its own while a person edits a graph: the rectangle a labeled
 // frame is drawn around its cards with, which frame a dropped card belongs to, and which link a dropped
 // card lands on.
 
@@ -48,12 +48,12 @@ function isInsideTheFrame(point: NodeGraphPosition, rectangle: NodeGraphFrameRec
   return point.x >= rectangle.x && point.x <= rectangle.x + rectangle.width && point.y >= rectangle.y && point.y <= rectangle.y + rectangle.height;
 }
 
-/** The frame a dragged card belongs to once let go, judged by its centre: it stays in its own frame while inside it, or while the whole frame moved with it; otherwise it joins the smallest frame it lands inside, or none. */
+/** The frame a dragged card belongs to once let go, judged by its center: it stays in its own frame while inside it, or while the whole frame moved with it; otherwise it joins the smallest frame it lands inside, or none. */
 export function frameACardIsLetGoIn(card: NodeGraphCardRectangle, cardsFrameId: string | null, framesLeftStanding: readonly NodeGraphFrameLeftStanding[]): string | null {
-  const centre = { x: card.position.x + card.width / 2, y: card.position.y + card.height / 2 };
+  const center = { x: card.position.x + card.width / 2, y: card.position.y + card.height / 2 };
   const ownFrame = cardsFrameId === null ? undefined : framesLeftStanding.find((frame) => frame.frame_id === cardsFrameId);
-  if (cardsFrameId !== null && (ownFrame === undefined || ownFrame.rectangle === null || isInsideTheFrame(centre, ownFrame.rectangle))) return cardsFrameId;
-  const framesLandedIn = framesLeftStanding.flatMap(({ frame_id, rectangle }) => (rectangle !== null && isInsideTheFrame(centre, rectangle) ? [{ frame_id, area: rectangle.width * rectangle.height }] : []));
+  if (cardsFrameId !== null && (ownFrame === undefined || ownFrame.rectangle === null || isInsideTheFrame(center, ownFrame.rectangle))) return cardsFrameId;
+  const framesLandedIn = framesLeftStanding.flatMap(({ frame_id, rectangle }) => (rectangle !== null && isInsideTheFrame(center, rectangle) ? [{ frame_id, area: rectangle.width * rectangle.height }] : []));
   return framesLandedIn.reduce<{ frame_id: string; area: number } | null>((smallest, candidate) => (smallest === null || candidate.area < smallest.area ? candidate : smallest), null)?.frame_id ?? null;
 }
 
@@ -63,14 +63,14 @@ export interface NodeGraphLinkMidpoint {
   midpoint: NodeGraphPosition;
 }
 
-/** The link whose midpoint lies inside `card`, the nearest to the card's centre when several do; `null` when none does. */
+/** The link whose midpoint lies inside `card`, the nearest to the card's center when several do; `null` when none does. */
 export function linkUnderACard(card: NodeGraphCardRectangle, linkMidpoints: readonly NodeGraphLinkMidpoint[]): string | null {
-  const centre = { x: card.position.x + card.width / 2, y: card.position.y + card.height / 2 };
+  const center = { x: card.position.x + card.width / 2, y: card.position.y + card.height / 2 };
   const linksInside = linkMidpoints.filter(
     ({ midpoint }) => midpoint.x >= card.position.x && midpoint.x <= card.position.x + card.width && midpoint.y >= card.position.y && midpoint.y <= card.position.y + card.height,
   );
-  const distanceToTheCentre = ({ midpoint }: NodeGraphLinkMidpoint) => Math.hypot(midpoint.x - centre.x, midpoint.y - centre.y);
-  return linksInside.reduce<NodeGraphLinkMidpoint | null>((nearest, candidate) => (nearest === null || distanceToTheCentre(candidate) < distanceToTheCentre(nearest) ? candidate : nearest), null)?.link_id ?? null;
+  const distanceToTheCenter = ({ midpoint }: NodeGraphLinkMidpoint) => Math.hypot(midpoint.x - center.x, midpoint.y - center.y);
+  return linksInside.reduce<NodeGraphLinkMidpoint | null>((nearest, candidate) => (nearest === null || distanceToTheCenter(candidate) < distanceToTheCenter(nearest) ? candidate : nearest), null)?.link_id ?? null;
 }
 
 /** How far below the lowest card something placed clear of the graph lands. */

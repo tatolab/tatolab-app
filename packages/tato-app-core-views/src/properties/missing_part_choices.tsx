@@ -25,14 +25,14 @@ export function MissingPartChoices({
   isPicking,
   onUsed,
   onPickAskedFor,
-  onPickCancelled,
+  onPickCanceled,
 }: {
   missing: MissingObjectOfAModel;
   /** Whether a pick in the Scene view is awaited for this Model. */
   isPicking: boolean;
   onUsed: (path: string) => void;
   onPickAskedFor: () => void;
-  onPickCancelled: () => void;
+  onPickCanceled: () => void;
 }) {
   return (
     <div className="flex flex-col gap-2 border-b px-3 py-2.5" data-properties-missing-part={missing.model.name}>
@@ -49,7 +49,7 @@ export function MissingPartChoices({
           </button>
         ))}
         {isPicking ? (
-          <button type="button" className={CHOICE_CLASS_NAMES} onClick={onPickCancelled} data-properties-pick-in-the-scene-view="picking">
+          <button type="button" className={CHOICE_CLASS_NAMES} onClick={onPickCanceled} data-properties-pick-in-the-scene-view="picking">
             <Crosshair className="size-3.5" strokeWidth={1.75} aria-hidden />
             Picking in the Scene view… Cancel
           </button>

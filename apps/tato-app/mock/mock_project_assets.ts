@@ -146,7 +146,7 @@ export function mockProjectAssetListing(projectDirectory: string, streamsFolder:
   };
 }
 
-/** A stand-in preview picture drawn for each media asset from its content digest: a two-colour sky, a horizon and a lit window, as an SVG `data:` URL. */
+/** A stand-in preview picture drawn for each media asset from its content digest: a two-color sky, a horizon and a lit window, as an SVG `data:` URL. */
 function mockPreviewPictureDrawnFor(contentSha256: string, pixelWidth: number, pixelHeight: number): string {
   const hueFromTheDigest = Number.parseInt(contentSha256.slice(0, 2), 16) * (360 / 256);
   const skyHue = Math.round(hueFromTheDigest);

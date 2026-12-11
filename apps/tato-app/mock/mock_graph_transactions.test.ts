@@ -145,7 +145,7 @@ test("a node of a type the recording does not describe, removed and added back b
 test("a node's studio fields are replaced whole, unknown keys kept under metadata, and a wrong-shaped position is a defect", () => {
   const graph = aCanvasAlone();
   const moved = apply(graph, [{ operation: "set_studio_fields", stream: STREAM_ASSET, node: CANVAS, studio: { position: [40, 80], pinned: true } }]);
-  expect(graph.nodes[0]?.studio).toEqual({ position: [40, 80], group: null, comment: null, colour: null, collapsed: null, metadata: { pinned: true } });
+  expect(graph.nodes[0]?.studio).toEqual({ position: [40, 80], group: null, comment: null, color: null, collapsed: null, metadata: { pinned: true } });
   expect(moved.inverse_operations).toEqual([{ stream: STREAM_ASSET, operation: "set_studio_fields", node: CANVAS, from: { contract: 1, position: [40, 80], metadata: { pinned: true } }, to: { contract: 1 } }]);
   expect(moved.inverse_operations.map(graphActionApplyingTheHistoryOperation)).toEqual([{ operation: "set_studio_fields", stream: STREAM_ASSET, node: CANVAS, studio: { contract: 1 } }]);
   expect(() => apply(graph, [{ operation: "set_studio_fields", stream: STREAM_ASSET, node: CANVAS, studio: { position: [1] } }])).toThrow(MockGraphEditNotApplicable);
@@ -157,13 +157,13 @@ test("a group frames its nodes until it is removed, and a note is added, changed
   const group = grouped.transaction.added_groups[0]?.group ?? "";
   expect(graph.groups).toEqual([{ id: group, title: "Frame" }]);
   expect(graph.nodes[0]?.studio?.group).toBe(group);
-  const described = apply(graph, [{ operation: "set_group_fields", stream: STREAM_ASSET, group, description: "The source", colour: "#3fcf8e" }]);
-  expect(graph.groups).toEqual([{ id: group, title: "Frame", description: "The source", colour: "#3fcf8e" }]);
+  const described = apply(graph, [{ operation: "set_group_fields", stream: STREAM_ASSET, group, description: "The source", color: "#3fcf8e" }]);
+  expect(graph.groups).toEqual([{ id: group, title: "Frame", description: "The source", color: "#3fcf8e" }]);
   expect(described.inverse_operations.map(graphActionApplyingTheHistoryOperation)).toEqual([{ operation: "set_group_fields", stream: STREAM_ASSET, group, title: "Frame", description: "" }]);
   const ungrouped = apply(graph, [{ operation: "remove_group", stream: STREAM_ASSET, group }]);
   expect(graph.groups).toEqual([]);
   expect(graph.nodes[0]?.studio?.group).toBeNull();
-  expect(ungrouped.inverse_operations.map(graphActionApplyingTheHistoryOperation)).toEqual([{ operation: "add_group", stream: STREAM_ASSET, title: "Frame", description: "The source", colour: "#3fcf8e", nodes: [CANVAS] }]);
+  expect(ungrouped.inverse_operations.map(graphActionApplyingTheHistoryOperation)).toEqual([{ operation: "add_group", stream: STREAM_ASSET, title: "Frame", description: "The source", color: "#3fcf8e", nodes: [CANVAS] }]);
 
   const noted = apply(graph, [{ operation: "add_note", stream: STREAM_ASSET, text: "Note", position: [10, 20], size: [220, 110] }]);
   const note = noted.transaction.added_notes[0]?.note ?? "";

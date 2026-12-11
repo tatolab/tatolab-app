@@ -15,14 +15,14 @@ customElements.define("tato-studio-ocio_display_menu-test", OcioDisplayMenu);
 customElements.define("tato-studio-ocio_view_menu-test", OcioViewMenu);
 customElements.define("tato-studio-ocio_look_menu-test", OcioLookMenu);
 
-/** A few names of OCIO's ACES studio setup, as the runtime's `list_colour_spaces` answers them. */
+/** A few names of OCIO's ACES studio setup, as the runtime's `list_color_spaces` answers them. */
 const STUDIO_SETUP: ColorSpacesReading = {
   kind: "listed",
   listing: {
     ocio: "ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6",
     default_display: "sRGB - Display",
     default_view: "ACES 2.0 - SDR 100 nits (Rec.709)",
-    colour_spaces: [
+    color_spaces: [
       { name: "ACES2065-1", category: "ACES", encoding: "scene-linear", aliases: ["aces2065_1"] },
       { name: "Raw", category: "Utility", encoding: "", aliases: [] },
       { name: "ACEScg", category: "ACES", encoding: "scene-linear", aliases: ["acescg"] },
@@ -108,7 +108,7 @@ describe("the OCIO menus", () => {
 
   it("offer the setup's color spaces grouped by family, none setting the empty name, and fire one change carrying the name chosen", async () => {
     const { studio, tell } = studioListingTheSetup();
-    const control = mountedMenu(new OcioColorSpaceMenu(), studio, "destination", "ocio_colour_space", "ACEScg");
+    const control = mountedMenu(new OcioColorSpaceMenu(), studio, "destination", "ocio_color_space", "ACEScg");
     tell(STUDIO_SETUP);
     const fired = eventsFiredBy(control);
     expect(await openedGroupsOf(control, "destination")).toEqual([
@@ -123,7 +123,7 @@ describe("the OCIO menus", () => {
 
   it("show None for an input holding the empty name, as a Color transform's source reading the picture's own color space does", async () => {
     const { studio, tell } = studioListingTheSetup();
-    const control = mountedMenu(new OcioColorSpaceMenu(), studio, "source", "ocio_colour_space", "");
+    const control = mountedMenu(new OcioColorSpaceMenu(), studio, "source", "ocio_color_space", "");
     tell(STUDIO_SETUP);
     await vi.waitFor(async () => expect((await triggerOf(control, "source")).textContent).toBe("None"));
     expect((await openedGroupsOf(control, "source"))[0]).toEqual(["", ["None", "sRGB Encoded Rec.709 (sRGB)"]]);
@@ -131,8 +131,8 @@ describe("the OCIO menus", () => {
 
   it("keep a held name the setup does not list, an alias among them, marked as not in it, since a node takes the setup's names alone", async () => {
     const { studio, tell } = studioListingTheSetup();
-    const byAlias = mountedMenu(new OcioColorSpaceMenu(), studio, "source", "ocio_colour_space", "acescg");
-    const unknown = mountedMenu(new OcioColorSpaceMenu(), studio, "destination", "ocio_colour_space", "Gone Space");
+    const byAlias = mountedMenu(new OcioColorSpaceMenu(), studio, "source", "ocio_color_space", "acescg");
+    const unknown = mountedMenu(new OcioColorSpaceMenu(), studio, "destination", "ocio_color_space", "Gone Space");
     await vi.waitFor(async () => expect((await triggerOf(unknown, "destination")).textContent).toBe("Gone Space"));
     tell(STUDIO_SETUP);
     await vi.waitFor(async () => expect((await triggerOf(byAlias, "source")).textContent).toBe("acescg (not in the config)"));

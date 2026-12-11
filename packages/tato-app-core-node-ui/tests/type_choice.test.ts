@@ -41,7 +41,7 @@ async function typedAndCommitted(field: HTMLInputElement, words: string): Promis
   field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
 }
 
-/** Each entry of the menu open now, as its words and the pin type its mark colours it as. */
+/** Each entry of the menu open now, as its words and the pin type its mark colors it as. */
 async function entriesOfTheOpenMenu(): Promise<{ words: string; mark: string | null }[]> {
   return vi.waitFor(() => {
     const entries = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")];
@@ -87,7 +87,7 @@ describe("the type choice", () => {
     expectTypeOf(TypeChoice).toExtend<InputControlElementClass<"pin_type_choice">>();
   });
 
-  it("lists each type its input allows, named as the built-in type list names it and marked with its socket's colour", async () => {
+  it("lists each type its input allows, named as the built-in type list names it and marked with its socket's color", async () => {
     const control = mountedTypeChoice({ type: "texture" }, [{ type: "texture" }, { type: "encoded_video" }, { type: "audio" }]);
     const menu = await fieldNamed<HTMLButtonElement>(control, "button[aria-label=carries]");
     expect(menu.textContent).toBe("Texture");

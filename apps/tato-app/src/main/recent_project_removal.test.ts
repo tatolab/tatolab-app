@@ -29,7 +29,7 @@ test("a deleted recent project is followed until the runtime has moved it to the
   expect(openProject.readOpenProject()).toEqual({ kind: "none_open" });
 });
 
-test("a deletion that fails, is cancelled or is no longer held is refused in the runtime's words, and the project stays among the recent projects with its window open", async () => {
+test("a deletion that fails, is canceled or is no longer held is refused in the runtime's words, and the project stays among the recent projects with its window open", async () => {
   const studioFolder = await aFolder();
   await writeAProject(studioFolder, "studio");
   const recentFolders = [{ folder: studioFolder, opened_at_wall_clock_ms: 200 }];
@@ -37,7 +37,7 @@ test("a deletion that fails, is cancelled or is no longer held is refused in the
   const refusalsOfEachEnd = [
     { streamActionStates: [aStreamActionIn("failed", "the folder is on another disk than the Trash")], refusal: "the folder is on another disk than the Trash" },
     { streamActionStates: [aStreamActionIn("failed")], refusal: `The runtime could not delete ${studioFolder}.` },
-    { streamActionStates: [aStreamActionIn("cancelled")], refusal: `Deleting ${studioFolder} was cancelled; the project is where it was.` },
+    { streamActionStates: [aStreamActionIn("canceled")], refusal: `Deleting ${studioFolder} was canceled; the project is where it was.` },
     { streamActionStates: [notHeld], refusal: notHeld.notHeld },
   ];
   for (const { streamActionStates, refusal } of refusalsOfEachEnd) {
@@ -115,7 +115,7 @@ test("a deletion still running past the longest wait is refused saying so, and o
   expect(recentFolders()).toEqual([studioFolder]);
 });
 
-test("closing a project as its window closes is followed until the runtime has closed it, and a close that fails or is cancelled is refused in the runtime's words", async () => {
+test("closing a project as its window closes is followed until the runtime has closed it, and a close that fails or is canceled is refused in the runtime's words", async () => {
   const studioFolder = await aFolder();
   await writeAProject(studioFolder, "studio");
   const listedStreams = [{ projectDirectory: studioFolder, state: "running" }];
@@ -128,7 +128,7 @@ test("closing a project as its window closes is followed until the runtime has c
   const refusalsOfEachEnd = [
     { streamActionStates: [aStreamActionIn("failed", "a node of the project did not stop")], refusal: "a node of the project did not stop" },
     { streamActionStates: [aStreamActionIn("failed")], refusal: `The runtime could not close ${studioFolder}.` },
-    { streamActionStates: [aStreamActionIn("cancelled")], refusal: `Closing ${studioFolder} was cancelled; the project is still open.` },
+    { streamActionStates: [aStreamActionIn("canceled")], refusal: `Closing ${studioFolder} was canceled; the project is still open.` },
   ];
   for (const { streamActionStates, refusal } of refusalsOfEachEnd) {
     const refused = await anOpenProject({ dialogAnswers: null, listedStreams, streamActionStates });

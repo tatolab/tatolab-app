@@ -199,10 +199,10 @@ export function mockNewProjectReading(folder: string, name: string): OpenProject
   };
 }
 
-/** A cover image the mock serves for a project shown by a chosen image: sweeping arcs on a dark ground, in one of two colourings. */
-export function mockProjectCoverImageUrl(colouring: "arcs" | "stripes"): string {
+/** A cover image the mock serves for a project shown by a chosen image: sweeping arcs on a dark ground, in one of two colorings. */
+export function mockProjectCoverImageUrl(coloring: "arcs" | "stripes"): string {
   const coverPicture =
-    colouring === "arcs"
+    coloring === "arcs"
       ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270"><rect width="480" height="270" fill="#10131c"/><path d="M-40 150 Q240 60 520 120" stroke="#6f9bff" stroke-width="5" fill="none" opacity=".85"/><path d="M-20 190 Q240 120 500 200" stroke="#3fcf8e" stroke-width="5" fill="none" opacity=".7"/></svg>`
       : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270"><defs><pattern id="s" width="22" height="270" patternUnits="userSpaceOnUse"><rect width="2" height="270" fill="#e07a5f" opacity=".3"/></pattern></defs><rect width="480" height="270" fill="#2a1b17"/><rect width="480" height="270" fill="url(#s)"/><text x="28" y="240" font-family="sans-serif" font-size="34" font-weight="700" fill="#f2b9a6">NIGHT MARKET</text></svg>`;
   return `data:image/svg+xml;base64,${btoa(coverPicture)}`;

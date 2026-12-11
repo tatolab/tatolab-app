@@ -153,7 +153,7 @@ test("below_a_streams_own_level_a_drag_sends_only_its_commit_with_the_level", as
 /** The mode and value of each `set_node_input_value` sent, in order. */
 const valuesSent = (sent: readonly TransactionSent[]) => sent.map(({ operations, mode }) => [mode, operations[0]?.operation === "set_node_input_value" ? operations[0].value : undefined]);
 
-test("a_cancelled_drag_that_began_on_a_saved_value_takes_its_live_value_off_and_commits_nothing", async () => {
+test("a_canceled_drag_that_began_on_a_saved_value_takes_its_live_value_off_and_commits_nothing", async () => {
   const { inputValues, sent, answerTheNext } = storeOverAHeldConnection();
   inputValues.takeTheInputValues(PROJECT, valuesRead(saved(0.5)));
   const gesture = inputValues.beginGesture(GAIN, "commit");
@@ -170,7 +170,7 @@ test("a_cancelled_drag_that_began_on_a_saved_value_takes_its_live_value_off_and_
   ]);
 });
 
-test("a_cancelled_drag_that_began_on_the_default_takes_its_live_value_off_and_one_that_began_live_goes_back_to_it", async () => {
+test("a_canceled_drag_that_began_on_the_default_takes_its_live_value_off_and_one_that_began_live_goes_back_to_it", async () => {
   const { inputValues, sent, answerTheNext } = storeOverAHeldConnection();
   inputValues.takeTheInputValues(PROJECT, valuesRead({ value: 1, comes_from: "default" }));
   const fromTheDefault = inputValues.beginGesture(GAIN, "commit");

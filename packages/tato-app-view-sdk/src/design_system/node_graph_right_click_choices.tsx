@@ -1,8 +1,8 @@
 import { ChevronDown, ChevronRight, Code, Combine, Frame, Palette, Pencil, Pipette, Plus, Scan, StickyNote, Text, Trash2, Ungroup } from "lucide-react";
 import { RightClickMenuItem, RightClickMenuItemThatCannotBeChosen, RightClickMenuSeparator, RightClickMenuSingleChoiceGroup, RightClickSubmenu } from "./menus";
 import { useContext } from "react";
-import { type NodeGraphCanvasNode, type NodeGraphCanvasFrame, NODE_GRAPH_FRAME_COLOURS, type NodeGraphCanvasPoint, type NodeGraphCanvasEditing, type NodeGraphCardCode } from "./support/node_graph_canvas_contract";
-import { type NodeGraphFrameWordsFieldName, NodeGraphFrameColoursUsedContext } from "./support/node_graph_flow_elements";
+import { type NodeGraphCanvasNode, type NodeGraphCanvasFrame, NODE_GRAPH_FRAME_COLORS, type NodeGraphCanvasPoint, type NodeGraphCanvasEditing, type NodeGraphCardCode } from "./support/node_graph_canvas_contract";
+import { type NodeGraphFrameWordsFieldName, NodeGraphFrameColorsUsedContext } from "./support/node_graph_flow_elements";
 
 /** What a right-click on the canvas landed on: the canvas itself at a point, a card, a link or a note. */
 export type NodeGraphRightClicked =
@@ -11,21 +11,21 @@ export type NodeGraphRightClicked =
   | { kind: "link"; link_id: string }
   | { kind: "note"; note_id: string };
 
-/** What a right-click on a frame's tab offers on an editable canvas: rename it, describe it, colour it, or remove it and keep its cards. */
+/** What a right-click on a frame's tab offers on an editable canvas: rename it, describe it, color it, or remove it and keep its cards. */
 export function NodeGraphFrameRightClickChoices({
   graphFrame,
   frameEditing,
   editTheFrameWords,
-  openTheColourPicker,
+  openTheColorPicker,
 }: {
   graphFrame: NodeGraphCanvasFrame;
   frameEditing: Pick<NodeGraphCanvasEditing, "onFrameChanged" | "onFrameRemoved">;
   editTheFrameWords: (field: NodeGraphFrameWordsFieldName) => void;
-  openTheColourPicker: () => void;
+  openTheColorPicker: () => void;
 }) {
   const hasADescription = graphFrame.description !== null && graphFrame.description !== "";
-  const coloursUsedElsewhere = useContext(NodeGraphFrameColoursUsedContext);
-  const colourChoices = [...NODE_GRAPH_FRAME_COLOURS, ...coloursUsedElsewhere.map((colour) => ({ name: colour.toUpperCase(), colour }))];
+  const colorsUsedElsewhere = useContext(NodeGraphFrameColorsUsedContext);
+  const colorChoices = [...NODE_GRAPH_FRAME_COLORS, ...colorsUsedElsewhere.map((color) => ({ name: color.toUpperCase(), color }))];
   return (
     <>
       <RightClickMenuItem icon={Pencil} onChosen={() => editTheFrameWords("title")} data-node-graph-frame-choice="rename">
@@ -34,23 +34,23 @@ export function NodeGraphFrameRightClickChoices({
       <RightClickMenuItem icon={Text} onChosen={() => editTheFrameWords("description")} data-node-graph-frame-choice="describe">
         {hasADescription ? "Edit description" : "Add description"}
       </RightClickMenuItem>
-      <RightClickSubmenu label="Color" icon={Palette} data-node-graph-frame-choice="colour">
+      <RightClickSubmenu label="Color" icon={Palette} data-node-graph-frame-choice="color">
         <RightClickMenuSingleChoiceGroup
-          choices={colourChoices.map(({ name, colour }) => ({
-            choice: colour,
+          choices={colorChoices.map(({ name, color }) => ({
+            choice: color,
             label: (
               <span className="flex items-center gap-2">
-                <span className="node-graph-frame-colour-swatch" style={{ backgroundColor: colour }} aria-hidden />
+                <span className="node-graph-frame-color-swatch" style={{ backgroundColor: color }} aria-hidden />
                 {name}
               </span>
             ),
           }))}
-          chosen={graphFrame.colour?.toLowerCase() ?? null}
-          onChosen={(colour) => frameEditing.onFrameChanged(graphFrame.frame_id, { colour })}
-          dataAttributeOfEachChoice="data-node-graph-frame-colour"
+          chosen={graphFrame.color?.toLowerCase() ?? null}
+          onChosen={(color) => frameEditing.onFrameChanged(graphFrame.frame_id, { color })}
+          dataAttributeOfEachChoice="data-node-graph-frame-color"
         />
         <RightClickMenuSeparator />
-        <RightClickMenuItem icon={Pipette} onChosen={openTheColourPicker} data-node-graph-frame-choice="custom_colour">
+        <RightClickMenuItem icon={Pipette} onChosen={openTheColorPicker} data-node-graph-frame-choice="custom_color">
           Custom color…
         </RightClickMenuItem>
       </RightClickSubmenu>

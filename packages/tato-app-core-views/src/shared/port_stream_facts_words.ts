@@ -5,7 +5,7 @@
 import { streamFactsOfThePort, type PortStreamFacts, type StreamGraph, type StreamGraphPort } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** The H.265 SEI's luminance unit: 0.0001 cd/m². */
-const MASTERING_LUMINANCE_STEPS_PER_CANDELA_PER_SQUARE_METRE = 10_000;
+const MASTERING_LUMINANCE_STEPS_PER_CANDELA_PER_SQUARE_METER = 10_000;
 
 /** A frame rate in words, to two decimals where it is not whole: `30 fps`, `29.97 fps`. */
 export function frameRateWords(numerator: number, denominator: number): string {
@@ -22,7 +22,7 @@ function streamFactsWords(facts: PortStreamFacts): string[] {
     }
     if (facts.mastering_display_colour_volume !== null) {
       const { min_display_mastering_luminance: minLuminance, max_display_mastering_luminance: maxLuminance } = facts.mastering_display_colour_volume;
-      words.push(`mastered ${minLuminance / MASTERING_LUMINANCE_STEPS_PER_CANDELA_PER_SQUARE_METRE}–${maxLuminance / MASTERING_LUMINANCE_STEPS_PER_CANDELA_PER_SQUARE_METRE} cd/m²`);
+      words.push(`mastered ${minLuminance / MASTERING_LUMINANCE_STEPS_PER_CANDELA_PER_SQUARE_METER}–${maxLuminance / MASTERING_LUMINANCE_STEPS_PER_CANDELA_PER_SQUARE_METER} cd/m²`);
     }
     return words;
   }

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { drawThePortViewerPixels, LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerPicture } from "./port_viewer_pictures.js";
 import type { PortViewerPictureDescription } from "./studio_readings.js";
 
-const AN_8_BIT_PICTURE_NAMING_NONE: PortViewerPictureDescription = { colour_space: { names: "no_colour_space" }, holds_8_bit_channels: true, shown_through: "stored_values" };
+const AN_8_BIT_PICTURE_NAMING_NONE: PortViewerPictureDescription = { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" };
 
 class ImageDataCountingItsAllocations {
   static allocations = 0;
@@ -127,18 +127,18 @@ test("a_dropped_picture_is_never_drawn", () => {
   expect(picturesPut).toEqual([]);
 });
 
-test("a_one_channel_8_bit_picture_is_put_on_the_canvas_as_grey_read_at_its_stride", () => {
+test("a_one_channel_8_bit_picture_is_put_on_the_canvas_as_gray_read_at_its_stride", () => {
   const { canvas, picturesPut } = aCanvasCountingItsResizes();
   const twoRowsOfTwoSamplesPaddedToFourBytes = new Uint8Array([0, 255, 99, 99, 128, 64, 99, 99]);
 
   expect(drawThePortViewerPixels(canvas, 2, 2, "r8_unorm", 4, twoRowsOfTwoSamplesPaddedToFourBytes)).toBe(true);
   expect(drawThePortViewerPixels(canvas, 2, 2, "gray8", 4, twoRowsOfTwoSamplesPaddedToFourBytes)).toBe(true);
 
-  const grey = [0, 0, 0, 255, 255, 255, 255, 255, 128, 128, 128, 255, 64, 64, 64, 255];
-  expect(picturesPut.map((picture) => [...picture])).toEqual([grey, grey]);
+  const gray = [0, 0, 0, 255, 255, 255, 255, 255, 128, 128, 128, 255, 64, 64, 64, 255];
+  expect(picturesPut.map((picture) => [...picture])).toEqual([gray, gray]);
 });
 
-test("a_one_channel_float_picture_is_grey_stretched_from_its_lowest_to_its_highest_finite_value", () => {
+test("a_one_channel_float_picture_is_gray_stretched_from_its_lowest_to_its_highest_finite_value", () => {
   const { canvas, picturesPut } = aCanvasCountingItsResizes();
   const depths = new Float32Array([2, 4, 3, Number.POSITIVE_INFINITY]);
 
@@ -217,10 +217,10 @@ test("float_pixels_that_start_off_a_sample_boundary_in_their_buffer_read_the_sam
   expect([...(picturesPut[0] ?? [])]).toEqual([0, 0, 0, 255, 255, 255, 255, 255, 128, 128, 128, 255]);
 });
 
-/** Linear light 0, 0.5, 1 and 4 in the red, green, blue and alpha of one pixel, then 0.18 (mid grey) in each colour channel of a second, as half floats. */
+/** Linear light 0, 0.5, 1 and 4 in the red, green, blue and alpha of one pixel, then 0.18 (mid gray) in each color channel of a second, as half floats. */
 const TWO_LINEAR_PIXELS_AS_HALF_FLOATS = new Uint16Array([0x0000, 0x3800, 0x3c00, 0x4400, 0x31c3, 0x31c3, 0x31c3, 0x3c00]);
 
-test("a_float_colour_picture_shown_as_stored_puts_each_value_clamped_to_0_1_on_the_canvas", () => {
+test("a_float_color_picture_shown_as_stored_puts_each_value_clamped_to_0_1_on_the_canvas", () => {
   const { canvas, picturesPut } = aCanvasCountingItsResizes();
 
   expect(drawThePortViewerPixels(canvas, 2, 1, "rgba16_float", 16, new Uint8Array(TWO_LINEAR_PIXELS_AS_HALF_FLOATS.buffer))).toBe(true);
@@ -228,7 +228,7 @@ test("a_float_colour_picture_shown_as_stored_puts_each_value_clamped_to_0_1_on_t
   expect([...(picturesPut[0] ?? [])]).toEqual([0, 128, 255, 255, 46, 46, 46, 255]);
 });
 
-test("a_float_colour_picture_shown_through_the_srgb_display_encoding_encodes_its_colour_and_leaves_its_alpha", () => {
+test("a_float_color_picture_shown_through_the_srgb_display_encoding_encodes_its_color_and_leaves_its_alpha", () => {
   const { canvas, picturesPut } = aCanvasCountingItsResizes();
 
   expect(drawThePortViewerPixels(canvas, 2, 1, "rgba16_float", 16, new Uint8Array(TWO_LINEAR_PIXELS_AS_HALF_FLOATS.buffer), "srgb_display_encoding")).toBe(true);
@@ -236,7 +236,7 @@ test("a_float_colour_picture_shown_through_the_srgb_display_encoding_encodes_its
   expect([...(picturesPut[0] ?? [])]).toEqual([0, 188, 255, 255, 118, 118, 118, 255]);
 });
 
-test("a_32_bit_float_colour_picture_reads_at_its_stride_and_shows_a_sample_that_is_not_finite_as_0", () => {
+test("a_32_bit_float_color_picture_reads_at_its_stride_and_shows_a_sample_that_is_not_finite_as_0", () => {
   const { canvas, picturesPut } = aCanvasCountingItsResizes();
   // One pixel a row, padded to 20 bytes: (0.5, NaN, -1, 1), then (0.18, 0.18, 0.18, 0.5).
   const rows = new Float32Array([0.5, Number.NaN, -1, 1, 99, 0.18, 0.18, 0.18, 0.5, 99]);
@@ -250,7 +250,7 @@ test("a_drawn_frame_of_pixels_is_shown_through_what_its_picture_description_says
   const { canvas, picturesPut } = aCanvasCountingItsResizes();
   const pictureDrawn = new LatestPortViewerPictureDrawnEachAnimationFrame(canvas, () => undefined);
   const linearPicture: PortViewerPictureDescription = {
-    colour_space: { names: "a_colour_space", name: "Linear Rec.709 (sRGB)", encoding: "scene-linear" },
+    color_space: { names: "a_color_space", name: "Linear Rec.709 (sRGB)", encoding: "scene-linear" },
     holds_8_bit_channels: false,
     shown_through: "srgb_display_encoding",
   };

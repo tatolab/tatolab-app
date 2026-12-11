@@ -1,0 +1,2 @@
+# <path> <spelling>: a British spelling one file keeps, because the name is someone else's.
+# apps/tato-app/scripts/check_american_spelling.mjs checks every other file; this list only goes down.

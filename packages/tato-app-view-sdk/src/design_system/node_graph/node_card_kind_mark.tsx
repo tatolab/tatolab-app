@@ -13,7 +13,7 @@ function ShadedSphere(props: LucideProps) {
   );
 }
 
-/** A function's ƒ, drawn on the centre of Lucide's 24-unit grid in its stroke, so it sits in the middle of its mark as every other kind's icon does. */
+/** A function's ƒ, drawn on the center of Lucide's 24-unit grid in its stroke, so it sits in the middle of its mark as every other kind's icon does. */
 function FunctionF(props: LucideProps) {
   const { size = 24, strokeWidth = 2, ...rest } = props;
   return (
@@ -40,7 +40,7 @@ const MARK_OF_THE_KIND: Record<NodeGraphCardKind["look"], { words: string; mark:
 /** A function language's name as its header tag writes it. */
 const LANGUAGE_WORDS: Record<NodeGraphFunctionLanguage, string> = { python: "Python", rust: "Rust" };
 
-/** What the header says a node of `kind` is, as its mark is labelled and its pointer tooltip reads. */
+/** What the header says a node of `kind` is, as its mark is labeled and its pointer tooltip reads. */
 export function nodeGraphCardKindWords(kind: NodeGraphCardKind): string {
   const words = MARK_OF_THE_KIND[kind.look].words;
   return kind.look === "function" && kind.language !== null ? `${words} in ${LANGUAGE_WORDS[kind.language]}` : words;
@@ -48,11 +48,11 @@ export function nodeGraphCardKindWords(kind: NodeGraphCardKind): string {
 
 /**
  * How a kind's mark is drawn: `filled`, the square that leads a card's header with its kind's icon, filled in its kind's
- * colour; `glyph`, its icon alone in the quiet ink of the icons beside it, as a list of nodes marks them.
+ * color; `glyph`, its icon alone in the quiet ink of the icons beside it, as a list of nodes marks them.
  */
 export type NodeGraphCardKindMarkLook = "filled" | "glyph";
 
-/** A node's kind as its mark draws it, in `look`, with its icon on the mark's exact centre. */
+/** A node's kind as its mark draws it, in `look`, with its icon on the mark's exact center. */
 export function NodeGraphCardKindMark({ kind, look = "filled" }: { kind: NodeGraphCardKind; look?: NodeGraphCardKindMarkLook }) {
   const words = nodeGraphCardKindWords(kind);
   const Mark = MARK_OF_THE_KIND[kind.look].mark;

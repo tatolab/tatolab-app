@@ -82,7 +82,7 @@ function drawnCanvas(editing: NodeGraphCanvasEditing | null, isCollapsed = false
       label="Stream graph"
       nodes={[card("pattern", isCollapsed)]}
       links={[]}
-      frames={[{ frame_id: FRAME_ID, title: "Frame", description, colour: null }]}
+      frames={[{ frame_id: FRAME_ID, title: "Frame", description, color: null }]}
       selectedNodeIds={[]}
       onNodesSelected={vi.fn()}
       editing={editing}
@@ -114,7 +114,7 @@ describe("the node graph canvas", () => {
     expect([...drawnCard.querySelectorAll("[data-node-graph-pin-row] [title]")].map((marked) => marked.getAttribute("title"))).toEqual([]);
   });
 
-  it("draws one full-width row per pin, outputs first, each socket coloured by its type and shaped by its flow, an untyped one round and neutral", async () => {
+  it("draws one full-width row per pin, outputs first, each socket colored by its type and shaped by its flow, an untyped one round and neutral", async () => {
     const { container } = drawnCanvas(editingRecorded().editing);
     const card = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"]') ?? expect.unreachable("no card"));
     expect([...card.querySelectorAll("[data-node-graph-pin-row]")].map((row) => `${row.getAttribute("data-node-graph-pin-row")}:${row.textContent}`)).toEqual(["output:Video out", "input:Video in", "input:Gain", "input:Regions to watch", "input:Reset"]);
@@ -139,7 +139,7 @@ describe("a card's header", () => {
     [{ look: "subgraph" }, "Subgraph", null],
     [{ look: "placed_stream" }, "Placed stream", null],
     [{ look: "unknown" }, "Kind not known", null],
-  ])("leads with the mark of a %o node, labelled %s, and names a function's language", async (kind, words, languageWords) => {
+  ])("leads with the mark of a %o node, labeled %s, and names a function's language", async (kind, words, languageWords) => {
     const { container } = render(
       <NodeGraphCanvas label="Stream graph" nodes={[{ ...card("pattern", false), kind }]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={null} />,
     );
@@ -168,7 +168,7 @@ describe("a card's config inputs", () => {
         label="Stream graph"
         nodes={[{ ...pattern, inputs: [configInput("width", true), configInput("fps", false), configInput("port", false), ...pattern.inputs] }]}
         links={[]}
-        frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, colour: null }]}
+        frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, color: null }]}
         selectedNodeIds={[]}
         onNodesSelected={vi.fn()}
         editing={editingRecorded().editing}
@@ -217,7 +217,7 @@ describe("what the runtime marks on a link into an input", () => {
         label="Stream graph"
         nodes={[{ ...pattern, inputs }]}
         links={[]}
-        frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, colour: null }]}
+        frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, color: null }]}
         selectedNodeIds={[]}
         onNodesSelected={vi.fn()}
         editing={editingRecorded().editing}
@@ -371,16 +371,16 @@ describe("the node graph canvas while it takes edits", () => {
     expect(onFrameRemoved).toHaveBeenCalledWith(FRAME_ID);
   });
 
-  it("gives a frame a colour of the person's own from Custom color…, picked over the window", async () => {
+  it("gives a frame a color of the person's own from Custom color…, picked over the window", async () => {
     const { editing, onFrameChanged } = editingRecorded();
     const { container } = drawnCanvas(editing);
     fireEvent.contextMenu(await vi.waitFor(() => container.querySelector<HTMLElement>(`[data-node-graph-frame-title="${FRAME_ID}"]`) ?? expect.unreachable("no frame title")));
-    fireEvent.click(await vi.waitFor(() => document.querySelector<HTMLElement>('[data-node-graph-frame-choice="colour"]') ?? expect.unreachable("no Color")));
-    fireEvent.click(await vi.waitFor(() => document.querySelector<HTMLElement>('[data-node-graph-frame-choice="custom_colour"]') ?? expect.unreachable("no Custom color")));
-    const hexField = await vi.waitFor(() => document.querySelector<HTMLInputElement>("[data-node-graph-frame-colour-picker] [data-colour-picker-hex]") ?? expect.unreachable("no picker"));
+    fireEvent.click(await vi.waitFor(() => document.querySelector<HTMLElement>('[data-node-graph-frame-choice="color"]') ?? expect.unreachable("no Color")));
+    fireEvent.click(await vi.waitFor(() => document.querySelector<HTMLElement>('[data-node-graph-frame-choice="custom_color"]') ?? expect.unreachable("no Custom color")));
+    const hexField = await vi.waitFor(() => document.querySelector<HTMLInputElement>("[data-node-graph-frame-color-picker] [data-color-picker-hex]") ?? expect.unreachable("no picker"));
     fireEvent.change(hexField, { target: { value: "#4aa8a8" } });
-    fireEvent.click(document.querySelector('[data-colour-picker-action="use"]') ?? expect.unreachable("no Use color"));
-    expect(onFrameChanged).toHaveBeenCalledWith(FRAME_ID, { colour: "#4aa8a8" });
+    fireEvent.click(document.querySelector('[data-color-picker-action="use"]') ?? expect.unreachable("no Use color"));
+    expect(onFrameChanged).toHaveBeenCalledWith(FRAME_ID, { color: "#4aa8a8" });
   });
 
   it("keeps what is typed while a new frame is made and opens its title field holding it", async () => {
@@ -388,7 +388,7 @@ describe("the node graph canvas while it takes edits", () => {
     const onFrameAskedFor = vi.fn(async () => "applied" as const);
     const editingAFrame: NodeGraphCanvasEditing = { ...editing, onFrameAskedFor };
     const NEW_FRAME_ID = "5f0c2d9e-7b8a-4c61-9e3d-2a1b0c9d8e7f";
-    const canvasWith = (frames: { frame_id: string; title: string; description: null; colour: null }[]) => (
+    const canvasWith = (frames: { frame_id: string; title: string; description: null; color: null }[]) => (
       <NodeGraphCanvas
         label="Stream graph"
         nodes={[{ ...card("pattern", false), frame_id: frames.length === 0 ? null : NEW_FRAME_ID }]}
@@ -405,7 +405,7 @@ describe("the node graph canvas while it takes edits", () => {
     expect(onFrameAskedFor).toHaveBeenCalledWith(["pattern"]);
     for (const key of ["L", "o", "o", "x", "Backspace", "k"]) fireEvent.keyDown(canvas, { key });
 
-    rerender(canvasWith([{ frame_id: NEW_FRAME_ID, title: "Frame", description: null, colour: null }]));
+    rerender(canvasWith([{ frame_id: NEW_FRAME_ID, title: "Frame", description: null, color: null }]));
     const titleField = await vi.waitFor(() => container.querySelector<HTMLInputElement>(`[data-node-graph-frame-title-field="${NEW_FRAME_ID}"]`) ?? expect.unreachable("no title field"));
     expect(titleField.value).toBe("Look");
   });
@@ -418,7 +418,7 @@ describe("the node graph canvas while it takes edits", () => {
         label="Stream graph"
         nodes={[{ ...card("pattern", false), frame_id: frameIds.at(-1) ?? null }]}
         links={[]}
-        frames={frameIds.map((frame_id) => ({ frame_id, title: "Frame", description: null, colour: null }))}
+        frames={frameIds.map((frame_id) => ({ frame_id, title: "Frame", description: null, color: null }))}
         selectedNodeIds={["pattern"]}
         onNodesSelected={vi.fn()}
         editing={editing}
@@ -524,7 +524,7 @@ describe("the node graph canvas while it takes edits", () => {
         label="Stream graph"
         nodes={[card("pattern", false)]}
         links={[]}
-        frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, colour: null }]}
+        frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, color: null }]}
         selectedNodeIds={["pattern"]}
         onNodesSelected={onNodesSelected}
         editing={editingRecorded().editing}
@@ -674,7 +674,7 @@ describe("the node graph canvas while it takes edits", () => {
         label="Stream graph"
         nodes={[card("pattern", true)]}
         links={[]}
-        frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, colour: null }]}
+        frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, color: null }]}
         selectedNodeIds={[]}
         onNodesSelected={vi.fn()}
         editing={editing}
@@ -800,7 +800,7 @@ describe("a pin's mark and a link outside a card", () => {
     expect([...container.querySelectorAll(".node-graph-pin-mark-slot")].map((slot) => slot.querySelector(".node-graph-pin-mark")?.getAttribute("data-pin-type") ?? null)).toEqual(["integer", null]);
   });
 
-  it("colours a link by the type key of the pin it starts from", () => {
+  it("colors a link by the type key of the pin it starts from", () => {
     const { container } = render(
       <svg>
         <NodeGraphLinkView
@@ -945,7 +945,7 @@ describe("a card's live output", () => {
         label="Stream graph"
         nodes={[card("pattern", false), { ...card("blur", false), saved_position: { x: 400, y: 0 } }]}
         links={[]}
-        frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, colour: null }]}
+        frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, color: null }]}
         selectedNodeIds={selectedNodeIds}
         onNodesSelected={vi.fn()}
         editing={null}

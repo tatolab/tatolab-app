@@ -32,12 +32,12 @@ export interface TreeViewRow {
   tone?: "plain" | "imports" | "unreadable" | "not_ready" | "failed" | "waiting";
   /** Quiet words in the row's second column that say what kind of thing it is, as a node's type or `group`. */
   aside?: string;
-  /** The row the window works in now, as the stream of the shown tab: a grey fill, its icon in the brand colour and its name stronger; a selected row keeps the selection's fill. */
+  /** The row the window works in now, as the stream of the shown tab: a gray fill, its icon in the brand color and its name stronger; a selected row keeps the selection's fill. */
   isCurrent?: boolean;
   expansion: TreeRowExpansion;
   /** What a search field over the tree holds: the part of the label or aside it matches is marked. */
   searchWords?: string;
-  /** A graph node's kind, drawn in place of the icon as its kind's icon alone in the quiet ink of the icons beside it; its card on the canvas carries the same icon in its kind's colour. */
+  /** A graph node's kind, drawn in place of the icon as its kind's icon alone in the quiet ink of the icons beside it; its card on the canvas carries the same icon in its kind's color. */
   kindMark?: NodeGraphCardKind;
 }
 

@@ -26,8 +26,8 @@ use streamlib_ipc_types::{
     PacketsUnitDescriptorBody, array_frame_attribute_table_of,
 };
 
-mod picture_colour;
-use picture_colour::{PictureColourOfTheFrame, ocio_encoding_words_of, picture_colour_of};
+mod picture_color;
+use picture_color::{PictureColorOfTheFrame, ocio_encoding_words_of, picture_color_of};
 
 /// One plane of a DMA-BUF frame, as Electron's `nativePixmap.planes[]` takes it.
 #[napi(object, use_nullable = true)]
@@ -62,15 +62,15 @@ pub struct RuntimeViewerImageFrame {
     pub cpu_read_bytes: Option<Buffer>,
     /// macOS: the frame's `IOSurfaceRef`, as the pointer bytes Electron's `handle.ioSurface` takes.
     pub io_surface: Option<Buffer>,
-    /// The id of the colour space the frame names, from the runtime's table of colour space
+    /// The id of the color space the frame names, from the runtime's table of color space
     /// names; 0 for a frame that names none.
-    pub colour_space_id: u32,
-    /// The name of that colour space, as OCIO's ACES studio config spells it; `null` for a frame
+    pub color_space_id: u32,
+    /// The name of that color space, as OCIO's ACES studio config spells it; `null` for a frame
     /// that names none, or names an id this build's table lacks.
-    pub colour_space_name: Option<String>,
-    /// How that colour space encodes light, as OCIO's `encoding` attribute spells it
+    pub color_space_name: Option<String>,
+    /// How that color space encodes light, as OCIO's `encoding` attribute spells it
     /// (`scene-linear`, `log`, `sdr-video`, …); `null` where the name is.
-    pub colour_space_encoding: Option<String>,
+    pub color_space_encoding: Option<String>,
     /// Whether the frame's format holds 8 bits a channel, as the runtime states it of its
     /// formats; `null` for a format the runtime's table lacks.
     pub holds_8_bit_channels: Option<bool>,
@@ -345,7 +345,7 @@ pub struct ImageFrameReadOffTheEventLoop {
     dma_buf_drm_format_modifier: Option<u64>,
     cpu_read_bytes: Option<Vec<u8>>,
     io_surface_pointer: Option<usize>,
-    colour: PictureColourOfTheFrame,
+    color: PictureColorOfTheFrame,
 }
 
 impl Task for ReadTheLatestViewerMessage {
@@ -491,14 +491,14 @@ fn runtime_viewer_message_read_of(message: ViewerMessageReadOffTheEventLoop) -> 
             io_surface: image_frame
                 .io_surface_pointer
                 .map(|pointer| Buffer::from(pointer.to_ne_bytes().to_vec())),
-            colour_space_id: u32::from(image_frame.colour.colour_space_id),
-            colour_space_name: image_frame.colour.colour_space.map(|space| space.name.to_owned()),
-            colour_space_encoding: image_frame
-                .colour
-                .colour_space
+            color_space_id: u32::from(image_frame.color.color_space_id),
+            color_space_name: image_frame.color.color_space.map(|space| space.name.to_owned()),
+            color_space_encoding: image_frame
+                .color
+                .color_space
                 .and_then(|space| ocio_encoding_words_of(space.encoding))
                 .map(str::to_owned),
-            holds_8_bit_channels: image_frame.colour.holds_8_bit_channels,
+            holds_8_bit_channels: image_frame.color.holds_8_bit_channels,
         }),
     }
 }
@@ -877,7 +877,7 @@ fn hold_and_describe_the_image_frame(
         held_frame_id,
         width,
         height,
-        colour: picture_colour_of(image_frame_descriptor, &format_wire_name),
+        color: picture_color_of(image_frame_descriptor, &format_wire_name),
         format_wire_name,
         bytes_per_row,
         dma_buf_planes,

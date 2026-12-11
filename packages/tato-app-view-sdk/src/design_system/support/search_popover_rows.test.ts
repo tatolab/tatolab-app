@@ -28,25 +28,25 @@ const ADD = item("ops:Add", "Add", ["Math"]);
 const CAMERA = item("tatolab.stream:CameraSource", "Camera Source", []);
 const MIC_LEVELS = item("graph_generator:mics", "Mic Levels", null, { entry: "This project", heading: "Subgraphs from code" }, "Night Show");
 const ITEMS = [POSTERIZE, GAUSSIAN_BLUR, HALFTONE, ADD, CAMERA, MIC_LEVELS];
-const INVERT = { ...item("nodes.invert:Invert", "Invert", ["Effects"]), summary: "Flips every colour" };
+const INVERT = { ...item("nodes.invert:Invert", "Invert", ["Effects"]), summary: "Flips every color" };
 
 test("every_word_searched_must_match_the_title_id_summary_origin_or_category_ignoring_case", () => {
   expect(searchPopoverItemsMatching(ITEMS, "")).toEqual(ITEMS);
   expect(searchPopoverItemsMatching(ITEMS, "  BLUR gaussian ")).toEqual([GAUSSIAN_BLUR]);
   expect(searchPopoverItemsMatching(ITEMS, "stylize")).toEqual([POSTERIZE, HALFTONE]);
   expect(searchPopoverItemsMatching(ITEMS, "night show")).toEqual([HALFTONE, MIC_LEVELS]);
-  expect(searchPopoverItemsMatching([INVERT], "colour")).toEqual([INVERT]);
+  expect(searchPopoverItemsMatching([INVERT], "color")).toEqual([INVERT]);
   expect(searchPopoverItemsMatching(ITEMS, "fader")).toEqual([]);
 });
 
-test("the_left_hand_list_is_the_entries_above_then_each_category_by_name_with_those_inside_it_then_the_uncategorised", () => {
+test("the_left_hand_list_is_the_entries_above_then_each_category_by_name_with_those_inside_it_then_the_uncategorized", () => {
   expect(searchPopoverEntries(ITEMS, ITEMS, "Ungrouped").map((entry) => [entry.entry_id, entry.words, entry.kind, entry.match_count, entry.holds_categories])).toEqual([
     ["above:This project", "This project", "above_the_categories", 2, false],
     ["category:Effects", "Effects", "category", 3, true],
     ["category:Effects/Blur", "Blur", "category", 1, false],
     ["category:Effects/Stylize", "Stylize", "category", 2, false],
     ["category:Math", "Math", "category", 1, false],
-    ["uncategorised", "Ungrouped", "uncategorised", 1, false],
+    ["uncategorized", "Ungrouped", "uncategorized", 1, false],
   ]);
   expect(searchPopoverEntries([ADD], [ADD], "Ungrouped").map((entry) => entry.entry_id)).toEqual(["category:Math"]);
 });
@@ -60,16 +60,16 @@ test("a_category_inside_another_shows_only_while_every_category_over_it_is_open"
   const deep = item("x:Deep", "Deep", ["Effects", "Stylize", "Dots"]);
   const entries = searchPopoverEntries([...ITEMS, deep], [], "Ungrouped");
   const shownWith = (isOpenByEntryId: Record<string, boolean>) => searchPopoverEntriesShown(entries, isOpenByEntryId).map((entry) => entry.entry_id);
-  expect(shownWith({})).toEqual(["above:This project", "category:Effects", "category:Math", "uncategorised"]);
-  expect(shownWith({ "category:Effects": true })).toEqual(["above:This project", "category:Effects", "category:Effects/Blur", "category:Effects/Stylize", "category:Math", "uncategorised"]);
-  expect(shownWith({ "category:Effects/Stylize": true })).toEqual(["above:This project", "category:Effects", "category:Math", "uncategorised"]);
+  expect(shownWith({})).toEqual(["above:This project", "category:Effects", "category:Math", "uncategorized"]);
+  expect(shownWith({ "category:Effects": true })).toEqual(["above:This project", "category:Effects", "category:Effects/Blur", "category:Effects/Stylize", "category:Math", "uncategorized"]);
+  expect(shownWith({ "category:Effects/Stylize": true })).toEqual(["above:This project", "category:Effects", "category:Math", "uncategorized"]);
   expect(shownWith({ "category:Effects": true, "category:Effects/Stylize": true })).toContain("category:Effects/Stylize/Dots");
 });
 
 test("it_opens_on_the_first_entry_above_that_lists_anything_else_on_the_first_category", () => {
   expect(searchPopoverEntryItOpensOn(searchPopoverEntries(ITEMS, ITEMS, "Ungrouped"))).toBe("above:This project");
   expect(searchPopoverEntryItOpensOn(searchPopoverEntries([ADD, CAMERA], [ADD, CAMERA], "Ungrouped"))).toBe("category:Math");
-  expect(searchPopoverEntryItOpensOn(searchPopoverEntries([CAMERA], [CAMERA], "Ungrouped"))).toBe("uncategorised");
+  expect(searchPopoverEntryItOpensOn(searchPopoverEntries([CAMERA], [CAMERA], "Ungrouped"))).toBe("uncategorized");
   expect(searchPopoverEntryItOpensOn([])).toBeNull();
 });
 
@@ -86,17 +86,17 @@ test("a_category_lists_everything_filed_inside_it_each_under_its_path", () => {
     { section_id: "category:Effects/Stylize", heading: "Effects / Stylize", aside: null, items: [POSTERIZE, HALFTONE] },
   ]);
   expect(searchPopoverSectionsShown(ITEMS, searchPopoverCategoryEntryId(["Effects", "Stylize"]), "Ungrouped")).toEqual([{ section_id: "category:Effects/Stylize", heading: "Effects / Stylize", aside: null, items: [POSTERIZE, HALFTONE] }]);
-  expect(searchPopoverSectionsShown(ITEMS, "uncategorised", "Ungrouped")).toEqual([{ section_id: "uncategorised", heading: "Ungrouped", aside: null, items: [CAMERA] }]);
+  expect(searchPopoverSectionsShown(ITEMS, "uncategorized", "Ungrouped")).toEqual([{ section_id: "uncategorized", heading: "Ungrouped", aside: null, items: [CAMERA] }]);
   expect(searchPopoverSectionsShown(ITEMS, searchPopoverCategoryEntryId(["Lighting"]), "Ungrouped")).toEqual([]);
 });
 
-test("no_entry_chosen_lists_every_item_once_the_uncategorised_last", () => {
+test("no_entry_chosen_lists_every_item_once_the_uncategorized_last", () => {
   expect(searchPopoverSectionsShown(ITEMS, null, "Ungrouped")).toEqual([
     { section_id: "above:Subgraphs from code", heading: "Subgraphs from code", aside: null, items: [MIC_LEVELS] },
     { section_id: "category:Effects/Blur", heading: "Effects / Blur", aside: null, items: [GAUSSIAN_BLUR] },
     { section_id: "category:Effects/Stylize", heading: "Effects / Stylize", aside: null, items: [POSTERIZE, HALFTONE] },
     { section_id: "category:Math", heading: "Math", aside: null, items: [ADD] },
-    { section_id: "uncategorised", heading: "Ungrouped", aside: null, items: [CAMERA] },
+    { section_id: "uncategorized", heading: "Ungrouped", aside: null, items: [CAMERA] },
   ]);
 });
 
@@ -110,7 +110,7 @@ test("an_item_from_beyond_what_the_search_browses_is_listed_after_every_category
     ["category:Effects/Blur", null, ["ops:GaussianBlur"]],
     ["category:Effects/Stylize", null, ["ops:Posterize", "nodes.halftone:Halftone"]],
     ["category:Math", null, ["ops:Add"]],
-    ["uncategorised", null, ["tatolab.stream:CameraSource"]],
+    ["uncategorized", null, ["tatolab.stream:CameraSource"]],
     ["after:Not in night-show", "Marketplace", ["marketplace_node:tatolab-compositor/LowerThird"]],
     ["after:Sample projects", "Marketplace", ["marketplace_sample:lower-third"]],
   ]);
@@ -120,11 +120,11 @@ test("an_item_from_beyond_what_the_search_browses_is_listed_after_every_category
   }
 });
 
-test("a_category_named_as_the_uncategorised_are_keeps_a_section_of_its_own", () => {
+test("a_category_named_as_the_uncategorized_are_keeps_a_section_of_its_own", () => {
   const filedUnderACategoryNamedUngrouped = item("ops:Stray", "Stray", ["Ungrouped"]);
   expect(searchPopoverSectionsShown([CAMERA, filedUnderACategoryNamedUngrouped], null, "Ungrouped")).toEqual([
     { section_id: "category:Ungrouped", heading: "Ungrouped", aside: null, items: [filedUnderACategoryNamedUngrouped] },
-    { section_id: "uncategorised", heading: "Ungrouped", aside: null, items: [CAMERA] },
+    { section_id: "uncategorized", heading: "Ungrouped", aside: null, items: [CAMERA] },
   ]);
 });
 

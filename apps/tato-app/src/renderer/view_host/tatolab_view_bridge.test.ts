@@ -154,10 +154,10 @@ describe("a view's connection to Studio, through the one bridge every view is se
       kind: "imported",
       assets_imported: { imported: [{ asset: "a-uuid", path: "media/intro.mp4" }], refused: [{ file_name: "main.graph.json", because: "import_asset failed: `data/main.graph.json` is not an asset path: it names a stream's graph document, which only the stream verbs write" }] },
     });
-    expect(await connection.importAssetsIntoTheProject("/cancelled", null)).toEqual({ kind: "nothing_chosen" });
+    expect(await connection.importAssetsIntoTheProject("/canceled", null)).toEqual({ kind: "nothing_chosen" });
     expect(assetImportsAsked).toEqual([
       { projectFolder: "/set", media: ["image"] },
-      { projectFolder: "/cancelled", media: null },
+      { projectFolder: "/canceled", media: null },
     ]);
   });
 

@@ -185,32 +185,32 @@ export function layoutWithAreaClosed(layout: StudioAreaLayoutNode, areaId: strin
   return closeTheArea(layout);
 }
 
-/** Where area `areaId`'s neighbour lies in the split that holds it: after it, or before it when it is the split's last part; `null` for the layout's only area. */
-export type StudioAreaNeighbour = { direction: StudioAreaSplitDirection; lies: "after" | "before" } | null;
+/** Where area `areaId`'s neighbor lies in the split that holds it: after it, or before it when it is the split's last part; `null` for the layout's only area. */
+export type StudioAreaNeighbor = { direction: StudioAreaSplitDirection; lies: "after" | "before" } | null;
 
-/** Where area `areaId`'s neighbour lies, the one Swap trades places with. */
-export function neighbourOfTheArea(layout: StudioAreaLayoutNode, areaId: string): StudioAreaNeighbour {
+/** Where area `areaId`'s neighbor lies, the one Swap trades places with. */
+export function neighborOfTheArea(layout: StudioAreaLayoutNode, areaId: string): StudioAreaNeighbor {
   if (layout.kind === "area") return null;
   const areaIndex = layout.parts.findIndex(({ part }) => part.kind === "area" && part.area_id === areaId);
   if (areaIndex !== -1) return { direction: layout.direction, lies: areaIndex === layout.parts.length - 1 ? "before" : "after" };
   for (const { part } of layout.parts) {
-    const neighbour = neighbourOfTheArea(part, areaId);
-    if (neighbour !== null) return neighbour;
+    const neighbor = neighborOfTheArea(part, areaId);
+    if (neighbor !== null) return neighbor;
   }
   return null;
 }
 
-/** `layout` with area `areaId` and its neighbour trading places, each part keeping the size its place had. */
-export function layoutWithAreaSwappedWithItsNeighbour(layout: StudioAreaLayoutNode, areaId: string): StudioAreaLayoutNode {
+/** `layout` with area `areaId` and its neighbor trading places, each part keeping the size its place had. */
+export function layoutWithAreaSwappedWithItsNeighbor(layout: StudioAreaLayoutNode, areaId: string): StudioAreaLayoutNode {
   if (layout.kind === "area") return layout;
   const areaIndex = layout.parts.findIndex(({ part }) => part.kind === "area" && part.area_id === areaId);
-  if (areaIndex === -1) return { ...layout, parts: layout.parts.map((part) => ({ ...part, part: layoutWithAreaSwappedWithItsNeighbour(part.part, areaId) })) };
-  const neighbourIndex = areaIndex === layout.parts.length - 1 ? areaIndex - 1 : areaIndex + 1;
+  if (areaIndex === -1) return { ...layout, parts: layout.parts.map((part) => ({ ...part, part: layoutWithAreaSwappedWithItsNeighbor(part.part, areaId) })) };
+  const neighborIndex = areaIndex === layout.parts.length - 1 ? areaIndex - 1 : areaIndex + 1;
   return {
     ...layout,
     parts: layout.parts.map((part, partIndex) => {
-      if (partIndex === areaIndex) return { ...part, part: layout.parts[neighbourIndex]?.part ?? part.part };
-      if (partIndex === neighbourIndex) return { ...part, part: layout.parts[areaIndex]?.part ?? part.part };
+      if (partIndex === areaIndex) return { ...part, part: layout.parts[neighborIndex]?.part ?? part.part };
+      if (partIndex === neighborIndex) return { ...part, part: layout.parts[areaIndex]?.part ?? part.part };
       return part;
     }),
   };

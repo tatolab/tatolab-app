@@ -157,7 +157,7 @@ export function refusedOperationWordsOf(refusedAction: RefusedProjectAction): st
   return refusedOperationIndex === null || refusedOperationIndex >= operationCount ? null : `${refusedOperationIndex + 1} of ${operationCount}`;
 }
 
-/** The node, field, link and idempotency key the refusal names, each as a labelled row, leaving out what it does not name. */
+/** The node, field, link and idempotency key the refusal names, each as a labeled row, leaving out what it does not name. */
 export function refusedNamesRowsOf(refusedAction: RefusedProjectAction): (readonly [string, string])[] {
   const refusal = refusedAction.refusal;
   const refusedLink = refusal.refused_link;

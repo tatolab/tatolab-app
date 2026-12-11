@@ -85,11 +85,11 @@ describe("every design-system control", () => {
 
     expect(focusableControls.length).toBeGreaterThanOrEqual(18);
     for (const control of focusableControls) {
-      const focusRingColours = control.className.split(/\s+/).filter((className) => /(^|:)focus-visible:ring-(?!\d|\[)/.test(className));
-      // Every theme's focus ring is the ring token at its own strength: no other colour, no opacity, light or dark.
-      expect(focusRingColours, control.outerHTML).toContain("focus-visible:ring-ring");
-      expect(focusRingColours, control.outerHTML).toContain("dark:focus-visible:ring-ring");
-      expect(focusRingColours.filter((className) => !className.endsWith("focus-visible:ring-ring")), control.outerHTML).toEqual([]);
+      const focusRingColors = control.className.split(/\s+/).filter((className) => /(^|:)focus-visible:ring-(?!\d|\[)/.test(className));
+      // Every theme's focus ring is the ring token at its own strength: no other color, no opacity, light or dark.
+      expect(focusRingColors, control.outerHTML).toContain("focus-visible:ring-ring");
+      expect(focusRingColors, control.outerHTML).toContain("dark:focus-visible:ring-ring");
+      expect(focusRingColors.filter((className) => !className.endsWith("focus-visible:ring-ring")), control.outerHTML).toEqual([]);
     }
   });
 });

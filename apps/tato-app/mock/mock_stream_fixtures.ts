@@ -222,7 +222,7 @@ export interface MockStreamGraph {
   nodes: MockGraphNode[];
   links: MockGraphLink[];
   counterRates: MockCounterRates;
-  /** Its labelled groups; none when absent. */
+  /** Its labeled groups; none when absent. */
   groups?: StreamGraphGroup[];
   /** Its canvas notes; none when absent. */
   notes?: StreamGraphNote[];
@@ -433,7 +433,7 @@ function valueInputReadingNothing(name: string, pinType: PinType): MockGraphPort
 }
 
 /** The parts of its frame the kaleidoscope reports timing, in the order Scene Render reports its own: each part as it ends, then its whole frame, over the 60 fps budget. */
-const KALEIDOSCOPE_TIMINGS = [8.1, 8.2, 1.4, 19.0].map((average_ms, index) => ({ name: ["colour draw", "depth draw", "depth copy", "whole frame"][index] ?? "", average_ms }));
+const KALEIDOSCOPE_TIMINGS = [8.1, 8.2, 1.4, 19.0].map((average_ms, index) => ({ name: ["color draw", "depth draw", "depth copy", "whole frame"][index] ?? "", average_ms }));
 
 /** A Core Nodes `ImageFile` naming no asset, so it reports itself not ready and keeps running, holding a stand-in `device_id` input a test lists it with; the graph lists both among its input ports, each reading nothing while its config holds no value. */
 const IMAGE_FILE_NOT_READY_NODE: MockGraphNode = {

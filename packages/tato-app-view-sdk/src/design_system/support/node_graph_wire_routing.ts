@@ -89,7 +89,7 @@ function distinctInOrder(values: readonly number[]): number[] {
   return [...new Set(values)].sort((first, second) => first - second);
 }
 
-/** The middle of each gap between neighbouring `edges`, where a wire runs clear of both sides. */
+/** The middle of each gap between neighboring `edges`, where a wire runs clear of both sides. */
 function middlesBetween(edges: readonly number[]): number[] {
   const sorted = distinctInOrder(edges);
   return sorted.slice(1).map((edge, index) => (edge + (sorted[index] ?? edge)) / 2);
@@ -212,7 +212,7 @@ function searchTheArea(area: Box, boxes: readonly Box[], cards: readonly Box[], 
   const cellOf = (column: number, row: number) => row * columnCount + column;
   const isInsideAny = (within: readonly Box[], x: number, y: number) => within.some((box) => isStrictlyInside(box, x, y));
   // How each step to the next grid point across or down goes: through a card, never; through a rectangle's clearance,
-  // at a cost, so a wire keeps its distance where there is room and still squeezes out of a pin set close to a neighbour.
+  // at a cost, so a wire keeps its distance where there is room and still squeezes out of a pin set close to a neighbor.
   const stepThrough = (x: number, y: number, nextX: number, nextY: number): StepKind =>
     isInsideAny(cardsInTheArea, (x + nextX) / 2, (y + nextY) / 2) || isInsideAny(cardsInTheArea, nextX, nextY) || isInsideAny(cardsInTheArea, x, y)
       ? StepKind.Blocked

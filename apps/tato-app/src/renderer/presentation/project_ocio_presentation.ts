@@ -1,10 +1,10 @@
-import type { ListColourSpacesToolResult } from "../../shared/tatolab_backend_contract";
+import type { ListColorSpacesToolResult } from "../../shared/tatolab_backend_contract";
 
 /** The scheme OpenColorIO names its built-in configs by, as `ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6`. */
 const BUILT_IN_OCIO_SCHEME = "ocio://";
 
 /** The open project's OCIO config as Settings reads it: being read, what the runtime lists of it, or why it was not listed. */
-export type ProjectOcioReading = { kind: "reading" } | { kind: "listed"; listing: ListColourSpacesToolResult } | { kind: "not_listed"; because: string };
+export type ProjectOcioReading = { kind: "reading" } | { kind: "listed"; listing: ListColorSpacesToolResult } | { kind: "not_listed"; because: string };
 
 /** A change of the project's OCIO config Settings asks for: a config file chosen and named, or OCIO's ACES studio config again. */
 export type ProjectOcioChange = "choosing_a_file" | "going_back_to_the_studio_config";
@@ -32,9 +32,9 @@ export function presentProjectOcio(reading: ProjectOcioReading): ProjectOcioPres
     case "not_listed":
       return { ocioName: null, description: null, offersTheStudioConfig: true };
     case "listed": {
-      const { ocio, colour_spaces, displays, looks } = reading.listing;
+      const { ocio, color_spaces, displays, looks } = reading.listing;
       const isBuiltIn = ocio.startsWith(BUILT_IN_OCIO_SCHEME);
-      const offers = `${countOf(colour_spaces.length, "color space")}, ${countOf(displays.length, "display")} and ${countOf(looks.length, "look")}`;
+      const offers = `${countOf(color_spaces.length, "color space")}, ${countOf(displays.length, "display")} and ${countOf(looks.length, "look")}`;
       return { ocioName: ocio, description: `${isBuiltIn ? "Built into OpenColorIO" : "A config file in the project"}, with ${offers}.`, offersTheStudioConfig: !isBuiltIn };
     }
   }

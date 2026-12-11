@@ -47,9 +47,9 @@ test("a_fed_card_sits_so_the_input_row_it_is_fed_on_lines_up_with_the_feeding_ou
     [card("source", [], ["video"]), card("mixer", ["a", "b"], ["out"])],
     [{ source_node_id: "source", source_pin: "video", target_node_id: "mixer", target_pin: "b" }],
   );
-  const sourceRowCentre = (positions.get("source")?.y ?? 0) + 26 + 6 + 0 * 24 + 12;
-  const mixerRowCentre = (positions.get("mixer")?.y ?? 0) + 26 + 6 + 1 * 24 + 12;
-  expect(mixerRowCentre).toBe(sourceRowCentre);
+  const sourceRowCenter = (positions.get("source")?.y ?? 0) + 26 + 6 + 0 * 24 + 12;
+  const mixerRowCenter = (positions.get("mixer")?.y ?? 0) + 26 + 6 + 1 * 24 + 12;
+  expect(mixerRowCenter).toBe(sourceRowCenter);
 });
 
 test("a card measured taller than its rows, as one whose controls grow its rows, pushes the card under it down by its measured height", () => {

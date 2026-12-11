@@ -104,7 +104,7 @@ test("a chosen folder is created or opened through the runtime then a status rou
   expect(adding.statusRounds()).toBe(3);
 });
 
-test("a refusal of the runtime reaches the window in its own words after a status round, and a cancelled dialog answers null", async () => {
+test("a refusal of the runtime reaches the window in its own words after a status round, and a canceled dialog answers null", async () => {
   const adding = await addingAProjectOverFakes({ creationRefusal: "Invalid configuration: HOME is not set" });
 
   expect(await adding.run(chooseAStreamProjectFolder("project_to_open"))).toEqual(succeeded(null));

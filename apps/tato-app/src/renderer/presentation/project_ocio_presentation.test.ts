@@ -4,7 +4,7 @@ import { presentProjectOcio, projectOcioChangeRefusalLead } from "./project_ocio
 const LISTING = {
   default_display: "sRGB - Display",
   default_view: "ACES 2.0 - SDR 100 nits (Rec.709)",
-  colour_spaces: [
+  color_spaces: [
     { name: "ACEScg", category: "ACES", encoding: "scene-linear", aliases: [] },
     { name: "Raw", category: "Utility", encoding: "", aliases: [] },
   ],

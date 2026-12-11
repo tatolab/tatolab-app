@@ -83,7 +83,7 @@ function narrowingOf(choice: string): string | null {
   return choice.startsWith(NARROWING_FILTER_CHOICE_PREFIX) ? choice.slice(NARROWING_FILTER_CHOICE_PREFIX.length) : null;
 }
 
-/** The labelled Filter ▾ menu: Result, Author, Stream and Operation, each one choice, and Clear filters. */
+/** The labeled Filter ▾ menu: Result, Author, Stream and Operation, each one choice, and Clear filters. */
 function TransactionsFilterMenu({
   rows,
   filter,

@@ -30,7 +30,7 @@ import { GlobalClockDialogView } from "./global_clock_dialog_view";
 import { StudioStatusBar } from "./studio_status_bar";
 import { ProjectsView, type ProjectsSources } from "./projects_view";
 import { NO_LAYOUT_WHILE_NO_PROJECT_IS_OPEN } from "./studio_view_type_areas";
-import { areasOfTheLayout, layoutShowsTheViewType, neighbourOfTheArea, studioAreaLayoutNodeId, type StudioArea, type StudioAreaLayoutNode, type StudioAreaNeighbour } from "./studio_area_layout";
+import { areasOfTheLayout, layoutShowsTheViewType, neighborOfTheArea, studioAreaLayoutNodeId, type StudioArea, type StudioAreaLayoutNode, type StudioAreaNeighbor } from "./studio_area_layout";
 import { studioMenuBarMenus, studioMenusInTheSystemMenuBar, type WhatTheProjectMenuActsOn, type StudioLayoutInTheMenus, type StudioMenuBarCommands, type StudioMenuInTheSystemMenuBar } from "./studio_menu_bar_model";
 import { NameFormDialog } from "./name_form_dialog_view";
 import { ProjectAssetPickerDialogView } from "./project_asset_picker_dialog_view";
@@ -145,17 +145,17 @@ function AreaViewTypeMenu({ area, sources, words, itemsOfTheView }: { area: Stud
   );
 }
 
-/** The words of Swap for an area whose neighbour lies as `neighbour` says. */
-function swapWordsOf(neighbour: Exclude<StudioAreaNeighbour, null>): string {
-  if (neighbour.direction === "row") return neighbour.lies === "after" ? "Swap with the area on the right" : "Swap with the area on the left";
-  return neighbour.lies === "after" ? "Swap with the area below" : "Swap with the area above";
+/** The words of Swap for an area whose neighbor lies as `neighbor` says. */
+function swapWordsOf(neighbor: Exclude<StudioAreaNeighbor, null>): string {
+  if (neighbor.direction === "row") return neighbor.lies === "after" ? "Swap with the area on the right" : "Swap with the area on the left";
+  return neighbor.lies === "after" ? "Swap with the area below" : "Swap with the area above";
 }
 
-/** An area's arrangement in the layout: split it either way, swap it with its neighbour, or close it; a popped-out view's window has no layout to arrange. */
+/** An area's arrangement in the layout: split it either way, swap it with its neighbor, or close it; a popped-out view's window has no layout to arrange. */
 function AreaArrangementItems({ area, sources }: { area: StudioArea; sources: StudioWindowSources }) {
   const studioLayout = useWatchedStudioValue(sources.model.studioLayout);
   if (studioLayout === null) return null;
-  const neighbour = neighbourOfTheArea(studioLayout.layout, area.area_id);
+  const neighbor = neighborOfTheArea(studioLayout.layout, area.area_id);
   const isTheOnlyArea = areasOfTheLayout(studioLayout.layout).length === 1;
   return (
     <>
@@ -165,9 +165,9 @@ function AreaArrangementItems({ area, sources }: { area: StudioArea; sources: St
       <MenuItem icon={Rows2} onChosen={() => sources.model.splitArea(area.area_id, "column")} data-area-split={`${area.area_id}:column`}>
         Split top and bottom
       </MenuItem>
-      {neighbour !== null && (
-        <MenuItem icon={neighbour.direction === "row" ? ArrowLeftRight : ArrowUpDown} onChosen={() => sources.model.swapAreaWithItsNeighbour(area.area_id)} data-area-swap={area.area_id}>
-          {swapWordsOf(neighbour)}
+      {neighbor !== null && (
+        <MenuItem icon={neighbor.direction === "row" ? ArrowLeftRight : ArrowUpDown} onChosen={() => sources.model.swapAreaWithItsNeighbor(area.area_id)} data-area-swap={area.area_id}>
+          {swapWordsOf(neighbor)}
         </MenuItem>
       )}
       <MenuItem icon={X} isDisabled={isTheOnlyArea} onChosen={() => sources.model.closeArea(area.area_id)} data-area-close={area.area_id}>
@@ -363,7 +363,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
             </div>
           )}
           <div
-            // The tabs reach down to the work under them, so the row is 36px with 4px of headroom and centres everything on the 32px band under it: 20px down, the midline the other windows' 40px bars and macOS's window buttons keep.
+            // The tabs reach down to the work under them, so the row is 36px with 4px of headroom and centers everything on the 32px band under it: 20px down, the midline the other windows' 40px bars and macOS's window buttons keep.
             className="flex h-9 items-stretch pt-1 pr-2.5 pl-(--studio-menu-bar-leading-inset)"
             data-window-drag-region={windowDragRegionAttribute(platform, "deep") ?? undefined}
             data-studio-title-row=""

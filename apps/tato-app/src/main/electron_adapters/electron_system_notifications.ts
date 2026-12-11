@@ -3,7 +3,7 @@ import type { SystemNotifications } from "../system_notifications.js";
 import { describeCaughtFailure } from "../result.js";
 import type { TatolabAppLog } from "../tatolab_app_log.js";
 
-/** Notifications through the system's notification centre, silent, as the app's own. */
+/** Notifications through the system's notification center, silent, as the app's own. */
 export function createElectronSystemNotifications(tatolabAppLog: TatolabAppLog): SystemNotifications {
   // A notification nothing references is collected, and a click on it then reaches no listener.
   const notificationsShown = new Set<Notification>();

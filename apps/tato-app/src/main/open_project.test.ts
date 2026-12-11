@@ -71,7 +71,7 @@ test("a folder the runtime names no project in is unreadable, in the runtime's w
   expect(await readTheProjectIn(notAProjectFolder, aFakeRuntime(() => []))).toEqual({ kind: "unreadable", folder: notAProjectFolder, refusal: refusalOfAFolderHoldingNoProject(notAProjectFolder) });
 });
 
-test("no project is open at launch, even with recent ones, until one is chosen, and a cancelled dialog opens none", async () => {
+test("no project is open at launch, even with recent ones, until one is chosen, and a canceled dialog opens none", async () => {
   const { openProject, sentReadings } = await anOpenProject({ dialogAnswers: null, recentFolders: [{ folder: "/somewhere/opened-before", opened_at_wall_clock_ms: 1 }] });
   expect(openProject.readOpenProject()).toEqual({ kind: "none_open" });
   expect(await openProject.chooseProjectFolder("project_to_open")).toEqual(succeeded(null));
@@ -323,8 +323,8 @@ test("a cover image is asked for in the dialog opened at home, and a cancel answ
   const { openProject, coverImageDialogsAsked, homeDirectory } = await anOpenProject({ dialogAnswers: null, coverImageDialogAnswers: "/pictures/poster.png" });
   expect(await openProject.chooseProjectCoverImage()).toEqual(succeeded("/pictures/poster.png"));
   expect(coverImageDialogsAsked).toEqual([homeDirectory]);
-  const cancelled = await anOpenProject({ dialogAnswers: null });
-  expect(await cancelled.openProject.chooseProjectCoverImage()).toEqual(succeeded(null));
+  const canceled = await anOpenProject({ dialogAnswers: null });
+  expect(await canceled.openProject.chooseProjectCoverImage()).toEqual(succeeded(null));
 });
 
 test("a recent project is covered by an image the runtime imports into media/ under its own name, numbered past one already there, and read back as a data URL", async () => {
@@ -387,7 +387,7 @@ test("a recent project the runtime cannot duplicate is refused in its own words 
   expect(recentFolders()).toEqual([goneFolder]);
 });
 
-test("a project .zip chosen to import suggests Documents/Tato Studio and the zip's own name, numbered past one taken there; a cancelled dialog suggests nothing", async () => {
+test("a project .zip chosen to import suggests Documents/Tato Studio and the zip's own name, numbered past one taken there; a canceled dialog suggests nothing", async () => {
   const downloadsFolder = await aFolder();
   const archive = path.join(downloadsFolder, "halftone-webcam-main.ZIP");
   const chosen = await anOpenProject({ dialogAnswers: null, archiveDialogAnswers: archive });
@@ -397,8 +397,8 @@ test("a project .zip chosen to import suggests Documents/Tato Studio and the zip
   expect(await chosen.openProject.chooseProjectArchiveToImport()).toEqual(succeeded({ archive, location: tatoStudioFolder, name: "halftone-webcam-main 2" }));
   expect(chosen.archiveDialogsAsked).toEqual([chosen.homeDirectory]);
 
-  const cancelled = await anOpenProject({ dialogAnswers: null, archiveDialogAnswers: null });
-  expect(await cancelled.openProject.chooseProjectArchiveToImport()).toEqual(succeeded(null));
+  const canceled = await anOpenProject({ dialogAnswers: null, archiveDialogAnswers: null });
+  expect(await canceled.openProject.chooseProjectArchiveToImport()).toEqual(succeeded(null));
 
   const onlyAnExtension = await anOpenProject({ dialogAnswers: null, archiveDialogAnswers: path.join(downloadsFolder, ".zip") });
   expect(await onlyAnExtension.openProject.chooseProjectArchiveToImport()).toMatchObject(succeeded({ name: "Imported project" }));

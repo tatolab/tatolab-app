@@ -58,13 +58,13 @@ test("each stage told keeps when the download began and the Cancel pressed, and 
   expect(later).toEqual({ stage: { kind: "downloading", bytes_read: 5, bytes_total: 10 }, downloading_since_ms: 100, told_at_ms: 900, cancel: { kind: "asked" } });
 });
 
-test("a pressed Cancel greys while it is answered, and a refused one says why under the meter once the download is done", () => {
+test("a pressed Cancel grays while it is answered, and a refused one says why under the meter once the download is done", () => {
   const downloading = followedAt({ kind: "downloading", bytes_read: 1_000_000, bytes_total: 40_000_000 }, 2_000);
   expect(marketplaceAddShownOf({ ...downloading, cancel: { kind: "asked" } }, "Camera", "hallways")).toMatchObject({
-    cancel: { kind: "offered", words: "Cancelling…", disabledReason: "Cancelling the download…" },
+    cancel: { kind: "offered", words: "Canceling…", disabledReason: "Canceling the download…" },
     cancelRefusedBecause: null,
   });
-  const refused = { kind: "refused" as const, because: "tatolab-camera is downloaded already and being added; it can no longer be cancelled." };
+  const refused = { kind: "refused" as const, because: "tatolab-camera is downloaded already and being added; it can no longer be canceled." };
   expect(marketplaceAddShownOf({ ...followedAt({ kind: "verifying", sha256: SHA256 }, 9_000), cancel: refused }, "Camera", "hallways")).toMatchObject({
     cancel: { kind: "not_offered" },
     cancelRefusedBecause: refused.because,

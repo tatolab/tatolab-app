@@ -1,7 +1,7 @@
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
 import type { ProjectLogReadings } from "./project_log_readings";
 import type { ProjectListingReadingsWhileWatched } from "./project_listing_readings_while_watched";
-import type { AssetPreviewPicture, AssetPreviewReading, AudioCaptureDevicesReading, ColorSpacesReading, ListColourSpacesToolResult, PackageCatalogReading, ProjectAssetListing, VideoCaptureDevicesReading } from "../../shared/tatolab_backend_contract";
+import type { AssetPreviewPicture, AssetPreviewReading, AudioCaptureDevicesReading, ColorSpacesReading, ListColorSpacesToolResult, PackageCatalogReading, ProjectAssetListing, VideoCaptureDevicesReading } from "../../shared/tatolab_backend_contract";
 import type { ProjectTransactionsReadings } from "./project_transactions_readings";
 import type { PythonLanguageServerConnections } from "./python_language_server_connections";
 import type { PortViewerConnections } from "./port_viewer_connections";
@@ -147,7 +147,7 @@ export function readAnAssetPreviewOfTheOpenProjectForAView(projectFolder: string
 }
 
 /** The color spaces of the OpenColorIO setup of the window's project, when `projectFolder` names it, as `listThem` reads them; refused for any other folder, or in the runtime's own words. */
-export function listTheColorSpacesOfTheOpenProjectForAView(projectFolder: string, readTheOpenProject: () => OpenProjectReading, listThem: () => Promise<ListColourSpacesToolResult>): Promise<ColorSpacesReading> {
+export function listTheColorSpacesOfTheOpenProjectForAView(projectFolder: string, readTheOpenProject: () => OpenProjectReading, listThem: () => Promise<ListColorSpacesToolResult>): Promise<ColorSpacesReading> {
   const openProject = readTheOpenProject();
   if (openProject.kind !== "read" || openProject.open_project.project.folder !== projectFolder) {
     return Promise.resolve({ kind: "not_listed", because: `Tato Studio lists the color spaces of this window's project only, not ${projectFolder}.` });
@@ -267,8 +267,8 @@ export function studioViewHostServicesOf(
     readTheMarketplace: () => backend.readPackageCatalog().then(marketplaceReadingOfTheCatalog),
     addFromTheMarketplace: (name) =>
       backend.importFromTheMarketplace(name).then(
-        // Only the Module manager offers Cancel, so a view's own add is never cancelled; the words say so if one were.
-        (imported): MarketplaceModuleAdding => (imported.kind === "imported" ? { kind: "added", folder: imported.dependency.folder } : { kind: "not_added", because: "Its download was cancelled; nothing was added." }),
+        // Only the Module manager offers Cancel, so a view's own add is never canceled; the words say so if one were.
+        (imported): MarketplaceModuleAdding => (imported.kind === "imported" ? { kind: "added", folder: imported.dependency.folder } : { kind: "not_added", because: "Its download was canceled; nothing was added." }),
         (rejection: unknown): MarketplaceModuleAdding => ({ kind: "not_added", because: describeBackendRejection(rejection) }),
       ),
     watchProjectTransactions: projectServices.projectTransactionsReadings.watchProjectTransactions,

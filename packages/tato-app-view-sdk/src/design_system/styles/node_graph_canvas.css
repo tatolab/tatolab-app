@@ -35,26 +35,26 @@
   background: var(--studio-graph-card);
   box-shadow: var(--studio-graph-card-shadow);
 }
-/* A card's header is tinted in its kind's colour, and leads with a square of that colour holding the kind's icon, as
-   Blender and Unreal colour a node's header by its kind; the pins keep the loudest colours. Each tint keeps the title,
+/* A card's header is tinted in its kind's color, and leads with a square of that color holding the kind's icon, as
+   Blender and Unreal color a node's header by its kind; the pins keep the loudest colors. Each tint keeps the title,
    the type and the language tag at AA against it. The keys are NodeGraphCardKind's looks. */
-.node-graph-card-header[data-kind="process"] { --node-graph-kind-colour: var(--studio-graph-kind-process); }
-.node-graph-card-header[data-kind="shader"] { --node-graph-kind-colour: var(--studio-graph-kind-shader); }
-.node-graph-card-header[data-kind="function"] { --node-graph-kind-colour: var(--studio-graph-kind-function); }
-.node-graph-card-header[data-kind="subgraph"] { --node-graph-kind-colour: var(--studio-graph-kind-subgraph); }
-.node-graph-card-header[data-kind="placed_stream"] { --node-graph-kind-colour: var(--studio-graph-kind-placed-stream); }
-.node-graph-card-header[data-kind="unknown"] { --node-graph-kind-colour: var(--studio-graph-kind-unknown); }
-/* A kind mark outside a card's header, as an Outliner row draws it, takes its kind's colour from its own kind. */
-.node-graph-card-kind-mark[data-node-graph-card-kind="process"] { --node-graph-kind-colour: var(--studio-graph-kind-process); }
-.node-graph-card-kind-mark[data-node-graph-card-kind="shader"] { --node-graph-kind-colour: var(--studio-graph-kind-shader); }
-.node-graph-card-kind-mark[data-node-graph-card-kind="function"] { --node-graph-kind-colour: var(--studio-graph-kind-function); }
-.node-graph-card-kind-mark[data-node-graph-card-kind="subgraph"] { --node-graph-kind-colour: var(--studio-graph-kind-subgraph); }
-.node-graph-card-kind-mark[data-node-graph-card-kind="placed_stream"] { --node-graph-kind-colour: var(--studio-graph-kind-placed-stream); }
-.node-graph-card-kind-mark[data-node-graph-card-kind="unknown"] { --node-graph-kind-colour: var(--studio-graph-kind-unknown); }
+.node-graph-card-header[data-kind="process"] { --node-graph-kind-color: var(--studio-graph-kind-process); }
+.node-graph-card-header[data-kind="shader"] { --node-graph-kind-color: var(--studio-graph-kind-shader); }
+.node-graph-card-header[data-kind="function"] { --node-graph-kind-color: var(--studio-graph-kind-function); }
+.node-graph-card-header[data-kind="subgraph"] { --node-graph-kind-color: var(--studio-graph-kind-subgraph); }
+.node-graph-card-header[data-kind="placed_stream"] { --node-graph-kind-color: var(--studio-graph-kind-placed-stream); }
+.node-graph-card-header[data-kind="unknown"] { --node-graph-kind-color: var(--studio-graph-kind-unknown); }
+/* A kind mark outside a card's header, as an Outliner row draws it, takes its kind's color from its own kind. */
+.node-graph-card-kind-mark[data-node-graph-card-kind="process"] { --node-graph-kind-color: var(--studio-graph-kind-process); }
+.node-graph-card-kind-mark[data-node-graph-card-kind="shader"] { --node-graph-kind-color: var(--studio-graph-kind-shader); }
+.node-graph-card-kind-mark[data-node-graph-card-kind="function"] { --node-graph-kind-color: var(--studio-graph-kind-function); }
+.node-graph-card-kind-mark[data-node-graph-card-kind="subgraph"] { --node-graph-kind-color: var(--studio-graph-kind-subgraph); }
+.node-graph-card-kind-mark[data-node-graph-card-kind="placed_stream"] { --node-graph-kind-color: var(--studio-graph-kind-placed-stream); }
+.node-graph-card-kind-mark[data-node-graph-card-kind="unknown"] { --node-graph-kind-color: var(--studio-graph-kind-unknown); }
 .node-graph-card-header {
-  border-bottom: 1px solid color-mix(in srgb, var(--node-graph-kind-colour) 45%, var(--studio-graph-card));
+  border-bottom: 1px solid color-mix(in srgb, var(--node-graph-kind-color) 45%, var(--studio-graph-card));
   border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
-  background: color-mix(in srgb, var(--node-graph-kind-colour) 22%, var(--studio-graph-card));
+  background: color-mix(in srgb, var(--node-graph-kind-color) 22%, var(--studio-graph-card));
 }
 .node-graph-card[data-collapsed] .node-graph-card-header { border-bottom-color: transparent; border-radius: calc(var(--radius-lg) - 1px); }
 .node-graph-card-kind-mark {
@@ -64,7 +64,7 @@
   width: 16px;
   height: 16px;
   border-radius: var(--radius-sm);
-  background: var(--node-graph-kind-colour);
+  background: var(--node-graph-kind-color);
   color: var(--studio-graph-kind-mark-ink);
 }
 .node-graph-card-kind-mark[data-node-graph-card-kind-mark-look="glyph"] {
@@ -74,12 +74,12 @@
   background: none;
   color: var(--fg-3);
 }
-.node-graph-card-type { color: color-mix(in srgb, var(--node-graph-kind-colour) 45%, var(--fg)); }
+.node-graph-card-type { color: color-mix(in srgb, var(--node-graph-kind-color) 45%, var(--fg)); }
 .node-graph-card-language-tag {
   padding: 0 4px;
-  border: 1px solid color-mix(in srgb, var(--node-graph-kind-colour) 45%, var(--studio-graph-card));
+  border: 1px solid color-mix(in srgb, var(--node-graph-kind-color) 45%, var(--studio-graph-card));
   border-radius: 3px;
-  color: color-mix(in srgb, var(--node-graph-kind-colour) 45%, var(--fg));
+  color: color-mix(in srgb, var(--node-graph-kind-color) 45%, var(--fg));
   font-size: 10px;
   font-weight: 500;
   line-height: 13px;
@@ -103,38 +103,38 @@
   border-color: var(--studio-graph-card-selected);
   box-shadow: 0 0 0 1px var(--studio-graph-card-selected), 0 8px 20px rgba(0, 0, 0, 0.5);
 }
-/* A find's matches: each ringed in the brand's soft colour, the one the find is on ringed in the brand's own. */
+/* A find's matches: each ringed in the brand's soft color, the one the find is on ringed in the brand's own. */
 .node-graph-card[data-found="found"] { border-color: var(--brand-text); box-shadow: 0 0 0 3px var(--brand-soft), var(--studio-graph-card-shadow); }
 .node-graph-card[data-found="current"] { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand), 0 0 0 6px var(--brand-soft), var(--studio-graph-card-shadow); }
 
 /* A pin's socket sits on the card's edge, as Blender and Unreal draw one, filled while a link joins it and hollow while
-   none does. Its colour is its type's (a List takes its element's, an untyped pin one neutral colour), and its shape is
+   none does. Its color is its type's (a List takes its element's, an untyped pin one neutral color), and its shape is
    its flow's: a value round, a stream square, a trigger an arrow. The keys are pinTypeKey's, in pin_model/pin_type_words.ts. */
-[data-pin-type="boolean"] { --node-graph-pin-colour: var(--studio-pin-type-boolean); }
-[data-pin-type="integer"] { --node-graph-pin-colour: var(--studio-pin-type-integer); }
-[data-pin-type="float"] { --node-graph-pin-colour: var(--studio-pin-type-float); }
-[data-pin-type="string"] { --node-graph-pin-colour: var(--studio-pin-type-string); }
-[data-pin-type="menu"] { --node-graph-pin-colour: var(--studio-pin-type-menu); }
-[data-pin-type="color"] { --node-graph-pin-colour: var(--studio-pin-type-color); }
-[data-pin-type="vector"] { --node-graph-pin-colour: var(--studio-pin-type-vector); }
-[data-pin-type="rectangle"] { --node-graph-pin-colour: var(--studio-pin-type-rectangle); }
-[data-pin-type="transform"] { --node-graph-pin-colour: var(--studio-pin-type-transform); }
-[data-pin-type="texture"] { --node-graph-pin-colour: var(--studio-pin-type-texture); }
-[data-pin-type="audio"] { --node-graph-pin-colour: var(--studio-pin-type-audio); }
-[data-pin-type="encoded_video"] { --node-graph-pin-colour: var(--studio-pin-type-encoded-video); }
-[data-pin-type="encoded_audio"] { --node-graph-pin-colour: var(--studio-pin-type-encoded-audio); }
-[data-pin-type="tensor"] { --node-graph-pin-colour: var(--studio-pin-type-tensor); }
-[data-pin-type="asset"] { --node-graph-pin-colour: var(--studio-pin-type-asset); }
-[data-pin-type="trigger"] { --node-graph-pin-colour: var(--studio-pin-type-trigger); }
-[data-pin-type="bundle"] { --node-graph-pin-colour: var(--studio-pin-type-bundle); }
-[data-pin-type="named"] { --node-graph-pin-colour: var(--studio-pin-type-named); }
-[data-pin-type="scene"] { --node-graph-pin-colour: var(--studio-pin-type-scene); }
-[data-pin-type="connection"] { --node-graph-pin-colour: var(--studio-pin-type-connection); }
-[data-pin-type="node_reference"] { --node-graph-pin-colour: var(--studio-pin-type-node-reference); }
-[data-pin-type="pin_type_choice"] { --node-graph-pin-colour: var(--studio-pin-type-pin-type-choice); }
-[data-pin-type="untyped"] { --node-graph-pin-colour: var(--studio-pin-type-untyped); }
-/* A link from an untyped pin keeps the canvas's own link colour. */
-g[data-pin-type="untyped"] { --node-graph-pin-colour: var(--studio-graph-link); }
+[data-pin-type="boolean"] { --node-graph-pin-color: var(--studio-pin-type-boolean); }
+[data-pin-type="integer"] { --node-graph-pin-color: var(--studio-pin-type-integer); }
+[data-pin-type="float"] { --node-graph-pin-color: var(--studio-pin-type-float); }
+[data-pin-type="string"] { --node-graph-pin-color: var(--studio-pin-type-string); }
+[data-pin-type="menu"] { --node-graph-pin-color: var(--studio-pin-type-menu); }
+[data-pin-type="color"] { --node-graph-pin-color: var(--studio-pin-type-color); }
+[data-pin-type="vector"] { --node-graph-pin-color: var(--studio-pin-type-vector); }
+[data-pin-type="rectangle"] { --node-graph-pin-color: var(--studio-pin-type-rectangle); }
+[data-pin-type="transform"] { --node-graph-pin-color: var(--studio-pin-type-transform); }
+[data-pin-type="texture"] { --node-graph-pin-color: var(--studio-pin-type-texture); }
+[data-pin-type="audio"] { --node-graph-pin-color: var(--studio-pin-type-audio); }
+[data-pin-type="encoded_video"] { --node-graph-pin-color: var(--studio-pin-type-encoded-video); }
+[data-pin-type="encoded_audio"] { --node-graph-pin-color: var(--studio-pin-type-encoded-audio); }
+[data-pin-type="tensor"] { --node-graph-pin-color: var(--studio-pin-type-tensor); }
+[data-pin-type="asset"] { --node-graph-pin-color: var(--studio-pin-type-asset); }
+[data-pin-type="trigger"] { --node-graph-pin-color: var(--studio-pin-type-trigger); }
+[data-pin-type="bundle"] { --node-graph-pin-color: var(--studio-pin-type-bundle); }
+[data-pin-type="named"] { --node-graph-pin-color: var(--studio-pin-type-named); }
+[data-pin-type="scene"] { --node-graph-pin-color: var(--studio-pin-type-scene); }
+[data-pin-type="connection"] { --node-graph-pin-color: var(--studio-pin-type-connection); }
+[data-pin-type="node_reference"] { --node-graph-pin-color: var(--studio-pin-type-node-reference); }
+[data-pin-type="pin_type_choice"] { --node-graph-pin-color: var(--studio-pin-type-pin-type-choice); }
+[data-pin-type="untyped"] { --node-graph-pin-color: var(--studio-pin-type-untyped); }
+/* A link from an untyped pin keeps the canvas's own link color. */
+g[data-pin-type="untyped"] { --node-graph-pin-color: var(--studio-graph-link); }
 
 .node-graph-canvas .react-flow__handle.node-graph-pin,
 .node-graph-pin-of-a-preview,
@@ -144,18 +144,18 @@ g[data-pin-type="untyped"] { --node-graph-pin-colour: var(--studio-graph-link); 
   height: 10px;
   min-height: 0;
   box-sizing: border-box;
-  border: 2px solid var(--node-graph-pin-colour, var(--studio-graph-pin));
+  border: 2px solid var(--node-graph-pin-color, var(--studio-graph-pin));
   border-radius: 50%;
   background: var(--studio-graph-card);
 }
 .node-graph-canvas .react-flow__handle.node-graph-pin[data-linked],
-.node-graph-pin-mark { background: var(--node-graph-pin-colour, var(--studio-graph-pin)); }
+.node-graph-pin-mark { background: var(--node-graph-pin-color, var(--studio-graph-pin)); }
 /* Where a folded row's sockets meet at one place, a linked one sits on top, where its wire meets the row. */
 [data-node-graph-sockets-meet] > .react-flow__handle.node-graph-pin[data-linked] { z-index: 1; }
 /* The empty slot of a pin group that follows its wires: a dashed socket, which a wire dropped on it fills. */
 .node-graph-canvas .react-flow__handle.node-graph-pin[data-empty-slot]:not([data-linked]) { border-style: dashed; opacity: 0.5; }
 /* A trigger is an arrow pointing the way its messages go, drawn on the socket's pseudo-elements so the socket keeps its
-   square hit box; unlinked, a smaller arrow in the card's colour, set in by the same width all round, hollows it. */
+   square hit box; unlinked, a smaller arrow in the card's color, set in by the same width all round, hollows it. */
 .node-graph-canvas .react-flow__handle.node-graph-pin[data-pin-flow="trigger"],
 .node-graph-pin-of-a-preview[data-pin-flow="trigger"],
 .node-graph-pin-mark[data-pin-flow="trigger"] {
@@ -169,7 +169,7 @@ g[data-pin-type="untyped"] { --node-graph-pin-colour: var(--studio-graph-link); 
 .node-graph-pin-mark[data-pin-flow="trigger"]::before {
   position: absolute;
   inset: 0;
-  background: var(--node-graph-pin-colour, var(--studio-graph-pin));
+  background: var(--node-graph-pin-color, var(--studio-graph-pin));
   clip-path: polygon(0 0, 100% 50%, 0 100%);
   content: "";
 }
@@ -182,18 +182,18 @@ g[data-pin-type="untyped"] { --node-graph-pin-colour: var(--studio-graph-link); 
   content: "";
 }
 /* A socket whose link the runtime converts for free is two-toned: the wire's type in its ring, laid over the socket's own
-   edge, and the input's own type inside, as the socket fills while linked, with a 1px gap of the card's colour between
-   them, so the two read as two even where the types' colours are near. It takes no width the socket does not. */
+   edge, and the input's own type inside, as the socket fills while linked, with a 1px gap of the card's color between
+   them, so the two read as two even where the types' colors are near. It takes no width the socket does not. */
 .node-graph-pin-wire-ring {
   position: absolute;
   inset: -2px;
-  border: 2px solid var(--node-graph-pin-colour);
+  border: 2px solid var(--node-graph-pin-color);
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px var(--studio-graph-card);
   pointer-events: none;
 }
 /* While a wire is dragged and the runtime has answered how it fits, a socket it connects to lights with a ring in the
-   card-selected colour, and one it refuses dims; a socket it was not asked about, or not checked, stays as it is. */
+   card-selected color, and one it refuses dims; a socket it was not asked about, or not checked, stays as it is. */
 .node-graph-canvas .react-flow__handle.node-graph-pin:is([data-wire-fit="connects"], [data-wire-fit="connects_with_free_conversion"], [data-wire-fit="connects_through_convert_node"]) {
   box-shadow: 0 0 0 2px var(--studio-graph-card-selected);
 }
@@ -202,7 +202,7 @@ g[data-pin-type="untyped"] { --node-graph-pin-colour: var(--studio-graph-link); 
    clips only where the card has no room for it at all. */
 [data-node-graph-input-name-cell]:has(+ [data-node-graph-input-field-cell]:empty) { grid-column: span 2; }
 /* A pin's row lights while the pointer is on it: the row brightens, its label turns full strength, and its socket grows a
-   little with a halo in its type's colour, as Unreal and Blender light a pin under the pointer. A socket a dragged wire is
+   little with a halo in its type's color, as Unreal and Blender light a pin under the pointer. A socket a dragged wire is
    being fitted to keeps the ring that says how it fits. */
 .node-graph-canvas [data-node-graph-pin-row] { transition: background-color 100ms ease-out; }
 .node-graph-canvas [data-node-graph-pin-row]:hover { background: var(--hover); }
@@ -210,11 +210,11 @@ g[data-pin-type="untyped"] { --node-graph-pin-colour: var(--studio-graph-link); 
 .node-graph-canvas [data-node-graph-pin-row] > .react-flow__handle.node-graph-pin { transition: scale 100ms ease-out, box-shadow 100ms ease-out, filter 100ms ease-out; }
 .node-graph-canvas [data-node-graph-pin-row]:hover > .react-flow__handle.node-graph-pin:not([data-wire-fit]) { scale: 1.2; }
 .node-graph-canvas [data-node-graph-pin-row]:hover > .react-flow__handle.node-graph-pin:not([data-wire-fit], [data-pin-flow="trigger"]) {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--node-graph-pin-colour, var(--studio-graph-pin)) 30%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--node-graph-pin-color, var(--studio-graph-pin)) 30%, transparent);
 }
 /* A trigger's arrow is drawn on its socket's pseudo-elements, so its halo is a shadow that follows the arrow, not a ring. */
 .node-graph-canvas [data-node-graph-pin-row]:hover > .react-flow__handle.node-graph-pin[data-pin-flow="trigger"]:not([data-wire-fit]) {
-  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--node-graph-pin-colour, var(--studio-graph-pin)) 60%, transparent));
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--node-graph-pin-color, var(--studio-graph-pin)) 60%, transparent));
 }
 @media (prefers-reduced-motion: reduce) {
   .node-graph-canvas [data-node-graph-pin-row],
@@ -230,7 +230,7 @@ g[data-pin-type="untyped"] { --node-graph-pin-colour: var(--studio-graph-link); 
 /* The slot an input's mark sits in outside the canvas, as wide as the mark, kept empty where the input takes no wire. */
 .node-graph-pin-mark-slot { display: inline-flex; flex: none; justify-content: center; width: 10px; }
 
-.node-graph-link { stroke: var(--node-graph-pin-colour, var(--studio-graph-link)); stroke-width: 2.2; }
+.node-graph-link { stroke: var(--node-graph-pin-color, var(--studio-graph-link)); stroke-width: 2.2; }
 /* The scene wire draws thicker than the rest, so the scene's way through the graph reads at a glance. */
 g[data-pin-type="scene"] .node-graph-link:not(.node-graph-link-failed) { stroke-width: 3.4; }
 .node-graph-link-waiting { stroke-dasharray: 6 5; }
@@ -238,7 +238,7 @@ g[data-pin-type="scene"] .node-graph-link:not(.node-graph-link-failed) { stroke-
 /* A link the runtime warns of is amber, and never blocked; one that failed stays red. */
 g[data-warned] .node-graph-link:not(.node-graph-link-failed) { stroke: var(--warn); }
 .node-graph-link-failed { stroke: var(--danger); stroke-width: 2.5; }
-/* A failed link's cross, at its middle: a white cross on a solid red badge, ringed in the canvas's colour so it reads over the wire. */
+/* A failed link's cross, at its middle: a white cross on a solid red badge, ringed in the canvas's color so it reads over the wire. */
 .node-graph-link-failed-mark { pointer-events: none; }
 .node-graph-link-failed-mark rect { fill: var(--danger-solid); stroke: var(--studio-area); stroke-width: 1.5; }
 .node-graph-link-failed-mark path { fill: none; stroke: var(--on-brand); stroke-width: 1.6; stroke-linecap: round; }
@@ -257,7 +257,7 @@ g[data-pin-type="scene"] .node-graph-link-selected:not(.node-graph-link-failed) 
 .node-graph-canvas .node-graph-note-resize-handle { width: 8px; height: 8px; border: 1px solid var(--studio-graph-card-selected); border-radius: 2px; background: var(--studio-graph-note); }
 .node-graph-canvas .node-graph-note-resize-line { border-color: transparent; }
 
-/* A frame is a labelled box behind the cards it holds, its title on a tab at its top-left, tinted in its group's colour
+/* A frame is a labeled box behind the cards it holds, its title on a tab at its top-left, tinted in its group's color
    when it has one. It takes no pointer, so the canvas under it still pans and box-selects. */
 .node-graph-canvas .react-flow__node-node_graph_frame { pointer-events: none; }
 .node-graph-frame {
@@ -288,7 +288,7 @@ g[data-pin-type="scene"] .node-graph-link-selected:not(.node-graph-link-failed) 
 /* A graph generator's output is read only until it is unlocked, so its card's edge is dashed. */
 .node-graph-card[data-subgraph="generated"] { border-style: dashed; }
 
-.node-graph-frame-colour-swatch {
+.node-graph-frame-color-swatch {
   width: 10px;
   height: 10px;
   border-radius: 3px;
@@ -305,7 +305,7 @@ g[data-pin-type="scene"] .node-graph-link-selected:not(.node-graph-link-failed) 
   border-radius: var(--radius-sm);
   background: var(--studio-control);
 }
-/* A bundle's socket is doubled: a second ring of its colour, a gap of the card's colour inside it, says it carries members. */
+/* A bundle's socket is doubled: a second ring of its color, a gap of the card's color inside it, says it carries members. */
 .node-graph-canvas .react-flow__handle.node-graph-pin[data-bundle] {
-  box-shadow: 0 0 0 1.5px var(--studio-graph-card), 0 0 0 3px var(--node-graph-pin-colour, var(--studio-graph-pin));
+  box-shadow: 0 0 0 1.5px var(--studio-graph-card), 0 0 0 3px var(--node-graph-pin-color, var(--studio-graph-pin));
 }

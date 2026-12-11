@@ -10,7 +10,7 @@
     "typecheck": "node ../../node_modules/@typescript/native/bin/tsc -b",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "lint": "(cd ../.. && python3 node_modules/@tatolab/lint-config/file-size/check_file_sizes.py --exceptions file_size_exceptions.txt) && eslint . && oxlint src mock && effect-tsgo diagnostics --project tsconfig.json --format text && stylelint \"src/renderer/**/*.css\""
+    "lint": "(cd ../.. && python3 node_modules/@tatolab/lint-config/file-size/check_file_sizes.py --exceptions file_size_exceptions.txt) && node scripts/check_american_spelling.mjs && eslint . && oxlint src mock && effect-tsgo diagnostics --project tsconfig.json --format text && stylelint \"src/renderer/**/*.css\""
   },
   "dependencies": {
     "electron-updater": "6.8.9",

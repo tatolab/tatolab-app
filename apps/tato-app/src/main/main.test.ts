@@ -278,9 +278,9 @@ describe("the app on Linux", () => {
 });
 
 describe("starting the app", () => {
-  test("only macOS and Linux have platform items, with macOS's template tray mark and Linux's coloured one", () => {
+  test("only macOS and Linux have platform items, with macOS's template tray mark and Linux's colored one", () => {
     expect(MACOS_PLATFORM_ITEMS).toMatchObject({ platform: "macos", trayIconImage: { pngFileName: "tray-template.png", isATemplate: true } });
-    expect(LINUX_PLATFORM_ITEMS).toMatchObject({ platform: "linux", trayIconImage: { pngFileName: "tray-coloured.png", isATemplate: false } });
+    expect(LINUX_PLATFORM_ITEMS).toMatchObject({ platform: "linux", trayIconImage: { pngFileName: "tray-colored.png", isATemplate: false } });
     expect(tatolabPlatformItemsFor("win32", "x64")).toBeNull();
   });
 

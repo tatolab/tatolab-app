@@ -213,15 +213,15 @@ describe("Module manager", () => {
     expect(document.querySelector('[data-module-overwrite-dialog="module_manager"]')).toBeNull();
   });
 
-  it("says Update available in a module's Status once checked, greys Update in its ⋯ menu until then, and Update takes it", async () => {
+  it("says Update available in a module's Status once checked, grays Update in its ⋯ menu until then, and Update takes it", async () => {
     await mountedWindowOverTheMock("state=running&module_manager=newer&module_manager_section=added_to_this_project");
     await shown('[data-module-manager-row="import:lobby-wall"]');
     expect(textOf('[data-module-manager-status="lobby-wall"]')).toContain("Not checked for updates");
     expect(document.querySelector("[data-module-manager-filter]")).toBeNull();
     pressAsAPointerDoes(document.querySelector<HTMLElement>('[data-module-manager-actions="lobby-wall"]') ?? expect.unreachable("no ⋯ menu"));
-    const greyedUpdate = await waitFor(() => document.querySelector<HTMLElement>('[data-module-manager-update="lobby-wall"]') ?? expect.unreachable("no Update in the ⋯ menu"));
-    expect(greyedUpdate.getAttribute("aria-disabled")).toBe("true");
-    expect(greyedUpdate.closest('[role="menu"]')?.textContent).toBe("UpdateUninstall…");
+    const grayedUpdate = await waitFor(() => document.querySelector<HTMLElement>('[data-module-manager-update="lobby-wall"]') ?? expect.unreachable("no Update in the ⋯ menu"));
+    expect(grayedUpdate.getAttribute("aria-disabled")).toBe("true");
+    expect(grayedUpdate.closest('[role="menu"]')?.textContent).toBe("UpdateUninstall…");
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     pressed("[data-module-manager-check-for-updates]");
@@ -353,11 +353,11 @@ describe("Module manager", () => {
   it("shows a Marketplace add's download with its bytes, then its check and its adding, on its page, offering Cancel only while it downloads", async () => {
     const progressListeners = new Set<(progressed: MarketplaceImportProgressed) => void>();
     let answerTheImport: (imported: MarketplaceImport) => void = () => expect.unreachable("no import asked");
-    const namesCancelled: string[] = [];
+    const namesCanceled: string[] = [];
     await mountedWindowOverTheMock("state=running&module_manager=open", {
       importFromTheMarketplace: () => new Promise((answer) => (answerTheImport = answer)),
       cancelMarketplaceImport: async (name) => {
-        namesCancelled.push(name);
+        namesCanceled.push(name);
       },
       onMarketplaceImportProgressed: (listener) => {
         progressListeners.add(listener);
@@ -376,8 +376,8 @@ describe("Module manager", () => {
     expect(textOf('[data-module-manager-work="catalog:tatolab-camera"]')).toContain("12.3 MB of 41.0 MB");
     expect(textOf('[data-module-manager-work="catalog:tatolab-camera"]')).toContain("30%");
     pressed('[data-module-manager-cancel-add="catalog:tatolab-camera"]');
-    await waitFor(() => expect(namesCancelled).toEqual(["tatolab-camera"]));
-    expect(textOf('[data-module-manager-cancel-add="catalog:tatolab-camera"]')).toBe("Cancelling…");
+    await waitFor(() => expect(namesCanceled).toEqual(["tatolab-camera"]));
+    expect(textOf('[data-module-manager-cancel-add="catalog:tatolab-camera"]')).toBe("Canceling…");
 
     told({ kind: "verifying", sha256: "4f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f70" });
     await shown('[data-module-manager-add-stage="verifying"]');

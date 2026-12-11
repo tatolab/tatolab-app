@@ -10,7 +10,7 @@ import type {
   ListNodeTypesToolResult,
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
-  ListColourSpacesToolResult,
+  ListColorSpacesToolResult,
   ProjectCreationQueued,
   ProjectDependency,
   ProjectTheRuntimeNames,
@@ -126,9 +126,9 @@ export function listVideoCaptureDevices(): Effect.Effect<ListVideoCaptureDevices
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_video_capture_devices", {}));
 }
 
-/** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectDirectory` takes its color from, the runtime's `list_colour_spaces` answer passed on as the contract types it. */
-export function listColorSpaces(projectDirectory: string): Effect.Effect<ListColourSpacesToolResult, RuntimeControlFailure, RuntimeControl> {
-  return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_colour_spaces", { project_directory: projectDirectory }));
+/** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectDirectory` takes its color from, the runtime's `list_color_spaces` answer passed on as the contract types it. */
+export function listColorSpaces(projectDirectory: string): Effect.Effect<ListColorSpacesToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_color_spaces", { project_directory: projectDirectory }));
 }
 
 /** The project in `projectDirectory` taking its color from the OpenColorIO setup `ocio` names, through the runtime's `set_project_ocio`, one transaction on its history by `author`; `null` takes OCIO's ACES studio setup again. */

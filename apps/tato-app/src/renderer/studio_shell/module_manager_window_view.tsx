@@ -45,7 +45,7 @@ import {
   moduleCoverNumberOf,
   moduleUpdateWordsOf,
   whyTheModuleHasNoUpdateToTake,
-  moduleRowAndItsNeighboursOf,
+  moduleRowAndItsNeighborsOf,
   workByIdWithoutTheAddsNowListed,
   workByIdWithTheRowsMade,
   workKeptForTheRow,
@@ -124,7 +124,7 @@ function ModuleStatusWords({ row, dependency, work }: { row: ModuleCardRow; depe
   );
 }
 
-/** Update and Uninstall… for one of the project's modules, as the choices of its ⋯ menu: Update is greyed unless its source has an update. */
+/** Update and Uninstall… for one of the project's modules, as the choices of its ⋯ menu: Update is grayed unless its source has an update. */
 function ModuleActionsMenuChoices({ row, dependency, work, asks }: { row: ModuleCardRow; dependency: WorkspaceDependency; work: ModuleWork | null; asks: ModuleAsks }) {
   const isWorkUnderWay = work?.kind === "under_way";
   return (
@@ -280,7 +280,7 @@ export function ModuleManagerWindowView({
   const projectRows = useMemo(() => projectModuleRowsShownOf(everyRow, searchText), [everyRow, searchText]);
   const rowCounts = useMemo(() => moduleRowCountsOf(everyRow), [everyRow]);
   const rowsOfTheTabShown = modulesShown === "marketplace" ? marketplaceRows : projectRows;
-  const pageOpen = rowIdOfThePageOpen === null ? null : moduleRowAndItsNeighboursOf(rowsOfTheTabShown, rowIdOfThePageOpen);
+  const pageOpen = rowIdOfThePageOpen === null ? null : moduleRowAndItsNeighborsOf(rowsOfTheTabShown, rowIdOfThePageOpen);
   const projectName = workspace.kind === "read" ? workspace.open_project.project.name : workspace.kind === "unreadable" ? workspace.folder : "";
 
   const setTheWorkOf = (row: ModuleCardRow, ask: ModuleAsk, work: ModuleWork | null) => {

@@ -1,4 +1,4 @@
-The npm packages bundled into Tatolab's window, with their licences.
+The npm packages bundled into Tatolab's window, with their licenses.
 
 @base-ui/react 1.9.0 — MIT
 

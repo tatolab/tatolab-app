@@ -13,7 +13,7 @@ export interface OrbitCamera {
   readonly tilt_degrees: number;
 }
 
-/** Where a Scene view's camera starts: above and to the right of the stage's origin, a few units off, as a stage made in metres is framed. */
+/** Where a Scene view's camera starts: above and to the right of the stage's origin, a few units off, as a stage made in meters is framed. */
 export const FIRST_ORBIT_CAMERA: OrbitCamera = { target: [0, 0, 0], distance: 8, turn_degrees: 35, tilt_degrees: 25 };
 
 const UP: Vector = [0, 1, 0];

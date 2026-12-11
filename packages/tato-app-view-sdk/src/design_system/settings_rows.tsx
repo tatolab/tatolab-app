@@ -42,7 +42,7 @@ export function SettingsGroup({
 
 /**
  * One setting: its name and what it does on the left, its control or value on the right, and, under both, why the last
- * change was refused. The control is labelled by the name and described by the words beside it.
+ * change was refused. The control is labeled by the name and described by the words beside it.
  */
 export function SettingsRow({
   leading,
@@ -53,12 +53,12 @@ export function SettingsRow({
   children,
   ...controlDataAttributes
 }: {
-  /** What stands before the name and its description, centred beside them, such as a served logo. */
+  /** What stands before the name and its description, centered beside them, such as a served logo. */
   leading?: ReactNode;
   label: ReactNode;
   description?: ReactNode;
-  /** Given the ids of the name and the description, for the control to be labelled and described by. */
-  control?: (labelledBy: { labelId: string; descriptionId: string | undefined }) => ReactNode;
+  /** Given the ids of the name and the description, for the control to be labeled and described by. */
+  control?: (labeledBy: { labelId: string; descriptionId: string | undefined }) => ReactNode;
   /** Why the last change was refused: the refusing side's own words after the window's lead naming what was refused. */
   refusal?: { lead: string; words: string } | null;
   /** What the row holds under its name, across its whole width. */

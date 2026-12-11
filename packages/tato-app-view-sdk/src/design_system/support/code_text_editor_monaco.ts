@@ -1,5 +1,5 @@
 // Monaco as the code editor uses it, loaded only once a code editor is drawn: Python and TOML
-// colouring, one theme read from the window's tokens, and one completion and hover provider for
+// coloring, one theme read from the window's tokens, and one completion and hover provider for
 // Python that asks the help of the document it is asked about.
 
 import * as monaco from "monaco-editor/editor";
@@ -26,7 +26,7 @@ export function keepTheLanguageHelpOfTheDocument(modelUri: string, languageHelp:
   else languageHelpByModelUri.set(modelUri, languageHelp);
 }
 
-/** A CSS colour as Monaco takes it, `#rrggbb` or `#rrggbbaa`; `rgba()` and `rgb()` are written out in hex. */
+/** A CSS color as Monaco takes it, `#rrggbb` or `#rrggbbaa`; `rgba()` and `rgb()` are written out in hex. */
 export function monacoColorOf(cssColor: string): string {
   const trimmed = cssColor.trim();
   if (trimmed.startsWith("#")) return trimmed;

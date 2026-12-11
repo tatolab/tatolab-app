@@ -160,11 +160,11 @@ describe("the studio", () => {
     expect(wholeFrame.textContent).toContain("19.00 ms");
     expect(wholeFrame.textContent).toContain("over 16.7 ms");
     expect(wholeFrame.hasAttribute("data-properties-timing-over-the-frame-budget")).toBe(true);
-    const colourDraw = timings.querySelector<HTMLElement>('[data-properties-timing="colour draw"]') ?? expect.unreachable("no colour draw row");
-    expect(colourDraw.textContent).toContain("8.10 ms");
-    expect(colourDraw.hasAttribute("data-properties-timing-over-the-frame-budget")).toBe(false);
-    expect([...timings.querySelectorAll<HTMLElement>("[data-properties-timing]")].map((row) => row.dataset.propertiesTiming)).toEqual(["colour draw", "depth draw", "depth copy", "whole frame"]);
-    expect(colourDraw.querySelector<HTMLElement>("[data-properties-timing-share]")?.style.width).toBe("42.6%");
+    const colorDraw = timings.querySelector<HTMLElement>('[data-properties-timing="color draw"]') ?? expect.unreachable("no color draw row");
+    expect(colorDraw.textContent).toContain("8.10 ms");
+    expect(colorDraw.hasAttribute("data-properties-timing-over-the-frame-budget")).toBe(false);
+    expect([...timings.querySelectorAll<HTMLElement>("[data-properties-timing]")].map((row) => row.dataset.propertiesTiming)).toEqual(["color draw", "depth draw", "depth copy", "whole frame"]);
+    expect(colorDraw.querySelector<HTMLElement>("[data-properties-timing-share]")?.style.width).toBe("42.6%");
 
     fireEvent.click(outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/speaker`));
     await waitFor(() => expect(coreViewPage("properties").querySelector('[data-properties-section="timings"]')).toBeNull());
@@ -331,7 +331,7 @@ describe("the studio", () => {
     await waitFor(() => expect(inTheCoreView("properties").getByRole("textbox", { name: "Node name" })).toHaveProperty("value", "Kaleidoscope"));
   });
 
-  it("highlights the nodes selected in the Stream graph as one block in the Outliner where their rows are neighbours, and follows as the selection changes", async () => {
+  it("highlights the nodes selected in the Stream graph as one block in the Outliner where their rows are neighbors, and follows as the selection changes", async () => {
     await mountedWindowOverTheMock("state=running");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     const card = (nodeName: string) => streamGraph.querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"]`) ?? expect.unreachable(`no ${nodeName} card`);
@@ -360,7 +360,7 @@ describe("the studio", () => {
     expect(look(socket("tally", "output:tally"))).toEqual(["bundle", "value"]);
   });
 
-  it("names each port's type and flow in Properties with no mark in its type's colour, and an untyped port as stating no exact type", async () => {
+  it("names each port's type and flow in Properties with no mark in its type's color, and an untyped port as stating no exact type", async () => {
     await mountedWindowOverTheMock("state=running");
     const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
     fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));

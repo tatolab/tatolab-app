@@ -13,5 +13,5 @@ export function valueTheInputControlEventCarries(event: Event): { readonly value
 export function isTheCancelOfAnInputControl(event: Event): boolean {
   if (event.type !== "cancel") return false;
   const detail: unknown = "detail" in event ? event.detail : undefined;
-  return typeof detail === "object" && detail !== null && "gesture_cancelled" in detail && detail.gesture_cancelled === true;
+  return typeof detail === "object" && detail !== null && "gesture_canceled" in detail && detail.gesture_canceled === true;
 }

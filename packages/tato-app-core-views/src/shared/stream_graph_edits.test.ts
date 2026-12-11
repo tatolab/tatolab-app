@@ -157,7 +157,7 @@ test("the_studio_sent_ahead_is_shown_once_the_graph_holds_each_field_it_set_even
   const graphShowing = (studio: Partial<StreamGraphNodeStudioFields>) => ({ ...GRAPH, nodes: [{ ...PATTERN, studio: studioOnTheWire(studio) }, HALFTONE, DISPLAY] });
   expect(doesTheGraphShowTheStudioSentAhead(GRAPH, "uuid-pattern", sentAhead)).toBe(false);
   expect(doesTheGraphShowTheStudioSentAhead(graphShowing(sentAhead), "uuid-pattern", sentAhead)).toBe(true);
-  expect(doesTheGraphShowTheStudioSentAhead(graphShowing({ ...sentAhead, colour: "#ff0000" }), "uuid-pattern", sentAhead)).toBe(true);
+  expect(doesTheGraphShowTheStudioSentAhead(graphShowing({ ...sentAhead, color: "#ff0000" }), "uuid-pattern", sentAhead)).toBe(true);
 });
 
 describe("placing_a_node", () => {
@@ -231,7 +231,7 @@ test("a_card_let_go_over_a_link_is_spliced_in_by_its_first_input_of_the_links_pi
   expect(cardLetGoOverALinkEdits(edited({ ...GRAPH, nodes: [...GRAPH.nodes, unmarked] }), new Map([["nodes.lens:Node", lensDescribed]]), "lens", "L1")[1]).toMatchObject({ target: { node: "uuid-lens", port: "frames" } });
 });
 
-test("framing_the_selection_makes_one_labelled_group_of_its_nodes", () => {
+test("framing_the_selection_makes_one_labeled_group_of_its_nodes", () => {
   expect(selectionFramedEdits(edited(), ["pattern", "halftone"])).toEqual([{ operation: "add_group", stream: STREAM_ASSET, title: "Frame", nodes: ["uuid-pattern", "uuid-halftone"] }]);
   expect(selectionFramedEdits(edited(), [])).toEqual([]);
 });
@@ -246,14 +246,14 @@ test("a_note_is_placed_at_the_point_and_its_change_sets_only_the_fields_that_cha
 
 test("a_frame_changed_sets_only_the_fields_that_differ_trimmed_and_a_blank_title_or_nothing_changed_asks_nothing", () => {
   const group = "21d9c0ee-a01d-40a0-ad61-bd05476819e7";
-  const framed = edited({ ...GRAPH, groups: [{ id: group, title: "Frame", colour: "#6f9bff" }] });
+  const framed = edited({ ...GRAPH, groups: [{ id: group, title: "Frame", color: "#6f9bff" }] });
   expect(frameChangedEdits(framed, group, { title: "  Titles " })).toEqual([{ operation: "set_group_fields", stream: STREAM_ASSET, group, title: "Titles" }]);
   expect(frameChangedEdits(framed, group, { title: "   " })).toEqual([]);
   expect(frameChangedEdits(framed, group, { title: "Frame" })).toEqual([]);
   expect(frameChangedEdits(framed, group, { description: " The camera " })).toEqual([{ operation: "set_group_fields", stream: STREAM_ASSET, group, description: "The camera" }]);
   expect(frameChangedEdits(framed, group, { description: "" })).toEqual([]);
-  expect(frameChangedEdits(framed, group, { colour: "#3fcf8e" })).toEqual([{ operation: "set_group_fields", stream: STREAM_ASSET, group, colour: "#3fcf8e" }]);
-  expect(frameChangedEdits(framed, group, { colour: "#6f9bff" })).toEqual([]);
+  expect(frameChangedEdits(framed, group, { color: "#3fcf8e" })).toEqual([{ operation: "set_group_fields", stream: STREAM_ASSET, group, color: "#3fcf8e" }]);
+  expect(frameChangedEdits(framed, group, { color: "#6f9bff" })).toEqual([]);
   expect(frameChangedEdits(framed, "another-group", { title: "Titles" })).toEqual([]);
 });
 

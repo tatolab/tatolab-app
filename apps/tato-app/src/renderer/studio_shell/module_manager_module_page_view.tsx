@@ -170,7 +170,7 @@ function MarketplaceAddProgress({ row, followed, projectName, asks }: { row: Mod
           {shown.cancel.words}
         </PageAction>
       )}
-      {shown.cancelRefusedBecause !== null && <RefusalLine lead="The download was not cancelled:" words={shown.cancelRefusedBecause} data-module-manager-cancel-add-refusal="" />}
+      {shown.cancelRefusedBecause !== null && <RefusalLine lead="The download was not canceled:" words={shown.cancelRefusedBecause} data-module-manager-cancel-add-refusal="" />}
     </div>
   );
 }

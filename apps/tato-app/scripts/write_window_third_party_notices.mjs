@@ -1,6 +1,6 @@
 // Writes src/renderer/public/licenses/window-third-party-notices.txt: every npm package Vite bundles into the
 // window's out/renderer/, the modules the Studio supplies to views in its studio_sdk/ included, with its
-// version, licence and licence text. It builds the window with source maps
+// version, license and license text. It builds the window with source maps
 // into a temporary directory and reads which packages the bundle's sources come from, so the list
 // is what ships, not what package.json names; the stylesheet's packages and fonts are added by name. Run it after changing the window's dependencies:
 //   node scripts/write_window_third_party_notices.mjs
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const tatoAppRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const monorepoRoot = path.resolve(tatoAppRoot, "..", "..");
 const buildDirectory = mkdtempSync(path.join(os.tmpdir(), "tatolab-window-notices-"));
-const LICENCE_FILE_NAMES = /^(licen[cs]e|copying|notice)(\.(md|txt|markdown))?$/i;
+const LICENSE_FILE_NAMES = /^(licen[cs]e|copying|notice)(\.(md|txt|markdown))?$/i;
 /** The packages the design system's stylesheet, which the window imports, pulls in, and which the JavaScript bundle's source maps do not name. */
 const STYLESHEET_PACKAGES = ["tailwindcss", "tw-animate-css", "shadcn", "@fontsource-variable/inter", "@fontsource-variable/geist-mono"];
 
@@ -53,17 +53,17 @@ try {
   }
   const notices = [...packageDirectories].sort().map((packageDirectory) => {
     const packageManifest = JSON.parse(readFileSync(path.join(packageDirectory, "package.json"), "utf8"));
-    const licenceTexts = readdirSync(packageDirectory)
-      .filter((fileName) => LICENCE_FILE_NAMES.test(fileName))
+    const licenseTexts = readdirSync(packageDirectory)
+      .filter((fileName) => LICENSE_FILE_NAMES.test(fileName))
       .sort()
       .map((fileName) => readFileSync(path.join(packageDirectory, fileName), "utf8").trim());
-    const licenceText = licenceTexts.length > 0 ? licenceTexts.join("\n\n") : `${packageManifest.license} (the package ships no licence file)`;
-    return `${packageManifest.name} ${packageManifest.version} — ${packageManifest.license}\n\n${licenceText}`;
+    const licenseText = licenseTexts.length > 0 ? licenseTexts.join("\n\n") : `${packageManifest.license} (the package ships no license file)`;
+    return `${packageManifest.name} ${packageManifest.version} — ${packageManifest.license}\n\n${licenseText}`;
   });
   const noticesFile = path.join(tatoAppRoot, "src/renderer/public/licenses/window-third-party-notices.txt");
   writeFileSync(
     noticesFile,
-    `The npm packages bundled into Tatolab's window, with their licences.\n\n${notices.join(`\n\n${"=".repeat(78)}\n\n`)}\n`,
+    `The npm packages bundled into Tatolab's window, with their licenses.\n\n${notices.join(`\n\n${"=".repeat(78)}\n\n`)}\n`,
   );
   process.stdout.write(`${notices.length} packages: ${[...packageDirectories].map((packageDirectory) => path.basename(packageDirectory)).join(", ")}\n`);
 } finally {

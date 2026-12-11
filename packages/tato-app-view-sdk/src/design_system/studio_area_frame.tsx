@@ -12,7 +12,7 @@ import { PageTopUnderStudioContext } from "./control_tooltip";
 import { FULL_STRENGTH_FOCUS_RING_CLASS_NAMES } from "./support/full_strength_focus_ring";
 import { studioIconNamed, type StudioIconName } from "./support/studio_icons";
 
-/** What an area header's menu shows its view by: an icon Studio holds, by name, or the image a view's manifest names, drawn in the menu's text colour. */
+/** What an area header's menu shows its view by: an icon Studio holds, by name, or the image a view's manifest names, drawn in the menu's text color. */
 export type StudioAreaHeaderMenuIcon = StudioIconName | { image_url: string };
 
 /** A view's icon as an area header's menu and its choices draw it. */
@@ -164,7 +164,7 @@ const STUDIO_AREA_HEADER_MENU_BUTTON_CLASS_NAMES = cn(
   FULL_STRENGTH_FOCUS_RING_CLASS_NAMES,
 );
 
-/** An area's name tab, at its header's start in the view's own colour: the view's name and a ⋮ that opens the area's menu, which changes what the area shows. The focused area's tab has a brand line along its top. */
+/** An area's name tab, at its header's start in the view's own color: the view's name and a ⋮ that opens the area's menu, which changes what the area shows. The focused area's tab has a brand line along its top. */
 export function StudioAreaNameTab({
   words,
   label,

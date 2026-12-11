@@ -625,7 +625,7 @@ function StreamGraphOfTheTab({
                   items={nodeTypeSearchItemsOffered}
                   narrowedTo={nodeTypeSearchAsked.looseWire === null ? null : nodeTypeSearchNarrowing(nodeTypeSearchAsked.looseWire)}
                   emptyWords={nodeTypesReading?.kind === "not_listed" ? nodeTypesReading.because : "No node type matches."}
-                  uncategorisedWords={NODE_TYPES_SERVED_WITH_NO_CATEGORY_WORDS}
+                  uncategorizedWords={NODE_TYPES_SERVED_WITH_NO_CATEGORY_WORDS}
                   categoriesWords={NODE_TYPE_CATEGORIES_WORDS}
                   at={nodeTypeSearchAsked.at.in_the_element}
                   onItemChosen={placeTheChosenNodeType}

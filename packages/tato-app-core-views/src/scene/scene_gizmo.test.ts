@@ -16,7 +16,7 @@ const AT_THE_ORIGIN: GizmoPlacement = {
   ],
 };
 const STILL: PrimPose = { translate: [0, 0, 0], rotate: [0, 0, 0], scale: [1, 1, 1] };
-const CENTRE = { x: 400, y: 300 };
+const CENTER = { x: 400, y: 300 };
 
 function rounded(vector: Vector): number[] {
   return vector.map((each) => Number(each.toFixed(6)) + 0);
@@ -95,5 +95,5 @@ test("scales a prim along its own axis by how far the handle is pulled for its l
   expect(rounded(pulled.placement.axes[0])).toEqual([1.5, 0, 0]);
   const crushed = gizmoDragMovedTo(VIEW, gizmoDragBegun(VIEW, "scale", 0, STILL, AT_THE_ORIGIN, { x: 490, y: 300 }), { x: 0, y: 300 });
   expect(crushed.pose.scale[0]).toBeCloseTo(0.01, 9);
-  expect(pointInTheView(VIEW, [0, 0, 0])).toEqual(CENTRE);
+  expect(pointInTheView(VIEW, [0, 0, 0])).toEqual(CENTER);
 });

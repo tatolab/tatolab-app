@@ -113,7 +113,7 @@ export function mockModulesBackendOf(simulation: MockTatolabSimulation): Pick<Ta
         for (const listener of marketplaceImportProgressedListeners) listener({ name, stage });
       };
       try {
-        if ((await mockMarketplaceDownloadOf(entry, mockTatolabOptions.marketplaceAddScenario, stageReached, download.stopper.signal)) === "stopped") return { kind: "cancelled" };
+        if ((await mockMarketplaceDownloadOf(entry, mockTatolabOptions.marketplaceAddScenario, stageReached, download.stopper.signal)) === "stopped") return { kind: "canceled" };
         stageReached({ kind: "adding" });
         await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       } finally {
@@ -129,7 +129,7 @@ export function mockModulesBackendOf(simulation: MockTatolabSimulation): Pick<Ta
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       const download = marketplaceDownloadsByName.get(name);
       if (download === undefined) throw `No add of ${name} is under way in this window.`;
-      if (download.stage.kind !== "downloading") throw `${name} is downloaded already and being added; it can no longer be cancelled.`;
+      if (download.stage.kind !== "downloading") throw `${name} is downloaded already and being added; it can no longer be canceled.`;
       download.stopper.abort();
     },
     onMarketplaceImportProgressed: (listener) => {

@@ -1,7 +1,7 @@
 import type { RuntimeState, TatolabStatus } from "../../shared/tatolab_backend_contract";
 import { runtimeOfAnotherAgeShownFor } from "./runtime_of_another_age_presentation";
 
-/** The tones every status colour in the window comes from. */
+/** The tones every status color in the window comes from. */
 export type StatusTone = "ok" | "progress" | "idle" | "warning" | "error";
 
 /** What the window says of the runtime while it is not running: a title, and why in the words the app was given. */

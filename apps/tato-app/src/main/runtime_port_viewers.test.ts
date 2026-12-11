@@ -26,14 +26,14 @@ const DMA_BUF_FRAME: RuntimeViewerImageFrame = {
   dmaBufModifier: "0",
   cpuReadBytes: null,
   ioSurface: null,
-  colourSpaceId: 1,
-  colourSpaceName: "sRGB - Display",
-  colourSpaceEncoding: "sdr-video",
+  colorSpaceId: 1,
+  colorSpaceName: "sRGB - Display",
+  colorSpaceEncoding: "sdr-video",
   holds8BitChannels: true,
 };
 
-/** What the window is told of `DMA_BUF_FRAME`'s colour. */
-const DMA_BUF_FRAME_PICTURE = { colour_space: { names: "a_colour_space", name: "sRGB - Display", encoding: "sdr-video" }, holds_8_bit_channels: true, shown_through: "stored_values" } as const;
+/** What the window is told of `DMA_BUF_FRAME`'s color. */
+const DMA_BUF_FRAME_PICTURE = { color_space: { names: "a_color_space", name: "sRGB - Display", encoding: "sdr-video" }, holds_8_bit_channels: true, shown_through: "stored_values" } as const;
 
 function listedStudioStream(state: string, action: string | null): ListedStream {
   return {

@@ -1,7 +1,7 @@
 // A stream's graph as the node graph canvas draws it: a card per node keyed by its name and titled as the
 // studio writes it, where it was left and the frame it sits in, its declared ports as pins of their types,
 // a link per link of the graph drawn by its state and the warnings the runtime gives it, a frame per
-// labelled group and the graph's canvas notes. A node or link the running stream does not hold yet, and one
+// labeled group and the graph's canvas notes. A node or link the running stream does not hold yet, and one
 // a diagnostic of the stream names, shows it.
 
 import type {
@@ -230,7 +230,7 @@ export function streamGraphCanvasContents(
       frame_id: group.id,
       title: group.title,
       description: group.description ?? null,
-      colour: group.colour ?? null,
+      color: group.color ?? null,
     })),
     notes: canvasNotesOfTheGraph(graph).map((note) => ({
       note_id: note.id,

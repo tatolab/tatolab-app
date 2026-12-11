@@ -59,7 +59,7 @@ export function WithControlTooltip({ tooltip, control, isWide = false }: { toolt
 
 /**
  * `control` with `card` beside it while the pointer rests on it: a tooltip that reads as a small card, raised on the popover
- * colour with a border and no arrow, for a tooltip that holds several lines of facts rather than a word or two. None while
+ * color with a border and no arrow, for a tooltip that holds several lines of facts rather than a word or two. None while
  * `isShut`, which also closes one already open.
  */
 export function WithCardTooltip({

@@ -1,7 +1,7 @@
 import { Background, BackgroundVariant, MiniMap, ReactFlow, ReactFlowProvider, SelectionMode, useReactFlow, useStore, useStoreApi, type NodeChange, type ReactFlowState } from "@xyflow/react";
 import { cn } from "cn";
 import { Combine, Frame, Hand, MousePointer2, Plus, Scan, Search, StickyNote, Workflow, ZoomIn, ZoomOut } from "lucide-react";
-import { ColourPickerDialog, isAHexColour } from "./colour_picker_dialog";
+import { ColorPickerDialog, isAHexColor } from "./color_picker_dialog";
 import { RightClickMenu } from "./menus";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
@@ -12,13 +12,13 @@ import { StudioViewToolbarTools } from "./studio_area_frame";
 import { NodeGraphFindBar, NodeGraphNodesFoundContext } from "./node_graph_find_bar";
 import { isPartOfTheGraphOutsideTheView } from "./support/node_graph_map_visibility";
 import { frameACardIsLetGoIn, frameRectangleAroundCards, linkUnderACard, placeClearBelowTheCards, type NodeGraphLinkMidpoint } from "./support/node_graph_editing";
-import { type NodeGraphCanvasNode, type NodeGraphCanvasFrame, NODE_GRAPH_FRAME_COLOURS, type NodeGraphCanvasNote, type NodeGraphCanvasLink, type NodeGraphCanvasPoint, type NodeGraphCanvasViewport, type NodeGraphCanvasCardMove, type NodeGraphCanvasEditing, type NodeGraphCanvasNodeAskedFromOutside, type NodeGraphCardCode } from "./support/node_graph_canvas_contract";
+import { type NodeGraphCanvasNode, type NodeGraphCanvasFrame, NODE_GRAPH_FRAME_COLORS, type NodeGraphCanvasNote, type NodeGraphCanvasLink, type NodeGraphCanvasPoint, type NodeGraphCanvasViewport, type NodeGraphCanvasCardMove, type NodeGraphCanvasEditing, type NodeGraphCanvasNodeAskedFromOutside, type NodeGraphCardCode } from "./support/node_graph_canvas_contract";
 import { theDragCarriesANodeType, theNodeTypeTheDragCarries } from "./support/node_type_drag";
 import { theDragCarriesASceneObject, theSceneObjectHeldOver, theSceneObjectTheDragCarries } from "./support/scene_object_drag";
 import { NodeGraphCardView } from "./node_graph/node_card";
-import { pinTypeKeyOfTheLink } from "./support/node_graph_link_colour";
+import { pinTypeKeyOfTheLink } from "./support/node_graph_link_color";
 import { rowKeyOfTheLinkEnd } from "../pin_model/node_pins";
-import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColoursUsedContext, NodeGraphFrameColourPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphLinkLiveWordsContext, NodeGraphTheOneCardSelectedContext, createNodeGraphTheOneCardSelected, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
+import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColorsUsedContext, NodeGraphFrameColorPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphLinkLiveWordsContext, NodeGraphTheOneCardSelectedContext, createNodeGraphTheOneCardSelected, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
 import type { InputValues } from "../pin_services/input_values";
 import { type NodeGraphRightClicked, NodeGraphRightClickChoices } from "./node_graph_right_click_choices";
 import { NodeGraphFrameView } from "./node_graph_frame_view";
@@ -286,8 +286,8 @@ function NodeGraphFlow({
       clearPlaceInTheElement.y + NODE_GRAPH_PLACED_ROOM.height <= elementBox.height;
     if (isSeenWhole) return { on_the_canvas: clearPlace, in_the_element: clearPlaceInTheElement };
     const zoom = reactFlow.getZoom();
-    const placingPointFromTheCentre = { x: middle.in_the_element.x - elementBox.width / 2, y: middle.in_the_element.y - elementBox.height / 2 };
-    void reactFlow.setCenter(clearPlace.x - placingPointFromTheCentre.x / zoom, clearPlace.y - placingPointFromTheCentre.y / zoom, { zoom, duration: 200 });
+    const placingPointFromTheCenter = { x: middle.in_the_element.x - elementBox.width / 2, y: middle.in_the_element.y - elementBox.height / 2 };
+    void reactFlow.setCenter(clearPlace.x - placingPointFromTheCenter.x / zoom, clearPlace.y - placingPointFromTheCenter.y / zoom, { zoom, duration: 200 });
     return { on_the_canvas: clearPlace, in_the_element: middle.in_the_element };
   }, [middleOfTheView, nodes, notes, positionOfTheNote, sizeOfTheNote, positionOfTheCard, sizeOfTheCard, reactFlow]);
 
@@ -352,7 +352,7 @@ function NodeGraphFlow({
 
   const { wireFits, askHowTheWireFits, canTheConnectionBeWired, wireThePins, followTheWireLetGo } = useNodeGraphWiring(editing, canvasPointOf);
 
-  const { takeAKeyTypedWhileTheFrameIsMade, frameTheSelection, frameWordsEditing, setFrameIdWhoseColourIsPicked, frameWhoseColourIsPicked, frameColoursUsed, cardAndFrameEditing } = useNodeGraphFrameEditing(editing, frames, selectedIds);
+  const { takeAKeyTypedWhileTheFrameIsMade, frameTheSelection, frameWordsEditing, setFrameIdWhoseColorIsPicked, frameWhoseColorIsPicked, frameColorsUsed, cardAndFrameEditing } = useNodeGraphFrameEditing(editing, frames, selectedIds);
 
   const frameSelectionDisabledReason = selectedIds.size === 0 ? "Select the nodes to frame first" : null;
   const subgraphDisabledReason = selectedIds.size === 0 ? "Select the nodes to collapse into a subgraph first" : null;
@@ -445,8 +445,8 @@ function NodeGraphFlow({
         <NodeGraphNoteResizingContext value={editing === null ? null : keepTheResizedNote}>
           <NodeGraphCardAndFrameEditingContext value={cardAndFrameEditing}>
             <NodeGraphFrameWordsEditingContext value={frameWordsEditing}>
-            <NodeGraphFrameColoursUsedContext value={frameColoursUsed}>
-            <NodeGraphFrameColourPickingContext value={setFrameIdWhoseColourIsPicked}>
+            <NodeGraphFrameColorsUsedContext value={frameColorsUsed}>
+            <NodeGraphFrameColorPickingContext value={setFrameIdWhoseColorIsPicked}>
           <NodeGraphNodesFoundContext value={nodesFound}>
             <div className="flex size-full flex-col">
             <StudioViewToolbarTools label={`${label} tools`}>
@@ -677,22 +677,22 @@ function NodeGraphFlow({
             </div>
           </NodeGraphNodesFoundContext>
             {cardAndFrameEditing !== null && (
-              <ColourPickerDialog
-                isOpen={frameWhoseColourIsPicked !== null}
+              <ColorPickerDialog
+                isOpen={frameWhoseColorIsPicked !== null}
                 onOpenChange={(isOpen) => {
-                  if (!isOpen) setFrameIdWhoseColourIsPicked(null);
+                  if (!isOpen) setFrameIdWhoseColorIsPicked(null);
                 }}
-                title={frameWhoseColourIsPicked === null ? "Frame color" : `Color of ${frameWhoseColourIsPicked.title}`}
-                startingColour={frameWhoseColourIsPicked?.colour !== null && frameWhoseColourIsPicked?.colour !== undefined && isAHexColour(frameWhoseColourIsPicked.colour) ? frameWhoseColourIsPicked.colour : (NODE_GRAPH_FRAME_COLOURS[0]?.colour ?? "#ffffff")}
-                recentColours={frameColoursUsed}
-                onColourPicked={(colour) => {
-                  if (frameWhoseColourIsPicked !== null) cardAndFrameEditing.onFrameChanged(frameWhoseColourIsPicked.frame_id, { colour });
+                title={frameWhoseColorIsPicked === null ? "Frame color" : `Color of ${frameWhoseColorIsPicked.title}`}
+                startingColor={frameWhoseColorIsPicked?.color !== null && frameWhoseColorIsPicked?.color !== undefined && isAHexColor(frameWhoseColorIsPicked.color) ? frameWhoseColorIsPicked.color : (NODE_GRAPH_FRAME_COLORS[0]?.color ?? "#ffffff")}
+                recentColors={frameColorsUsed}
+                onColorPicked={(color) => {
+                  if (frameWhoseColorIsPicked !== null) cardAndFrameEditing.onFrameChanged(frameWhoseColorIsPicked.frame_id, { color });
                 }}
-                data-node-graph-frame-colour-picker=""
+                data-node-graph-frame-color-picker=""
               />
             )}
-            </NodeGraphFrameColourPickingContext>
-            </NodeGraphFrameColoursUsedContext>
+            </NodeGraphFrameColorPickingContext>
+            </NodeGraphFrameColorsUsedContext>
             </NodeGraphFrameWordsEditingContext>
           </NodeGraphCardAndFrameEditingContext>
         </NodeGraphNoteResizingContext>
@@ -705,7 +705,7 @@ function NodeGraphFlow({
 
 /**
  * A graph of nodes and links drawn the Blueprint way: a card per node, its input pins down its left edge and its outputs
- * down its right, links as curves between them, labelled frames behind the cards they hold and notes beside them. Cards
+ * down its right, links as curves between them, labeled frames behind the cards they hold and notes beside them. Cards
  * with no saved place are laid out left to right, and the graph is framed whole when it first shows. Clicking a card
  * selects it; clicking the canvas selects nothing. Given `editing`, cards and notes drag, pins wire, Tab asks for a
  * node, F or ⌘G frames the selection, a frame's title edits on a double-click, and Backspace deletes it. `overlay` draws over the canvas.

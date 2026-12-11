@@ -15,7 +15,7 @@ import {
   type ModuleCardRow,
   moduleCopyStateOf,
   moduleCoverNumberOf,
-  moduleRowAndItsNeighboursOf,
+  moduleRowAndItsNeighborsOf,
   workByIdWithoutTheAddsNowListed,
   workByIdWithTheRowsMade,
   whyTheModuleHasNoUpdateToTake,
@@ -116,9 +116,9 @@ describe("what the Marketplace window lists", () => {
 
   it("finds a row among those shown with where it stands and the rows either side of it", () => {
     const rows = marketplaceRowsShownOf(everyModuleCardRowOf(CATALOG, []), "all", "");
-    expect(moduleRowAndItsNeighboursOf(rows, "catalog:camera-halftone")).toMatchObject({ position: 1, previousRowId: null, nextRowId: "catalog:tatolab-camera" });
-    expect(moduleRowAndItsNeighboursOf(rows, "catalog:tatolab-opus")).toMatchObject({ position: 3, previousRowId: "catalog:tatolab-camera", nextRowId: null });
-    expect(moduleRowAndItsNeighboursOf(rows, "gone")).toBeNull();
+    expect(moduleRowAndItsNeighborsOf(rows, "catalog:camera-halftone")).toMatchObject({ position: 1, previousRowId: null, nextRowId: "catalog:tatolab-camera" });
+    expect(moduleRowAndItsNeighborsOf(rows, "catalog:tatolab-opus")).toMatchObject({ position: 3, previousRowId: "catalog:tatolab-camera", nextRowId: null });
+    expect(moduleRowAndItsNeighborsOf(rows, "gone")).toBeNull();
   });
 
   it("keeps a module's work its own when the catalog is read after the project's modules, and a page open on it open", () => {
@@ -131,7 +131,7 @@ describe("what the Marketplace window lists", () => {
     expect(workKeptForTheRow(workById, cameraOnceTheCatalogIsRead)).toBe("refused");
     expect(workKeptForTheRow(workByIdWithTheRowsMade({}, cameraOnceTheCatalogIsRead, "update", "under way"), cameraBeforeTheCatalog)).toBe("under way");
     expect(workByIdWithTheRowsMade<string>(workById, cameraOnceTheCatalogIsRead, "remove", null)).toEqual({});
-    expect(moduleRowAndItsNeighboursOf(everyModuleCardRowOf(CATALOG, MODULES), "import:tatolab-camera")?.row.row_id).toBe("catalog:tatolab-camera");
+    expect(moduleRowAndItsNeighborsOf(everyModuleCardRowOf(CATALOG, MODULES), "import:tatolab-camera")?.row.row_id).toBe("catalog:tatolab-camera");
   });
 
   it("keeps one work for a row at a time, and the work of a module in a folder of a sample's name apart from the sample's", () => {

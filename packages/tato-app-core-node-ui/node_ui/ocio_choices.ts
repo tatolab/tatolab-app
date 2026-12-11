@@ -1,12 +1,12 @@
 // What a String input naming one of the names of a project's OpenColorIO setup offers in its menu,
-// from the setup as the runtime's `list_colour_spaces` lists it: each name of the kind the input takes,
+// from the setup as the runtime's `list_color_spaces` lists it: each name of the kind the input takes,
 // and a held name the setup does not list, kept and marked as not in it, an alias among them, since a
 // node takes a setup's names, not its aliases. No entry sets the empty name: only some inputs take it,
 // such as Color transform's `source`, which then reads the color space the picture names, so an
 // input holding it shows None and goes back to it through its row's reset. Color spaces are grouped
 // by the category OCIO sorts them under, its family, and views by the display they are onto.
 
-import type { ListColourSpacesToolResult } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ListColorSpacesToolResult } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { listingForTheMenuOf, type ListingForTheMenu, type ListingMenuChoice, type ListingMenuKind } from "./listing_menu.ts";
 
 /** What an OCIO menu shows for an input holding the empty name. */
@@ -22,7 +22,7 @@ interface OcioNameOffered {
 }
 
 /** The menu's entries for an input holding `held`, from the names `offered` of a listed setup. */
-function ocioChoicesOf(listing: ListingForTheMenu<ListColourSpacesToolResult>, held: string, offered: (listing: ListColourSpacesToolResult) => OcioNameOffered[]): ListingMenuChoice[] {
+function ocioChoicesOf(listing: ListingForTheMenu<ListColorSpacesToolResult>, held: string, offered: (listing: ListColorSpacesToolResult) => OcioNameOffered[]): ListingMenuChoice[] {
   const names = listing.kind === "listed" ? offered(listing.listing) : [];
   const choices: ListingMenuChoice[] = names.map(({ name, group }) => ({ words: name, value: name, ...(group === undefined ? {} : { group }) }));
   if (held === "") return [{ words: NO_OCIO_NAME_WORDS, value: "" }, ...choices];
@@ -31,27 +31,27 @@ function ocioChoicesOf(listing: ListingForTheMenu<ListColourSpacesToolResult>, h
 }
 
 /** The color spaces of `listing`, each under its category, those of none ungrouped. */
-export function colorSpacesOffered(listing: ListColourSpacesToolResult): OcioNameOffered[] {
-  return listing.colour_spaces.map(({ name, category }) => ({ name, ...(category === "" ? {} : { group: category }) }));
+export function colorSpacesOffered(listing: ListColorSpacesToolResult): OcioNameOffered[] {
+  return listing.color_spaces.map(({ name, category }) => ({ name, ...(category === "" ? {} : { group: category }) }));
 }
 
 /** The displays of `listing`. */
-export function displaysOffered(listing: ListColourSpacesToolResult): OcioNameOffered[] {
+export function displaysOffered(listing: ListColorSpacesToolResult): OcioNameOffered[] {
   return listing.displays.map(({ name }) => ({ name }));
 }
 
 /** The views of `listing`, each under the display it is onto, so a view onto several displays is offered under each. */
-export function viewsOffered(listing: ListColourSpacesToolResult): OcioNameOffered[] {
+export function viewsOffered(listing: ListColorSpacesToolResult): OcioNameOffered[] {
   return listing.displays.flatMap(({ name: display, views }) => views.map((view) => ({ name: view, group: display })));
 }
 
 /** The looks of `listing`. */
-export function looksOffered(listing: ListColourSpacesToolResult): OcioNameOffered[] {
+export function looksOffered(listing: ListColorSpacesToolResult): OcioNameOffered[] {
   return listing.looks.map(({ name }) => ({ name }));
 }
 
 /** The menu kind offering the names `offered` picks from the project's OCIO setup. */
-export function ocioMenuKind(offered: (listing: ListColourSpacesToolResult) => OcioNameOffered[]): ListingMenuKind<ListColourSpacesToolResult> {
+export function ocioMenuKind(offered: (listing: ListColorSpacesToolResult) => OcioNameOffered[]): ListingMenuKind<ListColorSpacesToolResult> {
   return {
     refusalLead: OCIO_REFUSAL_LEAD,
     watchTheListing: (studio, listener) => studio.watchColorSpaces((reading) => listener(listingForTheMenuOf(reading))),

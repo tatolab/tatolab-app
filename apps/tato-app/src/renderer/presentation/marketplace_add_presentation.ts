@@ -13,7 +13,7 @@ export interface MarketplaceAddFollowed {
   cancel: MarketplaceAddCancel;
 }
 
-/** Cancel as a Marketplace add's page offers it: not at all once the download is done, or a button in `words`, greyed for `disabledReason` while a press is answered. */
+/** Cancel as a Marketplace add's page offers it: not at all once the download is done, or a button in `words`, grayed for `disabledReason` while a press is answered. */
 export type MarketplaceAddCancelShown = { kind: "not_offered" } | { kind: "offered"; words: string; disabledReason: string | undefined };
 
 /** How a Marketplace add shows on its module's page: its meter's label, detail line, filled share and stages, its Cancel, and why a Cancel was refused. */
@@ -78,7 +78,7 @@ export function marketplaceAddShownOf(followed: MarketplaceAddFollowed, title: s
       detail: downloadingDetailOf(stage.bytes_read, stage.bytes_total, followed.told_at_ms - followed.downloading_since_ms),
       percent: stage.bytes_total === null || stage.bytes_total === 0 ? null : Math.min(100, (stage.bytes_read / stage.bytes_total) * 100),
       parts,
-      cancel: { kind: "offered", words: isCancelAsked ? "Cancelling…" : "Cancel", disabledReason: isCancelAsked ? "Cancelling the download…" : undefined },
+      cancel: { kind: "offered", words: isCancelAsked ? "Canceling…" : "Cancel", disabledReason: isCancelAsked ? "Canceling the download…" : undefined },
       cancelRefusedBecause,
     };
   }
