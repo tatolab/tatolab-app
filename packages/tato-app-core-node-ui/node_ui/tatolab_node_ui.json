@@ -28,6 +28,7 @@
     { "type": "string", "control": "ocio_display", "script": "ocio_display_menu.ts" },
     { "type": "string", "control": "ocio_view", "script": "ocio_view_menu.ts" },
     { "type": "string", "control": "ocio_look", "script": "ocio_look_menu.ts" },
+    { "type": "string", "control": "picture_color_space", "script": "picture_color_space_menu.ts" },
     { "type": "menu", "control": "segmented", "script": "menu_segmented.ts" },
     { "type": "vector", "control": "xy_pad", "script": "vector_xy_pad.ts" },
     { "type": "asset", "control": "file_picker", "script": "asset_file_picker.ts" },

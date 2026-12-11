@@ -6,7 +6,9 @@
 // render both ways: the float one as its half-float pixels, which Studio shows through the sRGB display encoding, and the
 // display one as those pixels already taken to the display. The runtime's Output transform draws through an OCIO view
 // with ACES tone mapping; the stand-in rolls highlights off with a plain x / (1 + x) curve before the same encoding, only
-// so the two pictures differ where a real view transform and a display encoding differ: above 1.
+// so the two pictures differ where a real view transform and a display encoding differ: above 1. A stand-in H.264 decoder,
+// `decoder`, names the color space its footage was shot in on `input_color_space`, annotated with the control the runtime's
+// decoders state, and its `video` plays the test pattern.
 
 import type { PortViewerPictureDescription } from "../src/shared/tatolab_backend_contract";
 import type { MockGraphLink, MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_stream_fixtures";
@@ -70,7 +72,7 @@ const STAND_IN_OUTPUT_TRANSFORM: MockGraphNode = {
   output_ports: [texturePort("displayed")],
 };
 
-/** A String input of the stand-in Color transform holding `value`, drawn with the control `control` names, when it names one. */
+/** A String input of a stand-in node holding `value` as its default, drawn with the control `control` names, when it names one. */
 function stringInput(name: string, value: string, control?: string): MockGraphPort {
   return {
     name,
@@ -83,6 +85,28 @@ function stringInput(name: string, value: string, control?: string): MockGraphPo
     ...(control === undefined ? {} : { annotations: { control } }),
   };
 }
+
+/** An Integer input of a stand-in node reading no value, as an unset bound reads. */
+function unsetNumberInput(name: string): MockGraphPort {
+  return { name, family: null, stream_facts: null, values_checked: null, pin: { pin_type: { type: "integer" }, flow: "value" }, value_read: { value: null, comes_from: "default" }, takes_a_wire: true };
+}
+
+const STAND_IN_DECODER: MockGraphNode = {
+  name: "decoder",
+  type: "tatolab.h264.nodes:H264Decoder",
+  kind: "process",
+  state: "Running",
+  config: {},
+  input_defaults: { max_width: null, max_height: null, input_color_space: "" },
+  pins: { input_color_space: "S-Log3 S-Gamut3.Cine" },
+  input_ports: [
+    { name: "encoded_video", family: null, stream_facts: null, values_checked: null, pin: { pin_type: { type: "encoded_video", codecs: ["h264"] }, flow: "stream" }, value_read: null, takes_a_wire: true },
+    unsetNumberInput("max_width"),
+    unsetNumberInput("max_height"),
+    { ...stringInput("input_color_space", "S-Log3 S-Gamut3.Cine", "picture_color_space"), value_read: { value: "S-Log3 S-Gamut3.Cine", comes_from: "saved" } },
+  ],
+  output_ports: [texturePort("video")],
+};
 
 const STAND_IN_COLOR_TRANSFORM: MockGraphNode = {
   name: "color_transform",
@@ -116,12 +140,12 @@ const RENDER_INTO_THE_COLOR_TRANSFORM: MockGraphLink = { id: "render-into-the-co
 
 const RENDER_INTO_THE_OUTPUT_TRANSFORM: MockGraphLink = { id: "render-scene-linear-link", source_node: "render", source_port: "scene_linear", target_node: "output_transform", target_port: "picture", state: "wired" };
 
-/** The every-pin-kind sample's graph with the stand-in `render` linked into the stand-in `color_transform` and `output_transform`. */
+/** The every-pin-kind sample's graph with the stand-in `render` linked into the stand-in `color_transform` and `output_transform`, and the stand-in `decoder`. */
 export function mockEveryPinKindGraphWithAStandInSceneRender(): MockStreamGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return {
     ...graph,
-    nodes: [...graph.nodes, STAND_IN_SCENE_RENDER, STAND_IN_COLOR_TRANSFORM, STAND_IN_OUTPUT_TRANSFORM],
+    nodes: [...graph.nodes, STAND_IN_SCENE_RENDER, STAND_IN_COLOR_TRANSFORM, STAND_IN_OUTPUT_TRANSFORM, STAND_IN_DECODER],
     links: [...graph.links, RENDER_INTO_THE_COLOR_TRANSFORM, RENDER_INTO_THE_OUTPUT_TRANSFORM],
   };
 }
