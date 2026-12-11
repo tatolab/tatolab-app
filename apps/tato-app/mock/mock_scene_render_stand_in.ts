@@ -72,7 +72,7 @@ const STAND_IN_OUTPUT_TRANSFORM: MockGraphNode = {
   output_ports: [texturePort("displayed")],
 };
 
-/** A String input of the stand-in Color transform holding `value`, drawn with the control `control` names, when it names one. */
+/** A String input of a stand-in node holding `value` as its default, drawn with the control `control` names, when it names one. */
 function stringInput(name: string, value: string, control?: string): MockGraphPort {
   return {
     name,
@@ -86,16 +86,23 @@ function stringInput(name: string, value: string, control?: string): MockGraphPo
   };
 }
 
+/** An Integer input of a stand-in node reading no value, as an unset bound reads. */
+function unsetNumberInput(name: string): MockGraphPort {
+  return { name, family: null, stream_facts: null, values_checked: null, pin: { pin_type: { type: "integer" }, flow: "value" }, value_read: { value: null, comes_from: "default" }, takes_a_wire: true };
+}
+
 const STAND_IN_DECODER: MockGraphNode = {
   name: "decoder",
   type: "tatolab.h264.nodes:H264Decoder",
   kind: "process",
   state: "Running",
   config: {},
-  input_defaults: { input_color_space: "" },
+  input_defaults: { max_width: null, max_height: null, input_color_space: "" },
   pins: { input_color_space: "S-Log3 S-Gamut3.Cine" },
   input_ports: [
     { name: "encoded_video", family: null, stream_facts: null, values_checked: null, pin: { pin_type: { type: "encoded_video", codecs: ["h264"] }, flow: "stream" }, value_read: null, takes_a_wire: true },
+    unsetNumberInput("max_width"),
+    unsetNumberInput("max_height"),
     { ...stringInput("input_color_space", "S-Log3 S-Gamut3.Cine", "picture_color_space"), value_read: { value: "S-Log3 S-Gamut3.Cine", comes_from: "saved" } },
   ],
   output_ports: [texturePort("video")],
