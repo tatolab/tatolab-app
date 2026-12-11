@@ -1,5 +1,5 @@
-// What a picture a port viewer reads states of its color, and how the window shows it, in words: the color space it names,
-// whether it is 8-bit or float, and whether it is shown as stored, through the sRGB display encoding or through a display view.
+// What a picture a port viewer reads states of its color and how the window shows it, and both in words: the color space it
+// names, whether it is 8-bit or float, and whether it is shown as stored, through the sRGB display encoding or through a display view.
 
 /** A display of the project's OpenColorIO setup and a view onto it, by their names as `list_color_spaces` lists them. */
 export type PortViewerDisplayView = { display: string; view: string };
@@ -67,5 +67,14 @@ export function pictureShownThroughWords(picture: Pick<PortViewerPictureDescript
   return {
     words: "Shown as stored, not as display color",
     meaning: `Studio shows this picture's ${colorSpace.encoding} values as they are stored, so it does not look as it will on a display. Link an Output transform to see it through a view.`,
+  };
+}
+
+/** What a picture that needs the display view says once the runtime refused to show its port through `displayView`: that it is not, how the window shows it instead, as `shownThrough` says, and why, in the runtime's words. */
+export function displayViewRefusedWords(displayView: PortViewerDisplayView, because: string, shownThrough: PortViewerPictureShownThrough): { words: string; meaning: string } {
+  const shownInstead = shownThrough === "srgb_display_encoding" ? "through the sRGB display encoding, not tone mapped," : "as stored";
+  return {
+    words: `Not shown through ${displayView.view} · ${displayView.display}`,
+    meaning: `Studio shows this picture ${shownInstead} since the runtime did not show it through the project's display and view: ${because}`,
   };
 }

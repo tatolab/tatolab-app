@@ -12,7 +12,7 @@ import type {
   MarketplaceReading,
   ProjectNodeTypesDescribedReading,
   OpenProjectReading,
-  PortViewerTargetShown,
+  PortViewerTargetThroughADisplayView,
   ProjectFileReading,
   ProjectFileSaving,
   NodeFileCreating,
@@ -126,7 +126,7 @@ export interface TatoAppViewConnection {
   /** The history of the project in `projectFolder`; the first reading arrives once read, and another each time the runtime applies a transaction to the project. */
   watchProjectTransactions(projectFolder: string, listener: (reading: ProjectTransactionsReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** Each frame or message of `target`'s output port, its pictures through `target.display_view` where it names one; an Image frame arrives as a `VideoFrame` the view closes once drawn. */
-  watchPortViewer(target: PortViewerTargetShown, onEvent: (event: PortViewerEvent) => void, whenRefused?: WhenStudioRefuses): StopWatching;
+  watchPortViewer(target: PortViewerTargetThroughADisplayView, onEvent: (event: PortViewerEvent) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** What the output wired into the `node` view's input `input` carries; an Image frame arrives as a `VideoFrame` the view closes once drawn. */
   watchInput(input: string, onEvent: (inputEvent: ViewInputEvent) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /**

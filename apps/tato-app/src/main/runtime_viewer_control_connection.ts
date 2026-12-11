@@ -4,7 +4,7 @@
 
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
 import { Data, Deferred, Effect, Exit, Scope } from "effect";
-import type { PortViewerDisplayView } from "../shared/tatolab_backend_contract.js";
+import type { PortViewerDisplayView, PortViewerTargetThroughADisplayView } from "../shared/tatolab_backend_contract.js";
 import { jsonObject, optionalObject, optionalText, requiredText, type JsonObjectOnTheWire } from "./json_on_the_wire.js";
 import { describeCaughtFailure, failedWith, succeeded, type Result } from "./result.js";
 import type { RuntimeControlFailure } from "./runtime_control_failures.js";
@@ -55,17 +55,11 @@ function isARuntimeViewerReads(wireValue: string): wireValue is RuntimeViewerRea
   return wireValue === "latest_message" || wireValue === "every_message";
 }
 
-/** The output port of a running node a viewer reads, and the process that imports its Image frames. */
-export interface RuntimeViewerTarget {
-  stream: string;
-  /** The node's id, as `graph` lists it. */
-  node_id: string;
-  port: string;
+/** The output port of a running node a viewer reads, the display view it reads the port's frames through, if any, and the process that imports its Image frames. */
+export type RuntimeViewerTarget = PortViewerTargetThroughADisplayView & {
   /** The pid of the process that imports the frames; the runtime's surface-sharing service on macOS admits only that process. */
   viewer_process_id: number;
-  /** The display view to draw the port's frames through, as an Output transform on the port does; omitted, the frames come as written. */
-  display_view?: PortViewerDisplayView;
-}
+};
 
 /** An `open_viewer` result read field for field; unknown fields are ignored. */
 export function openedRuntimeViewerFromTheOpenViewerToolResult(operationResult: unknown): Result<OpenedRuntimeViewer, string> {
@@ -120,13 +114,18 @@ function openedRuntimeViewerOnTheWire(toolResult: JsonObjectOnTheWire): Result<O
 function displayViewOfTheViewer(toolResult: JsonObjectOnTheWire): Result<DisplayViewOfARuntimeViewer | null, string> {
   const displayViewOnTheWire = optionalObject(toolResult, "display_view");
   if (!displayViewOnTheWire.ok) return displayViewOnTheWire;
-  if (displayViewOnTheWire.value === null) return succeeded(null);
-  const display = requiredText(displayViewOnTheWire.value, "display");
-  if (!display.ok) return failedWith(`its display_view ${display.failure}`);
-  const view = requiredText(displayViewOnTheWire.value, "view");
-  if (!view.ok) return failedWith(`its display_view ${view.failure}`);
-  const colorSpace = requiredText(displayViewOnTheWire.value, "color_space");
-  if (!colorSpace.ok) return failedWith(`its display_view ${colorSpace.failure}`);
+  const displayViewObject = displayViewOnTheWire.value;
+  if (displayViewObject === null) return succeeded(null);
+  const displayViewText = (key: string): Result<string, string> => {
+    const text = requiredText(displayViewObject, key);
+    return text.ok ? text : failedWith(`its display_view ${text.failure}`);
+  };
+  const display = displayViewText("display");
+  if (!display.ok) return display;
+  const view = displayViewText("view");
+  if (!view.ok) return view;
+  const colorSpace = displayViewText("color_space");
+  if (!colorSpace.ok) return colorSpace;
   return succeeded({ display: display.value, view: view.value, color_space: colorSpace.value });
 }
 

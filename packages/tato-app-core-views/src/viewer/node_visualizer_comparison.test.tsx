@@ -1,4 +1,4 @@
-import type { PortViewerDisplayView, PortViewerEvent, PortViewerTargetShown, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import type { PortViewerDisplayView, PortViewerEvent, PortViewerTargetThroughADisplayView, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -38,7 +38,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-type WatchHeld = { target: PortViewerTargetShown; onEvent: (event: PortViewerEvent) => void; isStopped: boolean };
+type WatchHeld = { target: PortViewerTargetThroughADisplayView; onEvent: (event: PortViewerEvent) => void; isStopped: boolean };
 
 /** A connection whose port viewer watches the test holds. */
 function aConnectionHoldingItsWatches(): { connection: TatoAppViewConnection; watches: WatchHeld[] } {

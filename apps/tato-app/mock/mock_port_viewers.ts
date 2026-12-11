@@ -12,7 +12,7 @@ import type {
   PortViewerImageFrameFacts,
   PortViewerMessageReading,
   PortViewerTarget,
-  PortViewerTargetShown,
+  PortViewerTargetThroughADisplayView,
 } from "../src/shared/tatolab_backend_contract";
 import type { PortFamily } from "@tatolab/tato-app-view-sdk/port_families";
 import { MOCK_DISPLAYED_RENDER_PICTURE, MOCK_LINEAR_RENDER_PICTURE, MOCK_RENDER_DRAWN_THROUGH_THE_DISPLAY_VIEW_PICTURE, mockDisplayedRenderPixels, mockLinearRenderPixels, type MockPicturePlayed } from "./mock_scene_render_stand_in";
@@ -121,7 +121,7 @@ export class MockPortViewers {
    * ready plays transparent frames, as the runtime sends. Through a display view, the float render plays as the view draws it, as an
    * 8-bit sRGB - Display picture, and every other picture comes through unchanged.
    */
-  open(target: PortViewerTargetShown, nodeName: string, portFamily: PortFamily | null, pinType: PinType | null, isTheNodeNotReady: boolean, picturePlayed: MockPicturePlayed = "test_pattern"): string {
+  open(target: PortViewerTargetThroughADisplayView, nodeName: string, portFamily: PortFamily | null, pinType: PinType | null, isTheNodeNotReady: boolean, picturePlayed: MockPicturePlayed = "test_pattern"): string {
     this.portViewersOpened += 1;
     const portViewer = `port-viewer-${this.portViewersOpened}`;
     const playing =

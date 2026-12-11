@@ -10,7 +10,7 @@ import type {
   PythonLanguageServerEvent,
   PortViewerEvent,
   PortViewerImageFrameFacts,
-  PortViewerTargetShown,
+  PortViewerTargetThroughADisplayView,
   ProjectFileRead,
   ProjectFileSaved,
   NodeFileCreated,
@@ -294,7 +294,7 @@ export interface TatolabBackend {
   /** Every node UI element the window's views pick their controls from, the Studio's own module's among them; rejecting in words where none can be listed. */
   listNodeUiElements(): Promise<readonly ListedNodeUiElement[]>;
   /** Read `target`'s output port, through `target.display_view` where it names one, while the port viewer is open, resolving with the id its events arrive under and rejecting in the runtime's own words. */
-  openPortViewer(target: PortViewerTargetShown): Promise<string>;
+  openPortViewer(target: PortViewerTargetThroughADisplayView): Promise<string>;
   closePortViewer(portViewer: string): Promise<void>;
   /** Calls `listener` with each event of every port viewer the window opened; the returned function stops it. */
   onPortViewerEvent(listener: (event: PortViewerEvent) => void): () => void;

@@ -3,15 +3,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject, type Keyb
 import { PictureCaption } from "@tatolab/tato-app-view-sdk/design_system/picture_caption";
 import {
   LatestPortViewerPictureDrawnEachAnimationFrame,
-  watchThePortThroughTheDisplayView,
   type PortPictureThroughTheDisplayView,
-  type PortPicturesWatchedThroughTheDisplayView,
   type PortViewerEvent,
   type TatoAppViewConnection,
 } from "@tatolab/tato-app-view-sdk";
 import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 import type { PortViewerDisplayView, PortViewerPictureDescription, StreamGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { nodeTitle } from "../shared/node_words";
+import { useWatchingThroughTheDisplayView } from "./display_view_of_the_project";
 import { PictureCaptions } from "./picture_captions";
 import { nodeVisualizerPortKey, type NodeVisualizerComparedInput, type NodeVisualizerPortAddress } from "./node_visualizer_subject";
 
@@ -153,7 +152,7 @@ function ComparedInputPicture({
 }) {
   const { node_id, port } = source;
   const [described, setDescribed] = useState<{ picture: PortViewerPictureDescription; through_the_display_view: PortPictureThroughTheDisplayView | null } | null>(null);
-  const watchRef = useRef<PortPicturesWatchedThroughTheDisplayView | null>(null);
+  const watchThePort = useWatchingThroughTheDisplayView(displayView);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) return;
@@ -181,10 +180,9 @@ function ComparedInputPicture({
       picturesDrawn.dropTheWaitingPicture();
       onIsDrawnChanged(false);
     };
-    const watch = watchThePortThroughTheDisplayView(
+    const stopWatching = watchThePort(
       connection,
       { stream, node_id, port },
-      null,
       (event: PortViewerEvent, throughTheDisplayView) => {
         if (event.kind === "image_frame" || event.kind === "image_pixels") {
           latestThroughTheDisplayView = throughTheDisplayView;
@@ -193,16 +191,12 @@ function ComparedInputPicture({
       },
       showNoPicture,
     );
-    watchRef.current = watch;
     return () => {
-      watchRef.current = null;
-      watch.stop();
+      stopWatching();
       picturesDrawn.dropTheWaitingPicture();
       onIsDrawnChanged(false);
     };
-  }, [connection, stream, node_id, port, canvasRef, onIsDrawnChanged]);
-  // Declared after the watch, so it names the display view to each watch as it starts, and again as the display view changes.
-  useEffect(() => watchRef.current?.changeTheDisplayView(displayView), [displayView, connection, stream, node_id, port, canvasRef, onIsDrawnChanged]);
+  }, [connection, watchThePort, stream, node_id, port, canvasRef, onIsDrawnChanged]);
   return (
     <div className={isShown ? "port-preview-picture-area pointer-events-none absolute inset-0" : "hidden"} data-viewer-compared-picture={`${source.node_name}/${port}`}>
       <canvas ref={canvasRef} aria-label={`Live picture of ${sourceWords}`} className="port-preview-picture block" style={{ clipPath: `inset(0 ${percentOf(1 - wipeAt)} 0 0)` }} />

@@ -1,4 +1,4 @@
-import type { PortViewerDisplayView, PortViewerEvent, PortViewerTargetShown, TatoAppViewConnection, WhenStudioRefuses } from "@tatolab/tato-app-view-sdk";
+import type { PortViewerDisplayView, PortViewerEvent, PortViewerTargetThroughADisplayView, TatoAppViewConnection, WhenStudioRefuses } from "@tatolab/tato-app-view-sdk";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -47,7 +47,7 @@ function aVideoFrameThatCountsItsCloses(): { videoFrame: VideoFrame; closes: () 
 
 /** The Viewer's picture of an Image port, shown through `displayView`, mounted on a connection that hands each of its port viewers' watches to the test. */
 function theViewerMountedOnAnImagePort(displayView: PortViewerDisplayView | null = null) {
-  const watches: { target: PortViewerTargetShown; onEvent: (event: PortViewerEvent) => void; whenRefused: WhenStudioRefuses | null }[] = [];
+  const watches: { target: PortViewerTargetThroughADisplayView; onEvent: (event: PortViewerEvent) => void; whenRefused: WhenStudioRefuses | null }[] = [];
   const watchPortViewer: TatoAppViewConnection["watchPortViewer"] = (target, listener, refusal) => {
     watches.push({ target, onEvent: listener, whenRefused: refusal ?? null });
     return () => undefined;
@@ -176,6 +176,19 @@ test("an_acescg_picture_is_shown_through_the_projects_display_view_once_drawn_by
   const shownThrough = document.querySelector("[data-viewer-picture-shown-through]");
   expect(shownThrough?.getAttribute("data-viewer-picture-shown-through")).toBe("display_view");
   expect(shownThrough?.textContent).toMatch(/^Shown through ACES 2\.0 - SDR 100 nits \(Rec\.709\) · sRGB - Display\. Studio shows this picture through the project's display and view/);
+});
+
+test("an_acescg_picture_whose_display_view_the_runtime_refused_is_shown_as_stored_saying_so_in_the_runtimes_words", () => {
+  const viewer = theViewerMountedOnAnImagePort({ display: "sRGB - Display", view: "Filmic" });
+  const acesCg = { color_space: { names: "a_color_space", name: "ACEScg", encoding: "scene-linear" }, holds_8_bit_channels: false, shown_through: "stored_values" } as const;
+  viewer.send({ kind: "image_frame", video_frame: aVideoFrameThatCountsItsCloses().videoFrame, format_wire_name: "rgba16_float", picture: acesCg, skipped_since_last_read: 0 });
+  viewer.sendThroughTheDisplayView({ kind: "ended", because: "open_viewer failed: the setup has no view `Filmic`", recovery: "open_the_port_again" });
+  viewer.send({ kind: "image_frame", video_frame: aVideoFrameThatCountsItsCloses().videoFrame, format_wire_name: "rgba16_float", picture: acesCg, skipped_since_last_read: 0 });
+  act(() => runTheAnimationFrames());
+  expect(document.querySelector("[data-viewer-picture-description]")?.getAttribute("data-viewer-picture-description")).toBe("ACEScg · float");
+  const shownThrough = document.querySelector("[data-viewer-picture-shown-through]");
+  expect(shownThrough?.textContent).toMatch(/^Not shown through Filmic · sRGB - Display\. /);
+  expect(shownThrough?.getAttribute("title")).toContain("open_viewer failed: the setup has no view `Filmic`");
 });
 
 /** The Viewer of a port that is no Image port, its pin type absent, mounted on a connection that hands its port viewer's watch to the test. */

@@ -1,6 +1,7 @@
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { modelForTheSceneObjectEdits } from "../scene/model_for_a_scene_object";
 import { holdsAModelWhosePartMayBeMissing } from "../scene/missing_object_of_a_model";
+import { projectFolderOfTheStream } from "../shared/project_folder_of_the_stream";
 import { useAssetsOfTheProject } from "../shared/use_assets_of_the_project";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
@@ -113,8 +114,8 @@ function whyNoEditCanBeSentTo(editedGraph: EditedStreamGraph | { because: string
 /** The import a stream's project is, by its name, when the open project imports the project the runtime lists it from; `null` for the project's own. */
 function importedProjectNameOfTheStream(stream: string, openProject: OpenProjectReading | null, listedStreams: ListedStreamsReading | null): string | null {
   if (openProject?.kind !== "read" || listedStreams?.kind !== "listed") return null;
-  const projectDirectory = listedStreams.streams.find((listedStream) => listedStream.stream === stream)?.location?.project_directory;
-  if (projectDirectory === undefined || projectDirectory === openProject.open_project.project.folder) return null;
+  const projectDirectory = projectFolderOfTheStream(listedStreams, stream);
+  if (projectDirectory === null || projectDirectory === openProject.open_project.project.folder) return null;
   const importedProject = openProject.open_project.imports.find((imported) => imported.source.kind === "folder" && imported.source.project.folder === projectDirectory);
   return importedProject === undefined ? null : importedProject.name;
 }

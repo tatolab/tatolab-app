@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { pictureDescriptionWords, pictureShownThroughWords } from "./studio_readings.js";
+import { displayViewRefusedWords, pictureDescriptionWords, pictureShownThroughWords } from "./studio_readings.js";
 
 test("a_picture_is_described_by_the_color_space_it_names_then_8_bit_or_float", () => {
   expect(pictureDescriptionWords({ color_space: { names: "a_color_space", name: "ACEScg", encoding: "scene-linear" }, holds_8_bit_channels: false })).toBe("ACEScg · float");
@@ -26,4 +26,11 @@ test("a_picture_drawn_through_the_display_view_says_the_view_and_display_it_is_s
   expect(shown?.words).toBe("Shown through ACES 2.0 - SDR 100 nits (Rec.709) · sRGB - Display");
   expect(shown?.meaning).toContain("as an Output transform on this port would show it");
   expect(pictureShownThroughWords(drawn)?.words).toBe("Shown through the display's view");
+});
+
+test("a_picture_whose_display_view_the_runtime_refused_says_it_is_not_shown_through_it_in_the_runtimes_words", () => {
+  const refused = displayViewRefusedWords({ display: "sRGB - Display", view: "Filmic" }, "open_viewer failed: the setup has no view `Filmic`", "stored_values");
+  expect(refused.words).toBe("Not shown through Filmic · sRGB - Display");
+  expect(refused.meaning).toBe("Studio shows this picture as stored since the runtime did not show it through the project's display and view: open_viewer failed: the setup has no view `Filmic`");
+  expect(displayViewRefusedWords({ display: "sRGB - Display", view: "Filmic" }, "no view", "srgb_display_encoding").meaning).toContain("through the sRGB display encoding, not tone mapped, since");
 });

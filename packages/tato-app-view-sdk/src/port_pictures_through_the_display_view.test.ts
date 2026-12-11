@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { displayViewOfTheProjectIn, isShownThroughTheDisplayView, watchThePortThroughTheDisplayView, type PortPictureThroughTheDisplayView } from "./port_pictures_through_the_display_view.js";
-import type { PortViewerDisplayView, PortViewerPictureDescription, PortViewerTargetShown } from "./studio_readings.js";
+import type { PortViewerDisplayView, PortViewerPictureDescription, PortViewerTargetThroughADisplayView } from "./studio_readings.js";
 import type { WhenStudioRefuses } from "./tato_app_view_connection.js";
 import type { PortViewerEvent } from "./view_wire_messages.js";
 
@@ -19,9 +19,9 @@ function pixelsOf(formatWireName: string, picture: PortViewerPictureDescription)
 
 /** A connection whose port viewers are each kept, open or stopped, with what they asked for. */
 function aConnectionKeepingItsPortViewers() {
-  const portViewers: { target: PortViewerTargetShown; onEvent: (event: PortViewerEvent) => void; whenRefused: WhenStudioRefuses | undefined; isStopped: boolean }[] = [];
+  const portViewers: { target: PortViewerTargetThroughADisplayView; onEvent: (event: PortViewerEvent) => void; whenRefused: WhenStudioRefuses | undefined; isStopped: boolean }[] = [];
   const connection = {
-    watchPortViewer: (target: PortViewerTargetShown, onEvent: (event: PortViewerEvent) => void, whenRefused?: WhenStudioRefuses) => {
+    watchPortViewer: (target: PortViewerTargetThroughADisplayView, onEvent: (event: PortViewerEvent) => void, whenRefused?: WhenStudioRefuses) => {
       const portViewer = { target, onEvent, whenRefused, isStopped: false };
       portViewers.push(portViewer);
       return () => {
@@ -69,7 +69,7 @@ test("an ACEScg port is read as written until a port viewer through the view dra
   portViewers[0]?.onEvent(pixelsOf("rgba16_float", ACESCG));
   expect(told).toHaveLength(2);
   portViewers[1]?.onEvent(pixelsOf("rgba8_unorm", DRAWN_THROUGH_THE_VIEW));
-  expect(told[2]?.throughTheDisplayView).toEqual({ port_picture: ACESCG, display_view: SDR_VIEW });
+  expect(told[2]?.throughTheDisplayView).toEqual({ shown: "through_the_display_view", port_picture: ACESCG, display_view: SDR_VIEW });
   expect(open()).toEqual([portViewers[1]]);
 
   // The stopped port viewer's late picture goes nowhere.
@@ -77,29 +77,45 @@ test("an ACEScg port is read as written until a port viewer through the view dra
   expect(told).toHaveLength(3);
 });
 
-test("a picture the view hands on unchanged takes the port back to as written, which does not ask for the view for that color space again", () => {
+test("a picture the view hands on unchanged, as a float picture naming no color space, takes the port back to as written", () => {
   const { portViewers, open, told } = watchedThroughTheView(SDR_VIEW);
   portViewers[0]?.onEvent(pixelsOf("rgba16_float", ACESCG));
   portViewers[1]?.onEvent(pixelsOf("rgba8_unorm", DRAWN_THROUGH_THE_VIEW));
 
-  portViewers[1]?.onEvent(pixelsOf("rgba8_unorm", SRGB_DISPLAY));
+  portViewers[1]?.onEvent(pixelsOf("rgba16_float", NAMING_NONE));
   expect(told.at(-1)?.throughTheDisplayView).toBeNull();
   expect(portViewers[2]?.target).toEqual(TARGET);
-  portViewers[2]?.onEvent(pixelsOf("bgra8_unorm", SRGB_DISPLAY));
+  portViewers[2]?.onEvent(pixelsOf("rgba16_float", NAMING_NONE));
   expect(open()).toEqual([portViewers[2]]);
   expect(portViewers).toHaveLength(3);
 });
 
-test("a port viewer through the view that ends before it draws leaves the port as written, and the view is not asked for again", () => {
+test("a port viewer through the view that ends before it draws leaves the port as written, saying why in the runtime's words, and the view is not asked for again", () => {
   const { portViewers, open, told } = watchedThroughTheView(SDR_VIEW);
   portViewers[0]?.onEvent(pixelsOf("rgba16_float", ACESCG));
   portViewers[1]?.onEvent({ kind: "reopening", because: "the stream is preparing" });
   expect(open()).toHaveLength(2);
-  portViewers[1]?.onEvent({ kind: "ended", because: "No view Filmic onto sRGB - Display", recovery: "open_the_port_again" });
+  const refusal = "open_viewer failed: the setup has no view `Filmic` onto `sRGB - Display`";
+  portViewers[1]?.onEvent({ kind: "ended", because: refusal, recovery: "open_the_port_again" });
   expect(open()).toEqual([portViewers[0]]);
   portViewers[0]?.onEvent(pixelsOf("rgba16_float", ACESCG));
   expect(portViewers).toHaveLength(2);
-  expect(told.map((each) => each.event.kind)).toEqual(["image_pixels", "image_pixels"]);
+  expect(told.map((each) => each.throughTheDisplayView)).toEqual([null, { shown: "as_written", display_view: SDR_VIEW, display_view_refused_because: refusal }]);
+});
+
+test("a port viewer through the view that ends once it draws gives way to the port as written at once, saying why; one waiting for its node is told as it is", () => {
+  const { portViewers, open, told } = watchedThroughTheView(SDR_VIEW);
+  portViewers[0]?.onEvent(pixelsOf("rgba16_float", ACESCG));
+  portViewers[1]?.onEvent(pixelsOf("rgba8_unorm", DRAWN_THROUGH_THE_VIEW));
+  portViewers[1]?.onEvent({ kind: "ended", because: "the node stopped", recovery: "shows_once_the_node_runs" });
+  expect(told.at(-1)?.event).toEqual({ kind: "ended", because: "the node stopped", recovery: "shows_once_the_node_runs" });
+
+  portViewers[1]?.onEvent({ kind: "ended", because: "the display view's frames cannot reach a window", recovery: "open_the_port_again" });
+  expect(open()).toEqual([portViewers[2]]);
+  expect(portViewers[2]?.target).toEqual(TARGET);
+  portViewers[2]?.onEvent(pixelsOf("rgba16_float", ACESCG));
+  expect(told.at(-1)?.throughTheDisplayView).toEqual({ shown: "as_written", display_view: SDR_VIEW, display_view_refused_because: "the display view's frames cannot reach a window" });
+  expect(portViewers).toHaveLength(3);
 });
 
 test("without a display view every picture is read as written, and the shown port viewer's refusal and end reach the view", () => {
@@ -135,7 +151,7 @@ test("a display view named once the port reads as written, or changed while it r
   watch.changeTheDisplayView(p3View);
   expect(portViewers[2]?.target).toEqual({ ...TARGET, display_view: p3View });
   portViewers[2]?.onEvent(pixelsOf("rgba8_unorm", { ...DRAWN_THROUGH_THE_VIEW, color_space: { names: "a_color_space", name: "Display P3 - Display", encoding: "sdr-video" } }));
-  expect(told.at(-1)?.throughTheDisplayView).toEqual({ port_picture: ACESCG, display_view: p3View });
+  expect(told.at(-1)?.throughTheDisplayView).toEqual({ shown: "through_the_display_view", port_picture: ACESCG, display_view: p3View });
 
   watch.changeTheDisplayView(null);
   expect(portViewers[3]?.target).toEqual(TARGET);

@@ -2,7 +2,7 @@
 // what a layout pin an earlier run kept, or a view's ask, names.
 
 import { Schema } from "effect";
-import type { JsonValue, PortViewerTarget, PortViewerTargetShown, ProjectStreamsRecovery, ProjectTransactionAuthor, StreamTabAddress, StudioSelection } from "../studio_readings.js";
+import type { JsonValue, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectStreamsRecovery, ProjectTransactionAuthor, StreamTabAddress, StudioSelection } from "../studio_readings.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
 
 /** A value as JSON carries it. */
@@ -29,7 +29,7 @@ export const streamTabAddressSchema = schemaOfThePublicType<StreamTabAddress>()(
 export const portViewerTargetSchema = schemaOfThePublicType<PortViewerTarget>()(Schema.Struct({ stream: Schema.String, node_id: Schema.String, port: Schema.String }));
 
 /** The output port of a running node a port viewer reads, and the display view it asks for its pictures through. */
-export const portViewerTargetShownSchema = schemaOfThePublicType<PortViewerTargetShown>()(
+export const portViewerTargetThroughADisplayViewSchema = schemaOfThePublicType<PortViewerTargetThroughADisplayView>()(
   Schema.Struct({ stream: Schema.String, node_id: Schema.String, port: Schema.String, display_view: Schema.optionalKey(Schema.Struct({ display: Schema.String, view: Schema.String })) }),
 );
 

@@ -26,7 +26,7 @@ import type {
   PortViewerEvent,
   PortViewerImageFrameFacts,
   PortViewerPictureDescription,
-  PortViewerTargetShown,
+  PortViewerTargetThroughADisplayView,
   RecentProject,
   ProjectCreationQueued,
   StreamAssetCreated,
@@ -585,7 +585,7 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   send_to_python_language_server: { commandArguments: { session: string; message: JsonValue }; answer: null };
   stop_python_language_server: { commandArguments: { session: string }; answer: null };
   /** From a studio window or a popped-out view: the runtime's `open_viewer` on `node`'s output `port`, through `display_view` where it names one, read as the main process; its events arrive under the port viewer answered, refused in the runtime's own words. */
-  open_port_viewer: { commandArguments: PortViewerTargetShown; answer: { port_viewer: string } };
+  open_port_viewer: { commandArguments: PortViewerTargetThroughADisplayView; answer: { port_viewer: string } };
   /** Closes the port viewer; one already closed is left as it is. */
   close_port_viewer: { commandArguments: { port_viewer: string }; answer: null };
   /** From a studio window or a popped-out view: follow `stream`'s graph, each change the runtime pushes to it arriving on `tatolab-stream-graph-changed`; a stream the runtime does not hold loaded is followed once it does. */

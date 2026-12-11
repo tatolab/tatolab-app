@@ -433,9 +433,10 @@ test("a port viewer asked for through a display view names its display and view,
   const port = { stream: "hallways-main-running", node_id: "grade-id", port: "graded" };
 
   for (const displayView of [{ display: "sRGB - Display" }, "sRGB - Display / ACES 2.0", { display: "sRGB - Display", view: 7 }]) {
-    expect(await openPortViewer({ ...port, display_view: displayView }, fromTheStudioWindow)).toEqual({
-      ok: false,
-      refusal: "open_port_viewer's `display_view`, when given, names a `display` and a `view` of the project's OpenColorIO setup",
-    });
+    expect(await openPortViewer({ ...port, display_view: displayView }, fromTheStudioWindow)).toEqual({ ok: false, refusal: expect.stringMatching(/^open_port_viewer: .*display_view/s) });
   }
+  expect(await openPortViewer({ ...port, display_view: { display: "sRGB - Display", view: "ACES 2.0 - SDR 100 nits (Rec.709)" } }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+    ok: false,
+    refusal: "Only a studio window or a popped-out view shows a port.",
+  });
 });

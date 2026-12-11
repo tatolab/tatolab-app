@@ -6,9 +6,7 @@ import { PortPlaceholder } from "@tatolab/tato-app-view-sdk/design_system/port_p
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import {
   LatestPortViewerPictureDrawnEachAnimationFrame,
-  watchThePortThroughTheDisplayView,
   type PortPictureThroughTheDisplayView,
-  type PortPicturesWatchedThroughTheDisplayView,
   type PortViewerEvent,
   type StopWatching,
   type TatoAppViewConnection,
@@ -32,7 +30,8 @@ import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggl
 import { Maximize2, Minimize2 } from "lucide-react";
 import { nodeTitle } from "../shared/node_words";
 import { portStreamFactsWords } from "../shared/port_stream_facts_words";
-import { projectFolderOfTheStream, useTheDisplayViewOfTheProject } from "./display_view_of_the_project";
+import { projectFolderOfTheStream } from "../shared/project_folder_of_the_stream";
+import { useTheDisplayViewOfTheProject, useWatchingThroughTheDisplayView } from "./display_view_of_the_project";
 import { NodeVisualizerComparison } from "./node_visualizer_comparison";
 import { PictureCaptions } from "./picture_captions";
 import { PortViewerMessageReadingShown, packetsUnitsSeenWith, type PacketsUnitSeen } from "./port_viewer_message_readings";
@@ -93,7 +92,7 @@ export function PortViewerPicture({
   const [shown, setShown] = useState<PortViewerShown>({ kind: "waiting" });
   const [timesOpenedAgain, setTimesOpenedAgain] = useState(0);
   const { stream, node_id, port } = target;
-  const watchRef = useRef<PortPicturesWatchedThroughTheDisplayView | null>(null);
+  const watchThePort = useWatchingThroughTheDisplayView(displayView);
   useEffect(() => {
     setShown({ kind: "waiting" });
     let shownKind: PortViewerShown["kind"] = "waiting";
@@ -146,19 +145,15 @@ export function PortViewerPicture({
       }
     };
     // Studio refuses only a watch it holds under the same id already, which opening again, under a new watch id, does not repeat.
-    const watch = watchThePortThroughTheDisplayView(connection, { stream, node_id, port }, null, handleTheEvent, (because) => {
+    const stopWatching = watchThePort(connection, { stream, node_id, port }, handleTheEvent, (because) => {
       pictureDrawn.dropTheWaitingPicture();
       show({ kind: "ended", because, recovery: "open_the_port_again" });
     });
-    watchRef.current = watch;
     return () => {
-      watchRef.current = null;
-      watch.stop();
+      stopWatching();
       pictureDrawn.dropTheWaitingPicture();
     };
-  }, [connection, stream, node_id, port, timesOpenedAgain]);
-  // Declared after the watch, so it names the display view to each watch as it starts, and again as the display view changes.
-  useEffect(() => watchRef.current?.changeTheDisplayView(displayView), [displayView, connection, stream, node_id, port, timesOpenedAgain]);
+  }, [connection, watchThePort, stream, node_id, port, timesOpenedAgain]);
   const isAPicture = shown.kind === "picture";
   useEffect(() => onIsAPictureChanged?.(isAPicture), [onIsAPictureChanged, isAPicture]);
   const streamFactsWords = portStreamFactsWords(streamFactsOfThePort).join(" · ");

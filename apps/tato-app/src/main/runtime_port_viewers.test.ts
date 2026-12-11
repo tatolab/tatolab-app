@@ -207,6 +207,7 @@ function harness() {
   let addonRefusal: string | null = null;
   let followRefusal: Error | null = null;
   let heldConnectionOpenings: (() => void)[] | null = null;
+  let openRefusalOfEachNewConnection: string | null = null;
   const streamStatesTheRuntimeLists = new Map([[CAMERA_VIDEO.stream, "running"]]);
   const runtimePortViewers = new RuntimePortViewers({
     openTheViewerConnection: Effect.callback<void>((resume) => {
@@ -216,6 +217,7 @@ function harness() {
       Effect.andThen(
         Effect.sync(() => {
           const connection = new FakeViewerConnection();
+          connection.openRefusal = openRefusalOfEachNewConnection;
           connections.push(connection);
           return connection;
         }),
@@ -253,6 +255,10 @@ function harness() {
       const held = heldConnectionOpenings ?? [];
       heldConnectionOpenings = null;
       for (const release of held) release();
+    },
+    /** Refuse every open on each connection opened from now on, in `refusal`'s words. */
+    refuseOpensOnNewConnections: (refusal: string) => {
+      openRefusalOfEachNewConnection = refusal;
     },
     refuseInTheAddon: (refusal: string) => {
       addonRefusal = refusal;
@@ -359,8 +365,28 @@ test("a_port_viewed_as_written_and_through_a_display_view_is_two_runtime_viewers
   runtimePortViewers.closeAPortViewer("port-viewer-2", throughTheView);
   await settle();
   expect(connections[1]?.closedViewers).toEqual(["studio/camera-id/video"]);
+  expect(connections[1]?.isOpenNow()).toBe(true);
   expect(connections[0]?.closedViewers).toEqual([]);
   expect(channelReaders[0]?.closed).toBe(false);
+
+  // The display view's connection closes with its last viewer; the one as written stays.
+  runtimePortViewers.closeAPortViewer("port-viewer-3", throughTheView);
+  runtimePortViewers.closeAPortViewer("port-viewer-1", asWritten);
+  await settle();
+  expect(connections.map((connection) => connection.isOpenNow())).toEqual([true, false]);
+  await runtimePortViewers.openAPortViewer({ ...CAMERA_VIDEO, display_view: SDR_VIEW }, throughTheView);
+  expect(connections).toHaveLength(3);
+  expect(connections[2]?.openedTargets).toEqual([{ ...CAMERA_VIDEO, viewer_process_id: 4242, display_view: SDR_VIEW }]);
+});
+
+test("a_display_view_connection_whose_open_the_runtime_refuses_closes_and_the_one_as_written_stays", async () => {
+  const { runtimePortViewers, connections, refuseOpensOnNewConnections } = harness();
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, new FakeWindowShowingPortViewers());
+  refuseOpensOnNewConnections("open_viewer failed: the setup has no view `Filmic`");
+  const refusing = runtimePortViewers.openAPortViewer({ ...CAMERA_VIDEO, display_view: { display: "sRGB - Display", view: "Filmic" } }, new FakeWindowShowingPortViewers());
+  expect(await refusing).toEqual({ ok: false, failure: expect.stringContaining("no view `Filmic`") });
+  await settle();
+  expect(connections.map((connection) => connection.isOpenNow())).toEqual([true, false]);
 });
 
 test("a_dropped_display_view_connection_reopens_only_the_viewers_it_held", async () => {

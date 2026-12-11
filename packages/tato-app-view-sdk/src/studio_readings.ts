@@ -41,9 +41,9 @@ import type {
 } from "@tatolab/runtime-client/contract";
 import type { PinFlow, PinType } from "./pin_type_readings.js";
 import type { PortFamily } from "./port_families.js";
-import type { PortViewerDisplayView } from "./port_viewer_picture_words.js";
+import type { PortViewerDisplayView } from "./port_viewer_picture_description.js";
 
-export * from "./port_viewer_picture_words.js";
+export * from "./port_viewer_picture_description.js";
 
 export { jsonTextOf } from "./json_text.js";
 
@@ -624,7 +624,7 @@ export type PortViewerTarget = { stream: string; node_id: string; port: string }
  * draws them; without `display_view`, its pictures come as the node writes them. A picture naming no color space, or a display
  * color space, comes through a display view unchanged.
  */
-export type PortViewerTargetShown = PortViewerTarget & { display_view?: PortViewerDisplayView };
+export type PortViewerTargetThroughADisplayView = PortViewerTarget & { display_view?: PortViewerDisplayView };
 
 /** One channel of a Channels block: the lowest and highest sample of each of its columns, its peak and its RMS. */
 export type PortViewerChannelWaveform = {

@@ -1,15 +1,14 @@
 // The Node visualizer's reads of any output port of any running node: one runtime viewer per port and display view
 // however many windows show it, and one `/control/ws` connection for every viewer of the port's frames as written,
-// another for every viewer through each display view, since the runtime holds one viewer of a port on a connection.
-// Opening, closing
-// and reopening a viewer run as Effects whose failures are typed, so each one is recovered from as it should
-// be and shown in the viewer with its recovery: a port whose stream does not run yet, a connection the runtime
+// another for every viewer through each display view while one is open, since the runtime holds one viewer of a port
+// on a connection. Opening, closing and reopening a viewer run as Effects whose failures are typed, so each one is
+// recovered from as it should be and shown in the viewer with its recovery: a port whose stream does not run yet, a connection the runtime
 // dropped and a reload that replaced the port's node are waited out and opened again; a port the viewer
 // cannot read ends with a way to open it again. What each viewer reads of its port is `RuntimePortViewerReads`'s.
 
 import type { ListedStream } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Data, Deferred, Effect, Fiber } from "effect";
-import type { PortViewerEvent, PortViewerRecovery, PortViewerTargetShown, TatolabStatus } from "../shared/tatolab_backend_contract.js";
+import type { PortViewerEvent, PortViewerRecovery, PortViewerTargetThroughADisplayView, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import { fromResult, resultInWordsOf } from "./result_as_effect.js";
 import { describeCaughtFailure, type Result } from "./result.js";
 import { RuntimePortViewerReads, type RuntimePortViewerReadsEnded, type WindowShowingPortViewers } from "./runtime_port_viewer_reads.js";
@@ -51,7 +50,7 @@ export const PORT_VIEWER_REOPEN_AFTER_MS = 1_000;
 
 /** One window's port viewer. */
 interface PortViewerSubscription {
-  target: PortViewerTargetShown;
+  target: PortViewerTargetThroughADisplayView;
   windowShowingPortViewers: WindowShowingPortViewers;
 }
 
@@ -105,13 +104,22 @@ function sharedWhileInFlight<K, A, E>(inFlight: Map<K, Deferred.Deferred<A, E>>,
   });
 }
 
-function portViewerTargetKey(target: PortViewerTargetShown): string {
+function portViewerTargetKey(target: PortViewerTargetThroughADisplayView): string {
   return JSON.stringify([target.stream, target.node_id, target.port, viewerConnectionKey(target)]);
 }
 
+/** The key of the connection every viewer of a port's frames as written is opened on, held while the app runs. */
+const AS_WRITTEN_CONNECTION_KEY = "as_written";
+
 /** The connection a viewer of `target` is opened on: one for the port's frames as written, one for each display view. */
-function viewerConnectionKey(target: PortViewerTargetShown): string {
-  return target.display_view === undefined ? "as_written" : JSON.stringify([target.display_view.display, target.display_view.view]);
+function viewerConnectionKey(target: PortViewerTargetThroughADisplayView): string {
+  return target.display_view === undefined ? AS_WRITTEN_CONNECTION_KEY : JSON.stringify([target.display_view.display, target.display_view.view]);
+}
+
+/** The connection key `portViewerTargetKey` wrote into `targetKey`. */
+function viewerConnectionKeyOfTheTargetKey(targetKey: string): unknown {
+  const targetParts: unknown = JSON.parse(targetKey);
+  return Array.isArray(targetParts) ? targetParts[3] : undefined;
 }
 
 /** Every port viewer the app's windows hold, by the id each was opened under. */
@@ -124,7 +132,7 @@ export class RuntimePortViewers {
   private readonly connectionOpenings = new Map<string, Deferred.Deferred<RuntimeViewerConnection, PortViewerConnectionNotOpened>>();
   private readonly reopeningsByTargetKey = new Map<string, Fiber.Fiber<void>>();
   private readonly streamsSeenWhileTheirNodesWereReplaced = new Set<string>();
-  /** The connections the runtime viewers are opened on, by `viewerConnectionKey`. */
+  /** The connections the runtime viewers are opened on, by `viewerConnectionKey`: the one as written held while the app runs, each display view's while a viewer through it is. */
   private readonly viewerConnections = new Map<string, RuntimeViewerConnection>();
   private hasQuit = false;
   private portViewersOpened = 0;
@@ -132,7 +140,7 @@ export class RuntimePortViewers {
   constructor(private readonly sources: RuntimePortViewersSources) {}
 
   /** Open a port viewer of `target` for `windowShowingPortViewers`, answering the id its events arrive under; refused in the runtime's or the addon's words. */
-  openAPortViewer(target: PortViewerTargetShown, windowShowingPortViewers: WindowShowingPortViewers): Promise<Result<{ port_viewer: string }, string>> {
+  openAPortViewer(target: PortViewerTargetThroughADisplayView, windowShowingPortViewers: WindowShowingPortViewers): Promise<Result<{ port_viewer: string }, string>> {
     return Effect.runPromise(resultInWordsOf(this.portViewerOpened(target, windowShowingPortViewers)));
   }
 
@@ -173,7 +181,7 @@ export class RuntimePortViewers {
     }
   }
 
-  private portViewerOpened(target: PortViewerTargetShown, windowShowingPortViewers: WindowShowingPortViewers): Effect.Effect<{ port_viewer: string }, PortViewerOpenFailure> {
+  private portViewerOpened(target: PortViewerTargetThroughADisplayView, windowShowingPortViewers: WindowShowingPortViewers): Effect.Effect<{ port_viewer: string }, PortViewerOpenFailure> {
     return Effect.suspend(() => {
       const targetKey = portViewerTargetKey(target);
       this.portViewersWaitingByTargetKey.set(targetKey, (this.portViewersWaitingByTargetKey.get(targetKey) ?? 0) + 1);
@@ -193,7 +201,7 @@ export class RuntimePortViewers {
             const stillWaiting = (this.portViewersWaitingByTargetKey.get(targetKey) ?? 1) - 1;
             if (stillWaiting === 0) this.portViewersWaitingByTargetKey.delete(targetKey);
             else this.portViewersWaitingByTargetKey.set(targetKey, stillWaiting);
-          }),
+          }).pipe(Effect.andThen(this.idleDisplayViewConnectionClosed(viewerConnectionKey(target)))),
         ),
       );
     });
@@ -210,7 +218,7 @@ export class RuntimePortViewers {
     });
   }
 
-  private isTheStreamNotYetRunning(target: PortViewerTargetShown, refusal: PortViewerOpenRefused): boolean {
+  private isTheStreamNotYetRunning(target: PortViewerTargetThroughADisplayView, refusal: PortViewerOpenRefused): boolean {
     const listedState = this.sources.streamStateTheRuntimeListsNow(target.stream);
     return refusal.theRuntimeRefusedIt && listedState !== null && STREAM_STATES_A_PORT_VIEWER_WAITS_OUT.has(listedState);
   }
@@ -248,7 +256,7 @@ export class RuntimePortViewers {
   }
 
   /** The runtime viewer of `target`'s port, held open already, being opened, or opened now; one that opened once no port viewer shows the port any more is closed again. */
-  private runtimeViewerOf(target: PortViewerTargetShown): Effect.Effect<RuntimeViewerHeldOpen, PortViewerOpenFailure> {
+  private runtimeViewerOf(target: PortViewerTargetThroughADisplayView): Effect.Effect<RuntimeViewerHeldOpen, PortViewerOpenFailure> {
     return Effect.suspend(() => {
       const targetKey = portViewerTargetKey(target);
       const heldOpen = this.runtimeViewersByTargetKey.get(targetKey);
@@ -262,7 +270,7 @@ export class RuntimePortViewers {
   }
 
   /** A runtime viewer of `target`'s port opened, its channel read and its writes followed; whatever opened before a step that failed is closed again. */
-  private runtimeViewerOpened(target: PortViewerTargetShown, targetKey: string): Effect.Effect<RuntimeViewerHeldOpen, PortViewerOpenFailure> {
+  private runtimeViewerOpened(target: PortViewerTargetThroughADisplayView, targetKey: string): Effect.Effect<RuntimeViewerHeldOpen, PortViewerOpenFailure> {
     const { sources } = this;
     return Effect.gen({ self: this }, function* () {
       const connection = yield* this.theViewerConnection(viewerConnectionKey(target));
@@ -312,7 +320,21 @@ export class RuntimePortViewers {
       this.runtimeViewersByTargetKey.delete(targetKey);
       heldOpen.reads.stop();
       heldOpen.channelReader.close();
-      return this.viewerClosedOn(heldOpen.connection, heldOpen.openedViewer.viewer);
+      return this.viewerClosedOn(heldOpen.connection, heldOpen.openedViewer.viewer).pipe(Effect.andThen(this.idleDisplayViewConnectionClosed(viewerConnectionKeyOfTheTargetKey(targetKey))));
+    });
+  }
+
+  /** Close the connection under `connectionKey` once it is a display view's that no runtime viewer is held open, opening, waited for or reopening on, as after its last viewer closed or an open on it was refused. */
+  private idleDisplayViewConnectionClosed(connectionKey: unknown): Effect.Effect<void> {
+    return Effect.suspend(() => {
+      if (typeof connectionKey !== "string" || connectionKey === AS_WRITTEN_CONNECTION_KEY) return Effect.void;
+      const connection = this.viewerConnections.get(connectionKey);
+      if (connection === undefined) return Effect.void;
+      if ([...this.runtimeViewersByTargetKey.values()].some((heldOpen) => heldOpen.connection === connection)) return Effect.void;
+      const targetKeysStillAsking = [...this.openingsByTargetKey.keys(), ...this.portViewersWaitingByTargetKey.keys(), ...this.reopeningsByTargetKey.keys()];
+      if (targetKeysStillAsking.some((targetKey) => viewerConnectionKeyOfTheTargetKey(targetKey) === connectionKey)) return Effect.void;
+      this.viewerConnections.delete(connectionKey);
+      return connection.close;
     });
   }
 
