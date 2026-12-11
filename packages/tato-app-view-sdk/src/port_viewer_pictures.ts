@@ -1,7 +1,9 @@
 // How a picture a port viewer delivers is drawn onto a canvas: an Image frame as the `VideoFrame` it
-// arrives as, or as its pixels: a four-byte colour format as it is, a one-channel format as grey, and
-// a two-channel format as red and green. Whatever reads a port's pictures draws them so.
+// arrives as, or as its pixels: a four-byte colour format as it is, a float colour format as stored or
+// through the sRGB display encoding, a one-channel format as grey, and a two-channel format as red and
+// green. Whatever reads a port's pictures draws them so.
 
+import type { PortViewerPictureShownThrough } from "./studio_readings.js";
 import type { PortViewerEvent } from "./view_wire_messages.js";
 
 const BGRA_BYTE_ORDER_FORMAT_WIRE_NAMES = new Set(["bgra32", "bgra8_unorm", "bgra8_unorm_srgb"]);
@@ -25,6 +27,12 @@ const FEW_CHANNELS_FORMATS: ReadonlyMap<string, FewChannelsFormat> = new Map([
   ["r16_float", { channelCount: 1, sampleType: "float16" }],
   ["r32_float", { channelCount: 1, sampleType: "float32" }],
   ["rg16_float", { channelCount: 2, sampleType: "float16" }],
+]);
+
+/** The four-channel float formats, by their texture wire names, drawn as colour. */
+const FOUR_FLOAT_CHANNELS_FORMATS: ReadonlyMap<string, "float16" | "float32"> = new Map([
+  ["rgba16_float", "float16"],
+  ["rgba32_float", "float32"],
 ]);
 
 const imageDataReusedByEachCanvas = new WeakMap<HTMLCanvasElement, ImageData>();
@@ -186,24 +194,105 @@ function fillFromFloatChannels(imageData: ImageData, width: number, height: numb
   }
 }
 
+/** The sRGB display encoding of linear light `linear`, IEC 61966-2-1's piecewise curve, from 0–1 to 0–1. */
+function srgbDisplayEncodingOf(linear: number): number {
+  return linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055;
+}
+
+/** A float colour sample's 0–255 brightness: clamped to 0–1, through the sRGB display encoding when `shownThrough` asks for it, and black for a sample that is not finite. */
+function brightnessOfAFloatColourSample(sample: number, shownThrough: PortViewerPictureShownThrough): number {
+  if (!(sample > 0)) return 0;
+  const clamped = Math.min(sample, 1);
+  return 255 * (shownThrough === "srgb_display_encoding" ? srgbDisplayEncodingOf(clamped) : clamped);
+}
+
+/** How finely a 32-bit float colour sample in 0–1 is looked up: steps fine enough that the encoding's steepest part, near black, moves under a quarter of a level a step. */
+const FLOAT32_COLOUR_LOOKUP_STEPS = 16_384;
+
+const brightnessByHalfFloatBitsShownThrough = new Map<PortViewerPictureShownThrough, Uint8ClampedArray>();
+const brightnessByFloat32StepShownThrough = new Map<PortViewerPictureShownThrough, Uint8ClampedArray>();
+
+/** The 0–255 brightness of every half-precision bit pattern shown through `shownThrough`, indexed by the pattern, made on the first ask. */
+function brightnessByHalfFloatBits(shownThrough: PortViewerPictureShownThrough): Uint8ClampedArray {
+  let brightness = brightnessByHalfFloatBitsShownThrough.get(shownThrough);
+  if (brightness === undefined) {
+    const values = float16Values();
+    brightness = new Uint8ClampedArray(values.length);
+    for (let bits = 0; bits < values.length; bits += 1) brightness[bits] = brightnessOfAFloatColourSample(values[bits] ?? NaN, shownThrough);
+    brightnessByHalfFloatBitsShownThrough.set(shownThrough, brightness);
+  }
+  return brightness;
+}
+
+/** The 0–255 brightness of each step of 0–1 shown through `shownThrough`, made on the first ask. */
+function brightnessByFloat32Step(shownThrough: PortViewerPictureShownThrough): Uint8ClampedArray {
+  let brightness = brightnessByFloat32StepShownThrough.get(shownThrough);
+  if (brightness === undefined) {
+    brightness = new Uint8ClampedArray(FLOAT32_COLOUR_LOOKUP_STEPS + 1);
+    for (let step = 0; step <= FLOAT32_COLOUR_LOOKUP_STEPS; step += 1) brightness[step] = brightnessOfAFloatColourSample(step / FLOAT32_COLOUR_LOOKUP_STEPS, shownThrough);
+    brightnessByFloat32StepShownThrough.set(shownThrough, brightness);
+  }
+  return brightness;
+}
+
 /**
- * Draw `pixels`, rows of `bytesPerRow`, onto `canvas`: a four-byte BGRA or RGBA format as it is, a one-channel format as
- * grey and a two-channel one as red and green; `false` for any other format, or for pixels too few to reach the end of the
- * last row.
+ * Fill `imageData` from `pixels` in a four-channel float format: red, green and blue clamped to 0–1, through the sRGB display
+ * encoding where `shownThrough` asks for it, and alpha clamped to 0–1 as it is, since alpha is coverage rather than light. A
+ * sample that is not finite shows as 0.
  */
-export function drawThePortViewerPixels(canvas: HTMLCanvasElement, width: number, height: number, formatWireName: string, bytesPerRow: number, pixels: Uint8Array): boolean {
+function fillFromFourFloatChannels(imageData: ImageData, width: number, height: number, { samples, valueOfBits }: FloatSamples, samplesPerRow: number, shownThrough: PortViewerPictureShownThrough): void {
+  const rgba = imageData.data;
+  const colourOfBits = valueOfBits === null ? null : brightnessByHalfFloatBits(shownThrough);
+  const alphaOfBits = valueOfBits === null ? null : brightnessByHalfFloatBits("stored_values");
+  const colourOfStep = brightnessByFloat32Step(shownThrough);
+  const alphaOfStep = brightnessByFloat32Step("stored_values");
+  // A 32-bit sample's brightness is looked up at its step of 0–1; NaN fails `> 0` and lands on step 0.
+  const brightnessOfFloat32 = (sample: number, ofStep: Uint8ClampedArray): number => ofStep[sample > 0 ? Math.round(Math.min(sample, 1) * FLOAT32_COLOUR_LOOKUP_STEPS) : 0] ?? 0;
+  for (let row = 0; row < height; row += 1) {
+    let sample = row * samplesPerRow;
+    let pixel = row * width * 4;
+    for (let column = 0; column < width; column += 1, sample += 4, pixel += 4) {
+      for (let channel = 0; channel < 4; channel += 1) {
+        const stored = samples[sample + channel] ?? NaN;
+        const isAlpha = channel === 3;
+        rgba[pixel + channel] =
+          colourOfBits !== null && alphaOfBits !== null
+            ? ((isAlpha ? alphaOfBits : colourOfBits)[stored] ?? 0)
+            : brightnessOfFloat32(stored, isAlpha ? alphaOfStep : colourOfStep);
+      }
+    }
+  }
+}
+
+/**
+ * Draw `pixels`, rows of `bytesPerRow`, onto `canvas`: a four-byte BGRA or RGBA format as it is, a four-channel float format
+ * as `shownThrough` says, a one-channel format as grey and a two-channel one as red and green; `false` for any other format,
+ * or for pixels too few to reach the end of the last row.
+ */
+export function drawThePortViewerPixels(
+  canvas: HTMLCanvasElement,
+  width: number,
+  height: number,
+  formatWireName: string,
+  bytesPerRow: number,
+  pixels: Uint8Array,
+  shownThrough: PortViewerPictureShownThrough = "stored_values",
+): boolean {
   const fewChannelsFormat = FEW_CHANNELS_FORMATS.get(formatWireName);
+  const fourFloatChannelsSampleType = FOUR_FLOAT_CHANNELS_FORMATS.get(formatWireName);
   const isBgra = BGRA_BYTE_ORDER_FORMAT_WIRE_NAMES.has(formatWireName);
-  if (fewChannelsFormat === undefined && !isBgra && !RGBA_BYTE_ORDER_FORMAT_WIRE_NAMES.has(formatWireName)) return false;
-  const rowByteLength = width * (fewChannelsFormat === undefined ? 4 : fewChannelsFormat.channelCount * SAMPLE_BYTE_LENGTH[fewChannelsFormat.sampleType]);
+  if (fewChannelsFormat === undefined && fourFloatChannelsSampleType === undefined && !isBgra && !RGBA_BYTE_ORDER_FORMAT_WIRE_NAMES.has(formatWireName)) return false;
+  const sampleByteLength = fourFloatChannelsSampleType !== undefined ? SAMPLE_BYTE_LENGTH[fourFloatChannelsSampleType] : fewChannelsFormat === undefined ? 1 : SAMPLE_BYTE_LENGTH[fewChannelsFormat.sampleType];
+  const rowByteLength = width * sampleByteLength * (fewChannelsFormat === undefined ? 4 : fewChannelsFormat.channelCount);
   if (pixels.length < (height - 1) * bytesPerRow + rowByteLength) return false;
-  if (fewChannelsFormat !== undefined && bytesPerRow % SAMPLE_BYTE_LENGTH[fewChannelsFormat.sampleType] !== 0) return false;
+  if (bytesPerRow % sampleByteLength !== 0) return false;
   const drawing = canvas.getContext("2d");
   if (drawing === null) return false;
   const imageData = imageDataOf(canvas, width, height);
-  if (fewChannelsFormat === undefined) fillFromFourBytes(imageData, width, height, isBgra, bytesPerRow, pixels);
+  if (fourFloatChannelsSampleType !== undefined) fillFromFourFloatChannels(imageData, width, height, floatSamplesOf(pixels, fourFloatChannelsSampleType), bytesPerRow / sampleByteLength, shownThrough);
+  else if (fewChannelsFormat === undefined) fillFromFourBytes(imageData, width, height, isBgra, bytesPerRow, pixels);
   else if (fewChannelsFormat.sampleType === "unorm8") fillFromOneByteChannel(imageData, width, height, bytesPerRow, pixels);
-  else fillFromFloatChannels(imageData, width, height, fewChannelsFormat.channelCount, floatSamplesOf(pixels, fewChannelsFormat.sampleType), bytesPerRow / SAMPLE_BYTE_LENGTH[fewChannelsFormat.sampleType]);
+  else fillFromFloatChannels(imageData, width, height, fewChannelsFormat.channelCount, floatSamplesOf(pixels, fewChannelsFormat.sampleType), bytesPerRow / sampleByteLength);
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
   drawing.putImageData(imageData, 0, 0);
@@ -258,6 +347,6 @@ export class LatestPortViewerPictureDrawnEachAnimationFrame {
       this.#whenDrawn(picture, true);
       return;
     }
-    this.#whenDrawn(picture, drawThePortViewerPixels(this.#canvas, picture.width, picture.height, picture.format_wire_name, picture.bytes_per_row, picture.pixels));
+    this.#whenDrawn(picture, drawThePortViewerPixels(this.#canvas, picture.width, picture.height, picture.format_wire_name, picture.bytes_per_row, picture.pixels, picture.picture.shown_through));
   }
 }

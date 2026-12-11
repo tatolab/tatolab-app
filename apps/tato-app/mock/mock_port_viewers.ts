@@ -1,5 +1,6 @@
 // The mock's port viewers: an Image port plays a drawn test pattern as `VideoFrame`s, the way the
-// app's main process hands a runtime frame over as a shared texture; any other family plays
+// app's main process hands a runtime frame over as a shared texture, or the stand-in Scene Render's
+// render as its pixels, float or taken to the display, the way a frame read by the CPU arrives; any other family plays
 // readings the way the main process reads them: a Float or Integer as one sample on one channel at no
 // regular rate, a stereo tone as Channels, a detection as Records, a point cloud's attributes as Array,
 // and an encoder's units, a keyframe each second, as Packets.
@@ -13,6 +14,10 @@ import type {
   PortViewerTarget,
 } from "../src/shared/tatolab_backend_contract";
 import type { PortFamily } from "@tatolab/tato-app-view-sdk/port_families";
+import { MOCK_DISPLAYED_RENDER_PICTURE, MOCK_LINEAR_RENDER_PICTURE, mockDisplayedRenderPixels, mockLinearRenderPixels, type MockPicturePlayed } from "./mock_scene_render_stand_in";
+
+/** What the runtime states of the mock's test pattern: an 8-bit picture in sRGB - Display, drawn as a canvas draws. */
+const MOCK_TEST_PATTERN_PICTURE: PortViewerImageFrameFacts["picture"] = { colour_space: { names: "a_colour_space", name: "sRGB - Display", encoding: "sdr-video" }, holds_8_bit_channels: true, shown_through: "stored_values" };
 
 const MOCK_IMAGE_FRAME_EVERY_MILLISECONDS = 33;
 const MOCK_MESSAGE_EVERY_MILLISECONDS = 33;
@@ -109,11 +114,16 @@ export class MockPortViewers {
   private readonly imageFrameListeners = new Set<(videoFrame: VideoFrame, frameFacts: PortViewerImageFrameFacts) => void>();
   private portViewersOpened = 0;
 
-  /** Open a port viewer of `target`, on the node named `nodeName`, whose port carries `portFamily` and the pin type `pinType`, `null` for none, answering the id its events arrive under; an Image port of a node not ready plays transparent frames, as the runtime sends. */
-  open(target: PortViewerTarget, nodeName: string, portFamily: PortFamily | null, pinType: PinType | null, isTheNodeNotReady: boolean): string {
+  /** Open a port viewer of `target`, on the node named `nodeName`, whose port carries `portFamily` and the pin type `pinType`, `null` for none, and plays `picturePlayed` if it carries pictures, answering the id its events arrive under; an Image port of a node not ready plays transparent frames, as the runtime sends. */
+  open(target: PortViewerTarget, nodeName: string, portFamily: PortFamily | null, pinType: PinType | null, isTheNodeNotReady: boolean, picturePlayed: MockPicturePlayed = "test_pattern"): string {
     this.portViewersOpened += 1;
     const portViewer = `port-viewer-${this.portViewersOpened}`;
-    const playing = portFamily === "image" ? this.playATestPattern(portViewer, `${nodeName} › ${target.port}`, isTheNodeNotReady) : this.reportMessages(portViewer, portFamily, pinType);
+    const playing =
+      portFamily !== "image"
+        ? this.reportMessages(portViewer, portFamily, pinType)
+        : picturePlayed === "test_pattern"
+          ? this.playATestPattern(portViewer, `${nodeName} › ${target.port}`, isTheNodeNotReady)
+          : this.playTheStandInRender(portViewer, picturePlayed);
     this.stopPlayingByPortViewer.set(portViewer, playing);
     return portViewer;
   }
@@ -173,10 +183,32 @@ export class MockPortViewers {
       framesDrawn += 1;
       if (isTheNodeNotReady) drawing.clearRect(0, 0, MOCK_IMAGE_FRAME_WIDTH, MOCK_IMAGE_FRAME_HEIGHT);
       else drawAMockTestPattern(drawing, framesDrawn, portWords);
-      const frameFacts: PortViewerImageFrameFacts = { port_viewer: portViewer, format_wire_name: "bgra32", skipped_since_last_read: 0 };
+      const frameFacts: PortViewerImageFrameFacts = { port_viewer: portViewer, format_wire_name: "bgra32", picture: MOCK_TEST_PATTERN_PICTURE, skipped_since_last_read: 0 };
       for (const listener of this.imageFrameListeners) {
         listener(new VideoFrame(testPatternCanvas, { timestamp: framesDrawn * MOCK_IMAGE_FRAME_EVERY_MILLISECONDS * 1000 }), frameFacts);
       }
+    }, MOCK_IMAGE_FRAME_EVERY_MILLISECONDS);
+    return () => window.clearInterval(timer);
+  }
+
+  /** Play the stand-in Scene Render's render on `portViewer` as its pixels: float in Linear Rec.709, or taken to sRGB - Display. */
+  private playTheStandInRender(portViewer: string, picturePlayed: Exclude<MockPicturePlayed, "test_pattern">): () => void {
+    let framesDrawn = 0;
+    const isFloat = picturePlayed === "linear_render";
+    const timer = window.setInterval(() => {
+      framesDrawn += 1;
+      const event: PortViewerEvent = {
+        port_viewer: portViewer,
+        kind: "image_pixels",
+        width: MOCK_IMAGE_FRAME_WIDTH,
+        height: MOCK_IMAGE_FRAME_HEIGHT,
+        format_wire_name: isFloat ? "rgba16_float" : "rgba8_unorm",
+        picture: isFloat ? MOCK_LINEAR_RENDER_PICTURE : MOCK_DISPLAYED_RENDER_PICTURE,
+        bytes_per_row: MOCK_IMAGE_FRAME_WIDTH * (isFloat ? 8 : 4),
+        pixels: isFloat ? mockLinearRenderPixels(MOCK_IMAGE_FRAME_WIDTH, MOCK_IMAGE_FRAME_HEIGHT, framesDrawn) : mockDisplayedRenderPixels(MOCK_IMAGE_FRAME_WIDTH, MOCK_IMAGE_FRAME_HEIGHT, framesDrawn),
+        skipped_since_last_read: 0,
+      };
+      for (const listener of this.eventListeners) listener(event);
     }, MOCK_IMAGE_FRAME_EVERY_MILLISECONDS);
     return () => window.clearInterval(timer);
   }

@@ -79,12 +79,13 @@ export type {
   PortViewerChannelWaveform,
   PortViewerArrayAttributeReading,
   PortViewerMessageReading,
+  PortViewerPictureDescription,
   PortViewerRecovery,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 export type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
 export { TATO_STUDIO_MCP_CLIENT_NAME, fragmentOfTheNode, inputValueReadOfThePort, memberValueReadsOfThePort } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
-import type { JsonValue, ListedStream, PortViewerMessageReading, PortViewerRecovery, ProjectFileFinding, ProjectLogRecord } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { JsonValue, ListedStream, PortViewerMessageReading, PortViewerPictureDescription, PortViewerRecovery, ProjectFileFinding, ProjectLogRecord } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** The platform the app runs on, which decides the window's chrome. */
 export type TatolabPlatform = "macos" | "linux";
@@ -667,6 +668,8 @@ export interface PortViewerImageFrameFacts {
   port_viewer: string;
   /** The runtime's wire name of the frame's pixel format (`bgra32`, `rgba32`, `nv12`, …). */
   format_wire_name: string;
+  /** What the runtime states of the picture's colour, and how the window shows it. */
+  picture: PortViewerPictureDescription;
   /** Messages the viewer skipped before this one, because a viewer reads only the latest. */
   skipped_since_last_read: number;
 }
@@ -684,6 +687,7 @@ export type PortViewerEvent =
       width: number;
       height: number;
       format_wire_name: string;
+      picture: PortViewerPictureDescription;
       bytes_per_row: number;
       pixels: Uint8Array;
       skipped_since_last_read: number;

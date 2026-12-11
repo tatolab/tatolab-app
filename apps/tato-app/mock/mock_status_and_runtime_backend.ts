@@ -1,3 +1,4 @@
+import { mockPicturePlayedBy } from "./mock_scene_render_stand_in";
 import { isAnOutputOfAValueSource, mockMessageOnTheOutputOfAValueSource } from "./mock_value_sources";
 import { mockGraphNodeIdOf } from "./mock_stream_fixtures";
 import { MockPythonLanguageServer } from "./mock_python_language_server";
@@ -190,7 +191,7 @@ export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation)
       if (outputPort === undefined) throw `\`${node.name}\` has no output port named \`${target.port}\``;
       const pinType = outputPort.pin?.pin_type ?? null;
       if (isAnOutputOfAValueSource(node, target.port)) return mockPortViewers.openOnAValueSource(target, pinType, mockMessageOnTheOutputOfAValueSource(node, target.port));
-      return mockPortViewers.open(target, node.name, outputPort.family, pinType, node.not_ready_because !== undefined);
+      return mockPortViewers.open(target, node.name, outputPort.family, pinType, node.not_ready_because !== undefined, mockPicturePlayedBy(node.type, target.port));
     },
     closePortViewer: async (portViewer) => {
       mockPortViewers.close(portViewer);

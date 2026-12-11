@@ -72,6 +72,6 @@ export class PortViewerConnections {
       videoFrame.close();
       return;
     }
-    listener({ kind: "image_frame", video_frame: videoFrame, format_wire_name: frameFacts.format_wire_name, skipped_since_last_read: frameFacts.skipped_since_last_read });
+    listener({ kind: "image_frame", video_frame: videoFrame, format_wire_name: frameFacts.format_wire_name, picture: frameFacts.picture, skipped_since_last_read: frameFacts.skipped_since_last_read });
   }
 }

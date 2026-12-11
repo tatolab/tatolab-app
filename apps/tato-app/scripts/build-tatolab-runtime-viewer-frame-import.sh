@@ -27,9 +27,17 @@ app_root="$(cd "$(dirname "$0")/.." && pwd)"
 addon_crate="$app_root/native/tatolab-runtime-viewer-frame-import"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$addon_crate/target}"
 
+# Each streamlib crate the addon takes, by its folder in the checkout.
+streamlib_crate_folders=(
+  runtime/streamlib-gpu-frame-import-client
+  runtime/streamlib-ipc-types
+  runtime/streamlib-consumer-rhi
+  runtime/streamlib-surface-client
+  sdk/tatolab-module-sdk
+)
 patch_from_the_checkout=()
-for streamlib_crate in streamlib-gpu-frame-import-client streamlib-ipc-types streamlib-consumer-rhi streamlib-surface-client; do
-  patch_from_the_checkout+=(--config "patch.\"https://github.com/tatolab/streamlib\".$streamlib_crate.path=\"$streamlib_checkout/runtime/$streamlib_crate\"")
+for streamlib_crate_folder in "${streamlib_crate_folders[@]}"; do
+  patch_from_the_checkout+=(--config "patch.\"https://github.com/tatolab/streamlib\".${streamlib_crate_folder##*/}.path=\"$streamlib_checkout/$streamlib_crate_folder\"")
 done
 # A patched build rewrites the crate's lockfile to the checkout's paths; the committed one, which
 # pins the git sources, is put back however the build ends.
@@ -38,8 +46,8 @@ cp "$addon_crate/Cargo.lock" "$addon_crate/Cargo.lock.pinned-to-git"
 # patch "was not used", so the checkout's crates are moved into the lockfile first and an unused
 # patch fails the build: an addon built from the pinned crates misreads a newer runtime's frames.
 patched_crate_arguments=()
-for streamlib_crate in streamlib-gpu-frame-import-client streamlib-ipc-types streamlib-consumer-rhi streamlib-surface-client; do
-  patched_crate_arguments+=(-p "$streamlib_crate")
+for streamlib_crate_folder in "${streamlib_crate_folders[@]}"; do
+  patched_crate_arguments+=(-p "${streamlib_crate_folder##*/}")
 done
 cargo_output="$(mktemp)"
 trap 'mv -f "$addon_crate/Cargo.lock.pinned-to-git" "$addon_crate/Cargo.lock"; rm -f "$cargo_output"' EXIT

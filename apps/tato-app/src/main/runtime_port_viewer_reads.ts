@@ -11,6 +11,7 @@ import type { OpenedRuntimeViewer } from "./runtime_viewer_control_connection.js
 import { portViewerMessageReadingOf } from "./port_viewer_message_reading.js";
 import { describeCaughtFailure, type Result } from "./result.js";
 import {
+  portViewerPictureDescriptionOf,
   sharedTextureImportOfARuntimeViewerFrame,
   type RuntimeViewerChannelReaderOfTheAddon,
   type RuntimeViewerMessageRead,
@@ -114,6 +115,7 @@ export class RuntimePortViewerReads {
       return;
     }
     const releaseTheFrame = () => this.sources.channelReader.releaseHeldImageFrame(imageFrame.heldFrameId);
+    const picture = portViewerPictureDescriptionOf(imageFrame);
     const sharedTextureImport = sharedTextureImportOfARuntimeViewerFrame(imageFrame, messageRead.timestampNs);
     if (!sharedTextureImport.ok) {
       const { cpuReadBytes } = imageFrame;
@@ -129,6 +131,7 @@ export class RuntimePortViewerReads {
           width: imageFrame.width,
           height: imageFrame.height,
           format_wire_name: imageFrame.formatWireName,
+          picture,
           bytes_per_row: imageFrame.bytesPerRow,
           pixels: new Uint8Array(cpuReadBytes),
           skipped_since_last_read: messageRead.skippedSinceLastRead,
@@ -146,7 +149,7 @@ export class RuntimePortViewerReads {
       if (windowsStillHoldingTheFrame === 0) releaseTheFrame();
     };
     for (const [portViewer, window] of windowsShowingThePort) {
-      const frameFacts: PortViewerImageFrameFacts = { port_viewer: portViewer, format_wire_name: imageFrame.formatWireName, skipped_since_last_read: messageRead.skippedSinceLastRead };
+      const frameFacts: PortViewerImageFrameFacts = { port_viewer: portViewer, format_wire_name: imageFrame.formatWireName, picture, skipped_since_last_read: messageRead.skippedSinceLastRead };
       void window.sendTheWindowAnImageFrame(sharedTextureImport.value, frameFacts, oneWindowLetGo).then((handedOver) => {
         if (!handedOver.ok) this.sources.tatolabAppLog.debug("a port viewer's frame did not reach its window", { port_viewer: portViewer, failure: handedOver.failure });
       });

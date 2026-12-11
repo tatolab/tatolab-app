@@ -155,7 +155,7 @@ test("each shared texture a port viewer hands over reaches every listener as a V
   const framesClosed: string[] = [];
   const videoFrameNamed = (name: string) => ({ name, codedWidth: 640, codedHeight: 360, close: () => framesClosed.push(name), clone: () => videoFrameNamed(`${name} clone`) });
   const importedSharedTexture = { getVideoFrame: () => videoFrameNamed("frame"), release: vi.fn() };
-  const frameFacts = { port_viewer: "port-viewer-1", format_wire_name: "bgra32", skipped_since_last_read: 0 };
+  const frameFacts = { port_viewer: "port-viewer-1", format_wire_name: "rgba16_float", picture: { colour_space: { names: "a_colour_space", name: "Linear Rec.709 (sRGB)", encoding: "scene-linear" }, holds_8_bit_channels: false, shown_through: "srgb_display_encoding" }, skipped_since_last_read: 0 };
   const framesHeard: string[] = [];
 
   const stopTheFirst = tatolabElectronBridge.onPortViewerImageFrame((videoFrame) => framesHeard.push(Reflect.get(videoFrame, "name")));
@@ -163,8 +163,9 @@ test("each shared texture a port viewer hands over reaches every listener as a V
   await receiveASharedTexture({ importedSharedTexture }, frameFacts);
   stopTheFirst();
   await receiveASharedTexture({ importedSharedTexture }, { not: "facts" });
+  await receiveASharedTexture({ importedSharedTexture }, { ...frameFacts, picture: { ...frameFacts.picture, shown_through: "tone_mapped" } });
 
   expect(framesHeard).toEqual(["frame clone for port-viewer-1", "frame"]);
-  expect(importedSharedTexture.release).toHaveBeenCalledTimes(2);
-  expect(framesClosed).toEqual(["frame"]);
+  expect(importedSharedTexture.release).toHaveBeenCalledTimes(3);
+  expect(framesClosed).toEqual(["frame", "frame"]);
 });

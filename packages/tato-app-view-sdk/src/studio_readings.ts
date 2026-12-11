@@ -668,6 +668,51 @@ export function wordsOfTheMessageRead(reading: PortViewerMessageReading): string
   return layout === undefined ? `a ${reading.described_as} message` : WORDS_OF_A_MESSAGE_LAYOUT[layout];
 }
 
+/** The colour space a picture names, by the runtime's table of colour space names: one of its names, with how it encodes light as OCIO spells it (`scene-linear`, `log`, `sdr-video`, …); an id a newer runtime's table has and this Studio's lacks; or none. */
+export type PortViewerPictureColourSpace = { names: "a_colour_space"; name: string; encoding: string | null } | { names: "an_unknown_colour_space"; id: number } | { names: "no_colour_space" };
+
+/**
+ * How the window shows a picture: its values as they are stored, or, for a float picture in Linear Rec.709 (sRGB), through the
+ * sRGB display encoding, which turns linear light into display colour with no tone mapping, so values above 1 clip. That
+ * encoding is the only colour Studio applies; every other picture is shown as stored.
+ */
+export type PortViewerPictureShownThrough = "stored_values" | "srgb_display_encoding";
+
+/** What the runtime states of a picture a port viewer reads, beside its pixels: the colour space it names, whether its format holds 8 bits a channel (`null` for a format the runtime's table lacks), and how the window shows it. */
+export type PortViewerPictureDescription = {
+  colour_space: PortViewerPictureColourSpace;
+  holds_8_bit_channels: boolean | null;
+  shown_through: PortViewerPictureShownThrough;
+};
+
+/** The colour space a picture names, in words: its name, an id this Studio does not know, or that it names none. */
+export function colourSpaceWords(colourSpace: PortViewerPictureColourSpace): string {
+  if (colourSpace.names === "a_colour_space") return colourSpace.name;
+  if (colourSpace.names === "an_unknown_colour_space") return `colour space ${colourSpace.id}, unknown to this Studio`;
+  return "no colour space named";
+}
+
+/** Whether a picture's format holds 8 bits a channel or float, in a word; `null` for a format the runtime did not state. */
+export function channelDepthWords(holds8BitChannels: boolean | null): string | null {
+  if (holds8BitChannels === null) return null;
+  return holds8BitChannels ? "8-bit" : "float";
+}
+
+/** What a picture is, as its wire and the port viewer write it: its colour space, then 8-bit or float, as `Linear Rec.709 (sRGB) · float`. */
+export function pictureDescriptionWords(picture: Pick<PortViewerPictureDescription, "colour_space" | "holds_8_bit_channels">): string {
+  const depthWords = channelDepthWords(picture.holds_8_bit_channels);
+  return depthWords === null ? colourSpaceWords(picture.colour_space) : `${colourSpaceWords(picture.colour_space)} · ${depthWords}`;
+}
+
+/** How the window shows a picture, as the port viewer says it, and what that means; `null` for a picture shown as stored. */
+export function pictureShownThroughWords(shownThrough: PortViewerPictureShownThrough): { words: string; meaning: string } | null {
+  if (shownThrough === "stored_values") return null;
+  return {
+    words: "Shown through the sRGB display encoding",
+    meaning: "Studio turns this picture's linear light into display colour with the sRGB encoding, not tone mapped: values above 1 clip. Link an Output transform to see it through a view.",
+  };
+}
+
 /** What Studio has selected, which every view shows and any view may change. */
 export type StudioSelection =
   | { kind: "nothing" }
