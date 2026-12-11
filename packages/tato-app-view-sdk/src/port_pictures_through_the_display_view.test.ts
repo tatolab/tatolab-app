@@ -167,3 +167,36 @@ test("a picture read as written that no longer needs the view gives up a port vi
   portViewers[0]?.onEvent(pixelsOf("bgra8_unorm", SRGB_DISPLAY));
   expect(open()).toEqual([portViewers[0]]);
 });
+
+test("a color space one view handed on unchanged asks for the view again at the next picture once the display view changes", () => {
+  const { portViewers, open, watch } = watchedThroughTheView(SDR_VIEW);
+  portViewers[0]?.onEvent(pixelsOf("rgba16_float", ACESCG));
+  portViewers[1]?.onEvent(pixelsOf("rgba16_float", ACESCG));
+  expect(portViewers[2]?.target).toEqual(TARGET);
+  portViewers[2]?.onEvent(pixelsOf("rgba16_float", ACESCG));
+  expect(portViewers).toHaveLength(3);
+
+  const p3View = { display: "Display P3 - Display", view: "ACES 2.0 - SDR 100 nits (P3 D65)" };
+  watch.changeTheDisplayView(p3View);
+  expect(portViewers).toHaveLength(3);
+  portViewers[2]?.onEvent(pixelsOf("rgba16_float", ACESCG));
+  expect(portViewers[3]?.target).toEqual({ ...TARGET, display_view: p3View });
+  expect(open()).toEqual([portViewers[2], portViewers[3]]);
+});
+
+test("a display view the runtime refused is asked for no more, and a changed one is asked for at the next picture, its pictures no longer said refused", () => {
+  const { portViewers, told, watch } = watchedThroughTheView(SDR_VIEW);
+  portViewers[0]?.onEvent(pixelsOf("rgba16_float", ACESCG));
+  portViewers[1]?.whenRefused?.("open_viewer failed: the setup has no view `ACES 2.0 - SDR 100 nits (Rec.709)`");
+  portViewers[0]?.onEvent(pixelsOf("rgba16_float", ACESCG));
+  expect(told.at(-1)?.throughTheDisplayView).toMatchObject({ shown: "as_written" });
+  expect(portViewers).toHaveLength(2);
+
+  const filmicView = { display: "sRGB - Display", view: "Un-tone-mapped" };
+  watch.changeTheDisplayView(filmicView);
+  expect(portViewers[2]?.target).toEqual({ ...TARGET, display_view: filmicView });
+  portViewers[0]?.onEvent(pixelsOf("rgba16_float", ACESCG));
+  expect(told.at(-1)?.throughTheDisplayView).toBeNull();
+  portViewers[2]?.onEvent(pixelsOf("rgba8_unorm", DRAWN_THROUGH_THE_VIEW));
+  expect(told.at(-1)?.throughTheDisplayView).toEqual({ shown: "through_the_display_view", port_picture: ACESCG, display_view: filmicView });
+});

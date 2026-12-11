@@ -58,19 +58,21 @@ function theViewerMountedOnAnImagePort(displayView: PortViewerDisplayView | null
   const holder = document.createElement("div");
   document.body.append(holder);
   const root = createRoot(holder);
-  act(() =>
-    root.render(
-      <PortViewerPicture
-        connection={connection}
-        target={CAMERA_VIDEO}
-        nodeName="camera"
-        portWords="camera › video"
-        streamFactsOfThePort={{ stream_facts: null, values_checked: false, pin_type: { type: "texture" } }}
-        isTheNodeNotReady={false}
-        displayView={displayView}
-      />,
-    ),
-  );
+  const renderThrough = (displayViewNamed: PortViewerDisplayView | null) =>
+    act(() =>
+      root.render(
+        <PortViewerPicture
+          connection={connection}
+          target={CAMERA_VIDEO}
+          nodeName="camera"
+          portWords="camera › video"
+          streamFactsOfThePort={{ stream_facts: null, values_checked: false, pin_type: { type: "texture" } }}
+          isTheNodeNotReady={false}
+          displayView={displayViewNamed}
+        />,
+      ),
+    );
+  renderThrough(displayView);
   mountedRoots.push(root);
   const framesArriving = [aVideoFrameThatCountsItsCloses(), aVideoFrameThatCountsItsCloses(), aVideoFrameThatCountsItsCloses()];
   for (const frame of framesArriving) act(() => onEvent({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "bgra32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 }));
@@ -80,6 +82,7 @@ function theViewerMountedOnAnImagePort(displayView: PortViewerDisplayView | null
     send: (event: PortViewerEvent) => act(() => onEvent(event)),
     sendThroughTheDisplayView: (event: PortViewerEvent) => act(() => watches[1]?.onEvent(event)),
     refuse: (because: string) => act(() => whenRefused(because)),
+    renderThrough,
     unmount: () => {
       mountedRoots.splice(mountedRoots.indexOf(root), 1);
       act(() => root.unmount());
@@ -176,6 +179,26 @@ test("an_acescg_picture_is_shown_through_the_projects_display_view_once_drawn_by
   const shownThrough = document.querySelector("[data-viewer-picture-shown-through]");
   expect(shownThrough?.getAttribute("data-viewer-picture-shown-through")).toBe("display_view");
   expect(shownThrough?.textContent).toMatch(/^Shown through ACES 2\.0 - SDR 100 nits \(Rec\.709\) · sRGB - Display\. Studio shows this picture through the project's display and view/);
+});
+
+test("an_acescg_picture_read_before_the_projects_display_view_is_listed_moves_to_it_once_it_is", () => {
+  const sdrView = { display: "sRGB - Display", view: "ACES 2.0 - SDR 100 nits (Rec.709)" };
+  const viewer = theViewerMountedOnAnImagePort(null);
+  const acesCg = { color_space: { names: "a_color_space", name: "ACEScg", encoding: "scene-linear" }, holds_8_bit_channels: false, shown_through: "stored_values" } as const;
+  viewer.send({ kind: "image_frame", video_frame: aVideoFrameThatCountsItsCloses().videoFrame, format_wire_name: "rgba16_float", picture: acesCg, skipped_since_last_read: 0 });
+  expect(viewer.watches).toHaveLength(1);
+
+  viewer.renderThrough(sdrView);
+  expect(viewer.watches.map((watch) => watch.target)).toEqual([CAMERA_VIDEO, { ...CAMERA_VIDEO, display_view: sdrView }]);
+  viewer.sendThroughTheDisplayView({
+    kind: "image_frame",
+    video_frame: aVideoFrameThatCountsItsCloses().videoFrame,
+    format_wire_name: "rgba8_unorm",
+    picture: { color_space: { names: "a_color_space", name: "sRGB - Display", encoding: "sdr-video" }, holds_8_bit_channels: true, shown_through: "display_view" },
+    skipped_since_last_read: 0,
+  });
+  act(() => runTheAnimationFrames());
+  expect(document.querySelector("[data-viewer-picture-shown-through]")?.textContent).toMatch(/^Shown through ACES 2\.0 - SDR 100 nits \(Rec\.709\) · sRGB - Display\. /);
 });
 
 test("an_acescg_picture_whose_display_view_the_runtime_refused_is_shown_as_stored_saying_so_in_the_runtimes_words", () => {

@@ -389,6 +389,38 @@ test("a_display_view_connection_whose_open_the_runtime_refuses_closes_and_the_on
   expect(connections.map((connection) => connection.isOpenNow())).toEqual([true, false]);
 });
 
+test("a_display_view_port_viewer_closed_while_its_port_reopens_lets_its_connections_go", async () => {
+  const { runtimePortViewers, connections, waits, refuseOpensOnNewConnections } = harness();
+  const throughTheView = new FakeWindowShowingPortViewers();
+  await runtimePortViewers.openAPortViewer({ ...CAMERA_VIDEO, display_view: SDR_VIEW }, throughTheView);
+
+  connections[0]?.dropByTheRuntime("the runtime restarted");
+  refuseOpensOnNewConnections("open_viewer failed: the runtime is starting");
+  await settle();
+  waits[0]?.then();
+  await settle();
+  expect(connections).toHaveLength(2);
+  expect(throughTheView.portViewerEvents.at(-1)).toEqual({ port_viewer: "port-viewer-1", kind: "reopening", because: "open_viewer failed: the runtime is starting" });
+
+  runtimePortViewers.closeAPortViewer("port-viewer-1", throughTheView);
+  await settle();
+  expect(connections.map((connection) => connection.isOpenNow())).toEqual([false, false]);
+});
+
+test("a_display_view_port_whose_reopening_ends_lets_its_connection_go", async () => {
+  const { runtimePortViewers, connections, waits, refuseInTheAddon } = harness();
+  const throughTheView = new FakeWindowShowingPortViewers();
+  await runtimePortViewers.openAPortViewer({ ...CAMERA_VIDEO, display_view: SDR_VIEW }, throughTheView);
+
+  connections[0]?.dropByTheRuntime("the runtime restarted");
+  refuseInTheAddon("the addon cannot read this channel");
+  await settle();
+  waits[0]?.then();
+  await settle();
+  expect(throughTheView.portViewerEvents.at(-1)).toMatchObject({ kind: "ended", recovery: "open_the_port_again" });
+  expect(connections.map((connection) => connection.isOpenNow())).toEqual([false, false]);
+});
+
 test("a_dropped_display_view_connection_reopens_only_the_viewers_it_held", async () => {
   const { runtimePortViewers, connections, channelReaders, waits } = harness();
   const asWritten = new FakeWindowShowingPortViewers();

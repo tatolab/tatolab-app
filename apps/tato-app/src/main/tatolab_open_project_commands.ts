@@ -1,6 +1,6 @@
 import path from "node:path";
 import { portViewerTargetThroughADisplayViewSchema, projectTransactionAuthorSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
-import { Effect, Schema, type ManagedRuntime } from "effect";
+import { Data, Effect, Schema, type ManagedRuntime } from "effect";
 import type { JsonValue, OpenProjectReading, PoppedOutView, ProjectTransactionAuthor } from "../shared/tatolab_backend_contract.js";
 import { isAJsonObject, isAJsonValue } from "./json_on_the_wire.js";
 import { failedWith, succeeded, type Result } from "./result.js";
@@ -147,6 +147,9 @@ function sendToPythonLanguageServerArgumentsFrom(commandArguments: unknown): Res
   return succeeded({ session, message });
 }
 
+/** The port viewer the window asked for did not open, in the runtime's or the viewer addon's words. */
+class PortViewerNotOpened extends Data.TaggedError("PortViewerNotOpened")<{ readonly words: string }> {}
+
 type OpenProjectCommandName =
   | "pop_out_view"
   | "read_popped_out_view"
@@ -263,11 +266,11 @@ export function openProjectCommandHandlersOf(
       return { ok: true, value: null };
     },
     open_port_viewer: windowCommand(studioRuntime, "open_port_viewer", portViewerTargetThroughADisplayViewSchema, (target, commandFromWindow) =>
-      Effect.suspend(() => {
+      Effect.suspend((): Effect.Effect<{ port_viewer: string }, CommandRefused | PortViewerNotOpened> => {
         const windowShowingPortViewers = sharedState.appWindows.windowShowingPortViewersWithContents(commandFromWindow.windowContentsId);
         if (windowShowingPortViewers === null) return Effect.fail(new CommandRefused({ words: "Only a studio window or a popped-out view shows a port." }));
         return Effect.promise(() => sharedState.runtimePortViewers.openAPortViewer(target, windowShowingPortViewers)).pipe(
-          Effect.flatMap((opened) => fromResult(opened, (words) => new CommandRefused({ words }))),
+          Effect.flatMap((opened) => fromResult(opened, (words) => new PortViewerNotOpened({ words }))),
         );
       }),
     ),

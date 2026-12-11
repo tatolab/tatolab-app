@@ -192,6 +192,8 @@ export interface MockTatolabOptions {
   marketplaceAddScenario: "succeeds" | "refused" | "never_ends";
   /** `?module_remove=refused`: removing a module is refused as the runtime refuses one a stream's node still references; it succeeds by default. */
   isRemovingAModuleRefused: boolean;
+  /** `?display_view=refused`: a port viewer through a display view is refused as the runtime refuses a view its OpenColorIO setup does not hold; it opens by default. */
+  isADisplayViewRefused: boolean;
   /** `?studio_views=fixture`: the open project brings the fixture view, and `main` holds its node; its import brings one that does not open. */
   isTheFixtureViewListed: boolean;
   /** `?node_ui=unserved`: the Studio's own controls are listed with scripts nothing serves, so each ends at the read-only line with why; `?node_ui=refused`: listing them is refused, so each input shows its value in words. They are listed and served by default. */
@@ -337,6 +339,7 @@ export function readMockTatolabOptions(pageQuery: URLSearchParams): MockTatolabO
     catalogScenario: pageQuery.get("catalog") === "unserved" ? "unserved" : pageQuery.get("catalog") === "newer_runtime" ? "newer_runtime" : "served",
     marketplaceAddScenario: pageQuery.get("marketplace_add") === "refused" ? "refused" : pageQuery.get("marketplace_add") === "never_ends" ? "never_ends" : "succeeds",
     isRemovingAModuleRefused: pageQuery.get("module_remove") === "refused",
+    isADisplayViewRefused: pageQuery.get("display_view") === "refused",
     isTheFixtureViewListed: pageQuery.get("studio_views") === "fixture",
     isTheCompositorInMain: pageQuery.get("compositor") === "layered",
     nodeUiElementsListing: mockNodeUiElementsListingOf(pageQuery.get("node_ui")),

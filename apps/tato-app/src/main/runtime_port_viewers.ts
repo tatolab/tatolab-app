@@ -214,7 +214,8 @@ export class RuntimePortViewers {
       this.subscriptionsByPortViewer.delete(portViewer);
       const targetKey = portViewerTargetKey(subscription.target);
       if (this.isThePortShown(targetKey)) return Effect.void;
-      return Effect.all([this.stopReopening(targetKey), this.runtimeViewerClosed(targetKey)], { discard: true });
+      // A port reopening holds no runtime viewer, so its display view's connection is let go here as well as when a held one closes.
+      return Effect.all([this.stopReopening(targetKey), this.runtimeViewerClosed(targetKey), this.idleDisplayViewConnectionClosed(viewerConnectionKeyOfTheTargetKey(targetKey))], { discard: true });
     });
   }
 
@@ -390,11 +391,12 @@ export class RuntimePortViewers {
   private reopenAfterAWait(targetKey: string): Effect.Effect<void> {
     return Effect.suspend(() => {
       if (this.reopeningsByTargetKey.has(targetKey)) return Effect.void;
+      // Once done, ended or stopped, the port's display view's connection is let go when nothing else holds it.
       const forgottenOnceDone = Effect.withFiber((reopening) =>
         Effect.sync(() => {
           if (this.reopeningsByTargetKey.get(targetKey) === reopening) this.reopeningsByTargetKey.delete(targetKey);
         }),
-      );
+      ).pipe(Effect.andThen(this.idleDisplayViewConnectionClosed(viewerConnectionKeyOfTheTargetKey(targetKey))));
       // Started at once, so it is waiting by the time the port viewer that asked for it opens; one done already is not kept.
       return Effect.forkDetach(this.reopenedAfterEachWait(targetKey).pipe(Effect.ensuring(forgottenOnceDone)), { startImmediately: true }).pipe(
         Effect.map((reopening) => {

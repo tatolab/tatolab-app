@@ -190,6 +190,9 @@ export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation)
       const outputPort = node.output_ports.find((port) => port.name === target.port);
       if (outputPort === undefined) throw `\`${node.name}\` has no output port named \`${target.port}\``;
       const pinType = outputPort.pin?.pin_type ?? null;
+      if (target.display_view !== undefined && mockTatolabOptions.isADisplayViewRefused) {
+        throw `open_viewer failed: the project's OpenColorIO setup has no view \`${target.display_view.view}\` onto the display \`${target.display_view.display}\`; its views onto it are \`Un-tone-mapped\` and \`Video (colorimetric)\``;
+      }
       if (isAnOutputOfAValueSource(node, target.port)) return mockPortViewers.openOnAValueSource(target, pinType, mockMessageOnTheOutputOfAValueSource(node, target.port));
       return mockPortViewers.open(target, node.name, outputPort.family, pinType, node.not_ready_because !== undefined, mockPicturePlayedBy(node.type, target.port));
     },
