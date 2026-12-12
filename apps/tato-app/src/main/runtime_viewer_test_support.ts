@@ -4,8 +4,8 @@ import type { OpenedRuntimeViewer } from "./runtime_viewer_control_connection.js
 
 /** An `open_viewer` result in the shape `OpenViewerToolResult` (`local_api_wire_contract.rs`) serializes to. */
 export const OPEN_VIEWER_RESULT_ON_LINUX = {
-  viewer: "pattern-main-1a2b3c/7f3a/video",
-  stream: "pattern-main-1a2b3c",
+  viewer: "pattern-project-1a2b3c/7f3a/video",
+  project_id: "pattern-project-1a2b3c",
   node_id: "7f3a",
   node_name: "pattern",
   port: "video",

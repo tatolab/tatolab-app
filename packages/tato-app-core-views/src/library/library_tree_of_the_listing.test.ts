@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { libraryTreeOfTheListing } from "./library_tree_of_the_listing";
 import type { NodeModuleNotReadable, NodeTypeDescribedOrWhyNot, NodeTypeListed, NodeTypeSourceListed, ProjectNodeTypesDescribed } from "@tatolab/tato-app-view-sdk/studio_readings";
 
-const STREAMS_FOLDER = "/home/jonathanf/streams";
+const COMPS_FOLDER = "/home/jonathanf/projects";
 
 const listed = (nodeType: string, category: string | null): NodeTypeListed => ({ node_type: nodeType, documentation: "", category, kind: "process", described_from: "source" });
 
@@ -78,15 +78,15 @@ function patternNodeTypes(isEveryOwnModuleUnreadable = false): ProjectNodeTypesD
     {
       source: "built_in",
       node_types: [
-        listed("tatolab.stream:ChannelsToRecords", null),
-        ...["SetVariable", "GetVariable", "GraphInput", "GraphOutput"].map((name) => ({ ...listed(`tatolab.stream:${name}`, "Graph"), kind: null, described_from: "built_in" as const })),
+        listed("tatolab.sdk:ChannelsToRecords", null),
+        ...["SetVariable", "GetVariable", "GraphInput", "GraphOutput"].map((name) => ({ ...listed(`tatolab.sdk:${name}`, "Graph"), kind: null, described_from: "built_in" as const })),
       ],
       graph_generators: [],
       unreadable_modules: [],
     },
   ];
   return {
-    listing: { project_directory: `${STREAMS_FOLDER}/pattern`, project: "2c4b1f0e-9a77-4c1d-8e55-3d0f6a2b7c90", project_name: "pattern", sources },
+    listing: { project_directory: `${COMPS_FOLDER}/pattern`, project: "2c4b1f0e-9a77-4c1d-8e55-3d0f6a2b7c90", project_name: "pattern", sources },
     described: [
       describedAt("nodes.stage_shaders:Kaleidoscope", "nodes/stage_shaders.py"),
       describedAt("nodes.gripper:Gripper", "nodes/gripper.py"),
@@ -128,9 +128,9 @@ describe("the Library's tree", () => {
       const meaning = meaningOfRow(label);
       return meaning === undefined || meaning.kind === "nothing_to_select" ? undefined : meaning.file;
     };
-    expect(fileOfRow("Kaleidoscope")).toBe(`${STREAMS_FOLDER}/pattern/nodes/stage_shaders.py`);
+    expect(fileOfRow("Kaleidoscope")).toBe(`${COMPS_FOLDER}/pattern/nodes/stage_shaders.py`);
     expect(fileOfRow("BrightnessMeter")).toBeNull();
-    expect(fileOfRow("nodes/half_written.py:12:5: SyntaxError: expected ':'")).toBe(`${STREAMS_FOLDER}/pattern/nodes/half_written.py`);
+    expect(fileOfRow("nodes/half_written.py:12:5: SyntaxError: expected ':'")).toBe(`${COMPS_FOLDER}/pattern/nodes/half_written.py`);
     expect(fileOfRow("Gripper")).toBeNull();
     expect(fileOfRow("CameraTilt")).toBeNull();
     const kaleidoscope = meaningOfRow("Kaleidoscope");
@@ -158,7 +158,7 @@ describe("the Library's tree", () => {
     const rows = libraryTreeOfTheListing(patternNodeTypes(), {}, "graph_generators");
     expect(rows.map(({ row }) => `${"  ".repeat(row.depth)}${row.label} ${row.expansion}`)).toEqual(["This project expanded", "  two_cameras_side_by_side leaf"]);
     const generator = rows[1]?.meaning;
-    expect(generator?.kind === "graph_generator_declaration" ? generator.file : null).toBe(`${STREAMS_FOLDER}/pattern/nodes/scenes.py`);
+    expect(generator?.kind === "graph_generator_declaration" ? generator.file : null).toBe(`${COMPS_FOLDER}/pattern/nodes/scenes.py`);
     const nodeTypes = patternNodeTypes();
     expect(libraryTreeOfTheListing({ ...nodeTypes, listing: { ...nodeTypes.listing, sources: [LIGHTING_RIG_DEPENDENCY] } }, {}, "graph_generators")).toEqual([]);
   });

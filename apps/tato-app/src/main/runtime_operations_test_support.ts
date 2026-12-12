@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect } from "vitest";
-import type { ListedStream, StreamLocation } from "../shared/tatolab_backend_contract.js";
-import { FakeLocalApiServer, httpResponse } from "./fake_local_api_server.js";
+import type { ListedComp, CompLocation } from "../shared/tatolab_backend_contract.js";
+import { controlOperationResponseOfTheRecordedToolResponse, FakeLocalApiServer, httpResponse, operationResultOfTheRecordedToolResponse } from "./fake_local_api_server.js";
 import type { Result } from "./result.js";
 
 export const cleanUps: (() => Promise<void>)[] = [];
@@ -36,17 +36,19 @@ export function headAndBodyOf(request: string | undefined): [string, string] {
   return [request.slice(0, headEnd), request.slice(headEnd + 4)];
 }
 
-export function listedStream(
-  stream: string,
+export function listedComp(
+  compId: string,
   displayName: string,
-  location: StreamLocation | null,
+  location: CompLocation | null,
   state: string,
   nodeCount: number | null,
   failedBecause: string | null,
   actionUnderWay: { action: string; step: string | null } | null = null,
-): ListedStream {
+  projectId: string = compId,
+): ListedComp {
   return {
-    stream,
+    comp: compId,
+    project_id: projectId,
     display_name: displayName,
     location,
     state,
@@ -73,4 +75,35 @@ export function controlOperationCallsReceivedBy(server: FakeLocalApiServer): [st
     const requestBody: { method: string; params: unknown } = JSON.parse(body);
     return [requestBody.method, requestBody.params];
   });
+}
+
+/** The recorded `list_comps` answer of each project folder a recorded `list_open_projects` answer lists. */
+const RECORDED_COMPS_OF_EACH_PROJECT_FOLDER: ReadonlyMap<string, string> = new Map([
+  ["/home/jonathan-fontanez/scratch/app176/projects/doorways", "local-api-list-comps-tool-result-of-doorways-holding-back-door-and-front-door.json"],
+  ["/home/jonathan-fontanez/scratch/app176/projects/pattern", "local-api-list-comps-tool-result-of-pattern-holding-main.json"],
+  ["/private/tmp/tatolab-proof-projects/numpy-pillow", "local-api-list-comps-tool-result-of-numpy-pillow-holding-main.json"],
+  ["/tmp/tatolab-proof-projects/hallways", "local-api-list-comps-tool-result-of-hallways-holding-main.json"],
+  ["/tmp/tatolab-proof-projects/lobby", "local-api-list-comps-tool-result-of-lobby-holding-main.json"],
+  ["/tmp/tatolab-proof-projects/pattern", "local-api-list-comps-tool-result-of-the-proof-pattern-holding-main.json"],
+  ["/private/tmp/tatolab-proof-projects/hallways", "local-api-list-comps-tool-result-of-the-private-hallways-holding-main.json"],
+  ["/root/streams/lobby", "local-api-list-comps-tool-result-of-lobby-holding-main-and-preview.json"],
+]);
+
+/**
+ * The answers a listing of the runtime reads, in order: the recorded `list_open_projects` answer `listingFixture`, then the
+ * recorded `list_comps` answer of each project folder it lists.
+ */
+export async function recordedListingAnswers(listingFixture: string): Promise<Buffer[]> {
+  const listingBody = await recordedResponseBody(listingFixture);
+  const listing = operationResultOfTheRecordedToolResponse(listingBody);
+  const projects = typeof listing === "object" && listing !== null && "projects" in listing && Array.isArray(listing.projects) ? listing.projects : [];
+  const compsAnswers = await Promise.all(
+    projects.flatMap((project) => {
+      const location = typeof project === "object" && project !== null && "location" in project ? project.location : null;
+      const folder = typeof location === "object" && location !== null && "project_directory" in location && typeof location.project_directory === "string" ? location.project_directory : null;
+      const compsFixture = folder === null ? undefined : RECORDED_COMPS_OF_EACH_PROJECT_FOLDER.get(folder);
+      return compsFixture === undefined ? [] : [recordedResponseBody(compsFixture)];
+    }),
+  );
+  return [listingBody, ...compsAnswers].map(controlOperationResponseOfTheRecordedToolResponse);
 }

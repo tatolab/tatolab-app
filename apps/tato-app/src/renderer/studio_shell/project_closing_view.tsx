@@ -13,5 +13,5 @@ export function ProjectClosingView({ isClosing, projectName }: { isClosing: bool
     const showTimer = window.setTimeout(() => setHasRunLongEnoughToShow(true), PROJECT_CLOSING_SHOWN_AFTER_MS);
     return () => window.clearTimeout(showTimer);
   }, [isClosing]);
-  return <ProgressDialog isOpen={isClosing && hasRunLongEnoughToShow} label={`Closing ${projectName}`} detail="Ending its streams and letting go of what they hold." data-project-closing="" />;
+  return <ProgressDialog isOpen={isClosing && hasRunLongEnoughToShow} label={`Closing ${projectName}`} detail="Ending its comps and letting go of what they hold." data-project-closing="" />;
 }

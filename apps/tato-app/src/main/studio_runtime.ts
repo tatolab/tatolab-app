@@ -7,17 +7,17 @@ import { randomUUID } from "node:crypto";
 import { Cause, Context, Effect, Fiber, FiberSet, HashSet, Layer, Logger, Ref, References, type LogLevel } from "effect";
 import type {
   DependencySourceKind,
-  ListedStream,
+  ListedComp,
   OpenProjectReading,
   PackageCatalogEntry,
   PackageCatalogReading,
   ProjectTransactionAuthor,
-  StreamProjectFolderChosenFor,
+  CompProjectFolderChosenFor,
   StudioWarningKind,
   TatolabAppUpdateChannel,
   TatolabStatus,
 } from "../shared/tatolab_backend_contract.js";
-import { streamsOfTheProjectIn, theStreamsListTheProjectOpen } from "../shared/project_as_listed.js";
+import { compsOfTheProjectIn, theCompsListTheProjectOpen } from "../shared/project_as_listed.js";
 import { MarketplaceDownloadStopped, MarketplaceImports, marketplaceImportsTelling } from "./marketplace_imports_followed.js";
 import { downloadTheCatalogEntrysZip, type MarketplaceDownloadFollowing } from "./marketplace_module_download.js";
 import type { ProjectFolderDialogPurpose, RecentProjectFolderOpened } from "./open_project.js";
@@ -28,8 +28,8 @@ import type { ExtensionFoldersListed } from "./extension_files_served_with_types
 import { readThePackageCatalog } from "./package_catalog.js";
 import { controlPushesFollowedForTheWindows } from "./control_pushes_followed_for_the_windows.js";
 import { PROJECT_LOG_RECORDS_WRITTEN, tellTheWindowTheProjectLogRecordsWritten, type ProjectLogRecordsFollowedForTheWindows, type WindowFollowingProjectLogs } from "./project_log_records_followed_for_the_windows.js";
-import { streamActionsFollowedForTheStatus, type StreamActionsFollowedForTheStatus, type StreamActionsNoticed } from "./stream_action_changes_followed_for_the_status.js";
-import { STREAM_GRAPH_CHANGES, tellTheWindowTheStreamGraphChanged, type StreamGraphChangesFollowedForTheWindows, type WindowFollowingStreamGraphs } from "./stream_graph_changes_followed_for_the_windows.js";
+import { projectActionsFollowedForTheStatus, type ProjectActionsFollowedForTheStatus, type ProjectActionsNoticed } from "./project_action_changes_followed_for_the_status.js";
+import { compGraphChangesFeed, NO_COMPS_LISTED, tellTheWindowTheCompGraphChanged, type CompsOfTheOpenProjects, type CompGraphChangesFollowedForTheWindows, type WindowFollowingCompGraphs } from "./comp_graph_changes_followed_for_the_windows.js";
 import { failedWith, type Result } from "./result.js";
 import { fromResult } from "./result_as_effect.js";
 import type { TatolabAppLog, TatolabAppLogFields, TatolabAppLogLevel } from "./tatolab_app_log.js";
@@ -95,7 +95,7 @@ export class ProjectDialogs extends Context.Service<
     /** The files to import as assets, the dialog opened at `defaultFolder` offering `fileFilters`, the first chosen. */
     readonly chooseAssetFilesToImport: (defaultFolder: string, fileFilters: readonly ProjectAssetFileFilter[]) => Effect.Effect<readonly string[] | null, CommandRefused>;
     /** A folder from the Projects window's add menu, an existing project to open or a new project's folder as `chosenFor` says, the dialog opened at `defaultFolder`. */
-    readonly chooseAStreamProjectFolder: (chosenFor: StreamProjectFolderChosenFor, defaultFolder: string) => Effect.Effect<string | null, CommandRefused>;
+    readonly chooseACompProjectFolder: (chosenFor: CompProjectFolderChosenFor, defaultFolder: string) => Effect.Effect<string | null, CommandRefused>;
   }
 >()("tatolab-app/ProjectDialogs") {}
 
@@ -127,24 +127,24 @@ export class ProjectViewsListed extends Context.Service<
   }
 >()("tatolab-app/ProjectViewsListed") {}
 
-/** The streams the runtime last listed. */
-export class ListedStreams extends Context.Service<
-  ListedStreams,
+/** The projects the runtime last listed. */
+export class ListedComps extends Context.Service<
+  ListedComps,
   {
-    /** The stream assets of the project in `projectFolder` as the runtime last listed its streams. */
-    readonly streamAssetsOfTheProject: (projectFolder: string) => ReadonlySet<string>;
-    /** Whether `stream` names, by its stream asset or its stream id, one of the streams the runtime last listed from the project in `projectFolder`. */
-    readonly namesAStreamOfTheProject: (projectFolder: string, stream: string) => boolean;
-    /** Whether the runtime last listed a stream from the project in `projectFolder`. */
-    readonly aStreamIsListedFrom: (projectFolder: string) => boolean;
-    /** Whether the runtime last listed the project in `projectFolder` open: any of its streams in a state other than `closed`. */
+    /** The comp assets of the project in `projectFolder` as the runtime last listed its projects. */
+    readonly compAssetsOfTheProject: (projectFolder: string) => ReadonlySet<string>;
+    /** Whether `project` names, by its comp asset or its project id, one of the projects the runtime last listed from the project in `projectFolder`. */
+    readonly namesACompOfTheProject: (projectFolder: string, comp: string) => boolean;
+    /** Whether the runtime last listed a project from the project in `projectFolder`. */
+    readonly aCompIsListedFrom: (projectFolder: string) => boolean;
+    /** Whether the runtime last listed the project in `projectFolder` open: any of its projects in a state other than `closed`. */
     readonly theProjectIsListedOpen: (projectFolder: string) => boolean;
-    /** The stream with the id `stream` as the runtime last listed it; `null` when it did not list it. */
-    readonly listedStream: (stream: string) => ListedStream | null;
-    /** Every stream of the project in `projectFolder` as the runtime last listed it. */
-    readonly streamsOfTheProject: (projectFolder: string) => readonly ListedStream[];
+    /** The project with the id `project` as the runtime last listed it; `null` when it did not list it. */
+    readonly listedComp: (comp: string) => ListedComp | null;
+    /** Every project of the project in `projectFolder` as the runtime last listed it. */
+    readonly compsOfTheProject: (projectFolder: string) => readonly ListedComp[];
   }
->()("tatolab-app/ListedStreams") {}
+>()("tatolab-app/ListedComps") {}
 
 /** The Module manager windows, each importing into the project of the studio window that opened it. */
 export class ModuleManagerWindows extends Context.Service<
@@ -201,8 +201,8 @@ export function thenAStatusRound<Answer, Failure, Services>(change: Effect.Effec
 export class StudioSettings extends Context.Service<
   StudioSettings,
   {
-    /** Notify when a stream fails, or stop. */
-    readonly setStreamFailureNotifications: (enabled: boolean) => Effect.Effect<void, CommandRefused>;
+    /** Notify when a project fails, or stop. */
+    readonly setProjectFailureNotifications: (enabled: boolean) => Effect.Effect<void, CommandRefused>;
     /** Turn Developer mode on or off. */
     readonly setDeveloperMode: (enabled: boolean) => Effect.Effect<void, CommandRefused>;
     /** Update from the release channel `channel`, which is checked at once. */
@@ -276,40 +276,44 @@ export class IdempotencyKeys extends Context.Service<IdempotencyKeys, { readonly
 /** This copy of the Studio's version, which names the contents of its own node UI module. */
 export class StudioAppVersion extends Context.Service<StudioAppVersion, { readonly version: string }>()("tatolab-app/StudioAppVersion") {}
 
-/** The stream graphs the app's windows follow, over a connection to the runtime held open while one is followed. */
-export class StreamGraphsFollowed extends Context.Service<StreamGraphsFollowed, StreamGraphChangesFollowedForTheWindows>()("tatolab-app/StreamGraphsFollowed") {}
+/** The comp graphs the app's windows follow, over a connection to the runtime held open while one is followed. */
+export class CompGraphsFollowed extends Context.Service<CompGraphsFollowed, CompGraphChangesFollowedForTheWindows>()("tatolab-app/CompGraphsFollowed") {}
 
 /** The project logs the app's windows follow, over a connection to the runtime held open while one is followed. */
 export class ProjectLogsFollowed extends Context.Service<ProjectLogsFollowed, ProjectLogRecordsFollowedForTheWindows>()("tatolab-app/ProjectLogsFollowed") {}
 
-/** A window that follows the runtime's pushes: told each change of a stream graph and each project log record it follows. */
-export type WindowFollowingTheRuntime = WindowFollowingStreamGraphs & WindowFollowingProjectLogs;
+/** A window that follows the runtime's pushes: told each change of a comp graph and each project log record it follows. */
+export type WindowFollowingTheRuntime = WindowFollowingCompGraphs & WindowFollowingProjectLogs;
 
 /** The folder of the project `studioWindow` shows, refused in `words` where no window was found. */
 function projectFolderOrRefusal(studioWindow: StudioWindowOfAProject | null, words: string): Effect.Effect<string, CommandRefused> {
   return studioWindow === null ? Effect.fail(new CommandRefused({ words })) : Effect.succeed(studioWindow.openProject.projectFolder);
 }
 
-/** The stream graphs and project logs the windows follow, over the runtime's connections while the layer's scope is open. */
-export function runtimePushesFollowedLayerOver(runtimeControl: Layer.Layer<RuntimeControl>, tatolabAppLog: TatolabAppLog): Layer.Layer<StreamGraphsFollowed | ProjectLogsFollowed> {
+/** The comp graphs and project logs the windows follow, over the runtime's connections while the layer's scope is open. */
+export function runtimePushesFollowedLayerOver(
+  runtimeControl: Layer.Layer<RuntimeControl>,
+  tatolabAppLog: TatolabAppLog,
+  compsOfTheOpenProjects: CompsOfTheOpenProjects = NO_COMPS_LISTED,
+): Layer.Layer<CompGraphsFollowed | ProjectLogsFollowed> {
   return Layer.mergeAll(
-    Layer.effect(StreamGraphsFollowed, controlPushesFollowedForTheWindows(STREAM_GRAPH_CHANGES, tellTheWindowTheStreamGraphChanged)),
+    Layer.effect(CompGraphsFollowed, controlPushesFollowedForTheWindows(compGraphChangesFeed(compsOfTheOpenProjects), tellTheWindowTheCompGraphChanged)),
     Layer.effect(ProjectLogsFollowed, controlPushesFollowedForTheWindows(PROJECT_LOG_RECORDS_WRITTEN, tellTheWindowTheProjectLogRecordsWritten)),
     // The following runs in fibers of its own, which log through the logger provided to them here.
   ).pipe(Layer.provide(Layer.merge(runtimeControl, tatolabAppLogAsEffectsLogger(tatolabAppLog))));
 }
 
-/** The runtime's stream actions, followed for the status once the app has opened. */
-export class StreamActionsFollowed extends Context.Service<StreamActionsFollowed, StreamActionsFollowedForTheStatus>()("tatolab-app/StreamActionsFollowed") {}
+/** The runtime's project actions, followed for the status once the app has opened. */
+export class ProjectActionsFollowed extends Context.Service<ProjectActionsFollowed, ProjectActionsFollowedForTheStatus>()("tatolab-app/ProjectActionsFollowed") {}
 
-/** The stream actions followed over `runtimeControl` into `noticed`, the status read again with `readTheStatusAgain`, while the layer's scope is open. */
-export function streamActionsFollowedLayerOver(
+/** The project actions followed over `runtimeControl` into `noticed`, the status read again with `readTheStatusAgain`, while the layer's scope is open. */
+export function projectActionsFollowedLayerOver(
   runtimeControl: Layer.Layer<RuntimeControl>,
   tatolabAppLog: TatolabAppLog,
-  noticed: StreamActionsNoticed,
+  noticed: ProjectActionsNoticed,
   readTheStatusAgain: () => void,
-): Layer.Layer<StreamActionsFollowed> {
-  return Layer.effect(StreamActionsFollowed, streamActionsFollowedForTheStatus(noticed, readTheStatusAgain)).pipe(
+): Layer.Layer<ProjectActionsFollowed> {
+  return Layer.effect(ProjectActionsFollowed, projectActionsFollowedForTheStatus(noticed, readTheStatusAgain)).pipe(
     // The following runs in a fiber of its own, which logs through the logger provided to it here.
     Layer.provide(Layer.merge(runtimeControl, tatolabAppLogAsEffectsLogger(tatolabAppLog))),
   );
@@ -369,8 +373,8 @@ const PORT_VIEWER_CONNECTION_REQUEST_TIMEOUT_MS = 5_000;
 /** How long a project change feed's connection waits for the runtime to read the feed, which opens the project, or to subscribe it. */
 const PROJECT_FEEDS_CONNECTION_REQUEST_TIMEOUT_MS = 10_000;
 
-/** How long the stream actions' connection waits for the runtime to answer a subscribe or a describe. */
-const STREAM_ACTIONS_CONNECTION_REQUEST_TIMEOUT_MS = 10_000;
+/** How long the project actions' connection waits for the runtime to answer a subscribe or a describe. */
+const PROJECT_ACTIONS_CONNECTION_REQUEST_TIMEOUT_MS = 10_000;
 
 /** How long a connection the windows follow the runtime's pushes over waits for the runtime to answer a subscribe. */
 const CONTROL_PUSHES_CONNECTION_REQUEST_TIMEOUT_MS = 5_000;
@@ -386,7 +390,7 @@ export type StudioServices =
   | ProjectDialogs
   | RecentProjects
   | ProjectViewsListed
-  | ListedStreams
+  | ListedComps
   | SystemMediaAccessAhead
   | StatusRounds
   | StudioSettings
@@ -397,8 +401,8 @@ export type StudioServices =
   | PersonEditingInStudio
   | IdempotencyKeys
   | StudioAppVersion
-  | StreamGraphsFollowed
-  | StreamActionsFollowed
+  | CompGraphsFollowed
+  | ProjectActionsFollowed
   | ProjectFeedsFollowed
   | ProjectLogsFollowed
   | RuntimeConnectionsForPortViewers;
@@ -458,17 +462,20 @@ function existingFolderOpenedBy(
 
 /** Every service the main process's Effect code runs on, over `sharedState`, the local API at `localApiSocketPath` and this copy's `appVersion`. */
 export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiSocketPath: string, appVersion: string): Layer.Layer<StudioServices> {
-  const folderOpeners = sharedState.streamProjectFolderOpeners;
-  const streamsLastListed = () => sharedState.statusPublisher.lastPublishedStatusNow()?.streams ?? [];
-  const streamsLastListedFrom = (projectFolder: string) => streamsOfTheProjectIn(streamsLastListed(), projectFolder);
+  const folderOpeners = sharedState.compProjectFolderOpeners;
+  const compsLastListed = () => sharedState.statusPublisher.lastPublishedStatusNow()?.projects ?? [];
+  const compsLastListedFrom = (projectFolder: string) => compsOfTheProjectIn(compsLastListed(), projectFolder);
   const studioWindowOf = (commandFromWindow: TatolabCommandFromWindow) =>
     fromResult(studioWindowTheCommandCameFrom(sharedState, commandFromWindow), (words) => new CommandRefused({ words }));
   return Layer.mergeAll(
     runtimeControlLayer(localApiSocketPath, LOCAL_API_REQUEST_TIMEOUT_MS),
-    runtimePushesFollowedLayerOver(runtimeControlLayer(localApiSocketPath, CONTROL_PUSHES_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog),
+    runtimePushesFollowedLayerOver(runtimeControlLayer(localApiSocketPath, CONTROL_PUSHES_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog, {
+      projectIdOfTheComp: (comp) => compsLastListed().find((listedComp) => listedComp.comp === comp)?.project_id ?? null,
+      compsOfTheProject: (projectId) => compsLastListed().flatMap((listedComp) => (listedComp.project_id === projectId ? [listedComp.comp] : [])),
+    }),
     projectFeedsFollowedLayerOver(runtimeControlLayer(localApiSocketPath, PROJECT_FEEDS_CONNECTION_REQUEST_TIMEOUT_MS)),
     runtimeConnectionsForPortViewersLayerOver(runtimeControlLayer(localApiSocketPath, PORT_VIEWER_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog),
-    streamActionsFollowedLayerOver(runtimeControlLayer(localApiSocketPath, STREAM_ACTIONS_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog, sharedState.streamActionsNoticed, () =>
+    projectActionsFollowedLayerOver(runtimeControlLayer(localApiSocketPath, PROJECT_ACTIONS_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog, sharedState.projectActionsNoticed, () =>
       sharedState.statusPublisher.requestRefresh(),
     ),
     Layer.succeed(StudioWindows, {
@@ -528,7 +535,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
       chooseAProjectCoverImage: (defaultFolder) => commandAnswerOfPlainCode(() => sharedState.projectCoverImageDialog(defaultFolder)),
       chooseAnOcioFile: (defaultFolder) => commandAnswerOfPlainCode(() => sharedState.ocioFileDialog(defaultFolder)),
       chooseAssetFilesToImport: (defaultFolder, fileFilters) => commandAnswerOfPlainCode(() => sharedState.projectAssetFilesDialog(defaultFolder, fileFilters)),
-      chooseAStreamProjectFolder: (chosenFor, defaultFolder) => commandAnswerOfPlainCode(() => sharedState.streamProjectFolderDialog(chosenFor, defaultFolder)),
+      chooseACompProjectFolder: (chosenFor, defaultFolder) => commandAnswerOfPlainCode(() => sharedState.projectFolderToAddDialog(chosenFor, defaultFolder)),
     }),
     Layer.succeed(RecentProjects, {
       readRecentFolders: Effect.promise(() => sharedState.recentProjectFolders.readRecentFolders()),
@@ -542,14 +549,14 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
         Effect.sync(() => sharedState.projectViewsListed.rememberTheListing(openProjectFolder, listed, listingStarted, passedFolders)),
       extensionFolderChecks: sharedState.extensionFolderChecks,
     }),
-    Layer.succeed(ListedStreams, {
-      streamAssetsOfTheProject: (projectFolder) => new Set(streamsLastListedFrom(projectFolder).flatMap((listedStream) => listedStream.location?.stream_asset ?? [])),
-      namesAStreamOfTheProject: (projectFolder, stream) =>
-        streamsLastListedFrom(projectFolder).some((listedStream) => listedStream.location?.stream_asset === stream || listedStream.stream === stream),
-      aStreamIsListedFrom: (projectFolder) => streamsLastListedFrom(projectFolder).length > 0,
-      theProjectIsListedOpen: (projectFolder) => theStreamsListTheProjectOpen(streamsLastListedFrom(projectFolder)),
-      listedStream: (stream) => streamsLastListed().find((listedStream) => listedStream.stream === stream) ?? null,
-      streamsOfTheProject: streamsLastListedFrom,
+    Layer.succeed(ListedComps, {
+      compAssetsOfTheProject: (projectFolder) => new Set(compsLastListedFrom(projectFolder).flatMap((listedComp) => listedComp.location?.comp_asset ?? [])),
+      namesACompOfTheProject: (projectFolder, compId) =>
+        compsLastListedFrom(projectFolder).some((listedComp) => listedComp.location?.comp_asset === compId || listedComp.comp === compId || listedComp.project_id === compId),
+      aCompIsListedFrom: (projectFolder) => compsLastListedFrom(projectFolder).length > 0,
+      theProjectIsListedOpen: (projectFolder) => theCompsListTheProjectOpen(compsLastListedFrom(projectFolder)),
+      listedComp: (compId) => compsLastListed().find((listedComp) => listedComp.comp === compId) ?? null,
+      compsOfTheProject: compsLastListedFrom,
     }),
     Layer.succeed(SystemMediaAccessAhead, {
       askForTheDevicesTheViewsDeclare: (listedViews) => Effect.promise(() => sharedState.systemMediaAccessAskedAheadForViews.askForTheDevicesTheViewsDeclare(listedViews)),
@@ -559,7 +566,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
       lastStatusWaitingUpTo: (waitLimitMs) => Effect.promise(() => sharedState.statusPublisher.lastPublishedStatusWaitingUpTo(waitLimitMs)),
     }),
     Layer.succeed(StudioSettings, {
-      setStreamFailureNotifications: (enabled) => commandAnswerOfPlainCode(() => sharedState.streamFailureNotifications.setNotifyWhenAStreamFails(enabled)),
+      setProjectFailureNotifications: (enabled) => commandAnswerOfPlainCode(() => sharedState.projectFailureNotifications.setNotifyWhenACompFails(enabled)),
       setDeveloperMode: (enabled) => commandAnswerOfPlainCode(() => sharedState.developerModeSwitch.setAndRemember(enabled)),
       setAppUpdateChannel: (channel) => commandAnswerOfPlainCode(() => sharedState.tatolabAppUpdater.chooseTheChannel(channel)),
       rememberTheWarningDialogWasShown: (kind) => commandAnswerOfPlainCode(() => sharedState.studioWarnings.rememberTheDialogWasShown(kind)),

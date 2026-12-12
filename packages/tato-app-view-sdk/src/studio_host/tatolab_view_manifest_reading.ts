@@ -218,7 +218,7 @@ function outputsNamedApartFromItsInputsAndSettings(manifest: Pick<TatolabViewMan
 /** The pin types of a panel's outputs that hold no stored value but whose samples a panel still writes as values. */
 const PIN_TYPES_A_PANEL_WRITES_WITH_NO_STORED_VALUE: ReadonlySet<BuiltInPinTypeName> = new Set(["audio", "tensor"]);
 
-/** Whether a panel writes values of the type `typeName` onto an output: one a pin of it holds, or the samples of an Audio or Tensor stream. */
+/** Whether a panel writes values of the type `typeName` onto an output: one a pin of it holds, or the samples of an Audio or Tensor comp. */
 function isATypeAPanelWritesAValueOf(typeName: BuiltInPinTypeName): boolean {
   return PIN_TYPES_A_PANEL_WRITES_WITH_NO_STORED_VALUE.has(typeName) || BUILT_IN_PIN_TYPES.some(({ name, value_component }) => name === typeName && value_component !== undefined);
 }

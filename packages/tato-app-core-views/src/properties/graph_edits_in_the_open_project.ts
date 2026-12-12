@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { newGestureIdempotencyKey, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { streamGraphActionsAtTheLevel } from "../shared/stream_graph_edits";
+import type { CompGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { compGraphActionsAtTheLevel } from "../shared/comp_graph_edits";
 
 /** Where on a node's panel an edit was made, which its refusal shows under: the name, a port or input, or a property of a row the node holds. */
 export type PlaceOfAnEdit = "name" | `input:${string}` | `output:${string}` | `contents:${string}`;
@@ -10,14 +10,14 @@ export type PlaceOfAnEdit = "name" | `input:${string}` | `output:${string}` | `c
 interface GraphEditSent {
   nodeId: string;
   place: PlaceOfAnEdit;
-  operations: StreamGraphAction[];
+  operations: CompGraphAction[];
   idempotencyKey: string;
 }
 
 /** The edits of one node: sent in the panel's one order, its refusals kept by place. */
 export interface GraphEditsOfTheNode {
   refusalsByPlace: ReadonlyMap<PlaceOfAnEdit, string>;
-  commit: (place: PlaceOfAnEdit, operations: StreamGraphAction[], idempotencyKey?: string) => Promise<boolean>;
+  commit: (place: PlaceOfAnEdit, operations: CompGraphAction[], idempotencyKey?: string) => Promise<boolean>;
   keepTheRefusal: (place: PlaceOfAnEdit, refusal: string | null) => void;
 }
 
@@ -66,7 +66,7 @@ export function useGraphEditsInTheOpenProject(connection: Pick<TatoAppViewConnec
     [connection, projectFolder, keepTheRefusal, clearEveryRefusalOfTheNode],
   );
   const commit = useCallback(
-    (nodeId: string, place: PlaceOfAnEdit, operations: StreamGraphAction[], idempotencyKey = newGestureIdempotencyKey()): Promise<boolean> => {
+    (nodeId: string, place: PlaceOfAnEdit, operations: CompGraphAction[], idempotencyKey = newGestureIdempotencyKey()): Promise<boolean> => {
       const sending = editsInOrder.current.then(() => sendNow({ nodeId, place, operations, idempotencyKey }));
       editsInOrder.current = sending.then(() => undefined);
       return sending;
@@ -77,7 +77,7 @@ export function useGraphEditsInTheOpenProject(connection: Pick<TatoAppViewConnec
     (nodeId: string, level: readonly string[] = []): GraphEditsOfTheNode => ({
       refusalsByPlace: refusalsByNode.get(nodeId) ?? NO_REFUSALS,
       commit: (place, operations, idempotencyKey) => {
-        const operationsAtTheLevel = streamGraphActionsAtTheLevel(operations, level);
+        const operationsAtTheLevel = compGraphActionsAtTheLevel(operations, level);
         if (!Array.isArray(operationsAtTheLevel)) {
           keepTheRefusal(nodeId, place, operationsAtTheLevel.because);
           return Promise.resolve(false);

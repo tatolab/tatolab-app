@@ -1,4 +1,4 @@
-// A node type carried by a drag, from a list of node types to a stream graph's canvas, which
+// A node type carried by a drag, from a list of node types to a comp graph's canvas, which
 // places a node of it where the drag is let go. Each view is a frame of its own on the window's
 // origin, so the drag carries the type as data under a media type of its own.
 

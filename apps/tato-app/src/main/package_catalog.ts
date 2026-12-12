@@ -38,7 +38,7 @@ export interface BytesDownloadFollowing {
 export type FetchBytesOverHttps = (url: string, largestByteCount: number, following: BytesDownloadFollowing | null) => Promise<Result<Buffer, string>>;
 
 function packageCatalogMemberFrom(value: unknown): Result<PackageCatalogMember, string> {
-  const member = jsonObject(value, "a catalog entry's node or stream");
+  const member = jsonObject(value, "a catalog entry's node or comp");
   if (!member.ok) return member;
   const name = requiredText(member.value, "name");
   if (!name.ok) return name;
@@ -104,8 +104,8 @@ export function packageCatalogEntryFrom(value: unknown, thisMachine: PackageCata
   }
   const nodes = membersFrom(entry.value, "nodes");
   if (!nodes.ok) return nodes;
-  const streams = membersFrom(entry.value, "streams");
-  if (!streams.ok) return streams;
+  const comps = membersFrom(entry.value, "streams");
+  if (!comps.ok) return comps;
   const homepageUrl = optionalText(entry.value, "homepage_url");
   if (!homepageUrl.ok) return homepageUrl;
   const download = packageCatalogDownloadFrom(entry.value);
@@ -119,7 +119,7 @@ export function packageCatalogEntryFrom(value: unknown, thisMachine: PackageCata
     ...texts,
     download: download.value,
     nodes: nodes.value,
-    streams: streams.value,
+    streams: comps.value,
     homepage_url: homepageUrl.value,
     platforms: platforms.value,
     runs_on_this_machine: catalogPlatformsNameTheMachine(platforms.value, thisMachine),

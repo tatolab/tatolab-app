@@ -15,7 +15,7 @@ import { idempotencyKeysNumberedInOrder } from "./tatolab_commands_test_support.
 
 afterEach(cleanUpWhatTheTestStarted);
 
-const PROJECT_FOLDER = "/home/sam/streams/studio";
+const PROJECT_FOLDER = "/home/sam/projects/studio";
 const IMPORT_FOLDER = `${PROJECT_FOLDER}/imports/hall-of-light`;
 const SAM: ProjectTransactionAuthor = { kind: "person", name: "sam" };
 
@@ -53,7 +53,7 @@ function sha256Of(fileBytes: Buffer): string {
 async function aRuntimeHoldingTheOpenProjectsFiles() {
   const filesByPath = new Map<string, Buffer>([
     ["pyproject.toml", Buffer.from('[project]\nname = "studio"\n')],
-    ["stream.py", Buffer.from("@stream\ndef main(stream_builder):\n    pass\n")],
+    ["stream.py", Buffer.from("@stream\ndef main(comp_builder):\n    pass\n")],
     ["nodes/aurora_field.py", Buffer.from("class AuroraField: ...\n")],
     ["README.md", Buffer.from("")],
     ["views/deck/icon.png", Buffer.from([0x89, 0x50, 0x4e, 0x47])],
@@ -131,15 +131,15 @@ async function aRuntimeHoldingTheOpenProjectsFiles() {
 
 test("an open project's file reads through the runtime with its text, its version, and as editable", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
-  const streamPy = `${PROJECT_FOLDER}/stream.py`;
+  const compPy = `${PROJECT_FOLDER}/stream.py`;
 
-  expect(await openProjectFiles.readProjectFile(streamPy)).toEqual({
+  expect(await openProjectFiles.readProjectFile(compPy)).toEqual({
     ok: true,
     value: {
-      file: streamPy,
+      file: compPy,
       project_folder: PROJECT_FOLDER,
-      text: "@stream\ndef main(stream_builder):\n    pass\n",
-      version: projectFileVersionOf("@stream\ndef main(stream_builder):\n    pass\n"),
+      text: "@stream\ndef main(comp_builder):\n    pass\n",
+      version: projectFileVersionOf("@stream\ndef main(comp_builder):\n    pass\n"),
       is_editable: true,
     },
   });
@@ -191,16 +191,16 @@ test("a save based on the version the runtime holds is one write_project_file by
 
 test("a save over a file changed since it was read, or over a file made since, asks the runtime to write nothing", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
-  const streamPy = `${PROJECT_FOLDER}/stream.py`;
-  const read = await openProjectFiles.readProjectFile(streamPy);
+  const compPy = `${PROJECT_FOLDER}/stream.py`;
+  const read = await openProjectFiles.readProjectFile(compPy);
   if (!read.ok) throw new Error(read.failure);
   openProjectFiles.filesByPath.set("stream.py", Buffer.from("# an agent's edit\n"));
 
-  expect(await openProjectFiles.saveProjectFile(streamPy, "# mine\n", read.value.version)).toEqual({
+  expect(await openProjectFiles.saveProjectFile(compPy, "# mine\n", read.value.version)).toEqual({
     ok: false,
     failure: "stream.py changed since it was opened, so it was not saved.",
   });
-  expect(await openProjectFiles.saveProjectFile(streamPy, "# mine\n", null)).toEqual({ ok: false, failure: "stream.py already exists, so it was not saved over." });
+  expect(await openProjectFiles.saveProjectFile(compPy, "# mine\n", null)).toEqual({ ok: false, failure: "stream.py already exists, so it was not saved over." });
   expect(openProjectFiles.writesAsked()).toEqual([]);
 });
 
@@ -219,7 +219,7 @@ test("a refused write is answered in the runtime's own words", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
   openProjectFiles.writeRefusals.words = "write_project_file failed: the project's history is busy";
 
-  expect(await openProjectFiles.saveProjectFile(`${PROJECT_FOLDER}/stream.py`, "# mine\n", projectFileVersionOf("@stream\ndef main(stream_builder):\n    pass\n"))).toEqual({
+  expect(await openProjectFiles.saveProjectFile(`${PROJECT_FOLDER}/stream.py`, "# mine\n", projectFileVersionOf("@stream\ndef main(comp_builder):\n    pass\n"))).toEqual({
     ok: false,
     failure: "write_project_file failed: the project's history is busy",
   });
@@ -241,11 +241,11 @@ test("the open project's files list every file the runtime lists, leaving its im
 
 test("a new file saves into a folder the project does not hold yet, and saving what the file already holds writes nothing", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
-  const streamPy = `${PROJECT_FOLDER}/stream.py`;
-  const heldText = "@stream\ndef main(stream_builder):\n    pass\n";
+  const compPy = `${PROJECT_FOLDER}/stream.py`;
+  const heldText = "@stream\ndef main(comp_builder):\n    pass\n";
 
   expect(await openProjectFiles.saveProjectFile(`${PROJECT_FOLDER}/effects/glow/glow.py`, "class Glow: ...\n", null)).toEqual({ ok: true, value: { version: projectFileVersionOf("class Glow: ...\n") } });
-  expect(await openProjectFiles.saveProjectFile(streamPy, heldText, projectFileVersionOf(heldText))).toEqual({ ok: true, value: { version: projectFileVersionOf(heldText) } });
+  expect(await openProjectFiles.saveProjectFile(compPy, heldText, projectFileVersionOf(heldText))).toEqual({ ok: true, value: { version: projectFileVersionOf(heldText) } });
   expect(openProjectFiles.pathsWritten()).toEqual(["effects/glow/glow.py"]);
 });
 

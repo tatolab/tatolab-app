@@ -1,5 +1,5 @@
 // What the app's windows follow of the runtime's pushes over one `/control/ws` connection: each
-// subject, a stream graph or a project's log, is subscribed once however many windows follow it,
+// subject, a comp graph or a project's log, is subscribed once however many windows follow it,
 // and each push of a followed subject, with what it carries, is handed to every window following
 // it. The connection is held open while any window follows a subject, and closed once none does. A
 // subject the runtime would not subscribe is subscribed again on a schedule; a connection that
@@ -22,7 +22,7 @@ export interface SubjectPushed<Pushed> {
 
 /** One kind of push the windows follow: how a subject is subscribed on a connection, and each push on it. */
 export interface ControlPushesFeed<Pushed> {
-  /** What a subject is, as the app's log names it: `stream graph`, `project log`. */
+  /** What a subject is, as the app's log names it: `comp graph`, `project log`. */
   readonly subjectAsTheLogNamesIt: string;
   /** `connection` subscribed to the pushes of `subject`; refused in the runtime's words. */
   readonly subscribe: (connection: ControlConnection, subject: string) => Effect.Effect<void, RuntimeControlFailure>;

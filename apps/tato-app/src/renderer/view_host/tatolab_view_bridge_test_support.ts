@@ -84,7 +84,7 @@ export const DECK_SETTINGS_MANIFEST = manifestOf({
   settings: { type: "object", properties: { show_waveform: { type: "boolean", default: true }, zoom: { type: "number", minimum: 1, default: 1 } } },
 });
 
-export const STREAM_FILE_READ: ProjectFileRead = { file: "/set/stream.py", project_folder: "/set", text: "print()", version: "v1", is_editable: true };
+export const COMP_FILE_READ: ProjectFileRead = { file: "/set/project.py", project_folder: "/set", text: "print()", version: "v1", is_editable: true };
 
 export const UNDO_APPLIED: ProjectTransaction = {
   format_version: 2,
@@ -107,7 +107,7 @@ export const GRAPH_TRANSACTION_APPLIED = {
   transaction: "t-add",
   commit: "c3",
   operations: [{ operation: "add_node" }],
-  added_nodes: [{ stream: "set-main-1a2b3c", node: "n-uuid", name: "holdframe", as: "hold" }],
+  added_nodes: [{ project_id: "set-project-1a2b3c", node: "n-uuid", name: "holdframe", as: "hold" }],
   connected_links: [],
   added_groups: [],
   added_notes: [],
@@ -121,7 +121,7 @@ export const GRAPH_TRANSACTION_REFUSAL: ProjectActionRefusal = {
   refused_link: null,
   refused_input: null,
   refused_params_pointer: "/operations/0/name",
-  refused_file: { path: "streams/main.graph.json", line: 12, column: 5 },
+  refused_file: { path: "comps/main.comp.json", line: 12, column: 5 },
   suggested_call: { operation: "describe_operations", params: { operations: ["transact"] } },
   runtime_words: "a node of that name exists",
 };
@@ -140,8 +140,8 @@ export const VIEW_OUTPUT_VALUE_REFUSAL: ProjectActionRefusal = {
   runtime_words: "output `play_a` of node `deck` carries Array, and an Array value is a number or a list of numbers",
 };
 
-export const DECK_A_TARGET: PortViewerTarget = { stream: "set", node_id: "id-deck-a", port: "audio" };
-export const DECK_B_TARGET: PortViewerTarget = { stream: "set", node_id: "id-deck-b", port: "audio" };
+export const DECK_A_TARGET: PortViewerTarget = { comp: "set", node_id: "id-deck-a", port: "audio" };
+export const DECK_B_TARGET: PortViewerTarget = { comp: "set", node_id: "id-deck-b", port: "audio" };
 
 /** Host services answering the selection from a watched value and each port viewer from a recorded list; every other part refuses. */
 export function recordingHostServices() {
@@ -175,14 +175,14 @@ export function recordingHostServices() {
       listener({ kind: "none_open" });
       return () => undefined;
     },
-    watchListedStreams: () => () => undefined,
+    watchListedComps: () => () => undefined,
     watchSelection: selection.watch,
     select: (asked) => selectionsAsked.push(asked),
-    watchActiveStreamTab: () => () => undefined,
-    openStreamTab: () => undefined,
-    watchStreamGraph: () => () => undefined,
+    watchActiveCompTab: () => () => undefined,
+    openCompTab: () => undefined,
+    watchCompGraph: () => () => undefined,
     watchNodeTypes: () => () => undefined,
-    watchStreamInputValues: () => () => undefined,
+    watchCompInputValues: () => () => undefined,
     openView: (viewTypeId, on) => {
       viewsOpened.push({ viewTypeId, on });
       if (viewTypeId === "acme-dj:nowhere") return { kind: "not_opened", because: "No area shows acme-dj:nowhere." };
@@ -195,7 +195,7 @@ export function recordingHostServices() {
         listener(opening === undefined ? null : { ...opening.on, opening_id: opening.opening_id });
       }),
     readProjectFile: async (file): Promise<ProjectFileReading> =>
-      file === STREAM_FILE_READ.file ? { kind: "read", file_read: STREAM_FILE_READ } : { kind: "not_read", because: `${file} is not in the project.` },
+      file === COMP_FILE_READ.file ? { kind: "read", file_read: COMP_FILE_READ } : { kind: "not_read", because: `${file} is not in the project.` },
     saveProjectFile: async () => ({ kind: "not_saved", because: "no files in this test" }),
     createNodeFile: async () => ({ kind: "not_created", because: "no files in this test" }),
     checkProjectFile: async () => ({ kind: "not_checked", because: "no files in this test" }),
@@ -218,7 +218,7 @@ export function recordingHostServices() {
       if (projectFolder === "/canceled") return { kind: "nothing_chosen" };
       return {
         kind: "imported",
-        assets_imported: { imported: [{ asset: "a-uuid", path: "media/intro.mp4" }], refused: [{ file_name: "main.graph.json", because: "import_asset failed: `data/main.graph.json` is not an asset path: it names a stream's graph document, which only the stream verbs write" }] },
+        assets_imported: { imported: [{ asset: "a-uuid", path: "media/intro.mp4" }], refused: [{ file_name: "main.comp.json", because: "import_asset failed: `data/main.comp.json` is not an asset path: it names a comp's document, which only the comp verbs write" }] },
       };
     },
     relocateAssetInTheProject: async (projectFolder, asset, toPath) => {
@@ -247,9 +247,9 @@ export function recordingHostServices() {
         ? { kind: "not_changed", because: 'set_node_type_group failed: "Show//Levels" cannot file `nodes.mix:Mixer`: a group is one or more names split by `/`, none of them blank, as `Effects/Stylize`' }
         : { kind: "changed" };
     },
-    recoverTheProjectsStreams: async (projectFolder) => {
+    recoverTheProjectsComps: async (projectFolder) => {
       recoveriesAsked.push(projectFolder);
-      return projectFolder === "/set" ? { kind: "asked" } : { kind: "not_asked", because: `Tato Studio recovers the streams of this window's project only, not ${projectFolder}.` };
+      return projectFolder === "/set" ? { kind: "asked" } : { kind: "not_asked", because: `Tato Studio recovers the comps of this window's project only, not ${projectFolder}.` };
     },
     watchAreasForTheViewType: (viewTypeId, listener) => {
       listener(
@@ -297,7 +297,7 @@ export function recordingHostServices() {
     },
     liveInputValuesEndingWithViews: new LiveInputValuesEndingWithViews((projectFolder, operations) => void hostServices.transactInTheProject(projectFolder, operations, "live", null)),
     checkLinkCandidates: async (projectFolder, request) =>
-      projectFolder === "/set" ? { kind: "checked", result: { candidates: [{ end: { kind: "placed_port", node: "n-uuid", port: "video" }, check: { outcome: "connects" } }] } } : { kind: "not_checked", because: `No runtime follows ${request.stream}.` },
+      projectFolder === "/set" ? { kind: "checked", result: { candidates: [{ end: { kind: "placed_port", node: "n-uuid", port: "video" }, check: { outcome: "connects" } }] } } : { kind: "not_checked", because: `No runtime follows ${request.comp}.` },
     readThePersonEditing: async () => ({ kind: "read", author: { kind: "person", name: "sam" } }),
     connectToPythonLanguageServer: (projectFolder, onEvent) => {
       const opened = { projectFolder, onEvent, closed: false };

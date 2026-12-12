@@ -56,7 +56,7 @@ export const NO_PROJECT: ProjectAControlReaches = {
   listVideoCaptureDevices: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
   listColorSpacesInTheProject: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
   watchProjectTransactions: () => () => undefined,
-  watchListedStreams: () => () => undefined,
+  watchListedComps: () => () => undefined,
 };
 
 /** The Studio a control under test is handed: it answers no call. */

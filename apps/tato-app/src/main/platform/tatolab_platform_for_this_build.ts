@@ -17,7 +17,7 @@ export interface TatolabPlatformForThisBuild {
   commandLineToolLink: TatolabCommandLineToolLink;
   localApiSocket: string;
   appUpdatePackaging: TatolabAppUpdatePackaging;
-  /** The desktop's terminal, which the window's Terminal opens on a stream's project folder. */
+  /** The desktop's terminal, which the window's Terminal opens on a project folder. */
   terminalOpenedInAFolder: TerminalOpenedInAFolder;
   /** The `tatolab` CLI the build carries, whose version Settings › Command line reads. */
   tatolabCommandLineTool: TatolabCommandLineTool;

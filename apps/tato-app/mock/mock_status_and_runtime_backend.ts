@@ -1,6 +1,6 @@
 import { mockPicturePlayedBy } from "./mock_scene_render_stand_in";
 import { isAnOutputOfAValueSource, mockMessageOnTheOutputOfAValueSource } from "./mock_value_sources";
-import { mockGraphNodeIdOf } from "./mock_stream_fixtures";
+import { mockGraphNodeIdOf } from "./mock_comp_fixtures";
 import { MockPythonLanguageServer } from "./mock_python_language_server";
 import { MOCK_RECORDED_AUDIO_CAPTURE_DEVICES, MOCK_RECORDED_VIDEO_CAPTURE_DEVICES } from "./mock_recordings";
 import type { TatolabBackend } from "../src/renderer/backend/tatolab_backend";
@@ -31,8 +31,8 @@ const MOCK_PROJECT_CLOSE_REFUSED_AFTER_MILLISECONDS = 2500;
 const MOCK_PROJECT_CLOSE_REFUSAL = "Runtime error: the project's removal is queued ahead of this close.";
 
 /** The mock backend's status and runtime methods over `simulation`. */
-export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "getTatolabStatus" | "linkCommandLineTool" | "quitTatolabApp" | "readProjectLogRecords" | "followProjectLogRecords" | "stopFollowingProjectLogRecords" | "onProjectLogRecordsWritten" | "describeStreamGraph" | "followStreamGraphChanges" | "stopFollowingStreamGraphChanges" | "onStreamGraphChanged" | "describeRuntime" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "restartRuntime" | "openRuntimeLogFolder" | "onStreamPageRequested" | "onProjectClosing" | "showTheProjectsWindow" | "showTheMenusInTheSystemMenuBar" | "onSystemMenuBarEntryChosen" | "popOutView" | "readPoppedOutView" | "pathOfADroppedFile" | "onTatolabStatusChanged" | "startPythonLanguageServer" | "sendToPythonLanguageServer" | "stopPythonLanguageServer" | "onPythonLanguageServerEvent" | "openPortViewer" | "closePortViewer" | "onPortViewerEvent" | "onPortViewerImageFrame"> {
-  const { fixtures, statusListeners, openProjectListeners, menusKeptForTheSystemMenuBar, chooseTheSystemMenuBarEntryOnceOffered, mockProjectFiles, languageServerEventListeners, mockLanguageServersBySession, mockPortViewers, refuseWithoutAnOpenProject, streamsWhoseGraphsAreFollowed, streamGraphChangedListeners, projectsWhoseLogsAreFollowed, projectLogRecordsWrittenListeners, publishStatus, listStreams, takeRuntimeDown, startRuntime, noRuntimeAnswersRefusal, loadedStreamOfTheId, readMockProjectLog, graphOfTheStream, doesTheRuntimeKeepNoOwnLog, isTheRuntimeRestartRefused, streamPageRequestedByANotification, mockTatolabOptions } = simulation;
+export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "getTatolabStatus" | "linkCommandLineTool" | "quitTatolabApp" | "readProjectLogRecords" | "followProjectLogRecords" | "stopFollowingProjectLogRecords" | "onProjectLogRecordsWritten" | "describeCompGraph" | "followCompGraphChanges" | "stopFollowingCompGraphChanges" | "onCompGraphChanged" | "describeRuntime" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "restartRuntime" | "openRuntimeLogFolder" | "onCompPageRequested" | "onProjectClosing" | "showTheProjectsWindow" | "showTheMenusInTheSystemMenuBar" | "onSystemMenuBarEntryChosen" | "popOutView" | "readPoppedOutView" | "pathOfADroppedFile" | "onTatolabStatusChanged" | "startPythonLanguageServer" | "sendToPythonLanguageServer" | "stopPythonLanguageServer" | "onPythonLanguageServerEvent" | "openPortViewer" | "closePortViewer" | "onPortViewerEvent" | "onPortViewerImageFrame"> {
+  const { fixtures, statusListeners, openProjectListeners, menusKeptForTheSystemMenuBar, chooseTheSystemMenuBarEntryOnceOffered, mockProjectFiles, languageServerEventListeners, mockLanguageServersBySession, mockPortViewers, refuseWithoutAnOpenProject, compsWhoseGraphsAreFollowed, compGraphChangedListeners, projectsWhoseLogsAreFollowed, projectLogRecordsWrittenListeners, publishStatus, listComps, takeRuntimeDown, startRuntime, noRuntimeAnswersRefusal, loadedProjectOfTheId, readMockProjectLog, graphOfTheComp, doesTheRuntimeKeepNoOwnLog, isTheRuntimeRestartRefused, compPageRequestedByANotification, mockTatolabOptions } = simulation;
   return {
     getTatolabStatus: async () => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
@@ -52,7 +52,7 @@ export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation)
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
       const isTheOpenProject = simulation.openProjectReading.kind === "read" && simulation.openProjectReading.open_project.project.folder === projectDirectory;
-      if (!isTheOpenProject && !(listStreams() ?? []).some((listing) => listing.location?.project_directory === projectDirectory)) throw `The runtime lists no stream from ${projectDirectory}.`;
+      if (!isTheOpenProject && !(listComps() ?? []).some((listing) => listing.location?.project_directory === projectDirectory)) throw `The runtime lists no project from ${projectDirectory}.`;
       return readMockProjectLog(projectDirectory, narrowing, after, until);
     },
     followProjectLogRecords: async (projectDirectory) => {
@@ -67,20 +67,20 @@ export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation)
         projectLogRecordsWrittenListeners.delete(listener);
       };
     },
-    describeStreamGraph: async (streamId) => {
+    describeCompGraph: async (compId) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
-      return graphOfTheStream(streamId);
+      return graphOfTheComp(compId);
     },
-    followStreamGraphChanges: async (streamId) => {
-      streamsWhoseGraphsAreFollowed.add(streamId);
+    followCompGraphChanges: async (compId) => {
+      compsWhoseGraphsAreFollowed.add(compId);
     },
-    stopFollowingStreamGraphChanges: async (streamId) => {
-      streamsWhoseGraphsAreFollowed.delete(streamId);
+    stopFollowingCompGraphChanges: async (compId) => {
+      compsWhoseGraphsAreFollowed.delete(compId);
     },
-    onStreamGraphChanged: (listener) => {
-      streamGraphChangedListeners.add(listener);
+    onCompGraphChanged: (listener) => {
+      compGraphChangedListeners.add(listener);
       return () => {
-        streamGraphChangedListeners.delete(listener);
+        compGraphChangedListeners.delete(listener);
       };
     },
     listAudioCaptureDevices: async () => {
@@ -114,9 +114,9 @@ export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation)
       if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
       if (doesTheRuntimeKeepNoOwnLog) throw "The runtime keeps no log of its own, so there is no folder to open.";
     },
-    onStreamPageRequested: (streamPageRequestListener) => {
-      if (streamPageRequestedByANotification === null) return () => {};
-      const notificationClickTimer = window.setTimeout(() => streamPageRequestListener(streamPageRequestedByANotification), MOCK_NOTIFICATION_CLICK_MILLISECONDS);
+    onCompPageRequested: (compPageRequestListener) => {
+      if (compPageRequestedByANotification === null) return () => {};
+      const notificationClickTimer = window.setTimeout(() => compPageRequestListener(compPageRequestedByANotification), MOCK_NOTIFICATION_CLICK_MILLISECONDS);
       return () => window.clearTimeout(notificationClickTimer);
     },
     onProjectClosing: (projectClosingListener) => {
@@ -149,7 +149,7 @@ export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation)
       window.open(mockPoppedOutViewPageUrl(window.location.href, target), "_blank");
     },
     readPoppedOutView: async () => structuredClone(mockTatolabOptions.poppedOutView),
-    pathOfADroppedFile: (droppedFile) => `${fixtures.machine.homeDirectory}/streams/${droppedFile.name}`,
+    pathOfADroppedFile: (droppedFile) => `${fixtures.machine.homeDirectory}/projects/${droppedFile.name}`,
     onTatolabStatusChanged: async (statusListener) => {
       statusListeners.add(statusListener);
       return () => statusListeners.delete(statusListener);
@@ -185,8 +185,8 @@ export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation)
     },
     openPortViewer: async (target) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
-      const node = loadedStreamOfTheId(target.stream).fixture.graph.nodes.find((graphNode) => mockGraphNodeIdOf(target.stream, graphNode) === target.node_id);
-      if (node === undefined) throw `no node with the id \`${target.node_id}\` in stream \`${target.stream}\``;
+      const node = loadedProjectOfTheId(target.comp).fixture.graph.nodes.find((graphNode) => mockGraphNodeIdOf(target.comp, graphNode) === target.node_id);
+      if (node === undefined) throw `no node with the id \`${target.node_id}\` in comp \`${target.comp}\``;
       const outputPort = node.output_ports.find((port) => port.name === target.port);
       if (outputPort === undefined) throw `\`${node.name}\` has no output port named \`${target.port}\``;
       const pinType = outputPort.pin?.pin_type ?? null;

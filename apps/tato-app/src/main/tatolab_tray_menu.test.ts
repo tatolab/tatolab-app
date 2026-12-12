@@ -39,17 +39,17 @@ function statusWith(
     runtime_not_running_because: null,
     runtime_of_another_age: null,
     machine_name: null,
-    streams: [],
-    streams_not_listed_because: null,
+    projects: [],
+    projects_not_listed_because: null,
     command_line_tool_link: { kind: "linked", path: "/Users/someone/.local/bin/tatolab" },
     project_venv_syncs_under_way: [],
     project_venv_syncs_just_ended: [],
-    project_stream_action_failures: [],
+    project_action_failures: [],
     app_update: appUpdate,
     app_update_channel: "stable",
     app_update_announcement: null,
     local_api_socket: "/tmp/streamlib-501/local-api.sock",
-    stream_failure_notifications: { enabled: true, shown_by_this_desktop: true },
+    project_failure_notifications: { enabled: true, shown_by_this_desktop: true },
     developer_mode: false,
     open_at_login: { kind: "off" },
     command_line_tool_version: { kind: "read", version: "0.55.2" },
@@ -91,10 +91,11 @@ test("a click on an item is that item's choice, and the status line chooses noth
 
 test("each open project shows with how it runs on the line under it, and a click on it shows that project", () => {
   const trayMenu = buildTrayMenuOnAFakeTrayIconHost();
-  const listedStream = (projectFolder: string, state: string) => ({
-    stream: `${state}-main-3d9f01`,
+  const listedComp = (projectFolder: string, state: string) => ({
+    comp: `${state}-main-3d9f01`,
+    project_id: `${state}-project-3d9f01`,
     display_name: "main",
-    location: { project_directory: projectFolder, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" },
+    location: { project_directory: projectFolder, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", comp_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" },
     state,
     node_count: 2,
     failed_because: null,
@@ -104,7 +105,7 @@ test("each open project shows with how it runs on the line under it, and a click
     action: null,
     step: null,
   });
-  trayMenu.tatolabTrayMenu.showStatus({ ...statusWith("running"), streams: [listedStream("/projects/Camera check", "running"), listedStream("/projects/Lower third", "running")] });
+  trayMenu.tatolabTrayMenu.showStatus({ ...statusWith("running"), projects: [listedComp("/projects/Camera check", "running"), listedComp("/projects/Lower third", "running")] });
   expect(trayMenu.shownMenus.at(-1)?.slice(0, 5)).toEqual([
     { kind: "item", id: "open_project:/projects/Camera check", label: "Camera check", enabled: true },
     { kind: "item", id: "tray_status_line", label: "    Running", enabled: false },

@@ -20,17 +20,17 @@ function statusOn(platform: TatolabPlatform): TatolabStatus {
     runtime_not_running_because: null,
     runtime_of_another_age: null,
     machine_name: "ada-workstation",
-    streams: [],
-    streams_not_listed_because: null,
+    projects: [],
+    projects_not_listed_because: null,
     command_line_tool_link: { kind: "not_linked", path: "/Users/ada/.local/bin/tatolab" },
     project_venv_syncs_under_way: [],
     project_venv_syncs_just_ended: [],
-    project_stream_action_failures: [],
+    project_action_failures: [],
     app_update: { kind: "not_checked" },
     app_update_channel: "stable",
     app_update_announcement: null,
     local_api_socket: "/tmp/streamlib-501/local-api.sock",
-    stream_failure_notifications: { enabled: true, shown_by_this_desktop: true },
+    project_failure_notifications: { enabled: true, shown_by_this_desktop: true },
     developer_mode: false,
     open_at_login: { kind: "off" },
     command_line_tool_version: { kind: "read", version: "0.55.2" },
@@ -97,10 +97,10 @@ describe("shortcutHint", () => {
   });
 });
 
-describe("streamRecordsDirectory", () => {
-  it("names where each platform keeps the streams' records", () => {
-    expect(presentPlatform("macos").streamRecordsDirectory).toBe("~/Library/Application Support/Tatolab");
-    expect(presentPlatform("linux").streamRecordsDirectory).toBe("~/.local/state/tatolab");
+describe("compRecordsDirectory", () => {
+  it("names where each platform keeps the projects' records", () => {
+    expect(presentPlatform("macos").compRecordsDirectory).toBe("~/Library/Application Support/Tatolab");
+    expect(presentPlatform("linux").compRecordsDirectory).toBe("~/.local/state/tatolab");
   });
 });
 
@@ -167,8 +167,8 @@ describe("presentCommandLineTool", () => {
 
 describe("abbreviateHomeDirectory", () => {
   it("shortens a home directory to ~", () => {
-    expect(abbreviateHomeDirectory("/Users/ada/streams/pattern")).toBe("~/streams/pattern");
-    expect(abbreviateHomeDirectory("/home/ada/streams/pattern")).toBe("~/streams/pattern");
+    expect(abbreviateHomeDirectory("/Users/ada/projects/pattern")).toBe("~/projects/pattern");
+    expect(abbreviateHomeDirectory("/home/ada/projects/pattern")).toBe("~/projects/pattern");
     expect(abbreviateHomeDirectory("/home/ada")).toBe("~");
     expect(abbreviateHomeDirectory("/private/tmp/pattern")).toBe("/private/tmp/pattern");
     expect(abbreviateHomeDirectory("/srv/home/ada/pattern")).toBe("/srv/home/ada/pattern");

@@ -26,8 +26,8 @@ test("a refused ask shows Studio's words, and a later ask that is done clears th
   const drawn = drawTheRefusalOfTheLatestAsk();
   const refusedSelect = anAskStudioAnswersLater();
   act(() => drawn.showTheRefusalOf("Didn't select:", refusedSelect.asked));
-  await refusedSelect.answer({ kind: "refused", because: "The stream is gone." });
-  expect(drawn.refusal).toEqual({ lead: "Didn't select:", because: "The stream is gone." });
+  await refusedSelect.answer({ kind: "refused", because: "The project is gone." });
+  expect(drawn.refusal).toEqual({ lead: "Didn't select:", because: "The project is gone." });
 
   const doneSelect = anAskStudioAnswersLater();
   act(() => drawn.showTheRefusalOf("Didn't select:", doneSelect.asked));

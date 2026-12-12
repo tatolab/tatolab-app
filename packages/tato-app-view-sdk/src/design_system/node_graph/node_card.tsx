@@ -73,7 +73,7 @@ function NodeGraphPinCard({ side, pin, isShut, target }: { side: "input" | "outp
   return <WithCardTooltip card={<NodeGraphPinCardWords pin={pin} />} control={target} side={side === "input" ? "left" : "right"} sideOffset={NODE_GRAPH_PIN_CARD_OFFSET_PX} isShut={isShut} />;
 }
 
-/** A small tag of words on a card or a pin's card, as a condition or a fact of a pin's stream; `className` gives its colors. */
+/** A small tag of words on a card or a pin's card, as a condition or a fact of a pin's comp; `className` gives its colors. */
 function NodeGraphTag({ className, children, ...attributes }: { className: string; children: ReactNode } & Omit<HTMLAttributes<HTMLSpanElement>, "className" | "children">) {
   return (
     <span className={cn("rounded-sm px-1.5 text-[10px] leading-4", className)} {...attributes}>

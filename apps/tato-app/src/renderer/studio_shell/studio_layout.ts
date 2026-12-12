@@ -6,10 +6,10 @@ import { Option, Schema } from "effect";
 import { studioAreaLayoutFromSaved, type StudioArea, type StudioAreaLayoutNode, type StudioAreaSplit } from "./studio_area_layout";
 import type { TatolabWindowLocalStorage } from "../tatolab_window_local_storage";
 import { NO_STUDIO_LAYOUT_EDGE_HIDDEN, type StudioLayoutEdgesHidden } from "./studio_layout_shapes";
-import { STREAM_PREVIEW_VIEW_TYPE_ID } from "../view_host/stream_preview_view_type";
+import { COMP_PREVIEW_VIEW_TYPE_ID } from "../view_host/comp_preview_view_type";
 
-/** The Stream graph's view type, by the id the layouts name it; Project › Node › Add node… opens its node type search. */
-export const STREAM_GRAPH_VIEW_TYPE_ID = "stream_graph";
+/** The Comp graph's view type, by the id the layouts name it; Project › Node › Add node… opens its node type search. */
+export const COMP_GRAPH_VIEW_TYPE_ID = "comp_graph";
 
 /** How many saved presets the digits held with Ctrl or ⌘ apply, the first on 1. */
 export const STUDIO_LAYOUT_PRESETS_ON_A_DIGIT = 9;
@@ -35,37 +35,37 @@ function split(splitId: string, direction: "row" | "column", parts: [number, Stu
   return { kind: "split", split_id: splitId, direction, parts: parts.map(([sizePercent, part]) => ({ size_percent: sizePercent, part })) };
 }
 
-/** The Composition layout, the one a project first opens on: the outliner left, the Preview over a big stream graph in the middle, and properties right. */
+/** The Composition layout, the one a project first opens on: the outliner left, the Preview over a big comp graph in the middle, and properties right. */
 export function compositionStudioLayout(): StudioAreaLayoutNode {
   return split("composition-columns", "row", [
     [17, area("outliner", "outliner")],
-    [61, split("composition-middle", "column", [[42, area("preview", STREAM_PREVIEW_VIEW_TYPE_ID)], [58, area("stream-graph", STREAM_GRAPH_VIEW_TYPE_ID)]])],
+    [61, split("composition-middle", "column", [[42, area("preview", COMP_PREVIEW_VIEW_TYPE_ID)], [58, area("comp-graph", COMP_GRAPH_VIEW_TYPE_ID)]])],
     [22, area("properties", "properties")],
   ]);
 }
 
-/** The Edit layout: the outliner left, the stream graph in the middle, and the Node visualizer over properties right. */
+/** The Edit layout: the outliner left, the comp graph in the middle, and the Node visualizer over properties right. */
 export function editStudioLayout(): StudioAreaLayoutNode {
   return split("main-columns", "row", [
     [18, area("outliner", "outliner")],
-    [60, area("stream-graph", STREAM_GRAPH_VIEW_TYPE_ID)],
+    [60, area("comp-graph", COMP_GRAPH_VIEW_TYPE_ID)],
     [22, split("main-right", "column", [[38, area("viewer", "viewer")], [62, area("properties", "properties")]])],
   ]);
 }
 
-/** The Code layout: the project's files left, Code with the project's log in the middle, and the stream graph over the Node visualizer right. */
+/** The Code layout: the project's files left, Code with the project's log in the middle, and the comp graph over the Node visualizer right. */
 export function codeStudioLayout(): StudioAreaLayoutNode {
   return split("code-columns", "row", [
     [18, area("code-files", "files")],
     [52, area("code", "code")],
-    [30, split("code-right", "column", [[45, area("code-stream-graph", STREAM_GRAPH_VIEW_TYPE_ID)], [55, area("code-viewer", "viewer")]])],
+    [30, split("code-right", "column", [[45, area("code-comp-graph", COMP_GRAPH_VIEW_TYPE_ID)], [55, area("code-viewer", "viewer")]])],
   ]);
 }
 
-/** The Review layout: the Preview large, over a thin strip of the stream graph, with properties right. */
+/** The Review layout: the Preview large, over a thin strip of the comp graph, with properties right. */
 export function reviewStudioLayout(): StudioAreaLayoutNode {
   return split("review-columns", "row", [
-    [80, split("review-middle", "column", [[78, area("preview", STREAM_PREVIEW_VIEW_TYPE_ID)], [22, area("stream-graph", STREAM_GRAPH_VIEW_TYPE_ID)]])],
+    [80, split("review-middle", "column", [[78, area("preview", COMP_PREVIEW_VIEW_TYPE_ID)], [22, area("comp-graph", COMP_GRAPH_VIEW_TYPE_ID)]])],
     [20, area("properties", "properties")],
   ]);
 }
@@ -86,7 +86,7 @@ export interface StudioLayoutShipped {
 
 /** The layouts Studio ships, in the layout menu's order. */
 export const STUDIO_LAYOUTS_SHIPPED: readonly StudioLayoutShipped[] = [
-  { layout_id: "composition", title: "Composition", layout: compositionStudioLayout(), home_of_view_types: [STREAM_PREVIEW_VIEW_TYPE_ID] },
+  { layout_id: "composition", title: "Composition", layout: compositionStudioLayout(), home_of_view_types: [COMP_PREVIEW_VIEW_TYPE_ID] },
   { layout_id: "edit", title: "Edit", layout: editStudioLayout(), home_of_view_types: [] },
   { layout_id: "code", title: "Code", layout: codeStudioLayout(), home_of_view_types: ["code"] },
   { layout_id: "review", title: "Review", layout: reviewStudioLayout(), home_of_view_types: [] },

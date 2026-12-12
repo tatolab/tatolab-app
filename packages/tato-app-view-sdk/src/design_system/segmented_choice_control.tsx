@@ -31,7 +31,7 @@ export function SegmentedChoiceControl<Choice extends string>({
   chosen: Choice;
   /** Absent where every other segment says why it cannot be chosen here. */
   onChosen?: (choice: Choice) => void;
-  /** Set on each segment to its choice, as `data-stream-log-level-filter="warn"`. */
+  /** Set on each segment to its choice, as `data-project-log-level-filter="warn"`. */
   dataAttributeOfEachSegment?: ControlDataAttributeName;
 }) {
   const choose = (value: string | undefined) => {

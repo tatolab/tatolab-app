@@ -1,5 +1,5 @@
-import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
-import type { ProjectAsset, StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { aGraphLink, aGraphNode, aGraphPort, aCompGraph } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
+import type { ProjectAsset, CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { expect, test } from "vitest";
 import { holdsAModelWhosePartMayBeMissing, missingObjectOfTheModel, missingObjectWords } from "./missing_object_of_a_model";
 
@@ -16,19 +16,19 @@ function theGlasses(contents = [
   { path: "/World/Face/Lens_R", kind: "Mesh", properties: {} },
   { path: "/World/Face/Frames", kind: "Mesh", properties: {} },
   { path: "/World/Face/Frames/Hinge", kind: "Mesh", properties: {} },
-]): StreamGraphNode {
+]): CompGraphNode {
   const glasses = aGraphNode("glasses", { inputs: [aGraphPort("scene", { value: { asset: GLASSES_ASSET } })], outputs: [aGraphPort("stage")] });
   return { ...glasses, components: { ...glasses.components, contents } };
 }
 
-function aModel(name: string, part: string, notReady: string | null = NOT_IN_THE_FILE): StreamGraphNode {
+function aModel(name: string, part: string, notReady: string | null = NOT_IN_THE_FILE): CompGraphNode {
   const model = aGraphNode(name, { inputs: [aGraphPort("scene"), aGraphPort("shape"), aGraphPort("part", { value: part })], outputs: [aGraphPort("stage")] });
   return { ...model, components: { ...model.components, not_ready_because: notReady } };
 }
 
 test("a Model driving a part its scene no longer holds names it, the file, and the objects now under its nearest parent", () => {
   const lens = aModel("lens", "/World/Face/Lens");
-  const graph = aStreamGraph([theGlasses(), lens], [aGraphLink("1", ["glasses", "stage"], ["lens", "scene"])]);
+  const graph = aCompGraph([theGlasses(), lens], [aGraphLink("1", ["glasses", "stage"], ["lens", "scene"])]);
   const missing = missingObjectOfTheModel(graph, lens, ASSETS);
   expect(missing).toMatchObject({
     part: "/World/Face/Lens",
@@ -49,22 +49,22 @@ test("a Model driving a part its scene no longer holds names it, the file, and t
 test("it looks past a Model earlier in the chain, climbs to the nearest parent held, and names the holder where the file is not listed", () => {
   const frames = aModel("frames", "/World/Face/Frames", null);
   const lens = aModel("lens", "/World/Gone/Deeper/Lens");
-  const graph = aStreamGraph([theGlasses(), frames, lens], [aGraphLink("1", ["glasses", "stage"], ["frames", "scene"]), aGraphLink("2", ["frames", "stage"], ["lens", "scene"])]);
+  const graph = aCompGraph([theGlasses(), frames, lens], [aGraphLink("1", ["glasses", "stage"], ["frames", "scene"]), aGraphLink("2", ["frames", "stage"], ["lens", "scene"])]);
   expect(missingObjectOfTheModel(graph, lens, [])).toMatchObject({ file: "glasses", parent: "/World", objectsThere: [{ name: "Face", path: "/World/Face" }] });
 });
 
 test("nothing is missing for a Model at work, one driving no part, a part the scene holds, a scene not read yet, or an object a Model adds", () => {
   const link = aGraphLink("1", ["glasses", "stage"], ["lens", "scene"]);
   const atWork = aModel("lens", "/World/Face/Lens", null);
-  expect(missingObjectOfTheModel(aStreamGraph([theGlasses(), atWork], [link]), atWork, ASSETS)).toBeNull();
+  expect(missingObjectOfTheModel(aCompGraph([theGlasses(), atWork], [link]), atWork, ASSETS)).toBeNull();
   const addsAShape = aModel("lens", "");
-  expect(missingObjectOfTheModel(aStreamGraph([theGlasses(), addsAShape], [link]), addsAShape, ASSETS)).toBeNull();
+  expect(missingObjectOfTheModel(aCompGraph([theGlasses(), addsAShape], [link]), addsAShape, ASSETS)).toBeNull();
   const held = aModel("lens", "/World/Face/Lens_L", "waiting for its first scene");
-  expect(missingObjectOfTheModel(aStreamGraph([theGlasses(), held], [link]), held, ASSETS)).toBeNull();
+  expect(missingObjectOfTheModel(aCompGraph([theGlasses(), held], [link]), held, ASSETS)).toBeNull();
   const lens = aModel("lens", "/World/Face/Lens");
-  expect(missingObjectOfTheModel(aStreamGraph([theGlasses([]), lens], [link]), lens, ASSETS)).toBeNull();
-  expect(missingObjectOfTheModel(aStreamGraph([lens], []), lens, ASSETS)).toBeNull();
+  expect(missingObjectOfTheModel(aCompGraph([theGlasses([]), lens], [link]), lens, ASSETS)).toBeNull();
+  expect(missingObjectOfTheModel(aCompGraph([lens], []), lens, ASSETS)).toBeNull();
   const drivesAnAddedObject = aModel("lens", "/Added/frames");
-  expect(missingObjectOfTheModel(aStreamGraph([theGlasses(), drivesAnAddedObject], [link]), drivesAnAddedObject, ASSETS)).toBeNull();
-  expect(holdsAModelWhosePartMayBeMissing(aStreamGraph([theGlasses(), atWork], [link]))).toBe(false);
+  expect(missingObjectOfTheModel(aCompGraph([theGlasses(), drivesAnAddedObject], [link]), drivesAnAddedObject, ASSETS)).toBeNull();
+  expect(holdsAModelWhosePartMayBeMissing(aCompGraph([theGlasses(), atWork], [link]))).toBe(false);
 });

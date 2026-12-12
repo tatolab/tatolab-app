@@ -3,7 +3,7 @@
 // the node at the start of the chain the Model's scene runs along. The runtime says so too, in the Model's not-ready
 // words; this is what the window shows of it where it happens, with the objects there now to choose from.
 
-import type { ProjectAsset, StreamGraph, StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ProjectAsset, CompGraph, CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { jsonObjectMembersOf } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { nodeTitle } from "../shared/node_words";
 import { ADDED_PRIM, partTheModelDrives, sceneChainInto } from "./scene_view_subject";
@@ -19,9 +19,9 @@ export interface ObjectInThePlaceOfAPart {
 
 /** A Model's part missing from its scene, the file it was looked for in, and the objects now under its nearest parent the scene holds. */
 export interface MissingObjectOfAModel {
-  readonly model: StreamGraphNode;
+  readonly model: CompGraphNode;
   /** The node at the start of the Model's chain, whose contents rows the part was looked for among. */
-  readonly holder: StreamGraphNode;
+  readonly holder: CompGraphNode;
   readonly part: string;
   /** The part's last name, as `Lens` of `/World/Face/Lens`. */
   readonly name: string;
@@ -39,7 +39,7 @@ export function lastNameOf(path: string): string {
 }
 
 /** The name of the file `holder` opens, by the asset its scene input names among `assets`; `null` where it names none listed. */
-function sceneFileNameOf(holder: StreamGraphNode, assets: readonly ProjectAsset[]): string | null {
+function sceneFileNameOf(holder: CompGraphNode, assets: readonly ProjectAsset[]): string | null {
   const { asset } = jsonObjectMembersOf(holder.ports.inputs.find((port) => port.name === SCENE_FILE_INPUT)?.value ?? null);
   const listed = typeof asset === "string" ? assets.find((candidate) => candidate.asset === asset) : undefined;
   return listed === undefined ? null : lastNameOf(listed.path);
@@ -50,7 +50,7 @@ function sceneFileNameOf(holder: StreamGraphNode, assets: readonly ProjectAsset[
  * unchanged; `null` for a node driving no part, one at work, one driving an object a Model before it adds, which the
  * holder's rows never list, or one whose chain starts at a node with no contents rows to look among, as one not running yet.
  */
-export function missingObjectOfTheModel(graph: Pick<StreamGraph, "nodes" | "links">, model: StreamGraphNode, assets: readonly ProjectAsset[]): MissingObjectOfAModel | null {
+export function missingObjectOfTheModel(graph: Pick<CompGraph, "nodes" | "links">, model: CompGraphNode, assets: readonly ProjectAsset[]): MissingObjectOfAModel | null {
   const part = partTheModelDrives(model);
   if (part === null || part === ADDED_PRIM || part.startsWith(`${ADDED_PRIM}/`) || (model.components.not_ready_because ?? null) === null) return null;
   const holder = sceneChainInto(graph, model)[0];
@@ -66,7 +66,7 @@ export function missingObjectOfTheModel(graph: Pick<StreamGraph, "nodes" | "link
 }
 
 /** Whether `graph` holds a Model driving a part while the runtime reports it passes the scene on unchanged, whose scene file's name is worth reading the project's assets for. */
-export function holdsAModelWhosePartMayBeMissing(graph: Pick<StreamGraph, "nodes">): boolean {
+export function holdsAModelWhosePartMayBeMissing(graph: Pick<CompGraph, "nodes">): boolean {
   return graph.nodes.some((node) => partTheModelDrives(node) !== null && (node.components.not_ready_because ?? null) !== null);
 }
 

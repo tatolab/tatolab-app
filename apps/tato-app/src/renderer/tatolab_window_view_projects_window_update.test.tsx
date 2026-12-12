@@ -13,9 +13,9 @@ vi.mock("@tatolab/tato-app-view-sdk/design_system/support/code_text_editor_monac
 
 afterEach(cleanUpTheWindowsOfEarlierTests);
 
-const STREAMS_FOLDER = PULSE_STAGE_FOLDER.slice(0, PULSE_STAGE_FOLDER.lastIndexOf("/"));
-const LOBBY_RECORDER_FOLDER = `${STREAMS_FOLDER}/lobby-recorder`;
-const GALLERY_WALL_FOLDER = `${STREAMS_FOLDER}/${MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS}`;
+const COMPS_FOLDER = PULSE_STAGE_FOLDER.slice(0, PULSE_STAGE_FOLDER.lastIndexOf("/"));
+const LOBBY_RECORDER_FOLDER = `${COMPS_FOLDER}/lobby-recorder`;
+const GALLERY_WALL_FOLDER = `${COMPS_FOLDER}/${MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS}`;
 
 /** The card of the recent project in `folder`, once the Projects window shows it. */
 function projectCardOf(folder: string): Promise<HTMLElement> {
@@ -51,7 +51,7 @@ describe("a project made with an older version", () => {
 
     const question = within(await theUpdateQuestion());
     expect(question.getByText("Update “lobby-recorder” and open it?")).toBeTruthy();
-    expect(question.getByText(/^This project was last updated with version \S+\. This is version \S+\. Updating turns each Tatolab package it installs into a module, reinstalls its packages for this version, copies its imports again, and brings each module to its current release when the Marketplace can be reached, unless you edited its files\. Your streams and files stay as they are\. It also moves imports\/halftone-lens to the Trash/)).toBeTruthy();
+    expect(question.getByText(/^This project was last updated with version \S+\. This is version \S+\. Updating turns each Tatolab package it installs into a module, reinstalls its packages for this version, copies its imports again, and brings each module to its current release when the Marketplace can be reached, unless you edited its files\. Your comps and files stay as they are\. It also moves imports\/halftone-lens to the Trash/)).toBeTruthy();
     fireEvent.click(question.getByRole("button", { name: "Cancel" }));
 
     await waitFor(() => expect(document.querySelector("[data-project-update-question]")).toBeNull());
@@ -147,7 +147,7 @@ describe("File › Reload project", () => {
 
     await chooseFromTheMenuBar("File", /^Reload project/);
 
-    expect(reloadProject).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/streams\/pulse-stage$/), "from_scratch");
+    expect(reloadProject).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/projects\/pulse-stage$/), "from_scratch");
     expect(document.querySelector("[data-project-reload-refusal]")).toBeNull();
 
     reloadProject.mockRejectedValueOnce("the runtime unit carries no uv");

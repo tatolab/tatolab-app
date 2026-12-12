@@ -6,7 +6,7 @@ import type { TatolabElectronBridge } from "../../shared/tatolab_electron_bridge
 const UNANSWERING_TATOLAB_ELECTRON_BRIDGE: TatolabElectronBridge = {
   invokeTatolabCommand: async () => ({ ok: false, refusal: "not under test" }),
   onTatolabStatusChanged: () => () => undefined,
-  onStreamPageRequested: () => () => undefined,
+  onCompPageRequested: () => () => undefined,
   onOpenProjectChanged: () => () => undefined,
   onModuleManagerSectionAsked: () => () => undefined,
   onProjectClosing: () => () => undefined,
@@ -16,7 +16,7 @@ const UNANSWERING_TATOLAB_ELECTRON_BRIDGE: TatolabElectronBridge = {
   onProjectNodeTypesChanged: () => () => undefined,
   onPythonLanguageServerEvent: () => () => undefined,
   onPortViewerEvent: () => () => undefined,
-  onStreamGraphChanged: () => () => undefined,
+  onCompGraphChanged: () => () => undefined,
   onProjectLogRecordsWritten: () => () => undefined,
   onPortViewerImageFrame: () => () => undefined,
   onSystemMenuBarEntryChosen: () => () => undefined,

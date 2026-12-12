@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 const MAIN = "pulse-stage-main-111b09";
-const PULSE_STAGE_FOLDER = "/Users/jonathanf/streams/pulse-stage";
+const PULSE_STAGE_FOLDER = "/Users/jonathanf/projects/pulse-stage";
 
 it("a value set live on the fixture view node's input of its output's name is what that output carries to the node wired to it, each set published, and nothing before the first", async () => {
   vi.useFakeTimers();
@@ -21,18 +21,18 @@ it("a value set live on the fixture view node's input of its output's name is wh
     await vi.advanceTimersByTimeAsync(100);
     return answering;
   };
-  const graph = await settled(backend.describeStreamGraph(MAIN));
+  const graph = await settled(backend.describeCompGraph(MAIN));
   const viewNode = graph.nodes.find((node) => node.name === "pictureandfader");
-  if (viewNode === undefined || typeof graph.asset !== "string") return expect.unreachable("the main stream holds the fixture view's node");
+  if (viewNode === undefined || typeof graph.asset !== "string") return expect.unreachable("the main comp holds the fixture view's node");
   const faderInput = viewNode.ports.inputs.find((port) => port.name === "fader") ?? expect.unreachable("the fixture view's node takes a fader");
   expect(inputValueReadOfThePort(faderInput)).toEqual({ value: null, comes_from: null });
   const wiredFromTheFader = graph.links.find((link) => link.source.node === "pictureandfader" && link.source.port === "fader");
   expect(wiredFromTheFader?.target.node).toBe("fadermeter");
 
-  const fader: InputAddress = { graph: { project_folder: PULSE_STAGE_FOLDER, stream_asset: graph.asset, level: [] }, node_id: viewNode.id, input: "fader", member: null };
+  const fader: InputAddress = { graph: { project_folder: PULSE_STAGE_FOLDER, comp_asset: graph.asset, level: [] }, node_id: viewNode.id, input: "fader", member: null };
   const readingsOfTheFader: PortViewerEvent[] = [];
   backend.onPortViewerEvent((event) => readingsOfTheFader.push(event));
-  await settled(backend.openPortViewer({ stream: MAIN, node_id: viewNode.id, port: "fader" }));
+  await settled(backend.openPortViewer({ comp: MAIN, node_id: viewNode.id, port: "fader" }));
   expect(readingsOfTheFader).toEqual([]);
 
   expect(await settled(backend.transactInTheOpenProject([setNodeInputValueAction(fader, 0.73)], "live", null))).toMatchObject({ kind: "applied" });
@@ -48,5 +48,5 @@ it("a value set live on the fixture view node's input of its output's name is wh
   expect(readingsOfTheFader).toHaveLength(readingsAfterTheFirstSet + 1);
   await settled(backend.transactInTheOpenProject([setNodeInputValueAction(fader, [0.25, 0.75])], "live", null));
   expect(readingsOfTheFader.at(-1)).toMatchObject({ reading: { attributes: [{ shape: [2], statistics: { element_count: 2, minimum: 0.25, maximum: 0.75, mean: 0.5 } }] } });
-  expect((await settled(backend.describeStreamGraph(MAIN))).nodes.find((node) => node.id === viewNode.id)?.ports.inputs.find((port) => port.name === "fader")).toMatchObject({ value: [0.25, 0.75], value_comes_from: "live" });
+  expect((await settled(backend.describeCompGraph(MAIN))).nodes.find((node) => node.id === viewNode.id)?.ports.inputs.find((port) => port.name === "fader")).toMatchObject({ value: [0.25, 0.75], value_comes_from: "live" });
 });

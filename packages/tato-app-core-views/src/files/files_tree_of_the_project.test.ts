@@ -20,7 +20,7 @@ const GALLERY: OpenProject = {
 const LISTED: ProjectFilesListedForTheTree[] = [
   {
     project_folder: "/w/gallery",
-    listing: { kind: "listed", project_files: { project_folder: "/w/gallery", files: ["pyproject.toml", "nodes/glow.py", "streams/main.graph.json", "views/deck/logo.png", "nodes/blur.py", "Notes.md"] } },
+    listing: { kind: "listed", project_files: { project_folder: "/w/gallery", files: ["pyproject.toml", "nodes/glow.py", "comps/main.comp.json", "views/deck/logo.png", "nodes/blur.py", "Notes.md"] } },
   },
   { project_folder: "/w/gallery/imports/doorway", listing: { kind: "listed", project_files: { project_folder: "/w/gallery/imports/doorway", files: ["nodes/door.py"] } } },
 ];
@@ -30,13 +30,13 @@ function rowLines(rows: ReturnType<typeof filesTreeOfTheProject>): string[] {
 }
 
 test("the project's folders show closed at the top before its files, sorted by name, then the imports with folders, read-only", () => {
-  expect(rowLines(filesTreeOfTheProject(GALLERY, LISTED, {}))).toEqual(["nodes +", "streams +", "views +", "Notes.md", "pyproject.toml", "Imports", "  Doorway (read only)", "    nodes +"]);
+  expect(rowLines(filesTreeOfTheProject(GALLERY, LISTED, {}))).toEqual(["comps +", "nodes +", "views +", "Notes.md", "pyproject.toml", "Imports", "  Doorway (read only)", "    nodes +"]);
 });
 
 test("an opened folder shows its folders and files, and each file row names the file absolute and whether Code opens it", () => {
   const rows = filesTreeOfTheProject(GALLERY, LISTED, { "folder:/w/gallery/nodes": true, "folder:/w/gallery/views": true, "folder:/w/gallery/views/deck": true });
 
-  expect(rowLines(rows).slice(0, 8)).toEqual(["nodes", "  blur.py", "  glow.py", "streams +", "views", "  deck", "    logo.png", "Notes.md"]);
+  expect(rowLines(rows).slice(0, 8)).toEqual(["comps +", "nodes", "  blur.py", "  glow.py", "views", "  deck", "    logo.png", "Notes.md"]);
   expect(rows.find(({ row }) => row.label === "glow.py")?.meaning).toEqual({ kind: "file", file: "/w/gallery/nodes/glow.py", opens_in_code: true });
   expect(rows.find(({ row }) => row.label === "logo.png")?.meaning).toEqual({ kind: "file", file: "/w/gallery/views/deck/logo.png", opens_in_code: false });
 });

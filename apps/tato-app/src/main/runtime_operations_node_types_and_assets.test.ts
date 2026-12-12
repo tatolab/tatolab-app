@@ -37,9 +37,9 @@ test("describing_node_types_calls_describe_node_types_with_each_type_and_passes_
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-node-types-result-of-every-pin-kind-describing-glow-and-channels-to-records.json")),
   ]);
 
-  const { node_types: described } = answerOf(await server.run(describeNodeTypes(EVERY_PIN_KIND, ["nodes.glow:Glow", "tatolab.stream:ChannelsToRecords"])));
+  const { node_types: described } = answerOf(await server.run(describeNodeTypes(EVERY_PIN_KIND, ["nodes.glow:Glow", "tatolab.sdk:ChannelsToRecords"])));
 
-  expect(controlOperationCallsReceivedBy(server)).toEqual([["describe_node_types", { project_directory: EVERY_PIN_KIND, node_types: ["nodes.glow:Glow", "tatolab.stream:ChannelsToRecords"] }]]);
+  expect(controlOperationCallsReceivedBy(server)).toEqual([["describe_node_types", { project_directory: EVERY_PIN_KIND, node_types: ["nodes.glow:Glow", "tatolab.sdk:ChannelsToRecords"] }]]);
   const [glow, channelsToRecords] = described;
   if (glow === undefined || "not_described_because" in glow || channelsToRecords === undefined || "not_described_because" in channelsToRecords) throw new Error("both node types are described");
   expect(glow.inputs.map(({ name, mode, pin_type }) => ({ name, mode, pin_type }))).toEqual([
@@ -92,12 +92,12 @@ test("a_real_asset_listing_sizes_an_images_preview_picture_and_a_video_whose_pos
   expect(listing.assets.map((asset) => [asset.path, asset.preview])).toEqual([
     ["media/harbor-dusk.png", { pixel_width: 512, pixel_height: 320, media_type: "image/png" }],
     ["media/quay-walk.mp4", null],
-    ["streams/main.graph.json", null],
+    ["comps/main.comp.json", null],
   ]);
   expect(listing.assets.map((asset) => [asset.path, asset.media_its_bytes_hold])).toEqual([
     ["media/harbor-dusk.png", ["image"]],
     ["media/quay-walk.mp4", ["video"]],
-    ["streams/main.graph.json", null],
+    ["comps/main.comp.json", null],
   ]);
 });
 
@@ -151,7 +151,7 @@ test("a_real_asset_listing_lists_each_imported_file_and_graph_document_and_a_fol
     ["data", "luts/warm.cube", 75],
     ["media", "media/lobby-intro.mp4", 48493],
     ["media", "media/poster.png", 11194],
-    ["stream", "streams/main.graph.json", 336],
+    ["comp", "comps/main.comp.json", 336],
   ]);
   expect(listing.assets[1]).toEqual({
     asset: "207ef246-3d00-4167-b394-bb591f7c4b8f",

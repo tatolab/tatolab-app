@@ -18,11 +18,11 @@ export interface TreeViewRow {
   depth: number;
   label: string;
   icon: StudioIconName;
-  /** Code names, as a stream or a file, read in the monospace face. */
+  /** Code names, as a project or a file, read in the monospace face. */
   isMachineWords?: boolean;
   /** A heading row: a project, a project, a folder. */
   isHeading?: boolean;
-  /** A row at the tree's top that heads a section, as a stream heads its nodes: it and the rows under it sit in a block of their own, apart from the next, with its own row a band across the block's top. */
+  /** A row at the tree's top that heads a section, as a project heads its nodes: it and the rows under it sit in a block of their own, apart from the next, with its own row a band across the block's top. */
   isSection?: boolean;
   /** Rows the person cannot change from here, as an imported project, marked with a lock. */
   isReadOnly?: boolean;
@@ -32,7 +32,7 @@ export interface TreeViewRow {
   tone?: "plain" | "imports" | "unreadable" | "not_ready" | "failed" | "waiting";
   /** Quiet words in the row's second column that say what kind of thing it is, as a node's type or `group`. */
   aside?: string;
-  /** The row the window works in now, as the stream of the shown tab: a gray fill, its icon in the brand color and its name stronger; a selected row keeps the selection's fill. */
+  /** The row the window works in now, as the project of the shown tab: a gray fill, its icon in the brand color and its name stronger; a selected row keeps the selection's fill. */
   isCurrent?: boolean;
   expansion: TreeRowExpansion;
   /** What a search field over the tree holds: the part of the label or aside it matches is marked. */

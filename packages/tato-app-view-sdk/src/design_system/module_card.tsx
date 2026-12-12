@@ -81,7 +81,7 @@ export function ModuleCard({
   title: string;
   coverNumber: ProjectCoverNumber;
   summary: string;
-  /** What it holds, as "2 nodes · 1 stream". */
+  /** What it holds, as "2 nodes · 1 project". */
   contentsWords: string;
   mark: ModuleCardMark | null;
   /** What is being done with the module, as "Adding…"; `null` when nothing is. */

@@ -4,10 +4,10 @@
 // read, such as `describe_operations`, is no edit.
 
 import { controlContractIssues, type ControlContractComponents } from "@tatolab/runtime-client/contract";
-import type { GraphEditMode, StreamGraphAction } from "./studio_readings.js";
+import type { GraphEditMode, CompGraphAction } from "./studio_readings.js";
 
 /** A refusal's suggested call that is a graph edit: the `transact` operations the runtime named, unchanged, committed. */
-export type SuggestedGraphEdit = { operations: readonly StreamGraphAction[]; mode: Extract<GraphEditMode, "commit"> };
+export type SuggestedGraphEdit = { operations: readonly CompGraphAction[]; mode: Extract<GraphEditMode, "commit"> };
 
 /** The params of `transact` the graph-edit command sends as given; it names the author and the gesture's key itself. */
 const PARAMS_SENT_AS_GIVEN: ReadonlySet<string> = new Set(["operations", "mode"]);

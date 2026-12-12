@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { nodeFileAskedForFromTheTypedPath } from "./node_file_asked_for";
 
-const PROJECT_FOLDER = "/home/sam/streams/s07-code";
+const PROJECT_FOLDER = "/home/sam/projects/s07-code";
 
 test("a typed path asks for that file inside the open project, a leading / or ./ read as the project's folder", () => {
   for (const typedPath of ["nodes/invert.py", " nodes/invert.py ", "/nodes/invert.py", "./nodes/invert.py"]) {

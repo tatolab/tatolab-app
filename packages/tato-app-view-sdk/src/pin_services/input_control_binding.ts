@@ -180,7 +180,7 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
     return control;
   };
 
-  /** The Studio as a control of an input of a stream in the project at `projectFolder` reaches it, reading the wire into its input through `watchWhatIsWiredInto`. */
+  /** The Studio as a control of an input of a comp in the project at `projectFolder` reaches it, reading the wire into its input through `watchWhatIsWiredInto`. */
   const studioOfTheProject = (projectFolder: string, watchWhatIsWiredInto: NodeUiElementHost["watchWhatIsWiredInto"]): NodeUiElementHost => ({
     pickAProjectAsset: (pick) => project.pickAProjectAsset(pick),
     readAssetPreview: (asset) => project.readAssetPreviewInTheProject(projectFolder, asset),

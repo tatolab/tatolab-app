@@ -1,16 +1,16 @@
 // What Studio does to a pin group's elements: the one graph action that edits them, and the edits an element's menu offers.
 
-import type { PinGroupEdit, StreamGraphAction } from "../studio_readings.js";
+import type { PinGroupEdit, CompGraphAction } from "../studio_readings.js";
 import type { GraphAddress } from "./node_inputs.js";
 
 /** What is done to a pin group's elements, each by its index from 0, as the runtime's `edit_pin_group` takes it. */
 export type NodeGraphArrayEdit = PinGroupEdit;
 
 /** The `edit_pin_group` action making `edit` to the pin group `group` of the node `nodeId` at `graph`. */
-export function editPinGroupAction(graph: GraphAddress, nodeId: string, group: string, edit: NodeGraphArrayEdit): StreamGraphAction {
+export function editPinGroupAction(graph: GraphAddress, nodeId: string, group: string, edit: NodeGraphArrayEdit): CompGraphAction {
   return {
     operation: "edit_pin_group",
-    stream: graph.stream_asset,
+    comp: graph.comp_asset,
     ...(graph.level.length === 0 ? {} : { level: [...graph.level] }),
     node: nodeId,
     group,

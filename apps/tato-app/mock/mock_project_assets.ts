@@ -1,10 +1,10 @@
-// The browser mock's `list_assets`: Pulse Stage's graph documents, under the stream asset
-// UUIDs its streams are listed with, beside the media, scene and data files imported into it, as the
+// The browser mock's `list_assets`: Pulse Stage's graph documents, under the comp asset
+// UUIDs its projects are listed with, beside the media, scene and data files imported into it, as the
 // mock's own imports, renames, moves and deletes left them, and the preview pictures its media show.
 
 import type { AssetPreviewPicture, ProjectAsset, ProjectAssetListing, ProjectAssetsImported } from "../src/shared/tatolab_backend_contract";
 import { PULSE_STAGE_FOLDER_NAME, PULSE_STAGE_PROJECT, PULSE_STAGE_PROJECT_NAME } from "./mock_pulse_stage_sample";
-import { mockStreamLocationOf } from "./mock_stream_fixtures";
+import { mockCompLocationOf } from "./mock_comp_fixtures";
 
 /** The media, scene and data files imported into Pulse Stage in the mock. */
 const IMPORTED_INTO_PULSE_STAGE: readonly ProjectAsset[] = [
@@ -68,14 +68,14 @@ export function mockProjectAssetsUnchanged(): MockProjectAssetsChangedWhileTheMo
 /** What the browser mock's Import asset… does: imports the one file its dialog answers with, or also refuses a graph document chosen beside it, in the runtime's words. */
 export type MockAssetImportScenario = "imports_one" | "refuses_one";
 
-/** The mock's `import_assets_into_the_open_project`: the file its dialog answers with imported into its kind's folder of Pulse Stage in `streamsFolder`, as the runtime places an import that names no path, its name numbered `-2`, `-3` past one already there, kept in `assetsChangedWhileTheMockRuns`, and with `refuses_one` a graph document refused beside it. */
+/** The mock's `import_assets_into_the_open_project`: the file its dialog answers with imported into its kind's folder of Pulse Stage in `compsFolder`, as the runtime places an import that names no path, its name numbered `-2`, `-3` past one already there, kept in `assetsChangedWhileTheMockRuns`, and with `refuses_one` a graph document refused beside it. */
 export function mockImportTheFilesChosen(
   projectDirectory: string,
-  streamsFolder: string,
+  compsFolder: string,
   assetsChangedWhileTheMockRuns: MockProjectAssetsChangedWhileTheMockRuns,
   assetImportScenario: MockAssetImportScenario,
 ): ProjectAssetsImported | string {
-  const listing = mockProjectAssetListing(projectDirectory, streamsFolder, assetsChangedWhileTheMockRuns);
+  const listing = mockProjectAssetListing(projectDirectory, compsFolder, assetsChangedWhileTheMockRuns);
   if (listing === null) return `import_asset failed: ${projectDirectory} holds no project`;
   const pathsHeld = new Set(listing.assets.map((asset) => asset.path));
   let numberPastTheFilesHeld = 1;
@@ -95,14 +95,14 @@ export function mockImportTheFilesChosen(
   assetsChangedWhileTheMockRuns.imported.push(imported);
   const refused =
     assetImportScenario === "refuses_one"
-      ? [{ file_name: "main.graph.json", because: `import_asset failed: \`data/main.graph.json\` is not an asset path: it names a stream's graph document, which only the stream verbs write` }]
+      ? [{ file_name: "main.comp.json", because: `import_asset failed: \`data/main.comp.json\` is not an asset path: it names a comp's document, which only the comp verbs write` }]
       : [];
   return { imported: [{ asset: imported.asset, path: imported.path }], refused };
 }
 
-/** The mock runtime's `relocate_asset` of `asset` in Pulse Stage in `streamsFolder` to `toPath`, kept in `assetsChangedWhileTheMockRuns`, refused in the runtime's words for an asset it does not hold or a path another asset takes. */
-export function mockRelocateTheAsset(projectDirectory: string, streamsFolder: string, assetsChangedWhileTheMockRuns: MockProjectAssetsChangedWhileTheMockRuns, asset: string, toPath: string): string | null {
-  const listing = mockProjectAssetListing(projectDirectory, streamsFolder, assetsChangedWhileTheMockRuns);
+/** The mock runtime's `relocate_asset` of `asset` in Pulse Stage in `compsFolder` to `toPath`, kept in `assetsChangedWhileTheMockRuns`, refused in the runtime's words for an asset it does not hold or a path another asset takes. */
+export function mockRelocateTheAsset(projectDirectory: string, compsFolder: string, assetsChangedWhileTheMockRuns: MockProjectAssetsChangedWhileTheMockRuns, asset: string, toPath: string): string | null {
+  const listing = mockProjectAssetListing(projectDirectory, compsFolder, assetsChangedWhileTheMockRuns);
   if (listing === null) return `relocate_asset failed: ${projectDirectory} holds no project`;
   if (!listing.assets.some((listed) => listed.asset === asset)) return `relocate_asset failed: the project holds no asset ${asset}`;
   const takenBy = listing.assets.find((listed) => listed.path === toPath && listed.asset !== asset);
@@ -111,23 +111,23 @@ export function mockRelocateTheAsset(projectDirectory: string, streamsFolder: st
   return null;
 }
 
-/** The mock runtime's `delete_asset` of `asset` in Pulse Stage in `streamsFolder`, kept in `assetsChangedWhileTheMockRuns`, refused in the runtime's words for an asset it does not hold. */
-export function mockDeleteTheAsset(projectDirectory: string, streamsFolder: string, assetsChangedWhileTheMockRuns: MockProjectAssetsChangedWhileTheMockRuns, asset: string): string | null {
-  const listing = mockProjectAssetListing(projectDirectory, streamsFolder, assetsChangedWhileTheMockRuns);
+/** The mock runtime's `delete_asset` of `asset` in Pulse Stage in `compsFolder`, kept in `assetsChangedWhileTheMockRuns`, refused in the runtime's words for an asset it does not hold. */
+export function mockDeleteTheAsset(projectDirectory: string, compsFolder: string, assetsChangedWhileTheMockRuns: MockProjectAssetsChangedWhileTheMockRuns, asset: string): string | null {
+  const listing = mockProjectAssetListing(projectDirectory, compsFolder, assetsChangedWhileTheMockRuns);
   if (listing === null) return `delete_asset failed: ${projectDirectory} holds no project`;
   if (!listing.assets.some((listed) => listed.asset === asset)) return `delete_asset failed: the project holds no asset ${asset}`;
   assetsChangedWhileTheMockRuns.deleted.add(asset);
   return null;
 }
 
-/** The mock runtime's `list_assets` for `projectDirectory` in `streamsFolder`, as `assetsChangedWhileTheMockRuns` left it, or `null` for a folder it holds no project in. */
-export function mockProjectAssetListing(projectDirectory: string, streamsFolder: string, assetsChangedWhileTheMockRuns: MockProjectAssetsChangedWhileTheMockRuns): ProjectAssetListing | null {
-  if (projectDirectory !== `${streamsFolder}/${PULSE_STAGE_FOLDER_NAME}`) return null;
+/** The mock runtime's `list_assets` for `projectDirectory` in `compsFolder`, as `assetsChangedWhileTheMockRuns` left it, or `null` for a folder it holds no project in. */
+export function mockProjectAssetListing(projectDirectory: string, compsFolder: string, assetsChangedWhileTheMockRuns: MockProjectAssetsChangedWhileTheMockRuns): ProjectAssetListing | null {
+  if (projectDirectory !== `${compsFolder}/${PULSE_STAGE_FOLDER_NAME}`) return null;
   const graphDocuments = ["main", "recorder", "rehearsal", "title_card"].map(
-    (streamName): ProjectAsset => ({
-      asset: mockStreamLocationOf({ project_directory: projectDirectory, stream_name: streamName }).stream_asset,
-      kind: "stream",
-      path: `streams/${streamName}.graph.json`,
+    (compName): ProjectAsset => ({
+      asset: mockCompLocationOf({ project_directory: projectDirectory, comp_name: compName }).comp_asset,
+      kind: "comp",
+      path: `comps/${compName}.comp.json`,
       content_sha256: "7532ea351de7579977e9522904ac0e774b55b702a15ad4e051ab50203fee6ff6",
       content_byte_len: 1_112,
       import_settings: {},
@@ -162,9 +162,9 @@ function mockPreviewPictureDrawnFor(contentSha256: string, pixelWidth: number, p
   return `data:image/svg+xml;base64,${btoa(pictureSvg)}`;
 }
 
-/** The mock runtime's `read_asset_preview` of `asset` in Pulse Stage in `streamsFolder`, or why it has none in the runtime's words. */
-export function mockReadTheAssetPreview(projectDirectory: string, streamsFolder: string, assetsChangedWhileTheMockRuns: MockProjectAssetsChangedWhileTheMockRuns, asset: string): AssetPreviewPicture | string {
-  const listing = mockProjectAssetListing(projectDirectory, streamsFolder, assetsChangedWhileTheMockRuns);
+/** The mock runtime's `read_asset_preview` of `asset` in Pulse Stage in `compsFolder`, or why it has none in the runtime's words. */
+export function mockReadTheAssetPreview(projectDirectory: string, compsFolder: string, assetsChangedWhileTheMockRuns: MockProjectAssetsChangedWhileTheMockRuns, asset: string): AssetPreviewPicture | string {
+  const listing = mockProjectAssetListing(projectDirectory, compsFolder, assetsChangedWhileTheMockRuns);
   if (listing === null) return `read_asset_preview failed: ${projectDirectory} holds no project`;
   const listed = listing.assets.find((candidate) => candidate.asset === asset);
   if (listed === undefined) return `read_asset_preview failed: the project holds no asset ${asset}`;

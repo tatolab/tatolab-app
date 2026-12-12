@@ -60,7 +60,7 @@ export interface TatolabAppWindowsSources {
   extensionFolderChecksKept: ExtensionFolderChecksKept;
   /** Runs `work` once after `delayMs`; the answer cancels it. */
   runAfter: (delayMs: number, work: () => void) => () => void;
-  /** Close the project in `projectFolder` on the runtime as its window closes, which ends and unloads its streams, answering once it has; refused in the runtime's own words. */
+  /** Close the project in `projectFolder` on the runtime as its window closes, which ends and unloads its projects, answering once it has; refused in the runtime's own words. */
   closeTheProjectAsItsWindowCloses: (projectFolder: string) => Promise<Result<void, string>>;
   /** A studio window or a popped-out view closed: stop the language servers its page started. */
   whenAWindowStartingLanguageServersClosed: (languageServerOfTheWindow: LanguageServerOfAWindow) => void;
@@ -121,14 +121,14 @@ export class TatolabAppWindows {
     await opening;
   }
 
-  /** Show the page of the stream `streamId` in the studio window of its project in `projectFolder`, opening that window when none is; the Projects window when the stream's project is not known. */
-  async showTheStreamsPageInItsProjectsWindow(streamId: string, projectFolder: string | null): Promise<void> {
+  /** Show the page of the project `compId` in the studio window of its project in `projectFolder`, opening that window when none is; the Projects window when the comp's project is not known. */
+  async showTheCompsPageInItsProjectsWindow(compId: string, projectFolder: string | null): Promise<void> {
     if (projectFolder === null) {
       this.showTheProjectsWindow();
       return;
     }
     await this.openTheProjectInItsStudioWindow(projectFolder);
-    this.studioWindowOfTheProjectIn(projectFolder)?.tatolabMainWindow.showTheStreamsPage(streamId);
+    this.studioWindowOfTheProjectIn(projectFolder)?.tatolabMainWindow.showTheCompsPage(compId);
   }
 
   /** The studio window whose page is `windowContentsId`; `null` for the Projects window or a window that has closed. */
@@ -400,7 +400,7 @@ export class TatolabAppWindows {
   /** Close a studio window whose project the runtime holds closed; for one it holds open, keep it open until its project has closed. */
   private answerTheCloseRequestOfTheStudioWindow(studioWindow: StudioWindowOfAProject): "let_it_close" | "keep_it_open" {
     const projectFolder = studioWindow.openProject.projectFolder;
-    if (projectAsListed(this.lastStatusSent?.streams ?? [], projectFolder).running === "closed") return "let_it_close";
+    if (projectAsListed(this.lastStatusSent?.projects ?? [], projectFolder).running === "closed") return "let_it_close";
     if (!this.studioWindowsClosingTheirProject.has(studioWindow)) {
       this.studioWindowsClosingTheirProject.add(studioWindow);
       void this.closeTheProjectThenItsWindow(studioWindow).finally(() => this.studioWindowsClosingTheirProject.delete(studioWindow));
@@ -450,7 +450,7 @@ function studioWindowTitleOf(reading: OpenProjectReading, projectFolder: string)
   return reading.kind === "read" ? reading.open_project.project.name : path.basename(projectFolder);
 }
 
-/** The key a popped-out view is kept under in its studio window: its view type and its window's title, which names the stream and node it shows. */
+/** The key a popped-out view is kept under in its studio window: its view type and its window's title, which names the project and node it shows. */
 function poppedOutViewPinKeyOf(target: PoppedOutView): string {
   return JSON.stringify([target.view_type_id, target.window_title]);
 }

@@ -3,19 +3,19 @@
 
 export type {
   JsonValue,
-  StreamLocation,
-  ListedStream,
-  StreamCondition,
-  StreamDiagnostic,
-  StreamDiagnosticKind,
-  StreamDiagnosticPlace,
-  StreamDiagnosticRecovery,
-  StreamHealth,
-  StreamLoad,
-  StreamGraph,
-  StreamGraphPort,
-  StreamGraphInputValueRead,
-  StreamGraphInputValueChange,
+  CompLocation,
+  ListedComp,
+  ProjectCondition,
+  CompDiagnostic,
+  CompDiagnosticKind,
+  CompDiagnosticPlace,
+  CompDiagnosticRecovery,
+  CompHealth,
+  CompLoad,
+  CompGraph,
+  CompGraphPort,
+  CompGraphInputValueRead,
+  CompGraphInputValueChange,
   InputValueComesFrom,
   StreamGraphPortPin,
   ImageStreamFrameRate,
@@ -23,14 +23,14 @@ export type {
   ImageStreamMasteringDisplayColorVolume,
   PortStreamFacts,
   StudioCanvasPair,
-  StreamGraphNodeStudioFields,
-  StreamGraphGroup,
-  StreamGraphNote,
-  StreamGraphNode,
-  StreamGraphFragment,
-  StreamGraphInterfacePort,
-  StreamGraphLink,
-  StreamGraphLinkWarning,
+  CompGraphNodeStudioFields,
+  CompGraphGroup,
+  CompGraphNote,
+  CompGraphNode,
+  CompGraphFragment,
+  CompGraphInterfacePort,
+  CompGraphLink,
+  CompGraphLinkWarning,
   ListNodeTypesToolResult,
   DescribeNodeTypesToolResult,
   NodeTypeDescribedOrWhyNot,
@@ -66,9 +66,9 @@ export type {
   ProjectTransactionAuthor,
   ProjectActionRefusal,
   RefusedProjectAction,
-  StreamGraphActionLinkEnd,
-  StreamGraphNodeKind,
-  StreamGraphAction,
+  CompGraphActionLinkEnd,
+  CompGraphNodeKind,
+  CompGraphAction,
   GraphEditMode,
   GraphLinkEnd,
   ProjectGraphTransaction,
@@ -89,7 +89,7 @@ export type {
 export type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
 export { TATO_STUDIO_MCP_CLIENT_NAME, fragmentOfTheNode, inputValueReadOfThePort, memberValueReadsOfThePort } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
-import type { JsonValue, ListedStream, PortViewerMessageReading, PortViewerPictureDescription, PortViewerRecovery, ProjectFileFinding, ProjectLogRecord } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { JsonValue, ListedComp, PortViewerMessageReading, PortViewerPictureDescription, PortViewerRecovery, ProjectFileFinding, ProjectLogRecord } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** The platform the app runs on, which decides the window's chrome. */
 export type TatolabPlatform = "macos" | "linux";
@@ -173,8 +173,8 @@ export type CommandLineToolLink =
   | { kind: "taken_by_something_else"; path: string }
   | { kind: "not_offered"; reason: string };
 
-/** Notifications when a stream fails: whether the person wants them, and whether this desktop shows notifications at all. */
-export interface StreamFailureNotificationsState {
+/** Notifications when a project fails: whether the person wants them, and whether this desktop shows notifications at all. */
+export interface ProjectFailureNotificationsState {
   enabled: boolean;
   shown_by_this_desktop: boolean;
 }
@@ -272,16 +272,16 @@ export interface TatolabStatus {
   /** The runtime answering, when it refused this Studio's control contract as older or newer; `null` while it agrees, is not read yet, or is down. */
   runtime_of_another_age: RuntimeOfAnotherAge | null;
   machine_name: string | null;
-  /** `null` when the streams were not listed: the runtime is down or listing them failed. */
-  streams: ListedStream[] | null;
-  /** Each project's `.venv` sync under way, for each action a listed stream names on its `making_the_venv` step whose sync uv has started; empty otherwise. */
-  project_venv_syncs_under_way: ProjectVenvSyncOfAStreamAction[];
-  /** Each project's `.venv` sync that ended since the last status: its action's last sync, read once as its streams left the `making_the_venv` step; empty otherwise. */
-  project_venv_syncs_just_ended: ProjectVenvSyncOfAStreamAction[];
-  /** Each project whose latest stream action failed, with the runtime's words for why, until another action of the project begins; empty otherwise. */
-  project_stream_action_failures: FailedProjectStreamAction[];
-  /** Why listing the streams failed while the runtime answers, in the failure's own words; `null` when they were listed or the runtime is down. */
-  streams_not_listed_because: string | null;
+  /** `null` when the open projects were not listed: the runtime is down or listing them failed. */
+  projects: ListedComp[] | null;
+  /** Each project's `.venv` sync under way, for each action a listed comp names on its `making_the_venv` step whose sync uv has started; empty otherwise. */
+  project_venv_syncs_under_way: ProjectVenvSyncOfAProjectAction[];
+  /** Each project's `.venv` sync that ended since the last status: its action's last sync, read once as its comps left the `making_the_venv` step; empty otherwise. */
+  project_venv_syncs_just_ended: ProjectVenvSyncOfAProjectAction[];
+  /** Each project whose latest comp action failed, with the runtime's words for why, until another action of the project begins; empty otherwise. */
+  project_action_failures: FailedProjectAction[];
+  /** Why listing the open projects failed while the runtime answers, in the failure's own words; `null` when they were listed or the runtime is down. */
+  projects_not_listed_because: string | null;
   command_line_tool_link: CommandLineToolLink;
   app_update: TatolabAppUpdateState;
   /** The release channel the app checks for updates on, stable until the person chooses another. */
@@ -290,7 +290,7 @@ export interface TatolabStatus {
   app_update_announcement: TatolabAppUpdateAnnouncement | null;
   /** The socket this build reads the runtime's local API at. */
   local_api_socket: string;
-  stream_failure_notifications: StreamFailureNotificationsState;
+  project_failure_notifications: ProjectFailureNotificationsState;
   /** Whether Developer mode is on, which offers the Transactions view in every area's view menu. */
   developer_mode: boolean;
   open_at_login: TatolabAppOpenAtLogin;
@@ -315,9 +315,9 @@ export interface RuntimeDescription {
 /** The folder under a project directory that the runtime writes the project's log segments into. */
 export const PROJECT_LOG_FOLDER_IN_THE_PROJECT = ".streamlib/logs";
 
-/** Which of a project's log records a read asks for: all of them, one stream's, one stream action's, or both narrowings at once. */
+/** Which of a project's log records a read asks for: all of them, one run's of the project by the id it ran under, one action's, or both narrowings at once. */
 export interface ProjectLogNarrowing {
-  stream: string | null;
+  project_id: string | null;
   action: string | null;
 }
 
@@ -341,36 +341,36 @@ export interface ProjectLogRecordsPushed {
 }
 
 /** What a project folder is chosen for in the app's folder dialog: a project to import, or the folder a new project is created in, which may not exist yet. */
-export type StreamProjectFolderChosenFor = "project_to_open" | "new_project_directory";
+export type CompProjectFolderChosenFor = "project_to_open" | "new_project_directory";
 
-/** What `create_project` answers at once: the action it queued, the stream id the new project's `main` runs under, and the project's folder resolved. */
+/** What `create_project` answers at once: the action it queued, the id the new project runs under, and the project's folder resolved. */
 export interface ProjectCreationQueued {
   action: string;
-  stream: string;
+  project_id: string;
   project_directory: string;
 }
 
-/** What a new stream's creation answers: the UUID of the stream asset the runtime made, which the stream it lists carries in its `location`. */
-export interface StreamAssetCreated {
-  stream_asset: string;
+/** What a new project's creation answers: the UUID of the comp asset the runtime made, which the project it lists carries in its `location`. */
+export interface CompAssetCreated {
+  comp_asset: string;
 }
 
 /** What `open_project` and `reload_project` answer at once: the action each queued, and the project's folder. */
-export interface ProjectStreamActionQueued {
+export interface ProjectActionQueued {
   action: string;
   project_directory: string;
 }
 
-/** A stream a stream action took in, as `describe_stream_action` lists it: `running` or `failed`, or a state newer than this app. */
-export interface StreamTakenInByAnAction {
-  stream: string;
+/** An open project an action took in, as `describe_project_action` lists it: `running` or `failed`, or a state newer than this app. */
+export interface ProjectTakenInByAnAction {
+  project_id: string;
   display_name: string;
-  /** The stream's state in the runtime's listing; `null` while the action has not yet started it. */
+  /** The project's state in the runtime's listing; `null` while the action has not yet started it. */
   state: string | null;
 }
 
-/** What `describe_stream_action` answers, field for field. */
-export interface StreamActionDescription {
+/** What `describe_project_action` answers, field for field. */
+export interface ProjectActionDescription {
   action: string;
   project_directory: string;
   /** `load`, or a kind newer than this app. */
@@ -379,18 +379,18 @@ export interface StreamActionDescription {
   state: string;
   /** `reading_the_graph_documents`, `making_the_venv` or `starting` while `in_progress`; `null` otherwise. */
   step: string | null;
-  streams: StreamTakenInByAnAction[];
+  projects: ProjectTakenInByAnAction[];
   /** Why a `failed` action failed, in the runtime's words; `null` otherwise. */
   failed_because: string | null;
   /** What the action's latest uv sync of the project's `.venv` has done, kept once it ends; `null` for an action that has not synced. */
-  venv_sync: StreamActionVenvSync | null;
+  venv_sync: ProjectActionVenvSync | null;
 }
 
-/** The stream action step in which the runtime runs uv to make the project's `.venv`. */
-export const STREAM_ACTION_STEP_MAKING_THE_VENV = "making_the_venv";
+/** The comp action step in which the runtime runs uv to make the project's `.venv`. */
+export const PROJECT_ACTION_STEP_MAKING_THE_VENV = "making_the_venv";
 
-/** One package uv named in a stream action's sync, as the runtime's `venv_sync.packages[]` spells it. */
-export interface StreamActionVenvSyncPackage {
+/** One package uv named in a project action's sync, as the runtime's `venv_sync.packages[]` spells it. */
+export interface ProjectActionVenvSyncPackage {
   name: string;
   /** Named once uv installs or uninstalls it; `null` before. */
   version: string | null;
@@ -402,8 +402,8 @@ export interface StreamActionVenvSyncPackage {
   download_size_bytes: number | null;
 }
 
-/** A stream action's uv sync of its project's `.venv`, read from uv's own lines, as the runtime's `venv_sync` spells it. */
-export interface StreamActionVenvSync {
+/** A comp action's uv sync of its project's `.venv`, read from uv's own lines, as the runtime's `venv_sync` spells it. */
+export interface ProjectActionVenvSync {
   /** `resolving`, `downloading`, `building`, `installing`, `installed`, or a phase newer than this app. */
   phase: string;
   /** Each count is uv's own, `null` until uv states it. */
@@ -413,18 +413,18 @@ export interface StreamActionVenvSync {
   downloads_started: number;
   downloads_done: number;
   /** Each package uv named, first named first. */
-  packages: StreamActionVenvSyncPackage[];
+  packages: ProjectActionVenvSyncPackage[];
 }
 
-/** A project's sync, read from the stream action making its `.venv`. */
-export interface ProjectVenvSyncOfAStreamAction {
+/** A project's sync, read from the project action making its `.venv`. */
+export interface ProjectVenvSyncOfAProjectAction {
   action: string;
   project_directory: string;
-  venv_sync: StreamActionVenvSync;
+  venv_sync: ProjectActionVenvSync;
 }
 
-/** A project's stream action the runtime ended `failed`, read once from its description. */
-export interface FailedProjectStreamAction {
+/** A project action the runtime ended `failed`, read once from its description. */
+export interface FailedProjectAction {
   action: string;
   project_directory: string;
   /** `open`, `load`, `close`, or another kind the runtime names. */
@@ -433,24 +433,24 @@ export interface FailedProjectStreamAction {
   failed_because: string;
 }
 
-/** What `cancel_stream_action` answers: the action, `canceled` for one dropped from its queue, or `in_progress` for one stopping at the step it is on, or a state newer than this app. */
-export interface StreamActionCancelAnswer {
+/** What `cancel_project_action` answers: the action, `canceled` for one dropped from its queue, or `in_progress` for one stopping at the step it is on, or a state newer than this app. */
+export interface ProjectActionCancelAnswer {
   action: string;
   state: string;
 }
 
-/** What following a stream action read: its description, or the runtime's words that it no longer holds the action. */
-export type StreamActionFollowed = { kind: "described"; description: StreamActionDescription } | { kind: "not_held"; words: string };
+/** What following a project action read: its description, or the runtime's words that it no longer holds the action. */
+export type ProjectActionFollowed = { kind: "described"; description: ProjectActionDescription } | { kind: "not_held"; words: string };
 
 /** A view popped out of a studio window into a window of its own: its view type, the words that window is titled with, and what it is pinned to. */
 export interface PoppedOutView {
   view_type_id: string;
   window_title: string;
-  /** The stream tab, selection and area settings the view popped out with; the main process keeps it as given and only the window reads it. */
+  /** The project tab, selection and area settings the view popped out with; the main process keeps it as given and only the window reads it. */
   pinned_to: JsonValue;
 }
 
-/** A `@node` or `@stream` a catalog entry brings: its name, where it is imported from, and one line on what it does. */
+/** A `@node` or `@project` a catalog entry brings: its name, where it is imported from, and one line on what it does. */
 export interface PackageCatalogMember {
   name: string;
   import_path: string;

@@ -8,7 +8,7 @@ import { exactPinOfTheDeclaredPort } from "@tatolab/tato-app-view-sdk/pin_model/
 import { NODE_STUDIO_FIELDS_NONE_SET } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { JsonValue, NodeTypeDescription } from "../src/shared/tatolab_backend_contract";
 import { isAJsonValue } from "../src/main/json_on_the_wire";
-import type { MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_stream_fixtures";
+import type { MockGraphNode, MockGraphPort, MockCompGraph } from "./mock_comp_fixtures";
 import { mockFamilyOfThePort } from "./mock_port_families";
 import { mockRecordedGraphOfTheEveryPinKindSample, recordedResultOfTheContractType } from "./mock_recordings";
 
@@ -75,7 +75,7 @@ function standInBrowserSource(elements: BrowserSourceElements): MockGraphNode {
 }
 
 /** The every-pin-kind sample's graph with the stand-in `browser` beside it, holding `elements`, `testpattern.video` wired into its first video element where it has one. */
-export function mockEveryPinKindGraphWithAStandInBrowserSource(elements: BrowserSourceElements): MockStreamGraph {
+export function mockEveryPinKindGraphWithAStandInBrowserSource(elements: BrowserSourceElements): MockCompGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return {
     ...graph,

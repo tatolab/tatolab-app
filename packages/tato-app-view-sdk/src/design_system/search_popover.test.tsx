@@ -11,7 +11,7 @@ const ITEMS: SearchPopoverItem[] = [
   { item_id: "nodes.halftone:Halftone", title: "Halftone", summary: "Dots of an image", origin_words: "Night Show", category_path: ["Effects", "Stylize"], listed_above_the_categories: { entry: "This project", heading: "This project" } },
   { item_id: "ops:GaussianBlur", title: "Gaussian Blur", summary: "Softens an image", origin_words: "Core Nodes", category_path: ["Effects", "Blur"], listed_above_the_categories: null },
   { item_id: "ops:Add", title: "Add", summary: "Adds two numbers", origin_words: null, category_path: ["Math"], listed_above_the_categories: null },
-  { item_id: "tatolab.stream:CameraSource", title: "Camera Source", summary: "Captures a camera", origin_words: null, category_path: [], listed_above_the_categories: null },
+  { item_id: "tatolab.sdk:CameraSource", title: "Camera Source", summary: "Captures a camera", origin_words: null, category_path: [], listed_above_the_categories: null },
 ];
 
 function openedPopover(popoverProps: Partial<Parameters<typeof SearchPopover>[0]> = {}) {
@@ -169,7 +169,7 @@ describe("the search popover", () => {
     fireEvent.keyDown(searchInput, { key: "ArrowDown" });
     expect(preview()?.textContent).toBe("preview of nodes.halftone:Halftone");
     fireEvent.pointerMove(screen.getByRole("option", { name: /Camera Source/ }));
-    expect(preview()?.textContent).toBe("preview of tatolab.stream:CameraSource");
+    expect(preview()?.textContent).toBe("preview of tatolab.sdk:CameraSource");
     fireEvent.pointerMove(screen.getByRole("option", { name: /Add/ }));
     expect(preview()).toBeNull();
   });

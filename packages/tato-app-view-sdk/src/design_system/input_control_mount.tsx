@@ -8,7 +8,7 @@ import type { PinType } from "../pin_types";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { createInputControlBinder, type InputControlBinder, type InputControlBinding, type InputControlShown, type InputControlValueSource, type InputValueBinding, type InputValueRelease } from "../pin_services/input_control_binding";
 import { createInputValues, type InputValues, type ShownValue } from "../pin_services/input_values";
-import { jsonTextOf, type InputValueComesFrom, type StreamInputValue, type StreamInputValuesReading } from "../studio_readings";
+import { jsonTextOf, type InputValueComesFrom, type CompInputValue, type CompInputValuesReading } from "../studio_readings";
 import { newGestureIdempotencyKey, type TatoAppViewConnection } from "../tato_app_view_connection";
 
 /** The frame's one binder, which every control slot binds through; `null` draws each slot's `noControl`. */
@@ -24,35 +24,35 @@ export function useInputControlsOfTheFrame(connection: TatoAppViewConnection): {
   return { inputValues, inputControls };
 }
 
-const NO_VALUES_NOT_AMONG_THE_PORTS: readonly StreamInputValue[] = [];
+const NO_VALUES_NOT_AMONG_THE_PORTS: readonly CompInputValue[] = [];
 
 /**
- * Feeds `inputValues` the values of `stream`, a stream of the project in `projectFolder`, while drawn and the project is known:
+ * Feeds `inputValues` the values of `project`, a project of the project in `projectFolder`, while drawn and the project is known:
  * each value the host serves, with `valuesNotAmongThePorts`, what each input of a node type not yet typed reads, which the host
  * serves none of, since the graph lists no such input among its node's ports. A new `valuesNotAmongThePorts` is taken with the host's
  * latest values; give one that changes only as the graph or its node types' descriptions do.
  */
-export function useInputValuesOfTheStream(connection: TatoAppViewConnection, inputValues: InputValues, stream: string, projectFolder: string | null, valuesNotAmongThePorts: readonly StreamInputValue[] = NO_VALUES_NOT_AMONG_THE_PORTS): void {
-  const hostValues = useRef<{ readonly projectFolder: string; readonly stream: string; readonly reading: Extract<StreamInputValuesReading, { kind: "values" }> } | null>(null);
+export function useInputValuesOfTheComp(connection: TatoAppViewConnection, inputValues: InputValues, compId: string, projectFolder: string | null, valuesNotAmongThePorts: readonly CompInputValue[] = NO_VALUES_NOT_AMONG_THE_PORTS): void {
+  const hostValues = useRef<{ readonly projectFolder: string; readonly comp: string; readonly reading: Extract<CompInputValuesReading, { kind: "values" }> } | null>(null);
   const valuesNotAmongThePortsTaken = useRef(valuesNotAmongThePorts);
   valuesNotAmongThePortsTaken.current = valuesNotAmongThePorts;
   useLayoutEffect(() => {
     hostValues.current = null;
     if (projectFolder === null) return undefined;
-    return connection.watchStreamInputValues(stream, (reading) => {
+    return connection.watchCompInputValues(compId, (reading) => {
       if (reading.kind === "changed") {
         inputValues.takeTheInputValues(projectFolder, reading);
         return;
       }
-      hostValues.current = { projectFolder, stream, reading };
+      hostValues.current = { projectFolder, comp: compId, reading };
       inputValues.takeTheInputValues(projectFolder, { ...reading, values: [...reading.values, ...valuesNotAmongThePortsTaken.current] });
     });
-  }, [connection, inputValues, stream, projectFolder]);
+  }, [connection, inputValues, compId, projectFolder]);
   useLayoutEffect(() => {
     const latest = hostValues.current;
-    if (latest === null || latest.projectFolder !== projectFolder || latest.stream !== stream || valuesNotAmongThePorts.length === 0) return;
+    if (latest === null || latest.projectFolder !== projectFolder || latest.comp !== compId || valuesNotAmongThePorts.length === 0) return;
     inputValues.takeTheInputValues(latest.projectFolder, { ...latest.reading, values: [...latest.reading.values, ...valuesNotAmongThePorts] });
-  }, [inputValues, stream, projectFolder, valuesNotAmongThePorts]);
+  }, [inputValues, compId, projectFolder, valuesNotAmongThePorts]);
 }
 
 interface InputControlMountProps {

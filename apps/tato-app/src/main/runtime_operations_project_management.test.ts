@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "vitest";
 import { controlOperationFailedResponse, controlOperationResponseOfTheRecordedToolResponse } from "./fake_local_api_server.js";
 import { answerOf, cleanUpWhatTheTestStarted, controlOperationCallsReceivedBy, controlOperationResponseOfTheResultText, failureOf, fakeLocalApiServerAnswering, recordedResponseBody } from "./runtime_operations_test_support.js";
-import { deleteAsset, deleteProject, describeStreamAction, duplicateProject, importAsset, importProject, relocateAsset, renameProject, setNodeTypeGroup, setProjectCover, setProjectDescription, summarizeTheProject } from "./runtime_operations.js";
+import { deleteAsset, deleteProject, describeProjectAction, duplicateProject, importAsset, importProject, relocateAsset, renameProject, setNodeTypeGroup, setProjectCover, setProjectDescription, summarizeTheProject } from "./runtime_operations.js";
 
 afterEach(cleanUpWhatTheTestStarted);
 
@@ -66,21 +66,21 @@ test("importing_a_project_zip_calls_import_project_with_the_zip_and_a_new_folder
 test("deleting_a_project_queues_delete_project_answering_its_action_which_is_followed_to_done_and_a_folder_holding_no_project_is_refused_in_the_runtimes_words", async () => {
   const server = await fakeLocalApiServerAnswering([
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-delete-project-answer-queueing-the-deletion-of-night-show-copy.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-the-deletion-of-night-show-copy-done.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-project-action-of-the-deletion-of-night-show-copy-done.json")),
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-delete-project-refusal-for-a-folder-that-is-not-a-project.json")),
   ]);
 
   expect(answerOf(await server.run(deleteProject("/tmp/tatolab-proof-projects/night-show copy")))).toBe("Rumdndppudfu1hageszz80pom-2");
-  expect(answerOf(await server.run(describeStreamAction("Rumdndppudfu1hageszz80pom-2")))).toMatchObject({
+  expect(answerOf(await server.run(describeProjectAction("Rumdndppudfu1hageszz80pom-2")))).toMatchObject({
     kind: "described",
-    description: { action: "Rumdndppudfu1hageszz80pom-2", kind: "delete", state: "done", streams: [], failed_because: null },
+    description: { action: "Rumdndppudfu1hageszz80pom-2", kind: "delete", state: "done", projects: [], failed_because: null },
   });
   expect(failureOf(await server.run(deleteProject("/tmp/tatolab-proof-projects/nothing-here"))).words).toBe(
     "Resource not found: /tmp/tatolab-proof-projects/nothing-here holds no project: it has no tatolab-project.json, so there is none to delete",
   );
   expect(controlOperationCallsReceivedBy(server)).toEqual([
     ["delete_project", { project_directory: "/tmp/tatolab-proof-projects/night-show copy" }],
-    ["describe_stream_action", { action: "Rumdndppudfu1hageszz80pom-2" }],
+    ["describe_project_action", { action: "Rumdndppudfu1hageszz80pom-2" }],
     ["delete_project", { project_directory: "/tmp/tatolab-proof-projects/nothing-here" }],
   ]);
 });

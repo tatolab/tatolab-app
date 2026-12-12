@@ -1,6 +1,6 @@
 import type {
   RuntimeDescription,
-  StreamFailureNotificationsState,
+  ProjectFailureNotificationsState,
   TatolabAppBuild,
   TatolabAppOpenAtLogin,
   TatolabAppUpdateChannel,
@@ -175,13 +175,13 @@ export const APP_UPDATE_CHANNELS_SHOWN: Record<TatolabAppUpdateChannel, { label:
   dev: { label: "Dev", description: "Every change. For testing only." },
 };
 
-/** General › When a stream fails: the switch, and what the row says under its name. */
-export function presentStreamFailureNotifications(streamFailureNotifications: StreamFailureNotificationsState): { isSwitchedOn: boolean; description: string } {
+/** General › When a project fails: the switch, and what the row says under its name. */
+export function presentProjectFailureNotifications(projectFailureNotifications: ProjectFailureNotificationsState): { isSwitchedOn: boolean; description: string } {
   return {
-    isSwitchedOn: streamFailureNotifications.enabled,
-    description: streamFailureNotifications.shown_by_this_desktop
-      ? "Tells you when a stream fails to start. Clicking it opens the stream and why."
-      : "This desktop shows no notifications, so Tato Studio can't tell you here when a stream fails.",
+    isSwitchedOn: projectFailureNotifications.enabled,
+    description: projectFailureNotifications.shown_by_this_desktop
+      ? "Tells you when a project fails to start. Clicking it opens the project and why."
+      : "This desktop shows no notifications, so Tato Studio can't tell you here when a project fails.",
   };
 }
 

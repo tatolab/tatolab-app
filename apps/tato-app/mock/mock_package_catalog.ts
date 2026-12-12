@@ -77,7 +77,7 @@ export const MOCK_PACKAGE_CATALOG_ENTRIES: readonly PackageCatalogEntry[] = [
   mockPackage(
     "tatolab-browser",
     "Web page",
-    "A web page as a stream source, rendered offscreen by the machine's shared browser. Linux only.",
+    "A web page as a video source, rendered offscreen by the machine's shared browser. Linux only.",
     [["BrowserSource", "tatolab.browser.browser_source:BrowserSource", "A web page's frames and audio."]],
     [MOCK_LINUX_X86_64],
   ),

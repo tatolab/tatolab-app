@@ -95,9 +95,9 @@ interface CanvasReading {
   selectedNodeIds: readonly string[];
 }
 
-/** The canvas as the Stream graph view draws a reading: new arrays and new editing each time. */
+/** The canvas as the Comp graph view draws a reading: new arrays and new editing each time. */
 function canvasOf({ nodes, links, selectedNodeIds }: CanvasReading) {
-  return <NodeGraphCanvas label="Stream graph" nodes={[...nodes]} links={links.map((graphLink) => ({ ...graphLink }))} selectedNodeIds={selectedNodeIds} onNodesSelected={vi.fn()} editing={editingOfAReading()} />;
+  return <NodeGraphCanvas label="Comp graph" nodes={[...nodes]} links={links.map((graphLink) => ({ ...graphLink }))} selectedNodeIds={selectedNodeIds} onNodesSelected={vi.fn()} editing={editingOfAReading()} />;
 }
 
 async function drawnCanvas(reading: CanvasReading): Promise<RenderResult> {
@@ -141,7 +141,7 @@ describe("the cards of the node graph canvas", () => {
 });
 
 describe("the values on the cards of the node graph canvas", () => {
-  const OFFSET: InputAddress = { graph: { project_folder: "/projects/demo", stream_asset: "stream-asset", level: [] }, node_id: "EFFECT-ID", input: "offset", member: null };
+  const OFFSET: InputAddress = { graph: { project_folder: "/projects/demo", comp_asset: "comp-asset", level: [] }, node_id: "EFFECT-ID", input: "offset", member: null };
   const effectWithItsOffsetAddressed: NodeGraphCanvasNode = {
     ...card("effect", 0),
     inputs: card("effect", 0).inputs.map((input) => (input.name === "offset" ? { ...input, value_address: OFFSET } : input)),
@@ -149,7 +149,7 @@ describe("the values on the cards of the node graph canvas", () => {
 
   it("writes each value an unwired input takes on its row and commits no card for 200 of them", async () => {
     const inputValues = createInputValues({ transactInTheProject: () => new Promise(() => undefined), newGestureIdempotencyKey: () => "gesture" });
-    const drawn = render(<NodeGraphCanvas label="Stream graph" nodes={[effectWithItsOffsetAddressed]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} inputValues={inputValues} />);
+    const drawn = render(<NodeGraphCanvas label="Comp graph" nodes={[effectWithItsOffsetAddressed]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} inputValues={inputValues} />);
     await vi.waitFor(() => expect(drawn.container.querySelectorAll("[data-node-graph-card]")).toHaveLength(1));
     await act(async () => {
       await new Promise((settled) => setTimeout(settled, 50));
@@ -165,7 +165,7 @@ describe("the values on the cards of the node graph canvas", () => {
   });
 
   it("draws an input that holds a value of its own as a row of its name and its field, marked with its type, and leaves an input with none unmarked", async () => {
-    const drawn = render(<NodeGraphCanvas label="Stream graph" nodes={[effectWithItsOffsetAddressed]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} />);
+    const drawn = render(<NodeGraphCanvas label="Comp graph" nodes={[effectWithItsOffsetAddressed]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} />);
     await vi.waitFor(() => expect(drawn.container.querySelectorAll("[data-node-graph-card]")).toHaveLength(1));
     const pills = [...drawn.container.querySelectorAll("[data-node-graph-input-pill]")];
     expect(pills.map((pill) => pill.getAttribute("data-node-graph-input-pill"))).toEqual(["offset"]);
@@ -178,12 +178,12 @@ describe("the values on the cards of the node graph canvas", () => {
 
 describe("the node graph canvas zoomed out", () => {
   it("marks its root zoomed out below the zoom inline controls are read at, which hides them without changing a row's height", async () => {
-    const drawn = render(<NodeGraphCanvas label="Stream graph" nodes={[card("source", 0)]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} viewportWhereItWasLeft={{ x: 0, y: 0, zoom: 0.3 }} />);
+    const drawn = render(<NodeGraphCanvas label="Comp graph" nodes={[card("source", 0)]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} viewportWhereItWasLeft={{ x: 0, y: 0, zoom: 0.3 }} />);
     await vi.waitFor(() => expect(drawn.container.querySelector(".node-graph-canvas")?.classList.contains("node-graph-canvas-zoomed-out")).toBe(true));
   });
 
   it("leaves its root unmarked at the zoom inline controls are read at", async () => {
-    const drawn = render(<NodeGraphCanvas label="Stream graph" nodes={[card("source", 0)]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} viewportWhereItWasLeft={{ x: 0, y: 0, zoom: 0.5 }} />);
+    const drawn = render(<NodeGraphCanvas label="Comp graph" nodes={[card("source", 0)]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} viewportWhereItWasLeft={{ x: 0, y: 0, zoom: 0.5 }} />);
     await vi.waitFor(() => expect(drawn.container.querySelector(".react-flow__viewport")?.getAttribute("style")).toContain("scale(0.5)"));
     expect(drawn.container.querySelector(".node-graph-canvas")?.classList.contains("node-graph-canvas-zoomed-out")).toBe(false);
   });

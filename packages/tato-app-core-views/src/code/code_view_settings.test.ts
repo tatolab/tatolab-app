@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { ProjectLogRecord } from "@tatolab/tato-app-view-sdk";
 import { codeFileTabNames, codeViewSettingsOf, DEFAULT_CODE_VIEW_SETTINGS, logRecordLineOf, openableCodeFileGroupOf, withTheFileClosed, withTheFileShown } from "./code_view_settings";
 
-const PATTERN = "/home/jonathanf/streams/pattern";
+const PATTERN = "/home/jonathanf/projects/pattern";
 
 describe("a code area's settings and words", () => {
   it("reads an area's settings, showing the first open file when the shown one is not open, and the defaults for what is not a code area's", () => {
-    expect(codeViewSettingsOf({ open_files: [`${PATTERN}/stream.py`, 7], shown_file: "/elsewhere.py", logs_shown: false })).toEqual({
-      open_files: [`${PATTERN}/stream.py`],
-      shown_file: `${PATTERN}/stream.py`,
+    expect(codeViewSettingsOf({ open_files: [`${PATTERN}/project.py`, 7], shown_file: "/elsewhere.py", logs_shown: false })).toEqual({
+      open_files: [`${PATTERN}/project.py`],
+      shown_file: `${PATTERN}/project.py`,
       logs_shown: false,
       logs_size_percent: DEFAULT_CODE_VIEW_SETTINGS.logs_size_percent,
       opening_taken: null,
@@ -27,8 +27,8 @@ describe("a code area's settings and words", () => {
   });
 
   it("names a tab by its file name, with the folders that tell two of the same name apart", () => {
-    const names = codeFileTabNames([`${PATTERN}/stream.py`, "/home/jonathanf/streams/camera/stream.py", `${PATTERN}/nodes/looks.py`]);
-    expect([...names.values()]).toEqual(["pattern/stream.py", "camera/stream.py", "looks.py"]);
+    const names = codeFileTabNames([`${PATTERN}/comp.py`, "/home/jonathanf/projects/camera/comp.py", `${PATTERN}/nodes/looks.py`]);
+    expect([...names.values()]).toEqual(["pattern/comp.py", "camera/comp.py", "looks.py"]);
   });
 
   it("writes a log record as its message then its attributes", () => {
@@ -42,7 +42,7 @@ describe("a code area's settings and words", () => {
       processor_id: "brightnessmeter",
       sent_by_its_own_process: true,
       action: null,
-      stream: "pattern-main-1a2b",
+      project_id: "pattern-main-1a2b",
       jsonl_line: "{}",
     };
     expect(logRecordLineOf(record, 0)).toEqual({ line_id: "0:", time_words: "", level: "info", words: "brightness  mean=112.4" });

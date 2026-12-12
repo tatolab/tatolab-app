@@ -1,7 +1,7 @@
 // What Properties' Timings section draws for a node: each timing it reports, in milliseconds, and
 // whether it alone is longer than a frame at 60 fps, with its length against the longest, so the pass that took a lost frame stands out.
 
-import { timingsTheNodeReports, type StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { timingsTheNodeReports, type CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** The time one frame has at 60 fps, which a timing over it has already lost by itself. */
 export const FRAME_BUDGET_AT_60_FPS_MS = 1000 / 60;
@@ -17,7 +17,7 @@ export interface NodeTimingShown {
 }
 
 /** Each timing `node` reports, in the order it first reported each; empty for a node that reports none, which shows no Timings section. */
-export function nodeTimingsShown(node: Pick<StreamGraphNode, "components">): NodeTimingShown[] {
+export function nodeTimingsShown(node: Pick<CompGraphNode, "components">): NodeTimingShown[] {
   const timings = timingsTheNodeReports(node);
   const longestMs = Math.max(0, ...timings.map(({ average_ms }) => average_ms));
   return timings.map(({ name, average_ms }) => ({

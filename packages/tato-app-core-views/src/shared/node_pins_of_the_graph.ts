@@ -1,4 +1,4 @@
-// A node's pins as every surface reads them from a stream's graph: the card on the canvas and its
+// A node's pins as every surface reads them from a comp's graph: the card on the canvas and its
 // row in Properties draw the same pins, each described by its node type and addressed where its
 // value is kept. A node's inputs are its input ports, then each input of a node type not yet typed
 // that the graph lists among no port. Whether a link may end at an input is the runtime's mark on it,
@@ -16,9 +16,9 @@ import {
   type NodeTypeDescription,
   type NodeTypeInputDescribed,
   type NodeTypePortDescribed,
-  type StreamGraph,
-  type StreamGraphNode,
-  type StreamGraphPort,
+  type CompGraph,
+  type CompGraphNode,
+  type CompGraphPort,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { portStreamFactsWords, streamFactsAnInputReceives } from "./port_stream_facts_words";
 
@@ -33,13 +33,13 @@ export function descriptionWords(description: string | undefined): string | null
  * serves them on the port, which on a Graph Input's `value` are those its inputs state, else as that description annotates it,
  * empty for none.
  */
-function describedWordsOfThePort(ports: readonly NodeTypePortDescribed[] | undefined, port: Pick<StreamGraphPort, "name" | "annotations" | "label">): Pick<NodePin, "description" | "label" | "annotations"> {
+function describedWordsOfThePort(ports: readonly NodeTypePortDescribed[] | undefined, port: Pick<CompGraphPort, "name" | "annotations" | "label">): Pick<NodePin, "description" | "label" | "annotations"> {
   const described = ports?.find((describedPort) => describedPort.name === port.name);
   return { description: descriptionWords(described?.documentation), label: port.label ?? described?.label ?? null, annotations: port.annotations ?? described?.annotations ?? {} };
 }
 
 /** An input of a node type not yet typed, which the graph lists among no port of `node`: typed exactly where its node type, `described`, says so, addressed at `valuesAt`, which `null` addresses none at, and taking no wire, since no link ends where no port is. */
-function nodePinOfTheInputNotAmongThePorts(node: Pick<StreamGraphNode, "id">, described: Pick<NodeTypeDescription, "pin_groups"> | undefined, input: NodeTypeInputDescribed, valuesAt: GraphAddress | null): NodePin {
+function nodePinOfTheInputNotAmongThePorts(node: Pick<CompGraphNode, "id">, described: Pick<NodeTypeDescription, "pin_groups"> | undefined, input: NodeTypeInputDescribed, valuesAt: GraphAddress | null): NodePin {
   return {
     name: input.name,
     member: null,
@@ -71,7 +71,7 @@ function bundleOfThePin(whole: Pick<NodePin, "name" | "pin">, openNames: readonl
  */
 function slotOfThePort(
   described: Pick<NodeTypeDescription, "pin_groups"> | undefined,
-  port: Pick<StreamGraphPort, "name" | "pin_group_slot" | "counts_the_pin_group">,
+  port: Pick<CompGraphPort, "name" | "pin_group_slot" | "counts_the_pin_group">,
   isAnInput: boolean,
   groupsOfTheNode: ReadonlySet<string> = new Set(),
 ): NodePinSlot | null {
@@ -84,25 +84,25 @@ function slotOfThePort(
 }
 
 /** The pin groups `node`'s ports serve an element of. */
-function pinGroupsOfTheNode(node: Pick<StreamGraphNode, "ports">): ReadonlySet<string> {
+function pinGroupsOfTheNode(node: Pick<CompGraphNode, "ports">): ReadonlySet<string> {
   return new Set([...node.ports.inputs, ...node.ports.outputs].flatMap((port) => (port.pin_group_slot === undefined || port.pin_group_slot === null ? [] : [port.pin_group_slot.group])));
 }
 
-/** Where Studio reads the wires into a node's inputs: the stream whose port viewers it reads, and the level of its graph, its own; `null` where it reads none. */
+/** Where Studio reads the wires into a node's inputs: the comp whose port viewers it reads, and the level of its graph, its own; `null` where it reads none. */
 export interface WiresReadAt {
-  readonly stream: string;
+  readonly comp: string;
   readonly graph: GraphAddress;
 }
 
-/** Where Studio reads the wires into the inputs of the stream `stream` at `valuesAt`: on the stream's own level, whose outputs its port viewers read, and nowhere inside a subgraph or while no level is known. */
-export function wiresReadAtTheLevel(stream: string, valuesAt: GraphAddress | null): WiresReadAt | null {
-  return valuesAt === null || valuesAt.level.length > 0 ? null : { stream, graph: valuesAt };
+/** Where Studio reads the wires into the inputs of the comp `comp` at `valuesAt`: on the comp's own level, whose outputs its port viewers read, and nowhere inside a subgraph or while no level is known. */
+export function wiresReadAtTheLevel(compId: string, valuesAt: GraphAddress | null): WiresReadAt | null {
+  return valuesAt === null || valuesAt.level.length > 0 ? null : { comp: compId, graph: valuesAt };
 }
 
 /** What the input `port` of `node` reads through its wire in `graph`, at `wiresAt`; `null` for one that takes no wire, and where no wire is read. */
-function wireIntoTheInput(graph: Pick<StreamGraph, "nodes" | "links">, node: StreamGraphNode, port: StreamGraphPort, takesAWire: boolean, wiresAt: WiresReadAt | null): NodePinWire | null {
+function wireIntoTheInput(graph: Pick<CompGraph, "nodes" | "links">, node: CompGraphNode, port: CompGraphPort, takesAWire: boolean, wiresAt: WiresReadAt | null): NodePinWire | null {
   if (wiresAt === null || !takesAWire) return null;
-  return { into: { graph: wiresAt.graph, node_id: node.id, input: port.name, member: null }, wiring: wiringOfTheInput(wiresAt.stream, graph, node.name, port.name) };
+  return { into: { graph: wiresAt.graph, node_id: node.id, input: port.name, member: null }, wiring: wiringOfTheInput(wiresAt.comp, graph, node.name, port.name) };
 }
 
 /**
@@ -113,8 +113,8 @@ function wireIntoTheInput(graph: Pick<StreamGraph, "nodes" | "links">, node: Str
  * marks on the link that feeds it. An input the graph lists among no port of the node follows those it does.
  */
 export function nodeInputs(
-  graph: Pick<StreamGraph, "nodes" | "links">,
-  node: StreamGraphNode,
+  graph: Pick<CompGraph, "nodes" | "links">,
+  node: CompGraphNode,
   described: NodeTypeDescription | undefined,
   valuesAt: GraphAddress | null,
   wiresAt: WiresReadAt | null,
@@ -159,7 +159,7 @@ export function nodeInputs(
 }
 
 /** The outputs of `node`, each described as `described`, its node type's description, describes its port, and annotated as `graph` serves it, else as that description does, with the stream facts it states, and a row for each member of a bundle it carries, shown where the node keeps it open. */
-export function nodeOutputs(node: StreamGraphNode, described: NodeTypeDescription | undefined): NodePin[] {
+export function nodeOutputs(node: CompGraphNode, described: NodeTypeDescription | undefined): NodePin[] {
   const openOutputs = openBundlesOfTheMetadata(studioFieldsOfTheNode(node).metadata).outputs;
   return node.ports.outputs.map((port): NodePin => {
     const pin = pinOfThePort(port);

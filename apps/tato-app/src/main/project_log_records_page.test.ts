@@ -12,9 +12,9 @@ async function recordedToolResultText(fixtureFileName: string): Promise<string> 
   return toolResultText ?? expect.unreachable(`${fixtureFileName} holds no tool result text`);
 }
 
-test("a_real_first_page_of_one_streams_records_keeps_each_records_shown_fields_its_action_and_its_stream", async () => {
+test("a_real_first_page_of_one_projects_records_keeps_each_records_shown_fields_its_action_and_its_project", async () => {
   const page = projectLogRecordsPageFromTheLogsToolResult(
-    await recordedToolResultText("local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-stream-main-first-4.json"),
+    await recordedToolResultText("local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-comp-main-first-4.json"),
   );
   if (!page.ok) return expect.unreachable(page.failure);
 
@@ -31,16 +31,16 @@ test("a_real_first_page_of_one_streams_records_keeps_each_records_shown_fields_i
     processor_id: null,
     sent_by_its_own_process: false,
     action: "Rnd53mwtsrixjyxk7h3jfq5j5-2",
-    stream: "pattern-main-d76f70",
+    project_id: "pattern-main-d76f70",
     jsonl_line:
-      '{"schema_version":2,"host_ts":1793462184837063934,"runtime_id":"Rnd53mwtsrixjyxk7h3jfq5j5","stream":"pattern-main-d76f70","action":"Rnd53mwtsrixjyxk7h3jfq5j5-2","source":"rust","level":"info","message":"Loading the stream `pattern-main-d76f70` from /tmp/tatolab-proof-projects/pattern","target":"streamlib_engine::core::runtime::loaded_stream","intercepted":false}',
+      '{"schema_version":3,"host_ts":1793462184837063934,"runtime_id":"Rnd53mwtsrixjyxk7h3jfq5j5","project_id":"pattern-main-d76f70","action":"Rnd53mwtsrixjyxk7h3jfq5j5-2","source":"rust","level":"info","message":"Loading the stream `pattern-main-d76f70` from /tmp/tatolab-proof-projects/pattern","target":"streamlib_engine::core::runtime::loaded_stream","intercepted":false}',
   });
   expect(page.value.records[1]?.attrs).toEqual({ processor_class_import_path: "nodes.halftone_lens_effect:HalftoneLensEffect" });
 });
 
 test("a_real_page_of_python_records_reads_numbers_as_text_and_marks_them_sent_by_their_own_process", async () => {
   const page = projectLogRecordsPageFromTheLogsToolResult(
-    await recordedToolResultText("local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-stream-main-3-python-records.json"),
+    await recordedToolResultText("local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-comp-main-3-python-records.json"),
   );
   if (!page.ok) return expect.unreachable(page.failure);
 
@@ -51,19 +51,19 @@ test("a_real_page_of_python_records_reads_numbers_as_text_and_marks_them_sent_by
     attrs: { entrypoint: "nodes.halftone_lens_effect:HalftoneLensEffect", pid: "1939" },
     processor_id: "Pxskdyyryfy3k0ckaha40tm9t",
     sent_by_its_own_process: true,
-    stream: "pattern-main-d76f70",
+    project_id: "pattern-main-d76f70",
   });
   expect(page.value.records[2]).toMatchObject({ source: "rust", processor_id: null, sent_by_its_own_process: false });
 });
 
-test("a_real_failed_streams_records_hold_its_traceback_under_the_action_that_failed_it", async () => {
+test("a_real_failed_projects_records_hold_its_traceback_under_the_action_that_failed_it", async () => {
   const page = projectLogRecordsPageFromTheLogsToolResult(
-    await recordedToolResultText("local-api-logs-tool-result-of-the-project-doorways-narrowed-to-its-failed-stream-back-door.json"),
+    await recordedToolResultText("local-api-logs-tool-result-of-the-project-doorways-narrowed-to-its-failed-comp-back-door.json"),
   );
   if (!page.ok) return expect.unreachable(page.failure);
 
   expect(page.value.records).toHaveLength(1);
-  expect(page.value.records[0]).toMatchObject({ level: "error", stream: "doorways-back_door-8630d0", action: "Rnd53mwtsrixjyxk7h3jfq5j5-7" });
+  expect(page.value.records[0]).toMatchObject({ level: "error", project_id: "doorways-back_door-8630d0", action: "Rnd53mwtsrixjyxk7h3jfq5j5-7" });
   expect(page.value.records[0]?.message).toContain("RuntimeError: the back door's camera is not plugged in");
 });
 
@@ -86,7 +86,7 @@ test("a_record_missing_its_optional_fields_or_carrying_unknown_ones_still_reads"
     processor_id: null,
     sent_by_its_own_process: false,
     action: null,
-    stream: null,
+    project_id: null,
     jsonl_line: jsonlLine,
   });
   expect(projectLogRecordsPageFromTheLogsToolResult(JSON.stringify(toolResult))).toEqual({

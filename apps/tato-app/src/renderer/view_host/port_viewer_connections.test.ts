@@ -3,7 +3,7 @@ import type { PortViewerEvent, PortViewerImageFrameFacts } from "../../shared/ta
 import { PortViewerConnections } from "./port_viewer_connections";
 import type { PortViewerConnectionEvent } from "./studio_view_contract";
 
-const CAMERA_VIDEO = { stream: "studio", node_id: "camera-id", port: "video" };
+const CAMERA_VIDEO = { comp: "studio", node_id: "camera-id", port: "video" };
 
 function fakePortViewerBackend() {
   const eventListeners: ((event: PortViewerEvent) => void)[] = [];
@@ -82,13 +82,13 @@ test("an end ends the connection once, and closing a connection closes its port 
 
 test("a refused open ends the connection in the runtime's words", async () => {
   const fake = fakePortViewerBackend();
-  fake.refuseToOpen("no node named `mic` in stream `studio`");
+  fake.refuseToOpen("no node named `mic` in project `studio`");
   const connections = new PortViewerConnections(fake.backend);
   const eventsHeard: PortViewerConnectionEvent[] = [];
   connections.watchPortViewer({ ...CAMERA_VIDEO, node_id: "mic-id" }, (event) => eventsHeard.push(event));
   await settled();
 
-  expect(eventsHeard).toEqual([{ kind: "ended", because: "no node named `mic` in stream `studio`", recovery: "open_the_port_again" }]);
+  expect(eventsHeard).toEqual([{ kind: "ended", because: "no node named `mic` in project `studio`", recovery: "open_the_port_again" }]);
 });
 
 test("a message reaches the view read by its kind with the pin type its port carries, and with none for a port with none", async () => {

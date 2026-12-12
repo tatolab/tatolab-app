@@ -24,7 +24,7 @@ import {
 /** An icon by the name a view or a row asks for it with, a string so it crosses a view's host connection as JSON. */
 export type StudioIconName =
   | "outliner"
-  | "stream_graph"
+  | "comp_graph"
   | "properties"
   | "viewer"
   | "preview"
@@ -36,7 +36,7 @@ export type StudioIconName =
   | "imports"
   | "file"
   | "folder"
-  | "stream"
+  | "comp"
   | "graph_group"
   | "graph_node"
   | "node_category"
@@ -50,7 +50,7 @@ export type StudioIconName =
 
 const STUDIO_ICONS: Record<StudioIconName, LucideIcon> = {
   outliner: ListTree,
-  stream_graph: Workflow,
+  comp_graph: Workflow,
   properties: SlidersHorizontal,
   viewer: MonitorPlay,
   preview: Projector,
@@ -62,7 +62,7 @@ const STUDIO_ICONS: Record<StudioIconName, LucideIcon> = {
   imports: FolderInput,
   file: FileText,
   folder: Folder,
-  stream: Workflow,
+  comp: Workflow,
   graph_group: SquareDashed,
   graph_node: Box,
   node_category: Folder,

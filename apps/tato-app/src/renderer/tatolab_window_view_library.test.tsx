@@ -68,9 +68,9 @@ describe("the studio", () => {
     expect(libraryRow(movedRowId).getAttribute("aria-selected")).toBe("true");
 
     // The Add node search reads the same node types, so it files Dimmer under Show › Levels too.
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the graph's ribbon")));
-    const nodeSearch = await waitFor(() => within(streamGraph.body).getByRole("dialog", { name: "Add a node" }));
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the graph's ribbon")));
+    const nodeSearch = await waitFor(() => within(compGraph.body).getByRole("dialog", { name: "Add a node" }));
     fireEvent.click(await waitFor(() => nodeSearch.querySelector<HTMLElement>('[data-search-popover-entry="category:Show"]') ?? expect.unreachable("no Show in Add node")));
     fireEvent.click(await waitFor(() => nodeSearch.querySelector<HTMLElement>('[data-search-popover-entry="category:Show/Levels"]') ?? expect.unreachable("no Show › Levels in Add node")));
     await waitFor(() => expect(nodeSearch.querySelector(`[data-search-popover-item="${dimmer}"]`)).not.toBeNull());
@@ -252,7 +252,7 @@ describe("the studio", () => {
     fireEvent.click(library.querySelector<HTMLElement>("[data-library-import-asset]") ?? expect.unreachable("no Import asset button"));
 
     const refusal = await waitFor(() => library.querySelector<HTMLElement>("[data-library-import-refused]") ?? expect.unreachable("no refusal"));
-    expect(refusal.textContent).toBe("Didn't import main.graph.json: import_asset failed: `data/main.graph.json` is not an asset path: it names a stream's graph document, which only the stream verbs write");
+    expect(refusal.textContent).toBe("Didn't import main.comp.json: import_asset failed: `data/main.comp.json` is not an asset path: it names a comp's document, which only the comp verbs write");
     expect(library.querySelector<HTMLInputElement>("[data-library-asset-search]")?.value).toBe("");
     const imported = await waitFor(() => library.querySelector<HTMLElement>('[data-library-asset="media/night-sky.jpg"]') ?? expect.unreachable("the imported file is not shown"));
     await waitFor(() => expect(imported.getAttribute("aria-pressed")).toBe("true"));
@@ -271,7 +271,7 @@ describe("the studio", () => {
     expect(document.getElementById(stageRigRow.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Stage rig doesn't open: `contract`: this runtime reads view contract 1.0.");
   });
 
-  it("offers Transactions only in Developer mode, listing the open project's transactions with their author, stream and operations, and each one's detail", async () => {
+  it("offers Transactions only in Developer mode, listing the open project's transactions with their author, comp and operations, and each one's detail", async () => {
     await mountedWindowOverTheMock("state=running");
     const viewerArea = await waitFor(() => document.querySelector<HTMLElement>('[data-studio-area="viewer"]') ?? expect.unreachable("no viewer area"));
     pressAsAPointerDoes(viewerArea.querySelector<HTMLElement>("[data-area-view-type-menu]") ?? expect.unreachable("no view-type menu"));

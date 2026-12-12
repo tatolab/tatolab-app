@@ -22,7 +22,7 @@ import { startTheCarriedRuntimeAsAChildProcess } from "../platform/carried_runti
 import { TATOLAB_WINDOW_PAGE_URL } from "../tatolab_window_page_source.js";
 import { electronApplicationMenu } from "./electron_application_menu.js";
 import { openAFolderInTheFileManagerThroughElectron } from "./electron_folder_in_the_file_manager.js";
-import { askThePersonForAStreamProjectFolderThroughElectron } from "./electron_stream_project_folder_dialog.js";
+import { askThePersonForACompProjectFolderThroughElectron } from "./electron_project_folder_to_add_dialog.js";
 import {
   askThePersonForAProjectArchiveThroughElectron,
   askThePersonForAProjectCoverImageThroughElectron,
@@ -151,7 +151,7 @@ const tatolabElectronAppShell: TatolabElectronAppShell = {
   buildTheTatolabPlatformForThisBuild: (platformItems) => platformItems.tatolabPlatformForThisBuild(tatolabAppLog, tatolabPlatformHostServices),
   answerTheWindowsCommands: (tatolabWindowCommandHandlers) => answerTheWindowsCommandsOverIpc(windowPageUrl, tatolabWindowCommandHandlers, tatolabAppLog),
   openAFolderInTheFileManager: openAFolderInTheFileManagerThroughElectron,
-  askThePersonForAStreamProjectFolder: askThePersonForAStreamProjectFolderThroughElectron,
+  askThePersonForACompProjectFolder: askThePersonForACompProjectFolderThroughElectron,
   askThePersonForAProjectFolder: askThePersonForAProjectFolderThroughElectron,
   askThePersonForAProjectArchive: askThePersonForAProjectArchiveThroughElectron,
   askThePersonForAProjectCoverImage: askThePersonForAProjectCoverImageThroughElectron,

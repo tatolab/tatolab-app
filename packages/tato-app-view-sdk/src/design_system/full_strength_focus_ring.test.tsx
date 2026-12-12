@@ -23,7 +23,7 @@ describe("every design-system control", () => {
     const { container } = render(
       <>
         <ActionButton icon={Plus} onPressed={() => {}}>
-          Add stream
+          Add comp
         </ActionButton>
         <ActionButton appearance="destructive" onPressed={() => {}}>
           Remove
@@ -49,7 +49,7 @@ describe("every design-system control", () => {
           name="pattern"
           description="A test pattern through a halftone effect."
           hasADescription
-          folderWords="~/streams/pattern"
+          folderWords="~/projects/pattern"
           when="Edited 2 hours ago"
           coverNumber={1}
           coverInitial="P"
@@ -64,7 +64,7 @@ describe("every design-system control", () => {
           name="pattern"
           description="No description yet"
           hasADescription={false}
-          folderWords="~/streams/pattern"
+          folderWords="~/projects/pattern"
           when="2 hours ago"
           coverNumber={1}
           coverInitial="P"

@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { DependencySourceKind, PortViewerImageFrameFacts, StreamProjectFolderChosenFor, SystemMenuBarMenu } from "../shared/tatolab_backend_contract.js";
+import type { DependencySourceKind, PortViewerImageFrameFacts, CompProjectFolderChosenFor, SystemMenuBarMenu } from "../shared/tatolab_backend_contract.js";
 import type { ProjectFolderDialogPurpose } from "./open_project.js";
 import type { AnswerAProjectViewFileRequest } from "./extension_files_served_with_types_removed.js";
 import type { ProjectAssetFileFilter } from "./project_asset_file_filters.js";
@@ -58,7 +58,7 @@ export type FakeShellRecord = (
   | { asked: "set_application_menu"; applicationMenu: ApplicationMenu; menusOfTheFocusedWindow: readonly SystemMenuBarMenu[] | null }
   | { asked: "open_folder_in_the_file_manager"; folder: string }
   | { asked: "open_web_page_in_the_browser"; webPageUrl: string }
-  | { asked: "ask_for_a_stream_project_folder"; chosenFor: StreamProjectFolderChosenFor; defaultFolder: string }
+  | { asked: "ask_for_a_comp_project_folder"; chosenFor: CompProjectFolderChosenFor; defaultFolder: string }
   | { asked: "ask_for_a_project_folder"; chosenFor: ProjectFolderDialogPurpose; defaultFolder: string }
   | { asked: "ask_for_a_dependency_source"; sourceKind: DependencySourceKind; defaultFolder: string }
   | { asked: "ask_for_files_to_import_as_assets"; defaultFolder: string; fileFilters: readonly ProjectAssetFileFilter[] }
@@ -94,7 +94,7 @@ export class FakeTatolabElectronAppShell {
   appUpdatePackaging: TatolabAppUpdatePackaging = { kind: "not_offered", reason: "this fake platform updates nothing" };
   appUpdateFeedForThisBuild: TatolabAppUpdateFeedForThisBuild = { kind: "not_offered", reason: "this fake platform updates nothing" };
   /** The folder the fake dialog answers with; `null` reads as the person canceling it. */
-  streamProjectFolderTheDialogAnswers: string | null = null;
+  projectFolderTheAddingDialogAnswers: string | null = null;
   /** The package catalog the fake network serves; `null` refuses every fetch. */
   packageCatalogTextServed: string | null = null;
   /** The socket the app reads the runtime's local API at; `null` for one no runtime answers. */
@@ -173,9 +173,9 @@ export class FakeTatolabElectronAppShell {
       this.records.push({ asked: "open_folder_in_the_file_manager", folder });
       return succeeded(undefined);
     },
-    askThePersonForAStreamProjectFolder: async (chosenFor, defaultFolder) => {
-      this.records.push({ asked: "ask_for_a_stream_project_folder", chosenFor, defaultFolder });
-      return succeeded(this.streamProjectFolderTheDialogAnswers);
+    askThePersonForACompProjectFolder: async (chosenFor, defaultFolder) => {
+      this.records.push({ asked: "ask_for_a_comp_project_folder", chosenFor, defaultFolder });
+      return succeeded(this.projectFolderTheAddingDialogAnswers);
     },
     askThePersonForAProjectFolder: async (chosenFor, defaultFolder) => {
       this.records.push({ asked: "ask_for_a_project_folder", chosenFor, defaultFolder });

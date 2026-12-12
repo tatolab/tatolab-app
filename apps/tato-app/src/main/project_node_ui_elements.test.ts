@@ -11,7 +11,7 @@ import { cleanUpTheFakesTheLastTestMade, cleanUps } from "./tatolab_commands_tes
 
 afterEach(cleanUpTheFakesTheLastTestMade);
 
-const NIGHT_SHOW = "/home/sam/streams/night-show";
+const NIGHT_SHOW = "/home/sam/projects/night-show";
 const NIGHT_SHOW_MODULE = { project: "7d1c2b9e-4f3a-4e8b-9c61-2a5d8e0f3b47", project_name: "night-show", import_folder: null };
 const LOBBY_WALL_MODULE = { project: "3e0b6a52-91c4-4f7d-8a2e-5c9d1b7f0e63", project_name: "lobby-wall", import_folder: "lobby-wall" };
 const KNOB_SCRIPT = "export default class Knob extends HTMLElement {}\n";

@@ -24,36 +24,36 @@ function runOnTheLiveRuntimeControl<Value, Failure>(localApiSocketPath: string, 
 
 test("a_connection_carries_a_call_and_hands_on_each_push_after_it_until_its_scope_closes_it", async () => {
   const runtime = await fakeRuntime((call) => [
-    resultLine(call["id"], { streams: ["pattern-main-bcd55b"] }),
-    JSON.stringify({ jsonrpc: "2.0", method: "stream_graph_changed", params: { stream: "pattern-main-bcd55b", change: "missed" } }),
+    resultLine(call["id"], { projects: ["pattern-main-bcd55b"] }),
+    JSON.stringify({ jsonrpc: "2.0", method: "graph_changed", params: { project_id: "pattern-main-bcd55b", change: "missed" } }),
   ]);
 
   const pushed = await runOnTheLiveRuntimeControl(
     runtime.localApiSocketPath,
     Effect.gen(function* () {
       const connection = yield* (yield* RuntimeControl).connect;
-      const firstPush = yield* connection.notifications("stream_graph_changed").pipe(Stream.take(1), Stream.runCollect, Effect.forkScoped);
+      const firstPush = yield* connection.notifications("graph_changed").pipe(Stream.take(1), Stream.runCollect, Effect.forkScoped);
       yield* Effect.yieldNow;
-      const subscribed = yield* connection.call("subscribe_stream_graph_changes", { streams: ["pattern-main-bcd55b"] });
+      const subscribed = yield* connection.call("subscribe_graph_changes", { projects: ["pattern-main-bcd55b"] });
       return { subscribed, firstPush: yield* Fiber.join(firstPush) };
     }),
   );
 
-  expect(pushed._tag === "Success" ? pushed.value : pushed.cause).toEqual({ subscribed: { streams: ["pattern-main-bcd55b"] }, firstPush: [{ stream: "pattern-main-bcd55b", change: "missed" }] });
+  expect(pushed._tag === "Success" ? pushed.value : pushed.cause).toEqual({ subscribed: { projects: ["pattern-main-bcd55b"] }, firstPush: [{ project_id: "pattern-main-bcd55b", change: "missed" }] });
   expect(runtime.upgradeRequestsRead).toHaveLength(1);
-  expect(runtime.callsRead.map((call) => call["method"])).toEqual(["subscribe_stream_graph_changes"]);
+  expect(runtime.callsRead.map((call) => call["method"])).toEqual(["subscribe_graph_changes"]);
 });
 
 test("a_call_the_operation_refuses_fails_as_the_runtimes_refusal_by_the_operation", async () => {
-  const runtime = await fakeRuntime((call) => [JSON.stringify({ jsonrpc: "2.0", id: call["id"], error: { code: 2, message: "no stream with the id `gone` is loaded in this runtime" } })]);
+  const runtime = await fakeRuntime((call) => [JSON.stringify({ jsonrpc: "2.0", id: call["id"], error: { code: 2, message: "no comp with the id `gone` is loaded in this runtime" } })]);
 
   const refused = await runOnTheLiveRuntimeControl(
     runtime.localApiSocketPath,
-    RuntimeControl.use((runtimeControl) => runtimeControl.connect.pipe(Effect.flatMap((connection) => connection.call("subscribe_stream_graph_changes", { streams: ["gone"] })))),
+    RuntimeControl.use((runtimeControl) => runtimeControl.connect.pipe(Effect.flatMap((connection) => connection.call("subscribe_graph_changes", { projects: ["gone"] })))),
   );
 
   expect(refused._tag === "Failure" ? refused.cause.reasons.map((reason) => (reason._tag === "Fail" ? reason.error : reason)) : refused.value).toMatchObject([
-    { _tag: "RuntimeRefused", byTheOperation: true, words: "no stream with the id `gone` is loaded in this runtime" },
+    { _tag: "RuntimeRefused", byTheOperation: true, words: "no comp with the id `gone` is loaded in this runtime" },
   ]);
 });
 

@@ -1,6 +1,6 @@
 // Linux: the app runs the runtime unit its package carries in its resources as its own child,
 // links the CLI beside it at `~/.local/bin/tatolab` (an AppImage's through a copy outside its
-// mount), and `x-terminal-emulator` opens a stream's project.
+// mount), and `x-terminal-emulator` opens a project.
 
 import os from "node:os";
 import type { TatolabAppLog } from "../../tatolab_app_log.js";

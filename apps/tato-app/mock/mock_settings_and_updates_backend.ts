@@ -5,7 +5,7 @@ import { sleep, type MockTatolabSimulation } from "./mock_tatolab_simulation";
 const MOCK_UPDATE_CHECK_MILLISECONDS = 900;
 
 /** The mock backend's settings and updates methods over `simulation`. */
-export function mockSettingsAndUpdatesBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "checkForTatolabAppUpdates" | "takeTheNewerTatolabAppVersion" | "answerTheAppUpdateAnnouncement" | "setStreamFailureNotifications" | "setDeveloperMode" | "dismissTheStudioWarningDialog" | "openWhereTatoStudioCameraIsAllowed" | "setOpenTatolabAtLogin" | "setTatolabAppUpdateChannel"> {
+export function mockSettingsAndUpdatesBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "checkForTatolabAppUpdates" | "takeTheNewerTatolabAppVersion" | "answerTheAppUpdateAnnouncement" | "setProjectFailureNotifications" | "setDeveloperMode" | "dismissTheStudioWarningDialog" | "openWhereTatoStudioCameraIsAllowed" | "setOpenTatolabAtLogin" | "setTatolabAppUpdateChannel"> {
   const { publishStatus, downloadTheNewerVersion, finishTheUpdateCheck } = simulation;
   const checkUnlessAnUpdateIsUnderWay = () => {
     const updateUnderWay = simulation.mockStatus.app_update.kind;
@@ -35,9 +35,9 @@ export function mockSettingsAndUpdatesBackendOf(simulation: MockTatolabSimulatio
       const appUpdate = simulation.mockStatus.app_update;
       if (answer === "take_its_action" && answered.kind === "update_ready" && appUpdate.kind === "ready_to_restart") publishStatus({ app_update: { kind: "installing", version: appUpdate.version } });
     },
-    setStreamFailureNotifications: async (enabled) => {
+    setProjectFailureNotifications: async (enabled) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
-      publishStatus({ stream_failure_notifications: { ...simulation.mockStatus.stream_failure_notifications, enabled } });
+      publishStatus({ project_failure_notifications: { ...simulation.mockStatus.project_failure_notifications, enabled } });
     },
     setDeveloperMode: async (enabled) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);

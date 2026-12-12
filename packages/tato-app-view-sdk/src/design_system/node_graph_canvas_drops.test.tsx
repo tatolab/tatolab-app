@@ -58,7 +58,7 @@ function editingRecorded() {
 }
 
 function drawnCanvas(editing: NodeGraphCanvasEditing | null) {
-  return render(<NodeGraphCanvas label="Stream graph" nodes={[PATTERN]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={editing} />);
+  return render(<NodeGraphCanvas label="Comp graph" nodes={[PATTERN]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={editing} />);
 }
 
 /** A drag's data as the browser holds it, nothing on it yet. */
@@ -79,15 +79,15 @@ describe("a node type dragged onto the canvas", () => {
     const { container } = drawnCanvas(recorded.editing);
     const canvas = await vi.waitFor(() => container.querySelector<HTMLElement>("[data-node-graph-editable]") ?? expect.unreachable("no editable canvas"));
     const carryingANodeType = dragHolding();
-    putTheNodeTypeOnTheDrag(carryingANodeType, "tatolab.stream:SetVariable");
+    putTheNodeTypeOnTheDrag(carryingANodeType, "tatolab.sdk:SetVariable");
     expect(dragFired(canvas, "dragOver", carryingANodeType)).toBe(false);
     expect(carryingANodeType.dropEffect).toBe("copy");
     dragFired(canvas, "drop", carryingANodeType, { clientX: 120, clientY: 80 });
     expect(recorded.editing.onNodeTypeDropped).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(recorded.editing.onNodeTypeDropped).mock.calls[0]?.[0]).toBe("tatolab.stream:SetVariable");
+    expect(vi.mocked(recorded.editing.onNodeTypeDropped).mock.calls[0]?.[0]).toBe("tatolab.sdk:SetVariable");
 
     const carryingWords = dragHolding();
-    carryingWords.setData("text/plain", "tatolab.stream:SetVariable");
+    carryingWords.setData("text/plain", "tatolab.sdk:SetVariable");
     expect(dragFired(canvas, "dragOver", carryingWords)).toBe(true);
     dragFired(canvas, "drop", carryingWords);
     expect(recorded.editing.onNodeTypeDropped).toHaveBeenCalledTimes(1);
@@ -97,7 +97,7 @@ describe("a node type dragged onto the canvas", () => {
     const { container } = drawnCanvas(null);
     const canvas = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"]')?.closest<HTMLElement>(".relative") ?? expect.unreachable("no canvas"));
     const carryingANodeType = dragHolding();
-    putTheNodeTypeOnTheDrag(carryingANodeType, "tatolab.stream:SetVariable");
+    putTheNodeTypeOnTheDrag(carryingANodeType, "tatolab.sdk:SetVariable");
     expect(dragFired(canvas, "dragOver", carryingANodeType)).toBe(true);
   });
 });
@@ -108,7 +108,7 @@ describe("a scene object dragged onto the canvas", () => {
     const { container } = drawnCanvas(recorded.editing);
     const canvas = await vi.waitFor(() => container.querySelector<HTMLElement>("[data-node-graph-editable]") ?? expect.unreachable("no editable canvas"));
     const carryingFrames = dragHolding();
-    const frames = { stream: "glasses-main", node: "glasses", path: "/World/Face/Frames", name: "Frames" };
+    const frames = { comp: "glasses-main", node: "glasses", path: "/World/Face/Frames", name: "Frames" };
     putTheSceneObjectOnTheDrag(carryingFrames, frames);
     expect(dragFired(canvas, "dragOver", carryingFrames)).toBe(false);
     expect(carryingFrames.dropEffect).toBe("link");
@@ -125,7 +125,7 @@ describe("a scene object dragged onto the canvas", () => {
     const { container } = drawnCanvas(recorded.editing);
     const canvas = await vi.waitFor(() => container.querySelector<HTMLElement>("[data-node-graph-editable]") ?? expect.unreachable("no editable canvas"));
     const carrying = dragHolding();
-    putTheSceneObjectOnTheDrag(carrying, { stream: "s", node: "n", path: "/World/Café Ünïcode", name: "Café Ünïcode" });
+    putTheSceneObjectOnTheDrag(carrying, { comp: "s", node: "n", path: "/World/Café Ünïcode", name: "Café Ünïcode" });
     dragFired(canvas, "dragOver", carrying);
     expect(container.querySelector("[data-node-graph-drop-hint]")?.textContent).toBe("Drop to make a Model node for Café Ünïcode");
     fireEvent.dragLeave(canvas, { relatedTarget: null });
@@ -138,7 +138,7 @@ describe("a scene object dragged onto the canvas", () => {
     const { container } = drawnCanvas(editing);
     const canvas = await vi.waitFor(() => container.querySelector<HTMLElement>("[data-node-graph-editable]") ?? expect.unreachable("no editable canvas"));
     const carrying = dragHolding();
-    const elsewhere = { stream: "other-stream", node: "n", path: "/World/Lamp", name: "Lamp" };
+    const elsewhere = { comp: "other-comp", node: "n", path: "/World/Lamp", name: "Lamp" };
     putTheSceneObjectOnTheDrag(carrying, elsewhere);
     expect(dragFired(canvas, "dragOver", carrying)).toBe(true);
     expect(editing.doesItTakeTheSceneObject).toHaveBeenCalledWith(elsewhere);

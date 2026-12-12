@@ -17,7 +17,7 @@ import {
 } from "@tatolab/tato-app-view-sdk";
 import { setNodeInputValueAction } from "@tatolab/tato-app-view-sdk/pin_model/input_value_actions";
 import { jsonValueSchema, messageFromTheViewSchema, readViewSettings, viewSettingsForAnArea } from "@tatolab/tato-app-view-sdk/studio_host";
-import { jsonObjectMembersOf, type StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { jsonObjectMembersOf, type CompGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Result, Schema } from "effect";
 import type {
   JsonValue,
@@ -143,7 +143,7 @@ export class TatolabViewBridge {
     }
   }
 
-  /** Set what the view sends on its outputs at `viewNode` from now on, as the window's project or the stream's asset becomes known or changes. */
+  /** Set what the view sends on its outputs at `viewNode` from now on, as the window's project or the project's asset becomes known or changes. */
   readdress(viewNode: StudioViewNodeAddress | null): void {
     this.viewNode = viewNode;
   }
@@ -165,7 +165,7 @@ export class TatolabViewBridge {
   }
 
   /** Notes each input value `operations`, applied live in `projectFolder`, set, so closing the view lets it go; once it is closed, lets it go at once. */
-  private noteTheLiveInputValuesEndingWithTheView(projectFolder: string, operations: readonly StreamGraphAction[]): void {
+  private noteTheLiveInputValuesEndingWithTheView(projectFolder: string, operations: readonly CompGraphAction[]): void {
     const liveInputValues = this.hostServices.liveInputValuesEndingWithViews;
     liveInputValues.hold(this, projectFolder, operations);
     if (this.isClosed) liveInputValues.letGo(this);
@@ -182,7 +182,7 @@ export class TatolabViewBridge {
     if (!FAMILIES_A_PANEL_WRITES.includes(output.family)) {
       return { kind: "refused", because: `${title} writes no value on its ${familyWords} output ${output.name}; a panel writes Array, Channels and Records outputs.` };
     }
-    if (this.viewNode === null) return { kind: "refused", because: `${title} shows in an area and has no node, so what it sends on ${output.name} reaches no stream.` };
+    if (this.viewNode === null) return { kind: "refused", because: `${title} shows in an area and has no node, so what it sends on ${output.name} reaches no project.` };
     if (isAPictureToClose(sentPayload)) return { kind: "refused", because: `${title} writes JSON on its ${familyWords} output ${output.name}, not a picture.` };
     const value = decodeJsonValue(sentPayload);
     if (Result.isFailure(value)) return { kind: "refused", because: `${output.name} takes JSON, and what the view sent is not.` };
@@ -192,12 +192,12 @@ export class TatolabViewBridge {
   }
 
   /**
-   * Sets each of `settings` that changed on the view's node, as one edit of its stream's history, which Undo takes back: changed from what
+   * Sets each of `settings` that changed on the view's node, as one edit of its project's history, which Undo takes back: changed from what
    * the node holds for each setting, its default where it holds none, or from what the view set ahead of the node's next reading.
    */
   private async setTheSettingsOnTheViewNode(settings: ViewSettings): Promise<ViewAskAnswer> {
     const viewNode = this.viewNode;
-    if (viewNode === null) return { kind: "refused", because: `${this.manifest.title} shows its node's settings, and has no node, so its settings reach no stream.` };
+    if (viewNode === null) return { kind: "refused", because: `${this.manifest.title} shows its node's settings, and has no node, so its settings reach no project.` };
     if (viewNode.kind === "not_addressed") return { kind: "refused", because: viewNode.because };
     const settingsSet = settingsSetOnTheViewNode(viewNode, this.settingsTheViewNodeHoldsOrWasSet(), settings ?? {});
     if (settingsSet.length === 0) return { kind: "done" };
@@ -214,7 +214,7 @@ export class TatolabViewBridge {
   }
 
   /** `actions` applied in the project at `projectFolder`, in `mode`, as the view's ask answers it: done, or refused in the runtime's words. */
-  private async applyOnTheViewNode(projectFolder: string, actions: StreamGraphAction[], mode: "commit" | "live"): Promise<ViewAskAnswer> {
+  private async applyOnTheViewNode(projectFolder: string, actions: CompGraphAction[], mode: "commit" | "live"): Promise<ViewAskAnswer> {
     const applying = await this.hostServices.transactInTheProject(projectFolder, actions, mode, null);
     switch (applying.kind) {
       case "applied":
@@ -245,20 +245,20 @@ export class TatolabViewBridge {
       case "open_project":
         keep(this.hostServices.watchOpenProject((reading) => sendReading({ subject: "open_project", reading })));
         return;
-      case "listed_streams":
-        keep(this.hostServices.watchListedStreams((reading) => sendReading({ subject: "listed_streams", reading })));
+      case "listed_comps":
+        keep(this.hostServices.watchListedComps((reading) => sendReading({ subject: "listed_comps", reading })));
         return;
-      case "active_stream_tab":
-        keep(this.hostServices.watchActiveStreamTab((reading) => sendReading({ subject: "active_stream_tab", reading })));
+      case "active_comp_tab":
+        keep(this.hostServices.watchActiveCompTab((reading) => sendReading({ subject: "active_comp_tab", reading })));
         return;
       case "selection":
         keep(this.hostServices.watchSelection((reading) => sendReading({ subject: "selection", reading })));
         return;
-      case "stream_graph":
-        keep(this.hostServices.watchStreamGraph(subject.stream, (reading) => sendReading({ subject: "stream_graph", reading })));
+      case "comp_graph":
+        keep(this.hostServices.watchCompGraph(subject.comp, (reading) => sendReading({ subject: "comp_graph", reading })));
         return;
       case "input_values":
-        keep(this.hostServices.watchStreamInputValues(subject.stream, (reading) => sendReading({ subject: "input_values", reading })));
+        keep(this.hostServices.watchCompInputValues(subject.comp, (reading) => sendReading({ subject: "input_values", reading })));
         return;
       case "project_log":
         keep(this.hostServices.watchProjectLog(subject.project_folder, (reading) => sendReading({ subject: "project_log", reading })));
@@ -384,8 +384,8 @@ export class TatolabViewBridge {
       case "select":
         this.hostServices.select(ask.selection);
         return { kind: "done" };
-      case "open_stream_tab":
-        this.hostServices.openStreamTab(ask.stream_tab);
+      case "open_comp_tab":
+        this.hostServices.openCompTab(ask.comp_tab);
         return { kind: "done" };
       case "open_view": {
         const opening = this.hostServices.openView(ask.view_type_id, ask.on);
@@ -439,8 +439,8 @@ export class TatolabViewBridge {
         const previewReading = await this.hostServices.readAssetPreviewInTheProject(ask.project_folder, ask.asset);
         return previewReading.kind === "read" ? { kind: "asset_preview_read", picture: previewReading.picture } : { kind: "refused", because: previewReading.because };
       }
-      case "recover_the_projects_streams": {
-        const recovering = await this.hostServices.recoverTheProjectsStreams(ask.project_folder);
+      case "recover_the_projects_comps": {
+        const recovering = await this.hostServices.recoverTheProjectsComps(ask.project_folder);
         return recovering.kind === "asked" ? { kind: "done" } : { kind: "refused", because: recovering.because };
       }
       case "list_audio_capture_devices": {

@@ -69,7 +69,7 @@ describe("the update dialog", () => {
     });
 
     const updateDialog = await screen.findByRole("dialog", { name: "Tato Studio 0.46.0 is ready to install" });
-    expect(within(updateDialog).getByText("Installing it restarts Tato Studio, which stops every stream it runs until you run it again.")).toBeTruthy();
+    expect(within(updateDialog).getByText("Installing it restarts Tato Studio, which stops every project it runs until you run it again.")).toBeTruthy();
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Cancel"));
     fireEvent.click(within(updateDialog).getByRole("button", { name: "Install Update" }));
 

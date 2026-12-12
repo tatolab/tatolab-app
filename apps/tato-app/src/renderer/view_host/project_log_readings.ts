@@ -91,7 +91,7 @@ class OneProjectsLog {
     let anyRecordArrived = false;
     try {
       for (let pagesRead = 0; pagesRead < PROJECT_LOG_PAGES_PER_READ; pagesRead += 1) {
-        const page: ProjectLogRecordsPage = await this.backend.readProjectLogRecords(this.projectFolder, { stream: null, action: null }, this.cursor, until);
+        const page: ProjectLogRecordsPage = await this.backend.readProjectLogRecords(this.projectFolder, { project_id: null, action: null }, this.cursor, until);
         this.cursor = page.next_after;
         this.holdTheRecordsRead(page.records, page.records_no_longer_held);
         if (page.records.length > 0) anyRecordArrived = true;

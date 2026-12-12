@@ -7,7 +7,7 @@ import {
   projectNameToSave,
   presentProjectDeletionQuestion,
   presentRecentProjectChangePendingWords,
-  presentProjectStreamActionFailureTitle,
+  presentProjectActionFailureTitle,
   presentRecentProjectChangeRefusalTitle,
   projectRenameRefusal,
   presentProjectsHomeChoices,
@@ -43,8 +43,8 @@ function aRecentProject(folder: string, projectName: string | null, openedHoursA
 }
 
 const RECENT_PROJECTS: RecentProject[] = [
-  aRecentProject("/Users/ada/streams/pattern", "pattern", 2, 50, "A test pattern through a halftone effect into a brightness meter."),
-  aRecentProject("/home/ada/streams/lobby", "lobby-recorder", 30, 1, "  "),
+  aRecentProject("/Users/ada/projects/pattern", "pattern", 2, 50, "A test pattern through a halftone effect into a brightness meter."),
+  aRecentProject("/home/ada/projects/lobby", "lobby-recorder", 30, 1, "  "),
   aRecentProject("/Users/ada/Desktop/old-sketch/", null, 40 * 24),
 ];
 
@@ -74,9 +74,9 @@ describe("the Projects window's cards", () => {
     const madeWithAnOlderVersion = { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: [] };
     const cards = presentRecentProjectCards(
       [
-        { ...aRecentProject("/Users/ada/streams/camera", "camera", 1), update_on_open: madeWithAnOlderVersion },
-        aRecentProject("/Users/ada/streams/pattern", "pattern", 2),
-        { ...aRecentProject("/Users/ada/streams/lobby", null, 3), is_not_read_yet: true },
+        { ...aRecentProject("/Users/ada/projects/camera", "camera", 1), update_on_open: madeWithAnOlderVersion },
+        aRecentProject("/Users/ada/projects/pattern", "pattern", 2),
+        { ...aRecentProject("/Users/ada/projects/lobby", null, 3), is_not_read_yet: true },
       ],
       NOW_MS,
       "",
@@ -93,13 +93,13 @@ describe("the Projects window's cards", () => {
 
   it("say another version, not an older one, of a project a later version than the one answering last updated", () => {
     const madeWithALaterVersion = { last_updated_with_runtime_version: "0.68.100", runtime_version: "0.68.82", unrecorded_import_folders: [] };
-    const [card] = presentRecentProjectCards([{ ...aRecentProject("/Users/ada/streams/camera", "camera", 1), update_on_open: madeWithALaterVersion }], NOW_MS, "");
+    const [card] = presentRecentProjectCards([{ ...aRecentProject("/Users/ada/projects/camera", "camera", 1), update_on_open: madeWithALaterVersion }], NOW_MS, "");
 
     expect([card?.note, card?.noteInTheList]).toEqual(["Made with another version. Updates when you open it.", "Another version. Updates on open."]);
   });
 
   it("keep each project's folder under home for its tooltip", () => {
-    expect(presentRecentProjectCards(RECENT_PROJECTS, NOW_MS, "").map((card) => card.folderWords)).toEqual(["~/streams/lobby", "~/streams/pattern", "~/Desktop/old-sketch/"]);
+    expect(presentRecentProjectCards(RECENT_PROJECTS, NOW_MS, "").map((card) => card.folderWords)).toEqual(["~/projects/lobby", "~/projects/pattern", "~/Desktop/old-sketch/"]);
   });
 
   it("name each ⋯ button for the project and its folder, so two projects of one name read apart", () => {
@@ -126,9 +126,9 @@ describe("the Projects window's order", () => {
   it("puts the most recently edited first, a project with no edit by when it was opened, or orders by name ignoring case", () => {
     const shuffled: RecentProject[] = [RECENT_PROJECTS[2], RECENT_PROJECTS[0], RECENT_PROJECTS[1]].flatMap((recentProject) => (recentProject === undefined ? [] : [recentProject]));
     expect(presentRecentProjectCards(shuffled, NOW_MS, "", "last_edited").map((card) => card.name)).toEqual(["lobby-recorder", "pattern", "old-sketch"]);
-    const openedRecentlyButNeverEdited = aRecentProject("/Users/ada/streams/fresh", "fresh", 10);
+    const openedRecentlyButNeverEdited = aRecentProject("/Users/ada/projects/fresh", "fresh", 10);
     expect(presentRecentProjectCards([...shuffled, openedRecentlyButNeverEdited], NOW_MS, "", "last_edited").map((card) => card.name)).toEqual(["lobby-recorder", "fresh", "pattern", "old-sketch"]);
-    const withUpperCase: RecentProject[] = [...RECENT_PROJECTS, aRecentProject("/Users/ada/streams/Atrium", "Atrium", 0)];
+    const withUpperCase: RecentProject[] = [...RECENT_PROJECTS, aRecentProject("/Users/ada/projects/Atrium", "Atrium", 0)];
     expect(presentRecentProjectCards(withUpperCase, NOW_MS, "", "name").map((card) => card.name)).toEqual(["Atrium", "lobby-recorder", "old-sketch", "pattern"]);
   });
 
@@ -143,7 +143,7 @@ describe("the question before a project is updated and opened", () => {
     expect(presentProjectUpdateQuestion("camera", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: [] })).toEqual({
       title: "Update “camera” and open it?",
       explanation:
-        "This project was last updated with version 0.68.60. This is version 0.68.82. Updating turns each Tatolab package it installs into a module, reinstalls its packages for this version, copies its imports again, and brings each module to its current release when the Marketplace can be reached, unless you edited its files. Your streams and files stay as they are.",
+        "This project was last updated with version 0.68.60. This is version 0.68.82. Updating turns each Tatolab package it installs into a module, reinstalls its packages for this version, copies its imports again, and brings each module to its current release when the Marketplace can be reached, unless you edited its files. Your comps and files stay as they are.",
       confirmWords: "Update and open",
     });
     expect(presentProjectUpdateQuestion("camera", { last_updated_with_runtime_version: null, runtime_version: "0.68.82", unrecorded_import_folders: [] }).explanation).toMatch(
@@ -165,7 +165,7 @@ describe("the question before a project is updated and opened", () => {
   });
 
   it("gives one short reason out of what the runtime said when the update failed", () => {
-    expect(presentProjectUpdateFailureReason("Resolved 12 packages\n  error: No solution found when resolving dependencies:\n  Because tatolab-stream was not found")).toBe("No solution found when resolving dependencies");
+    expect(presentProjectUpdateFailureReason("Resolved 12 packages\n  error: No solution found when resolving dependencies:\n  Because tatolab-project was not found")).toBe("No solution found when resolving dependencies");
     expect(presentProjectUpdateFailureReason("\nthe runtime unit carries no uv\nmore")).toBe("the runtime unit carries no uv");
     expect(presentProjectUpdateFailureReason("  \n ")).toBe("The runtime gave no reason.");
     const cut = presentProjectUpdateFailureReason("x".repeat(400));
@@ -202,11 +202,11 @@ describe("a project's ⋯ menu", () => {
     expect(presentRecentProjectChangeRefusalTitle("delete")).toBe("The project wasn't deleted");
   });
 
-  it("titles the notice of a stream action the runtime ended failed by the action's kind, and a kind newer than the app plainly", () => {
-    expect(presentProjectStreamActionFailureTitle("open")).toBe("The project didn't open");
-    expect(presentProjectStreamActionFailureTitle("load")).toBe("The project didn't reload");
-    expect(presentProjectStreamActionFailureTitle("close")).toBe("The project didn't close");
-    expect(presentProjectStreamActionFailureTitle("a_kind_newer_than_the_app")).toBe("The runtime couldn't finish what the project asked");
+  it("titles the notice of a project action the runtime ended failed by the action's kind, and a kind newer than the app plainly", () => {
+    expect(presentProjectActionFailureTitle("open")).toBe("The project didn't open");
+    expect(presentProjectActionFailureTitle("load")).toBe("The project didn't reload");
+    expect(presentProjectActionFailureTitle("close")).toBe("The project didn't close");
+    expect(presentProjectActionFailureTitle("a_kind_newer_than_the_app")).toBe("The runtime couldn't finish what the project asked");
   });
 });
 
@@ -219,7 +219,7 @@ describe("a project's plain cover", () => {
     const coversOfManyNames = new Set(["pattern", "camera", "lobby", "night show", "atrium", "halftone", "deck"].map(projectCoverNumberOfTheName));
     expect(coversOfManyNames.size).toBeGreaterThan(2);
     for (const coverNumber of coversOfManyNames) expect(PROJECT_COVER_NUMBERS).toContain(coverNumber);
-    expect(presentRecentProjectCards([aRecentProject("/Users/ada/streams/--", "--", 0)], NOW_MS, "")[0]?.coverInitial).toBe("");
+    expect(presentRecentProjectCards([aRecentProject("/Users/ada/projects/--", "--", 0)], NOW_MS, "")[0]?.coverInitial).toBe("");
   });
 });
 
@@ -244,7 +244,7 @@ describe("the sheet that makes a project", () => {
   it("creates a new project by its name, or imports a .zip into a folder it names, the project keeping its saved name", () => {
     expect(presentNewProjectSheetWords(null)).toEqual({
       title: "New project",
-      description: "Tato Studio makes a folder for the project, with a stream to start from.",
+      description: "Tato Studio makes a folder for the project, with a project to start from.",
       nameLabel: "Name",
       actionWords: "Create",
       pendingWords: "Creating…",
@@ -263,9 +263,9 @@ describe("the sheet that makes a project", () => {
 
 describe("the Project details panel", () => {
   it("edits the description the runtime serves, empty for none, and reads a chosen cover apart from the plain one", () => {
-    const [describedCard] = presentRecentProjectCards([{ ...aRecentProject("/Users/ada/streams/pattern", "pattern", 2, 1, "A test pattern."), has_a_chosen_cover: true }], NOW_MS, "");
+    const [describedCard] = presentRecentProjectCards([{ ...aRecentProject("/Users/ada/projects/pattern", "pattern", 2, 1, "A test pattern."), has_a_chosen_cover: true }], NOW_MS, "");
     expect(describedCard).toMatchObject({ descriptionToEdit: "A test pattern.", hasAChosenCover: true });
-    const [undescribedCard] = presentRecentProjectCards([aRecentProject("/Users/ada/streams/lobby", "lobby", 2)], NOW_MS, "");
+    const [undescribedCard] = presentRecentProjectCards([aRecentProject("/Users/ada/projects/lobby", "lobby", 2)], NOW_MS, "");
     expect(undescribedCard).toMatchObject({ descriptionToEdit: "", descriptionWords: "No description yet", hasAChosenCover: false });
   });
 

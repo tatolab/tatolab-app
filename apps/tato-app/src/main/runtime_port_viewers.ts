@@ -2,11 +2,11 @@
 // however many windows show it, and one `/control/ws` connection for every viewer of the port's frames as written,
 // another for every viewer through each display view while one is open, since the runtime holds one viewer of a port
 // on a connection. Opening, closing and reopening a viewer run as Effects whose failures are typed, so each one is
-// recovered from as it should be and shown in the viewer with its recovery: a port whose stream does not run yet, a connection the runtime
+// recovered from as it should be and shown in the viewer with its recovery: a port whose project does not run yet, a connection the runtime
 // dropped and a reload that replaced the port's node are waited out and opened again; a port the viewer
 // cannot read ends with a way to open it again. What each viewer reads of its port is `RuntimePortViewerReads`'s.
 
-import type { ListedStream } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ListedComp } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Data, Deferred, Effect, Fiber } from "effect";
 import type { PortViewerEvent, PortViewerRecovery, PortViewerTargetThroughADisplayView, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import { fromResult, resultInWordsOf } from "./result_as_effect.js";
@@ -40,12 +40,14 @@ export interface RuntimePortViewersSources {
   viewerProcessId: number;
   /** The wait before a port opens again: `PORT_VIEWER_REOPEN_AFTER_MS`. */
   waitBeforeReopening: Effect.Effect<void>;
-  /** The state the runtime's last listing gives the stream `stream`, or `null` when it lists no such stream. */
-  streamStateTheRuntimeListsNow(stream: string): string | null;
+  /** The state the runtime's last listing gives the comp `comp`, or `null` when it lists no such comp. */
+  projectStateTheRuntimeListsNow(comp: string): string | null;
+  /** The id of the open project that runs the comp `project` as the runtime last listed it, or `null` when it lists no such comp. */
+  projectIdTheRuntimeListsNow(comp: string): string | null;
   tatolabAppLog: TatolabAppLog;
 }
 
-/** How long a port viewer waits, after its connection to the runtime closed or its stream was not yet running, before it opens the port again. */
+/** How long a port viewer waits, after its connection to the runtime closed or its project was not yet running, before it opens the port again. */
 export const PORT_VIEWER_REOPEN_AFTER_MS = 1_000;
 
 /** One window's port viewer. */
@@ -64,11 +66,11 @@ interface RuntimeViewerHeldOpen {
   connectionKey: string;
 }
 
-/** The listed state of a stream whose nodes run once its load is done, so `open_viewer`'s refusal on it is waited out. A closing stream's nodes do not come back until its project is opened again. */
-const STREAM_STATES_A_PORT_VIEWER_WAITS_OUT: ReadonlySet<string> = new Set(["preparing"]);
+/** The listed state of a project whose nodes run once its load is done, so `open_viewer`'s refusal on it is waited out. A closing project's nodes do not come back until its project is opened again. */
+const PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT: ReadonlySet<string> = new Set(["preparing"]);
 
-/** The listed states of a stream a load or a close is working on: its nodes, and the channels a runtime viewer held open on them, are being replaced. */
-const STREAM_STATES_WHILE_ITS_NODES_ARE_REPLACED: ReadonlySet<string> = new Set(["preparing", "closing"]);
+/** The listed states of a project a load or a close is working on: its nodes, and the channels a runtime viewer held open on them, are being replaced. */
+const COMP_STATES_WHILE_ITS_NODES_ARE_REPLACED: ReadonlySet<string> = new Set(["preparing", "closing"]);
 
 /** Why no port viewer opens once the app began to quit. */
 const THE_APP_IS_QUITTING = "the app is quitting";
@@ -79,9 +81,9 @@ const RECOVERY_ONCE_THE_READS_ENDED: Record<RuntimePortViewerReadsEnded["kind"],
   the_frames_cannot_reach_a_window: "open_the_port_again",
 };
 
-/** Whether the runtime lists `listedStream` with a stream action working on it, which replaces its nodes. */
-function aStreamActionReplacesTheNodesOf(listedStream: ListedStream): boolean {
-  return listedStream.action !== null || STREAM_STATES_WHILE_ITS_NODES_ARE_REPLACED.has(listedStream.state);
+/** Whether the runtime lists `listedComp` with a comp action working on it, which replaces its nodes. */
+function aProjectActionReplacesTheNodesOf(listedComp: ListedComp): boolean {
+  return listedComp.action !== null || COMP_STATES_WHILE_ITS_NODES_ARE_REPLACED.has(listedComp.state);
 }
 
 /** A port viewer event every port viewer of one port is told, without the id each gets it under. */
@@ -110,7 +112,7 @@ function sharedWhileInFlight<K, A, E>(inFlight: Map<K, Deferred.Deferred<A, E>>,
 }
 
 function portViewerTargetKey(target: PortViewerTargetThroughADisplayView): string {
-  return JSON.stringify([target.stream, target.node_id, target.port, viewerConnectionKey(target)]);
+  return JSON.stringify([target.comp, target.node_id, target.port, viewerConnectionKey(target)]);
 }
 
 /** The key of the connection every viewer of a port's frames as written is opened on, held while the app runs. */
@@ -130,7 +132,7 @@ export class RuntimePortViewers {
   private readonly portViewersWaitingByTargetKey = new Map<string, number>();
   private readonly connectionOpenings = new Map<string, Deferred.Deferred<RuntimeViewerConnection, PortViewerConnectionNotOpened>>();
   private readonly reopeningsByTargetKey = new Map<string, Fiber.Fiber<void>>();
-  private readonly streamsSeenWhileTheirNodesWereReplaced = new Set<string>();
+  private readonly projectsSeenWhileTheirNodesWereReplaced = new Set<string>();
   /** The keys of the ports asked for through each display view's connection, by `viewerConnectionKey`, forgotten as that connection closes. */
   private readonly targetKeysOfEachDisplayView = new Map<string, Set<string>>();
   /** The connections the runtime viewers are opened on, by `viewerConnectionKey`: the one as written held while the app runs, each display view's while a viewer through it is. */
@@ -171,13 +173,13 @@ export class RuntimePortViewers {
     );
   }
 
-  /** Open again each runtime viewer of a stream the runtime listed with a stream action working on it and now lists without one, unless it is now closed. A reload replaced the node it read, whose new channel the viewer held open does not carry. */
-  noticeStatus(status: Pick<TatolabStatus, "streams">): void {
-    for (const listedStream of status.streams ?? []) {
-      if (aStreamActionReplacesTheNodesOf(listedStream)) {
-        this.streamsSeenWhileTheirNodesWereReplaced.add(listedStream.stream);
-      } else if (this.streamsSeenWhileTheirNodesWereReplaced.delete(listedStream.stream) && listedStream.state !== "closed") {
-        Effect.runFork(this.everyRuntimeViewerOfTheStreamReopened(listedStream.stream));
+  /** Open again each runtime viewer of an open project the runtime listed with an action working on it and now lists without one, unless it is now closed. A reload replaced the node it read, whose new channel the viewer held open does not carry. */
+  noticeStatus(status: Pick<TatolabStatus, "projects">): void {
+    for (const listedComp of status.projects ?? []) {
+      if (aProjectActionReplacesTheNodesOf(listedComp)) {
+        this.projectsSeenWhileTheirNodesWereReplaced.add(listedComp.project_id);
+      } else if (this.projectsSeenWhileTheirNodesWereReplaced.delete(listedComp.project_id) && listedComp.state !== "closed") {
+        Effect.runFork(this.everyRuntimeViewerOfTheProjectReopened(listedComp.project_id));
       }
     }
   }
@@ -193,7 +195,7 @@ export class RuntimePortViewers {
       this.portViewersWaitingByTargetKey.set(targetKey, (this.portViewersWaitingByTargetKey.get(targetKey) ?? 0) + 1);
       return this.runtimeViewerOf(target).pipe(
         Effect.as(true),
-        Effect.catchTag("PortViewerOpenRefused", (refusal) => (this.isTheStreamNotYetRunning(target, refusal) ? Effect.succeed(false) : Effect.fail(refusal))),
+        Effect.catchTag("PortViewerOpenRefused", (refusal) => (this.isTheProjectNotYetRunning(target, refusal) ? Effect.succeed(false) : Effect.fail(refusal))),
         Effect.flatMap((isHeldOpen) =>
           Effect.suspend(() => {
             this.portViewersOpened += 1;
@@ -225,9 +227,9 @@ export class RuntimePortViewers {
     });
   }
 
-  private isTheStreamNotYetRunning(target: PortViewerTargetThroughADisplayView, refusal: PortViewerOpenRefused): boolean {
-    const listedState = this.sources.streamStateTheRuntimeListsNow(target.stream);
-    return refusal.theRuntimeRefusedIt && listedState !== null && STREAM_STATES_A_PORT_VIEWER_WAITS_OUT.has(listedState);
+  private isTheProjectNotYetRunning(target: PortViewerTargetThroughADisplayView, refusal: PortViewerOpenRefused): boolean {
+    const listedState = this.sources.projectStateTheRuntimeListsNow(target.comp);
+    return refusal.theRuntimeRefusedIt && listedState !== null && PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT.has(listedState);
   }
 
   /** Whether a port viewer shows the port `targetKey` names, or waits for its runtime viewer to open. */
@@ -284,7 +286,7 @@ export class RuntimePortViewers {
     return Effect.gen({ self: this }, function* () {
       const connection = yield* this.theViewerConnection(viewerConnectionKey(target));
       const openedViewer = yield* connection
-        .openViewer({ ...target, viewer_process_id: sources.viewerProcessId })
+        .openViewer({ ...target, project_id: sources.projectIdTheRuntimeListsNow(target.comp) ?? target.comp, viewer_process_id: sources.viewerProcessId })
         .pipe(Effect.mapError((failure) => new PortViewerOpenRefused({ words: failure.words, theRuntimeRefusedIt: failure.theRuntimeRefusedIt })));
       const closeTheViewer = this.viewerClosedOn(connection, openedViewer.viewer);
       const runForkHere = Effect.runForkWith(yield* Effect.context<never>());
@@ -376,10 +378,10 @@ export class RuntimePortViewers {
     );
   }
 
-  private everyRuntimeViewerOfTheStreamReopened(stream: string): Effect.Effect<void> {
+  private everyRuntimeViewerOfTheProjectReopened(projectId: string): Effect.Effect<void> {
     return Effect.suspend(() =>
       Effect.forEach(
-        [...this.runtimeViewersByTargetKey].filter(([, heldOpen]) => heldOpen.openedViewer.stream === stream),
+        [...this.runtimeViewersByTargetKey].filter(([, heldOpen]) => heldOpen.openedViewer.project_id === projectId),
         ([targetKey, heldOpen]) => this.runtimeViewerReopenedBecause(targetKey, heldOpen.connectionKey, `${heldOpen.openedViewer.node_name} › ${heldOpen.openedViewer.port} was replaced as its project loaded again.`),
         { discard: true },
       ),

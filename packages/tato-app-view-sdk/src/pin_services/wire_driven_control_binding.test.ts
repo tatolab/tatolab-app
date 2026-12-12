@@ -10,14 +10,14 @@ import { createInputControlBinder } from "./input_control_binding.js";
 import { createInputValues } from "./input_values.js";
 
 const PROJECT = "/projects/demo";
-const STREAM_ASSET = "11111111-2222-3333-4444-555555555555";
-const CAMERA_VIDEO: PortViewerTarget = { stream: "main-a1b2c3", node_id: "CAMERA-ID", port: "video" };
+const COMP_ASSET = "11111111-2222-3333-4444-555555555555";
+const CAMERA_VIDEO: PortViewerTarget = { comp: "main-a1b2c3", node_id: "CAMERA-ID", port: "video" };
 const WIRED_FROM_THE_CAMERA: InputWiring = { kind: "wired", target: CAMERA_VIDEO, wired_from_words: "camera › video" };
 
 /** The `video_in` input of a filter node, a Texture its node type annotates with a preview, read through `wiring`. */
 function videoIn(wiring: InputWiring): ControlledInput {
   return {
-    address: { graph: { project_folder: PROJECT, stream_asset: STREAM_ASSET, level: [] }, node_id: "FILTER-ID", input: "video_in", member: null },
+    address: { graph: { project_folder: PROJECT, comp_asset: COMP_ASSET, level: [] }, node_id: "FILTER-ID", input: "video_in", member: null },
     declaration: { input_name: "video_in", label: "video_in", pin_type: { type: "texture" }, annotations: { control: "preview" }, may_be_unset: false },
     driven_by: wiring,
   };
@@ -145,7 +145,7 @@ test("wired_otherwise_the_control_reads_the_new_output_and_unbound_it_reads_none
 });
 
 test("a_port_viewer_studio_refuses_ends_the_reading_in_words_naming_the_output", async () => {
-  const preview = await previewUnderTest(videoIn(WIRED_FROM_THE_CAMERA), "the stream is stopped");
+  const preview = await previewUnderTest(videoIn(WIRED_FROM_THE_CAMERA), "the comp is stopped");
   preview.watch();
-  expect(preview.read).toEqual([{ kind: "ended", because: "camera › video cannot be read: the stream is stopped", recovery: "open_the_port_again" }]);
+  expect(preview.read).toEqual([{ kind: "ended", because: "camera › video cannot be read: the comp is stopped", recovery: "open_the_port_again" }]);
 });

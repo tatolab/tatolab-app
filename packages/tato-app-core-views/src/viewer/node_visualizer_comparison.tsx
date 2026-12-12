@@ -8,7 +8,7 @@ import {
   type TatoAppViewConnection,
 } from "@tatolab/tato-app-view-sdk";
 import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
-import type { PortViewerDisplayView, PortViewerPictureDescription, StreamGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PortViewerDisplayView, PortViewerPictureDescription, CompGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { nodeTitle } from "../shared/node_words";
 import { useWatchingThroughTheDisplayView } from "./display_view_of_the_project";
 import { PictureCaptions } from "./picture_captions";
@@ -37,7 +37,7 @@ const withinThePicture = (share: number): number => Math.min(1, Math.max(0, shar
 const percentOf = (share: number): string => `${Math.round(share * 10_000) / 100}%`;
 
 /** A node's title as the graph names it, or the name a port address carries once the graph no longer has the node. */
-function titleOfTheNodeOf(graph: StreamGraph, address: NodeVisualizerPortAddress): string {
+function titleOfTheNodeOf(graph: CompGraph, address: NodeVisualizerPortAddress): string {
   const node = graph.nodes.find((graphNode) => graphNode.id === address.node_id);
   return node === undefined ? address.node_name : nodeTitle(node.name, node.type);
 }
@@ -51,7 +51,7 @@ function titleOfTheNodeOf(graph: StreamGraph, address: NodeVisualizerPortAddress
  */
 export function NodeVisualizerComparison({
   connection,
-  stream,
+  comp: compId,
   graph,
   played,
   comparedInputs,
@@ -59,8 +59,8 @@ export function NodeVisualizerComparison({
   renderThePlayedPicture,
 }: {
   connection: TatoAppViewConnection;
-  stream: string;
-  graph: StreamGraph;
+  comp: string;
+  graph: CompGraph;
   played: NodeVisualizerPortAddress;
   comparedInputs: readonly NodeVisualizerComparedInput[];
   /** The project's display view, which a scene-linear or log picture is shown through on either side; `null` while it is not listed. */
@@ -106,7 +106,7 @@ export function NodeVisualizerComparison({
           <ComparedInputPicture
             key={nodeVisualizerPortKey(compared.source)}
             connection={connection}
-            stream={stream}
+            comp={compId}
             source={compared.source}
             sourceWords={`${inputTitle} › ${compared.source.port}`}
             canvasRef={inputCanvasRef}
@@ -128,7 +128,7 @@ export function NodeVisualizerComparison({
 /** The picture reaching the compared input, read from the output wired into it, drawn over the played picture from its left edge up to the wipe. */
 function ComparedInputPicture({
   connection,
-  stream,
+  comp: compId,
   source,
   sourceWords,
   canvasRef,
@@ -139,7 +139,7 @@ function ComparedInputPicture({
   displayView,
 }: {
   connection: TatoAppViewConnection;
-  stream: string;
+  comp: string;
   source: NodeVisualizerPortAddress;
   sourceWords: string;
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -182,7 +182,7 @@ function ComparedInputPicture({
     };
     const stopWatching = watchThePort(
       connection,
-      { stream, node_id, port },
+      { comp: compId, node_id, port },
       (event: PortViewerEvent, throughTheDisplayView) => {
         if (event.kind === "image_frame" || event.kind === "image_pixels") {
           latestThroughTheDisplayView = throughTheDisplayView;
@@ -196,7 +196,7 @@ function ComparedInputPicture({
       picturesDrawn.dropTheWaitingPicture();
       onIsDrawnChanged(false);
     };
-  }, [connection, watchThePort, stream, node_id, port, canvasRef, onIsDrawnChanged]);
+  }, [connection, watchThePort, compId, node_id, port, canvasRef, onIsDrawnChanged]);
   return (
     <div className={isShown ? "port-preview-picture-area pointer-events-none absolute inset-0" : "hidden"} data-viewer-compared-picture={`${source.node_name}/${port}`}>
       <canvas ref={canvasRef} aria-label={`Live picture of ${sourceWords}`} className="port-preview-picture block" style={{ clipPath: `inset(0 ${percentOf(1 - wipeAt)} 0 0)` }} />

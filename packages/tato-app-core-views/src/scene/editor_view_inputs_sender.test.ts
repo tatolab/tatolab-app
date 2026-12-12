@@ -1,11 +1,11 @@
-import { isAJsonValue, type JsonValue, type StreamGraphAction, type StreamInputValue } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { isAJsonValue, type JsonValue, type CompGraphAction, type CompInputValue } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { expect, test, vi } from "vitest";
 import { EditorViewInputsSender, SENT_AGAIN_AFTER_A_REFUSAL_MS } from "./editor_view_inputs_sender";
 
-const GRAPH = { project_folder: "/projects/room", stream_asset: "streams/main.graph.json", level: [] };
+const GRAPH = { project_folder: "/projects/room", comp_asset: "comps/main.comp.json", level: [] };
 
 function aSenderRecordingItsSends() {
-  const sent: StreamGraphAction[][] = [];
+  const sent: CompGraphAction[][] = [];
   const answers: ((refusal: string | null) => void)[] = [];
   const refusals: (string | null)[] = [];
   const sender = new EditorViewInputsSender(
@@ -25,7 +25,7 @@ function aSenderRecordingItsSends() {
   return { sender, sent, refusals, answerTheNext };
 }
 
-const set = (input: string, value: unknown) => ({ operation: "set_node_input_value", stream: GRAPH.stream_asset, node: "draw-id", input, value });
+const set = (input: string, value: unknown) => ({ operation: "set_node_input_value", comp: GRAPH.comp_asset, node: "draw-id", input, value });
 
 test("sends each change live, one transaction at a time, the latest value of each input changed while one was under way", async () => {
   const { sender, sent, refusals, answerTheNext } = aSenderRecordingItsSends();
@@ -43,11 +43,11 @@ test("sends what was refused again a moment later, or at once with the next chan
   try {
     const { sender, sent, refusals, answerTheNext } = aSenderRecordingItsSends();
     sender.set({ view_camera: [1], view_width: 640 });
-    await answerTheNext("the stream is reloading");
-    expect(refusals).toEqual(["the stream is reloading"]);
+    await answerTheNext("the comp is reloading");
+    expect(refusals).toEqual(["the comp is reloading"]);
     vi.advanceTimersByTime(SENT_AGAIN_AFTER_A_REFUSAL_MS);
     expect(sent[1]).toEqual([set("view_camera", [1]), set("view_width", 640)]);
-    await answerTheNext("the stream is reloading");
+    await answerTheNext("the comp is reloading");
     // A change while waiting to send again goes at once, with what was refused.
     sender.set({ view_camera: [2] });
     expect(sent[2]).toEqual([set("view_camera", [2]), set("view_width", 640)]);
@@ -74,7 +74,7 @@ test("lets go by setting every input it set back to its saved value at once, and
   expect(sent).toEqual([[set("view_camera", [1]), set("pick_at", { x: 1, y: 2, z: 1 })], setBack, setBack]);
 });
 
-const read = (input: string, value: JsonValue, comesFrom: "live" | "saved" | "default" | "wire", node = "draw-id"): StreamInputValue => ({ level: [], node_id: node, input, member: null, value_read: { value, comes_from: comesFrom } });
+const read = (input: string, value: JsonValue, comesFrom: "live" | "saved" | "default" | "wire", node = "draw-id"): CompInputValue => ({ level: [], node_id: node, input, member: null, value_read: { value, comes_from: comesFrom } });
 
 test("sends an input it set again once it reads its saved value, as another window's view letting go leaves it, though not one another view set live or a link feeds", async () => {
   const { sender, sent, answerTheNext } = aSenderRecordingItsSends();
@@ -82,15 +82,15 @@ test("sends an input it set again once it reads its saved value, as another wind
   await answerTheNext();
   expect(sent).toEqual([[set("view_camera", [1]), set("view_width", 640)]]);
 
-  sender.takeTheInputValues({ kind: "changed", stream_asset: GRAPH.stream_asset, change: read("view_camera", [9], "live") });
-  sender.takeTheInputValues({ kind: "changed", stream_asset: GRAPH.stream_asset, change: read("view_camera", null, "wire") });
-  sender.takeTheInputValues({ kind: "changed", stream_asset: "streams/other.graph.json", change: read("view_camera", null, "saved") });
-  sender.takeTheInputValues({ kind: "changed", stream_asset: GRAPH.stream_asset, change: read("view_camera", null, "saved", "other-id") });
+  sender.takeTheInputValues({ kind: "changed", comp_asset: GRAPH.comp_asset, change: read("view_camera", [9], "live") });
+  sender.takeTheInputValues({ kind: "changed", comp_asset: GRAPH.comp_asset, change: read("view_camera", null, "wire") });
+  sender.takeTheInputValues({ kind: "changed", comp_asset: "comps/other.comp.json", change: read("view_camera", null, "saved") });
+  sender.takeTheInputValues({ kind: "changed", comp_asset: GRAPH.comp_asset, change: read("view_camera", null, "saved", "other-id") });
   expect(sent).toHaveLength(1);
 
   sender.takeTheInputValues({
     kind: "values",
-    stream_asset: GRAPH.stream_asset,
+    comp_asset: GRAPH.comp_asset,
     values: [read("view_camera", null, "saved"), read("view_width", 1280, "default"), read("view_prim", null, "saved"), read("view_height", null, "saved")],
   });
   expect(sent[1]).toEqual([set("view_camera", [1]), set("view_width", 640)]);
@@ -98,7 +98,7 @@ test("sends an input it set again once it reads its saved value, as another wind
   expect(sent).toHaveLength(2);
 
   sender.letGo();
-  sender.takeTheInputValues({ kind: "changed", stream_asset: GRAPH.stream_asset, change: read("view_camera", null, "saved") });
+  sender.takeTheInputValues({ kind: "changed", comp_asset: GRAPH.comp_asset, change: read("view_camera", null, "saved") });
   expect(sent).toHaveLength(3);
 });
 
@@ -106,7 +106,7 @@ test("two Scene views in two windows on one node: closing either leaves the othe
   // The runtime's live values, each one told to both views as it changes, as every window's input values reading tells it.
   const live = new Map<string, unknown>();
   const views: EditorViewInputsSender[] = [];
-  const sendLive = async (operations: readonly StreamGraphAction[]) => {
+  const sendLive = async (operations: readonly CompGraphAction[]) => {
     await Promise.resolve();
     for (const operation of operations) {
       if (operation.operation !== "set_node_input_value") continue;
@@ -114,7 +114,7 @@ test("two Scene views in two windows on one node: closing either leaves the othe
       if (operation.value === null) live.delete(operation.input);
       else live.set(operation.input, operation.value);
       const change = read(operation.input, operation.value, operation.value === null ? "saved" : "live");
-      for (const view of views) view.takeTheInputValues({ kind: "changed", stream_asset: GRAPH.stream_asset, change });
+      for (const view of views) view.takeTheInputValues({ kind: "changed", comp_asset: GRAPH.comp_asset, change });
     }
     return null;
   };

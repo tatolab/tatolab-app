@@ -13,12 +13,12 @@ const LOBBY_CAMERA_LISTING: ProjectAssetListing = {
     assetAt("media/lobby-intro.mp4", "media", 39_845_888),
     assetAt("media/poster.png", "media", 11_194),
     assetAt("readme-cover.jpg", "media"),
-    assetAt("streams/main.graph.json", "stream"),
+    assetAt("comps/main.comp.json", "comp"),
   ],
 };
 
 describe("the Library's assets", () => {
-  it("lists every imported file but the graph documents, which are the project's streams", () => {
+  it("lists every imported file but the graph documents, which are the project's comps", () => {
     expect(assetsTheLibraryLists(LOBBY_CAMERA_LISTING).map((asset) => asset.path)).toEqual(["luts/warm.cube", "media/lobby-intro.mp4", "media/poster.png", "readme-cover.jpg"]);
   });
 

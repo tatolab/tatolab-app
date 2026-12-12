@@ -2,18 +2,18 @@ import type { TatolabBackend } from "../src/renderer/backend/tatolab_backend";
 import type { MockTatolabOptions } from "./mock_tatolab_options";
 import { createMockTatolabSimulation } from "./mock_tatolab_simulation";
 import { mockStatusAndRuntimeBackendOf } from "./mock_status_and_runtime_backend";
-import { mockProjectsAndStreamsBackendOf } from "./mock_projects_and_streams_backend";
+import { mockProjectsAndCompsBackendOf } from "./mock_projects_and_comps_backend";
 import { mockModulesBackendOf } from "./mock_modules_backend";
 import { mockSettingsAndUpdatesBackendOf } from "./mock_settings_and_updates_backend";
 import { mockNodeUiElementsBackendOf } from "./mock_node_ui_elements";
 import { mockColorSpacesBackendOf } from "./mock_color_spaces_backend";
 
-/** A backend whose commands change its own state and whose streams log on their own, so the window works in a browser. */
+/** A backend whose commands change its own state and whose projects log on their own, so the window works in a browser. */
 export function createMockTatolabBackend(mockTatolabOptions: MockTatolabOptions): TatolabBackend {
   const simulation = createMockTatolabSimulation(mockTatolabOptions);
   const backend = {
     ...mockStatusAndRuntimeBackendOf(simulation),
-    ...mockProjectsAndStreamsBackendOf(simulation),
+    ...mockProjectsAndCompsBackendOf(simulation),
     ...mockModulesBackendOf(simulation),
     ...mockSettingsAndUpdatesBackendOf(simulation),
     ...mockColorSpacesBackendOf(simulation),
@@ -31,12 +31,12 @@ function setTheKaleidoscopesSpinLiveFromAShell(backend: TatolabBackend, value: n
   window.setTimeout(() => {
     void backend
       .getTatolabStatus()
-      .then((status) => status.streams?.find((listed) => listed.display_name === "main")?.stream)
-      .then((mainStream) => (mainStream === undefined ? undefined : backend.describeStreamGraph(mainStream)))
+      .then((status) => status.projects?.find((listed) => listed.display_name === "main")?.comp)
+      .then((mainComp) => (mainComp === undefined ? undefined : backend.describeCompGraph(mainComp)))
       .then((graph) => {
         const kaleidoscope = graph?.nodes.find((node) => node.name === "kaleidoscope");
         if (graph === undefined || kaleidoscope === undefined || graph.asset === undefined || graph.asset === null) return undefined;
-        return backend.transactInTheOpenProject([{ operation: "set_node_input_value", stream: graph.asset, node: kaleidoscope.id, input: "spin", value }], "live", null);
+        return backend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset, node: kaleidoscope.id, input: "spin", value }], "live", null);
       });
   }, A_SHELL_SETS_THE_VALUE_AFTER_MILLISECONDS);
 }

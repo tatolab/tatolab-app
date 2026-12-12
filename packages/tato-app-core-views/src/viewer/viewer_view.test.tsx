@@ -6,7 +6,7 @@ import { PortViewerPicture } from "./viewer_view";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
-const CAMERA_VIDEO = { stream: "studio", node_id: "camera-id", port: "video" };
+const CAMERA_VIDEO = { comp: "studio", node_id: "camera-id", port: "video" };
 
 let animationFramesWaiting = new Map<number, FrameRequestCallback>();
 let framesDrawn = 0;
@@ -111,7 +111,7 @@ test("a_watch_that_ends_before_the_display_draws_closes_the_waiting_frame_and_dr
   const ended = theViewerMountedOnAnImagePort();
   ended.send({ kind: "ended", because: "camera stopped", recovery: "shows_once_the_node_runs" });
   const refused = theViewerMountedOnAnImagePort();
-  refused.refuse("no node named `camera` in stream `studio`");
+  refused.refuse("no node named `camera` in comp `studio`");
   act(() => runTheAnimationFrames());
   expect(ended.framesArriving.map((frame) => frame.closes())).toEqual([1, 1, 1]);
   expect(refused.framesArriving.map((frame) => frame.closes())).toEqual([1, 1, 1]);
@@ -229,7 +229,7 @@ function theViewerMountedOnAPortWithNoFamily() {
     root.render(
       <PortViewerPicture
         connection={connection}
-        target={{ stream: "studio", node_id: "counter-id", port: "count" }}
+        target={{ comp: "studio", node_id: "counter-id", port: "count" }}
         nodeName="counter"
         portWords="counter › count"
         streamFactsOfThePort={{ stream_facts: undefined, values_checked: undefined, pin_type: null }}

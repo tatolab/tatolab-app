@@ -15,8 +15,8 @@ export interface PlatformPresentation {
   windowShortcutModifier: "meta" | "control";
   thisMachineMidSentence: string;
   quitTatolabExplanation: string;
-  /** Where the runtime keeps each stream's records. */
-  streamRecordsDirectory: string;
+  /** Where the runtime keeps each project's records. */
+  compRecordsDirectory: string;
   /** The shell profile a terminal reads its PATH from at login, where `~/.local/bin` is added. */
   loginShellProfile: string;
 }
@@ -27,8 +27,8 @@ const PLATFORM_PRESENTATIONS: Record<TatolabPlatform, PlatformPresentation> = {
     menusLiveInTheSystemMenuBar: true,
     windowShortcutModifier: "meta",
     thisMachineMidSentence: "this Mac",
-    quitTatolabExplanation: "Closes every window and the menu bar icon, and stops the runtime and your streams with it.",
-    streamRecordsDirectory: "~/Library/Application Support/Tatolab",
+    quitTatolabExplanation: "Closes every window and the menu bar icon, and stops the runtime and your projects with it.",
+    compRecordsDirectory: "~/Library/Application Support/Tatolab",
     loginShellProfile: "~/.zprofile",
   },
   linux: {
@@ -36,8 +36,8 @@ const PLATFORM_PRESENTATIONS: Record<TatolabPlatform, PlatformPresentation> = {
     menusLiveInTheSystemMenuBar: false,
     windowShortcutModifier: "control",
     thisMachineMidSentence: "this computer",
-    quitTatolabExplanation: "Closes every window and the tray icon, and stops the runtime and your streams with it.",
-    streamRecordsDirectory: "~/.local/state/tatolab",
+    quitTatolabExplanation: "Closes every window and the tray icon, and stops the runtime and your projects with it.",
+    compRecordsDirectory: "~/.local/state/tatolab",
     loginShellProfile: "~/.profile",
   },
 };

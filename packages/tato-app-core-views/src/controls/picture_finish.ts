@@ -1,4 +1,4 @@
-// A stream's picture finish as Perform switches it: every input of the stream's own level whose node
+// A project's picture finish as Perform switches it: every input of the project's own level whose node
 // marks it with `finish_off`, the value that turns its part of the finish off. The finish is off while
 // each of them reads that value live, and it is switched in one live transaction: off sets each to its
 // value, on takes each live value off, so each input reads its saved value again and nothing is recorded.
@@ -9,7 +9,7 @@ import type { GraphAddress, InputAddress } from "@tatolab/tato-app-view-sdk/pin_
 import { setNodeInputValueAction } from "@tatolab/tato-app-view-sdk/pin_model/input_value_actions";
 import type { InputValues } from "@tatolab/tato-app-view-sdk/pin_services/input_values";
 import type { StopWatching, TatoAppViewConnection, ViewAskDone } from "@tatolab/tato-app-view-sdk";
-import type { JsonValue, StreamGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { JsonValue, CompGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { nodeInputs } from "../shared/node_pins_of_the_graph";
 
 /** One input that is part of the picture's finish, and the value its node says turns its part off. */
@@ -24,7 +24,7 @@ function isAFinishOffValue(annotated: unknown): annotated is boolean | number | 
 }
 
 /** Each input of `graph`'s nodes that holds a value addressed at `valuesAt` and states `finish_off`, in the graph's order; none where `valuesAt` is `null`. */
-export function finishInputsOfTheStream(graph: StreamGraph, valuesAt: GraphAddress | null): FinishInput[] {
+export function finishInputsOfTheComp(graph: CompGraph, valuesAt: GraphAddress | null): FinishInput[] {
   return graph.nodes.flatMap((node) =>
     nodeInputs(graph, node, undefined, valuesAt, null).flatMap((input): FinishInput[] => {
       const finishOff = input.annotations.finish_off;

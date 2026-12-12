@@ -199,8 +199,8 @@ describe("Module manager", () => {
     expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall", overwrite_edited_files: true }, 2)).toEqual({ ok: true, value: { kind: "updated", dependency: lobbyWall } });
     expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall", overwrite_edited_files: true }, 99)).toMatchObject({ ok: false, refusal: expect.stringMatching(/^Only a project's studio window/) });
 
-    expect(await fakeShell.invokeTheCommand("pop_out_view", { view_type_id: "stream_graph", window_title: "main · Stream graph", pinned_to: null }, 2)).toEqual({ ok: true, value: null });
-    const poppedOutWindow = fakeShell.studioWindowsOpen().find(({ title }) => title === "main · Stream graph") ?? expect.unreachable("no popped-out window");
+    expect(await fakeShell.invokeTheCommand("pop_out_view", { view_type_id: "comp_graph", window_title: "main · Comp graph", pinned_to: null }, 2)).toEqual({ ok: true, value: null });
+    const poppedOutWindow = fakeShell.studioWindowsOpen().find(({ title }) => title === "main · Comp graph") ?? expect.unreachable("no popped-out window");
     const refusedToAPoppedOutView = { ok: false, refusal: "Only a project's studio window or its Module manager window updates the project's imports." };
     expect(await fakeShell.invokeTheCommand("update_workspace_dependency", { project: "uuid-of-lobby-wall", overwrite_edited_files: true }, poppedOutWindow.windowContentsId)).toEqual(refusedToAPoppedOutView);
     expect(await fakeShell.invokeTheCommand("list_workspace_dependencies", { check_for_newer: true }, poppedOutWindow.windowContentsId)).toEqual(refusedToAPoppedOutView);
@@ -386,11 +386,11 @@ describe("Module manager", () => {
       });
     });
 
-    test("a package is added from a Stream graph popped out of the project's studio window, as its node search adds one", async () => {
+    test("a package is added from a Comp graph popped out of the project's studio window, as its node search adds one", async () => {
       const { fakeShell } = await aStudioWindowOfNightShowImportingLobbyWall();
       serveACatalogOfTheHalftoneSampleAndTheCameraPackage(fakeShell);
-      expect(await fakeShell.invokeTheCommand("pop_out_view", { view_type_id: "stream_graph", window_title: "main · Stream graph", pinned_to: null }, 2)).toEqual({ ok: true, value: null });
-      const poppedOutWindow = fakeShell.studioWindowsOpen().find(({ title }) => title === "main · Stream graph") ?? expect.unreachable("no popped-out window");
+      expect(await fakeShell.invokeTheCommand("pop_out_view", { view_type_id: "comp_graph", window_title: "main · Comp graph", pinned_to: null }, 2)).toEqual({ ok: true, value: null });
+      const poppedOutWindow = fakeShell.studioWindowsOpen().find(({ title }) => title === "main · Comp graph") ?? expect.unreachable("no popped-out window");
 
       expect(await fakeShell.invokeTheCommand("import_from_the_marketplace", { name: "tatolab-camera" }, poppedOutWindow.windowContentsId)).toMatchObject({
         ok: false,

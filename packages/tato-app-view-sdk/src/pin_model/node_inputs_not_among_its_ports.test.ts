@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { aGraphNode, aGraphPort, aStreamGraph } from "../stream_graph_builders.js";
+import { aGraphNode, aGraphPort, aCompGraph } from "../comp_graph_builders.js";
 import type { NodeTypeDescription, NodeTypeInputDescribed } from "../studio_readings.js";
 import { isAFieldOfANodeTypeNotYetTyped } from "./node_pins.js";
 import { inputsOfTheNodeNotAmongItsPorts, valuesOfTheInputsNotAmongThePorts, valueReadOfTheInputNotAmongThePorts } from "./node_inputs_not_among_its_ports.js";
@@ -28,7 +28,7 @@ test("a_graphs_values_not_among_the_ports_name_each_input_at_its_level_inside_a_
   const outer = aGraphNode("outer", { id: "OUTER-ID", type: "nodes.pattern:TestPattern", input_values: { width: 1920 } });
   const subgraph = aGraphNode("look", { id: "LOOK-ID", fragment: { nodes: [inner], links: [], groups: [] } });
   const described = new Map([["nodes.pattern:TestPattern", TEST_PATTERN]]);
-  expect(valuesOfTheInputsNotAmongThePorts(aStreamGraph([outer, subgraph], []), described)).toEqual([
+  expect(valuesOfTheInputsNotAmongThePorts(aCompGraph([outer, subgraph], []), described)).toEqual([
     { level: [], node_id: "OUTER-ID", input: "width", member: null, value_read: { value: 1920, comes_from: "saved" } },
     { level: [], node_id: "OUTER-ID", input: "height", member: null, value_read: { value: 720, comes_from: "default" } },
     { level: ["LOOK-ID"], node_id: "INNER-ID", input: "width", member: null, value_read: { value: null, comes_from: null } },

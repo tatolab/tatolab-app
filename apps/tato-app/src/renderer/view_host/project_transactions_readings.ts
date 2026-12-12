@@ -13,7 +13,7 @@ import type {
   ProjectTransactionAuthor,
   ProjectTransactionsReading,
   StopWatching,
-  StreamGraphAction,
+  CompGraphAction,
   ThePersonEditingReading,
 } from "./studio_view_contract";
 
@@ -61,10 +61,10 @@ export class ProjectTransactionsReadings {
   readonly redoInTheProject = (projectFolder: string, author: ProjectTransactionAuthor): Promise<ProjectTransactionApplying> =>
     this.undoOrRedo(projectFolder, () => this.backend.redoInTheOpenProject(author));
 
-  /** The runtime's `transact` of `operations` on the open project's streams. */
+  /** The runtime's `transact` of `operations` on the open project's comps. */
   readonly transactInTheProject = async (
     projectFolder: string,
-    operations: readonly StreamGraphAction[],
+    operations: readonly CompGraphAction[],
     mode: GraphEditMode,
     idempotencyKey: string | null,
   ): Promise<ProjectGraphTransactionApplying> => {
@@ -85,7 +85,7 @@ export class ProjectTransactionsReadings {
     return answering;
   };
 
-  /** The runtime's `check_link_candidates` of `request` on a stream of the open project, which changes nothing. */
+  /** The runtime's `check_link_candidates` of `request` on a project of the open project, which changes nothing. */
   readonly checkLinkCandidates = async (projectFolder: string, request: CheckLinkCandidatesRequest): Promise<LinkCandidatesChecking> => {
     if (this.readTheOpenProjectFolder() !== projectFolder) return { kind: "not_checked", because: onlyTheOpenProjectsFeedRefusal(projectFolder) };
     return this.backend.checkLinkCandidatesInTheOpenProject(request).then(

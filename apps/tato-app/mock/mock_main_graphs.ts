@@ -1,25 +1,25 @@
 // The graphs `?main_graph=` names `main` to hold in place of Pulse Stage's own graph: the one recorded
 // from streamlib's every-pin-kind sample, that graph with a stand-in warned link, a stand-in failed link, a stand-in node with bundle
-// pins, a stand-in value input a link feeds, a stand-in Make Bundle choosing among its stream's bundles, a
+// pins, a stand-in value input a link feeds, a stand-in Make Bundle choosing among its comp's bundles, a
 // stand-in Alpha Over Compositor whose layers pin group holds two wired slots, a stand-in Halftone Compute
 // whose pins have long names, a stand-in Scene node holding a room's prims, a stand-in Scene Render feeding a stand-in Output transform,
 // and the large graph of the canvas measurements.
 
-import { largeMockStreamGraph } from "./mock_large_stream_graph";
+import { largeMockCompGraph } from "./mock_large_comp_graph";
 import { browserSourceDescribed, browserSourceDescribedFromSource, mockEveryPinKindGraphWithAStandInBrowserSource } from "./mock_browser_source_stand_in";
 import { MOCK_RECORDED_NODE_TYPES, mockEveryPinKindGraphWithAStandInBundleNode, mockEveryPinKindGraphWithAStandInCompositor, mockEveryPinKindGraphWithAStandInHalftone, mockEveryPinKindGraphWithAStandInFailedLink, mockEveryPinKindGraphWithAStandInWarnedLink, mockEveryPinKindGraphWithAStandInWiredConfigInput, mockRecordedGraphOfTheEveryPinKindSample, standInHalftoneComputeDescribed } from "./mock_recordings";
 import type { MockRecordedNodeTypes } from "./mock_recordings";
 import { mockEveryPinKindGraphWithAStandInMakeBundle } from "./mock_make_bundle_stand_in";
 import { mockEveryPinKindGraphWithAStandInScene } from "./mock_scene_stand_in";
 import { mockEveryPinKindGraphWithAStandInSceneRender } from "./mock_scene_render_stand_in";
-import type { MockStreamGraph } from "./mock_stream_fixtures";
+import type { MockCompGraph } from "./mock_comp_fixtures";
 import type { NodeTypeDescription } from "../src/shared/tatolab_backend_contract";
 
 /** What `?main_graph=` names `main` to hold in place of Pulse Stage's own graph. */
 export type MockMainGraph = "every_pin_kind" | "every_pin_kind_with_a_warned_link" | "every_pin_kind_with_a_failed_link" | "every_pin_kind_with_a_bundle" | "every_pin_kind_with_a_wired_config_input" | "every_pin_kind_with_a_make_bundle" | "every_pin_kind_with_a_compositor" | "every_pin_kind_with_long_pin_names" | "every_pin_kind_with_a_scene" | "every_pin_kind_with_a_scene_render" | "every_pin_kind_with_a_browser_source_of_no_items" | "every_pin_kind_with_a_browser_source_of_one_item" | "every_pin_kind_with_a_browser_source_of_several_items" | "large";
 
 /** A fresh copy of each graph `?main_graph=` names. */
-const MOCK_MAIN_GRAPH_MADE: Record<MockMainGraph, () => MockStreamGraph> = {
+const MOCK_MAIN_GRAPH_MADE: Record<MockMainGraph, () => MockCompGraph> = {
   every_pin_kind: mockRecordedGraphOfTheEveryPinKindSample,
   every_pin_kind_with_a_warned_link: mockEveryPinKindGraphWithAStandInWarnedLink,
   every_pin_kind_with_a_failed_link: mockEveryPinKindGraphWithAStandInFailedLink,
@@ -33,7 +33,7 @@ const MOCK_MAIN_GRAPH_MADE: Record<MockMainGraph, () => MockStreamGraph> = {
   every_pin_kind_with_a_browser_source_of_no_items: () => mockEveryPinKindGraphWithAStandInBrowserSource({ videoIn: 0, audioIn: 0 }),
   every_pin_kind_with_a_browser_source_of_one_item: () => mockEveryPinKindGraphWithAStandInBrowserSource({ videoIn: 1, audioIn: 0 }),
   every_pin_kind_with_a_browser_source_of_several_items: () => mockEveryPinKindGraphWithAStandInBrowserSource({ videoIn: 3, audioIn: 1 }),
-  large: largeMockStreamGraph,
+  large: largeMockCompGraph,
 };
 
 /** The graph `?main_graph=` names, `null` when it names none. */
@@ -42,7 +42,7 @@ export function mockMainGraphNamed(mainGraphInTheQuery: string | null): MockMain
 }
 
 /** What `made` makes of a fresh copy of each graph `?main_graph=` names. */
-export function mapEachMockMainGraph<Made>(made: (graph: MockStreamGraph) => Made): Record<MockMainGraph, Made> {
+export function mapEachMockMainGraph<Made>(made: (graph: MockCompGraph) => Made): Record<MockMainGraph, Made> {
   return {
     every_pin_kind: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind()),
     every_pin_kind_with_a_warned_link: made(MOCK_MAIN_GRAPH_MADE.every_pin_kind_with_a_warned_link()),

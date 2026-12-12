@@ -2,7 +2,7 @@ import { createInputControlBinder } from "@tatolab/tato-app-view-sdk/pin_service
 import { createInputValues } from "@tatolab/tato-app-view-sdk/pin_services/input_values";
 import type { ControlledInput } from "@tatolab/tato-app-view-sdk/pin_model/controlled_inputs";
 import { nodeUiElementTag, type ListedNodeUiElement } from "@tatolab/tato-app-view-sdk/node_ui_host";
-import type { JsonValue, StreamInputValuesReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { JsonValue, CompInputValuesReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { afterEach, expect, it, vi } from "vitest";
 import FloatNumber from "../node_ui/float_number.ts";
 import { NO_PROJECT } from "./control_test_support.ts";
@@ -20,14 +20,14 @@ const FLOAT_NUMBER_LISTED: ListedNodeUiElement = {
 customElements.define(nodeUiElementTag(FLOAT_NUMBER_LISTED), FloatNumber);
 
 const GAIN: ControlledInput = {
-  address: { graph: { project_folder: "/projects/demo", stream_asset: "STREAM-ASSET", level: [] }, node_id: "MIX-ID", input: "gain", member: null },
+  address: { graph: { project_folder: "/projects/demo", comp_asset: "STREAM-ASSET", level: [] }, node_id: "MIX-ID", input: "gain", member: null },
   declaration: { input_name: "gain", label: "gain", pin_type: { type: "float" }, annotations: {}, may_be_unset: false },
   driven_by: null,
 };
 
-/** The host's values of the stream, in which the mix node's `gain` reads `value`, saved. */
-function valuesOfTheGain(value: JsonValue): StreamInputValuesReading {
-  return { kind: "values", stream_asset: "STREAM-ASSET", values: [{ level: [], node_id: "MIX-ID", input: "gain", member: null, value_read: { value, comes_from: "saved" } }] };
+/** The host's values of the comp, in which the mix node's `gain` reads `value`, saved. */
+function valuesOfTheGain(value: JsonValue): CompInputValuesReading {
+  return { kind: "values", comp_asset: "STREAM-ASSET", values: [{ level: [], node_id: "MIX-ID", input: "gain", member: null, value_read: { value, comes_from: "saved" } }] };
 }
 
 /** The Studio's Float control bound to `gain` through a binder over a store whose writes apply at once, each flush run at once. */

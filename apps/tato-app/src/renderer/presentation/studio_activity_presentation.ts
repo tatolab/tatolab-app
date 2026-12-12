@@ -3,10 +3,10 @@
 // opened, with how it ended.
 
 import type { ProgressMeterPart } from "@tatolab/tato-app-view-sdk/design_system/progress_meter";
-import { preparingStepWords } from "@tatolab/tato-app-core-views/shared/stream_preparing_words";
-import type { ListedStream } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { preparingStepWords } from "@tatolab/tato-app-core-views/shared/comp_preparing_words";
+import type { ListedComp } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { moduleUpdateNoticesButtonWordsOf, type ModuleUpdateNotice } from "./module_update_notices_presentation";
-import { STREAM_ACTION_STEP_MAKING_THE_VENV, type FailedProjectStreamAction, type ProjectVenvSyncOfAStreamAction, type StreamActionVenvSync, type StreamActionVenvSyncPackage, type TatolabAppUpdateState } from "../../shared/tatolab_backend_contract";
+import { PROJECT_ACTION_STEP_MAKING_THE_VENV, type FailedProjectAction, type ProjectVenvSyncOfAProjectAction, type ProjectActionVenvSync, type ProjectActionVenvSyncPackage, type TatolabAppUpdateState } from "../../shared/tatolab_backend_contract";
 
 
 /** How many ended activities the panel keeps, newest first. */
@@ -25,7 +25,7 @@ export type StudioActivity =
       kind: "done";
       detail: string;
       package_lines: readonly ProgressMeterPart[];
-      /** The stream action whose sync ended without uv saying it installed: should the runtime end that action failed, the row ends failed in its words. */
+      /** The project action whose sync ended without uv saying it installed: should the runtime end that action failed, the row ends failed in its words. */
       outcome_awaits_the_action?: string;
     }
   | { activity_id: string; title: string; kind: "failed"; refusal: string };
@@ -44,12 +44,12 @@ export const EMPTY_STUDIO_ACTIVITY_LOG: StudioActivityLog = { in_progress: [], e
 /** How many ended sync actions the log remembers, more than a status could ever name at once. */
 const SYNC_ACTIONS_ENDED_REMEMBERED = 64;
 
-/** What the Activity panel reads on each status: the runtime's listed streams, each project's sync under way and just ended, each project's latest failed stream action, and the app's update. */
+/** What the Activity panel reads on each status: the runtime's listed comps, each project's sync under way and just ended, each project's latest failed comp action, and the app's update. */
 export interface StudioActivitySources {
-  listedStreams: readonly ListedStream[] | null;
-  projectVenvSyncsUnderWay: readonly ProjectVenvSyncOfAStreamAction[];
-  projectVenvSyncsJustEnded: readonly ProjectVenvSyncOfAStreamAction[];
-  projectStreamActionFailures: readonly FailedProjectStreamAction[];
+  listedComps: readonly ListedComp[] | null;
+  projectVenvSyncsUnderWay: readonly ProjectVenvSyncOfAProjectAction[];
+  projectVenvSyncsJustEnded: readonly ProjectVenvSyncOfAProjectAction[];
+  projectActionFailures: readonly FailedProjectAction[];
   appUpdate: TatolabAppUpdateState;
 }
 
@@ -77,7 +77,7 @@ const VENV_SYNC_PACKAGE_STATE_WORDS: Readonly<Record<string, string>> = {
   uninstalled: "Removed",
 };
 
-function packageLineOf(venvSyncPackage: StreamActionVenvSyncPackage): ProgressMeterPart {
+function packageLineOf(venvSyncPackage: ProjectActionVenvSyncPackage): ProgressMeterPart {
   const name = venvSyncPackage.kind === "python_interpreter" ? `Python (${venvSyncPackage.name})` : venvSyncPackage.name;
   const detailParts = [
     venvSyncPackage.version,
@@ -88,7 +88,7 @@ function packageLineOf(venvSyncPackage: StreamActionVenvSyncPackage): ProgressMe
 }
 
 /** The sized downloads uv has finished and named so far; uv names each download only as it starts, so the whole is never known ahead. */
-function downloadedBytesOf(venvSync: StreamActionVenvSync): { downloadedBytes: number; namedBytes: number } {
+function downloadedBytesOf(venvSync: ProjectActionVenvSync): { downloadedBytes: number; namedBytes: number } {
   const sizedPackages = venvSync.packages.filter((venvSyncPackage) => venvSyncPackage.download_size_bytes !== null);
   const namedBytes = sizedPackages.reduce((sum, venvSyncPackage) => sum + (venvSyncPackage.download_size_bytes ?? 0), 0);
   const downloadedBytes = sizedPackages
@@ -102,7 +102,7 @@ function packagesCountWords(packageCount: number | null): string {
   return packageCount === 1 ? "1 package" : `${packageCount} packages`;
 }
 
-function detailAndProgressOfTheSync(venvSync: StreamActionVenvSync): { detail: string; progress: StudioActivityProgress } {
+function detailAndProgressOfTheSync(venvSync: ProjectActionVenvSync): { detail: string; progress: StudioActivityProgress } {
   switch (venvSync.phase) {
     case "resolving":
       return { detail: "Resolving packages…", progress: { kind: "share_unknown" } };
@@ -126,10 +126,10 @@ function detailAndProgressOfTheSync(venvSync: StreamActionVenvSync): { detail: s
   }
 }
 
-function pythonPackagesActivitiesOf(listedStreams: readonly ListedStream[] | null, projectVenvSyncsUnderWay: readonly ProjectVenvSyncOfAStreamAction[]): StudioActivity[] {
+function pythonPackagesActivitiesOf(listedComps: readonly ListedComp[] | null, projectVenvSyncsUnderWay: readonly ProjectVenvSyncOfAProjectAction[]): StudioActivity[] {
   const projectFoldersInstalling = new Set(
-    (listedStreams ?? []).flatMap((listedStream) =>
-      listedStream.step === STREAM_ACTION_STEP_MAKING_THE_VENV && listedStream.location !== null ? [listedStream.location.project_directory] : [],
+    (listedComps ?? []).flatMap((listedComp) =>
+      listedComp.step === PROJECT_ACTION_STEP_MAKING_THE_VENV && listedComp.location !== null ? [listedComp.location.project_directory] : [],
     ),
   );
   return [...projectFoldersInstalling].map((projectFolder) => {
@@ -146,19 +146,19 @@ function pythonPackagesActivitiesOf(listedStreams: readonly ListedStream[] | nul
   });
 }
 
-function preparingProjectActivitiesOf(listedStreams: readonly ListedStream[] | null): StudioActivity[] {
+function preparingProjectActivitiesOf(listedComps: readonly ListedComp[] | null): StudioActivity[] {
   const stepByProjectFolder = new Map<string, string | null>();
-  for (const listedStream of listedStreams ?? []) {
-    if (listedStream.state !== "preparing" || listedStream.location === null) continue;
-    const projectFolder = listedStream.location.project_directory;
-    if (listedStream.step === STREAM_ACTION_STEP_MAKING_THE_VENV || stepByProjectFolder.get(projectFolder) === STREAM_ACTION_STEP_MAKING_THE_VENV) {
-      stepByProjectFolder.set(projectFolder, STREAM_ACTION_STEP_MAKING_THE_VENV);
-    } else if (listedStream.step !== null || !stepByProjectFolder.has(projectFolder)) {
-      stepByProjectFolder.set(projectFolder, listedStream.step);
+  for (const listedComp of listedComps ?? []) {
+    if (listedComp.state !== "preparing" || listedComp.location === null) continue;
+    const projectFolder = listedComp.location.project_directory;
+    if (listedComp.step === PROJECT_ACTION_STEP_MAKING_THE_VENV || stepByProjectFolder.get(projectFolder) === PROJECT_ACTION_STEP_MAKING_THE_VENV) {
+      stepByProjectFolder.set(projectFolder, PROJECT_ACTION_STEP_MAKING_THE_VENV);
+    } else if (listedComp.step !== null || !stepByProjectFolder.has(projectFolder)) {
+      stepByProjectFolder.set(projectFolder, listedComp.step);
     }
   }
   return [...stepByProjectFolder].flatMap(([projectFolder, step]) =>
-    step === STREAM_ACTION_STEP_MAKING_THE_VENV
+    step === PROJECT_ACTION_STEP_MAKING_THE_VENV
       ? []
       : [
           {
@@ -190,8 +190,8 @@ function appUpdateActivitiesOf(appUpdate: TatolabAppUpdateState): StudioActivity
 /** Every project being prepared, and every download and install under way, in `sources`. */
 export function studioActivitiesInProgressOf(sources: StudioActivitySources): StudioActivity[] {
   return [
-    ...preparingProjectActivitiesOf(sources.listedStreams),
-    ...pythonPackagesActivitiesOf(sources.listedStreams, sources.projectVenvSyncsUnderWay),
+    ...preparingProjectActivitiesOf(sources.listedComps),
+    ...pythonPackagesActivitiesOf(sources.listedComps, sources.projectVenvSyncsUnderWay),
     ...appUpdateActivitiesOf(sources.appUpdate),
   ];
 }
@@ -202,9 +202,9 @@ export function opensTheActivityPanelAsItStarts(activity: StudioActivity): boole
 }
 
 function endOfThePythonPackagesActivity(activity: StudioActivity, projectFolder: string, sources: StudioActivitySources): StudioActivity {
-  const failedStream = (sources.listedStreams ?? []).find((listedStream) => listedStream.location?.project_directory === projectFolder && listedStream.state === "failed");
-  if (failedStream !== undefined) {
-    return { activity_id: activity.activity_id, title: activity.title, kind: "failed", refusal: failedStream.failed_because ?? `${failedStream.display_name} failed.` };
+  const failedProject = (sources.listedComps ?? []).find((listedComp) => listedComp.location?.project_directory === projectFolder && listedComp.state === "failed");
+  if (failedProject !== undefined) {
+    return { activity_id: activity.activity_id, title: activity.title, kind: "failed", refusal: failedProject.failed_because ?? `${failedProject.display_name} failed.` };
   }
   const syncJustEnded = sources.projectVenvSyncsJustEnded.find((syncJustEnded) => syncJustEnded.project_directory === projectFolder) ?? null;
   const endedSync = syncJustEnded === null ? null : { ...syncJustEnded.venv_sync, action: syncJustEnded.action };
@@ -214,14 +214,14 @@ function endOfThePythonPackagesActivity(activity: StudioActivity, projectFolder:
   if (endedSync.phase !== "installed") {
     return endedInTheWordsOfItsActionsFailure(
       { activity_id: activity.activity_id, title: activity.title, kind: "done", detail: "Ended", package_lines: endedSync.packages.map(packageLineOf), outcome_awaits_the_action: endedSync.action },
-      sources.projectStreamActionFailures,
+      sources.projectActionFailures,
     );
   }
   return { activity_id: activity.activity_id, title: activity.title, kind: "done", detail: detailAndProgressOfTheSync(endedSync).detail, package_lines: endedSync.packages.map(packageLineOf) };
 }
 
 /** `activity`, ended failed in the runtime's words once the action its outcome awaits is among `failures`; as it is otherwise. */
-function endedInTheWordsOfItsActionsFailure(activity: StudioActivity, failures: readonly FailedProjectStreamAction[]): StudioActivity {
+function endedInTheWordsOfItsActionsFailure(activity: StudioActivity, failures: readonly FailedProjectAction[]): StudioActivity {
   if (activity.kind !== "done" || activity.outcome_awaits_the_action === undefined) return activity;
   const failure = failures.find((failedAction) => failedAction.action === activity.outcome_awaits_the_action);
   return failure === undefined ? activity : { activity_id: activity.activity_id, title: activity.title, kind: "failed", refusal: failure.failed_because };
@@ -242,7 +242,7 @@ function endOfTheAppUpdateActivity(activity: StudioActivity, appUpdate: TatolabA
   return { activity_id: activity.activity_id, title: activity.title, kind: "done", detail: appUpdate.kind === "ready_to_restart" ? "Downloaded · ready to restart" : "Downloaded", package_lines: [] };
 }
 
-/** How `activity` ended, or `null` for one that leaves no row: a project's preparing, whose outcome its streams show. */
+/** How `activity` ended, or `null` for one that leaves no row: a project's preparing, whose outcome its projects show. */
 function endOfTheActivity(activity: StudioActivity, sources: StudioActivitySources): StudioActivity | null {
   if (activity.activity_id.startsWith(PREPARING_PROJECT_ACTIVITY_PREFIX)) return null;
   if (activity.activity_id.startsWith(PYTHON_PACKAGES_ACTIVITY_PREFIX)) {
@@ -262,7 +262,7 @@ export function nextStudioActivityLog(previousLog: StudioActivityLog, sourcesAsS
     .flatMap((activity) => endOfTheActivity(activity, sources) ?? []);
   const previouslyInProgressIds = new Set(previousLog.in_progress.map((activity) => activity.activity_id));
   justEnded.push(...syncsThatEndedUnseenOf(sources, previouslyInProgressIds, stillInProgressIds));
-  const endedBefore = previousLog.ended.map((activity) => endedInTheWordsOfItsActionsFailure(activity, sources.projectStreamActionFailures));
+  const endedBefore = previousLog.ended.map((activity) => endedInTheWordsOfItsActionsFailure(activity, sources.projectActionFailures));
   const anEndedRowFailedSince = endedBefore.some((activity, index) => activity !== previousLog.ended[index]);
   if (justEnded.length === 0 && !anEndedRowFailedSince && inProgress.length === previousLog.in_progress.length && inProgress.every((activity, index) => sameActivity(activity, previousLog.in_progress[index]))) {
     return previousLog;

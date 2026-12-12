@@ -10,17 +10,17 @@ import {
   type OpenCodeDocumentsHost,
 } from "./open_code_documents";
 
-const PROJECT_FOLDER = "/home/jonathanf/streams/pattern";
-const STREAM_PY = `${PROJECT_FOLDER}/stream.py`;
+const PROJECT_FOLDER = "/home/jonathanf/projects/pattern";
+const COMP_PY = `${PROJECT_FOLDER}/comp.py`;
 const PYPROJECT = `${PROJECT_FOLDER}/pyproject.toml`;
-const IMPORTED_STREAM_PY = "/home/jonathanf/streams/camera/stream.py";
+const IMPORTED_COMP_PY = "/home/jonathanf/projects/camera/comp.py";
 
 /** Files on a pretend disk, versioned by a counter, and the language server sessions asked for. */
 function fakeHost() {
   const disk = new Map<string, { text: string; version: number }>([
-    [STREAM_PY, { text: "a = 1\n", version: 1 }],
+    [COMP_PY, { text: "a = 1\n", version: 1 }],
     [PYPROJECT, { text: "[project]\n", version: 2 }],
-    [IMPORTED_STREAM_PY, { text: "b = 2\n", version: 3 }],
+    [IMPORTED_COMP_PY, { text: "b = 2\n", version: 3 }],
   ]);
   let versionCount = 3;
   const sessions: { project_folder: string; sent: JsonValue[]; closed: boolean; onEvent: (event: PythonLanguageServerConnectionEvent) => void }[] = [];
@@ -31,12 +31,12 @@ function fakeHost() {
     readProjectFile: async (file): Promise<ProjectFileReading> => {
       const onDisk = disk.get(file);
       if (onDisk === undefined) return { kind: "not_read", because: `${file} is not a file of the open project or its imports` };
-      const projectFolder = file.startsWith(`${PROJECT_FOLDER}/`) ? PROJECT_FOLDER : "/home/jonathanf/streams/camera";
+      const projectFolder = file.startsWith(`${PROJECT_FOLDER}/`) ? PROJECT_FOLDER : "/home/jonathanf/projects/camera";
       return { kind: "read", file_read: { file, project_folder: projectFolder, text: onDisk.text, version: String(onDisk.version), is_editable: projectFolder === PROJECT_FOLDER } };
     },
     saveProjectFile: async (file, text, basedOnVersion): Promise<ProjectFileSaving> => {
       const onDisk = disk.get(file);
-      if (onDisk !== undefined && String(onDisk.version) !== basedOnVersion) return { kind: "not_saved", because: "stream.py changed since it was opened, so it was not saved." };
+      if (onDisk !== undefined && String(onDisk.version) !== basedOnVersion) return { kind: "not_saved", because: "comp.py changed since it was opened, so it was not saved." };
       versionCount += 1;
       disk.set(file, { text, version: versionCount });
       return { kind: "saved", version: String(versionCount) };
@@ -80,12 +80,12 @@ describe("the code pane's open documents", () => {
   it("reads a file once, and starts one Pyright session for its project only for a Python file", async () => {
     const { host, sessions } = fakeHost();
     const documents = new OpenCodeDocuments(host, () => undefined, editsNotSavedInMemory());
-    documents.open(STREAM_PY);
-    documents.open(STREAM_PY);
+    documents.open(COMP_PY);
+    documents.open(COMP_PY);
     documents.open(PYPROJECT);
-    expect(documents.documentOf(STREAM_PY)?.kind).toBe("reading");
+    expect(documents.documentOf(COMP_PY)?.kind).toBe("reading");
     await settled();
-    expect(readDocument(documents, STREAM_PY)).toMatchObject({ text: "a = 1\n", is_editable: true, version_on_disk: "1" });
+    expect(readDocument(documents, COMP_PY)).toMatchObject({ text: "a = 1\n", is_editable: true, version_on_disk: "1" });
     expect(readDocument(documents, PYPROJECT).language_help).toBeNull();
     expect(sessions.map((session) => session.project_folder)).toEqual([PROJECT_FOLDER]);
   });
@@ -93,61 +93,61 @@ describe("the code pane's open documents", () => {
   it("saves edits at the version read, and refuses over a file changed on disk until the person saves over it", async () => {
     const { host, disk, changeOnDisk } = fakeHost();
     const documents = new OpenCodeDocuments(host, () => undefined, editsNotSavedInMemory());
-    documents.open(STREAM_PY);
+    documents.open(COMP_PY);
     await settled();
-    documents.editText(STREAM_PY, "a = 2\n");
-    expect(hasEditsNotSaved(documents.documentOf(STREAM_PY))).toBe(true);
-    await documents.save(STREAM_PY);
-    expect(disk.get(STREAM_PY)?.text).toBe("a = 2\n");
-    expect(hasEditsNotSaved(documents.documentOf(STREAM_PY))).toBe(false);
+    documents.editText(COMP_PY, "a = 2\n");
+    expect(hasEditsNotSaved(documents.documentOf(COMP_PY))).toBe(true);
+    await documents.save(COMP_PY);
+    expect(disk.get(COMP_PY)?.text).toBe("a = 2\n");
+    expect(hasEditsNotSaved(documents.documentOf(COMP_PY))).toBe(false);
 
-    changeOnDisk(STREAM_PY, "a = 3\n");
-    documents.editText(STREAM_PY, "a = 4\n");
-    await documents.save(STREAM_PY);
-    expect(readDocument(documents, STREAM_PY).save).toEqual({ kind: "refused", because: "stream.py changed since it was opened, so it was not saved." });
-    expect(disk.get(STREAM_PY)?.text).toBe("a = 3\n");
-    await documents.saveOverTheFileOnDisk(STREAM_PY);
-    expect(disk.get(STREAM_PY)?.text).toBe("a = 4\n");
-    expect(readDocument(documents, STREAM_PY).save).toEqual({ kind: "none" });
+    changeOnDisk(COMP_PY, "a = 3\n");
+    documents.editText(COMP_PY, "a = 4\n");
+    await documents.save(COMP_PY);
+    expect(readDocument(documents, COMP_PY).save).toEqual({ kind: "refused", because: "comp.py changed since it was opened, so it was not saved." });
+    expect(disk.get(COMP_PY)?.text).toBe("a = 3\n");
+    await documents.saveOverTheFileOnDisk(COMP_PY);
+    expect(disk.get(COMP_PY)?.text).toBe("a = 4\n");
+    expect(readDocument(documents, COMP_PY).save).toEqual({ kind: "none" });
   });
 
   it("takes a change on disk while nothing is edited, and marks it under edits instead of dropping them", async () => {
     const { host, changeOnDisk } = fakeHost();
     const documents = new OpenCodeDocuments(host, () => undefined, editsNotSavedInMemory());
-    documents.open(STREAM_PY);
+    documents.open(COMP_PY);
     await settled();
-    changeOnDisk(STREAM_PY, "from disk\n");
-    await documents.checkForChangesOnDisk(STREAM_PY);
-    expect(readDocument(documents, STREAM_PY)).toMatchObject({ text: "from disk\n", is_changed_on_disk: false });
+    changeOnDisk(COMP_PY, "from disk\n");
+    await documents.checkForChangesOnDisk(COMP_PY);
+    expect(readDocument(documents, COMP_PY)).toMatchObject({ text: "from disk\n", is_changed_on_disk: false });
 
-    documents.editText(STREAM_PY, "mine\n");
-    changeOnDisk(STREAM_PY, "theirs\n");
-    await documents.checkForChangesOnDisk(STREAM_PY);
-    expect(readDocument(documents, STREAM_PY)).toMatchObject({ text: "mine\n", is_changed_on_disk: true });
-    await documents.reloadFromDisk(STREAM_PY);
-    expect(readDocument(documents, STREAM_PY)).toMatchObject({ text: "theirs\n", text_on_disk: "theirs\n", is_changed_on_disk: false });
+    documents.editText(COMP_PY, "mine\n");
+    changeOnDisk(COMP_PY, "theirs\n");
+    await documents.checkForChangesOnDisk(COMP_PY);
+    expect(readDocument(documents, COMP_PY)).toMatchObject({ text: "mine\n", is_changed_on_disk: true });
+    await documents.reloadFromDisk(COMP_PY);
+    expect(readDocument(documents, COMP_PY)).toMatchObject({ text: "theirs\n", text_on_disk: "theirs\n", is_changed_on_disk: false });
   });
 
   it("takes back the edits not saved of a file opened again over the same store, marked changed on disk when the file changed since", async () => {
     const { host, changeOnDisk } = fakeHost();
     const editsNotSaved = editsNotSavedInMemory();
     const documentsBefore = new OpenCodeDocuments(host, () => undefined, editsNotSaved);
-    documentsBefore.open(STREAM_PY);
+    documentsBefore.open(COMP_PY);
     documentsBefore.open(PYPROJECT);
     await settled();
-    documentsBefore.editText(STREAM_PY, "a = 2\n");
+    documentsBefore.editText(COMP_PY, "a = 2\n");
     documentsBefore.editText(PYPROJECT, "[tool]\n");
-    expect(editsNotSaved.kept.get(STREAM_PY)).toEqual({ text: "a = 2\n", based_on_version: "1" });
+    expect(editsNotSaved.kept.get(COMP_PY)).toEqual({ text: "a = 2\n", based_on_version: "1" });
     changeOnDisk(PYPROJECT, "[project]\nname = 'x'\n");
 
     const documentsAfter = new OpenCodeDocuments(host, () => undefined, editsNotSaved);
-    documentsAfter.open(STREAM_PY);
+    documentsAfter.open(COMP_PY);
     documentsAfter.open(PYPROJECT);
     await settled();
-    expect(readDocument(documentsAfter, STREAM_PY)).toMatchObject({ text: "a = 2\n", text_on_disk: "a = 1\n", is_changed_on_disk: false });
+    expect(readDocument(documentsAfter, COMP_PY)).toMatchObject({ text: "a = 2\n", text_on_disk: "a = 1\n", is_changed_on_disk: false });
     expect(readDocument(documentsAfter, PYPROJECT)).toMatchObject({ text: "[tool]\n", is_changed_on_disk: true });
-    await documentsAfter.save(STREAM_PY);
-    expect(editsNotSaved.kept.has(STREAM_PY)).toBe(false);
+    await documentsAfter.save(COMP_PY);
+    expect(editsNotSaved.kept.has(COMP_PY)).toBe(false);
     documentsAfter.close(PYPROJECT);
     expect(editsNotSaved.kept.size).toBe(0);
   });
@@ -155,12 +155,12 @@ describe("the code pane's open documents", () => {
   it("keeps an import's file read-only", async () => {
     const { host, disk } = fakeHost();
     const documents = new OpenCodeDocuments(host, () => undefined, editsNotSavedInMemory());
-    documents.open(IMPORTED_STREAM_PY);
+    documents.open(IMPORTED_COMP_PY);
     await settled();
-    documents.editText(IMPORTED_STREAM_PY, "edited\n");
-    await documents.save(IMPORTED_STREAM_PY);
-    expect(readDocument(documents, IMPORTED_STREAM_PY)).toMatchObject({ is_editable: false, text: "b = 2\n" });
-    expect(disk.get(IMPORTED_STREAM_PY)?.text).toBe("b = 2\n");
+    documents.editText(IMPORTED_COMP_PY, "edited\n");
+    await documents.save(IMPORTED_COMP_PY);
+    expect(readDocument(documents, IMPORTED_COMP_PY)).toMatchObject({ is_editable: false, text: "b = 2\n" });
+    expect(disk.get(IMPORTED_COMP_PY)?.text).toBe("b = 2\n");
   });
 
   it("shows a file that cannot be read in the host's words", async () => {
@@ -174,7 +174,7 @@ describe("the code pane's open documents", () => {
     const { host, sessions } = fakeHost();
     const forgotten: string[] = [];
     const documents = new OpenCodeDocuments(host, (file) => forgotten.push(file), editsNotSavedInMemory());
-    documents.open(STREAM_PY);
+    documents.open(COMP_PY);
     await settled();
     const [session] = sessions;
     if (session === undefined) throw new Error("no session started");
@@ -183,60 +183,60 @@ describe("the code pane's open documents", () => {
       message: {
         jsonrpc: "2.0",
         method: "textDocument/publishDiagnostics",
-        params: { uri: `file://${STREAM_PY}`, diagnostics: [{ range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } }, severity: 2, message: "unused" }] },
+        params: { uri: `file://${COMP_PY}`, diagnostics: [{ range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } }, severity: 2, message: "unused" }] },
       },
     });
-    expect(readDocument(documents, STREAM_PY).diagnostics).toMatchObject([{ severity: "warning", message: "unused" }]);
+    expect(readDocument(documents, COMP_PY).diagnostics).toMatchObject([{ severity: "warning", message: "unused" }]);
     session.onEvent({ kind: "ended", because: "Pyright exited with code 1" });
-    expect(readDocument(documents, STREAM_PY)).toMatchObject({ language_help: null, language_server_ended_because: "Pyright exited with code 1" });
-    documents.close(STREAM_PY);
-    expect(documents.documentOf(STREAM_PY)).toBeUndefined();
+    expect(readDocument(documents, COMP_PY)).toMatchObject({ language_help: null, language_server_ended_because: "Pyright exited with code 1" });
+    documents.close(COMP_PY);
+    expect(documents.documentOf(COMP_PY)).toBeUndefined();
     expect(session.closed).toBe(true);
-    expect(forgotten).toEqual([STREAM_PY]);
+    expect(forgotten).toEqual([COMP_PY]);
   });
 
   it("marks what the runtime's check finds in a file after each save, and clears the marks once it passes", async () => {
     const { host, checkAnswers, filesChecked } = fakeHost();
     const documents = new OpenCodeDocuments(host, () => undefined, editsNotSavedInMemory());
-    documents.open(STREAM_PY);
+    documents.open(COMP_PY);
     await settled();
-    expect(readDocument(documents, STREAM_PY).runtime_check_marks).toEqual([]);
+    expect(readDocument(documents, COMP_PY).runtime_check_marks).toEqual([]);
     expect(filesChecked).toEqual([]);
 
-    checkAnswers.set(STREAM_PY, [{ finding_code: "value_input_has_no_default", severity: "error", words: "`level` needs a default.", line: 2, column: 5 }]);
-    documents.editText(STREAM_PY, "a = 1\ndef Tremolo(level: float): ...\n");
-    await documents.save(STREAM_PY);
-    expect(filesChecked).toEqual([STREAM_PY]);
-    expect(readDocument(documents, STREAM_PY).runtime_check_marks).toEqual([
+    checkAnswers.set(COMP_PY, [{ finding_code: "value_input_has_no_default", severity: "error", words: "`level` needs a default.", line: 2, column: 5 }]);
+    documents.editText(COMP_PY, "a = 1\ndef Tremolo(level: float): ...\n");
+    await documents.save(COMP_PY);
+    expect(filesChecked).toEqual([COMP_PY]);
+    expect(readDocument(documents, COMP_PY).runtime_check_marks).toEqual([
       { start_line: 2, start_column: 5, end_line: 2, end_column: 31, severity: "error", message: "`level` needs a default. (value_input_has_no_default)", source: RUNTIME_CHECK_MARK_SOURCE },
     ]);
 
-    checkAnswers.delete(STREAM_PY);
-    documents.editText(STREAM_PY, "a = 1\ndef Tremolo(level: float = 1.0): ...\n");
-    await documents.save(STREAM_PY);
-    expect(readDocument(documents, STREAM_PY).runtime_check_marks).toEqual([]);
+    checkAnswers.delete(COMP_PY);
+    documents.editText(COMP_PY, "a = 1\ndef Tremolo(level: float = 1.0): ...\n");
+    await documents.save(COMP_PY);
+    expect(readDocument(documents, COMP_PY).runtime_check_marks).toEqual([]);
   });
 
   it("keeps the marks it has when the runtime does not answer, and asks no check of a file the runtime does not check", async () => {
     const { host, checkAnswers, filesChecked } = fakeHost();
     const documents = new OpenCodeDocuments(host, () => undefined, editsNotSavedInMemory());
-    documents.open(STREAM_PY);
+    documents.open(COMP_PY);
     documents.open(PYPROJECT);
     await settled();
-    checkAnswers.set(STREAM_PY, [{ finding_code: "module_does_not_import", severity: "error", words: "It does not import.", line: null, column: null }]);
-    documents.editText(STREAM_PY, "import nowhere\n");
-    await documents.save(STREAM_PY);
-    const marked = readDocument(documents, STREAM_PY).runtime_check_marks;
+    checkAnswers.set(COMP_PY, [{ finding_code: "module_does_not_import", severity: "error", words: "It does not import.", line: null, column: null }]);
+    documents.editText(COMP_PY, "import nowhere\n");
+    await documents.save(COMP_PY);
+    const marked = readDocument(documents, COMP_PY).runtime_check_marks;
     expect(marked).toHaveLength(1);
 
-    checkAnswers.set(STREAM_PY, null);
-    documents.editText(STREAM_PY, "import nowhere_else\n");
-    await documents.save(STREAM_PY);
-    expect(readDocument(documents, STREAM_PY).runtime_check_marks).toBe(marked);
+    checkAnswers.set(COMP_PY, null);
+    documents.editText(COMP_PY, "import nowhere_else\n");
+    await documents.save(COMP_PY);
+    expect(readDocument(documents, COMP_PY).runtime_check_marks).toBe(marked);
 
     documents.editText(PYPROJECT, "[project]\nname = \"pattern\"\n");
     await documents.save(PYPROJECT);
-    expect(filesChecked).toEqual([STREAM_PY, STREAM_PY]);
+    expect(filesChecked).toEqual([COMP_PY, COMP_PY]);
   });
 });
 

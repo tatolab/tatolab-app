@@ -12,9 +12,9 @@ import { ToolbarDivider } from "@tatolab/tato-app-view-sdk/design_system/toolbar
 import { WindowNotice } from "@tatolab/tato-app-view-sdk/design_system/window_notice";
 import { presentPlatform, windowDragRegionAttribute } from "../presentation/platform_presentation";
 import { globalClockRefusalTitle, presentGlobalClock, type ProjectTimeHold } from "../presentation/project_time_hold_presentation";
-import { streamTabsDrawnInTheTitleRow } from "../presentation/stream_tabs_presentation";
-import { streamFailureWords } from "../presentation/stream_failure_presentation";
-import { presentProjectStreamActionFailureTitle, presentRecentProjectChangeRefusalTitle } from "../presentation/projects_presentation";
+import { compTabsDrawnInTheTitleRow } from "../presentation/comp_tabs_presentation";
+import { projectFailureWords } from "../presentation/project_failure_presentation";
+import { presentProjectActionFailureTitle, presentRecentProjectChangeRefusalTitle } from "../presentation/projects_presentation";
 import { AppUpdateAnnouncementDialogView } from "./app_update_announcement_dialog_view";
 import { StudioWarningDialogView } from "./studio_warning_dialog_view";
 import { ProjectClosingView } from "./project_closing_view";
@@ -36,11 +36,11 @@ import { NameFormDialog } from "./name_form_dialog_view";
 import { ProjectAssetPickerDialogView } from "./project_asset_picker_dialog_view";
 import { studioLayoutWithEdgesHidden } from "./studio_layout_shapes";
 import { StudioTitleRowLayoutButtons } from "./studio_title_row_layout_buttons";
-import { StreamMenuDialogsView, type StreamEditsOfTheStreamMenu } from "./stream_menu_dialogs_view";
+import { ProjectMenuDialogsView, type CompEditsOfTheCompMenu } from "./project_menu_dialogs_view";
 import { NodeMenuDialogsView, type NodeMenuSources } from "./node_menu_dialogs_view";
-import { openProjectFolderOf, projectTimeHoldReadingOf, selectedNodeNameOf, selectedStreamDisplayNameOf, type StudioWindowModel } from "./studio_window_model";
-import { STREAM_GRAPH_VIEW_TYPE_ID } from "./studio_layout";
-import { NODE_NOT_CHANGED_TITLE } from "../presentation/stream_menu_presentation";
+import { openProjectFolderOf, projectTimeHoldReadingOf, selectedNodeNameOf, selectedCompDisplayNameOf, type StudioWindowModel } from "./studio_window_model";
+import { COMP_GRAPH_VIEW_TYPE_ID } from "./studio_layout";
+import { NODE_NOT_CHANGED_TITLE } from "../presentation/comp_menu_presentation";
 
 /** Who the view-type menu says brings the views the app ships with itself. */
 const TATO_STUDIO_AS_A_VIEW_SOURCE = "Tato Studio";
@@ -56,9 +56,9 @@ export interface StudioWindowSources {
   viewTypeRegistry: StudioViewTypeRegistry;
   viewHostServices: StudioViewHostServices;
   commands: StudioMenuBarCommands;
-  /** What the Stream menu's dialogs make, rename and delete streams through. */
-  streamEdits: StreamEditsOfTheStreamMenu;
-  /** Pop the view `area` shows out into a window of its own, pinned to the stream tab shown and the selection, with the area's settings. */
+  /** What the Project menu's dialogs make, rename and delete projects through. */
+  compEdits: CompEditsOfTheCompMenu;
+  /** Pop the view `area` shows out into a window of its own, pinned to the comp tab shown and the selection, with the area's settings. */
   popOutTheViewOfTheArea(area: StudioArea): void;
   systemMenuBar: StudioWindowSystemMenuBar;
   /** What the Projects window reads its projects from and opens them through. */
@@ -291,23 +291,23 @@ function openProjectTitleInTheTitleRow(openProject: OpenProjectReading): string 
   return "";
 }
 
-/** The studio: its menus in a row of their own on Linux (in the system menu bar on macOS), the open streams' tabs in the title row under them, which names the project on macOS, then the layout's areas; or the Projects window, with no menus of its own on Linux, while no project is open or File › Projects shows it. */
+/** The studio: its menus in a row of their own on Linux (in the system menu bar on macOS), the open comps' tabs in the title row under them, which names the project on macOS, then the layout's areas; or the Projects window, with no menus of its own on Linux, while no project is open or File › Projects shows it. */
 export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
   const { model, platform, commands, systemMenuBar } = sources;
   const status = useTatolabStatus();
   const openProject = useWatchedStudioValue(model.openProject);
   const studioLayout = useWatchedStudioValue(model.studioLayout);
-  const openStreamTabs = useWatchedStudioValue(model.openStreamTabs);
+  const openCompTabs = useWatchedStudioValue(model.openCompTabs);
   const selection = useWatchedStudioValue(model.selection);
-  const listedStreams = useWatchedStudioValue(model.listedStreams);
+  const listedComps = useWatchedStudioValue(model.listedComps);
   const globalClockShown = useWatchedStudioValue(model.globalClockShown);
   const viewHistorySteps = useWatchedStudioValue(model.viewHistorySteps);
-  const streamMenuQuestion = useWatchedStudioValue(model.streamMenuQuestion);
+  const compMenuQuestion = useWatchedStudioValue(model.compMenuQuestion);
   const layoutPresetNameAsked = useWatchedStudioValue(model.layoutPresetNameAsked);
-  const streamDeletionRefusal = useWatchedStudioValue(model.streamDeletionRefusal);
+  const compDeletionRefusal = useWatchedStudioValue(model.compDeletionRefusal);
   const nodeMenuQuestion = useWatchedStudioValue(model.nodeMenuQuestion);
   const nodeMenuRefusal = useWatchedStudioValue(model.nodeMenuRefusal);
-  const activeStreamTab = useWatchedStudioValue(model.activeStreamTab);
+  const activeCompTab = useWatchedStudioValue(model.activeCompTab);
   const settingsSection = useWatchedStudioValue(model.settingsSection);
   const projectOpeningRefusal = useWatchedStudioValue(model.projectOpeningRefusal);
   const projectClosing = useWatchedStudioValue(model.projectClosing);
@@ -318,8 +318,8 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
   const projectEditRefusal = useWatchedStudioValue(model.projectEditRefusal);
   const appUpdateChoiceRefusal = useWatchedStudioValue(model.appUpdateChoiceRefusal);
   const studioWarningDismissRefusal = useWatchedStudioValue(model.studioWarningDismissRefusal);
-  const openProjectStreamFailureRaised = useWatchedStudioValue(model.openProjectStreamFailureRaised);
-  const openProjectStreamActionFailureRaised = useWatchedStudioValue(model.openProjectStreamActionFailureRaised);
+  const openProjectFailureRaised = useWatchedStudioValue(model.openProjectFailureRaised);
+  const openProjectActionFailureRaised = useWatchedStudioValue(model.openProjectActionFailureRaised);
   const newProjectSheetOpenedWith = useWatchedStudioValue(model.newProjectSheetOpenedWith);
   const isAProjectShown = openProject.kind !== "none_open" && studioLayout !== null;
   const menusLiveInTheSystemMenuBar = presentPlatform(platform).menusLiveInTheSystemMenuBar;
@@ -328,14 +328,14 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
     () => (presetTitlesSavedJoined === null ? null : { preset_titles_saved: presetTitlesSavedJoined === "" ? [] : presetTitlesSavedJoined.split("\n") }),
     [presetTitlesSavedJoined],
   );
-  const selectedStreamDisplayName = isAProjectShown ? selectedStreamDisplayNameOf(selection, listedStreams, openStreamTabs) : null;
+  const selectedCompDisplayName = isAProjectShown ? selectedCompDisplayNameOf(selection, listedComps, openCompTabs) : null;
   const selectedNodeName = isAProjectShown ? selectedNodeNameOf(selection) : null;
-  const shownStreamDisplayName = isAProjectShown ? (activeStreamTab?.display_name ?? null) : null;
+  const shownCompDisplayName = isAProjectShown ? (activeCompTab?.display_name ?? null) : null;
   const viewTypeIdOf = (viewTypeId: string) => sources.viewTypeRegistry.viewTypeIdOf(viewTypeId);
-  const isTheStreamGraphShown = isAProjectShown && layoutShowsTheViewType(studioLayoutWithEdgesHidden(studioLayout.layout, studioLayout.edges_hidden), viewTypeIdOf(STREAM_GRAPH_VIEW_TYPE_ID), viewTypeIdOf);
+  const isTheCompGraphShown = isAProjectShown && layoutShowsTheViewType(studioLayoutWithEdgesHidden(studioLayout.layout, studioLayout.edges_hidden), viewTypeIdOf(COMP_GRAPH_VIEW_TYPE_ID), viewTypeIdOf);
   const whatTheProjectMenuActsOn = useMemo<WhatTheProjectMenuActsOn>(
-    () => ({ selected_stream: selectedStreamDisplayName, selected_node: selectedNodeName, shown_stream: shownStreamDisplayName, is_the_stream_graph_shown: isTheStreamGraphShown }),
-    [selectedStreamDisplayName, selectedNodeName, shownStreamDisplayName, isTheStreamGraphShown],
+    () => ({ selected_comp: selectedCompDisplayName, selected_node: selectedNodeName, shown_comp: shownCompDisplayName, is_the_comp_graph_shown: isTheCompGraphShown }),
+    [selectedCompDisplayName, selectedNodeName, shownCompDisplayName, isTheCompGraphShown],
   );
   const openProjectFolder = openProject.kind === "read" ? openProject.open_project.project.folder : null;
   const nodeMenuSources = useMemo<NodeMenuSources | null>(
@@ -378,13 +378,13 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
               </>
             )}
             <DocumentTabs
-              label="Open streams"
-              icon="stream"
-              tabs={streamTabsDrawnInTheTitleRow(openStreamTabs)}
-              activeTabId={openStreamTabs.active_stream}
-              onTabChosen={(stream) => model.chooseStreamTab(stream)}
-              onTabClosed={(stream) => model.closeStreamTab(stream)}
-              whenNoneIsOpen="Open a stream from the outliner to see it here."
+              label="Open comps"
+              icon="comp"
+              tabs={compTabsDrawnInTheTitleRow(openCompTabs)}
+              activeTabId={openCompTabs.active_comp}
+              onTabChosen={(comp) => model.chooseCompTab(comp)}
+              onTabClosed={(comp) => model.closeCompTab(comp)}
+              whenNoneIsOpen="Open a comp from the outliner to see it here."
             />
             <div className="min-w-6 flex-1" />
             <div className="flex shrink-0 items-center gap-2">
@@ -450,7 +450,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
           onPauseOrResumeChosen={commands.holdOrReleaseTheProjectsTime}
         />
       )}
-      {isAProjectShown && <StreamMenuDialogsView question={streamMenuQuestion} streamEdits={sources.streamEdits} onClosed={() => model.streamMenuQuestion.publish(null)} />}
+      {isAProjectShown && <ProjectMenuDialogsView question={compMenuQuestion} compEdits={sources.compEdits} onClosed={() => model.compMenuQuestion.publish(null)} />}
       {isAProjectShown && nodeMenuSources !== null && <NodeMenuDialogsView question={nodeMenuQuestion} sources={nodeMenuSources} onClosed={closeTheNodeMenuQuestion} />}
       <NewProjectSheetView openedWith={newProjectSheetOpenedWith} sources={sources.newProject} onClosed={() => model.newProjectSheetOpenedWith.publish(null)} />
       <SettingsDialogView
@@ -491,13 +491,13 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
               data-project-opening-refusal=""
             />
           )}
-          {openProjectStreamActionFailureRaised !== null && (
+          {openProjectActionFailureRaised !== null && (
             <WindowNotice
               tone="failure"
-              title={presentProjectStreamActionFailureTitle(openProjectStreamActionFailureRaised.kind)}
-              detail={openProjectStreamActionFailureRaised.failed_because}
-              onDismissed={() => model.dismissTheOpenProjectStreamActionFailure()}
-              data-open-project-stream-action-failure={openProjectStreamActionFailureRaised.kind}
+              title={presentProjectActionFailureTitle(openProjectActionFailureRaised.kind)}
+              detail={openProjectActionFailureRaised.failed_because}
+              onDismissed={() => model.dismissTheOpenProjectActionFailure()}
+              data-open-project-comp-action-failure={openProjectActionFailureRaised.kind}
             />
           )}
           {recentProjectChangeRefusal !== null && (
@@ -521,7 +521,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
           {projectReloadRefusal !== null && (
             <WindowNotice
               tone="failure"
-              title={presentProjectStreamActionFailureTitle("load")}
+              title={presentProjectActionFailureTitle("load")}
               detail={projectReloadRefusal}
               onDismissed={() => model.projectReloadRefusal.publish(null)}
               data-project-reload-refusal=""
@@ -545,13 +545,13 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
               data-project-edit-refusal=""
             />
           )}
-          {streamDeletionRefusal !== null && (
+          {compDeletionRefusal !== null && (
             <WindowNotice
               tone="failure"
-              title="The stream wasn't deleted"
-              detail={streamDeletionRefusal}
-              onDismissed={() => model.streamDeletionRefusal.publish(null)}
-              data-stream-deletion-refusal=""
+              title="The comp wasn't deleted"
+              detail={compDeletionRefusal}
+              onDismissed={() => model.compDeletionRefusal.publish(null)}
+              data-comp-deletion-refusal=""
             />
           )}
           {nodeMenuRefusal !== null && (
@@ -575,25 +575,25 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
               data-studio-warning-dismiss-refusal=""
             />
           )}
-          {openProjectStreamFailureRaised !== null && isAProjectShown && (
+          {openProjectFailureRaised !== null && isAProjectShown && (
             <WindowNotice
               tone="failure"
-              title={`${openProjectStreamFailureRaised.display_name} failed`}
-              detail={streamFailureWords(openProjectStreamFailureRaised.failed_because)}
+              title={`${openProjectFailureRaised.display_name} failed`}
+              detail={projectFailureWords(openProjectFailureRaised.failed_because)}
               actions={
                 <ActionButton
                   size="small"
                   onPressed={() => {
-                    model.openStreamTabOfAListedStream(openProjectStreamFailureRaised.stream);
-                    model.openProjectStreamFailureRaised.publish(null);
+                    model.openCompTabOfAListedComp(openProjectFailureRaised.comp);
+                    model.openProjectFailureRaised.publish(null);
                   }}
-                  data-open-project-stream-failure-action="show_stream"
+                  data-open-project-comp-failure-action="show_comp"
                 >
-                  Show stream
+                  Show comp
                 </ActionButton>
               }
-              onDismissed={() => model.openProjectStreamFailureRaised.publish(null)}
-              data-open-project-stream-failure={openProjectStreamFailureRaised.stream}
+              onDismissed={() => model.openProjectFailureRaised.publish(null)}
+              data-open-project-comp-failure={openProjectFailureRaised.comp}
             />
           )}
         </div>

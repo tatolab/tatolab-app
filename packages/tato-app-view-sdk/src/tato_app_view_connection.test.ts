@@ -39,11 +39,11 @@ describe("connectToTatoAppOverPort", () => {
 
   it("hands a watch's readings to its listener, and stops the watch when asked", async () => {
     const { connection, messagesFromTheView } = await connectionToAStandInStudio((message) =>
-      message.kind === "watch" && message.subject.kind === "selection" ? [{ kind: "watched", watch_id: message.watch_id, watched: { subject: "selection", reading: { kind: "node", stream: "s", node: "camera" } } }] : [],
+      message.kind === "watch" && message.subject.kind === "selection" ? [{ kind: "watched", watch_id: message.watch_id, watched: { subject: "selection", reading: { kind: "node", comp: "s", node: "camera" } } }] : [],
     );
     const selections: unknown[] = [];
     const stopWatching = connection.watchSelection((selection) => selections.push(selection));
-    await vi.waitFor(() => expect(selections).toEqual([{ kind: "node", stream: "s", node: "camera" }]));
+    await vi.waitFor(() => expect(selections).toEqual([{ kind: "node", comp: "s", node: "camera" }]));
     stopWatching();
     await vi.waitFor(() => expect(messagesFromTheView.at(-1)).toEqual({ kind: "stop_watching", watch_id: 1 }));
   });
@@ -51,7 +51,7 @@ describe("connectToTatoAppOverPort", () => {
   it("hands a watched reading to its listener as the very object that arrived, a frame's pixels among them, with no copy", async () => {
     const { connection, viewsEnd } = await connectionToAStandInStudio(() => []);
     const events: unknown[] = [];
-    connection.watchPortViewer({ stream: "s", node_id: "camera", port: "video" }, (event) => events.push(event));
+    connection.watchPortViewer({ comp: "s", node_id: "camera", port: "video" }, (event) => events.push(event));
     const frame: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array([1, 2, 3, 4]), skipped_since_last_read: 0 };
     const arrived: MessageFromStudio = { kind: "watched", watch_id: 1, watched: { subject: "port_viewer", reading: frame } };
     viewsEnd.dispatchEvent(new MessageEvent("message", { data: arrived }));
@@ -62,7 +62,7 @@ describe("connectToTatoAppOverPort", () => {
   it("records the contract: MessageFromStudio admits no shape outside it", () => {
     expectTypeOf<{ kind: "watched"; watch_id: number; watched: { subject: "selection"; reading: { kind: "everything" } } }>().not.toExtend<MessageFromStudio>();
     expectTypeOf<{ kind: "answered"; ask_id: number; answer: { kind: "project_file_saved" } }>().not.toExtend<MessageFromStudio>();
-    expectTypeOf<{ kind: "watched"; watch_id: number; watched: { subject: "selection"; reading: { kind: "node"; stream: string; node: string } } }>().toExtend<MessageFromStudio>();
+    expectTypeOf<{ kind: "watched"; watch_id: number; watched: { subject: "selection"; reading: { kind: "node"; comp: string; node: string } } }>().toExtend<MessageFromStudio>();
   });
 
   it("reads a project file through an ask, and turns a refusal into why it was not read", async () => {
@@ -144,7 +144,7 @@ describe("connectToTatoAppOverPort", () => {
       transaction: "t1",
       commit: "c1",
       operations: [{ operation: "add_node" }],
-      added_nodes: [{ stream: "hallways-main-3990b7", node: "n-uuid", name: "holdframe", as: "hold" }],
+      added_nodes: [{ project_id: "hallways-main-3990b7", node: "n-uuid", name: "holdframe", as: "hold" }],
       connected_links: [],
       added_groups: [],
       added_notes: [],
@@ -157,7 +157,7 @@ describe("connectToTatoAppOverPort", () => {
       refused_link: null,
       refused_input: "width",
       refused_params_pointer: "/operations/0/config/width",
-      refused_file: { path: "streams/main.graph.json", line: 7, column: 3 },
+      refused_file: { path: "comps/main.comp.json", line: 7, column: 3 },
       suggested_call: { operation: "describe_operations", params: { operations: ["transact"] } },
       runtime_words: "width is not an integer",
     };
@@ -169,7 +169,7 @@ describe("connectToTatoAppOverPort", () => {
       if (asksAnswered === 2) return [{ kind: "answered", ask_id: message.ask_id, answer: { kind: "project_action_refused", refusal } }];
       return [{ kind: "answered", ask_id: message.ask_id, answer: { kind: "refused", because: "No project is open." } }];
     });
-    const addHoldFrame = { operation: "add_node", stream: "s-uuid", type: "tatolab.ops:HoldFrame", as: "hold" } as const;
+    const addHoldFrame = { operation: "add_node", comp: "s-uuid", type: "tatolab.ops:HoldFrame", as: "hold" } as const;
     const gesture = newGestureIdempotencyKey();
     expect(await connection.transactInTheProject("/p", [addHoldFrame], { mode: "commit", idempotencyKey: gesture })).toEqual({ kind: "applied", transaction: applied });
     expect(messagesFromTheView.at(-1)).toMatchObject({ kind: "ask", ask: { kind: "transact_in_the_project", project_folder: "/p", operations: [addHoldFrame], mode: "commit", idempotency_key: gesture } });
@@ -182,14 +182,14 @@ describe("connectToTatoAppOverPort", () => {
   });
 
   it("never sends a graph action out of the runtime's shape", () => {
-    const askWithAKeyTheRuntimeRefuses = { kind: "ask", ask_id: 1, ask: { kind: "transact_in_the_project", project_folder: "/p", operations: [{ operation: "remove_node", stream: "s", node: "n", force: true }], mode: "commit", idempotency_key: null } };
+    const askWithAKeyTheRuntimeRefuses = { kind: "ask", ask_id: 1, ask: { kind: "transact_in_the_project", project_folder: "/p", operations: [{ operation: "remove_node", comp: "s", node: "n", force: true }], mode: "commit", idempotency_key: null } };
     expect(Result.isFailure(Schema.decodeUnknownResult(messageFromTheViewSchema)(askWithAKeyTheRuntimeRefuses))).toBe(true);
     const askWithNoOperations = { kind: "ask", ask_id: 1, ask: { kind: "transact_in_the_project", project_folder: "/p", operations: [], mode: "commit", idempotency_key: null } };
     expect(Result.isFailure(Schema.decodeUnknownResult(messageFromTheViewSchema)(askWithNoOperations))).toBe(true);
   });
 
-  it("recovers a project's streams only by reading the project again, and nothing else", () => {
-    const recoveryAsk = (recovery: string) => ({ kind: "ask", ask_id: 1, ask: { kind: "recover_the_projects_streams", project_folder: "/p", recovery } });
+  it("recovers a project's comps only by reading the project again, and nothing else", () => {
+    const recoveryAsk = (recovery: string) => ({ kind: "ask", ask_id: 1, ask: { kind: "recover_the_projects_comps", project_folder: "/p", recovery } });
     expect(Result.isSuccess(Schema.decodeUnknownResult(messageFromTheViewSchema)(recoveryAsk("reload_the_project")))).toBe(true);
     expect(Result.isFailure(Schema.decodeUnknownResult(messageFromTheViewSchema)(recoveryAsk("restart_the_playback")))).toBe(true);
   });

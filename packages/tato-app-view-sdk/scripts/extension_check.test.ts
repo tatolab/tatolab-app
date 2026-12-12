@@ -132,7 +132,7 @@ describe("a project's extension folders", () => {
       "views/program/tatolab_view.json": "{}",
       "views/stage/tatolab_view.json": "{}",
       "views/notes/readme.txt": "",
-      "streams/main.graph.json": "{}",
+      "comps/main.comp.json": "{}",
     });
     expect(extensionFoldersOfAProject(project)).toEqual(["node_ui", "views/program", "views/stage"].map((folder) => path.join(project, folder)));
   });

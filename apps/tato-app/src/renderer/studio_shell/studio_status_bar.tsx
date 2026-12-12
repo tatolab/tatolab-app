@@ -55,14 +55,14 @@ function useStudioActivityLog(status: TatolabStatus): [StudioActivityLog, () => 
   useEffect(() => {
     setActivityLog((previousLog) =>
       nextStudioActivityLog(previousLog, {
-        listedStreams: status.streams,
+        listedComps: status.projects,
         projectVenvSyncsUnderWay: status.project_venv_syncs_under_way,
         projectVenvSyncsJustEnded: status.project_venv_syncs_just_ended,
-        projectStreamActionFailures: status.project_stream_action_failures,
+        projectActionFailures: status.project_action_failures,
         appUpdate: status.app_update,
       }),
     );
-  }, [status.streams, status.project_venv_syncs_under_way, status.project_venv_syncs_just_ended, status.project_stream_action_failures, status.app_update]);
+  }, [status.projects, status.project_venv_syncs_under_way, status.project_venv_syncs_just_ended, status.project_action_failures, status.app_update]);
   return [activityLog, () => setActivityLog(studioActivityLogWithTheEndedCleared)];
 }
 

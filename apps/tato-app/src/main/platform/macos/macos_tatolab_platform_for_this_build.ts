@@ -1,5 +1,5 @@
 // macOS: the app runs the runtime helper its bundle carries as its own child, links the CLI beside
-// it at `~/.local/bin/tatolab`, and opens a stream's project in Terminal.app.
+// it at `~/.local/bin/tatolab`, and opens a project in Terminal.app.
 
 import type { TatolabAppLog } from "../../tatolab_app_log.js";
 import { CommandLineToolLinkInTheHomeFolder } from "../command_line_tool_link_in_the_home_folder.js";
