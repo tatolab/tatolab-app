@@ -10,7 +10,7 @@
 import type { ControlledInput } from "@tatolab/tato-app-view-sdk/pin_model/controlled_inputs";
 import { readableName } from "@tatolab/tato-app-view-sdk/pin_model/node_pins";
 import type { PinAnnotations, PinType } from "@tatolab/tato-app-view-sdk/pin_types";
-import type { JsonValue, StreamGraph, StreamGraphAction, StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { JsonValue, CompGraph, CompGraphAction, CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { linkedEndsOfThePort, type LinkedEndOfAPort } from "./properties_graph_edits";
 
 /** The section a prim's property is listed in: its pose, or what the rest of its properties are, its material's inputs. */
@@ -66,7 +66,7 @@ function primPropertyValueOf(name: string, value: unknown): PrimPropertyValue {
 }
 
 /** One row of a node's contents, as the node reports it. */
-type ContentsRow = NonNullable<StreamGraphNode["components"]["contents"]>[number];
+type ContentsRow = NonNullable<CompGraphNode["components"]["contents"]>[number];
 
 /** Where a wire into the node drives a property of its contents row: an element of one of its pin groups. */
 type WiredProperty = NonNullable<ContentsRow["wired"]>[string];
@@ -76,7 +76,7 @@ type WiredProperty = NonNullable<ContentsRow["wired"]>[string];
  * transform where one is linked or holds a value, as the Scene drives a matrix attribute with it over the number, else its
  * number; `null` where the node holds no such element.
  */
-function inputDrivingTheProperty(graph: Pick<StreamGraph, "nodes" | "links">, node: StreamGraphNode, wired: WiredProperty): PrimPropertyListed["wire"] {
+function inputDrivingTheProperty(graph: Pick<CompGraph, "nodes" | "links">, node: CompGraphNode, wired: WiredProperty): PrimPropertyListed["wire"] {
   const pinOfTheElement = (pin: string) => node.ports.inputs.find(({ pin_group_slot: slot }) => slot?.group === wired.input && slot.slot === wired.element && slot.pin === pin);
   const transform = pinOfTheElement("transform");
   const number = pinOfTheElement("value");
@@ -87,7 +87,7 @@ function inputDrivingTheProperty(graph: Pick<StreamGraph, "nodes" | "links">, no
 }
 
 /** The row `node` reports at `path` among its contents; `undefined` once it reports none there. */
-export function contentsRowOfTheNode(node: StreamGraphNode, path: string): ContentsRow | undefined {
+export function contentsRowOfTheNode(node: CompGraphNode, path: string): ContentsRow | undefined {
   return node.components.contents?.find((row) => row.path === path);
 }
 
@@ -96,7 +96,7 @@ export function contentsRowOfTheNode(node: StreamGraphNode, path: string): Conte
  * rest in the order the node reports them; a prim with no transform of its own lists no pose. Each names the link that drives
  * it where one does.
  */
-export function primPropertiesListed(graph: Pick<StreamGraph, "nodes" | "links">, node: StreamGraphNode, path: string): PrimPropertyListed[] {
+export function primPropertiesListed(graph: Pick<CompGraph, "nodes" | "links">, node: CompGraphNode, path: string): PrimPropertyListed[] {
   const row = contentsRowOfTheNode(node, path);
   const properties = row?.properties ?? {};
   const listed = (name: string, words: string, section: PrimPropertySection): PrimPropertyListed => {
@@ -181,14 +181,14 @@ export function primKindWords(kind: string, holderTitle: string): string {
 /** Where the edits of a prim's properties go: the open project, the stream's asset, and the node holding the prim. */
 export interface WhereThePrimIsEdited {
   readonly project_folder: string;
-  readonly stream_asset: string;
+  readonly comp_asset: string;
   readonly node_id: string;
   readonly path: string;
 }
 
 /** The edit setting the property `name` of the prim to `value`, as the value its control sends reads for the edit. */
-export function primPropertyEdit(where: WhereThePrimIsEdited, name: string, value: JsonValue): StreamGraphAction {
-  return { operation: "edit_node_contents", comp: where.stream_asset, node: where.node_id, edit: { path: where.path, properties: { [name]: value } } };
+export function primPropertyEdit(where: WhereThePrimIsEdited, name: string, value: JsonValue): CompGraphAction {
+  return { operation: "edit_node_contents", comp: where.comp_asset, node: where.node_id, edit: { path: where.path, properties: { [name]: value } } };
 }
 
 /**
@@ -201,7 +201,7 @@ export function controlledInputOfThePrimProperty(listed: PrimPropertyListed, whe
   const control = controlOfThePrimProperty(listed.name, listed.value);
   if (control === null) return null;
   return {
-    address: { graph: { project_folder: where.project_folder, stream_asset: where.stream_asset, level: [] }, node_id: where.node_id, input: `${where.path} ${listed.name}`, member: null },
+    address: { graph: { project_folder: where.project_folder, comp_asset: where.comp_asset, level: [] }, node_id: where.node_id, input: `${where.path} ${listed.name}`, member: null },
     declaration: { input_name: listed.name, label: listed.words, pin_type: control.pin_type, annotations: control.annotations, may_be_unset: false },
     driven_by: null,
   };

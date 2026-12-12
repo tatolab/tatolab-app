@@ -7,15 +7,15 @@ import type { NodeUiElementLoading } from "../node_ui/load_node_ui_element.js";
 import type { ListedNodeUiElement, NodeUiElementsReading } from "../node_ui/node_ui_elements_listing.js";
 import { ReadOnlyValueLineElement } from "../node_ui/read_only_value_line_element.js";
 import { NO_PROJECT, listedElementOf } from "../node_ui/test_fixtures/node_ui_listing_fixtures.js";
-import type { GraphEditMode, JsonValue, StreamInputValuesReading } from "../studio_readings.js";
+import type { GraphEditMode, JsonValue, CompInputValuesReading } from "../studio_readings.js";
 import { createInputControlBinder, BLOCKED_REGISTRATION_ATTRIBUTE } from "./input_control_binding.js";
 import { createInputValues } from "./input_values.js";
 import type { NodeBodyShown } from "./node_body_binding.js";
 
 const PROJECT = "/projects/demo";
-const STREAM_ASSET = "11111111-2222-3333-4444-555555555555";
+const COMP_ASSET = "11111111-2222-3333-4444-555555555555";
 const CROSSFADE = "nodes.crossfade:Crossfade";
-const addressOf = (input: string): InputAddress => ({ graph: { project_folder: PROJECT, stream_asset: STREAM_ASSET, level: [] }, node_id: "FADE-ID", input, member: null });
+const addressOf = (input: string): InputAddress => ({ graph: { project_folder: PROJECT, comp_asset: COMP_ASSET, level: [] }, node_id: "FADE-ID", input, member: null });
 const declarationOf = (input: string, pinType: { type: "float" } | { type: "string" }) => ({ input_name: input, label: input, pin_type: pinType, annotations: {}, may_be_unset: false });
 
 /** A crossfade whose `mix` is set by a person and whose `caption` is fed by a wire. */
@@ -27,7 +27,7 @@ const CROSSFADE_NODE: NodeOfABody = {
     {
       declaration: declarationOf("caption", { type: "string" }),
       value_address: null,
-      wiring: { kind: "wired", target: { stream: STREAM_ASSET, node_id: "TITLE-ID", port: "text" }, wired_from_words: "title › text" },
+      wiring: { kind: "wired", target: { stream: COMP_ASSET, node_id: "TITLE-ID", port: "text" }, wired_from_words: "title › text" },
     },
     { declaration: declarationOf("gain", { type: "float" }), value_address: addressOf("gain"), wiring: null },
   ],
@@ -58,8 +58,8 @@ class StandInMisfitBody extends HTMLElement {
 }
 customElements.define(MISFIT_TAG, StandInMisfitBody);
 
-function valuesRead(mix: JsonValue): StreamInputValuesReading {
-  return { kind: "values", stream_asset: STREAM_ASSET, values: [{ level: [], node_id: "FADE-ID", input: "mix", member: null, value_read: { value: mix, comes_from: "saved" } }] };
+function valuesRead(mix: JsonValue): CompInputValuesReading {
+  return { kind: "values", comp_asset: COMP_ASSET, values: [{ level: [], node_id: "FADE-ID", input: "mix", member: null, value_read: { value: mix, comes_from: "saved" } }] };
 }
 
 /** A binder over a store whose every write applies at once, with one body slot bound for the crossfade, and the listing, the loads and the flushes in the test's hands. */

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { fireEvent, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mountedWindowOverTheMock, coreViewPage, outlinerRow, PULSE_STAGE_FOLDER, PULSE_STAGE_MAIN_STREAM, theAreasShownAre, cleanUpTheWindowsOfEarlierTests } from "./tatolab_window_view_test_support";
+import { mountedWindowOverTheMock, coreViewPage, outlinerRow, PULSE_STAGE_FOLDER, PULSE_STAGE_MAIN_COMP, theAreasShownAre, cleanUpTheWindowsOfEarlierTests } from "./tatolab_window_view_test_support";
 
 /**
  * What the Monaco stand-in was asked to do: the editors it made, and each line an editor put its cursor on and brought to
@@ -82,13 +82,13 @@ beforeEach(() => {
 afterEach(cleanUpTheWindowsOfEarlierTests);
 
 const KALEIDOSCOPE_FILE = `${PULSE_STAGE_FOLDER}/nodes/stage_shaders.py`;
-const AREAS_OF_THE_CODE_LAYOUT = ["code-files", "code", "code-stream-graph", "code-viewer"];
+const AREAS_OF_THE_CODE_LAYOUT = ["code-files", "code", "code-comp-graph", "code-viewer"];
 
 const editCodeChoice = (page: Document, selector: string) => waitFor(() => page.querySelector<HTMLElement>(selector) ?? document.querySelector<HTMLElement>(selector) ?? expect.unreachable(`no ${selector}`));
 
 /** Whether the window still shows the default layout's areas, which a refused Create new node leaves as they were. */
 function areaIdsOfTheDefaultLayoutStillShown(): boolean {
-  return ["outliner", "stream-graph", "viewer", "properties"].every((areaId) => document.querySelector(`[data-studio-area="${areaId}"]`) !== null);
+  return ["outliner", "comp-graph", "viewer", "properties"].every((areaId) => document.querySelector(`[data-studio-area="${areaId}"]`) !== null);
 }
 
 /** The file Code shows once it has read it, and the editor is drawn over it. */
@@ -100,10 +100,10 @@ async function codeShowsTheFile(file: string): Promise<void> {
 /** Waits for the Outliner to have read the project's node types: Edit code on the Kaleidoscope's row, opened again until it does, offers to open its file. */
 async function theOutlinerHasReadTheNodeTypes(): Promise<void> {
   const outliner = coreViewPage("outliner", "outliner");
-  await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`));
+  await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`));
   await waitFor(
     async () => {
-      fireEvent.contextMenu(outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`));
+      fireEvent.contextMenu(outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`));
       const editCode = await editCodeChoice(outliner, '[data-outliner-choice="edit_code"]');
       const isOffered = editCode.getAttribute("aria-disabled") !== "true";
       fireEvent.keyDown(editCode, { key: "Escape" });
@@ -118,7 +118,7 @@ describe("a node's own code", () => {
   it("opens from a node's Outliner row on a double-click, in the Code layout Studio ships, at the line its class is declared at, and the cursor stays where it is as the editor is drawn again", { timeout: 20_000 }, async () => {
     await mountedWindowOverTheMock("state=running&outliner=open");
     await theOutlinerHasReadTheNodeTypes();
-    fireEvent.doubleClick(outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`));
+    fireEvent.doubleClick(outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`));
 
     await theAreasShownAre(AREAS_OF_THE_CODE_LAYOUT);
     await codeShowsTheFile(KALEIDOSCOPE_FILE);
@@ -136,7 +136,7 @@ describe("a node's own code", () => {
     const outliner = coreViewPage("outliner", "outliner");
     await theOutlinerHasReadTheNodeTypes();
 
-    fireEvent.contextMenu(outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/speaker`));
+    fireEvent.contextMenu(outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/speaker`));
     const dimmed = await editCodeChoice(outliner, '[data-outliner-choice="edit_code"]');
     expect(dimmed.getAttribute("aria-disabled")).toBe("true");
     expect(dimmed.ownerDocument.getElementById(dimmed.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
@@ -145,7 +145,7 @@ describe("a node's own code", () => {
     fireEvent.keyDown(dimmed, { key: "Escape" });
     await waitFor(() => expect(dimmed.isConnected).toBe(false));
 
-    fireEvent.contextMenu(outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`));
+    fireEvent.contextMenu(outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`));
     const editCode = await editCodeChoice(outliner, '[data-outliner-choice="edit_code"]');
     expect(editCode.getAttribute("aria-disabled")).toBeNull();
     fireEvent.click(editCode);
@@ -153,13 +153,13 @@ describe("a node's own code", () => {
     await codeShowsTheFile(KALEIDOSCOPE_FILE);
   });
 
-  it("opens from Edit code on a node's card in the Stream graph", async () => {
+  it("opens from Edit code on a node's card in the Comp graph", async () => {
     await mountedWindowOverTheMock("state=running&outliner=open");
-    fireEvent.doubleClick(await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`)));
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
+    fireEvent.doubleClick(await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`)));
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
 
-    fireEvent.contextMenu(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
-    fireEvent.click(await editCodeChoice(streamGraph, '[data-node-graph-choice="edit_code"]'));
+    fireEvent.contextMenu(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
+    fireEvent.click(await editCodeChoice(compGraph, '[data-node-graph-choice="edit_code"]'));
 
     await theAreasShownAre(AREAS_OF_THE_CODE_LAYOUT);
     await codeShowsTheFile(KALEIDOSCOPE_FILE);
@@ -168,15 +168,15 @@ describe("a node's own code", () => {
 
   it("makes a new node from Create new node beside the Add node search: its file from the runtime's template, its node in the graph, and the Code layout on its file, and one undo takes the node back and leaves the file", { timeout: 20_000 }, async () => {
     const { backend } = await mountedWindowOverTheMock("state=running&outliner=open");
-    fireEvent.doubleClick(await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`)));
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    await waitFor(() => streamGraph.querySelector('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card"));
-    fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the ribbon")));
-    const nodeSearch = await waitFor(() => within(streamGraph.body).getByRole("dialog", { name: "Add a node" }));
+    fireEvent.doubleClick(await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`)));
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    await waitFor(() => compGraph.querySelector('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card"));
+    fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the ribbon")));
+    const nodeSearch = await waitFor(() => within(compGraph.body).getByRole("dialog", { name: "Add a node" }));
 
     fireEvent.click(within(nodeSearch).getByRole("button", { name: "Create new node" }));
     const newNode = await waitFor(() => within(document.body).getByRole("dialog", { name: "Create new node" }));
-    expect(within(streamGraph.body).queryByRole("dialog", { name: "Add a node" })).toBeNull();
+    expect(within(compGraph.body).queryByRole("dialog", { name: "Add a node" })).toBeNull();
     const pathField = newNode.querySelector<HTMLInputElement>("[data-new-node-file-path]") ?? expect.unreachable("no path field");
     expect(pathField.value).toBe("nodes/");
 
@@ -189,7 +189,7 @@ describe("a node's own code", () => {
     fireEvent.keyDown(pathField, { key: "Enter" });
     await theAreasShownAre(AREAS_OF_THE_CODE_LAYOUT);
     await codeShowsTheFile(`${PULSE_STAGE_FOLDER}/nodes/sparkle.py`);
-    const codeLayoutsGraph = coreViewPage("stream_graph", "code-stream-graph");
+    const codeLayoutsGraph = coreViewPage("comp_graph", "code-comp-graph");
     const cardsOfTheCodeLayoutsGraph = () => [...codeLayoutsGraph.querySelectorAll("[data-node-graph-card]")].map((card) => card.getAttribute("data-node-graph-card"));
     await waitFor(() => expect(cardsOfTheCodeLayoutsGraph()).toContain("sparkle"));
 
@@ -202,16 +202,16 @@ describe("a node's own code", () => {
     await mountedWindowOverTheMock("state=running&outliner=open", {
       createNodeFile: async (file) => ({ file, node_type: "nodes.unread:Unread" }),
     });
-    fireEvent.doubleClick(await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`)));
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    await waitFor(() => streamGraph.querySelector('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card"));
-    fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the ribbon")));
-    fireEvent.click(within(await waitFor(() => within(streamGraph.body).getByRole("dialog", { name: "Add a node" }))).getByRole("button", { name: "Create new node" }));
+    fireEvent.doubleClick(await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`)));
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    await waitFor(() => compGraph.querySelector('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card"));
+    fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the ribbon")));
+    fireEvent.click(within(await waitFor(() => within(compGraph.body).getByRole("dialog", { name: "Add a node" }))).getByRole("button", { name: "Create new node" }));
     const pathField = await waitFor(() => document.querySelector<HTMLInputElement>("[data-new-node-file-path]") ?? expect.unreachable("no path field"));
     fireEvent.change(pathField, { target: { value: "nodes/unread.py" } });
     fireEvent.keyDown(pathField, { key: "Enter" });
 
-    await waitFor(() => expect(streamGraph.body.textContent).toContain("the recorded node types describe no node type `nodes.unread:Unread`"));
+    await waitFor(() => expect(compGraph.body.textContent).toContain("the recorded node types describe no node type `nodes.unread:Unread`"));
     await waitFor(() => expect(within(document.body).queryByRole("dialog", { name: "Create new node" })).toBeNull());
     expect(areaIdsOfTheDefaultLayoutStillShown()).toBe(true);
     expect(document.querySelector('[data-studio-area="code"]')).toBeNull();

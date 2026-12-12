@@ -2,7 +2,7 @@
 // in the tray, or a project's studio window or a view popped out of one, which closing closes.
 // `TatolabAppWindows` holds them all and shows the Dock icon on macOS while any is on screen.
 
-import type { MarketplaceImportProgressed, OpenProjectReading, ProjectTransactionsReading, PortViewerEvent, PortViewerImageFrameFacts, ProjectLogRecordsPushed, PythonLanguageServerEvent, StreamGraphInputValueChange, TatolabStatus } from "../shared/tatolab_backend_contract.js";
+import type { MarketplaceImportProgressed, OpenProjectReading, ProjectTransactionsReading, PortViewerEvent, PortViewerImageFrameFacts, ProjectLogRecordsPushed, PythonLanguageServerEvent, CompGraphInputValueChange, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import {
   TATOLAB_MARKETPLACE_IMPORT_PROGRESSED_EVENT,
   TATOLAB_MODULE_MANAGER_SECTION_ASKED_EVENT,
@@ -14,21 +14,21 @@ import {
   TATOLAB_PORT_VIEWER_EVENT,
   TATOLAB_PYTHON_LANGUAGE_SERVER_EVENT,
   TATOLAB_STATUS_CHANGED_EVENT,
-  TATOLAB_STREAM_GRAPH_CHANGED_EVENT,
+  TATOLAB_COMP_GRAPH_CHANGED_EVENT,
   TATOLAB_PROJECT_LOG_RECORDS_WRITTEN_EVENT,
-  TATOLAB_STREAM_PAGE_REQUESTED_EVENT,
+  TATOLAB_COMP_PAGE_REQUESTED_EVENT,
   TATOLAB_SYSTEM_MENU_BAR_ENTRY_CHOSEN_EVENT,
   type ModuleManagerSectionAsked,
   type ProjectClosing,
-  type StreamGraphChanged,
+  type CompGraphChanged,
   type ProjectLogRecordsWritten,
   type SystemMenuBarEntryChosen,
-  type TatolabStreamPageRequest,
+  type TatolabCompPageRequest,
 } from "../shared/tatolab_electron_bridge_contract.js";
 import { failedWith, type Result } from "./result.js";
 import type { WindowShowingPortViewers } from "./runtime_port_viewer_reads.js";
 import type { SharedTextureImportOfARuntimeViewerFrame } from "./runtime_viewer_image_frame_import.js";
-import type { WindowFollowingStreamGraphs } from "./stream_graph_changes_followed_for_the_windows.js";
+import type { WindowFollowingCompGraphs } from "./comp_graph_changes_followed_for_the_windows.js";
 import type { WindowFollowingProjectLogs } from "./project_log_records_followed_for_the_windows.js";
 import type { TatolabAppLog } from "./tatolab_app_log.js";
 import type { MainWindowChrome } from "./platform/main_window_chrome.js";
@@ -102,7 +102,7 @@ export interface TatolabMainWindowListeners {
 }
 
 /** One window of the app, created the first time it is shown. */
-export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollowingStreamGraphs, WindowFollowingProjectLogs {
+export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollowingCompGraphs, WindowFollowingProjectLogs {
   private mainWindowHost: MainWindowHost | null = null;
   private theAppIsQuitting = false;
   private isShownByTheApp = false;
@@ -209,9 +209,9 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
     this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_PORT_VIEWER_EVENT, event);
   }
 
-  /** Send the window `stream` and the change of what one of its inputs reads, or `null` to read its graph again, as `tatolab-stream-graph-changed`; nothing, before the window is first shown, which reads each graph it follows when it opens. */
-  sendTheWindowTheStreamGraphChanged(stream: string, inputValueChange: StreamGraphInputValueChange | null): void {
-    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_STREAM_GRAPH_CHANGED_EVENT, { stream, input_value_changed: inputValueChange } satisfies StreamGraphChanged);
+  /** Send the window `stream` and the change of what one of its inputs reads, or `null` to read its graph again, as `tatolab-comp-graph-changed`; nothing, before the window is first shown, which reads each graph it follows when it opens. */
+  sendTheWindowTheCompGraphChanged(stream: string, inputValueChange: CompGraphInputValueChange | null): void {
+    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_COMP_GRAPH_CHANGED_EVENT, { stream, input_value_changed: inputValueChange } satisfies CompGraphChanged);
   }
 
   /** Send the window `projectDirectory` and the records pushed of its log, or `null` to read on from its cursor, as `tatolab-project-log-records-written`; nothing, before the window is first shown, which reads each log it follows when it opens. */
@@ -237,10 +237,10 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
     return this.mainWindowHost.sendTheWindowASharedTexture(imageFrame, frameFacts, whenTheWindowLetsGo);
   }
 
-  /** Show the window on the page of the stream whose id is `streamId`, as a click on its failure notification asks. */
-  showTheStreamsPage(streamId: string): void {
+  /** Show the window on the page of the stream whose id is `compId`, as a click on its failure notification asks. */
+  showTheCompsPage(compId: string): void {
     this.show();
-    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_STREAM_PAGE_REQUESTED_EVENT, { stream: streamId } satisfies TatolabStreamPageRequest);
+    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_COMP_PAGE_REQUESTED_EVENT, { stream: compId } satisfies TatolabCompPageRequest);
   }
 
   /** Let the window close, rather than hide, from here on: the app is quitting. */

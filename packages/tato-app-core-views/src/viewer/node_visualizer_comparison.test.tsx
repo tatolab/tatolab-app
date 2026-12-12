@@ -1,5 +1,5 @@
 import type { PortViewerDisplayView, PortViewerEvent, PortViewerTargetThroughADisplayView, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import { aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
+import { aGraphNode, aGraphPort, aCompGraph } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -56,7 +56,7 @@ function aConnectionHoldingItsWatches(): { connection: TatoAppViewConnection; wa
 
 const texture = { pin_type: { type: "texture" }, flow: "stream" } as const;
 const shader = (name: string, type: string) => aGraphNode(name, { id: `${name}-id`, type, kind: "shader", outputs: [aGraphPort("result", texture)], components: { state: "Running" } });
-const GRAPH = aStreamGraph([shader("neon_grade", "NeonGrade"), shader("lens_dust", "LensDust"), shader("film_finish", "FilmFinish")], [], { asset: "gulf-stream" });
+const GRAPH = aCompGraph([shader("neon_grade", "NeonGrade"), shader("lens_dust", "LensDust"), shader("film_finish", "FilmFinish")], [], { asset: "gulf-stream" });
 const FILM_FINISH = { node_id: "film_finish-id", node_name: "film_finish", port: "result" };
 const COMPARED_INPUTS = [
   { input: "image", source: { node_id: "neon_grade-id", node_name: "neon_grade", port: "result" } },
@@ -204,7 +204,7 @@ describe("the Node visualizer's comparison of a node's input with its output", (
     runTheAnimationFrames();
     expect(holder.querySelector('[data-viewer-compared-side="in"]')?.textContent).toBe("In · lens_dust");
 
-    act(() => watchOf(watches, "film_finish-id")?.onEvent({ kind: "ended", because: "The stream stopped.", recovery: "shows_once_the_node_runs" }));
+    act(() => watchOf(watches, "film_finish-id")?.onEvent({ kind: "ended", because: "The project stopped.", recovery: "shows_once_the_node_runs" }));
     expect(holder.querySelector("[data-viewer-wipe]")).toBeNull();
   });
   it("shows an ACEScg input through the project's display view too, said of in the played one's place before the node", () => {

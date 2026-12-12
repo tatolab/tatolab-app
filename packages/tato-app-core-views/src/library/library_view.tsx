@@ -28,7 +28,7 @@ import { RefusalOfTheLatestAskBar, useRefusalOfTheLatestAsk } from "../shared/re
 import { useRowExpansionKeptInSettings } from "../shared/row_expansion_kept_in_settings";
 import { NODE_TYPES_SERVED_WITH_NO_CATEGORY_WORDS, nodeTypeCategoryPath } from "../shared/node_type_category_path";
 import { whereTheModuleStoppedTheParser, type DeclarationRowMeaning } from "../shared/node_type_listing_tree";
-import { inputsAWireReaches } from "../shared/stream_graph_edits";
+import { inputsAWireReaches } from "../shared/comp_graph_edits";
 import { LibraryAssetChangeForm, type LibraryAssetChange } from "./library_asset_change_form";
 import { LibraryNodeTypeGroupForm, type NodeTypeTheLibraryLists } from "./library_node_type_group_form";
 import { previewPictureNotReadBecauseOf, previewPictureUrlOf } from "./library_asset_preview_pictures";

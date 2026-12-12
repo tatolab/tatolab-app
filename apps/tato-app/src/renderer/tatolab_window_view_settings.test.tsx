@@ -183,7 +183,7 @@ describe("Settings", () => {
   it("switches stream-failure notifications and opening at login through the backend, and says why where a build can't open at login", async () => {
     const switchesAsked: string[] = [];
     await mountedWindowOverTheMock("state=running", {
-      setStreamFailureNotifications: async (enabled) => {
+      setProjectFailureNotifications: async (enabled) => {
         switchesAsked.push(`notifications ${enabled}`);
       },
       setOpenTatolabAtLogin: async () => {
@@ -192,7 +192,7 @@ describe("Settings", () => {
     });
     await openSettingsOn("general");
 
-    fireEvent.click(within(settingsRow("stream-failure-notifications")).getByRole("switch", { name: "When a stream fails" }));
+    fireEvent.click(within(settingsRow("project-failure-notifications")).getByRole("switch", { name: "When a project fails" }));
     await waitFor(() => expect(switchesAsked).toEqual(["notifications false"]));
     const openAtLoginSwitch = within(settingsRow("open-at-login")).getByRole("switch", { name: "Open Tato Studio at login" });
     fireEvent.click(openAtLoginSwitch);
@@ -232,9 +232,9 @@ describe("Settings", () => {
   });
 
   it("goes back to the status's position when the backend accepts a switch and no status follows", { timeout: 8_000 }, async () => {
-    await mountedWindowOverTheMock("state=running", { setStreamFailureNotifications: async () => {} });
+    await mountedWindowOverTheMock("state=running", { setProjectFailureNotifications: async () => {} });
     await openSettingsOn("general");
-    const notificationsSwitch = within(settingsRow("stream-failure-notifications")).getByRole("switch", { name: "When a stream fails" });
+    const notificationsSwitch = within(settingsRow("project-failure-notifications")).getByRole("switch", { name: "When a project fails" });
 
     fireEvent.click(notificationsSwitch);
     await waitFor(() => expect(notificationsSwitch.getAttribute("aria-checked")).toBe("false"));

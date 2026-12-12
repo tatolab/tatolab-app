@@ -29,25 +29,25 @@ import type {
   PortViewerTargetThroughADisplayView,
   RecentProject,
   ProjectCreationQueued,
-  StreamAssetCreated,
+  CompAssetCreated,
   PythonLanguageServerEvent,
   ProjectLogNarrowing,
   ProjectLogRecordsPage,
   ProjectLogRecordsPushed,
-  ProjectStreamActionQueued,
+  ProjectActionQueued,
   ProjectTransaction,
   ProjectGraphTransactionTheRuntimeAnswered,
   LinkCandidatesCheckResult,
   ProjectTransactionAuthor,
   ProjectTransactionsReading,
   RuntimeDescription,
-  StreamActionCancelAnswer,
-  StreamActionFollowed,
-  StreamGraph,
-  StreamGraphInputValueChange,
-  StreamGraphInputValueRead,
+  ProjectActionCancelAnswer,
+  ProjectActionFollowed,
+  CompGraph,
+  CompGraphInputValueChange,
+  CompGraphInputValueRead,
   InputValueComesFrom,
-  StreamProjectFolderChosenFor,
+  CompProjectFolderChosenFor,
   TatolabAppUpdateAnnouncementKind,
   TatolabAppUpdateAnnouncementAnswer,
   StudioWarningKind,
@@ -79,7 +79,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "link_command_line_tool",
   "quit_tatolab_app",
   "read_project_log_records",
-  "describe_stream_graph",
+  "describe_comp_graph",
   "list_node_types",
   "list_audio_capture_devices",
   "list_video_capture_devices",
@@ -98,25 +98,25 @@ export const TATOLAB_COMMAND_NAMES = [
   "take_the_newer_tatolab_app_version",
   "answer_the_app_update_announcement",
   "remove_project",
-  "rename_stream",
-  "create_stream_in_the_open_project",
+  "rename_comp",
+  "create_comp_in_the_open_project",
   "delete_comp",
-  "open_stream_project_folder",
-  "open_terminal_at_stream_project",
-  "open_stream_log_folder",
-  "choose_stream_project_folder",
+  "open_comp_project_folder",
+  "open_terminal_at_comp_project",
+  "open_project_log_folder",
+  "choose_comp_project_folder",
   "read_new_project_defaults",
   "choose_new_project_location",
   "create_new_project",
-  "create_stream_project",
-  "open_stream_project",
+  "create_comp_project",
+  "open_comp_project",
   "reload_project",
   "describe_project_action",
   "cancel_project_action",
   "describe_runtime",
   "restart_runtime",
   "open_runtime_log_folder",
-  "set_stream_failure_notifications",
+  "set_project_failure_notifications",
   "set_developer_mode",
   "set_tatolab_app_update_channel",
   "dismiss_the_studio_warning_dialog",
@@ -170,17 +170,17 @@ export const TATOLAB_COMMAND_NAMES = [
   "stop_python_language_server",
   "open_port_viewer",
   "close_port_viewer",
-  "follow_stream_graph_changes",
-  "stop_following_stream_graph_changes",
+  "follow_comp_graph_changes",
+  "stop_following_comp_graph_changes",
   "follow_project_log_records",
   "stop_following_project_log_records",
   "show_menus_in_the_system_menu_bar",
 ] as const;
 
 /**
- * One command the window invokes. Arguments: `set_stream_failure_notifications`, `set_developer_mode` and `set_open_tatolab_at_login` `{ enabled }`, `set_tatolab_app_update_channel` `{ channel }`, `read_project_log_records` `{ project_directory, stream, action, after, until }`, `follow_project_log_records` and `stop_following_project_log_records` `{ project_directory }`,
- * `remove_project` and `list_node_types` `{ project_directory }`, `reload_project` `{ project_directory, from_scratch }`, `describe_node_types` `{ project_directory, node_types }`, `describe_stream_graph`, `open_stream_project_folder`, `open_terminal_at_stream_project` and `open_stream_log_folder` `{ stream }`, `rename_stream` `{ stream, display_name }`, `delete_comp` `{ stream }`, `create_stream_in_the_open_project` `{ display_name }`,
- * `choose_stream_project_folder` `{ chosen_for }`, `create_stream_project` and `open_stream_project` `{ folder }`, `describe_project_action` and `cancel_project_action` `{ action }`,
+ * One command the window invokes. Arguments: `set_project_failure_notifications`, `set_developer_mode` and `set_open_tatolab_at_login` `{ enabled }`, `set_tatolab_app_update_channel` `{ channel }`, `read_project_log_records` `{ project_directory, project, action, after, until }`, `follow_project_log_records` and `stop_following_project_log_records` `{ project_directory }`,
+ * `remove_project` and `list_node_types` `{ project_directory }`, `reload_project` `{ project_directory, from_scratch }`, `describe_node_types` `{ project_directory, node_types }`, `describe_comp_graph`, `open_comp_project_folder`, `open_terminal_at_comp_project` and `open_project_log_folder` `{ stream }`, `rename_comp` `{ stream, display_name }`, `delete_comp` `{ stream }`, `create_comp_in_the_open_project` `{ display_name }`,
+ * `choose_comp_project_folder` `{ chosen_for }`, `create_comp_project` and `open_comp_project` `{ folder }`, `describe_project_action` and `cancel_project_action` `{ action }`,
  * `choose_project_folder` `{ chosen_for }`, `update_and_open_recent_project` `{ folder, remove_unrecorded_import_folders }`, `open_recent_project`, `duplicate_recent_project`, `remove_recent_project` and `delete_recent_project` `{ folder }`, `rename_recent_project` `{ folder, name }`, `read_recent_project_cover` `{ folder }`, `set_recent_project_description` `{ folder, description }`, `set_recent_project_cover` `{ folder, image }`, `import_project_archive` `{ archive, name, location }`, `choose_new_project_location` `{ starting_at }`, `create_new_project` `{ name, location }`, `pop_out_view` a `PoppedOutView`, `open_module_manager_window` `{ shows, page }`, `list_workspace_dependencies` `{ check_for_newer }`, `choose_dependency_source` `{ source_kind }`, `add_dependency_to_the_workspace` `{ source }`, `update_workspace_dependency` `{ project, overwrite_edited_files }`, `import_from_the_marketplace`, `cancel_marketplace_import` and `clone_marketplace_sample` `{ name }`, `remove_workspace_dependency` `{ project }`, the project file, language server and port viewer commands as their signatures below give, the rest none. A command naming a stream opens the folder the runtime listed for it, or its log folder; one naming a folder
  * acts only on a folder the app handed the window from its folder dialog, `open_recent_project` and the recent-project commands only on one of the recent projects, `import_project_archive` on any absolute `.zip`, which the runtime reads, and `read_project_log_records`, `follow_project_log_records`, `list_node_types`, `describe_node_types`, `remove_project` and `reload_project` only on a project the runtime last listed a stream from. `check_for_tatolab_app_updates` checks and, finding a newer Tatolab
  * that installs in place, downloads it; `take_the_newer_tatolab_app_version` restarts into a downloaded one, downloads one a check found, or opens a `.deb`'s download, the person choosing it being the confirmation. `restart_runtime` answers once the app's runtime has been started again; `open_runtime_log_folder` opens the
@@ -191,8 +191,8 @@ export type TatolabCommandName = (typeof TATOLAB_COMMAND_NAMES)[number];
 /** The event each status change, and the status again each time the window is shown, arrives on; it carries a `TatolabStatus`. */
 export const TATOLAB_STATUS_CHANGED_EVENT = "tatolab-status-changed";
 
-/** The event the app asks the window to show a stream's page on, as a click on that stream's failure notification does; it carries a `TatolabStreamPageRequest`. */
-export const TATOLAB_STREAM_PAGE_REQUESTED_EVENT = "tatolab-stream-page-requested";
+/** The event the app asks the window to show a project's page on, as a click on that project's failure notification does; it carries a `TatolabCompPageRequest`. */
+export const TATOLAB_COMP_PAGE_REQUESTED_EVENT = "tatolab-comp-page-requested";
 
 /** The event each change of the open project arrives on: another folder opened, a change in one of its folders, or the runtime starting to answer; it carries an `OpenProjectReading`. */
 export const TATOLAB_OPEN_PROJECT_CHANGED_EVENT = "tatolab-open-project-changed";
@@ -221,8 +221,8 @@ export const TATOLAB_PYTHON_LANGUAGE_SERVER_EVENT = "tatolab-python-language-ser
 /** The event each port viewer's messages, its CPU-read Image frames, its reopening and its end arrive on; it carries a `PortViewerEvent`. Its shared-texture Image frames arrive through Electron's `sharedTexture` receiver instead. */
 export const TATOLAB_PORT_VIEWER_EVENT = "tatolab-port-viewer-event";
 
-/** The event each change the runtime pushes to the graph of a stream the window follows arrives on, and a change it may have missed, so the window reads that graph again; it carries a `StreamGraphChanged`. */
-export const TATOLAB_STREAM_GRAPH_CHANGED_EVENT = "tatolab-stream-graph-changed";
+/** The event each change the runtime pushes to the graph of a stream the window follows arrives on, and a change it may have missed, so the window reads that graph again; it carries a `CompGraphChanged`. */
+export const TATOLAB_COMP_GRAPH_CHANGED_EVENT = "tatolab-comp-graph-changed";
 
 /** The event the records the runtime pushes of the log of a project the window follows arrive on, or a nudge to read that log on from its cursor; it carries a `ProjectLogRecordsWritten`. */
 export const TATOLAB_PROJECT_LOG_RECORDS_WRITTEN_EVENT = "tatolab-project-log-records-written";
@@ -284,15 +284,15 @@ export function isPortViewerImageFrameFacts(companionArgument: unknown): compani
   );
 }
 
-/** What `tatolab-stream-page-requested` carries: the id of the stream whose page to show. */
-export interface TatolabStreamPageRequest {
+/** What `tatolab-comp-page-requested` carries: the id of the stream whose page to show. */
+export interface TatolabCompPageRequest {
   stream: string;
 }
 
-/** What `tatolab-stream-graph-changed` carries: the stream, by stream id, whose graph changed, and the change of what one of its inputs reads, or `null` when the window reads that graph again. */
-export interface StreamGraphChanged {
+/** What `tatolab-comp-graph-changed` carries: the stream, by stream id, whose graph changed, and the change of what one of its inputs reads, or `null` when the window reads that graph again. */
+export interface CompGraphChanged {
   stream: string;
-  input_value_changed: StreamGraphInputValueChange | null;
+  input_value_changed: CompGraphInputValueChange | null;
 }
 
 /** What `tatolab-project-log-records-written` carries: the project, by the directory the window followed it as, and the records the runtime pushed of its log, or `null` when the window reads that log on from its cursor. */
@@ -328,19 +328,19 @@ function isAProjectLogRecordsPushed(pushed: unknown): pushed is ProjectLogRecord
   );
 }
 
-/** Whether an event's payload is a `StreamGraphChanged`. */
-export function isAStreamGraphChanged(eventPayload: unknown): eventPayload is StreamGraphChanged {
+/** Whether an event's payload is a `CompGraphChanged`. */
+export function isACompGraphChanged(eventPayload: unknown): eventPayload is CompGraphChanged {
   return (
     typeof eventPayload === "object" &&
     eventPayload !== null &&
     "stream" in eventPayload &&
     typeof eventPayload.stream === "string" &&
     "input_value_changed" in eventPayload &&
-    (eventPayload.input_value_changed === null || isAStreamGraphInputValueChange(eventPayload.input_value_changed))
+    (eventPayload.input_value_changed === null || isACompGraphInputValueChange(eventPayload.input_value_changed))
   );
 }
 
-function isAStreamGraphInputValueChange(change: unknown): change is StreamGraphInputValueChange {
+function isACompGraphInputValueChange(change: unknown): change is CompGraphInputValueChange {
   return (
     typeof change === "object" &&
     change !== null &&
@@ -351,11 +351,11 @@ function isAStreamGraphInputValueChange(change: unknown): change is StreamGraphI
     "member" in change &&
     (change.member === null || typeof change.member === "string") &&
     "value_read" in change &&
-    isAStreamGraphInputValueRead(change.value_read)
+    isACompGraphInputValueRead(change.value_read)
   );
 }
 
-function isAStreamGraphInputValueRead(valueRead: unknown): valueRead is StreamGraphInputValueRead {
+function isACompGraphInputValueRead(valueRead: unknown): valueRead is CompGraphInputValueRead {
   if (typeof valueRead !== "object" || valueRead === null || !("value" in valueRead) || !("comes_from" in valueRead)) return false;
   const comesFrom = valueRead.comes_from;
   return comesFrom === null || INPUT_VALUE_SOURCES.some((source) => source === comesFrom);
@@ -363,8 +363,8 @@ function isAStreamGraphInputValueRead(valueRead: unknown): valueRead is StreamGr
 
 const INPUT_VALUE_SOURCES: readonly InputValueComesFrom[] = ["live", "saved", "default", "wire"];
 
-/** Whether an event's payload is a `TatolabStreamPageRequest`. */
-export function isATatolabStreamPageRequest(eventPayload: unknown): eventPayload is TatolabStreamPageRequest {
+/** Whether an event's payload is a `TatolabCompPageRequest`. */
+export function isATatolabCompPageRequest(eventPayload: unknown): eventPayload is TatolabCompPageRequest {
   return typeof eventPayload === "object" && eventPayload !== null && "stream" in eventPayload && typeof eventPayload.stream === "string";
 }
 
@@ -414,7 +414,7 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   quit_tatolab_app: { commandArguments: undefined; answer: null };
   /** `stream` and `action` narrow the read, `null` for no narrowing; `after` is the `next_after` of the page before, `null` for the oldest record held; `until` a cursor the read stops at, `null` for none. */
   read_project_log_records: { commandArguments: { project_directory: string; after: string | null; until: string | null } & ProjectLogNarrowing; answer: ProjectLogRecordsPage };
-  describe_stream_graph: { commandArguments: { stream: string }; answer: StreamGraph };
+  describe_comp_graph: { commandArguments: { stream: string }; answer: CompGraph };
   list_node_types: { commandArguments: { project_directory: string }; answer: ListNodeTypesToolResult };
   /** The machine's audio inputs and the monitors of its outputs, the runtime's `list_audio_capture_devices` answer as the contract types it; refused in the runtime's own words. */
   list_audio_capture_devices: { commandArguments: undefined; answer: ListAudioCaptureDevicesToolResult };
@@ -430,31 +430,31 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   /** Answers once the runtime has queued the removal of every stream it holds from the project; deletes no file. */
   remove_project: { commandArguments: { project_directory: string }; answer: null };
   /** `stream` a stream's id; answers once the runtime has recorded `display_name` as one transaction by the person editing, refused in its own words. */
-  rename_stream: { commandArguments: { stream: string; display_name: string }; answer: null };
+  rename_comp: { commandArguments: { stream: string; display_name: string }; answer: null };
   /** From a studio window only: a new, empty stream in the window's project shown under `display_name`, its graph document placed in `streams/` under a name no file holds, as one transaction by the person editing; answers its stream asset's UUID, refused in the runtime's own words. */
-  create_stream_in_the_open_project: { commandArguments: { display_name: string }; answer: StreamAssetCreated };
+  create_comp_in_the_open_project: { commandArguments: { display_name: string }; answer: CompAssetCreated };
   /** `stream` a stream's id; answers once the runtime has deleted its stream asset as one transaction by the person editing, which an undo writes back, refused in its own words. */
   delete_comp: { commandArguments: { stream: string }; answer: null };
-  open_stream_project_folder: { commandArguments: { stream: string }; answer: null };
-  open_terminal_at_stream_project: { commandArguments: { stream: string }; answer: null };
-  open_stream_log_folder: { commandArguments: { stream: string }; answer: null };
+  open_comp_project_folder: { commandArguments: { stream: string }; answer: null };
+  open_terminal_at_comp_project: { commandArguments: { stream: string }; answer: null };
+  open_project_log_folder: { commandArguments: { stream: string }; answer: null };
   /** The chosen folder, absolute with its links resolved; `null` when the person cancels the dialog. */
-  choose_stream_project_folder: { commandArguments: { chosen_for: StreamProjectFolderChosenFor }; answer: string | null };
-  /** `folder` `null` lets the runtime draw one under `~/streams`; answers once the runtime has queued the creation, which the window follows with `describe_project_action`. */
-  create_stream_project: { commandArguments: { folder: string | null }; answer: ProjectCreationQueued };
+  choose_comp_project_folder: { commandArguments: { chosen_for: CompProjectFolderChosenFor }; answer: string | null };
+  /** `folder` `null` lets the runtime draw one under `~/projects`; answers once the runtime has queued the creation, which the window follows with `describe_project_action`. */
+  create_comp_project: { commandArguments: { folder: string | null }; answer: ProjectCreationQueued };
   /** Answers once the runtime has queued the open of the project in the folder, which runs it, and which the window follows with `describe_project_action`. */
-  open_stream_project: { commandArguments: { folder: string }; answer: ProjectStreamActionQueued };
+  open_comp_project: { commandArguments: { folder: string }; answer: ProjectActionQueued };
   /** Answers once the runtime has queued `reload_project` on a project it lists open, or `open_project` on one it lists closed, which the window follows with `describe_project_action`; `from_scratch` asks the runtime to bring the project to itself from nothing first. */
-  reload_project: { commandArguments: { project_directory: string; from_scratch: boolean }; answer: ProjectStreamActionQueued };
+  reload_project: { commandArguments: { project_directory: string; from_scratch: boolean }; answer: ProjectActionQueued };
   /** The action's description, or the runtime's words that it no longer holds it; refused when the runtime could not be asked. */
-  describe_project_action: { commandArguments: { action: string }; answer: StreamActionFollowed };
+  describe_project_action: { commandArguments: { action: string }; answer: ProjectActionFollowed };
   /** Answers once the runtime has dropped the action or begun stopping it, which the listing and `describe_project_action` then show; refused in the runtime's own words, as for a stop past canceling. */
-  cancel_project_action: { commandArguments: { action: string }; answer: StreamActionCancelAnswer };
+  cancel_project_action: { commandArguments: { action: string }; answer: ProjectActionCancelAnswer };
   describe_runtime: { commandArguments: undefined; answer: RuntimeDescription };
   restart_runtime: { commandArguments: undefined; answer: null };
   open_runtime_log_folder: { commandArguments: undefined; answer: null };
   /** Refused when the choice could not be remembered, though it holds until the app quits. */
-  set_stream_failure_notifications: { commandArguments: { enabled: boolean }; answer: null };
+  set_project_failure_notifications: { commandArguments: { enabled: boolean }; answer: null };
   /** Refused when the choice could not be remembered, though it holds until the app quits. */
   set_developer_mode: { commandArguments: { enabled: boolean }; answer: null };
   /** Answers once the channel is chosen; its check then runs, and arrives as the status's `app_update`. Refused when the choice could not be remembered, though it holds until the app quits. */
@@ -588,10 +588,10 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   open_port_viewer: { commandArguments: PortViewerTargetThroughADisplayView; answer: { port_viewer: string } };
   /** Closes the port viewer; one already closed is left as it is. */
   close_port_viewer: { commandArguments: { port_viewer: string }; answer: null };
-  /** From a studio window or a popped-out view: follow `stream`'s graph, each change the runtime pushes to it arriving on `tatolab-stream-graph-changed`; a stream the runtime does not hold loaded is followed once it does. */
-  follow_stream_graph_changes: { commandArguments: { stream: string }; answer: null };
+  /** From a studio window or a popped-out view: follow `stream`'s graph, each change the runtime pushes to it arriving on `tatolab-comp-graph-changed`; a stream the runtime does not hold loaded is followed once it does. */
+  follow_comp_graph_changes: { commandArguments: { stream: string }; answer: null };
   /** Stops following `stream`'s graph; one the window does not follow is left as it is. */
-  stop_following_stream_graph_changes: { commandArguments: { stream: string }; answer: null };
+  stop_following_comp_graph_changes: { commandArguments: { stream: string }; answer: null };
   /** From a studio window or a popped-out view: follow the log of the project in `project_directory`, each write the runtime pushes to it arriving on `tatolab-project-log-records-written`. */
   follow_project_log_records: { commandArguments: { project_directory: string }; answer: null };
   /** Stops following the project's log; one the window does not follow is left as it is. */
@@ -614,7 +614,7 @@ export interface TatolabElectronBridge {
   /** Calls `listener` with each status the main process sends; the returned function stops it. */
   onTatolabStatusChanged(listener: (status: TatolabStatus) => void): () => void;
   /** Calls `listener` with the id of the stream each request to show a stream's page names; the returned function stops it. */
-  onStreamPageRequested(listener: (stream: string) => void): () => void;
+  onCompPageRequested(listener: (stream: string) => void): () => void;
   /** Calls `listener` with each reading of the open project the main process sends; the returned function stops it. */
   onOpenProjectChanged(listener: (reading: OpenProjectReading) => void): () => void;
   /** Calls `listener` with each section, and page, the Module manager window is asked to show once open; the returned function stops it. */
@@ -636,7 +636,7 @@ export interface TatolabElectronBridge {
   /** Calls `listener` with each Image frame a port viewer hands over as a shared texture, a WebCodecs `VideoFrame` the listener closes once drawn; the returned function stops it. */
   onPortViewerImageFrame(listener: (videoFrame: PortViewerVideoFrame, frameFacts: PortViewerImageFrameFacts) => void): () => void;
   /** Calls `listener` with the stream id of each stream the window follows whose graph changed, and the change of what one of its inputs reads, or `null` to read that graph again; the returned function stops it. */
-  onStreamGraphChanged(listener: (stream: string, inputValueChange: StreamGraphInputValueChange | null) => void): () => void;
+  onCompGraphChanged(listener: (stream: string, inputValueChange: CompGraphInputValueChange | null) => void): () => void;
   /** Calls `listener` with the directory of each project the window follows whose log has new records, and the records the runtime pushed, or `null` to read on from the cursor; the returned function stops it. */
   onProjectLogRecordsWritten(listener: (projectDirectory: string, pushed: ProjectLogRecordsPushed | null) => void): () => void;
   /** Calls `listener` with the `entry_id` of each entry the person chooses in the system menu bar from this window's menus; the returned function stops it. */

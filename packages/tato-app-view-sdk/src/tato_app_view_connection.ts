@@ -7,7 +7,7 @@ import type {
   GraphEditMode,
   JsonValue,
   LinkCandidatesChecking,
-  ListedStreamsReading,
+  ListedCompsReading,
   MarketplaceModuleAdding,
   MarketplaceReading,
   ProjectNodeTypesDescribedReading,
@@ -27,15 +27,15 @@ import type {
   ColorSpacesReading,
   ProjectAssetsReading,
   ProjectTransactionApplying,
-  ProjectStreamsRecovery,
+  ProjectCompsRecovery,
   ProjectTransactionAuthor,
   ProjectTransactionsReading,
   StudioViewsReading,
   PythonLanguageServerConnectionEvent,
-  StreamGraphAction,
-  StreamGraphReading,
-  StreamInputValuesReading,
-  StreamTabAddress,
+  CompGraphAction,
+  CompGraphReading,
+  CompInputValuesReading,
+  CompTabAddress,
   StudioSelection,
   ThePersonEditingReading,
   ViewHeaderRow,
@@ -105,14 +105,14 @@ export interface PythonLanguageServerConnection {
 export interface TatoAppViewConnection {
   readonly grant: ViewGrant;
   watchOpenProject(listener: (reading: OpenProjectReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
-  watchListedStreams(listener: (reading: ListedStreamsReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
-  watchActiveStreamTab(listener: (activeStreamTab: StreamTabAddress | null) => void, whenRefused?: WhenStudioRefuses): StopWatching;
+  watchListedComps(listener: (reading: ListedCompsReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
+  watchActiveCompTab(listener: (activeCompTab: CompTabAddress | null) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** What is selected in Studio, at once and on each change. */
   watchSelection(listener: (selection: StudioSelection) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** `stream`'s graph; the first reading arrives once read. */
-  watchStreamGraph(stream: string, listener: (reading: StreamGraphReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
+  watchCompGraph(stream: string, listener: (reading: CompGraphReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** Every input's value in `stream`'s graph once it is read, then each change the runtime announces of one. */
-  watchStreamInputValues(stream: string, listener: (reading: StreamInputValuesReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
+  watchCompInputValues(stream: string, listener: (reading: CompInputValuesReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The log of the project in `projectFolder`; the first reading arrives once read. */
   watchProjectLog(projectFolder: string, listener: (reading: ProjectLogReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The node types the project in `projectFolder` offers, each with its inputs and outputs; the first reading arrives once listed and described, and another whenever they change. */
@@ -144,13 +144,13 @@ export interface TatoAppViewConnection {
   expandTheArea(isExpanded: boolean): Promise<ViewAskDone>;
   /** Select `selection` in Studio. */
   select(selection: StudioSelection): Promise<ViewAskDone>;
-  /** Open `streamTab` in Studio. */
-  openStreamTab(streamTab: StreamTabAddress): Promise<ViewAskDone>;
+  /** Open `compTab` in Studio. */
+  openCompTab(compTab: CompTabAddress): Promise<ViewAskDone>;
   /** Open a view of `viewTypeId` on `on`, a file or a running node's output port. */
   openView(viewTypeId: string, on: ViewOpeningTarget): Promise<ViewAskDone>;
   /**
    * Keep `settings`: an `area` view's with its area, a `node` view's on its node, each setting that changed set as its input's value in
-   * one edit of the stream's history; refused when they do not fit what the view declares, or in the runtime's words. Each call on a
+   * one edit of the project's history; refused when they do not fit what the view declares, or in the runtime's words. Each call on a
    * `node` view is one Undo step, so a slider calls it as it is let go, not on each move.
    */
   rememberSettings(settings: ViewSettings): Promise<ViewAskDone>;
@@ -197,13 +197,13 @@ export interface TatoAppViewConnection {
   /** File the node type `nodeType`, as the project lists it, under `group`, a `/`-separated path such as `Effects/Stylize`, a group no node type is filed under made by filing it there, by the person editing, one edit Undo takes back; `null` puts it back where an import or its author files it. Refused in the runtime's own words, as for a group with a blank name in it. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ViewAskDone>;
   /** Recover the project's streams with `recovery`: every stream of the project read again from disk; answered once asked, refused in Studio's or the runtime's own words. */
-  recoverTheProjectsStreams(projectFolder: string, recovery: ProjectStreamsRecovery): Promise<ViewAskDone>;
+  recoverTheProjectsComps(projectFolder: string, recovery: ProjectCompsRecovery): Promise<ViewAskDone>;
   /** The person editing in Studio: the author their graph edits are recorded under, and so whose edits their own Undo reverts. */
   readThePersonEditing(): Promise<ThePersonEditingReading>;
   /** How a link from `request`'s placed pin to each of its candidates would connect, or why not, as the runtime's `check_link_candidates` judges it on a stream of the project in `projectFolder`; nothing is changed. */
   checkLinkCandidates(projectFolder: string, request: CheckLinkCandidatesRequest): Promise<LinkCandidatesChecking>;
   /** Apply `operations` on the graphs of the project's streams as one transaction, whole or not at all, answering what it applied or the runtime's structured refusal. */
-  transactInTheProject(projectFolder: string, operations: readonly StreamGraphAction[], sending: GraphTransactionSending): Promise<ProjectGraphTransactionApplying>;
+  transactInTheProject(projectFolder: string, operations: readonly CompGraphAction[], sending: GraphTransactionSending): Promise<ProjectGraphTransactionApplying>;
   /** Have the person choose a project asset of `pick`'s media in Studio's asset picker over the window, ending any asset pick held; answered once the picker closes. */
   pickAProjectAsset(pick: ProjectAssetPick): Promise<ProjectAssetPickEnding>;
   /** The asset pick this view is shown in Studio's asset picker to answer, at once and on each change; `null` for a view shown anywhere else. */
@@ -312,11 +312,11 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
     const connectionGranted = (grant: ViewGrant): TatoAppViewConnection => ({
       grant,
       watchOpenProject: (listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "open_project" }, (watched) => watched.subject === "open_project" && listener(watched.reading), whenRefused),
-      watchListedStreams: (listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "listed_streams" }, (watched) => watched.subject === "listed_streams" && listener(watched.reading), whenRefused),
-      watchActiveStreamTab: (listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "active_stream_tab" }, (watched) => watched.subject === "active_stream_tab" && listener(watched.reading), whenRefused),
+      watchListedComps: (listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "listed_comps" }, (watched) => watched.subject === "listed_comps" && listener(watched.reading), whenRefused),
+      watchActiveCompTab: (listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "active_comp_tab" }, (watched) => watched.subject === "active_comp_tab" && listener(watched.reading), whenRefused),
       watchSelection: (listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "selection" }, (watched) => watched.subject === "selection" && listener(watched.reading), whenRefused),
-      watchStreamGraph: (stream, listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "stream_graph", stream }, (watched) => watched.subject === "stream_graph" && listener(watched.reading), whenRefused),
-      watchStreamInputValues: (stream, listener, whenRefused = IGNORE_THE_REFUSAL) =>
+      watchCompGraph: (stream, listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "comp_graph", stream }, (watched) => watched.subject === "comp_graph" && listener(watched.reading), whenRefused),
+      watchCompInputValues: (stream, listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "input_values", stream }, (watched) => watched.subject === "input_values" && listener(watched.reading), whenRefused),
       watchProjectLog: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "project_log", project_folder: projectFolder }, (watched) => watched.subject === "project_log" && listener(watched.reading), whenRefused),
@@ -339,7 +339,7 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
       watchAreaExpansion: (listener) => watchFor({ kind: "area_expansion" }, (watched) => watched.subject === "area_expansion" && listener(watched.reading.is_expanded), IGNORE_THE_REFUSAL),
       expandTheArea: (isExpanded) => ask({ kind: "expand_the_area", is_expanded: isExpanded }).then(doneOf),
       select: (selection) => ask({ kind: "select", selection }).then(doneOf),
-      openStreamTab: (streamTab) => ask({ kind: "open_stream_tab", stream_tab: streamTab }).then(doneOf),
+      openCompTab: (compTab) => ask({ kind: "open_comp_tab", comp_tab: compTab }).then(doneOf),
       openView: (viewTypeId, on) => ask({ kind: "open_view", view_type_id: viewTypeId, on }).then(doneOf),
       rememberSettings: (settings) => ask({ kind: "remember_settings", settings }).then(doneOf),
       readProjectFile: (file) =>
@@ -408,7 +408,7 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
         }),
       setNodeTypeGroupInTheProject: (projectFolder, nodeType, group) =>
         ask({ kind: "set_node_type_group_in_the_project", project_folder: projectFolder, node_type: nodeType, group }).then(doneOf),
-      recoverTheProjectsStreams: (projectFolder, recovery) => ask({ kind: "recover_the_projects_streams", project_folder: projectFolder, recovery }).then(doneOf),
+      recoverTheProjectsComps: (projectFolder, recovery) => ask({ kind: "recover_the_projects_comps", project_folder: projectFolder, recovery }).then(doneOf),
       showViewTypeInArea: (viewTypeId, areaId) => ask({ kind: "show_view_type_in_area", view_type_id: viewTypeId, area_id: areaId }).then(doneOf),
       openModulesAndMarketplace: (shows, page) => ask({ kind: "open_modules_and_marketplace", shows, ...(page === undefined ? {} : { page }) }).then(doneOf),
       readTheMarketplace: () =>

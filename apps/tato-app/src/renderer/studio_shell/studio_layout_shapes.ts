@@ -52,7 +52,7 @@ export function studioLayoutShapeOutline(shape: StudioLayoutShape): StudioLayout
 }
 
 /** The views a shape's spare slots show, in this order, when the layout shaped held fewer areas than the shape has. */
-const VIEW_TYPES_FOR_SPARE_SLOTS = ["stream_graph", "viewer", "outliner", "properties", "library", "history"] as const;
+const VIEW_TYPES_FOR_SPARE_SLOTS = ["comp_graph", "viewer", "outliner", "properties", "library", "history"] as const;
 
 /** The view a new area of `layout` shows: the first of the views spare slots show that no area of it shows, or none when it shows them all. */
 export function viewTypeForANewAreaOf(layout: StudioAreaLayoutNode): string | null {

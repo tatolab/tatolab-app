@@ -42,8 +42,8 @@ const EACH_PIXEL_FORMAT: Readonly<Record<TexturePixelFormat, TexturePixelFormat>
   rg16_float: "rg16_float",
 };
 
-/** What the menu says while the stream declares no bundle for it to offer. */
-const NO_BUNDLE_OF_THE_STREAM_WORDS = "No node type in this stream declares a bundle.";
+/** What the menu says while the project declares no bundle for it to offer. */
+const NO_BUNDLE_OF_THE_COMP_WORDS = "No node type in this project declares a bundle.";
 
 /** The pixel format menu's words for a Texture that takes any format. */
 const ANY_PIXEL_FORMAT_WORDS = "any format";
@@ -174,7 +174,7 @@ export default class TypeChoice extends HTMLElement implements InputControlEleme
       choices: this.#editable
         ? this.#offered.entries.map((entry) => ({ words: wordsOfAnOfferedPinType(entry), pinType: entry, tooltip: membersOfAnOfferedPinTypeInWords(entry), onChosen: () => this.#entryChosen(entry) }))
         : undefined,
-      whyItOffersNoChoice: this.#offered.offers === "the_bundles_its_stream_declares" ? NO_BUNDLE_OF_THE_STREAM_WORDS : undefined,
+      whyItOffersNoChoice: this.#offered.offers === "the_bundles_its_comp_declares" ? NO_BUNDLE_OF_THE_COMP_WORDS : undefined,
     });
     const narrowingField = chosen === null ? null : this.#narrowingField(chosen);
     this.#partRoot?.render(narrowingField === null ? typeMenu : createElement(PropertyFieldsSideBySide, null, typeMenu, narrowingField));

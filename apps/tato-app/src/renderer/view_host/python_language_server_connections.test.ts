@@ -60,10 +60,10 @@ test("a_refused_start_ends_the_connection_in_its_words_and_a_close_stops_the_ses
   const { backend, starts, stopped } = routingBackend();
   const connections = new PythonLanguageServerConnections(backend);
   const heard: PythonLanguageServerConnectionEvent[] = [];
-  connections.connectToPythonLanguageServer("/streams/elsewhere", (event) => heard.push(event));
-  starts[0]?.refuse("/streams/elsewhere is not the folder of the open project or of one of its imports.");
+  connections.connectToPythonLanguageServer("/projects/elsewhere", (event) => heard.push(event));
+  starts[0]?.refuse("/projects/elsewhere is not the folder of the open project or of one of its imports.");
   await settled();
-  expect(heard).toEqual([{ kind: "ended", because: "/streams/elsewhere is not the folder of the open project or of one of its imports." }]);
+  expect(heard).toEqual([{ kind: "ended", because: "/projects/elsewhere is not the folder of the open project or of one of its imports." }]);
 
   const closedEarly = connections.connectToPythonLanguageServer("/streams/pattern", () => undefined);
   closedEarly.close();

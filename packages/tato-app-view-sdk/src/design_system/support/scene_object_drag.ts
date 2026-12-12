@@ -1,4 +1,4 @@
-// An object of a scene carried by a drag, from a row of the node holding it to a stream graph's canvas, which makes a
+// An object of a scene carried by a drag, from a row of the node holding it to a comp graph's canvas, which makes a
 // Model node for it where the drag is let go. Each view is a frame of its own on the window's origin, so the drag carries
 // the object as data under a media type of its own. While a drag is held over, only the media types it carries can be
 // read, so it carries the object a second time in a media type of its own, as JSON written in hexadecimal digits, which a

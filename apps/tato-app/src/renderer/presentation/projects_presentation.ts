@@ -9,7 +9,7 @@ export interface RecentProjectCardPresentation {
   name: string;
   /** The folder, with the person's home as `~`, as the card's tooltip says where the project is. */
   folderWords: string;
-  /** Its ⋯ button's name, as "Actions for pattern, ~/streams/pattern", so two projects of one name read apart. */
+  /** Its ⋯ button's name, as "Actions for pattern, ~/projects/pattern", so two projects of one name read apart. */
   moreActionsLabel: string;
   /** What the project is, or "No description yet". */
   descriptionWords: string;
@@ -305,7 +305,7 @@ export function presentNewProjectSheetWords(archive: string | null): {
   if (archive === null) {
     return {
       title: "New project",
-      description: "Tato Studio makes a folder for the project, with a stream to start from.",
+      description: "Tato Studio makes a folder for the project, with a project to start from.",
       nameLabel: "Name",
       actionWords: "Create",
       pendingWords: "Creating…",
@@ -345,7 +345,7 @@ export function presentRecentProjectChangeRefusalTitle(askedTo: RecentProjectCha
 }
 
 /** The title of the notice that says the runtime ended a project's stream action `failed`, named for the action's `kind`. */
-export function presentProjectStreamActionFailureTitle(kind: string): string {
+export function presentProjectActionFailureTitle(kind: string): string {
   const titles: Readonly<Record<string, string>> = {
     open: "The project didn't open",
     load: "The project didn't reload",

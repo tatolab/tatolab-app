@@ -57,7 +57,7 @@ describe("Module manager", () => {
 
     await shown('[data-module-manager-detail="import:lobby-wall"]');
     expect(textOf("[data-module-manager-technical-details]")).toContain("imports/lobby-wall");
-    expect(textOf("[data-module-manager-technical-details]")).toContain("/Users/jonathanf/streams/lobby-wall");
+    expect(textOf("[data-module-manager-technical-details]")).toContain("/Users/jonathanf/projects/lobby-wall");
     expect(textOf('[data-module-manager-view="7a2c9e41-5d8b-4f16-a3e0-2b6f9c4d1e85:stage_rig"]')).toBe("Stage rigDoesn't open: `contract`: this runtime reads view contract 1.0.");
     expect(document.querySelector("[data-module-manager-views-reach]")).toBeNull();
     expect(document.body.textContent).not.toContain("Open to edit");
@@ -169,11 +169,11 @@ describe("Module manager", () => {
   });
 
   it("shows the runtime's refusal of a folder in its own words", async () => {
-    await mountedWindowOverTheMock("state=running&module_manager=open&module_manager_section=added_to_this_project", { addDependencyToTheWorkspace: () => Promise.reject("/Users/jonathanf/streams/doorways is not a project: it holds no tatolab-project.json") });
+    await mountedWindowOverTheMock("state=running&module_manager=open&module_manager_section=added_to_this_project", { addDependencyToTheWorkspace: () => Promise.reject("/Users/jonathanf/projects/doorways is not a project: it holds no tatolab-project.json") });
     await shown('[data-module-manager-row="import:lobby-wall"]');
 
     pressed('[data-module-manager-add="folder"]');
-    await waitFor(() => expect(textOf("[data-module-manager-project-refusal]")).toContain("/Users/jonathanf/streams/doorways is not a project: it holds no tatolab-project.json"));
+    await waitFor(() => expect(textOf("[data-module-manager-project-refusal]")).toContain("/Users/jonathanf/projects/doorways is not a project: it holds no tatolab-project.json"));
   });
 
   it("asks before an Update overwrites files edited since the copy, and Keep my edits leaves them", async () => {
@@ -201,7 +201,7 @@ describe("Module manager", () => {
     await mountedWindowOverTheMock("state=running&module_manager=edited_files&module_manager_section=added_to_this_project", {
       listWorkspaceDependencies: (checkForNewer) => backendOverTheMock.listWorkspaceDependencies(checkForNewer),
       updateWorkspaceDependency: (project, overwriteEditedFiles) =>
-        overwriteEditedFiles ? Promise.reject("update_dependency failed: /Users/jonathanf/streams/lobby-wall could not be read") : backendOverTheMock.updateWorkspaceDependency(project, overwriteEditedFiles),
+        overwriteEditedFiles ? Promise.reject("update_dependency failed: /Users/jonathanf/projects/lobby-wall could not be read") : backendOverTheMock.updateWorkspaceDependency(project, overwriteEditedFiles),
     });
     await shown('[data-module-manager-row="import:lobby-wall"]');
     pressed("[data-module-manager-check-for-updates]");
@@ -209,7 +209,7 @@ describe("Module manager", () => {
 
     await chosenFromTheActionsOf("lobby-wall", "update");
     pressed(await waitFor(() => (document.querySelector("[data-module-overwrite-confirm]") === null ? expect.unreachable("no Overwrite") : "[data-module-overwrite-confirm]")));
-    await waitFor(() => expect(textOf('[data-module-manager-refusal="import:lobby-wall"]')).toContain("update_dependency failed: /Users/jonathanf/streams/lobby-wall could not be read"));
+    await waitFor(() => expect(textOf('[data-module-manager-refusal="import:lobby-wall"]')).toContain("update_dependency failed: /Users/jonathanf/projects/lobby-wall could not be read"));
     expect(document.querySelector('[data-module-overwrite-dialog="module_manager"]')).toBeNull();
   });
 
@@ -252,14 +252,14 @@ describe("Module manager", () => {
     const backendOverTheMock = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams("state=running&module_manager=open&module_manager_section=added_to_this_project")));
     await mountedWindowOverTheMock("state=running&module_manager=open&module_manager_section=added_to_this_project", {
       listWorkspaceDependencies: (checkForNewer) => backendOverTheMock.listWorkspaceDependencies(checkForNewer),
-      removeWorkspaceDependency: (project) => (refuseTheRemoval ? Promise.reject("remove_dependency failed: the stream main still uses a node of lobby-wall") : backendOverTheMock.removeWorkspaceDependency(project)),
+      removeWorkspaceDependency: (project) => (refuseTheRemoval ? Promise.reject("remove_dependency failed: the comp main still uses a node of lobby-wall") : backendOverTheMock.removeWorkspaceDependency(project)),
     });
     await shown('[data-module-manager-row="import:lobby-wall"]');
 
     await chosenFromTheActionsOf("lobby-wall", "remove");
     await waitFor(() => expect(textOf("[data-module-manager-remove-dialog]")).toContain("Uninstall lobby-wall from Pulse Stage?"));
     pressed("[data-module-manager-confirm-remove]");
-    await waitFor(() => expect(textOf('[data-module-manager-refusal="import:lobby-wall"]')).toContain("remove_dependency failed: the stream main still uses a node of lobby-wall"));
+    await waitFor(() => expect(textOf('[data-module-manager-refusal="import:lobby-wall"]')).toContain("remove_dependency failed: the comp main still uses a node of lobby-wall"));
     expect(document.querySelector('[data-module-manager-row="import:lobby-wall"]')).not.toBeNull();
 
     refuseTheRemoval = false;
@@ -521,13 +521,13 @@ describe("Module manager", () => {
     const backendOverTheMock = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams("state=running&module_manager=open")));
     await mountedWindowOverTheMock("state=running&module_manager=open&module_manager_section=added_to_this_project&module_remove=refused", {
       listWorkspaceDependencies: async (checkForNewer) =>
-        (await backendOverTheMock.listWorkspaceDependencies(checkForNewer)).map((dependency) => ({ ...dependency, check_refused_because: checkForNewer ? "/Users/jonathanf/streams/lobby-wall could not be read: no folder or file is there" : null })),
+        (await backendOverTheMock.listWorkspaceDependencies(checkForNewer)).map((dependency) => ({ ...dependency, check_refused_because: checkForNewer ? "/Users/jonathanf/projects/lobby-wall could not be read: no folder or file is there" : null })),
     });
     await shown('[data-module-manager-row="import:lobby-wall"]');
 
     pressed("[data-module-manager-check-for-updates]");
     await waitFor(() =>
-      expect(textOf('[data-module-manager-check-refusal="import:lobby-wall"]')).toBe("Where it was copied from could not be checked: /Users/jonathanf/streams/lobby-wall could not be read: no folder or file is there"),
+      expect(textOf('[data-module-manager-check-refusal="import:lobby-wall"]')).toBe("Where it was copied from could not be checked: /Users/jonathanf/projects/lobby-wall could not be read: no folder or file is there"),
     );
     await chosenFromTheActionsOf("lobby-wall", "remove");
     pressed(await waitFor(() => (document.querySelector("[data-module-manager-confirm-remove]") === null ? expect.unreachable("no Remove") : "[data-module-manager-confirm-remove]")));

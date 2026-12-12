@@ -1,14 +1,14 @@
 import { afterEach, expect, test } from "vitest";
 import { controlOperationResponseOfTheRecordedToolResponse, httpResponse } from "./fake_local_api_server.js";
 import { answerOf, cleanUpWhatTheTestStarted, controlOperationResponseOfTheResultText, failureOf, fakeLocalApiServerAnswering, headAndBodyOf, recordedResponseBody } from "./runtime_operations_test_support.js";
-import { describeStreamGraph, readProjectLogRecords } from "./runtime_operations.js";
+import { describeCompGraph, readProjectLogRecords } from "./runtime_operations.js";
 import { bagsDroppedOnTheLink, bagsRefusedOnTheOutputPort, pinOfThePort, streamFactsOfThePort } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 afterEach(cleanUpWhatTheTestStarted);
 
-test("reading_a_projects_log_asks_the_logs_tool_for_the_project_narrowed_to_a_stream_and_reads_each_records_action_and_stream", async () => {
+test("reading_a_projects_log_asks_the_logs_tool_for_the_project_narrowed_to_a_project_and_reads_each_records_action_and_project", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-stream-main-first-4.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-comp-main-first-4.json")),
   ]);
 
   const page = answerOf(await server.run(readProjectLogRecords("/tmp/tatolab-proof-projects/pattern", { project_id: "pattern-main-d76f70", action: null }, null, null)));
@@ -27,7 +27,7 @@ test("reading_a_projects_log_asks_the_logs_tool_for_the_project_narrowed_to_a_st
   expect(JSON.parse(body).params).toEqual({ project_directory: "/tmp/tatolab-proof-projects/pattern", project_id: "pattern-main-d76f70", count: 500 });
 });
 
-test("reading_on_from_a_cursor_until_another_narrowed_to_an_action_sends_both_cursors_and_the_action_and_no_stream", async () => {
+test("reading_on_from_a_cursor_until_another_narrowed_to_an_action_sends_both_cursors_and_the_action_and_no_project", async () => {
   const server = await fakeLocalApiServerAnswering([
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-logs-tool-result-of-the-project-doorways-narrowed-to-one-load-first-12.json")),
   ]);
@@ -58,12 +58,12 @@ test("a_log_read_the_runtime_refuses_carries_its_own_words", async () => {
   });
 });
 
-test("describing_a_stream_graph_calls_the_graph_tool_and_passes_on_the_answer_the_contract_types", async () => {
+test("describing_a_comp_graph_calls_the_graph_tool_and_passes_on_the_answer_the_contract_types", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-graph-result-of-the-stream-test-pattern-halftone-lens-main.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-graph-result-of-the-comp-test-pattern-halftone-lens-main.json")),
   ]);
 
-  const graph = answerOf(await server.run(describeStreamGraph("test-pattern-halftone-lens-main-66e784")));
+  const graph = answerOf(await server.run(describeCompGraph("test-pattern-halftone-lens-main-66e784")));
 
   expect([graph.project_id, graph.asset, graph.machine]).toEqual(["test-pattern-halftone-lens-main-66e784", "0eaf9ee2-0f73-4154-a3f6-a99c261b850d", "vm"]);
   expect(graph.nodes.map((node) => [node.name, node.type, node.kind, node.components.state])).toEqual([
@@ -93,7 +93,7 @@ test("describing_a_stream_graph_calls_the_graph_tool_and_passes_on_the_answer_th
 test("a_graph_answer_the_contract_does_not_type_fails_as_not_the_contracts_answer", async () => {
   const server = await fakeLocalApiServerAnswering([controlOperationResponseOfTheResultText('{"stream":"main","nodes":[],"links":[]}')]);
 
-  expect(failureOf(await server.run(describeStreamGraph("main")))).toMatchObject({ _tag: "ContractMismatch", direction: "answer" });
+  expect(failureOf(await server.run(describeCompGraph("main")))).toMatchObject({ _tag: "ContractMismatch", direction: "answer" });
 });
 
 test("a_real_graph_reads_the_pin_type_and_flow_each_typed_port_carries_and_an_untyped_port_as_untyped", async () => {
@@ -101,7 +101,7 @@ test("a_real_graph_reads_the_pin_type_and_flow_each_typed_port_carries_and_an_un
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-graph-result-of-pins-linking-a-texture-output-to-a-texture-input.json")),
   ]);
 
-  const graph = answerOf(await server.run(describeStreamGraph("pins-main-cbc98f")));
+  const graph = answerOf(await server.run(describeCompGraph("pins-main-cbc98f")));
 
   const aTexture = { pin_type: { type: "texture" }, flow: "stream" };
   expect(graph.nodes.map((node) => [node.name, node.ports.inputs.map(pinOfThePort), node.ports.outputs.map(pinOfThePort)])).toEqual([
@@ -122,7 +122,7 @@ test("a_real_graphs_stream_facts_read_by_their_pin_type_with_their_family_delete
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-graph-result-of-facts-main-with-texture-encoded-video-and-float-outputs.json")),
   ]);
 
-  const graph = answerOf(await server.run(describeStreamGraph("facts-main-c8b289")));
+  const graph = answerOf(await server.run(describeCompGraph("facts-main-c8b289")));
 
   expect(graph.nodes.map((node) => [node.name, node.ports.outputs.map((port) => streamFactsOfThePort({ stream_facts: withoutItsFamily(port.stream_facts) }))])).toEqual([
     ["testpatternsource", [null]],
@@ -135,12 +135,12 @@ test("a_real_graphs_stream_facts_read_by_their_pin_type_with_their_family_delete
   ]);
 });
 
-test("a_graph_of_a_stream_that_is_not_loaded_is_refused_in_the_runtimes_words", async () => {
+test("a_graph_of_a_comp_that_is_not_loaded_is_refused_in_the_runtimes_words", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-graph-tool-refusal-for-the-not-loaded-stream-front-door.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-graph-tool-refusal-for-the-not-loaded-comp-front-door.json")),
   ]);
 
-  expect(failureOf(await server.run(describeStreamGraph("front-door"))).words).toBe(
+  expect(failureOf(await server.run(describeCompGraph("front-door"))).words).toBe(
     "graph failed: Resource not found: no stream named `front-door` is loaded in this runtime. Loaded: none",
   );
 });

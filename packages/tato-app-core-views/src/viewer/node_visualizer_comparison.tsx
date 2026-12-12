@@ -8,7 +8,7 @@ import {
   type TatoAppViewConnection,
 } from "@tatolab/tato-app-view-sdk";
 import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
-import type { PortViewerDisplayView, PortViewerPictureDescription, StreamGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PortViewerDisplayView, PortViewerPictureDescription, CompGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { nodeTitle } from "../shared/node_words";
 import { useWatchingThroughTheDisplayView } from "./display_view_of_the_project";
 import { PictureCaptions } from "./picture_captions";
@@ -37,7 +37,7 @@ const withinThePicture = (share: number): number => Math.min(1, Math.max(0, shar
 const percentOf = (share: number): string => `${Math.round(share * 10_000) / 100}%`;
 
 /** A node's title as the graph names it, or the name a port address carries once the graph no longer has the node. */
-function titleOfTheNodeOf(graph: StreamGraph, address: NodeVisualizerPortAddress): string {
+function titleOfTheNodeOf(graph: CompGraph, address: NodeVisualizerPortAddress): string {
   const node = graph.nodes.find((graphNode) => graphNode.id === address.node_id);
   return node === undefined ? address.node_name : nodeTitle(node.name, node.type);
 }
@@ -60,7 +60,7 @@ export function NodeVisualizerComparison({
 }: {
   connection: TatoAppViewConnection;
   stream: string;
-  graph: StreamGraph;
+  graph: CompGraph;
   played: NodeVisualizerPortAddress;
   comparedInputs: readonly NodeVisualizerComparedInput[];
   /** The project's display view, which a scene-linear or log picture is shown through on either side; `null` while it is not listed. */

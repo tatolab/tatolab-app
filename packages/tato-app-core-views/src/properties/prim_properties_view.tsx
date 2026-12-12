@@ -6,7 +6,7 @@ import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_li
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { ControlledInput } from "@tatolab/tato-app-view-sdk/pin_model/controlled_inputs";
 import type { StopWatching, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { JsonValue, StreamGraph, StreamGraphNode, StreamGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { JsonValue, CompGraph, CompGraphNode, CompGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Link } from "lucide-react";
 import { nodeTitle } from "../shared/node_words";
 import { modelDrivingTheRow } from "../scene/scene_view_subject";
@@ -45,8 +45,8 @@ const SECTION_TITLES: readonly { readonly section: PrimPropertySection; readonly
 interface PropertyRowsOfThePrim {
   readonly connection: TatoAppViewConnection;
   readonly stream: string;
-  readonly graph: StreamGraph;
-  readonly node: StreamGraphNode;
+  readonly graph: CompGraph;
+  readonly node: CompGraphNode;
   readonly path: string;
   /** Where its edits go; `null` while no project is open or where the runtime names no stream asset, so nothing is edited. */
   readonly editedAt: WhereThePrimIsEdited | null;
@@ -116,7 +116,7 @@ function PrimPropertyRow({ listed, rows }: { listed: PrimPropertyListed; rows: P
                 disconnection:
                   editedAt === null
                     ? undefined
-                    : { label: `Disconnect ${driverTitle} › ${linkedEnd.port}`, onDisconnected: () => void graphEdits.commit(place, linkDrivingTheInputTakenOut(editedAt.stream_asset, linkedEnd, node, wire.input)) },
+                    : { label: `Disconnect ${driverTitle} › ${linkedEnd.port}`, onDisconnected: () => void graphEdits.commit(place, linkDrivingTheInputTakenOut(editedAt.comp_asset, linkedEnd, node, wire.input)) },
               };
             })
       }
@@ -137,7 +137,7 @@ function PrimPropertyRow({ listed, rows }: { listed: PrimPropertyListed; rows: P
 }
 
 /**
- * The selected prim of a node of a stream's own level, such as a prim of a Scene: its name, what kind of prim it is and the node
+ * The selected prim of a node of a project's own level, such as a prim of a Scene: its name, what kind of prim it is and the node
  * holding it, then its pose as Position, Rotation and Scale under Transform and the rest of what the node reports of it, its
  * material's inputs, under Material, each edited by an edit of the node's contents. A search keeps the properties whose name
  * matches, as it does a node's.
@@ -159,8 +159,8 @@ export function PropertiesOfTheSelectedPrim({
   projectFolder: string | null;
   searchWords: string;
 }) {
-  const watchTheStreamsGraph = useCallback((listener: (reading: StreamGraphReading) => void): StopWatching => connection.watchStreamGraph(stream, listener), [connection, stream]);
-  const graphReading = useViewReading(watchTheStreamsGraph);
+  const watchTheCompsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => connection.watchCompGraph(stream, listener), [connection, stream]);
+  const graphReading = useViewReading(watchTheCompsGraph);
   const primName = primNameOf(path);
   const node = graphReading?.kind === "read" ? graphReading.graph.nodes.find((graphNode) => graphNode.name === nodeName) : undefined;
   const graphEdits = graphEditsInTheProject.ofTheNode(node?.id ?? "");
@@ -171,14 +171,14 @@ export function PropertiesOfTheSelectedPrim({
     return (
       <WaitingState
         title={`${primName} is gone`}
-        explanation={node === undefined ? "Its stream's graph no longer has the node holding it." : `${nodeTitle(node.name, node.type)} no longer holds it.`}
+        explanation={node === undefined ? "Its comp's graph no longer has the node holding it." : `${nodeTitle(node.name, node.type)} no longer holds it.`}
         data-properties-state="prim_gone"
       />
     );
   }
   const graph = graphReading.graph;
-  const streamAsset = graph.asset ?? null;
-  const editedAt = projectFolder === null || streamAsset === null ? null : { project_folder: projectFolder, stream_asset: streamAsset, node_id: node.id, path };
+  const compAsset = graph.asset ?? null;
+  const editedAt = projectFolder === null || compAsset === null ? null : { project_folder: projectFolder, comp_asset: compAsset, node_id: node.id, path };
   const rows: PropertyRowsOfThePrim = { connection, stream, graph, node, path, editedAt, graphEdits, searchWords };
   const listed = primPropertiesListed(graph, node, path);
   const matching = propertiesMatchingTheSearch(
@@ -220,7 +220,7 @@ export function PropertiesOfTheSelectedPrim({
           </p>
         )}
         {node.components.not_ready_because !== null && <RefusalLine lead={`${holder} isn't ready:`} words={node.components.not_ready_because} tone="warning" layout="bar" />}
-        {streamAsset === null && <p className="border-b px-3 py-1.5 text-xs text-fg-3">This runtime names no stream asset for this stream, so its prims can't be edited from here.</p>}
+        {compAsset === null && <p className="border-b px-3 py-1.5 text-xs text-fg-3">This runtime names no stream asset for this stream, so its prims can't be edited from here.</p>}
         {matching.is_searching && (
           <p role="status" className="border-b px-3 py-1.5 text-xs text-fg-3" data-properties-listed-count="">
             {propertiesListedWords(matching)}

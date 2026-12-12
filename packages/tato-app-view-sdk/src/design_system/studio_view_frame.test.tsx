@@ -32,7 +32,7 @@ describe("a view's frame", () => {
 
   it("takes tools from deep in the view into its toolbar row, after the frame's own", () => {
     render(
-      <StudioViewFrame headerRow={null} toolbarLabel="Stream graph tools" toolbarTools={<button type="button">Frame's own</button>}>
+      <StudioViewFrame headerRow={null} toolbarLabel="Comp graph tools" toolbarTools={<button type="button">Frame's own</button>}>
         <div>
           <StudioViewToolbarTools label="Graph tools">
             <button type="button">Zoom in</button>
@@ -41,7 +41,7 @@ describe("a view's frame", () => {
         </div>
       </StudioViewFrame>,
     );
-    const toolbarRow = screen.getByRole("toolbar", { name: "Stream graph tools" });
+    const toolbarRow = screen.getByRole("toolbar", { name: "Comp graph tools" });
     expect([...toolbarRow.querySelectorAll("button")].map((button) => button.textContent)).toEqual(["Frame's own", "Zoom in"]);
     expect(screen.queryByRole("toolbar", { name: "Graph tools" })).toBeNull();
   });

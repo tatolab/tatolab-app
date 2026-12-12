@@ -92,7 +92,7 @@ describe("the segmented choice control", () => {
         label="Start from"
         choices={[
           { choice: "project_folder", label: "Import project" },
-          { choice: "new_project", label: "New project", unavailableBecause: "Not while the stream compiles" },
+          { choice: "new_project", label: "New project", unavailableBecause: "Not while the project compiles" },
         ]}
         chosen="project_folder"
         onChosen={(choice) => {

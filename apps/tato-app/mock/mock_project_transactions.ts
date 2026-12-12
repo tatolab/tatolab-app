@@ -1,5 +1,5 @@
 // The mock's change feed for its open project: a few transactions by the person, an agent and the
-// runtime, on its `main` stream, newest first, and the actions the runtime refused, as the runtime's
+// runtime, on its `main` project, newest first, and the actions the runtime refused, as the runtime's
 // `streamlib://project/<project>/transactions` resource holds them. Undo and redo follow the
 // runtime's per-author rule (`what_the_author_can_undo_and_redo` in streamlib's project
 // repository): an author's edits are undone newest first, an undo can be redone until that author's
@@ -7,7 +7,7 @@
 // `undo_state` that rule gives it, and an undo or redo refused is kept as the runtime keeps it.
 // `?history=empty` opens a project with no transactions.
 
-import { mockGraphNodeIdOf, mockStreamIdOf, mockStreamLocationOf } from "./mock_stream_fixtures";
+import { mockGraphNodeIdOf, mockCompIdOf, mockCompLocationOf } from "./mock_comp_fixtures";
 import { mockRecordedGraphOfThePulseStageSample } from "./mock_recordings";
 import type {
   JsonValue,
@@ -88,14 +88,14 @@ const THE_RUNTIME = { kind: "runtime", name: "tatolab" };
 
 /** The mock project's transactions, oldest first, each operation in the shape the runtime records it (`ProjectOperation`): a graph one names its stream by its asset's UUID and its nodes by UUID. */
 function mockTransactionsOldestFirst(projectDirectory: string): ProjectTransaction[] {
-  const mainStreamAddress = { project_directory: projectDirectory, stream_name: "main" };
-  const mainStream = mockStreamLocationOf(mainStreamAddress).stream_asset;
-  const mainStreamId = mockStreamIdOf(mainStreamAddress);
+  const mainCompAddress = { project_directory: projectDirectory, comp_name: "main" };
+  const mainComp = mockCompLocationOf(mainCompAddress).comp_asset;
+  const mainCompId = mockCompIdOf(mainCompAddress);
   const recordedNodes = mockRecordedGraphOfThePulseStageSample().nodes;
   const nodeOf = (nodeName: string) => {
     const node = recordedNodes.find((recorded) => recorded.name === nodeName);
     if (node === undefined) throw new Error(`Pulse Stage's recorded graph holds no node ${nodeName}`);
-    return mockGraphNodeIdOf(mainStreamId, node);
+    return mockGraphNodeIdOf(mainCompId, node);
   };
   const warmLut = { asset: "a7c1e0d2-5b3f-4e8a-9d61-0f2c4b8e7a15", kind: "data", path: "media/warm.cube", content_sha256: "9f".repeat(32), content_byte_len: 1_048_576, import_settings: {} };
   const imported = mockTransaction(1, YOU, [{ operation: "import_asset", asset: warmLut }], [{ operation: "delete_asset", asset: warmLut }]);
@@ -104,24 +104,24 @@ function mockTransactionsOldestFirst(projectDirectory: string): ProjectTransacti
   const refreshed = mockTransaction(
     2,
     THE_RUNTIME,
-    [{ comp: mainStream, operation: "refresh_fragment", node: "e3b0c442-98fc-4c14-9afb-f4c8996fb924", from: micLevelsBefore, to: micLevelsAfter }],
-    [{ comp: mainStream, operation: "refresh_fragment", node: "e3b0c442-98fc-4c14-9afb-f4c8996fb924", from: micLevelsAfter, to: micLevelsBefore }],
+    [{ comp: mainComp, operation: "refresh_fragment", node: "e3b0c442-98fc-4c14-9afb-f4c8996fb924", from: micLevelsBefore, to: micLevelsAfter }],
+    [{ comp: mainComp, operation: "refresh_fragment", node: "e3b0c442-98fc-4c14-9afb-f4c8996fb924", from: micLevelsAfter, to: micLevelsBefore }],
   );
   const renamed = mockTransaction(
     3,
     YOU,
-    [{ comp: mainStream, operation: "rename_node", node: nodeOf("kaleidoscope"), from: "fold", to: "kaleidoscope" }],
-    [{ comp: mainStream, operation: "rename_node", node: nodeOf("kaleidoscope"), from: "kaleidoscope", to: "fold" }],
+    [{ comp: mainComp, operation: "rename_node", node: nodeOf("kaleidoscope"), from: "fold", to: "kaleidoscope" }],
+    [{ comp: mainComp, operation: "rename_node", node: nodeOf("kaleidoscope"), from: "kaleidoscope", to: "fold" }],
   );
   const glow = { id: nodeOf("glow"), name: "glow", type: "nodes.looks:glow_look", config: { passes: 3, strength: 0.9 } };
   const glowLinks = [{ source: { node: nodeOf("kaleidoscope"), port: "result" }, target: { node: glow.id, port: "video_in" } }];
-  const added = mockTransaction(4, CLAUDE, [{ comp: mainStream, operation: "add_node", node: glow, links: glowLinks }], [{ comp: mainStream, operation: "remove_node", node: glow.id, links: glowLinks }]);
+  const added = mockTransaction(4, CLAUDE, [{ comp: mainComp, operation: "add_node", node: glow, links: glowLinks }], [{ comp: mainComp, operation: "remove_node", node: glow.id, links: glowLinks }]);
   // An edit from before contract version 4: its history still serves it as `set_node_config`.
   const fitted = mockTransaction(
     5,
     YOU,
-    [{ comp: mainStream, operation: "set_node_config", node: nodeOf("click"), from: { volume: 0.8 }, to: { volume: 0.4 } }],
-    [{ comp: mainStream, operation: "set_node_config", node: nodeOf("click"), from: { volume: 0.4 }, to: { volume: 0.8 } }],
+    [{ comp: mainComp, operation: "set_node_config", node: nodeOf("click"), from: { volume: 0.8 }, to: { volume: 0.4 } }],
+    [{ comp: mainComp, operation: "set_node_config", node: nodeOf("click"), from: { volume: 0.4 }, to: { volume: 0.8 } }],
   );
   const fittedUndone = mockTransaction(6, YOU, fitted.inverse_operations, fitted.operations, { undoes: fitted.transaction });
   return [imported, refreshed, renamed, added, fitted, fittedUndone];

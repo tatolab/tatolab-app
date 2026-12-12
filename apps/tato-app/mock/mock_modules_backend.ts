@@ -151,7 +151,7 @@ export function mockModulesBackendOf(simulation: MockTatolabSimulation): Pick<Ta
       await mockMarketplaceDownloadOf(entry, mockTatolabOptions.marketplaceAddScenario, () => undefined, new AbortController().signal);
       const location = mockNewProjectsFolder(fixtures.machine.homeDirectory);
       const folder = `${location}/${mockFirstNameNothingHolds(location, entry.title, mockFoldersOnDisk())}`;
-      projectFolders.set(folder, { streamNames: ["main"], hasAPythonEnvironment: false });
+      projectFolders.set(folder, { compNames: ["main"], hasAPythonEnvironment: false });
       rememberTheProjectAsOpenedLast(folder, entry.title);
       return { folder, project_creation: null };
     },

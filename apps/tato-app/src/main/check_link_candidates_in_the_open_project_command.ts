@@ -6,7 +6,7 @@ import { Effect, type ManagedRuntime } from "effect";
 import type { LinkCandidatesAskedByTheWindow } from "../shared/check_link_candidates_in_the_open_project_arguments.js";
 import { CheckLinkCandidatesInTheOpenProjectArguments } from "../shared/check_link_candidates_in_the_open_project_arguments.js";
 import type { TatolabCommandAnswerTo } from "../shared/tatolab_electron_bridge_contract.js";
-import { ListedStreams, StudioWindows, type StudioServices } from "./studio_runtime.js";
+import { ListedComps, StudioWindows, type StudioServices } from "./studio_runtime.js";
 import type { TatolabCommandFromWindow } from "./tatolab_command_answers.js";
 import { RuntimeControl } from "./tatolab_runtime_control_operation_call.js";
 import { CommandRefused, windowCommand } from "./window_command.js";
@@ -21,8 +21,8 @@ export const checkLinkCandidatesInTheOpenProject = Effect.fn("check_link_candida
 ) {
   const studioWindows = yield* StudioWindows;
   const projectFolder = yield* studioWindows.projectFolderOfTheWindow(commandFromWindow);
-  const listedStreams = yield* ListedStreams;
-  if (!listedStreams.streamAssetsOfTheProject(projectFolder).has(asking.comp)) {
+  const listedComps = yield* ListedComps;
+  if (!listedComps.compAssetsOfTheProject(projectFolder).has(asking.comp)) {
     return yield* new CommandRefused({ words: `The comp ${asking.comp} is not one of the comps the runtime lists in ${projectFolder}.` });
   }
   const runtimeControl = yield* RuntimeControl;

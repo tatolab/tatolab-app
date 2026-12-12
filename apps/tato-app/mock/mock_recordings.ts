@@ -45,8 +45,8 @@ import {
   studioFieldsOfTheNode,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { ControlContractComponentName, ControlContractComponents } from "@tatolab/runtime-client/contract";
-import type { DescribeNodeTypesToolResult, JsonValue, ListAudioCaptureDevicesToolResult, ListColorSpacesToolResult, ListNodeTypesToolResult, ListVideoCaptureDevicesToolResult, NodeTypeDescription, ProjectActionRefusal, StreamGraph, StreamGraphLink, StreamGraphLinkWarning, StreamGraphNode, StreamGraphPort, StreamGraphPortPin } from "../src/shared/tatolab_backend_contract";
-import type { MockGraphLink, MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_stream_fixtures";
+import type { DescribeNodeTypesToolResult, JsonValue, ListAudioCaptureDevicesToolResult, ListColorSpacesToolResult, ListNodeTypesToolResult, ListVideoCaptureDevicesToolResult, NodeTypeDescription, ProjectActionRefusal, CompGraph, CompGraphLink, CompGraphLinkWarning, CompGraphNode, CompGraphPort, StreamGraphPortPin } from "../src/shared/tatolab_backend_contract";
+import type { MockGraphLink, MockGraphNode, MockGraphPort, MockCompGraph } from "./mock_comp_fixtures";
 import { mockFamilyOfThePort } from "./mock_port_families";
 
 /** A recording the readers cannot read: the recording, or the reader, has drifted from the runtime. */
@@ -97,13 +97,13 @@ export const MOCK_RECORDED_NODE_TYPES: Readonly<Record<MockRecordedSample, MockR
 };
 
 /** The every-pin-kind sample's stream `main` as the runtime's `graph` answered it while it played. */
-const RECORDED_GRAPH_OF_MAIN: StreamGraph = recordedResultOfTheContractType("every-pin-kind-graph-result-of-main", graphResultOfMain, "GraphOnTheWire");
+const RECORDED_GRAPH_OF_MAIN: CompGraph = recordedResultOfTheContractType("every-pin-kind-graph-result-of-main", graphResultOfMain, "GraphOnTheWire");
 
 /** Pulse Stage's stream `main` as the runtime's `graph` answered it while it played. */
-const RECORDED_PULSE_STAGE_GRAPH_OF_MAIN: StreamGraph = recordedResultOfTheContractType("pulse-stage-graph-result-of-main", pulseStageGraphResultOfMain, "GraphOnTheWire");
+const RECORDED_PULSE_STAGE_GRAPH_OF_MAIN: CompGraph = recordedResultOfTheContractType("pulse-stage-graph-result-of-main", pulseStageGraphResultOfMain, "GraphOnTheWire");
 
 /** `port`, as the runtime's graph serves it, held as the mock holds a port. */
-function mockGraphPortOfTheRecordedPort(port: StreamGraphPort, direction: "input" | "output"): MockGraphPort {
+function mockGraphPortOfTheRecordedPort(port: CompGraphPort, direction: "input" | "output"): MockGraphPort {
   return {
     name: port.name,
     family: mockFamilyOfThePort(port),
@@ -123,7 +123,7 @@ function valueReadOfTheUnlinkedInput(port: MockGraphPort, inputDefaults: Readonl
 }
 
 /** `node`, as the runtime's graph read it, held as the mock holds a node: under the runtime's own id, each input reading what the runtime said it read, a value the input read by default kept as its default. */
-function mockGraphNodeOfTheRecordedNode(node: StreamGraphNode): MockGraphNode {
+function mockGraphNodeOfTheRecordedNode(node: CompGraphNode): MockGraphNode {
   const inputPorts = node.ports.inputs.map((port) => mockGraphPortOfTheRecordedPort(port, "input"));
   const inputDefaults: Record<string, JsonValue> = {};
   node.ports.inputs.forEach((port, index) => {
@@ -157,7 +157,7 @@ function mockGraphNodeOfTheRecordedNode(node: StreamGraphNode): MockGraphNode {
 }
 
 /** `link`, as the runtime's graph serves it, held as the mock holds a link with the marks the runtime gave it: a link served with no state is pending, as the runtime reads it. */
-function mockGraphLinkOfTheRecordedLink(link: StreamGraphLink): MockGraphLink {
+function mockGraphLinkOfTheRecordedLink(link: CompGraphLink): MockGraphLink {
   return {
     id: link.id,
     source_node: link.source.node,
@@ -171,7 +171,7 @@ function mockGraphLinkOfTheRecordedLink(link: StreamGraphLink): MockGraphLink {
 }
 
 /** A fresh copy of `recorded` as the mock holds a graph, its nodes and links as the runtime's `graph` answered them. */
-function mockGraphOfTheRecordedGraph(recorded: StreamGraph): MockStreamGraph {
+function mockGraphOfTheRecordedGraph(recorded: CompGraph): MockCompGraph {
   return {
     nodes: recorded.nodes.map(mockGraphNodeOfTheRecordedNode),
     links: recorded.links.map(mockGraphLinkOfTheRecordedLink),
@@ -182,12 +182,12 @@ function mockGraphOfTheRecordedGraph(recorded: StreamGraph): MockStreamGraph {
 }
 
 /** A fresh copy of the every-pin-kind sample's stream `main` as the mock holds a graph. */
-export function mockRecordedGraphOfTheEveryPinKindSample(): MockStreamGraph {
+export function mockRecordedGraphOfTheEveryPinKindSample(): MockCompGraph {
   return mockGraphOfTheRecordedGraph(RECORDED_GRAPH_OF_MAIN);
 }
 
 /** A fresh copy of Pulse Stage's stream `main` as the mock holds a graph. */
-export function mockRecordedGraphOfThePulseStageSample(): MockStreamGraph {
+export function mockRecordedGraphOfThePulseStageSample(): MockCompGraph {
   return mockGraphOfTheRecordedGraph(RECORDED_PULSE_STAGE_GRAPH_OF_MAIN);
 }
 
@@ -239,10 +239,10 @@ export const MOCK_RECORDED_REFUSAL_OF_A_VALUE_OF_ANOTHER_TYPE: ProjectActionRefu
  * `a_connected_link_carries_the_warnings_its_verdict_gives` pins for a link between two stated meanings, with its words, given to the
  * sample's link from `beat.count` into `warmth.count`, so the canvas shows a warned link as the runtime serves one.
  */
-const STAND_IN_WARNING_OF_A_LINK: StreamGraphLinkWarning = { warning: "meanings_differ", output_meaning: "seconds", input_meaning: "frames", words: "the output carries `seconds` and the input takes `frames`" };
+const STAND_IN_WARNING_OF_A_LINK: CompGraphLinkWarning = { warning: "meanings_differ", output_meaning: "seconds", input_meaning: "frames", words: "the output carries `seconds` and the input takes `frames`" };
 
 /** The every-pin-kind sample's graph with `STAND_IN_WARNING_OF_A_LINK` on its link from `beat.count` into `warmth.count`. */
-export function mockEveryPinKindGraphWithAStandInWarnedLink(): MockStreamGraph {
+export function mockEveryPinKindGraphWithAStandInWarnedLink(): MockCompGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return {
     ...graph,
@@ -251,7 +251,7 @@ export function mockEveryPinKindGraphWithAStandInWarnedLink(): MockStreamGraph {
 }
 
 /** The every-pin-kind sample's graph with its link from `beat.count` into `warmth.count` failed, as the runtime lists a link it could not wire. */
-export function mockEveryPinKindGraphWithAStandInFailedLink(): MockStreamGraph {
+export function mockEveryPinKindGraphWithAStandInFailedLink(): MockCompGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return {
     ...graph,
@@ -299,7 +299,7 @@ function standInBundleNode(): MockGraphNode {
 }
 
 /** The every-pin-kind sample's graph with the stand-in `mixer` beside it, `warmth.result` linked into the member `right` of its `levels`. */
-export function mockEveryPinKindGraphWithAStandInBundleNode(): MockStreamGraph {
+export function mockEveryPinKindGraphWithAStandInBundleNode(): MockCompGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return {
     ...graph,
@@ -317,8 +317,8 @@ const MOCK_RECORDED_REFUSAL_OF_A_SWEEP_INTO_A_FLOAT: ProjectActionRefusal = reco
   transactRefusalForASweepIntoAFloat,
 );
 
-/** `refusal` with each operation of its suggested `transact` on the stream the mock lists as `streamId`, wherever the runtime that gave it listed its own. */
-function withTheSuggestedTransactOnTheStream(refusal: ProjectActionRefusal, streamId: string): ProjectActionRefusal {
+/** `refusal` with each operation of its suggested `transact` on the stream the mock lists as `compId`, wherever the runtime that gave it listed its own. */
+function withTheSuggestedTransactOnTheComp(refusal: ProjectActionRefusal, compId: string): ProjectActionRefusal {
   const operations = refusal.suggested_call?.operation === "transact" ? refusal.suggested_call.params.operations : undefined;
   if (refusal.suggested_call === null || !Array.isArray(operations)) return refusal;
   return {
@@ -327,15 +327,15 @@ function withTheSuggestedTransactOnTheStream(refusal: ProjectActionRefusal, stre
       ...refusal.suggested_call,
       params: {
         ...refusal.suggested_call.params,
-        operations: operations.map((operation) => (typeof operation === "object" && operation !== null && !Array.isArray(operation) && "comp" in operation ? { ...operation, comp: streamId } : operation)),
+        operations: operations.map((operation) => (typeof operation === "object" && operation !== null && !Array.isArray(operation) && "comp" in operation ? { ...operation, comp: compId } : operation)),
       },
     },
   };
 }
 
-/** The runtime's refusal of a `connect` from `sweep.result` into `beat.beats_per_minute`, its suggested `transact` on the stream the mock lists as `streamId`. */
-export function mockRecordedRefusalOfASweepIntoAFloat(streamId: string): ProjectActionRefusal {
-  return withTheSuggestedTransactOnTheStream(MOCK_RECORDED_REFUSAL_OF_A_SWEEP_INTO_A_FLOAT, streamId);
+/** The runtime's refusal of a `connect` from `sweep.result` into `beat.beats_per_minute`, its suggested `transact` on the stream the mock lists as `compId`. */
+export function mockRecordedRefusalOfASweepIntoAFloat(compId: string): ProjectActionRefusal {
+  return withTheSuggestedTransactOnTheComp(MOCK_RECORDED_REFUSAL_OF_A_SWEEP_INTO_A_FLOAT, compId);
 }
 
 /** The node type of the built-in `TensorToAudio`, whose value inputs each take a wire. */
@@ -378,7 +378,7 @@ function standInNodeWithAWiredConfigInput(): MockGraphNode {
 }
 
 /** The every-pin-kind sample's graph with the stand-in `tensortoaudio` beside it, `beat.count`, an Integer, linked into its `sample_rate`. */
-export function mockEveryPinKindGraphWithAStandInWiredConfigInput(): MockStreamGraph {
+export function mockEveryPinKindGraphWithAStandInWiredConfigInput(): MockCompGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return {
     ...graph,
@@ -438,7 +438,7 @@ function standInCompositor(): MockGraphNode {
 }
 
 /** The every-pin-kind sample's graph with the stand-in `compositor` beside it, `testpattern.video` and `glow.result` wired into its first two layers. */
-export function mockEveryPinKindGraphWithAStandInCompositor(): MockStreamGraph {
+export function mockEveryPinKindGraphWithAStandInCompositor(): MockCompGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return {
     ...graph,
@@ -528,7 +528,7 @@ function standInHalftoneCompute(): MockGraphNode {
 }
 
 /** The every-pin-kind sample's graph with the stand-in `halftone` beside it, `testpattern.video` linked into its `camera_frame_from_upstream`. */
-export function mockEveryPinKindGraphWithAStandInHalftone(): MockStreamGraph {
+export function mockEveryPinKindGraphWithAStandInHalftone(): MockCompGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return {
     ...graph,

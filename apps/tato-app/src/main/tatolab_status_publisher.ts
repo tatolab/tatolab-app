@@ -7,7 +7,7 @@ import { describeCaughtFailure } from "./result.js";
 import type { TatolabAppController } from "./tatolab_app_controller.js";
 import type { TatolabAppLog } from "./tatolab_app_log.js";
 import type { RuntimePortViewers } from "./runtime_port_viewers.js";
-import type { StreamFailureNotifications } from "./stream_failure_notifications.js";
+import type { ProjectFailureNotifications } from "./project_failure_notifications.js";
 
 /** How often the poller observes the runtime when nothing asks it to sooner. */
 export const STATUS_POLL_INTERVAL_MS = 2_000;
@@ -57,7 +57,7 @@ export class TatolabStatusPublisher {
   private lastPublishedStatus: TatolabStatus | null = null;
   private readonly waitingForTheFirstStatus: (() => void)[] = [];
   private tatolabTrayMenu: TatolabStatusShownInTheTray | null = null;
-  private streamFailureNotifications: Pick<StreamFailureNotifications, "noticeStatus"> | null = null;
+  private projectFailureNotifications: Pick<ProjectFailureNotifications, "noticeStatus"> | null = null;
   private runtimePortViewers: Pick<RuntimePortViewers, "noticeStatus"> | null = null;
   private readonly refreshRequests = new TatolabStatusRefreshRequests();
   private polling = false;
@@ -81,11 +81,11 @@ export class TatolabStatusPublisher {
   }
 
   /** Hand the stream-failure notifications every later change; attached before polling starts, so the first listing they see is the launch's. */
-  attachStreamFailureNotifications(streamFailureNotifications: Pick<StreamFailureNotifications, "noticeStatus">): void {
-    this.streamFailureNotifications = streamFailureNotifications;
+  attachProjectFailureNotifications(projectFailureNotifications: Pick<ProjectFailureNotifications, "noticeStatus">): void {
+    this.projectFailureNotifications = projectFailureNotifications;
   }
 
-  /** Hand the port viewers every later change, so they open again the viewers of a stream a load replaced. */
+  /** Hand the port viewers every later change, so they open again the viewers of a comp a load replaced. */
   attachRuntimePortViewers(runtimePortViewers: Pick<RuntimePortViewers, "noticeStatus">): void {
     this.runtimePortViewers = runtimePortViewers;
   }
@@ -97,14 +97,14 @@ export class TatolabStatusPublisher {
     this.tatolabAppLog.info("Tatolab status changed", {
       runtime_state: status.runtime_state,
       runtime_not_running_because: status.runtime_not_running_because,
-      listed_stream_count: status.streams?.length ?? null,
+      listed_comp_count: status.projects?.length ?? null,
       machine_name: status.machine_name,
       app_update: status.app_update.kind,
       studio_warnings: status.studio_warnings.map((studioWarning) => studioWarning.kind).join(", "),
     });
     this.sendTheLastPublishedStatusToTheWindow();
     this.tatolabTrayMenu?.showStatus(status);
-    this.streamFailureNotifications?.noticeStatus(status);
+    this.projectFailureNotifications?.noticeStatus(status);
     this.runtimePortViewers?.noticeStatus(status);
   }
 

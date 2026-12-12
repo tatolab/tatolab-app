@@ -1,5 +1,5 @@
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { GraphEditMode, ProjectGraphTransactionApplying, StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { GraphEditMode, ProjectGraphTransactionApplying, CompGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";
@@ -8,7 +8,7 @@ import { useGraphEditsInTheOpenProject, type GraphEditsInTheOpenProject, type Gr
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
 interface TransactionStudioWasAsked {
-  operations: readonly StreamGraphAction[];
+  operations: readonly CompGraphAction[];
   mode: GraphEditMode;
   idempotencyKey: string | null;
   answer: (applying: ProjectGraphTransactionApplying) => Promise<void>;
@@ -48,8 +48,8 @@ function drawTheGraphEdits(connection: Pick<TatoAppViewConnection, "transactInTh
   };
 }
 
-function settingTheInput(input: string): StreamGraphAction[] {
-  return [{ operation: "set_node_input_value", comp: "stream-asset", node: "node-id", input, value: 30 }];
+function settingTheInput(input: string): CompGraphAction[] {
+  return [{ operation: "set_node_input_value", comp: "comp-asset", node: "node-id", input, value: 30 }];
 }
 
 function anApplied(mode: GraphEditMode): ProjectGraphTransactionApplying {
@@ -89,7 +89,7 @@ test("a commit on the node that applies clears every refusal kept for it, as eac
   act(() => drawn.edits.keepTheRefusal("input:width", "fast is not a number."));
   expect(drawn.edits.refusalsByPlace.get("input:width")).toBe("fast is not a number.");
 
-  act(() => void drawn.edits.commit("name", [{ operation: "rename_node", comp: "stream-asset", node: "node-id", name: "Bars" }]));
+  act(() => void drawn.edits.commit("name", [{ operation: "rename_node", comp: "comp-asset", node: "node-id", name: "Bars" }]));
   await letTheQueuedSendsRun();
   await studio.theTransactionAsked(0).answer(anApplied("commit"));
   expect(drawn.edits.refusalsByPlace.size).toBe(0);
@@ -99,13 +99,13 @@ test("edits are sent one after another, a later commit waiting for the earlier t
   const studio = aStudioThatAnswersEachTransactionLater();
   const drawn = drawTheGraphEdits(studio.connection, "/projects/hallways");
 
-  act(() => void drawn.edits.commit("name", [{ operation: "rename_node", comp: "stream-asset", node: "node-id", name: "Bars" }]));
+  act(() => void drawn.edits.commit("name", [{ operation: "rename_node", comp: "comp-asset", node: "node-id", name: "Bars" }]));
   act(() => void drawn.edits.commit("input:fps", settingTheInput("fps")));
   await letTheQueuedSendsRun();
   expect(studio.asked).toHaveLength(1);
   expect(studio.theTransactionAsked(0).idempotencyKey).not.toBe("");
 
-  await studio.theTransactionAsked(0).answer(aRefusalInTheRuntimesWords("A node named Bars is already in the stream."));
+  await studio.theTransactionAsked(0).answer(aRefusalInTheRuntimesWords("A node named Bars is already in the project."));
   await letTheQueuedSendsRun();
   expect(studio.asked).toHaveLength(2);
   expect(studio.theTransactionAsked(1).idempotencyKey).not.toBe(studio.theTransactionAsked(0).idempotencyKey);
@@ -147,9 +147,9 @@ test("a node's edits at a level inside a subgraph carry that level, each sent as
   await studio.theTransactionAsked(0).answer(anApplied("commit"));
   expect(await act(async () => settingInside)).toBe(true);
 
-  const notedInside = await editsInside().commit("name", [{ operation: "add_note", comp: "stream-asset", text: "Note", position: [0, 0], size: [10, 10] }]);
+  const notedInside = await editsInside().commit("name", [{ operation: "add_note", comp: "comp-asset", text: "Note", position: [0, 0], size: [10, 10] }]);
   expect(notedInside).toBe(false);
   await letTheQueuedSendsRun();
   expect(studio.asked).toHaveLength(1);
-  expect(editsInside().refusalsByPlace.get("name")).toBe("The runtime keeps a note only on the stream's own level, not inside a subgraph.");
+  expect(editsInside().refusalsByPlace.get("name")).toBe("The runtime keeps a note only on the comp's own level, not inside a subgraph.");
 });

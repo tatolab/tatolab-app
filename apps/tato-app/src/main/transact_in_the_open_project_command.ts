@@ -9,7 +9,7 @@ import { isAJsonValue } from "./json_on_the_wire.js";
 import { projectActionRefusalOfTheContract } from "./project_transactions_on_the_wire.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import { fromResult } from "./result_as_effect.js";
-import { ListedStreams, PersonEditingInStudio, StudioWindows, type StudioServices } from "./studio_runtime.js";
+import { ListedComps, PersonEditingInStudio, StudioWindows, type StudioServices } from "./studio_runtime.js";
 import type { TatolabCommandFromWindow } from "./tatolab_command_answers.js";
 import { authorOnTheWire, RuntimeControl, type GraphTransactionToolResult } from "./tatolab_runtime_control_operation_call.js";
 import { TransactInTheOpenProjectArguments, type ProjectGraphTransactionSentByTheWindow } from "../shared/transact_in_the_open_project_arguments.js";
@@ -52,8 +52,8 @@ export const transactInTheOpenProject = Effect.fn("transact_in_the_open_project"
 ) {
   const studioWindows = yield* StudioWindows;
   const projectFolder = yield* studioWindows.projectFolderOfTheWindow(commandFromWindow);
-  const listedStreams = yield* ListedStreams;
-  const foreignOperation = transacting.operations.find((operation) => !listedStreams.namesAStreamOfTheProject(projectFolder, operation.comp));
+  const listedComps = yield* ListedComps;
+  const foreignOperation = transacting.operations.find((operation) => !listedComps.namesACompOfTheProject(projectFolder, operation.comp));
   if (foreignOperation !== undefined) {
     return yield* new CommandRefused({ words: `The comp ${foreignOperation.comp} is not one of the comps the runtime lists in ${projectFolder}, by its asset or its project id.` });
   }

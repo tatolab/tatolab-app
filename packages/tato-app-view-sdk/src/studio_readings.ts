@@ -34,9 +34,9 @@ import type {
   NodeTypeDescription,
   NodeTimingOnTheWire,
   PinLinkWarningOnTheWire,
-  StreamGraphAction,
+  CompGraphAction,
   PinGroupEdit,
-  StreamGraphActionLinkEnd,
+  CompGraphActionLinkEnd,
   GraphOnTheWire,
 } from "@tatolab/runtime-client/contract";
 import type { PinFlow, PinType } from "./pin_type_readings.js";
@@ -59,43 +59,43 @@ export function isAJsonValue(value: unknown): value is JsonValue {
 }
 
 /** Where a stream lives: its project directory as of its last load, symlinks resolved, and the two UUIDs that identify it, its project's and its stream asset's. */
-export type StreamLocation = {
+export type CompLocation = {
   project_directory: string;
   /** The project's UUID, from its `tatolab-project.json`. */
   project: string;
   /** The stream asset's UUID, from its graph document. */
-  stream_asset: string;
+  comp_asset: string;
 };
 
-/** Whether a stream's graph is loaded in the runtime; a value newer than this app reads as `not_loaded`. */
-export type StreamLoad = "loading" | "loaded" | "unloading" | "not_loaded";
+/** Whether a comp's graph is loaded in the runtime; a value newer than this app reads as `not_loaded`. */
+export type CompLoad = "loading" | "loaded" | "unloading" | "not_loaded";
 
-/** Whether a stream is healthy; a value newer than this app reads as `failed`. */
-export type StreamHealth = "healthy" | "degraded" | "failed";
+/** Whether a project is healthy; a value newer than this app reads as `failed`. */
+export type CompHealth = "healthy" | "degraded" | "failed";
 
-/** What a problem of a stream or a node is, as the contract names it; a kind newer than this app reads as `other`, shown by its words. */
-export type StreamDiagnosticKind = DiagnosticKindOnTheWire;
+/** What a problem of a project or a node is, as the contract names it; a kind newer than this app reads as `other`, shown by its words. */
+export type CompDiagnosticKind = DiagnosticKindOnTheWire;
 
 /** What recovers from a problem, as the contract names it; a recovery newer than this app reads as `retry_the_load`. */
-export type StreamDiagnosticRecovery = DiagnosticRecoveryOnTheWire;
+export type CompDiagnosticRecovery = DiagnosticRecoveryOnTheWire;
 
 /** Where a problem applies: the stream as a whole, one node by its graph `id` and name, or one link by the node names and ports its document draws it between. */
-export type StreamDiagnosticPlace =
+export type CompDiagnosticPlace =
   | { on: "stream" }
   | { on: "node"; node_id: string; node_name: string }
   | { on: "link"; from_node: string; from_port: string; to_node: string; to_port: string };
 
 /** One problem a stream or a node has: what it is, where it applies, the runtime's words for it, never rewritten, and what recovers from it. */
-export type StreamDiagnostic = { kind: StreamDiagnosticKind; place: StreamDiagnosticPlace; words: string; recovery: StreamDiagnosticRecovery };
+export type CompDiagnostic = { kind: CompDiagnosticKind; place: CompDiagnosticPlace; words: string; recovery: CompDiagnosticRecovery };
 
 /** What a view asks Studio to recover a project's streams with: the project read again from disk. */
-export type ProjectStreamsRecovery = "reload_the_project";
+export type ProjectCompsRecovery = "reload_the_project";
 
-/** A stream's load and health, each apart, and every problem behind its health: the stream's own, then each of its nodes'. */
-export type StreamCondition = { load: StreamLoad; health: StreamHealth; diagnostics: StreamDiagnostic[] };
+/** A project's load and health, each apart, and every problem behind its health: the project's own, then each of its nodes'. */
+export type ProjectCondition = { load: CompLoad; health: CompHealth; diagnostics: CompDiagnostic[] };
 
-/** One stream the runtime lists. `state` is running, failed, preparing, closing or closed, or a state newer than this app. */
-export type ListedStream = {
+/** One comp the runtime lists. `state` is running, failed, preparing, closing or closed, or a state newer than this app. */
+export type ListedComp = {
   /** The comp's asset UUID, which every tool about one comp's graph names it by; the project's own id for a project listed as itself. */
   stream: string;
   /** The running id of the open project that runs it, `<project name>-project-<hash>`, which every tool about the running project names it by. */
@@ -103,7 +103,7 @@ export type ListedStream = {
   /** The label the runtime shows it under; free text, and never unique. */
   display_name: string;
   /** `null` for a record an earlier runtime wrote, which is listed failed until it is removed. */
-  location: StreamLocation | null;
+  location: CompLocation | null;
   state: string;
   /** How many nodes its loaded graph holds; `null` while it is not loaded. */
   node_count: number | null;
@@ -111,7 +111,7 @@ export type ListedStream = {
   /** Each capture device, `camera` or `microphone` or one newer than this app, that a node of the loaded stream refused because nobody has asked the person for its access; empty when it is not loaded. */
   capture_devices_whose_access_was_never_asked_for: string[];
   /** Its load and health, with every problem behind its health; `null` from a runtime that lists no condition. */
-  condition: StreamCondition | null;
+  condition: ProjectCondition | null;
   /** The stream action queued or under way on it while it is `preparing` or `closing`; `null` otherwise. */
   action: string | null;
   /** That action's step, or one newer than this app; `null` while the action waits in its project's queue, and while no action works on it. */
@@ -157,17 +157,17 @@ export type PortStreamFacts =
 
 /** A stream's graph and its parts, as the runtime's `graph` answers them: the control contract's own types, passed on unchanged. */
 export type {
-  GraphOnTheWire as StreamGraph,
-  GraphNodeOnTheWire as StreamGraphNode,
-  GraphNodePortOnTheWire as StreamGraphPort,
-  GraphLinkOnTheWire as StreamGraphLink,
-  PinLinkWarningOnTheWire as StreamGraphLinkWarning,
-  LabeledNodeGroup as StreamGraphGroup,
-  GraphFragmentOnTheWire as StreamGraphFragment,
-  GraphInterfacePortOnTheWire as StreamGraphInterfacePort,
-  GraphNodeKindOnTheWire as StreamGraphNodeKind,
+  GraphOnTheWire as CompGraph,
+  GraphNodeOnTheWire as CompGraphNode,
+  GraphNodePortOnTheWire as CompGraphPort,
+  GraphLinkOnTheWire as CompGraphLink,
+  PinLinkWarningOnTheWire as CompGraphLinkWarning,
+  LabeledNodeGroup as CompGraphGroup,
+  GraphFragmentOnTheWire as CompGraphFragment,
+  GraphInterfacePortOnTheWire as CompGraphInterfacePort,
+  GraphNodeKindOnTheWire as CompGraphNodeKind,
   InputValueComesFromOnTheWire as InputValueComesFrom,
-  NodeTimingOnTheWire as StreamGraphNodeTiming,
+  NodeTimingOnTheWire as CompGraphNodeTiming,
 };
 
 /** The node types a project offers and how each is described, as the runtime's `list_node_types` and `describe_node_types` answer them: the control contract's own types, passed on unchanged. */
@@ -201,17 +201,17 @@ export function mayCarryAPicture(pinType: PinType | null | undefined): boolean {
 }
 
 /** The value an input reads while unlinked, `null` while a link feeds it or it reads none, and where it comes from, `null` while it reads none. */
-export type StreamGraphInputValueRead = { value: JsonValue | null; comes_from: InputValueComesFromOnTheWire | null };
+export type CompGraphInputValueRead = { value: JsonValue | null; comes_from: InputValueComesFromOnTheWire | null };
 
 /** A change the runtime announced of what one input of a running graph reads, or one member of a bundle input (`member` `null` for the whole input), its node named by its graph `id`. */
-export type StreamGraphInputValueChange = { node: string; input: string; member: string | null; value_read: StreamGraphInputValueRead };
+export type CompGraphInputValueChange = { node: string; input: string; member: string | null; value_read: CompGraphInputValueRead };
 
 /**
  * What an input of a graph, or an `input_value_changed` naming one, says it reads while unlinked and where that comes from:
  * a link that feeds it serves `value_comes_from` `wire` and no `value`, one that reads nothing a `null` value alone. `null` for
  * an input that takes no stored value, serving neither, and for an output.
  */
-export function inputValueReadOfThePort(port: { readonly value?: unknown; readonly value_comes_from?: InputValueComesFromOnTheWire | null | undefined }): StreamGraphInputValueRead | null {
+export function inputValueReadOfThePort(port: { readonly value?: unknown; readonly value_comes_from?: InputValueComesFromOnTheWire | null | undefined }): CompGraphInputValueRead | null {
   const comesFrom = port.value_comes_from;
   if (comesFrom === undefined || comesFrom === null) return port.value === null ? { value: null, comes_from: null } : null;
   if (comesFrom === "wire") return { value: null, comes_from: "wire" };
@@ -219,7 +219,7 @@ export function inputValueReadOfThePort(port: { readonly value?: unknown; readon
 }
 
 /** What each member of a bundle input reads, by name in the order the bundle declares them, as its `member_values` serves them; empty on every other input, which serves none. */
-export function memberValueReadsOfThePort(port: { readonly member_values?: readonly BundleMemberValueReadOnTheWire[] | null | undefined }): readonly { member: string; value_read: StreamGraphInputValueRead }[] {
+export function memberValueReadsOfThePort(port: { readonly member_values?: readonly BundleMemberValueReadOnTheWire[] | null | undefined }): readonly { member: string; value_read: CompGraphInputValueRead }[] {
   return (port.member_values ?? []).flatMap((row) => {
     const valueRead = inputValueReadOfThePort(row);
     return valueRead === null ? [] : [{ member: row.member, value_read: valueRead }];
@@ -289,7 +289,7 @@ function wholeNumberOrNull(value: unknown): number | null {
 export type StudioCanvasPair = [number, number];
 
 /** A node's fixed `studio` fields, each `null` while the graph document holds none, and `metadata` what a client keeps beside them; written back whole, an unset field stays unset. */
-export type StreamGraphNodeStudioFields = {
+export type CompGraphNodeStudioFields = {
   position: StudioCanvasPair | null;
   /** The labeled group it belongs to, by the group's UUID. */
   group: string | null;
@@ -300,7 +300,7 @@ export type StreamGraphNodeStudioFields = {
 };
 
 /** The `studio` fields of a node whose graph document sets none. */
-export const NODE_STUDIO_FIELDS_NONE_SET: Readonly<StreamGraphNodeStudioFields> = Object.freeze({ position: null, group: null, comment: null, color: null, collapsed: null, metadata: Object.freeze({}) });
+export const NODE_STUDIO_FIELDS_NONE_SET: Readonly<CompGraphNodeStudioFields> = Object.freeze({ position: null, group: null, comment: null, color: null, collapsed: null, metadata: Object.freeze({}) });
 
 /** The studio contract version this app reads; a `studio` under another version is read as a free map. */
 const STUDIO_CONTRACT_READ = 1;
@@ -316,7 +316,7 @@ function canvasPairOrNull(value: unknown): StudioCanvasPair | null {
 }
 
 /** One fixed key of a node's `studio` read into `fields`; whether its value had the key's shape. */
-function readANodeStudioFixedKey(fields: StreamGraphNodeStudioFields, key: string, value: unknown): boolean {
+function readANodeStudioFixedKey(fields: CompGraphNodeStudioFields, key: string, value: unknown): boolean {
   switch (key) {
     case "position": {
       const position = canvasPairOrNull(value);
@@ -341,14 +341,14 @@ function readANodeStudioFixedKey(fields: StreamGraphNodeStudioFields, key: strin
 }
 
 /** Each node's `studio` already read, by the object the graph serves under that key, so one reading gives the same fields however often it is asked. */
-const STUDIO_FIELDS_READ = new WeakMap<object, StreamGraphNodeStudioFields>();
+const STUDIO_FIELDS_READ = new WeakMap<object, CompGraphNodeStudioFields>();
 
 /**
  * What Tato Studio draws `node` with, read from its `studio` key as the runtime reads it: under the studio contract, each fixed
  * key of its shape, a key the runtime would refuse to write read as absent; in a free map written before the contract, every
  * key that does not read kept under `metadata`.
  */
-export function studioFieldsOfTheNode(node: Pick<GraphNodeOnTheWire, "studio">): Readonly<StreamGraphNodeStudioFields> {
+export function studioFieldsOfTheNode(node: Pick<GraphNodeOnTheWire, "studio">): Readonly<CompGraphNodeStudioFields> {
   const studio = node.studio;
   if (studio === undefined) return NODE_STUDIO_FIELDS_NONE_SET;
   const readBefore = STUDIO_FIELDS_READ.get(studio);
@@ -356,7 +356,7 @@ export function studioFieldsOfTheNode(node: Pick<GraphNodeOnTheWire, "studio">):
   const isUnderTheContract = studio["contract"] === STUDIO_CONTRACT_READ;
   const metadataOnTheWire = studio["metadata"];
   const metadata = jsonObjectOrNull(metadataOnTheWire);
-  const fields: StreamGraphNodeStudioFields = {
+  const fields: CompGraphNodeStudioFields = {
     ...NODE_STUDIO_FIELDS_NONE_SET,
     metadata:
       metadata !== null
@@ -374,7 +374,7 @@ export function studioFieldsOfTheNode(node: Pick<GraphNodeOnTheWire, "studio">):
 }
 
 /** A canvas note of a stream's graph: text at a position and size, beside the nodes. */
-export type StreamGraphNote = {
+export type CompGraphNote = {
   id: string;
   text: string;
   position: StudioCanvasPair;
@@ -382,16 +382,16 @@ export type StreamGraphNote = {
 };
 
 /** Each graph's canvas notes already read, by the object the graph serves under `studio`. */
-const CANVAS_NOTES_READ = new WeakMap<object, readonly StreamGraphNote[]>();
+const CANVAS_NOTES_READ = new WeakMap<object, readonly CompGraphNote[]>();
 
 /** The canvas notes the graph's `studio.notes` holds, each one the runtime would refuse (no id or text, or no two-number position or size) left out rather than losing the graph over. */
-export function canvasNotesOfTheGraph(graph: Pick<GraphOnTheWire, "studio">): readonly StreamGraphNote[] {
+export function canvasNotesOfTheGraph(graph: Pick<GraphOnTheWire, "studio">): readonly CompGraphNote[] {
   const studio = jsonObjectOrNull(graph.studio);
   if (studio === null) return [];
   const readBefore = CANVAS_NOTES_READ.get(studio);
   if (readBefore !== undefined) return readBefore;
   const notesOnTheWire: unknown = studio["notes"];
-  const notes = (Array.isArray(notesOnTheWire) ? notesOnTheWire : []).flatMap((noteOnTheWire: unknown): StreamGraphNote[] => {
+  const notes = (Array.isArray(notesOnTheWire) ? notesOnTheWire : []).flatMap((noteOnTheWire: unknown): CompGraphNote[] => {
     const note = jsonObjectOrNull(noteOnTheWire);
     const position = canvasPairOrNull(note?.["position"]);
     const size = canvasPairOrNull(note?.["size"]);
@@ -403,15 +403,15 @@ export function canvasNotesOfTheGraph(graph: Pick<GraphOnTheWire, "studio">): re
   return notes;
 }
 
-/** How a subgraph came to be: `generated` is a `@graph_generator`'s frozen output, its node's `type` the generator; `placed_stream` a stream placed by reference (`tatolab.project:Comp`), which a collapse saves the selection as. */
-export type StreamGraphFragmentKind = "generated" | "placed_stream";
+/** How a subgraph came to be: `generated` is a `@graph_generator`'s frozen output, its node's `type` the generator; `placed_comp` a comp placed by reference (`tatolab.project:Comp`), which a collapse saves the selection as. */
+export type CompGraphFragmentKind = "generated" | "placed_comp";
 
-/** The node type of another stream placed by reference (`STREAM_FRAGMENT_NODE_TYPE` in streamlib). */
-const STREAM_FRAGMENT_NODE_TYPE = "tatolab.project:Comp";
+/** The node type of another comp placed by reference (`COMP_FRAGMENT_NODE_TYPE` in streamlib). */
+const COMP_FRAGMENT_NODE_TYPE = "tatolab.project:Comp";
 
 /** How the subgraph `node` holds came to be, by its type. */
-export function fragmentKindOfTheNode(node: Pick<GraphNodeOnTheWire, "type">): StreamGraphFragmentKind {
-  return node.type === STREAM_FRAGMENT_NODE_TYPE ? "placed_stream" : "generated";
+export function fragmentKindOfTheNode(node: Pick<GraphNodeOnTheWire, "type">): CompGraphFragmentKind {
+  return node.type === COMP_FRAGMENT_NODE_TYPE ? "placed_comp" : "generated";
 }
 
 /** The fragment of a node of `kind` `fragment` that serves none: it holds nothing. */
@@ -422,7 +422,7 @@ export function fragmentOfTheNode(node: Pick<GraphNodeOnTheWire, "kind" | "fragm
   return node.fragment ?? (node.kind === "fragment" ? AN_EMPTY_FRAGMENT : null);
 }
 
-/** The port `node` declares for its stream when it is a `GraphInput` or `GraphOutput` the runtime renders as one; `null` on every other node. */
+/** The port `node` declares for its comp when it is a `GraphInput` or `GraphOutput` the runtime renders as one; `null` on every other node. */
 export function graphInterfacePortOfTheNode(node: Pick<GraphNodeOnTheWire, "components">): GraphInterfacePortOnTheWire | null {
   return node.components.graph_interface ?? null;
 }
@@ -702,23 +702,23 @@ export type StudioSelection =
   | { kind: "node_contents_row"; stream: string; node: string; path: string };
 
 /** A stream a tab is open on: its id, and the project and words its tab is labeled with. */
-export type StreamTabAddress = { stream: string; project_name: string; display_name: string };
+export type CompTabAddress = { stream: string; project_name: string; display_name: string };
 
 /** The streams the runtime lists; why none are listed while the runtime is not running; or why listing them failed while it runs, in the failure's own words. */
-export type ListedStreamsReading = { kind: "listed"; streams: ListedStream[] } | { kind: "not_listed"; because: string } | { kind: "listing_failed"; because: string };
+export type ListedCompsReading = { kind: "listed"; streams: ListedComp[] } | { kind: "not_listed"; because: string } | { kind: "listing_failed"; because: string };
 
 /** A stream's graph as the runtime renders it now, or why it renders none, in its own words. */
-export type StreamGraphReading = { kind: "read"; graph: GraphOnTheWire } | { kind: "not_read"; because: string };
+export type CompGraphReading = { kind: "read"; graph: GraphOnTheWire } | { kind: "not_read"; because: string };
 
 /** What one input of a stream's graph reads, or one member of a bundle input (`member` `null` for the whole input), at the level of the subgraphs it is inside, by their node ids from the outermost, and its node by its graph `id`. */
-export type StreamInputValue = { level: string[]; node_id: string; input: string; member: string | null; value_read: StreamGraphInputValueRead };
+export type CompInputValue = { level: string[]; node_id: string; input: string; member: string | null; value_read: CompGraphInputValueRead };
 
 /**
  * A stream's input values as the host keeps them: every input's value at every level, as its latest graph reading holds it with
  * each change the runtime announced since on top; then each change on its own. Both name the stream's asset, `null` for a
  * stream run from no asset, as its graph reading does.
  */
-export type StreamInputValuesReading = { kind: "values"; stream_asset: string | null; values: StreamInputValue[] } | { kind: "changed"; stream_asset: string | null; change: StreamInputValue };
+export type CompInputValuesReading = { kind: "values"; comp_asset: string | null; values: CompInputValue[] } | { kind: "changed"; comp_asset: string | null; change: CompInputValue };
 
 /** The node types a project offers and each one's inputs and outputs, or why the runtime lists none, in its own words. */
 export type ProjectNodeTypesDescribedReading = { kind: "listed"; node_types: ProjectNodeTypesDescribed } | { kind: "not_listed"; because: string };
@@ -863,7 +863,7 @@ export const TATO_STUDIO_MCP_CLIENT_NAME = "tatolab-app";
 export type ProjectTransactionAuthor = { kind: "person" | "agent"; name: string };
 
 /** One action on a stream's graph as the runtime's `transact` takes it, tagged by `operation`; one end of a link it names; and whether a graph transaction is kept, `commit` or `live`. */
-export type { GraphEditMode, PinGroupEdit, StreamGraphAction, StreamGraphActionLinkEnd };
+export type { GraphEditMode, PinGroupEdit, CompGraphAction, CompGraphActionLinkEnd };
 
 /** A link end as the runtime answers it: a node by its UUID, and one of its ports. */
 export type GraphLinkEnd = { node: string; port: string };

@@ -2,7 +2,7 @@
 // what a layout pin an earlier run kept, or a view's ask, names.
 
 import { Schema } from "effect";
-import type { JsonValue, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectStreamsRecovery, ProjectTransactionAuthor, StreamTabAddress, StudioSelection } from "../studio_readings.js";
+import type { JsonValue, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
 
 /** A value as JSON carries it. */
@@ -23,7 +23,7 @@ export const studioSelectionSchema = schemaOfThePublicType<StudioSelection>()(
 );
 
 /** A stream a tab is open on. */
-export const streamTabAddressSchema = schemaOfThePublicType<StreamTabAddress>()(Schema.Struct({ stream: Schema.String, project_name: Schema.String, display_name: Schema.String }));
+export const compTabAddressSchema = schemaOfThePublicType<CompTabAddress>()(Schema.Struct({ stream: Schema.String, project_name: Schema.String, display_name: Schema.String }));
 
 /** The output port of a running node a port viewer reads. */
 export const portViewerTargetSchema = schemaOfThePublicType<PortViewerTarget>()(Schema.Struct({ stream: Schema.String, node_id: Schema.String, port: Schema.String }));
@@ -34,7 +34,7 @@ export const portViewerTargetThroughADisplayViewSchema = schemaOfThePublicType<P
 );
 
 /** Whose change an undo or a redo reverses. */
-/** What a view asks Studio to recover a project's streams with. */
-export const projectStreamsRecoverySchema = schemaOfThePublicType<ProjectStreamsRecovery>()(Schema.Literals(["reload_the_project"]));
+/** What a view asks Studio to recover a project's comps with. */
+export const projectCompsRecoverySchema = schemaOfThePublicType<ProjectCompsRecovery>()(Schema.Literals(["reload_the_project"]));
 
 export const projectTransactionAuthorSchema = schemaOfThePublicType<ProjectTransactionAuthor>()(Schema.Struct({ kind: Schema.Literals(["person", "agent"]), name: Schema.String }));

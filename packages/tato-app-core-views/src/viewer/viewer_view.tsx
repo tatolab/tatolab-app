@@ -1,4 +1,4 @@
-import { streamPreparingWords } from "../shared/stream_preparing_words";
+import { compPreparingWords } from "../shared/comp_preparing_words";
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
@@ -17,10 +17,10 @@ import {
   type PortViewerPictureDescription,
   type PortViewerRecovery,
   type PortViewerTarget,
-  type StreamGraph,
-  type StreamGraphPort,
-  type StreamGraphReading,
-  type StreamTabAddress,
+  type CompGraph,
+  type CompGraphPort,
+  type CompGraphReading,
+  type CompTabAddress,
   mayCarryAPicture,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
@@ -30,7 +30,7 @@ import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggl
 import { Maximize2, Minimize2 } from "lucide-react";
 import { nodeTitle } from "../shared/node_words";
 import { portStreamFactsWords } from "../shared/port_stream_facts_words";
-import { projectFolderOfTheStream } from "../shared/project_folder_of_the_stream";
+import { projectFolderOfTheComp } from "../shared/project_folder_of_the_comp";
 import { useTheDisplayViewOfTheProject, useWatchingThroughTheDisplayView } from "./display_view_of_the_project";
 import { NodeVisualizerComparison } from "./node_visualizer_comparison";
 import { PictureCaptions } from "./picture_captions";
@@ -80,7 +80,7 @@ export function PortViewerPicture({
   nodeName: string;
   portWords: string;
   /** What the played port states of its stream, with the pin type it carries, `null` for none. */
-  streamFactsOfThePort: Pick<StreamGraphPort, "stream_facts" | "values_checked"> & { pin_type: PinType | null };
+  streamFactsOfThePort: Pick<CompGraphPort, "stream_facts" | "values_checked"> & { pin_type: PinType | null };
   /** Marks the preview of a node the runtime reports not ready, whose frames arrive transparent, showing the checker behind the picture. */
   isTheNodeNotReady: boolean;
   /** Told each time the port starts or stops showing a picture. */
@@ -214,12 +214,12 @@ export function PortViewerPicture({
 }
 
 /** The output port `address` names as `graph` declares it; `undefined` once the graph no longer has it. */
-function declaredOutputPortOf(graph: StreamGraph, address: NodeVisualizerPortAddress): StreamGraphPort | undefined {
+function declaredOutputPortOf(graph: CompGraph, address: NodeVisualizerPortAddress): CompGraphPort | undefined {
   return graph.nodes.find((node) => node.id === address.node_id)?.ports.outputs.find((outputPort) => outputPort.name === address.port);
 }
 
-function useTheGraphOfTheTab(connection: TatoAppViewConnection, stream: string): StreamGraphReading | null {
-  const watchTheTabsGraph = useCallback((listener: (reading: StreamGraphReading) => void): StopWatching => connection.watchStreamGraph(stream, listener), [connection, stream]);
+function useTheGraphOfTheTab(connection: TatoAppViewConnection, stream: string): CompGraphReading | null {
+  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => connection.watchCompGraph(stream, listener), [connection, stream]);
   return useViewReading(watchTheTabsGraph);
 }
 
@@ -232,19 +232,19 @@ function nodeNotRunningWords(state: string): string {
 /** The Node visualizer of a graph it has read: the live picture of the selected node's port while that node runs, or else a placeholder saying what to do. */
 function ViewerOfTheGraph({
   connection,
-  streamTab,
+  compTab,
   graph,
   subject,
   displayView,
 }: {
   connection: TatoAppViewConnection;
-  streamTab: StreamTabAddress;
-  graph: StreamGraph;
+  compTab: CompTabAddress;
+  graph: CompGraph;
   subject: NodeVisualizerSubject;
   displayView: PortViewerDisplayView | null;
 }) {
   if (subject.kind === "nothing_selected") {
-    return <PortPlaceholder title="Select a node to visualize it" explanation="Click a node in the stream graph and what it outputs shows here." data-viewer-state="nothing_selected" />;
+    return <PortPlaceholder title="Select a node to visualize it" explanation="Click a node in the comp graph and what it outputs shows here." data-viewer-state="nothing_selected" />;
   }
   if (subject.kind === "node_without_output") {
     return (
@@ -276,7 +276,7 @@ function ViewerOfTheGraph({
     <NodeVisualizerComparison
       key={nodeVisualizerPortKey(playedPort)}
       connection={connection}
-      stream={streamTab.stream}
+      stream={compTab.stream}
       graph={graph}
       played={playedPort}
       comparedInputs={subject.compared_inputs}
@@ -284,7 +284,7 @@ function ViewerOfTheGraph({
       renderThePlayedPicture={(onIsAPictureChanged, isCoveredWhole) => (
         <PortViewerPicture
           connection={connection}
-          target={{ stream: streamTab.stream, node_id: playedPort.node_id, port: playedPort.port }}
+          target={{ stream: compTab.stream, node_id: playedPort.node_id, port: playedPort.port }}
           nodeName={playedPort.node_name}
           portWords={portWords}
           streamFactsOfThePort={declaredPort}
@@ -326,21 +326,21 @@ function NodeVisualizerFrame({ connection, children }: { connection: TatoAppView
 }
 
 /** The Node visualizer's frame for the open stream tab, following the selection once the tab's graph and the selection are read. */
-function ViewerOfTheTab({ connection, streamTab }: { connection: TatoAppViewConnection; streamTab: StreamTabAddress }) {
-  const graphReading = useTheGraphOfTheTab(connection, streamTab.stream);
-  const listedStreams = useViewReading(connection.watchListedStreams);
+function ViewerOfTheTab({ connection, compTab }: { connection: TatoAppViewConnection; compTab: CompTabAddress }) {
+  const graphReading = useTheGraphOfTheTab(connection, compTab.stream);
+  const listedComps = useViewReading(connection.watchListedComps);
   const selection = useViewReading(connection.watchSelection);
-  const displayView = useTheDisplayViewOfTheProject(connection, projectFolderOfTheStream(listedStreams, streamTab.stream));
+  const displayView = useTheDisplayViewOfTheProject(connection, projectFolderOfTheComp(listedComps, compTab.stream));
   if (graphReading === null) return <NodeVisualizerFrame connection={connection}>{null}</NodeVisualizerFrame>;
   if (graphReading.kind === "not_read") {
-    const preparingWords = streamPreparingWords(listedStreams?.kind === "listed" ? listedStreams.streams.find((listed) => listed.stream === streamTab.stream) : undefined, streamTab.display_name);
+    const preparingWords = compPreparingWords(listedComps?.kind === "listed" ? listedComps.streams.find((listed) => listed.stream === compTab.stream) : undefined, compTab.display_name);
     return (
       <NodeVisualizerFrame connection={connection}>
         {preparingWords !== null ? (
           <PortPlaceholder title={preparingWords.title} explanation={preparingWords.explanation} data-viewer-state="preparing" />
         ) : (
           <PortPlaceholder
-            title={`Nothing of ${streamTab.display_name} to visualize yet`}
+            title={`Nothing of ${compTab.display_name} to visualize yet`}
             explanation="Its nodes show here once the runtime serves the stream's graph."
             details={graphReading.because}
             data-viewer-state="not_read"
@@ -351,21 +351,21 @@ function ViewerOfTheTab({ connection, streamTab }: { connection: TatoAppViewConn
   }
   return (
     <NodeVisualizerFrame connection={connection}>
-      <ViewerOfTheGraph connection={connection} streamTab={streamTab} graph={graphReading.graph} subject={nodeVisualizerSubjectOf(graphReading.graph, selection)} displayView={displayView} />
+      <ViewerOfTheGraph connection={connection} compTab={compTab} graph={graphReading.graph} subject={nodeVisualizerSubjectOf(graphReading.graph, selection)} displayView={displayView} />
     </NodeVisualizerFrame>
   );
 }
 
 /** The Node visualizer view's whole frame: the live picture of the selected node's output, and a placeholder while nothing is selected or nothing live reaches it. */
 export function ViewerView({ connection }: { connection: TatoAppViewConnection }) {
-  const activeStreamTab = useViewReadingSoFar(connection.watchActiveStreamTab);
-  if (activeStreamTab.kind === "not_read_yet") return <NodeVisualizerFrame connection={connection}>{null}</NodeVisualizerFrame>;
-  if (activeStreamTab.reading === null) {
+  const activeCompTab = useViewReadingSoFar(connection.watchActiveCompTab);
+  if (activeCompTab.kind === "not_read_yet") return <NodeVisualizerFrame connection={connection}>{null}</NodeVisualizerFrame>;
+  if (activeCompTab.reading === null) {
     return (
       <NodeVisualizerFrame connection={connection}>
         <PortPlaceholder title="No stream is open" explanation="Double-click a stream in the outliner to visualize its nodes here." data-viewer-state="no_tab" />
       </NodeVisualizerFrame>
     );
   }
-  return <ViewerOfTheTab key={activeStreamTab.reading.stream} connection={connection} streamTab={activeStreamTab.reading} />;
+  return <ViewerOfTheTab key={activeCompTab.reading.stream} connection={connection} compTab={activeCompTab.reading} />;
 }

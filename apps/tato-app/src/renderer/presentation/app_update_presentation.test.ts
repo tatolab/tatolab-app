@@ -105,7 +105,7 @@ describe("presentTatolabAppUpdateAnnouncement", () => {
   it("asks whether to install a staged version, with Cancel, and names the version the app is now with Release Notes or OK", () => {
     expect(presentTatolabAppUpdateAnnouncement({ kind: "update_ready", version: "0.69.0" })).toEqual({
       title: "Tato Studio 0.69.0 is ready to install",
-      explanation: "Installing it restarts Tato Studio, which stops every stream it runs until you run it again.",
+      explanation: "Installing it restarts Tato Studio, which stops every project it runs until you run it again.",
       confirmWords: "Install Update",
     });
     expect(presentTatolabAppUpdateAnnouncement({ kind: "update_landed", version: "0.69.0", release_notes_url: "https://github.com/tatolab/tatolab-app/releases/tag/v0.69.0" })).toEqual({

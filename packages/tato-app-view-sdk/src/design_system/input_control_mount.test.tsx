@@ -4,12 +4,12 @@ import { afterEach, expect, test } from "vitest";
 import type { ControlledInput } from "../pin_model/controlled_inputs";
 import { createInputControlBinder, type InputControlBinder, type InputControlShown } from "../pin_services/input_control_binding";
 import { createInputValues } from "../pin_services/input_values";
-import type { GraphEditMode, StreamGraphInputValueRead, StreamInputValuesReading } from "../studio_readings";
+import type { GraphEditMode, CompGraphInputValueRead, CompInputValuesReading } from "../studio_readings";
 import { InputControlBinderContext, InputControlMount, useShownValueOfTheInput, useWhereTheInputsValueComesFrom } from "./input_control_mount";
 import { NO_PROJECT } from "../node_ui/test_fixtures/node_ui_listing_fixtures";
 
 const COUNT: ControlledInput = {
-  address: { graph: { project_folder: "/projects/demo", stream_asset: "11111111-2222-3333-4444-555555555555", level: [] }, node_id: "LOOP-ID", input: "count", member: null },
+  address: { graph: { project_folder: "/projects/demo", comp_asset: "11111111-2222-3333-4444-555555555555", level: [] }, node_id: "LOOP-ID", input: "count", member: null },
   declaration: { input_name: "count", label: "count", pin_type: { type: "integer" }, annotations: {}, may_be_unset: false },
   driven_by: null,
 };
@@ -64,8 +64,8 @@ test("the slot draws its fallback while the control is pending, and draws a chan
 });
 
 /** The host's values of the stream: the one node `LOOP-ID`, its `count` reading `count`. */
-function valuesRead(count: StreamGraphInputValueRead): StreamInputValuesReading {
-  return { kind: "values", stream_asset: COUNT.address.graph.stream_asset, values: [{ level: [], node_id: "LOOP-ID", input: "count", member: null, value_read: count }] };
+function valuesRead(count: CompGraphInputValueRead): CompInputValuesReading {
+  return { kind: "values", comp_asset: COUNT.address.graph.comp_asset, values: [{ level: [], node_id: "LOOP-ID", input: "count", member: null, value_read: count }] };
 }
 
 function ValueOfTheCountWithItsReset() {

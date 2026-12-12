@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { AudioCaptureDevicesReading, ListedStreamsReading } from "../studio_readings.js";
-import { watchARuntimeListing, type ListedStreamsWatchedBy } from "./runtime_listing_watched.js";
+import type { AudioCaptureDevicesReading, ListedCompsReading } from "../studio_readings.js";
+import { watchARuntimeListing, type ListedCompsWatchedBy } from "./runtime_listing_watched.js";
 
 const LISTED: AudioCaptureDevicesReading = { kind: "listed", listing: { audio_backend: "stub-audio", devices: [{ id: "stub-microphone", name: "Stub Microphone", kind: "input" }] } };
 const REFUSED: AudioCaptureDevicesReading = { kind: "not_listed", because: "No runtime answers." };
@@ -8,21 +8,21 @@ const REFUSED: AudioCaptureDevicesReading = { kind: "not_listed", because: "No r
 /** A connection answering each listing with the next of `readings`, the last again once they run out, whose listed streams the test tells. */
 function connectionAnswering(...readings: [AudioCaptureDevicesReading, ...AudioCaptureDevicesReading[]]) {
   let listingsAsked = 0;
-  const streamsListeners = new Set<(reading: ListedStreamsReading) => void>();
+  const compsListeners = new Set<(reading: ListedCompsReading) => void>();
   const listTheDevices = (): Promise<AudioCaptureDevicesReading> => {
     listingsAsked += 1;
     return Promise.resolve(readings[Math.min(listingsAsked, readings.length) - 1] ?? readings[0]);
   };
-  const connection: ListedStreamsWatchedBy = {
-    watchListedStreams: (listener) => {
-      streamsListeners.add(listener);
-      return () => streamsListeners.delete(listener);
+  const connection: ListedCompsWatchedBy = {
+    watchListedComps: (listener) => {
+      compsListeners.add(listener);
+      return () => compsListeners.delete(listener);
     },
   };
-  const tellTheStreams = (reading: ListedStreamsReading) => {
-    for (const listener of streamsListeners) listener(reading);
+  const tellTheComps = (reading: ListedCompsReading) => {
+    for (const listener of compsListeners) listener(reading);
   };
-  return { connection, listTheDevices, tellTheStreams, listingsAsked: () => listingsAsked, streamWatchesOpen: () => streamsListeners.size };
+  return { connection, listTheDevices, tellTheComps, listingsAsked: () => listingsAsked, compWatchesOpen: () => compsListeners.size };
 }
 
 const flush = async () => {
@@ -30,31 +30,31 @@ const flush = async () => {
 };
 
 test("the devices are listed as the watch starts, and again once the runtime lists streams after it did not", async () => {
-  const { connection, listTheDevices, tellTheStreams, listingsAsked } = connectionAnswering(REFUSED, LISTED);
+  const { connection, listTheDevices, tellTheComps, listingsAsked } = connectionAnswering(REFUSED, LISTED);
   const readings: AudioCaptureDevicesReading[] = [];
   watchARuntimeListing(connection, listTheDevices, (reading) => readings.push(reading));
   await flush();
   expect(readings).toEqual([REFUSED]);
 
-  tellTheStreams({ kind: "listed", streams: [] });
+  tellTheComps({ kind: "listed", streams: [] });
   await flush();
   expect(listingsAsked()).toBe(1);
 
-  tellTheStreams({ kind: "not_listed", because: "the runtime stopped" });
-  tellTheStreams({ kind: "listed", streams: [] });
+  tellTheComps({ kind: "not_listed", because: "the runtime stopped" });
+  tellTheComps({ kind: "listed", streams: [] });
   await flush();
   expect(listingsAsked()).toBe(2);
   expect(readings).toEqual([REFUSED, LISTED]);
 });
 
 test("a stopped watch hands on no listing still answering, and stops watching the listed streams", async () => {
-  const { connection, listTheDevices, streamWatchesOpen } = connectionAnswering(LISTED);
+  const { connection, listTheDevices, compWatchesOpen } = connectionAnswering(LISTED);
   const readings: AudioCaptureDevicesReading[] = [];
   const stop = watchARuntimeListing(connection, listTheDevices, (reading) => readings.push(reading));
   stop();
   await flush();
   expect(readings).toEqual([]);
-  expect(streamWatchesOpen()).toBe(0);
+  expect(compWatchesOpen()).toBe(0);
 });
 
 test("a listing that follows something else as well is listed again each time it moves, and that watch stops with the watch", async () => {

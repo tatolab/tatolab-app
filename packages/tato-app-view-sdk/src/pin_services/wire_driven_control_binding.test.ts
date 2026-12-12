@@ -10,14 +10,14 @@ import { createInputControlBinder } from "./input_control_binding.js";
 import { createInputValues } from "./input_values.js";
 
 const PROJECT = "/projects/demo";
-const STREAM_ASSET = "11111111-2222-3333-4444-555555555555";
+const COMP_ASSET = "11111111-2222-3333-4444-555555555555";
 const CAMERA_VIDEO: PortViewerTarget = { stream: "main-a1b2c3", node_id: "CAMERA-ID", port: "video" };
 const WIRED_FROM_THE_CAMERA: InputWiring = { kind: "wired", target: CAMERA_VIDEO, wired_from_words: "camera › video" };
 
 /** The `video_in` input of a filter node, a Texture its node type annotates with a preview, read through `wiring`. */
 function videoIn(wiring: InputWiring): ControlledInput {
   return {
-    address: { graph: { project_folder: PROJECT, stream_asset: STREAM_ASSET, level: [] }, node_id: "FILTER-ID", input: "video_in", member: null },
+    address: { graph: { project_folder: PROJECT, comp_asset: COMP_ASSET, level: [] }, node_id: "FILTER-ID", input: "video_in", member: null },
     declaration: { input_name: "video_in", label: "video_in", pin_type: { type: "texture" }, annotations: { control: "preview" }, may_be_unset: false },
     driven_by: wiring,
   };

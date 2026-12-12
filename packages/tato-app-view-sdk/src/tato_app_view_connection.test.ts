@@ -189,7 +189,7 @@ describe("connectToTatoAppOverPort", () => {
   });
 
   it("recovers a project's streams only by reading the project again, and nothing else", () => {
-    const recoveryAsk = (recovery: string) => ({ kind: "ask", ask_id: 1, ask: { kind: "recover_the_projects_streams", project_folder: "/p", recovery } });
+    const recoveryAsk = (recovery: string) => ({ kind: "ask", ask_id: 1, ask: { kind: "recover_the_projects_comps", project_folder: "/p", recovery } });
     expect(Result.isSuccess(Schema.decodeUnknownResult(messageFromTheViewSchema)(recoveryAsk("reload_the_project")))).toBe(true);
     expect(Result.isFailure(Schema.decodeUnknownResult(messageFromTheViewSchema)(recoveryAsk("restart_the_playback")))).toBe(true);
   });

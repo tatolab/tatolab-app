@@ -6,10 +6,10 @@ import { takesAControl, type ControlledInput } from "@tatolab/tato-app-view-sdk/
 import type { InputAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import { pinTypeWords, pinWords } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
 import { useMemo } from "react";
-import { GRAPH_INPUT_VALUE_INPUT, LIFETIME_WORDS, WHY_NOTHING_SETS_THE_INPUT, type GraphInputOfTheStream } from "./graph_inputs_of_the_stream";
+import { GRAPH_INPUT_VALUE_INPUT, LIFETIME_WORDS, WHY_NOTHING_SETS_THE_INPUT, type GraphInputOfTheComp } from "./graph_inputs_of_the_comp";
 
 /** The control Perform draws for `graphInput`'s value, the one its Graph Input node draws; `null` where it takes none, so Perform shows its value in words. */
-function controlledValueOf(graphInput: GraphInputOfTheStream, address: InputAddress): ControlledInput | null {
+function controlledValueOf(graphInput: GraphInputOfTheComp, address: InputAddress): ControlledInput | null {
   const controlled = takesAControl({ name: GRAPH_INPUT_VALUE_INPUT, pin: graphInput.value_pin, annotations: graphInput.value_annotations, value_address: address, wire: null });
   return controlled === null ? null : { ...controlled, declaration: { ...controlled.declaration, label: graphInput.port_name } };
 }
@@ -20,7 +20,7 @@ function controlledValueOf(graphInput: GraphInputOfTheStream, address: InputAddr
  * Every move there is live and nothing is committed. A live value says so and offers Back to saved; the refusal of the latest
  * one shows under it.
  */
-export function GraphInputControl({ graphInput }: { graphInput: GraphInputOfTheStream }) {
+export function GraphInputControl({ graphInput }: { graphInput: GraphInputOfTheComp }) {
   const portName = graphInput.port_name;
   const address = graphInput.value_address;
   const controlled = useMemo(() => (address === null ? null : controlledValueOf(graphInput, address)), [graphInput, address]);
@@ -44,7 +44,7 @@ export function GraphInputControl({ graphInput }: { graphInput: GraphInputOfTheS
 }
 
 /** The value of a Graph Input that holds one: its control, where its value comes from with Back to saved while it is live, its lifetime, and the refusal of its latest value. */
-function ValueOfTheGraphInput({ graphInput, address, controlled }: { graphInput: GraphInputOfTheStream; address: InputAddress; controlled: ControlledInput | null }) {
+function ValueOfTheGraphInput({ graphInput, address, controlled }: { graphInput: GraphInputOfTheComp; address: InputAddress; controlled: ControlledInput | null }) {
   const portName = graphInput.port_name;
   const valueSource = useWhereTheInputsValueComesFrom(address, "live");
   const refusal = useRefusalOfTheInput(address);

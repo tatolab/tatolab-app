@@ -38,5 +38,5 @@ docker run --rm \
   Xvfb :99 -screen 0 1440x900x24 >/dev/null 2>&1 & export DISPLAY=:99
   dbus-launch --exit-with-session npx electron . --no-sandbox --remote-debugging-port=9333 >/tmp/electron.log 2>&1 &
   sleep 12
-  node /work/apps/tato-app/scripts/verify/shoot-the-streams-list-over-devtools.mjs /verify-output doorways front_door
+  node /work/apps/tato-app/scripts/verify/shoot-the-comps-list-over-devtools.mjs /verify-output doorways front_door
 '

@@ -81,7 +81,7 @@ electron_package_dependencies=(
 )
 installed_app_directory="usr/lib/tatolab"
 short_description="A graph-first creative studio over this machine's Tatolab runtime"
-long_description="Tato Studio shows the streams this machine's Tatolab runtime holds as they load, run and close, each stream's graph, code and logs, from a window and the tray. It carries the Tatolab runtime and runs it while the app is open, stopping it when you quit."
+long_description="Tato Studio shows the comps this machine's Tatolab runtime holds as they load, run and close, each comp's graph, code and logs, from a window and the tray. It carries the Tatolab runtime and runs it while the app is open, stopping it when you quit."
 
 for required_tool in dpkg-deb dpkg-shlibdeps desktop-file-validate; do
   command -v "$required_tool" >/dev/null || { echo "$required_tool is missing: sudo apt install dpkg-dev desktop-file-utils" >&2; exit 1; }
@@ -315,7 +315,7 @@ cp "$app_directory/usr/share/icons/hicolor/256x256/apps/Tatolab.png" "$app_direc
 install -m 0755 packaging/linux/AppRun "$app_directory/AppRun"
 rm -f "$output_appimage"
 # appimagetool is itself an AppImage; extract-and-run spares the build machine FUSE.
-APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$appimage_tools_directory/appimagetool" --no-appstream \
+APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$appimage_tools_directory/appimagetool" --no-appcomp \
   --runtime-file "$appimage_tools_directory/runtime-x86_64" "$app_directory" "$output_appimage"
 chmod 0755 "$output_appimage"
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ListedStream, ListedStudioView, TatolabStatus } from "../../shared/tatolab_backend_contract";
+import type { ListedComp, ListedStudioView, TatolabStatus } from "../../shared/tatolab_backend_contract";
 import { StudioViewTypeRegistry, studioViewTypeTitlesOf } from "../view_host/studio_view_type_registry";
 import { tatolabFrameViewType } from "../view_host/tatolab_frame_view_type";
 import type { StudioAreaLayoutNode } from "./studio_area_layout";
@@ -9,12 +9,12 @@ import { StudioWindowModel, type StudioViewTypeTitles } from "./studio_window_mo
 const SHEET_CHECK_FOLDER = "/Users/someone/Documents/Tato Studio/Sheet Check";
 const LOBBY_FOLDER = "/Users/someone/Documents/Tato Studio/Lobby";
 
-function listedStream(stream: string, projectDirectory: string, streamName: string, state: string, displayName = "Sheet Check"): ListedStream {
+function listedComp(stream: string, projectDirectory: string, compName: string, state: string, displayName = "Sheet Check"): ListedComp {
   return {
     stream,
     project_id: `project-at-${projectDirectory}`,
     display_name: displayName,
-    location: { project_directory: projectDirectory, project: `project-of-${projectDirectory}`, stream_asset: `stream-asset-${streamName}` },
+    location: { project_directory: projectDirectory, project: `project-of-${projectDirectory}`, comp_asset: `stream-asset-${compName}` },
     state,
     node_count: state === "running" ? 4 : null,
     failed_because: state === "failed" ? "`uv sync` did not make …/Sheet Check/.venv" : null,
@@ -24,7 +24,7 @@ function listedStream(stream: string, projectDirectory: string, streamName: stri
   };
 }
 
-function runningRuntimeListing(streams: ListedStream[]): TatolabStatus {
+function runningRuntimeListing(projects: ListedComp[]): TatolabStatus {
   return {
     app_version: "0.68.27",
     app_build: null,
@@ -33,17 +33,17 @@ function runningRuntimeListing(streams: ListedStream[]): TatolabStatus {
     runtime_not_running_because: null,
     runtime_of_another_age: null,
     machine_name: "studio-mac",
-    streams,
-    streams_not_listed_because: null,
+    projects,
+    projects_not_listed_because: null,
     command_line_tool_link: { kind: "not_linked", path: "/Users/someone/.local/bin/tatolab" },
     project_venv_syncs_under_way: [],
     project_venv_syncs_just_ended: [],
-    project_stream_action_failures: [],
+    project_action_failures: [],
     app_update: { kind: "not_checked" },
     app_update_channel: "stable",
     app_update_announcement: null,
     local_api_socket: "/tmp/local-api.sock",
-    stream_failure_notifications: { enabled: true, shown_by_this_desktop: true },
+    project_failure_notifications: { enabled: true, shown_by_this_desktop: true },
     developer_mode: false,
     open_at_login: { kind: "not_offered", reason: "a test" },
     command_line_tool_version: { kind: "not_offered", reason: "a test" },
@@ -64,27 +64,27 @@ function areaViewTypesOf(layout: StudioAreaLayoutNode): (string | null)[] {
   return layout.kind === "area" ? [layout.view_type_id] : layout.parts.flatMap(({ part }) => areaViewTypesOf(part));
 }
 
-const MAIN_RUNNING = listedStream("sheet-check-main-14aec5", SHEET_CHECK_FOLDER, "main", "running");
-const PREVIEW_RUNNING = listedStream("sheet-check-preview-0b19d2", SHEET_CHECK_FOLDER, "preview", "running", "preview");
-const PREVIEW_FAILED = listedStream("sheet-check-preview-0b19d2", SHEET_CHECK_FOLDER, "preview", "failed", "preview");
+const MAIN_RUNNING = listedComp("sheet-check-main-14aec5", SHEET_CHECK_FOLDER, "main", "running");
+const PREVIEW_RUNNING = listedComp("sheet-check-preview-0b19d2", SHEET_CHECK_FOLDER, "preview", "running", "preview");
+const PREVIEW_FAILED = listedComp("sheet-check-preview-0b19d2", SHEET_CHECK_FOLDER, "preview", "failed", "preview");
 
-describe("the streams the studio reads from a status", () => {
+describe("the projects the studio reads from a status", () => {
   it("are why listing them failed, in the failure's own words, while the runtime runs", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
-    const because = "the runtime's list_open_projects result could not be read: missing field `stream_asset`";
-    studioWindowModel.showStatus({ ...runningRuntimeListing([]), streams: null, streams_not_listed_because: because });
-    expect(studioWindowModel.listedStreams.readLatest()).toEqual({ kind: "listing_failed", because });
+    const because = "the runtime's list_open_projects result could not be read: missing field `comp_asset`";
+    studioWindowModel.showStatus({ ...runningRuntimeListing([]), projects: null, projects_not_listed_because: because });
+    expect(studioWindowModel.listedComps.readLatest()).toEqual({ kind: "listing_failed", because });
   });
 
   it("names a runtime of another age that refuses the listing by its notice, not by the refusal", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus({
       ...runningRuntimeListing([]),
-      streams: null,
-      streams_not_listed_because: "this client is older than the runtime: …",
+      projects: null,
+      projects_not_listed_because: "this client is older than the runtime: …",
       runtime_of_another_age: { older_side: "studio", runtime_version: "0.80.0", runtime_contract: { version: 4, revision: 0 }, studio_contract: { version: 3, revision: 1 }, remedy: "update_studio" },
     });
-    expect(studioWindowModel.listedStreams.readLatest()).toEqual({ kind: "not_listed", because: "This Studio is older than the runtime" });
+    expect(studioWindowModel.listedComps.readLatest()).toEqual({ kind: "not_listed", because: "This Studio is older than the runtime" });
   });
 });
 
@@ -92,64 +92,64 @@ describe("the comp tab a new project opens on", () => {
   it("opens on the project's first comp once the runtime lists it", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([]));
-    studioWindowModel.openTheNewProjectsStream(SHEET_CHECK_FOLDER);
-    expect(studioWindowModel.activeStreamTab.readLatest()).toBeNull();
+    studioWindowModel.openTheNewProjectsComp(SHEET_CHECK_FOLDER);
+    expect(studioWindowModel.activeCompTab.readLatest()).toBeNull();
 
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
-    expect(studioWindowModel.openStreamTabs.readLatest()).toEqual({
+    expect(studioWindowModel.openCompTabs.readLatest()).toEqual({
       tabs: [{ stream: "sheet-check-main-14aec5", project_name: "sheet-check", display_name: "Sheet Check" }],
-      active_stream: "sheet-check-main-14aec5",
+      active_comp: "sheet-check-main-14aec5",
     });
   });
 });
 
-describe("selecting a stream or one of its nodes", () => {
-  it("opens the stream's tab, or shows it where it is open, tells nothing anew for the stream already shown, and leaves the tabs alone for a project or nothing", () => {
+describe("selecting a project or one of its nodes", () => {
+  it("opens the comp's tab, or shows it where it is open, tells nothing anew for the comp already shown, and leaves the tabs alone for a project or nothing", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING, PREVIEW_RUNNING]));
     studioWindowModel.select({ kind: "stream", stream: "sheet-check-preview-0b19d2", project_folder: SHEET_CHECK_FOLDER });
-    expect(studioWindowModel.openStreamTabs.readLatest()).toEqual({
+    expect(studioWindowModel.openCompTabs.readLatest()).toEqual({
       tabs: [
         { stream: "sheet-check-main-14aec5", project_name: "sheet-check", display_name: "Sheet Check" },
         { stream: "sheet-check-preview-0b19d2", project_name: "sheet-check", display_name: "preview" },
       ],
-      active_stream: "sheet-check-preview-0b19d2",
+      active_comp: "sheet-check-preview-0b19d2",
     });
 
     studioWindowModel.select({ kind: "node", stream: "sheet-check-main-14aec5", node: "camera" });
-    expect(studioWindowModel.openStreamTabs.readLatest().active_stream).toBe("sheet-check-main-14aec5");
-    expect(studioWindowModel.openStreamTabs.readLatest().tabs).toHaveLength(2);
+    expect(studioWindowModel.openCompTabs.readLatest().active_comp).toBe("sheet-check-main-14aec5");
+    expect(studioWindowModel.openCompTabs.readLatest().tabs).toHaveLength(2);
     expect(studioWindowModel.selection.readLatest()).toEqual({ kind: "node", stream: "sheet-check-main-14aec5", node: "camera" });
 
     const activeTabsTold: (string | undefined)[] = [];
-    studioWindowModel.activeStreamTab.watch((streamTab) => activeTabsTold.push(streamTab?.stream));
+    studioWindowModel.activeCompTab.watch((compTab) => activeTabsTold.push(compTab?.stream));
     studioWindowModel.select({ kind: "node", stream: "sheet-check-main-14aec5", node: "preview_window" });
     expect(activeTabsTold).toEqual(["sheet-check-main-14aec5"]);
 
     studioWindowModel.select({ kind: "project", project_name: "sheet-check", project_folder: SHEET_CHECK_FOLDER });
     studioWindowModel.select({ kind: "nothing" });
-    expect(studioWindowModel.openStreamTabs.readLatest().active_stream).toBe("sheet-check-main-14aec5");
+    expect(studioWindowModel.openCompTabs.readLatest().active_comp).toBe("sheet-check-main-14aec5");
   });
 
-  it("opens the tab of a prim's stream, and lets the prim go once its stream is deleted", () => {
+  it("opens the tab of a prim's comp, and lets the prim go once its comp is deleted", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING, PREVIEW_RUNNING]));
     const sofa = { kind: "node_contents_row", stream: "sheet-check-preview-0b19d2", node: "room", path: "/World/Sofa" } as const;
     studioWindowModel.select(sofa);
-    expect(studioWindowModel.openStreamTabs.readLatest().active_stream).toBe("sheet-check-preview-0b19d2");
+    expect(studioWindowModel.openCompTabs.readLatest().active_comp).toBe("sheet-check-preview-0b19d2");
     expect(studioWindowModel.selection.readLatest()).toEqual(sofa);
 
-    studioWindowModel.forgetTheTabsOfADeletedStream("sheet-check-preview-0b19d2");
+    studioWindowModel.forgetTheTabsOfADeletedComp("sheet-check-preview-0b19d2");
     expect(studioWindowModel.selection.readLatest()).toEqual({ kind: "nothing" });
   });
 
-  it("moves no tab in a popped-out view's window, which stays on the stream it popped out with", () => {
+  it("moves no tab in a popped-out view's window, which stays on the comp it popped out with", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING, PREVIEW_RUNNING]));
-    studioWindowModel.showAsPoppedOutView({ view_type_id: "viewer", window_title: "main · Viewer", pinned_to: { stream_tab: null, selection: { kind: "nothing" }, settings: null } });
-    const tabsBefore = studioWindowModel.openStreamTabs.readLatest();
+    studioWindowModel.showAsPoppedOutView({ view_type_id: "viewer", window_title: "main · Viewer", pinned_to: { comp_tab: null, selection: { kind: "nothing" }, settings: null } });
+    const tabsBefore = studioWindowModel.openCompTabs.readLatest();
     studioWindowModel.select({ kind: "stream", stream: "sheet-check-preview-0b19d2", project_folder: SHEET_CHECK_FOLDER });
-    expect(studioWindowModel.openStreamTabs.readLatest()).toEqual(tabsBefore);
+    expect(studioWindowModel.openCompTabs.readLatest()).toEqual(tabsBefore);
     expect(studioWindowModel.selection.readLatest().kind).toBe("stream");
   });
 });
@@ -161,53 +161,53 @@ describe("the Stream menu's tab commands", () => {
   it("move to the next and the previous tab, round from the last to the first", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING, PREVIEW_RUNNING]));
-    studioWindowModel.openStreamTab(PREVIEW_TAB);
+    studioWindowModel.openCompTab(PREVIEW_TAB);
 
-    studioWindowModel.showTheStreamTabBeside("next");
-    expect(studioWindowModel.openStreamTabs.readLatest().active_stream).toBe(MAIN_TAB.stream);
-    studioWindowModel.showTheStreamTabBeside("previous");
-    expect(studioWindowModel.openStreamTabs.readLatest().active_stream).toBe(PREVIEW_TAB.stream);
-    studioWindowModel.showTheStreamTabBeside("previous");
-    expect(studioWindowModel.openStreamTabs.readLatest().active_stream).toBe(MAIN_TAB.stream);
+    studioWindowModel.showTheCompTabBeside("next");
+    expect(studioWindowModel.openCompTabs.readLatest().active_comp).toBe(MAIN_TAB.stream);
+    studioWindowModel.showTheCompTabBeside("previous");
+    expect(studioWindowModel.openCompTabs.readLatest().active_comp).toBe(PREVIEW_TAB.stream);
+    studioWindowModel.showTheCompTabBeside("previous");
+    expect(studioWindowModel.openCompTabs.readLatest().active_comp).toBe(MAIN_TAB.stream);
   });
 
   it("reopen the tabs closed, the last closed first, where they were", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING, PREVIEW_RUNNING]));
-    studioWindowModel.openStreamTab(PREVIEW_TAB);
-    studioWindowModel.closeStreamTab(MAIN_TAB.stream);
-    studioWindowModel.closeStreamTab(PREVIEW_TAB.stream);
-    expect(studioWindowModel.openStreamTabs.readLatest()).toEqual({ tabs: [], active_stream: null });
+    studioWindowModel.openCompTab(PREVIEW_TAB);
+    studioWindowModel.closeCompTab(MAIN_TAB.stream);
+    studioWindowModel.closeCompTab(PREVIEW_TAB.stream);
+    expect(studioWindowModel.openCompTabs.readLatest()).toEqual({ tabs: [], active_comp: null });
 
-    studioWindowModel.reopenTheLastClosedStreamTab();
-    expect(studioWindowModel.openStreamTabs.readLatest()).toEqual({ tabs: [PREVIEW_TAB], active_stream: PREVIEW_TAB.stream });
-    studioWindowModel.reopenTheLastClosedStreamTab();
-    expect(studioWindowModel.openStreamTabs.readLatest()).toEqual({ tabs: [PREVIEW_TAB, MAIN_TAB], active_stream: MAIN_TAB.stream });
-    expect(studioWindowModel.closedStreamTabs.readLatest()).toEqual([]);
+    studioWindowModel.reopenTheLastClosedCompTab();
+    expect(studioWindowModel.openCompTabs.readLatest()).toEqual({ tabs: [PREVIEW_TAB], active_comp: PREVIEW_TAB.stream });
+    studioWindowModel.reopenTheLastClosedCompTab();
+    expect(studioWindowModel.openCompTabs.readLatest()).toEqual({ tabs: [PREVIEW_TAB, MAIN_TAB], active_comp: MAIN_TAB.stream });
+    expect(studioWindowModel.closedCompTabs.readLatest()).toEqual([]);
   });
 
-  it("forget a closed tab once its stream's tab opens again another way", () => {
+  it("forget a closed tab once its comp's tab opens again another way", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING, PREVIEW_RUNNING]));
-    studioWindowModel.openStreamTab(PREVIEW_TAB);
-    studioWindowModel.closeStreamTab(PREVIEW_TAB.stream);
+    studioWindowModel.openCompTab(PREVIEW_TAB);
+    studioWindowModel.closeCompTab(PREVIEW_TAB.stream);
 
-    studioWindowModel.openStreamTab(PREVIEW_TAB);
+    studioWindowModel.openCompTab(PREVIEW_TAB);
 
-    expect(studioWindowModel.closedStreamTabs.readLatest()).toEqual([]);
+    expect(studioWindowModel.closedCompTabs.readLatest()).toEqual([]);
   });
 
-  it("never reopen the tab of a deleted stream", () => {
+  it("never reopen the tab of a deleted comp", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING, PREVIEW_RUNNING]));
-    studioWindowModel.openStreamTab(PREVIEW_TAB);
-    studioWindowModel.closeStreamTab(PREVIEW_TAB.stream);
-    studioWindowModel.openStreamTab(PREVIEW_TAB);
+    studioWindowModel.openCompTab(PREVIEW_TAB);
+    studioWindowModel.closeCompTab(PREVIEW_TAB.stream);
+    studioWindowModel.openCompTab(PREVIEW_TAB);
 
-    studioWindowModel.forgetTheTabsOfADeletedStream(PREVIEW_TAB.stream);
+    studioWindowModel.forgetTheTabsOfADeletedComp(PREVIEW_TAB.stream);
 
-    expect(studioWindowModel.openStreamTabs.readLatest()).toEqual({ tabs: [MAIN_TAB], active_stream: MAIN_TAB.stream });
-    expect(studioWindowModel.closedStreamTabs.readLatest()).toEqual([]);
+    expect(studioWindowModel.openCompTabs.readLatest()).toEqual({ tabs: [MAIN_TAB], active_comp: MAIN_TAB.stream });
+    expect(studioWindowModel.closedCompTabs.readLatest()).toEqual([]);
   });
 });
 
@@ -215,14 +215,14 @@ describe("Project › Node's asks", () => {
   const MAIN_TAB = { stream: "sheet-check-main-14aec5", project_name: "sheet-check", display_name: "Sheet Check" };
   const VIEW_TYPES_BY_THEIR_OWN_IDS: StudioViewTypeTitles = { viewTitleOf: () => null, viewTypeIdOf: (viewTypeId) => viewTypeId, watchChanges: () => () => undefined };
 
-  it("ask the Stream graph to open its node type search over the shown stream, afresh for each choice, until another project opens", () => {
+  it("ask the Comp graph to open its node type search over the shown comp, afresh for each choice, until another project opens", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
-    studioWindowModel.openStreamTab(MAIN_TAB);
+    studioWindowModel.openCompTab(MAIN_TAB);
 
-    expect(studioWindowModel.askTheStreamGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS)).toBe("stream-graph");
+    expect(studioWindowModel.askTheCompGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS)).toBe("comp-graph");
     const firstAsk = studioWindowModel.nodeTypeSearchAsk.readLatest();
-    studioWindowModel.askTheStreamGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS);
+    studioWindowModel.askTheCompGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS);
     const secondAsk = studioWindowModel.nodeTypeSearchAsk.readLatest();
     expect([firstAsk?.stream, secondAsk?.stream]).toEqual([MAIN_TAB.stream, MAIN_TAB.stream]);
     expect(secondAsk?.ask).not.toBe(firstAsk?.ask);
@@ -231,31 +231,31 @@ describe("Project › Node's asks", () => {
     expect(studioWindowModel.nodeTypeSearchAsk.readLatest()).toBeNull();
   });
 
-  it("put the layout back when another area is grown over the Stream graph, so its search shows, and keep a grown Stream graph as it is", () => {
+  it("put the layout back when another area is grown over the Comp graph, so its search shows, and keep a grown Comp graph as it is", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
-    studioWindowModel.openStreamTab(MAIN_TAB);
+    studioWindowModel.openCompTab(MAIN_TAB);
 
     studioWindowModel.expandArea("outliner", true);
-    expect(studioWindowModel.askTheStreamGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS)).toBe("stream-graph");
+    expect(studioWindowModel.askTheCompGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS)).toBe("comp-graph");
     expect(studioWindowModel.expandedAreaId.readLatest()).toBeNull();
 
-    studioWindowModel.expandArea("stream-graph", true);
-    expect(studioWindowModel.askTheStreamGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS)).toBe("stream-graph");
-    expect(studioWindowModel.expandedAreaId.readLatest()).toBe("stream-graph");
+    studioWindowModel.expandArea("comp-graph", true);
+    expect(studioWindowModel.askTheCompGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS)).toBe("comp-graph");
+    expect(studioWindowModel.expandedAreaId.readLatest()).toBe("comp-graph");
   });
 
-  it("ask nothing while no area shows the Stream graph", () => {
+  it("ask nothing while no area shows the Comp graph", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
-    studioWindowModel.openStreamTab(MAIN_TAB);
-    studioWindowModel.showViewTypeInArea("stream-graph", "viewer");
+    studioWindowModel.openCompTab(MAIN_TAB);
+    studioWindowModel.showViewTypeInArea("comp-graph", "viewer");
 
-    expect(studioWindowModel.askTheStreamGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS)).toBeNull();
+    expect(studioWindowModel.askTheCompGraphToAddANode(VIEW_TYPES_BY_THEIR_OWN_IDS)).toBeNull();
     expect(studioWindowModel.nodeTypeSearchAsk.readLatest()).toBeNull();
   });
 
-  it("ask about the selected node naming its stream as the runtime lists it, at the level it sits", () => {
+  it("ask about the selected node naming its project as the runtime lists it, at the level it sits", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
     studioWindowModel.select({ kind: "node", stream: MAIN_TAB.stream, node: "glow", level: ["sub-uuid"] });
@@ -270,117 +270,117 @@ describe("a new stream's tab", () => {
   it("opens once the runtime lists a stream of its stream asset", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
-    studioWindowModel.openTheTabOfTheNewStreamAsset(PREVIEW_RUNNING.location?.stream_asset ?? "");
-    expect(studioWindowModel.openStreamTabs.readLatest().tabs.map((tab) => tab.stream)).toEqual(["sheet-check-main-14aec5"]);
+    studioWindowModel.openTheTabOfTheNewCompAsset(PREVIEW_RUNNING.location?.comp_asset ?? "");
+    expect(studioWindowModel.openCompTabs.readLatest().tabs.map((tab) => tab.stream)).toEqual(["sheet-check-main-14aec5"]);
 
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING, PREVIEW_RUNNING]));
-    expect(studioWindowModel.openStreamTabs.readLatest()).toEqual({
+    expect(studioWindowModel.openCompTabs.readLatest()).toEqual({
       tabs: [
         { stream: "sheet-check-main-14aec5", project_name: "sheet-check", display_name: "Sheet Check" },
         { stream: "sheet-check-preview-0b19d2", project_name: "sheet-check", display_name: "preview" },
       ],
-      active_stream: "sheet-check-preview-0b19d2",
+      active_comp: "sheet-check-preview-0b19d2",
     });
   });
 });
 
-describe("a stream tab on a stream the runtime no longer lists", () => {
+describe("a comp tab on a comp the runtime no longer lists", () => {
   it("stays open on its last address", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([PREVIEW_RUNNING]));
-    studioWindowModel.openStreamTab({ stream: "sheet-check-preview-0b19d2", project_name: "sheet-check", display_name: "preview" });
+    studioWindowModel.openCompTab({ stream: "sheet-check-preview-0b19d2", project_name: "sheet-check", display_name: "preview" });
 
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
 
-    expect(studioWindowModel.openStreamTabs.readLatest().tabs.map((tab) => tab.stream)).toEqual(["sheet-check-preview-0b19d2"]);
+    expect(studioWindowModel.openCompTabs.readLatest().tabs.map((tab) => tab.stream)).toEqual(["sheet-check-preview-0b19d2"]);
   });
 });
 
-describe("a failure of the open project's streams", () => {
+describe("a failure of the open project's comps", () => {
   it("is raised once, in the runtime's words, as the load fails and when the project opens on it already failed", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([{ ...PREVIEW_FAILED, state: "preparing", failed_because: null }]));
-    expect(studioWindowModel.openProjectStreamFailureRaised.readLatest()).toBeNull();
+    expect(studioWindowModel.openProjectFailureRaised.readLatest()).toBeNull();
 
     studioWindowModel.showStatus(runningRuntimeListing([PREVIEW_FAILED]));
-    expect(studioWindowModel.openProjectStreamFailureRaised.readLatest()).toEqual({
+    expect(studioWindowModel.openProjectFailureRaised.readLatest()).toEqual({
       stream: "sheet-check-preview-0b19d2",
       display_name: "preview",
       failed_because: PREVIEW_FAILED.failed_because,
     });
 
-    studioWindowModel.openProjectStreamFailureRaised.publish(null);
+    studioWindowModel.openProjectFailureRaised.publish(null);
     studioWindowModel.showStatus(runningRuntimeListing([PREVIEW_FAILED, MAIN_RUNNING]));
-    expect(studioWindowModel.openProjectStreamFailureRaised.readLatest()).toBeNull();
+    expect(studioWindowModel.openProjectFailureRaised.readLatest()).toBeNull();
 
     const reopened = new StudioWindowModel(new StudioLayoutKeptInStorage(null));
     reopened.showStatus(runningRuntimeListing([PREVIEW_FAILED]));
     reopened.showOpenProject({ kind: "read", open_project: { project: { name: "sheet-check", folder: SHEET_CHECK_FOLDER, project: "5b2e8f14-7c3a-4d90-a6e1-0f9c3b7d2e58" }, imports: [], imports_not_listed_because: null } });
-    expect(reopened.openProjectStreamFailureRaised.readLatest()?.stream).toBe("sheet-check-preview-0b19d2");
+    expect(reopened.openProjectFailureRaised.readLatest()?.stream).toBe("sheet-check-preview-0b19d2");
   });
 
-  it("is raised again when the stream fails anew, and taken down once it leaves failed", () => {
+  it("is raised again when the project fails anew, and taken down once it leaves failed", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([PREVIEW_FAILED]));
-    studioWindowModel.openProjectStreamFailureRaised.publish(null);
+    studioWindowModel.openProjectFailureRaised.publish(null);
 
     studioWindowModel.showStatus(runningRuntimeListing([{ ...PREVIEW_FAILED, failed_because: "a second sync failed" }]));
-    expect(studioWindowModel.openProjectStreamFailureRaised.readLatest()?.failed_because).toBe("a second sync failed");
+    expect(studioWindowModel.openProjectFailureRaised.readLatest()?.failed_because).toBe("a second sync failed");
 
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
-    expect(studioWindowModel.openProjectStreamFailureRaised.readLatest()).toBeNull();
+    expect(studioWindowModel.openProjectFailureRaised.readLatest()).toBeNull();
   });
 
-  it("is never raised for a stream of another project", () => {
+  it("is never raised for a project of another project", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
-    studioWindowModel.showStatus(runningRuntimeListing([listedStream("lobby-main-ab12cd", LOBBY_FOLDER, "main", "failed", "Lobby")]));
-    expect(studioWindowModel.openProjectStreamFailureRaised.readLatest()).toBeNull();
+    studioWindowModel.showStatus(runningRuntimeListing([listedComp("lobby-main-ab12cd", LOBBY_FOLDER, "main", "failed", "Lobby")]));
+    expect(studioWindowModel.openProjectFailureRaised.readLatest()).toBeNull();
   });
 });
 
-describe("a failure of the open project's latest stream action", () => {
+describe("a failure of the open project's latest comp action", () => {
   const OPEN_THAT_FAILED = {
     action: "Rvxjb0uiacgp6c3o13o9qvzj1-2",
     project_directory: SHEET_CHECK_FOLDER,
     kind: "open",
-    failed_because: "stream sheet-check-main-14aec5 is held by a record an earlier runtime wrote",
+    failed_because: "project sheet-check-main-14aec5 is held by a record an earlier runtime wrote",
   };
-  const withTheFailures = (failures: TatolabStatus["project_stream_action_failures"]): TatolabStatus => ({ ...runningRuntimeListing([]), project_stream_action_failures: failures });
+  const withTheFailures = (failures: TatolabStatus["project_action_failures"]): TatolabStatus => ({ ...runningRuntimeListing([]), project_action_failures: failures });
 
   it("is raised in the runtime's words while the status holds it, and taken down once another action of the project begins", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
 
     studioWindowModel.showStatus(withTheFailures([OPEN_THAT_FAILED]));
-    expect(studioWindowModel.openProjectStreamActionFailureRaised.readLatest()).toEqual(OPEN_THAT_FAILED);
+    expect(studioWindowModel.openProjectActionFailureRaised.readLatest()).toEqual(OPEN_THAT_FAILED);
 
     studioWindowModel.showStatus(withTheFailures([]));
-    expect(studioWindowModel.openProjectStreamActionFailureRaised.readLatest()).toBeNull();
+    expect(studioWindowModel.openProjectActionFailureRaised.readLatest()).toBeNull();
   });
 
   it("is raised when the project's window opens after the action failed, and never for another project", () => {
     const studioWindowModel = new StudioWindowModel(new StudioLayoutKeptInStorage(null));
     studioWindowModel.showStatus(withTheFailures([{ ...OPEN_THAT_FAILED, project_directory: LOBBY_FOLDER }, OPEN_THAT_FAILED]));
-    expect(studioWindowModel.openProjectStreamActionFailureRaised.readLatest()).toBeNull();
+    expect(studioWindowModel.openProjectActionFailureRaised.readLatest()).toBeNull();
 
     studioWindowModel.showOpenProject({
       kind: "read",
       open_project: { project: { name: "sheet-check", folder: SHEET_CHECK_FOLDER, project: "5b2e8f14-7c3a-4d90-a6e1-0f9c3b7d2e58" }, imports: [], imports_not_listed_because: null },
     });
 
-    expect(studioWindowModel.openProjectStreamActionFailureRaised.readLatest()?.project_directory).toBe(SHEET_CHECK_FOLDER);
+    expect(studioWindowModel.openProjectActionFailureRaised.readLatest()?.project_directory).toBe(SHEET_CHECK_FOLDER);
   });
 
   it("stays down once dismissed, until another action of the project fails", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(withTheFailures([OPEN_THAT_FAILED]));
 
-    studioWindowModel.dismissTheOpenProjectStreamActionFailure();
+    studioWindowModel.dismissTheOpenProjectActionFailure();
     studioWindowModel.showStatus(withTheFailures([OPEN_THAT_FAILED]));
-    expect(studioWindowModel.openProjectStreamActionFailureRaised.readLatest()).toBeNull();
+    expect(studioWindowModel.openProjectActionFailureRaised.readLatest()).toBeNull();
 
     const reloadThatFailed = { ...OPEN_THAT_FAILED, action: "Rvxjb0uiacgp6c3o13o9qvzj1-3", kind: "load" };
     studioWindowModel.showStatus(withTheFailures([reloadThatFailed]));
-    expect(studioWindowModel.openProjectStreamActionFailureRaised.readLatest()).toEqual(reloadThatFailed);
+    expect(studioWindowModel.openProjectActionFailureRaised.readLatest()).toEqual(reloadThatFailed);
   });
 });
 
@@ -403,7 +403,7 @@ describe("opening a view on a file", () => {
     expect(viewTypesShown(studioWindowModel)).not.toContain("code");
     expect(studioWindowModel.openView("code", nodeFile, STUDIO_VIEW_TYPE_TITLES)).toEqual({ kind: "opened" });
     expect(studioWindowModel.studioLayout.readLatest()?.layout).toEqual(codeStudioLayout());
-    expect(viewTypesShown(studioWindowModel)).toEqual(["files", "code", "stream_graph", "viewer"]);
+    expect(viewTypesShown(studioWindowModel)).toEqual(["files", "code", "comp_graph", "viewer"]);
     expect(studioWindowModel.viewsOpenedOn.readLatest().code?.on).toEqual(nodeFile);
   });
 

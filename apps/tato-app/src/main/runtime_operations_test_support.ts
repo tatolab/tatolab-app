@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect } from "vitest";
-import type { ListedStream, StreamLocation } from "../shared/tatolab_backend_contract.js";
+import type { ListedComp, CompLocation } from "../shared/tatolab_backend_contract.js";
 import { controlOperationResponseOfTheRecordedToolResponse, FakeLocalApiServer, httpResponse, operationResultOfTheRecordedToolResponse } from "./fake_local_api_server.js";
 import type { Result } from "./result.js";
 
@@ -36,16 +36,16 @@ export function headAndBodyOf(request: string | undefined): [string, string] {
   return [request.slice(0, headEnd), request.slice(headEnd + 4)];
 }
 
-export function listedStream(
+export function listedComp(
   stream: string,
   displayName: string,
-  location: StreamLocation | null,
+  location: CompLocation | null,
   state: string,
   nodeCount: number | null,
   failedBecause: string | null,
   actionUnderWay: { action: string; step: string | null } | null = null,
   projectId: string = stream,
-): ListedStream {
+): ListedComp {
   return {
     stream,
     project_id: projectId,

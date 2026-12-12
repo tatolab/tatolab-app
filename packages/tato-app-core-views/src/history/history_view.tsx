@@ -3,7 +3,7 @@ import { AuthoredChangeList, AuthoredChangeRow, AuthoredChangeSectionHeading, ty
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
-import type { ProjectTransaction, ProjectTransactionsReading, StreamGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ProjectTransaction, ProjectTransactionsReading, CompGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CoreViewFrame } from "../shared/core_view_page";
 import { historyRowsOfTheFeed, historyStepsToTheRow, nodeNamesTheFeedGives, theStepReachedItsEdit, whoMadeTheEdit, type HistoryRow } from "./history_rows_of_the_feed";
@@ -49,12 +49,12 @@ function HistoryBody({ connection, projectFolder }: { connection: TatoAppViewCon
   const projectTransactions = useViewReading(
     useCallback((listener: (reading: ProjectTransactionsReading) => void) => connection.watchProjectTransactions(projectFolder, listener), [connection, projectFolder]),
   );
-  const activeStreamTab = useViewReading(connection.watchActiveStreamTab);
-  const activeStream = activeStreamTab?.stream ?? null;
-  const activeStreamGraph = useViewReading(
+  const activeCompTab = useViewReading(connection.watchActiveCompTab);
+  const activeComp = activeCompTab?.stream ?? null;
+  const activeCompGraph = useViewReading(
     useCallback(
-      (listener: (reading: StreamGraphReading) => void): StopWatching => (activeStream === null ? NOTHING_TO_WATCH : connection.watchStreamGraph(activeStream, listener)),
-      [connection, activeStream],
+      (listener: (reading: CompGraphReading) => void): StopWatching => (activeComp === null ? NOTHING_TO_WATCH : connection.watchCompGraph(activeComp, listener)),
+      [connection, activeComp],
     ),
   );
   const [historyChoice, setHistoryChoice] = useState<HistoryChoice>({ kind: "idle" });
@@ -62,9 +62,9 @@ function HistoryBody({ connection, projectFolder }: { connection: TatoAppViewCon
   const transactionsNewestFirst = useMemo(() => (projectTransactions?.kind === "read" ? projectTransactions.project_transactions.transactions : []), [projectTransactions]);
   const historyRows = useMemo(() => {
     const nodeNames = new Map(nodeNamesTheFeedGives(transactionsNewestFirst));
-    if (activeStreamGraph?.kind === "read") for (const node of activeStreamGraph.graph.nodes) nodeNames.set(node.id, node.name);
+    if (activeCompGraph?.kind === "read") for (const node of activeCompGraph.graph.nodes) nodeNames.set(node.id, node.name);
     return historyRowsOfTheFeed(transactionsNewestFirst, nodeNames);
-  }, [transactionsNewestFirst, activeStreamGraph]);
+  }, [transactionsNewestFirst, activeCompGraph]);
 
   const goToTheRow = async (chosenTransaction: string) => {
     const stepsToTheRow = historyStepsToTheRow(historyRows, chosenTransaction);

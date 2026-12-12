@@ -17,7 +17,7 @@ type FakeCommandAnswers = Partial<{ [CommandName in TatolabCommandName]: Tatolab
 function fakeTatolabElectronBridge(fakeCommandAnswers: FakeCommandAnswers) {
   const invokedCommands: [TatolabCommandName, unknown][] = [];
   const statusListeners = new Set<(status: TatolabStatus) => void>();
-  const streamPageRequestListeners = new Set<(streamId: string) => void>();
+  const compPageRequestListeners = new Set<(compId: string) => void>();
   const openProjectListeners = new Set<(reading: OpenProjectReading) => void>();
   const tatolabElectronBridge: TatolabElectronBridge = {
     async invokeTatolabCommand<CommandName extends TatolabCommandName>(
@@ -31,9 +31,9 @@ function fakeTatolabElectronBridge(fakeCommandAnswers: FakeCommandAnswers) {
       statusListeners.add(listener);
       return () => statusListeners.delete(listener);
     },
-    onStreamPageRequested(listener) {
-      streamPageRequestListeners.add(listener);
-      return () => streamPageRequestListeners.delete(listener);
+    onCompPageRequested(listener) {
+      compPageRequestListeners.add(listener);
+      return () => compPageRequestListeners.delete(listener);
     },
     onOpenProjectChanged(listener) {
       openProjectListeners.add(listener);
@@ -63,7 +63,7 @@ function fakeTatolabElectronBridge(fakeCommandAnswers: FakeCommandAnswers) {
     onPortViewerEvent() {
       return () => undefined;
     },
-    onStreamGraphChanged() {
+    onCompGraphChanged() {
       return () => undefined;
     },
     onProjectLogRecordsWritten() {
@@ -78,7 +78,7 @@ function fakeTatolabElectronBridge(fakeCommandAnswers: FakeCommandAnswers) {
     tellTheAppTheWindowDrewItsFirstStatus() {},
     pathOfADroppedFile: () => "",
   };
-  return { tatolabElectronBridge, invokedCommands, statusListeners, streamPageRequestListeners, openProjectListeners };
+  return { tatolabElectronBridge, invokedCommands, statusListeners, compPageRequestListeners, openProjectListeners };
 }
 
 async function aTatolabStatus(): Promise<TatolabStatus> {
@@ -99,29 +99,29 @@ describe("createElectronTatolabBackend", () => {
       link_command_line_tool: { ok: true, value: null },
       quit_tatolab_app: { ok: true, value: null },
       read_project_log_records: { ok: true, value: { project_directory: "/p", records: [], next_after: "1:90", records_no_longer_held: false } },
-      describe_stream_graph: { ok: true, value: { project_id: "camera", machine: "studio-machine", nodes: [], links: [] } },
-      open_stream_project_folder: { ok: true, value: null },
-      open_terminal_at_stream_project: { ok: true, value: null },
-      open_stream_log_folder: { ok: true, value: null },
+      describe_comp_graph: { ok: true, value: { project_id: "camera", machine: "studio-machine", nodes: [], links: [] } },
+      open_comp_project_folder: { ok: true, value: null },
+      open_terminal_at_comp_project: { ok: true, value: null },
+      open_project_log_folder: { ok: true, value: null },
     });
     const backend = createElectronTatolabBackend(fakeBridge.tatolabElectronBridge);
 
     await backend.linkCommandLineTool();
     await backend.quitTatolabApp();
     await backend.readProjectLogRecords("/p", { project_id: "camera", action: null }, "1:40", "1:90");
-    await backend.describeStreamGraph("camera");
-    await backend.openStreamProjectFolder("camera");
-    await backend.openTerminalAtStreamProject("camera");
-    await backend.openStreamLogFolder("camera");
+    await backend.describeCompGraph("camera");
+    await backend.openCompProjectFolder("camera");
+    await backend.openTerminalAtCompProject("camera");
+    await backend.openProjectLogFolder("camera");
 
     expect(fakeBridge.invokedCommands).toEqual([
       ["link_command_line_tool", undefined],
       ["quit_tatolab_app", undefined],
       ["read_project_log_records", { project_directory: "/p", project_id: "camera", action: null, after: "1:40", until: "1:90" }],
-      ["describe_stream_graph", { stream: "camera" }],
-      ["open_stream_project_folder", { stream: "camera" }],
-      ["open_terminal_at_stream_project", { stream: "camera" }],
-      ["open_stream_log_folder", { stream: "camera" }],
+      ["describe_comp_graph", { stream: "camera" }],
+      ["open_comp_project_folder", { stream: "camera" }],
+      ["open_terminal_at_comp_project", { stream: "camera" }],
+      ["open_project_log_folder", { stream: "camera" }],
     ]);
   });
 
@@ -155,26 +155,26 @@ describe("createElectronTatolabBackend", () => {
   });
 
   it("sends each command that adds a project under its name, answering what the main process answered", async () => {
-    const creationQueued = { action: "R1-7", project_id: "kind-butte-project-e51c2f", project_directory: "/Users/someone/streams/kind-butte" };
+    const creationQueued = { action: "R1-7", project_id: "kind-butte-project-e51c2f", project_directory: "/Users/someone/projects/kind-butte" };
     const runQueued = { action: "R1-3", project_directory: "/Users/someone/code/hallways" };
-    const notHeld = { kind: "not_held" as const, words: "Invalid configuration: the stream action `R1-999` is not held" };
+    const notHeld = { kind: "not_held" as const, words: "Invalid configuration: the project action `R1-999` is not held" };
     const fakeBridge = fakeTatolabElectronBridge({
-      choose_stream_project_folder: { ok: true, value: "/Users/someone/code/hallways" },
-      create_stream_project: { ok: true, value: creationQueued },
-      open_stream_project: { ok: true, value: runQueued },
+      choose_comp_project_folder: { ok: true, value: "/Users/someone/code/hallways" },
+      create_comp_project: { ok: true, value: creationQueued },
+      open_comp_project: { ok: true, value: runQueued },
       describe_project_action: { ok: true, value: notHeld },
     });
     const backend = createElectronTatolabBackend(fakeBridge.tatolabElectronBridge);
 
-    expect(await backend.chooseStreamProjectFolder("project_to_open")).toBe("/Users/someone/code/hallways");
-    expect(await backend.createStreamProject(null)).toEqual(creationQueued);
-    expect(await backend.openStreamProject("/Users/someone/code/hallways")).toEqual(runQueued);
-    expect(await backend.describeStreamAction("R1-999")).toEqual(notHeld);
+    expect(await backend.chooseCompProjectFolder("project_to_open")).toBe("/Users/someone/code/hallways");
+    expect(await backend.createCompProject(null)).toEqual(creationQueued);
+    expect(await backend.openCompProject("/Users/someone/code/hallways")).toEqual(runQueued);
+    expect(await backend.describeProjectAction("R1-999")).toEqual(notHeld);
 
     expect(fakeBridge.invokedCommands).toEqual([
-      ["choose_stream_project_folder", { chosen_for: "project_to_open" }],
-      ["create_stream_project", { folder: null }],
-      ["open_stream_project", { folder: "/Users/someone/code/hallways" }],
+      ["choose_comp_project_folder", { chosen_for: "project_to_open" }],
+      ["create_comp_project", { folder: null }],
+      ["open_comp_project", { folder: "/Users/someone/code/hallways" }],
       ["describe_project_action", { action: "R1-999" }],
     ]);
   });
@@ -191,10 +191,10 @@ describe("createElectronTatolabBackend", () => {
   it("rejects with a refusal in the main process's own words", async () => {
     const runtimeRefusal = "stream `camera` is not loaded";
     const backend = createElectronTatolabBackend(
-      fakeTatolabElectronBridge({ describe_stream_graph: { ok: false, refusal: runtimeRefusal } }).tatolabElectronBridge,
+      fakeTatolabElectronBridge({ describe_comp_graph: { ok: false, refusal: runtimeRefusal } }).tatolabElectronBridge,
     );
 
-    const rejection: unknown = await backend.describeStreamGraph("camera").catch((caughtRejection: unknown) => caughtRejection);
+    const rejection: unknown = await backend.describeCompGraph("camera").catch((caughtRejection: unknown) => caughtRejection);
 
     expect(rejection).toBe(runtimeRefusal);
     expect(describeBackendRejection(rejection)).toBe(runtimeRefusal);
@@ -216,23 +216,23 @@ describe("createElectronTatolabBackend", () => {
 
   it("sends the stream-failure notifications and open-at-login switches, and hands each stream page request to the listener until it stops listening", async () => {
     const fakeBridge = fakeTatolabElectronBridge({
-      set_stream_failure_notifications: { ok: true, value: null },
+      set_project_failure_notifications: { ok: true, value: null },
       set_open_tatolab_at_login: { ok: true, value: null },
     });
     const backend = createElectronTatolabBackend(fakeBridge.tatolabElectronBridge);
-    const requestedStreams: string[] = [];
+    const requestedComps: string[] = [];
 
-    await backend.setStreamFailureNotifications(false);
+    await backend.setProjectFailureNotifications(false);
     await backend.setOpenTatolabAtLogin(true);
-    const stopListening = backend.onStreamPageRequested((streamId) => requestedStreams.push(streamId));
-    fakeBridge.streamPageRequestListeners.forEach((streamPageRequestListener) => streamPageRequestListener("camera"));
+    const stopListening = backend.onCompPageRequested((compId) => requestedComps.push(compId));
+    fakeBridge.compPageRequestListeners.forEach((compPageRequestListener) => compPageRequestListener("camera"));
     stopListening();
-    fakeBridge.streamPageRequestListeners.forEach((streamPageRequestListener) => streamPageRequestListener("main"));
+    fakeBridge.compPageRequestListeners.forEach((compPageRequestListener) => compPageRequestListener("main"));
 
     expect(fakeBridge.invokedCommands).toEqual([
-      ["set_stream_failure_notifications", { enabled: false }],
+      ["set_project_failure_notifications", { enabled: false }],
       ["set_open_tatolab_at_login", { enabled: true }],
     ]);
-    expect(requestedStreams).toEqual(["camera"]);
+    expect(requestedComps).toEqual(["camera"]);
   });
 });

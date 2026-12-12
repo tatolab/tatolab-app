@@ -7,8 +7,8 @@ import type { PythonLanguageServerConnections } from "./python_language_server_c
 import type { PortViewerConnections } from "./port_viewer_connections";
 import type { LiveInputValuesEndingWithViews } from "./live_input_values_ending_with_views";
 import type { MarketplaceModuleAdding, MarketplaceReading } from "@tatolab/tato-app-view-sdk/studio_readings";
-import type { AreasForAViewTypeInTheWindow, ListedStreamsReading, OpenProjectReading, StopWatching, ProjectChanging, ProjectStreamsRecovering, ProjectAssetsImporting, StreamTabAddress, StudioSelection, StudioViewHostServices, StudioViewsReading, ViewOpenedOnAsked, ViewOpening, ViewOpeningTarget } from "./studio_view_contract";
-import type { StreamGraphReadings } from "./stream_graph_readings";
+import type { AreasForAViewTypeInTheWindow, ListedCompsReading, OpenProjectReading, StopWatching, ProjectChanging, ProjectCompsRecovering, ProjectAssetsImporting, CompTabAddress, StudioSelection, StudioViewHostServices, StudioViewsReading, ViewOpenedOnAsked, ViewOpening, ViewOpeningTarget } from "./studio_view_contract";
+import type { CompGraphReadings } from "./comp_graph_readings";
 import type { ProjectNodeTypesDescribedReadings } from "./project_node_types_described_readings";
 import type { WatchedStudioValue } from "./watched_studio_value";
 import type { NodeTypeSearchAsk, ProjectAssetPick, ProjectAssetPickEnding } from "@tatolab/tato-app-view-sdk";
@@ -18,11 +18,11 @@ import type { NodeUiElementsReading } from "@tatolab/tato-app-view-sdk/node_ui_h
 /** What the studio publishes to its views, and what it does when a view opens a stream's tab. */
 export interface StudioWindowValuesServedToViews {
   openProject: WatchedStudioValue<OpenProjectReading>;
-  listedStreams: WatchedStudioValue<ListedStreamsReading>;
+  listedComps: WatchedStudioValue<ListedCompsReading>;
   selection: WatchedStudioValue<StudioSelection>;
   select(selection: StudioSelection): void;
-  activeStreamTab: WatchedStudioValue<StreamTabAddress | null>;
-  openStreamTab(streamTab: StreamTabAddress): void;
+  activeCompTab: WatchedStudioValue<CompTabAddress | null>;
+  openCompTab(compTab: CompTabAddress): void;
   viewsOpenedOn: WatchedStudioValue<Readonly<Record<string, ViewOpenedOnAsked>>>;
   openView(viewTypeId: string, on: ViewOpeningTarget): ViewOpening;
   watchAreasForTheViewType(viewTypeId: string, listener: (reading: AreasForAViewTypeInTheWindow) => void): StopWatching;
@@ -113,24 +113,24 @@ export function changeTheOpenProjectForAView(projectFolder: string, changeSource
   );
 }
 
-/** What a view's recovery of a project's streams reaches: the window's open project, and the backend that reloads it. */
-export interface ProjectStreamsRecoveryForAViewSources {
+/** What a view's recovery of a project's comps reaches: the window's open project, and the backend that reloads it. */
+export interface ProjectCompsRecoveryForAViewSources {
   readTheOpenProject: () => OpenProjectReading;
   backend: Pick<TatolabBackend, "reloadProject">;
 }
 
 /**
- * Recover the streams of `projectFolder` when it is the window's open project: the project reloaded, the one recovery a view asks for. Refused for any
+ * Recover the projects of `projectFolder` when it is the window's open project: the project reloaded, the one recovery a view asks for. Refused for any
  * other folder, or in the runtime's own words.
  */
-export function recoverTheOpenProjectsStreamsForAView(projectFolder: string, sources: ProjectStreamsRecoveryForAViewSources): Promise<ProjectStreamsRecovering> {
+export function recoverTheOpenProjectsCompsForAView(projectFolder: string, sources: ProjectCompsRecoveryForAViewSources): Promise<ProjectCompsRecovering> {
   const openProject = sources.readTheOpenProject();
   if (openProject.kind !== "read" || openProject.open_project.project.folder !== projectFolder) {
-    return Promise.resolve({ kind: "not_asked", because: `Tato Studio recovers the streams of this window's project only, not ${projectFolder}.` });
+    return Promise.resolve({ kind: "not_asked", because: `Tato Studio recovers the comps of this window's project only, not ${projectFolder}.` });
   }
   return sources.backend.reloadProject(projectFolder).then(
-    (): ProjectStreamsRecovering => ({ kind: "asked" }),
-    (rejection: unknown): ProjectStreamsRecovering => ({ kind: "not_asked", because: describeBackendRejection(rejection) }),
+    (): ProjectCompsRecovering => ({ kind: "asked" }),
+    (rejection: unknown): ProjectCompsRecovering => ({ kind: "not_asked", because: describeBackendRejection(rejection) }),
   );
 }
 
@@ -158,10 +158,10 @@ export function listTheColorSpacesOfTheOpenProjectForAView(projectFolder: string
   );
 }
 
-/** What every view's bridge answers its frame from, read from `sources`, for a stream's graph and input values from `streamReadings`, and for the open project and its imports from `projectServices`. */
+/** What every view's bridge answers its frame from, read from `sources`, for a stream's graph and input values from `compReadings`, and for the open project and its imports from `projectServices`. */
 export function studioViewHostServicesOf(
   sources: StudioWindowValuesServedToViews,
-  streamReadings: StreamGraphReadings,
+  compReadings: CompGraphReadings,
   projectServices: StudioViewHostProjectServices,
 ): StudioViewHostServices {
   const { backend } = projectServices;
@@ -177,7 +177,7 @@ export function studioViewHostServicesOf(
   };
   return {
     watchOpenProject: sources.openProject.watch,
-    watchListedStreams: sources.listedStreams.watch,
+    watchListedComps: sources.listedComps.watch,
     watchSelection: sources.selection.watch,
     select: (selection) => sources.select(selection),
     pickAProjectAsset: (pick) => sources.pickAProjectAsset(pick),
@@ -188,10 +188,10 @@ export function studioViewHostServicesOf(
     answerTheProjectAssetPick: (asset) => sources.answerTheProjectAssetPick(asset),
     endTheProjectAssetPick: (because) => sources.endTheProjectAssetPick(because),
     watchNodeTypeSearchAsk: sources.nodeTypeSearchAsk.watch,
-    watchActiveStreamTab: sources.activeStreamTab.watch,
-    openStreamTab: (streamTab) => sources.openStreamTab(streamTab),
-    watchStreamGraph: streamReadings.watchStreamGraph,
-    watchStreamInputValues: streamReadings.watchStreamInputValues,
+    watchActiveCompTab: sources.activeCompTab.watch,
+    openCompTab: (compTab) => sources.openCompTab(compTab),
+    watchCompGraph: compReadings.watchCompGraph,
+    watchCompInputValues: compReadings.watchCompInputValues,
     openView: (viewTypeId, on) => sources.openView(viewTypeId, on),
     watchAreasForTheViewType: (viewTypeId, listener) => sources.watchAreasForTheViewType(viewTypeId, listener),
     showViewTypeInArea: (viewTypeId, areaId) => sources.showViewTypeInArea(viewTypeId, areaId),
@@ -258,7 +258,7 @@ export function studioViewHostServicesOf(
     listColorSpacesInTheProject: (projectFolder) => listTheColorSpacesOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, () => backend.listColorSpacesOfTheOpenProject()),
     setNodeTypeGroupInTheProject: (projectFolder, nodeType, group) =>
       changeTheOpenProjectForAView(projectFolder, nodeTypeGroupChangeSources, () => backend.setNodeTypeGroupInTheOpenProject(nodeType, group)),
-    recoverTheProjectsStreams: (projectFolder) => recoverTheOpenProjectsStreamsForAView(projectFolder, { readTheOpenProject: sources.openProject.readLatest, backend }),
+    recoverTheProjectsComps: (projectFolder) => recoverTheOpenProjectsCompsForAView(projectFolder, { readTheOpenProject: sources.openProject.readLatest, backend }),
     openModulesAndMarketplace: (shows, page) =>
       backend.openModuleManagerWindow({ shows, page }).then(
         (): ViewOpening => ({ kind: "opened" }),

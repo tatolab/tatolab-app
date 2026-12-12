@@ -1,9 +1,9 @@
 // The tray's reading of the status the window also shows: each open project and how it runs, not
-// how many streams the runtime remembers. The status's own types are the window's contract.
+// how many projects the runtime remembers. The status's own types are the window's contract.
 
 import path from "node:path";
-import type { ListedStream, TatolabStatus } from "../shared/tatolab_backend_contract.js";
-import { projectAsListed, theRuntimeHoldsTheStreamOpen, type ProjectRunning } from "../shared/project_as_listed.js";
+import type { ListedComp, TatolabStatus } from "../shared/tatolab_backend_contract.js";
+import { projectAsListed, theRuntimeHoldsTheProjectOpen, type ProjectRunning } from "../shared/project_as_listed.js";
 
 /** The tray's line while the runtime holds no project open. */
 export const NO_PROJECT_OPEN_TRAY_LINE = "No project open";
@@ -20,9 +20,9 @@ export type TrayStatus = { kind: "open_projects"; openProjects: readonly OpenPro
 
 const PROJECT_RUNNING_WORDS: Readonly<Record<Exclude<ProjectRunning, "closed">, string>> = { loading: "Loading", running: "Running" };
 
-/** The project folders `listedStreams` hold open, in the order the runtime lists them. */
-function projectFoldersHeldOpen(listedStreams: readonly ListedStream[]): string[] {
-  const folders = listedStreams.filter(theRuntimeHoldsTheStreamOpen).flatMap((listedStream) => listedStream.location?.project_directory ?? []);
+/** The project folders `listedComps` hold open, in the order the runtime lists them. */
+function projectFoldersHeldOpen(listedComps: readonly ListedComp[]): string[] {
+  const folders = listedComps.filter(theRuntimeHoldsTheProjectOpen).flatMap((listedComp) => listedComp.location?.project_directory ?? []);
   return [...new Set(folders)];
 }
 
@@ -30,9 +30,9 @@ function projectFoldersHeldOpen(listedStreams: readonly ListedStream[]): string[
  * The open project in `projectFolder` as the tray shows it: its folder's name, and whether it is loading or running, or "Failed" when one
  * of its streams failed. Every folder the tray lists is held open, so none reads `closed`.
  */
-function openProjectInTheTray(listedStreams: readonly ListedStream[], projectFolder: string): OpenProjectInTheTray {
-  const { running, a_stream_has_failed } = projectAsListed(listedStreams, projectFolder);
-  const status = a_stream_has_failed ? "Failed" : PROJECT_RUNNING_WORDS[running === "closed" ? "loading" : running];
+function openProjectInTheTray(listedComps: readonly ListedComp[], projectFolder: string): OpenProjectInTheTray {
+  const { running, a_project_has_failed } = projectAsListed(listedComps, projectFolder);
+  const status = a_project_has_failed ? "Failed" : PROJECT_RUNNING_WORDS[running === "closed" ? "loading" : running];
   return { projectFolder, name: path.basename(projectFolder), status };
 }
 
@@ -40,8 +40,8 @@ function openProjectInTheTray(listedStreams: readonly ListedStream[], projectFol
 export function trayStatus(status: TatolabStatus): TrayStatus {
   switch (status.runtime_state) {
     case "running": {
-      const listedStreams = status.streams ?? [];
-      const openProjects = projectFoldersHeldOpen(listedStreams).map((projectFolder) => openProjectInTheTray(listedStreams, projectFolder));
+      const listedComps = status.projects ?? [];
+      const openProjects = projectFoldersHeldOpen(listedComps).map((projectFolder) => openProjectInTheTray(listedComps, projectFolder));
       return openProjects.length === 0 ? { kind: "line", line: NO_PROJECT_OPEN_TRAY_LINE } : { kind: "open_projects", openProjects };
     }
     case "starting":

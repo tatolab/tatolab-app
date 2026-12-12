@@ -55,14 +55,14 @@ function controllerReadingTheLocalApiAt(localApiSocket: string, carriedRuntimeSt
     readTheAppUpdateState: () => ({ kind: "not_checked" }),
     readTheAppUpdateChannel: () => "stable",
     readTheAppUpdateAnnouncement: () => null,
-    readStreamFailureNotifications: () => ({ enabled: true, shown_by_this_desktop: true }),
+    readProjectFailureNotifications: () => ({ enabled: true, shown_by_this_desktop: true }),
     readDeveloperMode: () => false,
     readTheCommandLineToolVersion: () => ({ kind: "read", version: "0.55.2" }),
     readTheStudioWarnings: () => [],
     keepTheTatoStudioCameraState: () => {},
     whenTheRuntimeExits: () => {},
-    projectVenvSyncsOfTheFollowedStreamActions: { takeTheProjectVenvSyncs: () => ({ underWay: [], justEnded: [] }) },
-    projectStreamActionFailuresOfTheFollowedStreamActions: { projectStreamActionFailuresNow: () => [] },
+    projectVenvSyncsOfTheFollowedProjectActions: { takeTheProjectVenvSyncs: () => ({ underWay: [], justEnded: [] }) },
+    projectActionFailuresOfTheFollowedProjectActions: { projectActionFailuresNow: () => [] },
     tatolabAppLog: createTatolabAppLog("error", () => {}),
   });
 }
@@ -100,7 +100,7 @@ test("the published status walks starting, running, starting and not running as 
   nowMs = 3_100;
   await statusPublisher.refreshAndPublish();
 
-  expect(statusesSentToTheWindow.map((status) => [status.runtime_state, status.streams?.length ?? null, status.machine_name])).toEqual([
+  expect(statusesSentToTheWindow.map((status) => [status.runtime_state, status.projects?.length ?? null, status.machine_name])).toEqual([
     ["starting", null, null],
     ["running", 1, "jonathanf-macbook"],
     ["starting", null, null],

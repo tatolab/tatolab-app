@@ -25,7 +25,7 @@ const recordedToolText = (fileName) => JSON.parse(recordedText(fileName)).result
 
 /** The recorded graph result as the runtime wrote it, every number with its digits, lifted out of its JSON-RPC answer. */
 const recordedGraphResultText = (() => {
-  const answerText = recordedText("local-api-graph-result-of-the-stream-test-pattern-halftone-lens-main.json").trimEnd();
+  const answerText = recordedText("local-api-graph-result-of-the-comp-test-pattern-halftone-lens-main.json").trimEnd();
   const resultStart = '{"jsonrpc":"2.0","id":1,"result":';
   return answerText.slice(resultStart.length, -1).replace('"machine":"vm"', `"machine":"${STAND_IN_MACHINE_NAME}"`);
 })();
@@ -33,7 +33,7 @@ const recordedGraphResultText = (() => {
 const recordedRuntime = { ...JSON.parse(recordedToolText("local-api-describe-runtime-tool-result-of-a-test-root-runtime.json")), machine: STAND_IN_MACHINE_NAME };
 const RECORDED_GRAPH_PROJECT_ID = "test-pattern-halftone-lens-main-66e784";
 const RECORDED_GRAPH_ASSET = "0eaf9ee2-0f73-4154-a3f6-a99c261b850d";
-const listedProjects = JSON.parse(recordedToolText("local-api-list-open-projects-tool-result-of-a-running-a-closed-and-a-failed-stream.json"));
+const listedProjects = JSON.parse(recordedToolText("local-api-list-open-projects-tool-result-of-a-running-a-closed-and-a-failed-comp.json"));
 /** The comps of each listed project, by its project directory, as `list_comps` was recorded answering for it. */
 const recordedCompsOfTheProjects = [
   "local-api-list-comps-tool-result-of-doorways-holding-back-door-and-front-door.json",
@@ -49,10 +49,10 @@ const listingOf = (comp) =>
 const listingIn = (projectDirectory) => listedProjects.projects.find((listedProject) => listedProject.location?.project_directory === projectDirectory);
 /** Every recorded log record, in the order recorded, by its project, naming the listed project of its folder. */
 const recordedProjectLogRecords = [
-  "local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-stream-main-first-4.json",
-  "local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-stream-main-3-python-records.json",
+  "local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-comp-main-first-4.json",
+  "local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-comp-main-3-python-records.json",
   "local-api-logs-tool-result-of-the-project-doorways-narrowed-to-one-load-first-12.json",
-  "local-api-logs-tool-result-of-the-project-doorways-narrowed-to-its-failed-stream-back-door.json",
+  "local-api-logs-tool-result-of-the-project-doorways-narrowed-to-its-failed-comp-back-door.json",
 ].flatMap((fileName) => {
   const recordsPage = JSON.parse(recordedToolText(fileName));
   const listedProjectId = listingIn(recordsPage.project_directory)?.project_id;
@@ -151,7 +151,7 @@ function workOnTheProjectAction(listing, state, step, finish) {
 /** `remove_project` as the runtime queues it, answered as recorded, or refused in the words recorded for a project it does not hold. */
 function projectRemovalAnswer(requestId, toolArguments) {
   const listing = listingIn(toolArguments.project_directory);
-  if (listing === undefined) return answerLine(requestId, recordedToolText("local-api-remove-project-refusal-for-a-project-the-runtime-holds-no-stream-of.json"), true);
+  if (listing === undefined) return answerLine(requestId, recordedToolText("local-api-remove-project-refusal-for-a-project-the-runtime-holds-no-project-of.json"), true);
   const action = workOnTheProjectAction(listing, "closing", "unloading", () => {
     listedProjects.projects = listedProjects.projects.filter((listedProject) => listedProject !== listing);
     return {};

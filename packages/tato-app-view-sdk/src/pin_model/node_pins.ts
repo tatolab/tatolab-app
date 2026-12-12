@@ -2,7 +2,7 @@
 // each carrying the pin's exact type and flow where the runtime serves them.
 
 import type { PinAnnotations } from "../pin_type_readings.js";
-import { jsonObjectMembersOf, type JsonValue, type NodeTypeInputDescribed, type NodeTypePortDescribed, type StreamGraphPort, type StreamGraphPortPin } from "../studio_readings.js";
+import { jsonObjectMembersOf, type JsonValue, type NodeTypeInputDescribed, type NodeTypePortDescribed, type CompGraphPort, type StreamGraphPortPin } from "../studio_readings.js";
 import type { InputWiring } from "./input_wiring.js";
 import type { NodeInputLink } from "./node_input_link.js";
 import type { InputAddress } from "./node_inputs.js";
@@ -121,7 +121,7 @@ export function pinGroupSlotWords(slot: Pick<NodePinElementSlot, "group" | "slot
   return `${slot.group} ${slot.slot + 1}`;
 }
 
-/** What an input reads through its wire: the input, where it is in its stream's graph, and the output wired into it, or why it reads none. */
+/** What an input reads through its wire: the input, where it is in its comp's graph, and the output wired into it, or why it reads none. */
 export interface NodePinWire {
   readonly into: InputAddress;
   readonly wiring: InputWiring;
@@ -142,7 +142,7 @@ export function isAFieldOfANodeTypeNotYetTyped(input: Pick<NodeTypeInputDescribe
  * in its node type's description; a port neither marks takes one, which only a port of a subgraph's own node, which no node type
  * describes, can be.
  */
-export function doesTheInputPortTakeAWire(port: Pick<StreamGraphPort, "takes_a_wire">, describedInput: Pick<NodeTypeInputDescribed, "takes_a_wire"> | undefined): boolean {
+export function doesTheInputPortTakeAWire(port: Pick<CompGraphPort, "takes_a_wire">, describedInput: Pick<NodeTypeInputDescribed, "takes_a_wire"> | undefined): boolean {
   return port.takes_a_wire ?? (describedInput === undefined || doesTheDescribedInputTakeAWire(describedInput));
 }
 

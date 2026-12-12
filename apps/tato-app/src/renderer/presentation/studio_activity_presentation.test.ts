@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ListedStream } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ListedComp } from "@tatolab/tato-app-view-sdk/studio_readings";
 import {
   EMPTY_STUDIO_ACTIVITY_LOG,
   ENDED_STUDIO_ACTIVITIES_KEPT,
@@ -12,11 +12,11 @@ import {
 } from "./studio_activity_presentation";
 import type { ModuleUpdateNotice } from "./module_update_notices_presentation";
 
-const NIGHT_SHOW_MAIN: ListedStream = {
+const NIGHT_SHOW_MAIN: ListedComp = {
   stream: "night-show-main-ba4886",
   project_id: "night-show-main-ba4886",
   display_name: "main",
-  location: { project_directory: "/Users/jonathanf/Documents/Tato Studio/Night Show", project: "ab4b415c-debc-454f-8514-c9b6993459d7", stream_asset: "666895f1-e258-4587-8c62-ed07c0cc70db" },
+  location: { project_directory: "/Users/jonathanf/Documents/Tato Studio/Night Show", project: "ab4b415c-debc-454f-8514-c9b6993459d7", comp_asset: "666895f1-e258-4587-8c62-ed07c0cc70db" },
   state: "preparing",
   node_count: null,
   failed_because: null,
@@ -24,15 +24,15 @@ const NIGHT_SHOW_MAIN: ListedStream = {
   action: "Riioiuiuj7n1z3ghkm7s9n1xi-6",
   step: "making_the_venv",
 };
-const NIGHT_SHOW_LIGHTS: ListedStream = { ...NIGHT_SHOW_MAIN, stream: "night-show-lights-91be20", display_name: "lights" };
-const LOBBY_MAIN: ListedStream = {
+const NIGHT_SHOW_LIGHTS: ListedComp = { ...NIGHT_SHOW_MAIN, stream: "night-show-lights-91be20", display_name: "lights" };
+const LOBBY_MAIN: ListedComp = {
   ...NIGHT_SHOW_MAIN,
   stream: "lobby-main-0c1f77",
-  location: { project_directory: "/Users/jonathanf/streams/lobby/", project: "f9b6ea1b-77f8-4c8b-9f4f-8c2b0e3c6a10", stream_asset: "5a1bfe8f-0f37-4d2d-a6a4-26c4f0a5f6e3" },
+  location: { project_directory: "/Users/jonathanf/projects/lobby/", project: "f9b6ea1b-77f8-4c8b-9f4f-8c2b0e3c6a10", comp_asset: "5a1bfe8f-0f37-4d2d-a6a4-26c4f0a5f6e3" },
 };
 const UV_REFUSAL = "`uv sync` failed for /Users/jonathanf/Documents/Tato Studio/Night Show/.venv: it exited with exit status: 1.";
 
-const NOTHING_UNDER_WAY: StudioActivitySources = { listedStreams: [], projectVenvSyncsUnderWay: [], projectVenvSyncsJustEnded: [], projectStreamActionFailures: [], appUpdate: { kind: "up_to_date" } };
+const NOTHING_UNDER_WAY: StudioActivitySources = { listedComps: [], projectVenvSyncsUnderWay: [], projectVenvSyncsJustEnded: [], projectActionFailures: [], appUpdate: { kind: "up_to_date" } };
 const NIGHT_SHOW_FOLDER = "/Users/jonathanf/Documents/Tato Studio/Night Show";
 const NIGHT_SHOW_SYNC_ACTION = "Riioiuiuj7n1z3ghkm7s9n1xi-6";
 
@@ -40,7 +40,7 @@ describe("the studio's Activity panel", () => {
   it("lists one Python packages install per project the runtime makes an environment for, with no known share, and the app update's download by its percent", () => {
     const log = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, {
       ...NOTHING_UNDER_WAY,
-      listedStreams: [NIGHT_SHOW_MAIN, NIGHT_SHOW_LIGHTS, LOBBY_MAIN, { ...NIGHT_SHOW_MAIN, stream: "pattern-main-1", location: null }],
+      listedComps: [NIGHT_SHOW_MAIN, NIGHT_SHOW_LIGHTS, LOBBY_MAIN, { ...NIGHT_SHOW_MAIN, stream: "pattern-main-1", location: null }],
       appUpdate: { kind: "downloading", version: "0.68.69", percent: 41.6 },
     });
     expect(log.in_progress).toEqual([
@@ -53,7 +53,7 @@ describe("the studio's Activity panel", () => {
         package_lines: [],
       },
       {
-        activity_id: "python_packages:/Users/jonathanf/streams/lobby/",
+        activity_id: "python_packages:/Users/jonathanf/projects/lobby/",
         title: "lobby's Python packages",
         kind: "in_progress",
         detail: "Downloading and installing…",
@@ -66,32 +66,32 @@ describe("the studio's Activity panel", () => {
   });
 
   it("names a project whose streams are preparing on any other step by its step, which opens no panel by itself and leaves no row once its streams move on", () => {
-    const waiting = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, step: null }, { ...LOBBY_MAIN, step: "reading_the_graph_documents" }] });
+    const waiting = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedComps: [{ ...NIGHT_SHOW_MAIN, step: null }, { ...LOBBY_MAIN, step: "reading_the_graph_documents" }] });
     expect(waiting.in_progress.map((activity) => [activity.title, activity.kind === "in_progress" ? activity.detail : null])).toEqual([
-      ["Preparing Night Show", "Waiting for the project's other stream actions to finish…"],
-      ["Preparing lobby", "Reading the stream's graph…"],
+      ["Preparing Night Show", "Waiting for the project's other project actions to finish…"],
+      ["Preparing lobby", "Reading the comp's graph…"],
     ]);
     expect(waiting.in_progress.some(opensTheActivityPanelAsItStarts)).toBe(false);
-    const starting = nextStudioActivityLog(waiting, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, step: "starting" }, { ...NIGHT_SHOW_LIGHTS, step: null }] });
+    const starting = nextStudioActivityLog(waiting, { ...NOTHING_UNDER_WAY, listedComps: [{ ...NIGHT_SHOW_MAIN, step: "starting" }, { ...NIGHT_SHOW_LIGHTS, step: null }] });
     expect(studioActivityButtonWordsOf(starting, [])).toBe("Preparing Night Show · Starting its nodes…");
     expect(studioActivityPanelEmptyWordsOf(starting, [], null)).toBeNull();
-    const running = nextStudioActivityLog(starting, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "running", action: null, step: null }] });
+    const running = nextStudioActivityLog(starting, { ...NOTHING_UNDER_WAY, listedComps: [{ ...NIGHT_SHOW_MAIN, state: "running", action: null, step: null }] });
     expect(running).toEqual({ in_progress: [], ended: [], sync_actions_ended: [] });
     expect(studioActivityButtonWordsOf(running, [])).toBe("Activity");
     expect(studioActivityPanelEmptyWordsOf(running, [], null)).toBe("Nothing is under way.");
   });
 
   it("names a project making its Python environment only by its install, which opens the panel by itself", () => {
-    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN, { ...NIGHT_SHOW_LIGHTS, step: null }] });
+    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedComps: [NIGHT_SHOW_MAIN, { ...NIGHT_SHOW_LIGHTS, step: null }] });
     expect(installing.in_progress.map((activity) => activity.title)).toEqual(["Night Show's Python packages"]);
     expect(installing.in_progress.every(opensTheActivityPanelAsItStarts)).toBe(true);
   });
 
-  it("ends an install as installed once its project's streams move on, or failed in the runtime's words when one fails, newest first", () => {
-    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN, LOBBY_MAIN] });
-    const lobbyDone = nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN, { ...LOBBY_MAIN, step: "starting" }] });
-    expect(lobbyDone.ended).toEqual([{ activity_id: "python_packages:/Users/jonathanf/streams/lobby/", title: "lobby's Python packages", kind: "done", detail: "Installed", package_lines: [] }]);
-    const nightShowFailed = nextStudioActivityLog(lobbyDone, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "failed", action: null, step: null, failed_because: UV_REFUSAL }] });
+  it("ends an install as installed once its project's comps move on, or failed in the runtime's words when one fails, newest first", () => {
+    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedComps: [NIGHT_SHOW_MAIN, LOBBY_MAIN] });
+    const lobbyDone = nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedComps: [NIGHT_SHOW_MAIN, { ...LOBBY_MAIN, step: "starting" }] });
+    expect(lobbyDone.ended).toEqual([{ activity_id: "python_packages:/Users/jonathanf/projects/lobby/", title: "lobby's Python packages", kind: "done", detail: "Installed", package_lines: [] }]);
+    const nightShowFailed = nextStudioActivityLog(lobbyDone, { ...NOTHING_UNDER_WAY, listedComps: [{ ...NIGHT_SHOW_MAIN, state: "failed", action: null, step: null, failed_because: UV_REFUSAL }] });
     expect(nightShowFailed.in_progress).toEqual([]);
     expect(nightShowFailed.ended.map((activity) => activity.kind)).toEqual(["failed", "done"]);
     expect(nightShowFailed.ended[0]).toEqual({ activity_id: "python_packages:/Users/jonathanf/Documents/Tato Studio/Night Show", title: "Night Show's Python packages", kind: "failed", refusal: UV_REFUSAL });
@@ -108,8 +108,8 @@ describe("the studio's Activity panel", () => {
   });
 
   it("answers the same log while nothing changes, keeps only the newest ended activities, and clears the ended ones", () => {
-    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
-    expect(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] })).toBe(installing);
+    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedComps: [NIGHT_SHOW_MAIN] });
+    expect(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedComps: [NIGHT_SHOW_MAIN] })).toBe(installing);
     let log = EMPTY_STUDIO_ACTIVITY_LOG;
     for (let downloadNumber = 0; downloadNumber < ENDED_STUDIO_ACTIVITIES_KEPT + 3; downloadNumber += 1) {
       log = nextStudioActivityLog(log, { ...NOTHING_UNDER_WAY, appUpdate: { kind: "downloading", version: `0.68.${downloadNumber}`, percent: 50 } });
@@ -121,11 +121,11 @@ describe("the studio's Activity panel", () => {
   });
 
   it("words the status bar's button by what is under way, then by how many failed, and shows none for an empty log", () => {
-    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
+    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedComps: [NIGHT_SHOW_MAIN] });
     expect(studioActivityButtonWordsOf(installing, [])).toBe("Night Show's Python packages · Downloading and installing…");
-    expect(studioActivityButtonWordsOf(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN, LOBBY_MAIN] }), [])).toBe("2 downloads and installs…");
-    expect(studioActivityButtonWordsOf(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "running", action: null, step: null }] }), [])).toBe("Activity");
-    expect(studioActivityButtonWordsOf(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "failed", step: null, failed_because: UV_REFUSAL }] }), [])).toBe(
+    expect(studioActivityButtonWordsOf(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedComps: [NIGHT_SHOW_MAIN, LOBBY_MAIN] }), [])).toBe("2 downloads and installs…");
+    expect(studioActivityButtonWordsOf(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedComps: [{ ...NIGHT_SHOW_MAIN, state: "running", action: null, step: null }] }), [])).toBe("Activity");
+    expect(studioActivityButtonWordsOf(nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedComps: [{ ...NIGHT_SHOW_MAIN, state: "failed", step: null, failed_because: UV_REFUSAL }] }), [])).toBe(
       "Activity · 1 failed",
     );
     expect(studioActivityButtonWordsOf(EMPTY_STUDIO_ACTIVITY_LOG, [])).toBe("Activity");
@@ -134,9 +134,9 @@ describe("the studio's Activity panel", () => {
   it("words the button by what is under way, then by how many failed, then by the module update notices, and lists no empty line beside a notice or a refused check for one", () => {
     const cameraNotice: ModuleUpdateNotice = { project: "uuid-of-camera", release: { catalog_entry_name: "tatolab-camera", title: "Camera", version_downloaded: "0.71.28", version_listed: "0.72.0" } };
     const notices = [cameraNotice];
-    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
+    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedComps: [NIGHT_SHOW_MAIN] });
     expect(studioActivityButtonWordsOf(installing, notices)).toBe("Night Show's Python packages · Downloading and installing…");
-    const failed = nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "failed", step: null, failed_because: UV_REFUSAL }] });
+    const failed = nextStudioActivityLog(installing, { ...NOTHING_UNDER_WAY, listedComps: [{ ...NIGHT_SHOW_MAIN, state: "failed", step: null, failed_because: UV_REFUSAL }] });
     expect(studioActivityButtonWordsOf(failed, notices)).toBe("Activity · 1 failed");
     expect(studioActivityButtonWordsOf(studioActivityLogWithTheEndedCleared(failed), notices)).toBe("Module update available");
     expect(studioActivityButtonWordsOf(EMPTY_STUDIO_ACTIVITY_LOG, [cameraNotice, { ...cameraNotice, project: "uuid-of-microphone" }])).toBe("2 module updates available");
@@ -148,7 +148,7 @@ describe("the studio's Activity panel", () => {
   it("follows a project's sync phase by phase, naming each package: resolving, downloading by the bytes uv has finished of those it named with no known share, since uv names each download only as it starts, then installing and installed", () => {
     const syncOfNightShow = (venv_sync: StudioActivitySources["projectVenvSyncsUnderWay"][number]["venv_sync"]): StudioActivitySources => ({
       ...NOTHING_UNDER_WAY,
-      listedStreams: [NIGHT_SHOW_MAIN],
+      listedComps: [NIGHT_SHOW_MAIN],
       projectVenvSyncsUnderWay: [{ action: "Riioiuiuj7n1z3ghkm7s9n1xi-6", project_directory: "/Users/jonathanf/Documents/Tato Studio/Night Show", venv_sync }],
     });
     const resolving = nextStudioActivityLog(
@@ -211,7 +211,7 @@ describe("the studio's Activity panel", () => {
   it("says downloading while no download uv names has a size, an install with nothing to install as up to date, and a phase newer than this app as downloading and installing", () => {
     const syncOf = (phase: string): StudioActivitySources => ({
       ...NOTHING_UNDER_WAY,
-      listedStreams: [NIGHT_SHOW_MAIN],
+      listedComps: [NIGHT_SHOW_MAIN],
       projectVenvSyncsUnderWay: [
         {
           action: "Riioiuiuj7n1z3ghkm7s9n1xi-6",
@@ -227,12 +227,12 @@ describe("the studio's Activity panel", () => {
 
   it("ends a sync that finished between two statuses with its last count and package lines, read from the sync that just ended", () => {
     const nightShowFolder = "/Users/jonathanf/Documents/Tato Studio/Night Show";
-    const caughtOnlyBeforeUvStarted = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
+    const caughtOnlyBeforeUvStarted = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedComps: [NIGHT_SHOW_MAIN] });
     expect(caughtOnlyBeforeUvStarted.in_progress[0]).toMatchObject({ detail: "Downloading and installing…", package_lines: [] });
 
     const endingSources: StudioActivitySources = {
       ...NOTHING_UNDER_WAY,
-      listedStreams: [{ ...NIGHT_SHOW_MAIN, step: "starting" }],
+      listedComps: [{ ...NIGHT_SHOW_MAIN, step: "starting" }],
       projectVenvSyncsJustEnded: [
         {
           action: "Riioiuiuj7n1z3ghkm7s9n1xi-6",
@@ -271,10 +271,10 @@ describe("the studio's Activity panel", () => {
   });
 
   it("ends a sync that just ended with nothing to install as up to date, and one whose last phase is not installed as ended, claiming no install", () => {
-    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
+    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedComps: [NIGHT_SHOW_MAIN] });
     const endedAt = (phase: string): StudioActivitySources => ({
       ...NOTHING_UNDER_WAY,
-      listedStreams: [{ ...NIGHT_SHOW_MAIN, step: "starting" }],
+      listedComps: [{ ...NIGHT_SHOW_MAIN, step: "starting" }],
       projectVenvSyncsJustEnded: [
         {
           action: NIGHT_SHOW_SYNC_ACTION,
@@ -288,12 +288,12 @@ describe("the studio's Activity panel", () => {
   });
 
   it("ends a sync whose action the runtime ends failed in the runtime's words, whether the failure comes with the sync's end or after it", () => {
-    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
+    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedComps: [NIGHT_SHOW_MAIN] });
     const uvsWords = "`uv sync` failed for /Users/jonathanf/Documents/Tato Studio/Night Show/.venv: error: Failed to build `tatolab-camera`";
     const failure = { action: NIGHT_SHOW_SYNC_ACTION, project_directory: NIGHT_SHOW_FOLDER, kind: "open", failed_because: uvsWords };
     const syncEndedBuilding: StudioActivitySources = {
       ...NOTHING_UNDER_WAY,
-      listedStreams: [{ ...NIGHT_SHOW_MAIN, step: "starting" }],
+      listedComps: [{ ...NIGHT_SHOW_MAIN, step: "starting" }],
       projectVenvSyncsJustEnded: [
         {
           action: NIGHT_SHOW_SYNC_ACTION,
@@ -304,20 +304,20 @@ describe("the studio's Activity panel", () => {
     };
     const failedRow = { activity_id: `python_packages:${NIGHT_SHOW_FOLDER}`, title: "Night Show's Python packages", kind: "failed", refusal: uvsWords };
 
-    expect(nextStudioActivityLog(installing, { ...syncEndedBuilding, projectStreamActionFailures: [failure] }).ended).toEqual([failedRow]);
+    expect(nextStudioActivityLog(installing, { ...syncEndedBuilding, projectActionFailures: [failure] }).ended).toEqual([failedRow]);
 
     const endedWhileStillLoading = nextStudioActivityLog(installing, syncEndedBuilding);
     expect(endedWhileStillLoading.ended[0]).toMatchObject({ kind: "done", detail: "Ended" });
-    const actionFailedLater = nextStudioActivityLog(endedWhileStillLoading, { ...NOTHING_UNDER_WAY, listedStreams: [{ ...NIGHT_SHOW_MAIN, state: "failed", action: null, step: null }], projectStreamActionFailures: [failure] });
+    const actionFailedLater = nextStudioActivityLog(endedWhileStillLoading, { ...NOTHING_UNDER_WAY, listedComps: [{ ...NIGHT_SHOW_MAIN, state: "failed", action: null, step: null }], projectActionFailures: [failure] });
     expect(actionFailedLater.ended).toEqual([failedRow]);
     expect(studioActivityButtonWordsOf(actionFailedLater, [])).toBe("Activity · 1 failed");
   });
 
   it("keeps a sync that ended installed as installed when its action later fails for another reason", () => {
-    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedStreams: [NIGHT_SHOW_MAIN] });
+    const installing = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedComps: [NIGHT_SHOW_MAIN] });
     const installed = nextStudioActivityLog(installing, {
       ...NOTHING_UNDER_WAY,
-      listedStreams: [{ ...NIGHT_SHOW_MAIN, step: "starting" }],
+      listedComps: [{ ...NIGHT_SHOW_MAIN, step: "starting" }],
       projectVenvSyncsJustEnded: [
         {
           action: NIGHT_SHOW_SYNC_ACTION,
@@ -327,16 +327,16 @@ describe("the studio's Activity panel", () => {
       ],
     });
 
-    const later = nextStudioActivityLog(installed, { ...NOTHING_UNDER_WAY, projectStreamActionFailures: [{ action: NIGHT_SHOW_SYNC_ACTION, project_directory: NIGHT_SHOW_FOLDER, kind: "open", failed_because: "a node raised" }] });
+    const later = nextStudioActivityLog(installed, { ...NOTHING_UNDER_WAY, projectActionFailures: [{ action: NIGHT_SHOW_SYNC_ACTION, project_directory: NIGHT_SHOW_FOLDER, kind: "open", failed_because: "a node raised" }] });
 
     expect(later.ended[0]).toMatchObject({ kind: "done", detail: "Installed 1 package" });
   });
 
   it("adds an ended row for a sync that started and ended between two statuses, which no status showed under way, and adds none when that status is sent again", () => {
-    const lobbyFolder = "/Users/jonathanf/streams/lobby/";
+    const lobbyFolder = "/Users/jonathanf/projects/lobby/";
     const sources: StudioActivitySources = {
       ...NOTHING_UNDER_WAY,
-      listedStreams: [{ ...LOBBY_MAIN, state: "running", action: null, step: null }],
+      listedComps: [{ ...LOBBY_MAIN, state: "running", action: null, step: null }],
       projectVenvSyncsJustEnded: [
         {
           action: "Rlobby-1",

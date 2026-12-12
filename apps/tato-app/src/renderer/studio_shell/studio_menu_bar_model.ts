@@ -46,24 +46,24 @@ export interface StudioMenuBarCommands {
   redoYourLastUndo(): void;
   /** File › Marketplace… and Modules…: open the project's Module manager window on the section `shows`. */
   openModuleManager(shows: ModulesShown): void;
-  /** Project › Stream › New stream…: ask for a name, then make the stream in the open project. */
-  createAStream(): void;
-  /** Project › Stream › Rename stream…: ask for the new name of the stream selected in the Outliner. */
-  renameTheSelectedStream(): void;
-  /** Project › Stream › Delete stream…: ask, naming the stream selected in the Outliner, before deleting it. */
-  deleteTheSelectedStream(): void;
-  /** Project › Node › Add node…: open the Stream graph's own search of node types over the shown stream, the one chosen added at the level it shows. */
-  addANodeToTheShownStream(): void;
-  /** Project › Node › Rename node…: ask for the new name of the node selected in the Outliner or the Stream graph. */
+  /** Project › Comp › New comp…: ask for a name, then make the stream in the open project. */
+  createAComp(): void;
+  /** Project › Comp › Rename comp…: ask for the new name of the stream selected in the Outliner. */
+  renameTheSelectedComp(): void;
+  /** Project › Comp › Delete comp…: ask, naming the comp selected in the Outliner, before deleting it. */
+  deleteTheSelectedComp(): void;
+  /** Project › Node › Add node…: open the Comp graph's own search of node types over the shown comp, the one chosen added at the level it shows. */
+  addANodeToTheShownComp(): void;
+  /** Project › Node › Rename node…: ask for the new name of the node selected in the Outliner or the Comp graph. */
   renameTheSelectedNode(): void;
-  /** Project › Node › Delete node…: ask, naming the node selected in the Outliner or the Stream graph, before deleting it. */
+  /** Project › Node › Delete node…: ask, naming the node selected in the Outliner or the Comp graph, before deleting it. */
   deleteTheSelectedNode(): void;
-  /** The window's ⌘W, Ctrl W on Linux: close the shown stream tab. */
-  closeTheShownStreamTab(): void;
+  /** The window's ⌘W, Ctrl W on Linux: close the shown comp tab. */
+  closeTheShownCompTab(): void;
   /** The window's ⇧⌘T, Ctrl Shift T on Linux: open again the tab closed last. */
-  reopenTheLastClosedStreamTab(): void;
-  /** The window's Ctrl Tab and Ctrl Shift Tab: show the next stream tab or the previous one. */
-  showTheStreamTabBeside(direction: "next" | "previous"): void;
+  reopenTheLastClosedCompTab(): void;
+  /** The window's Ctrl Tab and Ctrl Shift Tab: show the next comp tab or the previous one. */
+  showTheCompTabBeside(direction: "next" | "previous"): void;
   /** Project › Global clock (experimental)… and the status bar's Global clock: show the dialog that pauses and resumes the open project's global clock. */
   openTheGlobalClock(): void;
   /** The global clock dialog's Pause clock, or Resume clock while it is paused, and its shortcut: hold the open project's time where it stands, or carry it on, every node running all the while. */
@@ -78,33 +78,33 @@ export interface StudioLayoutInTheMenus {
 }
 
 /**
- * What Project's entries act on: the display name of the stream selected in the Outliner, for Rename stream… and Delete
- * stream…; the name of the one node selected, for Rename node… and Delete node…; and the display name of the stream shown,
- * which Add node… adds to through the Stream graph, while an area of the layout shows one. Each name is `null` while there is none.
+ * What Project's entries act on: the display name of the comp selected in the Outliner, for Rename comp… and Delete
+ * project…; the name of the one node selected, for Rename node… and Delete node…; and the display name of the project shown,
+ * which Add node… adds to through the Comp graph, while an area of the layout shows one. Each name is `null` while there is none.
  */
 export interface WhatTheProjectMenuActsOn {
-  selected_stream: string | null;
+  selected_comp: string | null;
   selected_node: string | null;
-  shown_stream: string | null;
-  is_the_stream_graph_shown: boolean;
+  shown_comp: string | null;
+  is_the_comp_graph_shown: boolean;
 }
 
-/** Why Project › Stream's Rename stream… and Delete stream… cannot run while no stream is selected in the Outliner. */
-export const NO_STREAM_SELECTED_REASON = "Select a stream in the Outliner first";
+/** Why Project › Stream's Rename comp… and Delete comp… cannot run while no stream is selected in the Outliner. */
+export const NO_COMP_SELECTED_REASON = "Select a comp in the Outliner first";
 
 /** Why Project › Node's Rename node… and Delete node… cannot run while no single node is selected. */
-export const NO_NODE_SELECTED_REASON = "Select one node in the Outliner or the Stream graph first";
+export const NO_NODE_SELECTED_REASON = "Select one node in the Outliner or the Comp graph first";
 
-/** Why Project › Node › Add node… cannot run while no stream tab is shown. */
-export const NO_STREAM_SHOWN_REASON = "Open a stream first";
+/** Why Project › Node › Add node… cannot run while no comp tab is shown. */
+export const NO_COMP_SHOWN_REASON = "Open a comp first";
 
-/** Why Project › Node › Add node… cannot run while no area of the layout shows the Stream graph, whose node type search it opens. */
-export const NO_STREAM_GRAPH_SHOWN_REASON = "Show the Stream graph in an area first";
+/** Why Project › Node › Add node… cannot run while no area of the layout shows the Comp graph, whose node type search it opens. */
+export const NO_COMP_GRAPH_SHOWN_REASON = "Show the Comp graph in an area first";
 
 /** Why Project › Node › Add node… cannot run with `selection`, or `null` when it can. */
 function whyNoNodeCanBeAdded(selection: WhatTheProjectMenuActsOn): string | null {
-  if (selection.shown_stream === null) return NO_STREAM_SHOWN_REASON;
-  return selection.is_the_stream_graph_shown ? null : NO_STREAM_GRAPH_SHOWN_REASON;
+  if (selection.shown_comp === null) return NO_COMP_SHOWN_REASON;
+  return selection.is_the_comp_graph_shown ? null : NO_COMP_GRAPH_SHOWN_REASON;
 }
 
 /** Why Back cannot run while no view was shown before the ones shown now. */
@@ -221,18 +221,18 @@ function studioMenuParts(
       entries: [
         {
           kind: "submenu",
-          label: "Stream",
+          label: "Comp",
           entries: [
-            projectCommand("New stream…", commands.createAStream),
-            projectCommandOrUnavailable("Rename stream…", commands.renameTheSelectedStream, selection.selected_stream === null ? NO_STREAM_SELECTED_REASON : null),
-            projectCommandOrUnavailable("Delete stream…", commands.deleteTheSelectedStream, selection.selected_stream === null ? NO_STREAM_SELECTED_REASON : null),
+            projectCommand("New comp…", commands.createAComp),
+            projectCommandOrUnavailable("Rename comp…", commands.renameTheSelectedComp, selection.selected_comp === null ? NO_COMP_SELECTED_REASON : null),
+            projectCommandOrUnavailable("Delete comp…", commands.deleteTheSelectedComp, selection.selected_comp === null ? NO_COMP_SELECTED_REASON : null),
           ],
         },
         {
           kind: "submenu",
           label: "Node",
           entries: [
-            projectCommandOrUnavailable("Add node…", commands.addANodeToTheShownStream, whyNoNodeCanBeAdded(selection)),
+            projectCommandOrUnavailable("Add node…", commands.addANodeToTheShownComp, whyNoNodeCanBeAdded(selection)),
             projectCommandOrUnavailable("Rename node…", commands.renameTheSelectedNode, selection.selected_node === null ? NO_NODE_SELECTED_REASON : null),
             projectCommandOrUnavailable("Delete node…", commands.deleteTheSelectedNode, selection.selected_node === null ? NO_NODE_SELECTED_REASON : null),
           ],
@@ -282,7 +282,7 @@ export interface StudioMenuInTheSystemMenuBar {
   entries: readonly StudioMenuEntryInTheSystemMenuBar[];
 }
 
-/** The studio's menus as macOS's one menu bar shows them, in the places a Mac app keeps them: Back and Forward, following `viewHistory`, in View; Project's Stream and Node entries following `selection`; About, the updates entry following `appUpdate`, and Settings in the app menu, the desktop's text editing in Edit, its window controls in Window. */
+/** The studio's menus as macOS's one menu bar shows them, in the places a Mac app keeps them: Back and Forward, following `viewHistory`, in View; Project's Comp and Node entries following `selection`; About, the updates entry following `appUpdate`, and Settings in the app menu, the desktop's text editing in Edit, its window controls in Window. */
 export function studioMenusInTheSystemMenuBar(
   layout: StudioLayoutInTheMenus | null,
   selection: WhatTheProjectMenuActsOn,

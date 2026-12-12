@@ -6,11 +6,11 @@ import { Effect } from "effect";
 import { afterEach, expect, test } from "vitest";
 import { controlOperationResponseOfTheRecordedToolResponse, httpResponse, controlOperationFailedResponse, controlOperationResultResponse, runOverTheLocalApiAt } from "./fake_local_api_server.js";
 import { httpRequestBytes, parseHttpResponse } from "./local_api_plain_http.js";
-import { checkTheRuntimesHealth, describeNodeTypes, describeRuntime, describeStreamGraph, listDependencies, listProjectAssets, listNodeTypes, listStreams, readAssetPreview, readProjectLogRecords } from "./runtime_operations.js";
+import { checkTheRuntimesHealth, describeNodeTypes, describeRuntime, describeCompGraph, listDependencies, listProjectAssets, listNodeTypes, listComps, readAssetPreview, readProjectLogRecords } from "./runtime_operations.js";
 import { readTheAnsweringRuntime } from "./runtime_contract_age.js";
 import type { RuntimeControlFailure } from "./runtime_control_failures.js";
 import { controlOperationOnTheConnectionReadWith, RuntimeControl } from "./tatolab_runtime_control_operation_call.js";
-import { streamActionDescriptionFromTheDescribeStreamActionToolResult } from "./stream_action_description.js";
+import { projectActionDescriptionFromTheDescribeProjectActionToolResult } from "./project_action_description.js";
 import { answerOf, cleanUps, cleanUpWhatTheTestStarted, failureOf, fakeLocalApiServerAnswering, headAndBodyOf, recordedResponseBody } from "./runtime_operations_test_support.js";
 
 afterEach(cleanUpWhatTheTestStarted);
@@ -77,10 +77,10 @@ test("a_runtime_that_never_answers_times_out", async () => {
   expect(failure.words).toContain("did not answer within");
 });
 
-test("listing_streams_posts_list_streams_to_control_with_the_contract_version_and_the_apps_name", async () => {
+test("listing_comps_posts_list_comps_to_control_with_the_contract_version_and_the_apps_name", async () => {
   const server = await fakeLocalApiServerAnswering([controlOperationResultResponse({ projects: [] })]);
 
-  expect(answerOf(await server.run(listStreams()))).toEqual([]);
+  expect(answerOf(await server.run(listComps()))).toEqual([]);
 
   const [head, body] = headAndBodyOf(server.receivedRequests()[0]);
   expect(head.startsWith("POST /control HTTP/1.1\r\n"), head).toBe(true);
@@ -161,7 +161,7 @@ test("a_runtime_serving_another_contract_version_is_refused_in_its_own_words", a
     httpResponse("200 OK", "application/json", await recordedResponseBody("local-api-control-refusal-for-a-client-of-contract-version-1.json")),
   ]);
 
-  expect(failureOf(await server.run(listStreams()))).toMatchObject({
+  expect(failureOf(await server.run(listComps()))).toMatchObject({
     _tag: "RuntimeRefused",
     words: "the runtime refused `list_open_projects`: the client was built against control contract version 1, and this runtime serves version 2",
   });
@@ -180,7 +180,7 @@ test("a_runtime_refusing_the_studios_contract_with_its_record_is_refused_in_the_
     httpResponse("200 OK", "application/json", JSON.stringify({ jsonrpc: "2.0", id: 1, error: { code: CONTROL_CONTRACT_VERSION_MISMATCH_ERROR_CODE, message: "refused", data: mismatch } })),
   ]);
 
-  const failure = failureOf(await server.run(listStreams()));
+  const failure = failureOf(await server.run(listComps()));
 
   expect(failure._tag).toBe("RuntimeOfAnotherContract");
   expect(failure.words).toBe(
@@ -191,7 +191,7 @@ test("a_runtime_refusing_the_studios_contract_with_its_record_is_refused_in_the_
 test("an_operation_that_ran_and_failed_is_reported_with_its_words", async () => {
   const server = await fakeLocalApiServerAnswering([controlOperationFailedResponse("the stream action did not finish")]);
 
-  expect(failureOf(await server.run(listStreams())).words).toBe("the stream action did not finish");
+  expect(failureOf(await server.run(listComps())).words).toBe("the stream action did not finish");
 });
 
 test("a_chunked_response_is_dechunked", async () => {
@@ -200,7 +200,7 @@ test("a_chunked_response_is_dechunked", async () => {
   answerOf(await server.run(checkTheRuntimesHealth()));
 });
 
-test.skipIf(noLiveRuntimeSocketIsNamed)("a_real_runtime_answers_health_its_description_its_streams_their_graphs_logs_node_types_described_assets_and_dependencies_and_its_machine_name", async () => {
+test.skipIf(noLiveRuntimeSocketIsNamed)("a_real_runtime_answers_health_its_description_its_comps_their_graphs_logs_node_types_described_assets_and_dependencies_and_its_machine_name", async () => {
   const liveLocalApiSocketPath = process.env["TATOLAB_APP_LIVE_LOCAL_API_SOCKET"] ?? "";
   const live = async <Answer>(runtimeOperation: Effect.Effect<Answer, RuntimeControlFailure, RuntimeControl>): Promise<Answer> =>
     answerOf(await runOverTheLocalApiAt(liveLocalApiSocketPath, runtimeOperation, 5_000));
@@ -209,27 +209,27 @@ test.skipIf(noLiveRuntimeSocketIsNamed)("a_real_runtime_answers_health_its_descr
   const runtimeDescription = await live(describeRuntime());
   expect(runtimeDescription.build_id.startsWith(`${runtimeDescription.version}+`)).toBe(true);
   expect(runtimeDescription.up_for_ms).toBeGreaterThan(0);
-  const streams = await live(listStreams());
+  const streams = await live(listComps());
   const theAnsweringRuntime = await live(readTheAnsweringRuntime());
   expect(theAnsweringRuntime.identity).toBe(`build ${runtimeDescription.build_id}`);
   const machineName = answerOf(theAnsweringRuntime.machineName);
   expect(machineName).not.toBe("");
-  for (const loadedStream of streams.filter((listedStream) => listedStream.node_count !== null)) {
-    const graph = await live(describeStreamGraph(loadedStream.stream));
-    expect(graph.asset).toBe(loadedStream.stream);
-    expect(graph.project_id).toBe(loadedStream.project_id);
+  for (const loadedProject of streams.filter((listedComp) => listedComp.node_count !== null)) {
+    const graph = await live(describeCompGraph(loadedProject.stream));
+    expect(graph.asset).toBe(loadedProject.stream);
+    expect(graph.project_id).toBe(loadedProject.project_id);
     expect(graph.machine).toBe(machineName);
     expect(graph.nodes.length).toBeGreaterThan(0);
   }
-  for (const projectDirectory of new Set(streams.flatMap((listedStream) => (listedStream.location === null ? [] : [listedStream.location.project_directory])))) {
-    const projectStreams = streams.filter((listedStream) => listedStream.location?.project_directory === projectDirectory);
+  for (const projectDirectory of new Set(streams.flatMap((listedComp) => (listedComp.location === null ? [] : [listedComp.location.project_directory])))) {
+    const projectComps = streams.filter((listedComp) => listedComp.location?.project_directory === projectDirectory);
     const nodeTypesListed = await live(listNodeTypes(projectDirectory));
     const nodeTypesNamed = nodeTypesListed.sources.flatMap((source) => source.node_types.map((listed) => listed.node_type));
     expect((await live(describeNodeTypes(projectDirectory, nodeTypesNamed))).node_types.map((described) => described.node_type)).toEqual(nodeTypesNamed);
     await live(listDependencies(projectDirectory, false));
     expect(nodeTypesListed.sources[0]?.source).toBe("project");
     const assetListing = await live(listProjectAssets(projectDirectory));
-    expect(assetListing.assets.filter((asset) => asset.kind === "stream").length).toBeGreaterThanOrEqual(projectStreams.length);
+    expect(assetListing.assets.filter((asset) => asset.kind === "stream").length).toBeGreaterThanOrEqual(projectComps.length);
     for (const previewedAsset of assetListing.assets.filter((asset) => asset.preview !== null)) {
       const picture = await live(readAssetPreview(projectDirectory, previewedAsset.asset));
       expect([picture.pixel_width, picture.pixel_height, picture.media_type]).toEqual([previewedAsset.preview?.pixel_width, previewedAsset.preview?.pixel_height, previewedAsset.preview?.media_type]);
@@ -237,18 +237,18 @@ test.skipIf(noLiveRuntimeSocketIsNamed)("a_real_runtime_answers_health_its_descr
     const wholeLog = await live(readProjectLogRecords(projectDirectory, { project_id: null, action: null }, null, null));
     expect(wholeLog.project_directory).toBe(projectDirectory);
     expect(wholeLog.records.length).toBeGreaterThan(0);
-    for (const projectStream of projectStreams) {
-      const streamLog = await live(readProjectLogRecords(projectDirectory, { project_id: projectStream.stream, action: null }, null, null));
-      expect(streamLog.records.every((record) => record.project_id === projectStream.stream)).toBe(true);
+    for (const projectComp of projectComps) {
+      const projectLog = await live(readProjectLogRecords(projectDirectory, { project_id: projectComp.stream, action: null }, null, null));
+      expect(projectLog.records.every((record) => record.project_id === projectComp.stream)).toBe(true);
     }
   }
 
-  const expectedStreamCount = process.env["TATOLAB_APP_LIVE_EXPECTED_STREAM_COUNT"];
-  if (expectedStreamCount !== undefined) expect(streams.length).toBe(Number(expectedStreamCount));
+  const expectedCompCount = process.env["TATOLAB_APP_LIVE_EXPECTED_COMP_COUNT"];
+  if (expectedCompCount !== undefined) expect(streams.length).toBe(Number(expectedCompCount));
 });
 
-test.skipIf(noLiveRuntimeSocketIsNamed)("a_real_runtime_names_its_stream_actions_under_way_on_subscribing_and_describes_each_on_the_same_connection", async () => {
-  const finishedAction = process.env["TATOLAB_APP_LIVE_FINISHED_STREAM_ACTION"];
+test.skipIf(noLiveRuntimeSocketIsNamed)("a_real_runtime_names_its_comp_actions_under_way_on_subscribing_and_describes_each_on_the_same_connection", async () => {
+  const finishedAction = process.env["TATOLAB_APP_LIVE_FINISHED_PROJECT_ACTION"];
   const describedActions = await runOverTheLocalApiAt(
     process.env["TATOLAB_APP_LIVE_LOCAL_API_SOCKET"] ?? "",
     Effect.scoped(
@@ -257,7 +257,7 @@ test.skipIf(noLiveRuntimeSocketIsNamed)("a_real_runtime_names_its_stream_actions
         const { actions_under_way: actionsUnderWay } = yield* connection.call("subscribe_project_action_changes", {});
         const actionsToDescribe = finishedAction === undefined ? actionsUnderWay : [...actionsUnderWay, finishedAction];
         return yield* Effect.forEach(actionsToDescribe, (action) =>
-          controlOperationOnTheConnectionReadWith(connection, "describe_project_action", { action }, streamActionDescriptionFromTheDescribeStreamActionToolResult).pipe(
+          controlOperationOnTheConnectionReadWith(connection, "describe_project_action", { action }, projectActionDescriptionFromTheDescribeProjectActionToolResult).pipe(
             Effect.map((description) => [action, description.action]),
           ),
         );

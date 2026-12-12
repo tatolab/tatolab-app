@@ -1,5 +1,5 @@
 import { PropertyRow, PropertySection } from "@tatolab/tato-app-view-sdk/design_system/property_fields";
-import type { StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { cn } from "cn";
 import { FRAME_BUDGET_AT_60_FPS_MS, nodeTimingsShown } from "./node_timings_shown";
 
@@ -11,7 +11,7 @@ const FRAME_BUDGET_WORDS = `over ${FRAME_BUDGET_AT_60_FPS_MS.toFixed(1)} ms`;
  * the last second and read again each second; a timing longer than a frame at 60 fps is marked, and each draws a bar of its length
  * against the longest, so the pass that took a lost frame stands out. Nothing for a node that reports none.
  */
-export function NodeTimingsSection({ node }: { node: Pick<StreamGraphNode, "name" | "components"> }) {
+export function NodeTimingsSection({ node }: { node: Pick<CompGraphNode, "name" | "components"> }) {
   const timings = nodeTimingsShown(node);
   if (timings.length === 0) return null;
   return (

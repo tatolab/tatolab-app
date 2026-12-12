@@ -8,14 +8,14 @@ import { projectOcioChangesIn, type ColorSpacesReading } from "../studio_reading
 import type { StopWatching, TatoAppViewConnection } from "../tato_app_view_connection.js";
 
 /** What the watch asks of the frame's connection besides the listing itself. */
-export type ListedStreamsWatchedBy = Pick<TatoAppViewConnection, "watchListedStreams">;
+export type ListedCompsWatchedBy = Pick<TatoAppViewConnection, "watchListedComps">;
 
 /**
  * Hands `listener` each reading `list` answers, the latest asked alone, until the watch stops; `listAgainOn`, when given,
  * watches what else asks for the listing again, calling its `listAgain` each time.
  */
 export function watchARuntimeListing<Reading>(
-  connection: ListedStreamsWatchedBy,
+  connection: ListedCompsWatchedBy,
   list: () => Promise<Reading>,
   listener: (reading: Reading) => void,
   listAgainOn?: (listAgain: () => void) => StopWatching,
@@ -30,23 +30,23 @@ export function watchARuntimeListing<Reading>(
       if (isWatching && listing === listingsAsked) listener(reading);
     });
   };
-  let wasTheRuntimeListingStreams: boolean | null = null;
-  const stopWatchingTheStreams = connection.watchListedStreams((streamsReading) => {
-    const isTheRuntimeListingStreams = streamsReading.kind === "listed";
-    if (wasTheRuntimeListingStreams === false && isTheRuntimeListingStreams) listIt();
-    wasTheRuntimeListingStreams = isTheRuntimeListingStreams;
+  let wasTheRuntimeListingProjects: boolean | null = null;
+  const stopWatchingTheProjects = connection.watchListedComps((compsReading) => {
+    const isTheRuntimeListingProjects = compsReading.kind === "listed";
+    if (wasTheRuntimeListingProjects === false && isTheRuntimeListingProjects) listIt();
+    wasTheRuntimeListingProjects = isTheRuntimeListingProjects;
   });
   const stopWatchingTheOtherAsks = listAgainOn?.(listIt);
   listIt();
   return () => {
     isWatching = false;
-    stopWatchingTheStreams();
+    stopWatchingTheProjects();
     stopWatchingTheOtherAsks?.();
   };
 }
 
 /** What watching a project's color spaces asks of the frame's connection. */
-export type ColorSpacesWatchedBy = Pick<TatoAppViewConnection, "watchListedStreams" | "watchProjectTransactions" | "listColorSpacesInTheProject">;
+export type ColorSpacesWatchedBy = Pick<TatoAppViewConnection, "watchListedComps" | "watchProjectTransactions" | "listColorSpacesInTheProject">;
 
 /**
  * Hands `listener` each listing of the color spaces of the project at `projectFolder`: listed once the watch starts, again as the

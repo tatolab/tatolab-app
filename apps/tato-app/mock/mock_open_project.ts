@@ -28,10 +28,10 @@ function mockProject(folder: string, project: string, name: string): ProjectTheR
   return { folder, project, name };
 }
 
-/** The mock's project, Pulse Stage, in `homeDirectory`'s `streams/pulse-stage`, as `scenario` has it. */
+/** The mock's project, Pulse Stage, in `homeDirectory`'s `projects/pulse-stage`, as `scenario` has it. */
 export function mockOpenProjectReading(scenario: MockOpenProjectScenario, homeDirectory: string): OpenProjectReading {
-  const streamsFolder = `${homeDirectory}/streams`;
-  const projectFolder = `${streamsFolder}/${PULSE_STAGE_FOLDER_NAME}`;
+  const compsFolder = `${homeDirectory}/projects`;
+  const projectFolder = `${compsFolder}/${PULSE_STAGE_FOLDER_NAME}`;
   switch (scenario) {
     case "none":
       return { kind: "none_open" };
@@ -52,14 +52,14 @@ export function mockOpenProjectReading(scenario: MockOpenProjectScenario, homeDi
               name: "camera",
               folder: "camera",
               copied_from: "/home/sam/sources/camera",
-              source: { kind: "folder", project: mockProject(`${streamsFolder}/camera`, MOCK_CAMERA_IMPORT_PROJECT, "camera") },
+              source: { kind: "folder", project: mockProject(`${compsFolder}/camera`, MOCK_CAMERA_IMPORT_PROJECT, "camera") },
             },
             {
               project: MOCK_LOBBY_RECORDER_IMPORT_PROJECT,
               name: "lobby-recorder",
               folder: "lobby-recorder",
               copied_from: "/home/sam/sources/lobby-recorder",
-              source: { kind: "folder", project: mockProject(`${streamsFolder}/lobby-recorder`, MOCK_LOBBY_RECORDER_IMPORT_PROJECT, "lobby-recorder") },
+              source: { kind: "folder", project: mockProject(`${compsFolder}/lobby-recorder`, MOCK_LOBBY_RECORDER_IMPORT_PROJECT, "lobby-recorder") },
             },
             {
               project: MOCK_STAGE_LIGHTS_IMPORT_PROJECT,
@@ -92,7 +92,7 @@ export const MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS = "gallery-wall";
 
 export function mockRecentProjects(recentInTheQuery: string | null, homeDirectory: string, wallClockNowMs: number): RecentProject[] {
   if (recentInTheQuery === "none") return [];
-  const streamsFolder = `${homeDirectory}/streams`;
+  const compsFolder = `${homeDirectory}/projects`;
   const openedHoursAgo = (hours: number) => wallClockNowMs - hours * MILLISECONDS_IN_AN_HOUR;
   const recentProject = (
     folder: string,
@@ -113,19 +113,19 @@ export function mockRecentProjects(recentInTheQuery: string | null, homeDirector
     last_opened_at_wall_clock_ms: openedHoursAgo(openedHours),
   });
   return [
-    recentProject(`${streamsFolder}/${PULSE_STAGE_FOLDER_NAME}`, PULSE_STAGE_PROJECT_NAME, PULSE_STAGE_PROJECT_DESCRIPTION, 0.1, 2, true),
-    recentProject(`${streamsFolder}/night-market-visuals`, "night-market-visuals", "Projection loops for the night market's north wall.", 20, 26, true),
-    recentProject(`${streamsFolder}/camera`, "camera", "Camera test bench for the new capture cards.", 75, 75, false, {
+    recentProject(`${compsFolder}/${PULSE_STAGE_FOLDER_NAME}`, PULSE_STAGE_PROJECT_NAME, PULSE_STAGE_PROJECT_DESCRIPTION, 0.1, 2, true),
+    recentProject(`${compsFolder}/night-market-visuals`, "night-market-visuals", "Projection loops for the night market's north wall.", 20, 26, true),
+    recentProject(`${compsFolder}/camera`, "camera", "Camera test bench for the new capture cards.", 75, 75, false, {
       last_updated_with_runtime_version: MOCK_EARLIER_RUNTIME_VERSION,
       runtime_version: MOCK_RUNTIME_VERSION_PROJECTS_UPDATE_TO,
       unrecorded_import_folders: [],
     }),
-    recentProject(`${streamsFolder}/lobby-recorder`, "lobby-recorder", null, 170, 170, false, {
+    recentProject(`${compsFolder}/lobby-recorder`, "lobby-recorder", null, 170, 170, false, {
       last_updated_with_runtime_version: MOCK_EARLIER_RUNTIME_VERSION,
       runtime_version: MOCK_RUNTIME_VERSION_PROJECTS_UPDATE_TO,
       unrecorded_import_folders: ["halftone-lens"],
     }),
-    recentProject(`${streamsFolder}/${MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS}`, "gallery-wall", null, null, 400, false, {
+    recentProject(`${compsFolder}/${MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS}`, "gallery-wall", null, null, 400, false, {
       last_updated_with_runtime_version: null,
       runtime_version: MOCK_RUNTIME_VERSION_PROJECTS_UPDATE_TO,
       unrecorded_import_folders: [],

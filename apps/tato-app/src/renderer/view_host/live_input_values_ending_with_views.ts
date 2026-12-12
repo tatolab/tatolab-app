@@ -1,12 +1,12 @@
-import type { StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { CompGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { TatolabBackend } from "../backend/tatolab_backend";
 import type { ProjectTransactionsReadings } from "./project_transactions_readings";
 import type { StopWatching } from "./studio_view_contract";
 
-type InputValueSet = Extract<StreamGraphAction, { operation: "set_node_input_value" }>;
+type InputValueSet = Extract<CompGraphAction, { operation: "set_node_input_value" }>;
 
 /** Sends `operations` live on the streams of the project at `projectFolder`, as one transaction. */
-export type LiveTransactSending = (projectFolder: string, operations: readonly StreamGraphAction[]) => void;
+export type LiveTransactSending = (projectFolder: string, operations: readonly CompGraphAction[]) => void;
 
 interface InputHeld {
   projectFolder: string;
@@ -28,7 +28,7 @@ export class LiveInputValuesEndingWithViews {
   constructor(private readonly sendLive: LiveTransactSending) {}
 
   /** Note each input value `operations`, applied live in `projectFolder` for `view`, set; a value set back to `null` is no longer held by `view`, and is set to the value of a view still holding it. */
-  hold(view: object, projectFolder: string, operations: readonly StreamGraphAction[]): void {
+  hold(view: object, projectFolder: string, operations: readonly CompGraphAction[]): void {
     const settingsAgain: { projectFolder: string; setting: InputValueSet }[] = [];
     for (const operation of operations) {
       if (operation.operation !== "set_node_input_value") continue;

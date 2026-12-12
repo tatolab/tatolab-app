@@ -42,13 +42,13 @@ test("the_status_and_a_log_page_serialize_exactly_as_the_window_reads_them", asy
     '{"app_version":"0.45.0",' +
       '"app_build":{"tatolab_app_commit":"22b07a1c0ffee5d1e4a7b3c9e8f6a2d4b5c7e9f1","build_kind":"dev","built_with_uncommitted_changes":true},' +
       '"platform":"macos","runtime_state":"running","runtime_not_running_because":null,"runtime_of_another_age":null,' +
-      '"machine_name":"jonathanf-macbook","streams":[' +
-      '{"stream":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68","project_id":"pattern-project-41d0c2","display_name":"main","location":{"project_directory":"/private/tmp/x/pattern","project":"0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55","stream_asset":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68"},' +
-      '"state":"running","node_count":4,"failed_because":null,"capture_devices_whose_access_was_never_asked_for":[],"condition":null,"action":null,"step":null,"time_held":false}],"project_venv_syncs_under_way":[],"project_venv_syncs_just_ended":[],"project_stream_action_failures":[],"streams_not_listed_because":null,' +
+      '"machine_name":"jonathanf-macbook","projects":[' +
+      '{"stream":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68","project_id":"pattern-project-41d0c2","display_name":"main","location":{"project_directory":"/private/tmp/x/pattern","project":"0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55","comp_asset":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68"},' +
+      '"state":"running","node_count":4,"failed_because":null,"capture_devices_whose_access_was_never_asked_for":[],"condition":null,"action":null,"step":null,"time_held":false}],"project_venv_syncs_under_way":[],"project_venv_syncs_just_ended":[],"project_action_failures":[],"projects_not_listed_because":null,' +
       '"command_line_tool_link":{"kind":"linked","path":"/Users/someone/.local/bin/tatolab"},' +
       '"app_update":{"kind":"not_checked"},"app_update_channel":"stable","app_update_announcement":null,' +
       `"local_api_socket":${JSON.stringify(runningRuntime.localApiSocketPath)},` +
-      '"stream_failure_notifications":{"enabled":true,"shown_by_this_desktop":true},' +
+      '"project_failure_notifications":{"enabled":true,"shown_by_this_desktop":true},' +
       '"developer_mode":false,' +
       '"open_at_login":{"kind":"off"},"command_line_tool_version":{"kind":"read","version":"0.55.2"},"studio_warnings":[]}',
   );
@@ -58,10 +58,10 @@ test("the_status_and_a_log_page_serialize_exactly_as_the_window_reads_them", asy
     '{"app_version":"0.45.0",' +
       '"app_build":{"tatolab_app_commit":"22b07a1c0ffee5d1e4a7b3c9e8f6a2d4b5c7e9f1","build_kind":"dev","built_with_uncommitted_changes":true},' +
       '"platform":"linux","runtime_state":"starting","runtime_not_running_because":null,"runtime_of_another_age":null,"machine_name":null,' +
-      '"streams":null,"project_venv_syncs_under_way":[],"project_venv_syncs_just_ended":[],"project_stream_action_failures":[],"streams_not_listed_because":null,"command_line_tool_link":{"kind":"not_linked","path":"/home/someone/.local/bin/tatolab"},' +
+      '"projects":null,"project_venv_syncs_under_way":[],"project_venv_syncs_just_ended":[],"project_action_failures":[],"projects_not_listed_because":null,"command_line_tool_link":{"kind":"not_linked","path":"/home/someone/.local/bin/tatolab"},' +
       '"app_update":{"kind":"not_checked"},"app_update_channel":"stable","app_update_announcement":null,' +
       `"local_api_socket":${JSON.stringify(runtimeThatIsDown.localApiSocketPath)},` +
-      '"stream_failure_notifications":{"enabled":true,"shown_by_this_desktop":true},' +
+      '"project_failure_notifications":{"enabled":true,"shown_by_this_desktop":true},' +
       '"developer_mode":false,' +
       '"open_at_login":{"kind":"off"},"command_line_tool_version":{"kind":"read","version":"0.55.2"},' +
       '"studio_warnings":[{"kind":"viewer_frames_copied_on_x11","first_open_dialog_due":true,"detail":null}]}',
@@ -74,7 +74,7 @@ test("the_status_and_a_log_page_serialize_exactly_as_the_window_reads_them", asy
         {
           message: "Loading the stream `main`",
           host_ts: 1791757115431254000,
-          target: "streamlib_engine::core::runtime::loaded_stream",
+          target: "streamlib_engine::core::runtime::loaded_project",
           source: "rust",
           attrs: { processor_class_import_path: "nodes.x:X" },
           level: "info",
@@ -90,12 +90,12 @@ test("the_status_and_a_log_page_serialize_exactly_as_the_window_reads_them", asy
   expect(page.ok && JSON.stringify(page.value)).toBe(
     '{"project_directory":"/private/tmp/x/pattern","records":[' +
       '{"host_ts_ns":1791757115431254000,"level":"info","source":"rust",' +
-      '"target":"streamlib_engine::core::runtime::loaded_stream",' +
+      '"target":"streamlib_engine::core::runtime::loaded_project",' +
       '"message":"Loading the stream `main`",' +
       '"attrs":{"processor_class_import_path":"nodes.x:X"},"processor_id":null,"sent_by_its_own_process":false,' +
       '"action":"R1-2","project_id":"pattern-project-41d0c2",' +
       '"jsonl_line":"{\\"message\\":\\"Loading the stream `main`\\",\\"host_ts\\":1791757115431254000,' +
-      '\\"target\\":\\"streamlib_engine::core::runtime::loaded_stream\\",\\"source\\":\\"rust\\",' +
+      '\\"target\\":\\"streamlib_engine::core::runtime::loaded_project\\",\\"source\\":\\"rust\\",' +
       '\\"attrs\\":{\\"processor_class_import_path\\":\\"nodes.x:X\\"},\\"level\\":\\"info\\",' +
       '\\"action\\":\\"R1-2\\",\\"project_id\\":\\"pattern-project-41d0c2\\"}"},' +
       '{"host_ts_ns":null,"level":null,"source":null,"target":null,' +
@@ -109,10 +109,10 @@ test("a refusal from the runtime reaches the window in the runtime's own words, 
   const sharedState = await sharedStateOverFakes([controlOperationFailedResponse(graphRefusal)], "macos");
   const commandHandlers = commandHandlersOver(sharedState);
 
-  expect(await commandHandlers.describe_stream_graph({ stream: "nope" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: graphRefusal });
+  expect(await commandHandlers.describe_comp_graph({ stream: "nope" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: graphRefusal });
   expect(await commandHandlers.read_project_log_records({ project_directory: "/tmp/nope", project_id: null, action: null, after: null, until: null }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
-    refusal: "The runtime lists no stream from /tmp/nope.",
+    refusal: "The runtime lists no project from /tmp/nope.",
   });
 });
 
@@ -126,20 +126,20 @@ test("each command answers the window in the contract's shape, a refusal in its 
   const commandHandlers = commandHandlersOver(sharedState, () => {
     quitRequests += 1;
   });
-  expect(await commandHandlers.describe_stream_graph({ stream: "nope" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: graphRefusal });
+  expect(await commandHandlers.describe_comp_graph({ stream: "nope" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: graphRefusal });
   expect(await commandHandlers.link_command_line_tool(undefined, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
   expect(await commandHandlers.quit_tatolab_app(undefined, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
   expect(quitRequests).toBe(1);
-  expect(await commandHandlers.set_stream_failure_notifications({ enabled: "yes" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+  expect(await commandHandlers.set_project_failure_notifications({ enabled: "yes" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
-    refusal: expect.stringMatching(/^set_stream_failure_notifications: /),
+    refusal: expect.stringMatching(/^set_project_failure_notifications: /),
   });
   expect(await commandHandlers.read_project_log_records({ stream: "camera" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal:
       'read_project_log_records: Missing key\n  at ["project_directory"]',
   });
-  expect(await commandHandlers.describe_stream_graph(null, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "describe_stream_graph: Expected object" });
+  expect(await commandHandlers.describe_comp_graph(null, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "describe_comp_graph: Expected object" });
 });
 
 test("the machine's audio capture devices reach the window key for key as the runtime listed them, and its refusal in its own words", async () => {

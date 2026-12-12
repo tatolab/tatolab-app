@@ -13,7 +13,7 @@ function stringMemberOf(text: string, member: string, file: string): string {
   return value;
 }
 
-/** The folder name Pulse Stage is run from in the mock, under the person's `streams` folder. */
+/** The folder name Pulse Stage is run from in the mock, under the person's `projects` folder. */
 export const PULSE_STAGE_FOLDER_NAME = "pulse-stage";
 
 /** Pulse Stage's name, as its `tatolab-project.json` gives it. */
@@ -26,7 +26,7 @@ export const PULSE_STAGE_PROJECT_DESCRIPTION = stringMemberOf(pulseStageTatolabP
 export const PULSE_STAGE_PROJECT = stringMemberOf(pulseStageTatolabProjectJson, "project", "tatolab-project.json");
 
 /** Pulse Stage's stream assets' UUIDs, by stream name, as their graph documents give them. */
-export const PULSE_STAGE_STREAM_ASSETS: Readonly<Record<string, string>> = {
+export const PULSE_STAGE_COMP_ASSETS: Readonly<Record<string, string>> = {
   main: stringMemberOf(pulseStageMainGraph, "asset", "comps/main.comp.json"),
   title_card: stringMemberOf(pulseStageTitleCardGraph, "asset", "comps/title_card.comp.json"),
 };

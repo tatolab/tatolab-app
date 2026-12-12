@@ -2,7 +2,7 @@ import { Result, Schema, SchemaIssue } from "effect";
 import { describe, expect, it } from "vitest";
 import { contractValue } from "./contract_value.js";
 
-const decodeAnAction = Schema.decodeUnknownResult(contractValue("StreamGraphAction"));
+const decodeAnAction = Schema.decodeUnknownResult(contractValue("CompGraphAction"));
 const decodeAMode = Schema.decodeUnknownResult(contractValue("GraphEditMode"));
 const issueWords = SchemaIssue.makeFormatterStandardSchemaV1();
 
@@ -20,11 +20,11 @@ describe("a contract type inside a Studio Schema", () => {
   });
 
   it("refuses a key the contract does not name, as the runtime refuses it, at the key", () => {
-    expect(issuesOf(decodeAnAction({ ...REMOVE_A_NODE, force: true }))).toEqual([{ path: ["force"], message: "not a StreamGraphAction the runtime takes: the contract names no such field" }]);
+    expect(issuesOf(decodeAnAction({ ...REMOVE_A_NODE, force: true }))).toEqual([{ path: ["force"], message: "not a CompGraphAction the runtime takes: the contract names no such field" }]);
   });
 
   it("refuses a value of another shape with the first reason the runtime client's check gives", () => {
-    expect(issuesOf(decodeAnAction({ ...REMOVE_A_NODE, node: 3 }))).toEqual([{ path: ["node"], message: expect.stringContaining("not a StreamGraphAction the runtime takes:") }]);
+    expect(issuesOf(decodeAnAction({ ...REMOVE_A_NODE, node: 3 }))).toEqual([{ path: ["node"], message: expect.stringContaining("not a CompGraphAction the runtime takes:") }]);
     expect(issuesOf(decodeAMode("kept"))).toEqual([{ path: [], message: "not a GraphEditMode the runtime takes: matches none of the 2 alternatives the contract allows here" }]);
   });
 });

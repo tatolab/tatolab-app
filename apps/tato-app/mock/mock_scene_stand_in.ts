@@ -5,12 +5,12 @@
 // naming the sofa's own `metallic`, an attribute of its own beside its material's, which the Scene neither shows nor marks.
 // Each row marks under `wired` what an element drives, as a Scene does.
 
-import type { StreamGraphNode } from "../src/shared/tatolab_backend_contract";
-import type { MockGraphLink, MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_stream_fixtures";
+import type { CompGraphNode } from "../src/shared/tatolab_backend_contract";
+import type { MockGraphLink, MockGraphNode, MockGraphPort, MockCompGraph } from "./mock_comp_fixtures";
 import { mockRecordedGraphOfTheEveryPinKindSample } from "./mock_recordings";
 
 /** The prims the stand-in Scene node reports. */
-const ROOM_PRIMS: NonNullable<StreamGraphNode["components"]["contents"]> = [
+const ROOM_PRIMS: NonNullable<CompGraphNode["components"]["contents"]> = [
   { path: "/World", kind: "Xform", properties: {} },
   { path: "/World/Floor", kind: "Mesh", properties: { translate: [0, 0, 0] } },
   {
@@ -70,7 +70,7 @@ const GLOW_DRIVES_THE_ROOM: MockGraphLink[] = [
 ];
 
 /** The every-pin-kind sample's graph with the stand-in Scene node `room`. */
-export function mockEveryPinKindGraphWithAStandInScene(): MockStreamGraph {
+export function mockEveryPinKindGraphWithAStandInScene(): MockCompGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return { ...graph, nodes: [...graph.nodes, standInScene()], links: [...graph.links, ...GLOW_DRIVES_THE_ROOM] };
 }

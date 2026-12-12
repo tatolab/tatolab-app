@@ -9,7 +9,7 @@ import {
   presentRuntimeLogFolder,
   presentRuntimeStatusRow,
   presentRuntimeUptime,
-  presentStreamFailureNotifications,
+  presentProjectFailureNotifications,
   restartRuntimeUnavailableBecause,
   SETTINGS_SECTION_GROUPS,
   settingsSectionLabel,
@@ -24,17 +24,17 @@ function statusWith(statusChanges: Partial<TatolabStatus>): TatolabStatus {
     runtime_not_running_because: null,
     runtime_of_another_age: null,
     machine_name: "ada-macbook-pro",
-    streams: [],
-    streams_not_listed_because: null,
+    projects: [],
+    projects_not_listed_because: null,
     command_line_tool_link: { kind: "linked", path: "/Users/ada/.local/bin/tatolab" },
     project_venv_syncs_under_way: [],
     project_venv_syncs_just_ended: [],
-    project_stream_action_failures: [],
+    project_action_failures: [],
     app_update: { kind: "not_checked" },
     app_update_channel: "stable",
     app_update_announcement: null,
     local_api_socket: "/tmp/streamlib-501/local-api.sock",
-    stream_failure_notifications: { enabled: true, shown_by_this_desktop: true },
+    project_failure_notifications: { enabled: true, shown_by_this_desktop: true },
     developer_mode: false,
     open_at_login: { kind: "off" },
     command_line_tool_version: { kind: "read", version: "0.55.2" },
@@ -160,12 +160,12 @@ describe("General", () => {
   });
 
   it("says when the desktop shows no notifications", () => {
-    expect(presentStreamFailureNotifications({ enabled: false, shown_by_this_desktop: true })).toEqual({
+    expect(presentProjectFailureNotifications({ enabled: false, shown_by_this_desktop: true })).toEqual({
       isSwitchedOn: false,
-      description: "Tells you when a stream fails to start. Clicking it opens the stream and why.",
+      description: "Tells you when a project fails to start. Clicking it opens the project and why.",
     });
-    expect(presentStreamFailureNotifications({ enabled: true, shown_by_this_desktop: false }).description).toBe(
-      "This desktop shows no notifications, so Tato Studio can't tell you here when a stream fails.",
+    expect(presentProjectFailureNotifications({ enabled: true, shown_by_this_desktop: false }).description).toBe(
+      "This desktop shows no notifications, so Tato Studio can't tell you here when a project fails.",
     );
   });
 });

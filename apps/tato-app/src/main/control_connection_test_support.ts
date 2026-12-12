@@ -125,7 +125,7 @@ export function runOnATestClock<Value>(program: Effect.Effect<Value, never, Runt
   return Effect.runPromise(Effect.scoped(program).pipe(Effect.provide(Layer.merge(runtimeControl, TestClock.layer()))));
 }
 
-/** The stream graphs and project logs followed over the real runtime at `localApiSocketPath`, beside its `RuntimeControl`; dispose it once the test ends. */
+/** The comp graphs and project logs followed over the real runtime at `localApiSocketPath`, beside its `RuntimeControl`; dispose it once the test ends. */
 export function pushesFollowedOverALiveRuntime(localApiSocketPath: string) {
   const runtimeControl = runtimeControlLayer(localApiSocketPath, 5_000);
   return ManagedRuntime.make(Layer.merge(runtimeControl, runtimePushesFollowedLayerOver(runtimeControl, createTatolabAppLog("error", () => {}))));

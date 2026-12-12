@@ -7,9 +7,9 @@ import type { ModuleManagerSectionAsked } from "../shared/tatolab_electron_bridg
 import { connectToTatoAppOverPort, type TatoAppViewConnection, type ViewSettings } from "@tatolab/tato-app-view-sdk";
 import { createMockTatolabBackend } from "../../mock/mock_tatolab_backend";
 import { readMockTatolabOptions } from "../../mock/mock_tatolab_options";
-import { mockStreamIdOf } from "../../mock/mock_stream_fixtures";
+import { mockCompIdOf } from "../../mock/mock_comp_fixtures";
 import { studioLayoutStorageKey } from "./studio_shell/studio_layout";
-import { mountedWindowOverTheMock, systemMenuBarOverTheMock, textOf, pressAsAPointerDoes, PULSE_STAGE_FOLDER, PULSE_STAGE_MAIN_STREAM, coreViewPage, inTheCoreView, libraryRow, showTheLibraryInTheViewerArea, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests, tagOfTheStudiosControl, nodeTypesListingImageFile } from "./tatolab_window_view_test_support";
+import { mountedWindowOverTheMock, systemMenuBarOverTheMock, textOf, pressAsAPointerDoes, PULSE_STAGE_FOLDER, PULSE_STAGE_MAIN_COMP, coreViewPage, inTheCoreView, libraryRow, showTheLibraryInTheViewerArea, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests, tagOfTheStudiosControl, nodeTypesListingImageFile } from "./tatolab_window_view_test_support";
 import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState, type NodeUiElementHost } from "@tatolab/tato-app-view-sdk/node_ui";
 import type { AssetPinValue } from "@tatolab/tato-app-view-sdk/pin_types";
 import { MOCK_STUDIO_VIEW_TYPE_ID } from "../../mock/mock_studio_view/mock_studio_view_listing";
@@ -107,14 +107,14 @@ async function thePictureAndFaderPanelInTheViewer(): Promise<TatoAppViewConnecti
 describe("the studio", () => {
   it("asks for a node while nothing is selected, then plays the node clicked, reading its port as a port viewer", async () => {
     await mountedWindowOverTheMock("state=running&outliner=open");
-    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
-    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
+    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
 
     const askingForANode = await waitFor(() => coreViewPage("viewer", "viewer").querySelector<HTMLElement>('[data-viewer-state="nothing_selected"]') ?? expect.unreachable("no placeholder asking for a node"));
     expect(askingForANode.textContent).toContain("Select a node to visualize it");
     expect(coreViewPage("viewer", "viewer").querySelector("[data-viewer-port-chooser]")).toBeNull();
 
-    fireEvent.click(await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`)));
+    fireEvent.click(await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`)));
     const playing = await waitFor(() => coreViewPage("viewer", "viewer").querySelector<HTMLElement>("[data-viewer-playing]") ?? expect.unreachable("the Node visualizer plays nothing"));
     expect(playing.getAttribute("data-viewer-playing")).toBe("kaleidoscope/result");
     expect(playing.querySelector("canvas")?.getAttribute("aria-label")).toBe("Live picture of Kaleidoscope › result");
@@ -126,16 +126,16 @@ describe("the studio", () => {
     await waitFor(() => expect(playing.getAttribute("data-viewer-port-state")).toBe("ended"));
     expect(playing.ownerDocument.activeElement).toBe(within(playing).getByRole("button", { name: "Open again" }));
 
-    fireEvent.click(outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/speaker`));
+    fireEvent.click(outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/speaker`));
     const withoutOutput = await waitFor(() => coreViewPage("viewer", "viewer").querySelector<HTMLElement>('[data-viewer-state="node_without_output"]') ?? expect.unreachable("no placeholder for a node with no output"));
     expect(withoutOutput.textContent).toContain("speaker");
   });
 
   it("shows a node the runtime reports not ready in the runtime's own words in Properties, and draws the checker behind its picture only", async () => {
     await mountedWindowOverTheMock("state=node-not-ready&outliner=open");
-    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
-    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
-    fireEvent.click(await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/posterimage`)));
+    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    fireEvent.click(await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/posterimage`)));
 
     const notReadyBar = await waitFor(() => coreViewPage("properties").querySelector<HTMLElement>('[data-properties-not-ready-because="posterimage"]') ?? expect.unreachable("no not-ready bar in Properties"));
     expect(notReadyBar.getAttribute("role")).toBe("status");
@@ -143,7 +143,7 @@ describe("the studio", () => {
     const playing = await waitFor(() => coreViewPage("viewer", "viewer").querySelector<HTMLElement>('[data-viewer-playing="posterimage/image"]') ?? expect.unreachable("the Node visualizer plays nothing"));
     expect(playing.hasAttribute("data-viewer-node-not-ready")).toBe(true);
 
-    fireEvent.click(outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`));
+    fireEvent.click(outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`));
     const playingAReadyNode = await waitFor(() => coreViewPage("viewer", "viewer").querySelector<HTMLElement>('[data-viewer-playing="kaleidoscope/result"]') ?? expect.unreachable("the Node visualizer plays nothing"));
     expect(playingAReadyNode.hasAttribute("data-viewer-node-not-ready")).toBe(false);
     await waitFor(() => expect(coreViewPage("properties").querySelector("[data-properties-not-ready-because]")).toBeNull());
@@ -151,9 +151,9 @@ describe("the studio", () => {
 
   it("shows the timings a node reports in Properties, marking one over the 60 fps frame budget, and no Timings for a node reporting none", async () => {
     await mountedWindowOverTheMock("state=node-timings&outliner=open");
-    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
-    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
-    fireEvent.click(await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`)));
+    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    fireEvent.click(await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`)));
 
     const timings = await waitFor(() => coreViewPage("properties").querySelector<HTMLElement>('[data-properties-section="timings"]') ?? expect.unreachable("no Timings in Properties"));
     const wholeFrame = timings.querySelector<HTMLElement>('[data-properties-timing="whole frame"]') ?? expect.unreachable("no whole frame row");
@@ -166,15 +166,15 @@ describe("the studio", () => {
     expect([...timings.querySelectorAll<HTMLElement>("[data-properties-timing]")].map((row) => row.dataset.propertiesTiming)).toEqual(["color draw", "depth draw", "depth copy", "whole frame"]);
     expect(colorDraw.querySelector<HTMLElement>("[data-properties-timing-share]")?.style.width).toBe("42.6%");
 
-    fireEvent.click(outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/speaker`));
+    fireEvent.click(outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/speaker`));
     await waitFor(() => expect(coreViewPage("properties").querySelector('[data-properties-section="timings"]')).toBeNull());
   });
 
   it("shows a node that does not run yet as a loading placeholder in the Node visualizer, never as stopped, opening no read of it", async () => {
     await mountedWindowOverTheMock("state=running&node_states=stopped&outliner=open");
-    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
-    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
-    fireEvent.click(await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/kaleidoscope`)));
+    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    fireEvent.click(await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`)));
 
     const placeholder = await waitFor(() => coreViewPage("viewer", "viewer").querySelector<HTMLElement>('[data-viewer-state="node_not_running"]') ?? expect.unreachable("no placeholder for the stopped node"));
     expect(placeholder.getAttribute("data-viewer-node-state")).toBe("Stopped");
@@ -233,7 +233,7 @@ describe("the studio", () => {
     expect(document.querySelector('[data-studio-area="code"]')).toBeNull();
     fireEvent.doubleClick(await waitFor(() => libraryRow("source:project/category:Pulse Stage/node_type:nodes.stage_shaders:Kaleidoscope")));
 
-    await waitFor(() => expect(["code-files", "code", "code-stream-graph", "code-viewer"].map((areaId) => document.querySelector(`[data-studio-area="${areaId}"]`) !== null)).toEqual([true, true, true, true]));
+    await waitFor(() => expect(["code-files", "code", "code-comp-graph", "code-viewer"].map((areaId) => document.querySelector(`[data-studio-area="${areaId}"]`) !== null)).toEqual([true, true, true, true]));
     expect(document.querySelector('[data-studio-area="viewer"]')).toBeNull();
   });
 
@@ -254,8 +254,8 @@ describe("the studio", () => {
     await waitFor(() => expect(coreViewPage("viewer", "viewer").querySelector('[data-viewer-state="nothing_selected"]')).not.toBeNull());
 
     await popOutTheViewOf("viewer");
-    const mainStreamTab = { stream: PULSE_STAGE_MAIN_STREAM, project_name: "Pulse Stage", display_name: "main" };
-    await waitFor(() => expect(popOutsAsked).toEqual([{ view_type_id: "viewer", window_title: "main · Node visualizer", pinned_to: { stream_tab: mainStreamTab, selection: { kind: "nothing" }, settings: null } }]));
+    const mainCompTab = { stream: PULSE_STAGE_MAIN_COMP, project_name: "Pulse Stage", display_name: "main" };
+    await waitFor(() => expect(popOutsAsked).toEqual([{ view_type_id: "viewer", window_title: "main · Node visualizer", pinned_to: { comp_tab: mainCompTab, selection: { kind: "nothing" }, settings: null } }]));
     await popOutTheViewOf("outliner");
     await waitFor(() => expect(popOutsAsked[1]).toMatchObject({ view_type_id: "outliner", window_title: "main · Outliner" }));
     expect(document.querySelector("[data-view-pop-out-refusal]")).toBeNull();
@@ -266,11 +266,11 @@ describe("the studio", () => {
   });
 
   it("draws a popped-out view's window as that view alone, pinned, in its own frame, with no menus, tabs or other areas", async () => {
-    const mainStreamTab = { stream: PULSE_STAGE_MAIN_STREAM, project_name: "Pulse Stage", display_name: "main" };
+    const mainCompTab = { stream: PULSE_STAGE_MAIN_COMP, project_name: "Pulse Stage", display_name: "main" };
     const poppedOutViewer: PoppedOutView = {
       view_type_id: "viewer",
       window_title: "main › kaleidoscope · Node visualizer",
-      pinned_to: { stream_tab: mainStreamTab, selection: { kind: "node", stream: PULSE_STAGE_MAIN_STREAM, node: "kaleidoscope" }, settings: null },
+      pinned_to: { comp_tab: mainCompTab, selection: { kind: "node", stream: PULSE_STAGE_MAIN_COMP, node: "kaleidoscope" }, settings: null },
     };
     await mountedWindowOverTheMock(`state=running&popped_out_view=${encodeURIComponent(JSON.stringify(poppedOutViewer))}`);
 
@@ -284,23 +284,23 @@ describe("the studio", () => {
   });
 
   it("draws a popped-out Outliner on its studio window's project", async () => {
-    const poppedOutOutliner: PoppedOutView = { view_type_id: "outliner", window_title: "Pulse Stage · Outliner", pinned_to: { stream_tab: null, selection: { kind: "nothing" }, settings: null } };
+    const poppedOutOutliner: PoppedOutView = { view_type_id: "outliner", window_title: "Pulse Stage · Outliner", pinned_to: { comp_tab: null, selection: { kind: "nothing" }, settings: null } };
     await mountedWindowOverTheMock(`state=running&popped_out_view=${encodeURIComponent(JSON.stringify(poppedOutOutliner))}`);
 
-    await waitFor(() => expect(outlinerRowIds()).toContain(`stream:${PULSE_STAGE_MAIN_STREAM}`));
+    await waitFor(() => expect(outlinerRowIds()).toContain(`stream:${PULSE_STAGE_MAIN_COMP}`));
     expect(document.querySelector('[data-popped-out-view="outliner"]')).not.toBeNull();
   });
 
   it("gives a popped-out view's window no menus of its own, so no Project › Node acts there: none drawn on Linux, and macOS's bar left to the app's default", async () => {
-    const poppedOutOutliner: PoppedOutView = { view_type_id: "outliner", window_title: "Pulse Stage · Outliner", pinned_to: { stream_tab: null, selection: { kind: "nothing" }, settings: null } };
+    const poppedOutOutliner: PoppedOutView = { view_type_id: "outliner", window_title: "Pulse Stage · Outliner", pinned_to: { comp_tab: null, selection: { kind: "nothing" }, settings: null } };
     const { backendChanges, menusShown } = systemMenuBarOverTheMock();
     await mountedWindowOverTheMock(`state=running&popped_out_view=${encodeURIComponent(JSON.stringify(poppedOutOutliner))}`, backendChanges);
-    await waitFor(() => expect(outlinerRowIds()).toContain(`stream:${PULSE_STAGE_MAIN_STREAM}`));
+    await waitFor(() => expect(outlinerRowIds()).toContain(`stream:${PULSE_STAGE_MAIN_COMP}`));
     expect(menusShown).toEqual([]);
     document.body.replaceChildren();
 
     await mountedWindowOverTheMock(`state=running&platform=linux&popped_out_view=${encodeURIComponent(JSON.stringify(poppedOutOutliner))}`);
-    await waitFor(() => expect(outlinerRowIds()).toContain(`stream:${PULSE_STAGE_MAIN_STREAM}`));
+    await waitFor(() => expect(outlinerRowIds()).toContain(`stream:${PULSE_STAGE_MAIN_COMP}`));
     expect(document.querySelector("[data-studio-menu]")).toBeNull();
   });
 
@@ -322,19 +322,19 @@ describe("the studio", () => {
     await waitFor(() => expect(coreViewPage("outliner", "viewer").querySelector("[data-outliner]")).not.toBeNull());
   });
 
-  it("draws the open stream tab's graph in the Stream graph's own frame, and a node chosen there shows in Properties", async () => {
+  it("draws the open stream tab's graph in the Comp graph's own frame, and a node chosen there shows in Properties", async () => {
     await mountedWindowOverTheMock("state=running");
-    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
-    expect(streamGraph.querySelector('[aria-label="Graph of main"]')).not.toBeNull();
-    const kaleidoscopeCard = await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card"));
+    const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
+    expect(compGraph.querySelector('[aria-label="Graph of main"]')).not.toBeNull();
+    const kaleidoscopeCard = await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card"));
     fireEvent.click(kaleidoscopeCard);
     await waitFor(() => expect(inTheCoreView("properties").getByRole("textbox", { name: "Node name" })).toHaveProperty("value", "Kaleidoscope"));
   });
 
-  it("highlights the nodes selected in the Stream graph as one block in the Outliner where their rows are neighbors, and follows as the selection changes", async () => {
+  it("highlights the nodes selected in the Comp graph as one block in the Outliner where their rows are neighbors, and follows as the selection changes", async () => {
     await mountedWindowOverTheMock("state=running");
-    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
-    const card = (nodeName: string) => streamGraph.querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"]`) ?? expect.unreachable(`no ${nodeName} card`);
+    const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
+    const card = (nodeName: string) => compGraph.querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"]`) ?? expect.unreachable(`no ${nodeName} card`);
     const selectedBlocks = () =>
       [...coreViewPage("outliner").querySelectorAll<HTMLElement>('[data-tree-section]:first-child [role="treeitem"][aria-selected="true"]')].map((row) => [row.textContent, row.getAttribute("data-tree-row-selected-block")]);
     await waitFor(() => expect(card("orbits")).not.toBeNull());
@@ -350,8 +350,8 @@ describe("the studio", () => {
 
   it("draws the recorded sample's Float, Integer, Boolean, Texture and Bundle pins each in its own look", async () => {
     await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind");
-    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
-    const socket = (nodeName: string, handleId: string) => streamGraph.querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"] .node-graph-pin[data-handleid="${handleId}"]`) ?? expect.unreachable(`no socket ${handleId} on ${nodeName}`);
+    const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
+    const socket = (nodeName: string, handleId: string) => compGraph.querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"] .node-graph-pin[data-handleid="${handleId}"]`) ?? expect.unreachable(`no socket ${handleId} on ${nodeName}`);
     const look = (element: HTMLElement) => [element.getAttribute("data-pin-type"), element.getAttribute("data-pin-flow")];
     await waitFor(() => expect(look(socket("warmth", "input:base"))).toEqual(["float", "value"]));
     expect(look(socket("beat", "output:count"))).toEqual(["integer", "value"]);
@@ -362,8 +362,8 @@ describe("the studio", () => {
 
   it("names each port's type and flow in Properties with no mark in its type's color, and an untyped port as stating no exact type", async () => {
     await mountedWindowOverTheMock("state=running");
-    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
-    fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
+    const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
+    fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
     const portRow = (portName: string) => coreViewPage("properties").querySelector<HTMLElement>(`[data-properties-port="${portName}"]`);
     const wordsAndMark = (portName: string) => {
       const row = portRow(portName) ?? expect.unreachable(`no ${portName} row in Properties`);
@@ -373,15 +373,15 @@ describe("the studio", () => {
     expect(wordsAndMark("spin")).toEqual(["Float, one value at a time", true]);
     expect(wordsAndMark("image")).toEqual(["Texture, a stream", true]);
 
-    fireEvent.click(streamGraph.querySelector<HTMLElement>('[data-node-graph-card="set_pulse"]') ?? expect.unreachable("no set_pulse card"));
+    fireEvent.click(compGraph.querySelector<HTMLElement>('[data-node-graph-card="set_pulse"]') ?? expect.unreachable("no set_pulse card"));
     await waitFor(() => expect(portRow("value")).not.toBeNull());
     expect(wordsAndMark("value")).toEqual(["No exact type", true]);
   });
 
   it("draws a socket on each input the runtime says takes a wire, hiding a wired one's control and naming what drives it in Properties, and none on a Graph Input's config inputs", async () => {
     await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_wired_config_input");
-    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
-    const card = (nodeName: string) => streamGraph.querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"]`) ?? expect.unreachable(`no ${nodeName} card`);
+    const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
+    const card = (nodeName: string) => compGraph.querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"]`) ?? expect.unreachable(`no ${nodeName} card`);
     const inputRowsOf = (nodeName: string) =>
       [...card(nodeName).querySelectorAll<HTMLElement>('[data-node-graph-pin-row="input"]')].map((row) => [
         row.querySelector("[data-node-graph-input-pin]")?.textContent,
@@ -411,8 +411,8 @@ describe("the studio", () => {
 
   it("narrows Properties to the matching properties from its toolbar's search field, and shows them all again once cleared", async () => {
     await mountedWindowOverTheMock("state=running");
-    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
-    fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
+    const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
+    fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
     const properties = () => coreViewPage("properties");
     const portsListed = () => [...properties().querySelectorAll("[data-properties-port]")].map((port) => port.getAttribute("data-properties-port"));
     await waitFor(() => expect(portsListed()).toEqual(["image", "segments", "spin", "pulse", "result"]));
@@ -491,8 +491,8 @@ describe("the studio", () => {
         return mockBackend.transactInTheOpenProject(operations, mode, idempotencyKey);
       },
     });
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="posterimage"]') ?? expect.unreachable("no Image File card"), { timeout: 5000 }));
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="posterimage"]') ?? expect.unreachable("no Image File card"), { timeout: 5000 }));
 
     const properties = () => coreViewPage("properties");
     const assetControl = () => {
@@ -563,8 +563,8 @@ describe("the studio", () => {
         throw refusal;
       },
     });
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="posterimage"]') ?? expect.unreachable("no Image File card"), { timeout: 5000 }));
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="posterimage"]') ?? expect.unreachable("no Image File card"), { timeout: 5000 }));
 
     await waitFor(() => expect(coreViewPage("properties").querySelector('[data-properties-port="asset"]')?.textContent).toContain(refusal), { timeout: 5000 });
   });
@@ -576,19 +576,19 @@ describe("the studio", () => {
         modulesAndMarketplaceSectionsOpened.push(asked.shows);
       },
     });
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    const addNodeInTheRibbon = await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the graph's ribbon"));
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    const addNodeInTheRibbon = await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the graph's ribbon"));
     fireEvent.click(addNodeInTheRibbon);
-    const nodeSearch = await waitFor(() => within(streamGraph.body).getByRole("dialog", { name: "Add a node" }));
+    const nodeSearch = await waitFor(() => within(compGraph.body).getByRole("dialog", { name: "Add a node" }));
 
     fireEvent.click(within(nodeSearch).getByRole("button", { name: "Install modules from marketplace" }));
     await waitFor(() => expect(modulesAndMarketplaceSectionsOpened).toEqual(["marketplace"]));
-    expect(within(streamGraph.body).queryByRole("dialog", { name: "Add a node" })).toBeNull();
+    expect(within(compGraph.body).queryByRole("dialog", { name: "Add a node" })).toBeNull();
   });
 
-  async function theNodeSearchTyped(streamGraph: Document, typed: string): Promise<HTMLElement> {
-    fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the graph's ribbon")));
-    const nodeSearch = await waitFor(() => within(streamGraph.body).getByRole("dialog", { name: "Add a node" }));
+  async function theNodeSearchTyped(compGraph: Document, typed: string): Promise<HTMLElement> {
+    fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the graph's ribbon")));
+    const nodeSearch = await waitFor(() => within(compGraph.body).getByRole("dialog", { name: "Add a node" }));
     fireEvent.change(within(nodeSearch).getByRole("combobox"), { target: { value: typed } });
     return nodeSearch;
   }
@@ -596,8 +596,8 @@ describe("the studio", () => {
 
   it("offers the nodes of a Marketplace package the project has not added while searching, adds the package when one is chosen, and then offers them as the project's own", async () => {
     await mountedWindowOverTheMock("state=running");
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    const nodeSearch = await theNodeSearchTyped(streamGraph, "camera");
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    const nodeSearch = await theNodeSearchTyped(compGraph, "camera");
 
     const offered = await waitFor(() => nodeSearch.querySelector<HTMLElement>(CAMERA_SOURCE_FROM_THE_MARKETPLACE) ?? expect.unreachable("Camera Source not offered"));
     expect(offered.textContent).toContain("In the Camera module");
@@ -606,7 +606,7 @@ describe("the studio", () => {
 
     await waitFor(() => expect(nodeSearch.querySelector('[data-search-popover-item="tatolab.camera:CameraSource"]')).not.toBeNull());
     expect(nodeSearch.querySelector(CAMERA_SOURCE_FROM_THE_MARKETPLACE)).toBeNull();
-    expect(within(streamGraph.body).queryByRole("dialog", { name: "Add a node" })).not.toBeNull();
+    expect(within(compGraph.body).queryByRole("dialog", { name: "Add a node" })).not.toBeNull();
   });
 
   it("says an add of a Marketplace package is under way, adds it once however often it is chosen, and says the runtime's refusal of it", async () => {
@@ -620,8 +620,8 @@ describe("the studio", () => {
         });
       },
     });
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    const nodeSearch = await theNodeSearchTyped(streamGraph, "camera");
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    const nodeSearch = await theNodeSearchTyped(compGraph, "camera");
     const offered = await waitFor(() => nodeSearch.querySelector<HTMLElement>(CAMERA_SOURCE_FROM_THE_MARKETPLACE) ?? expect.unreachable("Camera Source not offered"));
 
     fireEvent.click(offered);
@@ -631,8 +631,8 @@ describe("the studio", () => {
     act(() => refuseTheAdd?.());
 
     await waitFor(() => expect(nodeSearch.querySelector(`${CAMERA_SOURCE_FROM_THE_MARKETPLACE} [data-search-popover-item-end="refused"]`)?.textContent).toBe("Not added"));
-    expect(streamGraph.body.textContent).toContain("Didn't add Camera to Pulse Stage:");
-    expect(streamGraph.body.textContent).toContain("tatolab-camera-0.68.29.zip holds no tatolab-project.json");
+    expect(compGraph.body.textContent).toContain("Didn't add Camera to Pulse Stage:");
+    expect(compGraph.body.textContent).toContain("tatolab-camera-0.68.29.zip holds no tatolab-project.json");
   });
 
   it("opens a sample project the node search offers on its own page in the Marketplace, closing the search", async () => {
@@ -642,19 +642,19 @@ describe("the studio", () => {
         modulesAndMarketplaceAsked.push(asked);
       },
     });
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    const nodeSearch = await theNodeSearchTyped(streamGraph, "halftone");
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    const nodeSearch = await theNodeSearchTyped(compGraph, "halftone");
 
     fireEvent.click(await waitFor(() => nodeSearch.querySelector<HTMLElement>('[data-search-popover-item="marketplace_sample:camera-halftone"]') ?? expect.unreachable("no sample offered")));
 
     await waitFor(() => expect(modulesAndMarketplaceAsked).toEqual([{ shows: "marketplace", page: "camera-halftone" }]));
-    expect(within(streamGraph.body).queryByRole("dialog", { name: "Add a node" })).toBeNull();
+    expect(within(compGraph.body).queryByRole("dialog", { name: "Add a node" })).toBeNull();
   });
 
   it("shows a view node's view in an area from Properties' Show in an area, in place of what that area showed", async () => {
     await mountedWindowOverTheMock("state=running&studio_views=fixture");
-    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
-    fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="pictureandfader"]') ?? expect.unreachable("no view node card")));
+    const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
+    fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="pictureandfader"]') ?? expect.unreachable("no view node card")));
     const properties = () => coreViewPage("properties");
     const shownInWords = () => properties().querySelector("[data-properties-view-shown-in-words]")?.textContent;
     await waitFor(() => expect(shownInWords()).toBe("Not shown"));
@@ -670,8 +670,8 @@ describe("the studio", () => {
 
   it("names each port's linked ends in Properties, offering only a way to the node at each wire's other end, a wired input's disconnect only on a right-click, and no way to wire there", { timeout: 20_000 }, async () => {
     await mountedWindowOverTheMock("state=running");
-    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
-    fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
+    const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
+    fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
     const properties = () => coreViewPage("properties");
     const linkedEndsOf = (port: string) => [...properties().querySelectorAll(`[data-properties-port="${port}"] [data-property-port-linked-end]`)].map((linkedEnd) => linkedEnd.getAttribute("data-property-port-linked-end"));
     await waitFor(() => expect(linkedEndsOf("image")).toEqual(["orbits › result"]));
@@ -684,79 +684,79 @@ describe("the studio", () => {
   });
 
   it("answers a studio shortcut pressed while a core view's frame holds the focus", async () => {
-    keepThePulseStageLayout({ presets_saved: [{ title: "Graph alone", layout: { kind: "area", area_id: "stream-graph", view_type_id: "stream_graph" } }] });
+    keepThePulseStageLayout({ presets_saved: [{ title: "Graph alone", layout: { kind: "area", area_id: "comp-graph", view_type_id: "comp_graph" } }] });
     await mountedWindowOverTheMock("state=running");
     const outlinerPage = await waitFor(() => (coreViewPage("outliner").querySelector("[data-outliner]") === null ? expect.unreachable("no outliner drawn") : coreViewPage("outliner")));
 
     fireEvent.keyDown(outlinerPage, { key: "1", metaKey: true });
-    await theAreasShownAre(["stream-graph"]);
+    await theAreasShownAre(["comp-graph"]);
   });
 
   it("opens a stream's tab on a single click of its Outliner row, and the views follow the tab", async () => {
     await mountedWindowOverTheMock("state=running");
-    const recorderStream = mockStreamIdOf({ project_directory: PULSE_STAGE_FOLDER, stream_name: "recorder" });
-    const streamTabs = within(await screen.findByRole("tablist", { name: "Open streams" }));
-    await waitFor(() => expect(streamTabs.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["main"]));
+    const recorderComp = mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "recorder" });
+    const compTabs = within(await screen.findByRole("tablist", { name: "Open comps" }));
+    await waitFor(() => expect(compTabs.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["main"]));
 
-    fireEvent.click(await waitFor(() => outlinerRow(`stream:${recorderStream}`)));
+    fireEvent.click(await waitFor(() => outlinerRow(`stream:${recorderComp}`)));
 
-    await waitFor(() => expect(streamTabs.getAllByRole("tab").map((tab) => [tab.textContent, tab.getAttribute("aria-selected")])).toEqual([["main", "false"], ["recorder", "true"]]));
-    await waitFor(() => expect(coreViewPage("stream_graph", "stream-graph").querySelector("[data-stream-graph]")?.getAttribute("data-stream-graph")).toBe(recorderStream));
+    await waitFor(() => expect(compTabs.getAllByRole("tab").map((tab) => [tab.textContent, tab.getAttribute("aria-selected")])).toEqual([["main", "false"], ["recorder", "true"]]));
+    await waitFor(() => expect(coreViewPage("comp_graph", "comp-graph").querySelector("[data-comp-graph]")?.getAttribute("data-comp-graph")).toBe(recorderComp));
   });
 
-  it("draws a stream whose start the runtime refused as its graph, under what refused it and that it is being retried in the Stream graph and quietly in the Outliner, and its cards still select", async () => {
+  it("draws a stream whose start the runtime refused as its graph, under what refused it and that it is being retried in the Comp graph and quietly in the Outliner, and its cards still select", async () => {
     await mountedWindowOverTheMock("state=refused-at-start");
-    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
-    await waitFor(() => expect(streamGraph.querySelector('[aria-label="Graph of main"]')).not.toBeNull());
-    const startRefused = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-stream-diagnostic="graph_compile_failed"]') ?? expect.unreachable("no start refused bar"));
+    const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
+    await waitFor(() => expect(compGraph.querySelector('[aria-label="Graph of main"]')).not.toBeNull());
+    const startRefused = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>('[data-comp-diagnostic="graph_compile_failed"]') ?? expect.unreachable("no start refused bar"));
     expect(startRefused.textContent).toMatch(/^main: Its start was refused: its graph did not compile\. Being retried/);
     expect(startRefused.querySelector("details:not([open])")?.textContent).toMatch(/^DetailsInvalid link: link `Lkrgygd6qubqrj4jviamzuzfw` feeds a function node island into `speaker`/);
-    expect(startRefused.textContent).toContain("Being retried: it starts again by itself, and at once when you edit the stream.");
+    expect(startRefused.textContent).toContain("Being retried: it starts again by itself, and at once when you edit the comp.");
     expect(within(startRefused).queryByRole("button")).toBeNull();
-    expect(coreViewPage("stream_graph", "stream-graph").textContent).not.toContain("Restart");
-    expect(coreViewPage("stream_graph", "stream-graph").querySelector('[data-stream-graph-state="not_read"]')).toBeNull();
+    expect(coreViewPage("comp_graph", "comp-graph").textContent).not.toContain("Restart");
+    expect(coreViewPage("comp_graph", "comp-graph").querySelector('[data-comp-graph-state="not_read"]')).toBeNull();
 
-    await waitFor(() => expect(outlinerRowIds()).toContain(`node:${PULSE_STAGE_MAIN_STREAM}/speaker`));
+    await waitFor(() => expect(outlinerRowIds()).toContain(`node:${PULSE_STAGE_MAIN_COMP}/speaker`));
     expect(outlinerRowIds().some((rowId) => rowId.includes("/diagnostic/"))).toBe(false);
 
-    const speakerCard = await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="speaker"]') ?? expect.unreachable("no speaker card"));
+    const speakerCard = await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="speaker"]') ?? expect.unreachable("no speaker card"));
     fireEvent.click(speakerCard);
     await waitFor(() => expect(inTheCoreView("properties").getByRole("textbox", { name: "Node name" })).toHaveProperty("value", "speaker"));
   });
 
   it("draws a node whose device is missing as being retried, on its card and its bar, with no action while the rest of the stream runs", async () => {
     await mountedWindowOverTheMock("state=node-error");
-    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
-    const speakerCard = await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="speaker"]') ?? expect.unreachable("no speaker card"));
+    const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
+    const speakerCard = await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="speaker"]') ?? expect.unreachable("no speaker card"));
     await waitFor(() => expect(speakerCard.textContent).toContain("Its device is not attached. Being retried. start() failed: SpeakerSink could not open an audio output"));
-    const deviceMissing = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-stream-diagnostic="device_missing"]') ?? expect.unreachable("no device missing bar"));
+    const deviceMissing = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>('[data-comp-diagnostic="device_missing"]') ?? expect.unreachable("no device missing bar"));
     expect(deviceMissing.textContent).toMatch(/^speaker: Its device is not attached\. Being retried/);
     expect(deviceMissing.querySelector("details:not([open])")?.textContent).toBe("Detailsstart() failed: SpeakerSink could not open an audio output: no output device answered on 'default'");
     expect(deviceMissing.textContent).toContain("Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the stream runs.");
     expect(within(deviceMissing).queryByRole("button")).toBeNull();
-    const holder = deviceMissing.closest("[data-stream-condition-bars]");
+    const holder = deviceMissing.closest("[data-comp-condition-bars]");
     expect(holder?.getAttribute("aria-label"), "the bars sit in the stream's condition holder").toBe("main's condition");
     expect(holder?.className.split(" "), "the holder caps its height at a third of the view and scrolls past it").toEqual(expect.arrayContaining(["max-h-1/3", "overflow-y-auto", "shrink-0"]));
   });
 
   it("keeps a stream's diagnostic bar as the graph is read under it", async () => {
     await mountedWindowOverTheMock("state=refused-at-start");
-    const startRefused = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-stream-diagnostic="graph_compile_failed"]') ?? expect.unreachable("no start refused bar"));
+    const startRefused = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>('[data-comp-diagnostic="graph_compile_failed"]') ?? expect.unreachable("no start refused bar"));
 
-    await waitFor(() => expect(coreViewPage("stream_graph", "stream-graph").querySelector('[aria-label="Graph of main"]')).not.toBeNull());
+    await waitFor(() => expect(coreViewPage("comp_graph", "comp-graph").querySelector('[aria-label="Graph of main"]')).not.toBeNull());
     expect(startRefused.isConnected).toBe(true);
   });
 
-  it("draws a second stream of the open project in the Stream graph, and says no stream is open once its tab closes", async () => {
+  it("draws a second stream of the open project in the Comp graph, and says no stream is open once its tab closes", async () => {
     await mountedWindowOverTheMock("state=running");
-    const rehearsalStream = mockStreamIdOf({ project_directory: PULSE_STAGE_FOLDER, stream_name: "rehearsal" });
-    fireEvent.doubleClick(await waitFor(() => outlinerRow(`stream:${rehearsalStream}`)));
+    const rehearsalComp = mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "rehearsal" });
+    fireEvent.doubleClick(await waitFor(() => outlinerRow(`stream:${rehearsalComp}`)));
 
-    await waitFor(() => expect(coreViewPage("stream_graph", "stream-graph").querySelector('[aria-label="Graph of rehearsal"]')).not.toBeNull());
-    expect(coreViewPage("stream_graph", "stream-graph").querySelector('[data-stream-graph-state="not_read"]')).toBeNull();
+    await waitFor(() => expect(coreViewPage("comp_graph", "comp-graph").querySelector('[aria-label="Graph of rehearsal"]')).not.toBeNull());
+    expect(coreViewPage("comp_graph", "comp-graph").querySelector('[data-comp-graph-state="not_read"]')).toBeNull();
 
     for (const closeButton of document.querySelectorAll<HTMLElement>('[aria-label^="Close "]')) fireEvent.click(closeButton);
-    await waitFor(() => expect(coreViewPage("stream_graph", "stream-graph").querySelector('[data-stream-graph-state="no_tab"]')).not.toBeNull());
+    await waitFor(() => expect(coreViewPage("comp_graph", "comp-graph").querySelector('[data-comp-graph-state="no_tab"]')).not.toBeNull());
   });
 
   it("lists a view the project brings, and draws it with full access in a frame of its own on the stream's node of its type", async () => {
@@ -786,7 +786,7 @@ describe("the studio", () => {
     const viewFrame = await waitFor(() => previewArea.querySelector<HTMLIFrameElement>("iframe[data-tatolab-view]") ?? expect.unreachable("no view frame in the preview"));
     expect(viewFrame.getAttribute("data-tatolab-view")).toBe(MOCK_STUDIO_VIEW_TYPE_ID);
     expect(previewArea.querySelector("[data-area-view-type-menu]")?.textContent).toContain("Preview");
-    expect(await whatTheAreaMenuSays(previewArea, "[data-stream-preview-shows]")).toBe("Picture and fader on the pictureandfader node in main");
+    expect(await whatTheAreaMenuSays(previewArea, "[data-comp-preview-shows]")).toBe("Picture and fader on the pictureandfader node in main");
     expect(previewArea.querySelector("[data-node-view-shows]")?.textContent).toBe("Picture and fader on the pictureandfader node in main");
   });
 
@@ -794,7 +794,7 @@ describe("the studio", () => {
     await mountedWindowOverTheMock("state=running", {}, undefined, true);
     const previewArea = await waitFor(() => document.querySelector<HTMLElement>('[data-studio-area="preview"]') ?? expect.unreachable("no preview area"));
 
-    await waitFor(() => expect(previewArea.querySelector('[data-stream-preview-state="no_view_node"]')?.textContent).toContain("main has no view node to preview"));
+    await waitFor(() => expect(previewArea.querySelector('[data-comp-preview-state="no_view_node"]')?.textContent).toContain("main has no view node to preview"));
     expect(previewArea.querySelector("iframe")).toBeNull();
   });
 
@@ -805,7 +805,7 @@ describe("the studio", () => {
 
     expect(await panel.sendOutput("fader", 0.6)).toEqual({ kind: "done" });
     panel.close();
-    const graph = await backend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
+    const graph = await backend.describeCompGraph(PULSE_STAGE_MAIN_COMP);
     const viewNode = graph.nodes.find((node) => node.name === "pictureandfader") ?? expect.unreachable("no view node");
     expect(transactionsSent.mock.calls).toEqual([[[{ operation: "set_node_input_value", comp: graph.asset, node: viewNode.id, input: "fader", value: 0.6 }], "live", null]]);
     expect(viewNode.ports.inputs.find((port) => port.name === "fader")).toMatchObject({ value: 0.6, value_comes_from: "live" });
@@ -820,7 +820,7 @@ describe("the studio", () => {
 
     expect(await panel.rememberSettings({ picture_fit: "cover" })).toEqual({ kind: "done" });
     await waitFor(() => expect(settingsSeen.at(-1)).toEqual({ picture_fit: "cover" }));
-    const viewNodeOf = async () => (await backend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM)).nodes.find((node) => node.name === "pictureandfader") ?? expect.unreachable("no view node");
+    const viewNodeOf = async () => (await backend.describeCompGraph(PULSE_STAGE_MAIN_COMP)).nodes.find((node) => node.name === "pictureandfader") ?? expect.unreachable("no view node");
     expect((await viewNodeOf()).input_values).toMatchObject({ picture_fit: "cover" });
     expect(localStorage.getItem(studioLayoutStorageKey(PULSE_STAGE_FOLDER)) ?? "").not.toContain("picture_fit");
 
@@ -832,8 +832,8 @@ describe("the studio", () => {
 
   it("draws the setting a node view declares first on its node's card and in Properties, with no socket, reading what the panel keeps", async () => {
     await mountedWindowOverTheMock("state=running&studio_views=fixture");
-    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
-    const viewCard = () => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="pictureandfader"]') ?? expect.unreachable("no view node card");
+    const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
+    const viewCard = () => compGraph.querySelector<HTMLElement>('[data-node-graph-card="pictureandfader"]') ?? expect.unreachable("no view node card");
     const inputRows = () =>
       [...viewCard().querySelectorAll<HTMLElement>('[data-node-graph-pin-row="input"]')].map((row) => [row.querySelector("[data-node-graph-input-pin]")?.textContent, row.querySelector(".node-graph-pin") !== null]);
     await waitFor(() => expect(inputRows()).toEqual([["Picture fit", false], ["Picture", true], ["Fader", false]]));

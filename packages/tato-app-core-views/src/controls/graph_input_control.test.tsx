@@ -2,12 +2,12 @@ import { InputControlBinderContext } from "@tatolab/tato-app-view-sdk/design_sys
 import type { InputAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import { createInputControlBinder, type ProjectAControlReaches } from "@tatolab/tato-app-view-sdk/pin_services/input_control_binding";
 import { createInputValues } from "@tatolab/tato-app-view-sdk/pin_services/input_values";
-import type { GraphEditMode, ProjectGraphTransactionApplying, StreamGraphInputValueRead } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { GraphEditMode, ProjectGraphTransactionApplying, CompGraphInputValueRead } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test } from "vitest";
 import { GraphInputControl } from "./graph_input_control";
-import { WHY_NOTHING_SETS_THE_INPUT, type GraphInputOfTheStream } from "./graph_inputs_of_the_stream";
+import { WHY_NOTHING_SETS_THE_INPUT, type GraphInputOfTheComp } from "./graph_inputs_of_the_comp";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
@@ -23,16 +23,16 @@ const NO_PROJECT: ProjectAControlReaches = {
   listVideoCaptureDevices: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
   listColorSpacesInTheProject: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
   watchProjectTransactions: () => () => undefined,
-  watchListedStreams: () => () => undefined,
+  watchListedComps: () => () => undefined,
 };
-const STREAM_ASSET = "0df4a7aa-1111-2222-3333-444444444444";
+const COMP_ASSET = "0df4a7aa-1111-2222-3333-444444444444";
 
-const valueOf = (nodeId: string): InputAddress => ({ graph: { project_folder: PROJECT, stream_asset: STREAM_ASSET, level: [] }, node_id: nodeId, input: "value", member: null });
+const valueOf = (nodeId: string): InputAddress => ({ graph: { project_folder: PROJECT, comp_asset: COMP_ASSET, level: [] }, node_id: nodeId, input: "value", member: null });
 
 const FLOAT_VALUE = { pin_type: { type: "float" }, flow: "value" } as const;
-const BRIGHTNESS: GraphInputOfTheStream = { node_id: "3fd9fe1a", port_name: "brightness", value_address: valueOf("3fd9fe1a"), value_pin: FLOAT_VALUE, value_annotations: { range: { minimum: 0, maximum: 1 } }, lifetime: "kept" };
-const STROBE: GraphInputOfTheStream = { node_id: "5b1c0e2a", port_name: "strobe", value_address: valueOf("5b1c0e2a"), value_pin: { pin_type: { type: "boolean" }, flow: "value" }, value_annotations: {}, lifetime: "reset" };
-const VIDEO: GraphInputOfTheStream = { node_id: "9a0b1c2d", port_name: "video_in", value_address: null, value_pin: { pin_type: { type: "texture" }, flow: "stream" }, value_annotations: {}, lifetime: "kept" };
+const BRIGHTNESS: GraphInputOfTheComp = { node_id: "3fd9fe1a", port_name: "brightness", value_address: valueOf("3fd9fe1a"), value_pin: FLOAT_VALUE, value_annotations: { range: { minimum: 0, maximum: 1 } }, lifetime: "kept" };
+const STROBE: GraphInputOfTheComp = { node_id: "5b1c0e2a", port_name: "strobe", value_address: valueOf("5b1c0e2a"), value_pin: { pin_type: { type: "boolean" }, flow: "value" }, value_annotations: {}, lifetime: "reset" };
+const VIDEO: GraphInputOfTheComp = { node_id: "9a0b1c2d", port_name: "video_in", value_address: null, value_pin: { pin_type: { type: "texture" }, flow: "stream" }, value_annotations: {}, lifetime: "kept" };
 
 const APPLIED = (mode: GraphEditMode): ProjectGraphTransactionApplying => ({ kind: "applied", transaction: { mode, transaction: null, commit: null, operations: [], added_nodes: [], connected_links: [], added_groups: [], added_notes: [] } });
 
@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 /** The row of `graphInput` drawn in a frame whose store reads its value as `valueRead` and answers each write with `answerOf`, recording each one it sends. */
-function drawTheRow(graphInput: GraphInputOfTheStream, valueRead: StreamGraphInputValueRead, answerOf: (mode: GraphEditMode) => ProjectGraphTransactionApplying = APPLIED) {
+function drawTheRow(graphInput: GraphInputOfTheComp, valueRead: CompGraphInputValueRead, answerOf: (mode: GraphEditMode) => ProjectGraphTransactionApplying = APPLIED) {
   const sent: { node: string; input: string; value: unknown; mode: GraphEditMode }[] = [];
   const inputValues = createInputValues({
     transactInTheProject: async (_projectFolder, operations, sending) => {
@@ -50,8 +50,8 @@ function drawTheRow(graphInput: GraphInputOfTheStream, valueRead: StreamGraphInp
     },
     newGestureIdempotencyKey: () => "never-committed",
   });
-  const valuesRead = (read: StreamGraphInputValueRead) => ({ kind: "values" as const, stream_asset: STREAM_ASSET, values: [{ level: [], node_id: graphInput.node_id, input: "value", member: null, value_read: read }] });
-  const takeTheValue = (read: StreamGraphInputValueRead) => act(async () => inputValues.takeTheInputValues(PROJECT, valuesRead(read)));
+  const valuesRead = (read: CompGraphInputValueRead) => ({ kind: "values" as const, comp_asset: COMP_ASSET, values: [{ level: [], node_id: graphInput.node_id, input: "value", member: null, value_read: read }] });
+  const takeTheValue = (read: CompGraphInputValueRead) => act(async () => inputValues.takeTheInputValues(PROJECT, valuesRead(read)));
   inputValues.takeTheInputValues(PROJECT, valuesRead(valueRead));
   const binder = createInputControlBinder({ watchNodeUiElements: (listener) => (listener({ elements: [] }), () => undefined), inputValues, project: NO_PROJECT });
   const rowHolder = document.createElement("ul");

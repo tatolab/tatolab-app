@@ -251,9 +251,9 @@ describe("a property choice field", () => {
   });
 
   it("says why its menu offers nothing when it has no choice", async () => {
-    render(<PropertyChoiceField fieldId="bundle-type-field" label="bundle_type" words="" choices={[]} whyItOffersNoChoice="No node type in this stream declares a bundle." />);
+    render(<PropertyChoiceField fieldId="bundle-type-field" label="bundle_type" words="" choices={[]} whyItOffersNoChoice="No node type in this project declares a bundle." />);
     fireEvent.click(screen.getByRole("button", { name: "bundle_type" }));
-    await waitFor(() => expect(screen.getByText("No node type in this stream declares a bundle.")).not.toBeNull());
+    await waitFor(() => expect(screen.getByText("No node type in this project declares a bundle.")).not.toBeNull());
     expect(screen.queryAllByRole("menuitem")).toEqual([]);
   });
 });

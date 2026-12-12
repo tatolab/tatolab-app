@@ -12,10 +12,10 @@ import { StudioAreaHeaderRowOfAWaitingView, StudioAreaMenuShows, StudioAreaShows
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { Plus } from "lucide-react";
 import { nodeTitle } from "@tatolab/tato-app-core-views/shared/node_words";
-import { streamPreparingWords } from "@tatolab/tato-app-core-views/shared/stream_preparing_words";
+import { compPreparingWords } from "@tatolab/tato-app-core-views/shared/comp_preparing_words";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
-import type { JsonValue, StopWatching, StreamGraph, StreamGraphNode, StreamGraphReading, StreamTabAddress, StudioViewHostServices, StudioViewNodeAddress, StudioViewTypeSource } from "./studio_view_contract";
+import type { JsonValue, StopWatching, CompGraph, CompGraphNode, CompGraphReading, CompTabAddress, StudioViewHostServices, StudioViewNodeAddress, StudioViewTypeSource } from "./studio_view_contract";
 import type { InputWiring } from "@tatolab/tato-app-view-sdk/pin_model/input_wiring";
 import { inputValuesReadNow, nodeShownByTheArea, nodesOfTheStudioViewType, settingsTheViewNodeHolds, studioViewInputWiring, studioViewNodeAddressOf } from "./studio_view_node_wiring";
 import { type RegisteredStudioViewType, type StudioAreaNodeShown, type StudioAreaOfTheView } from "./studio_view_type_registry";
@@ -115,25 +115,25 @@ function TatolabViewFrame({
  * open loads the stream, otherwise the runtime's reason as a failure. `viewStateAttribute` names the area's state for its caller.
  */
 export function TheTabsGraphNotRead({
-  streamTab,
+  compTab,
   because,
   hostServices,
   viewStateAttribute,
 }: {
-  streamTab: StreamTabAddress;
+  compTab: CompTabAddress;
   because: string;
   hostServices: StudioViewHostServices;
-  viewStateAttribute: "data-tatolab-view-state" | "data-stream-preview-state";
+  viewStateAttribute: "data-tatolab-view-state" | "data-comp-preview-state";
 }) {
-  const listedStreams = useViewReading(hostServices.watchListedStreams);
-  const listedStream = listedStreams?.kind === "listed" ? listedStreams.streams.find((listed) => listed.stream === streamTab.stream) : undefined;
-  const waitingWords = streamPreparingWords(listedStream, streamTab.display_name);
+  const listedComps = useViewReading(hostServices.watchListedComps);
+  const listedComp = listedComps?.kind === "listed" ? listedComps.streams.find((listed) => listed.stream === compTab.stream) : undefined;
+  const waitingWords = compPreparingWords(listedComp, compTab.display_name);
   return (
     <TatolabViewWaiting>
       {waitingWords !== null ? (
         <WaitingState title={waitingWords.title} explanation={waitingWords.explanation} {...{ [viewStateAttribute]: "preparing" }} />
       ) : (
-        <WaitingState isFailure title={`${streamTab.display_name}'s graph wasn't read`} explanation={because} {...{ [viewStateAttribute]: "graph_not_read" }} />
+        <WaitingState isFailure title={`${compTab.display_name}'s graph wasn't read`} explanation={because} {...{ [viewStateAttribute]: "graph_not_read" }} />
       )}
     </TatolabViewWaiting>
   );
@@ -150,31 +150,31 @@ export function TatolabViewWaiting({ children }: { children: ReactNode }) {
 }
 
 /** The `node` view of the active tab's node of its type the area shows, or what to do while the tab's graph has none. */
-function TatolabNodeViewOfTheTab({ streamTab, ...view }: TatolabViewOfAnArea & { streamTab: StreamTabAddress }) {
-  const { stream } = streamTab;
+function TatolabNodeViewOfTheTab({ compTab, ...view }: TatolabViewOfAnArea & { compTab: CompTabAddress }) {
+  const { stream } = compTab;
   const { hostServices, listed, manifest } = view;
-  const watchTheTabsGraph = useCallback((listener: (reading: StreamGraphReading) => void): StopWatching => hostServices.watchStreamGraph(stream, listener), [hostServices, stream]);
+  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => hostServices.watchCompGraph(stream, listener), [hostServices, stream]);
   const graphReading = useViewReading(watchTheTabsGraph);
   const openProject = useViewReading(hostServices.watchOpenProject);
   // A setting set on the node reaches the graph reading only when the graph is read again, so the values the runtime announces since are read beside it.
   const [valuesReadNow, setValuesReadNow] = useState<ReadonlyMap<string, ReadonlyMap<string, JsonValue>>>(new Map());
-  useEffect(() => hostServices.watchStreamInputValues(stream, (reading) => setValuesReadNow((held) => inputValuesReadNow(held, reading))), [hostServices, stream]);
+  useEffect(() => hostServices.watchCompInputValues(stream, (reading) => setValuesReadNow((held) => inputValuesReadNow(held, reading))), [hostServices, stream]);
   if (graphReading === null) {
     return (
       <TatolabViewWaiting>
-        <WaitingState title={`Reading ${streamTab.display_name}'s graph`} data-tatolab-view-state="reading_the_graph" />
+        <WaitingState title={`Reading ${compTab.display_name}'s graph`} data-tatolab-view-state="reading_the_graph" />
       </TatolabViewWaiting>
     );
   }
-  if (graphReading.kind === "not_read") return <TheTabsGraphNotRead streamTab={streamTab} because={graphReading.because} hostServices={hostServices} viewStateAttribute="data-tatolab-view-state" />;
+  if (graphReading.kind === "not_read") return <TheTabsGraphNotRead compTab={compTab} because={graphReading.because} hostServices={hostServices} viewStateAttribute="data-tatolab-view-state" />;
   const viewNode = nodeShownByTheArea(nodesOfTheStudioViewType(graphReading.graph, listed.view_type_id), view.area.node_shown.node_id);
   const projectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
   if (viewNode === null) {
     return (
       <TatolabViewWaiting>
         <WaitingState
-          title={`${streamTab.display_name} has no ${manifest.title} node`}
-          explanation={`${manifest.title} shows its node in the stream's graph, each of its inputs reading what is wired into it. Add one, then wire into it while the stream runs.`}
+          title={`${compTab.display_name} has no ${manifest.title} node`}
+          explanation={`${manifest.title} shows its node in the comp's graph, each of its inputs reading what is wired into it. Add one, then wire into it while the comp runs.`}
           data-tatolab-view-state="no_view_node"
         >
           {projectFolder !== null && <AddTheViewNode projectFolder={projectFolder} graph={graphReading.graph} viewTypeId={listed.view_type_id} viewTitle={manifest.title} hostServices={hostServices} />}
@@ -188,40 +188,40 @@ function TatolabNodeViewOfTheTab({ streamTab, ...view }: TatolabViewOfAnArea & {
         <TatolabViewFrame
           key={viewNode.id}
           {...view}
-          inputWiring={studioViewInputWiring(streamTab.stream, graphReading.graph, viewNode, manifest.inputs)}
-          viewNode={studioViewNodeAddressOf(projectFolder, graphReading.graph, viewNode, streamTab.display_name)}
+          inputWiring={studioViewInputWiring(compTab.stream, graphReading.graph, viewNode, manifest.inputs)}
+          viewNode={studioViewNodeAddressOf(projectFolder, graphReading.graph, viewNode, compTab.display_name)}
           settingsHeld={settingsTheViewNodeHolds(manifest, viewNode, valuesReadNow.get(viewNode.id))}
         />
       </div>
       <StudioAreaShowsLine data-node-view-shows={viewNode.id}>
-        {manifest.title} on the {nodeTitle(viewNode.name, viewNode.type)} node in {streamTab.display_name}
+        {manifest.title} on the {nodeTitle(viewNode.name, viewNode.type)} node in {compTab.display_name}
       </StudioAreaShowsLine>
     </div>
   );
 }
 
 function TatolabNodeView(view: TatolabViewOfAnArea) {
-  const activeStreamTab = useViewReading(view.hostServices.watchActiveStreamTab);
-  if (activeStreamTab === null) {
+  const activeCompTab = useViewReading(view.hostServices.watchActiveCompTab);
+  if (activeCompTab === null) {
     return (
       <TatolabViewWaiting>
-        <WaitingState title="No stream is open" explanation={`Open a stream with a ${view.manifest.title} node to show it here.`} data-tatolab-view-state="no_tab" />
+        <WaitingState title="No project is open" explanation={`Open a project with a ${view.manifest.title} node to show it here.`} data-tatolab-view-state="no_tab" />
       </TatolabViewWaiting>
     );
   }
-  return <TatolabNodeViewOfTheTab key={activeStreamTab.stream} {...view} streamTab={activeStreamTab} />;
+  return <TatolabNodeViewOfTheTab key={activeCompTab.stream} {...view} compTab={activeCompTab} />;
 }
 
 /** A button that adds a node of the view type `viewTypeId` to `graph`'s stream, live, with the runtime's words beside it when it refuses. */
-export function AddTheViewNode({ projectFolder, graph, viewTypeId, viewTitle, hostServices }: { projectFolder: string; graph: StreamGraph; viewTypeId: string; viewTitle: string; hostServices: StudioViewHostServices }) {
+export function AddTheViewNode({ projectFolder, graph, viewTypeId, viewTitle, hostServices }: { projectFolder: string; graph: CompGraph; viewTypeId: string; viewTitle: string; hostServices: StudioViewHostServices }) {
   const [refusal, setRefusal] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
-  const streamAsset = graph.asset ?? null;
-  if (streamAsset === null) return null;
+  const compAsset = graph.asset ?? null;
+  if (compAsset === null) return null;
   const addTheNode = () => {
     setIsAdding(true);
     setRefusal(null);
-    void hostServices.transactInTheProject(projectFolder, [{ operation: "add_node", comp: streamAsset, type: viewTypeId }], "commit", crypto.randomUUID()).then((applying) => {
+    void hostServices.transactInTheProject(projectFolder, [{ operation: "add_node", comp: compAsset, type: viewTypeId }], "commit", crypto.randomUUID()).then((applying) => {
       setIsAdding(false);
       if (applying.kind === "refused") setRefusal(applying.refusal.runtime_words);
       else if (applying.kind === "not_sent") setRefusal(applying.because);
@@ -238,17 +238,17 @@ export function AddTheViewNode({ projectFolder, graph, viewTypeId, viewTitle, ho
 }
 
 /** Which node of the view type `viewTypeId` the area shows in the active tab, at the top of its area's menu: "On the <node> node in <stream>", and a choice of the others when the tab's graph has several; nothing before it has one. */
-function WhereTheNodeViewsNodeIsInTheTab({ streamTab, viewTypeId, nodeShown, hostServices }: { streamTab: StreamTabAddress; viewTypeId: string; nodeShown: StudioAreaNodeShown; hostServices: StudioViewHostServices }) {
-  const { stream } = streamTab;
-  const watchTheTabsGraph = useCallback((listener: (reading: StreamGraphReading) => void): StopWatching => hostServices.watchStreamGraph(stream, listener), [hostServices, stream]);
+function WhereTheNodeViewsNodeIsInTheTab({ compTab, viewTypeId, nodeShown, hostServices }: { compTab: CompTabAddress; viewTypeId: string; nodeShown: StudioAreaNodeShown; hostServices: StudioViewHostServices }) {
+  const { stream } = compTab;
+  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => hostServices.watchCompGraph(stream, listener), [hostServices, stream]);
   const graphReading = useViewReading(watchTheTabsGraph);
-  const viewNodes: readonly StreamGraphNode[] = graphReading?.kind === "read" ? nodesOfTheStudioViewType(graphReading.graph, viewTypeId) : [];
+  const viewNodes: readonly CompGraphNode[] = graphReading?.kind === "read" ? nodesOfTheStudioViewType(graphReading.graph, viewTypeId) : [];
   const viewNode = nodeShownByTheArea(viewNodes, nodeShown.node_id);
   if (viewNode === null) return null;
-  const titleOf = (node: StreamGraphNode) => nodeTitle(node.name, node.type);
+  const titleOf = (node: CompGraphNode) => nodeTitle(node.name, node.type);
   return (
     <StudioAreaMenuShows
-      words={`On the ${titleOf(viewNode)} node in ${streamTab.display_name}`}
+      words={`On the ${titleOf(viewNode)} node in ${compTab.display_name}`}
       data-node-view-whereabouts={viewNode.id}
       choices={viewNodes.map((node) => ({ choice: node.id, label: titleOf(node) }))}
       chosen={viewNode.id}
@@ -259,9 +259,9 @@ function WhereTheNodeViewsNodeIsInTheTab({ streamTab, viewTypeId, nodeShown, hos
 }
 
 function WhereTheNodeViewsNodeIs({ viewTypeId, nodeShown, hostServices }: { viewTypeId: string; nodeShown: StudioAreaNodeShown; hostServices: StudioViewHostServices }) {
-  const activeStreamTab = useViewReading(hostServices.watchActiveStreamTab);
-  if (activeStreamTab === null) return null;
-  return <WhereTheNodeViewsNodeIsInTheTab key={activeStreamTab.stream} streamTab={activeStreamTab} viewTypeId={viewTypeId} nodeShown={nodeShown} hostServices={hostServices} />;
+  const activeCompTab = useViewReading(hostServices.watchActiveCompTab);
+  if (activeCompTab === null) return null;
+  return <WhereTheNodeViewsNodeIsInTheTab key={activeCompTab.stream} compTab={activeCompTab} viewTypeId={viewTypeId} nodeShown={nodeShown} hostServices={hostServices} />;
 }
 
 /**

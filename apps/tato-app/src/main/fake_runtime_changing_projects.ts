@@ -126,10 +126,10 @@ export async function writeAProjectFile(folder: string, projectFile: FakeProject
 export const THE_FAKE_RUNTIMES_REFUSAL_OF_A_ZIP_HOLDING_NO_PROJECT = "import_project failed: the zip holds no tatolab-project.json";
 
 /** One answer the fake runtime's `describe_project_action` gives a queued stream action: the action in a state, or the action no longer held, in the runtime's words. */
-export type FakeStreamActionState = { readonly state: string; readonly failedBecause: string | null } | { readonly notHeld: string };
+export type FakeProjectActionState = { readonly state: string; readonly failedBecause: string | null } | { readonly notHeld: string };
 
 /** A queued stream action (a delete, remove, close or load from scratch) as `describe_project_action` describes it in `state`. */
-export function aStreamActionIn(state: string, failedBecause: string | null = null): FakeStreamActionState {
+export function aProjectActionIn(state: string, failedBecause: string | null = null): FakeProjectActionState {
   return { state, failedBecause };
 }
 
@@ -141,7 +141,7 @@ export interface FakeLoadFromScratch {
 }
 
 /** A stream the fake runtime's `list_open_projects` lists: the project it is of, by its folder, and its state. */
-export interface FakeListedStream {
+export interface FakeListedComp {
   readonly projectDirectory: string;
   readonly state: string;
 }
@@ -153,7 +153,7 @@ function aUuidOf(seed: string): string {
 }
 
 /** `listed` as the runtime's `list_open_projects` lists each, named after its project's folder; the runtime lists no comps of them, so each is listed as itself. */
-function listedStreamsOnTheWire(listed: readonly FakeListedStream[]) {
+function listedCompsOnTheWire(listed: readonly FakeListedComp[]) {
   return listed.map(({ projectDirectory, state }, index) => ({
     project_id: `${path.basename(projectDirectory)}-project-${index}`,
     display_name: path.basename(projectDirectory),
@@ -198,16 +198,16 @@ function projectSettingsOnTheWire(projectFile: FakeProjectFile) {
 /**
  * A runtime behind a fake local API that changes projects on disk as its project operations do: `create_project` writes a project named `fresh`, `rename_project`
  * rewrites the name, `duplicate_project` copies the folder under a new UUID and `<name> copy`, `import_project` unpacks a fake `.zip` (a JSON file naming the
- * project), `delete_project`, `remove_project` and `close_project` each queue an action that walks the states `streamActionStates` gives, the folder gone once a
- * deletion reaches `done`, a removal's streams forgotten and a close's streams closed once it does, `open_project` and `reload_project` record the project, the open refused in `openRefusal` when given.
- * One asked for from scratch is recorded among `loadsFromScratch` and walks the states `streamActionStates` gives too, listing `listedStreamsOnceUpdated` once it
- * reaches `done`. It lists the streams `listedStreams` gives, none when it gives none, so every project it is asked about is closed, and answers
+ * project), `delete_project`, `remove_project` and `close_project` each queue an action that walks the states `projectActionStates` gives, the folder gone once a
+ * deletion reaches `done`, a removal's projects forgotten and a close's projects closed once it does, `open_project` and `reload_project` record the project, the open refused in `openRefusal` when given.
+ * One asked for from scratch is recorded among `loadsFromScratch` and walks the states `projectActionStates` gives too, listing `listedCompsOnceUpdated` once it
+ * reaches `done`. It lists the comps `listedComps` gives, none when it gives none, so every project it is asked about is closed, and answers
  * `describe_runtime` only when given a `runtimeVersion`.
  */
 async function aFakeRuntimeChangingProjects(options: {
-  streamActionStates: readonly FakeStreamActionState[];
-  listedStreams?: readonly FakeListedStream[];
-  listedStreamsOnceUpdated?: readonly FakeListedStream[];
+  projectActionStates: readonly FakeProjectActionState[];
+  listedComps?: readonly FakeListedComp[];
+  listedCompsOnceUpdated?: readonly FakeListedComp[];
   openRefusal?: string;
   creationRefusal?: string;
   runtimeVersion?: string;
@@ -225,20 +225,20 @@ async function aFakeRuntimeChangingProjects(options: {
   const removalsQueued: string[] = [];
   const projectsReloaded: string[] = [];
   const projectsClosed: string[] = [];
-  let listedStreams = options.listedStreams ?? [];
-  let streamActionQueuedLast: { kind: "delete" | "remove" | "close"; projectDirectory: string } | null = null;
+  let listedComps = options.listedComps ?? [];
+  let projectActionQueuedLast: { kind: "delete" | "remove" | "close"; projectDirectory: string } | null = null;
   const assetsImported: Array<{ projectDirectory: string; source: string; assetPath: string }> = [];
   const projectsOpened: string[] = [];
   const projectDirectoriesCreated: string[] = [];
   let describedDeletions = 0;
-  const deletionStatesLeft = [...options.streamActionStates];
+  const deletionStatesLeft = [...options.projectActionStates];
   const refused = (words: string) => controlOperationFailedResponse(words);
   const answered = (result: unknown) => controlOperationResultResponse(result);
   const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
     const projectDirectory = textParam(params, "project_directory");
     switch (method) {
       case "list_open_projects":
-        return answered({ projects: listedStreamsOnTheWire(listedStreams) });
+        return answered({ projects: listedCompsOnTheWire(listedComps) });
       case "describe_runtime":
         if (options.runtimeVersion === undefined) return refused("the fake runtime answers no describe_runtime");
         return answered({ version: options.runtimeVersion, build_id: `${options.runtimeVersion}+fake.1`, up_for_ms: 1, runtime_log_directory: null, machine: "rig" });
@@ -248,12 +248,12 @@ async function aFakeRuntimeChangingProjects(options: {
         return answered({ action: `reload-${projectsReloaded.length}`, project_directory: projectDirectory });
       case "close_project":
         projectsClosed.push(projectDirectory);
-        streamActionQueuedLast = { kind: "close", projectDirectory };
+        projectActionQueuedLast = { kind: "close", projectDirectory };
         return answered({ action: `close-${projectsClosed.length}`, project_directory: projectDirectory });
       case "remove_project":
-        if (!listedStreams.some((listed) => listed.projectDirectory === projectDirectory)) return refused(`remove_project failed: this runtime holds no stream of the project in ${projectDirectory}`);
+        if (!listedComps.some((listed) => listed.projectDirectory === projectDirectory)) return refused(`remove_project failed: this runtime does not hold the project in ${projectDirectory}, so there is nothing to remove.`);
         removalsQueued.push(projectDirectory);
-        streamActionQueuedLast = { kind: "remove", projectDirectory };
+        projectActionQueuedLast = { kind: "remove", projectDirectory };
         return answered({ action: `removal-${removalsQueued.length}`, project_directory: projectDirectory });
       case "open_project":
         if (options.openRefusal !== undefined) return refused(options.openRefusal);
@@ -340,24 +340,24 @@ async function aFakeRuntimeChangingProjects(options: {
       case "delete_project":
         if ((await readAProjectFile(projectDirectory)) === null) return refused(refusalOfAFolderHoldingNoProject(projectDirectory));
         deletionsQueued.push(projectDirectory);
-        streamActionQueuedLast = { kind: "delete", projectDirectory };
+        projectActionQueuedLast = { kind: "delete", projectDirectory };
         return answered({ action: `deletion-${deletionsQueued.length}`, project_directory: projectDirectory });
       case "describe_project_action": {
         describedDeletions += 1;
         const action = textParam(params, "action");
         const followed = deletionStatesLeft.length > 1 ? deletionStatesLeft.shift() : deletionStatesLeft[0];
-        if (followed !== undefined && streamActionQueuedLast === null && updateQueuedLast !== null) {
+        if (followed !== undefined && projectActionQueuedLast === null && updateQueuedLast !== null) {
           if ("notHeld" in followed) return refused(followed.notHeld);
-          if (followed.state === "done" && options.listedStreamsOnceUpdated !== undefined) listedStreams = options.listedStreamsOnceUpdated;
+          if (followed.state === "done" && options.listedCompsOnceUpdated !== undefined) listedComps = options.listedCompsOnceUpdated;
           return answered({ action, project_directory: updateQueuedLast, kind: "load", state: followed.state, step: null, projects: [], failed_because: followed.failedBecause });
         }
-        if (streamActionQueuedLast === null || followed === undefined) return refused(`no state scripted for ${action}`);
+        if (projectActionQueuedLast === null || followed === undefined) return refused(`no state scripted for ${action}`);
         if ("notHeld" in followed) return refused(followed.notHeld);
-        const { kind, projectDirectory: removedFolder } = streamActionQueuedLast;
+        const { kind, projectDirectory: removedFolder } = projectActionQueuedLast;
         if (followed.state === "done") {
-          if (kind === "close") listedStreams = listedStreams.map((listed) => (listed.projectDirectory === removedFolder ? { ...listed, state: "closed" } : listed));
+          if (kind === "close") listedComps = listedComps.map((listed) => (listed.projectDirectory === removedFolder ? { ...listed, state: "closed" } : listed));
           else {
-            listedStreams = listedStreams.filter((listed) => listed.projectDirectory !== removedFolder);
+            listedComps = listedComps.filter((listed) => listed.projectDirectory !== removedFolder);
             if (kind === "delete") await rm(removedFolder, { recursive: true, force: true });
           }
         }
@@ -468,9 +468,9 @@ export async function anOpenProject(options: {
   coverImageDialogAnswers?: string | null;
   recentFolders?: RecentProjectFolderOpened[];
   creationRefusal?: string;
-  streamActionStates?: readonly FakeStreamActionState[];
-  listedStreams?: readonly FakeListedStream[];
-  listedStreamsOnceUpdated?: readonly FakeListedStream[];
+  projectActionStates?: readonly FakeProjectActionState[];
+  listedComps?: readonly FakeListedComp[];
+  listedCompsOnceUpdated?: readonly FakeListedComp[];
   startRefusal?: string;
   runtimeVersion?: string;
   /** Whether nothing listens where the project opening reaches for the runtime, as before one has started. */
@@ -493,9 +493,9 @@ export async function anOpenProject(options: {
   const statusRoundsAsEachProjectWindowOpened: Array<string | null> = [];
   const runtime = await aFakeRuntimeChangingProjects({
     onAProjectOpened: () => studioWindowShownAsEachProjectStarted.push(projectOpenedLast?.projectFolder ?? null),
-    streamActionStates: options.streamActionStates ?? [],
-    ...(options.listedStreams === undefined ? {} : { listedStreams: options.listedStreams }),
-    ...(options.listedStreamsOnceUpdated === undefined ? {} : { listedStreamsOnceUpdated: options.listedStreamsOnceUpdated }),
+    projectActionStates: options.projectActionStates ?? [],
+    ...(options.listedComps === undefined ? {} : { listedComps: options.listedComps }),
+    ...(options.listedCompsOnceUpdated === undefined ? {} : { listedCompsOnceUpdated: options.listedCompsOnceUpdated }),
     ...(options.runtimeVersion === undefined ? {} : { runtimeVersion: options.runtimeVersion }),
     ...(options.startRefusal === undefined ? {} : { openRefusal: options.startRefusal }),
     ...(options.creationRefusal === undefined ? {} : { creationRefusal: options.creationRefusal }),

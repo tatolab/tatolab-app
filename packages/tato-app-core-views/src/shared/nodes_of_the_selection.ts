@@ -20,7 +20,7 @@ export function nodesTheSelectionHolds(selection: StudioSelection | null, level:
 }
 
 /** The names of the nodes at `level` of `stream` that `selection` holds, the one picked last at the end. */
-export function nodesTheSelectionHoldsInTheStream(selection: StudioSelection | null, stream: string, level: readonly string[] = NO_NODES_SELECTED): readonly string[] {
+export function nodesTheSelectionHoldsInTheComp(selection: StudioSelection | null, stream: string, level: readonly string[] = NO_NODES_SELECTED): readonly string[] {
   const selectedNodes = nodesTheSelectionHolds(selection, level);
   return selectedNodes !== null && selectedNodes.stream === stream ? selectedNodes.nodes : NO_NODES_SELECTED;
 }

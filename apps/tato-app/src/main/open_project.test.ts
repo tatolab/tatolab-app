@@ -5,7 +5,7 @@ import { afterEach, expect, test } from "vitest";
 import { controlOperationResponseOfTheRecordedToolResponse, FakeLocalApiServer } from "./fake_local_api_server.js";
 import { OpenProjectOfAStudioWindow, openTheProjectFromDiskOnTheRuntime, PROJECT_REMOVAL_FOLLOW_INTERVAL_MS, readTheProjectIn } from "./open_project.js";
 import {
-  aStreamActionIn,
+  aProjectActionIn,
   aFakeRuntime,
   aFolder,
   anOpenProject,
@@ -167,7 +167,7 @@ test("opening a project in a new window reloads one the runtime holds running wi
   const { openProject, projectsStarted, projectsReloaded, projectsClosed } = await anOpenProject({
     dialogAnswers: null,
     recentFolders: [failedFolder, loadingFolder, runningFolder].map((folder, folderIndex) => ({ folder, opened_at_wall_clock_ms: folderIndex + 1 })),
-    listedStreams: [
+    listedComps: [
       { projectDirectory: failedFolder, state: "running" },
       { projectDirectory: failedFolder, state: "failed" },
       { projectDirectory: loadingFolder, state: "preparing" },
@@ -446,14 +446,14 @@ test("a project .zip import is refused before the runtime is asked for a relativ
 });
 
 test("a project is opened on the runtime when the runtime, asked then, lists none of its streams or each closed, reloaded when a stream of it failed, and left alone while it runs, with a status round after; its refusal in its own words", async () => {
-  const listedStreams = await recordedListingAnswers("local-api-list-open-projects-tool-result-of-a-running-a-failed-and-a-closed-project.json");
+  const listedComps = await recordedListingAnswers("local-api-list-open-projects-tool-result-of-a-running-a-failed-and-a-closed-project.json");
   const localApi = await FakeLocalApiServer.answering([
-    ...listedStreams,
+    ...listedComps,
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-open-project-answer-for-the-closed-project-lobby.json")),
-    ...listedStreams,
+    ...listedComps,
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-reload-project-answer-for-the-open-project-pattern.json")),
-    ...listedStreams,
-    ...listedStreams,
+    ...listedComps,
+    ...listedComps,
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-open-project-refusal-for-the-open-project-pattern.json")),
   ]);
   closeAfterTheTest(localApi);
@@ -530,8 +530,8 @@ test("Update and open brings a closed recent project to the runtime from scratch
   const { openProject, loadsFromScratch, projectsStarted, projectsReloaded, waitsMs } = await anOpenProject({
     dialogAnswers: null,
     recentFolders: [{ folder: studioFolder, opened_at_wall_clock_ms: 1 }],
-    streamActionStates: [aStreamActionIn("queued"), aStreamActionIn("in_progress"), aStreamActionIn("done")],
-    listedStreamsOnceUpdated: [{ projectDirectory: studioFolder, state: "running" }],
+    projectActionStates: [aProjectActionIn("queued"), aProjectActionIn("in_progress"), aProjectActionIn("done")],
+    listedCompsOnceUpdated: [{ projectDirectory: studioFolder, state: "running" }],
   });
 
   expect(await openProject.updateAndOpenRecentProject(studioFolder, true)).toEqual(succeeded(undefined));
@@ -549,8 +549,8 @@ test("Update and open reloads from scratch a project the runtime already holds o
   const { openProject, loadsFromScratch } = await anOpenProject({
     dialogAnswers: null,
     recentFolders: [{ folder: studioFolder, opened_at_wall_clock_ms: 1 }],
-    listedStreams: [{ projectDirectory: studioFolder, state: "running" }],
-    streamActionStates: [aStreamActionIn("done")],
+    listedComps: [{ projectDirectory: studioFolder, state: "running" }],
+    projectActionStates: [aProjectActionIn("done")],
   });
 
   expect(await openProject.updateAndOpenRecentProject(studioFolder, false)).toEqual(succeeded(undefined));
@@ -562,18 +562,18 @@ test("an update that fails, or leaves a stream failed, is refused in the runtime
   const studioFolder = await aFolder();
   await writeAProject(studioFolder, "studio");
   const recentFolders = [{ folder: studioFolder, opened_at_wall_clock_ms: 1 }];
-  const failing = await anOpenProject({ dialogAnswers: null, recentFolders, streamActionStates: [aStreamActionIn("failed", "the runtime unit carries no uv")] });
+  const failing = await anOpenProject({ dialogAnswers: null, recentFolders, projectActionStates: [aProjectActionIn("failed", "the runtime unit carries no uv")] });
   expect(await failing.openProject.updateAndOpenRecentProject(studioFolder, false)).toEqual(failedWith("the runtime unit carries no uv"));
   expect(failing.openProject.readOpenProject()).toEqual({ kind: "none_open" });
 
-  const leavingAStreamFailed = await anOpenProject({
+  const leavingAProjectFailed = await anOpenProject({
     dialogAnswers: null,
     recentFolders,
-    streamActionStates: [aStreamActionIn("done")],
-    listedStreamsOnceUpdated: [{ projectDirectory: studioFolder, state: "failed" }],
+    projectActionStates: [aProjectActionIn("done")],
+    listedCompsOnceUpdated: [{ projectDirectory: studioFolder, state: "failed" }],
   });
-  expect(await leavingAStreamFailed.openProject.updateAndOpenRecentProject(studioFolder, false)).toEqual(failedWith("uv sync failed"));
-  expect(leavingAStreamFailed.openProject.readOpenProject()).toEqual({ kind: "none_open" });
+  expect(await leavingAProjectFailed.openProject.updateAndOpenRecentProject(studioFolder, false)).toEqual(failedWith("uv sync failed"));
+  expect(leavingAProjectFailed.openProject.readOpenProject()).toEqual({ kind: "none_open" });
 
   expect(await failing.openProject.updateAndOpenRecentProject("/etc", false)).toEqual(failedWith("/etc is not one of the recent projects."));
   expect(failing.loadsFromScratch).toHaveLength(1);

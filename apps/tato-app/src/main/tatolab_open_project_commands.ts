@@ -8,10 +8,10 @@ import type { TatolabAppSharedState } from "./tatolab_app_shared_state.js";
 import { studioViewsOfTheOpenProject } from "./open_project_views.js";
 import { checkTheOpenProjectsFile, createANodeFileInTheOpenProject, listTheOpenProjectsFiles, readTheOpenProjectsFile, saveTheOpenProjectsFile } from "./open_project_files.js";
 import { importTheFilesThePersonChooses } from "./project_assets_imported_from_chosen_files.js";
-import { deleteAsset, listColorSpaces, readAssetPreview, relocateAsset, reloadProject, setNodeTypeGroup, setProjectOcio, setStreamTimeHeld, undoOrRedo } from "./runtime_operations.js";
+import { deleteAsset, listColorSpaces, readAssetPreview, relocateAsset, reloadProject, setNodeTypeGroup, setProjectOcio, setProjectTimeHeld, undoOrRedo } from "./runtime_operations.js";
 import { chooseOcioFileOfTheProject } from "./project_ocio_file.js";
-import { aStreamOfTheProjectIsLoaded, loadedStreamsWhoseTimeIsNot } from "../shared/project_as_listed.js";
-import { ListedStreams, PersonEditingInStudio, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
+import { aProjectOfTheProjectIsLoaded, loadedProjectsWhoseTimeIsNot } from "../shared/project_as_listed.js";
+import { ListedComps, PersonEditingInStudio, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
 import { CommandRefused, windowCommand } from "./window_command.js";
 import { fromResult } from "./result_as_effect.js";
 import { type TatolabCommandFromWindow, NO_PROJECT_IN_THE_PROJECTS_WINDOW_REFUSAL, studioWindowTheCommandCameFrom, oneTextArgumentFrom, type TatolabWindowCommandHandlers, commandAnswerFrom, commandAnswerOfNothingFrom } from "./tatolab_command_answers.js";
@@ -60,12 +60,12 @@ const SetOpenProjectTimeHeldArguments = Schema.Struct({ held: Schema.Boolean });
  * refused while it lists none loaded, or in the words of the runtime's first refusal.
  */
 const setTheProjectsTimeHeld = Effect.fn("setTheProjectsTimeHeld")(function* (projectFolder: string, held: boolean) {
-  const streamsOfTheProject = (yield* ListedStreams).streamsOfTheProject(projectFolder);
-  if (!aStreamOfTheProjectIsLoaded(streamsOfTheProject)) {
+  const compsOfTheProject = (yield* ListedComps).compsOfTheProject(projectFolder);
+  if (!aProjectOfTheProjectIsLoaded(compsOfTheProject)) {
     return yield* new CommandRefused({ words: `The project is not loaded yet, so there is no time to ${held ? "hold" : "release"}.` });
   }
   const [, refusals] = yield* thenAStatusRound(
-    Effect.partition(new Set(loadedStreamsWhoseTimeIsNot(streamsOfTheProject, held).map((listedStream) => listedStream.project_id)), (projectId) => setStreamTimeHeld(projectId, held), { concurrency: "unbounded" }),
+    Effect.partition(new Set(loadedProjectsWhoseTimeIsNot(compsOfTheProject, held).map((listedComp) => listedComp.project_id)), (projectId) => setProjectTimeHeld(projectId, held), { concurrency: "unbounded" }),
   );
   const [firstRefusal] = refusals;
   if (firstRefusal !== undefined) return yield* Effect.fail(firstRefusal);
@@ -80,7 +80,7 @@ const SetOcioArguments = Schema.Struct({ ocio: Schema.NullOr(Schema.String) });
 
 /** After a save of `savedFile`, a `.py` file of `projectDirectory`, the open project read again as `tatolab dev` does on a save, then a status round; a closed one is left alone, and a refusal is logged in the runtime's own words. */
 export const reloadTheOpenProjectAfterASaveOfItsPythonFile = Effect.fn("reloadTheOpenProjectAfterASaveOfItsPythonFile")(function* (projectDirectory: string, savedFile: string) {
-  if (path.extname(savedFile) !== ".py" || !(yield* ListedStreams).theProjectIsListedOpen(projectDirectory)) return;
+  if (path.extname(savedFile) !== ".py" || !(yield* ListedComps).theProjectIsListedOpen(projectDirectory)) return;
   yield* thenAStatusRound(reloadProject(projectDirectory)).pipe(
     Effect.matchEffect({
       onSuccess: (queued) => Effect.logInfo("reloaded the project after a save of its Python file").pipe(Effect.annotateLogs({ action: queued.action })),

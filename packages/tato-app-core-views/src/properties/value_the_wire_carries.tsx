@@ -3,7 +3,7 @@ import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, t
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
 import { valueWords } from "@tatolab/tato-app-view-sdk/pin_model/value_words";
 import type { PortViewerTarget } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { numberTheMessageCarries } from "../stream_graph/stream_graph_card_live_output_port";
+import { numberTheMessageCarries } from "../comp_graph/comp_graph_card_live_output_port";
 
 /** How a wired input's row shows what its wire carries: a Texture as a small picture, a Float or an Integer as its latest value; `null` for any other type, whose row shows only where its wire comes from. */
 export function howTheRowShowsTheWire(pinType: PinType | null): "picture" | "number" | null {

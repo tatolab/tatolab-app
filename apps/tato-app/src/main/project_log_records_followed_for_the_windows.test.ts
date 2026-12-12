@@ -40,7 +40,7 @@ test.skipIf(liveLocalApiSocket === "" || liveProjectDirectory === "")("a_real_ru
 test("a_pushed_records_host_timestamp_keeps_the_digits_the_runtime_wrote_and_the_push_keeps_its_cursors", () => {
   const pushed = projectLogRecordsPushedIn({
     project_directory: "/tmp/tatolab-proof-projects/pattern",
-    records: [{ host_ts: 1763049600123456789n, level: "info", message: "[start] Starting the stream `pattern-main-d76f70`", project_id: "pattern-main-d76f70" }],
+    records: [{ host_ts: 1763049600123456789n, level: "info", message: "[start] Starting the project `pattern-main-d76f70`", project_id: "pattern-main-d76f70" }],
     after: "1:7830",
     next_after: "1:7951",
     records_no_longer_held: false,
@@ -49,6 +49,6 @@ test("a_pushed_records_host_timestamp_keeps_the_digits_the_runtime_wrote_and_the
   expect(pushed?.after).toBe("1:7830");
   expect(pushed?.next_after).toBe("1:7951");
   expect(pushed?.records_no_longer_held).toBe(false);
-  expect(pushed?.records.map((record) => [record.project_id, record.message])).toEqual([["pattern-main-d76f70", "[start] Starting the stream `pattern-main-d76f70`"]]);
+  expect(pushed?.records.map((record) => [record.project_id, record.message])).toEqual([["pattern-main-d76f70", "[start] Starting the project `pattern-main-d76f70`"]]);
   expect(pushed?.records[0]?.jsonl_line).toContain("1763049600123456789");
 });

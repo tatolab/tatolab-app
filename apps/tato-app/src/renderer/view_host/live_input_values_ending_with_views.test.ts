@@ -1,12 +1,12 @@
-import type { StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { CompGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { expect, test } from "vitest";
 import { LiveInputValuesEndingWithViews, liveInputValuesOfTheWindow } from "./live_input_values_ending_with_views";
 
 const at = (input: string, value: number[] | null, comp = "s-uuid") => ({ operation: "set_node_input_value", comp, node: "draw-uuid", input, value }) as const;
 
 function theInputValuesHeld() {
-  const sent: { projectFolder: string; operations: readonly StreamGraphAction[] }[] = [];
-  const sentAtOnce: { projectFolder: string; operations: readonly StreamGraphAction[] }[] = [];
+  const sent: { projectFolder: string; operations: readonly CompGraphAction[] }[] = [];
+  const sentAtOnce: { projectFolder: string; operations: readonly CompGraphAction[] }[] = [];
   const liveInputValues = new LiveInputValuesEndingWithViews((projectFolder, operations) => sent.push({ projectFolder, operations }));
   const page = new EventTarget();
   liveInputValues.setEveryOneBackWhenThePageGoes(page, (projectFolder, operations) => sentAtOnce.push({ projectFolder, operations }));
@@ -67,7 +67,7 @@ test("hands an input a view sets back itself to the view that set it before, tho
 });
 
 test("the window sets its views' live values back straight through the backend as its page goes, past an undo still unanswered, for its open project alone", () => {
-  const sentToTheBackend: { operations: readonly StreamGraphAction[]; mode: string }[] = [];
+  const sentToTheBackend: { operations: readonly CompGraphAction[]; mode: string }[] = [];
   const page = new EventTarget();
   let openProjectFolder: string | null = "/set";
   const liveInputValues = liveInputValuesOfTheWindow(

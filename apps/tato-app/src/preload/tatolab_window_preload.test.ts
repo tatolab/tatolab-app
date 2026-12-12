@@ -20,7 +20,7 @@ vi.mock("electron", () => ({
   contextBridge: fakeElectron.contextBridge,
   ipcRenderer: fakeElectron.ipcRenderer,
   sharedTexture: fakeElectron.sharedTexture,
-  webUtils: { getPathForFile: (droppedFile: { name: string }) => `/Users/maya/streams/${droppedFile.name}` },
+  webUtils: { getPathForFile: (droppedFile: { name: string }) => `/Users/maya/projects/${droppedFile.name}` },
 }));
 
 async function exposedTatolabElectronBridge(): Promise<TatolabElectronBridge> {
@@ -43,8 +43,8 @@ test("a command is sent on its own channel with its arguments, and its answer co
   const tatolabElectronBridge = await exposedTatolabElectronBridge();
   fakeElectron.ipcRenderer.invoke.mockResolvedValue({ ok: true, value: null });
 
-  expect(await tatolabElectronBridge.invokeTatolabCommand("set_stream_failure_notifications", { enabled: true })).toEqual({ ok: true, value: null });
-  expect(fakeElectron.ipcRenderer.invoke).toHaveBeenCalledWith("set_stream_failure_notifications", { enabled: true });
+  expect(await tatolabElectronBridge.invokeTatolabCommand("set_project_failure_notifications", { enabled: true })).toEqual({ ok: true, value: null });
+  expect(fakeElectron.ipcRenderer.invoke).toHaveBeenCalledWith("set_project_failure_notifications", { enabled: true });
 });
 
 test("a name that is not one of the eight commands is refused and never reaches the main process", async () => {
@@ -63,15 +63,15 @@ test("an answer outside the contract, or a failed invoke, reaches the page as a 
   const tatolabElectronBridge = await exposedTatolabElectronBridge();
 
   fakeElectron.ipcRenderer.invoke.mockResolvedValueOnce({ ok: false, failure: "not loaded" });
-  expect(await tatolabElectronBridge.invokeTatolabCommand("describe_stream_graph", { stream: "main" })).toEqual({
+  expect(await tatolabElectronBridge.invokeTatolabCommand("describe_comp_graph", { stream: "main" })).toEqual({
     ok: false,
-    refusal: "describe_stream_graph answered something the window cannot read",
+    refusal: "describe_comp_graph answered something the window cannot read",
   });
 
-  fakeElectron.ipcRenderer.invoke.mockRejectedValueOnce(new Error("No handler registered for 'describe_stream_graph'"));
-  expect(await tatolabElectronBridge.invokeTatolabCommand("describe_stream_graph", { stream: "main" })).toEqual({
+  fakeElectron.ipcRenderer.invoke.mockRejectedValueOnce(new Error("No handler registered for 'describe_comp_graph'"));
+  expect(await tatolabElectronBridge.invokeTatolabCommand("describe_comp_graph", { stream: "main" })).toEqual({
     ok: false,
-    refusal: "No handler registered for 'describe_stream_graph'",
+    refusal: "No handler registered for 'describe_comp_graph'",
   });
 });
 
@@ -91,18 +91,18 @@ test("each status sent reaches the listener, and stopping removes the very liste
 
 test("each stream page request reaches the listener with its stream, one naming no stream is dropped, and stopping removes the listener", async () => {
   const tatolabElectronBridge = await exposedTatolabElectronBridge();
-  const requestedStreams: string[] = [];
+  const requestedComps: string[] = [];
 
-  const stopListening = tatolabElectronBridge.onStreamPageRequested((streamId) => requestedStreams.push(streamId));
-  const [streamPageChannel, addedListener] = fakeElectron.ipcRenderer.on.mock.calls[0] ?? [];
+  const stopListening = tatolabElectronBridge.onCompPageRequested((compId) => requestedComps.push(compId));
+  const [compPageChannel, addedListener] = fakeElectron.ipcRenderer.on.mock.calls[0] ?? [];
   addedListener?.({}, { stream: "camera" });
   addedListener?.({}, { stream: 7 });
   addedListener?.({}, null);
   stopListening();
 
-  expect(streamPageChannel).toBe("tatolab-stream-page-requested");
-  expect(requestedStreams).toEqual(["camera"]);
-  expect(fakeElectron.ipcRenderer.removeListener).toHaveBeenCalledWith("tatolab-stream-page-requested", addedListener);
+  expect(compPageChannel).toBe("tatolab-comp-page-requested");
+  expect(requestedComps).toEqual(["camera"]);
+  expect(fakeElectron.ipcRenderer.removeListener).toHaveBeenCalledWith("tatolab-comp-page-requested", addedListener);
 });
 
 test("each word of the window's project closing reaches the listener, one out of the contract's shape is dropped, and stopping removes the listener", async () => {

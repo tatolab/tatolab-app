@@ -8,11 +8,11 @@ vi.mock("@tatolab/tato-app-view-sdk/node_ui/input_control.css", () => ({ default
 
 customElements.define("tato-studio-type_choice-test", TypeChoice);
 
-function mountedTypeChoice(value: PinType | null, among: PinType[] = [], state: InputControlState = "editable", amongTheBundlesItsStreamDeclares = false): TypeChoice {
+function mountedTypeChoice(value: PinType | null, among: PinType[] = [], state: InputControlState = "editable", amongTheBundlesItsCompDeclares = false): TypeChoice {
   const control = new TypeChoice();
-  const pinType: ControlledPin<"pin_type_choice">["declaration"]["pin_type"] = amongTheBundlesItsStreamDeclares ? { type: "pin_type_choice", among, among_the_bundles_its_project_declares: true } : { type: "pin_type_choice", among };
+  const pinType: ControlledPin<"pin_type_choice">["declaration"]["pin_type"] = amongTheBundlesItsCompDeclares ? { type: "pin_type_choice", among, among_the_bundles_its_project_declares: true } : { type: "pin_type_choice", among };
   const pin: ControlledPin<"pin_type_choice"> = {
-    declaration: { input_name: "carries", label: "carries", pin_type: pinType, annotations: {}, may_be_unset: amongTheBundlesItsStreamDeclares },
+    declaration: { input_name: "carries", label: "carries", pin_type: pinType, annotations: {}, may_be_unset: amongTheBundlesItsCompDeclares },
     surface: "properties",
     studio: NO_STUDIO_CALLS,
   };
@@ -195,7 +195,7 @@ describe("the type choice", () => {
     expect(control.querySelector("button")).toBeNull();
   });
 
-  describe("among the bundles its stream declares", () => {
+  describe("among the bundles its project declares", () => {
     const READING_MEMBERS = [
       { name: "level", member_type: { type: "float" } },
       { name: "pitch", member_type: { type: "integer" } },
@@ -246,7 +246,7 @@ describe("the type choice", () => {
     it("says the stream declares no bundle, offering no type, while it declares none", async () => {
       const control = mountedTypeChoice(null, [], "editable", true);
       await openedMenuNamed(control, "carries");
-      await vi.waitFor(() => expect(document.querySelector("[role=menu]")?.textContent).toBe("No node type in this stream declares a bundle."));
+      await vi.waitFor(() => expect(document.querySelector("[role=menu]")?.textContent).toBe("No node type in this project declares a bundle."));
       expect(document.querySelectorAll("[role=menuitem]")).toHaveLength(0);
     });
   });

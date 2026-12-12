@@ -58,7 +58,7 @@ function editingRecorded() {
 }
 
 function drawnCanvas(editing: NodeGraphCanvasEditing | null) {
-  return render(<NodeGraphCanvas label="Stream graph" nodes={[PATTERN]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={editing} />);
+  return render(<NodeGraphCanvas label="Comp graph" nodes={[PATTERN]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={editing} />);
 }
 
 /** A drag's data as the browser holds it, nothing on it yet. */

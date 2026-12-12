@@ -121,14 +121,14 @@ export class TatolabAppWindows {
     await opening;
   }
 
-  /** Show the page of the stream `streamId` in the studio window of its project in `projectFolder`, opening that window when none is; the Projects window when the stream's project is not known. */
-  async showTheStreamsPageInItsProjectsWindow(streamId: string, projectFolder: string | null): Promise<void> {
+  /** Show the page of the stream `compId` in the studio window of its project in `projectFolder`, opening that window when none is; the Projects window when the stream's project is not known. */
+  async showTheCompsPageInItsProjectsWindow(compId: string, projectFolder: string | null): Promise<void> {
     if (projectFolder === null) {
       this.showTheProjectsWindow();
       return;
     }
     await this.openTheProjectInItsStudioWindow(projectFolder);
-    this.studioWindowOfTheProjectIn(projectFolder)?.tatolabMainWindow.showTheStreamsPage(streamId);
+    this.studioWindowOfTheProjectIn(projectFolder)?.tatolabMainWindow.showTheCompsPage(compId);
   }
 
   /** The studio window whose page is `windowContentsId`; `null` for the Projects window or a window that has closed. */
@@ -400,7 +400,7 @@ export class TatolabAppWindows {
   /** Close a studio window whose project the runtime holds closed; for one it holds open, keep it open until its project has closed. */
   private answerTheCloseRequestOfTheStudioWindow(studioWindow: StudioWindowOfAProject): "let_it_close" | "keep_it_open" {
     const projectFolder = studioWindow.openProject.projectFolder;
-    if (projectAsListed(this.lastStatusSent?.streams ?? [], projectFolder).running === "closed") return "let_it_close";
+    if (projectAsListed(this.lastStatusSent?.projects ?? [], projectFolder).running === "closed") return "let_it_close";
     if (!this.studioWindowsClosingTheirProject.has(studioWindow)) {
       this.studioWindowsClosingTheirProject.add(studioWindow);
       void this.closeTheProjectThenItsWindow(studioWindow).finally(() => this.studioWindowsClosingTheirProject.delete(studioWindow));

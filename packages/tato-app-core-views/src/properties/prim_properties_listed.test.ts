@@ -1,9 +1,9 @@
-import { aGraphLink, aGraphNode, aGraphPort } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
-import type { StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { aGraphLink, aGraphNode, aGraphPort } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
+import type { CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { describe, expect, it } from "vitest";
 import { controlJsonOfThePrimProperty, controlledInputOfThePrimProperty, controlOfThePrimProperty, editedValueOfTheControlJson, primKindWords, primNameOf, primPropertiesListed, primPropertyEdit, primPropertyValueWords } from "./prim_properties_listed";
 
-const CONTENTS: StreamGraphNode["components"]["contents"] = [
+const CONTENTS: CompGraphNode["components"]["contents"] = [
   { path: "/World", kind: "Xform", properties: {} },
   {
     path: "/World/Talent",
@@ -145,11 +145,11 @@ describe("a prim's properties", () => {
   });
 
   it("is bound as an input named after the node and the property, and edited through the node's contents", () => {
-    const where = { project_folder: "/projects/set", stream_asset: "asset", node_id: "id-room", path: "/World/Talent" };
+    const where = { project_folder: "/projects/set", comp_asset: "asset", node_id: "id-room", path: "/World/Talent" };
     const [position] = primPropertiesListed({ nodes: [scene], links: [] }, scene, "/World/Talent");
     if (position === undefined) throw new Error("the prim lists no position");
     expect(controlledInputOfThePrimProperty(position, where)).toEqual({
-      address: { graph: { project_folder: "/projects/set", stream_asset: "asset", level: [] }, node_id: "id-room", input: "/World/Talent translate", member: null },
+      address: { graph: { project_folder: "/projects/set", comp_asset: "asset", level: [] }, node_id: "id-room", input: "/World/Talent translate", member: null },
       declaration: { input_name: "translate", label: "Position", pin_type: { type: "vector", component_count: "three" }, annotations: { unit: null, step: null }, may_be_unset: false },
       driven_by: null,
     });

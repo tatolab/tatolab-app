@@ -5,7 +5,7 @@ import { nodeUiElementTag } from "@tatolab/tato-app-view-sdk/node_ui_host";
 import { mockStudioNodeUiElements } from "../../mock/mock_node_ui_elements";
 import { createMockTatolabBackend } from "../../mock/mock_tatolab_backend";
 import { readMockTatolabOptions } from "../../mock/mock_tatolab_options";
-import { mockStreamIdOf } from "../../mock/mock_stream_fixtures";
+import { mockCompIdOf } from "../../mock/mock_comp_fixtures";
 import type { TatolabBackend } from "./backend/tatolab_backend";
 import { editStudioLayout, studioLayoutStorageKey } from "./studio_shell/studio_layout";
 import { mountTatolabWindow } from "./tatolab_window_view";
@@ -137,13 +137,13 @@ export function settingsRow(rowName: string): HTMLElement {
 }
 
 /** The folder of the mock's open project, Pulse Stage, open by default. */
-export const PULSE_STAGE_FOLDER = "/Users/jonathanf/streams/pulse-stage";
+export const PULSE_STAGE_FOLDER = "/Users/jonathanf/projects/pulse-stage";
 /** Pulse Stage's folder as the mock has it on macOS and on Linux. */
-const PULSE_STAGE_FOLDER_ON_EACH_PLATFORM = [PULSE_STAGE_FOLDER, "/home/jonathanf/streams/pulse-stage"];
+const PULSE_STAGE_FOLDER_ON_EACH_PLATFORM = [PULSE_STAGE_FOLDER, "/home/jonathanf/projects/pulse-stage"];
 /** The mock's camera project's folder. */
-export const CAMERA_PROJECT = "/Users/jonathanf/streams/camera";
+export const CAMERA_PROJECT = "/Users/jonathanf/projects/camera";
 /** The id of Pulse Stage's `main` stream. */
-export const PULSE_STAGE_MAIN_STREAM = mockStreamIdOf({ project_directory: PULSE_STAGE_FOLDER, stream_name: "main" });
+export const PULSE_STAGE_MAIN_COMP = mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "main" });
 
 /** The page of the core view `viewTypeId` drawn in its frame, in the area `areaId` when one is named. */
 export function coreViewPage(viewTypeId: string, areaId?: string): Document {
@@ -196,9 +196,9 @@ export function outlinerRowIds(): string[] {
 
 /** The areas of the studio's default layout, in their order. */
 /** The areas of the Composition layout, the one a project first opens on, in their order. */
-export const AREAS_OF_THE_COMPOSITION_LAYOUT = ["outliner", "preview", "stream-graph", "properties"];
+export const AREAS_OF_THE_COMPOSITION_LAYOUT = ["outliner", "preview", "comp-graph", "properties"];
 
-export const AREAS_OF_THE_EDIT_LAYOUT = ["outliner", "stream-graph", "viewer", "properties"];
+export const AREAS_OF_THE_EDIT_LAYOUT = ["outliner", "comp-graph", "viewer", "properties"];
 
 /** The ids of the studio layout's areas shown, in their order. */
 export function areaIdsShown(): (string | null)[] {

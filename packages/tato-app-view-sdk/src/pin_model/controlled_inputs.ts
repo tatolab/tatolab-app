@@ -1,5 +1,5 @@
 // Which inputs a surface draws a control for, and what that control is told of its input. An input
-// takes a control while it holds a value of its own, unwired, in a stream's graph, and its type is
+// takes a control while it holds a value of its own, unwired, in a comp's graph, and its type is
 // exact; an untyped input takes none.
 // An input of a type only a wire carries, such as a Texture, holds no value: it takes a control only
 // where its node type's annotation names one, such as a preview, which shows what its wire carries.

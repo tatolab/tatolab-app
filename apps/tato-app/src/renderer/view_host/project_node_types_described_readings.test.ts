@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
-import type { DescribeNodeTypesToolResult, ListedStream, ListNodeTypesToolResult } from "../../shared/tatolab_backend_contract";
+import type { DescribeNodeTypesToolResult, ListedComp, ListNodeTypesToolResult } from "../../shared/tatolab_backend_contract";
 import { ProjectNodeTypesDescribedReadings } from "./project_node_types_described_readings";
 import type { ProjectNodeTypesDescribedReading } from "./studio_view_contract";
 
-const PROJECT_FOLDER = "/home/jonathanf/streams/pattern";
+const PROJECT_FOLDER = "/home/jonathanf/projects/pattern";
 
 function listingOf(projectNodeTypes: string[], builtInNodeTypes: string[]): ListNodeTypesToolResult {
   const listed = (nodeType: string) => ({ node_type: nodeType, documentation: "", category: null, kind: "process" as const, described_from: "interpreter" as const });
@@ -38,12 +38,12 @@ function nodeTypesBackend() {
   return { backend, served, asked };
 }
 
-function streamOfTheProject(stream: string, isLoaded: boolean): ListedStream {
+function compOfTheProject(stream: string, isLoaded: boolean): ListedComp {
   return {
     stream,
     project_id: "project-of-the-folder",
     display_name: stream,
-    location: { project_directory: PROJECT_FOLDER, project: "2c4b1f0e-9a77-4c1d-8e55-3d0f6a2b7c90", stream_asset: `${stream}-asset` },
+    location: { project_directory: PROJECT_FOLDER, project: "2c4b1f0e-9a77-4c1d-8e55-3d0f6a2b7c90", comp_asset: `${stream}-asset` },
     state: isLoaded ? "running" : "closed",
     node_count: isLoaded ? 3 : null,
     failed_because: null,
@@ -74,22 +74,22 @@ test("a_watched_project_is_listed_and_every_node_type_it_lists_described_in_the_
   expect(seen[0]?.kind === "listed" && seen[0].node_types.listing.project_name).toBe("pattern");
 });
 
-test("a_project_is_listed_again_as_one_of_its_streams_loads_or_unloads_and_not_while_the_same_streams_stay_loaded", async () => {
+test("a_project_is_listed_again_as_one_of_its_projects_loads_or_unloads_and_not_while_the_same_projects_stay_loaded", async () => {
   const { backend, served } = nodeTypesBackend();
   const readings = new ProjectNodeTypesDescribedReadings(backend);
   const seen: ProjectNodeTypesDescribedReading[] = [];
   readings.watchTheProject(PROJECT_FOLDER, (reading) => seen.push(reading));
   await settle();
   served.listing = listingOf(["nodes.a:A", "nodes.b:B"], []);
-  readings.takeTheStreamsListed([streamOfTheProject("main", false)]);
+  readings.takeTheCompsListed([compOfTheProject("main", false)]);
   await settle();
   expect(describedSeen(seen)).toHaveLength(1);
-  readings.takeTheStreamsListed([streamOfTheProject("main", true)]);
+  readings.takeTheCompsListed([compOfTheProject("main", true)]);
   await settle();
-  readings.takeTheStreamsListed([streamOfTheProject("main", true)]);
+  readings.takeTheCompsListed([compOfTheProject("main", true)]);
   await settle();
   served.listing = listingOf(["nodes.a:A"], []);
-  readings.takeTheStreamsListed(null);
+  readings.takeTheCompsListed(null);
   await settle();
 
   expect(describedSeen(seen)).toEqual([["nodes.a:A", "tatolab.sdk:PreviousValue"], ["nodes.a:A", "nodes.b:B"], ["nodes.a:A"]]);

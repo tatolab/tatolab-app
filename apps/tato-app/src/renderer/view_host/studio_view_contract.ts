@@ -2,7 +2,7 @@
 
 import type { JsonValue, OpenProjectReading, PortViewerTargetThroughADisplayView } from "../../shared/tatolab_backend_contract";
 import type {
-  ListedStreamsReading,
+  ListedCompsReading,
   ProjectNodeTypesDescribedReading,
   ProjectFileReading,
   ProjectFileSaving,
@@ -21,14 +21,14 @@ import type {
   ProjectTransactionsReading,
   StudioViewsReading,
   PythonLanguageServerConnectionEvent,
-  StreamGraphReading,
-  StreamInputValuesReading,
-  StreamTabAddress,
+  CompGraphReading,
+  CompInputValuesReading,
+  CompTabAddress,
   StudioSelection,
   ViewOpenedOn,
   GraphEditMode,
   ProjectGraphTransactionApplying,
-  StreamGraphAction,
+  CompGraphAction,
   ThePersonEditingReading,
   CheckLinkCandidatesRequest,
   LinkCandidatesChecking,
@@ -46,12 +46,12 @@ export type {
   OpenProjectReading,
   PortViewerTarget,
   PortViewerTargetThroughADisplayView,
-  StreamGraphNode,
-  StreamGraph,
+  CompGraphNode,
+  CompGraph,
   ProjectFileRead,
 } from "../../shared/tatolab_backend_contract";
 export type {
-  ListedStreamsReading,
+  ListedCompsReading,
   ProjectNodeTypesDescribedReading,
   ProjectFileReading,
   ProjectLogReading,
@@ -63,15 +63,15 @@ export type {
   StudioViewsReading,
   ProjectTransactionsReading,
   PythonLanguageServerConnectionEvent,
-  StreamGraphReading,
-  StreamInputValue,
-  StreamInputValuesReading,
-  StreamTabAddress,
+  CompGraphReading,
+  CompInputValue,
+  CompInputValuesReading,
+  CompTabAddress,
   StudioSelection,
   ViewHeaderRow,
   GraphEditMode,
   ProjectGraphTransactionApplying,
-  StreamGraphAction,
+  CompGraphAction,
   ThePersonEditingReading,
   ViewOpenedOn,
   CheckLinkCandidatesRequest,
@@ -99,7 +99,7 @@ export type ViewOpening = { kind: "opened" } | { kind: "not_opened"; because: st
 export type ProjectChanging = { kind: "changed" } | { kind: "not_changed"; because: string };
 
 /** Whether a recovery of a project's streams was asked of the runtime, or why not, in Studio's or the runtime's own words. */
-export type ProjectStreamsRecovering = { kind: "asked" } | { kind: "not_asked"; because: string };
+export type ProjectCompsRecovering = { kind: "asked" } | { kind: "not_asked"; because: string };
 
 /** One Python language server, started for a project folder, its JSON-RPC messages carried both ways. */
 export interface PythonLanguageServerConnection {
@@ -127,15 +127,15 @@ export interface PortViewerConnection {
 /** Everything a view may read or ask for, besides its own area's settings. */
 export interface StudioViewHostServices {
   watchOpenProject(listener: (reading: OpenProjectReading) => void): StopWatching;
-  watchListedStreams(listener: (reading: ListedStreamsReading) => void): StopWatching;
+  watchListedComps(listener: (reading: ListedCompsReading) => void): StopWatching;
   watchSelection(listener: (selection: StudioSelection) => void): StopWatching;
   select(selection: StudioSelection): void;
-  watchActiveStreamTab(listener: (activeStreamTab: StreamTabAddress | null) => void): StopWatching;
-  openStreamTab(streamTab: StreamTabAddress): void;
+  watchActiveCompTab(listener: (activeCompTab: CompTabAddress | null) => void): StopWatching;
+  openCompTab(compTab: CompTabAddress): void;
   /** The graph of `stream`, read while any view watches it and the window is shown; the first reading arrives once read. */
-  watchStreamGraph(stream: string, listener: (reading: StreamGraphReading) => void): StopWatching;
-  /** Every input's value in the graph of `stream`, once it is read, then each change the runtime announces; it keeps that graph followed as `watchStreamGraph` does. */
-  watchStreamInputValues(stream: string, listener: (reading: StreamInputValuesReading) => void): StopWatching;
+  watchCompGraph(stream: string, listener: (reading: CompGraphReading) => void): StopWatching;
+  /** Every input's value in the graph of `stream`, once it is read, then each change the runtime announces; it keeps that graph followed as `watchCompGraph` does. */
+  watchCompInputValues(stream: string, listener: (reading: CompInputValuesReading) => void): StopWatching;
   /** Open a view of `viewTypeId` on `on`, in the area of the layout showing that type; refused while no area shows it. */
   openView(viewTypeId: string, on: ViewOpeningTarget): ViewOpening;
   /** What views of `viewTypeId` were last opened on, at once and again on each `openView` of that type; `null` until one is. */
@@ -181,7 +181,7 @@ export interface StudioViewHostServices {
   /** File the node type `nodeType` of the window's project, when `projectFolder` names it, under `group`, a `/`-separated path, or with `null` put it back where an import or its author files it, by the person editing, the project's node types listed again at once; refused for any other folder, or in the runtime's own words. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ProjectChanging>;
   /** Recover the streams of the window's project, when `projectFolder` names it, by reloading the project; refused for any other folder, or in the runtime's own words. */
-  recoverTheProjectsStreams(projectFolder: string): Promise<ProjectStreamsRecovering>;
+  recoverTheProjectsComps(projectFolder: string): Promise<ProjectCompsRecovering>;
   /** The views an area can show, at once and again each time the open project's are listed. */
   watchStudioViews(listener: (reading: StudioViewsReading) => void): StopWatching;
   /** The node UI elements every view's control table picks from; the first reading arrives once listed. */
@@ -193,7 +193,7 @@ export interface StudioViewHostServices {
   /** The runtime's `redo` by `author` on the open project, answering the redo it applied or its refusal. */
   redoInTheProject(projectFolder: string, author: ProjectTransactionAuthor): Promise<ProjectTransactionApplying>;
   /** The runtime's `transact` of `operations` on the open project's streams as one transaction, answering what it applied, its structured refusal, or why it was never sent. */
-  transactInTheProject(projectFolder: string, operations: readonly StreamGraphAction[], mode: GraphEditMode, idempotencyKey: string | null): Promise<ProjectGraphTransactionApplying>;
+  transactInTheProject(projectFolder: string, operations: readonly CompGraphAction[], mode: GraphEditMode, idempotencyKey: string | null): Promise<ProjectGraphTransactionApplying>;
   /** The input values the window's open views set live to end with them, set back as the last view holding each closes and as the window goes. */
   readonly liveInputValuesEndingWithViews: Pick<LiveInputValuesEndingWithViews, "hold" | "letGo">;
   /** The person editing in Studio, the author their graph edits are recorded under, or why it was not read. */

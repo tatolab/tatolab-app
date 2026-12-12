@@ -116,7 +116,7 @@ export function FieldMenu({
   children,
   ...controlDataAttributes
 }: {
-  /** The field's accessible name, saying what is chosen now, as "Function: camera_stream". */
+  /** The field's accessible name, saying what is chosen now, as "Function: camera_comp". */
   label: string;
   /** An icon or a quiet word before the chosen words. */
   leading?: ReactNode;
@@ -399,7 +399,7 @@ export function MenuSingleChoiceGroup<Choice extends string>({
   choices: readonly MenuSingleChoice<Choice>[];
   chosen: Choice;
   onChosen: (choice: Choice) => void;
-  /** Set on each choice to its value, as `data-streams-list-state-choice="failed"`. */
+  /** Set on each choice to its value, as `data-projects-list-state-choice="failed"`. */
   dataAttributeOfEachChoice?: ControlDataAttributeName;
   /** Close the menu once a choice is made, for a menu whose only job is the choice; a filter among other filters stays open. */
   closesTheMenuOnChoice?: boolean;

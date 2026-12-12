@@ -13,9 +13,9 @@ vi.mock("@tatolab/tato-app-view-sdk/design_system/support/code_text_editor_monac
 
 afterEach(cleanUpTheWindowsOfEarlierTests);
 
-const STREAMS_FOLDER = PULSE_STAGE_FOLDER.slice(0, PULSE_STAGE_FOLDER.lastIndexOf("/"));
-const LOBBY_RECORDER_FOLDER = `${STREAMS_FOLDER}/lobby-recorder`;
-const GALLERY_WALL_FOLDER = `${STREAMS_FOLDER}/${MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS}`;
+const COMPS_FOLDER = PULSE_STAGE_FOLDER.slice(0, PULSE_STAGE_FOLDER.lastIndexOf("/"));
+const LOBBY_RECORDER_FOLDER = `${COMPS_FOLDER}/lobby-recorder`;
+const GALLERY_WALL_FOLDER = `${COMPS_FOLDER}/${MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS}`;
 
 /** The card of the recent project in `folder`, once the Projects window shows it. */
 function projectCardOf(folder: string): Promise<HTMLElement> {
@@ -147,7 +147,7 @@ describe("File › Reload project", () => {
 
     await chooseFromTheMenuBar("File", /^Reload project/);
 
-    expect(reloadProject).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/streams\/pulse-stage$/), "from_scratch");
+    expect(reloadProject).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/projects\/pulse-stage$/), "from_scratch");
     expect(document.querySelector("[data-project-reload-refusal]")).toBeNull();
 
     reloadProject.mockRejectedValueOnce("the runtime unit carries no uv");

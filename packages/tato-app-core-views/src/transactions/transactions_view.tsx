@@ -1,4 +1,4 @@
-import type { ListedStreamsReading, OpenProjectReading, ProjectTransaction, ProjectTransactionsReading, RefusedProjectAction, StopWatching, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import type { ListedCompsReading, OpenProjectReading, ProjectTransaction, ProjectTransactionsReading, RefusedProjectAction, StopWatching, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { CodeBlock } from "@tatolab/tato-app-view-sdk/design_system/code_block";
 import { CopyWordsButton } from "@tatolab/tato-app-view-sdk/design_system/copy_words_button";
 import { KeyValueRows } from "@tatolab/tato-app-view-sdk/design_system/key_value_rows";
@@ -19,7 +19,7 @@ import {
   NO_TRANSACTIONS_FILTER,
   refusedNamesRowsOf,
   refusedOperationWordsOf,
-  streamWordsByOperationStream,
+  compWordsByOperationComp,
   transactionsFilterButtonWordsOf,
   transactionsFilterChoicesOf,
   transactionsFiltersOnCount,
@@ -40,7 +40,7 @@ import {
 const TRANSACTIONS_COLUMNS: readonly RecordTableColumn[] = [
   { column_id: "time", heading: "Time", isMachineWords: true },
   { column_id: "author", heading: "Author" },
-  { column_id: "stream", heading: "Stream" },
+  { column_id: "stream", heading: "Comp" },
   { column_id: "mode", heading: "Mode" },
   { column_id: "operations", heading: "Operations" },
   { column_id: "result", heading: "Result" },
@@ -83,7 +83,7 @@ function narrowingOf(choice: string): string | null {
   return choice.startsWith(NARROWING_FILTER_CHOICE_PREFIX) ? choice.slice(NARROWING_FILTER_CHOICE_PREFIX.length) : null;
 }
 
-/** The labeled Filter ▾ menu: Result, Author, Stream and Operation, each one choice, and Clear filters. */
+/** The labeled Filter ▾ menu: Result, Author, Project and Operation, each one choice, and Clear filters. */
 function TransactionsFilterMenu({
   rows,
   filter,
@@ -114,12 +114,12 @@ function TransactionsFilterMenu({
           dataAttributeOfEachChoice="data-transactions-filter-author"
         />
       </MenuGroup>
-      <MenuGroup label="Stream">
+      <MenuGroup label="Comp">
         <MenuSingleChoiceGroup<string>
-          choices={choicesWithAny("All streams", choices.stream_words)}
-          chosen={choiceOf(filter.stream_words)}
-          onChosen={(choice) => onFilterChanged({ ...filter, stream_words: narrowingOf(choice) })}
-          dataAttributeOfEachChoice="data-transactions-filter-stream"
+          choices={choicesWithAny("All comps", choices.comp_words)}
+          chosen={choiceOf(filter.comp_words)}
+          onChosen={(choice) => onFilterChanged({ ...filter, comp_words: narrowingOf(choice) })}
+          dataAttributeOfEachChoice="data-transactions-filter-project"
         />
       </MenuGroup>
       <MenuGroup label="Operation">
@@ -226,7 +226,7 @@ function TransactionsTableAndDetail({ feed, rows, shownRows, wasCleared }: { fee
           rows={shownRows.map((row) => ({
             row_id: row.row_id,
             tone: row.result === "refused" ? "danger" : "plain",
-            cells: [row.happened_at_words, row.author_words, row.stream_cell_words, <ModeChip key="mode" row={row} />, row.operations_words, <ResultChip key="result" row={row} />, row.commit_cell_words],
+            cells: [row.happened_at_words, row.author_words, row.comp_cell_words, <ModeChip key="mode" row={row} />, row.operations_words, <ResultChip key="result" row={row} />, row.commit_cell_words],
             trailing: (
               <MoreActionsMenu label={`More for ${row.operations_words}`} data-transactions-row-menu={row.row_id}>
                 <MenuItem onChosen={() => void writeTextToClipboard(changeFeedEntryAsJson(row.sent))} data-transactions-copy-as-json={row.row_id}>
@@ -248,14 +248,14 @@ function TransactionsOfTheProject({ connection, projectFolder, projectName }: { 
     [connection, projectFolder],
   );
   const feed = useViewReading(watchTheFeed);
-  const listedStreams = useViewReading(useCallback((listener: (reading: ListedStreamsReading) => void) => connection.watchListedStreams(listener), [connection]));
+  const listedComps = useViewReading(useCallback((listener: (reading: ListedCompsReading) => void) => connection.watchListedComps(listener), [connection]));
   const [filter, setFilter] = useState<TransactionsViewFilter>(NO_TRANSACTIONS_FILTER);
   const [logHolding, setLogHolding] = useState<TransactionsLogHolding>(TRANSACTIONS_LOG_FOLLOWING_THE_FEED);
   const rowsOfTheFeed = useMemo(() => {
     if (feed?.kind !== "read") return [];
-    const streamWordsOf = streamWordsByOperationStream(listedStreams?.kind === "listed" ? listedStreams.streams : []);
-    return transactionsViewRowsOf(feed.project_transactions, streamWordsOf);
-  }, [feed, listedStreams]);
+    const compWordsOf = compWordsByOperationComp(listedComps?.kind === "listed" ? listedComps.streams : []);
+    return transactionsViewRowsOf(feed.project_transactions, compWordsOf);
+  }, [feed, listedComps]);
   const rows = useMemo(() => transactionsLogRowsShown(rowsOfTheFeed, logHolding), [rowsOfTheFeed, logHolding]);
   const shownRows = useMemo(() => transactionsViewRowsShownBy(rows, filter), [rows, filter]);
   return (

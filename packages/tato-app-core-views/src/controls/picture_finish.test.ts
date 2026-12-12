@@ -1,15 +1,15 @@
 import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import { createInputValues } from "@tatolab/tato-app-view-sdk/pin_services/input_values";
 import type { GraphTransactionSending, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { JsonValue, ProjectGraphTransactionApplying, StreamGraphAction, StreamGraphInputValueRead } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
+import type { JsonValue, ProjectGraphTransactionApplying, CompGraphAction, CompGraphInputValueRead } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { aGraphNode, aGraphPort, aCompGraph } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
 import { expect, test } from "vitest";
-import { finishInputsOfTheStream, isTheFinishOff, switchTheFinish, type FinishInput } from "./picture_finish";
+import { finishInputsOfTheComp, isTheFinishOff, switchTheFinish, type FinishInput } from "./picture_finish";
 
 const PROJECT = "/projects/virtual-set";
-const STREAM_LEVEL: GraphAddress = { project_folder: PROJECT, stream_asset: "0df4a7aa-1111-2222-3333-444444444444", level: [] };
+const COMP_LEVEL: GraphAddress = { project_folder: PROJECT, comp_asset: "0df4a7aa-1111-2222-3333-444444444444", level: [] };
 
-const finishGraph = aStreamGraph(
+const finishGraph = aCompGraph(
   [
     aGraphNode("scene_render", {
       id: "s1",
@@ -25,26 +25,26 @@ const finishGraph = aStreamGraph(
   { project_id: "virtual-set-main" },
 );
 
-const BLOOM: FinishInput = { address: { graph: STREAM_LEVEL, node_id: "s1", input: "bloom", member: null }, finish_off: false };
-const SATURATION: FinishInput = { address: { graph: STREAM_LEVEL, node_id: "c2", input: "saturation", member: null }, finish_off: 1 };
+const BLOOM: FinishInput = { address: { graph: COMP_LEVEL, node_id: "s1", input: "bloom", member: null }, finish_off: false };
+const SATURATION: FinishInput = { address: { graph: COMP_LEVEL, node_id: "c2", input: "saturation", member: null }, finish_off: 1 };
 
-test("every input of the stream's nodes that states finish_off is part of the finish, with its off value, and an input stating none is not", () => {
-  expect(finishInputsOfTheStream(finishGraph, STREAM_LEVEL)).toEqual([BLOOM, SATURATION]);
-  expect(finishInputsOfTheStream(finishGraph, null)).toEqual([]);
+test("every input of the project's nodes that states finish_off is part of the finish, with its off value, and an input stating none is not", () => {
+  expect(finishInputsOfTheComp(finishGraph, COMP_LEVEL)).toEqual([BLOOM, SATURATION]);
+  expect(finishInputsOfTheComp(finishGraph, null)).toEqual([]);
 });
 
-function storeReading(reads: readonly (readonly [string, string, StreamGraphInputValueRead])[]) {
+function storeReading(reads: readonly (readonly [string, string, CompGraphInputValueRead])[]) {
   const inputValues = createInputValues({ transactInTheProject: () => expect.unreachable("nothing is sent"), newGestureIdempotencyKey: () => "never" });
   inputValues.takeTheInputValues(PROJECT, {
     kind: "values",
-    stream_asset: STREAM_LEVEL.stream_asset,
+    comp_asset: COMP_LEVEL.comp_asset,
     values: reads.map(([node_id, input, read]) => ({ level: [], node_id, input, member: null, value_read: read })),
   });
   return inputValues;
 }
 
 test("the finish is off only while every finish input reads its off value live", () => {
-  const live = (value: JsonValue): StreamGraphInputValueRead => ({ value, comes_from: "live" });
+  const live = (value: JsonValue): CompGraphInputValueRead => ({ value, comes_from: "live" });
   expect(isTheFinishOff(storeReading([["s1", "bloom", live(false)], ["c2", "saturation", live(1)]]), [BLOOM, SATURATION])).toBe(true);
   expect(isTheFinishOff(storeReading([["s1", "bloom", live(false)], ["c2", "saturation", live(1.2)]]), [BLOOM, SATURATION])).toBe(false);
   expect(isTheFinishOff(storeReading([["s1", "bloom", { value: false, comes_from: "saved" }], ["c2", "saturation", live(1)]]), [BLOOM, SATURATION])).toBe(false);
@@ -52,10 +52,10 @@ test("the finish is off only while every finish input reads its off value live",
 });
 
 test("the finish is switched off with each off value, and back on by taking each live value off, in one live transaction", async () => {
-  const sent: { operations: readonly StreamGraphAction[]; mode: string; key: string | null }[] = [];
+  const sent: { operations: readonly CompGraphAction[]; mode: string; key: string | null }[] = [];
   let answer: ProjectGraphTransactionApplying = { kind: "applied", transaction: { mode: "live", transaction: null, commit: null, operations: [], added_nodes: [], connected_links: [], added_groups: [], added_notes: [] } };
   const connection: Pick<TatoAppViewConnection, "transactInTheProject"> = {
-    transactInTheProject: async (_folder: string, operations: readonly StreamGraphAction[], sending: GraphTransactionSending) => {
+    transactInTheProject: async (_folder: string, operations: readonly CompGraphAction[], sending: GraphTransactionSending) => {
       sent.push({ operations, mode: sending.mode, key: sending.idempotencyKey });
       return answer;
     },
@@ -63,7 +63,7 @@ test("the finish is switched off with each off value, and back on by taking each
 
   expect(await switchTheFinish(connection, PROJECT, [BLOOM, SATURATION], true)).toEqual({ kind: "done" });
   expect(await switchTheFinish(connection, PROJECT, [BLOOM, SATURATION], false)).toEqual({ kind: "done" });
-  const setOf = (node: string, input: string, value: JsonValue | null) => ({ operation: "set_node_input_value", comp: STREAM_LEVEL.stream_asset, node, input, value });
+  const setOf = (node: string, input: string, value: JsonValue | null) => ({ operation: "set_node_input_value", comp: COMP_LEVEL.comp_asset, node, input, value });
   expect(sent).toEqual([
     { operations: [setOf("s1", "bloom", false), setOf("c2", "saturation", 1)], mode: "live", key: null },
     { operations: [setOf("s1", "bloom", null), setOf("c2", "saturation", null)], mode: "live", key: null },

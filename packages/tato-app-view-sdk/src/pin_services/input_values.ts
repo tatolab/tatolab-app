@@ -3,10 +3,10 @@
 // graph reading and then each change the runtime announces, shows a gesture's value at once, and
 // sends every value as `set_node_input_value` through one sender per input.
 
-import { inputAddressKey, isOnTheStreamsOwnLevel, type GraphAddress, type InputAddress } from "../pin_model/node_inputs.js";
+import { inputAddressKey, isOnTheCompsOwnLevel, type GraphAddress, type InputAddress } from "../pin_model/node_inputs.js";
 import { setNodeInputValueAction } from "../pin_model/input_value_actions.js";
 import type { StopWatching, TatoAppViewConnection } from "../tato_app_view_connection.js";
-import type { InputValueComesFrom, JsonValue, StreamInputValue, StreamInputValuesReading } from "../studio_readings.js";
+import type { InputValueComesFrom, JsonValue, CompInputValue, CompInputValuesReading } from "../studio_readings.js";
 import type { InputValueRelease } from "./element_slot_support.js";
 import { createInputValueSender, type InputValueSender, type InputValueWrite, type InputValueWriteAnswer } from "./input_value_sender.js";
 
@@ -18,9 +18,9 @@ export interface ShownValue {
 
 /** One gesture on one input's value: a drag, or a lone edit released at once. */
 export interface InputValueGesture {
-  /** Show `value` and send it live on a stream's own level; below it nothing is sent until the release. */
+  /** Show `value` and send it live on a project's own level; below it nothing is sent until the release. */
   move(value: JsonValue | null): void;
-  /** End the gesture at `value`: one commit under the gesture's key, or for a gesture released live, the last live value, which below a stream's own level is not sent. */
+  /** End the gesture at `value`: one commit under the gesture's key, or for a gesture released live, the last live value, which below a project's own level is not sent. */
   release(value: JsonValue | null): void;
   /** End the gesture where it began: a live value it sent is taken off, or set back to the live value it began at, and nothing is recorded. */
   cancel(): void;
@@ -50,10 +50,10 @@ export interface InputValues {
    */
   fire(address: InputAddress): void;
   /**
-   * Take `reading` of the values of a stream of the project in `projectFolder`: what every input reads, at every level,
+   * Take `reading` of the values of a comp of the project in `projectFolder`: what every input reads, at every level,
    * forgetting an input of that stream it no longer holds that nothing watches or sends; or what one input reads now.
    */
-  takeTheInputValues(projectFolder: string, reading: StreamInputValuesReading): void;
+  takeTheInputValues(projectFolder: string, reading: CompInputValuesReading): void;
 }
 
 /** What the store sends through: the frame's connection, and the key a new gesture is sent under. */
@@ -173,7 +173,7 @@ export function createInputValues(sending: InputValuesSending): InputValues {
    * Takes what one input of the stream at `stream` reads, answering its key, or `null` when it is not taken: a link renders
    * on every input it feeds, one that takes no stored value too, so a wired input is taken only where the store holds it.
    */
-  const takeTheValue = (stream: Omit<GraphAddress, "level">, { level, node_id, input, member, value_read }: StreamInputValue): string | null => {
+  const takeTheValue = (stream: Omit<GraphAddress, "level">, { level, node_id, input, member, value_read }: CompInputValue): string | null => {
     const address: InputAddress = { graph: { ...stream, level }, node_id, input, member };
     const key = inputAddressKey(address);
     const known = statesByKey.get(key);
@@ -211,7 +211,7 @@ export function createInputValues(sending: InputValuesSending): InputValues {
       const gesture: OpenGesture = { began_at, shown: began_at, has_sent_live: false };
       state.gesture = gesture;
       const idempotencyKey = sending.newGestureIdempotencyKey();
-      const isLiveSent = isOnTheStreamsOwnLevel(address);
+      const isLiveSent = isOnTheCompsOwnLevel(address);
       const isOpen = () => state.gesture === gesture;
       const endWithTheValueSentAhead = (shown: ShownValue | null): void => {
         state.gesture = null;
@@ -281,9 +281,9 @@ export function createInputValues(sending: InputValuesSending): InputValues {
       state.fires_unanswered = fire;
     },
     takeTheInputValues: (projectFolder, reading) => {
-      const streamAsset = reading.stream_asset;
-      if (streamAsset === null) return;
-      const stream = { project_folder: projectFolder, stream_asset: streamAsset };
+      const compAsset = reading.comp_asset;
+      if (compAsset === null) return;
+      const stream = { project_folder: projectFolder, comp_asset: compAsset };
       if (reading.kind === "changed") {
         takeTheValue(stream, reading.change);
         return;
@@ -294,8 +294,8 @@ export function createInputValues(sending: InputValuesSending): InputValues {
         if (key !== null) keysRead.add(key);
       }
       for (const [key, state] of statesByKey) {
-        const isOfTheStream = state.address.graph.project_folder === projectFolder && state.address.graph.stream_asset === streamAsset;
-        if (isOfTheStream && !keysRead.has(key) && isForgettable(state)) statesByKey.delete(key);
+        const isOfTheComp = state.address.graph.project_folder === projectFolder && state.address.graph.comp_asset === compAsset;
+        if (isOfTheComp && !keysRead.has(key) && isForgettable(state)) statesByKey.delete(key);
       }
     },
   };

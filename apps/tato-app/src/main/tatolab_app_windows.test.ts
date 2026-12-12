@@ -3,7 +3,7 @@ import { ExtensionFolderChecksKept } from "./extension_check_gate.js";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, expect, test } from "vitest";
-import type { ListedStream, TatolabStatus } from "../shared/tatolab_backend_contract.js";
+import type { ListedComp, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import { TATOLAB_PROJECT_CLOSING_EVENT } from "../shared/tatolab_electron_bridge_contract.js";
 import { FakeTatolabElectronAppShell, PROJECTS_WINDOW_CONTENTS_ID } from "./fake_tatolab_electron_app_shell.js";
 import { failedWith, succeeded, type Result } from "./result.js";
@@ -18,7 +18,7 @@ afterEach(async () => {
   for (const folder of foldersToRemove.splice(0)) await rm(folder, { recursive: true, force: true });
 });
 
-function aStatusListing(streams: ListedStream[]): TatolabStatus {
+function aStatusListing(projects: ListedComp[]): TatolabStatus {
   return {
     app_version: "0.45.0",
     app_build: null,
@@ -27,17 +27,17 @@ function aStatusListing(streams: ListedStream[]): TatolabStatus {
     runtime_not_running_because: null,
     runtime_of_another_age: null,
     machine_name: "jonathanf-macbook",
-    streams,
-    streams_not_listed_because: null,
+    projects,
+    projects_not_listed_because: null,
     command_line_tool_link: { kind: "not_linked", path: "/usr/local/bin/tatolab" },
     project_venv_syncs_under_way: [],
     project_venv_syncs_just_ended: [],
-    project_stream_action_failures: [],
+    project_action_failures: [],
     app_update: { kind: "not_offered", reason: "a test updates nothing" },
     app_update_channel: "stable",
     app_update_announcement: null,
     local_api_socket: "/tmp/streamlib-501/local-api.sock",
-    stream_failure_notifications: { enabled: true, shown_by_this_desktop: true },
+    project_failure_notifications: { enabled: true, shown_by_this_desktop: true },
     developer_mode: false,
     open_at_login: { kind: "off" },
     command_line_tool_version: { kind: "reading" },
@@ -45,12 +45,12 @@ function aStatusListing(streams: ListedStream[]): TatolabStatus {
   };
 }
 
-function aStreamOf(projectFolder: string, state: string): ListedStream {
+function aCompOf(projectFolder: string, state: string): ListedComp {
   return {
     stream: "night-show-main-0a1b2c",
     project_id: "night-show-main-0a1b2c",
     display_name: "main",
-    location: { project_directory: projectFolder, project: "uuid-of-night-show", stream_asset: "asset-of-main" },
+    location: { project_directory: projectFolder, project: "uuid-of-night-show", comp_asset: "asset-of-main" },
     state,
     node_count: state === "running" ? 3 : null,
     failed_because: null,
@@ -103,7 +103,7 @@ function projectClosingToldTheStudioWindow(fakeShell: FakeTatolabElectronAppShel
 
 test("closing a running project's window asks nothing: it closes the project, never only stopping it, the window told the close is under way, then the window", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "running")]));
 
   expect(fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID)).toBe("keep_it_open");
   await letTheCloseRun();
@@ -116,7 +116,7 @@ test("closing a running project's window asks nothing: it closes the project, ne
 test("a studio window whose project is open closes its project first, even with a stream failed or preparing, since an open project runs", async () => {
   for (const state of ["failed", "preparing"]) {
     const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
-    appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, state)]));
+    appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, state)]));
 
     expect(fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID)).toBe("keep_it_open");
     await letTheCloseRun();
@@ -128,7 +128,7 @@ test("a studio window whose project is open closes its project first, even with 
 test("the window stays open, showing the close under way, until the runtime has closed its project", async () => {
   let answerTheClose: (closed: Result<void, string>) => void = () => {};
   const { fakeShell, appWindows, projectFolder } = await windowsWithNightShowOpen(() => new Promise((answered) => (answerTheClose = answered)));
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "running")]));
 
   fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID);
   await letTheCloseRun();
@@ -142,7 +142,7 @@ test("the window stays open, showing the close under way, until the runtime has 
 
 test("a studio window whose project the runtime holds closed closes at once and closes nothing", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "closed")]));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "closed")]));
 
   expect(fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID)).toBe("let_it_close");
   await letTheCloseRun();
@@ -152,7 +152,7 @@ test("a studio window whose project the runtime holds closed closes at once and 
 
 test("the window of a project the runtime deleted closes as main closes it, closing nothing, though the last status still lists its streams running", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "running")]));
 
   appWindows.studioWindowOfTheProjectIn(projectFolder)?.tatolabMainWindow.close();
   await letTheCloseRun();
@@ -164,7 +164,7 @@ test("the window of a project the runtime deleted closes as main closes it, clos
 
 test("the window of a project another client closed, removed or deleted closes closing nothing, and the Projects window comes back", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "running")]));
   fakeShell.requestTheCloseOfTheWindow(PROJECTS_WINDOW_CONTENTS_ID);
 
   appWindows.closeTheStudioWindowOfAProjectTheRuntimeLetGoOf(path.join(os.tmpdir(), "some-other-project"));
@@ -181,7 +181,7 @@ test("the window of a project another client closed, removed or deleted closes c
 test("a close the runtime refuses keeps the window open and tells it the refusal in the runtime's own words", async () => {
   const refusal = "Runtime error: the project's removal is queued ahead of this close";
   const { fakeShell, appWindows, projectFolder } = await windowsWithNightShowOpen(async () => failedWith(refusal));
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "running")]));
 
   fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID);
   await letTheCloseRun();
@@ -192,7 +192,7 @@ test("a close the runtime refuses keeps the window open and tells it the refusal
 
 test("a second close while the project is closing closes it once", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(() => new Promise(() => {}));
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "running")]));
 
   fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID);
   fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID);
@@ -204,7 +204,7 @@ test("a second close while the project is closing closes it once", async () => {
 
 test("closing the last project's window brings back the Projects window, and closing one as the app quits does not", async () => {
   const { fakeShell, projectFolder, appWindows } = await windowsWithNightShowOpen(async () => succeeded(undefined));
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "closed")]));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "closed")]));
   fakeShell.requestTheCloseOfTheWindow(PROJECTS_WINDOW_CONTENTS_ID);
   expect(fakeShell.mainWindowShowing).toBe(false);
 
@@ -220,7 +220,7 @@ test("closing the last project's window brings back the Projects window, and clo
 
 test("a window closing as the app quits closes nothing", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "running")]));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "running")]));
   appWindows.letEveryWindowCloseAsTheAppQuits();
 
   expect(fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID)).toBe("let_it_close");
@@ -251,7 +251,7 @@ test("the update dialog leaves the window on screen as it is, and shows the Proj
   appWindows.showAWindowForTheUpdateDialog();
   expect(fakeShell.records).toEqual([]);
 
-  appWindows.sendEveryWindowTheStatus(aStatusListing([aStreamOf(projectFolder, "closed")]));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "closed")]));
   fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID);
   fakeShell.requestTheCloseOfTheWindow(PROJECTS_WINDOW_CONTENTS_ID);
   expect(fakeShell.mainWindowShowing).toBe(false);

@@ -8,7 +8,7 @@
 import { NODE_STUDIO_FIELDS_NONE_SET } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { JsonValue, PinType, StreamGraphPortPin } from "../src/shared/tatolab_backend_contract";
 import { mockRecordedGraphOfTheEveryPinKindSample } from "./mock_recordings";
-import type { MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_stream_fixtures";
+import type { MockGraphNode, MockGraphPort, MockCompGraph } from "./mock_comp_fixtures";
 
 /** The node types of the built-ins that carry the bundle their `bundle_type` input chooses on their bundle ports. */
 const NODE_TYPES_TYPED_BY_THEIR_BUNDLE_TYPE = ["tatolab.sdk:MakeBundle", "tatolab.sdk:BreakBundle"];
@@ -25,7 +25,7 @@ const READING_MEMBERS = [
 ] as const satisfies Extract<PinType, { type: "bundle" }>["members"];
 
 /** The bundles the stand-in's stream declares, as the runtime lists them in `bundle_type`'s `among`. */
-const MOCK_STAND_IN_BUNDLES_THE_STREAM_DECLARES: readonly PinType[] = [
+const MOCK_STAND_IN_BUNDLES_THE_COMP_DECLARES: readonly PinType[] = [
   { type: "bundle", name: "Reading", members: [...READING_MEMBERS] },
   { type: "bundle", name: "Tone", members: [{ name: "hertz", member_type: { type: "float" } }] },
 ];
@@ -78,7 +78,7 @@ function standInMakeBundle(): MockGraphNode {
         family: "records",
         stream_facts: null,
         values_checked: false,
-        pin: { pin_type: { type: "pin_type_choice", among: [...MOCK_STAND_IN_BUNDLES_THE_STREAM_DECLARES], among_the_bundles_its_project_declares: true }, flow: "value" },
+        pin: { pin_type: { type: "pin_type_choice", among: [...MOCK_STAND_IN_BUNDLES_THE_COMP_DECLARES], among_the_bundles_its_project_declares: true }, flow: "value" },
         value_read: { value: READING_SAVED_UNNAMED, comes_from: "saved" },
         takes_a_wire: false,
       },
@@ -90,7 +90,7 @@ function standInMakeBundle(): MockGraphNode {
 }
 
 /** The every-pin-kind sample's recorded graph with the stand-in `make_reading` beside it. */
-export function mockEveryPinKindGraphWithAStandInMakeBundle(): MockStreamGraph {
+export function mockEveryPinKindGraphWithAStandInMakeBundle(): MockCompGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return { ...graph, nodes: [...graph.nodes, standInMakeBundle()] };
 }

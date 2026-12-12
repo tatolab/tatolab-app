@@ -7,15 +7,15 @@ afterEach(cleanup);
 
 describe("ProgressDialog", () => {
   it("holds its work's sweep, name and detail over the window, and stays up through Escape until the work closes it", async () => {
-    const { rerender } = render(<ProgressDialog isOpen label="Closing Night Show" detail="Ending its streams." data-dialog-under-test="" />);
+    const { rerender } = render(<ProgressDialog isOpen label="Closing Night Show" detail="Ending its comps." data-dialog-under-test="" />);
     expect(screen.getByRole("dialog", { name: "Closing Night Show" })).toBeTruthy();
     expect(screen.getByRole("progressbar", { name: "Closing Night Show" }).getAttribute("aria-valuenow")).toBeNull();
-    expect(screen.getByText("Ending its streams.")).toBeTruthy();
+    expect(screen.getByText("Ending its comps.")).toBeTruthy();
 
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.getByRole("dialog", { name: "Closing Night Show" })).toBeTruthy();
 
-    rerender(<ProgressDialog isOpen={false} label="Closing Night Show" detail="Ending its streams." />);
+    rerender(<ProgressDialog isOpen={false} label="Closing Night Show" detail="Ending its comps." />);
     await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
   });
 });

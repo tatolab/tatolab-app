@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "vitest";
 import { controlOperationFailedResponse, controlOperationResponseOfTheRecordedToolResponse } from "./fake_local_api_server.js";
 import { answerOf, cleanUpWhatTheTestStarted, controlOperationCallsReceivedBy, controlOperationResponseOfTheResultText, failureOf, fakeLocalApiServerAnswering, recordedResponseBody } from "./runtime_operations_test_support.js";
-import { deleteAsset, deleteProject, describeStreamAction, duplicateProject, importAsset, importProject, relocateAsset, renameProject, setNodeTypeGroup, setProjectCover, setProjectDescription, summarizeTheProject } from "./runtime_operations.js";
+import { deleteAsset, deleteProject, describeProjectAction, duplicateProject, importAsset, importProject, relocateAsset, renameProject, setNodeTypeGroup, setProjectCover, setProjectDescription, summarizeTheProject } from "./runtime_operations.js";
 
 afterEach(cleanUpWhatTheTestStarted);
 
@@ -71,7 +71,7 @@ test("deleting_a_project_queues_delete_project_answering_its_action_which_is_fol
   ]);
 
   expect(answerOf(await server.run(deleteProject("/tmp/tatolab-proof-projects/night-show copy")))).toBe("Rumdndppudfu1hageszz80pom-2");
-  expect(answerOf(await server.run(describeStreamAction("Rumdndppudfu1hageszz80pom-2")))).toMatchObject({
+  expect(answerOf(await server.run(describeProjectAction("Rumdndppudfu1hageszz80pom-2")))).toMatchObject({
     kind: "described",
     description: { action: "Rumdndppudfu1hageszz80pom-2", kind: "delete", state: "done", projects: [], failed_because: null },
   });

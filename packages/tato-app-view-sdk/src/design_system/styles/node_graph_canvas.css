@@ -42,14 +42,14 @@
 .node-graph-card-header[data-kind="shader"] { --node-graph-kind-color: var(--studio-graph-kind-shader); }
 .node-graph-card-header[data-kind="function"] { --node-graph-kind-color: var(--studio-graph-kind-function); }
 .node-graph-card-header[data-kind="subgraph"] { --node-graph-kind-color: var(--studio-graph-kind-subgraph); }
-.node-graph-card-header[data-kind="placed_stream"] { --node-graph-kind-color: var(--studio-graph-kind-placed-stream); }
+.node-graph-card-header[data-kind="placed_comp"] { --node-graph-kind-color: var(--studio-graph-kind-placed-stream); }
 .node-graph-card-header[data-kind="unknown"] { --node-graph-kind-color: var(--studio-graph-kind-unknown); }
 /* A kind mark outside a card's header, as an Outliner row draws it, takes its kind's color from its own kind. */
 .node-graph-card-kind-mark[data-node-graph-card-kind="process"] { --node-graph-kind-color: var(--studio-graph-kind-process); }
 .node-graph-card-kind-mark[data-node-graph-card-kind="shader"] { --node-graph-kind-color: var(--studio-graph-kind-shader); }
 .node-graph-card-kind-mark[data-node-graph-card-kind="function"] { --node-graph-kind-color: var(--studio-graph-kind-function); }
 .node-graph-card-kind-mark[data-node-graph-card-kind="subgraph"] { --node-graph-kind-color: var(--studio-graph-kind-subgraph); }
-.node-graph-card-kind-mark[data-node-graph-card-kind="placed_stream"] { --node-graph-kind-color: var(--studio-graph-kind-placed-stream); }
+.node-graph-card-kind-mark[data-node-graph-card-kind="placed_comp"] { --node-graph-kind-color: var(--studio-graph-kind-placed-stream); }
 .node-graph-card-kind-mark[data-node-graph-card-kind="unknown"] { --node-graph-kind-color: var(--studio-graph-kind-unknown); }
 .node-graph-card-header {
   border-bottom: 1px solid color-mix(in srgb, var(--node-graph-kind-color) 45%, var(--studio-graph-card));

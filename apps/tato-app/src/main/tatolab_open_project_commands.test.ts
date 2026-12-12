@@ -12,8 +12,8 @@ import { succeeded } from "./result.js";
 import { openProjectCommandHandlersOf, reloadTheOpenProjectAfterASaveOfItsPythonFile } from "./tatolab_open_project_commands.js";
 import { projectFileVersionOf } from "./open_project_files.js";
 import { createTatolabAppLog } from "./tatolab_app_log.js";
-import { cleanUpTheFakesTheLastTestMade, commandHandlersOver, FROM_THE_PROJECTS_WINDOW, cleanUps, recordedResponseBody, sharedStateOverFakes, aLocalApiQueuingEachProjectAction, studioServicesLayerForTest, STUDIO_WINDOW_UNDER_TEST, listedStreamOfTheProject } from "./tatolab_commands_test_support.js";
-import type { ListedStream } from "../shared/tatolab_backend_contract.js";
+import { cleanUpTheFakesTheLastTestMade, commandHandlersOver, FROM_THE_PROJECTS_WINDOW, cleanUps, recordedResponseBody, sharedStateOverFakes, aLocalApiQueuingEachProjectAction, studioServicesLayerForTest, STUDIO_WINDOW_UNDER_TEST, listedCompOfTheProject } from "./tatolab_commands_test_support.js";
+import type { ListedComp } from "../shared/tatolab_backend_contract.js";
 
 afterEach(cleanUpTheFakesTheLastTestMade);
 
@@ -383,10 +383,10 @@ test("the open project's views are the runtime's list_project_views of its folde
 test("holding and releasing the open project's time sets it once for the comps of it the runtime holds loaded, never for one loading or of another project, then asks for a status round; refused while none is loaded, in the runtime's words, or in the Projects window", async () => {
   const hallways = STUDIO_WINDOW_UNDER_TEST.projectFolder;
   const fromTheStudioWindow = { windowContentsId: STUDIO_WINDOW_UNDER_TEST.windowContentsId };
-  const loaded = (streamName: string, timeHeld: boolean): ListedStream => ({ ...listedStreamOfTheProject(hallways, "running", streamName), condition: { load: "loaded", health: "healthy", diagnostics: [] }, time_held: timeHeld });
-  const loading = (projectFolder: string, streamName: string): ListedStream => ({ ...listedStreamOfTheProject(projectFolder, "preparing", streamName), condition: { load: "loading", health: "healthy", diagnostics: [] } });
+  const loaded = (compName: string, timeHeld: boolean): ListedComp => ({ ...listedCompOfTheProject(hallways, "running", compName), condition: { load: "loaded", health: "healthy", diagnostics: [] }, time_held: timeHeld });
+  const loading = (projectFolder: string, compName: string): ListedComp => ({ ...listedCompOfTheProject(projectFolder, "preparing", compName), condition: { load: "loading", health: "healthy", diagnostics: [] } });
   const notLoaded = "set_project_time_held failed: no open project `hallways-project-running`";
-  let streamsListed: ListedStream[] = [];
+  let compsListed: ListedComp[] = [];
   const timesSet: [unknown, unknown][] = [];
   const localApiServer = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
     if (method !== "set_project_time_held") return null;
@@ -399,24 +399,24 @@ test("holding and releasing the open project's time sets it once for the comps o
   const studioRuntime = ManagedRuntime.make(
     studioServicesLayerForTest({
       localApiSocketPath: localApiServer.localApiSocketPath,
-      streamsOfTheProject: (projectFolder) => streamsListed.filter((listedStream) => listedStream.location?.project_directory === projectFolder),
+      compsOfTheProject: (projectFolder) => compsListed.filter((listedComp) => listedComp.location?.project_directory === projectFolder),
       requestARound: Effect.sync(() => void (statusRounds += 1)),
     }),
   );
   cleanUps.push(() => studioRuntime.dispose());
   const { set_open_project_time_held: setTheTimeHeld } = openProjectCommandHandlersOf(await sharedStateOverFakes([], "linux"), studioRuntime);
 
-  streamsListed = [loaded("main", false), loaded("lobby", true), loading(hallways, "camera"), loading("/home/sam/projects/doorways", "main")];
+  compsListed = [loaded("main", false), loaded("lobby", true), loading(hallways, "camera"), loading("/home/sam/projects/doorways", "main")];
   expect(await setTheTimeHeld({ held: true }, fromTheStudioWindow)).toEqual({ ok: true, value: null });
   expect(timesSet.splice(0)).toEqual([["hallways-project-running", true]]);
   expect(statusRounds).toBe(1);
 
-  streamsListed = [loaded("lobby", true), loaded("main", true)];
+  compsListed = [loaded("lobby", true), loaded("main", true)];
   expect(await setTheTimeHeld({ held: false }, fromTheStudioWindow)).toEqual({ ok: false, refusal: notLoaded });
   expect(timesSet.splice(0)).toEqual([["hallways-project-running", false]]);
   expect(statusRounds).toBe(2);
 
-  streamsListed = [loading(hallways, "main")];
+  compsListed = [loading(hallways, "main")];
   expect(await setTheTimeHeld({ held: true }, fromTheStudioWindow)).toEqual({ ok: false, refusal: "The project is not loaded yet, so there is no time to hold." });
   expect(await setTheTimeHeld({ held: true }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "No project is open in this window." });
   expect(await setTheTimeHeld({}, fromTheStudioWindow)).toEqual({ ok: false, refusal: expect.stringMatching(/^set_open_project_time_held: Missing key/) });

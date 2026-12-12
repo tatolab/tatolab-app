@@ -68,9 +68,9 @@ describe("the studio", () => {
     expect(libraryRow(movedRowId).getAttribute("aria-selected")).toBe("true");
 
     // The Add node search reads the same node types, so it files Dimmer under Show › Levels too.
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the graph's ribbon")));
-    const nodeSearch = await waitFor(() => within(streamGraph.body).getByRole("dialog", { name: "Add a node" }));
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the graph's ribbon")));
+    const nodeSearch = await waitFor(() => within(compGraph.body).getByRole("dialog", { name: "Add a node" }));
     fireEvent.click(await waitFor(() => nodeSearch.querySelector<HTMLElement>('[data-search-popover-entry="category:Show"]') ?? expect.unreachable("no Show in Add node")));
     fireEvent.click(await waitFor(() => nodeSearch.querySelector<HTMLElement>('[data-search-popover-entry="category:Show/Levels"]') ?? expect.unreachable("no Show › Levels in Add node")));
     await waitFor(() => expect(nodeSearch.querySelector(`[data-search-popover-item="${dimmer}"]`)).not.toBeNull());

@@ -1,5 +1,5 @@
 // A setting the app remembers between launches: one JSON file in the app's config directory with
-// one key, read as the setting's default when the file is absent or unreadable. The stream-failure
+// one key, read as the setting's default when the file is absent or unreadable. The project-failure
 // notifications, Developer mode, the X11 warning's dialog having been shown and the update channel
 // are four.
 
@@ -12,8 +12,8 @@ import { describeCaughtFailure, failedWith, succeeded, type Result } from "./res
 import type { TatolabAppLog } from "./tatolab_app_log.js";
 import { TATOLAB_APP_UPDATE_CHANNELS, type TatolabAppUpdateChannel } from "../shared/tatolab_backend_contract.js";
 
-/** The file the stream-failure notifications switch is remembered in, inside the app's config directory. */
-export const STREAM_FAILURE_NOTIFICATIONS_PREFERENCE_FILE_NAME = "stream-failure-notifications.json";
+/** The file the project-failure notifications switch is remembered in, inside the app's config directory. */
+export const COMP_FAILURE_NOTIFICATIONS_PREFERENCE_FILE_NAME = "project-failure-notifications.json";
 
 /** The file Developer mode is remembered in, inside the app's config directory. */
 export const DEVELOPER_MODE_PREFERENCE_FILE_NAME = "developer-mode.json";
@@ -33,12 +33,12 @@ interface RememberedSettingSpecification<Value> {
   settingNameInTheLog: string;
 }
 
-const STREAM_FAILURE_NOTIFICATIONS_SWITCH: RememberedSettingSpecification<boolean> = {
+const PROJECT_FAILURE_NOTIFICATIONS_SWITCH: RememberedSettingSpecification<boolean> = {
   readValue: requiredTrueOrFalse,
-  fileName: STREAM_FAILURE_NOTIFICATIONS_PREFERENCE_FILE_NAME,
-  key: "notify_when_a_stream_fails",
+  fileName: COMP_FAILURE_NOTIFICATIONS_PREFERENCE_FILE_NAME,
+  key: "notify_when_a_comp_fails",
   valueWhenNotRemembered: true,
-  settingNameInTheLog: "the stream-failure notifications preference",
+  settingNameInTheLog: "the project-failure notifications preference",
 };
 
 const DEVELOPER_MODE_SWITCH: RememberedSettingSpecification<boolean> = {
@@ -74,8 +74,8 @@ export class RememberedSettingFile<Value> {
   ) {}
 
   /** Whether a stream failing shows a notification, remembered inside `appConfigDirectory`; on when nothing was remembered. */
-  static streamFailureNotificationsInAppConfigDirectory(appConfigDirectory: string, tatolabAppLog: TatolabAppLog): RememberedSettingFile<boolean> {
-    return RememberedSettingFile.inAppConfigDirectory(STREAM_FAILURE_NOTIFICATIONS_SWITCH, appConfigDirectory, tatolabAppLog);
+  static projectFailureNotificationsInAppConfigDirectory(appConfigDirectory: string, tatolabAppLog: TatolabAppLog): RememberedSettingFile<boolean> {
+    return RememberedSettingFile.inAppConfigDirectory(PROJECT_FAILURE_NOTIFICATIONS_SWITCH, appConfigDirectory, tatolabAppLog);
   }
 
   /** Whether Developer mode is on, remembered inside `appConfigDirectory`; off when nothing was remembered. */

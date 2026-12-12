@@ -24,11 +24,11 @@ import type { StudioViewHistoryDirection } from "./studio_shell/studio_view_hist
 
 import { studioViewHostServicesOf } from "./view_host/studio_view_host_services";
 import { useWatchedStudioValue } from "./view_host/watched_studio_value";
-import { StreamGraphReadings } from "./view_host/stream_graph_readings";
+import { CompGraphReadings } from "./view_host/comp_graph_readings";
 import { ProjectNodeTypesDescribedReadings } from "./view_host/project_node_types_described_readings";
 import { StudioViewTypeRegistry, studioViewTypeTitlesOf } from "./view_host/studio_view_type_registry";
 import { tatolabFrameViewType } from "./view_host/tatolab_frame_view_type";
-import { streamPreviewViewType } from "./view_host/stream_preview_view_type";
+import { compPreviewViewType } from "./view_host/comp_preview_view_type";
 import { coreViewTypesOf, servedCoreViewFolderUrl } from "./view_host/core_view_types";
 import { CORE_VIEWS } from "@tatolab/tato-app-core-views";
 import { watchTheStudioViewsOfTheRegistry } from "./view_host/studio_views_listed_for_views";
@@ -70,8 +70,8 @@ function studioViewTypeRegistry(): StudioViewTypeRegistry {
   };
   const registry: StudioViewTypeRegistry = new StudioViewTypeRegistry(
     [
-      streamPreviewViewType(() => registry),
-      ...coreViewTypeIn("stream_graph"),
+      compPreviewViewType(() => registry),
+      ...coreViewTypeIn("comp_graph"),
       ...coreViewTypeIn("outliner"),
       ...coreViewTypeIn("library"),
       ...coreViewTypeIn("properties"),
@@ -164,9 +164,9 @@ export function mountTatolabWindow(
   const runtimeDescriptionReadings = new RuntimeDescriptionReadings(backend);
   runtimeDescriptionReadings.setPollingAllowed(isTatolabWindowVisible());
   onTatolabWindowVisibilityChanged((isVisible) => runtimeDescriptionReadings.setPollingAllowed(isVisible));
-  const streamGraphReadings = new StreamGraphReadings(backend);
-  streamGraphReadings.setReadingAllowed(isTatolabWindowVisible());
-  onTatolabWindowVisibilityChanged((isVisible) => streamGraphReadings.setReadingAllowed(isVisible));
+  const compGraphReadings = new CompGraphReadings(backend);
+  compGraphReadings.setReadingAllowed(isTatolabWindowVisible());
+  onTatolabWindowVisibilityChanged((isVisible) => compGraphReadings.setReadingAllowed(isVisible));
   const projectLogReadings = new ProjectLogReadings(backend);
   projectLogReadings.setReadingAllowed(isTatolabWindowVisible());
   onTatolabWindowVisibilityChanged((isVisible) => projectLogReadings.setReadingAllowed(isVisible));
@@ -263,21 +263,21 @@ export function mountTatolabWindow(
     },
     undoYourLastEdit: () => undoOrRedoTheOpenProject("undo"),
     redoYourLastUndo: () => undoOrRedoTheOpenProject("redo"),
-    createAStream: () => studioWindowModel.askForANewStreamName(),
-    renameTheSelectedStream: () => studioWindowModel.askAboutTheSelectedStream("rename_stream"),
-    deleteTheSelectedStream: () => studioWindowModel.askAboutTheSelectedStream("delete_comp"),
-    addANodeToTheShownStream: () => {
-      const streamGraphAreaId = studioWindowModel.askTheStreamGraphToAddANode(studioViewTypeTitlesOf(viewTypeRegistry));
-      if (streamGraphAreaId !== null) focusTheViewFrameOfTheArea(streamGraphAreaId);
+    createAComp: () => studioWindowModel.askForANewCompName(),
+    renameTheSelectedComp: () => studioWindowModel.askAboutTheSelectedComp("rename_comp"),
+    deleteTheSelectedComp: () => studioWindowModel.askAboutTheSelectedComp("delete_comp"),
+    addANodeToTheShownComp: () => {
+      const compGraphAreaId = studioWindowModel.askTheCompGraphToAddANode(studioViewTypeTitlesOf(viewTypeRegistry));
+      if (compGraphAreaId !== null) focusTheViewFrameOfTheArea(compGraphAreaId);
     },
     renameTheSelectedNode: () => studioWindowModel.askAboutTheSelectedNode("rename_node"),
     deleteTheSelectedNode: () => studioWindowModel.askAboutTheSelectedNode("delete_node"),
-    closeTheShownStreamTab: () => {
-      const shownStreamTab = studioWindowModel.activeStreamTab.readLatest();
-      if (shownStreamTab !== null) studioWindowModel.closeStreamTab(shownStreamTab.stream);
+    closeTheShownCompTab: () => {
+      const shownCompTab = studioWindowModel.activeCompTab.readLatest();
+      if (shownCompTab !== null) studioWindowModel.closeCompTab(shownCompTab.stream);
     },
-    reopenTheLastClosedStreamTab: () => studioWindowModel.reopenTheLastClosedStreamTab(),
-    showTheStreamTabBeside: (direction) => studioWindowModel.showTheStreamTabBeside(direction),
+    reopenTheLastClosedCompTab: () => studioWindowModel.reopenTheLastClosedCompTab(),
+    showTheCompTabBeside: (direction) => studioWindowModel.showTheCompTabBeside(direction),
     stepThroughTheViewHistory: (direction) => {
       studioWindowModel.stepThroughTheViewHistory(direction);
     },
@@ -296,7 +296,7 @@ export function mountTatolabWindow(
   const studioWindowSources: StudioWindowSources = {
     model: studioWindowModel,
     viewTypeRegistry,
-    viewHostServices: studioViewHostServicesOf(studioWindowModel.viewHostSources(studioViewTypeTitlesOf(viewTypeRegistry)), streamGraphReadings, {
+    viewHostServices: studioViewHostServicesOf(studioWindowModel.viewHostSources(studioViewTypeTitlesOf(viewTypeRegistry)), compGraphReadings, {
       backend,
       projectLogReadings,
       projectNodeTypesDescribedReadings,
@@ -309,17 +309,17 @@ export function mountTatolabWindow(
       watchNodeUiElements: nodeUiElementsListed.watch,
     }),
     commands: studioMenuBarCommands,
-    streamEdits: {
-      createStream: async (displayName) => {
-        const created = await backend.createStreamInTheOpenProject(displayName);
-        studioWindowModel.openTheTabOfTheNewStreamAsset(created.stream_asset);
+    compEdits: {
+      createComp: async (displayName) => {
+        const created = await backend.createCompInTheOpenProject(displayName);
+        studioWindowModel.openTheTabOfTheNewCompAsset(created.comp_asset);
       },
-      renameStream: (stream, displayName) => backend.renameStream(stream, displayName),
-      deleteStream: (stream) => {
-        studioWindowModel.streamDeletionRefusal.publish(null);
-        backend.deleteStream(stream).then(
-          () => studioWindowModel.forgetTheTabsOfADeletedStream(stream),
-          (rejection: unknown) => studioWindowModel.streamDeletionRefusal.publish(describeBackendRejection(rejection)),
+      renameComp: (stream, displayName) => backend.renameComp(stream, displayName),
+      deleteComp: (stream) => {
+        studioWindowModel.compDeletionRefusal.publish(null);
+        backend.deleteComp(stream).then(
+          () => studioWindowModel.forgetTheTabsOfADeletedComp(stream),
+          (rejection: unknown) => studioWindowModel.compDeletionRefusal.publish(describeBackendRejection(rejection)),
         );
       },
     },
@@ -332,7 +332,7 @@ export function mountTatolabWindow(
         view_type_id: viewType.view_type_id,
         view_title: viewType.title,
         settings: area.settings,
-        stream_tab: studioWindowModel.activeStreamTab.readLatest(),
+        comp_tab: studioWindowModel.activeCompTab.readLatest(),
         selection: studioWindowModel.selection.readLatest(),
         project_name: openProject.kind === "read" ? openProject.open_project.project.name : null,
       });
@@ -370,7 +370,7 @@ export function mountTatolabWindow(
       chooseNewProjectLocation: (startingAt) => backend.chooseNewProjectLocation(startingAt),
       createNewProject: async (name, location) => {
         const created = await backend.createNewProject(name, location);
-        if (created.project_creation !== null) studioWindowModel.openTheNewProjectsStream(created.folder);
+        if (created.project_creation !== null) studioWindowModel.openTheNewProjectsComp(created.folder);
         return created;
       },
       importProjectArchive: (archive, name, location) => backend.importProjectArchive(archive, name, location),
@@ -421,7 +421,7 @@ export function mountTatolabWindow(
       studioWindowModel.moduleManagerWorkspace.publish(moduleManagerWorkspace);
     } else readTheOpenProject();
   });
-  backend.onStreamPageRequested((streamId) => studioWindowModel.openStreamTabOfAListedStream(streamId));
+  backend.onCompPageRequested((compId) => studioWindowModel.openCompTabOfAListedComp(compId));
   backend.onProjectClosing((closing) => studioWindowModel.projectClosing.publish(closing));
 
   let statusStore: TatolabWindowStatusStore | null = null;
@@ -452,7 +452,7 @@ export function mountTatolabWindow(
     studioWindowModel.poppedOutView.readLatest() === null &&
     studioWindowModel.moduleManagerWorkspace.readLatest() === null &&
     studioWindowModel.studioLayout.readLatest() !== null &&
-    !studioWindowModel.isADialogShownOverTheStreamTabs();
+    !studioWindowModel.isADialogShownOverTheCompTabs();
 
   const stepThroughTheViewHistoryOnTheMouseButton = (mouseEvent: MouseEvent) => {
     const direction = VIEW_HISTORY_MOUSE_BUTTONS.get(mouseEvent.button);
@@ -471,13 +471,13 @@ export function mountTatolabWindow(
     }
     if (statusStore === null || studioWindowModel.poppedOutView.readLatest() !== null || studioWindowModel.moduleManagerWorkspace.readLatest() !== null) return;
     if (keyboardEvent.key === "Tab" && keyboardEvent.ctrlKey && !keyboardEvent.metaKey && !keyboardEvent.altKey) {
-      if (studioWindowModel.studioLayout.readLatest() === null || studioWindowModel.isADialogShownOverTheStreamTabs()) return;
+      if (studioWindowModel.studioLayout.readLatest() === null || studioWindowModel.isADialogShownOverTheCompTabs()) return;
       keyboardEvent.preventDefault();
-      studioMenuBarCommands.showTheStreamTabBeside(keyboardEvent.shiftKey ? "previous" : "next");
+      studioMenuBarCommands.showTheCompTabBeside(keyboardEvent.shiftKey ? "previous" : "next");
       return;
     }
     const expandedAreaId = studioWindowModel.expandedAreaId.readLatest();
-    if (keyboardEvent.key === "Escape" && !keyboardEvent.defaultPrevented && expandedAreaId !== null && !studioWindowModel.isADialogShownOverTheStreamTabs()) {
+    if (keyboardEvent.key === "Escape" && !keyboardEvent.defaultPrevented && expandedAreaId !== null && !studioWindowModel.isADialogShownOverTheCompTabs()) {
       keyboardEvent.preventDefault();
       studioWindowModel.expandArea(expandedAreaId, false);
       return;
@@ -491,15 +491,15 @@ export function mountTatolabWindow(
     if (!holdsWindowShortcutModifier(platform, keyboardEvent)) return;
     const key = keyboardEvent.key.length === 1 ? keyboardEvent.key.toLowerCase() : keyboardEvent.key;
     if ((key === "w" || key === "t") && !keyboardEvent.altKey && keyboardEvent.shiftKey === (key === "t")) {
-      if (studioWindowModel.studioLayout.readLatest() === null || studioWindowModel.isADialogShownOverTheStreamTabs()) return;
+      if (studioWindowModel.studioLayout.readLatest() === null || studioWindowModel.isADialogShownOverTheCompTabs()) return;
       keyboardEvent.preventDefault();
-      if (key === "w") studioMenuBarCommands.closeTheShownStreamTab();
-      else studioMenuBarCommands.reopenTheLastClosedStreamTab();
+      if (key === "w") studioMenuBarCommands.closeTheShownCompTab();
+      else studioMenuBarCommands.reopenTheLastClosedCompTab();
       return;
     }
     if (key === PROJECT_TIME_HOLD_KEY && keyboardEvent.shiftKey && !keyboardEvent.altKey) {
       // The global clock's own dialog leaves its shortcut working, so the person can try it there.
-      if (studioWindowModel.studioLayout.readLatest() === null || (studioWindowModel.isADialogShownOverTheStreamTabs() && !studioWindowModel.globalClockShown.readLatest())) return;
+      if (studioWindowModel.studioLayout.readLatest() === null || (studioWindowModel.isADialogShownOverTheCompTabs() && !studioWindowModel.globalClockShown.readLatest())) return;
       keyboardEvent.preventDefault();
       studioMenuBarCommands.holdOrReleaseTheProjectsTime();
       return;
@@ -537,8 +537,8 @@ export function mountTatolabWindow(
   let runtimeStateLastShown: TatolabStatus["runtime_state"] | null = null;
   const showStatusOutsideReact = (status: TatolabStatus) => {
     studioWindowModel.showStatus(status);
-    streamGraphReadings.takeTheStreamsListed(status.streams);
-    projectNodeTypesDescribedReadings.takeTheStreamsListed(status.streams);
+    compGraphReadings.takeTheCompsListed(status.projects);
+    projectNodeTypesDescribedReadings.takeTheCompsListed(status.projects);
     if (runtimeStateLastShown !== null && status.runtime_state !== runtimeStateLastShown) runtimeDescriptionReadings.forgetAndReadAgainAsTheRuntimesStateChanged();
     runtimeStateLastShown = status.runtime_state;
   };

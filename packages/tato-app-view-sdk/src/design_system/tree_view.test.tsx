@@ -185,7 +185,7 @@ describe("a tree whose top rows head sections", () => {
     { row_id: "lobby/camera", depth: 1, label: "Camera Source", icon: "graph_node", expansion: "leaf" },
     { row_id: "door", depth: 0, label: "Door", icon: "stream", expansion: "expanded", isSection: true },
     { row_id: "door/bell", depth: 1, label: "Doorbell", icon: "graph_node", expansion: "leaf" },
-    { row_id: "note", depth: 0, label: "Streams not read yet", icon: "waiting", expansion: "leaf" },
+    { row_id: "note", depth: 0, label: "Comps not read yet", icon: "waiting", expansion: "leaf" },
   ];
 
   it("holds each section row and the rows under it in a section of its own, and leaves a top row that heads none outside every section", () => {
@@ -195,7 +195,7 @@ describe("a tree whose top rows head sections", () => {
       ["lobby", "lobby/camera"],
       ["door", "door/bell"],
     ]);
-    expect(screen.getByRole("treeitem", { name: "Streams not read yet" }).closest("[data-tree-section]")).toBeNull();
+    expect(screen.getByRole("treeitem", { name: "Comps not read yet" }).closest("[data-tree-section]")).toBeNull();
     // A section clips its rows to its rounded corners without becoming a scroller, so a row scrolled into sight moves the tree's own scroller.
     for (const section of container.querySelectorAll("[data-tree-section]")) expect(section.className.split(" ")).toContain("overflow-clip");
     expect(screen.getAllByRole("treeitem").map((row) => row.getAttribute("data-tree-row-id"))).toEqual(SECTIONED_ROWS.map((row) => row.row_id));

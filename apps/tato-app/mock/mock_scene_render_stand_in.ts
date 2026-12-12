@@ -11,7 +11,7 @@
 // decoders state, and its `video` plays the test pattern.
 
 import type { PortViewerPictureDescription } from "../src/shared/tatolab_backend_contract";
-import type { MockGraphLink, MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_stream_fixtures";
+import type { MockGraphLink, MockGraphNode, MockGraphPort, MockCompGraph } from "./mock_comp_fixtures";
 import { mockRecordedGraphOfTheEveryPinKindSample } from "./mock_recordings";
 
 /** What a stand-in port of a picture plays, by the picture it carries. */
@@ -141,7 +141,7 @@ const RENDER_INTO_THE_COLOR_TRANSFORM: MockGraphLink = { id: "render-into-the-co
 const RENDER_INTO_THE_OUTPUT_TRANSFORM: MockGraphLink = { id: "render-scene-linear-link", source_node: "render", source_port: "scene_linear", target_node: "output_transform", target_port: "picture", state: "wired" };
 
 /** The every-pin-kind sample's graph with the stand-in `render` linked into the stand-in `color_transform` and `output_transform`, and the stand-in `decoder`. */
-export function mockEveryPinKindGraphWithAStandInSceneRender(): MockStreamGraph {
+export function mockEveryPinKindGraphWithAStandInSceneRender(): MockCompGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return {
     ...graph,

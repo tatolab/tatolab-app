@@ -13,7 +13,7 @@ import type {
   ProjectTransactionAuthor,
   ProjectTransactionsReading,
   StopWatching,
-  StreamGraphAction,
+  CompGraphAction,
   ThePersonEditingReading,
 } from "./studio_view_contract";
 
@@ -64,7 +64,7 @@ export class ProjectTransactionsReadings {
   /** The runtime's `transact` of `operations` on the open project's streams. */
   readonly transactInTheProject = async (
     projectFolder: string,
-    operations: readonly StreamGraphAction[],
+    operations: readonly CompGraphAction[],
     mode: GraphEditMode,
     idempotencyKey: string | null,
   ): Promise<ProjectGraphTransactionApplying> => {

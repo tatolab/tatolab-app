@@ -32,14 +32,14 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
       await invokeTatolabCommand("stop_following_project_log_records", { project_directory: projectDirectory });
     },
     onProjectLogRecordsWritten: (listener) => tatolabElectronBridge.onProjectLogRecordsWritten(listener),
-    describeStreamGraph: (streamId) => invokeTatolabCommand("describe_stream_graph", { stream: streamId }),
-    followStreamGraphChanges: async (streamId) => {
-      await invokeTatolabCommand("follow_stream_graph_changes", { stream: streamId });
+    describeCompGraph: (compId) => invokeTatolabCommand("describe_comp_graph", { stream: compId }),
+    followCompGraphChanges: async (compId) => {
+      await invokeTatolabCommand("follow_comp_graph_changes", { stream: compId });
     },
-    stopFollowingStreamGraphChanges: async (streamId) => {
-      await invokeTatolabCommand("stop_following_stream_graph_changes", { stream: streamId });
+    stopFollowingCompGraphChanges: async (compId) => {
+      await invokeTatolabCommand("stop_following_comp_graph_changes", { stream: compId });
     },
-    onStreamGraphChanged: (listener) => tatolabElectronBridge.onStreamGraphChanged(listener),
+    onCompGraphChanged: (listener) => tatolabElectronBridge.onCompGraphChanged(listener),
     listNodeTypes: (projectDirectory) => invokeTatolabCommand("list_node_types", { project_directory: projectDirectory }),
     describeNodeTypes: (projectDirectory, nodeTypes) => invokeTatolabCommand("describe_node_types", { project_directory: projectDirectory, node_types: nodeTypes }),
     listProjectAssets: (projectDirectory) => invokeTatolabCommand("list_project_assets", { project_directory: projectDirectory }),
@@ -76,28 +76,28 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     removeProject: async (projectDirectory) => {
       await invokeTatolabCommand("remove_project", { project_directory: projectDirectory });
     },
-    renameStream: async (streamId, displayName) => {
-      await invokeTatolabCommand("rename_stream", { stream: streamId, display_name: displayName });
+    renameComp: async (compId, displayName) => {
+      await invokeTatolabCommand("rename_comp", { stream: compId, display_name: displayName });
     },
-    createStreamInTheOpenProject: (displayName) => invokeTatolabCommand("create_stream_in_the_open_project", { display_name: displayName }),
-    deleteStream: async (streamId) => {
-      await invokeTatolabCommand("delete_comp", { stream: streamId });
+    createCompInTheOpenProject: (displayName) => invokeTatolabCommand("create_comp_in_the_open_project", { display_name: displayName }),
+    deleteComp: async (compId) => {
+      await invokeTatolabCommand("delete_comp", { stream: compId });
     },
-    openStreamProjectFolder: async (streamId) => {
-      await invokeTatolabCommand("open_stream_project_folder", { stream: streamId });
+    openCompProjectFolder: async (compId) => {
+      await invokeTatolabCommand("open_comp_project_folder", { stream: compId });
     },
-    openTerminalAtStreamProject: async (streamId) => {
-      await invokeTatolabCommand("open_terminal_at_stream_project", { stream: streamId });
+    openTerminalAtCompProject: async (compId) => {
+      await invokeTatolabCommand("open_terminal_at_comp_project", { stream: compId });
     },
-    openStreamLogFolder: async (streamId) => {
-      await invokeTatolabCommand("open_stream_log_folder", { stream: streamId });
+    openProjectLogFolder: async (compId) => {
+      await invokeTatolabCommand("open_project_log_folder", { stream: compId });
     },
-    chooseStreamProjectFolder: (chosenFor) => invokeTatolabCommand("choose_stream_project_folder", { chosen_for: chosenFor }),
-    createStreamProject: (folder) => invokeTatolabCommand("create_stream_project", { folder }),
-    openStreamProject: (folder) => invokeTatolabCommand("open_stream_project", { folder }),
+    chooseCompProjectFolder: (chosenFor) => invokeTatolabCommand("choose_comp_project_folder", { chosen_for: chosenFor }),
+    createCompProject: (folder) => invokeTatolabCommand("create_comp_project", { folder }),
+    openCompProject: (folder) => invokeTatolabCommand("open_comp_project", { folder }),
     reloadProject: (projectDirectory, howMuch = "what_changed") => invokeTatolabCommand("reload_project", { project_directory: projectDirectory, from_scratch: howMuch === "from_scratch" }),
-    describeStreamAction: (action) => invokeTatolabCommand("describe_project_action", { action }),
-    cancelStreamAction: (action) => invokeTatolabCommand("cancel_project_action", { action }),
+    describeProjectAction: (action) => invokeTatolabCommand("describe_project_action", { action }),
+    cancelProjectAction: (action) => invokeTatolabCommand("cancel_project_action", { action }),
     describeRuntime: () => invokeTatolabCommand("describe_runtime", undefined),
     restartRuntime: async () => {
       await invokeTatolabCommand("restart_runtime", undefined);
@@ -105,8 +105,8 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     openRuntimeLogFolder: async () => {
       await invokeTatolabCommand("open_runtime_log_folder", undefined);
     },
-    setStreamFailureNotifications: async (enabled) => {
-      await invokeTatolabCommand("set_stream_failure_notifications", { enabled });
+    setProjectFailureNotifications: async (enabled) => {
+      await invokeTatolabCommand("set_project_failure_notifications", { enabled });
     },
     setDeveloperMode: async (enabled) => {
       await invokeTatolabCommand("set_developer_mode", { enabled });
@@ -123,7 +123,7 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     setTatolabAppUpdateChannel: async (channel) => {
       await invokeTatolabCommand("set_tatolab_app_update_channel", { channel });
     },
-    onStreamPageRequested: (listener) => tatolabElectronBridge.onStreamPageRequested(listener),
+    onCompPageRequested: (listener) => tatolabElectronBridge.onCompPageRequested(listener),
     onProjectClosing: (listener) => tatolabElectronBridge.onProjectClosing(listener),
     showTheProjectsWindow: async () => {
       await invokeTatolabCommand("show_projects_window", undefined);

@@ -3,9 +3,9 @@
 // is set, and nothing while that input reads none. The mock carries an Array value of numbers and a
 // Records value; it checks no value, so one the runtime would refuse is carried as unreadable.
 
-import type { JsonValue, PortViewerMessageReading, PortViewerTarget, StreamGraphAction } from "../src/shared/tatolab_backend_contract";
-import type { MockStreamGraphTarget } from "./mock_graph_transactions";
-import { mockGraphNodeIdOf, type MockGraphNode } from "./mock_stream_fixtures";
+import type { JsonValue, PortViewerMessageReading, PortViewerTarget, CompGraphAction } from "../src/shared/tatolab_backend_contract";
+import type { MockCompGraphTarget } from "./mock_graph_transactions";
+import { mockGraphNodeIdOf, type MockGraphNode } from "./mock_comp_fixtures";
 
 /** The Array attribute a number or nested lists of numbers are carried as, as the runtime names it. */
 const VALUE_SOURCE_ARRAY_ATTRIBUTE_NAME = "values";
@@ -62,14 +62,14 @@ export interface MockMessagePublished {
 }
 
 /** What each value `actions` set on a value source's input published on its output of that name, in a stream a target of the open project names; nothing for any other set. */
-export function mockMessagesPublishedBy(actions: readonly StreamGraphAction[], graphTargets: ReadonlyMap<string, MockStreamGraphTarget>): MockMessagePublished[] {
+export function mockMessagesPublishedBy(actions: readonly CompGraphAction[], graphTargets: ReadonlyMap<string, MockCompGraphTarget>): MockMessagePublished[] {
   return actions.flatMap((action) => {
     if (action.operation !== "set_node_input_value" || (action.level ?? []).length > 0) return [];
     const graphTarget = graphTargets.get(action.comp);
     if (graphTarget === undefined) return [];
-    const { stream_id: streamId } = graphTarget;
-    const node = graphTarget.graph.nodes.find((candidate) => mockGraphNodeIdOf(streamId, candidate) === action.node || candidate.name === action.node);
+    const { comp_id: compId } = graphTarget;
+    const node = graphTarget.graph.nodes.find((candidate) => mockGraphNodeIdOf(compId, candidate) === action.node || candidate.name === action.node);
     const reading = node === undefined ? null : mockMessageOnTheOutputOfAValueSource(node, action.input);
-    return node === undefined || reading === null ? [] : [{ target: { stream: streamId, node_id: mockGraphNodeIdOf(streamId, node), port: action.input }, reading }];
+    return node === undefined || reading === null ? [] : [{ target: { stream: compId, node_id: mockGraphNodeIdOf(compId, node), port: action.input }, reading }];
   });
 }

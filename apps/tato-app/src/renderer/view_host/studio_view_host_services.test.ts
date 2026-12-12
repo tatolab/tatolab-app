@@ -5,7 +5,7 @@ import {
   importAssetsIntoTheOpenProjectForAView,
   listTheColorSpacesOfTheOpenProjectForAView,
   readAnAssetPreviewOfTheOpenProjectForAView,
-  recoverTheOpenProjectsStreamsForAView,
+  recoverTheOpenProjectsCompsForAView,
 } from "./studio_view_host_services";
 
 const GALLERY_WALL_OPEN: OpenProjectReading = {
@@ -178,14 +178,14 @@ function aProjectRecoveryRecording(answerOf: (action: string) => Promise<void> =
 
 test("a view reloads the open project by its folder", async () => {
   const reloading = aProjectRecoveryRecording();
-  expect(await recoverTheOpenProjectsStreamsForAView("/projects/gallery-wall", reloading.sources)).toEqual({ kind: "asked" });
+  expect(await recoverTheOpenProjectsCompsForAView("/projects/gallery-wall", reloading.sources)).toEqual({ kind: "asked" });
   expect(reloading.asked).toEqual(["reload /projects/gallery-wall"]);
 });
 
 test("a reload the runtime refuses answers in the runtime's words, and another project's folder asks nothing", async () => {
   const refusedReload = aProjectRecoveryRecording(() => Promise.reject(new Error("no runtime answers")));
-  expect(await recoverTheOpenProjectsStreamsForAView("/projects/gallery-wall", refusedReload.sources)).toEqual({ kind: "not_asked", because: "no runtime answers" });
+  expect(await recoverTheOpenProjectsCompsForAView("/projects/gallery-wall", refusedReload.sources)).toEqual({ kind: "not_asked", because: "no runtime answers" });
   const elsewhere = aProjectRecoveryRecording();
-  expect(await recoverTheOpenProjectsStreamsForAView("/projects/another", elsewhere.sources)).toEqual({ kind: "not_asked", because: "Tato Studio recovers the streams of this window's project only, not /projects/another." });
+  expect(await recoverTheOpenProjectsCompsForAView("/projects/another", elsewhere.sources)).toEqual({ kind: "not_asked", because: "Tato Studio recovers the comps of this window's project only, not /projects/another." });
   expect(elsewhere.asked).toEqual([]);
 });

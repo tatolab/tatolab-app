@@ -1,5 +1,5 @@
 // A node's names as the studio writes them: its type in words, as Blender titles a node by its type, and its
-// own name where its stream's code gave it one. The runtime names a node its code left unnamed by its class's
+// own name where its project's code gave it one. The runtime names a node its code left unnamed by its class's
 // short name cast to lowercase URL-safe characters (`TestPatternSource` → `testpatternsource`), and a second
 // one of that class `testpatternsource-2`.
 

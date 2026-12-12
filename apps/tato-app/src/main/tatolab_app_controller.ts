@@ -2,8 +2,8 @@
 // link, and composes the status the tray and the window show from what the runtime's local API answers.
 
 import type {
-  ListedStream,
-  StreamFailureNotificationsState,
+  ListedComp,
+  ProjectFailureNotificationsState,
   TatolabCommandLineToolVersion,
   StudioWarning,
   TatoStudioCameraState,
@@ -16,7 +16,7 @@ import type {
 } from "../shared/tatolab_backend_contract.js";
 import { Effect, Layer } from "effect";
 import { CarriedRuntimeRunAsTheAppsChild } from "./carried_runtime_run_as_the_apps_child.js";
-import type { StreamActionsNoticed } from "./stream_action_changes_followed_for_the_status.js";
+import type { ProjectActionsNoticed } from "./project_action_changes_followed_for_the_status.js";
 import { ConditionOnsetLatch } from "./condition_onset_latch.js";
 import type { StartTheCarriedRuntimeAsAChildProcess } from "./platform/carried_runtime.js";
 import type { TatolabCommandLineToolLink } from "./platform/command_line_tool_link_in_the_home_folder.js";
@@ -26,7 +26,7 @@ import type { TatolabAppOpenedAtLogin } from "./platform/tatolab_app_opened_at_l
 import type { Result } from "./result.js";
 import { resultInWordsOf } from "./result_as_effect.js";
 import type { RuntimeControlFailure } from "./runtime_control_failures.js";
-import { checkTheRuntimesHealth, listStreams } from "./runtime_operations.js";
+import { checkTheRuntimesHealth, listComps } from "./runtime_operations.js";
 import { readTheAnsweringRuntime, readTheRuntimesContractAge, type RuntimeContractAgeReading } from "./runtime_contract_age.js";
 import { tatolabAppLogAsEffectsLogger } from "./studio_runtime.js";
 import { runtimeControlLayer } from "./runtime_control_layer.js";
@@ -67,8 +67,8 @@ export interface TatolabAppControllerSources {
   readTheAppUpdateChannel: () => TatolabAppUpdateChannel;
   /** The update dialog the studio windows show, which each status carries. */
   readTheAppUpdateAnnouncement: () => TatolabAppUpdateAnnouncement | null;
-  /** Whether a stream failing shows a notification, which each status carries. */
-  readStreamFailureNotifications: () => StreamFailureNotificationsState;
+  /** Whether a project failing shows a notification, which each status carries. */
+  readProjectFailureNotifications: () => ProjectFailureNotificationsState;
   /** Whether Developer mode is on, which each status carries. */
   readDeveloperMode: () => boolean;
   /** The `tatolab` CLI's version as read so far this launch, which each status carries. */
@@ -79,17 +79,17 @@ export interface TatolabAppControllerSources {
   keepTheTatoStudioCameraState: (tatoStudioCamera: TatoStudioCameraState | null) => void;
   /** Called each time the app's runtime exits, so the status is read again at once. */
   whenTheRuntimeExits: () => void;
-  /** Each project's `.venv` sync, followed on the runtime's stream actions while it answers. */
-  projectVenvSyncsOfTheFollowedStreamActions: Pick<StreamActionsNoticed, "takeTheProjectVenvSyncs">;
-  /** Each project whose latest stream action failed, followed on the runtime's stream actions while it answers. */
-  projectStreamActionFailuresOfTheFollowedStreamActions: Pick<StreamActionsNoticed, "projectStreamActionFailuresNow">;
+  /** Each project's `.venv` sync, followed on the runtime's comp actions while it answers. */
+  projectVenvSyncsOfTheFollowedProjectActions: Pick<ProjectActionsNoticed, "takeTheProjectVenvSyncs">;
+  /** Each project whose latest comp action failed, followed on the runtime's comp actions while it answers. */
+  projectActionFailuresOfTheFollowedProjectActions: Pick<ProjectActionsNoticed, "projectActionFailuresNow">;
   tatolabAppLog: TatolabAppLog;
 }
 
 /** The app's runtime, the command's link, and what the controller remembers between status rounds. */
 export class TatolabAppController {
   private readonly runtimeNotRunningOnset = new ConditionOnsetLatch();
-  private readonly streamListingFailureOnset = new ConditionOnsetLatch();
+  private readonly projectListingFailureOnset = new ConditionOnsetLatch();
   /** The machine's name as the runtime answering last gave it, kept through a round it could not be read; `null` until it gives one. */
   private machineNameOfTheAnsweringRuntime: string | null = null;
   private machineNameUnreadOnset = new ConditionOnsetLatch();
@@ -111,14 +111,14 @@ export class TatolabAppController {
     private readonly readTheAppUpdateState: () => TatolabAppUpdateState,
     private readonly readTheAppUpdateChannel: () => TatolabAppUpdateChannel,
     private readonly readTheAppUpdateAnnouncement: () => TatolabAppUpdateAnnouncement | null,
-    private readonly readStreamFailureNotifications: () => StreamFailureNotificationsState,
+    private readonly readProjectFailureNotifications: () => ProjectFailureNotificationsState,
     private readonly readDeveloperMode: () => boolean,
     private readonly readTheCommandLineToolVersion: () => TatolabCommandLineToolVersion,
     private readonly readTheStudioWarnings: () => StudioWarning[],
     private readonly keepTheTatoStudioCameraState: (tatoStudioCamera: TatoStudioCameraState | null) => void,
     private readonly tatolabAppOpenedAtLogin: TatolabAppOpenedAtLogin,
-    private readonly projectVenvSyncsOfTheFollowedStreamActions: TatolabAppControllerSources["projectVenvSyncsOfTheFollowedStreamActions"],
-    private readonly projectStreamActionFailuresOfTheFollowedStreamActions: TatolabAppControllerSources["projectStreamActionFailuresOfTheFollowedStreamActions"],
+    private readonly projectVenvSyncsOfTheFollowedProjectActions: TatolabAppControllerSources["projectVenvSyncsOfTheFollowedProjectActions"],
+    private readonly projectActionFailuresOfTheFollowedProjectActions: TatolabAppControllerSources["projectActionFailuresOfTheFollowedProjectActions"],
     private readonly tatolabAppLog: TatolabAppLog,
   ) {}
 
@@ -142,14 +142,14 @@ export class TatolabAppController {
       sources.readTheAppUpdateState,
       sources.readTheAppUpdateChannel,
       sources.readTheAppUpdateAnnouncement,
-      sources.readStreamFailureNotifications,
+      sources.readProjectFailureNotifications,
       sources.readDeveloperMode,
       sources.readTheCommandLineToolVersion,
       sources.readTheStudioWarnings,
       sources.keepTheTatoStudioCameraState,
       sources.platformForThisBuild.tatolabAppOpenedAtLogin,
-      sources.projectVenvSyncsOfTheFollowedStreamActions,
-      sources.projectStreamActionFailuresOfTheFollowedStreamActions,
+      sources.projectVenvSyncsOfTheFollowedProjectActions,
+      sources.projectActionFailuresOfTheFollowedProjectActions,
       sources.tatolabAppLog,
     );
   }
@@ -202,14 +202,14 @@ export class TatolabAppController {
   /** Observe everything once at `nowMs`, start the app's runtime when none answers, and compose the status. */
   async composeStatus(nowMs: number): Promise<TatolabStatus> {
     const healthCheck = await this.answerOf(checkTheRuntimesHealth());
-    let streams: ListedStream[] | null = null;
-    let streamsNotListedBecause: string | null = null;
+    let projects: ListedComp[] | null = null;
+    let projectsNotListedBecause: string | null = null;
     let machineName: string | null = null;
     let contractAgeReading: RuntimeContractAgeReading | null = null;
     if (healthCheck.ok) {
-      const listing = await this.listedStreams();
-      streams = listing.ok ? listing.value : null;
-      streamsNotListedBecause = listing.ok ? null : listing.failure;
+      const listing = await this.listedComps();
+      projects = listing.ok ? listing.value : null;
+      projectsNotListedBecause = listing.ok ? null : listing.failure;
       contractAgeReading = await this.contractAgeOfTheRunningRuntime.answer(() => this.askTheRuntimeItsContractAge());
       const theAnsweringRuntime = await this.runEffect(readTheAnsweringRuntime());
       if (this.anotherRuntimeAnswersThanTheOneAsked(theAnsweringRuntime.identity)) {
@@ -231,7 +231,7 @@ export class TatolabAppController {
       });
     }
 
-    const { underWay, justEnded } = this.projectVenvSyncsOfTheFollowedStreamActions.takeTheProjectVenvSyncs();
+    const { underWay, justEnded } = this.projectVenvSyncsOfTheFollowedProjectActions.takeTheProjectVenvSyncs();
     return {
       app_version: this.appVersion,
       app_build: this.appBuild,
@@ -240,17 +240,17 @@ export class TatolabAppController {
       runtime_not_running_because: runtimeNotRunningBecause,
       runtime_of_another_age: contractAgeReading?.kind === "of_another_age" ? contractAgeReading.runtimeOfAnotherAge : null,
       machine_name: machineName,
-      streams,
+      projects,
       project_venv_syncs_under_way: underWay,
       project_venv_syncs_just_ended: justEnded,
-      project_stream_action_failures: this.projectStreamActionFailuresOfTheFollowedStreamActions.projectStreamActionFailuresNow(),
-      streams_not_listed_because: streamsNotListedBecause,
+      project_action_failures: this.projectActionFailuresOfTheFollowedProjectActions.projectActionFailuresNow(),
+      projects_not_listed_because: projectsNotListedBecause,
       command_line_tool_link: await this.commandLineToolLink.observeTheLink(),
       app_update: this.readTheAppUpdateState(),
       app_update_channel: this.readTheAppUpdateChannel(),
       app_update_announcement: this.readTheAppUpdateAnnouncement(),
       local_api_socket: this.localApiSocket,
-      stream_failure_notifications: this.readStreamFailureNotifications(),
+      project_failure_notifications: this.readProjectFailureNotifications(),
       developer_mode: this.readDeveloperMode(),
       open_at_login: await this.tatolabAppOpenedAtLogin.readOpenAtLogin(),
       command_line_tool_version: this.readTheCommandLineToolVersion(),
@@ -259,10 +259,10 @@ export class TatolabAppController {
   }
 
   /** The runtime's streams, or why listing them failed, which is logged on the round it starts failing. */
-  private async listedStreams(): Promise<Result<ListedStream[], string>> {
-    const streams = await this.answerOf(listStreams());
-    if (this.streamListingFailureOnset.conditionJustStartedHolding(!streams.ok) && !streams.ok) {
-      this.tatolabAppLog.warn("the runtime's streams could not be listed", { failure: streams.failure });
+  private async listedComps(): Promise<Result<ListedComp[], string>> {
+    const streams = await this.answerOf(listComps());
+    if (this.projectListingFailureOnset.conditionJustStartedHolding(!streams.ok) && !streams.ok) {
+      this.tatolabAppLog.warn("the runtime's projects could not be listed", { failure: streams.failure });
     }
     return streams;
   }

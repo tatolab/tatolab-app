@@ -6,14 +6,14 @@ import { fireInputControlCancel, fireInputControlEvent, type ControlledPin, type
 import type { NodeUiElementLoading } from "../node_ui/load_node_ui_element.js";
 import type { ListedNodeUiElement, NodeUiElementsReading } from "../node_ui/node_ui_elements_listing.js";
 import { NO_PROJECT, listedElementOf } from "../node_ui/test_fixtures/node_ui_listing_fixtures.js";
-import type { GraphEditMode, JsonValue, ProjectTransaction, ProjectTransactionsReading, StreamInputValuesReading } from "../studio_readings.js";
+import type { GraphEditMode, JsonValue, ProjectTransaction, ProjectTransactionsReading, CompInputValuesReading } from "../studio_readings.js";
 import type { PinType } from "../pin_types.js";
 import { createInputControlBinder, BLOCKED_REGISTRATION_ATTRIBUTE, releaseOfAGestureOn, type InputControlShown, type InputControlValueSource } from "./input_control_binding.js";
 import { createInputValues, type ShownValue } from "./input_values.js";
 
 const PROJECT = "/projects/demo";
-const STREAM_ASSET = "11111111-2222-3333-4444-555555555555";
-const GAIN: InputAddress = { graph: { project_folder: PROJECT, stream_asset: STREAM_ASSET, level: [] }, node_id: "MIX-ID", input: "gain", member: null };
+const COMP_ASSET = "11111111-2222-3333-4444-555555555555";
+const GAIN: InputAddress = { graph: { project_folder: PROJECT, comp_asset: COMP_ASSET, level: [] }, node_id: "MIX-ID", input: "gain", member: null };
 const FLOAT_GAIN: ControlledInput = { address: GAIN, declaration: { input_name: "gain", label: "gain", pin_type: { type: "float" }, annotations: {}, may_be_unset: false }, driven_by: null };
 const FLOAT_DEFAULT = listedElementOf("studio", { kind: "control", type: "float", control: null }, { script: "float_number.ts" });
 const STAND_IN_TAG = "stand-in-float-control";
@@ -57,8 +57,8 @@ class StandInFloatControl extends HTMLElement implements InputControlElement<"fl
 }
 customElements.define(STAND_IN_TAG, StandInFloatControl);
 
-function valuesRead(gain: JsonValue, comesFrom: "saved" | "default" | "live" = "saved"): StreamInputValuesReading {
-  return { kind: "values", stream_asset: STREAM_ASSET, values: [{ level: [], node_id: "MIX-ID", input: "gain", member: null, value_read: { value: gain, comes_from: comesFrom } }] };
+function valuesRead(gain: JsonValue, comesFrom: "saved" | "default" | "live" = "saved"): CompInputValuesReading {
+  return { kind: "values", comp_asset: COMP_ASSET, values: [{ level: [], node_id: "MIX-ID", input: "gain", member: null, value_read: { value: gain, comes_from: comesFrom } }] };
 }
 
 /** A binder over a store whose every write applies at once, with the listing, the loads and the flushes in the test's hands. */
@@ -430,7 +430,7 @@ test("a_surfaces_reading_of_an_input_bound_live_sends_its_clear_live_and_shows_t
   const inputValues = createInputValues({
     transactInTheProject: (_projectFolder, operations, sending) => {
       for (const operation of operations) if (operation.operation === "set_node_input_value") sent.push({ value: operation.value ?? null, mode: sending.mode });
-      return Promise.resolve({ kind: "not_sent", because: "the stream is stopped" });
+      return Promise.resolve({ kind: "not_sent", because: "the project is stopped" });
     },
     newGestureIdempotencyKey: () => "gesture",
   });
@@ -443,7 +443,7 @@ test("a_surfaces_reading_of_an_input_bound_live_sends_its_clear_live_and_shows_t
   reading.clear();
   for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
   expect(sent).toEqual([{ value: null, mode: "live" }]);
-  expect(refusals).toEqual([null, "the stream is stopped"]);
+  expect(refusals).toEqual([null, "the project is stopped"]);
 });
 
 /** A Trigger control as the binder meets one: each press is a `change` carrying no value. */
@@ -493,8 +493,8 @@ test("each press of a Trigger's control fires it once, live on every surface and
   fireInputControlEvent(control, "input", null);
   for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
   expect(sent).toEqual([
-    { operation: { operation: "set_node_input_value", comp: STREAM_ASSET, node: "FLASH-ID", input: "flash", value: null }, mode: "live" },
-    { operation: { operation: "set_node_input_value", comp: STREAM_ASSET, node: "FLASH-ID", input: "flash", value: null }, mode: "live" },
+    { operation: { operation: "set_node_input_value", comp: COMP_ASSET, node: "FLASH-ID", input: "flash", value: null }, mode: "live" },
+    { operation: { operation: "set_node_input_value", comp: COMP_ASSET, node: "FLASH-ID", input: "flash", value: null }, mode: "live" },
   ]);
   await control.pinsHanded[0]?.studio.readAssetPreview("an-asset");
   expect(previewsAsked).toEqual([[PROJECT, "an-asset"]]);

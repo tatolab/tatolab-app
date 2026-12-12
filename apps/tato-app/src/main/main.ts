@@ -32,20 +32,20 @@ import { tatolabWindowCommandHandlers } from "./tatolab_commands.js";
 import { listDependencies, nameTheProject } from "./runtime_operations.js";
 import { fromResult, resultInWordsOf } from "./result_as_effect.js";
 import { answerOnTheStudioRuntime } from "./window_command.js";
-import { RuntimeConnectionsForPortViewers, ProjectFeedsFollowed, ProjectLogsFollowed, StreamActionsFollowed, StreamGraphsFollowed, studioRuntimeLayer, type StudioServices } from "./studio_runtime.js";
+import { RuntimeConnectionsForPortViewers, ProjectFeedsFollowed, ProjectLogsFollowed, ProjectActionsFollowed, CompGraphsFollowed, studioRuntimeLayer, type StudioServices } from "./studio_runtime.js";
 import type { MainWindowHostFactory } from "./tatolab_main_window.js";
 import { TatolabAppWindows } from "./tatolab_app_windows.js";
 import { TatolabAppUpdater, tatolabAppUpdateNotifierOver, type RepeatingTimer, type TatolabAppUpdateFeedForThisBuild } from "./tatolab_app_updater.js";
 import { announceWhenAnUpdateLanded, LastOpenedAppVersionFile, TatolabAppUpdateAnnouncements } from "./tatolab_app_update_announcements.js";
 import { HeldRememberedSetting, RememberedSettingFile } from "./remembered_setting_file.js";
-import { StreamFailureNotifications } from "./stream_failure_notifications.js";
+import { ProjectFailureNotifications } from "./project_failure_notifications.js";
 import { TatolabCommandLineToolVersionReadOncePerLaunch } from "./tatolab_command_line_tool_version.js";
 import type { SystemNotifications } from "./system_notifications.js";
 import { TatolabStatusPublisher } from "./tatolab_status_publisher.js";
 import { TatolabTrayMenu, type TrayIconHostFactory, type TrayMenuChoice } from "./tatolab_tray_menu.js";
 import type { Result } from "./result.js";
 import { isAnExistingFolderOnThisMachine } from "./file_system_entries_on_this_machine.js";
-import type { StreamProjectFolderDialog } from "./stream_project_adding.js";
+import type { ProjectFolderToAddDialog } from "./comp_project_adding.js";
 import { closeTheProjectToItsEnd, type FolderEntriesWatch, type OcioFileDialog, type ProjectArchiveDialog, type ProjectCoverImageDialog, type ProjectFolderDialog, type ProjectReadingsOfTheRuntime } from "./open_project.js";
 import type { DependencySourceDialog } from "./workspace_dependencies.js";
 import type { ProjectAssetFilesDialog } from "./project_assets_imported_from_chosen_files.js";
@@ -54,7 +54,7 @@ import { projectViewFileRequestsAnsweredOn, ProjectViewsListedToTheWindows, type
 import { ExtensionFolderChecksKept } from "./extension_check_gate.js";
 import { SystemMediaAccessAskedAheadForViews } from "./system_media_access_asked_ahead_for_views.js";
 import { PORT_VIEWER_REOPEN_AFTER_MS, PortViewerConnectionNotOpened, RuntimePortViewers } from "./runtime_port_viewers.js";
-import { StreamActionsNoticed } from "./stream_action_changes_followed_for_the_status.js";
+import { ProjectActionsNoticed } from "./project_action_changes_followed_for_the_status.js";
 import { SystemMenuBarOfTheFocusedWindow } from "./system_menu_bar_of_the_focused_window.js";
 import { runtimeViewerChannelReaderOpenerOver } from "./runtime_viewer_frame_import_addon.js";
 import { StudioWarningsOfThisRun } from "./studio_warnings.js";
@@ -98,7 +98,7 @@ export interface TatolabElectronAppShell {
   /** Show `folder` in the desktop's file manager, refused in its own words. */
   openAFolderInTheFileManager(folder: string): Promise<Result<void, string>>;
   /** The desktop's folder dialog over the window, which the window's Add stream asks through. */
-  askThePersonForAStreamProjectFolder: StreamProjectFolderDialog;
+  askThePersonForACompProjectFolder: ProjectFolderToAddDialog;
   /** The desktop's folder dialog over the window, which the studio opens and creates a project through. */
   askThePersonForAProjectFolder: ProjectFolderDialog;
   /** The desktop's open dialog over the window, which the Projects window's Import project .zip… asks through. */
@@ -127,7 +127,7 @@ export interface TatolabElectronAppShell {
   fetchTextOverHttps: FetchTextOverHttps;
   /** Fetching a file's bytes over HTTPS, which the Marketplace downloads a module's `.zip` through. */
   fetchBytesOverHttps: FetchBytesOverHttps;
-  /** The person's home directory, where the folder dialog opens, or at `~/streams` for a new stream project once that folder exists. */
+  /** The person's home directory, where the folder dialog opens, or at `~/projects` for a new stream project once that folder exists. */
   homeDirectory: string;
   /** The platform's Documents folder, where new projects go under `Tato Studio/`. */
   documentsDirectory: string;
@@ -218,7 +218,7 @@ export async function startTatolabApp(
       void answerOnTheStudioRuntime(
         studioRuntimeOnceBuilt,
         "stopping what the closed window followed",
-        Effect.all([StreamGraphsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow)), ProjectLogsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow))], { discard: true }),
+        Effect.all([CompGraphsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow)), ProjectLogsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow))], { discard: true }),
         () => undefined,
       );
     },
@@ -277,16 +277,16 @@ export async function startTatolabApp(
     },
     tatolabAppLog,
   );
-  const streamFailureNotifications = await StreamFailureNotifications.load(
-    RememberedSettingFile.streamFailureNotificationsInAppConfigDirectory(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog),
+  const projectFailureNotifications = await ProjectFailureNotifications.load(
+    RememberedSettingFile.projectFailureNotificationsInAppConfigDirectory(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog),
     tatolabElectronAppShell.systemNotifications,
-    (streamId) => {
-      const listedStream = statusPublisherOnceBuilt?.lastPublishedStatusNow()?.streams?.find((stream) => stream.stream === streamId);
+    (compId) => {
+      const listedComp = statusPublisherOnceBuilt?.lastPublishedStatusNow()?.projects?.find((stream) => stream.stream === compId);
       tatolabAppWindows
-        .showTheStreamsPageInItsProjectsWindow(streamId, listedStream?.location?.project_directory ?? null)
+        .showTheCompsPageInItsProjectsWindow(compId, listedComp?.location?.project_directory ?? null)
         .then(() => statusPublisherOnceBuilt?.sendTheLastPublishedStatusToTheWindow())
         .catch((unexpectedFailure: unknown) =>
-          tatolabAppLog.error("showing a failed stream's page ended without finishing", { stream: streamId, failure: describeCaughtFailure(unexpectedFailure) }),
+          tatolabAppLog.error("showing a failed project's page ended without finishing", { stream: compId, failure: describeCaughtFailure(unexpectedFailure) }),
         );
     },
     tatolabAppLog,
@@ -301,7 +301,7 @@ export async function startTatolabApp(
     runProgramToCompletion,
     tatolabAppLog,
   );
-  const streamActionsNoticed = new StreamActionsNoticed((projectFolder) => tatolabAppWindows.closeTheStudioWindowOfAProjectTheRuntimeLetGoOf(projectFolder));
+  const projectActionsNoticed = new ProjectActionsNoticed((projectFolder) => tatolabAppWindows.closeTheStudioWindowOfAProjectTheRuntimeLetGoOf(projectFolder));
   const controller = TatolabAppController.create({
     platform: platformItems.platform,
     platformForThisBuild,
@@ -312,14 +312,14 @@ export async function startTatolabApp(
     readTheAppUpdateState: () => tatolabAppUpdater.state(),
     readTheAppUpdateChannel: () => tatolabAppUpdater.channelNow(),
     readTheAppUpdateAnnouncement: () => tatolabAppUpdateAnnouncements.shownAnnouncement(),
-    readStreamFailureNotifications: () => streamFailureNotifications.stateNow(),
+    readProjectFailureNotifications: () => projectFailureNotifications.stateNow(),
     readDeveloperMode: () => developerModeSwitch.valueNow(),
     readTheCommandLineToolVersion: () => tatolabCommandLineToolVersion.versionNow(),
     readTheStudioWarnings: () => studioWarnings.warningsNow(),
     keepTheTatoStudioCameraState: (tatoStudioCamera) => studioWarnings.keepTheTatoStudioCameraState(tatoStudioCamera),
     whenTheRuntimeExits: () => statusPublisherOnceBuilt?.requestRefresh(),
-    projectVenvSyncsOfTheFollowedStreamActions: streamActionsNoticed,
-    projectStreamActionFailuresOfTheFollowedStreamActions: streamActionsNoticed,
+    projectVenvSyncsOfTheFollowedProjectActions: projectActionsNoticed,
+    projectActionFailuresOfTheFollowedProjectActions: projectActionsNoticed,
     tatolabAppLog,
   });
   const statusPublisher = new TatolabStatusPublisher(
@@ -329,7 +329,7 @@ export async function startTatolabApp(
     tatolabAppLog,
   );
   statusPublisherOnceBuilt = statusPublisher;
-  statusPublisher.attachStreamFailureNotifications(streamFailureNotifications);
+  statusPublisher.attachProjectFailureNotifications(projectFailureNotifications);
   tatolabElectronAppShell.onTheAppQuitting(() => statusPublisher.stopPolling());
   // The one quit hold: Electron runs each hold as its own before-quit listener, and a second one fires the quit again.
   // The Effect runtime is disposed on every quit, and waited for while a held quit waits on the runtime the app started.
@@ -353,8 +353,8 @@ export async function startTatolabApp(
     openAChannelReader: runtimeViewerChannelReaderOpenerOver(tatolabElectronAppShell.runtimeViewerFrameImportAddonPath, platformForThisBuild.viewerImageFrameReading),
     viewerProcessId: tatolabElectronAppShell.mainProcessId,
     waitBeforeReopening: Effect.sleep(Duration.millis(PORT_VIEWER_REOPEN_AFTER_MS)),
-    streamStateTheRuntimeListsNow: (stream) => statusPublisher.lastPublishedStatusNow()?.streams?.find((listedStream) => listedStream.stream === stream)?.state ?? null,
-    projectIdTheRuntimeListsNow: (stream) => statusPublisher.lastPublishedStatusNow()?.streams?.find((listedStream) => listedStream.stream === stream)?.project_id ?? null,
+    projectStateTheRuntimeListsNow: (stream) => statusPublisher.lastPublishedStatusNow()?.projects?.find((listedComp) => listedComp.stream === stream)?.state ?? null,
+    projectIdTheRuntimeListsNow: (stream) => statusPublisher.lastPublishedStatusNow()?.projects?.find((listedComp) => listedComp.stream === stream)?.project_id ?? null,
     tatolabAppLog,
   });
   runtimePortViewersOnceBuilt = runtimePortViewers;
@@ -362,17 +362,17 @@ export async function startTatolabApp(
   const sharedState: TatolabAppSharedState = {
     controller,
     statusPublisher,
-    streamActionsNoticed,
+    projectActionsNoticed,
     tatolabAppUpdater,
     tatolabAppUpdateAnnouncements,
     openAWebPageInTheBrowser: (webPageUrl) => tatolabElectronAppShell.openAWebPageInTheBrowser(webPageUrl),
-    streamProjectFolderOpeners: {
+    compProjectFolderOpeners: {
       openAFolderInTheFileManager: (folder) => tatolabElectronAppShell.openAFolderInTheFileManager(folder),
       terminalOpenedInAFolder: platformForThisBuild.terminalOpenedInAFolder,
       isAnExistingFolder: isAnExistingFolderOnThisMachine,
     },
-    streamProjectFolderDialog: tatolabElectronAppShell.askThePersonForAStreamProjectFolder,
-    streamFailureNotifications,
+    projectFolderToAddDialog: tatolabElectronAppShell.askThePersonForACompProjectFolder,
+    projectFailureNotifications,
     developerModeSwitch,
     studioWarnings,
     homeDirectory: tatolabElectronAppShell.homeDirectory,
@@ -457,7 +457,7 @@ export async function startTatolabApp(
   }
   runInTheBackgroundWithTheController(sharedState, "tatolab-app-opened", async (controller, statusPublisher) => {
     statusPublisher.startPolling();
-    studioRuntime.runFork(StreamActionsFollowed.use((followed) => followed.follow));
+    studioRuntime.runFork(ProjectActionsFollowed.use((followed) => followed.follow));
     tatolabAppUpdater.startCheckingOnItsOwn(tatolabElectronAppShell.repeatingTimer);
     await controller.linkTheCommandLineToolUnlessSomethingElseHoldsTheName();
     statusPublisher.requestRefresh();

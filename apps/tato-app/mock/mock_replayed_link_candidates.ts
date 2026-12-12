@@ -6,7 +6,7 @@
 // what it asks among, not its stream asset, which the mock names apart from the runtime. A link the mock connects
 // takes the marks the recorded check among the placed ports gave it.
 
-import type { CheckLinkCandidatesRequest, LinkCandidatesCheckResult, StreamGraphLinkWarning } from "../src/shared/tatolab_backend_contract";
+import type { CheckLinkCandidatesRequest, LinkCandidatesCheckResult, CompGraphLinkWarning } from "../src/shared/tatolab_backend_contract";
 import { describeTheContractIssues, readControlContractValue } from "../src/main/tatolab_runtime_control_operation_call";
 import beatCountAmongPlacedPorts from "./recordings/every-pin-kind-link-candidates-of-the-beat-count-output-among-placed-ports.json?raw";
 import beatCountAmongNodeTypePorts from "./recordings/every-pin-kind-link-candidates-of-the-beat-count-output-among-node-type-ports.json?raw";
@@ -101,7 +101,7 @@ type PlacedPort = { readonly node: string; readonly port: string };
  * `free_conversion` where it answered `connects_with_free_conversion`, and the warnings it gave; none where no recording asks
  * about that link, as the mock judges none.
  */
-export function mockRecordedMarksOfTheLink(source: PlacedPort, target: PlacedPort): { free_conversion?: true; warnings?: StreamGraphLinkWarning[] } {
+export function mockRecordedMarksOfTheLink(source: PlacedPort, target: PlacedPort): { free_conversion?: true; warnings?: CompGraphLinkWarning[] } {
   const isTheEnd = (end: LinkCandidatesCheckResult["candidates"][number]["end"], placed: PlacedPort): boolean => end.kind === "placed_port" && end.node === placed.node && end.port === placed.port;
   for (const { asked, answer } of RECORDED_ANSWERS) {
     if (asked.among !== "placed_ports") continue;

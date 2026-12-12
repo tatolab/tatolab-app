@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { onlyTheOpenProjectsFeedRefusal, ProjectTransactionsReadings } from "./project_transactions_readings";
 import type { ProjectTransaction, ProjectTransactionsReading } from "./studio_view_contract";
 
-const OPEN_PROJECT_FOLDER = "/home/sam/streams/pattern";
+const OPEN_PROJECT_FOLDER = "/home/sam/projects/pattern";
 
 /** Readings over a backend that has undone nothing yet, recording each undo it is asked for; each transaction is answered once `transactionsAnswered` settles. */
 function readingsOverAFakeBackend(openProject: string | null | (() => string | null), transactionsAnswered: Promise<void> = Promise.resolve()) {
@@ -62,7 +62,7 @@ test("undo and redo reach the backend only for the window's open project, before
   const { readings, undosAsked } = readingsOverAFakeBackend(OPEN_PROJECT_FOLDER);
   const sam = { kind: "person", name: "Sam" } as const;
 
-  expect(await readings.undoInTheProject("/home/sam/streams/imports/lobby-wall", sam)).toEqual({ kind: "not_applied", because: onlyTheOpenProjectsFeedRefusal("/home/sam/streams/imports/lobby-wall") });
+  expect(await readings.undoInTheProject("/home/sam/projects/imports/lobby-wall", sam)).toEqual({ kind: "not_applied", because: onlyTheOpenProjectsFeedRefusal("/home/sam/projects/imports/lobby-wall") });
   expect((await readings.undoInTheProject(OPEN_PROJECT_FOLDER, sam)).kind).toBe("applied");
   expect(await readings.redoInTheProject(OPEN_PROJECT_FOLDER, sam)).toEqual({ kind: "not_applied", because: "redo failed: Sam has undone nothing that is left to redo" });
   expect(undosAsked).toEqual(["Sam"]);
@@ -129,7 +129,7 @@ test("an undo or redo that waited on an edit is not sent once the window has ano
   const edit = readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "rename_node", comp: "s", node: "n", name: "camera" }], "commit", "k1");
   const undo = readings.undoInTheProject(OPEN_PROJECT_FOLDER, { kind: "person", name: "Sam" });
   const redo = readings.redoInTheProject(OPEN_PROJECT_FOLDER, { kind: "person", name: "Sam" });
-  openProjectFolder = "/home/sam/streams/imports/lobby-wall";
+  openProjectFolder = "/home/sam/projects/imports/lobby-wall";
   answerTheEdit();
   await edit;
   expect(await undo).toEqual({ kind: "not_applied", because: onlyTheOpenProjectsFeedRefusal(OPEN_PROJECT_FOLDER) });
@@ -141,7 +141,7 @@ test("a graph transaction reaches the backend only for the window's open project
   const { readings, transactionsAsked } = readingsOverAFakeBackend(OPEN_PROJECT_FOLDER);
   const rename = { operation: "rename_node", comp: "s", node: "n", name: "camera" } as const;
 
-  expect(await readings.transactInTheProject("/home/sam/streams/imports/lobby-wall", [rename], "commit", "k1")).toEqual({ kind: "not_sent", because: onlyTheOpenProjectsFeedRefusal("/home/sam/streams/imports/lobby-wall") });
+  expect(await readings.transactInTheProject("/home/sam/projects/imports/lobby-wall", [rename], "commit", "k1")).toEqual({ kind: "not_sent", because: onlyTheOpenProjectsFeedRefusal("/home/sam/projects/imports/lobby-wall") });
   expect(await readings.transactInTheProject(OPEN_PROJECT_FOLDER, [rename], "commit", "k1")).toMatchObject({ kind: "refused", refusal: { refused_node: "n", runtime_words: "no node n" } });
   expect(await readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "remove_node", comp: "s", node: "n" }], "live", null)).toEqual({ kind: "not_sent", because: "No runtime answers." });
   expect(transactionsAsked).toEqual([
@@ -155,7 +155,7 @@ test("link candidates are checked only for the window's open project, the runtim
   const amongPlacedPorts = { comp: "s", from: { output: { node: "m", port: "video" } }, among: "placed_ports", include_refused: true } as const;
   const amongNodeTypePorts = { comp: "s", from: { output: { node: "m", port: "video" } }, among: "node_type_ports" } as const;
 
-  expect(await readings.checkLinkCandidates("/home/sam/streams/imports/lobby-wall", amongPlacedPorts)).toEqual({ kind: "not_checked", because: onlyTheOpenProjectsFeedRefusal("/home/sam/streams/imports/lobby-wall") });
+  expect(await readings.checkLinkCandidates("/home/sam/projects/imports/lobby-wall", amongPlacedPorts)).toEqual({ kind: "not_checked", because: onlyTheOpenProjectsFeedRefusal("/home/sam/projects/imports/lobby-wall") });
   expect(await readings.checkLinkCandidates(OPEN_PROJECT_FOLDER, amongPlacedPorts)).toEqual({ kind: "checked", result: { candidates: [{ end: { kind: "placed_port", node: "n", port: "video" }, check: { outcome: "connects" } }] } });
   expect(await readings.checkLinkCandidates(OPEN_PROJECT_FOLDER, amongNodeTypePorts)).toEqual({ kind: "not_checked", because: "No runtime answers." });
   expect(checksAsked).toEqual([amongPlacedPorts, amongNodeTypePorts]);

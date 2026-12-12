@@ -12,17 +12,17 @@ import {
   TATOLAB_PORT_VIEWER_EVENT,
   TATOLAB_PYTHON_LANGUAGE_SERVER_EVENT,
   TATOLAB_STATUS_CHANGED_EVENT,
-  TATOLAB_STREAM_GRAPH_CHANGED_EVENT,
+  TATOLAB_COMP_GRAPH_CHANGED_EVENT,
   TATOLAB_PROJECT_LOG_RECORDS_WRITTEN_EVENT,
-  TATOLAB_STREAM_PAGE_REQUESTED_EVENT,
+  TATOLAB_COMP_PAGE_REQUESTED_EVENT,
   TATOLAB_SYSTEM_MENU_BAR_ENTRY_CHOSEN_EVENT,
   TATOLAB_WINDOW_DREW_ITS_FIRST_STATUS_NOTICE,
   isAModuleManagerSectionAsked,
   isAProjectClosing,
-  isAStreamGraphChanged,
+  isACompGraphChanged,
   isAProjectLogRecordsWritten,
   isASystemMenuBarEntryChosen,
-  isATatolabStreamPageRequest,
+  isATatolabCompPageRequest,
   isPortViewerImageFrameFacts,
   type PortViewerVideoFrame,
   type TatolabElectronBridge,
@@ -69,22 +69,22 @@ const tatolabElectronBridge: TatolabElectronBridge = {
       ipcRenderer.removeListener(TATOLAB_STATUS_CHANGED_EVENT, statusChangedListener);
     };
   },
-  onStreamPageRequested: (listener) => {
-    const streamPageRequestedListener = (_streamPageRequestedEvent: IpcRendererEvent, streamPageRequest: unknown) => {
-      if (isATatolabStreamPageRequest(streamPageRequest)) listener(streamPageRequest.stream);
+  onCompPageRequested: (listener) => {
+    const compPageRequestedListener = (_compPageRequestedEvent: IpcRendererEvent, compPageRequest: unknown) => {
+      if (isATatolabCompPageRequest(compPageRequest)) listener(compPageRequest.stream);
     };
-    ipcRenderer.on(TATOLAB_STREAM_PAGE_REQUESTED_EVENT, streamPageRequestedListener);
+    ipcRenderer.on(TATOLAB_COMP_PAGE_REQUESTED_EVENT, compPageRequestedListener);
     return () => {
-      ipcRenderer.removeListener(TATOLAB_STREAM_PAGE_REQUESTED_EVENT, streamPageRequestedListener);
+      ipcRenderer.removeListener(TATOLAB_COMP_PAGE_REQUESTED_EVENT, compPageRequestedListener);
     };
   },
-  onStreamGraphChanged: (listener) => {
-    const streamGraphChangedListener = (_streamGraphChangedEvent: IpcRendererEvent, streamGraphChanged: unknown) => {
-      if (isAStreamGraphChanged(streamGraphChanged)) listener(streamGraphChanged.stream, streamGraphChanged.input_value_changed);
+  onCompGraphChanged: (listener) => {
+    const compGraphChangedListener = (_compGraphChangedEvent: IpcRendererEvent, compGraphChanged: unknown) => {
+      if (isACompGraphChanged(compGraphChanged)) listener(compGraphChanged.stream, compGraphChanged.input_value_changed);
     };
-    ipcRenderer.on(TATOLAB_STREAM_GRAPH_CHANGED_EVENT, streamGraphChangedListener);
+    ipcRenderer.on(TATOLAB_COMP_GRAPH_CHANGED_EVENT, compGraphChangedListener);
     return () => {
-      ipcRenderer.removeListener(TATOLAB_STREAM_GRAPH_CHANGED_EVENT, streamGraphChangedListener);
+      ipcRenderer.removeListener(TATOLAB_COMP_GRAPH_CHANGED_EVENT, compGraphChangedListener);
     };
   },
   onProjectLogRecordsWritten: (listener) => {

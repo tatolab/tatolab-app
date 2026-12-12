@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { Effect, ManagedRuntime } from "effect";
 import { afterEach, expect, test, vi } from "vitest";
-import type { ListedStream } from "../shared/tatolab_backend_contract.js";
+import type { ListedComp } from "../shared/tatolab_backend_contract.js";
 import { A_REFUSAL_NAMING_NOTHING_MORE, controlOperationFailedResponse, controlOperationRefusedResponse, controlOperationResponseOfTheRecordedToolResponse, controlOperationResultResponse, FakeLocalApiServer } from "./fake_local_api_server.js";
 import { PROJECTS_WINDOW_CONTENTS_ID } from "./fake_tatolab_electron_app_shell.js";
 import { controlOperationCallsReceivedBy } from "./runtime_operations_test_support.js";
@@ -14,7 +14,7 @@ import { transactInTheOpenProject, transactInTheOpenProjectCommand } from "./tra
 afterEach(cleanUpTheFakesTheLastTestMade);
 
 const HALLWAYS = "/home/sam/projects/hallways";
-const STREAM_ASSET = "ab38b36d-ea2a-4948-bc01-f231ca4fa043";
+const COMP_ASSET = "ab38b36d-ea2a-4948-bc01-f231ca4fa043";
 /** The stream id the runtime lists hallways' `main` under, which a suggested edit names it by. */
 const HALLWAYS_MAIN = "hallways-main-3990b7";
 const TEST_PATTERN = "ea646832-0f5f-45f4-bd5c-6b5b50a0b70a";
@@ -22,28 +22,28 @@ const HOLD_FRAME = "d28273fd-8094-41f7-b832-a55f58d60f37";
 const SAM_EDITING_IN_STUDIO = { kind: "person", name: "sam" } as const;
 const FROM_HALLWAYS_STUDIO_WINDOW = { windowContentsId: PROJECTS_WINDOW_CONTENTS_ID + 1 };
 /** The stream asset the refusals were recorded on, and two of its nodes. */
-const RECORDED_REFUSALS_STREAM_ASSET = "0eaf9ee2-0f73-4154-a3f6-a99c261b850d";
+const RECORDED_REFUSALS_COMP_ASSET = "0eaf9ee2-0f73-4154-a3f6-a99c261b850d";
 const RECORDED_TEST_PATTERN = "777c0dab-ae92-4df3-9d8f-bb1c4d4e98b6";
 const RECORDED_HALFTONE = "02a2b427-bbc4-4d9f-a376-854af4fa8755";
 /**
  * The window's `transact_in_the_open_project` on the live `RuntimeControl` over `server`, given up after `timeLimitMs`, Sam
- * editing in the studio window of hallways, whose one listed stream asset is `STREAM_ASSET`; with every line the app logged.
+ * editing in the studio window of hallways, whose one listed stream asset is `COMP_ASSET`; with every line the app logged.
  */
 async function transactCommandOver(server: FakeLocalApiServer, timeLimitMs = 2_000) {
   cleanUps.push(() => server.close());
-  return transactCommandAt(server.localApiSocketPath, STREAM_ASSET, timeLimitMs);
+  return transactCommandAt(server.localApiSocketPath, COMP_ASSET, timeLimitMs);
 }
 
-/** The window's `transact_in_the_open_project` on the live `RuntimeControl` over the local API at `localApiSocketPath`, as `transactCommandOver`, hallways listing `streamAsset`. */
-async function transactCommandAt(localApiSocketPath: string, streamAsset: string, timeLimitMs: number) {
+/** The window's `transact_in_the_open_project` on the live `RuntimeControl` over the local API at `localApiSocketPath`, as `transactCommandOver`, hallways listing `compAsset`. */
+async function transactCommandAt(localApiSocketPath: string, compAsset: string, timeLimitMs: number) {
   const loggedLines: string[] = [];
   const studioRuntime = ManagedRuntime.make(
     studioServicesLayerForTest({
       localApiSocketPath,
       localApiTimeLimitMs: timeLimitMs,
       studioWindow: { windowContentsId: FROM_HALLWAYS_STUDIO_WINDOW.windowContentsId, projectFolder: HALLWAYS },
-      streamAssetsOfTheProject: (projectFolder) => new Set(projectFolder === HALLWAYS ? [streamAsset] : []),
-      namesAStreamOfTheProject: (projectFolder, stream) => projectFolder === HALLWAYS && (stream === streamAsset || stream === HALLWAYS_MAIN),
+      compAssetsOfTheProject: (projectFolder) => new Set(projectFolder === HALLWAYS ? [compAsset] : []),
+      namesACompOfTheProject: (projectFolder, stream) => projectFolder === HALLWAYS && (stream === compAsset || stream === HALLWAYS_MAIN),
       author: SAM_EDITING_IN_STUDIO,
       tatolabAppLog: createTatolabAppLog("debug", (logLine) => loggedLines.push(logLine)),
     }),
@@ -77,11 +77,11 @@ test("a graph transaction in the open project reaches the runtime's transact hel
     { operation: "set_node_input_value", comp: stream, node: testPattern, input: "width", value: 640 },
     { operation: "set_node_input_value", comp: stream, node: testPattern, input: "height", value: 360 },
   ];
-  const hallwaysMainListed: ListedStream = {
+  const hallwaysMainListed: ListedComp = {
     stream: "hallways-main-3990b7",
     project_id: "hallways-main-3990b7",
     display_name: "main",
-    location: { project_directory: projectFolder, project: "6f1d0b7e-hallways", stream_asset: stream },
+    location: { project_directory: projectFolder, project: "6f1d0b7e-hallways", comp_asset: stream },
     state: "running",
     node_count: 3,
     failed_because: null,
@@ -97,17 +97,17 @@ test("a graph transaction in the open project reaches the runtime's transact hel
     runtime_not_running_because: null,
     runtime_of_another_age: null,
     machine_name: "hallways-box",
-    streams: [hallwaysMainListed],
-    streams_not_listed_because: null,
+    projects: [hallwaysMainListed],
+    projects_not_listed_because: null,
     command_line_tool_link: { kind: "not_linked", path: "/home/sam/.local/bin/tatolab" },
     project_venv_syncs_under_way: [],
     project_venv_syncs_just_ended: [],
-    project_stream_action_failures: [],
+    project_action_failures: [],
     app_update: { kind: "not_offered", reason: "a test updates nothing" },
     app_update_channel: "stable",
     app_update_announcement: null,
     local_api_socket: sharedState.localApiSocketPath,
-    stream_failure_notifications: { enabled: true, shown_by_this_desktop: true },
+    project_failure_notifications: { enabled: true, shown_by_this_desktop: true },
     developer_mode: false,
     open_at_login: { kind: "off" },
     command_line_tool_version: { kind: "reading" },
@@ -115,10 +115,10 @@ test("a graph transaction in the open project reaches the runtime's transact hel
   });
 
   expect(await commandHandlers.read_the_person_editing_in_studio(undefined, fromTheStudioWindow)).toEqual({ ok: true, value: { kind: "person", name: "sam" } });
-  const anotherProjectsStream = "0c4e2f9a-7b13-4d58-a6e1-3f9b2c7d8e10";
-  expect(await commandHandlers.transact_in_the_open_project({ operations: [...setTheSize, ...setTheSize.map((setting) => ({ ...setting, comp: anotherProjectsStream }))], mode: "commit", idempotency_key: null }, fromTheStudioWindow)).toEqual({
+  const anotherProjectsComp = "0c4e2f9a-7b13-4d58-a6e1-3f9b2c7d8e10";
+  expect(await commandHandlers.transact_in_the_open_project({ operations: [...setTheSize, ...setTheSize.map((setting) => ({ ...setting, comp: anotherProjectsComp }))], mode: "commit", idempotency_key: null }, fromTheStudioWindow)).toEqual({
     ok: false,
-    refusal: `The comp ${anotherProjectsStream} is not one of the comps the runtime lists in ${projectFolder}, by its asset or its project id.`,
+    refusal: `The comp ${anotherProjectsComp} is not one of the comps the runtime lists in ${projectFolder}, by its asset or its project id.`,
   });
   expect(await commandHandlers.transact_in_the_open_project({ operations: setTheSize, mode: "commit", idempotency_key: "5a8e1c3f-2d47-4b6a-9f01-8c7d6e5b4a32" }, fromTheStudioWindow)).toEqual({
     ok: true,
@@ -156,7 +156,7 @@ test("a graph transaction in the open project reaches the runtime's transact hel
   });
   expect(await commandHandlers.transact_in_the_open_project({ operations: [{ ...setTheSize[0], force: true }], mode: "commit", idempotency_key: null }, fromTheStudioWindow)).toEqual({
     ok: false,
-    refusal: 'transact_in_the_open_project: not a StreamGraphAction the runtime takes: the contract names no such field\n  at ["operations"][0]["force"]',
+    refusal: 'transact_in_the_open_project: not a CompGraphAction the runtime takes: the contract names no such field\n  at ["operations"][0]["force"]',
   });
   expect(await commandHandlers.transact_in_the_open_project({ operations: [], mode: "commit", idempotency_key: null }, fromTheStudioWindow)).toEqual({
     ok: false,
@@ -177,13 +177,13 @@ test("adding a node wired to the test pattern is sent as the runtime's transact 
   );
   const { transact, loggedLines } = await transactCommandOver(server);
   const addHoldFrameWiredToTheTestPattern = [
-    { operation: "add_node", comp: STREAM_ASSET, type: "tatolab.ops:HoldFrame", as: "hold" },
-    { operation: "connect", comp: STREAM_ASSET, source: { node: TEST_PATTERN, port: "video" }, target: { node: "hold", port: "frame" } },
+    { operation: "add_node", comp: COMP_ASSET, type: "tatolab.ops:HoldFrame", as: "hold" },
+    { operation: "connect", comp: COMP_ASSET, source: { node: TEST_PATTERN, port: "video" }, target: { node: "hold", port: "frame" } },
   ];
   const gesture = "7d1f8c52-3b0e-4a39-9a51-2f6a0b9c4e11";
   const addAConstantHoldingAHalf = [
-    { operation: "add_node", comp: STREAM_ASSET, type: "tatolab.ops:Constant", as: "c" },
-    { operation: "set_node_input_value", comp: STREAM_ASSET, node: "c", input: "value", value: 0.5 },
+    { operation: "add_node", comp: COMP_ASSET, type: "tatolab.ops:Constant", as: "c" },
+    { operation: "set_node_input_value", comp: COMP_ASSET, node: "c", input: "value", value: 0.5 },
   ];
 
   const first = await transact({ operations: addHoldFrameWiredToTheTestPattern, mode: "commit", idempotency_key: gesture }, FROM_HALLWAYS_STUDIO_WINDOW);
@@ -235,7 +235,7 @@ test("a drag's live edits answer no transaction and its commit under the same ke
   const { transact } = await transactCommandOver(
     await serverReplaying("local-api-transact-tool-result-of-a-live-pin-value-mid-drag.json", "local-api-transact-tool-result-of-the-drags-commit-from-the-saved-value.json"),
   );
-  const setTheValue = (value: number) => [{ operation: "set_node_input_value", comp: STREAM_ASSET, node: "cbbe8192-d3a7-4208-9c4d-3ad78cd04910", input: "value", value }];
+  const setTheValue = (value: number) => [{ operation: "set_node_input_value", comp: COMP_ASSET, node: "cbbe8192-d3a7-4208-9c4d-3ad78cd04910", input: "value", value }];
   const gesture = "9c0e5d2a-41b7-4f3e-8a6d-1b2c3d4e5f60";
 
   expect(await transact({ operations: setTheValue(0.1), mode: "live", idempotency_key: gesture }, FROM_HALLWAYS_STUDIO_WINDOW)).toMatchObject({
@@ -255,9 +255,9 @@ test("a refused link, rename or input value answers the runtime's structured ref
     "local-api-transact-refusal-for-a-value-on-an-input-the-test-pattern-lacks.json",
   );
   cleanUps.push(() => server.close());
-  const { transact } = await transactCommandAt(server.localApiSocketPath, RECORDED_REFUSALS_STREAM_ASSET, 2_000);
+  const { transact } = await transactCommandAt(server.localApiSocketPath, RECORDED_REFUSALS_COMP_ASSET, 2_000);
   const link = { source: { node: RECORDED_TEST_PATTERN, port: "video" }, target: { node: RECORDED_TEST_PATTERN, port: "width" } };
-  const sent = (operation: Record<string, unknown>) => ({ operations: [{ comp: RECORDED_REFUSALS_STREAM_ASSET, ...operation }], mode: "commit", idempotency_key: null });
+  const sent = (operation: Record<string, unknown>) => ({ operations: [{ comp: RECORDED_REFUSALS_COMP_ASSET, ...operation }], mode: "commit", idempotency_key: null });
 
   const rename = await transact(sent({ operation: "rename_node", node: RECORDED_HALFTONE, name: "brightnessmeter" }), FROM_HALLWAYS_STUDIO_WINDOW);
   const connect = await transact(sent({ operation: "connect", ...link }), FROM_HALLWAYS_STUDIO_WINDOW);
@@ -314,7 +314,7 @@ test("params the runtime does not read are refused with the code and the pointer
   const { transact } = await transactCommandOver(await serverReplaying("local-api-transact-refusal-for-a-remove-node-naming-no-node.json"));
   const runtimeWords = "`transact`'s params do not match its request: missing field `node`";
 
-  expect(await transact({ operations: [{ operation: "remove_node", comp: STREAM_ASSET, node: "n" }], mode: "commit", idempotency_key: null }, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual({
+  expect(await transact({ operations: [{ operation: "remove_node", comp: COMP_ASSET, node: "n" }], mode: "commit", idempotency_key: null }, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual({
     ok: true,
     value: {
       kind: "refused",
@@ -329,10 +329,10 @@ test("a refusal code this app does not know reads as refused and keeps the place
   const recordedRefusal = "data" in recordedError && typeof recordedError.data === "object" && recordedError.data !== null ? recordedError.data : expect.unreachable("the recording carries its refusal");
   const server = await FakeLocalApiServer.answering([controlOperationRefusedResponse("transact failed: a later runtime's refusal", { ...recordedRefusal, refusal_code: "input_value_not_valid_in_a_later_runtime" })]);
   cleanUps.push(() => server.close());
-  const { transact } = await transactCommandAt(server.localApiSocketPath, RECORDED_REFUSALS_STREAM_ASSET, 2_000);
+  const { transact } = await transactCommandAt(server.localApiSocketPath, RECORDED_REFUSALS_COMP_ASSET, 2_000);
 
   const inputValue = await transact(
-    { operations: [{ operation: "set_node_input_value", comp: RECORDED_REFUSALS_STREAM_ASSET, node: RECORDED_TEST_PATTERN, input: "no_such_input", value: 1 }], mode: "commit", idempotency_key: null },
+    { operations: [{ operation: "set_node_input_value", comp: RECORDED_REFUSALS_COMP_ASSET, node: RECORDED_TEST_PATTERN, input: "no_such_input", value: 1 }], mode: "commit", idempotency_key: null },
     FROM_HALLWAYS_STUDIO_WINDOW,
   );
 
@@ -340,7 +340,7 @@ test("a refusal code this app does not know reads as refused and keeps the place
 });
 
 test("a refusal with no structure answers the runtime's own words, and a runtime that does not answer, answers late or answers off the contract says so", async () => {
-  const removeANode = { operations: [{ operation: "remove_node", comp: STREAM_ASSET, node: "n" }], mode: "live", idempotency_key: null };
+  const removeANode = { operations: [{ operation: "remove_node", comp: COMP_ASSET, node: "n" }], mode: "live", idempotency_key: null };
   const shuttingDown = await transactCommandOver(await FakeLocalApiServer.answering([controlOperationFailedResponse("transact failed: the runtime is shutting down")]));
   expect(await shuttingDown.transact(removeANode, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual({ ok: false, refusal: "transact failed: the runtime is shutting down" });
 
@@ -359,7 +359,7 @@ test("a refusal with no structure answers the runtime's own words, and a runtime
 
 test("an answer on the contract in a mode the window does not read is refused as the window's reading, not as a contract mismatch", async () => {
   const dryRunAnswer = { mode: "dry_run", transaction: null, commit: null, operations: [], added_nodes: [], connected_links: [] };
-  const removeANode = { operations: [{ operation: "remove_node" as const, comp: STREAM_ASSET, node: "n" }], mode: "commit" as const, idempotency_key: null };
+  const removeANode = { operations: [{ operation: "remove_node" as const, comp: COMP_ASSET, node: "n" }], mode: "commit" as const, idempotency_key: null };
   const { studioRuntime } = await transactCommandOver(await FakeLocalApiServer.answering([controlOperationResultResponse(dryRunAnswer)]));
 
   const settled = await studioRuntime.runPromise(Effect.result(transactInTheOpenProject(removeANode, FROM_HALLWAYS_STUDIO_WINDOW)));
@@ -374,15 +374,15 @@ test("an answer on the contract in a mode the window does not read is refused as
 test("an edit naming another project's stream asset, or sent from the Projects window, is refused in Studio's words before it reaches the runtime", async () => {
   const server = await FakeLocalApiServer.answering([]);
   const { transact } = await transactCommandOver(server);
-  const anotherProjectsStream = "0c4e2f9a-7b13-4d58-a6e1-3f9b2c7d8e10";
+  const anotherProjectsComp = "0c4e2f9a-7b13-4d58-a6e1-3f9b2c7d8e10";
   const setTheSize = (stream: string) => ({ operation: "set_node_input_value", comp: stream, node: TEST_PATTERN, input: "width", value: 640 });
 
-  expect(await transact({ operations: [setTheSize(STREAM_ASSET), setTheSize(anotherProjectsStream)], mode: "commit", idempotency_key: null }, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual({
+  expect(await transact({ operations: [setTheSize(COMP_ASSET), setTheSize(anotherProjectsComp)], mode: "commit", idempotency_key: null }, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual({
     ok: false,
-    refusal: `The comp ${anotherProjectsStream} is not one of the comps the runtime lists in ${HALLWAYS}, by its asset or its project id.`,
+    refusal: `The comp ${anotherProjectsComp} is not one of the comps the runtime lists in ${HALLWAYS}, by its asset or its project id.`,
   });
-  expect(await transact({ operations: [setTheSize(STREAM_ASSET)], mode: "commit", idempotency_key: null }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "No project is open in this window." });
-  expect(await transact({ operations: [setTheSize(STREAM_ASSET)], mode: "commit", idempotency_key: 7 }, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual({
+  expect(await transact({ operations: [setTheSize(COMP_ASSET)], mode: "commit", idempotency_key: null }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "No project is open in this window." });
+  expect(await transact({ operations: [setTheSize(COMP_ASSET)], mode: "commit", idempotency_key: 7 }, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual({
     ok: false,
     refusal: 'transact_in_the_open_project: Expected string | null\n  at ["idempotency_key"]',
   });
@@ -390,12 +390,12 @@ test("an edit naming another project's stream asset, or sent from the Projects w
 });
 
 const liveLocalApiSocket = process.env["TATOLAB_APP_LIVE_LOCAL_API_SOCKET"] ?? "";
-const liveLoadedStreamAsset = process.env["TATOLAB_APP_LIVE_LOADED_STREAM_ASSET"] ?? "";
-test.skipIf(liveLocalApiSocket === "" || liveLoadedStreamAsset === "")("a real runtime refuses a graph edit with its code, the node it names and its own words", async () => {
-  const { transact } = await transactCommandAt(liveLocalApiSocket, liveLoadedStreamAsset, 5_000);
+const liveLoadedCompAsset = process.env["TATOLAB_APP_LIVE_LOADED_COMP_ASSET"] ?? "";
+test.skipIf(liveLocalApiSocket === "" || liveLoadedCompAsset === "")("a real runtime refuses a graph edit with its code, the node it names and its own words", async () => {
+  const { transact } = await transactCommandAt(liveLocalApiSocket, liveLoadedCompAsset, 5_000);
   const nodeNoGraphHolds = "00000000-0000-4000-8000-000000000001";
 
-  expect(await transact({ operations: [{ operation: "remove_node", comp: liveLoadedStreamAsset, node: nodeNoGraphHolds }], mode: "live", idempotency_key: null }, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual({
+  expect(await transact({ operations: [{ operation: "remove_node", comp: liveLoadedCompAsset, node: nodeNoGraphHolds }], mode: "live", idempotency_key: null }, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual({
     ok: true,
     value: {
       kind: "refused",

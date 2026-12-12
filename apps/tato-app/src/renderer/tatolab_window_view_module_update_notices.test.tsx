@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockTatolabBackend } from "../../mock/mock_tatolab_backend";
 import { readMockTatolabOptions } from "../../mock/mock_tatolab_options";
 import type { ModuleManagerSectionAsked } from "../shared/tatolab_electron_bridge_contract";
-import { cleanUpTheWindowsOfEarlierTests, mountedWindowOverTheMock, PULSE_STAGE_MAIN_STREAM, textOf } from "./tatolab_window_view_test_support";
+import { cleanUpTheWindowsOfEarlierTests, mountedWindowOverTheMock, PULSE_STAGE_MAIN_COMP, textOf } from "./tatolab_window_view_test_support";
 
 vi.mock("@tatolab/tato-app-view-sdk/design_system/support/code_text_editor_monaco", () => {
   throw new Error("Monaco is not loaded in the window's tests.");
@@ -129,7 +129,7 @@ describe("the studio's Activity", () => {
     const listingsAskedBeforeTheEdit = listingsAsked;
     const transactionsBefore = await backend.readOpenProjectTransactions();
 
-    const graph = await backend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
+    const graph = await backend.describeCompGraph(PULSE_STAGE_MAIN_COMP);
     const kaleidoscope = graph.nodes.find((node) => node.name === "kaleidoscope") ?? expect.unreachable("no Kaleidoscope");
     await act(async () => {
       await backend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset ?? expect.unreachable("the main stream has no asset"), node: kaleidoscope.id, input: "spin", value: 1.5 }], "commit", null);

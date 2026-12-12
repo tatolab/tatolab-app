@@ -84,7 +84,7 @@ export const DECK_SETTINGS_MANIFEST = manifestOf({
   settings: { type: "object", properties: { show_waveform: { type: "boolean", default: true }, zoom: { type: "number", minimum: 1, default: 1 } } },
 });
 
-export const STREAM_FILE_READ: ProjectFileRead = { file: "/set/stream.py", project_folder: "/set", text: "print()", version: "v1", is_editable: true };
+export const COMP_FILE_READ: ProjectFileRead = { file: "/set/project.py", project_folder: "/set", text: "print()", version: "v1", is_editable: true };
 
 export const UNDO_APPLIED: ProjectTransaction = {
   format_version: 2,
@@ -175,14 +175,14 @@ export function recordingHostServices() {
       listener({ kind: "none_open" });
       return () => undefined;
     },
-    watchListedStreams: () => () => undefined,
+    watchListedComps: () => () => undefined,
     watchSelection: selection.watch,
     select: (asked) => selectionsAsked.push(asked),
-    watchActiveStreamTab: () => () => undefined,
-    openStreamTab: () => undefined,
-    watchStreamGraph: () => () => undefined,
+    watchActiveCompTab: () => () => undefined,
+    openCompTab: () => undefined,
+    watchCompGraph: () => () => undefined,
     watchNodeTypes: () => () => undefined,
-    watchStreamInputValues: () => () => undefined,
+    watchCompInputValues: () => () => undefined,
     openView: (viewTypeId, on) => {
       viewsOpened.push({ viewTypeId, on });
       if (viewTypeId === "acme-dj:nowhere") return { kind: "not_opened", because: "No area shows acme-dj:nowhere." };
@@ -195,7 +195,7 @@ export function recordingHostServices() {
         listener(opening === undefined ? null : { ...opening.on, opening_id: opening.opening_id });
       }),
     readProjectFile: async (file): Promise<ProjectFileReading> =>
-      file === STREAM_FILE_READ.file ? { kind: "read", file_read: STREAM_FILE_READ } : { kind: "not_read", because: `${file} is not in the project.` },
+      file === COMP_FILE_READ.file ? { kind: "read", file_read: COMP_FILE_READ } : { kind: "not_read", because: `${file} is not in the project.` },
     saveProjectFile: async () => ({ kind: "not_saved", because: "no files in this test" }),
     createNodeFile: async () => ({ kind: "not_created", because: "no files in this test" }),
     checkProjectFile: async () => ({ kind: "not_checked", because: "no files in this test" }),
@@ -247,9 +247,9 @@ export function recordingHostServices() {
         ? { kind: "not_changed", because: 'set_node_type_group failed: "Show//Levels" cannot file `nodes.mix:Mixer`: a group is one or more names split by `/`, none of them blank, as `Effects/Stylize`' }
         : { kind: "changed" };
     },
-    recoverTheProjectsStreams: async (projectFolder) => {
+    recoverTheProjectsComps: async (projectFolder) => {
       recoveriesAsked.push(projectFolder);
-      return projectFolder === "/set" ? { kind: "asked" } : { kind: "not_asked", because: `Tato Studio recovers the streams of this window's project only, not ${projectFolder}.` };
+      return projectFolder === "/set" ? { kind: "asked" } : { kind: "not_asked", because: `Tato Studio recovers the comps of this window's project only, not ${projectFolder}.` };
     },
     watchAreasForTheViewType: (viewTypeId, listener) => {
       listener(

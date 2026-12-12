@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { nodeOfABody, takesAControl } from "./controlled_inputs.js";
 import { valueAddressOfTheInput, type InputAddress } from "./node_inputs.js";
 
-const WIDTH: InputAddress = { graph: { project_folder: "/projects/demo", stream_asset: "11111111-2222-3333-4444-555555555555", level: [] }, node_id: "PATTERN-ID", input: "width", member: null };
+const WIDTH: InputAddress = { graph: { project_folder: "/projects/demo", comp_asset: "11111111-2222-3333-4444-555555555555", level: [] }, node_id: "PATTERN-ID", input: "width", member: null };
 
 test("a_string_whose_annotation_names_the_audio_capture_device_control_takes_the_control_the_table_registers_for_it", () => {
   const deviceId = { name: "device_id", pin: { pin_type: { type: "string" }, flow: "value" }, value_address: { ...WIDTH, input: "device_id" }, wire: null } as const;
@@ -42,7 +42,7 @@ test("an_input_holding_a_value_that_a_link_feeds_takes_no_control_whatever_its_a
   expect(takesAControl(gain)).toBeNull();
 });
 
-test("a_node_body_is_told_each_input_whose_type_is_exact_wired_or_not_and_no_node_outside_a_streams_graph", () => {
+test("a_node_body_is_told_each_input_whose_type_is_exact_wired_or_not_and_no_node_outside_a_comps_graph", () => {
   const gain = { name: "gain", pin: { pin_type: { type: "float" }, flow: "value" }, annotations: {}, value_address: null, wire: { into: { ...WIDTH, input: "gain" }, wiring: WIRED_FROM_THE_CAMERA } } as const;
   const width = { name: "width", pin: { pin_type: { type: "integer" }, flow: "value" }, annotations: {}, value_address: WIDTH, wire: null } as const;
   const untyped = { name: "extra", pin: null, annotations: {}, value_address: { ...WIDTH, input: "extra" }, wire: null } as const;

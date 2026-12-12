@@ -1,6 +1,6 @@
 import type { TatoAppViewConnection, ViewSettings } from "@tatolab/tato-app-view-sdk";
-import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
-import type { JsonValue, ListedStream, StreamGraph, StreamGraphNode, StreamGraphReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { aGraphLink, aGraphNode, aGraphPort, aCompGraph } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
+import type { JsonValue, ListedComp, CompGraph, CompGraphNode, CompGraphReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
@@ -18,10 +18,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const LISTED: ListedStream = {
+const LISTED: ListedComp = {
   stream: STREAM, project_id: STREAM,
   display_name: "main",
-  location: { project_directory: PROJECT_FOLDER, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "comps/main.comp.json" },
+  location: { project_directory: PROJECT_FOLDER, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", comp_asset: "comps/main.comp.json" },
   state: "running",
   node_count: 1,
   failed_because: null,
@@ -32,18 +32,18 @@ const LISTED: ListedStream = {
   step: null,
 };
 
-const ROOM_PRIMS: StreamGraphNode["components"]["contents"] = [
+const ROOM_PRIMS: CompGraphNode["components"]["contents"] = [
   { path: "/World", kind: "Xform", properties: {} },
   { path: "/World/Lamp", kind: "Xform", properties: {} },
   { path: "/World/Lamp/Bulb", kind: "Sphere", properties: {} },
 ];
 
-function theGraph({ withALampModel = false } = {}): StreamGraph {
+function theGraph({ withALampModel = false } = {}): CompGraph {
   const room = aGraphNode("Room", { id: "room-id", type: "tatolab.scene:Scene", kind: "process", studio: { contract: 1, group: null }, outputs: [aGraphPort("stage")] });
   const roomWithItsPrims = { ...room, components: { ...room.components, contents: ROOM_PRIMS } };
-  if (!withALampModel) return aStreamGraph([roomWithItsPrims], [], { asset: STREAM });
+  if (!withALampModel) return aCompGraph([roomWithItsPrims], [], { asset: STREAM });
   const lamp = aGraphNode("lamp", { id: "lamp-id", type: "tatolab.scene.model:Model", inputs: [aGraphPort("scene"), aGraphPort("shape"), aGraphPort("part", { value: "/World/Lamp" })], outputs: [aGraphPort("stage")] });
-  return aStreamGraph([roomWithItsPrims, lamp], [aGraphLink("room-lamp", ["Room", "stage"], ["lamp", "scene"])], { asset: STREAM });
+  return aCompGraph([roomWithItsPrims, lamp], [aGraphLink("room-lamp", ["Room", "stage"], ["lamp", "scene"])], { asset: STREAM });
 }
 
 /** The Outliner mounted on a connection the test drives: its selection and graph, and the settings it remembers. */
@@ -51,12 +51,12 @@ function theOutlinerMounted({ areTheSettingsReadAtOnce = true, withALampModel = 
   const remembered: JsonValue[] = [];
   let showTheSettings: (settings: ViewSettings) => void = () => undefined;
   let showTheSelection: (selection: StudioSelection) => void = () => undefined;
-  let showTheGraph: (reading: StreamGraphReading) => void = () => undefined;
+  let showTheGraph: (reading: CompGraphReading) => void = () => undefined;
   const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
     watchOpenProject: (listener: (reading: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: PROJECT_FOLDER, project: "p-uuid", name: "room" }, imports: [], imports_not_listed_because: null } }), () => undefined),
-    watchListedStreams: (listener: (reading: unknown) => void) => (listener({ kind: "listed", streams: [LISTED] }), () => undefined),
-    watchActiveStreamTab: (listener: (tab: unknown) => void) => (listener({ stream: STREAM, project_name: "room", display_name: "main" }), () => undefined),
-    watchStreamGraph: (_stream: string, listener: (reading: StreamGraphReading) => void) => {
+    watchListedComps: (listener: (reading: unknown) => void) => (listener({ kind: "listed", streams: [LISTED] }), () => undefined),
+    watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ stream: STREAM, project_name: "room", display_name: "main" }), () => undefined),
+    watchCompGraph: (_comp: string, listener: (reading: CompGraphReading) => void) => {
       showTheGraph = listener;
       listener({ kind: "read", graph: theGraph({ withALampModel }) });
       return () => undefined;

@@ -15,7 +15,7 @@ import pulseStagePyprojectToml from "./mock_pulse_stage_project/pyproject.toml?r
 import pulseStageMainGraph from "./mock_pulse_stage_project/comps/main.comp.json?raw";
 import pulseStageTitleCardGraph from "./mock_pulse_stage_project/comps/title_card.comp.json?raw";
 import pulseStageTatolabProjectJson from "./mock_pulse_stage_project/tatolab-project.json?raw";
-import { mockStreamLocationOf } from "./mock_stream_fixtures";
+import { mockCompLocationOf } from "./mock_comp_fixtures";
 
 /** Pulse Stage's files, by their `/`-separated path in the project, as `examples/pulse-stage` holds them. */
 const PULSE_STAGE_FILES: readonly (readonly [string, string])[] = [
@@ -34,7 +34,7 @@ const PULSE_STAGE_FILES: readonly (readonly [string, string])[] = [
 
 /** The graph document of the mock's second stream `rehearsal` in the project at `projectFolder`: the lights alone, in the Program view. */
 function rehearsalGraphDocument(projectFolder: string): string {
-  const asset = mockStreamLocationOf({ project_directory: projectFolder, stream_name: "rehearsal" }).stream_asset;
+  const asset = mockCompLocationOf({ project_directory: projectFolder, comp_name: "rehearsal" }).comp_asset;
   const nodes = [
     { name: "canvas", type: "imports/core-nodes/core_nodes.solid_color:SolidColor", input_values: { width: 1280, height: 720 } },
     { name: "orbits", type: "nodes.stage_shaders:OrbitLights" },
@@ -88,24 +88,24 @@ interface MockProjectFile {
   version: number;
 }
 
-/** The mock open project's files in `streamsFolder`, read and saved as the app does on disk. */
+/** The mock open project's files in `compsFolder`, read and saved as the app does on disk. */
 export class MockProjectFiles {
   private readonly filesByPath = new Map<string, MockProjectFile>();
   private versionCount = 0;
   readonly openProjectFolder: string;
   private readonly importFolders: string[];
 
-  constructor(streamsFolder: string) {
-    this.openProjectFolder = `${streamsFolder}/pulse-stage`;
-    this.importFolders = [`${streamsFolder}/camera`, `${streamsFolder}/lobby-recorder`];
+  constructor(compsFolder: string) {
+    this.openProjectFolder = `${compsFolder}/pulse-stage`;
+    this.importFolders = [`${compsFolder}/camera`, `${compsFolder}/lobby-recorder`];
     const initialTexts: [string, string][] = [
       ...PULSE_STAGE_FILES.map(([pathInTheProject, text]): [string, string] => [`${this.openProjectFolder}/${pathInTheProject}`, text]),
       [`${this.openProjectFolder}/comps/rehearsal.comp.json`, rehearsalGraphDocument(this.openProjectFolder)],
       [`${this.openProjectFolder}/views/deck/tatolab_view.json`, DECK_VIEW_JSON],
       [`${this.openProjectFolder}/views/deck/index.html`, DECK_VIEW_INDEX_HTML],
-      [`${streamsFolder}/camera/pyproject.toml`, '[project]\nname = "camera"\nversion = "0.1.0"\n'],
-      [`${streamsFolder}/camera/nodes/camera_frames.py`, "from tatolab.sdk import node\n"],
-      [`${streamsFolder}/lobby-recorder/pyproject.toml`, '[project]\nname = "lobby-recorder"\nversion = "0.1.0"\n'],
+      [`${compsFolder}/camera/pyproject.toml`, '[project]\nname = "camera"\nversion = "0.1.0"\n'],
+      [`${compsFolder}/camera/nodes/camera_frames.py`, "from tatolab.sdk import node\n"],
+      [`${compsFolder}/lobby-recorder/pyproject.toml`, '[project]\nname = "lobby-recorder"\nversion = "0.1.0"\n'],
     ];
     for (const [file, text] of initialTexts) this.filesByPath.set(file, { text, version: this.nextVersion() });
   }

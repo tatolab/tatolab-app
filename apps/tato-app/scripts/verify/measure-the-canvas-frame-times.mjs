@@ -1,4 +1,4 @@
-// Measures the Stream graph canvas on the mock's large graph (`?main_graph=large`: 300 cards, 450 links) in Chromium,
+// Measures the Comp graph canvas on the mock's large graph (`?main_graph=large`: 300 cards, 450 links) in Chromium,
 // with a stand-in control on each of the 1,200 inputs, plain elements whose value a 200-value feed sets at 60 Hz
 // outside React. It reports each step's frame times and how many times a card rendered, counted from React's
 // commits through the DevTools hook (a function component's fiber that ran carries React's PerformedWork flag). The
@@ -124,7 +124,7 @@ const browser = await chromium.launch({ executablePath: process.env["CHROMIUM_EX
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
 await page.addInitScript(countTheCardRenders);
 await page.goto(new URL(`?main_graph=large${moreOfTheQuery === "" ? "" : `&${moreOfTheQuery}`}`, mockWindowUrl).toString());
-// The window opens on the open project's main stream, its graph in the Stream graph view's frame.
+// The window opens on the open project's main stream, its graph in the Comp graph view's frame.
 const canvasFrame = await (async () => {
   for (let attempt = 0; attempt < 120; attempt += 1) {
     for (const frame of page.frames()) {

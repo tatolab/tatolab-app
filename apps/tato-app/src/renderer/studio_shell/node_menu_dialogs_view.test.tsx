@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { aGraphNode, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
-import type { ProjectGraphTransactionApplying, StreamGraph, StreamGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { aGraphNode, aCompGraph } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
+import type { ProjectGraphTransactionApplying, CompGraph, CompGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { afterEach, expect, it, vi } from "vitest";
 import { WatchedStudioValue } from "../view_host/watched_studio_value";
 import { NodeMenuDialogsView, type NodeMenuSources } from "./node_menu_dialogs_view";
@@ -9,12 +9,12 @@ import { NodeMenuDialogsView, type NodeMenuSources } from "./node_menu_dialogs_v
 afterEach(cleanup);
 
 /** The graph of `main` holding the node `kaleidoscope`, under the name `nodeName`. */
-function graphWithTheNodeNamed(nodeName: string): StreamGraph {
-  return aStreamGraph([aGraphNode(nodeName, { id: "uuid-kaleidoscope", type: "nodes.kaleidoscope:Kaleidoscope" })], [], { asset: "asset-main" });
+function graphWithTheNodeNamed(nodeName: string): CompGraph {
+  return aCompGraph([aGraphNode(nodeName, { id: "uuid-kaleidoscope", type: "nodes.kaleidoscope:Kaleidoscope" })], [], { asset: "asset-main" });
 }
 
 it("keeps Rename node… as it is while the graph is read again with the node renamed before the runtime's answer, and says nothing went wrong", async () => {
-  const graphReading = new WatchedStudioValue<StreamGraphReading>({ kind: "read", graph: graphWithTheNodeNamed("kaleidoscope") });
+  const graphReading = new WatchedStudioValue<CompGraphReading>({ kind: "read", graph: graphWithTheNodeNamed("kaleidoscope") });
   let answerTheRename: (applying: ProjectGraphTransactionApplying) => void = () => undefined;
   const refusalsShown: string[] = [];
   const select = vi.fn();
@@ -22,7 +22,7 @@ it("keeps Rename node… as it is while the graph is read again with the node re
   const sources: NodeMenuSources = {
     projectFolder: "/show",
     hostServices: {
-      watchStreamGraph: (_stream, listener) => graphReading.watch(listener),
+      watchCompGraph: (_comp, listener) => graphReading.watch(listener),
       transactInTheProject: () =>
         new Promise((resolve) => {
           answerTheRename = resolve;
@@ -52,11 +52,11 @@ it("keeps Rename node… as it is while the graph is read again with the node re
 });
 
 it("says the node is gone when the graph no longer holds it as the question opens", async () => {
-  const graphReading = new WatchedStudioValue<StreamGraphReading>({ kind: "read", graph: graphWithTheNodeNamed("glow") });
+  const graphReading = new WatchedStudioValue<CompGraphReading>({ kind: "read", graph: graphWithTheNodeNamed("glow") });
   const refusalsShown: string[] = [];
   const sources: NodeMenuSources = {
     projectFolder: "/show",
-    hostServices: { watchStreamGraph: (_stream, listener) => graphReading.watch(listener), transactInTheProject: vi.fn() },
+    hostServices: { watchCompGraph: (_comp, listener) => graphReading.watch(listener), transactInTheProject: vi.fn() },
     select: vi.fn(),
     showTheRefusal: (refusal) => refusalsShown.push(refusal),
   };

@@ -50,14 +50,14 @@ describe("an area's header", () => {
 
   it("moves the mark to an area whose view's frame the person presses or tabs into, and on from one frame to the next", async () => {
     await mountedWindowOverTheMock("state=running", {}, undefined, true);
-    const streamGraph = await waitFor(() => areaOf("stream-graph"));
+    const compGraph = await waitFor(() => areaOf("comp-graph"));
     const outliner = areaOf("outliner");
     const frameIn = (area: HTMLElement) => waitFor(() => area.querySelector<HTMLIFrameElement>("iframe[data-tatolab-view]")?.contentDocument?.body ?? expect.unreachable("no view frame drawn"));
 
-    fireEvent.pointerDown(await frameIn(streamGraph));
-    expect(streamGraph.hasAttribute("data-studio-area-focused")).toBe(true);
+    fireEvent.pointerDown(await frameIn(compGraph));
+    expect(compGraph.hasAttribute("data-studio-area-focused")).toBe(true);
     fireEvent.focusIn(await frameIn(outliner));
     expect(outliner.hasAttribute("data-studio-area-focused")).toBe(true);
-    expect(streamGraph.hasAttribute("data-studio-area-focused")).toBe(false);
+    expect(compGraph.hasAttribute("data-studio-area-focused")).toBe(false);
   });
 });

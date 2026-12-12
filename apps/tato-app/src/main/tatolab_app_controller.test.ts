@@ -41,8 +41,8 @@ test("an_answer_the_runtime_did_not_give_holds_until_the_runtime_asked_is_gone_a
 });
 
 interface ControllerOverFakesOptions {
-  projectVenvSyncsOfTheFollowedStreamActions?: TatolabAppControllerSources["projectVenvSyncsOfTheFollowedStreamActions"];
-  projectStreamActionFailuresOfTheFollowedStreamActions?: TatolabAppControllerSources["projectStreamActionFailuresOfTheFollowedStreamActions"];
+  projectVenvSyncsOfTheFollowedProjectActions?: TatolabAppControllerSources["projectVenvSyncsOfTheFollowedProjectActions"];
+  projectActionFailuresOfTheFollowedProjectActions?: TatolabAppControllerSources["projectActionFailuresOfTheFollowedProjectActions"];
   readMonotonicClockMs?: () => number;
   tatolabAppLog?: ReturnType<typeof createTatolabAppLog>;
   carriedRuntime?: CarriedRuntime | null;
@@ -74,24 +74,24 @@ function controllerReadingTheLocalApiAt(localApiSocketPath: string, options: Con
     readTheAppUpdateState: options.readTheAppUpdateState ?? (() => ({ kind: "not_checked" })),
     readTheAppUpdateChannel: () => "stable",
     readTheAppUpdateAnnouncement: () => null,
-    readStreamFailureNotifications: () => ({ enabled: true, shown_by_this_desktop: true }),
+    readProjectFailureNotifications: () => ({ enabled: true, shown_by_this_desktop: true }),
     readDeveloperMode: () => false,
     readTheCommandLineToolVersion: () => ({ kind: "read", version: "0.55.2" }),
     readTheStudioWarnings: () => [],
     keepTheTatoStudioCameraState: options.keepTheTatoStudioCameraState ?? (() => {}),
     whenTheRuntimeExits: () => runtimeExits.push("exited"),
-    projectVenvSyncsOfTheFollowedStreamActions: options.projectVenvSyncsOfTheFollowedStreamActions ?? { takeTheProjectVenvSyncs: () => ({ underWay: [], justEnded: [] }) },
-    projectStreamActionFailuresOfTheFollowedStreamActions: options.projectStreamActionFailuresOfTheFollowedStreamActions ?? { projectStreamActionFailuresNow: () => [] },
+    projectVenvSyncsOfTheFollowedProjectActions: options.projectVenvSyncsOfTheFollowedProjectActions ?? { takeTheProjectVenvSyncs: () => ({ underWay: [], justEnded: [] }) },
+    projectActionFailuresOfTheFollowedProjectActions: options.projectActionFailuresOfTheFollowedProjectActions ?? { projectActionFailuresNow: () => [] },
     tatolabAppLog: options.tatolabAppLog ?? createTatolabAppLog("error", () => {}),
   });
   return { controller, carriedRuntimeStarts, commandLineToolLink, runtimeExits };
 }
 
 const healthyAnswer = () => httpResponse("200 OK", "text/plain", "ok");
-const noStreams = () => controlOperationResultResponse({ projects: [] });
+const noComps = () => controlOperationResultResponse({ projects: [] });
 const describedRuntime = () => runtimeDescribedResponse("0.68.90+old.1");
 /** A first round's answers from a healthy runtime listing `streams`: its health, its streams, the contract age left unread, and its description. */
-const aFirstHealthyRound = (streams = noStreams(), ...compsOfEachProject: Buffer[]) => [healthyAnswer(), streams, ...compsOfEachProject, controlWebSocketUpgradeRefusedWithWords(), describedRuntime()];
+const aFirstHealthyRound = (streams = noComps(), ...compsOfEachProject: Buffer[]) => [healthyAnswer(), streams, ...compsOfEachProject, controlWebSocketUpgradeRefusedWithWords(), describedRuntime()];
 test("a healthy runtime's status names its streams and machine, read as the window reads them, and starts no runtime of the app's", async () => {
   const { controller, localApiServer, carriedRuntimeStarts } = await controllerOverFakes(
     aFirstHealthyRound(
@@ -106,12 +106,12 @@ test("a healthy runtime's status names its streams and machine, read as the wind
 
   expect(JSON.stringify(await controller.composeStatus(0))).toBe(
     '{"app_version":"0.45.0","app_build":null,"platform":"macos","runtime_state":"running","runtime_not_running_because":null,"runtime_of_another_age":null,' +
-      '"machine_name":"jonathanf-macbook","streams":[{"stream":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68","project_id":"p-project-0a1b2c","display_name":"main","location":{"project_directory":"/p","project":"0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55","stream_asset":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68"},' +
-      '"state":"running","node_count":4,"failed_because":null,"capture_devices_whose_access_was_never_asked_for":[],"condition":null,"action":null,"step":null,"time_held":false}],"project_venv_syncs_under_way":[],"project_venv_syncs_just_ended":[],"project_stream_action_failures":[],"streams_not_listed_because":null,' +
+      '"machine_name":"jonathanf-macbook","projects":[{"stream":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68","project_id":"p-project-0a1b2c","display_name":"main","location":{"project_directory":"/p","project":"0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55","comp_asset":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68"},' +
+      '"state":"running","node_count":4,"failed_because":null,"capture_devices_whose_access_was_never_asked_for":[],"condition":null,"action":null,"step":null,"time_held":false}],"project_venv_syncs_under_way":[],"project_venv_syncs_just_ended":[],"project_action_failures":[],"projects_not_listed_because":null,' +
       '"command_line_tool_link":{"kind":"not_linked","path":"/Users/someone/.local/bin/tatolab"},' +
       '"app_update":{"kind":"not_checked"},"app_update_channel":"stable","app_update_announcement":null,' +
       `"local_api_socket":${JSON.stringify(localApiServer.localApiSocketPath)},` +
-      '"stream_failure_notifications":{"enabled":true,"shown_by_this_desktop":true},' +
+      '"project_failure_notifications":{"enabled":true,"shown_by_this_desktop":true},' +
       '"developer_mode":false,' +
       '"open_at_login":{"kind":"off"},"command_line_tool_version":{"kind":"read","version":"0.55.2"},"studio_warnings":[]}',
   );
@@ -121,7 +121,7 @@ test("a healthy runtime's status names its streams and machine, read as the wind
 test("each healthy round keeps Tato Studio Camera's state as the runtime describes it, and a round with no runtime keeps none", async () => {
   const keptStates: (TatoStudioCameraState | null)[] = [];
   const { controller } = await controllerOverFakes(
-    [healthyAnswer(), noStreams(), controlWebSocketUpgradeRefusedWithWords(), runtimeDescribedResponse("0.71.29+new.1", { tatoStudioCamera: { state: "not_running" } })],
+    [healthyAnswer(), noComps(), controlWebSocketUpgradeRefusedWithWords(), runtimeDescribedResponse("0.71.29+new.1", { tatoStudioCamera: { state: "not_running" } })],
     { keepTheTatoStudioCameraState: (tatoStudioCamera) => keptStates.push(tatoStudioCamera) },
   );
   await controller.composeStatus(0);
@@ -134,10 +134,10 @@ test("the machine's name is read with the runtime answering each round, kept thr
     [
       ...aFirstHealthyRound(),
       healthyAnswer(),
-      noStreams(),
+      noComps(),
       controlOperationFailedResponse("the engine is busy"),
       healthyAnswer(),
-      noStreams(),
+      noComps(),
       controlOperationFailedResponse("the engine is busy"),
     ],
     { tatolabAppLog: createTatolabAppLog("info", (line) => loggedLines.push(line)) },
@@ -158,12 +158,12 @@ test("a runtime that comes back up still unable to give its machine's name is wa
   const { controller } = await controllerOverFakes(
     [
       healthyAnswer(),
-      noStreams(),
+      noComps(),
       controlWebSocketUpgradeRefusedWithWords(),
       machineNameUnread(),
       httpResponse("503 Service Unavailable", "text/plain", "down"),
       healthyAnswer(),
-      noStreams(),
+      noComps(),
       controlWebSocketUpgradeRefusedWithWords(),
       machineNameUnread(),
     ],
@@ -184,7 +184,7 @@ test("each status round carries the syncs the followed stream actions took", asy
     venv_sync: { phase: "installed", packages_resolved: 8, packages_prepared: 4, packages_installed: 8, downloads_started: 0, downloads_done: 0, packages: [] },
   };
   const { controller } = await controllerOverFakes(aFirstHealthyRound(), {
-    projectVenvSyncsOfTheFollowedStreamActions: {
+    projectVenvSyncsOfTheFollowedProjectActions: {
       takeTheProjectVenvSyncs: () => ({ underWay: [], justEnded: [syncJustEnded] }),
     },
   });
@@ -203,25 +203,25 @@ test("each status round carries each project whose latest stream action failed, 
     failed_because: "the stream id is held by a record an earlier runtime wrote",
   };
   const { controller } = await controllerOverFakes(aFirstHealthyRound(), {
-    projectStreamActionFailuresOfTheFollowedStreamActions: { projectStreamActionFailuresNow: () => [openThatFailed] },
+    projectActionFailuresOfTheFollowedProjectActions: { projectActionFailuresNow: () => [openThatFailed] },
   });
 
   const status = await controller.composeStatus(0);
 
-  expect(status.project_stream_action_failures).toEqual([openThatFailed]);
+  expect(status.project_action_failures).toEqual([openThatFailed]);
 });
 
 
 test("a healthy runtime whose streams cannot be read lists none, and says why in the failure's own words", async () => {
   const { controller } = await controllerOverFakes(
     aFirstHealthyRound(
-      controlOperationResultResponse({ projects: [{ project_id: "p-project-0a1b2c", display_name: "p", location: { project_directory: "/p", stream_function: "stream:main" }, state: "running", node_count: 4, failed_because: null, capture_devices_whose_access_was_never_asked_for: [] }] }),
+      controlOperationResultResponse({ projects: [{ project_id: "p-project-0a1b2c", display_name: "p", location: { project_directory: "/p", comp_function: "stream:main" }, state: "running", node_count: 4, failed_because: null, capture_devices_whose_access_was_never_asked_for: [] }] }),
     ),
   );
 
   const status = await controller.composeStatus(0);
-  expect(status.streams).toBeNull();
-  expect(status.streams_not_listed_because).toBe(
+  expect(status.projects).toBeNull();
+  expect(status.projects_not_listed_because).toBe(
     "the runtime's answer to `list_open_projects` is not the contract's `ListOpenProjectsToolResult`: projects.0.location: matches none of the 2 alternatives the contract allows here",
   );
 });
@@ -298,7 +298,7 @@ async function aRuntimeTheTestSwaps() {
     {
       answerHttpRequest: (request) => {
         if (request.startsWith("GET /health ")) return runtime.answersHealth ? healthyAnswer() : httpResponse("503 Service Unavailable", "text/plain", "down");
-        if (request.includes('"method":"list_open_projects"')) return noStreams();
+        if (request.includes('"method":"list_open_projects"')) return noComps();
         if (request.includes('"method":"describe_runtime"')) return runtimeDescribedResponse(runtime.buildId);
         return null;
       },
@@ -338,7 +338,7 @@ test("a runtime replaced between two healthy rounds is read again, so the older 
 test("a contract that could not be read is read once for the runtime answering and logged once, not every round", async () => {
   const loggedLines: string[] = [];
   const { controller, localApiServer } = await controllerOverFakes(
-    [...aFirstHealthyRound(), healthyAnswer(), noStreams(), describedRuntime()],
+    [...aFirstHealthyRound(), healthyAnswer(), noComps(), describedRuntime()],
     { tatolabAppLog: createTatolabAppLog("info", (line) => loggedLines.push(line)) },
   );
 

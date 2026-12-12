@@ -9,7 +9,7 @@
 // with its refusal of a value of another type. The mock looks at no value and no pin: the refusal answers the operation the recording answered,
 // re-indexed to where it sits in the transaction, and every transaction after the commit it refuses applies.
 
-import type { GraphEditMode, ProjectActionRefusal, StreamGraphAction } from "../src/shared/tatolab_backend_contract";
+import type { GraphEditMode, ProjectActionRefusal, CompGraphAction } from "../src/shared/tatolab_backend_contract";
 import { MOCK_RECORDED_REFUSAL_OF_A_LINK_OF_ANOTHER_TYPE, MOCK_RECORDED_REFUSAL_OF_A_VALUE_OF_ANOTHER_TYPE, MOCK_RECORDED_REFUSAL_OF_A_WIRE_INTO_AN_INPUT_THAT_TAKES_NONE, mockRecordedRefusalOfASweepIntoAFloat } from "./mock_recordings";
 
 /** What `?refusal=` names. */
@@ -21,7 +21,7 @@ export function mockReplayedRefusalNamed(refusalInTheQuery: string | null): Mock
 }
 
 /** Whether `operation` is the one `refusal` was recorded answering: a `connect` of the link it names, or a value set on the input of the node it names. */
-function isTheOperationTheRecordingAnswered(operation: StreamGraphAction, refusal: ProjectActionRefusal): boolean {
+function isTheOperationTheRecordingAnswered(operation: CompGraphAction, refusal: ProjectActionRefusal): boolean {
   switch (operation.operation) {
     case "connect": {
       const link = refusal.refused_link;
@@ -35,7 +35,7 @@ function isTheOperationTheRecordingAnswered(operation: StreamGraphAction, refusa
 }
 
 /** Each refusal replayed, on the stream the runtime lists by the id given. */
-const REPLAYED: Record<MockReplayedRefusal, (streamId: string) => ProjectActionRefusal> = {
+const REPLAYED: Record<MockReplayedRefusal, (compId: string) => ProjectActionRefusal> = {
   link_of_another_type: () => MOCK_RECORDED_REFUSAL_OF_A_LINK_OF_ANOTHER_TYPE,
   link_needs_a_module_conversion: mockRecordedRefusalOfASweepIntoAFloat,
   input_takes_no_wire: () => MOCK_RECORDED_REFUSAL_OF_A_WIRE_INTO_AN_INPUT_THAT_TAKES_NONE,
@@ -52,15 +52,15 @@ export class MockReplayedRefusals {
 
   /**
    * The recorded refusal answering `operations` sent in `mode`, naming the index of the operation it answers, on the stream
-   * `streamIdOf` gives the id of; `null` once a commit has been refused, or for a transaction holding no operation it was recorded answering.
+   * `compIdOf` gives the id of; `null` once a commit has been refused, or for a transaction holding no operation it was recorded answering.
    */
-  refusalOf(operations: readonly StreamGraphAction[], mode: GraphEditMode, streamIdOf: (stream: string) => string): ProjectActionRefusal | null {
+  refusalOf(operations: readonly CompGraphAction[], mode: GraphEditMode, compIdOf: (stream: string) => string): ProjectActionRefusal | null {
     if (this.#stillReplayed === null) return null;
     const replayedOn = REPLAYED[this.#stillReplayed];
-    const refusedOperationIndex = operations.findIndex((operation) => isTheOperationTheRecordingAnswered(operation, replayedOn(streamIdOf(operation.comp))));
+    const refusedOperationIndex = operations.findIndex((operation) => isTheOperationTheRecordingAnswered(operation, replayedOn(compIdOf(operation.comp))));
     const refusedOperation = operations[refusedOperationIndex];
     if (refusedOperation === undefined) return null;
-    const replayed = replayedOn(streamIdOf(refusedOperation.comp));
+    const replayed = replayedOn(compIdOf(refusedOperation.comp));
     if (mode === "commit") this.#stillReplayed = null;
     return {
       ...replayed,

@@ -8,10 +8,10 @@
 
 import { setNodeInputValueAction } from "@tatolab/tato-app-view-sdk/pin_model/input_value_actions";
 import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
-import type { JsonValue, StreamGraphAction, StreamInputValuesReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { JsonValue, CompGraphAction, CompInputValuesReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** Sends `operations` live as one transaction; the refusal's words, or `null` once applied. */
-export type SendLive = (operations: readonly StreamGraphAction[]) => Promise<string | null>;
+export type SendLive = (operations: readonly CompGraphAction[]) => Promise<string | null>;
 
 /** How long after a refusal the inputs it refused are sent again. */
 export const SENT_AGAIN_AFTER_A_REFUSAL_MS = 1000;
@@ -52,8 +52,8 @@ export class EditorViewInputsSender {
    * Sends again, with the next send, each input this set to a value that `reading` of the stream's input values says reads its saved or default
    * value now, rather than a live one or what a link feeds it. Another view's live value is left to stand, so two views steering the node don't send theirs back and forth.
    */
-  takeTheInputValues(reading: StreamInputValuesReading): void {
-    if (this.#isLetGo || reading.stream_asset !== this.#graph.stream_asset) return;
+  takeTheInputValues(reading: CompInputValuesReading): void {
+    if (this.#isLetGo || reading.comp_asset !== this.#graph.comp_asset) return;
     const level = JSON.stringify(this.#graph.level);
     for (const read of reading.kind === "values" ? reading.values : [reading.change]) {
       const comesFrom = read.value_read.comes_from;
@@ -80,7 +80,7 @@ export class EditorViewInputsSender {
     if (this.#sending !== null) void this.#sending.then(setBack);
   }
 
-  #action(input: string, value: JsonValue | null): StreamGraphAction {
+  #action(input: string, value: JsonValue | null): CompGraphAction {
     return setNodeInputValueAction({ graph: this.#graph, node_id: this.#nodeId, input, member: null }, value);
   }
 

@@ -7,7 +7,7 @@ import {
   DECK_B_TARGET,
   DECK_SETTINGS_MANIFEST,
   DJ_DECK_MANIFEST,
-  STREAM_FILE_READ,
+  COMP_FILE_READ,
   VIEW_OUTPUT_VALUE_REFUSAL,
   bridgesOpen,
   closeTheBridgesAndConnectionsOpen,
@@ -44,7 +44,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     const openProjectReadings: string[] = [];
     connection.watchOpenProject((reading) => openProjectReadings.push(reading.kind));
     connection.watchSelection((seen) => selectionsSeen.push(seen));
-    connection.watchStreamGraph("set", () => undefined, (because) => refusals.push(because));
+    connection.watchCompGraph("set", () => undefined, (because) => refusals.push(because));
     await messagesDelivered();
     selection.publish({ kind: "node", stream: "set", node: "mixer" });
     const selectAnswer = await connection.select({ kind: "nothing" });
@@ -68,14 +68,14 @@ describe("a view's connection to Studio, through the one bridge every view is se
     connection.watchInput("deck_a", (inputEvent) => inputEvents.push(inputEvent));
     await messagesDelivered();
     bridge.rewireInputs({ deck_a: { kind: "wired", target: DECK_A_TARGET, wired_from_words: "deck_a_player › audio" } });
-    portViewersOpened[0]?.onEvent({ kind: "reopening", because: "the stream reloaded" });
+    portViewersOpened[0]?.onEvent({ kind: "reopening", because: "the project reloaded" });
     await messagesDelivered();
     bridge.rewireInputs({ deck_a: { kind: "wired", target: DECK_A_TARGET, wired_from_words: "deck_a_player › audio" } });
     bridge.rewireInputs({ deck_a: { kind: "wired", target: DECK_B_TARGET, wired_from_words: "deck_b_player › audio" } });
 
     expect(inputEvents).toEqual([
       { kind: "unwired", because: "Nothing is wired into deck_a." },
-      { kind: "reopening", because: "the stream reloaded" },
+      { kind: "reopening", because: "the project reloaded" },
     ]);
     expect(portViewersOpened.map((opened) => [opened.target, opened.closed])).toEqual([
       [DECK_A_TARGET, true],
@@ -97,7 +97,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
   });
 
   it("sets what it sends on a declared output, live, on its node's input of that name, refused an undeclared output, and the runtime's refusal in its own words", async () => {
-    const deckNode: StudioViewNodeAddress = { kind: "addressed", graph: { project_folder: "/set", stream_asset: "s-uuid", level: [] }, node_id: "id-dj-deck" };
+    const deckNode: StudioViewNodeAddress = { kind: "addressed", graph: { project_folder: "/set", comp_asset: "s-uuid", level: [] }, node_id: "id-dj-deck" };
     const { connection, graphTransactionsAsked } = await connectedView(DJ_DECK_MANIFEST, {}, undefined, deckNode);
 
     expect(await connection.sendOutput("tempo", 0.5)).toEqual({ kind: "refused", because: "DJ Deck declares no output named tempo." });
@@ -110,7 +110,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
   });
 
   it("is refused a value on an Image output, which a panel never writes, sending nothing", async () => {
-    const deckNode: StudioViewNodeAddress = { kind: "addressed", graph: { project_folder: "/set", stream_asset: "s-uuid", level: [] }, node_id: "id-dj-deck" };
+    const deckNode: StudioViewNodeAddress = { kind: "addressed", graph: { project_folder: "/set", comp_asset: "s-uuid", level: [] }, node_id: "id-dj-deck" };
     const { connection, graphTransactionsAsked } = await connectedView(DJ_DECK_MANIFEST, {}, undefined, deckNode);
 
     expect(await connection.sendOutput("cover", { frame: 1 })).toEqual({ kind: "refused", because: "DJ Deck writes no value on its Image output cover; a panel writes Array, Channels and Records outputs." });
@@ -121,13 +121,13 @@ describe("a view's connection to Studio, through the one bridge every view is se
     const { connection, bridge, graphTransactionsAsked } = await connectedView(DJ_DECK_MANIFEST, {}, undefined, { kind: "not_addressed", because: "The runtime's graph of Set names no stream asset, so nothing is set on its Deck node." });
     expect(await connection.sendOutput("crossfader", 0.1)).toEqual({ kind: "refused", because: "The runtime's graph of Set names no stream asset, so nothing is set on its Deck node." });
 
-    bridge.readdress({ kind: "addressed", graph: { project_folder: "/set", stream_asset: "s-uuid", level: [] }, node_id: "id-dj-deck" });
+    bridge.readdress({ kind: "addressed", graph: { project_folder: "/set", comp_asset: "s-uuid", level: [] }, node_id: "id-dj-deck" });
     expect(await connection.sendOutput("crossfader", 0.2)).toEqual({ kind: "done" });
     expect(graphTransactionsAsked).toEqual([{ projectFolder: "/set", operations: [{ operation: "set_node_input_value", comp: "s-uuid", node: "id-dj-deck", input: "crossfader", value: 0.2 }], mode: "live", idempotencyKey: null }]);
   });
 
   it("answers why Studio sent nothing when the write never reached the runtime", async () => {
-    const deckNode: StudioViewNodeAddress = { kind: "addressed", graph: { project_folder: "/set", stream_asset: "s-uuid", level: [] }, node_id: "id-dj-deck" };
+    const deckNode: StudioViewNodeAddress = { kind: "addressed", graph: { project_folder: "/set", comp_asset: "s-uuid", level: [] }, node_id: "id-dj-deck" };
     const { connection, hostServices } = await connectedView(DJ_DECK_MANIFEST, {}, undefined, deckNode);
     hostServices.transactInTheProject = async () => ({ kind: "not_sent", because: "No runtime answers." });
 
@@ -144,7 +144,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
   it("is refused an output while it shows in an area with no node, writing nothing", async () => {
     const { connection, graphTransactionsAsked } = await connectedView(DJ_DECK_MANIFEST, {});
 
-    expect(await connection.sendOutput("crossfader", 0.42)).toEqual({ kind: "refused", because: "DJ Deck shows in an area and has no node, so what it sends on crossfader reaches no stream." });
+    expect(await connection.sendOutput("crossfader", 0.42)).toEqual({ kind: "refused", because: "DJ Deck shows in an area and has no node, so what it sends on crossfader reaches no project." });
     expect(graphTransactionsAsked).toEqual([]);
   });
 
@@ -256,7 +256,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
   });
 
   it("sets a node view's changed settings on its node as one edit, keeps none with its area, and says why where they are not set", async () => {
-    const deckNode: StudioViewNodeAddress = { kind: "addressed", graph: { project_folder: "/set", stream_asset: "s-uuid", level: [] }, node_id: "id-dj-deck" };
+    const deckNode: StudioViewNodeAddress = { kind: "addressed", graph: { project_folder: "/set", comp_asset: "s-uuid", level: [] }, node_id: "id-dj-deck" };
     const { connection, bridge, saved, graphTransactionsAsked, hostServices } = await connectedView(DJ_DECK_MANIFEST, {}, { zoom: 2 }, deckNode);
 
     expect(await connection.rememberSettings({ zoom: 2, show_waveform: true })).toEqual({ kind: "done" });
@@ -288,7 +288,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
   it("refuses a node view's settings while it has no node, keeping none with its area", async () => {
     const { connection, saved } = await connectedView(DJ_DECK_MANIFEST, {}, { zoom: 2 });
 
-    expect(await connection.rememberSettings({ zoom: 3 })).toEqual({ kind: "refused", because: "DJ Deck shows its node's settings, and has no node, so its settings reach no stream." });
+    expect(await connection.rememberSettings({ zoom: 3 })).toEqual({ kind: "refused", because: "DJ Deck shows its node's settings, and has no node, so its settings reach no project." });
     expect(saved.readLatest()).toEqual({ saved: { zoom: 2 } });
   });
 
@@ -337,7 +337,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
   it("reads a project file, saying why in the reader's words when it was not read", async () => {
     const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
 
-    expect(await connection.readProjectFile("/set/stream.py")).toEqual({ kind: "read", file_read: STREAM_FILE_READ });
+    expect(await connection.readProjectFile("/set/project.py")).toEqual({ kind: "read", file_read: COMP_FILE_READ });
     expect(await connection.readProjectFile("/elsewhere.py")).toEqual({ kind: "not_read", because: "/elsewhere.py is not in the project." });
   });
 

@@ -12,9 +12,9 @@ async function recordedToolResultText(fixtureFileName: string): Promise<string> 
   return toolResultText ?? expect.unreachable(`${fixtureFileName} holds no tool result text`);
 }
 
-test("a_real_first_page_of_one_streams_records_keeps_each_records_shown_fields_its_action_and_its_stream", async () => {
+test("a_real_first_page_of_one_projects_records_keeps_each_records_shown_fields_its_action_and_its_project", async () => {
   const page = projectLogRecordsPageFromTheLogsToolResult(
-    await recordedToolResultText("local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-stream-main-first-4.json"),
+    await recordedToolResultText("local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-comp-main-first-4.json"),
   );
   if (!page.ok) return expect.unreachable(page.failure);
 
@@ -40,7 +40,7 @@ test("a_real_first_page_of_one_streams_records_keeps_each_records_shown_fields_i
 
 test("a_real_page_of_python_records_reads_numbers_as_text_and_marks_them_sent_by_their_own_process", async () => {
   const page = projectLogRecordsPageFromTheLogsToolResult(
-    await recordedToolResultText("local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-stream-main-3-python-records.json"),
+    await recordedToolResultText("local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-comp-main-3-python-records.json"),
   );
   if (!page.ok) return expect.unreachable(page.failure);
 
@@ -56,9 +56,9 @@ test("a_real_page_of_python_records_reads_numbers_as_text_and_marks_them_sent_by
   expect(page.value.records[2]).toMatchObject({ source: "rust", processor_id: null, sent_by_its_own_process: false });
 });
 
-test("a_real_failed_streams_records_hold_its_traceback_under_the_action_that_failed_it", async () => {
+test("a_real_failed_projects_records_hold_its_traceback_under_the_action_that_failed_it", async () => {
   const page = projectLogRecordsPageFromTheLogsToolResult(
-    await recordedToolResultText("local-api-logs-tool-result-of-the-project-doorways-narrowed-to-its-failed-stream-back-door.json"),
+    await recordedToolResultText("local-api-logs-tool-result-of-the-project-doorways-narrowed-to-its-failed-comp-back-door.json"),
   );
   if (!page.ok) return expect.unreachable(page.failure);
 

@@ -2,7 +2,7 @@ import { jsonValueSchema } from "@tatolab/tato-app-view-sdk/studio_host";
 import { Result, Schema } from "effect";
 import { mockWorkspaceDependenciesScenarioNamed, type MockWorkspaceDependenciesScenario } from "./mock_workspace_dependencies";
 import { mockMainGraphNamed, type MockMainGraph } from "./mock_main_graphs";
-import type { MockMachine } from "./mock_stream_fixtures";
+import type { MockMachine } from "./mock_comp_fixtures";
 import { mockReplayedRefusalNamed, type MockReplayedRefusal } from "./mock_replayed_refusals";
 import { mockOpenProjectScenarioNamed, type MockOpenProjectScenario } from "./mock_open_project";
 import { mockProjectHistoryScenarioNamed, type MockProjectHistoryScenario } from "./mock_project_transactions";
@@ -84,7 +84,7 @@ export const MOCK_NEWER_TATOLAB_VERSION = "0.46.0";
 
 /**
  * The project folder the mock's folder dialog chooses, picked with `?add_folder=`: one ready to run (the default), one with no
- * `.venv` yet, which the runtime makes first, one with two streams, one of which fails, the project `main` is already
+ * `.venv` yet, which the runtime makes first, one with two projects, one of which fails, the project `main` is already
  * imported from, one with no `tatolab-project.json`, or none, the person canceling.
  */
 export type MockChosenProjectFolder = "ready" | "no-venv" | "several" | "recorded" | "no-project-file" | "cancel";
@@ -95,7 +95,7 @@ const MOCK_CHOSEN_PROJECT_FOLDERS: readonly MockChosenProjectFolder[] = ["ready"
 export const MOCK_RUNTIME_VERSION = "0.55.2";
 
 /** Why the app could not list the streams in the mock's `?state=not-listed`, as the app words a `list_open_projects` result it cannot read. */
-const MOCK_STREAMS_NOT_LISTED_BECAUSE = "the runtime's list_open_projects result could not be read: missing field `stream_asset`";
+const MOCK_COMPS_NOT_LISTED_BECAUSE = "the runtime's list_open_projects result could not be read: missing field `comp_asset`";
 
 /** How the mock lists the Studio's own elements: served, listed with scripts nothing serves, or refused. */
 export type MockNodeUiElementsListing = "served" | "unserved" | "refused";
@@ -152,21 +152,21 @@ export interface MockTatolabOptions {
   studioWarnings: StudioWarning[];
   /** `?cli_version=reading|unreadable`: the CLI's version still being read, or unreadable; read by default. */
   commandLineToolVersion: TatolabCommandLineToolVersion;
-  /** `?stream_page_requested=<stream id>`: a click on that stream's failure notification, a moment after the window listens. */
-  streamPageRequestedByANotification: string | null;
+  /** `?comp_page_requested=<stream id>`: a click on that stream's failure notification, a moment after the window listens. */
+  compPageRequestedByANotification: string | null;
   /** `?closing=under_way|refused`: the window's project closing as its window closes, a moment after the window listens, still under way or then refused by the runtime; no close by default. */
   projectClosingScenario: "none" | "under_way" | "refused";
-  /** `?system_menu_entry=<entry id>`: the person choosing that entry of the system menu bar, as `Stream › New stream…`, once the window offers it. */
+  /** `?system_menu_entry=<entry id>`: the person choosing that entry of the system menu bar, as `Stream › New comp…`, once the window offers it. */
   systemMenuBarEntryChosenByThePerson: string | null;
   /** `?cli_link=not_linked|taken`: `~/.local/bin/tatolab` not linked yet, or held by a file that is not Tatolab's; linked by default. */
   commandLineToolLinkScenario: "linked" | "not_linked" | "taken";
   /** `?app_build=release|modified|none`: a release build, a dev build with uncommitted changes, or one that recorded none; a dev build by default. */
   appBuild: TatolabAppBuild | null;
-  /** `?add_venv=refused`: the runtime's uv fails to make a project's `.venv`, as with the package index out of reach, so its load fails: every stream of the project lists failed in uv's words. */
+  /** `?add_venv=refused`: the runtime's uv fails to make a project's `.venv`, as with the package index out of reach, so its load fails: every comp of the project lists failed in uv's words. */
   isMakingThePythonEnvironmentRefused: boolean;
-  /** `?streams=earlier_record`: the runtime also lists a record an earlier runtime wrote, failed and naming no location. */
+  /** `?projects=earlier_record`: the runtime also lists a record an earlier runtime wrote, failed and naming no location. */
   doesTheRuntimeListAnEarlierRuntimesRecord: boolean;
-  /** `?project_open=refused`: the runtime fails the open project's `open_project`, as it does while a record an earlier runtime wrote elsewhere holds its stream id. */
+  /** `?project_open=refused`: the runtime fails the open project's `open_project`, as it does while a record an earlier runtime wrote elsewhere holds its comp id. */
   isTheOpenProjectsOpenRefused: boolean;
   /** `?project=none|unreadable`: no project open, or one the runtime names no project in; Pulse Stage by default. */
   openProjectScenario: MockOpenProjectScenario;
@@ -206,10 +206,10 @@ export interface MockTatolabOptions {
   valueAShellSetsLive: number | null;
   /** `?compositor=layered`: `main` holds an alpha-over compositor of two layers on the folded lights. */
   isTheCompositorInMain: boolean;
-  /** Whether the open project's main stream declares Graph Inputs, which Perform shows. */
-  doesTheMainStreamDeclareGraphInputs: boolean;
+  /** Whether the open project's main comp declares Graph Inputs, which Perform shows. */
+  doesTheMainCompDeclareGraphInputs: boolean;
   /** `?node_states=stopped`: every node of `main` that has a state reads `Stopped` once the stream settles, so none of its ports writes. */
-  areTheMainStreamsNodesStopped: boolean;
+  areTheMainProjectsNodesStopped: boolean;
   /** `?main_graph=every_pin_kind|every_pin_kind_with_a_warned_link|every_pin_kind_with_a_failed_link|every_pin_kind_with_a_bundle|every_pin_kind_with_a_wired_config_input|every_pin_kind_with_a_make_bundle|every_pin_kind_with_long_pin_names|every_pin_kind_with_a_scene|large`: `main` holds the graph recorded from streamlib's sample project that declares each kind of pin (its `sweep` linked by its named type `nodes.sweep:Sweep` into `sweep_position`, and its Graph Input `warmth_base`, whose `pin_type` input chooses Float, linked into `warmth.base`), that graph with a stand-in warning on its link from `beat.count` into `warmth.count`, that graph with that link failed, that graph with a stand-in node with bundle pins, a member of one linked from `warmth.result`, that graph with a stand-in `tensortoaudio`, a `TensorToAudio` whose `sample_rate` value input takes a link from `beat.count`, that graph with a stand-in Make Bundle `make_reading`, whose `bundle_type` chooses among its stream's bundles `Reading` and `Tone` and holds `Reading` saved unnamed, that graph with a stand-in `halftone`, the camera-halftone example's Halftone Compute, whose pins have long names, `testpattern.video` linked into its `camera_frame_from_upstream`, that graph with a stand-in Scene node `room` holding a room's prims, or 300 nodes of four inputs each and 450 links for the canvas measurements; either takes precedence over every other choice of `main`. */
   mainGraph: MockMainGraph | null;
 }
@@ -319,13 +319,13 @@ export function readMockTatolabOptions(pageQuery: URLSearchParams): MockTatolabO
     runtimeOfAnotherAge: mockRuntimeOfAnotherAge(pageQuery.get("runtime_age")),
     studioWarnings: mockStudioWarnings(pageQuery.get("x11_warning"), pageQuery.get("camera_warning")),
     commandLineToolVersion: mockCommandLineToolVersion(pageQuery.get("cli_version")),
-    streamPageRequestedByANotification: pageQuery.get("stream_page_requested"),
+    compPageRequestedByANotification: pageQuery.get("comp_page_requested"),
     projectClosingScenario: pageQuery.get("closing") === "under_way" ? "under_way" : pageQuery.get("closing") === "refused" ? "refused" : "none",
     systemMenuBarEntryChosenByThePerson: pageQuery.get("system_menu_entry"),
     commandLineToolLinkScenario: pageQuery.get("cli_link") === "not_linked" ? "not_linked" : pageQuery.get("cli_link") === "taken" ? "taken" : "linked",
     appBuild: mockAppBuild(pageQuery.get("app_build")),
     isMakingThePythonEnvironmentRefused: pageQuery.get("add_venv") === "refused",
-    doesTheRuntimeListAnEarlierRuntimesRecord: pageQuery.get("streams") === "earlier_record",
+    doesTheRuntimeListAnEarlierRuntimesRecord: pageQuery.get("projects") === "earlier_record",
     isTheOpenProjectsOpenRefused: pageQuery.get("project_open") === "refused",
     openProjectScenario: mockOpenProjectScenarioNamed(pageQuery.get("project")),
     projectHistoryScenario: mockProjectHistoryScenarioNamed(pageQuery.get("history")),
@@ -346,9 +346,9 @@ export function readMockTatolabOptions(pageQuery: URLSearchParams): MockTatolabO
     projectNodeBodies: mockProjectNodeBodiesOf(pageQuery.get("node_bodies")),
     replayedRefusal: mockReplayedRefusalNamed(pageQuery.get("refusal")),
     valueAShellSetsLive: numberInTheQuery(pageQuery.get("shell_sets_live")),
-    doesTheMainStreamDeclareGraphInputs: pageQuery.get("graph_inputs") === "declared",
+    doesTheMainCompDeclareGraphInputs: pageQuery.get("graph_inputs") === "declared",
     mainGraph: mockMainGraphNamed(pageQuery.get("main_graph")),
-    areTheMainStreamsNodesStopped: pageQuery.get("node_states") === "stopped",
+    areTheMainProjectsNodesStopped: pageQuery.get("node_states") === "stopped",
   };
 }
 
@@ -440,11 +440,11 @@ export function initialMockStatus(
     runtime_not_running_because: null,
     runtime_of_another_age: runtimeOfAnotherAge,
     machine_name: machine.name,
-    streams: [],
+    projects: [],
     project_venv_syncs_under_way: [],
     project_venv_syncs_just_ended: [],
-    project_stream_action_failures: [],
-    streams_not_listed_because: scenario === "not-listed" ? MOCK_STREAMS_NOT_LISTED_BECAUSE : null,
+    project_action_failures: [],
+    projects_not_listed_because: scenario === "not-listed" ? MOCK_COMPS_NOT_LISTED_BECAUSE : null,
     command_line_tool_link:
       commandLineToolLinkScenario === "linked"
         ? { kind: "linked", path: machine.commandLineToolLinkedAt }
@@ -455,7 +455,7 @@ export function initialMockStatus(
     app_update_channel: appUpdateChannel,
     app_update_announcement: initialMockAppUpdateAnnouncement(appUpdateScenario, MOCK_APP_VERSION),
     local_api_socket: machine.localApiSocket,
-    stream_failure_notifications: { enabled: true, shown_by_this_desktop: !doesTheDesktopShowNoNotifications },
+    project_failure_notifications: { enabled: true, shown_by_this_desktop: !doesTheDesktopShowNoNotifications },
     developer_mode: isDeveloperModeOn,
     open_at_login: openAtLogin,
     command_line_tool_version: commandLineToolVersion,
@@ -475,9 +475,9 @@ export function initialMockStatus(
     case "not-listed":
       return runningStatus;
     case "starting":
-      return { ...runningStatus, runtime_state: "starting", runtime_of_another_age: null, machine_name: null, streams: null, streams_not_listed_because: null };
+      return { ...runningStatus, runtime_state: "starting", runtime_of_another_age: null, machine_name: null, projects: null, projects_not_listed_because: null };
     case "not-running":
-      return { ...runningStatus, runtime_state: "not_running", runtime_not_running_because: MOCK_RUNTIME_NOT_RUNNING_BECAUSE, runtime_of_another_age: null, machine_name: null, streams: null, streams_not_listed_because: null };
+      return { ...runningStatus, runtime_state: "not_running", runtime_not_running_because: MOCK_RUNTIME_NOT_RUNNING_BECAUSE, runtime_of_another_age: null, machine_name: null, projects: null, projects_not_listed_because: null };
   }
 }
 

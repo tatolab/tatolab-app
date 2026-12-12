@@ -1,18 +1,18 @@
 import { MockWorkspaceDependencies } from "./mock_workspace_dependencies";
 import {
-  createMockStreamFixtures,
-  createMockStreamRunFromAProjectFolder,
+  createMockCompFixtures,
+  createMockCompRunFromAProjectFolder,
   MOCK_RUNTIME_ID,
-  mockMainStreamAsTheRuntimeHoldsIt,
-  mockStreamIdOf,
-  type MockStreamGraph,
+  mockMainProjectAsTheRuntimeHoldsIt,
+  mockCompIdOf,
+  type MockCompGraph,
   type MockLogRecordDraft,
-  type MockStreamFixture,
-  mockMainStreamChosen,
+  type MockCompFixture,
+  mockMainCompChosen,
   stampMockLogRecord,
-} from "./mock_stream_fixtures";
-import { mockStreamGraphOf } from "./mock_stream_graph_document";
-import { mockConditionOf } from "./mock_stream_conditions";
+} from "./mock_comp_fixtures";
+import { mockCompGraphOf } from "./mock_comp_graph_document";
+import { mockConditionOf } from "./mock_project_conditions";
 import type { MockInputValueChanged } from "./mock_input_value_changes";
 import { mockFoldersInDocumentsTatoStudio, mockOpenProjectReading, mockRecentProjects } from "./mock_open_project";
 import { MockPythonLanguageServer } from "./mock_python_language_server";
@@ -22,31 +22,31 @@ import { mockStudioViewListing, mockStudioViewListingThatDoesNotOpen } from "./m
 import { MockProjectFiles } from "./mock_project_files";
 import { MockProjectTransactions } from "./mock_project_transactions";
 import { mockProjectAssetsUnchanged } from "./mock_project_assets";
-import type { JsonValue, ProjectGraphTransaction, ProjectTransaction, StreamAssetCreated, StreamGraphAction } from "../src/shared/tatolab_backend_contract";
-import { streamDocumentNameNumberedPast, streamDocumentNameOfTheDisplayName } from "../src/shared/stream_document_name";
+import type { JsonValue, ProjectGraphTransaction, ProjectTransaction, CompAssetCreated, CompGraphAction } from "../src/shared/tatolab_backend_contract";
+import { compDocumentNameNumberedPast, compDocumentNameOfTheDisplayName } from "../src/shared/comp_document_name";
 import { MockNodeTypesTheProjectGains } from "./mock_node_types";
-import { applyMockGraphTransaction, isAJsonObject, isAHistoryOperationTheMockMakesAgainFromTheEditInside, graphActionApplyingTheHistoryOperation, thePlacementsOfTheStream, type MockGraphEditGrounds, type MockStreamGraphTarget } from "./mock_graph_transactions";
+import { applyMockGraphTransaction, isAJsonObject, isAHistoryOperationTheMockMakesAgainFromTheEditInside, graphActionApplyingTheHistoryOperation, thePlacementsOfTheComp, type MockGraphEditGrounds, type MockCompGraphTarget } from "./mock_graph_transactions";
 import {
-  type ListedStream,
+  type ListedComp,
   type OpenProjectReading,
   type ProjectLogRecord,
   type ProjectLogRecordsPage,
   type ProjectLogRecordsPushed,
-  type StreamGraph,
-  type StreamGraphInputValueChange,
-  type ProjectVenvSyncOfAStreamAction,
-  type FailedProjectStreamAction,
-  type StreamActionDescription,
-  STREAM_ACTION_STEP_MAKING_THE_VENV,
-  type StreamActionCancelAnswer,
-  type StreamProjectFolderChosenFor,
+  type CompGraph,
+  type CompGraphInputValueChange,
+  type ProjectVenvSyncOfAProjectAction,
+  type FailedProjectAction,
+  type ProjectActionDescription,
+  PROJECT_ACTION_STEP_MAKING_THE_VENV,
+  type ProjectActionCancelAnswer,
+  type CompProjectFolderChosenFor,
   type TatolabStatus,
   type PythonLanguageServerEvent,
   type SystemMenuBarEntry,
   type SystemMenuBarMenu,
 } from "../src/shared/tatolab_backend_contract";
 import { MOCK_NEWER_TATOLAB_VERSION, type MockTatolabOptions, initialMockStatus } from "./mock_tatolab_options";
-import { MOCK_FAILING_STREAM_NAME, MOCK_LIVE_TICK_MILLISECONDS, MOCK_MAIN_LOADING_MILLISECONDS, MOCK_NEW_PROJECT_FOLDER_NAMES, MOCK_PYTHON_ENVIRONMENT_MILLISECONDS, MOCK_RECORDS_PAGE_SIZE, MOCK_RUNTIME_STARTUP_MILLISECONDS, MOCK_RUNTIME_UP_FOR_AT_OPEN_MILLISECONDS, MOCK_STREAM_ACTION_STEP_MILLISECONDS, MOCK_STREAM_SETTLE_MILLISECONDS, MOCK_UPDATE_DOWNLOAD_STEP_MILLISECONDS, MOCK_UPDATE_DOWNLOAD_STEP_PERCENT, MOCK_UV_SYNC_REFUSAL, MOCK_VENV_SYNC_STAGES, type MockLoadedStream, mockOpenRefusedForAnEarlierRuntimesRecord, type MockProjectLoadKind, type MockProjectLog } from "./mock_tatolab_simulation_constants";
+import { MOCK_FAILING_COMP_NAME, MOCK_LIVE_TICK_MILLISECONDS, MOCK_MAIN_LOADING_MILLISECONDS, MOCK_NEW_PROJECT_FOLDER_NAMES, MOCK_PYTHON_ENVIRONMENT_MILLISECONDS, MOCK_RECORDS_PAGE_SIZE, MOCK_RUNTIME_STARTUP_MILLISECONDS, MOCK_RUNTIME_UP_FOR_AT_OPEN_MILLISECONDS, MOCK_PROJECT_ACTION_STEP_MILLISECONDS, MOCK_COMP_SETTLE_MILLISECONDS, MOCK_UPDATE_DOWNLOAD_STEP_MILLISECONDS, MOCK_UPDATE_DOWNLOAD_STEP_PERCENT, MOCK_UV_SYNC_REFUSAL, MOCK_VENV_SYNC_STAGES, type MockLoadedProject, mockOpenRefusedForAnEarlierRuntimesRecord, type MockProjectLoadKind, type MockProjectLog } from "./mock_tatolab_simulation_constants";
 
 /** The mock page's address with every query parameter kept and `parameterName` set to `parameterValue`, so a new tab opens on the same scenario. */
 export function mockPageUrlWith(pageUrl: string, parameterName: string, parameterValue: string): string {
@@ -85,7 +85,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     isNoProjectLoadHeld,
     doesTheRuntimeKeepNoOwnLog,
     isTheRuntimeRestartRefused,
-    streamPageRequestedByANotification,
+    compPageRequestedByANotification,
     isMakingThePythonEnvironmentRefused,
     doesTheRuntimeListAnEarlierRuntimesRecord,
     isTheOpenProjectsOpenRefused,
@@ -93,10 +93,10 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     projectHistoryScenario,
     recentProjectsInTheQuery,
   } = mockTatolabOptions;
-  const fixtures = createMockStreamFixtures(platform);
+  const fixtures = createMockCompFixtures(platform);
   const assetsChangedWhileTheMockRuns = mockProjectAssetsUnchanged();
-  const mainStreamAsChosen = mockMainStreamChosen(fixtures, scenario, mockTatolabOptions);
-  const mainStream = mockMainStreamAsTheRuntimeHoldsIt(mainStreamAsChosen, scenario === "refused-at-start" ? "refused_at_start" : mockTatolabOptions.areTheMainStreamsNodesStopped ? "nodes_stopped" : "as_chosen");
+  const mainCompAsChosen = mockMainCompChosen(fixtures, scenario, mockTatolabOptions);
+  const mainComp = mockMainProjectAsTheRuntimeHoldsIt(mainCompAsChosen, scenario === "refused-at-start" ? "refused_at_start" : mockTatolabOptions.areTheMainProjectsNodesStopped ? "nodes_stopped" : "as_chosen");
   const statusListeners = new Set<(status: TatolabStatus) => void>();
   const openProjectListeners = new Set<(reading: OpenProjectReading) => void>();
   const menusKeptForTheSystemMenuBar: SystemMenuBarMenu[] = [];
@@ -140,7 +140,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     rememberTheProjectAsOpenedLast(folder, projectName);
     for (const openProjectListener of openProjectListeners) openProjectListener(structuredClone(openProjectReading));
   };
-  const mockProjectFiles = new MockProjectFiles(`${fixtures.machine.homeDirectory}/streams`);
+  const mockProjectFiles = new MockProjectFiles(`${fixtures.machine.homeDirectory}/projects`);
   const languageServerEventListeners = new Set<(event: PythonLanguageServerEvent) => void>();
   const mockLanguageServersBySession = new Map<string, MockPythonLanguageServer>();
   const mockPortViewers = new MockPortViewers();
@@ -152,32 +152,32 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   const refuseWithoutAnOpenProject = (): void => {
     if (openProjectReading.kind !== "read") throw "No project is open, so its files cannot be read.";
   };
-  const loadedStreams = new Map<string, MockLoadedStream>();
+  const loadedProjects = new Map<string, MockLoadedProject>();
   /** The graph of each loaded stream of the open project, by its stream asset, which a graph action names it by. */
-  const graphTargetsOfTheOpenProject = (): Map<string, MockStreamGraphTarget> => {
+  const graphTargetsOfTheOpenProject = (): Map<string, MockCompGraphTarget> => {
     const openProjectFolder = openProjectReading.kind === "read" ? openProjectReading.open_project.project.folder : null;
     return new Map(
-      [...loadedStreams.values()].flatMap((loadedStream) => {
-        const location = loadedStream.fixture.listing.location;
-        return location === null || location.project_directory !== openProjectFolder ? [] : [[location.stream_asset, { stream_id: loadedStream.fixture.listing.stream, graph: loadedStream.fixture.graph }] as const];
+      [...loadedProjects.values()].flatMap((loadedProject) => {
+        const location = loadedProject.fixture.listing.location;
+        return location === null || location.project_directory !== openProjectFolder ? [] : [[location.comp_asset, { comp_id: loadedProject.fixture.listing.stream, graph: loadedProject.fixture.graph }] as const];
       }),
     );
   };
   /** Each graph as last committed, by stream asset, which a commit's `from` reads as the runtime's does; a live edit changes only the running graph. */
-  const savedGraphsByStreamAsset = new Map<string, MockStreamGraph>();
-  const savedGraphTargetsOfTheOpenProject = (): Map<string, MockStreamGraphTarget> =>
+  const savedGraphsByCompAsset = new Map<string, MockCompGraph>();
+  const savedGraphTargetsOfTheOpenProject = (): Map<string, MockCompGraphTarget> =>
     new Map(
-      [...graphTargetsOfTheOpenProject()].map(([streamAsset, runningTarget]) => {
-        const savedGraph = savedGraphsByStreamAsset.get(streamAsset) ?? structuredClone(runningTarget.graph);
-        savedGraphsByStreamAsset.set(streamAsset, savedGraph);
-        return [streamAsset, { stream_id: runningTarget.stream_id, graph: savedGraph }] as const;
+      [...graphTargetsOfTheOpenProject()].map(([compAsset, runningTarget]) => {
+        const savedGraph = savedGraphsByCompAsset.get(compAsset) ?? structuredClone(runningTarget.graph);
+        savedGraphsByCompAsset.set(compAsset, savedGraph);
+        return [compAsset, { comp_id: runningTarget.comp_id, graph: savedGraph }] as const;
       }),
     );
   /** Commit `operations`: applied to the saved graphs, which answer, then to the running ones. */
   const recordedNodeTypes = recordedNodeTypesOfTheMainGraph(mockTatolabOptions.mainGraph);
   const graphEditGrounds: MockGraphEditGrounds = { nodeTypesDescribed: nodeTypesDescribedWhileMainHolds(mockTatolabOptions.mainGraph), whatTheNodesRemovedHeld: new Map() };
   const nodeTypesTheProjectGains = new MockNodeTypesTheProjectGains(graphEditGrounds);
-  const commitGraphActions = (operations: readonly StreamGraphAction[], applying: "a_transaction" | "undo_or_redo", historyOperationsReplayed: readonly JsonValue[] = []) => {
+  const commitGraphActions = (operations: readonly CompGraphAction[], applying: "a_transaction" | "undo_or_redo", historyOperationsReplayed: readonly JsonValue[] = []) => {
     const applied = applyMockGraphTransaction(savedGraphTargetsOfTheOpenProject(), graphEditGrounds, operations, applying, historyOperationsReplayed);
     applyMockGraphTransaction(graphTargetsOfTheOpenProject(), graphEditGrounds, operations, applying, applied.history_operations);
     return applied;
@@ -186,45 +186,45 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   const whyTheUndoIsRefused = (undone: ProjectTransaction): string | null => {
     for (const inverseOperation of undone.inverse_operations) {
       if (!isAJsonObject(inverseOperation) || inverseOperation["operation"] !== "delete_comp_document") continue;
-      const { comp: placedStream, path, document } = inverseOperation;
-      if (typeof placedStream !== "string" || typeof path !== "string") continue;
-      const placements = thePlacementsOfTheStream(placedStream, savedGraphTargetsOfTheOpenProject());
+      const { comp: placedComp, path, document } = inverseOperation;
+      if (typeof placedComp !== "string" || typeof path !== "string") continue;
+      const placements = thePlacementsOfTheComp(placedComp, savedGraphTargetsOfTheOpenProject());
       if (placements === null) continue;
       if (JSON.stringify(placements.document) !== JSON.stringify(document)) return `the graph document ${path} was edited after the transaction being reversed wrote it; taking it out would lose those edits`;
-      const streamsStillPlacingIt = placements.holdingStreams.slice(1);
-      if (streamsStillPlacingIt.length === 0) continue;
-      const documentPathOf = (streamAsset: string) => {
-        const holdingStream = [...loadedStreams.values()].find((loadedStream) => loadedStream.fixture.listing.location?.stream_asset === streamAsset);
-        return `comps/${holdingStream?.fixture.listing.display_name ?? streamAsset}.comp.json`;
+      const compsStillPlacingIt = placements.holdingComps.slice(1);
+      if (compsStillPlacingIt.length === 0) continue;
+      const documentPathOf = (compAsset: string) => {
+        const holdingComp = [...loadedProjects.values()].find((loadedProject) => loadedProject.fixture.listing.location?.comp_asset === compAsset);
+        return `comps/${holdingComp?.fixture.listing.display_name ?? compAsset}.comp.json`;
       };
-      return `the asset ${placedStream} cannot be deleted while [${[...new Set(streamsStillPlacingIt.map(documentPathOf))].map((documentPath) => JSON.stringify(documentPath)).join(", ")}] reference it`;
+      return `the asset ${placedComp} cannot be deleted while [${[...new Set(compsStillPlacingIt.map(documentPathOf))].map((documentPath) => JSON.stringify(documentPath)).join(", ")}] reference it`;
     }
     return null;
   };
   /** `undoOrRedo`, its graph operations applied to the mock graphs as the runtime applies them; a transaction naming no graph changes none. */
   const applyingItsGraphOperations = (undoOrRedo: ProjectTransaction): ProjectTransaction => {
     const graphActions = nodeTypesTheProjectGains.fileTheGroupsOf(undoOrRedo.operations).filter((operation) => !isAHistoryOperationTheMockMakesAgainFromTheEditInside(operation)).map(graphActionApplyingTheHistoryOperation);
-    const everyOneNamesAGraph = graphActions.every((graphAction): graphAction is StreamGraphAction => graphAction !== null);
+    const everyOneNamesAGraph = graphActions.every((graphAction): graphAction is CompGraphAction => graphAction !== null);
     if (everyOneNamesAGraph && graphActions.length > 0) commitGraphActions(graphActions, "undo_or_redo", undoOrRedo.operations);
-    pushEveryFollowedStreamGraphChanged();
+    pushEveryFollowedCompGraphChanged();
     return undoOrRedo;
   };
-  const listedStreamsNotLoaded = new Map<string, ListedStream>([
+  const listedProjectsNotLoaded = new Map<string, ListedComp>([
     [fixtures.failedLobbyRecorder.stream, fixtures.failedLobbyRecorder],
     ...(doesTheRuntimeListAnEarlierRuntimesRecord ? [[fixtures.earlierRuntimesRecord.stream, fixtures.earlierRuntimesRecord] as const] : []),
   ]);
   /** The display names `set_comp_display_name` gave, by stream id, over the ones the fixtures load with. */
   const displayNamesRenamedTo = new Map<string, string>();
-  const forgottenStreamIds = new Set<string>();
+  const forgottenCompIds = new Set<string>();
   /** The id of each stream whose time `set_project_time_held` holds, kept while it is not loaded as the runtime keeps it on its record. */
-  const streamIdsWhoseTimeIsHeld = new Set<string>();
+  const projectIdsWhoseTimeIsHeld = new Set<string>();
   /** The stream action queued or under way on each stream, by id; a step of an action that is no longer its stream's does nothing. */
-  const streamActionOfEachStream = new Map<string, string>();
+  const projectActionOfEachProject = new Map<string, string>();
   const projectLogs = new Map<string, MockProjectLog>();
-  let streamActionCount = 0;
-  const nextStreamActionId = (): string => {
-    streamActionCount += 1;
-    return `${MOCK_RUNTIME_ID}-${streamActionCount}`;
+  let projectActionCount = 0;
+  const nextProjectActionId = (): string => {
+    projectActionCount += 1;
+    return `${MOCK_RUNTIME_ID}-${projectActionCount}`;
   };
   let mockStatus = initialMockStatus(scenario, platform, fixtures.machine, mockTatolabOptions);
   let runtimeUpSinceMilliseconds: number | null = null;
@@ -233,18 +233,18 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   let liveTickTimer: number | undefined;
 
   /** The streams the window follows the graphs of, and who is told when one changes. */
-  const streamsWhoseGraphsAreFollowed = new Set<string>();
-  const streamGraphChangedListeners = new Set<(streamId: string, inputValueChange: StreamGraphInputValueChange | null) => void>();
+  const compsWhoseGraphsAreFollowed = new Set<string>();
+  const compGraphChangedListeners = new Set<(compId: string, inputValueChange: CompGraphInputValueChange | null) => void>();
   /** Tell the window each followed stream's graph changed after the command that changed it answers, as the runtime pushes `graph_changed`. */
-  const pushEveryFollowedStreamGraphChanged = (): void => {
+  const pushEveryFollowedCompGraphChanged = (): void => {
     window.setTimeout(() => {
-      for (const streamId of streamsWhoseGraphsAreFollowed) for (const listener of streamGraphChangedListeners) listener(streamId, null);
+      for (const compId of compsWhoseGraphsAreFollowed) for (const listener of compGraphChangedListeners) listener(compId, null);
     }, 0);
   };
   /** Tell the window each of `changes` after the command that made it answers, as the runtime pushes `input_value_changed` to a connection subscribed to both graph and value changes. */
   const pushEachInputValueChanged = (changes: readonly MockInputValueChanged[]): void => {
     window.setTimeout(() => {
-      for (const { stream_id, change } of changes) for (const listener of streamGraphChangedListeners) listener(stream_id, change);
+      for (const { comp_id, change } of changes) for (const listener of compGraphChangedListeners) listener(comp_id, change);
     }, 0);
   };
 
@@ -255,32 +255,32 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   const publishStatus = (statusChanges: Partial<TatolabStatus>): void => {
     mockStatus = { ...mockStatus, project_venv_syncs_just_ended: [], ...statusChanges };
     for (const statusListener of statusListeners) statusListener(structuredClone(mockStatus));
-    pushEveryFollowedStreamGraphChanged();
+    pushEveryFollowedCompGraphChanged();
   };
 
   /** The ids of the streams run from the window's Add stream, listed after the fixtures', in the order they were run. */
-  const streamIdsRunFromTheWindow: string[] = [];
-  const listStreams = (): ListedStream[] | null => {
+  const compIdsRunFromTheWindow: string[] = [];
+  const listComps = (): ListedComp[] | null => {
     if (scenario === "not-listed") return null;
     const listingOrder = [...(scenario === "empty" ? [] : fixtures.listingOrder), ...(doesTheRuntimeListAnEarlierRuntimesRecord ? [fixtures.earlierRuntimesRecord.stream] : [])];
-    return [...listingOrder, ...streamIdsRunFromTheWindow]
-      .map((streamId) => loadedStreams.get(streamId)?.fixture.listing ?? listedStreamsNotLoaded.get(streamId) ?? null)
-      .filter((listing): listing is ListedStream => listing !== null)
-      .map((listing) => ({ ...listing, display_name: displayNamesRenamedTo.get(listing.stream) ?? listing.display_name, time_held: streamIdsWhoseTimeIsHeld.has(listing.stream), condition: listing.state === "running" && listing.condition !== null ? listing.condition : mockConditionOf(listing, loadedStreams.has(listing.stream)) }));
+    return [...listingOrder, ...compIdsRunFromTheWindow]
+      .map((compId) => loadedProjects.get(compId)?.fixture.listing ?? listedProjectsNotLoaded.get(compId) ?? null)
+      .filter((listing): listing is ListedComp => listing !== null)
+      .map((listing) => ({ ...listing, display_name: displayNamesRenamedTo.get(listing.stream) ?? listing.display_name, time_held: projectIdsWhoseTimeIsHeld.has(listing.stream), condition: listing.state === "running" && listing.condition !== null ? listing.condition : mockConditionOf(listing, loadedProjects.has(listing.stream)) }));
   };
 
   /** Each project folder the mock knows, by path: its stream assets' names, none for a folder that is no project, and whether it has a `.venv`; a folder not here does not exist. */
-  const projectFolders = new Map<string, { streamNames: readonly string[]; hasAPythonEnvironment: boolean }>([
-    [`${fixtures.machine.homeDirectory}/code/heat-map`, { streamNames: ["heat_map"], hasAPythonEnvironment: chosenProjectFolder !== "no-venv" }],
-    [`${fixtures.machine.homeDirectory}/code/doorways`, { streamNames: ["front_door", MOCK_FAILING_STREAM_NAME], hasAPythonEnvironment: true }],
-    [fixtures.pulseStageProjectDirectory, { streamNames: ["main", "recorder", "rehearsal"], hasAPythonEnvironment: true }],
-    [`${fixtures.machine.homeDirectory}/code/notes`, { streamNames: [], hasAPythonEnvironment: true }],
+  const projectFolders = new Map<string, { compNames: readonly string[]; hasAPythonEnvironment: boolean }>([
+    [`${fixtures.machine.homeDirectory}/code/heat-map`, { compNames: ["heat_map"], hasAPythonEnvironment: chosenProjectFolder !== "no-venv" }],
+    [`${fixtures.machine.homeDirectory}/code/doorways`, { compNames: ["front_door", MOCK_FAILING_COMP_NAME], hasAPythonEnvironment: true }],
+    [fixtures.pulseStageProjectDirectory, { compNames: ["main", "recorder", "rehearsal"], hasAPythonEnvironment: true }],
+    [`${fixtures.machine.homeDirectory}/code/notes`, { compNames: [], hasAPythonEnvironment: true }],
   ]);
   const foldersHandedToTheWindow = new Set<string>();
-  const projectFolderTheDialogChooses = (chosenFor: StreamProjectFolderChosenFor): string | null => {
+  const projectFolderTheDialogChooses = (chosenFor: CompProjectFolderChosenFor): string | null => {
     const projectsFolder = `${fixtures.machine.homeDirectory}/code`;
     if (chosenProjectFolder === "cancel") return null;
-    if (chosenFor === "new_project_directory") return isTheNewProjectFolderChosenAnExistingProject ? `${projectsFolder}/heat-map` : `${fixtures.machine.homeDirectory}/streams/lobby`;
+    if (chosenFor === "new_project_directory") return isTheNewProjectFolderChosenAnExistingProject ? `${projectsFolder}/heat-map` : `${fixtures.machine.homeDirectory}/projects/lobby`;
     switch (chosenProjectFolder) {
       case "ready":
       case "no-venv":
@@ -297,16 +297,16 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     if (!foldersHandedToTheWindow.has(folder)) throw `Tato Studio acts only on a folder chosen in its window. Choose ${folder} again.`;
   };
   const newProjectFolderTheRuntimeDraws = (): string => {
-    const newProjectsFolder = `${fixtures.machine.homeDirectory}/streams`;
+    const newProjectsFolder = `${fixtures.machine.homeDirectory}/projects`;
     const freeName = MOCK_NEW_PROJECT_FOLDER_NAMES.find((name) => !projectFolders.has(`${newProjectsFolder}/${name}`));
     return `${newProjectsFolder}/${freeName ?? `project-${projectFolders.size}`}`;
   };
 
   /** Each load `create_project`, `open_project` or `reload_project` queued, by action, as `describe_project_action` reads it. */
-  const projectLoadsQueued = new Map<string, StreamActionDescription>();
+  const projectLoadsQueued = new Map<string, ProjectActionDescription>();
   /** Each project whose latest queued load failed, as the main process holds it from the actions it follows. */
-  const projectStreamActionFailures = (): FailedProjectStreamAction[] => {
-    const latestLoadOfEachProject = new Map<string, StreamActionDescription>();
+  const projectActionFailures = (): FailedProjectAction[] => {
+    const latestLoadOfEachProject = new Map<string, ProjectActionDescription>();
     for (const description of projectLoadsQueued.values()) latestLoadOfEachProject.set(description.project_directory, description);
     return [...latestLoadOfEachProject.values()].flatMap(({ action, project_directory, kind, state, failed_because }) =>
       state === "failed" && failed_because !== null ? [{ action, project_directory, kind, failed_because }] : [],
@@ -316,62 +316,62 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     `the stream action \`${action}\` is not held: this runtime never queued it, or it is older than the last 64 finished actions of its project; its records stay in the project's log`;
 
   /** Each running action `cancel_project_action` asked to stop, which the work on it ends at its next step. */
-  const streamActionsAskedToCancel = new Set<string>();
+  const projectActionsAskedToCancel = new Set<string>();
   /** Each removal under way, which is past canceling once it runs. */
-  const unloadingStreamActions = new Map<string, "remove">();
+  const unloadingProjectActions = new Map<string, "remove">();
   /** How each start and removal ended, which a cancel of it is refused with. */
-  const endedStreamActions = new Map<string, "done" | "canceled">();
-  const streamNotLoadedForTheCancelWords = (streamId: string): string => `Runtime error: the stream \`${streamId}\` was not loaded: its stream action was canceled`;
+  const endedProjectActions = new Map<string, "done" | "canceled">();
+  const projectNotLoadedForTheCancelWords = (compId: string): string => `Runtime error: the stream \`${compId}\` was not loaded: its stream action was canceled`;
 
   /** `cancel_project_action` as the runtime does it: a queued load dropped, a running load or start stopped at its next step; refused for a running removal, an ended action and one never queued. */
-  const cancelMockStreamAction = (action: string): StreamActionCancelAnswer => {
+  const cancelMockProjectAction = (action: string): ProjectActionCancelAnswer => {
     const projectLoad = projectLoadsQueued.get(action);
     if (projectLoad !== undefined) {
       if (projectLoad.state === "queued") {
-        writeProjectRecord(projectLoad.project_directory, action, "info", `the stream action ${action} was canceled before it began`);
+        writeProjectRecord(projectLoad.project_directory, action, "info", `the project action ${action} was canceled before it began`);
         Object.assign(projectLoad, { state: "canceled", step: null });
         return { action, state: "canceled" };
       }
-      if (projectLoad.state !== "in_progress") throw `Invalid configuration: the stream action \`${action}\` is already ${projectLoad.state}, so there is nothing to cancel`;
-      streamActionsAskedToCancel.add(action);
+      if (projectLoad.state !== "in_progress") throw `Invalid configuration: the project action \`${action}\` is already ${projectLoad.state}, so there is nothing to cancel`;
+      projectActionsAskedToCancel.add(action);
       return { action, state: "in_progress" };
     }
-    const ending = endedStreamActions.get(action);
-    if (ending !== undefined) throw `Invalid configuration: the stream action \`${action}\` is already ${ending}, so there is nothing to cancel`;
-    const unloadingKind = unloadingStreamActions.get(action);
+    const ending = endedProjectActions.get(action);
+    if (ending !== undefined) throw `Invalid configuration: the project action \`${action}\` is already ${ending}, so there is nothing to cancel`;
+    const unloadingKind = unloadingProjectActions.get(action);
     if (unloadingKind !== undefined) {
-      throw `Invalid configuration: the stream action \`${action}\` is a running ${unloadingKind}, which has begun unloading its streams and cannot be cut short; it ends done`;
+      throw `Invalid configuration: the project action \`${action}\` is a running ${unloadingKind}, which has begun unloading its projects and cannot be cut short; it ends done`;
     }
-    if (![...streamActionOfEachStream.values()].includes(action)) throw `Invalid configuration: ${notHeldWords(action)}`;
-    streamActionsAskedToCancel.add(action);
+    if (![...projectActionOfEachProject.values()].includes(action)) throw `Invalid configuration: ${notHeldWords(action)}`;
+    projectActionsAskedToCancel.add(action);
     return { action, state: "in_progress" };
   };
 
-  /** Lists each stream `action` was loading failed for its cancel, and ends it; `false` when no cancel was asked. */
-  const endTheLoadAtItsCancel = (description: StreamActionDescription): boolean => {
-    if (!streamActionsAskedToCancel.delete(description.action)) return false;
-    for (const [streamId, streamAction] of streamActionOfEachStream) {
-      if (streamAction !== description.action) continue;
-      streamActionOfEachStream.delete(streamId);
-      const listing = listedStreamsNotLoaded.get(streamId);
-      if (listing !== undefined) listedStreamsNotLoaded.set(streamId, { ...listing, state: "failed", failed_because: streamNotLoadedForTheCancelWords(streamId), action: null, step: null });
+  /** Lists each project `action` was loading failed for its cancel, and ends it; `false` when no cancel was asked. */
+  const endTheLoadAtItsCancel = (description: ProjectActionDescription): boolean => {
+    if (!projectActionsAskedToCancel.delete(description.action)) return false;
+    for (const [compId, projectAction] of projectActionOfEachProject) {
+      if (projectAction !== description.action) continue;
+      projectActionOfEachProject.delete(compId);
+      const listing = listedProjectsNotLoaded.get(compId);
+      if (listing !== undefined) listedProjectsNotLoaded.set(compId, { ...listing, state: "failed", failed_because: projectNotLoadedForTheCancelWords(compId), action: null, step: null });
     }
-    writeProjectRecord(description.project_directory, description.action, "info", `the stream action ${description.action} was canceled at the step it was on`);
+    writeProjectRecord(description.project_directory, description.action, "info", `the project action ${description.action} was canceled at the step it was on`);
     Object.assign(description, { state: "canceled", step: null });
-    publishStatus({ streams: listStreams(), project_venv_syncs_under_way: projectVenvSyncsUnderWay() });
+    publishStatus({ projects: listComps(), project_venv_syncs_under_way: projectVenvSyncsUnderWay() });
     return true;
   };
 
   /** Queues a load of `projectDirectory` that fails after a beat with `failedBecause`, as the runtime fails a load it cannot begin. */
   const queueAMockProjectLoadThatFails = (projectDirectory: string, kind: MockProjectLoadKind, failedBecause: string): string => {
-    const action = nextStreamActionId();
-    const description: StreamActionDescription = { action, project_directory: projectDirectory, kind, state: "queued", step: null, projects: [], failed_because: null, venv_sync: null };
+    const action = nextProjectActionId();
+    const description: ProjectActionDescription = { action, project_directory: projectDirectory, kind, state: "queued", step: null, projects: [], failed_because: null, venv_sync: null };
     projectLoadsQueued.set(action, description);
-    publishStatus({ project_stream_action_failures: projectStreamActionFailures() });
+    publishStatus({ project_action_failures: projectActionFailures() });
     window.setTimeout(() => {
       Object.assign(description, { state: "failed", failed_because: failedBecause });
-      publishStatus({ project_stream_action_failures: projectStreamActionFailures() });
-    }, MOCK_STREAM_ACTION_STEP_MILLISECONDS);
+      publishStatus({ project_action_failures: projectActionFailures() });
+    }, MOCK_PROJECT_ACTION_STEP_MILLISECONDS);
     return action;
   };
 
@@ -381,18 +381,18 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
    * running, or failed for the doorways project's `back_door`, as the runtime runs every stream it loads.
    */
   const queueAMockProjectLoad = (projectDirectory: string, kind: MockProjectLoadKind): string => {
-    const action = nextStreamActionId();
-    const description: StreamActionDescription = { action, project_directory: projectDirectory, kind, state: "queued", step: null, projects: [], failed_because: null, venv_sync: null };
+    const action = nextProjectActionId();
+    const description: ProjectActionDescription = { action, project_directory: projectDirectory, kind, state: "queued", step: null, projects: [], failed_because: null, venv_sync: null };
     projectLoadsQueued.set(action, description);
-    publishStatus({ project_stream_action_failures: projectStreamActionFailures() });
+    publishStatus({ project_action_failures: projectActionFailures() });
     void workOnTheMockProjectLoad(description);
     return action;
   };
 
   /** Every stream of the project listed failed in uv's words, as the runtime lists each of its stream assets when its `.venv` is not made. */
-  const listEveryStreamOfTheProjectFailedOnItsSync = (projectDirectory: string, streamFixtures: readonly MockStreamFixture[]): ListedStream[] => {
-    const recordedStreams = (listStreams() ?? []).filter((listing) => listing.location?.project_directory === projectDirectory);
-    const failedStreams: ListedStream[] = streamFixtures.map((fixture) => ({
+  const listEveryProjectOfTheProjectFailedOnItsSync = (projectDirectory: string, compFixtures: readonly MockCompFixture[]): ListedComp[] => {
+    const recordedComps = (listComps() ?? []).filter((listing) => listing.location?.project_directory === projectDirectory);
+    const failedProjects: ListedComp[] = compFixtures.map((fixture) => ({
       ...fixture.listing,
       display_name: displayNamesRenamedTo.get(fixture.listing.stream) ?? fixture.listing.display_name,
       state: "failed",
@@ -401,64 +401,64 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
       action: null,
       step: null,
     }));
-    for (const listing of failedStreams) {
-      loadedStreams.delete(listing.stream);
-      streamActionOfEachStream.delete(listing.stream);
-      if (!streamIdsRunFromTheWindow.includes(listing.stream) && !recordedStreams.some((recorded) => recorded.stream === listing.stream)) streamIdsRunFromTheWindow.push(listing.stream);
-      listedStreamsNotLoaded.set(listing.stream, listing);
+    for (const listing of failedProjects) {
+      loadedProjects.delete(listing.stream);
+      projectActionOfEachProject.delete(listing.stream);
+      if (!compIdsRunFromTheWindow.includes(listing.stream) && !recordedComps.some((recorded) => recorded.stream === listing.stream)) compIdsRunFromTheWindow.push(listing.stream);
+      listedProjectsNotLoaded.set(listing.stream, listing);
     }
-    return failedStreams;
+    return failedProjects;
   };
 
-  /** Each load's sync under way, as the main process reads it from the actions its listed streams name on `making_the_venv`. */
-  const projectVenvSyncsUnderWay = (): ProjectVenvSyncOfAStreamAction[] =>
+  /** Each load's sync under way, as the main process reads it from the actions its listed projects name on `making_the_venv`. */
+  const projectVenvSyncsUnderWay = (): ProjectVenvSyncOfAProjectAction[] =>
     [...projectLoadsQueued.values()].flatMap((description) =>
-      description.state === "in_progress" && description.step === STREAM_ACTION_STEP_MAKING_THE_VENV && description.venv_sync !== null
+      description.state === "in_progress" && description.step === PROJECT_ACTION_STEP_MAKING_THE_VENV && description.venv_sync !== null
         ? [{ action: description.action, project_directory: description.project_directory, venv_sync: structuredClone(description.venv_sync) }]
         : [],
     );
 
-  const workOnTheMockProjectLoad = async (description: StreamActionDescription): Promise<void> => {
+  const workOnTheMockProjectLoad = async (description: ProjectActionDescription): Promise<void> => {
     const projectDirectory = description.project_directory;
     const project = projectFolders.get(projectDirectory);
     if (project === undefined) return;
     const isTheRuntimeStillUp = (): boolean => runtimeUpSinceMilliseconds !== null;
-    const streamFixtures = project.streamNames.map((streamName) => createMockStreamRunFromAProjectFolder(fixtures.machine, projectDirectory, streamName, streamName));
-    const listEveryStreamPreparingAt = (step: string | null, projectVenvSyncsJustEnded: ProjectVenvSyncOfAStreamAction[] = []): void => {
-      for (const fixture of streamFixtures) {
-        const streamId = fixture.listing.stream;
-        if (!(listStreams() ?? []).some((listing) => listing.stream === streamId)) streamIdsRunFromTheWindow.push(streamId);
-        loadedStreams.delete(streamId);
-        forgottenStreamIds.delete(streamId);
-        streamActionOfEachStream.set(streamId, description.action);
-        listedStreamsNotLoaded.set(streamId, { ...fixture.listing, display_name: displayNamesRenamedTo.get(streamId) ?? fixture.listing.display_name, state: "preparing", node_count: null, action: description.action, step });
+    const compFixtures = project.compNames.map((compName) => createMockCompRunFromAProjectFolder(fixtures.machine, projectDirectory, compName, compName));
+    const listEveryCompPreparingAt = (step: string | null, projectVenvSyncsJustEnded: ProjectVenvSyncOfAProjectAction[] = []): void => {
+      for (const fixture of compFixtures) {
+        const compId = fixture.listing.stream;
+        if (!(listComps() ?? []).some((listing) => listing.stream === compId)) compIdsRunFromTheWindow.push(compId);
+        loadedProjects.delete(compId);
+        forgottenCompIds.delete(compId);
+        projectActionOfEachProject.set(compId, description.action);
+        listedProjectsNotLoaded.set(compId, { ...fixture.listing, display_name: displayNamesRenamedTo.get(compId) ?? fixture.listing.display_name, state: "preparing", node_count: null, action: description.action, step });
       }
-      publishStatus({ streams: listStreams(), project_venv_syncs_under_way: projectVenvSyncsUnderWay(), project_venv_syncs_just_ended: projectVenvSyncsJustEnded });
+      publishStatus({ projects: listComps(), project_venv_syncs_under_way: projectVenvSyncsUnderWay(), project_venv_syncs_just_ended: projectVenvSyncsJustEnded });
     };
     // An open's streams are listed preparing, with no step yet, as soon as it is queued, as the runtime lists an action waiting its turn.
-    if (description.kind === "open") listEveryStreamPreparingAt(null);
-    await sleep(MOCK_STREAM_ACTION_STEP_MILLISECONDS);
+    if (description.kind === "open") listEveryCompPreparingAt(null);
+    await sleep(MOCK_PROJECT_ACTION_STEP_MILLISECONDS);
     if (description.state === "canceled") return;
     Object.assign(description, { state: "in_progress", step: "reading_the_graph_documents" });
-    listEveryStreamPreparingAt("reading_the_graph_documents");
-    await sleep(MOCK_STREAM_ACTION_STEP_MILLISECONDS);
+    listEveryCompPreparingAt("reading_the_graph_documents");
+    await sleep(MOCK_PROJECT_ACTION_STEP_MILLISECONDS);
     if (endTheLoadAtItsCancel(description)) return;
     if (!project.hasAPythonEnvironment) {
       Object.assign(description, { state: "in_progress", step: "making_the_venv" });
-      listEveryStreamPreparingAt("making_the_venv");
+      listEveryCompPreparingAt("making_the_venv");
       writeProjectRecord(projectDirectory, description.action, "info", `${projectDirectory}/.venv/bin/python does not start, so ${projectDirectory}/.venv is made again`);
       for (const venvSyncStage of MOCK_VENV_SYNC_STAGES) {
         description.venv_sync = structuredClone(venvSyncStage);
         publishStatus({ project_venv_syncs_under_way: projectVenvSyncsUnderWay() });
         await sleep(MOCK_PYTHON_ENVIRONMENT_MILLISECONDS / MOCK_VENV_SYNC_STAGES.length);
-        if (description.state === "canceled" || streamActionsAskedToCancel.has(description.action)) break;
+        if (description.state === "canceled" || projectActionsAskedToCancel.has(description.action)) break;
       }
       if (endTheLoadAtItsCancel(description)) return;
       if (isMakingThePythonEnvironmentRefused) {
         writeProjectRecord(projectDirectory, description.action, "error", MOCK_UV_SYNC_REFUSAL);
-        description.projects = listEveryStreamOfTheProjectFailedOnItsSync(projectDirectory, streamFixtures).map((listing) => ({ project_id: listing.project_id, display_name: listing.display_name, state: "failed" }));
+        description.projects = listEveryProjectOfTheProjectFailedOnItsSync(projectDirectory, compFixtures).map((listing) => ({ project_id: listing.project_id, display_name: listing.display_name, state: "failed" }));
         Object.assign(description, { state: "failed", step: null, failed_because: MOCK_UV_SYNC_REFUSAL });
-        publishStatus({ streams: listStreams(), project_venv_syncs_under_way: projectVenvSyncsUnderWay() });
+        publishStatus({ projects: listComps(), project_venv_syncs_under_way: projectVenvSyncsUnderWay() });
         return;
       }
       writeProjectRecord(projectDirectory, description.action, "info", `\`uv sync\` made ${projectDirectory}/.venv`);
@@ -467,37 +467,37 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     const venvSyncJustEnded = description.venv_sync;
     for (const step of ["starting"]) {
       if (!isTheRuntimeStillUp()) {
-        streamActionsAskedToCancel.delete(description.action);
+        projectActionsAskedToCancel.delete(description.action);
         Object.assign(description, { state: "canceled", step: null });
         return;
       }
       if (endTheLoadAtItsCancel(description)) return;
       Object.assign(description, { state: "in_progress", step });
-      listEveryStreamPreparingAt(
+      listEveryCompPreparingAt(
         step,
         venvSyncJustEnded === null ? [] : [{ action: description.action, project_directory: projectDirectory, venv_sync: structuredClone(venvSyncJustEnded) }],
       );
       if (step === "starting") {
-        description.projects = streamFixtures.map((fixture) => ({ project_id: fixture.listing.project_id, display_name: fixture.listing.display_name, state: null }));
+        description.projects = compFixtures.map((fixture) => ({ project_id: fixture.listing.project_id, display_name: fixture.listing.display_name, state: null }));
       }
-      await sleep(MOCK_STREAM_ACTION_STEP_MILLISECONDS);
+      await sleep(MOCK_PROJECT_ACTION_STEP_MILLISECONDS);
     }
     if (endTheLoadAtItsCancel(description)) return;
     const now = Date.now();
-    description.projects = streamFixtures.map((fixture) => {
+    description.projects = compFixtures.map((fixture) => {
       const listing = fixture.listing;
-      streamActionOfEachStream.delete(listing.stream);
+      projectActionOfEachProject.delete(listing.stream);
       writeRuntimeRecord(listing, description.action, "info", `Loading the stream \`${listing.stream}\` from ${projectDirectory}`);
-      if (listing.stream === mockStreamIdOf({ project_directory: projectDirectory, stream_name: MOCK_FAILING_STREAM_NAME })) {
+      if (listing.stream === mockCompIdOf({ project_directory: projectDirectory, comp_name: MOCK_FAILING_COMP_NAME })) {
         writeRuntimeRecord(listing, description.action, "error", fixtures.machine.cameraFailure);
-        listedStreamsNotLoaded.set(listing.stream, { ...listing, state: "failed", node_count: null, failed_because: fixtures.machine.cameraFailure, action: null, step: null });
+        listedProjectsNotLoaded.set(listing.stream, { ...listing, state: "failed", node_count: null, failed_because: fixtures.machine.cameraFailure, action: null, step: null });
         return { project_id: listing.project_id, display_name: listing.display_name, state: "failed" };
       }
-      loadStream(fixture, now, description.action);
+      loadComp(fixture, now, description.action);
       return { project_id: listing.project_id, display_name: listing.display_name, state: "running" };
     });
     Object.assign(description, { state: "done", step: null });
-    publishStatus({ streams: listStreams(), project_venv_syncs_under_way: projectVenvSyncsUnderWay() });
+    publishStatus({ projects: listComps(), project_venv_syncs_under_way: projectVenvSyncsUnderWay() });
   };
 
   /** Writes `records` to the log of the project `projectDirectory`, its retention deleting the oldest past what it keeps, and pushes them to a follower. */
@@ -525,8 +525,8 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   };
 
   /** Writes one record the runtime writes for `listing` outside any step, now, under `action`. */
-  const writeRuntimeRecord = (listing: ListedStream, action: string, level: MockLogRecordDraft["level"], message: string): void => {
-    const draft: MockLogRecordDraft = { millisecondsAfterLoad: 0, source: "rust", level, target: "streamlib_engine::core::runtime::stream_actions", message };
+  const writeRuntimeRecord = (listing: ListedComp, action: string, level: MockLogRecordDraft["level"], message: string): void => {
+    const draft: MockLogRecordDraft = { millisecondsAfterLoad: 0, source: "rust", level, target: "streamlib_engine::core::runtime::project_actions", message };
     writeToTheProjectLog(listing.location?.project_directory ?? null, [stampMockLogRecord(draft, action, Date.now(), listing.stream)]);
   };
 
@@ -536,96 +536,96 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     writeToTheProjectLog(projectDirectory, [stampMockLogRecord(draft, action, Date.now(), null)]);
   };
 
-  const holdRecords = (loadedStream: MockLoadedStream, drafts: MockLogRecordDraft[]): void => {
-    const { listing } = loadedStream.fixture;
+  const holdRecords = (loadedProject: MockLoadedProject, drafts: MockLogRecordDraft[]): void => {
+    const { listing } = loadedProject.fixture;
     writeToTheProjectLog(
       listing.location?.project_directory ?? null,
-      drafts.map((draft) => stampMockLogRecord(draft, loadedStream.loadAction, loadedStream.loadedAtMilliseconds, listing.stream)),
+      drafts.map((draft) => stampMockLogRecord(draft, loadedProject.loadAction, loadedProject.loadedAtMilliseconds, listing.stream)),
     );
   };
 
-  const advanceStreamLog = (loadedStream: MockLoadedStream, millisecondsSinceLoad: number): void => {
-    const dueStartupDraftCount = loadedStream.unreleasedStartupDrafts.findIndex(
+  const advanceProjectLog = (loadedProject: MockLoadedProject, millisecondsSinceLoad: number): void => {
+    const dueStartupDraftCount = loadedProject.unreleasedStartupDrafts.findIndex(
       (draft) => draft.millisecondsAfterLoad > millisecondsSinceLoad,
     );
-    const releasedStartupDrafts = loadedStream.unreleasedStartupDrafts.splice(
+    const releasedStartupDrafts = loadedProject.unreleasedStartupDrafts.splice(
       0,
-      dueStartupDraftCount === -1 ? loadedStream.unreleasedStartupDrafts.length : dueStartupDraftCount,
+      dueStartupDraftCount === -1 ? loadedProject.unreleasedStartupDrafts.length : dueStartupDraftCount,
     );
-    const dueDrafts = [...releasedStartupDrafts, ...loadedStream.writeLiveLog(millisecondsSinceLoad)];
+    const dueDrafts = [...releasedStartupDrafts, ...loadedProject.writeLiveLog(millisecondsSinceLoad)];
     holdRecords(
-      loadedStream,
+      loadedProject,
       dueDrafts.sort((first, second) => first.millisecondsAfterLoad - second.millisecondsAfterLoad),
     );
   };
 
-  const loadStream = (fixture: MockStreamFixture, loadedAtMilliseconds: number, loadAction: string = nextStreamActionId()): void => {
-    streamActionOfEachStream.delete(fixture.listing.stream);
-    const loadedStream: MockLoadedStream = {
+  const loadComp = (fixture: MockCompFixture, loadedAtMilliseconds: number, loadAction: string = nextProjectActionId()): void => {
+    projectActionOfEachProject.delete(fixture.listing.stream);
+    const loadedProject: MockLoadedProject = {
       fixture,
       loadAction,
       loadedAtMilliseconds,
       unreleasedStartupDrafts: [...fixture.startupLog],
       writeLiveLog: fixture.createLiveLogWriter(),
     };
-    loadedStreams.set(fixture.listing.stream, loadedStream);
-    listedStreamsNotLoaded.delete(fixture.listing.stream);
+    loadedProjects.set(fixture.listing.stream, loadedProject);
+    listedProjectsNotLoaded.delete(fixture.listing.stream);
     const alreadyRunningMilliseconds = Date.now() - loadedAtMilliseconds;
     for (let replayedMilliseconds = 0; replayedMilliseconds <= alreadyRunningMilliseconds; replayedMilliseconds += MOCK_LIVE_TICK_MILLISECONDS) {
-      advanceStreamLog(loadedStream, replayedMilliseconds);
+      advanceProjectLog(loadedProject, replayedMilliseconds);
     }
-    advanceStreamLog(loadedStream, alreadyRunningMilliseconds);
+    advanceProjectLog(loadedProject, alreadyRunningMilliseconds);
   };
 
   const runLiveTick = (): void => {
     if (runtimeUpSinceMilliseconds === null) return;
     const now = Date.now();
     let listingChanged = false;
-    if (scenario === "loading" && !loadedStreams.has(mainStream.listing.stream) && now - runtimeUpSinceMilliseconds >= MOCK_MAIN_LOADING_MILLISECONDS) {
-      loadStream(mainStream, now, listedStreamsNotLoaded.get(mainStream.listing.stream)?.action ?? undefined);
+    if (scenario === "loading" && !loadedProjects.has(mainComp.listing.stream) && now - runtimeUpSinceMilliseconds >= MOCK_MAIN_LOADING_MILLISECONDS) {
+      loadComp(mainComp, now, listedProjectsNotLoaded.get(mainComp.listing.stream)?.action ?? undefined);
       listingChanged = true;
     }
-    for (const loadedStream of loadedStreams.values()) advanceStreamLog(loadedStream, now - loadedStream.loadedAtMilliseconds);
-    if (listingChanged) publishStatus({ streams: listStreams() });
+    for (const loadedProject of loadedProjects.values()) advanceProjectLog(loadedProject, now - loadedProject.loadedAtMilliseconds);
+    if (listingChanged) publishStatus({ projects: listComps() });
   };
 
   const bringRuntimeUp = (): void => {
     const now = Date.now();
     runtimeUpSinceMilliseconds = now;
-    loadedStreams.clear();
+    loadedProjects.clear();
     if (scenario !== "empty" && scenario !== "not-listed") {
-      const loadsAtTheRuntimesStart = (fixture: MockStreamFixture): boolean =>
-        !forgottenStreamIds.has(fixture.listing.stream);
-      const failedLobbyRecorder = listedStreamsNotLoaded.get(fixtures.failedLobbyRecorder.stream);
+      const loadsAtTheRuntimesStart = (fixture: MockCompFixture): boolean =>
+        !forgottenCompIds.has(fixture.listing.stream);
+      const failedLobbyRecorder = listedProjectsNotLoaded.get(fixtures.failedLobbyRecorder.stream);
       if (failedLobbyRecorder?.state === "failed") {
-        const loadAction = nextStreamActionId();
+        const loadAction = nextProjectActionId();
         writeRuntimeRecord(failedLobbyRecorder, loadAction, "info", `Loading the stream \`${failedLobbyRecorder.stream}\` from ${failedLobbyRecorder.location?.project_directory ?? ""}`);
         writeRuntimeRecord(failedLobbyRecorder, loadAction, "error", failedLobbyRecorder.failed_because ?? "");
       }
       if (scenario === "loading") {
-        listedStreamsNotLoaded.set(mainStream.listing.stream, { ...mainStream.listing, state: "preparing", node_count: null, action: nextStreamActionId(), step: "reading_the_graph_documents" });
-      } else if (loadsAtTheRuntimesStart(mainStream)) {
-        loadStream(mainStream, now - mainStream.loadedForMillisecondsAtOpen);
+        listedProjectsNotLoaded.set(mainComp.listing.stream, { ...mainComp.listing, state: "preparing", node_count: null, action: nextProjectActionId(), step: "reading_the_graph_documents" });
+      } else if (loadsAtTheRuntimesStart(mainComp)) {
+        loadComp(mainComp, now - mainComp.loadedForMillisecondsAtOpen);
       }
-      const cameraStreamAtTheRuntimesStart = scenario === "camera-access" ? fixtures.cameraStreamWaitingForCameraAccess : fixtures.cameraStream;
-      for (const fixture of [cameraStreamAtTheRuntimesStart, fixtures.recorderOfMainStream, fixtures.rehearsalStream]) {
-        if (loadsAtTheRuntimesStart(fixture)) loadStream(fixture, now - fixture.loadedForMillisecondsAtOpen);
+      const cameraProjectAtTheRuntimesStart = scenario === "camera-access" ? fixtures.cameraCompWaitingForCameraAccess : fixtures.cameraComp;
+      for (const fixture of [cameraProjectAtTheRuntimesStart, fixtures.recorderOfMainComp, fixtures.rehearsalComp]) {
+        if (loadsAtTheRuntimesStart(fixture)) loadComp(fixture, now - fixture.loadedForMillisecondsAtOpen);
       }
     }
     window.clearInterval(liveTickTimer);
     liveTickTimer = window.setInterval(runLiveTick, MOCK_LIVE_TICK_MILLISECONDS);
-    publishStatus({ runtime_state: "running", runtime_of_another_age: mockTatolabOptions.runtimeOfAnotherAge, machine_name: fixtures.machine.name, streams: listStreams() });
+    publishStatus({ runtime_state: "running", runtime_of_another_age: mockTatolabOptions.runtimeOfAnotherAge, machine_name: fixtures.machine.name, projects: listComps() });
   };
 
   const takeRuntimeDown = (statusChanges: Partial<TatolabStatus>): void => {
     runtimeUpSinceMilliseconds = null;
-    loadedStreams.clear();
+    loadedProjects.clear();
     window.clearInterval(liveTickTimer);
-    publishStatus({ ...statusChanges, runtime_of_another_age: null, machine_name: null, streams: null });
+    publishStatus({ ...statusChanges, runtime_of_another_age: null, machine_name: null, projects: null });
   };
 
   const startRuntime = (): void => {
-    publishStatus({ runtime_state: "starting", runtime_not_running_because: null, machine_name: null, streams: null });
+    publishStatus({ runtime_state: "starting", runtime_not_running_because: null, machine_name: null, projects: null });
     window.setTimeout(() => {
       if (mockStatus.runtime_state !== "starting") return;
       runtimeEngineStartedAtMilliseconds = Date.now();
@@ -635,77 +635,77 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
 
   const noRuntimeAnswersRefusal = (): string => `no runtime answers at ${mockStatus.local_api_socket}: connect ENOENT ${mockStatus.local_api_socket}`;
 
-  const loadedStreamOfTheId = (streamId: string): MockLoadedStream => {
-    const loadedStream = loadedStreams.get(streamId);
-    if (!loadedStream || mockStatus.runtime_state !== "running") {
-      throw `no stream with the id \`${streamId}\` is loaded in this runtime. Loaded: ${streamIdsListedForARefusal(loadedStreams.keys())}`;
+  const loadedProjectOfTheId = (compId: string): MockLoadedProject => {
+    const loadedProject = loadedProjects.get(compId);
+    if (!loadedProject || mockStatus.runtime_state !== "running") {
+      throw `no comp with the id \`${compId}\` is loaded in this runtime. Loaded: ${compIdsListedForARefusal(loadedProjects.keys())}`;
     }
-    return loadedStream;
+    return loadedProject;
   };
 
-  const streamIdsListedForARefusal = (streamIds: Iterable<string>): string => [...streamIds].sort().join(", ") || "none";
+  const compIdsListedForARefusal = (compIds: Iterable<string>): string => [...compIds].sort().join(", ") || "none";
 
-  const recordedStreamIds = (): string[] => (listStreams() ?? []).map((listing) => listing.stream);
+  const recordedCompIds = (): string[] => (listComps() ?? []).map((listing) => listing.stream);
 
-  const aStreamThisRuntimeDoesNotHoldRefusal = (streamId: string): string =>
-    `Resource not found: no stream with the id \`${streamId}\` is loaded or recorded in this runtime. Loaded: ${streamIdsListedForARefusal(loadedStreams.keys())}. Recorded: ${streamIdsListedForARefusal(recordedStreamIds())}`;
+  const aProjectThisRuntimeDoesNotHoldRefusal = (compId: string): string =>
+    `Resource not found: no stream with the id \`${compId}\` is loaded or recorded in this runtime. Loaded: ${compIdsListedForARefusal(loadedProjects.keys())}. Recorded: ${compIdsListedForARefusal(recordedCompIds())}`;
 
   /**
-   * Shows `listing` under `state` at each of `steps` in turn, a beat each, as the runtime works on a queued stream
+   * Shows `listing` under `state` at each of `steps` in turn, a beat each, as the runtime works on a queued project
    * action, then calls `finish`; it stops at any step once another action is its stream's.
    */
-  const workOnTheStreamAction = (listing: ListedStream, state: "preparing" | "closing", action: string, steps: readonly string[], finish: () => void): void => {
-    streamActionOfEachStream.set(listing.stream, action);
-    const isStillTheStreamsAction = () => streamActionOfEachStream.get(listing.stream) === action && runtimeUpSinceMilliseconds !== null;
+  const workOnTheProjectAction = (listing: ListedComp, state: "preparing" | "closing", action: string, steps: readonly string[], finish: () => void): void => {
+    projectActionOfEachProject.set(listing.stream, action);
+    const isStillTheProjectsAction = () => projectActionOfEachProject.get(listing.stream) === action && runtimeUpSinceMilliseconds !== null;
     const endTheStartAtItsCancel = (): boolean => {
-      if (!streamActionsAskedToCancel.delete(action)) return false;
-      streamActionOfEachStream.delete(listing.stream);
-      endedStreamActions.set(action, "canceled");
-      writeRuntimeRecord(listing, action, "error", streamNotLoadedForTheCancelWords(listing.stream));
-      listedStreamsNotLoaded.set(listing.stream, { ...listing, state: "failed", node_count: null, failed_because: streamNotLoadedForTheCancelWords(listing.stream), action: null, step: null });
-      publishStatus({ streams: listStreams() });
+      if (!projectActionsAskedToCancel.delete(action)) return false;
+      projectActionOfEachProject.delete(listing.stream);
+      endedProjectActions.set(action, "canceled");
+      writeRuntimeRecord(listing, action, "error", projectNotLoadedForTheCancelWords(listing.stream));
+      listedProjectsNotLoaded.set(listing.stream, { ...listing, state: "failed", node_count: null, failed_because: projectNotLoadedForTheCancelWords(listing.stream), action: null, step: null });
+      publishStatus({ projects: listComps() });
       return true;
     };
     steps.forEach((step, stepIndex) =>
       window.setTimeout(() => {
-        if (!isStillTheStreamsAction() || endTheStartAtItsCancel()) return;
-        listedStreamsNotLoaded.set(listing.stream, { ...listing, state, node_count: null, failed_because: null, action, step });
-        publishStatus({ streams: listStreams() });
-      }, stepIndex * MOCK_STREAM_ACTION_STEP_MILLISECONDS),
+        if (!isStillTheProjectsAction() || endTheStartAtItsCancel()) return;
+        listedProjectsNotLoaded.set(listing.stream, { ...listing, state, node_count: null, failed_because: null, action, step });
+        publishStatus({ projects: listComps() });
+      }, stepIndex * MOCK_PROJECT_ACTION_STEP_MILLISECONDS),
     );
     window.setTimeout(() => {
-      if (!isStillTheStreamsAction() || endTheStartAtItsCancel()) return;
-      streamActionOfEachStream.delete(listing.stream);
-      if (![...streamActionOfEachStream.values()].includes(action)) {
-        unloadingStreamActions.delete(action);
-        endedStreamActions.set(action, "done");
+      if (!isStillTheProjectsAction() || endTheStartAtItsCancel()) return;
+      projectActionOfEachProject.delete(listing.stream);
+      if (![...projectActionOfEachProject.values()].includes(action)) {
+        unloadingProjectActions.delete(action);
+        endedProjectActions.set(action, "done");
       }
       finish();
-      publishStatus({ streams: listStreams() });
-    }, steps.length * MOCK_STREAM_ACTION_STEP_MILLISECONDS);
+      publishStatus({ projects: listComps() });
+    }, steps.length * MOCK_PROJECT_ACTION_STEP_MILLISECONDS);
   };
 
   /** Lists `listing` under `state` with `action` queued and no step yet, as the runtime lists an action waiting its turn. */
-  const queueTheStreamAction = (listing: ListedStream, state: "preparing" | "closing", action: string): void => {
-    listedStreamsNotLoaded.set(listing.stream, { ...listing, state, node_count: null, failed_because: null, action, step: null });
-    publishStatus({ streams: listStreams() });
+  const queueTheProjectAction = (listing: ListedComp, state: "preparing" | "closing", action: string): void => {
+    listedProjectsNotLoaded.set(listing.stream, { ...listing, state, node_count: null, failed_because: null, action, step: null });
+    publishStatus({ projects: listComps() });
   };
 
   /** `remove_project` as the runtime does it: every stream of the project unloads if loaded and is forgotten; refused for a folder the runtime holds no stream of. */
   const removeMockProject = (projectDirectory: string): void => {
-    const streamsOfTheProject = (listStreams() ?? []).filter((listing) => listing.location?.project_directory === projectDirectory);
-    if (streamsOfTheProject.length === 0) {
-      throw `Resource not found: this runtime holds no stream of the project in ${projectDirectory}, so there is none to remove. Loaded: ${streamIdsListedForARefusal(loadedStreams.keys())}. Recorded: ${streamIdsListedForARefusal(recordedStreamIds())}`;
+    const compsOfTheProject = (listComps() ?? []).filter((listing) => listing.location?.project_directory === projectDirectory);
+    if (compsOfTheProject.length === 0) {
+      throw `Resource not found: this runtime does not hold the project in ${projectDirectory}, so there is nothing to remove. Loaded: ${compIdsListedForARefusal(loadedProjects.keys())}. Recorded: ${compIdsListedForARefusal(recordedCompIds())}`;
     }
-    const action = nextStreamActionId();
-    unloadingStreamActions.set(action, "remove");
-    for (const listing of streamsOfTheProject) {
-      loadedStreams.delete(listing.stream);
-      queueTheStreamAction(listing, "closing", action);
-      workOnTheStreamAction(listing, "closing", action, ["unloading"], () => {
+    const action = nextProjectActionId();
+    unloadingProjectActions.set(action, "remove");
+    for (const listing of compsOfTheProject) {
+      loadedProjects.delete(listing.stream);
+      queueTheProjectAction(listing, "closing", action);
+      workOnTheProjectAction(listing, "closing", action, ["unloading"], () => {
         writeRuntimeRecord(listing, action, "info", `Removed the stream \`${listing.stream}\``);
-        listedStreamsNotLoaded.delete(listing.stream);
-        forgottenStreamIds.add(listing.stream);
+        listedProjectsNotLoaded.delete(listing.stream);
+        forgottenCompIds.add(listing.stream);
       });
     }
   };
@@ -713,8 +713,8 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   /** `logs` as the runtime answers it: the project's records after the cursor `after`, from its first record kept when `null`, and before the cursor `until`, narrowed as asked. */
   const readMockProjectLog = (projectDirectory: string, narrowing: { project_id: string | null; action: string | null }, after: string | null, until: string | null): ProjectLogRecordsPage => {
     const projectLog = projectLogs.get(projectDirectory);
-    if (projectLog === undefined && !(listStreams() ?? []).some((listing) => listing.location?.project_directory === projectDirectory)) {
-      throw `Resource not found: this runtime holds no stream of the project in ${projectDirectory}`;
+    if (projectLog === undefined && !(listComps() ?? []).some((listing) => listing.location?.project_directory === projectDirectory)) {
+      throw `Resource not found: this runtime does not hold the project in ${projectDirectory}, so there is nothing to remove.`;
     }
     const { records, recordsDeletedCount } = projectLog ?? { records: [], recordsDeletedCount: 0 };
     const askedAfterIndex = after === null ? 0 : Number(after.split(":")[1] ?? "0");
@@ -736,69 +736,69 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   };
 
   /** `set_project_time_held` as the runtime does it: refused for a stream it does not hold loaded, else its time held or released while it keeps running. */
-  const setMockStreamTimeHeld = (streamId: string, held: boolean): void => {
-    if (!loadedStreams.has(streamId)) throw `set_project_time_held failed: no stream \`${streamId}\` is loaded; loaded: ${[...loadedStreams.keys()].join(", ") || "none"}`;
-    if (held) streamIdsWhoseTimeIsHeld.add(streamId);
-    else streamIdsWhoseTimeIsHeld.delete(streamId);
-    publishStatus({ streams: listStreams() });
+  const setMockProjectTimeHeld = (compId: string, held: boolean): void => {
+    if (!loadedProjects.has(compId)) throw `set_project_time_held failed: no stream \`${compId}\` is loaded; loaded: ${[...loadedProjects.keys()].join(", ") || "none"}`;
+    if (held) projectIdsWhoseTimeIsHeld.add(compId);
+    else projectIdsWhoseTimeIsHeld.delete(compId);
+    publishStatus({ projects: listComps() });
   };
 
   /** `set_comp_display_name` as the runtime does it: refused for a name that shows nothing or a stream it does not hold, else shown under the new name. */
-  const renameMockStream = (streamId: string, displayName: string): void => {
+  const renameMockComp = (compId: string, displayName: string): void => {
     if (displayName.trim() === "") {
       throw `set_comp_display_name failed: ${JSON.stringify(displayName)} cannot be a comp's display name: it shows nothing`;
     }
-    if (!(listStreams() ?? []).some((listing) => listing.stream === streamId)) throw aStreamThisRuntimeDoesNotHoldRefusal(streamId);
-    displayNamesRenamedTo.set(streamId, displayName);
-    publishStatus({ streams: listStreams() });
+    if (!(listComps() ?? []).some((listing) => listing.stream === compId)) throw aProjectThisRuntimeDoesNotHoldRefusal(compId);
+    displayNamesRenamedTo.set(compId, displayName);
+    publishStatus({ projects: listComps() });
   };
 
   /** `create_comp` as the runtime does it in the open project: refused for a name that shows nothing, else a new stream asset loaded as a stream of the project, answered by its UUID. */
-  const createMockStreamInTheOpenProject = (displayName: string): StreamAssetCreated => {
+  const createMockCompInTheOpenProject = (displayName: string): CompAssetCreated => {
     if (openProjectReading.kind !== "read") throw "No project is open in this window.";
     if (displayName.trim() === "") throw `create_comp failed: ${JSON.stringify(displayName)} cannot be a comp's display name: it shows nothing`;
     const projectDirectory = openProjectReading.open_project.project.folder;
-    const streamNamesHeld = projectFolders.get(projectDirectory)?.streamNames ?? [];
-    const streamName = streamDocumentNameNumberedPast(streamDocumentNameOfTheDisplayName(displayName), (candidateName) => streamNamesHeld.includes(candidateName));
-    const fixture = createMockStreamRunFromAProjectFolder(fixtures.machine, projectDirectory, streamName, displayName);
-    projectFolders.set(projectDirectory, { ...(projectFolders.get(projectDirectory) ?? { hasAPythonEnvironment: true }), streamNames: [...(projectFolders.get(projectDirectory)?.streamNames ?? []), streamName] });
-    streamIdsRunFromTheWindow.push(fixture.listing.stream);
-    forgottenStreamIds.delete(fixture.listing.stream);
-    loadStream(fixture, Date.now());
-    publishStatus({ streams: listStreams() });
+    const compNamesHeld = projectFolders.get(projectDirectory)?.compNames ?? [];
+    const compName = compDocumentNameNumberedPast(compDocumentNameOfTheDisplayName(displayName), (candidateName) => compNamesHeld.includes(candidateName));
+    const fixture = createMockCompRunFromAProjectFolder(fixtures.machine, projectDirectory, compName, displayName);
+    projectFolders.set(projectDirectory, { ...(projectFolders.get(projectDirectory) ?? { hasAPythonEnvironment: true }), compNames: [...(projectFolders.get(projectDirectory)?.compNames ?? []), compName] });
+    compIdsRunFromTheWindow.push(fixture.listing.stream);
+    forgottenCompIds.delete(fixture.listing.stream);
+    loadComp(fixture, Date.now());
+    publishStatus({ projects: listComps() });
     if (fixture.listing.location === null) throw `create_comp failed: the mock lists ${displayName} under no project`;
-    return { stream_asset: fixture.listing.location.stream_asset };
+    return { comp_asset: fixture.listing.location.comp_asset };
   };
 
   /** `delete_comp` as the runtime does it: refused for a stream it does not hold, else the stream unloaded and forgotten. */
-  const deleteMockStream = (streamId: string): void => {
-    const listing = (listStreams() ?? []).find((candidate) => candidate.stream === streamId);
-    if (listing === undefined) throw aStreamThisRuntimeDoesNotHoldRefusal(streamId);
+  const deleteMockComp = (compId: string): void => {
+    const listing = (listComps() ?? []).find((candidate) => candidate.stream === compId);
+    if (listing === undefined) throw aProjectThisRuntimeDoesNotHoldRefusal(compId);
     const projectDirectory = listing.location?.project_directory;
     const project = projectDirectory === undefined ? undefined : projectFolders.get(projectDirectory);
     if (projectDirectory !== undefined && project !== undefined) {
-      projectFolders.set(projectDirectory, { ...project, streamNames: project.streamNames.filter((streamName) => mockStreamIdOf({ project_directory: projectDirectory, stream_name: streamName }) !== streamId) });
+      projectFolders.set(projectDirectory, { ...project, compNames: project.compNames.filter((compName) => mockCompIdOf({ project_directory: projectDirectory, comp_name: compName }) !== compId) });
     }
-    loadedStreams.delete(streamId);
-    listedStreamsNotLoaded.delete(streamId);
-    forgottenStreamIds.add(streamId);
-    publishStatus({ streams: listStreams() });
+    loadedProjects.delete(compId);
+    listedProjectsNotLoaded.delete(compId);
+    forgottenCompIds.add(compId);
+    publishStatus({ projects: listComps() });
   };
 
-  /** `loadedStream`'s graph as the runtime renders it, its nodes settled once it has run past its settling. */
-  const graphOfLoadedStream = (loadedStream: MockLoadedStream): StreamGraph => {
-    const millisecondsSinceSettled = Date.now() - loadedStream.loadedAtMilliseconds - MOCK_STREAM_SETTLE_MILLISECONDS;
-    return mockStreamGraphOf(loadedStream.fixture.listing, fixtures.machine.name, loadedStream.fixture.graph, { hasSettled: millisecondsSinceSettled >= 0, secondsSinceSettled: Math.max(0, millisecondsSinceSettled) / 1000 });
+  /** `loadedProject`'s graph as the runtime renders it, its nodes settled once it has run past its settling. */
+  const graphOfLoadedComp = (loadedProject: MockLoadedProject): CompGraph => {
+    const millisecondsSinceSettled = Date.now() - loadedProject.loadedAtMilliseconds - MOCK_COMP_SETTLE_MILLISECONDS;
+    return mockCompGraphOf(loadedProject.fixture.listing, fixtures.machine.name, loadedProject.fixture.graph, { hasSettled: millisecondsSinceSettled >= 0, secondsSinceSettled: Math.max(0, millisecondsSinceSettled) / 1000 });
   };
-  /** The graph of the loaded stream `streamId` as the runtime answers it. */
-  const graphOfTheStream = (streamId: string): StreamGraph => graphOfLoadedStream(loadedStreamOfTheId(streamId));
+  /** The graph of the loaded stream `compId` as the runtime answers it. */
+  const graphOfTheComp = (compId: string): CompGraph => graphOfLoadedComp(loadedProjectOfTheId(compId));
 
-  /** The project folder the mock runtime lists for the stream `streamId`, as the main process looks it up before opening it. */
-  const listedProjectFolderOf = (streamId: string): string => {
-    const listedStream = listStreams()?.find((listing) => listing.stream === streamId) ?? null;
-    if (listedStream === null) throw `The runtime does not list ${streamId}, so Tato Studio has no project folder to open.`;
-    if (listedStream.location === null) throw `The runtime lists no project folder for ${listedStream.display_name}.`;
-    return listedStream.location.project_directory;
+  /** The project folder the mock runtime lists for the stream `compId`, as the main process looks it up before opening it. */
+  const listedProjectFolderOf = (compId: string): string => {
+    const listedComp = listComps()?.find((listing) => listing.stream === compId) ?? null;
+    if (listedComp === null) throw `The runtime does not list ${compId}, so Tato Studio has no project folder to open.`;
+    if (listedComp.location === null) throw `The runtime lists no project folder for ${listedComp.display_name}.`;
+    return listedComp.location.project_directory;
   };
 
   const downloadTheNewerVersion = (percent: number): void => {
@@ -856,7 +856,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     graphTransactionsCommittedByIdempotencyKey,
     mockProjectTransactions,
     refuseWithoutAnOpenProject,
-    loadedStreams,
+    loadedProjects,
     graphTargetsOfTheOpenProject,
     savedGraphTargetsOfTheOpenProject,
     commitGraphActions,
@@ -865,14 +865,14 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     recordedNodeTypes,
     whyTheUndoIsRefused,
     applyingItsGraphOperations,
-    streamsWhoseGraphsAreFollowed,
-    streamGraphChangedListeners,
-    pushEveryFollowedStreamGraphChanged,
+    compsWhoseGraphsAreFollowed,
+    compGraphChangedListeners,
+    pushEveryFollowedCompGraphChanged,
     pushEachInputValueChanged,
     projectsWhoseLogsAreFollowed,
     projectLogRecordsWrittenListeners,
     publishStatus,
-    listStreams,
+    listComps,
     projectFolders,
     foldersHandedToTheWindow,
     projectFolderTheDialogChooses,
@@ -880,22 +880,22 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     newProjectFolderTheRuntimeDraws,
     projectLoadsQueued,
     notHeldWords,
-    cancelMockStreamAction,
+    cancelMockProjectAction,
     queueAMockProjectLoadThatFails,
     queueAMockProjectLoad,
     takeRuntimeDown,
     startRuntime,
     noRuntimeAnswersRefusal,
-    loadedStreamOfTheId,
-    streamIdsListedForARefusal,
+    loadedProjectOfTheId,
+    compIdsListedForARefusal,
     removeMockProject,
     readMockProjectLog,
-    renameMockStream,
-    setMockStreamTimeHeld,
-    createMockStreamInTheOpenProject,
-    deleteMockStream,
-    graphOfLoadedStream,
-    graphOfTheStream,
+    renameMockComp,
+    setMockProjectTimeHeld,
+    createMockCompInTheOpenProject,
+    deleteMockComp,
+    graphOfLoadedComp,
+    graphOfTheComp,
     listedProjectFolderOf,
     downloadTheNewerVersion,
     finishTheUpdateCheck,
@@ -904,7 +904,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     isNoProjectLoadHeld,
     doesTheRuntimeKeepNoOwnLog,
     isTheRuntimeRestartRefused,
-    streamPageRequestedByANotification,
+    compPageRequestedByANotification,
     mockTatolabOptions,
     get systemMenuBarEntryChosenListener() {
       return systemMenuBarEntryChosenListener;

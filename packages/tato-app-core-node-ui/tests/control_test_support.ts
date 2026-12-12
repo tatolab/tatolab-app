@@ -23,7 +23,7 @@ export const NO_PROJECT: ProjectAControlReaches = {
   listVideoCaptureDevices: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
   listColorSpacesInTheProject: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
   watchProjectTransactions: () => () => undefined,
-  watchListedStreams: () => () => undefined,
+  watchListedComps: () => () => undefined,
 };
 
 /** A frame a port viewer delivers, `width` by `height`, which counts how often it is closed. */
