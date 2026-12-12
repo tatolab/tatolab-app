@@ -4,13 +4,13 @@
 import { inputValueReadOfThePort, memberValueReadsOfThePort, type CompGraph, type CompGraphAction, type CompGraphInputValueChange } from "../src/shared/tatolab_backend_contract";
 import type { MockCompGraphTarget } from "./mock_graph_transactions";
 
-/** A change of what one input reads, in the stream `comp_id`. */
+/** A change of what one input reads, in the project `comp_id`. */
 export interface MockInputValueChanged {
   readonly comp_id: string;
   readonly change: CompGraphInputValueChange;
 }
 
-/** What each input, or member of a bundle input, `actions` set reads now, in the graph `followedGraphOf` renders of each followed stream a target of the open project names; nothing for a stream not followed. */
+/** What each input, or member of a bundle input, `actions` set reads now, in the graph `followedGraphOf` renders of each followed project a target of the open project names; nothing for a project not followed. */
 export function inputValuesChangedBy(actions: readonly CompGraphAction[], graphTargets: ReadonlyMap<string, MockCompGraphTarget>, followedGraphOf: (compId: string) => CompGraph | null): MockInputValueChanged[] {
   return actions.flatMap((action) => {
     if (action.operation !== "set_node_input_value") return [];

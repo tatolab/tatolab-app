@@ -1,5 +1,5 @@
 // What each gesture on the comp graph asks the runtime for: the graph actions of one transaction, each
-// naming the stream by its stream asset and a node by its UUID, as the runtime's action contract spells them.
+// naming the project by its comp asset and a node by its UUID, as the runtime's action contract spells them.
 // The canvas names a card by its node's name, which a link end names it by too.
 
 import { isTheSamePinType } from "@tatolab/tato-app-view-sdk/built_in_pin_types";
@@ -46,7 +46,7 @@ export const PLACED_FRAME_TITLE = "Frame";
 /** The canvas's rounding of a position, so a drag writes whole canvas pixels. */
 const toTheCanvasPixel = (position: CompGraphCanvasPosition): [number, number] => [Math.round(position.x), Math.round(position.y)];
 
-/** One stream's graph as the edits read it: its stream asset, each node's UUID by its name, and the studio fields sent for a node that the graph doesn't show yet, by node UUID. */
+/** One project's graph as the edits read it: its comp asset, each node's UUID by its name, and the studio fields sent for a node that the graph doesn't show yet, by node UUID. */
 export interface EditedCompGraph {
   compAsset: string;
   graph: CompGraph;
@@ -54,10 +54,10 @@ export interface EditedCompGraph {
   studioSentAheadByNodeId: ReadonlyMap<string, CompGraphNodeStudioFields>;
 }
 
-/** `graph` read for edits; why not when the runtime renders it without its stream asset or a node without its UUID. */
+/** `graph` read for edits; why not when the runtime renders it without its comp asset or a node without its UUID. */
 export function editedCompGraphOf(graph: CompGraph, studioSentAheadByNodeId: ReadonlyMap<string, CompGraphNodeStudioFields> = new Map()): EditedCompGraph | { because: string } {
   const compAsset = graph.asset ?? null;
-  if (compAsset === null) return { because: "The runtime's graph names no stream asset, so an edit has no stream to name." };
+  if (compAsset === null) return { because: "The runtime's graph names no comp asset, so an edit has no comp to name." };
   const nodeWithoutAnId = graph.nodes.find((node) => node.id === "");
   if (nodeWithoutAnId !== undefined) return { because: `The runtime's graph gives ${nodeWithoutAnId.name} no UUID, so an edit cannot name it.` };
   return { compAsset, graph, nodeIdByName: new Map(graph.nodes.map((node) => [node.name, node.id])), studioSentAheadByNodeId };
@@ -352,7 +352,7 @@ export function nameOfTheNewSubgraph(graph: Pick<CompGraph, "nodes">): string {
   return name;
 }
 
-/** The selected cards collapsed into one new subgraph named `subgraphName`, which the runtime saves as a stream of the project and places where they were, wired as they were. */
+/** The selected cards collapsed into one new subgraph named `subgraphName`, which the runtime saves as a project of the project and places where they were, wired as they were. */
 export function selectionCollapsedEdits(edited: EditedCompGraph, nodeNames: readonly string[], subgraphName: string): CompGraphAction[] {
   const nodes = nodeNames.flatMap((nodeName) => {
     const nodeId = edited.nodeIdByName.get(nodeName);
@@ -361,7 +361,7 @@ export function selectionCollapsedEdits(edited: EditedCompGraph, nodeNames: read
   return nodes.length === 0 ? [] : [{ operation: "collapse_selection_into_subgraph", comp: edited.compAsset, nodes, name: subgraphName }];
 }
 
-/** A subgraph unlocked: its nodes, or a copy of the placed stream's, become plain nodes of the stream, wired as they were. */
+/** A subgraph unlocked: its nodes, or a copy of the placed comp's, become plain nodes of the project, wired as they were. */
 export function subgraphUnlockedEdits(edited: EditedCompGraph, subgraphName: string): CompGraphAction[] {
   const fragment = edited.nodeIdByName.get(subgraphName);
   return fragment === undefined ? [] : [{ operation: "unlock_subgraph", comp: edited.compAsset, fragment }];
@@ -391,7 +391,7 @@ export function subgraphRefreshedEdits(edited: EditedCompGraph, subgraphName: st
   return [{ operation: "import_graph_generator", comp: edited.compAsset, generator: subgraph.type, name: subgraph.name }];
 }
 
-/** `actions` sent inside the subgraph `level` names, the path of subgraph node UUIDs from the stream's own level inward; why not when one of them is an edit the runtime makes only on the comp's own level. */
+/** `actions` sent inside the subgraph `level` names, the path of subgraph node UUIDs from the comp's own level inward; why not when one of them is an edit the runtime makes only on the comp's own level. */
 export function compGraphActionsAtTheLevel(actions: readonly CompGraphAction[], level: readonly string[]): CompGraphAction[] | { because: string } {
   if (level.length === 0) return [...actions];
   const actionsAtTheLevel: CompGraphAction[] = [];

@@ -125,10 +125,10 @@ export async function writeAProjectFile(folder: string, projectFile: FakeProject
 /** The words of a `.zip` the fake runtime's `import_project` refuses, as the real one does a zip holding no project. */
 export const THE_FAKE_RUNTIMES_REFUSAL_OF_A_ZIP_HOLDING_NO_PROJECT = "import_project failed: the zip holds no tatolab-project.json";
 
-/** One answer the fake runtime's `describe_project_action` gives a queued stream action: the action in a state, or the action no longer held, in the runtime's words. */
+/** One answer the fake runtime's `describe_project_action` gives a queued project action: the action in a state, or the action no longer held, in the runtime's words. */
 export type FakeProjectActionState = { readonly state: string; readonly failedBecause: string | null } | { readonly notHeld: string };
 
-/** A queued stream action (a delete, remove, close or load from scratch) as `describe_project_action` describes it in `state`. */
+/** A queued project action (a delete, remove, close or load from scratch) as `describe_project_action` describes it in `state`. */
 export function aProjectActionIn(state: string, failedBecause: string | null = null): FakeProjectActionState {
   return { state, failedBecause };
 }
@@ -140,7 +140,7 @@ export interface FakeLoadFromScratch {
   readonly removeUnrecordedImportFolders: boolean;
 }
 
-/** A stream the fake runtime's `list_open_projects` lists: the project it is of, by its folder, and its state. */
+/** A project the fake runtime's `list_open_projects` lists: the project it is of, by its folder, and its state. */
 export interface FakeListedComp {
   readonly projectDirectory: string;
   readonly state: string;

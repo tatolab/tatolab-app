@@ -14,7 +14,7 @@ export interface LibraryAssetFolder {
   asset_count: number;
 }
 
-/** The assets the Library lists: every asset but the graph documents, which are the project's streams. */
+/** The assets the Library lists: every asset but the graph documents, which are the project's comps. */
 export function assetsTheLibraryLists(listing: ProjectAssetListing): ProjectAsset[] {
   return listing.assets.filter((asset) => asset.kind !== "comp");
 }

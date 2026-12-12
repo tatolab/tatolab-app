@@ -48,7 +48,7 @@ interface PropertyRowsOfThePrim {
   readonly graph: CompGraph;
   readonly node: CompGraphNode;
   readonly path: string;
-  /** Where its edits go; `null` while no project is open or where the runtime names no stream asset, so nothing is edited. */
+  /** Where its edits go; `null` while no project is open or where the runtime names no comp asset, so nothing is edited. */
   readonly editedAt: WhereThePrimIsEdited | null;
   readonly graphEdits: GraphEditsOfTheNode;
   readonly searchWords: string;
@@ -220,7 +220,7 @@ export function PropertiesOfTheSelectedPrim({
           </p>
         )}
         {node.components.not_ready_because !== null && <RefusalLine lead={`${holder} isn't ready:`} words={node.components.not_ready_because} tone="warning" layout="bar" />}
-        {compAsset === null && <p className="border-b px-3 py-1.5 text-xs text-fg-3">This runtime names no stream asset for this stream, so its prims can't be edited from here.</p>}
+        {compAsset === null && <p className="border-b px-3 py-1.5 text-xs text-fg-3">This runtime names no comp asset for this project, so its prims can't be edited from here.</p>}
         {matching.is_searching && (
           <p role="status" className="border-b px-3 py-1.5 text-xs text-fg-3" data-properties-listed-count="">
             {propertiesListedWords(matching)}

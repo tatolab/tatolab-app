@@ -42,7 +42,7 @@ export interface RuntimePortViewersSources {
   waitBeforeReopening: Effect.Effect<void>;
   /** The state the runtime's last listing gives the stream `stream`, or `null` when it lists no such stream. */
   projectStateTheRuntimeListsNow(comp: string): string | null;
-  /** The id of the open project that runs the comp `stream` as the runtime last listed it, or `null` when it lists no such comp. */
+  /** The id of the open project that runs the comp `project` as the runtime last listed it, or `null` when it lists no such comp. */
   projectIdTheRuntimeListsNow(comp: string): string | null;
   tatolabAppLog: TatolabAppLog;
 }
@@ -66,10 +66,10 @@ interface RuntimeViewerHeldOpen {
   connectionKey: string;
 }
 
-/** The listed state of a stream whose nodes run once its load is done, so `open_viewer`'s refusal on it is waited out. A closing stream's nodes do not come back until its project is opened again. */
+/** The listed state of a project whose nodes run once its load is done, so `open_viewer`'s refusal on it is waited out. A closing project's nodes do not come back until its project is opened again. */
 const PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT: ReadonlySet<string> = new Set(["preparing"]);
 
-/** The listed states of a stream a load or a close is working on: its nodes, and the channels a runtime viewer held open on them, are being replaced. */
+/** The listed states of a project a load or a close is working on: its nodes, and the channels a runtime viewer held open on them, are being replaced. */
 const COMP_STATES_WHILE_ITS_NODES_ARE_REPLACED: ReadonlySet<string> = new Set(["preparing", "closing"]);
 
 /** Why no port viewer opens once the app began to quit. */

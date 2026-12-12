@@ -17,7 +17,7 @@ export function CompGraphSubgraphTrail({
 }: {
   compDisplayName: string;
   subgraphsSteppedThrough: readonly CompGraphNode[];
-  /** Told how many subgraphs deep the chosen level is, the stream's own being 0. */
+  /** Told how many subgraphs deep the chosen level is, the project's own being 0. */
   onLevelChosen: (depth: number) => void;
   /** Unlock of the subgraph shown, whose inside is edited; `null` while a read-only strip offers it instead. */
   unlockOfTheSubgraphShown: { onUnlocked: () => void; disabledReason: string | null } | null;
@@ -54,7 +54,7 @@ export function CompGraphSubgraphTrail({
   );
 }
 
-/** Over the inside of a graph generator's subgraph or an import's stream: why it is read only, with Refresh from code for a generator's and Unlock for either. */
+/** Over the inside of a graph generator's subgraph or an import's project: why it is read only, with Refresh from code for a generator's and Unlock for either. */
 export function CompGraphSubgraphReadOnlyBanner({
   subgraph,
   isOnTheCompsOwnLevel,
@@ -63,9 +63,9 @@ export function CompGraphSubgraphReadOnlyBanner({
   onUnlocked,
 }: {
   subgraph: CompGraphNode;
-  /** Whether the subgraph is a node of the stream's own level, the only level Refresh from code reaches. */
+  /** Whether the subgraph is a node of the comp's own level, the only level Refresh from code reaches. */
   isOnTheCompsOwnLevel: boolean;
-  /** Why no edit can be sent at all, such as a graph naming no stream asset; `null` when one can. */
+  /** Why no edit can be sent at all, such as a graph naming no comp asset; `null` when one can. */
   editsRefusedBecause: string | null;
   onRefreshed: () => void;
   onUnlocked: () => void;

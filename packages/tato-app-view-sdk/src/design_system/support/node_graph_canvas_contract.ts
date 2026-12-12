@@ -58,7 +58,7 @@ export type NodeGraphCardKind =
 /** Whether a card's node type has code to open, and what opening it does, or why it has none in words a person reads. */
 export type NodeGraphCardCode = { kind: "opens"; onOpened: () => void } | { kind: "does_not_open"; because: string };
 
-/** How a subgraph came to be: a graph generator's read-only output, a collapsed selection, or another stream placed by reference. */
+/** How a subgraph came to be: a graph generator's read-only output, a collapsed selection, or another project placed by reference. */
 export type NodeGraphSubgraphKind = "generated" | "placed_comp";
 
 /** A labeled frame drawn around the cards that name it, with its title on a tab, its description under it, and a tint of its color. */

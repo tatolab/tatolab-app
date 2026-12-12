@@ -1,6 +1,6 @@
 // The default control of a Pin type choice input: the design system's menu of the types its
 // declaration allows, which is its `among` list, every built-in type written by its name alone when
-// that list is empty, or the bundles its stream declares, which may be none. A bundle is named by the
+// that list is empty, or the bundles its project declares, which may be none. A bundle is named by the
 // class that declares it, with its members on its entry's tooltip, and any other type as the
 // generated list of built-in types names it; each is marked with its socket's color, so the control
 // holds no list of types of its own.

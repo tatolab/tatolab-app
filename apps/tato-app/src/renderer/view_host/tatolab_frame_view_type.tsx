@@ -111,8 +111,8 @@ function TatolabViewFrame({
 }
 
 /**
- * What a `node` view's area shows when the tab's graph wasn't read: the stream's preparing or closing step while the runtime lists one, as it does while an
- * open loads the stream, otherwise the runtime's reason as a failure. `viewStateAttribute` names the area's state for its caller.
+ * What a `node` view's area shows when the tab's graph wasn't read: the project's preparing or closing step while the runtime lists one, as it does while an
+ * open loads the project, otherwise the runtime's reason as a failure. `viewStateAttribute` names the area's state for its caller.
  */
 export function TheTabsGraphNotRead({
   compTab,
@@ -212,7 +212,7 @@ function TatolabNodeView(view: TatolabViewOfAnArea) {
   return <TatolabNodeViewOfTheTab key={activeCompTab.comp} {...view} compTab={activeCompTab} />;
 }
 
-/** A button that adds a node of the view type `viewTypeId` to `graph`'s stream, live, with the runtime's words beside it when it refuses. */
+/** A button that adds a node of the view type `viewTypeId` to `graph`'s project, live, with the runtime's words beside it when it refuses. */
 export function AddTheViewNode({ projectFolder, graph, viewTypeId, viewTitle, hostServices }: { projectFolder: string; graph: CompGraph; viewTypeId: string; viewTitle: string; hostServices: StudioViewHostServices }) {
   const [refusal, setRefusal] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
@@ -237,7 +237,7 @@ export function AddTheViewNode({ projectFolder, graph, viewTypeId, viewTitle, ho
   );
 }
 
-/** Which node of the view type `viewTypeId` the area shows in the active tab, at the top of its area's menu: "On the <node> node in <stream>", and a choice of the others when the tab's graph has several; nothing before it has one. */
+/** Which node of the view type `viewTypeId` the area shows in the active tab, at the top of its area's menu: "On the <node> node in <project>", and a choice of the others when the tab's graph has several; nothing before it has one. */
 function WhereTheNodeViewsNodeIsInTheTab({ compTab, viewTypeId, nodeShown, hostServices }: { compTab: CompTabAddress; viewTypeId: string; nodeShown: StudioAreaNodeShown; hostServices: StudioViewHostServices }) {
   const { comp: compId } = compTab;
   const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => hostServices.watchCompGraph(compId, listener), [hostServices, compId]);

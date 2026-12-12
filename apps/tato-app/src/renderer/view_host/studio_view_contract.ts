@@ -98,7 +98,7 @@ export type ViewOpening = { kind: "opened" } | { kind: "not_opened"; because: st
 /** A change to the window's project made, as an asset's move or a node type's group, or why not, in Studio's or the runtime's words. */
 export type ProjectChanging = { kind: "changed" } | { kind: "not_changed"; because: string };
 
-/** Whether a recovery of a project's streams was asked of the runtime, or why not, in Studio's or the runtime's own words. */
+/** Whether a recovery of a project's comps was asked of the runtime, or why not, in Studio's or the runtime's own words. */
 export type ProjectCompsRecovering = { kind: "asked" } | { kind: "not_asked"; because: string };
 
 /** One Python language server, started for a project folder, its JSON-RPC messages carried both ways. */
@@ -109,7 +109,7 @@ export interface PythonLanguageServerConnection {
   close(): void;
 }
 
-/** A view node in a running stream: the level of the open project's stream it sits on, where a value is set on its inputs, and the node's UUID, as `graph` lists it under `id`; or why no value can be set on it. */
+/** A view node in a running project: the level of the open project it sits on, where a value is set on its inputs, and the node's UUID, as `graph` lists it under `id`; or why no value can be set on it. */
 export type StudioViewNodeAddress = { kind: "addressed"; graph: GraphAddress; node_id: string } | { kind: "not_addressed"; because: string };
 
 /** The layout's areas for a view type as the window holds them: none when no view type has the id, or why the window has no areas. */
@@ -132,9 +132,9 @@ export interface StudioViewHostServices {
   select(selection: StudioSelection): void;
   watchActiveCompTab(listener: (activeCompTab: CompTabAddress | null) => void): StopWatching;
   openCompTab(compTab: CompTabAddress): void;
-  /** The graph of `stream`, read while any view watches it and the window is shown; the first reading arrives once read. */
+  /** The graph of `project`, read while any view watches it and the window is shown; the first reading arrives once read. */
   watchCompGraph(comp: string, listener: (reading: CompGraphReading) => void): StopWatching;
-  /** Every input's value in the graph of `stream`, once it is read, then each change the runtime announces; it keeps that graph followed as `watchCompGraph` does. */
+  /** Every input's value in the graph of `project`, once it is read, then each change the runtime announces; it keeps that graph followed as `watchCompGraph` does. */
   watchCompInputValues(comp: string, listener: (reading: CompInputValuesReading) => void): StopWatching;
   /** Open a view of `viewTypeId` on `on`, in the area of the layout showing that type; refused while no area shows it. */
   openView(viewTypeId: string, on: ViewOpeningTarget): ViewOpening;
@@ -150,7 +150,7 @@ export interface StudioViewHostServices {
   listProjectFiles(projectFolder: string): Promise<ProjectFilesListing>;
   /** `projectFolder`'s log, read while any view watches it and the window is shown; the first reading arrives once read. */
   watchProjectLog(projectFolder: string, listener: (reading: ProjectLogReading) => void): StopWatching;
-  /** The node types `projectFolder` offers, each described, listed and described while any view watches them and the window is shown, and again as they change or a stream of the project loads; the first reading arrives once described. */
+  /** The node types `projectFolder` offers, each described, listed and described while any view watches them and the window is shown, and again as they change or a project of the project loads; the first reading arrives once described. */
   watchNodeTypes(projectFolder: string, listener: (reading: ProjectNodeTypesDescribedReading) => void): StopWatching;
   /** `projectFolder`'s assets, listed while any view watches it and the window is shown; the first reading arrives once listed. */
   watchProjectAssets(projectFolder: string, listener: (reading: ProjectAssetsReading) => void): StopWatching;
@@ -180,7 +180,7 @@ export interface StudioViewHostServices {
   deleteAssetFromTheProject(projectFolder: string, asset: string): Promise<ProjectChanging>;
   /** File the node type `nodeType` of the window's project, when `projectFolder` names it, under `group`, a `/`-separated path, or with `null` put it back where an import or its author files it, by the person editing, the project's node types listed again at once; refused for any other folder, or in the runtime's own words. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ProjectChanging>;
-  /** Recover the streams of the window's project, when `projectFolder` names it, by reloading the project; refused for any other folder, or in the runtime's own words. */
+  /** Recover the projects of the window's project, when `projectFolder` names it, by reloading the project; refused for any other folder, or in the runtime's own words. */
   recoverTheProjectsComps(projectFolder: string): Promise<ProjectCompsRecovering>;
   /** The views an area can show, at once and again each time the open project's are listed. */
   watchStudioViews(listener: (reading: StudioViewsReading) => void): StopWatching;
@@ -192,7 +192,7 @@ export interface StudioViewHostServices {
   undoInTheProject(projectFolder: string, author: ProjectTransactionAuthor): Promise<ProjectTransactionApplying>;
   /** The runtime's `redo` by `author` on the open project, answering the redo it applied or its refusal. */
   redoInTheProject(projectFolder: string, author: ProjectTransactionAuthor): Promise<ProjectTransactionApplying>;
-  /** The runtime's `transact` of `operations` on the open project's streams as one transaction, answering what it applied, its structured refusal, or why it was never sent. */
+  /** The runtime's `transact` of `operations` on the open project's comps as one transaction, answering what it applied, its structured refusal, or why it was never sent. */
   transactInTheProject(projectFolder: string, operations: readonly CompGraphAction[], mode: GraphEditMode, idempotencyKey: string | null): Promise<ProjectGraphTransactionApplying>;
   /** The input values the window's open views set live to end with them, set back as the last view holding each closes and as the window goes. */
   readonly liveInputValuesEndingWithViews: Pick<LiveInputValuesEndingWithViews, "hold" | "letGo">;
@@ -210,7 +210,7 @@ export interface StudioViewHostServices {
   answerTheProjectAssetPick(asset: string): ProjectAssetPickAnswering;
   /** End the asset pick held, if any, with nothing chosen. */
   endTheProjectAssetPick(because: string): void;
-  /** The window's latest ask, from Project › Node › Add node…, that a view showing a stream open its node type search, at once and on each new ask; `null` until one is asked. */
+  /** The window's latest ask, from Project › Node › Add node…, that a view showing a project open its node type search, at once and on each new ask; `null` until one is asked. */
   watchNodeTypeSearchAsk(listener: (ask: NodeTypeSearchAsk | null) => void): StopWatching;
   /** Read `target`'s output port, through `target.display_view` where it names one, each frame or message and the viewer's end arriving on `onEvent`. */
   watchPortViewer(target: PortViewerTargetThroughADisplayView, onEvent: (event: PortViewerEvent) => void): PortViewerConnection;

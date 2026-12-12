@@ -28,7 +28,7 @@ function projectFoldersHeldOpen(listedComps: readonly ListedComp[]): string[] {
 
 /**
  * The open project in `projectFolder` as the tray shows it: its folder's name, and whether it is loading or running, or "Failed" when one
- * of its streams failed. Every folder the tray lists is held open, so none reads `closed`.
+ * of its projects failed. Every folder the tray lists is held open, so none reads `closed`.
  */
 function openProjectInTheTray(listedComps: readonly ListedComp[], projectFolder: string): OpenProjectInTheTray {
   const { running, a_project_has_failed } = projectAsListed(listedComps, projectFolder);

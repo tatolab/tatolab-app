@@ -4,7 +4,7 @@ import type { ListedComp } from "./tatolab_backend_contract.js";
 const PROJECT_STATE_OF_A_CLOSED_PROJECT = "closed";
 
 /**
- * How a project runs as the runtime lists its streams: `closed` while the runtime holds none open, `loading` while none is `running`
+ * How a project runs as the runtime lists its projects: `closed` while the runtime holds none open, `loading` while none is `running`
  * and one is `preparing` or loading, else `running`, since an open project runs.
  */
 export type ProjectRunning = "closed" | "loading" | "running";
@@ -23,7 +23,7 @@ export interface ProjectAsListed {
   readonly time_held: ProjectTimeHeld | null;
 }
 
-/** The streams of `listedComps` whose project lives in `projectDirectory`. */
+/** The projects of `listedComps` whose project lives in `projectDirectory`. */
 export function compsOfTheProjectIn(listedComps: readonly ListedComp[], projectDirectory: string): ListedComp[] {
   return listedComps.filter((listedComp) => listedComp.location?.project_directory === projectDirectory);
 }

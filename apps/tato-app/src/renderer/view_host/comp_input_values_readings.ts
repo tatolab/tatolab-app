@@ -49,7 +49,7 @@ function applyTheChange(kept: ValuesOfAReading, change: CompGraphInputValueChang
 
 const valuesReadingOf = (kept: ValuesOfAReading): CompInputValuesReading => ({ kind: "values", comp_asset: kept.comp_asset, values: [...kept.values.values()] });
 
-/** One stream's input values, kept from its graph readings and the changes the runtime announces, told to each watcher. */
+/** One project's input values, kept from its graph readings and the changes the runtime announces, told to each watcher. */
 export class CompInputValuesReadings {
   private kept: ValuesOfAReading | null = null;
   /** The changes announced since the read in flight started; `null` while none is. */

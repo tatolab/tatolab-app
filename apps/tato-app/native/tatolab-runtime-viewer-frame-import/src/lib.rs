@@ -114,7 +114,7 @@ pub struct RuntimeViewerMessageRead {
     /// `packets_unit`, `records_message`, `array_frame`, `bundle_frame`, or `bytes` for a payload no
     /// descriptor describes.
     pub message_layout: String,
-    /// The node's publish stamp, in nanoseconds of its stream's clock.
+    /// The node's publish stamp, in nanoseconds of its project's clock.
     pub timestamp_ns: i64,
     /// Messages lost ahead of this one: passed over by a viewer reading the latest, or overwritten on
     /// a ring the viewer fell behind on.

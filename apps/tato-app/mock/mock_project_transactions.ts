@@ -86,7 +86,7 @@ const REFUSED_ACTIONS_THE_RUNTIME_KEEPS = 100;
 const CLAUDE = { kind: "agent", name: "claude-code" } as const;
 const THE_RUNTIME = { kind: "runtime", name: "tatolab" };
 
-/** The mock project's transactions, oldest first, each operation in the shape the runtime records it (`ProjectOperation`): a graph one names its stream by its asset's UUID and its nodes by UUID. */
+/** The mock project's transactions, oldest first, each operation in the shape the runtime records it (`ProjectOperation`): a graph one names its project by its asset's UUID and its nodes by UUID. */
 function mockTransactionsOldestFirst(projectDirectory: string): ProjectTransaction[] {
   const mainCompAddress = { project_directory: projectDirectory, comp_name: "main" };
   const mainComp = mockCompLocationOf(mainCompAddress).comp_asset;

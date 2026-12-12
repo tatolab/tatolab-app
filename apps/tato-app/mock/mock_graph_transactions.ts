@@ -1,4 +1,4 @@
-// The browser mock's `transact`: graph actions applied to the mock streams' graphs whole or not at all, a node named
+// The browser mock's `transact`: graph actions applied to the mock projects' graphs whole or not at all, a node named
 // by its id or an earlier `add_node`'s `as`, answered as the runtime answers (`GraphTransactionToolResult`). History
 // keeps each operation as the runtime does: its stream by asset UUID, with `from` and `to`, the inverse swapping them.
 // The mock judges no edit: it applies each one as asked, a node added with the ports the recorded node types
@@ -6,10 +6,10 @@
 // replays before the edit reaches here. An edit naming what the mock's graphs do not hold, which no window sends, or
 // an action the mock does not model, is a defect of whoever sent it, thrown as `MockGraphEditNotApplicable`.
 //
-// A placed stream's nodes are held inside each `tatolab.project:Comp` node placing it, every placement kept
-// alike: an edit at its level is made on one and copied to the others, recorded on the placed stream's asset, and the
+// A placed comp's nodes are held inside each `tatolab.project:Comp` node placing it, every placement kept
+// alike: an edit at its level is made on one and copied to the others, recorded on the placed comp's asset, and the
 // links onto a port it renames or removes are carried at every placement. History names a node inside by the id its
-// first placement draws it under, where the runtime names it by the placed stream's own.
+// first placement draws it under, where the runtime names it by the placed comp's own.
 
 import { mockRecordedMarksOfTheLink } from "./mock_replayed_link_candidates";
 import { mockGraphNodeIdOf, mockUuidOf, type MockGraphLink, type MockGraphNode, type MockGraphPort, type MockCompGraph } from "./mock_comp_fixtures";
@@ -25,7 +25,7 @@ import { membersOfTheBundle } from "@tatolab/tato-app-view-sdk/pin_model/node_in
 import { fragmentKindOfTheNode, isAJsonValue, NODE_STUDIO_FIELDS_NONE_SET, type NodeTypePortDescribed } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { type JsonValue, type NodeTypeDescription, type ProjectGraphTransaction, type CompGraphAction, type CompGraphActionLinkEnd, type CompGraphGroup, type CompGraphNodeStudioFields, type CompGraphNote } from "../src/shared/tatolab_backend_contract";
 
-/** A mock stream a graph action can name: its id, and the graph the mock holds for it. */
+/** A mock project a graph action can name: its id, and the graph the mock holds for it. */
 export interface MockCompGraphTarget {
   comp_id: string;
   graph: MockCompGraph;
@@ -141,13 +141,13 @@ function compTheNodePlaces(node: MockGraphNode): { asset: string; from: JsonValu
   return { asset: heldProject["asset"], from: heldProject["from"] ?? null };
 }
 
-/** The asset of the project's own stream `node` places; `null` for an import's stream or any other node. */
+/** The asset of the project's own project `node` places; `null` for an import's project or any other node. */
 function ownCompTheNodePlaces(node: MockGraphNode): string | null {
   const placed = compTheNodePlaces(node);
   return placed !== null && placed.from === null ? placed.asset : null;
 }
 
-/** Why `subgraph`, the node `subgraphId` names at a level, has no inside an edit can reach, the defect thrown at an edit sent there; `null` when it places one of the project's own streams. */
+/** Why `subgraph`, the node `subgraphId` names at a level, has no inside an edit can reach, the defect thrown at an edit sent there; `null` when it places one of the project's own projects. */
 function whyTheNodeHasNoInsideToEdit(subgraph: MockGraphNode | undefined, subgraphId: string): string | null {
   if (subgraph === undefined) return `no node ${subgraphId} in the comp's graph`;
   const placed = compTheNodePlaces(subgraph);
@@ -205,7 +205,7 @@ function portTheInterfaceNodeStandsFor(node: MockGraphNode): { direction: "input
   return { direction: node.type === GRAPH_INPUT_NODE_TYPE ? "input" : "output", port, family };
 }
 
-/** Every node placing the project's own stream `placedComp` at any level of `level`, the graph of `holdingComp`, with the level and the stream that hold it. */
+/** Every node placing the project's own project `placedComp` at any level of `level`, the graph of `holdingComp`, with the level and the project that hold it. */
 function eachPlacementOf(placedComp: string, level: MockGraphLevel, holdingComp: string): { placing: MockGraphNode; holdingLevel: MockGraphLevel; holdingComp: string }[] {
   return level.nodes.flatMap((node) => [
     ...(ownCompTheNodePlaces(node) === placedComp ? [{ placing: node, holdingLevel: level, holdingComp }] : []),
@@ -221,7 +221,7 @@ function portsOfTheInterfaceNodes(level: MockGraphLevel, nodeIdOf: (node: MockGr
   }));
 }
 
-/** The first placement of `placedComp` in `graphsByCompAsset`: the stream asset whose graph holds it and the path of node ids from that stream's own level to it. */
+/** The first placement of `placedComp` in `graphsByCompAsset`: the comp asset whose graph holds it and the path of node ids from that comp's own level to it. */
 function firstPlacementOf(placedComp: string, targetsByCompAsset: ReadonlyMap<string, MockCompGraphTarget>): { compAsset: string; level: string[] } | null {
   const pathTo = (compId: string, level: MockGraphLevel): string[] | null => {
     for (const node of level.nodes) {
@@ -239,7 +239,7 @@ function firstPlacementOf(placedComp: string, targetsByCompAsset: ReadonlyMap<st
   return null;
 }
 
-/** The stream asset holding each placement of `placedComp` in `targetsByCompAsset`'s graphs, and what its first placement holds, as a placed stream's graph document does; `null` when nothing places it. */
+/** The comp asset holding each placement of `placedComp` in `targetsByCompAsset`'s graphs, and what its first placement holds, as a placed comp's graph document does; `null` when nothing places it. */
 export function thePlacementsOfTheComp(placedComp: string, targetsByCompAsset: ReadonlyMap<string, MockCompGraphTarget>): { holdingComps: string[]; document: JsonValue } | null {
   const placements = [...targetsByCompAsset].flatMap(([compAsset, target]) => eachPlacementOf(placedComp, target.graph, compAsset));
   const firstFragment = placements[0]?.placing.fragment;
@@ -251,7 +251,7 @@ function placedCompDocumentOf(level: MockGraphLevel): JsonValue {
   return JSON.parse(JSON.stringify({ nodes: level.nodes, links: level.links, groups: level.groups ?? [] }));
 }
 
-/** The history operations that change no mock graph of their own: a placed stream's document, which the mock holds inside its placements, and the links an edit inside carries, which the mock carries again when it applies that edit. */
+/** The history operations that change no mock graph of their own: a placed comp's document, which the mock holds inside its placements, and the links an edit inside carries, which the mock carries again when it applies that edit. */
 export function isAHistoryOperationTheMockMakesAgainFromTheEditInside(historyOperation: JsonValue): boolean {
   return isAJsonObject(historyOperation) && ["create_comp_document", "delete_comp_document", "carry_the_links_onto_the_ports_of_a_placed_comp"].includes(String(historyOperation["operation"]));
 }
@@ -269,7 +269,7 @@ function shortNameOfTheType(nodeType: string): string {
 let mockLinksMade = 0;
 /** How many groups and notes the mock has made, so each one's UUID is new, as the runtime's always is. */
 let mockGroupsAndNotesMade = 0;
-/** How many streams a collapse has saved, so each one's asset UUID is new. */
+/** How many projects a collapse has saved, so each one's asset UUID is new. */
 let mockPlacedCompsSaved = 0;
 
 /** Whether `value` is a JSON object, not a list or `null`. */
@@ -385,9 +385,9 @@ function isAnInputHeldInTheNodesConfig(node: Pick<MockGraphNode, "type" | "confi
  * Apply `operations` to `targetsByCompAsset`'s graphs as one transaction: each graph is changed only once every
  * operation has applied to a copy of it. Applied by an undo or a redo, an `add_node`'s `as` is the id the node had, which
  * it takes again. An `add_group` or `add_note` takes the id its operation in `historyOperationsReplayed` recorded, so the
- * running graph a commit changes after the saved one gets the same ids. An operation names its stream by its stream asset
- * or its stream id, as the runtime takes either; one naming a placed stream's asset, as history does, is made at that
- * stream's first placement. A node is added with the ports `nodeTypesDescribed` describes for its type.
+ * running graph a commit changes after the saved one gets the same ids. An operation names its project by its comp asset
+ * or its project id, as the runtime takes either; one naming a placed comp's asset, as history does, is made at that
+ * project's first placement. A node is added with the ports `nodeTypesDescribed` describes for its type.
  */
 export function applyMockGraphTransaction(
   targetsByCompAsset: ReadonlyMap<string, MockCompGraphTarget>,
@@ -408,7 +408,7 @@ export function applyMockGraphTransaction(
     const target = targetsByCompAsset.get(compAsset);
     const compGraph = workingGraphs.get(compAsset);
     if (target === undefined || compGraph === undefined) {
-      throw new MockGraphEditNotApplicable(`no loaded stream of the mock is the stream asset ${operation.comp}`);
+      throw new MockGraphEditNotApplicable(`no loaded project of the mock is the comp asset ${operation.comp}`);
     }
     const nodeIdOf = (graphNode: MockGraphNode) => mockGraphNodeIdOf(target.comp_id, graphNode);
     const level = [...(placementNamed?.level ?? []), ...("level" in operation ? (operation.level ?? []) : [])];

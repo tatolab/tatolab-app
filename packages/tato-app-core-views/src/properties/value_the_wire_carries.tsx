@@ -15,7 +15,7 @@ export function howTheRowShowsTheWire(pinType: PinType | null): "picture" | "num
 /**
  * What a wire carries, read off the output `source` at its start, as the row in Properties of either end of it shows it: the
  * latest picture, small, or the latest number in words. It reads the output only while the row is drawn, and shows nothing until
- * the output sends, so the row of a stream that is not running shows only where its wire comes from.
+ * the output sends, so the row of a project that is not running shows only where its wire comes from.
  */
 export function ValueTheWireCarries({ connection, source, pinType, portName }: { connection: TatoAppViewConnection; source: PortViewerTarget; pinType: PinType | null; portName: string }) {
   const shows = howTheRowShowsTheWire(pinType);

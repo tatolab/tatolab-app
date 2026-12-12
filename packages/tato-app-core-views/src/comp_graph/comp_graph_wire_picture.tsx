@@ -45,7 +45,7 @@ export function CompGraphWirePictureWords({ connection, output }: { connection: 
 
 /**
  * What each link of `graph` draws while the pointer rests on it: a picture wire, what its pictures are. `null` inside a
- * subgraph, as the runtime reads the outputs of a stream's own level only, or while the level's graph is not read.
+ * subgraph, as the runtime reads the outputs of a comp's own level only, or while the level's graph is not read.
  */
 export function liveWordsOfTheLinksOf(graph: Pick<CompGraph, "nodes" | "links"> | null, isInsideASubgraph: boolean, comp: string, connection: TatoAppViewConnection): ((linkId: string) => ReactNode) | null {
   if (graph === null || isInsideASubgraph) return null;

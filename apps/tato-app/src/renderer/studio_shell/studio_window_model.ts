@@ -59,7 +59,7 @@ export interface ModuleManagerSectionAskNumbered {
   ask_number: number;
 }
 
-/** The open project's time as the runtime lists its streams in `status`, held or not, or why it can be neither now. */
+/** The open project's time as the runtime lists its projects in `status`, held or not, or why it can be neither now. */
 export function projectTimeHoldReadingOf(status: TatolabStatus, openProject: OpenProjectReading): ProjectTimeHold {
   const projectFolder = openProjectFolderOf(openProject);
   if (projectFolder === null) return { kind: "cannot_hold", because: NO_PROJECT_OPEN_REASON };
@@ -78,25 +78,25 @@ export function listedCompsReadingOf(status: TatolabStatus): ListedCompsReading 
   return { kind: "not_listed", because: runtimeStatus.banner?.title ?? runtimeStatus.shortLabel };
 }
 
-/** A stream of the open project the runtime lists failed, and why in its own words; `null` when it gives no reason. */
+/** A project of the open project the runtime lists failed, and why in its own words; `null` when it gives no reason. */
 export interface OpenProjectFailure {
   comp: string;
   display_name: string;
   failed_because: string | null;
 }
 
-/** The display name of the stream `selection` holds, as the runtime lists it, or as its tab names it before a listing; `null` while it holds no stream, or one the runtime no longer lists. */
+/** The display name of the project `selection` holds, as the runtime lists it, or as its tab names it before a listing; `null` while it holds no project, or one the runtime no longer lists. */
 export function selectedCompDisplayNameOf(selection: StudioSelection, listedComps: ListedCompsReading, openCompTabs: OpenCompTabs): string | null {
   return selection.kind === "comp" ? compDisplayNameOf(selection.comp, listedComps, openCompTabs) : null;
 }
 
-/** The display name of the stream `stream` as the runtime lists it, `null` when it lists no such stream; while it lists none, as its tab shows it, or its id. */
+/** The display name of the project `project` as the runtime lists it, `null` when it lists no such project; while it lists none, as its tab shows it, or its id. */
 export function compDisplayNameOf(compId: string, listedComps: ListedCompsReading, openCompTabs: OpenCompTabs): string | null {
   if (listedComps.kind === "listed") return listedComps.comps.find((listed) => listed.comp === compId)?.display_name ?? null;
   return openCompTabs.tabs.find((tab) => tab.comp === compId)?.display_name ?? compId;
 }
 
-/** The failures `listedComps` lists for streams of the project in `projectFolder`, each in the runtime's words. */
+/** The failures `listedComps` lists for projects of the project in `projectFolder`, each in the runtime's words. */
 export function projectFailuresOfTheProject(listedComps: readonly ListedComp[], projectFolder: string): OpenProjectFailure[] {
   return listedComps
     .filter((listing) => listing.location?.project_directory === projectFolder && listing.state === "failed")
@@ -124,10 +124,10 @@ export function openProjectFolderOf(reading: OpenProjectReading): string | null 
 /** What the New project sheet opens with: a new project's suggested name and location, or a project `.zip` to import with the name and location it suggests. */
 export type NewProjectSheetOpening = { kind: "new_project"; defaults: NewProjectDefaults } | { kind: "project_archive"; chosen: ProjectArchiveChosenToImport };
 
-/** What the Stream menu asks the person while its dialog shows: a new stream's name, the shown stream's new name, or whether to delete it. */
+/** What the Project menu asks the person while its dialog shows: a new project's name, the shown project's new name, or whether to delete it. */
 export type CompMenuQuestion = { kind: "name_a_new_comp" } | { kind: "rename_comp"; comp: string; display_name: string } | { kind: "delete_comp"; comp: string; display_name: string };
 
-/** What Project › Node asks the person while its dialog shows: the selected node's new name, or whether to delete it; the node by its name at `level`, the path of subgraph node ids it sits in, in the stream `display_name` names. */
+/** What Project › Node asks the person while its dialog shows: the selected node's new name, or whether to delete it; the node by its name at `level`, the path of subgraph node ids it sits in, in the project `display_name` names. */
 export type NodeMenuQuestion = { kind: "rename_node" | "delete_node"; comp: string; display_name: string; node: string; level: readonly string[] };
 
 /** The name of the one node `selection` holds, or `null` while it holds none or several. */
@@ -154,11 +154,11 @@ export class StudioWindowModel {
   readonly compMenuQuestion = new WatchedStudioValue<CompMenuQuestion | null>(null);
   /** What Project › Node's dialog asks while it shows; `null` while none does. */
   readonly nodeMenuQuestion = new WatchedStudioValue<NodeMenuQuestion | null>(null);
-  /** The latest ask, from Project › Node › Add node…, that the Comp graph showing the stream open its node type search; `null` until one is asked, and again when another project opens. */
+  /** The latest ask, from Project › Node › Add node…, that the Comp graph showing the project open its node type search; `null` until one is asked, and again when another project opens. */
   readonly nodeTypeSearchAsk = new WatchedStudioValue<NodeTypeSearchAsk | null>(null);
   /** Why the last node Project › Node was asked to rename or delete was not, in the runtime's words, until it is dismissed or another is asked for. */
   readonly nodeMenuRefusal = new WatchedStudioValue<string | null>(null);
-  /** Why the last stream the person asked to delete was not, in the runtime's words, until it is dismissed or another is asked for. */
+  /** Why the last project the person asked to delete was not, in the runtime's words, until it is dismissed or another is asked for. */
   readonly compDeletionRefusal = new WatchedStudioValue<string | null>(null);
   /** The tabs closed in this window, the last closed last, which Reopen closed tab opens again. */
   readonly closedCompTabs = new WatchedStudioValue<readonly CompTabAddress[]>([]);
@@ -196,9 +196,9 @@ export class StudioWindowModel {
   readonly appUpdateChoiceRefusal = new WatchedStudioValue<string | null>(null);
   /** Why acknowledging a warning's dialog could not be remembered, until it is dismissed. */
   readonly studioWarningDismissRefusal = new WatchedStudioValue<string | null>(null);
-  /** The open project's stream whose failure the window raises over the studio, until it is dismissed, the stream leaves `failed`, or another project opens. */
+  /** The open project whose failure the window raises over the studio, until it is dismissed, the project leaves `failed`, or another project opens. */
   readonly openProjectFailureRaised = new WatchedStudioValue<OpenProjectFailure | null>(null);
-  /** The open project's latest stream action, when the runtime ended it `failed`, until it is dismissed, another action of the project begins, or another project opens. */
+  /** The open project's latest project action, when the runtime ended it `failed`, until it is dismissed, another action of the project begins, or another project opens. */
   readonly openProjectActionFailureRaised = new WatchedStudioValue<FailedProjectAction | null>(null);
   /** The workspace when the window is a studio window's Module manager window, as last read from disk; `null` in any other window. */
   readonly moduleManagerWorkspace = new WatchedStudioValue<OpenProjectReading | null>(null);
@@ -212,19 +212,19 @@ export class StudioWindowModel {
   /** The views the open project's studio window showed as the person opened and closed them; `null` until the first is opened or closed, and again when another project opens. */
   private viewHistory: StudioViewHistory<StudioViewsShown> | null = null;
 
-  /** The tab a project opens on once it is open and the runtime lists the stream: the stream New project just made, or with `stream` `null` the first the runtime lists from the folder; cleared when any tab is opened. */
+  /** The tab a project opens on once it is open and the runtime lists the project: the project New project just made, or with `project` `null` the first the runtime lists from the folder; cleared when any tab is opened. */
   private compTabAwaitedByTheOpeningProject: { project_folder: string; comp: string | null } | null = null;
 
-  /** The stream asset of a stream New stream just made, whose tab opens once the runtime lists a stream of it; `null` while none is awaited. */
+  /** The comp asset of a project New project just made, whose tab opens once the runtime lists a project of it; `null` while none is awaited. */
   private compAssetAwaitedAsATab: string | null = null;
 
-  /** Each failure of the open project's streams already raised, as its stream id and its words, so the window raises a failure once until the stream leaves `failed`. */
+  /** Each failure of the open project's comps already raised, as its project id and its words, so the window raises a failure once until the project leaves `failed`. */
   private readonly openProjectFailuresRaised = new Set<string>();
 
-  /** Each project whose latest stream action failed, as the last status listed them. */
+  /** Each project whose latest project action failed, as the last status listed them. */
   private projectActionFailuresListed: readonly FailedProjectAction[] = [];
 
-  /** Each failed stream action, by its id, whose failure the person dismissed. */
+  /** Each failed project action, by its id, whose failure the person dismissed. */
   private readonly projectActionFailuresDismissed = new Set<string>();
 
 
@@ -286,7 +286,7 @@ export class StudioWindowModel {
     this.poppedOutView.publish(target);
   }
 
-  /** Show the popped-out view's stream tab and selection as it popped out with them, once its project is shown. */
+  /** Show the popped-out view's project tab and selection as it popped out with them, once its project is shown. */
   pinThePoppedOutView(): void {
     const poppedOutView = this.poppedOutView.readLatest();
     const pin = poppedOutView === null ? null : poppedOutViewPinOf(poppedOutView.pinned_to);
@@ -405,12 +405,12 @@ export class StudioWindowModel {
     });
   }
 
-  /** Show the tab open on `stream`. */
+  /** Show the tab open on `project`. */
   chooseCompTab(comp: string): void {
     this.publishCompTabs({ ...this.openCompTabs.readLatest(), active_comp: comp });
   }
 
-  /** Close the tab open on `stream`, which Reopen closed tab can open again; closing the shown one shows the tab after it, or before it when it was last. */
+  /** Close the tab open on `project`, which Reopen closed tab can open again; closing the shown one shows the tab after it, or before it when it was last. */
   closeCompTab(compId: string): void {
     const closedTab = this.openCompTabs.readLatest().tabs.find((tab) => tab.comp === compId);
     if (closedTab === undefined) return;
@@ -424,7 +424,7 @@ export class StudioWindowModel {
     this.compMenuQuestion.publish({ kind: "name_a_new_comp" });
   }
 
-  /** Whether the studio window shows a dialog of its own over its stream tabs: the Stream menu's, the global clock, Save layout as preset's, Settings, the New project sheet, or the asset picker. */
+  /** Whether the studio window shows a dialog of its own over its project tabs: the Project menu's, the global clock, Save layout as preset's, Settings, the New project sheet, or the asset picker. */
   isADialogShownOverTheCompTabs(): boolean {
     return (
       this.compMenuQuestion.readLatest() !== null ||
@@ -448,7 +448,7 @@ export class StudioWindowModel {
   /**
    * Ask the Comp graph showing the comp shown, while one is, to open its node type search, as Tab on its canvas does, each
    * view type named through `viewTypeTitles`; an area grown over the layout is put back first, so the search shows. Answers
-   * the area whose Comp graph is asked, `null` while no area shows one or no stream is shown.
+   * the area whose Comp graph is asked, `null` while no area shows one or no project is shown.
    */
   askTheCompGraphToAddANode(viewTypeTitles: StudioViewTypeTitles): string | null {
     const activeCompTab = this.activeCompTab.readLatest();
@@ -493,7 +493,7 @@ export class StudioWindowModel {
     if (besideTab !== undefined && besideTab.comp !== active_comp) this.chooseCompTab(besideTab.comp);
   }
 
-  /** Take away every tab of `stream`, which was deleted, open or left to reopen. */
+  /** Take away every tab of `project`, which was deleted, open or left to reopen. */
   forgetTheTabsOfADeletedComp(compId: string): void {
     const selection = this.selection.readLatest();
     if (selection.kind !== "nothing" && selection.kind !== "project" && selection.comp === compId) this.selection.publish({ kind: "nothing" });
@@ -501,7 +501,7 @@ export class StudioWindowModel {
     this.takeTheCompTabAway(compId);
   }
 
-  /** Open the tab of the stream the runtime lists of `compAsset`, which New stream just made, now or once it lists one. */
+  /** Open the tab of the project the runtime lists of `compAsset`, which New project just made, now or once it lists one. */
   openTheTabOfTheNewCompAsset(compAsset: string): void {
     this.compAssetAwaitedAsATab = compAsset;
     const listedComps = this.listedComps.readLatest();

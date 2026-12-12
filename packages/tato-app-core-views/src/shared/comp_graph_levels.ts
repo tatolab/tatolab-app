@@ -25,7 +25,7 @@ export function compGraphLevelReached(graph: CompGraph, subgraphNamesSteppedThro
   return { graph: level, subgraphs_stepped_through: steppedThrough };
 }
 
-/** The level of `graph` that `level`, the path of subgraph node UUIDs from the stream's own level inward, reaches; `null` when one of them is no subgraph of the level before. */
+/** The level of `graph` that `level`, the path of subgraph node UUIDs from the comp's own level inward, reaches; `null` when one of them is no subgraph of the level before. */
 export function compGraphLevelAtTheSubgraphIds(graph: CompGraph, level: readonly string[]): CompGraphLevel | null {
   let levelReached: CompGraphLevel = { graph, subgraphs_stepped_through: [] };
   for (const subgraphId of level) {
@@ -68,9 +68,9 @@ export function selectionOfTheSubgraphSteppedOutOf(comp: string, subgraphsSteppe
   return selectionOfTheNodes(comp, [subgraphSteppedOutOf.name], levelOfTheSubgraphsSteppedThrough(subgraphsSteppedThrough, depthReached));
 }
 
-/** Why the inside of `subgraph`, a graph generator's output or an import's stream, is read only, in words for the strip over it. */
+/** Why the inside of `subgraph`, a graph generator's output or an import's project, is read only, in words for the strip over it. */
 export function whyTheInsideOfTheSubgraphIsReadOnly(subgraph: CompGraphNode): string {
   return fragmentKindOfTheNode(subgraph) === "placed_comp"
-    ? "A stream of an imported project. Open the import as its own project to edit it, or unlock it to edit a copy here."
+    ? "A comp of an imported project. Open the import as its own project to edit it, or unlock it to edit a copy here."
     : `Made by ${subgraph.type}. Refresh it from its code, or unlock it to edit its nodes.`;
 }

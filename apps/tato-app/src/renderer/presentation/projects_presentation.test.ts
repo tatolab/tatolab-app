@@ -143,7 +143,7 @@ describe("the question before a project is updated and opened", () => {
     expect(presentProjectUpdateQuestion("camera", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: [] })).toEqual({
       title: "Update “camera” and open it?",
       explanation:
-        "This project was last updated with version 0.68.60. This is version 0.68.82. Updating turns each Tatolab package it installs into a module, reinstalls its packages for this version, copies its imports again, and brings each module to its current release when the Marketplace can be reached, unless you edited its files. Your streams and files stay as they are.",
+        "This project was last updated with version 0.68.60. This is version 0.68.82. Updating turns each Tatolab package it installs into a module, reinstalls its packages for this version, copies its imports again, and brings each module to its current release when the Marketplace can be reached, unless you edited its files. Your comps and files stay as they are.",
       confirmWords: "Update and open",
     });
     expect(presentProjectUpdateQuestion("camera", { last_updated_with_runtime_version: null, runtime_version: "0.68.82", unrecorded_import_folders: [] }).explanation).toMatch(

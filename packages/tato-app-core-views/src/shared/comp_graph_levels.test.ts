@@ -70,7 +70,7 @@ test("the_read_only_words_say_what_a_generators_subgraph_and_an_imports_comp_nee
     "Made by generators.mics:mic_levels. Refresh it from its code, or unlock it to edit its nodes.",
   );
   expect(whyTheInsideOfTheSubgraphIsReadOnly(graphNode("lobby", PLACED_COMP, { nodes: [], links: [], groups: [] }, { comp: { asset: "a", from: "p" } }))).toBe(
-    "A stream of an imported project. Open the import as its own project to edit it, or unlock it to edit a copy here.",
+    "A comp of an imported project. Open the import as its own project to edit it, or unlock it to edit a copy here.",
   );
 });
 

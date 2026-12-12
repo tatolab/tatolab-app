@@ -403,7 +403,7 @@ function SceneFrame({ connection, tool, onToolChosen, rendererMenu, children }: 
   );
 }
 
-/** The menu choosing which of `renderers`, the stream's nodes drawing an editor view, the view shows, `shown` chosen. */
+/** The menu choosing which of `renderers`, the project's nodes drawing an editor view, the view shows, `shown` chosen. */
 function RendererMenu({ renderers, shown, onChosen }: { renderers: readonly CompGraphNode[]; shown: CompGraphNode; onChosen: (rendererId: string) => void }) {
   const shownTitle = nodeTitle(shown.name, shown.type);
   return (
@@ -447,7 +447,7 @@ function SceneOfTheGraph({ connection, compTab, graph, subject, projectFolder, t
       />
     );
   }
-  if (graphAddress === null) return <PortPlaceholder title="No project is open" explanation="Open the project's project to see its scene here." data-scene-state="no_project" />;
+  if (graphAddress === null) return <PortPlaceholder title="No project is open" explanation="Open the project to see its scene here." data-scene-state="no_project" />;
   return (
     <SceneSurface
       key={`${subject.renderer.id}/${subject.scene.id}`}
@@ -475,7 +475,7 @@ function SceneOfTheTab({ connection, compTab, graphReading, subject, tool }: { c
     return preparingWords !== null ? (
       <PortPlaceholder title={preparingWords.title} explanation={preparingWords.explanation} data-scene-state="preparing" />
     ) : (
-      <PortPlaceholder title={`Nothing of ${compTab.display_name} to show yet`} explanation="Its scene shows here once the runtime serves the stream's graph." details={because} data-scene-state="not_read" />
+      <PortPlaceholder title={`Nothing of ${compTab.display_name} to show yet`} explanation="Its scene shows here once the runtime serves the comp's graph." details={because} data-scene-state="not_read" />
     );
   }
   return <SceneOfTheGraph connection={connection} compTab={compTab} graph={graphReading.graph} subject={subject} projectFolder={projectFolder} tool={tool} />;
@@ -485,14 +485,14 @@ function SceneOfTheTab({ connection, compTab, graphReading, subject, tool }: { c
 const watchNoGraph = (): StopWatching => () => undefined;
 
 /**
- * The Scene view: the scene running into the open stream's Scene Render, or the one the person chose where it has several,
+ * The Scene view: the scene running into the open project's Scene Render, or the one the person chose where it has several,
  * drawn by the runtime from a camera the view orbits, pans and zooms, with one gizmo on the prim a press picks, for the tool
  * the toolbar or its key, Q, W, E or R, has chosen; a press on an object a Model adds selects the Model.
  */
 export function SceneView({ connection }: { connection: TatoAppViewConnection }) {
   const activeCompTab = useViewReadingSoFar(connection.watchActiveCompTab);
   const [tool, setTool] = useState<SceneTool>("select");
-  // The Scene Render chosen in each stream, by the stream's id; a stream with none chosen shows its first.
+  // The Scene Render chosen in each project, by the project's id; a project with none chosen shows its first.
   const [chosenRenderers, setChosenRenderers] = useState<Readonly<Record<string, string>>>({});
   useEffect(() => {
     const chooseTheToolOfTheKey = (event: KeyboardEvent) => {
@@ -514,7 +514,7 @@ export function SceneView({ connection }: { connection: TatoAppViewConnection })
     ) : null;
   const body =
     activeCompTab.kind === "not_read_yet" ? null : compTab === null ? (
-      <PortPlaceholder title="No stream is open" explanation="Double-click a stream in the outliner to see its scene here." data-scene-state="no_tab" />
+      <PortPlaceholder title="No comp is open" explanation="Double-click a comp in the outliner to see its scene here." data-scene-state="no_tab" />
     ) : (
       <SceneOfTheTab key={compTab.comp} connection={connection} compTab={compTab} graphReading={graphReading} subject={subject} tool={tool} />
     );

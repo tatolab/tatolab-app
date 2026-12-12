@@ -43,7 +43,7 @@ export function nameOfTheModelFor(graph: Pick<CompGraph, "nodes">, objectName: s
 /**
  * A Model placed at `position` driving `object`, wired after the end of the chain its scene runs along from the node
  * holding it: whatever that end's scene ran into now runs from the Model. Nothing where no Model is made: on a level
- * inside a subgraph (`level` not empty), for an object of another stream, of a node the graph no longer holds or that
+ * inside a subgraph (`level` not empty), for an object of another project, of a node the graph no longer holds or that
  * hands no scene on, or one a Model already drives.
  */
 export function modelForTheSceneObjectEdits(edited: EditedCompGraph, compId: string, level: readonly string[], object: SceneObjectOnTheDrag, position: CompGraphCanvasPosition): CompGraphAction[] {

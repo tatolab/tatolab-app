@@ -1,7 +1,7 @@
-// Shoots the unpackaged app's Streams list over the DevTools protocol on port 9333: it opens the recent
+// Shoots the unpackaged app's Comps list over the DevTools protocol on port 9333: it opens the recent
 // project <project> from the Projects window, and shoots its Studio window's Outliner listing the
-// project's streams (the Outliner is a view, in its own frame), then the graph of <stream>, at an emulated 1440×900 viewport.
-// Usage: node shoot-the-comps-list-over-devtools.mjs <folder> <project> <stream>
+// project's comps (the Outliner is a view, in its own frame), then the graph of <comp>, at an emulated 1440×900 viewport.
+// Usage: node shoot-the-comps-list-over-devtools.mjs <folder> <project> <comp>
 import { chromium } from "playwright";
 
 const [, , outputFolder, projectName, compName] = process.argv;

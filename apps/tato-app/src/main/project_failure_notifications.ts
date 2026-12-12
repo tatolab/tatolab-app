@@ -10,20 +10,20 @@ import { HeldRememberedSetting, type RememberedSettingFile } from "./remembered_
 import type { SystemNotifications } from "./system_notifications.js";
 import type { TatolabAppLog } from "./tatolab_app_log.js";
 
-/** The state the runtime lists a stream in once it has failed. */
+/** The state the runtime lists a project in once it has failed. */
 const FAILED_PROJECT_STATE = "failed";
 
 /** A failed project's notification title. */
 export const PROJECT_FAILURE_NOTIFICATION_TITLE = "A project couldn't start";
 
-/** What a failed stream's notification says under its title, naming the stream by its display name. */
+/** What a failed project's notification says under its title, naming the project by its display name. */
 export function projectFailureNotificationBody(compDisplayName: string): string {
   return `The project named “${compDisplayName}” couldn't be started. An error occurred while launching it. Click to see why.`;
 }
 
 /** The switch, the desktop's notifications, and the failed projects the last listing held. */
 export class ProjectFailureNotifications {
-  /** The failed streams' ids; `null` until the first listing after launch. */
+  /** The failed projects' ids; `null` until the first listing after launch. */
   private failedProjectsInTheLastListing: ReadonlySet<string> | null = null;
 
   private constructor(
@@ -33,7 +33,7 @@ export class ProjectFailureNotifications {
     private readonly tatolabAppLog: TatolabAppLog,
   ) {}
 
-  /** The notifications as remembered in `rememberedSwitch`, shown through `systemNotifications`; clicking one calls `showTheCompsPage` with its stream's id. */
+  /** The notifications as remembered in `rememberedSwitch`, shown through `systemNotifications`; clicking one calls `showTheCompsPage` with its project's id. */
   static async load(
     rememberedSwitch: RememberedSettingFile<boolean>,
     systemNotifications: SystemNotifications,

@@ -33,7 +33,7 @@ export function compGraphEditRefusalOf(applying: ProjectGraphTransactionApplying
   }
 }
 
-const NO_PROJECT_TO_EDIT_IN = "The runtime lists this stream in no project, so Studio has no project to edit it in.";
+const NO_PROJECT_TO_EDIT_IN = "The runtime lists this comp in no project, so Studio has no project to edit it in.";
 
 /** How a gesture's transaction reaches the runtime: a view's connection or the window's own host services, each sending `operations` to `projectFolder` in `mode` under `idempotencyKey`. */
 export type CompGraphTransactionSender = (projectFolder: string, operations: readonly CompGraphAction[], mode: GraphEditMode, idempotencyKey: string) => Promise<ProjectGraphTransactionApplying>;

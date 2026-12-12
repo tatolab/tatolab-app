@@ -41,7 +41,7 @@ function ordinalAsAnUnnamedNode(nodeName: string, nodeType: string): number | nu
   return Number(ordinalDigits);
 }
 
-/** Whether the stream's code gave the node `nodeName` of `nodeType` a name of its own. */
+/** Whether the project's code gave the node `nodeName` of `nodeType` a name of its own. */
 export function isANameTheCodeGave(nodeName: string, nodeType: string): boolean {
   return ordinalAsAnUnnamedNode(nodeName, nodeType) === null;
 }

@@ -1,5 +1,5 @@
 // The `code` control of a String input: the design system's code editor, its text the String's, in
-// the editor's plain text with no language help. Each edit is `input`, so the running stream reads
+// the editor's plain text with no language help. Each edit is `input`, so the running project reads
 // the text as it is typed, and the text left by leaving the editor, or by ⌘S or Ctrl+S, is one
 // `change`, one undo step, when it differs from the value held. A value the host sets while the
 // editor holds the focus waits until it is left.

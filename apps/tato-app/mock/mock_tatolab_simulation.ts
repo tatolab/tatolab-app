@@ -153,7 +153,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     if (openProjectReading.kind !== "read") throw "No project is open, so its files cannot be read.";
   };
   const loadedProjects = new Map<string, MockLoadedProject>();
-  /** The graph of each loaded stream of the open project, by its stream asset, which a graph action names it by. */
+  /** The graph of each loaded project of the open project, by its comp asset, which a graph action names it by. */
   const graphTargetsOfTheOpenProject = (): Map<string, MockCompGraphTarget> => {
     const openProjectFolder = openProjectReading.kind === "read" ? openProjectReading.open_project.project.folder : null;
     return new Map(
@@ -163,7 +163,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
       }),
     );
   };
-  /** Each graph as last committed, by stream asset, which a commit's `from` reads as the runtime's does; a live edit changes only the running graph. */
+  /** Each graph as last committed, by comp asset, which a commit's `from` reads as the runtime's does; a live edit changes only the running graph. */
   const savedGraphsByCompAsset = new Map<string, MockCompGraph>();
   const savedGraphTargetsOfTheOpenProject = (): Map<string, MockCompGraphTarget> =>
     new Map(
@@ -182,7 +182,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     applyMockGraphTransaction(graphTargetsOfTheOpenProject(), graphEditGrounds, operations, applying, applied.history_operations);
     return applied;
   };
-  /** Why undoing `undone` is refused, in the runtime's words: the stream it saved is edited since, or placed by another node still; `null` when nothing refuses it. */
+  /** Why undoing `undone` is refused, in the runtime's words: the project it saved is edited since, or placed by another node still; `null` when nothing refuses it. */
   const whyTheUndoIsRefused = (undone: ProjectTransaction): string | null => {
     for (const inverseOperation of undone.inverse_operations) {
       if (!isAJsonObject(inverseOperation) || inverseOperation["operation"] !== "delete_comp_document") continue;
@@ -213,12 +213,12 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     [fixtures.failedLobbyRecorder.comp, fixtures.failedLobbyRecorder],
     ...(doesTheRuntimeListAnEarlierRuntimesRecord ? [[fixtures.earlierRuntimesRecord.comp, fixtures.earlierRuntimesRecord] as const] : []),
   ]);
-  /** The display names `set_comp_display_name` gave, by stream id, over the ones the fixtures load with. */
+  /** The display names `set_comp_display_name` gave, by project id, over the ones the fixtures load with. */
   const displayNamesRenamedTo = new Map<string, string>();
   const forgottenCompIds = new Set<string>();
-  /** The id of each stream whose time `set_project_time_held` holds, kept while it is not loaded as the runtime keeps it on its record. */
+  /** The id of each project whose time `set_project_time_held` holds, kept while it is not loaded as the runtime keeps it on its record. */
   const projectIdsWhoseTimeIsHeld = new Set<string>();
-  /** The stream action queued or under way on each stream, by id; a step of an action that is no longer its stream's does nothing. */
+  /** The project action queued or under way on each project, by id; a step of an action that is no longer its project's does nothing. */
   const projectActionOfEachProject = new Map<string, string>();
   const projectLogs = new Map<string, MockProjectLog>();
   let projectActionCount = 0;
@@ -232,10 +232,10 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   let runtimeEngineStartedAtMilliseconds = Date.now() - MOCK_RUNTIME_UP_FOR_AT_OPEN_MILLISECONDS;
   let liveTickTimer: number | undefined;
 
-  /** The streams the window follows the graphs of, and who is told when one changes. */
+  /** The projects the window follows the graphs of, and who is told when one changes. */
   const compsWhoseGraphsAreFollowed = new Set<string>();
   const compGraphChangedListeners = new Set<(compId: string, inputValueChange: CompGraphInputValueChange | null) => void>();
-  /** Tell the window each followed stream's graph changed after the command that changed it answers, as the runtime pushes `graph_changed`. */
+  /** Tell the window each followed project's graph changed after the command that changed it answers, as the runtime pushes `graph_changed`. */
   const pushEveryFollowedCompGraphChanged = (): void => {
     window.setTimeout(() => {
       for (const compId of compsWhoseGraphsAreFollowed) for (const listener of compGraphChangedListeners) listener(compId, null);
@@ -258,7 +258,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     pushEveryFollowedCompGraphChanged();
   };
 
-  /** The ids of the streams run from the window's Add stream, listed after the fixtures', in the order they were run. */
+  /** The ids of the projects run from the window's Add project, listed after the fixtures', in the order they were run. */
   const compIdsRunFromTheWindow: string[] = [];
   const listComps = (): ListedComp[] | null => {
     if (scenario === "not-listed") return null;
@@ -269,7 +269,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
       .map((listing) => ({ ...listing, display_name: displayNamesRenamedTo.get(listing.comp) ?? listing.display_name, time_held: projectIdsWhoseTimeIsHeld.has(listing.comp), condition: listing.state === "running" && listing.condition !== null ? listing.condition : mockConditionOf(listing, loadedProjects.has(listing.comp)) }));
   };
 
-  /** Each project folder the mock knows, by path: its stream assets' names, none for a folder that is no project, and whether it has a `.venv`; a folder not here does not exist. */
+  /** Each project folder the mock knows, by path: its comp assets' names, none for a folder that is no project, and whether it has a `.venv`; a folder not here does not exist. */
   const projectFolders = new Map<string, { compNames: readonly string[]; hasAPythonEnvironment: boolean }>([
     [`${fixtures.machine.homeDirectory}/code/heat-map`, { compNames: ["heat_map"], hasAPythonEnvironment: chosenProjectFolder !== "no-venv" }],
     [`${fixtures.machine.homeDirectory}/code/doorways`, { compNames: ["front_door", MOCK_FAILING_COMP_NAME], hasAPythonEnvironment: true }],
@@ -376,9 +376,9 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
   };
 
   /**
-   * `create_project`'s, `open_project`'s and `reload_project`'s load as the runtime does it: queued, then every stream asset's graph document
-   * read, the `.venv` made where it has none, and every stream starting, each listed `preparing` under the action, then
-   * running, or failed for the doorways project's `back_door`, as the runtime runs every stream it loads.
+   * `create_project`'s, `open_project`'s and `reload_project`'s load as the runtime does it: queued, then every comp asset's graph document
+   * read, the `.venv` made where it has none, and every project starting, each listed `preparing` under the action, then
+   * running, or failed for the doorways project's `back_door`, as the runtime runs every project it loads.
    */
   const queueAMockProjectLoad = (projectDirectory: string, kind: MockProjectLoadKind): string => {
     const action = nextProjectActionId();
@@ -389,7 +389,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     return action;
   };
 
-  /** Every stream of the project listed failed in uv's words, as the runtime lists each of its stream assets when its `.venv` is not made. */
+  /** Every project of the project listed failed in uv's words, as the runtime lists each of its comp assets when its `.venv` is not made. */
   const listEveryProjectOfTheProjectFailedOnItsSync = (projectDirectory: string, compFixtures: readonly MockCompFixture[]): ListedComp[] => {
     const recordedComps = (listComps() ?? []).filter((listing) => listing.location?.project_directory === projectDirectory);
     const failedProjects: ListedComp[] = compFixtures.map((fixture) => ({
@@ -435,7 +435,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
       }
       publishStatus({ projects: listComps(), project_venv_syncs_under_way: projectVenvSyncsUnderWay(), project_venv_syncs_just_ended: projectVenvSyncsJustEnded });
     };
-    // An open's streams are listed preparing, with no step yet, as soon as it is queued, as the runtime lists an action waiting its turn.
+    // An open's projects are listed preparing, with no step yet, as soon as it is queued, as the runtime lists an action waiting its turn.
     if (description.kind === "open") listEveryCompPreparingAt(null);
     await sleep(MOCK_PROJECT_ACTION_STEP_MILLISECONDS);
     if (description.state === "canceled") return;
@@ -652,7 +652,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
 
   /**
    * Shows `listing` under `state` at each of `steps` in turn, a beat each, as the runtime works on a queued project
-   * action, then calls `finish`; it stops at any step once another action is its stream's.
+   * action, then calls `finish`; it stops at any step once another action is its project's.
    */
   const workOnTheProjectAction = (listing: ListedComp, state: "preparing" | "closing", action: string, steps: readonly string[], finish: () => void): void => {
     projectActionOfEachProject.set(listing.comp, action);
@@ -691,7 +691,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     publishStatus({ projects: listComps() });
   };
 
-  /** `remove_project` as the runtime does it: every stream of the project unloads if loaded and is forgotten; refused for a folder the runtime holds no stream of. */
+  /** `remove_project` as the runtime does it: every project of the project unloads if loaded and is forgotten; refused for a folder the runtime holds no project of. */
   const removeMockProject = (projectDirectory: string): void => {
     const compsOfTheProject = (listComps() ?? []).filter((listing) => listing.location?.project_directory === projectDirectory);
     if (compsOfTheProject.length === 0) {
@@ -735,7 +735,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     };
   };
 
-  /** `set_project_time_held` as the runtime does it: refused for a stream it does not hold loaded, else its time held or released while it keeps running. */
+  /** `set_project_time_held` as the runtime does it: refused for a project it does not hold loaded, else its time held or released while it keeps running. */
   const setMockProjectTimeHeld = (compId: string, held: boolean): void => {
     if (!loadedProjects.has(compId)) throw `set_project_time_held failed: no project \`${compId}\` is loaded; loaded: ${[...loadedProjects.keys()].join(", ") || "none"}`;
     if (held) projectIdsWhoseTimeIsHeld.add(compId);
@@ -743,7 +743,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     publishStatus({ projects: listComps() });
   };
 
-  /** `set_comp_display_name` as the runtime does it: refused for a name that shows nothing or a stream it does not hold, else shown under the new name. */
+  /** `set_comp_display_name` as the runtime does it: refused for a name that shows nothing or a project it does not hold, else shown under the new name. */
   const renameMockComp = (compId: string, displayName: string): void => {
     if (displayName.trim() === "") {
       throw `set_comp_display_name failed: ${JSON.stringify(displayName)} cannot be a comp's display name: it shows nothing`;
@@ -753,7 +753,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     publishStatus({ projects: listComps() });
   };
 
-  /** `create_comp` as the runtime does it in the open project: refused for a name that shows nothing, else a new stream asset loaded as a stream of the project, answered by its UUID. */
+  /** `create_comp` as the runtime does it in the open project: refused for a name that shows nothing, else a new comp asset loaded as a project of the project, answered by its UUID. */
   const createMockCompInTheOpenProject = (displayName: string): CompAssetCreated => {
     if (openProjectReading.kind !== "read") throw "No project is open in this window.";
     if (displayName.trim() === "") throw `create_comp failed: ${JSON.stringify(displayName)} cannot be a comp's display name: it shows nothing`;
@@ -770,7 +770,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     return { comp_asset: fixture.listing.location.comp_asset };
   };
 
-  /** `delete_comp` as the runtime does it: refused for a stream it does not hold, else the stream unloaded and forgotten. */
+  /** `delete_comp` as the runtime does it: refused for a project it does not hold, else the project unloaded and forgotten. */
   const deleteMockComp = (compId: string): void => {
     const listing = (listComps() ?? []).find((candidate) => candidate.comp === compId);
     if (listing === undefined) throw aProjectThisRuntimeDoesNotHoldRefusal(compId);
@@ -790,10 +790,10 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     const millisecondsSinceSettled = Date.now() - loadedProject.loadedAtMilliseconds - MOCK_COMP_SETTLE_MILLISECONDS;
     return mockCompGraphOf(loadedProject.fixture.listing, fixtures.machine.name, loadedProject.fixture.graph, { hasSettled: millisecondsSinceSettled >= 0, secondsSinceSettled: Math.max(0, millisecondsSinceSettled) / 1000 });
   };
-  /** The graph of the loaded stream `compId` as the runtime answers it. */
+  /** The graph of the loaded project `compId` as the runtime answers it. */
   const graphOfTheComp = (compId: string): CompGraph => graphOfLoadedComp(loadedProjectOfTheId(compId));
 
-  /** The project folder the mock runtime lists for the stream `compId`, as the main process looks it up before opening it. */
+  /** The project folder the mock runtime lists for the project `compId`, as the main process looks it up before opening it. */
   const listedProjectFolderOf = (compId: string): string => {
     const listedComp = listComps()?.find((listing) => listing.comp === compId) ?? null;
     if (listedComp === null) throw `The runtime does not list ${compId}, so Tato Studio has no project folder to open.`;

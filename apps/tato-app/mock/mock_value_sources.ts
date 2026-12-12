@@ -61,7 +61,7 @@ export interface MockMessagePublished {
   readonly reading: PortViewerMessageReading;
 }
 
-/** What each value `actions` set on a value source's input published on its output of that name, in a stream a target of the open project names; nothing for any other set. */
+/** What each value `actions` set on a value source's input published on its output of that name, in a project a target of the open project names; nothing for any other set. */
 export function mockMessagesPublishedBy(actions: readonly CompGraphAction[], graphTargets: ReadonlyMap<string, MockCompGraphTarget>): MockMessagePublished[] {
   return actions.flatMap((action) => {
     if (action.operation !== "set_node_input_value" || (action.level ?? []).length > 0) return [];

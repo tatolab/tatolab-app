@@ -33,8 +33,8 @@ function InputsOfTheTab({ graphReading, graphInputs, compTab }: { graphReading: 
 }
 
 /**
- * Perform: the active stream's inputs, each with the control its Graph Input node draws, and a switch of its picture's finish where its
- * nodes mark one, every move live and none recorded. Their values are fed into the frame's store from the stream while its project is open.
+ * Perform: the active project's inputs, each with the control its Graph Input node draws, and a switch of its picture's finish where its
+ * nodes mark one, every move live and none recorded. Their values are fed into the frame's store from the project while its project is open.
  */
 export function ControlsView({ connection }: { connection: TatoAppViewConnection }) {
   const activeCompTab = useViewReadingSoFar(connection.watchActiveCompTab);
@@ -70,7 +70,7 @@ export function ControlsView({ connection }: { connection: TatoAppViewConnection
     <CoreViewFrame connection={connection} toolbarLabel="Perform tools" toolbarTools={finishToggle}>
       {compTab === null ? (
         activeCompTab.kind === "not_read_yet" ? null : (
-          <WaitingState title="No stream is open" explanation="Double-click a stream in the outliner to perform its inputs here." data-controls-state="no_tab" />
+          <WaitingState title="No comp is open" explanation="Double-click a comp in the outliner to perform its inputs here." data-controls-state="no_tab" />
         )
       ) : (
         <InputControlBinderContext value={inputControls}>

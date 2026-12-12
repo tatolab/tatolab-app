@@ -26,7 +26,7 @@ import type { TatolabCommandFromWindow, TatolabWindowCommandHandlers } from "./t
 /** What Tato Studio calls each project edit in a refusal, as it asks and once done. */
 const COMP_EDIT_WORDS = { rename: "renamed", delete: "deleted" } as const;
 
-/** Where the runtime last listed the comp with the id `stream`, its project folder and comp asset; refused naming why Tato Studio cannot `edit` it. */
+/** Where the runtime last listed the comp with the id `project`, its project folder and comp asset; refused naming why Tato Studio cannot `edit` it. */
 const projectLocationTheRuntimeLastListedFor = Effect.fn("projectLocationTheRuntimeLastListedFor")(function* (compId: string, edit: keyof typeof COMP_EDIT_WORDS) {
   const listedComp = (yield* ListedComps).listedComp(compId);
   if (listedComp === null) return yield* new CommandRefused({ words: `The runtime does not list ${compId}, so Tato Studio has no comp to ${edit}.` });
@@ -40,13 +40,13 @@ const projectFolderTheRuntimeLastListed = Effect.fn("projectFolderTheRuntimeLast
   return yield* new CommandRefused({ words: `The runtime lists no project from ${projectDirectory}.` });
 });
 
-/** The arguments of `rename_comp`: the stream's id and the display name to show it under. */
+/** The arguments of `rename_comp`: the project's id and the display name to show it under. */
 const RenameCompArguments = Schema.Struct({ comp: Schema.String, display_name: Schema.String });
 
-/** The arguments of `create_comp_in_the_open_project`: the display name to show the new stream under. */
+/** The arguments of `create_comp_in_the_open_project`: the display name to show the new project under. */
 const CreateCompArguments = Schema.Struct({ display_name: Schema.String });
 
-/** The arguments of a command on one stream: its id. */
+/** The arguments of a command on one project: its id. */
 const CompArguments = Schema.Struct({ comp: Schema.String });
 
 /** The arguments of a command on one project: its folder. */
@@ -58,10 +58,10 @@ const ReloadProjectArguments = Schema.Struct({ project_directory: Schema.String,
 /** `describe_node_types`' arguments: the project's folder and the node types to describe, each as `list_node_types` names it. */
 const DescribeNodeTypesArguments = Schema.Struct({ project_directory: Schema.String, node_types: Schema.Array(Schema.String) });
 
-/** The arguments of a command on one stream action: its id. */
+/** The arguments of a command on one project action: its id. */
 const ProjectActionArguments = Schema.Struct({ action: Schema.String });
 
-/** `read_project_log_records`'s arguments: the project's folder, the stream and stream action to narrow to, and the cursors of the page before and of where the read stops, each `null` for none. */
+/** `read_project_log_records`'s arguments: the project's folder, the project and project action to narrow to, and the cursors of the page before and of where the read stops, each `null` for none. */
 const ReadProjectLogRecordsArguments = Schema.Struct({
   project_directory: Schema.String,
   project_id: Schema.NullOr(Schema.String),
@@ -73,7 +73,7 @@ const ReadProjectLogRecordsArguments = Schema.Struct({
 /**
  * `projectDirectory` when the window a command came from may ask the runtime about it: the folder of the window's own project or of
  * one of its imports, which the studio reads the log and node types of before its first run, or a project the runtime last listed a
- * stream from; refused naming it otherwise.
+ * project from; refused naming it otherwise.
  */
 const projectFolderTheWindowMayAskTheRuntimeAbout = Effect.fn("projectFolderTheWindowMayAskTheRuntimeAbout")(function* (projectDirectory: string, commandFromWindow: TatolabCommandFromWindow) {
   const studioWindows = yield* StudioWindows;
@@ -111,7 +111,7 @@ const CreateCompProjectArguments = Schema.Struct({ folder: Schema.NullOr(Schema.
 /** The arguments of `open_comp_project`: a folder chosen in the window. */
 const OpenCompProjectArguments = Schema.Struct({ folder: Schema.String });
 
-/** The window's `commandName { stream }` on `studioRuntime`: the project folder the runtime last listed for the stream, or its log folder, opened as `opening` asks, answering nothing. */
+/** The window's `commandName { project }` on `studioRuntime`: the project folder the runtime last listed for the project, or its log folder, opened as `opening` asks, answering nothing. */
 function compProjectFolderCommand(
   studioRuntime: ManagedRuntime.ManagedRuntime<StudioServices, never>,
   commandName: "open_comp_project_folder" | "open_terminal_at_comp_project" | "open_project_log_folder",

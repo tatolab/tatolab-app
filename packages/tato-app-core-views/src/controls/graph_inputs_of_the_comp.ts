@@ -21,10 +21,10 @@ const GRAPH_INPUT_LIFETIME_INPUT = "lifetime";
 /** Whether a value set live on an Input is kept across Stop, or reset at Stop, as the `GraphInput`'s `lifetime` input says. */
 export type GraphInputLifetime = "kept" | "reset";
 
-/** One input port a stream declares with a top-level `GraphInput` node. */
+/** One input port a project declares with a top-level `GraphInput` node. */
 export interface GraphInputOfTheComp {
   readonly node_id: string;
-  /** The Input's name, as the stream declares it. */
+  /** The Input's name, as the project declares it. */
   readonly port_name: string;
   /** Where the value of its `value` input is kept, which Perform and the node share; `null` where the runtime serves no such input that holds a value, as for an Input of a type no client sets. */
   readonly value_address: InputAddress | null;
@@ -35,7 +35,7 @@ export interface GraphInputOfTheComp {
   readonly lifetime: GraphInputLifetime;
 }
 
-/** Each top-level Graph Input `graph` declares, in the order the graph lists its nodes, its `value` input read as every surface reads a node's inputs and addressed at `valuesAt`, the stream's own level; `null` addresses none. */
+/** Each top-level Graph Input `graph` declares, in the order the graph lists its nodes, its `value` input read as every surface reads a node's inputs and addressed at `valuesAt`, the comp's own level; `null` addresses none. */
 export function graphInputsOfTheComp(graph: CompGraph, valuesAt: GraphAddress | null): GraphInputOfTheComp[] {
   return graph.nodes
     .filter((node) => node.type === GRAPH_INPUT_NODE_TYPE)

@@ -16,7 +16,7 @@ export type ProjectDiagnosticAction =
 /** One diagnostic as a view lists it. */
 export interface CompDiagnosticLine {
   tone: "failure" | "warning";
-  /** Its identity among the stream's diagnostics: its kind and place, which a reordered list keeps. */
+  /** Its identity among the project's diagnostics: its kind and place, which a reordered list keeps. */
   key: string;
   /** Where it applies, and what failed in the window's words where its kind has them, as the view leads its words with it. */
   lead: string;
@@ -50,8 +50,8 @@ const RECOVERY_WORDS_AND_ACTION: Readonly<Record<CompDiagnosticRecovery, { words
   remove_the_project: { words: "Remove the project from the project, or fix what it names.", actionAt: () => NO_ACTION },
   wait_for_the_node: { words: "It clears once the node is ready.", actionAt: () => NO_ACTION },
   change_an_input_the_build_read: { words: "Change an input the build read, or fix the code it names. It builds again from the new value.", actionAt: () => NO_ACTION },
-  change_an_input: { words: "Change an input or a link of the node, or fix its code. The node is made anew while the rest of the stream runs.", actionAt: () => NO_ACTION },
-  wait_while_the_runtime_retries: { words: "Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the stream runs.", actionAt: () => NO_ACTION },
+  change_an_input: { words: "Change an input or a link of the node, or fix its code. The node is made anew while the rest of the project runs.", actionAt: () => NO_ACTION },
+  wait_while_the_runtime_retries: { words: "Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the project runs.", actionAt: () => NO_ACTION },
   close_and_open_the_project: { words: "Close the project and open it again, which asks for the device's access.", actionAt: () => NO_ACTION },
   retry_the_load: RETRY_THE_LOAD,
   wait_for_the_start: { words: "Being retried: it starts again by itself, and at once when you edit the comp.", actionAt: () => NO_ACTION },
@@ -68,7 +68,7 @@ const WHAT_IS_WRONG_OF_EACH_KIND: Readonly<Record<Exclude<CompDiagnosticKind, "o
   helper_process_stopped_answering: "Its helper process stopped answering.",
   helper_process_keeps_dying: "Its helper process keeps dying.",
   helper_process_not_restarted: "Its helper process did not start again.",
-  node_paces_itself_in_a_stepped_clock: "It paces itself, and the stream's clock steps.",
+  node_paces_itself_in_a_stepped_clock: "It paces itself, and the project's clock steps.",
   node_setup_refused: "Its setup failed.",
   capture_device_access_never_asked_for: "Its device's access was never asked for.",
   device_stream_format_never_settled: "Its device's format never settled.",
@@ -80,7 +80,7 @@ const WHAT_IS_WRONG_OF_EACH_KIND: Readonly<Record<Exclude<CompDiagnosticKind, "o
   device_not_permitted: "It is not allowed to open its device.",
   device_list_not_read: "The system could not list its devices.",
   device_stream_ended_by_the_runtime: "The runtime ended its device's stream.",
-  project_shutting_down: "Its start was refused: the stream was shutting down.",
+  project_shutting_down: "Its start was refused: the project was shutting down.",
   graph_edits_held_open: "Its start was refused: edits of its graph were held open.",
   gpu_context_not_made: "Its start was refused: no GPU context could be made for it.",
   project_clock_not_runnable: "Its start was refused: its clock is not one this runtime runs.",
@@ -147,7 +147,7 @@ export function diagnosticCardWords(diagnostic: CompDiagnostic): string {
   return [WHAT_IS_WRONG_OF_EACH_KIND[diagnostic.kind], retried, diagnostic.words].filter((words) => words !== null).join(" ");
 }
 
-/** Where `place` is, in words, the stream as a whole named `compWords`. */
+/** Where `place` is, in words, the project as a whole named `compWords`. */
 export function diagnosticPlaceWords(place: CompDiagnosticPlace, compWords: string): string {
   switch (place.on) {
     case "project":
@@ -159,12 +159,12 @@ export function diagnosticPlaceWords(place: CompDiagnosticPlace, compWords: stri
   }
 }
 
-/** A diagnostic in words on a row under its stream: the runtime's words, led by its link where it names one. */
+/** A diagnostic in words on a row under its project: the runtime's words, led by its link where it names one. */
 export function diagnosticRowWords(diagnostic: CompDiagnostic, compWords: string): string {
   return diagnostic.place.on === "link" ? `${diagnosticPlaceWords(diagnostic.place, compWords)}: ${diagnostic.words}` : diagnostic.words;
 }
 
-/** A diagnostic's identity among its stream's: its kind and where it applies. */
+/** A diagnostic's identity among its project's: its kind and where it applies. */
 function diagnosticKey(diagnostic: CompDiagnostic): string {
   const { place } = diagnostic;
   switch (place.on) {
@@ -188,7 +188,7 @@ export function keyedDiagnostics(condition: ProjectCondition | null): { key: str
   });
 }
 
-/** Each diagnostic of `condition` as a view lists it, the stream named `compWords`; none while the runtime lists no condition. */
+/** Each diagnostic of `condition` as a view lists it, the project named `compWords`; none while the runtime lists no condition. */
 export function compDiagnosticLines(condition: ProjectCondition | null, compWords: string): CompDiagnosticLine[] {
   return keyedDiagnostics(condition).map(({ key, diagnostic }) => {
     const { words, actionAt } = RECOVERY_WORDS_AND_ACTION[diagnostic.recovery];

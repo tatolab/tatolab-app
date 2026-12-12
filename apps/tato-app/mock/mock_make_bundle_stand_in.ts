@@ -1,6 +1,6 @@
 // A stand-in, since no recording holds a Make Bundle: the every-pin-kind sample's recorded graph
 // with a `tatolab.sdk:MakeBundle` placed as `make_reading` beside it. Its ports follow what streamlib at d4ec292 declares of a placed
-// Make Bundle: its `bundle_type` input chooses among the bundles its stream declares, listed
+// Make Bundle: its `bundle_type` input chooses among the bundles its project declares, listed
 // by name, `Reading` and `Tone`, and holds `Reading` saved unnamed, as a graph saved before
 // bundles were named holds it; its `members` input and `bundle` output carry the bundle the
 // input holds, as the runtime types them from it.
@@ -24,7 +24,7 @@ const READING_MEMBERS = [
   { name: "pitch", member_type: { type: "integer" } },
 ] as const satisfies Extract<PinType, { type: "bundle" }>["members"];
 
-/** The bundles the stand-in's stream declares, as the runtime lists them in `bundle_type`'s `among`. */
+/** The bundles the stand-in's project declares, as the runtime lists them in `bundle_type`'s `among`. */
 const MOCK_STAND_IN_BUNDLES_THE_COMP_DECLARES: readonly PinType[] = [
   { type: "bundle", name: "Reading", members: [...READING_MEMBERS] },
   { type: "bundle", name: "Tone", members: [{ name: "hertz", member_type: { type: "float" } }] },

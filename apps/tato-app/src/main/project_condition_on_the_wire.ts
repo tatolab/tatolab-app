@@ -84,7 +84,7 @@ function setValueOnTheWire<Value extends string>(onTheWire: JsonObjectOnTheWire,
   return succeeded(isOneOf(values, spelled.value) ? spelled.value : fallback);
 }
 
-/** A stream's condition as `list_open_projects` renders it under `condition`. */
+/** A project's condition as `list_open_projects` renders it under `condition`. */
 export function projectConditionOnTheWire(conditionOnTheWire: JsonObjectOnTheWire): Result<ProjectCondition, string> {
   const load = setValueOnTheWire(conditionOnTheWire, "load", COMP_LOADS, "not_loaded");
   if (!load.ok) return load;
@@ -114,7 +114,7 @@ function compDiagnosticOnTheWire(diagnosticOnTheWire: unknown): Result<CompDiagn
   return succeeded({ kind: kind.value, place: place.value, words: words.value, recovery: recovery.value });
 }
 
-/** Where a diagnostic applies; a place newer than this app reads as the stream as a whole. */
+/** Where a diagnostic applies; a place newer than this app reads as the project as a whole. */
 function compDiagnosticPlaceOnTheWire(place: JsonObjectOnTheWire): Result<CompDiagnosticPlace, string> {
   const on = requiredText(place, "on");
   if (!on.ok) return on;

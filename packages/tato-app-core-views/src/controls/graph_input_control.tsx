@@ -15,7 +15,7 @@ function controlledValueOf(graphInput: GraphInputOfTheComp, address: InputAddres
 }
 
 /**
- * One of the stream's inputs in Perform: its name, its type and the lifetime of a value set live on it, and the control its
+ * One of the project's inputs in Perform: its name, its type and the lifetime of a value set live on it, and the control its
  * Graph Input node draws, through the frame's binder, on the node's `value` input, so Perform and the node share one value.
  * Every move there is live and nothing is committed. A live value says so and offers Back to saved; the refusal of the latest
  * one shows under it.

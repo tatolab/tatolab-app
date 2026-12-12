@@ -233,7 +233,7 @@ const newProjectDirectoryFor = Effect.fn("newProjectDirectoryFor")(function* (na
 
 /**
  * The project in `folder` brought up on the runtime from what is on disk, running, then a status round: opened when the runtime holds it closed; reloaded when it holds
- * it open with a failed stream, since the runtime retries a failed stream only on a reload; and one running with none failed left as it runs.
+ * it open with a failed project, since the runtime retries a failed project only on a reload; and one running with none failed left as it runs.
  */
 export const openTheProjectFromDiskOnTheRuntime = Effect.fn("openTheProjectFromDiskOnTheRuntime")(function* (folder: string) {
   const { running, a_project_has_failed: aProjectHasFailed } = projectAsListed(yield* listComps(), folder);
@@ -524,7 +524,7 @@ const marketplaceImportsBroughtToTheCatalogsRelease = Effect.fn("marketplaceImpo
  * `folder`, one of the recent projects, brought to the runtime answering from scratch, then opened as `openRecentProject` opens it: its Marketplace imports not
  * edited since their copy brought to the catalog's current release first, its imports copied again, its first-party packages moved to the runtime's version, its
  * `.venv` made again, and, when `removeUnrecordedImportFolders`, each folder under `imports/` its file records no import in moved to the Trash. Refused with no
- * window opened in the runtime's words when the update or a stream of the project failed.
+ * window opened in the runtime's words when the update or a project of the project failed.
  */
 export const updateAndOpenRecentProject = Effect.fn("updateAndOpenRecentProject")(function* (folder: string, removeUnrecordedImportFolders: boolean) {
   yield* oneOfTheRecentFolders(folder);

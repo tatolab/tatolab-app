@@ -2,7 +2,7 @@
 // picked with `?refusal=`: `link_of_another_type` answers a `connect` of the very ports the
 // recording names with the runtime's refusal of a link between pins of two types, `link_needs_a_module_conversion`
 // answers a `connect` of `sweep.result` into `beat.beats_per_minute` with the refusal suggesting the
-// `transact` that places the sample's `SweepPosition`, on the stream the `connect` names, `input_takes_no_wire` answers a
+// `transact` that places the sample's `SweepPosition`, on the project the `connect` names, `input_takes_no_wire` answers a
 // `connect` of `caption.result` into `warmth_base.port`, a Graph Input's input, with the refusal of a link into an input
 // that takes none, and `value_of_another_type`
 // answers a value set on the very input the recording names, its live moves and the commit that ends the gesture,
@@ -34,7 +34,7 @@ function isTheOperationTheRecordingAnswered(operation: CompGraphAction, refusal:
   }
 }
 
-/** Each refusal replayed, on the stream the runtime lists by the id given. */
+/** Each refusal replayed, on the project the runtime lists by the id given. */
 const REPLAYED: Record<MockReplayedRefusal, (compId: string) => ProjectActionRefusal> = {
   link_of_another_type: () => MOCK_RECORDED_REFUSAL_OF_A_LINK_OF_ANOTHER_TYPE,
   link_needs_a_module_conversion: mockRecordedRefusalOfASweepIntoAFloat,
@@ -51,7 +51,7 @@ export class MockReplayedRefusals {
   }
 
   /**
-   * The recorded refusal answering `operations` sent in `mode`, naming the index of the operation it answers, on the stream
+   * The recorded refusal answering `operations` sent in `mode`, naming the index of the operation it answers, on the project
    * `compIdOf` gives the id of; `null` once a commit has been refused, or for a transaction holding no operation it was recorded answering.
    */
   refusalOf(operations: readonly CompGraphAction[], mode: GraphEditMode, compIdOf: (comp: string) => string): ProjectActionRefusal | null {

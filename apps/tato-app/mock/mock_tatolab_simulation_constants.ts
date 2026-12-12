@@ -13,9 +13,9 @@ export const MOCK_LIVE_TICK_MILLISECONDS = 700;
 /** How long a loaded project takes to settle into running. */
 export const MOCK_COMP_SETTLE_MILLISECONDS = 1600;
 
-/** The runtime's words for an `open_project` it fails while a record an earlier runtime wrote from another folder holds the project's stream id. */
+/** The runtime's words for an `open_project` it fails while a record an earlier runtime wrote from another folder holds the project id. */
 export const mockOpenRefusedForAnEarlierRuntimesRecord = (projectDirectory: string): string =>
-  `Comp graph error: the stream id \`pulse-stage-main\` of the stream asset 7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68 of the project 0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55 in ${projectDirectory} is held by a record an earlier runtime wrote from ${projectDirectory}-copy; two streams cannot share one id, so \`rm\` the stream that holds it, or give a second copy of a project its own project UUID`;
+  `Comp graph error: the project id \`pulse-stage-main\` of the comp asset 7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68 of the project 0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55 in ${projectDirectory} is held by a record an earlier runtime wrote from ${projectDirectory}-copy; two projects cannot share one id, so \`rm\` the project that holds it, or give a second copy of a project its own project UUID`;
 
 /** How long `main` stays listed but not loaded in the `loading` scenario. */
 export const MOCK_MAIN_LOADING_MILLISECONDS = 9000;
@@ -85,7 +85,7 @@ export const MOCK_VENV_SYNC_STAGES: readonly ProjectActionVenvSync[] = [
 /** The folders the mock runtime draws a new project in under `~/projects`, the first one free. */
 export const MOCK_NEW_PROJECT_FOLDER_NAMES = ["kind-butte", "quiet-harbor", "amber-delta"];
 
-/** The stream asset of the mock's doorways project that fails to load, as a stream whose camera is missing does. */
+/** The comp asset of the mock's doorways project that fails to load, as a project whose camera is missing does. */
 export const MOCK_FAILING_COMP_NAME = "back_door";
 
 /** What the runtime's uv says in the mock when `?add_venv=refused` has it fail to make a project's `.venv`: the package index out of reach. */
@@ -99,7 +99,7 @@ export const MOCK_UV_SYNC_REFUSAL = [
 /** A project the mock runtime holds loaded. */
 export interface MockLoadedProject {
   fixture: MockCompFixture;
-  /** The stream action that loaded it, which every record its load writes carries. */
+  /** The project action that loaded it, which every record its load writes carries. */
   loadAction: string;
   loadedAtMilliseconds: number;
   unreleasedStartupDrafts: MockLogRecordDraft[];

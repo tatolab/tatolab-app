@@ -1,4 +1,4 @@
-// The outliner's tree, derived from what the view is handed: the streams the runtime lists from the open
+// The outliner's tree, derived from what the view is handed: the projects the runtime lists from the open
 // project's folder, and each one's graph as the runtime renders it, its groups holding the nodes that name
 // them as their `studio.group`, and each node what it holds, such as a scene's prims, under its own row. Each row is a name and a mark of what it is, as Blender's and Unreal's outliners draw them: no state, problem, count or type beside it.
 
@@ -41,22 +41,22 @@ export interface OutlinerRow {
 /** Rows the person opened or closed, by row id; every other row opens as the outliner opens it by default. */
 export type OutlinerRowExpansionChoices = Readonly<Record<string, boolean>>;
 
-/** Each stream's graph as last read, by stream id; a stream absent from it has not been read yet. */
+/** Each project's graph as last read, by project id; a project absent from it has not been read yet. */
 export type OutlinerCompGraphReadings = Readonly<Record<string, CompGraphReading>>;
 
 type OutlinerTreeNode = StudioTreeNode<OutlinerRowMeaning>;
 
-/** The id of the outliner's row for the stream `stream`. */
+/** The id of the outliner's row for the project `project`. */
 function compRowId(compId: string): string {
   return `comp:${compId}`;
 }
 
-/** The id of the outliner's row for the node named `node` of the stream `stream`. */
+/** The id of the outliner's row for the node named `node` of the project `project`. */
 function nodeRowId(comp: string, node: string): string {
   return `node:${comp}/${node}`;
 }
 
-/** The id of the outliner's row for what the node named `node` of the stream `stream` holds at `path`, such as a prim at `/World/Chair`. */
+/** The id of the outliner's row for what the node named `node` of the project `project` holds at `path`, such as a prim at `/World/Chair`. */
 function nodeContentsRowId(comp: string, node: string, path: string): string {
   return `contents:${comp}/${node}${path}`;
 }
@@ -82,15 +82,15 @@ export function outlinerRowIdsOfTheSelection(selection: StudioSelection): { pick
   }
 }
 
-/** The selection of `nodes` of `stream`, or nothing when there are none. */
+/** The selection of `nodes` of `project`, or nothing when there are none. */
 function selectionOfTheNodesOrNothing(comp: string, nodes: readonly string[]): StudioSelection {
   return selectionOfTheNodes(comp, nodes) ?? { kind: "nothing" };
 }
 
 /**
  * What the window selects after the node row of `picked` is picked `pick` while `selection` is selected: on its own, the
- * node alone; toggled, the nodes of its stream selected with it, or without it if it was among them; extended, those nodes and
- * every node row of its stream in `rowsShown` from the one picked last to it.
+ * node alone; toggled, the nodes of its project selected with it, or without it if it was among them; extended, those nodes and
+ * every node row of its project in `rowsShown` from the one picked last to it.
  */
 export function selectionAfterTheOutlinerPick(selection: StudioSelection, picked: { comp: string; node: string }, pick: TreeRowPick, rowsShown: readonly OutlinerRow[]): StudioSelection {
   const selectedBefore = nodesTheSelectionHoldsInTheComp(selection, picked.comp);
@@ -114,7 +114,7 @@ export function selectionAfterTheOutlinerPick(selection: StudioSelection, picked
 /** What the Outliner does to nodes, each as the Comp graph does it to selected cards: group them in a frame, collapse them into a subgraph, hide or show their pins, delete them, or rename one. */
 export type OutlinerNodeEdit = { kind: "group" } | { kind: "collapse" } | { kind: "hide_pins" } | { kind: "show_pins" } | { kind: "delete" } | { kind: "rename"; name: string };
 
-/** The nodes of one stream an edit acts on, by name. */
+/** The nodes of one project an edit acts on, by name. */
 export interface OutlinerNodesActedOn {
   comp: string;
   nodes: readonly string[];
@@ -296,18 +296,18 @@ function compGraphRows(listed: ListedComp, projectName: string, graph: CompGraph
   return [...groupRows, ...ungroupedNodeRows];
 }
 
-/** The rows under a stream: the groups and nodes of the graph the runtime served, whatever the stream is doing; or, with no graph read, a quiet row saying its nodes aren't read yet. */
+/** The rows under a project: the groups and nodes of the graph the runtime served, whatever the project is doing; or, with no graph read, a quiet row saying its nodes aren't read yet. */
 function compChildren(listed: ListedComp, projectName: string, graphReading: CompGraphReading | undefined): OutlinerTreeNode[] {
   if (graphReading?.kind === "read") return compGraphRows(listed, projectName, graphReading.graph);
   return [leafNode({ row_id: `${compRowId(listed.comp)}/waiting`, label: "Nodes not read yet", icon: "waiting", tone: "waiting" })];
 }
 
-/** The streams of `streams` the runtime loaded from `project`'s folder. */
+/** The projects of `projects` the runtime loaded from `project`'s folder. */
 function compsOfTheOpenProject(project: OpenProject, comps: readonly ListedComp[]): ListedComp[] {
   return comps.filter((comp) => comp.location?.project_directory === project.project.folder);
 }
 
-/** The open project's streams, each holding its groups and nodes; a row saying none are listed yet, or why listing them failed. */
+/** The open project's comps, each holding its groups and nodes; a row saying none are listed yet, or why listing them failed. */
 function projectCompNodes(project: OpenProject, listedComps: ListedCompsReading, compGraphs: OutlinerCompGraphReadings, openComp: string | null): OutlinerTreeNode[] {
   const openProject = project.project;
   switch (listedComps.kind) {
@@ -335,14 +335,14 @@ function projectCompNodes(project: OpenProject, listedComps: ListedCompsReading,
   }
 }
 
-/** The ids of the streams the outliner shows for `project`, whose graphs it reads. */
+/** The ids of the projects the outliner shows for `project`, whose graphs it reads. */
 export function compsTheOutlinerShows(project: OpenProject, listedComps: ListedCompsReading): string[] {
   return listedComps.kind === "listed" ? compsOfTheOpenProject(project, listedComps.comps).map((listed) => listed.comp) : [];
 }
 
 /**
  * The outliner's rows that show for `project`, with what each stands for: a row shows when every row above it is open, and
- * the stream of the active tab, `openComp`, opens by default and reads as the current row. A search for `searchWords`
+ * the project of the active tab, `openComp`, opens by default and reads as the current row. A search for `searchWords`
  * keeps only the rows whose name, or a node's kind or type, matches, with the rows above them, all open; `filter` keeps only the nodes it
  * lists, the same way.
  */

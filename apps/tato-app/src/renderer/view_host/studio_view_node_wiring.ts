@@ -21,7 +21,7 @@ export function nodeShownByTheArea<Node extends Pick<CompGraphNode, "id">>(viewN
   return viewNodes.find((node) => node.id === shownNodeId) ?? viewNodes[0] ?? null;
 }
 
-/** Where a value is set on the inputs of `viewNode`, on the own level of the stream `graph` renders, named `compWords`, in the window's project at `projectFolder`; or why none is while either is unknown. */
+/** Where a value is set on the inputs of `viewNode`, on the own level of the project `graph` renders, named `compWords`, in the window's project at `projectFolder`; or why none is while either is unknown. */
 export function studioViewNodeAddressOf(projectFolder: string | null, graph: CompGraph, viewNode: CompGraphNode, compWords: string): StudioViewNodeAddress {
   const title = nodeTitle(viewNode.name, viewNode.type);
   if (projectFolder === null) return { kind: "not_addressed", because: `No project is open in this window, so nothing is set on the ${title} node in ${compWords}.` };
@@ -31,7 +31,7 @@ export function studioViewNodeAddressOf(projectFolder: string | null, graph: Com
 }
 
 /**
- * What each of `declaredInputs` of the view node `viewNode` reads in `graph`, the graph of the stream `stream`, by input name:
+ * What each of `declaredInputs` of the view node `viewNode` reads in `graph`, the graph of the project `project`, by input name:
  * whatever output is linked into it, as the runtime judged that link by the two pins' types.
  */
 export function studioViewInputWiring(comp: string, graph: CompGraph, viewNode: CompGraphNode, declaredInputs: readonly Pick<ViewDeclaredPort, "name">[]): Record<string, InputWiring> {
@@ -50,7 +50,7 @@ export function settingsTheViewNodeHolds(manifest: Pick<TatolabViewManifest, "se
   return Object.fromEntries(Object.keys(manifest.settings.properties).flatMap((settingName) => (Object.hasOwn(valuesByInput, settingName) ? [[settingName, valuesByInput[settingName]]] : [])));
 }
 
-/** What `reading` makes of `held`, the value each input of the stream's own level reads by node id and input, whole inputs only: every value anew, or one changed. */
+/** What `reading` makes of `held`, the value each input of the comp's own level reads by node id and input, whole inputs only: every value anew, or one changed. */
 export function inputValuesReadNow(held: ReadonlyMap<string, ReadonlyMap<string, JsonValue>>, reading: CompInputValuesReading): ReadonlyMap<string, ReadonlyMap<string, JsonValue>> {
   const values = reading.kind === "values" ? new Map<string, Map<string, JsonValue>>() : new Map([...held].map(([nodeId, byInput]) => [nodeId, new Map(byInput)]));
   for (const { level, node_id: nodeId, input, member, value_read: valueRead } of reading.kind === "values" ? reading.values : [reading.change]) {

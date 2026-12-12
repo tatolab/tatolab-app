@@ -79,7 +79,7 @@ const BLUR_LISTING_ITS_CONFIG_INPUTS: NodeTypeDescription = {
 };
 
 test("a_graph_with_no_comp_asset_or_a_node_without_a_uuid_cannot_be_edited_and_says_why", () => {
-  expect(editedCompGraphOf({ ...GRAPH, asset: null })).toEqual({ because: "The runtime's graph names no stream asset, so an edit has no stream to name." });
+  expect(editedCompGraphOf({ ...GRAPH, asset: null })).toEqual({ because: "The runtime's graph names no comp asset, so an edit has no comp to name." });
   expect(editedCompGraphOf({ ...GRAPH, nodes: [{ ...PATTERN, id: "" }] })).toEqual({ because: "The runtime's graph gives pattern no UUID, so an edit cannot name it." });
 });
 

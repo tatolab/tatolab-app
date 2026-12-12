@@ -88,10 +88,10 @@ export interface TatolabBackend {
   /** Calls `listener` with the directory of each followed project whose log has new records and the records the runtime pushed, or `null` to read on from the cursor; the returned function stops it. */
   onProjectLogRecordsWritten(listener: (projectDirectory: string, pushed: ProjectLogRecordsPushed | null) => void): () => void;
   describeCompGraph(compId: string): Promise<CompGraph>;
-  /** Follow the graph of the stream `compId`, each change the runtime pushes arriving through `onCompGraphChanged`; a stream not loaded yet is followed once it is. */
+  /** Follow the graph of the project `compId`, each change the runtime pushes arriving through `onCompGraphChanged`; a project not loaded yet is followed once it is. */
   followCompGraphChanges(compId: string): Promise<void>;
   stopFollowingCompGraphChanges(compId: string): Promise<void>;
-  /** Calls `listener` with the id of each followed stream whose graph changed, and the change of what one of its inputs reads, or `null` to read that graph again; the returned function stops it. */
+  /** Calls `listener` with the id of each followed project whose graph changed, and the change of what one of its inputs reads, or `null` to read that graph again; the returned function stops it. */
   onCompGraphChanged(listener: (compId: string, inputValueChange: CompGraphInputValueChange | null) => void): () => void;
   /** The node types the project in `projectDirectory` offers, by source: its own, its imports', its installed distributions' and the runtime's; rejects in the runtime's own words. */
   listNodeTypes(projectDirectory: string): Promise<ListNodeTypesToolResult>;
@@ -113,7 +113,7 @@ export interface TatolabBackend {
   listVideoCaptureDevices(): Promise<ListVideoCaptureDevicesToolResult>;
   /** File the node type `nodeType`, as the window's project lists it, under `group`, a `/`-separated path, or with `null` put it back where an import or its author files it, by the person editing; rejects in Studio's or the runtime's words. */
   setNodeTypeGroupInTheOpenProject(nodeType: string, group: string | null): Promise<void>;
-  /** Hold the open project's time where it stands when `held`, or carry it on from where it stood when not, every node running and every edit applying all the while; resolving once each loaded stream of it is so and rejecting in the runtime's own words. Its streams' `time_held` arrives as the next status. */
+  /** Hold the open project's time where it stands when `held`, or carry it on from where it stood when not, every node running and every edit applying all the while; resolving once each loaded project of it is so and rejecting in the runtime's own words. Its projects' `time_held` arrives as the next status. */
   setOpenProjectTimeHeld(held: boolean): Promise<void>;
   /** The color spaces, displays, views and looks of the OpenColorIO setup this studio window's project takes its color from, as the runtime's `list_color_spaces` lists them; rejects in the runtime's own words, as for a setup that does not open. */
   listColorSpacesOfTheOpenProject(): Promise<ListColorSpacesToolResult>;
@@ -131,13 +131,13 @@ export interface TatolabBackend {
   dismissTheStudioWarningDialog(kind: StudioWarningKind): Promise<void>;
   /** Open System Settings where the person allows Tato Studio Camera, rejecting with the desktop's refusal. */
   openWhereTatoStudioCameraIsAllowed(): Promise<void>;
-  /** Queue the removal of every stream the runtime holds from `projectDirectory`, resolving once it is queued and rejecting with its refusal; the streams closing, then gone, arrive as the next statuses. */
+  /** Queue the removal of every project the runtime holds from `projectDirectory`, resolving once it is queued and rejecting with its refusal; the projects closing, then gone, arrive as the next statuses. */
   removeProject(projectDirectory: string): Promise<void>;
-  /** Show the stream `compId` under `displayName`, resolving once the runtime has recorded it and rejecting with its refusal; the new name arrives as the next status. */
+  /** Show the project `compId` under `displayName`, resolving once the runtime has recorded it and rejecting with its refusal; the new name arrives as the next status. */
   renameComp(compId: string, displayName: string): Promise<void>;
-  /** Make a new, empty stream in the window's project shown under `displayName`, by the person editing, resolving with its stream asset's UUID, which the stream the runtime lists carries; rejects in Studio's or the runtime's words. */
+  /** Make a new, empty project in the window's project shown under `displayName`, by the person editing, resolving with its comp asset's UUID, which the project the runtime lists carries; rejects in Studio's or the runtime's words. */
   createCompInTheOpenProject(displayName: string): Promise<CompAssetCreated>;
-  /** Delete the stream `compId` from its project, by the person editing, resolving once the runtime has deleted it and rejecting with its refusal; the stream's leaving arrives as the next status. */
+  /** Delete the project `compId` from its project, by the person editing, resolving once the runtime has deleted it and rejecting with its refusal; the project's leaving arrives as the next status. */
   deleteComp(compId: string): Promise<void>;
   /** Show the project folder the runtime lists for `compId` in the file manager, rejecting with why it could not. */
   openCompProjectFolder(compId: string): Promise<void>;
@@ -149,11 +149,11 @@ export interface TatolabBackend {
   chooseCompProjectFolder(chosenFor: CompProjectFolderChosenFor): Promise<string | null>;
   /** Queue `create_project` in `folder`, or with `null` in a folder the runtime draws under `~/projects`, resolving with the action queued and rejecting in the runtime's own words. */
   createCompProject(folder: string | null): Promise<ProjectCreationQueued>;
-  /** Queue `open_project` in `folder`, which loads every stream asset in it running, resolving with the action queued and rejecting in the runtime's own words. */
+  /** Queue `open_project` in `folder`, which loads every comp asset in it running, resolving with the action queued and rejecting in the runtime's own words. */
   openCompProject(folder: string): Promise<ProjectActionQueued>;
-  /** Queue `reload_project` on `projectDirectory`, an open project the runtime lists, which reads every stream asset in it again from disk, or `open_project` on a closed one, resolving with the action queued and rejecting in the runtime's own words. `from_scratch` has the runtime copy its imports again, move its packages to its own version and make its environment again first. */
+  /** Queue `reload_project` on `projectDirectory`, an open project the runtime lists, which reads every comp asset in it again from disk, or `open_project` on a closed one, resolving with the action queued and rejecting in the runtime's own words. `from_scratch` has the runtime copy its imports again, move its packages to its own version and make its environment again first. */
   reloadProject(projectDirectory: string, howMuch?: ProjectReloadKind): Promise<ProjectActionQueued>;
-  /** Where the stream action `action` has got to, or the runtime's words that it no longer holds it; rejects when the runtime does not answer. */
+  /** Where the project action `action` has got to, or the runtime's words that it no longer holds it; rejects when the runtime does not answer. */
   describeProjectAction(action: string): Promise<ProjectActionFollowed>;
   /** End the stream action `action` early, resolving once the runtime has dropped it or begun stopping it and rejecting in its own words, as for a stop past canceling; the streams it leaves arrive as the next statuses. */
   cancelProjectAction(action: string): Promise<ProjectActionCancelAnswer>;
@@ -172,7 +172,7 @@ export interface TatolabBackend {
   /** Update from the release channel `channel`, resolving once it is remembered and rejecting with why it was not; the channel, and the check it starts, arrive as the next statuses. */
   setTatolabAppUpdateChannel(channel: TatolabAppUpdateChannel): Promise<void>;
   onTatolabStatusChanged(listener: (status: TatolabStatus) => void): Promise<() => void>;
-  /** Calls `listener` with the stream each request from the app to show a stream's page names; the returned function stops it. */
+  /** Calls `listener` with the project each request from the app to show a project's page names; the returned function stops it. */
   onCompPageRequested(listener: (compId: string) => void): () => void;
   /** Calls `listener` each time the app tells this studio window its project is closing as the window closes, or that the runtime refused to close it; the returned function stops it. */
   onProjectClosing(listener: (closing: ProjectClosing) => void): () => void;
@@ -236,7 +236,7 @@ export interface TatolabBackend {
   renameRecentProject(folder: string, name: string): Promise<void>;
   /** Duplicate `folder`, one of the recent projects, with its history beside it, first among them and unopened; answers the duplicate's folder, rejecting in the runtime's own words. */
   duplicateRecentProject(folder: string): Promise<string>;
-  /** Take `folder` off the recent projects, its files left where they are, the runtime letting go of its streams so the next open loads it afresh; rejects in the runtime's own words. */
+  /** Take `folder` off the recent projects, its files left where they are, the runtime letting go of its projects so the next open loads it afresh; rejects in the runtime's own words. */
   removeRecentProject(folder: string): Promise<void>;
   /** Delete `folder`, one of the recent projects, through the runtime, which moves its folder to the Trash; answers once it has, rejecting in the runtime's own words. */
   deleteRecentProject(folder: string): Promise<void>;
@@ -264,9 +264,9 @@ export interface TatolabBackend {
   onProjectNodeTypesChanged(listener: () => void): () => void;
   /** The runtime's `undo` by `author` on the open project, resolving with the undo it applied and rejecting in the runtime's own words. */
   undoInTheOpenProject(author: ProjectTransactionAuthor): Promise<ProjectTransaction>;
-  /** The runtime's `transact` of `operations` on the graphs of the open project's streams as one transaction recorded as Studio's own, resolving with what it applied or the runtime's structured refusal, and rejecting in words for any other refusal. */
+  /** The runtime's `transact` of `operations` on the graphs of the open project's comps as one transaction recorded as Studio's own, resolving with what it applied or the runtime's structured refusal, and rejecting in words for any other refusal. */
   transactInTheOpenProject(operations: readonly CompGraphAction[], mode: GraphEditMode, idempotencyKey: string | null): Promise<ProjectGraphTransactionTheRuntimeAnswered>;
-  /** The runtime's `check_link_candidates` of `request` on a stream of the open project, which changes nothing, resolving with its answer unchanged and rejecting in the runtime's or Studio's words. */
+  /** The runtime's `check_link_candidates` of `request` on a project of the open project, which changes nothing, resolving with its answer unchanged and rejecting in the runtime's or Studio's words. */
   checkLinkCandidatesInTheOpenProject(request: CheckLinkCandidatesRequest): Promise<LinkCandidatesCheckResult>;
   /** The person editing in Studio, whose graph edits the runtime records under them. */
   readThePersonEditingInStudio(): Promise<ProjectTransactionAuthor>;

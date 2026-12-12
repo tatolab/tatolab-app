@@ -1,10 +1,10 @@
 // Sends the inputs a Scene view steers a node's editor view with, its camera, its size and a pick, as live
 // values, which the project never saves and Undo never sees: one transaction at a time, each holding the
 // inputs changed since the one before, so a drag of the camera sends its latest place and skips the ones it
-// passed through while a send was under way. A refused send is sent again a moment later, so a stream
+// passed through while a send was under way. A refused send is sent again a moment later, so a project
 // reloading or a runtime starting doesn't leave the view without a camera. Letting go sets every input it set back to its saved value, so
 // the node stops drawing the editor view once no Scene view steers it. An input it set that reads its saved value again, as a Scene
-// view on the same stream in another window letting go leaves it, is sent again, so this view keeps drawing.
+// view on the same project in another window letting go leaves it, is sent again, so this view keeps drawing.
 
 import { setNodeInputValueAction } from "@tatolab/tato-app-view-sdk/pin_model/input_value_actions";
 import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
@@ -49,7 +49,7 @@ export class EditorViewInputsSender {
   }
 
   /**
-   * Sends again, with the next send, each input this set to a value that `reading` of the stream's input values says reads its saved or default
+   * Sends again, with the next send, each input this set to a value that `reading` of the project's input values says reads its saved or default
    * value now, rather than a live one or what a link feeds it. Another view's live value is left to stand, so two views steering the node don't send theirs back and forth.
    */
   takeTheInputValues(reading: CompInputValuesReading): void {

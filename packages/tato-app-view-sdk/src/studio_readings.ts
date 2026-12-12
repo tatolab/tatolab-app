@@ -58,12 +58,12 @@ export function isAJsonValue(value: unknown): value is JsonValue {
   return typeof value === "object" && Object.values(value).every(isAJsonValue);
 }
 
-/** Where a stream lives: its project directory as of its last load, symlinks resolved, and the two UUIDs that identify it, its project's and its stream asset's. */
+/** Where a project lives: its project directory as of its last load, symlinks resolved, and the two UUIDs that identify it, its project's and its comp asset's. */
 export type CompLocation = {
   project_directory: string;
   /** The project's UUID, from its `tatolab-project.json`. */
   project: string;
-  /** The stream asset's UUID, from its graph document. */
+  /** The comp asset's UUID, from its graph document. */
   comp_asset: string;
 };
 
@@ -79,16 +79,16 @@ export type CompDiagnosticKind = DiagnosticKindOnTheWire;
 /** What recovers from a problem, as the contract names it; a recovery newer than this app reads as `retry_the_load`. */
 export type CompDiagnosticRecovery = DiagnosticRecoveryOnTheWire;
 
-/** Where a problem applies: the stream as a whole, one node by its graph `id` and name, or one link by the node names and ports its document draws it between. */
+/** Where a problem applies: the project as a whole, one node by its graph `id` and name, or one link by the node names and ports its document draws it between. */
 export type CompDiagnosticPlace =
   | { on: "project" }
   | { on: "node"; node_id: string; node_name: string }
   | { on: "link"; from_node: string; from_port: string; to_node: string; to_port: string };
 
-/** One problem a stream or a node has: what it is, where it applies, the runtime's words for it, never rewritten, and what recovers from it. */
+/** One problem a project or a node has: what it is, where it applies, the runtime's words for it, never rewritten, and what recovers from it. */
 export type CompDiagnostic = { kind: CompDiagnosticKind; place: CompDiagnosticPlace; words: string; recovery: CompDiagnosticRecovery };
 
-/** What a view asks Studio to recover a project's streams with: the project read again from disk. */
+/** What a view asks Studio to recover a project's comps with: the project read again from disk. */
 export type ProjectCompsRecovery = "reload_the_project";
 
 /** A project's load and health, each apart, and every problem behind its health: the project's own, then each of its nodes'. */
@@ -108,25 +108,25 @@ export type ListedComp = {
   /** How many nodes its loaded graph holds; `null` while it is not loaded. */
   node_count: number | null;
   failed_because: string | null;
-  /** Each capture device, `camera` or `microphone` or one newer than this app, that a node of the loaded stream refused because nobody has asked the person for its access; empty when it is not loaded. */
+  /** Each capture device, `camera` or `microphone` or one newer than this app, that a node of the loaded project refused because nobody has asked the person for its access; empty when it is not loaded. */
   capture_devices_whose_access_was_never_asked_for: string[];
   /** Its load and health, with every problem behind its health; `null` from a runtime that lists no condition. */
   condition: ProjectCondition | null;
-  /** The stream action queued or under way on it while it is `preparing` or `closing`; `null` otherwise. */
+  /** The project action queued or under way on it while it is `preparing` or `closing`; `null` otherwise. */
   action: string | null;
   /** That action's step, or one newer than this app; `null` while the action waits in its project's queue, and while no action works on it. */
   step: string | null;
-  /** Whether its time is held: stream time stands still while every node of it keeps running and every edit applies. A fact about its clock, never a playback state; `false` from a runtime that lists none. */
+  /** Whether its time is held: project time stands still while every node of it keeps running and every edit applies. A fact about its clock, never a playback state; `false` from a runtime that lists none. */
   time_held: boolean;
 };
 
-/** An Image stream's frame rate, as a rational number of frames per second. */
+/** An Image project's frame rate, as a rational number of frames per second. */
 export type ImageStreamFrameRate = { numerator: number; denominator: number };
 
-/** An HDR stream's content light level, in cd/m² (CTA-861.3). */
+/** An HDR project's content light level, in cd/m² (CTA-861.3). */
 export type ImageStreamContentLightLevel = { max_content_light_level: number; max_frame_average_light_level: number };
 
-/** The mastering display an HDR stream was graded on (SMPTE ST 2086): luminance in steps of 0.0001 cd/m². */
+/** The mastering display an HDR project was graded on (SMPTE ST 2086): luminance in steps of 0.0001 cd/m². */
 export type ImageStreamMasteringDisplayColorVolume = { max_display_mastering_luminance: number; min_display_mastering_luminance: number };
 
 /**
@@ -155,7 +155,7 @@ export type PortStreamFacts =
       codec_configuration_byte_length: number | null;
     };
 
-/** A stream's graph and its parts, as the runtime's `graph` answers them: the control contract's own types, passed on unchanged. */
+/** A project's graph and its parts, as the runtime's `graph` answers them: the control contract's own types, passed on unchanged. */
 export type {
   GraphOnTheWire as CompGraph,
   GraphNodeOnTheWire as CompGraphNode,
@@ -373,7 +373,7 @@ export function studioFieldsOfTheNode(node: Pick<GraphNodeOnTheWire, "studio">):
   return fields;
 }
 
-/** A canvas note of a stream's graph: text at a position and size, beside the nodes. */
+/** A canvas note of a project's graph: text at a position and size, beside the nodes. */
 export type CompGraphNote = {
   id: string;
   text: string;
@@ -610,7 +610,7 @@ export type ProjectLogRecord = {
   processor_id: string | null;
   /** Whether a step's own helper process wrote it rather than the runtime's process. */
   sent_by_its_own_process: boolean;
-  /** The id of the stream action it was written for; `null` for a record written outside one. */
+  /** The id of the project action it was written for; `null` for a record written outside one. */
   action: string | null;
   /** The id of the open project that wrote it, as it ran then; `null` for a record of the project's own outside a run. */
   project_id: string | null;
@@ -618,7 +618,7 @@ export type ProjectLogRecord = {
   jsonl_line: string;
 };
 
-/** The output port of a running node a port viewer reads: the stream's id, the node's id as `graph` lists it, and the port's name. */
+/** The output port of a running node a port viewer reads: the project's id, the node's id as `graph` lists it, and the port's name. */
 export type PortViewerTarget = { comp: string; node_id: string; port: string };
 
 /**
@@ -694,29 +694,29 @@ export type StudioSelection =
   | { kind: "nothing" }
   | { kind: "project"; project_name: string; project_folder: string | null }
   | { kind: "comp"; comp: string; project_folder: string }
-  /** One node of a stream, by name, at `level`: the path of subgraph node UUIDs from the stream's own level inward, its own level when absent. */
+  /** One node of a project, by name, at `level`: the path of subgraph node UUIDs from the comp's own level inward, its own level when absent. */
   | { kind: "node"; comp: string; node: string; level?: string[] | undefined }
-  /** Two or more nodes of one level of a stream selected together, by name, the one picked last at the end. */
+  /** Two or more nodes of one level of a project selected together, by name, the one picked last at the end. */
   | { kind: "nodes"; comp: string; nodes: string[]; level?: string[] | undefined }
-  /** One row of what a node of a stream's own level holds, by the node's name and the row's `/`-separated path, such as a prim of a Scene at `/World/Chair`. */
+  /** One row of what a node of a comp's own level holds, by the node's name and the row's `/`-separated path, such as a prim of a Scene at `/World/Chair`. */
   | { kind: "node_contents_row"; comp: string; node: string; path: string };
 
-/** A stream a tab is open on: its id, and the project and words its tab is labeled with. */
+/** A project a tab is open on: its id, and the project and words its tab is labeled with. */
 export type CompTabAddress = { comp: string; project_name: string; display_name: string };
 
-/** The streams the runtime lists; why none are listed while the runtime is not running; or why listing them failed while it runs, in the failure's own words. */
+/** The projects the runtime lists; why none are listed while the runtime is not running; or why listing them failed while it runs, in the failure's own words. */
 export type ListedCompsReading = { kind: "listed"; comps: ListedComp[] } | { kind: "not_listed"; because: string } | { kind: "listing_failed"; because: string };
 
-/** A stream's graph as the runtime renders it now, or why it renders none, in its own words. */
+/** A project's graph as the runtime renders it now, or why it renders none, in its own words. */
 export type CompGraphReading = { kind: "read"; graph: GraphOnTheWire } | { kind: "not_read"; because: string };
 
-/** What one input of a stream's graph reads, or one member of a bundle input (`member` `null` for the whole input), at the level of the subgraphs it is inside, by their node ids from the outermost, and its node by its graph `id`. */
+/** What one input of a project's graph reads, or one member of a bundle input (`member` `null` for the whole input), at the level of the subgraphs it is inside, by their node ids from the outermost, and its node by its graph `id`. */
 export type CompInputValue = { level: string[]; node_id: string; input: string; member: string | null; value_read: CompGraphInputValueRead };
 
 /**
- * A stream's input values as the host keeps them: every input's value at every level, as its latest graph reading holds it with
- * each change the runtime announced since on top; then each change on its own. Both name the stream's asset, `null` for a
- * stream run from no asset, as its graph reading does.
+ * A project's input values as the host keeps them: every input's value at every level, as its latest graph reading holds it with
+ * each change the runtime announced since on top; then each change on its own. Both name the project's asset, `null` for a
+ * project run from no asset, as its graph reading does.
  */
 export type CompInputValuesReading = { kind: "values"; comp_asset: string | null; values: CompInputValue[] } | { kind: "changed"; comp_asset: string | null; change: CompInputValue };
 
@@ -862,7 +862,7 @@ export const TATO_STUDIO_MCP_CLIENT_NAME = "tatolab-app";
 /** Whose change an undo or a redo reverses: a person or an agent, by the name history shows. */
 export type ProjectTransactionAuthor = { kind: "person" | "agent"; name: string };
 
-/** One action on a stream's graph as the runtime's `transact` takes it, tagged by `operation`; one end of a link it names; and whether a graph transaction is kept, `commit` or `live`. */
+/** One action on a project's graph as the runtime's `transact` takes it, tagged by `operation`; one end of a link it names; and whether a graph transaction is kept, `commit` or `live`. */
 export type { GraphEditMode, PinGroupEdit, CompGraphAction, CompGraphActionLinkEnd };
 
 /** A link end as the runtime answers it: a node by its UUID, and one of its ports. */

@@ -54,14 +54,14 @@ const KINDS_THE_FILTER_OFFERS: readonly { kind: NodeGraphCardKind; words: string
 ];
 const NO_ROWS_SELECTED = { picked_last: null, all: new Set<string>() };
 
-/** The latest graph of each stream of `streams`, by stream id, watched for as long as the stream is among them. */
+/** The latest graph of each project of `projects`, by project id, watched for as long as the project is among them. */
 function useGraphsOfTheComps(connection: TatoAppViewConnection, comps: readonly string[]): OutlinerCompGraphReadings {
   const [graphsByComp, setGraphsByComp] = useState<OutlinerCompGraphReadings>({});
   const compsKey = comps.join("\n");
   useEffect(() => {
     const watchedComps = compsKey === "" ? [] : compsKey.split("\n");
     setGraphsByComp((graphsSoFar) =>
-      Object.keys(graphsSoFar).every((comp) => watchedComps.includes(comp)) ? graphsSoFar : Object.fromEntries(Object.entries(graphsSoFar).filter(([stream]) => watchedComps.includes(stream))),
+      Object.keys(graphsSoFar).every((comp) => watchedComps.includes(comp)) ? graphsSoFar : Object.fromEntries(Object.entries(graphsSoFar).filter(([project]) => watchedComps.includes(project))),
     );
     const stopWatchingEach = watchedComps.map((comp) =>
       connection.watchCompGraph(comp, (reading: CompGraphReading) => setGraphsByComp((graphsSoFar) => ({ ...graphsSoFar, [comp]: reading }))),
@@ -100,7 +100,7 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
     if (editing.kind === "cannot_edit" || actedOn === null) return;
     void sendTheGesture(editing.actions, [], (appliedOperations) => {
       if (openProject?.kind !== "read") return;
-      // As the Comp graph's own delete does, the stream is selected once its nodes are gone; a renamed node stays selected by the name the runtime cast.
+      // As the Comp graph's own delete does, the project is selected once its nodes are gone; a renamed node stays selected by the name the runtime cast.
       if (edit.kind === "delete") void connection.select({ kind: "comp", comp: actedOn.comp, project_folder: openProject.open_project.project.folder });
       const renamed = editing.actions[0];
       if (edit.kind === "rename" && renamed?.operation === "rename_node")
@@ -176,7 +176,7 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
   const codeOfTheNodeTypeOf = (nodeType: string) => codeOfTheNodeType(nodeTypesReading, openProject.open_project.imports, nodeType);
   const openTheCodeOf = (nodeType: string) => showTheRefusalOf("Didn't open the code:", openTheCodeOfTheNodeType(connection, codeOfTheNodeTypeOf(nodeType)));
   const openTheCompTab = (meaning: { comp: string; project_name: string; display_name: string }) =>
-    showTheRefusalOf("Didn't open the stream:", connection.openCompTab({ comp: meaning.comp, project_name: meaning.project_name, display_name: meaning.display_name }));
+    showTheRefusalOf("Didn't open the comp:", connection.openCompTab({ comp: meaning.comp, project_name: meaning.project_name, display_name: meaning.display_name }));
   const dragOfTheRow = (rowId: string) => {
     const meaning = meaningOfRow(rowId);
     if (meaning.kind !== "node_contents_row") return null;
@@ -325,7 +325,7 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
   );
 }
 
-/** The Outliner view's whole frame: the open project's streams as a tree, under its header row. */
+/** The Outliner view's whole frame: the open project's comps as a tree, under its header row. */
 export function OutlinerView({ connection }: { connection: TatoAppViewConnection }) {
   return (
     <CoreViewFrame connection={connection} toolbarLabel="Outliner tools">

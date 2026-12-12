@@ -1,7 +1,7 @@
 /** The file name a display name gives when it has no letter or digit to give one. */
 const COMP_DOCUMENT_NAME_WITH_NO_LETTER_OR_DIGIT = "comp";
 
-/** The name a new stream's graph document takes from `displayName`, before any number past a name already held: lowercase letters, digits and `_`. */
+/** The name a new project's graph document takes from `displayName`, before any number past a name already held: lowercase letters, digits and `_`. */
 export function compDocumentNameOfTheDisplayName(displayName: string): string {
   const name = displayName
     .toLowerCase()

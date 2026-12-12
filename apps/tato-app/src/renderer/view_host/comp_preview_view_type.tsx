@@ -1,7 +1,7 @@
 // Preview: the active stream shown through whichever view node its graph holds — the Audio Video Preview the Core Nodes
-// project brings, or a view the stream's own project brings to show and steer its picture, as Gulf Stream Neon's stage
-// does — so the area a layout keeps for the picture shows each stream the way it was made to be seen, not one view type
-// that most streams hold no node of.
+// project brings, or a view the project's own project brings to show and steer its picture, as Gulf Project Neon's stage
+// does — so the area a layout keeps for the picture shows each project the way it was made to be seen, not one view type
+// that most projects hold no node of.
 
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { StudioAreaMenuShows } from "@tatolab/tato-app-view-sdk/design_system/studio_area_frame";

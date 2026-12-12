@@ -20,7 +20,7 @@ async function projectNodeTypesDescribedThrough(backend: NodeTypesBackend, proje
   return { listing, described };
 }
 
-/** Each loaded stream of `streams`, by its project folder; a stream the runtime lists in no project is left out. */
+/** Each loaded project of `projects`, by its project folder; a project the runtime lists in no project is left out. */
 function loadedProjectsByProjectFolder(comps: readonly ListedComp[]): ReadonlyMap<string, ReadonlySet<string>> {
   const byProjectFolder = new Map<string, Set<string>>();
   for (const listed of comps) {

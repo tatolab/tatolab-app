@@ -724,7 +724,7 @@ describe("the studio", () => {
     await waitFor(() => expect(inTheCoreView("properties").getByRole("textbox", { name: "Node name" })).toHaveProperty("value", "speaker"));
   });
 
-  it("draws a node whose device is missing as being retried, on its card and its bar, with no action while the rest of the stream runs", async () => {
+  it("draws a node whose device is missing as being retried, on its card and its bar, with no action while the rest of the project runs", async () => {
     await mountedWindowOverTheMock("state=node-error");
     const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
     const speakerCard = await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="speaker"]') ?? expect.unreachable("no speaker card"));
@@ -732,7 +732,7 @@ describe("the studio", () => {
     const deviceMissing = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>('[data-comp-diagnostic="device_missing"]') ?? expect.unreachable("no device missing bar"));
     expect(deviceMissing.textContent).toMatch(/^speaker: Its device is not attached\. Being retried/);
     expect(deviceMissing.querySelector("details:not([open])")?.textContent).toBe("Detailsstart() failed: SpeakerSink could not open an audio output: no output device answered on 'default'");
-    expect(deviceMissing.textContent).toContain("Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the stream runs.");
+    expect(deviceMissing.textContent).toContain("Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the project runs.");
     expect(within(deviceMissing).queryByRole("button")).toBeNull();
     const holder = deviceMissing.closest("[data-comp-condition-bars]");
     expect(holder?.getAttribute("aria-label"), "the bars sit in the stream's condition holder").toBe("main's condition");

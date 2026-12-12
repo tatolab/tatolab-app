@@ -13,18 +13,18 @@ function fnv1aHashOf(text: string): number {
   return hash;
 }
 
-/** A stable runtime-looking id for the node `nodeName` of the stream `compId`, such as `P0kq3…`, which its graph and its log records both name it by. */
+/** A stable runtime-looking id for the node `nodeName` of the project `compId`, such as `P0kq3…`, which its graph and its log records both name it by. */
 export function mockNodeIdOf(compId: string, nodeName: string): string {
   const name = `${compId}/${nodeName}`;
   return `P${fnv1aHashOf(name).toString(36).padStart(7, "0")}${name.length.toString(36)}mockgraph`.slice(0, 26);
 }
 
-/** The id the graph names `node` of the stream `compId` by: its own name's, or the one it kept through a rename. */
+/** The id the graph names `node` of the project `compId` by: its own name's, or the one it kept through a rename. */
 export function mockGraphNodeIdOf(compId: string, node: Pick<MockGraphNode, "name" | "id_kept_through_renames">): string {
   return node.id_kept_through_renames ?? mockNodeIdOf(compId, node.name);
 }
 
-/** A part of a stream id as the runtime casts one: lower case, each run of other characters one `-`, none at either end. */
+/** A part of a project id as the runtime casts one: lower case, each run of other characters one `-`, none at either end. */
 function castAsACompIdPart(name: string): string {
   return name
     .toLowerCase()
@@ -32,13 +32,13 @@ function castAsACompIdPart(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-/** A mock stream as the person names it: the project directory it is loaded from and its stream asset's name, `main` for `comps/main.comp.json`. */
+/** A mock project as the person names it: the project directory it is loaded from and its comp asset's name, `main` for `comps/main.comp.json`. */
 export interface MockCompAddress {
   project_directory: string;
   comp_name: string;
 }
 
-/** `projectDirectory` with the person's home folder written `~`, so a mock stream has the same ids on both platforms. */
+/** `projectDirectory` with the person's home folder written `~`, so a mock project has the same ids on both platforms. */
 function projectDirectoryUnderHomeOf(projectDirectory: string): string {
   return projectDirectory.replace(/^\/(Users|home)\/[^/]+/, "~");
 }
@@ -50,7 +50,7 @@ export function mockUuidOf(text: string): string {
 }
 
 /**
- * The location the runtime lists for the stream at `address`: its project directory, and its project's and its stream asset's
+ * The location the runtime lists for the project at `address`: its project directory, and its project's and its comp asset's
  * UUIDs: Pulse Stage's own in a folder named for it, stand-ins for any other.
  */
 export function mockCompLocationOf(address: MockCompAddress): CompLocation {
@@ -75,7 +75,7 @@ export function mockCompIdOf(address: MockCompAddress): string {
   return [projectName, compName, hash].filter((part) => part !== "").join("-");
 }
 
-/** A stream listed running, its graph loaded with `nodeCount` nodes, under the id its address computes to. */
+/** A project listed running, its graph loaded with `nodeCount` nodes, under the id its address computes to. */
 function runningListing(address: MockCompAddress, displayName: string, nodeCount: number): ListedComp {
   return { comp: mockCompIdOf(address), project_id: mockCompIdOf(address), display_name: displayName, location: mockCompLocationOf(address), state: "running", node_count: nodeCount, failed_because: null, capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null, action: null, step: null };
 }
@@ -88,7 +88,7 @@ export interface MockLogRecordDraft {
   target: string;
   message: string;
   attrs?: Record<string, string>;
-  /** The step that wrote it, by name; absent for a record the runtime wrote for the stream outside any step. */
+  /** The step that wrote it, by name; absent for a record the runtime wrote for the project outside any step. */
   node?: string;
 }
 
@@ -127,7 +127,7 @@ export interface MockMemberRead {
   default_value: JsonValue | null;
 }
 
-/** A link of a mock stream's graph: its id, the node and port at each end by name, its state as the runtime spells it, and the marks a recording of the runtime gave it. */
+/** A link of a mock project's graph: its id, the node and port at each end by name, its state as the runtime spells it, and the marks a recording of the runtime gave it. */
 export interface MockGraphLink {
   id: string;
   source_node: string;
@@ -145,7 +145,7 @@ export interface MockGraphLink {
   warnings?: CompGraphLinkWarning[];
 }
 
-/** A node of a mock stream's graph, as the runtime's `graph` names it, with the config and ports it renders. */
+/** A node of a mock project's graph, as the runtime's `graph` names it, with the config and ports it renders. */
 export interface MockGraphNode {
   name: string;
   /** The id it had before a rename, which it keeps as the runtime keeps a node's UUID. */
@@ -211,7 +211,7 @@ const imageOutputAtFramesPerSecond = (name: string, framesPerSecond: number): Mo
 /** A built-in's Image input, typed as its code states it. */
 const textureInput = (name: string): MockGraphPort => ({ name, family: "image", stream_facts: null, values_checked: null, pin: TEXTURE_STREAM, value_read: null });
 
-/** How fast a mock stream's counters climb while it runs: messages a link's target drops, and messages an output refuses, each second. */
+/** How fast a mock project's counters climb while it runs: messages a link's target drops, and messages an output refuses, each second. */
 export interface MockCounterRates {
   droppedPerSecondByLinkId: Record<string, number>;
   refusedPerSecondByOutput: { node: string; port: string; perSecond: number }[];
@@ -364,7 +364,7 @@ const MAIN_CONDITION_WITH_A_BUILD_FAILED_AND_A_LINK_THAT_NO_LONGER_FITS: Project
   ],
 };
 
-/** Why the speaker failed in the stream that shows it in error, as a native node's failed `start()` reads. */
+/** Why the speaker failed in the project that shows it in error, as a native node's failed `start()` reads. */
 const SPEAKER_FAILED_BECAUSE = "start() failed: SpeakerSink could not open an audio output: no output device answered on 'default'";
 
 /** `main`'s condition with `?state=node-error`: its speaker failed for a device that is not attached, which the runtime retries by itself while the rest runs. */
@@ -527,7 +527,7 @@ const RECORDER_OF_MAIN_NODE: MockGraphNode = {
   output_ports: [],
 };
 
-/** The recorder's link from `main`'s folded lights, its source named `<stream id>/<node>` as a link from another stream is. */
+/** The recorder's link from `main`'s folded lights, its source named `<project id>/<node>` as a link from another project is. */
 function recorderOfMainLink(mainCompId: string): MockGraphLink {
   return {
     id: "Lr3c0rd3rm41nx7q2w9e5t1y8u",
@@ -554,20 +554,20 @@ function glowFallingBehind(graph: MockCompGraph): MockCounterRates {
   };
 }
 
-/** The node whose helper process the stream's log names, and the class it runs: Pulse Stage's click track. */
+/** The node whose helper process the project's log names, and the class it runs: Pulse Stage's click track. */
 const CLICK_TRACK = { node: "click", entrypoint: "nodes.click_track:ClickTrack" } as const;
 
-/** Pulse Stage's stream asset `compName` in `projectDirectory`, shown as `displayName`: its stream `main` as the runtime's `graph` answered it, with the extra nodes `options` asks for. */
+/** Pulse Stage's comp asset `compName` in `projectDirectory`, shown as `displayName`: its comp `main` as the runtime's `graph` answered it, with the extra nodes `options` asks for. */
 function createPulseStageComp(
   machine: MockMachine,
   options: {
     projectDirectory: string;
-    /** Its stream asset's name, which the stream's id is computed from. */
+    /** Its comp asset's name, which the project's id is computed from. */
     compName: string;
     displayName: string;
     withTheSpeakerInError: boolean;
     withTheGlowFallingBehind: boolean;
-    /** The id of the stream a recorder reads the folded lights of, a link whose source is in another stream; `null` for none. */
+    /** The id of the project a recorder reads the folded lights of, a link whose source is in another project; `null` for none. */
     recordsTheComp: string | null;
     withTheFixtureViewsNode: boolean;
     withTheCompositorNode: boolean;
@@ -810,7 +810,7 @@ function failedLobbyRecorderListing(machine: MockMachine): ListedComp {
 const MOCK_MAIN_REFUSED_AT_START_BECAUSE =
   "Invalid link: link `Lkrgygd6qubqrj4jviamzuzfw` feeds a function node island into `speaker`, which runs in the app process; a function node runs inside the read of a node in a helper process, and the app process runs no node code";
 
-/** `stream` with each node that reports a state stopped, as the runtime holds the graph of a stream whose start it refused. */
+/** `project` with each node that reports a state stopped, as the runtime holds the graph of a project whose start it refused. */
 function mockProjectWithItsNodesStopped(comp: MockCompFixture): MockCompFixture {
   return { ...comp, graph: { ...comp.graph, nodes: comp.graph.nodes.map((node) => (node.state === null ? node : { ...node, state: "Stopped" })) } };
 }
@@ -874,7 +874,7 @@ export interface MockCompFixtures {
   /** `main` holding each graph `?main_graph=` names: one recorded from a sample, with a stand-in warned link or a stand-in node with bundle pins, or the large graph of the canvas measurements. */
   mainCompHoldingTheGraph: Record<MockMainGraph, MockCompFixture>;
   cameraComp: MockCompFixture;
-  /** The camera stream as the runtime re-loads it at its start before anyone has asked for camera access. */
+  /** The camera project as the runtime re-loads it at its start before anyone has asked for camera access. */
   cameraCompWaitingForCameraAccess: MockCompFixture;
   /** A recorder in Pulse Stage's folder reading `main`'s folded lights, a link whose source is in another stream. */
   recorderOfMainComp: MockCompFixture;
@@ -885,11 +885,11 @@ export interface MockCompFixtures {
   earlierRuntimesRecord: ListedComp;
   /** The folder Pulse Stage runs from. */
   pulseStageProjectDirectory: string;
-  /** The order the runtime lists its streams in, by id. */
+  /** The order the runtime lists its projects in, by id. */
   listingOrder: readonly string[];
 }
 
-/** The options of a Pulse Stage stream with no extra node. */
+/** The options of a Pulse Stage project with no extra node. */
 function plainPulseStageCompOptions(projectDirectory: string, compName: string, displayName: string): Parameters<typeof createPulseStageComp>[1] {
   return {
     projectDirectory,
@@ -954,7 +954,7 @@ export function createMockCompFixtures(platform: TatolabPlatform): MockCompFixtu
   };
 }
 
-/** The stream a project folder run from the window loads from `projectDirectory`'s stream asset `compName`, shown as `displayName`: Pulse Stage's stream `main`. */
+/** The project a project folder run from the window loads from `projectDirectory`'s comp asset `compName`, shown as `displayName`: Pulse Stage's comp `main`. */
 export function createMockCompRunFromAProjectFolder(machine: MockMachine, projectDirectory: string, compName: string, displayName: string): MockCompFixture {
   return { ...createPulseStageComp(machine, plainPulseStageCompOptions(projectDirectory, compName, displayName)), loadedForMillisecondsAtOpen: 0 };
 }
@@ -962,7 +962,7 @@ export function createMockCompRunFromAProjectFolder(machine: MockMachine, projec
 /** The id the mock runtime runs under, which every record it writes and every project action id it gives carries. */
 export const MOCK_RUNTIME_ID = "Rmockruntime7f3k2q9x4w1b8n";
 
-/** The record a draft of the log of the stream `compId` becomes once stamped against the stream's load time under the stream action `action`, with its JSONL line as the runtime writes it. */
+/** The record a draft of the log of the project `compId` becomes once stamped against the project's load time under the project action `action`, with its JSONL line as the runtime writes it. */
 export function stampMockLogRecord(draft: MockLogRecordDraft, action: string, loadedAtMilliseconds: number, compId: string | null): ProjectLogRecord {
   const hostTimestampNanoseconds = Math.round((loadedAtMilliseconds + draft.millisecondsAfterLoad) * 1_000_000);
   const processorId = draft.node === undefined || compId === null ? null : mockNodeIdOf(compId, draft.node);

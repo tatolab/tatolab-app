@@ -109,9 +109,9 @@ export interface TatoAppViewConnection {
   watchActiveCompTab(listener: (activeCompTab: CompTabAddress | null) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** What is selected in Studio, at once and on each change. */
   watchSelection(listener: (selection: StudioSelection) => void, whenRefused?: WhenStudioRefuses): StopWatching;
-  /** `stream`'s graph; the first reading arrives once read. */
+  /** `project`'s graph; the first reading arrives once read. */
   watchCompGraph(comp: string, listener: (reading: CompGraphReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
-  /** Every input's value in `stream`'s graph once it is read, then each change the runtime announces of one. */
+  /** Every input's value in `project`'s graph once it is read, then each change the runtime announces of one. */
   watchCompInputValues(comp: string, listener: (reading: CompInputValuesReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The log of the project in `projectFolder`; the first reading arrives once read. */
   watchProjectLog(projectFolder: string, listener: (reading: ProjectLogReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
@@ -186,7 +186,7 @@ export interface TatoAppViewConnection {
   relocateAssetInTheProject(projectFolder: string, asset: string, toPath: string): Promise<ViewAskDone>;
   /** The preview picture of the asset `asset` of the project, an image's own or a video's poster frame, as a `data:` URL with its size; refused in the runtime's own words, as for an asset whose `preview` is `null`. */
   readAssetPreviewInTheProject(projectFolder: string, asset: string): Promise<AssetPreviewReading>;
-  /** Stop tracking the asset `asset` of the project, its file leaving it, by the person editing; refused in the runtime's own words, as while a stream's graph document references it. */
+  /** Stop tracking the asset `asset` of the project, its file leaving it, by the person editing; refused in the runtime's own words, as while a project's graph document references it. */
   deleteAssetFromTheProject(projectFolder: string, asset: string): Promise<ViewAskDone>;
   /** The machine's audio inputs and the monitors of its outputs, each by the id a Microphone Source's `device_id` takes, the backend's default first, or why they were not listed. */
   listAudioCaptureDevices(): Promise<AudioCaptureDevicesReading>;
@@ -196,13 +196,13 @@ export interface TatoAppViewConnection {
   listColorSpacesInTheProject(projectFolder: string): Promise<ColorSpacesReading>;
   /** File the node type `nodeType`, as the project lists it, under `group`, a `/`-separated path such as `Effects/Stylize`, a group no node type is filed under made by filing it there, by the person editing, one edit Undo takes back; `null` puts it back where an import or its author files it. Refused in the runtime's own words, as for a group with a blank name in it. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ViewAskDone>;
-  /** Recover the project's streams with `recovery`: every stream of the project read again from disk; answered once asked, refused in Studio's or the runtime's own words. */
+  /** Recover the project's comps with `recovery`: every project of the project read again from disk; answered once asked, refused in Studio's or the runtime's own words. */
   recoverTheProjectsComps(projectFolder: string, recovery: ProjectCompsRecovery): Promise<ViewAskDone>;
   /** The person editing in Studio: the author their graph edits are recorded under, and so whose edits their own Undo reverts. */
   readThePersonEditing(): Promise<ThePersonEditingReading>;
   /** How a link from `request`'s placed pin to each of its candidates would connect, or why not, as the runtime's `check_link_candidates` judges it on a stream of the project in `projectFolder`; nothing is changed. */
   checkLinkCandidates(projectFolder: string, request: CheckLinkCandidatesRequest): Promise<LinkCandidatesChecking>;
-  /** Apply `operations` on the graphs of the project's streams as one transaction, whole or not at all, answering what it applied or the runtime's structured refusal. */
+  /** Apply `operations` on the graphs of the project's comps as one transaction, whole or not at all, answering what it applied or the runtime's structured refusal. */
   transactInTheProject(projectFolder: string, operations: readonly CompGraphAction[], sending: GraphTransactionSending): Promise<ProjectGraphTransactionApplying>;
   /** Have the person choose a project asset of `pick`'s media in Studio's asset picker over the window, ending any asset pick held; answered once the picker closes. */
   pickAProjectAsset(pick: ProjectAssetPick): Promise<ProjectAssetPickEnding>;
@@ -210,7 +210,7 @@ export interface TatoAppViewConnection {
   watchProjectAssetPick(listener: (pick: ProjectAssetPick | null) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** End the asset pick held with the asset `asset` chosen, by its UUID. */
   answerTheProjectAssetPick(asset: string): Promise<ViewAskDone>;
-  /** Studio's latest ask, from Project › Node › Add node…, that a view showing a stream open its node type search, at once and on each new ask; `null` until one is asked. */
+  /** Studio's latest ask, from Project › Node › Add node…, that a view showing a project open its node type search, at once and on each new ask; `null` until one is asked. */
   watchNodeTypeSearchAsk(listener: (ask: NodeTypeSearchAsk | null) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /**
    * Send `payload` on the `node` view's output `output`, an Array, Channels or Records output: Studio sets it, live, on the view node's input of the output's name, whose value the node

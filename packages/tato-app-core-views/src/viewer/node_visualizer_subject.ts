@@ -1,7 +1,7 @@
 import { mayCarryAPicture, type CompGraph, type CompGraphNode, type CompGraphPort, type StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { nodeTitle } from "../shared/node_words";
 
-/** One output port of a stream's graph: its node's id as `graph` lists it, that node's name, and the port's own name. */
+/** One output port of a project's graph: its node's id as `graph` lists it, that node's name, and the port's own name. */
 export type NodeVisualizerPortAddress = { node_id: string; node_name: string; port: string };
 
 /** One input of the played node that a picture reaches: the input's name, and the output port wired into it. */
@@ -21,7 +21,7 @@ function isTheGraphOf(graph: CompGraph, listed: string): boolean {
   return listed === graph.asset || listed === graph.project_id;
 }
 
-/** The selected node of `graph`'s stream and what the Node visualizer plays of it: its first port that may carry a picture, a Texture port or one of no exact type, or else its first port of any type. */
+/** The selected node of `graph`'s project and what the Node visualizer plays of it: its first port that may carry a picture, a Texture port or one of no exact type, or else its first port of any type. */
 export function nodeVisualizerSubjectOf(graph: CompGraph, selection: StudioSelection | null): NodeVisualizerSubject {
   if (selection?.kind !== "node" || !isTheGraphOf(graph, selection.comp) || (selection.level ?? []).length > 0) return { kind: "nothing_selected" };
   const selectedNode = graph.nodes.find((node) => node.name === selection.node);

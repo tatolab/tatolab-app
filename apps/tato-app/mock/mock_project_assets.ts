@@ -1,5 +1,5 @@
-// The browser mock's `list_assets`: Pulse Stage's graph documents, under the stream asset
-// UUIDs its streams are listed with, beside the media, scene and data files imported into it, as the
+// The browser mock's `list_assets`: Pulse Stage's graph documents, under the comp asset
+// UUIDs its projects are listed with, beside the media, scene and data files imported into it, as the
 // mock's own imports, renames, moves and deletes left them, and the preview pictures its media show.
 
 import type { AssetPreviewPicture, ProjectAsset, ProjectAssetListing, ProjectAssetsImported } from "../src/shared/tatolab_backend_contract";

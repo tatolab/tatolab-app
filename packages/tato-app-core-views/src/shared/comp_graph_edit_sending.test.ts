@@ -30,6 +30,6 @@ test("a gesture Studio cannot send says why, and reaches no runtime", async () =
   const noProject = await compGraphGestureSent(sendTheTransaction, null, [RENAME_THE_GLOW]);
   const noteInASubgraph = await compGraphGestureSent(sendTheTransaction, "/show", [{ operation: "remove_note", comp: "s-uuid", note: "note-1" }], ["sub-uuid"]);
   expect(sent).toEqual([]);
-  expect(compGraphEditRefusalOf(noProject)).toMatchObject({ lead: "Studio didn't send the edit:", words: "The runtime lists this stream in no project, so Studio has no project to edit it in." });
+  expect(compGraphEditRefusalOf(noProject)).toMatchObject({ lead: "Studio didn't send the edit:", words: "The runtime lists this comp in no project, so Studio has no project to edit it in." });
   expect(compGraphEditRefusalOf(noteInASubgraph)).toMatchObject({ words: "The runtime keeps a note only on the comp's own level, not inside a subgraph." });
 });

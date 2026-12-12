@@ -1,4 +1,4 @@
-// The runtime's stream actions followed over one `/control/ws` connection, so the status is read
+// The runtime's project actions followed over one `/control/ws` connection, so the status is read
 // again the moment a load, a run, a stop or any other action moves on, rather than at the status
 // poll's next round, and each project's `.venv` sync is read as uv moves. Each
 // `project_action_changed` names the action, which `describe_project_action` describes on the same
@@ -24,7 +24,7 @@ export interface ProjectVenvSyncsUnderWayAndJustEnded {
   readonly justEnded: ProjectVenvSyncOfAProjectAction[];
 }
 
-/** How long the stream actions wait, after their connection could not open, could not subscribe, closed or broke, before they are followed again. */
+/** How long the project actions wait, after their connection could not open, could not subscribe, closed or broke, before they are followed again. */
 export const PROJECT_ACTIONS_FOLLOWED_AGAIN_AFTER = Duration.millis(2_500);
 
 function actionsUnderWayFromTheSubscribeResult(operationResult: unknown): Result<string[], string> {
@@ -57,7 +57,7 @@ function letGoOfItsProject(description: ProjectActionDescription): boolean {
 /** Whether a description's sync that is no longer under way is handed over as just ended: not for an action already past its sync as the subscription began. */
 type EndedSyncOfTheDescription = "hand_it_over" | "count_it_handed_over";
 
-/** What the followed stream actions have noticed over the connection open now: each sync under way or just ended, and each project whose latest action failed. */
+/** What the followed project actions have noticed over the connection open now: each sync under way or just ended, and each project whose latest action failed. */
 export class ProjectActionsNoticed {
   private actionsFollowedUntilTheyEnd = new Set<string>();
   private actionsMakingTheVenv = new Map<string, ProjectActionDescription>();

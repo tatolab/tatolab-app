@@ -58,7 +58,7 @@ function isARuntimeViewerReads(wireValue: string): wireValue is RuntimeViewerRea
 
 /** The output port of a running node a viewer reads, the display view it reads the port's frames through, if any, and the process that imports its Image frames. */
 export type RuntimeViewerTarget = PortViewerTargetThroughADisplayView & {
-  /** The id of the open project that runs the comp `stream` names, which `open_viewer` names it by. */
+  /** The id of the open project that runs the comp `project` names, which `open_viewer` names it by. */
   project_id: string;
   /** The pid of the process that imports the frames; the runtime's surface-sharing service on macOS admits only that process. */
   viewer_process_id: number;

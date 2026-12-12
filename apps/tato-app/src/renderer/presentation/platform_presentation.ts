@@ -15,7 +15,7 @@ export interface PlatformPresentation {
   windowShortcutModifier: "meta" | "control";
   thisMachineMidSentence: string;
   quitTatolabExplanation: string;
-  /** Where the runtime keeps each stream's records. */
+  /** Where the runtime keeps each project's records. */
   compRecordsDirectory: string;
   /** The shell profile a terminal reads its PATH from at login, where `~/.local/bin` is added. */
   loginShellProfile: string;

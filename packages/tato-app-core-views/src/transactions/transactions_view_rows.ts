@@ -19,9 +19,9 @@ export interface TransactionsViewRow {
   happened_at_words: string;
   /** `person · Sam`, `agent · claude-code` or `runtime`. */
   author_words: string;
-  /** Each stream it touched, by the name the runtime lists it under; empty for a change to the project alone. */
+  /** Each project it touched, by the name the runtime lists it under; empty for a change to the project alone. */
   comp_words: readonly string[];
-  /** The Stream cell: the streams it touched, or `project` for a change to the project alone. */
+  /** The Project cell: the projects it touched, or `project` for a change to the project alone. */
   comp_cell_words: string;
   /** Each operation's verb, once each, in order. */
   operation_verbs: readonly string[];
@@ -231,7 +231,7 @@ export function transactionsViewRowsOf(feed: ProjectTransactions, compWordsOf: (
   }
 }
 
-/** Every value the rows hold for the Filter popover's Result, Author, Stream and Operation lists. */
+/** Every value the rows hold for the Filter popover's Result, Author, Project and Operation lists. */
 export function transactionsFilterChoicesOf(rows: readonly TransactionsViewRow[]): TransactionsFilterChoices {
   return {
     results: distinctInOrder(rows.map((row) => row.result)),

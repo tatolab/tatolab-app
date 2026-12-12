@@ -5,7 +5,7 @@ import type { StopWatching } from "./studio_view_contract";
 
 type InputValueSet = Extract<CompGraphAction, { operation: "set_node_input_value" }>;
 
-/** Sends `operations` live on the streams of the project at `projectFolder`, as one transaction. */
+/** Sends `operations` live on the projects of the project at `projectFolder`, as one transaction. */
 export type LiveTransactSending = (projectFolder: string, operations: readonly CompGraphAction[]) => void;
 
 interface InputHeld {
@@ -18,9 +18,9 @@ interface InputHeld {
 
 /**
  * Every input value the window's open views set live to end with them, by its project and address. When the last view holding an input lets it go, the
- * input is set back to its saved value; while another view still holds it, it is set to that view's value, so a second Scene view on the same stream keeps
+ * input is set back to its saved value; while another view still holds it, it is set to that view's value, so a second Scene view on the same project keeps
  * drawing from its own camera when the first closes. The window going sets every one back. A popped-out view's window holds its own, so a view there and
- * one in the main window on the same stream are not held together: a view still open sends its values again once it reads them set back.
+ * one in the main window on the same project are not held together: a view still open sends its values again once it reads them set back.
  */
 export class LiveInputValuesEndingWithViews {
   private readonly inputsHeld = new Map<string, InputHeld>();

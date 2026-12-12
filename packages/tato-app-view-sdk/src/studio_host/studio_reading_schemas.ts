@@ -22,7 +22,7 @@ export const studioSelectionSchema = schemaOfThePublicType<StudioSelection>()(
   ]),
 );
 
-/** A stream a tab is open on. */
+/** A project a tab is open on. */
 export const compTabAddressSchema = schemaOfThePublicType<CompTabAddress>()(Schema.Struct({ comp: Schema.String, project_name: Schema.String, display_name: Schema.String }));
 
 /** The output port of a running node a port viewer reads. */

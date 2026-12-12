@@ -1,6 +1,6 @@
 {
   "contract": "1.0",
-  "title": "Stream graph",
+  "title": "Comp graph",
   "icon": "icon.svg",
   "entry": "index.html",
   "placement": "area",

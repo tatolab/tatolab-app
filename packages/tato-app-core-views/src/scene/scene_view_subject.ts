@@ -124,7 +124,7 @@ export function modelDrivingTheRow(graph: Pick<CompGraph, "nodes" | "links">, no
 }
 
 /**
- * The prim of `subject` that `selection` selects in the stream `stream`: a row of the node at the chain's start, or the
+ * The prim of `subject` that `selection` selects in the project `project`: a row of the node at the chain's start, or the
  * object a Model selected adds or drives; `null` for a selection of anything else.
  */
 export function selectedPathOf(subject: Extract<SceneViewSubject, { kind: "scene" }>, selection: StudioSelection | null, compId: string): string | null {

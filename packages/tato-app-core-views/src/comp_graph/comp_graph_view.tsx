@@ -104,14 +104,14 @@ const OPENING_AN_IMPORT_TO_EDIT_ARRIVES_WITH = "tatolab/tatolab-app#133";
 
 const NO_SUBGRAPHS_STEPPED_THROUGH: readonly CompGraphNode[] = [];
 
-/** Why no edit can be sent to `editedGraph`, the graph of a stream of the import `importedProjectName` (`null` for the project's own); `null` when one can. */
+/** Why no edit can be sent to `editedGraph`, the graph of a project of the import `importedProjectName` (`null` for the project's own); `null` when one can. */
 function whyNoEditCanBeSentTo(editedGraph: EditedCompGraph | { because: string } | null, importedProjectName: string | null): string | null {
   if (importedProjectName !== null) return `${importedProjectName} is an import`;
   if (editedGraph === null) return "The graph isn't read yet";
   return "because" in editedGraph ? editedGraph.because : null;
 }
 
-/** The import a stream's project is, by its name, when the open project imports the project the runtime lists it from; `null` for the project's own. */
+/** The import a project is, by its name, when the open project imports the project the runtime lists it from; `null` for the project's own. */
 function importedProjectNameOfTheComp(comp: string, openProject: OpenProjectReading | null, listedComps: ListedCompsReading | null): string | null {
   if (openProject?.kind !== "read" || listedComps?.kind !== "listed") return null;
   const projectDirectory = projectFolderOfTheComp(listedComps, comp);
@@ -410,7 +410,7 @@ function CompGraphOfTheTab({
   const [recoveryRefusal, showTheRefusalOfTheRecovery] = useRefusalOfTheLatestAsk();
   const whyTheDiagnosticActionCannotRun = useCallback(
     (line: CompDiagnosticLine): string | null => {
-      if (projectFolder === null) return "The runtime lists this stream in no project, so Studio has no project to recover it in.";
+      if (projectFolder === null) return "The runtime lists this comp in no project, so Studio has no project to recover it in.";
       if (importedProjectName !== null) return `${importedProjectName} is an import`;
       if (line.action.kind !== "disconnect_the_link") return null;
       const whyNoEdit = whyNoEditCanBeSentTo(editedGraphOfTheCompsOwnLevel, null);
@@ -720,7 +720,7 @@ function CompGraphBody({ connection }: { connection: TatoAppViewConnection }) {
   const answerTheNodeTypeSearchAsk = useCallback((ask: string) => setNodeTypeSearchAsk((waiting) => (waiting?.ask === ask ? null : waiting)), []);
   const nodeTypeSearchAskOfTheTab = nodeTypeSearchAsk !== null && nodeTypeSearchAsk.comp === activeComp ? nodeTypeSearchAsk.ask : null;
   if (activeCompTab.kind === "not_read_yet") return null;
-  if (activeCompTab.reading === null) return <WaitingState title="No stream is open" explanation="Double-click a stream in the outliner to open its tab." data-comp-graph-state="no_tab" />;
+  if (activeCompTab.reading === null) return <WaitingState title="No comp is open" explanation="Double-click a comp in the outliner to open its tab." data-comp-graph-state="no_tab" />;
   return (
     <InputControlBinderContext value={inputControls}>
       <RefusalOfTheLatestAskBar refusal={selectionRefusal} />
@@ -737,7 +737,7 @@ function CompGraphBody({ connection }: { connection: TatoAppViewConnection }) {
   );
 }
 
-/** The Comp graph view's whole frame: the active stream tab's nodes and links, drawn the Blueprint way, under its header row. */
+/** The Comp graph view's whole frame: the active project tab's nodes and links, drawn the Blueprint way, under its header row. */
 export function CompGraphView({ connection }: { connection: TatoAppViewConnection }) {
   return (
     <CoreViewFrame connection={connection} toolbarLabel="Comp graph tools">

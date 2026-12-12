@@ -97,7 +97,7 @@ export interface TatolabElectronAppShell {
   answerTheWindowsCommands(tatolabWindowCommandHandlers: TatolabWindowCommandHandlers): void;
   /** Show `folder` in the desktop's file manager, refused in its own words. */
   openAFolderInTheFileManager(folder: string): Promise<Result<void, string>>;
-  /** The desktop's folder dialog over the window, which the window's Add stream asks through. */
+  /** The desktop's folder dialog over the window, which the window's Add project asks through. */
   askThePersonForACompProjectFolder: ProjectFolderToAddDialog;
   /** The desktop's folder dialog over the window, which the studio opens and creates a project through. */
   askThePersonForAProjectFolder: ProjectFolderDialog;
@@ -127,7 +127,7 @@ export interface TatolabElectronAppShell {
   fetchTextOverHttps: FetchTextOverHttps;
   /** Fetching a file's bytes over HTTPS, which the Marketplace downloads a module's `.zip` through. */
   fetchBytesOverHttps: FetchBytesOverHttps;
-  /** The person's home directory, where the folder dialog opens, or at `~/projects` for a new stream project once that folder exists. */
+  /** The person's home directory, where the folder dialog opens, or at `~/projects` for a new project once that folder exists. */
   homeDirectory: string;
   /** The platform's Documents folder, where new projects go under `Tato Studio/`. */
   documentsDirectory: string;
@@ -137,7 +137,7 @@ export interface TatolabElectronAppShell {
   createTheAppUpdateFeed(appUpdatePackaging: TatolabAppUpdatePackaging): TatolabAppUpdateFeedForThisBuild;
   /** Open `webPageUrl` in the person's browser, as an update's release notes open. */
   openAWebPageInTheBrowser(webPageUrl: string): Promise<Result<void, string>>;
-  /** The desktop's notifications, which updates and failing streams are told through. */
+  /** The desktop's notifications, which updates and failing projects are told through. */
   systemNotifications: SystemNotifications;
   /** The timer the daily update check repeats on. */
   repeatingTimer: RepeatingTimer;

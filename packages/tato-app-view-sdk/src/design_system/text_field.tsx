@@ -3,7 +3,7 @@ import { Input } from "./ui/input";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { FULL_STRENGTH_FOCUS_RING_CLASS_NAMES } from "./support/full_strength_focus_ring";
 
-/** A one-line field the person types into: in Geist Mono for a machine word, as a stream's name; dots for a secret; red-edged while what it holds was refused. */
+/** A one-line field the person types into: in Geist Mono for a machine word, as a project's name; dots for a secret; red-edged while what it holds was refused. */
 export function TextField({
   id,
   label,
@@ -21,7 +21,7 @@ export function TextField({
 }: {
   /** For the `<label>` beside it that names it. */
   id?: string;
-  /** The field's accessible name, as "Stream name". */
+  /** The field's accessible name, as "Project name". */
   label: string;
   text: string;
   onTextChanged: (text: string) => void;

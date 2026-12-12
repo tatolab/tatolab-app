@@ -350,7 +350,7 @@ export interface ProjectCreationQueued {
   project_directory: string;
 }
 
-/** What a new stream's creation answers: the UUID of the stream asset the runtime made, which the stream it lists carries in its `location`. */
+/** What a new project's creation answers: the UUID of the comp asset the runtime made, which the project it lists carries in its `location`. */
 export interface CompAssetCreated {
   comp_asset: string;
 }
@@ -389,7 +389,7 @@ export interface ProjectActionDescription {
 /** The comp action step in which the runtime runs uv to make the project's `.venv`. */
 export const PROJECT_ACTION_STEP_MAKING_THE_VENV = "making_the_venv";
 
-/** One package uv named in a stream action's sync, as the runtime's `venv_sync.packages[]` spells it. */
+/** One package uv named in a project action's sync, as the runtime's `venv_sync.packages[]` spells it. */
 export interface ProjectActionVenvSyncPackage {
   name: string;
   /** Named once uv installs or uninstalls it; `null` before. */
@@ -416,14 +416,14 @@ export interface ProjectActionVenvSync {
   packages: ProjectActionVenvSyncPackage[];
 }
 
-/** A project's sync, read from the stream action making its `.venv`. */
+/** A project's sync, read from the project action making its `.venv`. */
 export interface ProjectVenvSyncOfAProjectAction {
   action: string;
   project_directory: string;
   venv_sync: ProjectActionVenvSync;
 }
 
-/** A project's stream action the runtime ended `failed`, read once from its description. */
+/** A project action the runtime ended `failed`, read once from its description. */
 export interface FailedProjectAction {
   action: string;
   project_directory: string;
@@ -439,18 +439,18 @@ export interface ProjectActionCancelAnswer {
   state: string;
 }
 
-/** What following a stream action read: its description, or the runtime's words that it no longer holds the action. */
+/** What following a project action read: its description, or the runtime's words that it no longer holds the action. */
 export type ProjectActionFollowed = { kind: "described"; description: ProjectActionDescription } | { kind: "not_held"; words: string };
 
 /** A view popped out of a studio window into a window of its own: its view type, the words that window is titled with, and what it is pinned to. */
 export interface PoppedOutView {
   view_type_id: string;
   window_title: string;
-  /** The stream tab, selection and area settings the view popped out with; the main process keeps it as given and only the window reads it. */
+  /** The project tab, selection and area settings the view popped out with; the main process keeps it as given and only the window reads it. */
   pinned_to: JsonValue;
 }
 
-/** A `@node` or `@stream` a catalog entry brings: its name, where it is imported from, and one line on what it does. */
+/** A `@node` or `@project` a catalog entry brings: its name, where it is imported from, and one line on what it does. */
 export interface PackageCatalogMember {
   name: string;
   import_path: string;

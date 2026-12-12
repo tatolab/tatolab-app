@@ -78,7 +78,7 @@ export function recordedResultOfTheContractType<TypeName extends ControlContract
 /** A sample whose node types the mock holds as the runtime listed and described them. */
 type MockRecordedSample = "pulse_stage" | "every_pin_kind";
 
-/** The node types the runtime's `list_node_types` listed for a sample, and each one as its `describe_node_types` described it while the sample's stream `main` played. */
+/** The node types the runtime's `list_node_types` listed for a sample, and each one as its `describe_node_types` described it while the sample's comp `main` played. */
 export interface MockRecordedNodeTypes {
   listed: ListNodeTypesToolResult;
   described: DescribeNodeTypesToolResult;
@@ -99,7 +99,7 @@ export const MOCK_RECORDED_NODE_TYPES: Readonly<Record<MockRecordedSample, MockR
 /** The every-pin-kind sample's stream `main` as the runtime's `graph` answered it while it played. */
 const RECORDED_GRAPH_OF_MAIN: CompGraph = recordedResultOfTheContractType("every-pin-kind-graph-result-of-main", graphResultOfMain, "GraphOnTheWire");
 
-/** Pulse Stage's stream `main` as the runtime's `graph` answered it while it played. */
+/** Pulse Stage's comp `main` as the runtime's `graph` answered it while it played. */
 const RECORDED_PULSE_STAGE_GRAPH_OF_MAIN: CompGraph = recordedResultOfTheContractType("pulse-stage-graph-result-of-main", pulseStageGraphResultOfMain, "GraphOnTheWire");
 
 /** `port`, as the runtime's graph serves it, held as the mock holds a port. */
@@ -116,7 +116,7 @@ function mockGraphPortOfTheRecordedPort(port: CompGraphPort, direction: "input" 
   };
 }
 
-/** What `port`, which the runtime read from its wire, reads once unlinked: its default, nothing while a value input has none, and no stored value at all on a stream or Trigger input. */
+/** What `port`, which the runtime read from its wire, reads once unlinked: its default, nothing while a value input has none, and no stored value at all on a project or Trigger input. */
 function valueReadOfTheUnlinkedInput(port: MockGraphPort, inputDefaults: Readonly<Record<string, JsonValue>>): MockGraphPort["value_read"] {
   if (port.name in inputDefaults) return { value: inputDefaults[port.name] ?? null, comes_from: "default" };
   return port.pin?.flow === "value" ? { value: null, comes_from: null } : null;
@@ -146,7 +146,7 @@ function mockGraphNodeOfTheRecordedNode(node: CompGraphNode): MockGraphNode {
     // An input the runtime read as `saved` holds that value, and so does each value the node's graph document holds for an input.
     pins: { ...Object.fromEntries(inputPorts.flatMap((port) => (port.value_read?.comes_from === "saved" ? [[port.name, port.value_read.value] as const] : []))), ...jsonObjectMembersOf(node.input_values) },
     input_defaults: inputDefaults,
-    // The mock reads `wire` on a linked input itself; unlinked, an input the runtime read from its wire reads its default, nothing while a value input has none, and takes no stored value as a stream or Trigger input.
+    // The mock reads `wire` on a linked input itself; unlinked, an input the runtime read from its wire reads its default, nothing while a value input has none, and takes no stored value as a project or Trigger input.
     input_ports: inputPorts.map((port) => (port.value_read?.comes_from === "wire" ? { ...port, value_read: valueReadOfTheUnlinkedInput(port, inputDefaults) } : port)),
     output_ports: node.ports.outputs.map((port) => mockGraphPortOfTheRecordedPort(port, "output")),
     studio: { ...studioFieldsOfTheNode(node) },
@@ -186,7 +186,7 @@ export function mockRecordedGraphOfTheEveryPinKindSample(): MockCompGraph {
   return mockGraphOfTheRecordedGraph(RECORDED_GRAPH_OF_MAIN);
 }
 
-/** A fresh copy of Pulse Stage's stream `main` as the mock holds a graph. */
+/** A fresh copy of Pulse Stage's comp `main` as the mock holds a graph. */
 export function mockRecordedGraphOfThePulseStageSample(): MockCompGraph {
   return mockGraphOfTheRecordedGraph(RECORDED_PULSE_STAGE_GRAPH_OF_MAIN);
 }
@@ -310,14 +310,14 @@ export function mockEveryPinKindGraphWithAStandInBundleNode(): MockCompGraph {
 
 /**
  * The runtime's refusal of a `connect` from `sweep.result` into `beat.beats_per_minute`, a link only the sample's `SweepPosition`
- * bridges, its `suggested_call` the `transact` that places it, the stream named by its id.
+ * bridges, its `suggested_call` the `transact` that places it, the project named by its id.
  */
 const MOCK_RECORDED_REFUSAL_OF_A_SWEEP_INTO_A_FLOAT: ProjectActionRefusal = recordedRefusal(
   "every-pin-kind-transact-refusal-for-a-sweep-output-into-a-float-input",
   transactRefusalForASweepIntoAFloat,
 );
 
-/** `refusal` with each operation of its suggested `transact` on the stream the mock lists as `compId`, wherever the runtime that gave it listed its own. */
+/** `refusal` with each operation of its suggested `transact` on the project the mock lists as `compId`, wherever the runtime that gave it listed its own. */
 function withTheSuggestedTransactOnTheComp(refusal: ProjectActionRefusal, compId: string): ProjectActionRefusal {
   const operations = refusal.suggested_call?.operation === "transact" ? refusal.suggested_call.params.operations : undefined;
   if (refusal.suggested_call === null || !Array.isArray(operations)) return refusal;
@@ -333,7 +333,7 @@ function withTheSuggestedTransactOnTheComp(refusal: ProjectActionRefusal, compId
   };
 }
 
-/** The runtime's refusal of a `connect` from `sweep.result` into `beat.beats_per_minute`, its suggested `transact` on the stream the mock lists as `compId`. */
+/** The runtime's refusal of a `connect` from `sweep.result` into `beat.beats_per_minute`, its suggested `transact` on the project the mock lists as `compId`. */
 export function mockRecordedRefusalOfASweepIntoAFloat(compId: string): ProjectActionRefusal {
   return withTheSuggestedTransactOnTheComp(MOCK_RECORDED_REFUSAL_OF_A_SWEEP_INTO_A_FLOAT, compId);
 }

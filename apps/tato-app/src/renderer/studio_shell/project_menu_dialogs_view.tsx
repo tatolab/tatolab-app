@@ -3,7 +3,7 @@ import { NameFormDialog } from "./name_form_dialog_view";
 import { ConfirmationDialog } from "@tatolab/tato-app-view-sdk/design_system/confirmation_dialog";
 import type { CompMenuQuestion } from "./studio_window_model";
 
-/** What the Stream menu's dialogs change through the runtime: a create or a rename resolves once it has and rejects in the runtime's words; a delete shows its own refusal. */
+/** What the Comp menu's dialogs change through the runtime: a create or a rename resolves once it has and rejects in the runtime's words; a delete shows its own refusal. */
 export interface CompEditsOfTheCompMenu {
   createComp(displayName: string): Promise<void>;
   renameComp(comp: string, displayName: string): Promise<void>;
@@ -37,7 +37,7 @@ export function ProjectMenuDialogsView({
       <NameFormDialog
         key={question.comp}
         dialogKind="rename_comp"
-        words={{ title: "Rename comp", description: "Choose a new name for this comp.", actionWords: "Rename", pendingWords: "Renaming…", refusalLead: "The stream wasn't renamed:" }}
+        words={{ title: "Rename comp", description: "Choose a new name for this comp.", actionWords: "Rename", pendingWords: "Renaming…", refusalLead: "The comp wasn't renamed:" }}
         startingName={question.display_name}
         nameRefusal={compDisplayNameRefusal}
         nameTheThing={(displayName) => compEdits.renameComp(question.comp, displayName)}

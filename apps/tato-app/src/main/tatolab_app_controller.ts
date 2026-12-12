@@ -258,7 +258,7 @@ export class TatolabAppController {
     };
   }
 
-  /** The runtime's streams, or why listing them failed, which is logged on the round it starts failing. */
+  /** The runtime's projects, or why listing them failed, which is logged on the round it starts failing. */
   private async listedComps(): Promise<Result<ListedComp[], string>> {
     const comps = await this.answerOf(listComps());
     if (this.projectListingFailureOnset.conditionJustStartedHolding(!comps.ok) && !comps.ok) {

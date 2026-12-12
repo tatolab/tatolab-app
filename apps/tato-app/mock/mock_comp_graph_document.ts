@@ -1,4 +1,4 @@
-// The browser mock's `graph` tool: a mock stream's graph rendered as the runtime answers `graph`,
+// The browser mock's `graph` tool: a mock project's graph rendered as the runtime answers `graph`,
 // typed by the control contract — node ids, config, ports, components with state and metrics, link
 // ids and ends, `machine` — which the main process passes on unchanged.
 
@@ -145,7 +145,7 @@ function nodeStateOf(state: string): NodeState {
   return nodeState;
 }
 
-/** The `graph {stream}` answer of `graph` for the stream `listing` lists, on `machineName` at `moment`, each top-level Input carrying what its `value` input reads. */
+/** The `graph {comp}` answer of `graph` for the project `listing` lists, on `machineName` at `moment`, each top-level Input carrying what its `value` input reads. */
 export function mockCompGraphOf(listing: ListedComp, machineName: string, graph: MockCompGraph, moment: MockCompGraphMoment): CompGraph {
   const compId = listing.comp;
   const compAsset = listing.location?.comp_asset ?? null;

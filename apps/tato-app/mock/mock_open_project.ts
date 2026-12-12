@@ -1,4 +1,4 @@
-// The mock's open project: Pulse Stage, the project the mock runtime lists streams from, importing the
+// The mock's open project: Pulse Stage, the project the mock runtime lists projects from, importing the
 // camera and lobby-recorder projects, and one import whose copy the runtime cannot read.
 // `?project=none|unreadable` opens none, or one that cannot be read.
 // The Projects window lists the recent projects: Pulse Stage, the camera and lobby-recorder projects and three more,

@@ -67,7 +67,7 @@ import { holdsAModelWhosePartMayBeMissing, missingObjectOfTheModel } from "../sc
 import { MODEL_INPUTS } from "../scene/scene_view_subject";
 import { useAssetsOfTheProject } from "../shared/use_assets_of_the_project";
 
-/** The stream's own level, which a node selection with no `level` is at. */
+/** The comp's own level, which a node selection with no `level` is at. */
 const NO_LEVEL: readonly string[] = [];
 
 /** The id of the field holding the value an unlinked input of the node takes. */
@@ -87,7 +87,7 @@ interface PortRowsOfTheNode {
   level: readonly string[];
   graph: CompGraph;
   node: CompGraphNode;
-  /** The stream's asset, which every edit names; `null` where the graph can't be edited. */
+  /** The project's asset, which every edit names; `null` where the graph can't be edited. */
   compAsset: string | null;
   graphEdits: GraphEditsOfTheNode;
   searchWords: string;
@@ -406,7 +406,7 @@ function PropertiesOfTheSelectedNode({
   if (graphReading === null) return null;
   if (graphReading.kind === "not_read") return <WaitingState title={`${nodeName} can't be read`} explanation={graphReading.because} data-properties-state="graph_not_read" />;
   if (graph === null || node === undefined)
-    return <WaitingState title={`${nodeName} is gone`} explanation="Its stream's graph no longer has it." data-properties-state="node_gone" />;
+    return <WaitingState title={`${nodeName} is gone`} explanation="Its comp's graph no longer has it." data-properties-state="node_gone" />;
   const compAsset = graph.asset ?? null;
   const missingPart = level.length === 0 ? missingObjectOfTheModel(graph, node, assets) : null;
   const partAddress = valuesAt === null ? null : { graph: valuesAt, node_id: node.id, input: MODEL_INPUTS.part, member: null };
@@ -506,7 +506,7 @@ function PropertiesOfTheSelectedNode({
             onPickCanceled={() => onPartPickAwaited(null)}
           />
         )}
-        {compAsset === null && <p className="border-b px-3 py-1.5 text-xs text-fg-3">This runtime names no stream asset for {compName}, so its nodes can't be edited from here.</p>}
+        {compAsset === null && <p className="border-b px-3 py-1.5 text-xs text-fg-3">This runtime names no comp asset for {compName}, so its nodes can't be edited from here.</p>}
         {matching.is_searching && (
           <p role="status" className="border-b px-3 py-1.5 text-xs text-fg-3" data-properties-listed-count="">
             {propertiesListedWords(matching)}

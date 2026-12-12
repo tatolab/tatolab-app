@@ -134,7 +134,7 @@ class OneCompsReadings {
   }
 }
 
-/** Every watched stream's graph and input values, read through `backend`. */
+/** Every watched project's graph and input values, read through `backend`. */
 export class CompGraphReadings {
   private readonly readingsByComp = new Map<string, OneCompsReadings>();
   private readonly compsWhoseChangesThePushesCarry = new Set<string>();

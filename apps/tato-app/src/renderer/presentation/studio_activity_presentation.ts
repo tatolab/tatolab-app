@@ -25,7 +25,7 @@ export type StudioActivity =
       kind: "done";
       detail: string;
       package_lines: readonly ProgressMeterPart[];
-      /** The stream action whose sync ended without uv saying it installed: should the runtime end that action failed, the row ends failed in its words. */
+      /** The project action whose sync ended without uv saying it installed: should the runtime end that action failed, the row ends failed in its words. */
       outcome_awaits_the_action?: string;
     }
   | { activity_id: string; title: string; kind: "failed"; refusal: string };
@@ -242,7 +242,7 @@ function endOfTheAppUpdateActivity(activity: StudioActivity, appUpdate: TatolabA
   return { activity_id: activity.activity_id, title: activity.title, kind: "done", detail: appUpdate.kind === "ready_to_restart" ? "Downloaded · ready to restart" : "Downloaded", package_lines: [] };
 }
 
-/** How `activity` ended, or `null` for one that leaves no row: a project's preparing, whose outcome its streams show. */
+/** How `activity` ended, or `null` for one that leaves no row: a project's preparing, whose outcome its projects show. */
 function endOfTheActivity(activity: StudioActivity, sources: StudioActivitySources): StudioActivity | null {
   if (activity.activity_id.startsWith(PREPARING_PROJECT_ACTIVITY_PREFIX)) return null;
   if (activity.activity_id.startsWith(PYTHON_PACKAGES_ACTIVITY_PREFIX)) {

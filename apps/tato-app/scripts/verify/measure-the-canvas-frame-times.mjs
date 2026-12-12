@@ -124,7 +124,7 @@ const browser = await chromium.launch({ executablePath: process.env["CHROMIUM_EX
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
 await page.addInitScript(countTheCardRenders);
 await page.goto(new URL(`?main_graph=large${moreOfTheQuery === "" ? "" : `&${moreOfTheQuery}`}`, mockWindowUrl).toString());
-// The window opens on the open project's main stream, its graph in the Comp graph view's frame.
+// The window opens on the open project's main comp, its graph in the Comp graph view's frame.
 const canvasFrame = await (async () => {
   for (let attempt = 0; attempt < 120; attempt += 1) {
     for (const frame of page.frames()) {

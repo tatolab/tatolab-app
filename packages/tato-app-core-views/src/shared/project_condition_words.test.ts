@@ -136,8 +136,8 @@ test("only_a_kind_newer_than_the_window_leads_with_where_it_applies_alone_and_sh
 test("a_failed_node_says_to_change_an_input_that_the_runtime_is_retrying_it_or_to_close_and_open_the_project", () => {
   const lines = compDiagnosticLines({ load: "loaded", health: "degraded", diagnostics: [...EACH_NEW_KIND] }, "Lobby Wall");
   const recoveryOf = (kind: CompDiagnostic["kind"]) => lines.find(({ diagnostic }) => diagnostic.kind === kind);
-  expect(recoveryOf("node_setup_refused")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Change an input or a link of the node, or fix its code. The node is made anew while the rest of the stream runs.", action: { kind: "none" } });
-  expect(recoveryOf("device_busy")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the stream runs.", action: { kind: "none" } });
+  expect(recoveryOf("node_setup_refused")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Change an input or a link of the node, or fix its code. The node is made anew while the rest of the project runs.", action: { kind: "none" } });
+  expect(recoveryOf("device_busy")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the project runs.", action: { kind: "none" } });
   expect(recoveryOf("capture_device_access_never_asked_for")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Close the project and open it again, which asks for the device's access.", action: { kind: "none" } });
 });
 

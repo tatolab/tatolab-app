@@ -132,7 +132,7 @@ function CompGraphCardNumberLine({ connection, comp: compId, nodeId, liveOutput,
 
 /**
  * Why a read shows nothing, where the card says so: a read the runtime refused or ended for good, which only opening it again
- * mends. A read that waits for its node to run, or reopens, says nothing, so a card of a stream that is not running stays as it was.
+ * mends. A read that waits for its node to run, or reopens, says nothing, so a card of a project that is not running stays as it was.
  */
 function refusalWordsOf(event: Extract<PortViewerEvent, { kind: "reopening" | "ended" }>): string | null {
   return event.kind === "ended" && event.recovery === "open_the_port_again" ? event.because : null;

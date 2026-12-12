@@ -325,7 +325,7 @@ function NodeVisualizerFrame({ connection, children }: { connection: TatoAppView
   );
 }
 
-/** The Node visualizer's frame for the open stream tab, following the selection once the tab's graph and the selection are read. */
+/** The Node visualizer's frame for the open project tab, following the selection once the tab's graph and the selection are read. */
 function ViewerOfTheTab({ connection, compTab }: { connection: TatoAppViewConnection; compTab: CompTabAddress }) {
   const graphReading = useTheGraphOfTheTab(connection, compTab.comp);
   const listedComps = useViewReading(connection.watchListedComps);
@@ -341,7 +341,7 @@ function ViewerOfTheTab({ connection, compTab }: { connection: TatoAppViewConnec
         ) : (
           <PortPlaceholder
             title={`Nothing of ${compTab.display_name} to visualize yet`}
-            explanation="Its nodes show here once the runtime serves the stream's graph."
+            explanation="Its nodes show here once the runtime serves the comp's graph."
             details={graphReading.because}
             data-viewer-state="not_read"
           />
@@ -363,7 +363,7 @@ export function ViewerView({ connection }: { connection: TatoAppViewConnection }
   if (activeCompTab.reading === null) {
     return (
       <NodeVisualizerFrame connection={connection}>
-        <PortPlaceholder title="No stream is open" explanation="Double-click a stream in the outliner to visualize its nodes here." data-viewer-state="no_tab" />
+        <PortPlaceholder title="No comp is open" explanation="Double-click a comp in the outliner to visualize its nodes here." data-viewer-state="no_tab" />
       </NodeVisualizerFrame>
     );
   }

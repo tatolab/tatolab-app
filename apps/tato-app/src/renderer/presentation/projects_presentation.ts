@@ -247,7 +247,7 @@ export function presentProjectUpdateQuestion(name: string, updateOnOpen: Project
       : ` It also moves ${importFoldersInWords(leftoverFolders)} to the Trash: the project no longer lists ${leftoverFolders.length === 1 ? "it as an import" : "them as imports"}, and you can put ${leftoverFolders.length === 1 ? "it" : "them"} back from there.`;
   return {
     title: `Update “${name}” and open it?`,
-    explanation: `${versionWords} Updating turns each Tatolab package it installs into a module, reinstalls its packages for this version, copies its imports again, and brings each module to its current release when the Marketplace can be reached, unless you edited its files. Your streams and files stay as they are.${leftoverWords}`,
+    explanation: `${versionWords} Updating turns each Tatolab package it installs into a module, reinstalls its packages for this version, copies its imports again, and brings each module to its current release when the Marketplace can be reached, unless you edited its files. Your comps and files stay as they are.${leftoverWords}`,
     confirmWords: "Update and open",
   };
 }
@@ -344,7 +344,7 @@ export function presentRecentProjectChangeRefusalTitle(askedTo: RecentProjectCha
   return titles[askedTo];
 }
 
-/** The title of the notice that says the runtime ended a project's stream action `failed`, named for the action's `kind`. */
+/** The title of the notice that says the runtime ended a project action `failed`, named for the action's `kind`. */
 export function presentProjectActionFailureTitle(kind: string): string {
   const titles: Readonly<Record<string, string>> = {
     open: "The project didn't open",

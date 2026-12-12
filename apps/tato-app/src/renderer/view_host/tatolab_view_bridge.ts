@@ -143,7 +143,7 @@ export class TatolabViewBridge {
     }
   }
 
-  /** Set what the view sends on its outputs at `viewNode` from now on, as the window's project or the stream's asset becomes known or changes. */
+  /** Set what the view sends on its outputs at `viewNode` from now on, as the window's project or the project's asset becomes known or changes. */
   readdress(viewNode: StudioViewNodeAddress | null): void {
     this.viewNode = viewNode;
   }

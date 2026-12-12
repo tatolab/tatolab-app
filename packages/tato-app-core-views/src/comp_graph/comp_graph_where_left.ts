@@ -1,6 +1,6 @@
 import type { JsonValue, ViewSettings } from "@tatolab/tato-app-view-sdk";
 
-/** Where the person left a stream's graph: the canvas's pan and zoom, `null` before the canvas has been framed, and the node they had selected. */
+/** Where the person left a project's graph: the canvas's pan and zoom, `null` before the canvas has been framed, and the node they had selected. */
 export interface WhereACompWasLeft {
   viewport: { x: number; y: number; zoom: number } | null;
   selected_node: string | null;
@@ -18,7 +18,7 @@ function viewportKept(value: JsonValue | undefined): WhereACompWasLeft["viewport
   return typeof x === "number" && typeof y === "number" && typeof zoom === "number" && zoom > 0 ? { x, y, zoom } : undefined;
 }
 
-/** Where `stream` was left, as the area's settings keep it; `null` for a stream it holds no readable record of. */
+/** Where `project` was left, as the area's settings keep it; `null` for a project it holds no readable record of. */
 export function whereTheCompWasLeft(settings: ViewSettings, comp: string): WhereACompWasLeft | null {
   const everyComp = settings?.[WHERE_EACH_COMP_WAS_LEFT];
   const left = isAJsonObject(everyComp) ? everyComp[comp] : undefined;

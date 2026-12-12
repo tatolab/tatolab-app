@@ -73,7 +73,7 @@ export class RememberedSettingFile<Value> {
     private readonly tatolabAppLog: TatolabAppLog,
   ) {}
 
-  /** Whether a stream failing shows a notification, remembered inside `appConfigDirectory`; on when nothing was remembered. */
+  /** Whether a project failing shows a notification, remembered inside `appConfigDirectory`; on when nothing was remembered. */
   static projectFailureNotificationsInAppConfigDirectory(appConfigDirectory: string, tatolabAppLog: TatolabAppLog): RememberedSettingFile<boolean> {
     return RememberedSettingFile.inAppConfigDirectory(PROJECT_FAILURE_NOTIFICATIONS_SWITCH, appConfigDirectory, tatolabAppLog);
   }

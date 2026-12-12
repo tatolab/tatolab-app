@@ -27,7 +27,7 @@ export function useInputControlsOfTheFrame(connection: TatoAppViewConnection): {
 const NO_VALUES_NOT_AMONG_THE_PORTS: readonly CompInputValue[] = [];
 
 /**
- * Feeds `inputValues` the values of `stream`, a stream of the project in `projectFolder`, while drawn and the project is known:
+ * Feeds `inputValues` the values of `project`, a project of the project in `projectFolder`, while drawn and the project is known:
  * each value the host serves, with `valuesNotAmongThePorts`, what each input of a node type not yet typed reads, which the host
  * serves none of, since the graph lists no such input among its node's ports. A new `valuesNotAmongThePorts` is taken with the host's
  * latest values; give one that changes only as the graph or its node types' descriptions do.

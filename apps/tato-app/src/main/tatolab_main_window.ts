@@ -209,7 +209,7 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
     this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_PORT_VIEWER_EVENT, event);
   }
 
-  /** Send the window `stream` and the change of what one of its inputs reads, or `null` to read its graph again, as `tatolab-comp-graph-changed`; nothing, before the window is first shown, which reads each graph it follows when it opens. */
+  /** Send the window `project` and the change of what one of its inputs reads, or `null` to read its graph again, as `tatolab-comp-graph-changed`; nothing, before the window is first shown, which reads each graph it follows when it opens. */
   sendTheWindowTheCompGraphChanged(compId: string, inputValueChange: CompGraphInputValueChange | null): void {
     this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_COMP_GRAPH_CHANGED_EVENT, { comp: compId, input_value_changed: inputValueChange } satisfies CompGraphChanged);
   }
@@ -237,7 +237,7 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
     return this.mainWindowHost.sendTheWindowASharedTexture(imageFrame, frameFacts, whenTheWindowLetsGo);
   }
 
-  /** Show the window on the page of the stream whose id is `compId`, as a click on its failure notification asks. */
+  /** Show the window on the page of the project whose id is `compId`, as a click on its failure notification asks. */
   showTheCompsPage(compId: string): void {
     this.show();
     this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_COMP_PAGE_REQUESTED_EVENT, { comp: compId } satisfies TatolabCompPageRequest);

@@ -12,7 +12,7 @@ import { RuntimeControl } from "./tatolab_runtime_control_operation_call.js";
 import { CommandRefused, windowCommand } from "./window_command.js";
 
 /**
- * The runtime's `check_link_candidates` of the window's request, which changes nothing; a stream asset that is not one of the
+ * The runtime's `check_link_candidates` of the window's request, which changes nothing; a comp asset that is not one of the
  * window's project's is refused in Studio's words, and any refusal of the runtime's in its own.
  */
 export const checkLinkCandidatesInTheOpenProject = Effect.fn("check_link_candidates_in_the_open_project")(function* (

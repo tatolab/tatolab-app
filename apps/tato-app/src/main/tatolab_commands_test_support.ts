@@ -115,17 +115,17 @@ export interface StudioServicesOfATest {
   /** The one studio window, by its contents id, and the project it holds; a command from any other window is refused as one from the Projects window. */
   readonly studioWindow?: { readonly windowContentsId: number; readonly projectFolder: string };
   readonly compAssetsOfTheProject?: (projectFolder: string) => ReadonlySet<string>;
-  /** Whether a name is one of a folder's streams the runtime lists; at the default, whether `compAssetsOfTheProject` gives it. */
+  /** Whether a name is one of a folder's projects the runtime lists; at the default, whether `compAssetsOfTheProject` gives it. */
   readonly namesACompOfTheProject?: (projectFolder: string, comp: string) => boolean;
-  /** Whether the runtime lists a stream from a folder; at the default, whether `compAssetsOfTheProject` gives it any. */
+  /** Whether the runtime lists a project from a folder; at the default, whether `compAssetsOfTheProject` gives it any. */
   readonly aCompIsListedFrom?: (projectFolder: string) => boolean;
   /** Whether the runtime lists a folder's project open; none at the default. */
   readonly theProjectIsListedOpen?: (projectFolder: string) => boolean;
   /** Each status round asked for; nothing happens at the default. */
   readonly requestARound?: Effect.Effect<void>;
-  /** The stream the runtime lists with an id; none at the default. */
+  /** The project the runtime lists with an id; none at the default. */
   readonly listedComp?: (comp: string) => ListedComp | null;
-  /** The streams the runtime lists of a folder's project; none at the default. */
+  /** The projects the runtime lists of a folder's project; none at the default. */
   readonly compsOfTheProject?: (projectFolder: string) => readonly ListedComp[];
   readonly author?: ProjectTransactionAuthor;
   /** What the studio window reads its open project as; none open at the default. */
@@ -433,7 +433,7 @@ export const RECORDED_LOBBY_OPEN_ACTION = "Rhrb4oumhnnzujbb137ivd7ah-8";
 /** A project the runtime holds open that the recorded `list_open_projects` answer does not list. */
 export const RECORDED_UNLISTED_PROJECT_THE_RUNTIME_HOLDS_OPEN = "/tmp/tatolab-proof-projects/doorways";
 
-/** A stream of the project in `projectDirectory` as `list_open_projects` lists it in `state`. */
+/** A project of the project in `projectDirectory` as `list_open_projects` lists it in `state`. */
 export function listedCompOfTheProject(projectDirectory: string, state: string, compName = "main"): ListedComp {
   return {
     comp: `${path.basename(projectDirectory)}-${compName}-${state}`,

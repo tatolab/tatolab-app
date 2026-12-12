@@ -178,7 +178,7 @@ export function primKindWords(kind: string, holderTitle: string): string {
   return kind === "" ? `In ${holderTitle}` : `${kind} in ${holderTitle}`;
 }
 
-/** Where the edits of a prim's properties go: the open project, the stream's asset, and the node holding the prim. */
+/** Where the edits of a prim's properties go: the open project, the project's asset, and the node holding the prim. */
 export interface WhereThePrimIsEdited {
   readonly project_folder: string;
   readonly comp_asset: string;

@@ -15,7 +15,7 @@ export const NO_PROJECT_LOADED_TO_HOLD_THE_TIME_OF_REASON = "No comp of the proj
 /** The open project's time as the window can hold it: held, partly held or not, or why it can be neither held nor released now. */
 export type ProjectTimeHold = { kind: "can_hold"; held: ProjectTimeHeld } | { kind: "cannot_hold"; because: string };
 
-/** The time of a project whose `time_held` the runtime lists as `ProjectAsListed` says: as listed once a stream of it is loaded, else why it cannot be held. */
+/** The time of a project whose `time_held` the runtime lists as `ProjectAsListed` says: as listed once a project of it is loaded, else why it cannot be held. */
 export function projectTimeHoldOf(timeHeld: ProjectTimeHeld | null): ProjectTimeHold {
   return timeHeld === null ? { kind: "cannot_hold", because: NO_PROJECT_LOADED_TO_HOLD_THE_TIME_OF_REASON } : { kind: "can_hold", held: timeHeld };
 }

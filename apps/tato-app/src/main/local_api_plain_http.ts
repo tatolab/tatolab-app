@@ -1,6 +1,6 @@
 // The local API's one plain HTTP request, the one that is not a control operation: `GET /health`,
 // which asks whether a runtime is there before the app speaks the contract. It is one short
-// HTTP/1.1 request over the local API's Unix socket, read to the end of the stream the runtime
+// HTTP/1.1 request over the local API's Unix socket, read to the end of the project the runtime
 // closes, and fails as a call to the runtime's control API fails.
 
 import { isUtf8 } from "node:buffer";
@@ -101,7 +101,7 @@ export function httpRequestBytes(method: string, requestTarget: string): Buffer 
   return Buffer.from(`${method} ${requestTarget} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n`, "utf8");
 }
 
-/** A complete HTTP/1.1 response read to end of stream: its status and its body, de-chunked when it was sent chunked. */
+/** A complete HTTP/1.1 response read to end of project: its status and its body, de-chunked when it was sent chunked. */
 export function parseHttpResponse(responseBytes: Buffer): Result<HttpResponseRead, string> {
   const headEnd = responseBytes.indexOf("\r\n\r\n");
   if (headEnd === -1) return failedWith("the response head never ended");

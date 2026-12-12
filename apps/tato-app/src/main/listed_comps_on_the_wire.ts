@@ -107,7 +107,7 @@ function listedProjectOnTheWire(listedProjectOnTheWire: unknown): Result<ListedP
   });
 }
 
-/** The capture devices a listed stream waits on an access nobody has asked for, each kept as spelled; none when the field is absent. */
+/** The capture devices a listed project waits on an access nobody has asked for, each kept as spelled; none when the field is absent. */
 function captureDevicesWhoseAccessWasNeverAskedForOnTheWire(listedComp: JsonObjectOnTheWire): Result<string[], string> {
   const key = "capture_devices_whose_access_was_never_asked_for";
   const captureDevices = arrayOrEmpty(listedComp, key);

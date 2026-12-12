@@ -94,7 +94,7 @@ const MOCK_CHOSEN_PROJECT_FOLDERS: readonly MockChosenProjectFolder[] = ["ready"
 /** The runtime the mock describes: the streamlib release the app bundles, and its build. */
 export const MOCK_RUNTIME_VERSION = "0.55.2";
 
-/** Why the app could not list the streams in the mock's `?state=not-listed`, as the app words a `list_open_projects` result it cannot read. */
+/** Why the app could not list the projects in the mock's `?state=not-listed`, as the app words a `list_open_projects` result it cannot read. */
 const MOCK_COMPS_NOT_LISTED_BECAUSE = "the runtime's list_open_projects result could not be read: missing field `comp_asset`";
 
 /** How the mock lists the Studio's own elements: served, listed with scripts nothing serves, or refused. */
@@ -120,7 +120,7 @@ export interface MockTatolabOptions {
   appUpdateScenario: MockTatolabAppUpdateScenario;
   /** `?terminal=missing`: the desktop has no terminal to open, as a Linux desktop without `x-terminal-emulator`. */
   isTheTerminalMissing: boolean;
-  /** `?log_folder=missing`: no stream has a log folder on disk yet, so opening one is refused as the app refuses it. */
+  /** `?log_folder=missing`: no project has a log folder on disk yet, so opening one is refused as the app refuses it. */
   isTheLogFolderMissing: boolean;
   /** `?held_records=<n>`: each project's log keeps only its newest `n` records, as the runtime's retention deletes a log's oldest segments. */
   mostProjectLogRecordsKept: number;
@@ -152,11 +152,11 @@ export interface MockTatolabOptions {
   studioWarnings: StudioWarning[];
   /** `?cli_version=reading|unreadable`: the CLI's version still being read, or unreadable; read by default. */
   commandLineToolVersion: TatolabCommandLineToolVersion;
-  /** `?comp_page_requested=<stream id>`: a click on that stream's failure notification, a moment after the window listens. */
+  /** `?comp_page_requested=<project id>`: a click on that project's failure notification, a moment after the window listens. */
   compPageRequestedByANotification: string | null;
   /** `?closing=under_way|refused`: the window's project closing as its window closes, a moment after the window listens, still under way or then refused by the runtime; no close by default. */
   projectClosingScenario: "none" | "under_way" | "refused";
-  /** `?system_menu_entry=<entry id>`: the person choosing that entry of the system menu bar, as `Stream › New comp…`, once the window offers it. */
+  /** `?system_menu_entry=<entry id>`: the person choosing that entry of the system menu bar, as `Project › New comp…`, once the window offers it. */
   systemMenuBarEntryChosenByThePerson: string | null;
   /** `?cli_link=not_linked|taken`: `~/.local/bin/tatolab` not linked yet, or held by a file that is not Tatolab's; linked by default. */
   commandLineToolLinkScenario: "linked" | "not_linked" | "taken";
@@ -190,7 +190,7 @@ export interface MockTatolabOptions {
   catalogScenario: MockPackageCatalogScenario;
   /** `?marketplace_add=refused|never_ends`: adding a Marketplace package, or cloning a sample, is refused with a download whose SHA-256 is not the catalog's, or reads 31% of its download and no more, so its progress stays until an add's Cancel stops it (a clone has none and never ends); it succeeds by default. */
   marketplaceAddScenario: "succeeds" | "refused" | "never_ends";
-  /** `?module_remove=refused`: removing a module is refused as the runtime refuses one a stream's node still references; it succeeds by default. */
+  /** `?module_remove=refused`: removing a module is refused as the runtime refuses one a project's node still references; it succeeds by default. */
   isRemovingAModuleRefused: boolean;
   /** `?display_view=refused`: a port viewer through a display view is refused as the runtime refuses a view its OpenColorIO setup does not hold; it opens by default. */
   isADisplayViewRefused: boolean;
@@ -208,7 +208,7 @@ export interface MockTatolabOptions {
   isTheCompositorInMain: boolean;
   /** Whether the open project's main comp declares Graph Inputs, which Perform shows. */
   doesTheMainCompDeclareGraphInputs: boolean;
-  /** `?node_states=stopped`: every node of `main` that has a state reads `Stopped` once the stream settles, so none of its ports writes. */
+  /** `?node_states=stopped`: every node of `main` that has a state reads `Stopped` once the project settles, so none of its ports writes. */
   areTheMainProjectsNodesStopped: boolean;
   /** `?main_graph=every_pin_kind|every_pin_kind_with_a_warned_link|every_pin_kind_with_a_failed_link|every_pin_kind_with_a_bundle|every_pin_kind_with_a_wired_config_input|every_pin_kind_with_a_make_bundle|every_pin_kind_with_long_pin_names|every_pin_kind_with_a_scene|large`: `main` holds the graph recorded from streamlib's sample project that declares each kind of pin (its `sweep` linked by its named type `nodes.sweep:Sweep` into `sweep_position`, and its Graph Input `warmth_base`, whose `pin_type` input chooses Float, linked into `warmth.base`), that graph with a stand-in warning on its link from `beat.count` into `warmth.count`, that graph with that link failed, that graph with a stand-in node with bundle pins, a member of one linked from `warmth.result`, that graph with a stand-in `tensortoaudio`, a `TensorToAudio` whose `sample_rate` value input takes a link from `beat.count`, that graph with a stand-in Make Bundle `make_reading`, whose `bundle_type` chooses among its stream's bundles `Reading` and `Tone` and holds `Reading` saved unnamed, that graph with a stand-in `halftone`, the camera-halftone example's Halftone Compute, whose pins have long names, `testpattern.video` linked into its `camera_frame_from_upstream`, that graph with a stand-in Scene node `room` holding a room's prims, or 300 nodes of four inputs each and 450 links for the canvas measurements; either takes precedence over every other choice of `main`. */
   mainGraph: MockMainGraph | null;

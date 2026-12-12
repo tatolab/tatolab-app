@@ -38,7 +38,7 @@ export interface StudioMenuBarCommands {
   deleteTheSavedLayoutPreset(presetIndex: number): void;
   /** Window › Layout › Save layout as preset…: ask for the preset's name. */
   askToSaveTheLayoutAsAPreset(): void;
-  /** File › Reload project: have the runtime bring the open project to itself from scratch, its imports copied again and its environment made again, and load every stream again. */
+  /** File › Reload project: have the runtime bring the open project to itself from scratch, its imports copied again and its environment made again, and load every project again. */
   reloadTheProjectFromScratch(): void;
   /** Edit › Undo: undo the last edit the person made in the open project that is not undone yet. */
   undoYourLastEdit(): void;
@@ -46,9 +46,9 @@ export interface StudioMenuBarCommands {
   redoYourLastUndo(): void;
   /** File › Marketplace… and Modules…: open the project's Module manager window on the section `shows`. */
   openModuleManager(shows: ModulesShown): void;
-  /** Project › Comp › New comp…: ask for a name, then make the stream in the open project. */
+  /** Project › Comp › New comp…: ask for a name, then make the project in the open project. */
   createAComp(): void;
-  /** Project › Comp › Rename comp…: ask for the new name of the stream selected in the Outliner. */
+  /** Project › Comp › Rename comp…: ask for the new name of the project selected in the Outliner. */
   renameTheSelectedComp(): void;
   /** Project › Comp › Delete comp…: ask, naming the comp selected in the Outliner, before deleting it. */
   deleteTheSelectedComp(): void;
@@ -89,7 +89,7 @@ export interface WhatTheProjectMenuActsOn {
   is_the_comp_graph_shown: boolean;
 }
 
-/** Why Project › Stream's Rename comp… and Delete comp… cannot run while no stream is selected in the Outliner. */
+/** Why Project › Project's Rename comp… and Delete comp… cannot run while no project is selected in the Outliner. */
 export const NO_COMP_SELECTED_REASON = "Select a comp in the Outliner first";
 
 /** Why Project › Node's Rename node… and Delete node… cannot run while no single node is selected. */
@@ -252,7 +252,7 @@ function studioMenuParts(
   };
 }
 
-/** The studio's menus along the top of its window, as Linux shows them, Window › Back and Forward following `viewHistory`, Project's Stream and Node entries following `selection`, Window › Layout offering the shapes and the presets `layout` saved, or naming why it waits while no project is open, and Help's updates entry following `appUpdate`. */
+/** The studio's menus along the top of its window, as Linux shows them, Window › Back and Forward following `viewHistory`, Project's Comp and Node entries following `selection`, Window › Layout offering the shapes and the presets `layout` saved, or naming why it waits while no project is open, and Help's updates entry following `appUpdate`. */
 export function studioMenuBarMenus(
   platform: TatolabPlatform,
   layout: StudioLayoutInTheMenus | null,

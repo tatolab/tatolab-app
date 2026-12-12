@@ -6,7 +6,7 @@ import type { CarriedRuntime, RuntimeChildProcess, RuntimeChildProcessExit } fro
 const POSIX_SHELL_AT_ITS_SYSTEM_PATH = "/bin/sh";
 
 // A GUI app on macOS starts with a soft limit of 256 open files, far below what a runtime with
-// many streams holds; launchd gave the runtime 65536 as a soft limit. The shell raises the soft
+// many projects holds; launchd gave the runtime 65536 as a soft limit. The shell raises the soft
 // limit as far as the hard one allows, then `exec`s the runtime, so the child the app holds is
 // `tatolabd` itself and SIGTERM reaches it.
 const RAISE_THE_OPEN_FILE_LIMIT_THEN_EXEC_THE_RUNTIME = 'ulimit -n 65536 2>/dev/null || ulimit -n "$(ulimit -Hn)" 2>/dev/null; exec "$0" "$@"';

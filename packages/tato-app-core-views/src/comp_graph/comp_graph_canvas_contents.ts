@@ -1,8 +1,8 @@
-// A stream's graph as the node graph canvas draws it: a card per node keyed by its name and titled as the
+// A project's graph as the node graph canvas draws it: a card per node keyed by its name and titled as the
 // studio writes it, where it was left and the frame it sits in, its declared ports as pins of their types,
 // a link per link of the graph drawn by its state and the warnings the runtime gives it, a frame per
-// labeled group and the graph's canvas notes. A node or link the running stream does not hold yet, and one
-// a diagnostic of the stream names, shows it.
+// labeled group and the graph's canvas notes. A node or link the running project does not hold yet, and one
+// a diagnostic of the project names, shows it.
 
 import type {
   NodeGraphCanvasFrame,
@@ -130,7 +130,7 @@ function isAnId(typeName: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(typeName);
 }
 
-/** The quiet type beside a card's title: a generated subgraph's generator, or a node's type when its name is the one the code gave; none on a placed stream, whose header's mark already says it, and none that is an ID. */
+/** The quiet type beside a card's title: a generated subgraph's generator, or a node's type when its name is the one the code gave; none on a placed comp, whose header's mark already says it, and none that is an ID. */
 function typeNameOnTheCard(node: CompGraphNode): string | null {
   if (fragmentOfTheNode(node) !== null)
     return fragmentKindOfTheNode(node) === "placed_comp"
@@ -167,7 +167,7 @@ function holdTheSameValues(a: unknown, b: unknown): boolean {
  * documentation as `describedByType`, each node type's description by its type, gives it, and each unlinked input that holds a value addressed at `valuesAt`, the level of the
  * graph it is; `null` addresses none. A link renders on every input it feeds, one that takes no stored value too, so a
  * linked input is addressed by none. A node that `previous` draws the same is drawn by the very object `previous` holds, so its
- * card is not drawn again; a value is not part of it. Each diagnostic of `condition`, the stream's as the runtime lists it, shows
+ * card is not drawn again; a value is not part of it. Each diagnostic of `condition`, the project's as the runtime lists it, shows
  * on the node or link it names; a level inside a subgraph is handed none. Each input that takes a wire reads it at `wiresAt`,
  * `null` reading none. A Model whose part its scene no longer holds says so on its card, naming the scene file by `assets`.
  */

@@ -11,7 +11,7 @@ import type { StudioSelection, StudioViewHostServices } from "../view_host/studi
 import { NameFormDialog } from "./name_form_dialog_view";
 import type { NodeMenuQuestion } from "./studio_window_model";
 
-/** What Project › Node's dialogs read and change through: the stream's graph, the same runtime edit the views send, and the window's selection, which a rename or a delete moves. */
+/** What Project › Node's dialogs read and change through: the project's graph, the same runtime edit the views send, and the window's selection, which a rename or a delete moves. */
 export interface NodeMenuSources {
   projectFolder: string;
   hostServices: Pick<StudioViewHostServices, "watchCompGraph" | "transactInTheProject">;
@@ -29,7 +29,7 @@ async function gestureSent(sources: NodeMenuSources, operations: readonly CompGr
   return { kind: "applied", operations: applying.kind === "applied" ? applying.transaction.operations : [] };
 }
 
-/** A node a question asks about, as the graph held it when the question opened: its id, its name and title, and the stream asset an edit names. */
+/** A node a question asks about, as the graph held it when the question opened: its id, its name and title, and the comp asset an edit names. */
 interface NodeAsked {
   id: string;
   name: string;
@@ -100,7 +100,7 @@ function RenameOrDeleteTheNode({ question, sources, onClosed }: { question: Node
         onClosed();
         void gestureSent(sources, [{ operation: "remove_node", comp: node.compAsset, node: node.id }], level).then((sent) => {
           if (sent.kind === "refused") sources.showTheRefusal(sent.words);
-          // As the Comp graph's own delete does, the stream is selected once its node is gone.
+          // As the Comp graph's own delete does, the project is selected once its node is gone.
           else sources.select({ kind: "comp", comp: question.comp, project_folder: sources.projectFolder });
         });
       }}

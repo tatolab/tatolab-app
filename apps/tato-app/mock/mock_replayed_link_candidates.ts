@@ -3,7 +3,7 @@
 // dims and names a convert node from the runtime's words with `?main_graph=every_pin_kind`. The mock judges no
 // pin: a question it holds a recording of is answered with that recording, and any other is refused in words,
 // as a runtime that answers nothing would leave the canvas judging nothing. A question is matched on its pin and
-// what it asks among, not its stream asset, which the mock names apart from the runtime. A link the mock connects
+// what it asks among, not its comp asset, which the mock names apart from the runtime. A link the mock connects
 // takes the marks the recorded check among the placed ports gave it.
 
 import type { CheckLinkCandidatesRequest, LinkCandidatesCheckResult, CompGraphLinkWarning } from "../src/shared/tatolab_backend_contract";
@@ -22,7 +22,7 @@ const TALLY = "f511b25f-7028-4320-b538-a152f38695f8";
 const GLOW = "070e58f6-394d-4c38-8872-d4be5dcec5dd";
 const SWEEP = "3e8b1c47-9d2a-4f60-b5e8-1a7c4d9f2e36";
 
-/** A question the runtime was asked, without its stream, and the response it gave. */
+/** A question the runtime was asked, without its project, and the response it gave. */
 interface RecordedLinkCandidatesQuestion {
   readonly recording: string;
   readonly asked: Omit<CheckLinkCandidatesRequest, "comp" | "level">;

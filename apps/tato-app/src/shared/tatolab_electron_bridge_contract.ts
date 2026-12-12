@@ -179,10 +179,10 @@ export const TATOLAB_COMMAND_NAMES = [
 
 /**
  * One command the window invokes. Arguments: `set_project_failure_notifications`, `set_developer_mode` and `set_open_tatolab_at_login` `{ enabled }`, `set_tatolab_app_update_channel` `{ channel }`, `read_project_log_records` `{ project_directory, project, action, after, until }`, `follow_project_log_records` and `stop_following_project_log_records` `{ project_directory }`,
- * `remove_project` and `list_node_types` `{ project_directory }`, `reload_project` `{ project_directory, from_scratch }`, `describe_node_types` `{ project_directory, node_types }`, `describe_comp_graph`, `open_comp_project_folder`, `open_terminal_at_comp_project` and `open_project_log_folder` `{ stream }`, `rename_comp` `{ stream, display_name }`, `delete_comp` `{ stream }`, `create_comp_in_the_open_project` `{ display_name }`,
+ * `remove_project` and `list_node_types` `{ project_directory }`, `reload_project` `{ project_directory, from_scratch }`, `describe_node_types` `{ project_directory, node_types }`, `describe_comp_graph`, `open_comp_project_folder`, `open_terminal_at_comp_project` and `open_project_log_folder` `{ project }`, `rename_comp` `{ project, display_name }`, `delete_comp` `{ project }`, `create_comp_in_the_open_project` `{ display_name }`,
  * `choose_comp_project_folder` `{ chosen_for }`, `create_comp_project` and `open_comp_project` `{ folder }`, `describe_project_action` and `cancel_project_action` `{ action }`,
  * `choose_project_folder` `{ chosen_for }`, `update_and_open_recent_project` `{ folder, remove_unrecorded_import_folders }`, `open_recent_project`, `duplicate_recent_project`, `remove_recent_project` and `delete_recent_project` `{ folder }`, `rename_recent_project` `{ folder, name }`, `read_recent_project_cover` `{ folder }`, `set_recent_project_description` `{ folder, description }`, `set_recent_project_cover` `{ folder, image }`, `import_project_archive` `{ archive, name, location }`, `choose_new_project_location` `{ starting_at }`, `create_new_project` `{ name, location }`, `pop_out_view` a `PoppedOutView`, `open_module_manager_window` `{ shows, page }`, `list_workspace_dependencies` `{ check_for_newer }`, `choose_dependency_source` `{ source_kind }`, `add_dependency_to_the_workspace` `{ source }`, `update_workspace_dependency` `{ project, overwrite_edited_files }`, `import_from_the_marketplace`, `cancel_marketplace_import` and `clone_marketplace_sample` `{ name }`, `remove_workspace_dependency` `{ project }`, the project file, language server and port viewer commands as their signatures below give, the rest none. A command naming a stream opens the folder the runtime listed for it, or its log folder; one naming a folder
- * acts only on a folder the app handed the window from its folder dialog, `open_recent_project` and the recent-project commands only on one of the recent projects, `import_project_archive` on any absolute `.zip`, which the runtime reads, and `read_project_log_records`, `follow_project_log_records`, `list_node_types`, `describe_node_types`, `remove_project` and `reload_project` only on a project the runtime last listed a stream from. `check_for_tatolab_app_updates` checks and, finding a newer Tatolab
+ * acts only on a folder the app handed the window from its folder dialog, `open_recent_project` and the recent-project commands only on one of the recent projects, `import_project_archive` on any absolute `.zip`, which the runtime reads, and `read_project_log_records`, `follow_project_log_records`, `list_node_types`, `describe_node_types`, `remove_project` and `reload_project` only on a project the runtime last listed a project from. `check_for_tatolab_app_updates` checks and, finding a newer Tatolab
  * that installs in place, downloads it; `take_the_newer_tatolab_app_version` restarts into a downloaded one, downloads one a check found, or opens a `.deb`'s download, the person choosing it being the confirmation. `restart_runtime` answers once the app's runtime has been started again; `open_runtime_log_folder` opens the
  * folder the runtime names when the app asks it, never one the window names.
  */
@@ -221,7 +221,7 @@ export const TATOLAB_PYTHON_LANGUAGE_SERVER_EVENT = "tatolab-python-language-ser
 /** The event each port viewer's messages, its CPU-read Image frames, its reopening and its end arrive on; it carries a `PortViewerEvent`. Its shared-texture Image frames arrive through Electron's `sharedTexture` receiver instead. */
 export const TATOLAB_PORT_VIEWER_EVENT = "tatolab-port-viewer-event";
 
-/** The event each change the runtime pushes to the graph of a stream the window follows arrives on, and a change it may have missed, so the window reads that graph again; it carries a `CompGraphChanged`. */
+/** The event each change the runtime pushes to the graph of a project the window follows arrives on, and a change it may have missed, so the window reads that graph again; it carries a `CompGraphChanged`. */
 export const TATOLAB_COMP_GRAPH_CHANGED_EVENT = "tatolab-comp-graph-changed";
 
 /** The event the records the runtime pushes of the log of a project the window follows arrive on, or a nudge to read that log on from its cursor; it carries a `ProjectLogRecordsWritten`. */
@@ -284,12 +284,12 @@ export function isPortViewerImageFrameFacts(companionArgument: unknown): compani
   );
 }
 
-/** What `tatolab-comp-page-requested` carries: the id of the stream whose page to show. */
+/** What `tatolab-comp-page-requested` carries: the id of the project whose page to show. */
 export interface TatolabCompPageRequest {
   comp: string;
 }
 
-/** What `tatolab-comp-graph-changed` carries: the stream, by stream id, whose graph changed, and the change of what one of its inputs reads, or `null` when the window reads that graph again. */
+/** What `tatolab-comp-graph-changed` carries: the project, by project id, whose graph changed, and the change of what one of its inputs reads, or `null` when the window reads that graph again. */
 export interface CompGraphChanged {
   comp: string;
   input_value_changed: CompGraphInputValueChange | null;
@@ -412,7 +412,7 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   /** Links `~/.local/bin/tatolab` to the CLI the app carries; refused in words when something else holds the name or the build offers none. */
   link_command_line_tool: { commandArguments: undefined; answer: null };
   quit_tatolab_app: { commandArguments: undefined; answer: null };
-  /** `stream` and `action` narrow the read, `null` for no narrowing; `after` is the `next_after` of the page before, `null` for the oldest record held; `until` a cursor the read stops at, `null` for none. */
+  /** `project` and `action` narrow the read, `null` for no narrowing; `after` is the `next_after` of the page before, `null` for the oldest record held; `until` a cursor the read stops at, `null` for none. */
   read_project_log_records: { commandArguments: { project_directory: string; after: string | null; until: string | null } & ProjectLogNarrowing; answer: ProjectLogRecordsPage };
   describe_comp_graph: { commandArguments: { comp: string }; answer: CompGraph };
   list_node_types: { commandArguments: { project_directory: string }; answer: ListNodeTypesToolResult };
@@ -427,13 +427,13 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   take_the_newer_tatolab_app_version: { commandArguments: undefined; answer: null };
   /** The `kind` and `version` of the announcement the dialog answered, as the status carried it; an answer to one no longer waiting does nothing. */
   answer_the_app_update_announcement: { commandArguments: { kind: TatolabAppUpdateAnnouncementKind; version: string; answer: TatolabAppUpdateAnnouncementAnswer }; answer: null };
-  /** Answers once the runtime has queued the removal of every stream it holds from the project; deletes no file. */
+  /** Answers once the runtime has queued the removal of every project it holds from the project; deletes no file. */
   remove_project: { commandArguments: { project_directory: string }; answer: null };
-  /** `stream` a stream's id; answers once the runtime has recorded `display_name` as one transaction by the person editing, refused in its own words. */
+  /** `project` a project's id; answers once the runtime has recorded `display_name` as one transaction by the person editing, refused in its own words. */
   rename_comp: { commandArguments: { comp: string; display_name: string }; answer: null };
-  /** From a studio window only: a new, empty stream in the window's project shown under `display_name`, its graph document placed in `streams/` under a name no file holds, as one transaction by the person editing; answers its stream asset's UUID, refused in the runtime's own words. */
+  /** From a studio window only: a new, empty project in the window's project shown under `display_name`, its graph document placed in `projects/` under a name no file holds, as one transaction by the person editing; answers its comp asset's UUID, refused in the runtime's own words. */
   create_comp_in_the_open_project: { commandArguments: { display_name: string }; answer: CompAssetCreated };
-  /** `stream` a stream's id; answers once the runtime has deleted its stream asset as one transaction by the person editing, which an undo writes back, refused in its own words. */
+  /** `project` a project's id; answers once the runtime has deleted its comp asset as one transaction by the person editing, which an undo writes back, refused in its own words. */
   delete_comp: { commandArguments: { comp: string }; answer: null };
   open_comp_project_folder: { commandArguments: { comp: string }; answer: null };
   open_terminal_at_comp_project: { commandArguments: { comp: string }; answer: null };
@@ -554,7 +554,7 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   read_open_project_transactions: { commandArguments: undefined; answer: ProjectTransactionsReading };
   /** The runtime's `undo` by `author` on the asking studio window's project, answering the undo it applied; refused in the runtime's own words. */
   undo_in_the_open_project: { commandArguments: { author: ProjectTransactionAuthor }; answer: ProjectTransaction };
-  /** The runtime's `transact` of `operations` on the graphs of the asking studio window's project's streams, as one transaction by the person editing; a stream outside the project is refused in Studio's words, a refusal the runtime structures is answered as `refused`, any other refusal in its own words. */
+  /** The runtime's `transact` of `operations` on the graphs of the asking studio window's project's comps, as one transaction by the person editing; a project outside the project is refused in Studio's words, a refusal the runtime structures is answered as `refused`, any other refusal in its own words. */
   transact_in_the_open_project: { commandArguments: ProjectGraphTransactionSentByTheWindow; answer: ProjectGraphTransactionTheRuntimeAnswered };
   check_link_candidates_in_the_open_project: { commandArguments: LinkCandidatesAskedByTheWindow; answer: LinkCandidatesCheckResult };
   /** From a studio window only: the desktop's open dialog for files, offering first the files of `media` (`media_facts` members, `null` for any) and every file after, each one chosen copied by the runtime's `import_asset` into the window's project, which places it in its kind's folder under its own name, numbered past a name already taken, by the person editing; `null` when they choose nothing. A file refused leaves the rest to import. */
@@ -563,11 +563,11 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   relocate_asset_in_the_open_project: { commandArguments: { asset: string; to_path: string }; answer: null };
   /** From a studio window only: the runtime's `read_asset_preview` of `asset`, a UUID the window's project holds, answered as a `data:` URL with its size; refused in the runtime's own words, as for an asset with no preview or one whose bytes it is still reading. */
   read_asset_preview_of_the_open_project: { commandArguments: { asset: string }; answer: AssetPreviewPicture };
-  /** From a studio window only: the runtime's `delete_asset` of `asset`, a UUID the window's project holds, its file and sidecar leaving the project, by the person editing; refused in the runtime's own words, as while a stream's graph document references it. */
+  /** From a studio window only: the runtime's `delete_asset` of `asset`, a UUID the window's project holds, its file and sidecar leaving the project, by the person editing; refused in the runtime's own words, as while a project's graph document references it. */
   delete_asset_from_the_open_project: { commandArguments: { asset: string }; answer: null };
   /** From a studio window only: the runtime's `set_node_type_group` of `node_type`, as the window's project lists it, filing it under `group`, a `/`-separated path, or with `null` putting it back where an import or its author files it, by the person editing; refused in the runtime's own words, as for a group with a blank name in it. */
   set_node_type_group_in_the_open_project: { commandArguments: { node_type: string; group: string | null }; answer: null };
-  /** The open project's time, whose folder the window never names, held where it stands when `held` or carried on from where it stood when not: `set_project_time_held` on each stream of it the runtime holds loaded, every node of it running and every edit applying all the while. Refused while none of its streams is loaded, or in the runtime's own words. */
+  /** The open project's time, whose folder the window never names, held where it stands when `held` or carried on from where it stood when not: `set_project_time_held` on each project of it the runtime holds loaded, every node of it running and every edit applying all the while. Refused while none of its projects is loaded, or in the runtime's own words. */
   set_open_project_time_held: { commandArguments: { held: boolean }; answer: null };
   /** From a studio window only: the runtime's `list_color_spaces` of the window's project, the color spaces, displays, views and looks of the OpenColorIO setup it takes its color from, as the contract types them; refused in the runtime's own words, as for a setup that does not open. */
   list_color_spaces_of_the_open_project: { commandArguments: undefined; answer: ListColorSpacesToolResult };
@@ -588,9 +588,9 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   open_port_viewer: { commandArguments: PortViewerTargetThroughADisplayView; answer: { port_viewer: string } };
   /** Closes the port viewer; one already closed is left as it is. */
   close_port_viewer: { commandArguments: { port_viewer: string }; answer: null };
-  /** From a studio window or a popped-out view: follow `stream`'s graph, each change the runtime pushes to it arriving on `tatolab-comp-graph-changed`; a stream the runtime does not hold loaded is followed once it does. */
+  /** From a studio window or a popped-out view: follow `project`'s graph, each change the runtime pushes to it arriving on `tatolab-comp-graph-changed`; a project the runtime does not hold loaded is followed once it does. */
   follow_comp_graph_changes: { commandArguments: { comp: string }; answer: null };
-  /** Stops following `stream`'s graph; one the window does not follow is left as it is. */
+  /** Stops following `project`'s graph; one the window does not follow is left as it is. */
   stop_following_comp_graph_changes: { commandArguments: { comp: string }; answer: null };
   /** From a studio window or a popped-out view: follow the log of the project in `project_directory`, each write the runtime pushes to it arriving on `tatolab-project-log-records-written`. */
   follow_project_log_records: { commandArguments: { project_directory: string }; answer: null };
@@ -613,7 +613,7 @@ export interface TatolabElectronBridge {
   ): Promise<TatolabCommandAnswerTo<CommandName>>;
   /** Calls `listener` with each status the main process sends; the returned function stops it. */
   onTatolabStatusChanged(listener: (status: TatolabStatus) => void): () => void;
-  /** Calls `listener` with the id of the stream each request to show a stream's page names; the returned function stops it. */
+  /** Calls `listener` with the id of the project each request to show a project's page names; the returned function stops it. */
   onCompPageRequested(listener: (comp: string) => void): () => void;
   /** Calls `listener` with each reading of the open project the main process sends; the returned function stops it. */
   onOpenProjectChanged(listener: (reading: OpenProjectReading) => void): () => void;
@@ -635,7 +635,7 @@ export interface TatolabElectronBridge {
   onPortViewerEvent(listener: (event: PortViewerEvent) => void): () => void;
   /** Calls `listener` with each Image frame a port viewer hands over as a shared texture, a WebCodecs `VideoFrame` the listener closes once drawn; the returned function stops it. */
   onPortViewerImageFrame(listener: (videoFrame: PortViewerVideoFrame, frameFacts: PortViewerImageFrameFacts) => void): () => void;
-  /** Calls `listener` with the stream id of each stream the window follows whose graph changed, and the change of what one of its inputs reads, or `null` to read that graph again; the returned function stops it. */
+  /** Calls `listener` with the project id of each project the window follows whose graph changed, and the change of what one of its inputs reads, or `null` to read that graph again; the returned function stops it. */
   onCompGraphChanged(listener: (comp: string, inputValueChange: CompGraphInputValueChange | null) => void): () => void;
   /** Calls `listener` with the directory of each project the window follows whose log has new records, and the records the runtime pushed, or `null` to read on from the cursor; the returned function stops it. */
   onProjectLogRecordsWritten(listener: (projectDirectory: string, pushed: ProjectLogRecordsPushed | null) => void): () => void;

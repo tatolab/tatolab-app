@@ -1,4 +1,4 @@
-// What the Add node search offers from the Marketplace while text is searched for: each node of a package the stream's
+// What the Add node search offers from the Marketplace while text is searched for: each node of a package the project's
 // project has not added, under "Not in <project>", whose choice adds the package to the project as a module, and each
 // sample project, whose choice opens it in the Marketplace. The catalog names each entry's nodes, so nothing is
 // downloaded until a package is added; one that brings nothing on this machine offers no node. The view reads the
@@ -55,7 +55,7 @@ function endWordsOfThePackage(add: MarketplaceAddFromTheSearch | undefined): Sea
 }
 
 /**
- * What the search offers from `marketplace` for a stream of `openProject`, whose node types come from `nodeTypeSources`: each
+ * What the search offers from `marketplace` for a project of `openProject`, whose node types come from `nodeTypeSources`: each
  * node of each package it does not have that brings anything on this machine and the runtime answering can resolve, its add as `addsByEntryName` holds it, then each
  * sample project; nothing while the catalog is not read. No package is offered while the project's imports or node types are
  * not listed (`nodeTypeSources` `null`), since what it has is not known yet.

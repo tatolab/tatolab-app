@@ -71,7 +71,7 @@ export function compGraphChangesFeed(compsOfTheOpenProjects: CompsOfTheOpenProje
   };
 }
 
-/** Hand `windowFollowing` what the runtime pushed of `stream`. */
+/** Hand `windowFollowing` what the runtime pushed of `project`. */
 export function tellTheWindowTheCompGraphChanged(windowFollowing: WindowFollowingCompGraphs, comp: string, pushed: CompGraphPushed): void {
   windowFollowing.sendTheWindowTheCompGraphChanged(comp, pushed);
 }

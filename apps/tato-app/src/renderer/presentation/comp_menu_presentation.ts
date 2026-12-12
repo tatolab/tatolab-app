@@ -9,7 +9,7 @@ export interface NameFormDialogWords {
   refusalLead: string;
 }
 
-/** Why `displayName` cannot be a stream's name, before the runtime is asked, or `null` when it can; the runtime refuses a name that shows nothing. */
+/** Why `displayName` cannot be a project's name, before the runtime is asked, or `null` when it can; the runtime refuses a name that shows nothing. */
 export function compDisplayNameRefusal(displayName: string): string | null {
   return displayName.trim() === "" ? "Give the comp a name." : null;
 }
@@ -30,7 +30,7 @@ export function nodeDeletionQuestion(nodeTitle: string): ConfirmationQuestion {
   return { title: `Delete “${nodeTitle}”?`, explanation: "This removes the node and its links from the comp. You can undo it with Edit › Undo.", confirmWords: "Delete" };
 }
 
-/** Why Rename node… or Delete node… asked nothing: the node `node` is no longer in the graph of the stream `displayName` names, or the graph did not read. */
+/** Why Rename node… or Delete node… asked nothing: the node `node` is no longer in the graph of the project `displayName` names, or the graph did not read. */
 export function nodeNoLongerInTheGraphWords(node: string, displayName: string, graphNotReadBecause: string | null): string {
   return graphNotReadBecause === null ? `${node} is no longer in ${displayName}'s graph.` : `${displayName}'s graph did not read, so ${node} was left as it is: ${graphNotReadBecause}`;
 }

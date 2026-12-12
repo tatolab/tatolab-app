@@ -15,7 +15,7 @@ import type { NodeTypeSearchAsk, ProjectAssetPick, ProjectAssetPickEnding } from
 import type { ProjectAssetPickAnswering } from "./project_asset_pick_held_in_the_window";
 import type { NodeUiElementsReading } from "@tatolab/tato-app-view-sdk/node_ui_host";
 
-/** What the studio publishes to its views, and what it does when a view opens a stream's tab. */
+/** What the studio publishes to its views, and what it does when a view opens a project's tab. */
 export interface StudioWindowValuesServedToViews {
   openProject: WatchedStudioValue<OpenProjectReading>;
   listedComps: WatchedStudioValue<ListedCompsReading>;
@@ -158,7 +158,7 @@ export function listTheColorSpacesOfTheOpenProjectForAView(projectFolder: string
   );
 }
 
-/** What every view's bridge answers its frame from, read from `sources`, for a stream's graph and input values from `compReadings`, and for the open project and its imports from `projectServices`. */
+/** What every view's bridge answers its frame from, read from `sources`, for a project's graph and input values from `compReadings`, and for the open project and its imports from `projectServices`. */
 export function studioViewHostServicesOf(
   sources: StudioWindowValuesServedToViews,
   compReadings: CompGraphReadings,

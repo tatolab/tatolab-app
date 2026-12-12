@@ -131,17 +131,17 @@ export class ProjectViewsListed extends Context.Service<
 export class ListedComps extends Context.Service<
   ListedComps,
   {
-    /** The stream assets of the project in `projectFolder` as the runtime last listed its streams. */
+    /** The comp assets of the project in `projectFolder` as the runtime last listed its projects. */
     readonly compAssetsOfTheProject: (projectFolder: string) => ReadonlySet<string>;
-    /** Whether `stream` names, by its stream asset or its stream id, one of the streams the runtime last listed from the project in `projectFolder`. */
+    /** Whether `project` names, by its comp asset or its project id, one of the projects the runtime last listed from the project in `projectFolder`. */
     readonly namesACompOfTheProject: (projectFolder: string, comp: string) => boolean;
-    /** Whether the runtime last listed a stream from the project in `projectFolder`. */
+    /** Whether the runtime last listed a project from the project in `projectFolder`. */
     readonly aCompIsListedFrom: (projectFolder: string) => boolean;
-    /** Whether the runtime last listed the project in `projectFolder` open: any of its streams in a state other than `closed`. */
+    /** Whether the runtime last listed the project in `projectFolder` open: any of its projects in a state other than `closed`. */
     readonly theProjectIsListedOpen: (projectFolder: string) => boolean;
-    /** The stream with the id `stream` as the runtime last listed it; `null` when it did not list it. */
+    /** The project with the id `project` as the runtime last listed it; `null` when it did not list it. */
     readonly listedComp: (comp: string) => ListedComp | null;
-    /** Every stream of the project in `projectFolder` as the runtime last listed it. */
+    /** Every project of the project in `projectFolder` as the runtime last listed it. */
     readonly compsOfTheProject: (projectFolder: string) => readonly ListedComp[];
   }
 >()("tatolab-app/ListedComps") {}
@@ -373,7 +373,7 @@ const PORT_VIEWER_CONNECTION_REQUEST_TIMEOUT_MS = 5_000;
 /** How long a project change feed's connection waits for the runtime to read the feed, which opens the project, or to subscribe it. */
 const PROJECT_FEEDS_CONNECTION_REQUEST_TIMEOUT_MS = 10_000;
 
-/** How long the stream actions' connection waits for the runtime to answer a subscribe or a describe. */
+/** How long the project actions' connection waits for the runtime to answer a subscribe or a describe. */
 const PROJECT_ACTIONS_CONNECTION_REQUEST_TIMEOUT_MS = 10_000;
 
 /** How long a connection the windows follow the runtime's pushes over waits for the runtime to answer a subscribe. */
