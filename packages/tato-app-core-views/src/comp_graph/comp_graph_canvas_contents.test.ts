@@ -318,7 +318,7 @@ test("each_input_takes_a_wire_as_the_graph_marks_it_else_as_its_node_type_does_a
     [aGraphLink("Lrelay", ["variable", "value"], ["gateway", "relay"])],
   );
   const level = { project_folder: "/projects/demo", comp_asset: "comp-asset", level: [] };
-  const contents = compGraphCanvasContents(graph, new Map([[described.node_type, described]]), null, level, null, { stream: "main", graph: level });
+  const contents = compGraphCanvasContents(graph, new Map([[described.node_type, described]]), null, level, null, { comp: "main", graph: level });
   expect(contents.nodes.find((node) => node.node_id === "gateway")?.inputs.map((input) => [input.name, input.takes_a_wire, input.value_address?.input ?? null, input.wire?.wiring.kind ?? null])).toEqual([
     ["relay", true, null, "wired"],
     ["token", false, "token", null],
@@ -344,7 +344,7 @@ test("a_view_nodes_settings_which_the_graph_serves_first_among_its_inputs_take_n
     [],
   );
   const level = { project_folder: "/projects/demo", comp_asset: "comp-asset", level: [] };
-  const contents = compGraphCanvasContents(graph, NONE_DESCRIBED, null, level, null, { stream: "main", graph: level });
+  const contents = compGraphCanvasContents(graph, NONE_DESCRIBED, null, level, null, { comp: "main", graph: level });
   expect(contents.nodes[0]?.inputs.map((input) => [input.name, input.takes_a_wire, input.value_address?.input ?? null, input.wire?.wiring.kind ?? null])).toEqual([
     ["picture_fit", false, "picture_fit", null],
     ["picture", true, null, "unwired"],
@@ -377,12 +377,12 @@ test("each_diagnostic_shows_on_what_it_names", () => {
 
 test("an_input_that_takes_a_wire_reads_it_where_wires_are_read_through_the_port_viewer_of_the_output_wired_in_and_one_with_none_says_so", () => {
   const level = { project_folder: "/projects/demo", comp_asset: "STREAM-ASSET", level: [] };
-  const wiresAt = { stream: "main-a1b2c3", graph: level };
+  const wiresAt = { comp: "main-a1b2c3", graph: level };
   const graph = aCompGraph([...GRAPH.nodes, graphNode("mixer", ["video_a", "video_b"], [])], GRAPH.links);
   const inputsOf = (contents: ReturnType<typeof compGraphCanvasContents>, nodeName: string) => contents.nodes.find((node) => node.node_id === nodeName)?.inputs.map((input) => [input.name, input.wire]);
   const read = compGraphCanvasContents(graph, NONE_DESCRIBED, null, level, null, wiresAt);
   expect(inputsOf(read, "invert")).toEqual([
-    ["video_in", { into: { graph: level, node_id: "INVERT", input: "video_in", member: null }, wiring: { kind: "wired", target: { stream: "main-a1b2c3", node_id: "CAMERA", port: "video" }, wired_from_words: "camera › video" } }],
+    ["video_in", { into: { graph: level, node_id: "INVERT", input: "video_in", member: null }, wiring: { kind: "wired", target: { comp: "main-a1b2c3", node_id: "CAMERA", port: "video" }, wired_from_words: "camera › video" } }],
   ]);
   expect(inputsOf(read, "mixer")?.[0]).toEqual(["video_a", { into: { graph: level, node_id: "MIXER", input: "video_a", member: null }, wiring: { kind: "unwired", because: "Nothing is wired into video_a." } }]);
   expect(inputsOf(compGraphCanvasContents(graph, NONE_DESCRIBED, null, level), "invert")).toEqual([["video_in", null]]);

@@ -91,7 +91,7 @@ const healthyAnswer = () => httpResponse("200 OK", "text/plain", "ok");
 const noComps = () => controlOperationResultResponse({ projects: [] });
 const describedRuntime = () => runtimeDescribedResponse("0.68.90+old.1");
 /** A first round's answers from a healthy runtime listing `streams`: its health, its streams, the contract age left unread, and its description. */
-const aFirstHealthyRound = (streams = noComps(), ...compsOfEachProject: Buffer[]) => [healthyAnswer(), streams, ...compsOfEachProject, controlWebSocketUpgradeRefusedWithWords(), describedRuntime()];
+const aFirstHealthyRound = (comps = noComps(), ...compsOfEachProject: Buffer[]) => [healthyAnswer(), comps, ...compsOfEachProject, controlWebSocketUpgradeRefusedWithWords(), describedRuntime()];
 test("a healthy runtime's status names its streams and machine, read as the window reads them, and starts no runtime of the app's", async () => {
   const { controller, localApiServer, carriedRuntimeStarts } = await controllerOverFakes(
     aFirstHealthyRound(
@@ -106,7 +106,7 @@ test("a healthy runtime's status names its streams and machine, read as the wind
 
   expect(JSON.stringify(await controller.composeStatus(0))).toBe(
     '{"app_version":"0.45.0","app_build":null,"platform":"macos","runtime_state":"running","runtime_not_running_because":null,"runtime_of_another_age":null,' +
-      '"machine_name":"jonathanf-macbook","projects":[{"stream":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68","project_id":"p-project-0a1b2c","display_name":"main","location":{"project_directory":"/p","project":"0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55","comp_asset":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68"},' +
+      '"machine_name":"jonathanf-macbook","projects":[{"comp":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68","project_id":"p-project-0a1b2c","display_name":"main","location":{"project_directory":"/p","project":"0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55","comp_asset":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68"},' +
       '"state":"running","node_count":4,"failed_because":null,"capture_devices_whose_access_was_never_asked_for":[],"condition":null,"action":null,"step":null,"time_held":false}],"project_venv_syncs_under_way":[],"project_venv_syncs_just_ended":[],"project_action_failures":[],"projects_not_listed_because":null,' +
       '"command_line_tool_link":{"kind":"not_linked","path":"/Users/someone/.local/bin/tatolab"},' +
       '"app_update":{"kind":"not_checked"},"app_update_channel":"stable","app_update_announcement":null,' +

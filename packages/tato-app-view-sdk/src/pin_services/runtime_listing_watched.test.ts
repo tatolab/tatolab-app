@@ -36,12 +36,12 @@ test("the devices are listed as the watch starts, and again once the runtime lis
   await flush();
   expect(readings).toEqual([REFUSED]);
 
-  tellTheComps({ kind: "listed", streams: [] });
+  tellTheComps({ kind: "listed", comps: [] });
   await flush();
   expect(listingsAsked()).toBe(1);
 
   tellTheComps({ kind: "not_listed", because: "the runtime stopped" });
-  tellTheComps({ kind: "listed", streams: [] });
+  tellTheComps({ kind: "listed", comps: [] });
   await flush();
   expect(listingsAsked()).toBe(2);
   expect(readings).toEqual([REFUSED, LISTED]);

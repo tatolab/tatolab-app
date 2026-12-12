@@ -18,7 +18,7 @@ await studioWindow.setViewportSize({ width: 1440, height: 900 });
 await studioWindow.waitForFunction(() => document.querySelector('iframe[src*="core_views/outliner/"]') !== null, null, { timeout: 60_000 });
 const outliner = studioWindow.frameLocator('iframe[src*="core_views/outliner/"]').locator("[data-outliner]");
 await outliner.getByText(compName, { exact: true }).waitFor({ timeout: 60_000 });
-const projectFailureNotice = studioWindow.locator("[data-open-project-stream-failure]");
+const projectFailureNotice = studioWindow.locator("[data-open-project-comp-failure]");
 await studioWindow.waitForTimeout(1500);
 for (const dismiss of await projectFailureNotice.getByRole("button", { name: /dismiss|close/i }).all()) await dismiss.click();
 console.log("the Outliner lists:", (await outliner.innerText()).replaceAll("\n", " | ").slice(0, 400));

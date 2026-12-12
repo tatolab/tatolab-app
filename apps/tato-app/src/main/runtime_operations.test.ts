@@ -209,27 +209,27 @@ test.skipIf(noLiveRuntimeSocketIsNamed)("a_real_runtime_answers_health_its_descr
   const runtimeDescription = await live(describeRuntime());
   expect(runtimeDescription.build_id.startsWith(`${runtimeDescription.version}+`)).toBe(true);
   expect(runtimeDescription.up_for_ms).toBeGreaterThan(0);
-  const streams = await live(listComps());
+  const comps = await live(listComps());
   const theAnsweringRuntime = await live(readTheAnsweringRuntime());
   expect(theAnsweringRuntime.identity).toBe(`build ${runtimeDescription.build_id}`);
   const machineName = answerOf(theAnsweringRuntime.machineName);
   expect(machineName).not.toBe("");
-  for (const loadedProject of streams.filter((listedComp) => listedComp.node_count !== null)) {
-    const graph = await live(describeCompGraph(loadedProject.stream));
-    expect(graph.asset).toBe(loadedProject.stream);
+  for (const loadedProject of comps.filter((listedComp) => listedComp.node_count !== null)) {
+    const graph = await live(describeCompGraph(loadedProject.comp));
+    expect(graph.asset).toBe(loadedProject.comp);
     expect(graph.project_id).toBe(loadedProject.project_id);
     expect(graph.machine).toBe(machineName);
     expect(graph.nodes.length).toBeGreaterThan(0);
   }
-  for (const projectDirectory of new Set(streams.flatMap((listedComp) => (listedComp.location === null ? [] : [listedComp.location.project_directory])))) {
-    const projectComps = streams.filter((listedComp) => listedComp.location?.project_directory === projectDirectory);
+  for (const projectDirectory of new Set(comps.flatMap((listedComp) => (listedComp.location === null ? [] : [listedComp.location.project_directory])))) {
+    const projectComps = comps.filter((listedComp) => listedComp.location?.project_directory === projectDirectory);
     const nodeTypesListed = await live(listNodeTypes(projectDirectory));
     const nodeTypesNamed = nodeTypesListed.sources.flatMap((source) => source.node_types.map((listed) => listed.node_type));
     expect((await live(describeNodeTypes(projectDirectory, nodeTypesNamed))).node_types.map((described) => described.node_type)).toEqual(nodeTypesNamed);
     await live(listDependencies(projectDirectory, false));
     expect(nodeTypesListed.sources[0]?.source).toBe("project");
     const assetListing = await live(listProjectAssets(projectDirectory));
-    expect(assetListing.assets.filter((asset) => asset.kind === "stream").length).toBeGreaterThanOrEqual(projectComps.length);
+    expect(assetListing.assets.filter((asset) => asset.kind === "comp").length).toBeGreaterThanOrEqual(projectComps.length);
     for (const previewedAsset of assetListing.assets.filter((asset) => asset.preview !== null)) {
       const picture = await live(readAssetPreview(projectDirectory, previewedAsset.asset));
       expect([picture.pixel_width, picture.pixel_height, picture.media_type]).toEqual([previewedAsset.preview?.pixel_width, previewedAsset.preview?.pixel_height, previewedAsset.preview?.media_type]);
@@ -238,13 +238,13 @@ test.skipIf(noLiveRuntimeSocketIsNamed)("a_real_runtime_answers_health_its_descr
     expect(wholeLog.project_directory).toBe(projectDirectory);
     expect(wholeLog.records.length).toBeGreaterThan(0);
     for (const projectComp of projectComps) {
-      const projectLog = await live(readProjectLogRecords(projectDirectory, { project_id: projectComp.stream, action: null }, null, null));
-      expect(projectLog.records.every((record) => record.project_id === projectComp.stream)).toBe(true);
+      const projectLog = await live(readProjectLogRecords(projectDirectory, { project_id: projectComp.comp, action: null }, null, null));
+      expect(projectLog.records.every((record) => record.project_id === projectComp.comp)).toBe(true);
     }
   }
 
   const expectedCompCount = process.env["TATOLAB_APP_LIVE_EXPECTED_COMP_COUNT"];
-  if (expectedCompCount !== undefined) expect(streams.length).toBe(Number(expectedCompCount));
+  if (expectedCompCount !== undefined) expect(comps.length).toBe(Number(expectedCompCount));
 });
 
 test.skipIf(noLiveRuntimeSocketIsNamed)("a_real_runtime_names_its_comp_actions_under_way_on_subscribing_and_describes_each_on_the_same_connection", async () => {

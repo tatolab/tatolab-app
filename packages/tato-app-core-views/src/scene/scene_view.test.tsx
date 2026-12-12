@@ -84,7 +84,7 @@ function theSceneViewMounted(graph: CompGraph, selection: StudioSelection = { ki
   let showTheInputValues: (reading: CompInputValuesReading) => void = () => undefined;
   const portViewerOpenings: ((event: { kind: "ended"; because: string; recovery: "shows_once_the_node_runs" }) => void)[] = [];
   const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
-    watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ stream: "main", project_name: "room", display_name: "Main" }), () => undefined),
+    watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ comp: "main", project_name: "room", display_name: "Main" }), () => undefined),
     watchOpenProject: (listener: (reading: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: PROJECT_FOLDER } } }), () => undefined),
     watchCompGraph: (_comp: string, listener: (reading: CompGraphReading) => void) => {
       showTheGraph = listener;
@@ -186,7 +186,7 @@ test("says why its picture's port ended rather than showing the last picture as 
 });
 
 test("sends its editor view inputs live, to end with the view", async () => {
-  const view = theSceneViewMounted(theGraph(), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+  const view = theSceneViewMounted(theGraph(), { kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" });
   await view.settle();
   const live = view.transactions.filter((each) => each.mode === "live");
   expect(live.length).toBeGreaterThan(0);
@@ -207,7 +207,7 @@ test("picks the prim under a press and selects it in the Scene node once the nod
   view.showTheGraph(theGraph({ picked: { request: request - 1, path: "/World/Lamp" } }));
   expect(view.selected).toEqual([]);
   view.showTheGraph(theGraph({ picked: { request, path: "/World/Cube" } }));
-  expect(view.selected).toEqual([{ kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" }]);
+  expect(view.selected).toEqual([{ kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" }]);
 });
 
 test("orbits rather than picks when a press is dragged", async () => {
@@ -223,7 +223,7 @@ test("orbits rather than picks when a press is dragged", async () => {
 });
 
 test("moves the selected prim with the Move gizmo, sending the drag as one commit, and holds it where it was left until the nodes report it", async () => {
-  const view = theSceneViewMounted(theGraph({ shown: CUBE_SHOWN }), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+  const view = theSceneViewMounted(theGraph({ shown: CUBE_SHOWN }), { kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" });
   await view.settle();
   expect(document.querySelector("[data-scene-gizmo]")).toBeNull();
   view.press("w");
@@ -254,7 +254,7 @@ test("moves the selected prim with the Move gizmo, sending the drag as one commi
 test("holds a released drag for as long as its commit takes to apply, and only a moment after", async () => {
   vi.useFakeTimers();
   try {
-    const view = theSceneViewMounted(theGraph({ shown: CUBE_SHOWN }), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" }, { areCommitsHeld: true });
+    const view = theSceneViewMounted(theGraph({ shown: CUBE_SHOWN }), { kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" }, { areCommitsHeld: true });
     await view.settle();
     view.press("w");
     await view.pointer(document.querySelector("[data-scene-gizmo-handle='X'] polyline"), "pointerdown", 260, 150);
@@ -274,10 +274,10 @@ test("holds a released drag for as long as its commit takes to apply, and only a
 });
 
 test("asks the node to show the prim selected anywhere, and draws its gizmo once the node reports where it is", async () => {
-  const view = theSceneViewMounted(theGraph(), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Lamp" });
+  const view = theSceneViewMounted(theGraph(), { kind: "node_contents_row", comp: "main", node: "room", path: "/World/Lamp" });
   await view.settle();
   view.press("e");
-  view.showTheSelection({ kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+  view.showTheSelection({ kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" });
   await view.settle();
   expect(liveSets(view.transactions).filter(([input]) => input === "view_prim")).toEqual([["view_prim", "/World/Lamp"], ["view_prim", "/World/Cube"]]);
   expect(document.querySelector("[data-scene-gizmo]")).toBeNull();
@@ -300,8 +300,8 @@ test("a press on an object a Model added selects the Model, and the Model select
   const pick = liveSets(view.transactions).at(-1)?.[1];
   const request = typeof pick === "object" && pick !== null && "z" in pick && typeof pick.z === "number" ? pick.z : Number.NaN;
   view.showTheGraph(theGraph({ withALogoModel: true, picked: { request, path: "/Added/Logo/Mesh_0" } }));
-  expect(view.selected).toEqual([{ kind: "node", stream: "main", node: "Logo" }]);
-  view.showTheSelection({ kind: "node", stream: "main", node: "Logo" });
+  expect(view.selected).toEqual([{ kind: "node", comp: "main", node: "Logo" }]);
+  view.showTheSelection({ kind: "node", comp: "main", node: "Logo" });
   await view.settle();
   expect(liveSets(view.transactions).filter(([input]) => input === "view_prim").at(-1)).toEqual(["view_prim", "/Added/Logo"]);
   // A prim of the Scene node's own file, drawn through the Model, still selects its row in the Scene node.
@@ -311,7 +311,7 @@ test("a press on an object a Model added selects the Model, and the Model select
   const secondPick = liveSets(view.transactions).at(-1)?.[1];
   const secondRequest = typeof secondPick === "object" && secondPick !== null && "z" in secondPick && typeof secondPick.z === "number" ? secondPick.z : Number.NaN;
   view.showTheGraph(theGraph({ withALogoModel: true, picked: { request: secondRequest, path: "/World/Cube" } }));
-  expect(view.selected.at(-1)).toEqual({ kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+  expect(view.selected.at(-1)).toEqual({ kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" });
 });
 
 test("a press on an object a Model drives selects the Model, and the Model selected anywhere is the prim the node shows", async () => {
@@ -322,8 +322,8 @@ test("a press on an object a Model drives selects the Model, and the Model selec
   const pick = liveSets(view.transactions).at(-1)?.[1];
   const request = typeof pick === "object" && pick !== null && "z" in pick && typeof pick.z === "number" ? pick.z : Number.NaN;
   view.showTheGraph(theGraph({ withACubeModel: true, picked: { request, path: "/World/Cube" } }));
-  expect(view.selected).toEqual([{ kind: "node", stream: "main", node: "cube" }]);
-  view.showTheSelection({ kind: "node", stream: "main", node: "cube" });
+  expect(view.selected).toEqual([{ kind: "node", comp: "main", node: "cube" }]);
+  view.showTheSelection({ kind: "node", comp: "main", node: "cube" });
   await view.settle();
   expect(liveSets(view.transactions).filter(([input]) => input === "view_prim").at(-1)).toEqual(["view_prim", "/World/Cube"]);
 });

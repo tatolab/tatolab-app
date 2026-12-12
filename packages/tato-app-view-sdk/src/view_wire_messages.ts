@@ -95,7 +95,7 @@ export type ProjectAssetPick = {
 };
 
 /** Studio's ask, from Project › Node › Add node…, that a view showing the stream `stream` open its search of node types, as Tab on its canvas does; `ask` is fresh for each choice of the menu entry. */
-export type NodeTypeSearchAsk = { stream: string; ask: string };
+export type NodeTypeSearchAsk = { comp: string; ask: string };
 
 /** What a view may watch. */
 export type ViewWatchedSubject =
@@ -103,9 +103,9 @@ export type ViewWatchedSubject =
   | { kind: "listed_comps" }
   | { kind: "active_comp_tab" }
   | { kind: "selection" }
-  | { kind: "comp_graph"; stream: string }
+  | { kind: "comp_graph"; comp: string }
   /** Every input's value in the stream's graph, then each change of one. */
-  | { kind: "input_values"; stream: string }
+  | { kind: "input_values"; comp: string }
   | { kind: "project_log"; project_folder: string }
   /** The node types the project offers, each described, listed and described again each time the project's node types change or one of its streams loads. */
   | { kind: "node_types"; project_folder: string }

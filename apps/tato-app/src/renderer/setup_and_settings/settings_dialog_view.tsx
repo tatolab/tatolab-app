@@ -229,7 +229,7 @@ function RuntimeSection() {
   return (
     <>
       <SettingsSectionExplanation>
-        The tatolabd process that runs your streams on{" "}
+        The tatolabd process that runs your projects on{" "}
         {status.machine_name === null ? platformPresentation.thisMachineMidSentence : <SettingsMachineWords>{status.machine_name}</SettingsMachineWords>}.
       </SettingsSectionExplanation>
       <SettingsGroup>
@@ -290,14 +290,14 @@ function RuntimeSection() {
           )}
         />
         <SettingsRow
-          label="Stream records"
+          label="Project records"
           description={
             <>
-              Each stream's record, kept between launches.
+              Each project's record, kept between launches.
               <PathUnderTheWords>{compRecordsDirectory}</PathUnderTheWords>
             </>
           }
-          control={() => <CopyIconButton label="Copy the stream records' folder" readTextToCopy={() => compRecordsDirectory} />}
+          control={() => <CopyIconButton label="Copy the project records' folder" readTextToCopy={() => compRecordsDirectory} />}
         />
       </SettingsGroup>
     </>
@@ -330,7 +330,7 @@ function CommandLineSection() {
               {linkedAt !== null && (
                 <>
                   {" "}
-                  Try <code>tatolab streams</code>.
+                  Try <code>tatolab projects</code>.
                 </>
               )}
               {commandLineToolVersion.unreadableLine !== null && <span className="block">{commandLineToolVersion.unreadableLine}</span>}

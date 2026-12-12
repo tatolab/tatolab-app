@@ -35,7 +35,7 @@ const LINEAR_REC709_FLOAT: PortViewerPictureDescription = {
 
 describe("the output a picture wire starts at", () => {
   it("is read by its node's id for a wire that may carry pictures, and not for one that carries numbers or is gone", () => {
-    expect(pictureOutputOfTheLink(GRAPH, "studio", "render-to-transform")).toEqual({ stream: "studio", node_id: "render-id", port: "picture" });
+    expect(pictureOutputOfTheLink(GRAPH, "studio", "render-to-transform")).toEqual({ comp: "studio", node_id: "render-id", port: "picture" });
     expect(pictureOutputOfTheLink(GRAPH, "studio", "level-to-gain")).toBeNull();
     expect(pictureOutputOfTheLink(GRAPH, "studio", "no-such-link")).toBeNull();
   });
@@ -61,7 +61,7 @@ function mounted(connection: TatoAppViewConnection): { holder: HTMLElement; take
   document.body.append(holder);
   const root = createRoot(holder);
   mountedRoots.push(root);
-  act(() => root.render(<CompGraphWirePictureWords connection={connection} output={{ stream: "studio", node_id: "render-id", port: "picture" }} />));
+  act(() => root.render(<CompGraphWirePictureWords connection={connection} output={{ comp: "studio", node_id: "render-id", port: "picture" }} />));
   return { holder, takeOff: () => act(() => root.render(null)) };
 }
 
@@ -69,7 +69,7 @@ describe("a picture wire's words", () => {
   it("say nothing until a picture arrives, then its color space and that it is float, closing each frame, and stop reading once taken off", () => {
     const { connection, watches } = aConnectionHoldingItsWatches();
     const { holder, takeOff } = mounted(connection);
-    expect(watches.map((watch) => watch.target)).toEqual([{ stream: "studio", node_id: "render-id", port: "picture" }]);
+    expect(watches.map((watch) => watch.target)).toEqual([{ comp: "studio", node_id: "render-id", port: "picture" }]);
     expect(holder.innerHTML).toBe("");
 
     let isClosed = false;
@@ -110,7 +110,7 @@ describe("the live words of a comp graph's links", () => {
     const { connection } = aConnectionHoldingItsWatches();
     const atTheCompsLevel = liveWordsOfTheLinksOf(GRAPH, false, "studio", connection) ?? expect.unreachable("no live words at the stream's own level");
     const pictureWireWords = atTheCompsLevel("render-to-transform");
-    expect(isValidElement(pictureWireWords) && pictureWireWords.type === CompGraphWirePictureWords && pictureWireWords.props).toEqual({ connection, output: { stream: "studio", node_id: "render-id", port: "picture" } });
+    expect(isValidElement(pictureWireWords) && pictureWireWords.type === CompGraphWirePictureWords && pictureWireWords.props).toEqual({ connection, output: { comp: "studio", node_id: "render-id", port: "picture" } });
     expect(atTheCompsLevel("level-to-gain")).toBeNull();
     expect(liveWordsOfTheLinksOf(GRAPH, true, "studio", connection)).toBeNull();
     expect(liveWordsOfTheLinksOf(null, false, "studio", connection)).toBeNull();

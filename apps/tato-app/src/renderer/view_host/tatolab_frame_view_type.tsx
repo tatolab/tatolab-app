@@ -126,7 +126,7 @@ export function TheTabsGraphNotRead({
   viewStateAttribute: "data-tatolab-view-state" | "data-comp-preview-state";
 }) {
   const listedComps = useViewReading(hostServices.watchListedComps);
-  const listedComp = listedComps?.kind === "listed" ? listedComps.streams.find((listed) => listed.stream === compTab.stream) : undefined;
+  const listedComp = listedComps?.kind === "listed" ? listedComps.comps.find((listed) => listed.comp === compTab.comp) : undefined;
   const waitingWords = compPreparingWords(listedComp, compTab.display_name);
   return (
     <TatolabViewWaiting>
@@ -151,14 +151,14 @@ export function TatolabViewWaiting({ children }: { children: ReactNode }) {
 
 /** The `node` view of the active tab's node of its type the area shows, or what to do while the tab's graph has none. */
 function TatolabNodeViewOfTheTab({ compTab, ...view }: TatolabViewOfAnArea & { compTab: CompTabAddress }) {
-  const { stream } = compTab;
+  const { comp: compId } = compTab;
   const { hostServices, listed, manifest } = view;
-  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => hostServices.watchCompGraph(stream, listener), [hostServices, stream]);
+  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => hostServices.watchCompGraph(compId, listener), [hostServices, compId]);
   const graphReading = useViewReading(watchTheTabsGraph);
   const openProject = useViewReading(hostServices.watchOpenProject);
   // A setting set on the node reaches the graph reading only when the graph is read again, so the values the runtime announces since are read beside it.
   const [valuesReadNow, setValuesReadNow] = useState<ReadonlyMap<string, ReadonlyMap<string, JsonValue>>>(new Map());
-  useEffect(() => hostServices.watchCompInputValues(stream, (reading) => setValuesReadNow((held) => inputValuesReadNow(held, reading))), [hostServices, stream]);
+  useEffect(() => hostServices.watchCompInputValues(compId, (reading) => setValuesReadNow((held) => inputValuesReadNow(held, reading))), [hostServices, compId]);
   if (graphReading === null) {
     return (
       <TatolabViewWaiting>
@@ -188,7 +188,7 @@ function TatolabNodeViewOfTheTab({ compTab, ...view }: TatolabViewOfAnArea & { c
         <TatolabViewFrame
           key={viewNode.id}
           {...view}
-          inputWiring={studioViewInputWiring(compTab.stream, graphReading.graph, viewNode, manifest.inputs)}
+          inputWiring={studioViewInputWiring(compTab.comp, graphReading.graph, viewNode, manifest.inputs)}
           viewNode={studioViewNodeAddressOf(projectFolder, graphReading.graph, viewNode, compTab.display_name)}
           settingsHeld={settingsTheViewNodeHolds(manifest, viewNode, valuesReadNow.get(viewNode.id))}
         />
@@ -209,7 +209,7 @@ function TatolabNodeView(view: TatolabViewOfAnArea) {
       </TatolabViewWaiting>
     );
   }
-  return <TatolabNodeViewOfTheTab key={activeCompTab.stream} {...view} compTab={activeCompTab} />;
+  return <TatolabNodeViewOfTheTab key={activeCompTab.comp} {...view} compTab={activeCompTab} />;
 }
 
 /** A button that adds a node of the view type `viewTypeId` to `graph`'s stream, live, with the runtime's words beside it when it refuses. */
@@ -239,8 +239,8 @@ export function AddTheViewNode({ projectFolder, graph, viewTypeId, viewTitle, ho
 
 /** Which node of the view type `viewTypeId` the area shows in the active tab, at the top of its area's menu: "On the <node> node in <stream>", and a choice of the others when the tab's graph has several; nothing before it has one. */
 function WhereTheNodeViewsNodeIsInTheTab({ compTab, viewTypeId, nodeShown, hostServices }: { compTab: CompTabAddress; viewTypeId: string; nodeShown: StudioAreaNodeShown; hostServices: StudioViewHostServices }) {
-  const { stream } = compTab;
-  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => hostServices.watchCompGraph(stream, listener), [hostServices, stream]);
+  const { comp: compId } = compTab;
+  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => hostServices.watchCompGraph(compId, listener), [hostServices, compId]);
   const graphReading = useViewReading(watchTheTabsGraph);
   const viewNodes: readonly CompGraphNode[] = graphReading?.kind === "read" ? nodesOfTheStudioViewType(graphReading.graph, viewTypeId) : [];
   const viewNode = nodeShownByTheArea(viewNodes, nodeShown.node_id);
@@ -261,7 +261,7 @@ function WhereTheNodeViewsNodeIsInTheTab({ compTab, viewTypeId, nodeShown, hostS
 function WhereTheNodeViewsNodeIs({ viewTypeId, nodeShown, hostServices }: { viewTypeId: string; nodeShown: StudioAreaNodeShown; hostServices: StudioViewHostServices }) {
   const activeCompTab = useViewReading(hostServices.watchActiveCompTab);
   if (activeCompTab === null) return null;
-  return <WhereTheNodeViewsNodeIsInTheTab key={activeCompTab.stream} compTab={activeCompTab} viewTypeId={viewTypeId} nodeShown={nodeShown} hostServices={hostServices} />;
+  return <WhereTheNodeViewsNodeIsInTheTab key={activeCompTab.comp} compTab={activeCompTab} viewTypeId={viewTypeId} nodeShown={nodeShown} hostServices={hostServices} />;
 }
 
 /**

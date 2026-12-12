@@ -302,7 +302,7 @@ test("an edit at the level of a generated subgraph, or of an import's placed com
   graph.nodes.push({ name: "grain", type: "tatolab.project:Comp", state: null, config: { comp: { asset: "grain-asset", from: "an-import" } }, input_ports: [], output_ports: [], fragment: { nodes: [], links: [], groups: [] } });
   const glow = mockNodeIdOf(COMP_ID, "glow");
   expect(() => apply(graph, [{ operation: "add_node", comp: COMP_ASSET, type: GLOW_BLUR, level: [glow] }])).toThrow("unlock it with unlock_subgraph");
-  expect(() => apply(graph, [{ operation: "add_node", comp: COMP_ASSET, type: GLOW_BLUR, level: [mockNodeIdOf(COMP_ID, "grain")] }])).toThrow("places a stream of the import");
+  expect(() => apply(graph, [{ operation: "add_node", comp: COMP_ASSET, type: GLOW_BLUR, level: [mockNodeIdOf(COMP_ID, "grain")] }])).toThrow("places a comp of the import");
 });
 
 test("a value set is the value its input reads, live on the running node alone, saved on its pins too, a live value taken off back to the saved one, and the saved one taken off back to its default", () => {
@@ -348,7 +348,7 @@ test("a Trigger input is fired by a live set with no value, which stores nothing
 
 /** The listing of the stream `apply` edits, as `list_open_projects` lists it while it runs. */
 const LISTED: ListedComp = {
-  stream: COMP_ID,
+  comp: COMP_ID,
   project_id: COMP_ID,
   display_name: "main",
   location: null,

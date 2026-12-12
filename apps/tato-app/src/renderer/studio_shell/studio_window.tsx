@@ -379,12 +379,12 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
             )}
             <DocumentTabs
               label="Open comps"
-              icon="stream"
+              icon="comp"
               tabs={compTabsDrawnInTheTitleRow(openCompTabs)}
               activeTabId={openCompTabs.active_comp}
-              onTabChosen={(stream) => model.chooseCompTab(stream)}
-              onTabClosed={(stream) => model.closeCompTab(stream)}
-              whenNoneIsOpen="Open a stream from the outliner to see it here."
+              onTabChosen={(comp) => model.chooseCompTab(comp)}
+              onTabClosed={(comp) => model.closeCompTab(comp)}
+              whenNoneIsOpen="Open a comp from the outliner to see it here."
             />
             <div className="min-w-6 flex-1" />
             <div className="flex shrink-0 items-center gap-2">
@@ -497,7 +497,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
               title={presentProjectActionFailureTitle(openProjectActionFailureRaised.kind)}
               detail={openProjectActionFailureRaised.failed_because}
               onDismissed={() => model.dismissTheOpenProjectActionFailure()}
-              data-open-project-stream-action-failure={openProjectActionFailureRaised.kind}
+              data-open-project-comp-action-failure={openProjectActionFailureRaised.kind}
             />
           )}
           {recentProjectChangeRefusal !== null && (
@@ -548,7 +548,7 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
           {compDeletionRefusal !== null && (
             <WindowNotice
               tone="failure"
-              title="The stream wasn't deleted"
+              title="The comp wasn't deleted"
               detail={compDeletionRefusal}
               onDismissed={() => model.compDeletionRefusal.publish(null)}
               data-comp-deletion-refusal=""
@@ -584,16 +584,16 @@ export function StudioWindow({ sources }: { sources: StudioWindowSources }) {
                 <ActionButton
                   size="small"
                   onPressed={() => {
-                    model.openCompTabOfAListedComp(openProjectFailureRaised.stream);
+                    model.openCompTabOfAListedComp(openProjectFailureRaised.comp);
                     model.openProjectFailureRaised.publish(null);
                   }}
-                  data-open-project-stream-failure-action="show_comp"
+                  data-open-project-comp-failure-action="show_comp"
                 >
-                  Show stream
+                  Show comp
                 </ActionButton>
               }
               onDismissed={() => model.openProjectFailureRaised.publish(null)}
-              data-open-project-stream-failure={openProjectFailureRaised.stream}
+              data-open-project-comp-failure={openProjectFailureRaised.comp}
             />
           )}
         </div>

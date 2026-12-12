@@ -36,7 +36,7 @@ export type StudioIconName =
   | "imports"
   | "file"
   | "folder"
-  | "stream"
+  | "comp"
   | "graph_group"
   | "graph_node"
   | "node_category"
@@ -62,7 +62,7 @@ const STUDIO_ICONS: Record<StudioIconName, LucideIcon> = {
   imports: FolderInput,
   file: FileText,
   folder: Folder,
-  stream: Workflow,
+  comp: Workflow,
   graph_group: SquareDashed,
   graph_node: Box,
   node_category: Folder,

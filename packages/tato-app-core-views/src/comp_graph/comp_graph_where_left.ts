@@ -19,9 +19,9 @@ function viewportKept(value: JsonValue | undefined): WhereACompWasLeft["viewport
 }
 
 /** Where `stream` was left, as the area's settings keep it; `null` for a stream it holds no readable record of. */
-export function whereTheCompWasLeft(settings: ViewSettings, stream: string): WhereACompWasLeft | null {
+export function whereTheCompWasLeft(settings: ViewSettings, comp: string): WhereACompWasLeft | null {
   const everyComp = settings?.[WHERE_EACH_COMP_WAS_LEFT];
-  const left = isAJsonObject(everyComp) ? everyComp[stream] : undefined;
+  const left = isAJsonObject(everyComp) ? everyComp[comp] : undefined;
   if (!isAJsonObject(left)) return null;
   const viewport = viewportKept(left["viewport"]);
   const selectedNode = left["selected_node"] ?? null;
@@ -39,10 +39,10 @@ export function isTheSamePlaceLeft(one: WhereACompWasLeft, other: WhereACompWasL
 export const COMPS_WHOSE_PLACE_LEFT_IS_KEPT = 50;
 
 /** `settings` with `stream` left at `left`, as the newest record, keeping the other streams' records up to the limit. */
-export function settingsWithTheCompLeft(settings: ViewSettings, stream: string, left: WhereACompWasLeft): { [settingName: string]: JsonValue } {
+export function settingsWithTheCompLeft(settings: ViewSettings, comp: string, left: WhereACompWasLeft): { [settingName: string]: JsonValue } {
   const everyComp = settings?.[WHERE_EACH_COMP_WAS_LEFT];
   const otherCompsKept = Object.entries(isAJsonObject(everyComp) ? everyComp : {})
-    .filter(([keptComp]) => keptComp !== stream)
+    .filter(([keptComp]) => keptComp !== comp)
     .slice(-(COMPS_WHOSE_PLACE_LEFT_IS_KEPT - 1));
-  return { ...settings, [WHERE_EACH_COMP_WAS_LEFT]: { ...Object.fromEntries(otherCompsKept), [stream]: { viewport: left.viewport === null ? null : { ...left.viewport }, selected_node: left.selected_node } } };
+  return { ...settings, [WHERE_EACH_COMP_WAS_LEFT]: { ...Object.fromEntries(otherCompsKept), [comp]: { viewport: left.viewport === null ? null : { ...left.viewport }, selected_node: left.selected_node } } };
 }

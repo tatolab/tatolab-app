@@ -108,7 +108,7 @@ describe("a scene object dragged onto the canvas", () => {
     const { container } = drawnCanvas(recorded.editing);
     const canvas = await vi.waitFor(() => container.querySelector<HTMLElement>("[data-node-graph-editable]") ?? expect.unreachable("no editable canvas"));
     const carryingFrames = dragHolding();
-    const frames = { stream: "glasses-main", node: "glasses", path: "/World/Face/Frames", name: "Frames" };
+    const frames = { comp: "glasses-main", node: "glasses", path: "/World/Face/Frames", name: "Frames" };
     putTheSceneObjectOnTheDrag(carryingFrames, frames);
     expect(dragFired(canvas, "dragOver", carryingFrames)).toBe(false);
     expect(carryingFrames.dropEffect).toBe("link");
@@ -125,7 +125,7 @@ describe("a scene object dragged onto the canvas", () => {
     const { container } = drawnCanvas(recorded.editing);
     const canvas = await vi.waitFor(() => container.querySelector<HTMLElement>("[data-node-graph-editable]") ?? expect.unreachable("no editable canvas"));
     const carrying = dragHolding();
-    putTheSceneObjectOnTheDrag(carrying, { stream: "s", node: "n", path: "/World/Café Ünïcode", name: "Café Ünïcode" });
+    putTheSceneObjectOnTheDrag(carrying, { comp: "s", node: "n", path: "/World/Café Ünïcode", name: "Café Ünïcode" });
     dragFired(canvas, "dragOver", carrying);
     expect(container.querySelector("[data-node-graph-drop-hint]")?.textContent).toBe("Drop to make a Model node for Café Ünïcode");
     fireEvent.dragLeave(canvas, { relatedTarget: null });
@@ -138,7 +138,7 @@ describe("a scene object dragged onto the canvas", () => {
     const { container } = drawnCanvas(editing);
     const canvas = await vi.waitFor(() => container.querySelector<HTMLElement>("[data-node-graph-editable]") ?? expect.unreachable("no editable canvas"));
     const carrying = dragHolding();
-    const elsewhere = { stream: "other-stream", node: "n", path: "/World/Lamp", name: "Lamp" };
+    const elsewhere = { comp: "other-stream", node: "n", path: "/World/Lamp", name: "Lamp" };
     putTheSceneObjectOnTheDrag(carrying, elsewhere);
     expect(dragFired(canvas, "dragOver", carrying)).toBe(true);
     expect(editing.doesItTakeTheSceneObject).toHaveBeenCalledWith(elsewhere);

@@ -77,7 +77,7 @@ export function mockCompIdOf(address: MockCompAddress): string {
 
 /** A stream listed running, its graph loaded with `nodeCount` nodes, under the id its address computes to. */
 function runningListing(address: MockCompAddress, displayName: string, nodeCount: number): ListedComp {
-  return { stream: mockCompIdOf(address), project_id: mockCompIdOf(address), display_name: displayName, location: mockCompLocationOf(address), state: "running", node_count: nodeCount, failed_because: null, capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null, action: null, step: null };
+  return { comp: mockCompIdOf(address), project_id: mockCompIdOf(address), display_name: displayName, location: mockCompLocationOf(address), state: "running", node_count: nodeCount, failed_because: null, capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null, action: null, step: null };
 }
 
 /** A log record before the mock runtime numbers and stamps it. */
@@ -270,7 +270,7 @@ const MOCK_MACHINES: Record<TatolabPlatform, MockMachine> = {
     cameraOpenedAttrs: { device: "FaceTime HD Camera", format: "1920x1080 nv12" },
     microphoneDevice: "MacBook Pro Microphone",
     cameraFailure:
-      "the stream's CameraSource could not open camera 0x1420000: camera access is denied for Tatolab — allow it in System Settings › Privacy & Security › Camera",
+      "the project's CameraSource could not open camera 0x1420000: camera access is denied for Tatolab — allow it in System Settings › Privacy & Security › Camera",
   },
   linux: {
     name: "jonathanf-workstation",
@@ -283,7 +283,7 @@ const MOCK_MACHINES: Record<TatolabPlatform, MockMachine> = {
     cameraOpenedAttrs: { device: "/dev/video0", format: "1920x1080 yuyv" },
     microphoneDevice: "alsa_input.usb-Blue_Yeti",
     cameraFailure:
-      "the stream's CameraSource could not open camera /dev/video0: permission denied — add your user to the video group, then log in again",
+      "the project's CameraSource could not open camera /dev/video0: permission denied — add your user to the video group, then log in again",
   },
 };
 
@@ -320,7 +320,7 @@ function once(atMilliseconds: number): (millisecondsSinceLoad: number) => number
 
 function loadingLines(machine: MockMachine, compId: string, projectDirectory: string): MockLogRecordDraft[] {
   return [
-    { millisecondsAfterLoad: 0, source: "rust", level: "info", target: LOADED_PROJECT_TARGET, message: `Loading the stream \`${compId}\` from ${projectDirectory}` },
+    { millisecondsAfterLoad: 0, source: "rust", level: "info", target: LOADED_PROJECT_TARGET, message: `Loading the project \`${compId}\` from ${projectDirectory}` },
     {
       millisecondsAfterLoad: 113,
       source: "rust",
@@ -605,9 +605,9 @@ function createPulseStageComp(
   const listing = options.withABuildFailedAndALinkThatNoLongerFits
     ? { ...runningAsListed, condition: MAIN_CONDITION_WITH_A_BUILD_FAILED_AND_A_LINK_THAT_NO_LONGER_FITS }
     : options.withTheSpeakerInError
-      ? { ...runningAsListed, condition: mainConditionWithTheSpeakerInError(runningAsListed.stream) }
+      ? { ...runningAsListed, condition: mainConditionWithTheSpeakerInError(runningAsListed.comp) }
       : runningAsListed;
-  const compId = listing.stream;
+  const compId = listing.comp;
   const bar = (dueAt: number, index: number): MockLogRecordDraft => ({
     millisecondsAfterLoad: dueAt,
     source: "python",
@@ -761,7 +761,7 @@ function createCameraComp(machine: MockMachine): MockCompFixture {
       counterRates: NO_COUNTERS_CLIMB,
     },
     startupLog: [
-      { millisecondsAfterLoad: 0, source: "rust", level: "info", target: LOADED_PROJECT_TARGET, message: `Loading the stream \`${listing.stream}\` from ${projectDirectory}` },
+      { millisecondsAfterLoad: 0, source: "rust", level: "info", target: LOADED_PROJECT_TARGET, message: `Loading the project \`${listing.comp}\` from ${projectDirectory}` },
       { millisecondsAfterLoad: 382, source: "rust", level: "info", target: "streamlib_media_builtins::camera_source", message: "Camera opened", attrs: machine.cameraOpenedAttrs, node: "camerasource" },
       {
         millisecondsAfterLoad: 396,
@@ -803,7 +803,7 @@ function pulseStageProjectDirectory(machine: MockMachine): string {
 /** A project that could not load at the runtime's start. */
 function failedLobbyRecorderListing(machine: MockMachine): ListedComp {
   const address = { project_directory: `${machine.homeDirectory}/projects/lobby-recorder`, comp_name: "main" };
-  return { stream: mockCompIdOf(address), project_id: mockCompIdOf(address), display_name: "lobby-recorder", location: mockCompLocationOf(address), state: "failed", node_count: null, failed_because: machine.cameraFailure, capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null, action: null, step: null };
+  return { comp: mockCompIdOf(address), project_id: mockCompIdOf(address), display_name: "lobby-recorder", location: mockCompLocationOf(address), state: "failed", node_count: null, failed_because: machine.cameraFailure, capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null, action: null, step: null };
 }
 
 /** Why the runtime failed `main` in the mock's `?state=refused-at-start`: a start that refused a link from a function node into a node in the app process, in the runtime's words. */
@@ -811,8 +811,8 @@ const MOCK_MAIN_REFUSED_AT_START_BECAUSE =
   "Invalid link: link `Lkrgygd6qubqrj4jviamzuzfw` feeds a function node island into `speaker`, which runs in the app process; a function node runs inside the read of a node in a helper process, and the app process runs no node code";
 
 /** `stream` with each node that reports a state stopped, as the runtime holds the graph of a stream whose start it refused. */
-function mockProjectWithItsNodesStopped(stream: MockCompFixture): MockCompFixture {
-  return { ...stream, graph: { ...stream.graph, nodes: stream.graph.nodes.map((node) => (node.state === null ? node : { ...node, state: "Stopped" })) } };
+function mockProjectWithItsNodesStopped(comp: MockCompFixture): MockCompFixture {
+  return { ...comp, graph: { ...comp.graph, nodes: comp.graph.nodes.map((node) => (node.state === null ? node : { ...node, state: "Stopped" })) } };
 }
 
 /**
@@ -914,7 +914,7 @@ export function createMockCompFixtures(platform: TatolabPlatform): MockCompFixtu
   const mainCompOptions = plainPulseStageCompOptions(projectDirectory, "main", "main");
   const mainComp = createPulseStageComp(machine, mainCompOptions);
   const cameraComp = createCameraComp(machine);
-  const recorderOfMainComp = createPulseStageComp(machine, { ...mainCompOptions, compName: "recorder", displayName: "recorder", recordsTheComp: mainComp.listing.stream });
+  const recorderOfMainComp = createPulseStageComp(machine, { ...mainCompOptions, compName: "recorder", displayName: "recorder", recordsTheComp: mainComp.listing.comp });
   const rehearsalComp = createPulseStageComp(machine, plainPulseStageCompOptions(projectDirectory, "rehearsal", "rehearsal"));
   const failedLobbyRecorder = failedLobbyRecorderListing(machine);
   return {
@@ -935,7 +935,7 @@ export function createMockCompFixtures(platform: TatolabPlatform): MockCompFixtu
     rehearsalComp,
     failedLobbyRecorder,
     earlierRuntimesRecord: {
-      stream: "doorbell",
+      comp: "doorbell",
       project_id: "doorbell",
       display_name: "doorbell",
       location: null,
@@ -950,7 +950,7 @@ export function createMockCompFixtures(platform: TatolabPlatform): MockCompFixtu
       step: null,
     },
     pulseStageProjectDirectory: projectDirectory,
-    listingOrder: [mainComp.listing.stream, cameraComp.listing.stream, recorderOfMainComp.listing.stream, rehearsalComp.listing.stream, failedLobbyRecorder.stream],
+    listingOrder: [mainComp.listing.comp, cameraComp.listing.comp, recorderOfMainComp.listing.comp, rehearsalComp.listing.comp, failedLobbyRecorder.comp],
   };
 }
 
@@ -971,7 +971,7 @@ export function stampMockLogRecord(draft: MockLogRecordDraft, action: string, lo
     schema_version: 2,
     host_ts: hostTimestampNanoseconds,
     runtime_id: MOCK_RUNTIME_ID,
-    ...(compId === null ? {} : { stream: compId }),
+    ...(compId === null ? {} : { project_id: compId }),
     action,
     source: draft.source,
     level: draft.level,

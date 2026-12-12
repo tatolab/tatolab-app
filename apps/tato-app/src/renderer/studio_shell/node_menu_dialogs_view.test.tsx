@@ -31,7 +31,7 @@ it("keeps Rename node… as it is while the graph is read again with the node re
     select,
     showTheRefusal: (refusal) => refusalsShown.push(refusal),
   };
-  render(<NodeMenuDialogsView question={{ kind: "rename_node", stream: "main", display_name: "main", node: "kaleidoscope", level: [] }} sources={sources} onClosed={onClosed} />);
+  render(<NodeMenuDialogsView question={{ kind: "rename_node", comp: "main", display_name: "main", node: "kaleidoscope", level: [] }} sources={sources} onClosed={onClosed} />);
   const newName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-naming-dialog-name]") ?? expect.unreachable("no Rename node dialog"));
   fireEvent.change(newName, { target: { value: "Mirror Ball" } });
   fireEvent.click(screen.getByRole("button", { name: "Rename" }));
@@ -47,7 +47,7 @@ it("keeps Rename node… as it is while the graph is read again with the node re
       transaction: { mode: "commit", transaction: "t-1", commit: null, operations: [{ operation: "rename_node", node: "uuid-kaleidoscope", from: "kaleidoscope", to: "mirror-ball" }], added_nodes: [], connected_links: [], added_groups: [], added_notes: [] },
     }),
   );
-  await waitFor(() => expect(select).toHaveBeenCalledWith({ kind: "node", stream: "main", node: "mirror-ball" }));
+  await waitFor(() => expect(select).toHaveBeenCalledWith({ kind: "node", comp: "main", node: "mirror-ball" }));
   expect(refusalsShown).toEqual([]);
 });
 
@@ -60,6 +60,6 @@ it("says the node is gone when the graph no longer holds it as the question open
     select: vi.fn(),
     showTheRefusal: (refusal) => refusalsShown.push(refusal),
   };
-  render(<NodeMenuDialogsView question={{ kind: "delete_node", stream: "main", display_name: "main", node: "kaleidoscope", level: [] }} sources={sources} onClosed={vi.fn()} />);
+  render(<NodeMenuDialogsView question={{ kind: "delete_node", comp: "main", display_name: "main", node: "kaleidoscope", level: [] }} sources={sources} onClosed={vi.fn()} />);
   await waitFor(() => expect(refusalsShown).toEqual(["kaleidoscope is no longer in main's graph."]));
 });

@@ -185,8 +185,8 @@ export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation)
     },
     openPortViewer: async (target) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
-      const node = loadedProjectOfTheId(target.stream).fixture.graph.nodes.find((graphNode) => mockGraphNodeIdOf(target.stream, graphNode) === target.node_id);
-      if (node === undefined) throw `no node with the id \`${target.node_id}\` in stream \`${target.stream}\``;
+      const node = loadedProjectOfTheId(target.comp).fixture.graph.nodes.find((graphNode) => mockGraphNodeIdOf(target.comp, graphNode) === target.node_id);
+      if (node === undefined) throw `no node with the id \`${target.node_id}\` in comp \`${target.comp}\``;
       const outputPort = node.output_ports.find((port) => port.name === target.port);
       if (outputPort === undefined) throw `\`${node.name}\` has no output port named \`${target.port}\``;
       const pinType = outputPort.pin?.pin_type ?? null;

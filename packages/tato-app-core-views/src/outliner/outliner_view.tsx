@@ -55,16 +55,16 @@ const KINDS_THE_FILTER_OFFERS: readonly { kind: NodeGraphCardKind; words: string
 const NO_ROWS_SELECTED = { picked_last: null, all: new Set<string>() };
 
 /** The latest graph of each stream of `streams`, by stream id, watched for as long as the stream is among them. */
-function useGraphsOfTheComps(connection: TatoAppViewConnection, streams: readonly string[]): OutlinerCompGraphReadings {
+function useGraphsOfTheComps(connection: TatoAppViewConnection, comps: readonly string[]): OutlinerCompGraphReadings {
   const [graphsByComp, setGraphsByComp] = useState<OutlinerCompGraphReadings>({});
-  const compsKey = streams.join("\n");
+  const compsKey = comps.join("\n");
   useEffect(() => {
     const watchedComps = compsKey === "" ? [] : compsKey.split("\n");
     setGraphsByComp((graphsSoFar) =>
-      Object.keys(graphsSoFar).every((stream) => watchedComps.includes(stream)) ? graphsSoFar : Object.fromEntries(Object.entries(graphsSoFar).filter(([stream]) => watchedComps.includes(stream))),
+      Object.keys(graphsSoFar).every((comp) => watchedComps.includes(comp)) ? graphsSoFar : Object.fromEntries(Object.entries(graphsSoFar).filter(([stream]) => watchedComps.includes(stream))),
     );
-    const stopWatchingEach = watchedComps.map((stream) =>
-      connection.watchCompGraph(stream, (reading: CompGraphReading) => setGraphsByComp((graphsSoFar) => ({ ...graphsSoFar, [stream]: reading }))),
+    const stopWatchingEach = watchedComps.map((comp) =>
+      connection.watchCompGraph(comp, (reading: CompGraphReading) => setGraphsByComp((graphsSoFar) => ({ ...graphsSoFar, [comp]: reading }))),
     );
     return () => {
       for (const stopWatching of stopWatchingEach) stopWatching();
@@ -101,10 +101,10 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
     void sendTheGesture(editing.actions, [], (appliedOperations) => {
       if (openProject?.kind !== "read") return;
       // As the Comp graph's own delete does, the stream is selected once its nodes are gone; a renamed node stays selected by the name the runtime cast.
-      if (edit.kind === "delete") void connection.select({ kind: "stream", stream: actedOn.stream, project_folder: openProject.open_project.project.folder });
+      if (edit.kind === "delete") void connection.select({ kind: "comp", comp: actedOn.comp, project_folder: openProject.open_project.project.folder });
       const renamed = editing.actions[0];
       if (edit.kind === "rename" && renamed?.operation === "rename_node")
-        void connection.select({ kind: "node", stream: actedOn.stream, node: nameTheRenamedNodeTook(appliedOperations, renamed.node, edit.name) });
+        void connection.select({ kind: "node", comp: actedOn.comp, node: nameTheRenamedNodeTook(appliedOperations, renamed.node, edit.name) });
     });
   };
   const answerTheNodeShortcut = (keyboardEvent: KeyboardEvent<HTMLDivElement>) => {
@@ -132,7 +132,7 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
   const [expansionChoicesWhileSearching, setExpansionChoicesWhileSearching] = useState<OutlinerRowExpansionChoices>({});
   const isSearching = searchWords.trim() !== "" || isFiltering;
   const listedCompsReading = useMemo<ListedCompsReading>(() => listedComps ?? { kind: "not_listed", because: "" }, [listedComps]);
-  const openComp = activeCompTab?.stream ?? null;
+  const openComp = activeCompTab?.comp ?? null;
   const outlinerRows = useMemo(
     () =>
       openProject?.kind === "read"
@@ -175,18 +175,18 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
   const meaningOfRow = (rowId: string) => outlinerRows.find((outlinerRow) => outlinerRow.row.row_id === rowId)?.meaning ?? { kind: "nothing_to_select" as const };
   const codeOfTheNodeTypeOf = (nodeType: string) => codeOfTheNodeType(nodeTypesReading, openProject.open_project.imports, nodeType);
   const openTheCodeOf = (nodeType: string) => showTheRefusalOf("Didn't open the code:", openTheCodeOfTheNodeType(connection, codeOfTheNodeTypeOf(nodeType)));
-  const openTheCompTab = (meaning: { stream: string; project_name: string; display_name: string }) =>
-    showTheRefusalOf("Didn't open the stream:", connection.openCompTab({ stream: meaning.stream, project_name: meaning.project_name, display_name: meaning.display_name }));
+  const openTheCompTab = (meaning: { comp: string; project_name: string; display_name: string }) =>
+    showTheRefusalOf("Didn't open the stream:", connection.openCompTab({ comp: meaning.comp, project_name: meaning.project_name, display_name: meaning.display_name }));
   const dragOfTheRow = (rowId: string) => {
     const meaning = meaningOfRow(rowId);
     if (meaning.kind !== "node_contents_row") return null;
     const name = meaning.path.slice(meaning.path.lastIndexOf("/") + 1);
-    return (dataTransfer: DataTransfer) => putTheSceneObjectOnTheDrag(dataTransfer, { stream: meaning.stream, node: meaning.node, path: meaning.path, name });
+    return (dataTransfer: DataTransfer) => putTheSceneObjectOnTheDrag(dataTransfer, { comp: meaning.comp, node: meaning.node, path: meaning.path, name });
   };
   const isARowDriven = outlinerRows.some((outlinerRow) => outlinerRow.row.drivenBy !== undefined);
   const hoverActionsOfRow = (rowId: string) => {
     const meaning = meaningOfRow(rowId);
-    if (meaning.kind === "stream") return <IconButton icon={ExternalLink} label={`Open ${meaning.display_name} in a tab`} size="compact" onPressed={() => openTheCompTab(meaning)} data-outliner-row-action="open_comp" />;
+    if (meaning.kind === "comp") return <IconButton icon={ExternalLink} label={`Open ${meaning.display_name} in a tab`} size="compact" onPressed={() => openTheCompTab(meaning)} data-outliner-row-action="open_comp" />;
     if (meaning.kind !== "node") return null;
     const code = codeOfTheNodeTypeOf(meaning.node_type);
     return code.kind === "opens" ? <IconButton icon={Code} label="Edit code" size="compact" onPressed={() => openTheCodeOf(meaning.node_type)} data-outliner-row-action="edit_code" /> : null;
@@ -294,13 +294,13 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
             alsoSelectedRowIds={rowsOfTheSelection.all}
             onRowSelected={(rowId, pick) => {
               const meaning = meaningOfRow(rowId);
-              if (meaning.kind === "stream") showTheRefusalOf("Didn't select:", connection.select({ kind: "stream", stream: meaning.stream, project_folder: meaning.project_folder }));
+              if (meaning.kind === "comp") showTheRefusalOf("Didn't select:", connection.select({ kind: "comp", comp: meaning.comp, project_folder: meaning.project_folder }));
               if (meaning.kind === "node") showTheRefusalOf("Didn't select:", connection.select(selectionAfterTheOutlinerPick(selection ?? { kind: "nothing" }, meaning, pick, outlinerRows)));
-              if (meaning.kind === "node_contents_row") showTheRefusalOf("Didn't select:", connection.select({ kind: "node_contents_row", stream: meaning.stream, node: meaning.node, path: meaning.path }));
+              if (meaning.kind === "node_contents_row") showTheRefusalOf("Didn't select:", connection.select({ kind: "node_contents_row", comp: meaning.comp, node: meaning.node, path: meaning.path }));
             }}
             onRowActivated={(rowId) => {
               const meaning = meaningOfRow(rowId);
-              if (meaning.kind === "stream") openTheCompTab(meaning);
+              if (meaning.kind === "comp") openTheCompTab(meaning);
               if (meaning.kind === "node") openTheCodeOf(meaning.node_type);
             }}
             rightClickChoicesOfRow={rightClickChoicesOfRow}
@@ -309,7 +309,7 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
             onRenameEnded={(rowId, name) => {
               renameTheRow(null);
               const meaning = meaningOfRow(rowId);
-              if (name !== null && meaning.kind === "node") editTheNodes({ kind: "rename", name }, { stream: meaning.stream, nodes: [meaning.node] });
+              if (name !== null && meaning.kind === "node") editTheNodes({ kind: "rename", name }, { comp: meaning.comp, nodes: [meaning.node] });
             }}
             onExpansionToggled={(rowId, expand) => (isSearching ? setExpansionChoicesWhileSearching((choicesSoFar) => ({ ...choicesSoFar, [rowId]: expand })) : toggleTheRow(rowId, expand))}
           />

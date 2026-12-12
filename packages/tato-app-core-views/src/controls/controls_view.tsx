@@ -42,11 +42,11 @@ export function ControlsView({ connection }: { connection: TatoAppViewConnection
   const projectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
   const { inputValues, inputControls } = useInputControlsOfTheFrame(connection);
   const compTab = activeCompTab.kind === "read" ? activeCompTab.reading : null;
-  const stream = compTab?.stream ?? null;
+  const compId = compTab?.comp ?? null;
   const graphReading = useViewReading(
-    useCallback((listener: (reading: CompGraphReading) => void): StopWatching => (stream === null ? () => undefined : connection.watchCompGraph(stream, listener)), [connection, stream]),
+    useCallback((listener: (reading: CompGraphReading) => void): StopWatching => (compId === null ? () => undefined : connection.watchCompGraph(compId, listener)), [connection, compId]),
   );
-  useInputValuesOfTheComp(connection, inputValues, stream ?? "", stream === null ? null : projectFolder);
+  useInputValuesOfTheComp(connection, inputValues, compId ?? "", compId === null ? null : projectFolder);
   const performedInputs = useMemo(() => {
     if (graphReading?.kind !== "read") return null;
     const valuesAt = graphAddressOfTheCompsOwnLevel(projectFolder, graphReading.graph.asset ?? null);
@@ -56,12 +56,12 @@ export function ControlsView({ connection }: { connection: TatoAppViewConnection
   const [compTheFinishWasSwitchedOn, setCompTheFinishWasSwitchedOn] = useState<string | null>(null);
   const finishInputs = performedInputs?.finishInputs ?? NO_FINISH_INPUTS;
   const finishToggle =
-    stream === null || projectFolder === null || finishInputs.length === 0 ? null : (
+    compId === null || projectFolder === null || finishInputs.length === 0 ? null : (
       <PictureFinishToggle
         inputValues={inputValues}
         finishInputs={finishInputs}
         onSwitched={(isOff) => {
-          setCompTheFinishWasSwitchedOn(stream);
+          setCompTheFinishWasSwitchedOn(compId);
           showTheRefusalOf(isOff ? "Didn't take the finish off:" : "Didn't put the finish back:", switchTheFinish(connection, projectFolder, finishInputs, isOff));
         }}
       />
@@ -74,8 +74,8 @@ export function ControlsView({ connection }: { connection: TatoAppViewConnection
         )
       ) : (
         <InputControlBinderContext value={inputControls}>
-          <RefusalOfTheLatestAskBar refusal={compTheFinishWasSwitchedOn === compTab.stream ? finishRefusal : null} />
-          <InputsOfTheTab key={compTab.stream} graphReading={graphReading} graphInputs={performedInputs?.graphInputs ?? []} compTab={compTab} />
+          <RefusalOfTheLatestAskBar refusal={compTheFinishWasSwitchedOn === compTab.comp ? finishRefusal : null} />
+          <InputsOfTheTab key={compTab.comp} graphReading={graphReading} graphInputs={performedInputs?.graphInputs ?? []} compTab={compTab} />
         </InputControlBinderContext>
       )}
     </CoreViewFrame>

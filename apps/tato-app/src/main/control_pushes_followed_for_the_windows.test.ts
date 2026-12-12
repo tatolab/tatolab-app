@@ -8,7 +8,7 @@ import { CONTROL_PUSHES_SUBSCRIBED_AGAIN_AFTER, controlPushesFollowedForTheWindo
 /** Comp graphs followed with one subscribe each, refused for a stream the runtime does not hold loaded, and each `graph_changed` pushed with nothing. */
 const COMP_GRAPHS: ControlPushesFeed<null> = {
   subjectAsTheLogNamesIt: "comp graph",
-  subscribe: (connection, stream) => connection.call("subscribe_graph_changes", { projects: [stream] }).pipe(Effect.asVoid),
+  subscribe: (connection, comp) => connection.call("subscribe_graph_changes", { projects: [comp] }).pipe(Effect.asVoid),
   pushes: (connection) => connection.notifications("graph_changed").pipe(Stream.map((changed) => ({ subject: changed.project_id, pushed: null }))),
 };
 
@@ -24,18 +24,18 @@ function windowRecordingTheChanges(): WindowRecordingTheChanges {
 /** A runtime holding `projectsLoaded`, whose connections subscribe each and refuse any other in the runtime's words, and the comp graphs followed over it. */
 function compGraphsFollowedOverAFakeRuntime(projectsLoaded: Set<string>) {
   const runtime = fakeRuntimeOfConnections({
-    subscribe_graph_changes: ({ projects }) => projects.every((stream) => projectsLoaded.has(stream))
+    subscribe_graph_changes: ({ projects }) => projects.every((comp) => projectsLoaded.has(comp))
         ? Effect.succeed({ projects })
         : Effect.fail(refusedByTheOperation("subscribe_graph_changes", `subscribe_graph_changes failed: no stream with the id \`${projects.join(", ")}\` is loaded in this runtime`)),
   });
-  const followed = controlPushesFollowedForTheWindows(COMP_GRAPHS, (windowFollowing: WindowRecordingTheChanges, stream) => void windowFollowing.compsToldChanged.push(stream));
+  const followed = controlPushesFollowedForTheWindows(COMP_GRAPHS, (windowFollowing: WindowRecordingTheChanges, comp) => void windowFollowing.compsToldChanged.push(comp));
   return { ...runtime, followed };
 }
 
 /** Each stream `connection` was asked to subscribe, in order. */
 function compsSubscribedOn(connection: FakeControlConnection | undefined): string[] {
   return (connection?.callsMade ?? []).flatMap(([, params]) =>
-    isAJsonObject(params) && Array.isArray(params["projects"]) ? params["projects"].filter((stream): stream is string => typeof stream === "string") : [],
+    isAJsonObject(params) && Array.isArray(params["projects"]) ? params["projects"].filter((comp): comp is string => typeof comp === "string") : [],
   );
 }
 
@@ -180,10 +180,10 @@ test("a_window_that_breaks_on_a_push_closes_the_connection_and_it_is_opened_agai
   const runtime = fakeRuntimeOfConnections({ subscribe_graph_changes: ({ projects }) => Effect.succeed({ projects }) });
   let timesTold = 0;
   const studioWindow = windowRecordingTheChanges();
-  const followed = controlPushesFollowedForTheWindows(COMP_GRAPHS, (windowFollowing: WindowRecordingTheChanges, stream) => {
+  const followed = controlPushesFollowedForTheWindows(COMP_GRAPHS, (windowFollowing: WindowRecordingTheChanges, comp) => {
     timesTold += 1;
     if (timesTold === 2) throw new Error("the window could not draw the change");
-    windowFollowing.compsToldChanged.push(stream);
+    windowFollowing.compsToldChanged.push(comp);
   });
 
   await runOnATestClock(

@@ -10,7 +10,7 @@ Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
 const PROJECT = "/projects/virtual-set";
 const COMP_ASSET = "0df4a7aa-1111-2222-3333-444444444444";
-const VIRTUAL_SET: CompTabAddress = { stream: "virtual-set-main", project_name: "Virtual set", display_name: "Virtual set" };
+const VIRTUAL_SET: CompTabAddress = { comp: "virtual-set-main", project_name: "Virtual set", display_name: "Virtual set" };
 
 const mountedRoots: Root[] = [];
 
@@ -29,7 +29,7 @@ const bloom = (annotations: CompGraphPort["annotations"]) => aGraphPort("bloom",
 /** Perform drawn on a connection whose open project, active tab and graph are these, answering each transaction with `answer`. */
 function performDrawn({ openProject, graphPorts, answer }: { openProject: OpenProjectReading; graphPorts: CompGraphPort[]; answer: ProjectGraphTransactionApplying }) {
   const sent: (readonly CompGraphAction[])[] = [];
-  const graph: CompGraphReading = { kind: "read", graph: aCompGraph([aGraphNode("scene_render", { id: "s1", inputs: graphPorts })], [], { project_id: VIRTUAL_SET.stream, asset: COMP_ASSET }) };
+  const graph: CompGraphReading = { kind: "read", graph: aCompGraph([aGraphNode("scene_render", { id: "s1", inputs: graphPorts })], [], { project_id: VIRTUAL_SET.comp, asset: COMP_ASSET }) };
   const values: CompInputValuesReading = { kind: "values", comp_asset: COMP_ASSET, values: [{ level: [], node_id: "s1", input: "bloom", member: null, value_read: { value: true, comes_from: "saved" } }] };
   const answers: Record<string, unknown> = {
     watchActiveCompTab: (listener: (tab: CompTabAddress | null) => void) => (listener(VIRTUAL_SET), () => undefined),

@@ -51,7 +51,7 @@ function titleOfTheNodeOf(graph: CompGraph, address: NodeVisualizerPortAddress):
  */
 export function NodeVisualizerComparison({
   connection,
-  stream,
+  comp: compId,
   graph,
   played,
   comparedInputs,
@@ -59,7 +59,7 @@ export function NodeVisualizerComparison({
   renderThePlayedPicture,
 }: {
   connection: TatoAppViewConnection;
-  stream: string;
+  comp: string;
   graph: CompGraph;
   played: NodeVisualizerPortAddress;
   comparedInputs: readonly NodeVisualizerComparedInput[];
@@ -106,7 +106,7 @@ export function NodeVisualizerComparison({
           <ComparedInputPicture
             key={nodeVisualizerPortKey(compared.source)}
             connection={connection}
-            stream={stream}
+            comp={compId}
             source={compared.source}
             sourceWords={`${inputTitle} › ${compared.source.port}`}
             canvasRef={inputCanvasRef}
@@ -128,7 +128,7 @@ export function NodeVisualizerComparison({
 /** The picture reaching the compared input, read from the output wired into it, drawn over the played picture from its left edge up to the wipe. */
 function ComparedInputPicture({
   connection,
-  stream,
+  comp: compId,
   source,
   sourceWords,
   canvasRef,
@@ -139,7 +139,7 @@ function ComparedInputPicture({
   displayView,
 }: {
   connection: TatoAppViewConnection;
-  stream: string;
+  comp: string;
   source: NodeVisualizerPortAddress;
   sourceWords: string;
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -182,7 +182,7 @@ function ComparedInputPicture({
     };
     const stopWatching = watchThePort(
       connection,
-      { stream, node_id, port },
+      { comp: compId, node_id, port },
       (event: PortViewerEvent, throughTheDisplayView) => {
         if (event.kind === "image_frame" || event.kind === "image_pixels") {
           latestThroughTheDisplayView = throughTheDisplayView;
@@ -196,7 +196,7 @@ function ComparedInputPicture({
       picturesDrawn.dropTheWaitingPicture();
       onIsDrawnChanged(false);
     };
-  }, [connection, watchThePort, stream, node_id, port, canvasRef, onIsDrawnChanged]);
+  }, [connection, watchThePort, compId, node_id, port, canvasRef, onIsDrawnChanged]);
   return (
     <div className={isShown ? "port-preview-picture-area pointer-events-none absolute inset-0" : "hidden"} data-viewer-compared-picture={`${source.node_name}/${port}`}>
       <canvas ref={canvasRef} aria-label={`Live picture of ${sourceWords}`} className="port-preview-picture block" style={{ clipPath: `inset(0 ${percentOf(1 - wipeAt)} 0 0)` }} />

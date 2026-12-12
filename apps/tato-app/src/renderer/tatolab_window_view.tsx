@@ -274,7 +274,7 @@ export function mountTatolabWindow(
     deleteTheSelectedNode: () => studioWindowModel.askAboutTheSelectedNode("delete_node"),
     closeTheShownCompTab: () => {
       const shownCompTab = studioWindowModel.activeCompTab.readLatest();
-      if (shownCompTab !== null) studioWindowModel.closeCompTab(shownCompTab.stream);
+      if (shownCompTab !== null) studioWindowModel.closeCompTab(shownCompTab.comp);
     },
     reopenTheLastClosedCompTab: () => studioWindowModel.reopenTheLastClosedCompTab(),
     showTheCompTabBeside: (direction) => studioWindowModel.showTheCompTabBeside(direction),
@@ -314,11 +314,11 @@ export function mountTatolabWindow(
         const created = await backend.createCompInTheOpenProject(displayName);
         studioWindowModel.openTheTabOfTheNewCompAsset(created.comp_asset);
       },
-      renameComp: (stream, displayName) => backend.renameComp(stream, displayName),
-      deleteComp: (stream) => {
+      renameComp: (comp, displayName) => backend.renameComp(comp, displayName),
+      deleteComp: (comp) => {
         studioWindowModel.compDeletionRefusal.publish(null);
-        backend.deleteComp(stream).then(
-          () => studioWindowModel.forgetTheTabsOfADeletedComp(stream),
+        backend.deleteComp(comp).then(
+          () => studioWindowModel.forgetTheTabsOfADeletedComp(comp),
           (rejection: unknown) => studioWindowModel.compDeletionRefusal.publish(describeBackendRejection(rejection)),
         );
       },

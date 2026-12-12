@@ -39,11 +39,11 @@ describe("connectToTatoAppOverPort", () => {
 
   it("hands a watch's readings to its listener, and stops the watch when asked", async () => {
     const { connection, messagesFromTheView } = await connectionToAStandInStudio((message) =>
-      message.kind === "watch" && message.subject.kind === "selection" ? [{ kind: "watched", watch_id: message.watch_id, watched: { subject: "selection", reading: { kind: "node", stream: "s", node: "camera" } } }] : [],
+      message.kind === "watch" && message.subject.kind === "selection" ? [{ kind: "watched", watch_id: message.watch_id, watched: { subject: "selection", reading: { kind: "node", comp: "s", node: "camera" } } }] : [],
     );
     const selections: unknown[] = [];
     const stopWatching = connection.watchSelection((selection) => selections.push(selection));
-    await vi.waitFor(() => expect(selections).toEqual([{ kind: "node", stream: "s", node: "camera" }]));
+    await vi.waitFor(() => expect(selections).toEqual([{ kind: "node", comp: "s", node: "camera" }]));
     stopWatching();
     await vi.waitFor(() => expect(messagesFromTheView.at(-1)).toEqual({ kind: "stop_watching", watch_id: 1 }));
   });
@@ -51,7 +51,7 @@ describe("connectToTatoAppOverPort", () => {
   it("hands a watched reading to its listener as the very object that arrived, a frame's pixels among them, with no copy", async () => {
     const { connection, viewsEnd } = await connectionToAStandInStudio(() => []);
     const events: unknown[] = [];
-    connection.watchPortViewer({ stream: "s", node_id: "camera", port: "video" }, (event) => events.push(event));
+    connection.watchPortViewer({ comp: "s", node_id: "camera", port: "video" }, (event) => events.push(event));
     const frame: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array([1, 2, 3, 4]), skipped_since_last_read: 0 };
     const arrived: MessageFromStudio = { kind: "watched", watch_id: 1, watched: { subject: "port_viewer", reading: frame } };
     viewsEnd.dispatchEvent(new MessageEvent("message", { data: arrived }));
@@ -62,7 +62,7 @@ describe("connectToTatoAppOverPort", () => {
   it("records the contract: MessageFromStudio admits no shape outside it", () => {
     expectTypeOf<{ kind: "watched"; watch_id: number; watched: { subject: "selection"; reading: { kind: "everything" } } }>().not.toExtend<MessageFromStudio>();
     expectTypeOf<{ kind: "answered"; ask_id: number; answer: { kind: "project_file_saved" } }>().not.toExtend<MessageFromStudio>();
-    expectTypeOf<{ kind: "watched"; watch_id: number; watched: { subject: "selection"; reading: { kind: "node"; stream: string; node: string } } }>().toExtend<MessageFromStudio>();
+    expectTypeOf<{ kind: "watched"; watch_id: number; watched: { subject: "selection"; reading: { kind: "node"; comp: string; node: string } } }>().toExtend<MessageFromStudio>();
   });
 
   it("reads a project file through an ask, and turns a refusal into why it was not read", async () => {

@@ -3,8 +3,8 @@ import { compTabsDrawnInTheTitleRow } from "./comp_tabs_presentation";
 
 const OPEN_TABS = {
   tabs: [
-    { stream: "main", project_name: "pattern", display_name: "Main" },
-    { stream: "recorder", project_name: "pattern", display_name: "Recorder" },
+    { comp: "main", project_name: "pattern", display_name: "Main" },
+    { comp: "recorder", project_name: "pattern", display_name: "Recorder" },
   ],
   active_comp: "main",
 };

@@ -12,7 +12,7 @@ import type { ControlNotifications } from "./tatolab_runtime_control_operation_c
 
 /** A window that follows comp graphs: where each change of one it follows goes, a value change, or `null` to read the graph again. */
 export interface WindowFollowingCompGraphs {
-  sendTheWindowTheCompGraphChanged(stream: string, inputValueChange: CompGraphInputValueChange | null): void;
+  sendTheWindowTheCompGraphChanged(comp: string, inputValueChange: CompGraphInputValueChange | null): void;
 }
 
 /** What a push of a followed comp carries: the change of what one input reads, or `null` when the graph is read again. */
@@ -72,6 +72,6 @@ export function compGraphChangesFeed(compsOfTheOpenProjects: CompsOfTheOpenProje
 }
 
 /** Hand `windowFollowing` what the runtime pushed of `stream`. */
-export function tellTheWindowTheCompGraphChanged(windowFollowing: WindowFollowingCompGraphs, stream: string, pushed: CompGraphPushed): void {
-  windowFollowing.sendTheWindowTheCompGraphChanged(stream, pushed);
+export function tellTheWindowTheCompGraphChanged(windowFollowing: WindowFollowingCompGraphs, comp: string, pushed: CompGraphPushed): void {
+  windowFollowing.sendTheWindowTheCompGraphChanged(comp, pushed);
 }

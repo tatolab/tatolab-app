@@ -43,7 +43,7 @@ test("the_status_and_a_log_page_serialize_exactly_as_the_window_reads_them", asy
       '"app_build":{"tatolab_app_commit":"22b07a1c0ffee5d1e4a7b3c9e8f6a2d4b5c7e9f1","build_kind":"dev","built_with_uncommitted_changes":true},' +
       '"platform":"macos","runtime_state":"running","runtime_not_running_because":null,"runtime_of_another_age":null,' +
       '"machine_name":"jonathanf-macbook","projects":[' +
-      '{"stream":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68","project_id":"pattern-project-41d0c2","display_name":"main","location":{"project_directory":"/private/tmp/x/pattern","project":"0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55","comp_asset":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68"},' +
+      '{"comp":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68","project_id":"pattern-project-41d0c2","display_name":"main","location":{"project_directory":"/private/tmp/x/pattern","project":"0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55","comp_asset":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68"},' +
       '"state":"running","node_count":4,"failed_because":null,"capture_devices_whose_access_was_never_asked_for":[],"condition":null,"action":null,"step":null,"time_held":false}],"project_venv_syncs_under_way":[],"project_venv_syncs_just_ended":[],"project_action_failures":[],"projects_not_listed_because":null,' +
       '"command_line_tool_link":{"kind":"linked","path":"/Users/someone/.local/bin/tatolab"},' +
       '"app_update":{"kind":"not_checked"},"app_update_channel":"stable","app_update_announcement":null,' +
@@ -109,7 +109,7 @@ test("a refusal from the runtime reaches the window in the runtime's own words, 
   const sharedState = await sharedStateOverFakes([controlOperationFailedResponse(graphRefusal)], "macos");
   const commandHandlers = commandHandlersOver(sharedState);
 
-  expect(await commandHandlers.describe_comp_graph({ stream: "nope" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: graphRefusal });
+  expect(await commandHandlers.describe_comp_graph({ comp: "nope" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: graphRefusal });
   expect(await commandHandlers.read_project_log_records({ project_directory: "/tmp/nope", project_id: null, action: null, after: null, until: null }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: "The runtime lists no project from /tmp/nope.",
@@ -126,7 +126,7 @@ test("each command answers the window in the contract's shape, a refusal in its 
   const commandHandlers = commandHandlersOver(sharedState, () => {
     quitRequests += 1;
   });
-  expect(await commandHandlers.describe_comp_graph({ stream: "nope" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: graphRefusal });
+  expect(await commandHandlers.describe_comp_graph({ comp: "nope" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: graphRefusal });
   expect(await commandHandlers.link_command_line_tool(undefined, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
   expect(await commandHandlers.quit_tatolab_app(undefined, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
   expect(quitRequests).toBe(1);
@@ -134,7 +134,7 @@ test("each command answers the window in the contract's shape, a refusal in its 
     ok: false,
     refusal: expect.stringMatching(/^set_project_failure_notifications: /),
   });
-  expect(await commandHandlers.read_project_log_records({ stream: "camera" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+  expect(await commandHandlers.read_project_log_records({ comp: "camera" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal:
       'read_project_log_records: Missing key\n  at ["project_directory"]',

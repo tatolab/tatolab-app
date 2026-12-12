@@ -11,7 +11,7 @@ import { createInputValues } from "./input_values.js";
 
 const PROJECT = "/projects/demo";
 const COMP_ASSET = "11111111-2222-3333-4444-555555555555";
-const CAMERA_VIDEO: PortViewerTarget = { stream: "main-a1b2c3", node_id: "CAMERA-ID", port: "video" };
+const CAMERA_VIDEO: PortViewerTarget = { comp: "main-a1b2c3", node_id: "CAMERA-ID", port: "video" };
 const WIRED_FROM_THE_CAMERA: InputWiring = { kind: "wired", target: CAMERA_VIDEO, wired_from_words: "camera › video" };
 
 /** The `video_in` input of a filter node, a Texture its node type annotates with a preview, read through `wiring`. */

@@ -32,7 +32,7 @@ it("a value set live on the fixture view node's input of its output's name is wh
   const fader: InputAddress = { graph: { project_folder: PULSE_STAGE_FOLDER, comp_asset: graph.asset, level: [] }, node_id: viewNode.id, input: "fader", member: null };
   const readingsOfTheFader: PortViewerEvent[] = [];
   backend.onPortViewerEvent((event) => readingsOfTheFader.push(event));
-  await settled(backend.openPortViewer({ stream: MAIN, node_id: viewNode.id, port: "fader" }));
+  await settled(backend.openPortViewer({ comp: MAIN, node_id: viewNode.id, port: "fader" }));
   expect(readingsOfTheFader).toEqual([]);
 
   expect(await settled(backend.transactInTheOpenProject([setNodeInputValueAction(fader, 0.73)], "live", null))).toMatchObject({ kind: "applied" });

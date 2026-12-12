@@ -140,8 +140,8 @@ export const VIEW_OUTPUT_VALUE_REFUSAL: ProjectActionRefusal = {
   runtime_words: "output `play_a` of node `deck` carries Array, and an Array value is a number or a list of numbers",
 };
 
-export const DECK_A_TARGET: PortViewerTarget = { stream: "set", node_id: "id-deck-a", port: "audio" };
-export const DECK_B_TARGET: PortViewerTarget = { stream: "set", node_id: "id-deck-b", port: "audio" };
+export const DECK_A_TARGET: PortViewerTarget = { comp: "set", node_id: "id-deck-a", port: "audio" };
+export const DECK_B_TARGET: PortViewerTarget = { comp: "set", node_id: "id-deck-b", port: "audio" };
 
 /** Host services answering the selection from a watched value and each port viewer from a recorded list; every other part refuses. */
 export function recordingHostServices() {

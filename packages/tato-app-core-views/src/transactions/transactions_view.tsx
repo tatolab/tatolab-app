@@ -40,7 +40,7 @@ import {
 const TRANSACTIONS_COLUMNS: readonly RecordTableColumn[] = [
   { column_id: "time", heading: "Time", isMachineWords: true },
   { column_id: "author", heading: "Author" },
-  { column_id: "stream", heading: "Comp" },
+  { column_id: "comp", heading: "Comp" },
   { column_id: "mode", heading: "Mode" },
   { column_id: "operations", heading: "Operations" },
   { column_id: "result", heading: "Result" },
@@ -253,7 +253,7 @@ function TransactionsOfTheProject({ connection, projectFolder, projectName }: { 
   const [logHolding, setLogHolding] = useState<TransactionsLogHolding>(TRANSACTIONS_LOG_FOLLOWING_THE_FEED);
   const rowsOfTheFeed = useMemo(() => {
     if (feed?.kind !== "read") return [];
-    const compWordsOf = compWordsByOperationComp(listedComps?.kind === "listed" ? listedComps.streams : []);
+    const compWordsOf = compWordsByOperationComp(listedComps?.kind === "listed" ? listedComps.comps : []);
     return transactionsViewRowsOf(feed.project_transactions, compWordsOf);
   }, [feed, listedComps]);
   const rows = useMemo(() => transactionsLogRowsShown(rowsOfTheFeed, logHolding), [rowsOfTheFeed, logHolding]);

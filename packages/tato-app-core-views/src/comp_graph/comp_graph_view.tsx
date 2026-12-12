@@ -112,9 +112,9 @@ function whyNoEditCanBeSentTo(editedGraph: EditedCompGraph | { because: string }
 }
 
 /** The import a stream's project is, by its name, when the open project imports the project the runtime lists it from; `null` for the project's own. */
-function importedProjectNameOfTheComp(stream: string, openProject: OpenProjectReading | null, listedComps: ListedCompsReading | null): string | null {
+function importedProjectNameOfTheComp(comp: string, openProject: OpenProjectReading | null, listedComps: ListedCompsReading | null): string | null {
   if (openProject?.kind !== "read" || listedComps?.kind !== "listed") return null;
-  const projectDirectory = projectFolderOfTheComp(listedComps, stream);
+  const projectDirectory = projectFolderOfTheComp(listedComps, comp);
   if (projectDirectory === null || projectDirectory === openProject.open_project.project.folder) return null;
   const importedProject = openProject.open_project.imports.find((imported) => imported.source.kind === "folder" && imported.source.project.folder === projectDirectory);
   return importedProject === undefined ? null : importedProject.name;
@@ -141,8 +141,8 @@ function CompGraphOfTheTab({
   answerTheNodeTypeSearchAsk: (ask: string) => void;
 }) {
   const watchTheTabsGraph = useCallback(
-    (listener: (reading: CompGraphReading) => void): StopWatching => connection.watchCompGraph(compTab.stream, listener),
-    [connection, compTab.stream],
+    (listener: (reading: CompGraphReading) => void): StopWatching => connection.watchCompGraph(compTab.comp, listener),
+    [connection, compTab.comp],
   );
   const graphReading = useViewReading(watchTheTabsGraph);
   const selection = useViewReading(connection.watchSelection);
@@ -154,15 +154,15 @@ function CompGraphOfTheTab({
   const innermostSubgraph = subgraphsSteppedThrough.at(-1) ?? null;
   const subgraphKeepingTheLevelReadOnly = theSubgraphKeepingTheLevelReadOnly(subgraphsSteppedThrough);
   const levelOfTheEdits = useMemo(() => levelOfTheSubgraphsSteppedThrough(subgraphsSteppedThrough), [subgraphsSteppedThrough]);
-  const nodesSelectedAtTheLevelShown = useMemo(() => nodesTheSelectionHoldsInTheComp(selection, compTab.stream, levelOfTheEdits), [selection, compTab.stream, levelOfTheEdits]);
-  const listedComp = listedComps?.kind === "listed" ? listedComps.streams.find((stream) => stream.stream === compTab.stream) : undefined;
+  const nodesSelectedAtTheLevelShown = useMemo(() => nodesTheSelectionHoldsInTheComp(selection, compTab.comp, levelOfTheEdits), [selection, compTab.comp, levelOfTheEdits]);
+  const listedComp = listedComps?.kind === "listed" ? listedComps.comps.find((listing) => listing.comp === compTab.comp) : undefined;
   const projectFolder = listedComp?.location?.project_directory ?? null;
   const projectCondition = listedComp?.condition ?? null;
   const nodeTypesReading = useNodeTypesOfTheProject(connection, projectFolder);
   const nodeTypesOfTheProject = nodeTypesReading?.kind === "listed" ? nodeTypesReading.node_types : null;
   const describedByType = useMemo(() => nodeTypeDescriptionsByType(nodeTypesOfTheProject?.described ?? []), [nodeTypesOfTheProject]);
   const valuesNotAmongThePorts = useMemo(() => (graphReading?.kind === "read" ? valuesOfTheInputsNotAmongThePorts(graphReading.graph, describedByType) : []), [graphReading, describedByType]);
-  useInputValuesOfTheComp(connection, inputValues, compTab.stream, projectFolder, valuesNotAmongThePorts);
+  useInputValuesOfTheComp(connection, inputValues, compTab.comp, projectFolder, valuesNotAmongThePorts);
   const compAsset = graphReading?.kind === "read" ? (graphReading.graph.asset ?? null) : null;
   const valuesOfTheLevelShown = useMemo(
     (): GraphAddress | null => {
@@ -184,10 +184,10 @@ function CompGraphOfTheTab({
             canvasContentsBefore.current,
             valuesOfTheLevelShown,
             levelShown.subgraphs_stepped_through.length === 0 ? projectCondition : null,
-            wiresReadAtTheLevel(compTab.stream, valuesOfTheLevelShown),
+            wiresReadAtTheLevel(compTab.comp, valuesOfTheLevelShown),
             assetsOfTheProject,
           ),
-    [levelShown, describedByType, valuesOfTheLevelShown, projectCondition, compTab.stream, assetsOfTheProject],
+    [levelShown, describedByType, valuesOfTheLevelShown, projectCondition, compTab.comp, assetsOfTheProject],
   );
   useLayoutEffect(() => {
     canvasContentsBefore.current = canvasContents;
@@ -201,11 +201,11 @@ function CompGraphOfTheTab({
   const stepToTheLevel = useCallback(
     (depth: number) => {
       const depthReached = Math.max(depth, 0);
-      const selectionOfTheSubgraph = selectionOfTheSubgraphSteppedOutOf(compTab.stream, subgraphsSteppedThrough, depthReached);
+      const selectionOfTheSubgraph = selectionOfTheSubgraphSteppedOutOf(compTab.comp, subgraphsSteppedThrough, depthReached);
       if (selectionOfTheSubgraph !== null && nodesSelectedAtTheLevelShown.length > 0) select(selectionOfTheSubgraph);
       setSubgraphNamesSteppedThrough((namesBefore) => namesBefore.slice(0, depthReached));
     },
-    [subgraphsSteppedThrough, nodesSelectedAtTheLevelShown, compTab.stream, select],
+    [subgraphsSteppedThrough, nodesSelectedAtTheLevelShown, compTab.comp, select],
   );
   const stepInsideTheSubgraph = useCallback(
     (subgraphName: string) => {
@@ -225,40 +225,40 @@ function CompGraphOfTheTab({
     window.addEventListener("keydown", stepUpOnU);
     return () => window.removeEventListener("keydown", stepUpOnU);
   }, [subgraphDepth, stepToTheLevel]);
-  const importedProjectName = importedProjectNameOfTheComp(compTab.stream, openProject, listedComps);
+  const importedProjectName = importedProjectNameOfTheComp(compTab.comp, openProject, listedComps);
   const areaSettings = useViewReadingSoFar(connection.watchSettings);
   const areaSettingsRead = areaSettings.kind === "read" ? areaSettings.reading : null;
-  const viewportWhereTheCompWasLeft = useMemo(() => whereTheCompWasLeft(areaSettingsRead, compTab.stream)?.viewport ?? null, [areaSettingsRead, compTab.stream]);
+  const viewportWhereTheCompWasLeft = useMemo(() => whereTheCompWasLeft(areaSettingsRead, compTab.comp)?.viewport ?? null, [areaSettingsRead, compTab.comp]);
   const areaSettingsLastSent = useRef<{ settings: ViewSettings } | null>(null);
   const settingsToBuildOn = useRef<ViewSettings>(null);
   if (areaSettingsLastSent.current !== null && JSON.stringify(areaSettingsLastSent.current.settings) === JSON.stringify(areaSettingsRead)) areaSettingsLastSent.current = null;
   settingsToBuildOn.current = areaSettingsLastSent.current?.settings ?? areaSettingsRead;
   const keepWhereTheCompWasLeft = useCallback(
     (left: Partial<WhereACompWasLeft>) => {
-      const before = whereTheCompWasLeft(settingsToBuildOn.current, compTab.stream);
+      const before = whereTheCompWasLeft(settingsToBuildOn.current, compTab.comp);
       const whereNow: WhereACompWasLeft = {
         viewport: left.viewport !== undefined ? left.viewport : (before?.viewport ?? null),
         selected_node: left.selected_node !== undefined ? left.selected_node : (before?.selected_node ?? null),
       };
       if (before !== null && isTheSamePlaceLeft(before, whereNow)) return;
-      const sent = { settings: settingsWithTheCompLeft(settingsToBuildOn.current, compTab.stream, whereNow) };
+      const sent = { settings: settingsWithTheCompLeft(settingsToBuildOn.current, compTab.comp, whereNow) };
       areaSettingsLastSent.current = sent;
       settingsToBuildOn.current = sent.settings;
       void connection.rememberSettings(sent.settings).then((answer) => {
         if (answer.kind === "refused" && areaSettingsLastSent.current === sent) areaSettingsLastSent.current = null;
       });
     },
-    [connection, compTab.stream],
+    [connection, compTab.comp],
   );
   const hasTheSelectionBeenRestored = useRef(false);
   useEffect(() => {
     if (hasTheSelectionBeenRestored.current || areaSettingsRead === null || selection === null || canvasContents === null) return;
     hasTheSelectionBeenRestored.current = true;
-    const selectedNodeLeft = whereTheCompWasLeft(areaSettingsRead, compTab.stream)?.selected_node ?? null;
-    const isNothingElseSelected = selection.kind === "nothing" || (selection.kind === "stream" && selection.stream === compTab.stream);
+    const selectedNodeLeft = whereTheCompWasLeft(areaSettingsRead, compTab.comp)?.selected_node ?? null;
+    const isNothingElseSelected = selection.kind === "nothing" || (selection.kind === "comp" && selection.comp === compTab.comp);
     if (selectedNodeLeft === null || !isNothingElseSelected || !canvasContents.nodes.some((node) => node.node_id === selectedNodeLeft)) return;
-    select({ kind: "node", stream: compTab.stream, node: selectedNodeLeft });
-  }, [areaSettingsRead, selection, select, compTab.stream, canvasContents]);
+    select({ kind: "node", comp: compTab.comp, node: selectedNodeLeft });
+  }, [areaSettingsRead, selection, select, compTab.comp, canvasContents]);
   const { sendTheGesture, sendTheSuggestedEdit, refusalOfTheLatestEdit } = useCompGraphEditsSentToTheRuntime(connection, projectFolder);
   const [studioSentAheadByNodeId, setStudioSentAheadByNodeId] = useState<ReadonlyMap<string, CompGraphNodeStudioFields>>(new Map());
   useEffect(() => {
@@ -305,15 +305,15 @@ function CompGraphOfTheTab({
     // The runtime reads the outputs of a comp's own level only, so a card inside a subgraph draws none.
     if (levelShown === null || subgraphNamesReached.length > 0) return null;
     const graph = levelShown.graph;
-    const stream = compTab.stream;
+    const compId = compTab.comp;
     return (nodeId: string) => {
       const node = graph.nodes.find((graphNode) => graphNode.name === nodeId);
-      return node === undefined ? null : <CompGraphCardLiveOutputShown connection={connection} stream={stream} node={node} />;
+      return node === undefined ? null : <CompGraphCardLiveOutputShown connection={connection} comp={compId} node={node} />;
     };
-  }, [levelShown, subgraphNamesReached, compTab.stream, connection]);
+  }, [levelShown, subgraphNamesReached, compTab.comp, connection]);
   const liveWordsOfTheLink = useMemo(
-    () => liveWordsOfTheLinksOf(levelShown?.graph ?? null, subgraphNamesReached.length > 0, compTab.stream, connection),
-    [levelShown, subgraphNamesReached, compTab.stream, connection],
+    () => liveWordsOfTheLinksOf(levelShown?.graph ?? null, subgraphNamesReached.length > 0, compTab.comp, connection),
+    [levelShown, subgraphNamesReached, compTab.comp, connection],
   );
   const closeTheNodeTypeSearch = useCallback(() => setNodeTypeSearchAsked(null), []);
   useEffect(() => {
@@ -345,8 +345,8 @@ function CompGraphOfTheTab({
       },
       onNodeAskedFor: (at) => setNodeTypeSearchAsked({ at, looseWire: null, portsTheWireFits: null }),
       onNodeTypeDropped: (nodeType, at) => void sendTheGestureAtTheLevelShown(nodePlacedEdits(editedGraph, nodeType, at.on_the_canvas, null)),
-      doesItTakeTheSceneObject: (object) => modelForTheSceneObjectEdits(editedGraph, compTab.stream, levelOfTheEdits, object, { x: 0, y: 0 }).length > 0,
-      onSceneObjectDropped: (object, at) => void sendTheGestureAtTheLevelShown(modelForTheSceneObjectEdits(editedGraph, compTab.stream, levelOfTheEdits, object, at.on_the_canvas)),
+      doesItTakeTheSceneObject: (object) => modelForTheSceneObjectEdits(editedGraph, compTab.comp, levelOfTheEdits, object, { x: 0, y: 0 }).length > 0,
+      onSceneObjectDropped: (object, at) => void sendTheGestureAtTheLevelShown(modelForTheSceneObjectEdits(editedGraph, compTab.comp, levelOfTheEdits, object, at.on_the_canvas)),
       onNoteAskedFor: (at) => void sendTheGestureAtTheLevelShown(notePlacedEdits(editedGraph, at.on_the_canvas)),
       onDeleted: (deleted) => void sendTheGestureAtTheLevelShown(deletedEdits(editedGraph, deleted)),
       onFrameAskedFor: (nodeIds) => sendTheGestureAtTheLevelShown(selectionFramedEdits(editedGraph, nodeIds)),
@@ -355,7 +355,7 @@ function CompGraphOfTheTab({
         void sendTheGestureAtTheLevelShown(selectionCollapsedEdits(editedGraph, nodeIds, subgraphName)).then((answer) => {
           if (answer !== "applied") return;
           if (levelOfTheEdits.length === 0) keepWhereTheCompWasLeft({ selected_node: subgraphName });
-          const selectionOfTheSubgraph = selectionOfTheNodes(compTab.stream, [subgraphName], levelOfTheEdits);
+          const selectionOfTheSubgraph = selectionOfTheNodes(compTab.comp, [subgraphName], levelOfTheEdits);
           if (selectionOfTheSubgraph !== null) select(selectionOfTheSubgraph);
         });
       },
@@ -367,7 +367,7 @@ function CompGraphOfTheTab({
       onBundleOpened: (nodeId, side, pin, open) => void sendTheStudioGesture(bundleOpenedEdits(editedGraph, nodeId, side, pin, open)),
       onArrayEdited: (nodeId, group, edit) => void sendTheGestureAtTheLevelShown(arrayEditedEdits(editedGraph, nodeId, group, edit)),
     };
-  }, [importedProjectName, editedGraph, describedByType, sendTheGestureAtTheLevelShown, sendTheStudioGesture, select, compTab.stream, keepWhereTheCompWasLeft, levelOfTheEdits, connection, projectFolder]);
+  }, [importedProjectName, editedGraph, describedByType, sendTheGestureAtTheLevelShown, sendTheStudioGesture, select, compTab.comp, keepWhereTheCompWasLeft, levelOfTheEdits, connection, projectFolder]);
   const editingOfTheLevelShown = subgraphKeepingTheLevelReadOnly === null ? editing : null;
   const nodeAskedFromOutside = useMemo((): NodeGraphCanvasNodeAskedFromOutside | null => (nodeTypeSearchAsk === null ? null : { ask: nodeTypeSearchAsk, onAsked: answerTheNodeTypeSearchAsk }), [nodeTypeSearchAsk, answerTheNodeTypeSearchAsk]);
   const [nodeTypeSearchAskRefusal, showTheRefusalOfTheNodeTypeSearchAsk] = useRefusalOfTheLatestAsk();
@@ -528,17 +528,17 @@ function CompGraphOfTheTab({
   const onNodesSelected = useCallback(
     (nodeNames: readonly string[]) => {
       if (levelOfTheEdits.length === 0) keepWhereTheCompWasLeft({ selected_node: nodeNames.at(-1) ?? null });
-      const selectionOfTheNodesPicked = selectionOfTheNodes(compTab.stream, nodeNames, levelOfTheEdits);
+      const selectionOfTheNodesPicked = selectionOfTheNodes(compTab.comp, nodeNames, levelOfTheEdits);
       if (selectionOfTheNodesPicked !== null) select(selectionOfTheNodesPicked);
       else if (projectFolder !== null)
         select({
-          kind: "stream",
-          stream: compTab.stream,
+          kind: "comp",
+          comp: compTab.comp,
           project_folder: projectFolder,
         });
       else select({ kind: "nothing" });
     },
-    [select, projectFolder, compTab.stream, keepWhereTheCompWasLeft, levelOfTheEdits],
+    [select, projectFolder, compTab.comp, keepWhereTheCompWasLeft, levelOfTheEdits],
   );
   const onViewportLeft = useCallback((viewport: NodeGraphCanvasViewport) => keepWhereTheCompWasLeft({ viewport }), [keepWhereTheCompWasLeft]);
 
@@ -549,7 +549,7 @@ function CompGraphOfTheTab({
           layout="bar"
           lead={`${compTab.display_name} failed:`}
           words={listedComp.failed_because ?? "The runtime lists it failed and gives no reason."}
-          data-comp-graph-failure={compTab.stream}
+          data-comp-graph-failure={compTab.comp}
         />
       )}
       <CompDiagnosticBars condition={projectCondition} compWords={compTab.display_name} onActionChosen={runTheDiagnosticAction} whyTheActionCannotRun={whyTheDiagnosticActionCannotRun} />
@@ -634,7 +634,7 @@ function CompGraphOfTheTab({
                   actionsBesideTheField={nodeTypeSearchActions}
                   previewOfTheItem={previewOfTheNodeTypeSearched}
                   previewNarrowestWidthPx={NODE_GRAPH_CARD_PREVIEW_NARROWEST_WIDTH_PX}
-                  data-comp-graph-node-type-search={compTab.stream}
+                  data-comp-graph-node-type-search={compTab.comp}
                 />
               )}
               {openProjectOfTheComp !== null && (
@@ -646,7 +646,7 @@ function CompGraphOfTheTab({
                   title="Create new node"
                   description="A node file made from the runtime's node template, its node placed where the search opened, and its code opened in the Code layout."
                   focusOnOpen="first_field_at_its_end"
-                  data-comp-graph-new-node={compTab.stream}
+                  data-comp-graph-new-node={compTab.comp}
                 >
                   <NewNodeFileForm connection={connection} projectFolder={openProjectOfTheComp.project.folder} layout="in_a_dialog" onCreated={placeTheNewNode} onClosed={() => setNewNodeAskedAt(null)} />
                 </FormDialog>
@@ -686,7 +686,7 @@ function CompGraphOfTheTab({
               )}
             </>
           }
-          data-comp-graph={compTab.stream}
+          data-comp-graph={compTab.comp}
         />
       </>
     );
@@ -715,17 +715,17 @@ function CompGraphBody({ connection }: { connection: TatoAppViewConnection }) {
       isTheFirstReading = false;
     });
   }, [connection]);
-  const activeComp = activeCompTab.kind === "read" ? (activeCompTab.reading?.stream ?? null) : null;
+  const activeComp = activeCompTab.kind === "read" ? (activeCompTab.reading?.comp ?? null) : null;
   useEffect(() => setNodeTypeSearchAsk(null), [activeComp]);
   const answerTheNodeTypeSearchAsk = useCallback((ask: string) => setNodeTypeSearchAsk((waiting) => (waiting?.ask === ask ? null : waiting)), []);
-  const nodeTypeSearchAskOfTheTab = nodeTypeSearchAsk !== null && nodeTypeSearchAsk.stream === activeComp ? nodeTypeSearchAsk.ask : null;
+  const nodeTypeSearchAskOfTheTab = nodeTypeSearchAsk !== null && nodeTypeSearchAsk.comp === activeComp ? nodeTypeSearchAsk.ask : null;
   if (activeCompTab.kind === "not_read_yet") return null;
   if (activeCompTab.reading === null) return <WaitingState title="No stream is open" explanation="Double-click a stream in the outliner to open its tab." data-comp-graph-state="no_tab" />;
   return (
     <InputControlBinderContext value={inputControls}>
       <RefusalOfTheLatestAskBar refusal={selectionRefusal} />
       <CompGraphOfTheTab
-        key={activeCompTab.reading.stream}
+        key={activeCompTab.reading.comp}
         connection={connection}
         inputValues={inputValues}
         compTab={activeCompTab.reading}

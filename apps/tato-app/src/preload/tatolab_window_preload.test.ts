@@ -63,13 +63,13 @@ test("an answer outside the contract, or a failed invoke, reaches the page as a 
   const tatolabElectronBridge = await exposedTatolabElectronBridge();
 
   fakeElectron.ipcRenderer.invoke.mockResolvedValueOnce({ ok: false, failure: "not loaded" });
-  expect(await tatolabElectronBridge.invokeTatolabCommand("describe_comp_graph", { stream: "main" })).toEqual({
+  expect(await tatolabElectronBridge.invokeTatolabCommand("describe_comp_graph", { comp: "main" })).toEqual({
     ok: false,
     refusal: "describe_comp_graph answered something the window cannot read",
   });
 
   fakeElectron.ipcRenderer.invoke.mockRejectedValueOnce(new Error("No handler registered for 'describe_comp_graph'"));
-  expect(await tatolabElectronBridge.invokeTatolabCommand("describe_comp_graph", { stream: "main" })).toEqual({
+  expect(await tatolabElectronBridge.invokeTatolabCommand("describe_comp_graph", { comp: "main" })).toEqual({
     ok: false,
     refusal: "No handler registered for 'describe_comp_graph'",
   });
@@ -95,8 +95,8 @@ test("each stream page request reaches the listener with its stream, one naming 
 
   const stopListening = tatolabElectronBridge.onCompPageRequested((compId) => requestedComps.push(compId));
   const [compPageChannel, addedListener] = fakeElectron.ipcRenderer.on.mock.calls[0] ?? [];
-  addedListener?.({}, { stream: "camera" });
-  addedListener?.({}, { stream: 7 });
+  addedListener?.({}, { comp: "camera" });
+  addedListener?.({}, { comp: 7 });
   addedListener?.({}, null);
   stopListening();
 

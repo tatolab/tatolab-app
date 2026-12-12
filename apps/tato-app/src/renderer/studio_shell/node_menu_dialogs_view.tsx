@@ -48,7 +48,7 @@ function nodeAtTheLevel(graph: CompGraph, node: { id: string } | { name: string 
 /** Rename node…'s name form or Delete node…'s confirmation, for the node `question` names. */
 function RenameOrDeleteTheNode({ question, sources, onClosed }: { question: NodeMenuQuestion; sources: NodeMenuSources; onClosed: () => void }) {
   const { hostServices } = sources;
-  const watchTheGraph = useCallback((listener: (reading: CompGraphReading) => void) => hostServices.watchCompGraph(question.stream, listener), [hostServices, question.stream]);
+  const watchTheGraph = useCallback((listener: (reading: CompGraphReading) => void) => hostServices.watchCompGraph(question.comp, listener), [hostServices, question.comp]);
   const graphReading = useViewReading(watchTheGraph);
   // The node is pinned as first found and followed by its id after, so a reading that shows it renamed or removed by the edit sent, before its answer, keeps the dialog as it is.
   const [node, pinTheNode] = useState<NodeAsked | null>(null);
@@ -81,7 +81,7 @@ function RenameOrDeleteTheNode({ question, sources, onClosed }: { question: Node
             noteTheEditSent(false);
             throw sent.words;
           }
-          sources.select({ kind: "node", stream: question.stream, node: nameTheRenamedNodeTook(sent.operations, node.id, name), ...(level.length === 0 ? {} : { level: [...level] }) });
+          sources.select({ kind: "node", comp: question.comp, node: nameTheRenamedNodeTook(sent.operations, node.id, name), ...(level.length === 0 ? {} : { level: [...level] }) });
         }}
         onClosed={onClosed}
       />
@@ -101,7 +101,7 @@ function RenameOrDeleteTheNode({ question, sources, onClosed }: { question: Node
         void gestureSent(sources, [{ operation: "remove_node", comp: node.compAsset, node: node.id }], level).then((sent) => {
           if (sent.kind === "refused") sources.showTheRefusal(sent.words);
           // As the Comp graph's own delete does, the stream is selected once its node is gone.
-          else sources.select({ kind: "stream", stream: question.stream, project_folder: sources.projectFolder });
+          else sources.select({ kind: "comp", comp: question.comp, project_folder: sources.projectFolder });
         });
       }}
       confirmDataAttributes={{ "data-delete-node-action": "delete" }}
@@ -113,5 +113,5 @@ function RenameOrDeleteTheNode({ question, sources, onClosed }: { question: Node
 /** Project › Node's dialog for `question`: Rename node…'s new name, or Delete node…'s confirmation naming the node. */
 export function NodeMenuDialogsView({ question, sources, onClosed }: { question: NodeMenuQuestion | null; sources: NodeMenuSources; onClosed: () => void }) {
   if (question === null) return null;
-  return <RenameOrDeleteTheNode key={`${question.kind}:${question.stream}:${question.node}`} question={question} sources={sources} onClosed={onClosed} />;
+  return <RenameOrDeleteTheNode key={`${question.kind}:${question.comp}:${question.node}`} question={question} sources={sources} onClosed={onClosed} />;
 }

@@ -126,7 +126,7 @@ export function mockProjectAssetListing(projectDirectory: string, compsFolder: s
   const graphDocuments = ["main", "recorder", "rehearsal", "title_card"].map(
     (compName): ProjectAsset => ({
       asset: mockCompLocationOf({ project_directory: projectDirectory, comp_name: compName }).comp_asset,
-      kind: "stream",
+      kind: "comp",
       path: `comps/${compName}.comp.json`,
       content_sha256: "7532ea351de7579977e9522904ac0e774b55b702a15ad4e051ab50203fee6ff6",
       content_byte_len: 1_112,

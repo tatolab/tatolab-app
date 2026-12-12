@@ -3,7 +3,7 @@ import { levelOfTheSelection, nodesTheSelectionHolds, nodesTheSelectionHoldsInTh
 
 test("a selection of nodes inside a subgraph names its level, and is read only at that level", () => {
   const insideTheLook = selectionOfTheNodes("main", ["blur", "grain"], ["look-id"]);
-  expect(insideTheLook).toEqual({ kind: "nodes", stream: "main", nodes: ["blur", "grain"], level: ["look-id"] });
+  expect(insideTheLook).toEqual({ kind: "nodes", comp: "main", nodes: ["blur", "grain"], level: ["look-id"] });
   expect(levelOfTheSelection(insideTheLook)).toEqual(["look-id"]);
   expect(nodesTheSelectionHoldsInTheComp(insideTheLook, "main", ["look-id"])).toEqual(["blur", "grain"]);
   expect(nodesTheSelectionHoldsInTheComp(insideTheLook, "main")).toEqual([]);
@@ -12,8 +12,8 @@ test("a selection of nodes inside a subgraph names its level, and is read only a
 
 test("a selection at the stream's own level names no level", () => {
   const atTheTop = selectionOfTheNodes("main", ["camera"]);
-  expect(atTheTop).toEqual({ kind: "node", stream: "main", node: "camera" });
-  expect(nodesTheSelectionHolds(atTheTop)).toEqual({ stream: "main", nodes: ["camera"] });
+  expect(atTheTop).toEqual({ kind: "node", comp: "main", node: "camera" });
+  expect(nodesTheSelectionHolds(atTheTop)).toEqual({ comp: "main", nodes: ["camera"] });
   expect(nodesTheSelectionHoldsInTheComp(atTheTop, "main", ["look-id"])).toEqual([]);
   expect(selectionOfTheNodes("main", [])).toBeNull();
 });

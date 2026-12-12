@@ -25,7 +25,7 @@ import {
 const MAIN_COMP_ASSET = "0b6c5e2a-4c1d-4e8f-9a7b-3d2c1b0a9f8e";
 
 const MAIN_COMP: ListedComp = {
-  stream: "pattern-main-1a2b3c", project_id: "pattern-main-1a2b3c",
+  comp: "pattern-main-1a2b3c", project_id: "pattern-main-1a2b3c",
   display_name: "Main",
   location: { project_directory: "/Users/sam/projects/pattern", project: "5d1f0e3c-0000-4000-8000-000000000001", comp_asset: MAIN_COMP_ASSET },
   state: "running",

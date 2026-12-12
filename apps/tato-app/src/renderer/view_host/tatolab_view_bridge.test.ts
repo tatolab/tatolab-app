@@ -90,16 +90,16 @@ describe("a view's connection to Studio, through the one bridge every view is se
     const asksSeen: (NodeTypeSearchAsk | null)[] = [];
     const stopWatching = connection.watchNodeTypeSearchAsk((seen) => asksSeen.push(seen));
     await messagesDelivered();
-    nodeTypeSearchAsk.publish({ stream: "set", ask: "ask-1" });
+    nodeTypeSearchAsk.publish({ comp: "set", ask: "ask-1" });
     await messagesDelivered();
-    nodeTypeSearchAsk.publish({ stream: "set", ask: "ask-2" });
+    nodeTypeSearchAsk.publish({ comp: "set", ask: "ask-2" });
     await messagesDelivered();
     stopWatching();
     await messagesDelivered();
-    nodeTypeSearchAsk.publish({ stream: "set", ask: "ask-3" });
+    nodeTypeSearchAsk.publish({ comp: "set", ask: "ask-3" });
     await messagesDelivered();
 
-    expect(asksSeen).toEqual([null, { stream: "set", ask: "ask-1" }, { stream: "set", ask: "ask-2" }]);
+    expect(asksSeen).toEqual([null, { comp: "set", ask: "ask-1" }, { comp: "set", ask: "ask-2" }]);
   });
 
   it("ends the asset pick a view still holds when the view closes", async () => {

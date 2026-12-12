@@ -107,8 +107,8 @@ export function readProjectLogRecords(
 }
 
 /** The graph of the stream `stream`, running or saved, the runtime's `graph` answer passed on as the contract types it; an answer of every stream's graph, which a call naming one never gets, fails as not the contract's. */
-export function describeCompGraph(stream: string): Effect.Effect<CompGraph, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("graph", { comp: stream }, (answered) => ("projects" in answered ? failedWith("every open project's graph answered for a call naming one comp") : succeeded(answered)));
+export function describeCompGraph(compId: string): Effect.Effect<CompGraph, RuntimeControlFailure, RuntimeControl> {
+  return controlOperationReadWith("graph", { comp: compId }, (answered) => ("projects" in answered ? failedWith("every open project's graph answered for a call naming one comp") : succeeded(answered)));
 }
 
 /** The node types the project in `projectDirectory` offers, by source, the runtime's `list_node_types` answer passed on as the contract types it. */

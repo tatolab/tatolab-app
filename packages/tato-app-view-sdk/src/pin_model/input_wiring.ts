@@ -13,10 +13,10 @@ export type InputWiring = { kind: "wired"; target: PortViewerTarget; wired_from_
  * wires into the whole input, unless that output is in another stream. The runtime judges each link as it makes it, so one it
  * renders joins an output the input takes.
  */
-export function wiringOfTheInput(stream: string, graph: Pick<CompGraph, "nodes" | "links">, nodeName: string, inputName: string): InputWiring {
+export function wiringOfTheInput(compId: string, graph: Pick<CompGraph, "nodes" | "links">, nodeName: string, inputName: string): InputWiring {
   const link = graph.links.find((graphLink) => isTheLinkInto(graphLink, nodeName, inputName, null));
   if (link === undefined) return { kind: "unwired", because: `Nothing is wired into ${inputName}.` };
   const sourceNode = graph.nodes.find((node) => node.name === link.source.node);
   if (sourceNode === undefined) return { kind: "unwired", because: `${inputName} is wired from ${link.source.node}, in another project, which Studio does not read.` };
-  return { kind: "wired", target: { stream, node_id: sourceNode.id, port: link.source.port }, wired_from_words: `${sourceNode.name} › ${link.source.port}` };
+  return { kind: "wired", target: { comp: compId, node_id: sourceNode.id, port: link.source.port }, wired_from_words: `${sourceNode.name} › ${link.source.port}` };
 }

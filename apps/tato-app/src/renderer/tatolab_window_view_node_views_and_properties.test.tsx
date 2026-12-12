@@ -107,8 +107,8 @@ async function thePictureAndFaderPanelInTheViewer(): Promise<TatoAppViewConnecti
 describe("the studio", () => {
   it("asks for a node while nothing is selected, then plays the node clicked, reading its port as a port viewer", async () => {
     await mountedWindowOverTheMock("state=running&outliner=open");
-    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
-    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
+    fireEvent.doubleClick(outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
 
     const askingForANode = await waitFor(() => coreViewPage("viewer", "viewer").querySelector<HTMLElement>('[data-viewer-state="nothing_selected"]') ?? expect.unreachable("no placeholder asking for a node"));
     expect(askingForANode.textContent).toContain("Select a node to visualize it");
@@ -133,8 +133,8 @@ describe("the studio", () => {
 
   it("shows a node the runtime reports not ready in the runtime's own words in Properties, and draws the checker behind its picture only", async () => {
     await mountedWindowOverTheMock("state=node-not-ready&outliner=open");
-    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
-    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
+    fireEvent.doubleClick(outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
     fireEvent.click(await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/posterimage`)));
 
     const notReadyBar = await waitFor(() => coreViewPage("properties").querySelector<HTMLElement>('[data-properties-not-ready-because="posterimage"]') ?? expect.unreachable("no not-ready bar in Properties"));
@@ -151,8 +151,8 @@ describe("the studio", () => {
 
   it("shows the timings a node reports in Properties, marking one over the 60 fps frame budget, and no Timings for a node reporting none", async () => {
     await mountedWindowOverTheMock("state=node-timings&outliner=open");
-    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
-    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
+    fireEvent.doubleClick(outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
     fireEvent.click(await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`)));
 
     const timings = await waitFor(() => coreViewPage("properties").querySelector<HTMLElement>('[data-properties-section="timings"]') ?? expect.unreachable("no Timings in Properties"));
@@ -172,8 +172,8 @@ describe("the studio", () => {
 
   it("shows a node that does not run yet as a loading placeholder in the Node visualizer, never as stopped, opening no read of it", async () => {
     await mountedWindowOverTheMock("state=running&node_states=stopped&outliner=open");
-    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
-    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
+    fireEvent.doubleClick(outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
     fireEvent.click(await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`)));
 
     const placeholder = await waitFor(() => coreViewPage("viewer", "viewer").querySelector<HTMLElement>('[data-viewer-state="node_not_running"]') ?? expect.unreachable("no placeholder for the stopped node"));
@@ -254,7 +254,7 @@ describe("the studio", () => {
     await waitFor(() => expect(coreViewPage("viewer", "viewer").querySelector('[data-viewer-state="nothing_selected"]')).not.toBeNull());
 
     await popOutTheViewOf("viewer");
-    const mainCompTab = { stream: PULSE_STAGE_MAIN_COMP, project_name: "Pulse Stage", display_name: "main" };
+    const mainCompTab = { comp: PULSE_STAGE_MAIN_COMP, project_name: "Pulse Stage", display_name: "main" };
     await waitFor(() => expect(popOutsAsked).toEqual([{ view_type_id: "viewer", window_title: "main · Node visualizer", pinned_to: { comp_tab: mainCompTab, selection: { kind: "nothing" }, settings: null } }]));
     await popOutTheViewOf("outliner");
     await waitFor(() => expect(popOutsAsked[1]).toMatchObject({ view_type_id: "outliner", window_title: "main · Outliner" }));
@@ -266,11 +266,11 @@ describe("the studio", () => {
   });
 
   it("draws a popped-out view's window as that view alone, pinned, in its own frame, with no menus, tabs or other areas", async () => {
-    const mainCompTab = { stream: PULSE_STAGE_MAIN_COMP, project_name: "Pulse Stage", display_name: "main" };
+    const mainCompTab = { comp: PULSE_STAGE_MAIN_COMP, project_name: "Pulse Stage", display_name: "main" };
     const poppedOutViewer: PoppedOutView = {
       view_type_id: "viewer",
       window_title: "main › kaleidoscope · Node visualizer",
-      pinned_to: { comp_tab: mainCompTab, selection: { kind: "node", stream: PULSE_STAGE_MAIN_COMP, node: "kaleidoscope" }, settings: null },
+      pinned_to: { comp_tab: mainCompTab, selection: { kind: "node", comp: PULSE_STAGE_MAIN_COMP, node: "kaleidoscope" }, settings: null },
     };
     await mountedWindowOverTheMock(`state=running&popped_out_view=${encodeURIComponent(JSON.stringify(poppedOutViewer))}`);
 
@@ -287,7 +287,7 @@ describe("the studio", () => {
     const poppedOutOutliner: PoppedOutView = { view_type_id: "outliner", window_title: "Pulse Stage · Outliner", pinned_to: { comp_tab: null, selection: { kind: "nothing" }, settings: null } };
     await mountedWindowOverTheMock(`state=running&popped_out_view=${encodeURIComponent(JSON.stringify(poppedOutOutliner))}`);
 
-    await waitFor(() => expect(outlinerRowIds()).toContain(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    await waitFor(() => expect(outlinerRowIds()).toContain(`comp:${PULSE_STAGE_MAIN_COMP}`));
     expect(document.querySelector('[data-popped-out-view="outliner"]')).not.toBeNull();
   });
 
@@ -295,12 +295,12 @@ describe("the studio", () => {
     const poppedOutOutliner: PoppedOutView = { view_type_id: "outliner", window_title: "Pulse Stage · Outliner", pinned_to: { comp_tab: null, selection: { kind: "nothing" }, settings: null } };
     const { backendChanges, menusShown } = systemMenuBarOverTheMock();
     await mountedWindowOverTheMock(`state=running&popped_out_view=${encodeURIComponent(JSON.stringify(poppedOutOutliner))}`, backendChanges);
-    await waitFor(() => expect(outlinerRowIds()).toContain(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    await waitFor(() => expect(outlinerRowIds()).toContain(`comp:${PULSE_STAGE_MAIN_COMP}`));
     expect(menusShown).toEqual([]);
     document.body.replaceChildren();
 
     await mountedWindowOverTheMock(`state=running&platform=linux&popped_out_view=${encodeURIComponent(JSON.stringify(poppedOutOutliner))}`);
-    await waitFor(() => expect(outlinerRowIds()).toContain(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    await waitFor(() => expect(outlinerRowIds()).toContain(`comp:${PULSE_STAGE_MAIN_COMP}`));
     expect(document.querySelector("[data-studio-menu]")).toBeNull();
   });
 
@@ -698,7 +698,7 @@ describe("the studio", () => {
     const compTabs = within(await screen.findByRole("tablist", { name: "Open comps" }));
     await waitFor(() => expect(compTabs.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["main"]));
 
-    fireEvent.click(await waitFor(() => outlinerRow(`stream:${recorderComp}`)));
+    fireEvent.click(await waitFor(() => outlinerRow(`comp:${recorderComp}`)));
 
     await waitFor(() => expect(compTabs.getAllByRole("tab").map((tab) => [tab.textContent, tab.getAttribute("aria-selected")])).toEqual([["main", "false"], ["recorder", "true"]]));
     await waitFor(() => expect(coreViewPage("comp_graph", "comp-graph").querySelector("[data-comp-graph]")?.getAttribute("data-comp-graph")).toBe(recorderComp));
@@ -750,7 +750,7 @@ describe("the studio", () => {
   it("draws a second stream of the open project in the Comp graph, and says no stream is open once its tab closes", async () => {
     await mountedWindowOverTheMock("state=running");
     const rehearsalComp = mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "rehearsal" });
-    fireEvent.doubleClick(await waitFor(() => outlinerRow(`stream:${rehearsalComp}`)));
+    fireEvent.doubleClick(await waitFor(() => outlinerRow(`comp:${rehearsalComp}`)));
 
     await waitFor(() => expect(coreViewPage("comp_graph", "comp-graph").querySelector('[aria-label="Graph of rehearsal"]')).not.toBeNull());
     expect(coreViewPage("comp_graph", "comp-graph").querySelector('[data-comp-graph-state="not_read"]')).toBeNull();

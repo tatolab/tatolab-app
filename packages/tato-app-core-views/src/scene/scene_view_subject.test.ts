@@ -126,13 +126,13 @@ test("the prim selected is a row of the Scene node, or the object a Model select
     aCompGraph([SCENE, logo, lens, RENDERER], [aGraphLink("1", ["room", "stage"], ["Logo", "scene"]), aGraphLink("2", ["Logo", "stage"], ["lens", "scene"]), aGraphLink("3", ["lens", "stage"], ["draw", "scene"])]),
   );
   if (subject.kind !== "scene") throw new Error("the chain is not followed");
-  expect(selectedPathOf(subject, { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Desk" }, "main")).toBe("/World/Desk");
-  expect(selectedPathOf(subject, { kind: "node", stream: "main", node: "Logo" }, "main")).toBe("/Added/Logo");
-  expect(selectedPathOf(subject, { kind: "node", stream: "main", node: "lens" }, "main")).toBe("/World/Face/Lens");
-  expect(selectedPathOf(subject, { kind: "node", stream: "main", node: "Logo", level: ["look"] }, "main")).toBeNull();
-  expect(selectedPathOf(subject, { kind: "node", stream: "main", node: "draw" }, "main")).toBeNull();
-  expect(selectedPathOf(subject, { kind: "node_contents_row", stream: "other", node: "room", path: "/World/Desk" }, "main")).toBeNull();
-  expect(selectedPathOf(subject, { kind: "node", stream: "other", node: "Logo" }, "main")).toBeNull();
+  expect(selectedPathOf(subject, { kind: "node_contents_row", comp: "main", node: "room", path: "/World/Desk" }, "main")).toBe("/World/Desk");
+  expect(selectedPathOf(subject, { kind: "node", comp: "main", node: "Logo" }, "main")).toBe("/Added/Logo");
+  expect(selectedPathOf(subject, { kind: "node", comp: "main", node: "lens" }, "main")).toBe("/World/Face/Lens");
+  expect(selectedPathOf(subject, { kind: "node", comp: "main", node: "Logo", level: ["look"] }, "main")).toBeNull();
+  expect(selectedPathOf(subject, { kind: "node", comp: "main", node: "draw" }, "main")).toBeNull();
+  expect(selectedPathOf(subject, { kind: "node_contents_row", comp: "other", node: "room", path: "/World/Desk" }, "main")).toBeNull();
+  expect(selectedPathOf(subject, { kind: "node", comp: "other", node: "Logo" }, "main")).toBeNull();
   expect(selectedPathOf(subject, { kind: "nothing" }, "main")).toBeNull();
   expect(selectedPathOf(subject, null, "main")).toBeNull();
 });

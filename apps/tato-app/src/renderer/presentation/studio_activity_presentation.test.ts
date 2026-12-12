@@ -13,7 +13,7 @@ import {
 import type { ModuleUpdateNotice } from "./module_update_notices_presentation";
 
 const NIGHT_SHOW_MAIN: ListedComp = {
-  stream: "night-show-main-ba4886",
+  comp: "night-show-main-ba4886",
   project_id: "night-show-main-ba4886",
   display_name: "main",
   location: { project_directory: "/Users/jonathanf/Documents/Tato Studio/Night Show", project: "ab4b415c-debc-454f-8514-c9b6993459d7", comp_asset: "666895f1-e258-4587-8c62-ed07c0cc70db" },
@@ -24,10 +24,10 @@ const NIGHT_SHOW_MAIN: ListedComp = {
   action: "Riioiuiuj7n1z3ghkm7s9n1xi-6",
   step: "making_the_venv",
 };
-const NIGHT_SHOW_LIGHTS: ListedComp = { ...NIGHT_SHOW_MAIN, stream: "night-show-lights-91be20", display_name: "lights" };
+const NIGHT_SHOW_LIGHTS: ListedComp = { ...NIGHT_SHOW_MAIN, comp: "night-show-lights-91be20", display_name: "lights" };
 const LOBBY_MAIN: ListedComp = {
   ...NIGHT_SHOW_MAIN,
-  stream: "lobby-main-0c1f77",
+  comp: "lobby-main-0c1f77",
   location: { project_directory: "/Users/jonathanf/projects/lobby/", project: "f9b6ea1b-77f8-4c8b-9f4f-8c2b0e3c6a10", comp_asset: "5a1bfe8f-0f37-4d2d-a6a4-26c4f0a5f6e3" },
 };
 const UV_REFUSAL = "`uv sync` failed for /Users/jonathanf/Documents/Tato Studio/Night Show/.venv: it exited with exit status: 1.";
@@ -40,7 +40,7 @@ describe("the studio's Activity panel", () => {
   it("lists one Python packages install per project the runtime makes an environment for, with no known share, and the app update's download by its percent", () => {
     const log = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, {
       ...NOTHING_UNDER_WAY,
-      listedComps: [NIGHT_SHOW_MAIN, NIGHT_SHOW_LIGHTS, LOBBY_MAIN, { ...NIGHT_SHOW_MAIN, stream: "pattern-main-1", location: null }],
+      listedComps: [NIGHT_SHOW_MAIN, NIGHT_SHOW_LIGHTS, LOBBY_MAIN, { ...NIGHT_SHOW_MAIN, comp: "pattern-main-1", location: null }],
       appUpdate: { kind: "downloading", version: "0.68.69", percent: 41.6 },
     });
     expect(log.in_progress).toEqual([

@@ -255,10 +255,10 @@ export class TatolabViewBridge {
         keep(this.hostServices.watchSelection((reading) => sendReading({ subject: "selection", reading })));
         return;
       case "comp_graph":
-        keep(this.hostServices.watchCompGraph(subject.stream, (reading) => sendReading({ subject: "comp_graph", reading })));
+        keep(this.hostServices.watchCompGraph(subject.comp, (reading) => sendReading({ subject: "comp_graph", reading })));
         return;
       case "input_values":
-        keep(this.hostServices.watchCompInputValues(subject.stream, (reading) => sendReading({ subject: "input_values", reading })));
+        keep(this.hostServices.watchCompInputValues(subject.comp, (reading) => sendReading({ subject: "input_values", reading })));
         return;
       case "project_log":
         keep(this.hostServices.watchProjectLog(subject.project_folder, (reading) => sendReading({ subject: "project_log", reading })));

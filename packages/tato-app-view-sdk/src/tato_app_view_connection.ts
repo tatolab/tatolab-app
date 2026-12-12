@@ -110,9 +110,9 @@ export interface TatoAppViewConnection {
   /** What is selected in Studio, at once and on each change. */
   watchSelection(listener: (selection: StudioSelection) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** `stream`'s graph; the first reading arrives once read. */
-  watchCompGraph(stream: string, listener: (reading: CompGraphReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
+  watchCompGraph(comp: string, listener: (reading: CompGraphReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** Every input's value in `stream`'s graph once it is read, then each change the runtime announces of one. */
-  watchCompInputValues(stream: string, listener: (reading: CompInputValuesReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
+  watchCompInputValues(comp: string, listener: (reading: CompInputValuesReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The log of the project in `projectFolder`; the first reading arrives once read. */
   watchProjectLog(projectFolder: string, listener: (reading: ProjectLogReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The node types the project in `projectFolder` offers, each with its inputs and outputs; the first reading arrives once listed and described, and another whenever they change. */
@@ -315,9 +315,9 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
       watchListedComps: (listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "listed_comps" }, (watched) => watched.subject === "listed_comps" && listener(watched.reading), whenRefused),
       watchActiveCompTab: (listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "active_comp_tab" }, (watched) => watched.subject === "active_comp_tab" && listener(watched.reading), whenRefused),
       watchSelection: (listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "selection" }, (watched) => watched.subject === "selection" && listener(watched.reading), whenRefused),
-      watchCompGraph: (stream, listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "comp_graph", stream }, (watched) => watched.subject === "comp_graph" && listener(watched.reading), whenRefused),
-      watchCompInputValues: (stream, listener, whenRefused = IGNORE_THE_REFUSAL) =>
-        watchFor({ kind: "input_values", stream }, (watched) => watched.subject === "input_values" && listener(watched.reading), whenRefused),
+      watchCompGraph: (compId, listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "comp_graph", comp: compId }, (watched) => watched.subject === "comp_graph" && listener(watched.reading), whenRefused),
+      watchCompInputValues: (compId, listener, whenRefused = IGNORE_THE_REFUSAL) =>
+        watchFor({ kind: "input_values", comp: compId }, (watched) => watched.subject === "input_values" && listener(watched.reading), whenRefused),
       watchProjectLog: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "project_log", project_folder: projectFolder }, (watched) => watched.subject === "project_log" && listener(watched.reading), whenRefused),
       watchNodeTypes: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>

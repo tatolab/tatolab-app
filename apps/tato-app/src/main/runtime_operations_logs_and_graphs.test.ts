@@ -91,7 +91,7 @@ test("describing_a_comp_graph_calls_the_graph_tool_and_passes_on_the_answer_the_
 });
 
 test("a_graph_answer_the_contract_does_not_type_fails_as_not_the_contracts_answer", async () => {
-  const server = await fakeLocalApiServerAnswering([controlOperationResponseOfTheResultText('{"stream":"main","nodes":[],"links":[]}')]);
+  const server = await fakeLocalApiServerAnswering([controlOperationResponseOfTheResultText('{"comp":"main","nodes":[],"links":[]}')]);
 
   expect(failureOf(await server.run(describeCompGraph("main")))).toMatchObject({ _tag: "ContractMismatch", direction: "answer" });
 });

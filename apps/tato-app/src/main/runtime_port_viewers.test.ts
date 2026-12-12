@@ -10,7 +10,7 @@ import type { TatolabAppLog } from "./tatolab_app_log.js";
 
 const SILENT_TATOLAB_APP_LOG: TatolabAppLog = { error: () => undefined, warn: () => undefined, info: () => undefined, debug: () => undefined };
 
-const CAMERA_VIDEO = { stream: "studio", node_id: "camera-id", port: "video" };
+const CAMERA_VIDEO = { comp: "studio", node_id: "camera-id", port: "video" };
 
 /** The pin type the stand-in runtime's `open_viewer` answers for each port it types; it answers none for any other. */
 const PIN_TYPE_ANSWERED_BY_PORT: Readonly<Record<string, PinType>> = { video: { type: "texture" }, audio: { type: "audio" }, level: { type: "float" } };
@@ -37,8 +37,8 @@ const DMA_BUF_FRAME_PICTURE = { color_space: { names: "a_color_space", name: "sR
 
 function listedStudioComp(state: string, action: string | null): ListedComp {
   return {
-    stream: CAMERA_VIDEO.stream,
-    project_id: CAMERA_VIDEO.stream,
+    comp: CAMERA_VIDEO.comp,
+    project_id: CAMERA_VIDEO.comp,
     display_name: "studio",
     location: null,
     state,
@@ -135,7 +135,7 @@ class FakeViewerConnection implements RuntimeViewerConnection {
         node_name: target.node_id.replace(/-id$/, ""),
         port: target.port,
         iceoryx2_domain_root: "/tmp/tatolab/iceoryx2",
-        channel: `${target.stream}/${target.node_id}/${target.port}`,
+        channel: `${target.comp}/${target.node_id}/${target.port}`,
         wake_service: `${target.node_id}/notify`,
         pin_type: PIN_TYPE_ANSWERED_BY_PORT[target.port] ?? null,
         viewer_reads: target.port === "audio" ? "every_message" : "latest_message",
@@ -209,7 +209,7 @@ function harness() {
   let followRefusal: Error | null = null;
   let heldConnectionOpenings: (() => void)[] | null = null;
   let openRefusalOfEachNewConnection: string | null = null;
-  const projectStatesTheRuntimeLists = new Map([[CAMERA_VIDEO.stream, "running"]]);
+  const projectStatesTheRuntimeLists = new Map([[CAMERA_VIDEO.comp, "running"]]);
   const runtimePortViewers = new RuntimePortViewers({
     openTheViewerConnection: Effect.callback<void>((resume) => {
       if (heldConnectionOpenings === null) resume(Effect.void);
@@ -235,8 +235,8 @@ function harness() {
     waitBeforeReopening: Effect.callback<void>((resume) => {
       waits.push({ afterMs: PORT_VIEWER_REOPEN_AFTER_MS, then: () => resume(Effect.void) });
     }),
-    projectStateTheRuntimeListsNow: (stream) => projectStatesTheRuntimeLists.get(stream) ?? null,
-    projectIdTheRuntimeListsNow: (stream) => stream,
+    projectStateTheRuntimeListsNow: (comp) => projectStatesTheRuntimeLists.get(comp) ?? null,
+    projectIdTheRuntimeListsNow: (comp) => comp,
     tatolabAppLog: SILENT_TATOLAB_APP_LOG,
   });
   const writeAndSettle = async () => {
@@ -585,7 +585,7 @@ test("a_port_viewer_opened_before_its_project_runs_waits_saying_why_and_opens_on
   runtimePortViewers.closeThePortViewersOf(windowShowingPortViewers);
   const connection = connections[0];
   if (connection === undefined) throw new Error("the connection was not opened");
-  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.stream, "preparing");
+  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.comp, "preparing");
   const notRunningYet = "Link error: node `camera-id` (camera) of the stream `studio` is not running, so its port `video` writes nothing yet";
   connection.openRefusal = notRunningYet;
 
@@ -598,7 +598,7 @@ test("a_port_viewer_opened_before_its_project_runs_waits_saying_why_and_opens_on
   expect(windowShowingPortViewers.portViewerEvents).toEqual([{ port_viewer: "port-viewer-2", kind: "reopening", because: notRunningYet }]);
   expect(waits).toHaveLength(2);
 
-  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.stream, "running");
+  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.comp, "running");
   connection.openRefusal = null;
   waits[1]?.then();
   await settle();
@@ -618,7 +618,7 @@ test("a_viewer_on_a_failed_or_closing_project_is_refused_in_the_runtimes_words_r
   connection.openRefusal = "node `camera-id` is not running";
 
   for (const state of ["failed", "closing"]) {
-    projectStatesTheRuntimeLists.set(CAMERA_VIDEO.stream, state);
+    projectStatesTheRuntimeLists.set(CAMERA_VIDEO.comp, state);
     expect(await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers)).toEqual({ ok: false, failure: "node `camera-id` is not running" });
   }
   expect(waits).toEqual([]);
@@ -631,7 +631,7 @@ test("two_windows_waiting_for_one_ports_comp_share_one_wait", async () => {
   runtimePortViewers.closeThePortViewersOf(firstWindow);
   const connection = connections[0];
   if (connection === undefined) throw new Error("the connection was not opened");
-  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.stream, "preparing");
+  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.comp, "preparing");
   connection.openRefusal = "node `camera-id` is not running";
   const secondWindow = new FakeWindowShowingPortViewers();
 
@@ -648,7 +648,7 @@ test("two_windows_waiting_for_one_ports_comp_share_one_wait", async () => {
 
 test("a_refusal_on_a_project_that_is_not_running_from_the_addon_is_not_waited_out", async () => {
   const { runtimePortViewers, waits, refuseInTheAddon, projectStatesTheRuntimeLists } = harness();
-  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.stream, "preparing");
+  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.comp, "preparing");
   refuseInTheAddon("this build carries no viewer addon");
 
   const refused = await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, new FakeWindowShowingPortViewers());
@@ -664,7 +664,7 @@ test("a_port_viewer_waiting_for_its_project_stops_waiting_when_its_window_closes
   runtimePortViewers.closeThePortViewersOf(windowShowingPortViewers);
   const connection = connections[0];
   if (connection === undefined) throw new Error("the connection was not opened");
-  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.stream, "preparing");
+  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.comp, "preparing");
   connection.openRefusal = "node `camera-id` is not running";
   await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers);
   const opensAskedBeforeClosing = connection.openedTargets.length;
@@ -828,10 +828,10 @@ test("a_window_closing_its_last_viewer_of_a_port_while_another_waits_for_the_por
   runtimePortViewers.closeThePortViewersOf(firstWindow);
   const connection = connections[0];
   if (connection === undefined) throw new Error("the connection was not opened");
-  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.stream, "preparing");
+  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.comp, "preparing");
   connection.openRefusal = "node `camera-id` is not running";
   expect(await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, firstWindow)).toEqual(succeeded({ port_viewer: "port-viewer-2" }));
-  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.stream, "running");
+  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.comp, "running");
   connection.openRefusal = null;
   connection.holdOpens();
   waits[0]?.then();
@@ -856,7 +856,7 @@ test("a_reopening_that_breaks_ends_its_port_viewers_saying_they_can_be_opened_ag
   runtimePortViewers.closeThePortViewersOf(windowShowingPortViewers);
   const connection = connections[0];
   if (connection === undefined) throw new Error("the connection was not opened");
-  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.stream, "preparing");
+  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.comp, "preparing");
   connection.openRefusal = "node `camera-id` is not running";
   await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers);
   connection.openBreaksWith = new Error("the socket broke mid-call");

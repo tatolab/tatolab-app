@@ -4,7 +4,7 @@ import type { PortViewerDisplayView, PortViewerPictureDescription, PortViewerTar
 import type { WhenStudioRefuses } from "./tato_app_view_connection.js";
 import type { PortViewerEvent } from "./view_wire_messages.js";
 
-const TARGET = { stream: "set", node_id: "id-grade", port: "graded" };
+const TARGET = { comp: "set", node_id: "id-grade", port: "graded" };
 const SDR_VIEW: PortViewerDisplayView = { display: "sRGB - Display", view: "ACES 2.0 - SDR 100 nits (Rec.709)" };
 
 const ACESCG: PortViewerPictureDescription = { color_space: { names: "a_color_space", name: "ACEScg", encoding: "scene-linear" }, holds_8_bit_channels: false, shown_through: "stored_values" };

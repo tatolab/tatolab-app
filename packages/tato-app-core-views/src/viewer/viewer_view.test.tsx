@@ -6,7 +6,7 @@ import { PortViewerPicture } from "./viewer_view";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
-const CAMERA_VIDEO = { stream: "studio", node_id: "camera-id", port: "video" };
+const CAMERA_VIDEO = { comp: "studio", node_id: "camera-id", port: "video" };
 
 let animationFramesWaiting = new Map<number, FrameRequestCallback>();
 let framesDrawn = 0;
@@ -229,7 +229,7 @@ function theViewerMountedOnAPortWithNoFamily() {
     root.render(
       <PortViewerPicture
         connection={connection}
-        target={{ stream: "studio", node_id: "counter-id", port: "count" }}
+        target={{ comp: "studio", node_id: "counter-id", port: "count" }}
         nodeName="counter"
         portWords="counter › count"
         streamFactsOfThePort={{ stream_facts: undefined, values_checked: undefined, pin_type: null }}

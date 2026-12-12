@@ -23,7 +23,7 @@ function isTheGraphOf(graph: CompGraph, listed: string): boolean {
 
 /** The selected node of `graph`'s stream and what the Node visualizer plays of it: its first port that may carry a picture, a Texture port or one of no exact type, or else its first port of any type. */
 export function nodeVisualizerSubjectOf(graph: CompGraph, selection: StudioSelection | null): NodeVisualizerSubject {
-  if (selection?.kind !== "node" || !isTheGraphOf(graph, selection.stream) || (selection.level ?? []).length > 0) return { kind: "nothing_selected" };
+  if (selection?.kind !== "node" || !isTheGraphOf(graph, selection.comp) || (selection.level ?? []).length > 0) return { kind: "nothing_selected" };
   const selectedNode = graph.nodes.find((node) => node.name === selection.node);
   if (selectedNode === undefined) return { kind: "nothing_selected" };
   const played = outputPortCarryingAPictureOf(selectedNode) ?? selectedNode.ports.outputs[0];

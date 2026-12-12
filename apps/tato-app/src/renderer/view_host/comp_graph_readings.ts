@@ -66,7 +66,7 @@ class OneCompsReadings {
   private timingsReadAgain: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
-    private readonly stream: string,
+    private readonly comp: string,
     private readonly backend: CompGraphBackend,
   ) {}
 
@@ -76,12 +76,12 @@ class OneCompsReadings {
     this.isFollowingTheGraphChanges = isWatched;
     if (isWatched) {
       this.readTheGraphAgain();
-      void this.backend.followCompGraphChanges(this.stream).catch((rejection: unknown) => this.graph.publish({ kind: "not_read", because: describeBackendRejection(rejection) }));
+      void this.backend.followCompGraphChanges(this.comp).catch((rejection: unknown) => this.graph.publish({ kind: "not_read", because: describeBackendRejection(rejection) }));
       return;
     }
     this.isAnotherGraphReadWanted = false;
     this.stopReadingTheTimingsAgain();
-    void this.backend.stopFollowingCompGraphChanges(this.stream).catch(() => undefined);
+    void this.backend.stopFollowingCompGraphChanges(this.comp).catch(() => undefined);
   }
 
   /** Take whether the runtime holds the project loaded, whose nodes' timings then change each second. */
@@ -110,7 +110,7 @@ class OneCompsReadings {
   private async readTheGraph(): Promise<void> {
     this.inputValues.readStarting();
     try {
-      const graph = await this.backend.describeCompGraph(this.stream);
+      const graph = await this.backend.describeCompGraph(this.comp);
       this.inputValues.readLanded(graph);
       this.graph.publish({ kind: "read", graph });
       if (this.isLoadedByTheRuntime && doesAnyNodeReportATiming(graph)) this.readTheTimingsAgainInASecond();
@@ -141,13 +141,13 @@ export class CompGraphReadings {
   private isReadingAllowed = true;
 
   constructor(private readonly backend: CompGraphBackend) {
-    backend.onCompGraphChanged((stream, inputValueChange) => {
-      const readings = this.readingsByComp.get(stream);
+    backend.onCompGraphChanged((comp, inputValueChange) => {
+      const readings = this.readingsByComp.get(comp);
       if (inputValueChange === null) readings?.readTheGraphAgain();
       else readings?.inputValues.takeTheChange(inputValueChange);
     });
     backend.onProjectTransactionsChanged(() => {
-      for (const [stream, readings] of this.readingsByComp) if (!this.compsWhoseChangesThePushesCarry.has(stream)) readings.readTheGraphAgain();
+      for (const [compId, readings] of this.readingsByComp) if (!this.compsWhoseChangesThePushesCarry.has(compId)) readings.readTheGraphAgain();
     });
   }
 
@@ -155,12 +155,12 @@ export class CompGraphReadings {
    * Take the projects the runtime lists now, from each status the window is shown: a watched project it has loaded or unloaded
    * since the last is read again, as its graph changes from the running one to the saved one or back.
    */
-  takeTheCompsListed(streams: readonly ListedComp[] | null): void {
+  takeTheCompsListed(comps: readonly ListedComp[] | null): void {
     const pushedBefore = new Set(this.compsWhoseChangesThePushesCarry);
     this.compsWhoseChangesThePushesCarry.clear();
-    for (const listed of streams ?? []) if (doesTheRuntimePushTheChangesOf(listed)) this.compsWhoseChangesThePushesCarry.add(listed.stream);
-    for (const [stream, readings] of this.readingsByComp) readings.setLoadedByTheRuntime(this.compsWhoseChangesThePushesCarry.has(stream));
-    for (const [stream, readings] of this.readingsByComp) if (pushedBefore.has(stream) !== this.compsWhoseChangesThePushesCarry.has(stream)) readings.readTheGraphAgain();
+    for (const listed of comps ?? []) if (doesTheRuntimePushTheChangesOf(listed)) this.compsWhoseChangesThePushesCarry.add(listed.comp);
+    for (const [compId, readings] of this.readingsByComp) readings.setLoadedByTheRuntime(this.compsWhoseChangesThePushesCarry.has(compId));
+    for (const [compId, readings] of this.readingsByComp) if (pushedBefore.has(compId) !== this.compsWhoseChangesThePushesCarry.has(compId)) readings.readTheGraphAgain();
   }
 
   /** Read only while the window is shown. */
@@ -169,22 +169,22 @@ export class CompGraphReadings {
     for (const readings of this.readingsByComp.values()) this.updateWhetherItIsRead(readings);
   }
 
-  readonly watchCompGraph = (stream: string, listener: (reading: CompGraphReading) => void): StopWatching => {
-    const readings = this.readingsOf(stream);
+  readonly watchCompGraph = (comp: string, listener: (reading: CompGraphReading) => void): StopWatching => {
+    const readings = this.readingsOf(comp);
     return this.stopWatchingOnce(readings, readings.graph.watch(listener));
   };
 
-  readonly watchCompInputValues = (stream: string, listener: (reading: CompInputValuesReading) => void): StopWatching => {
-    const readings = this.readingsOf(stream);
+  readonly watchCompInputValues = (comp: string, listener: (reading: CompInputValuesReading) => void): StopWatching => {
+    const readings = this.readingsOf(comp);
     return this.stopWatchingOnce(readings, readings.inputValues.watch(listener));
   };
 
-  private readingsOf(stream: string): OneCompsReadings {
-    const knownReadings = this.readingsByComp.get(stream);
+  private readingsOf(comp: string): OneCompsReadings {
+    const knownReadings = this.readingsByComp.get(comp);
     if (knownReadings !== undefined) return knownReadings;
-    const readings = new OneCompsReadings(stream, this.backend);
-    readings.setLoadedByTheRuntime(this.compsWhoseChangesThePushesCarry.has(stream));
-    this.readingsByComp.set(stream, readings);
+    const readings = new OneCompsReadings(comp, this.backend);
+    readings.setLoadedByTheRuntime(this.compsWhoseChangesThePushesCarry.has(comp));
+    this.readingsByComp.set(comp, readings);
     return readings;
   }
 

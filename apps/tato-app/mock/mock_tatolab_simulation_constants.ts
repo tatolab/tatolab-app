@@ -90,9 +90,9 @@ export const MOCK_FAILING_COMP_NAME = "back_door";
 
 /** What the runtime's uv says in the mock when `?add_venv=refused` has it fail to make a project's `.venv`: the package index out of reach. */
 export const MOCK_UV_SYNC_REFUSAL = [
-  "error: Failed to fetch: `https://pypi.org/simple/tatolab-stream/`",
+  "error: Failed to fetch: `https://pypi.org/simple/tatolab-sdk/`",
   "  Caused by: Request failed after 3 retries",
-  "  Caused by: error sending request for url (https://pypi.org/simple/tatolab-stream/)",
+  "  Caused by: error sending request for url (https://pypi.org/simple/tatolab-sdk/)",
   "  Caused by: dns error: failed to lookup address information: nodename nor servname provided, or not known",
 ].join("\n");
 

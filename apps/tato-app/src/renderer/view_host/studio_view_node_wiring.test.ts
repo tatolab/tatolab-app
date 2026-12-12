@@ -30,8 +30,8 @@ describe("a view node's wiring", () => {
     expect(
       studioViewInputWiring("set", GRAPH, DECK, [{ name: "deck_a" }, { name: "deck_b" }, { name: "booth" }, { name: "cue" }]),
     ).toEqual({
-      deck_a: { kind: "wired", target: { stream: "set", node_id: "id-player", port: "audio" }, wired_from_words: "player › audio" },
-      deck_b: { kind: "wired", target: { stream: "set", node_id: "id-camera", port: "video" }, wired_from_words: "camera › video" },
+      deck_a: { kind: "wired", target: { comp: "set", node_id: "id-player", port: "audio" }, wired_from_words: "player › audio" },
+      deck_b: { kind: "wired", target: { comp: "set", node_id: "id-camera", port: "video" }, wired_from_words: "camera › video" },
       booth: { kind: "unwired", because: "booth is wired from lobby-a1b2c3/player, in another project, which Studio does not read." },
       cue: { kind: "unwired", because: "Nothing is wired into cue." },
     });

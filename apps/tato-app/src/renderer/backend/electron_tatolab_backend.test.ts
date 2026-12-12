@@ -118,10 +118,10 @@ describe("createElectronTatolabBackend", () => {
       ["link_command_line_tool", undefined],
       ["quit_tatolab_app", undefined],
       ["read_project_log_records", { project_directory: "/p", project_id: "camera", action: null, after: "1:40", until: "1:90" }],
-      ["describe_comp_graph", { stream: "camera" }],
-      ["open_comp_project_folder", { stream: "camera" }],
-      ["open_terminal_at_comp_project", { stream: "camera" }],
-      ["open_project_log_folder", { stream: "camera" }],
+      ["describe_comp_graph", { comp: "camera" }],
+      ["open_comp_project_folder", { comp: "camera" }],
+      ["open_terminal_at_comp_project", { comp: "camera" }],
+      ["open_project_log_folder", { comp: "camera" }],
     ]);
   });
 

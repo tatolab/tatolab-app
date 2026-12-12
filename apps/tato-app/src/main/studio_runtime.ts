@@ -134,13 +134,13 @@ export class ListedComps extends Context.Service<
     /** The stream assets of the project in `projectFolder` as the runtime last listed its streams. */
     readonly compAssetsOfTheProject: (projectFolder: string) => ReadonlySet<string>;
     /** Whether `stream` names, by its stream asset or its stream id, one of the streams the runtime last listed from the project in `projectFolder`. */
-    readonly namesACompOfTheProject: (projectFolder: string, stream: string) => boolean;
+    readonly namesACompOfTheProject: (projectFolder: string, comp: string) => boolean;
     /** Whether the runtime last listed a stream from the project in `projectFolder`. */
     readonly aCompIsListedFrom: (projectFolder: string) => boolean;
     /** Whether the runtime last listed the project in `projectFolder` open: any of its streams in a state other than `closed`. */
     readonly theProjectIsListedOpen: (projectFolder: string) => boolean;
     /** The stream with the id `stream` as the runtime last listed it; `null` when it did not list it. */
-    readonly listedComp: (stream: string) => ListedComp | null;
+    readonly listedComp: (comp: string) => ListedComp | null;
     /** Every stream of the project in `projectFolder` as the runtime last listed it. */
     readonly compsOfTheProject: (projectFolder: string) => readonly ListedComp[];
   }
@@ -470,8 +470,8 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
   return Layer.mergeAll(
     runtimeControlLayer(localApiSocketPath, LOCAL_API_REQUEST_TIMEOUT_MS),
     runtimePushesFollowedLayerOver(runtimeControlLayer(localApiSocketPath, CONTROL_PUSHES_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog, {
-      projectIdOfTheComp: (comp) => compsLastListed().find((listedComp) => listedComp.stream === comp)?.project_id ?? null,
-      compsOfTheProject: (projectId) => compsLastListed().flatMap((listedComp) => (listedComp.project_id === projectId ? [listedComp.stream] : [])),
+      projectIdOfTheComp: (comp) => compsLastListed().find((listedComp) => listedComp.comp === comp)?.project_id ?? null,
+      compsOfTheProject: (projectId) => compsLastListed().flatMap((listedComp) => (listedComp.project_id === projectId ? [listedComp.comp] : [])),
     }),
     projectFeedsFollowedLayerOver(runtimeControlLayer(localApiSocketPath, PROJECT_FEEDS_CONNECTION_REQUEST_TIMEOUT_MS)),
     runtimeConnectionsForPortViewersLayerOver(runtimeControlLayer(localApiSocketPath, PORT_VIEWER_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog),
@@ -551,11 +551,11 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
     }),
     Layer.succeed(ListedComps, {
       compAssetsOfTheProject: (projectFolder) => new Set(compsLastListedFrom(projectFolder).flatMap((listedComp) => listedComp.location?.comp_asset ?? [])),
-      namesACompOfTheProject: (projectFolder, stream) =>
-        compsLastListedFrom(projectFolder).some((listedComp) => listedComp.location?.comp_asset === stream || listedComp.stream === stream || listedComp.project_id === stream),
+      namesACompOfTheProject: (projectFolder, compId) =>
+        compsLastListedFrom(projectFolder).some((listedComp) => listedComp.location?.comp_asset === compId || listedComp.comp === compId || listedComp.project_id === compId),
       aCompIsListedFrom: (projectFolder) => compsLastListedFrom(projectFolder).length > 0,
       theProjectIsListedOpen: (projectFolder) => theCompsListTheProjectOpen(compsLastListedFrom(projectFolder)),
-      listedComp: (stream) => compsLastListed().find((listedComp) => listedComp.stream === stream) ?? null,
+      listedComp: (compId) => compsLastListed().find((listedComp) => listedComp.comp === compId) ?? null,
       compsOfTheProject: compsLastListedFrom,
     }),
     Layer.succeed(SystemMediaAccessAhead, {

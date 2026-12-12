@@ -37,17 +37,17 @@ export function headAndBodyOf(request: string | undefined): [string, string] {
 }
 
 export function listedComp(
-  stream: string,
+  compId: string,
   displayName: string,
   location: CompLocation | null,
   state: string,
   nodeCount: number | null,
   failedBecause: string | null,
   actionUnderWay: { action: string; step: string | null } | null = null,
-  projectId: string = stream,
+  projectId: string = compId,
 ): ListedComp {
   return {
-    stream,
+    comp: compId,
     project_id: projectId,
     display_name: displayName,
     location,

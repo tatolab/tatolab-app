@@ -8,7 +8,7 @@ const CONDITION: ProjectCondition = {
   load: "not_loaded",
   health: "failed",
   diagnostics: [
-    { kind: "project_venv_not_made", place: { on: "stream" }, words: "`uv sync` did not make /w/studio/.venv.", recovery: "fix_the_dependencies" },
+    { kind: "project_venv_not_made", place: { on: "project" }, words: "`uv sync` did not make /w/studio/.venv.", recovery: "fix_the_dependencies" },
     { kind: "link_refused", place: { on: "link", from_node: "camera", from_port: "video", to_node: "display", to_port: "video" }, words: "The ports take different frames.", recovery: "fix_the_link" },
     { kind: "node_not_ready", place: { on: "node", node_id: "C1", node_name: "camera" }, words: "Waiting for the camera", recovery: "wait_for_the_node" },
   ],
@@ -27,10 +27,10 @@ test("a_project_the_runtime_lists_no_condition_for_has_no_diagnostics", () => {
 });
 
 test("a_link_is_disconnected_only_where_the_diagnostic_names_one_and_each_line_is_keyed_by_its_kind_and_place", () => {
-  const condition: ProjectCondition = { ...CONDITION, diagnostics: [{ kind: "other", place: { on: "stream" }, words: "A newer place.", recovery: "fix_the_link" }, ...CONDITION.diagnostics] };
+  const condition: ProjectCondition = { ...CONDITION, diagnostics: [{ kind: "other", place: { on: "project" }, words: "A newer place.", recovery: "fix_the_link" }, ...CONDITION.diagnostics] };
   const lines = compDiagnosticLines(condition, "Lobby Wall");
   expect(lines[0]?.action).toEqual({ kind: "none" });
-  expect(lines.map((line) => line.key)).toEqual(["other@stream", "project_venv_not_made@stream", "link_refused@link:camera.video->display.video", "node_not_ready@node:C1"]);
+  expect(lines.map((line) => line.key)).toEqual(["other@project", "project_venv_not_made@project", "link_refused@link:camera.video->display.video", "node_not_ready@node:C1"]);
 });
 
 test("a_computed_value_still_building_warns_and_a_failed_build_fails_saying_to_change_an_input_it_read", () => {
@@ -73,7 +73,7 @@ test("a_start_the_runtime_retries_by_itself_fails_saying_what_refused_it_and_tha
   const condition: ProjectCondition = {
     load: "loaded",
     health: "failed",
-    diagnostics: [{ kind: "gpu_context_not_made", place: { on: "stream" }, words: "no GPU answered", recovery: "wait_for_the_start" }],
+    diagnostics: [{ kind: "gpu_context_not_made", place: { on: "project" }, words: "no GPU answered", recovery: "wait_for_the_start" }],
   };
   expect(compDiagnosticLines(condition, "Lobby Wall").map(({ tone, lead, words, whatRecoversFromIt, action }) => ({ tone, lead, words, whatRecoversFromIt, action }))).toEqual([
     {
@@ -105,13 +105,13 @@ const EACH_NEW_KIND: readonly CompDiagnostic[] = [
   { kind: "device_not_permitted", place: CAMERA, words: "/dev/video0", recovery: "wait_while_the_runtime_retries" },
   { kind: "device_list_not_read", place: CAMERA, words: "CoreAudio", recovery: "wait_while_the_runtime_retries" },
   { kind: "device_stream_ended_by_the_runtime", place: CAMERA, words: "the capture's converter failed", recovery: "wait_while_the_runtime_retries" },
-  { kind: "project_shutting_down", place: { on: "stream" }, words: "shutting down", recovery: "retry_the_load" },
-  { kind: "graph_edits_held_open", place: { on: "stream" }, words: "edits held", recovery: "wait_for_the_start" },
-  { kind: "gpu_context_not_made", place: { on: "stream" }, words: "no GPU", recovery: "wait_for_the_start" },
-  { kind: "project_clock_not_runnable", place: { on: "stream" }, words: "clock", recovery: "fix_the_code" },
-  { kind: "project_clock_board_not_made", place: { on: "stream" }, words: "board", recovery: "wait_for_the_start" },
-  { kind: "graph_compile_failed", place: { on: "stream" }, words: "compile", recovery: "wait_for_the_start" },
-  { kind: "step_coordinator_not_started", place: { on: "stream" }, words: "coordinator", recovery: "wait_for_the_start" },
+  { kind: "project_shutting_down", place: { on: "project" }, words: "shutting down", recovery: "retry_the_load" },
+  { kind: "graph_edits_held_open", place: { on: "project" }, words: "edits held", recovery: "wait_for_the_start" },
+  { kind: "gpu_context_not_made", place: { on: "project" }, words: "no GPU", recovery: "wait_for_the_start" },
+  { kind: "project_clock_not_runnable", place: { on: "project" }, words: "clock", recovery: "fix_the_code" },
+  { kind: "project_clock_board_not_made", place: { on: "project" }, words: "board", recovery: "wait_for_the_start" },
+  { kind: "graph_compile_failed", place: { on: "project" }, words: "compile", recovery: "wait_for_the_start" },
+  { kind: "step_coordinator_not_started", place: { on: "project" }, words: "coordinator", recovery: "wait_for_the_start" },
 ];
 
 test("each_new_kind_of_node_failure_and_refused_start_leads_with_words_of_its_own_after_where_it_applies_and_keeps_the_runtimes", () => {
@@ -128,7 +128,7 @@ test("each_new_kind_of_node_failure_and_refused_start_leads_with_words_of_its_ow
 });
 
 test("only_a_kind_newer_than_the_window_leads_with_where_it_applies_alone_and_shows_the_runtimes_words_at_once", () => {
-  const [line] = compDiagnosticLines({ load: "loaded", health: "degraded", diagnostics: [{ kind: "other", place: { on: "stream" }, words: "A newer problem.", recovery: "retry_the_load" }] }, "Lobby Wall");
+  const [line] = compDiagnosticLines({ load: "loaded", health: "degraded", diagnostics: [{ kind: "other", place: { on: "project" }, words: "A newer problem.", recovery: "retry_the_load" }] }, "Lobby Wall");
   expect(line).toMatchObject({ lead: "Lobby Wall:", words: "A newer problem.", wordsBehindDetails: false });
   expect(compDiagnosticLines(CONDITION, "Lobby Wall").every((each) => each.wordsBehindDetails)).toBe(true);
 });
@@ -142,7 +142,7 @@ test("a_failed_node_says_to_change_an_input_that_the_runtime_is_retrying_it_or_t
 });
 
 test("a_recovery_newer_than_this_app_read_as_retrying_the_load_offers_a_reload_of_the_project", () => {
-  const [line] = compDiagnosticLines({ load: "loaded", health: "failed", diagnostics: [{ kind: "other", place: { on: "stream" }, words: "refused", recovery: "retry_the_load" }] }, "Lobby Wall");
+  const [line] = compDiagnosticLines({ load: "loaded", health: "failed", diagnostics: [{ kind: "other", place: { on: "project" }, words: "refused", recovery: "retry_the_load" }] }, "Lobby Wall");
   expect(line).toMatchObject({ whatRecoversFromIt: "Reload the project to try again.", action: { kind: "ask_studio", recovery: "reload_the_project", label: "Reload project" } });
 });
 

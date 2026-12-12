@@ -10,7 +10,7 @@ function trayStatusLines(status: TatolabStatus): string[] {
 
 function aListedComp(projectFolder: string, state: string, load: ProjectCondition["load"] | null): ListedComp {
   return {
-    stream: `${state}-main-3d9f01`,
+    comp: `${state}-main-3d9f01`,
     project_id: `${state}-project-3d9f01`,
     display_name: "main",
     location: { project_directory: projectFolder, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", comp_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" },
@@ -64,19 +64,19 @@ test("a_failed_project_left_unloaded_reads_as_no_project_open", () => {
 });
 
 test("the_tray_reads_each_open_project_loading_running_or_failed", () => {
-  const streams = [
+  const comps = [
     aListedComp("/projects/Camera check", "running", "loaded"),
     aListedComp("/projects/Opening", "preparing", "loading"),
     aListedComp("/projects/Camera display", "failed", "loaded"),
     aListedComp("/projects/Halftone", "closed", "not_loaded"),
   ];
-  const lines = trayStatusLines(statusWith("running", streams));
+  const lines = trayStatusLines(statusWith("running", comps));
   expect(lines).toEqual(["Camera check · Running", "Opening · Loading", "Camera display · Failed"]);
 });
 
 test("a_runtime_that_lists_no_condition_holds_open_every_project_not_closed", () => {
-  const streams = [aListedComp("/projects/Camera check", "running", null), aListedComp("/projects/Halftone", "closed", null)];
-  expect(trayStatusLines(statusWith("running", streams))).toEqual(["Camera check · Running"]);
+  const comps = [aListedComp("/projects/Camera check", "running", null), aListedComp("/projects/Halftone", "closed", null)];
+  expect(trayStatusLines(statusWith("running", comps))).toEqual(["Camera check · Running"]);
 });
 
 test("the_tray_names_the_runtime_state_while_it_does_not_answer", () => {

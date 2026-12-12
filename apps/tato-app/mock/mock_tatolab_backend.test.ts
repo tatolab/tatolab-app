@@ -19,8 +19,8 @@ const REHEARSAL = "pulse-stage-rehearsal-a48f15";
 const LOBBY_RECORDER = "lobby-recorder-main-c181be";
 const HEAT_MAP = "heat-map-heat-map-68aac7";
 
-function listingWithTheId(streams: ListedComp[] | null, compId: string): ListedComp | undefined {
-  return streams?.find((stream) => stream.stream === compId);
+function listingWithTheId(comps: ListedComp[] | null, compId: string): ListedComp | undefined {
+  return comps?.find((listing) => listing.comp === compId);
 }
 
 async function runningMockBackend(pageQuery = "") {
@@ -55,7 +55,7 @@ describe("the mock backend's stream actions", () => {
     const status = backend.getTatolabStatus();
     await vi.advanceTimersByTimeAsync(100);
 
-    expect((await status).projects?.map((stream) => [stream.stream, stream.display_name, stream.state])).toEqual([
+    expect((await status).projects?.map((listed) => [listed.comp, listed.display_name, listed.state])).toEqual([
       [MAIN, "main", "running"],
       [CAMERA, "camera", "running"],
       [RECORDER, "recorder", "running"],
@@ -91,12 +91,12 @@ describe("the mock backend's stream actions", () => {
     expect(await settledRename(CAMERA, "   ")).toEqual({
       refusal: `set_comp_display_name failed: "   " cannot be a comp's display name: it shows nothing`,
     });
-    expect(await settledRename("camera", "Desk")).toEqual({ refusal: expect.stringMatching(/^Resource not found: no stream with the id \`camera\` is loaded or recorded in this runtime\./) });
+    expect(await settledRename("camera", "Desk")).toEqual({ refusal: expect.stringMatching(/^Resource not found: no project with the id \`camera\` is loaded or recorded in this runtime\./) });
   });
 
   it("holds the open project's time on each of its loaded streams, still running, and releases it, leaving every other project's stream as it was", async () => {
     const { backend, compsAfterEachChange } = await runningMockBackend();
-    const timeOf = (streams: ListedComp[] | null | undefined) => (streams ?? []).map((stream) => [stream.stream, stream.state, stream.time_held]);
+    const timeOf = (comps: ListedComp[] | null | undefined) => (comps ?? []).map((listed) => [listed.comp, listed.state, listed.time_held]);
 
     const held = await compsAfterEachChange(() => backend.setOpenProjectTimeHeld(true));
     expect(held.answer).toEqual({ queued: true });
@@ -453,7 +453,7 @@ describe("the mock backend's stream actions", () => {
     expect(removing.answer).toEqual({ queued: true });
     expect([MAIN, RECORDER, REHEARSAL].map((compId) => listingWithTheId(removing.streams, compId)?.state)).toEqual(["closing", "closing", "closing"]);
     const removed = await compsAfterEachChange(() => Promise.resolve(), 1000);
-    expect(removed.streams?.map((stream) => stream.stream)).toEqual([CAMERA, LOBBY_RECORDER]);
+    expect(removed.streams?.map((listed) => listed.comp)).toEqual([CAMERA, LOBBY_RECORDER]);
   });
 });
 
@@ -550,7 +550,7 @@ describe("the mock backend's New project and Import project", () => {
     const queued = await settled(() => doorways.openCompProject("/Users/jonathanf/code/doorways"), 50);
     if (!("answer" in queued)) throw new Error("the open was refused");
     const ending = (await followedToItsEnd(doorways, queued.answer.action)).at(-1);
-    expect(ending?.kind === "described" && ending.description.projects.map((stream) => [stream.display_name, stream.state])).toEqual([
+    expect(ending?.kind === "described" && ending.description.projects.map((comp) => [comp.display_name, comp.state])).toEqual([
       ["front_door", "running"],
       ["back_door", "failed"],
     ]);
@@ -593,12 +593,12 @@ describe("the mock backend's New project and Import project", () => {
     if (!("answer" in queued)) throw new Error("the open was refused");
     expect((await followedToItsEnd(refused, queued.answer.action)).at(-1)).toEqual({
       kind: "described",
-      description: expect.objectContaining({ state: "failed", failed_because: expect.stringMatching(/^error: Failed to fetch: `https:\/\/pypi.org\/simple\/tatolab-stream\/`/) }),
+      description: expect.objectContaining({ state: "failed", failed_because: expect.stringMatching(/^error: Failed to fetch: `https:\/\/pypi.org\/simple\/tatolab-sdk\/`/) }),
     });
 
     const notHeld = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams("add_action=not_held&add_folder=cancel")));
     await settled(() => notHeld.getTatolabStatus());
-    expect(await settled(() => notHeld.describeProjectAction("R-1"))).toEqual({ answer: { kind: "not_held", words: expect.stringMatching(/^Invalid configuration: the stream action `R-1` is not held/) } });
+    expect(await settled(() => notHeld.describeProjectAction("R-1"))).toEqual({ answer: { kind: "not_held", words: expect.stringMatching(/^Invalid configuration: the project action `R-1` is not held/) } });
     expect(await settled(() => notHeld.chooseCompProjectFolder("project_to_open"))).toEqual({ answer: null });
   });
 

@@ -155,7 +155,7 @@ describe("a node's own code", () => {
 
   it("opens from Edit code on a node's card in the Comp graph", async () => {
     await mountedWindowOverTheMock("state=running&outliner=open");
-    fireEvent.doubleClick(await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`)));
+    fireEvent.doubleClick(await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`)));
     const compGraph = coreViewPage("comp_graph", "comp-graph");
 
     fireEvent.contextMenu(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
@@ -168,7 +168,7 @@ describe("a node's own code", () => {
 
   it("makes a new node from Create new node beside the Add node search: its file from the runtime's template, its node in the graph, and the Code layout on its file, and one undo takes the node back and leaves the file", { timeout: 20_000 }, async () => {
     const { backend } = await mountedWindowOverTheMock("state=running&outliner=open");
-    fireEvent.doubleClick(await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`)));
+    fireEvent.doubleClick(await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`)));
     const compGraph = coreViewPage("comp_graph", "comp-graph");
     await waitFor(() => compGraph.querySelector('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card"));
     fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the ribbon")));
@@ -202,7 +202,7 @@ describe("a node's own code", () => {
     await mountedWindowOverTheMock("state=running&outliner=open", {
       createNodeFile: async (file) => ({ file, node_type: "nodes.unread:Unread" }),
     });
-    fireEvent.doubleClick(await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`)));
+    fireEvent.doubleClick(await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`)));
     const compGraph = coreViewPage("comp_graph", "comp-graph");
     await waitFor(() => compGraph.querySelector('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card"));
     fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-tool="add_node"]') ?? expect.unreachable("no Add node in the ribbon")));

@@ -18,7 +18,7 @@ afterEach(async () => {
 /** A stream from `/Users/u/projects/<displayName>` whose id is `<displayName>-main-<hash>`. */
 function listedComp(displayName: string, state: string, failedBecause: string | null = null): ListedComp {
   return {
-    stream: `${displayName}-main-0c4e2a`,
+    comp: `${displayName}-main-0c4e2a`,
     project_id: `${displayName}-project-0c4e2a`,
     display_name: displayName,
     location: { project_directory: `/Users/u/projects/${displayName}`, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", comp_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" },
@@ -102,8 +102,8 @@ test("projects_already_failed_at_launch_or_still_failed_notify_nothing_and_a_pro
 
 test("two_comps_shown_under_one_display_name_are_told_apart_by_id_so_the_second_failing_notifies_and_opens_its_own_page", async () => {
   const { projectFailureNotifications, systemNotifications, compPagesShown } = await notificationsOverFakes();
-  const helloMain = { ...listedComp("main", "running"), stream: "hello-main-8d60ef" };
-  const warnedMain = { ...listedComp("main", "running"), stream: "warned-main-6c2608" };
+  const helloMain = { ...listedComp("main", "running"), comp: "hello-main-8d60ef" };
+  const warnedMain = { ...listedComp("main", "running"), comp: "warned-main-6c2608" };
 
   projectFailureNotifications.noticeStatus(statusListing([{ ...helloMain, state: "failed", node_count: null }, warnedMain]));
   projectFailureNotifications.noticeStatus(statusListing([{ ...helloMain, state: "failed", node_count: null }, { ...warnedMain, state: "failed", node_count: null }]));

@@ -62,10 +62,10 @@ export function levelOfTheSubgraphsSteppedThrough(subgraphsSteppedThrough: reado
 }
 
 /** The selection of the subgraph node stepped out of when the canvas steps from inside `subgraphsSteppedThrough` back to `depthReached`, at the level it is drawn; `null` when no subgraph is stepped out of. */
-export function selectionOfTheSubgraphSteppedOutOf(stream: string, subgraphsSteppedThrough: readonly CompGraphNode[], depthReached: number): StudioSelection | null {
+export function selectionOfTheSubgraphSteppedOutOf(comp: string, subgraphsSteppedThrough: readonly CompGraphNode[], depthReached: number): StudioSelection | null {
   const subgraphSteppedOutOf = subgraphsSteppedThrough[depthReached];
   if (subgraphSteppedOutOf === undefined) return null;
-  return selectionOfTheNodes(stream, [subgraphSteppedOutOf.name], levelOfTheSubgraphsSteppedThrough(subgraphsSteppedThrough, depthReached));
+  return selectionOfTheNodes(comp, [subgraphSteppedOutOf.name], levelOfTheSubgraphsSteppedThrough(subgraphsSteppedThrough, depthReached));
 }
 
 /** Why the inside of `subgraph`, a graph generator's output or an import's stream, is read only, in words for the strip over it. */

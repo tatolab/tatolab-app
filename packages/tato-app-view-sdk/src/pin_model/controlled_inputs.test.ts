@@ -10,7 +10,7 @@ test("a_string_whose_annotation_names_the_audio_capture_device_control_takes_the
 });
 
 const VIDEO_IN: InputAddress = { ...WIDTH, input: "video_in" };
-const WIRED_FROM_THE_CAMERA = { kind: "wired", target: { stream: "main-a1b2c3", node_id: "CAMERA-ID", port: "video" }, wired_from_words: "camera › video" } as const;
+const WIRED_FROM_THE_CAMERA = { kind: "wired", target: { comp: "main-a1b2c3", node_id: "CAMERA-ID", port: "video" }, wired_from_words: "camera › video" } as const;
 
 test("a_texture_input_whose_annotation_names_a_control_takes_it_driven_by_what_its_wire_reads", () => {
   const videoIn = { name: "video_in", pin: { pin_type: { type: "texture" }, flow: "stream" }, value_address: null, wire: { into: VIDEO_IN, wiring: WIRED_FROM_THE_CAMERA } } as const;

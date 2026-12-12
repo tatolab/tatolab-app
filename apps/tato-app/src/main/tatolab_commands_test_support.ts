@@ -116,7 +116,7 @@ export interface StudioServicesOfATest {
   readonly studioWindow?: { readonly windowContentsId: number; readonly projectFolder: string };
   readonly compAssetsOfTheProject?: (projectFolder: string) => ReadonlySet<string>;
   /** Whether a name is one of a folder's streams the runtime lists; at the default, whether `compAssetsOfTheProject` gives it. */
-  readonly namesACompOfTheProject?: (projectFolder: string, stream: string) => boolean;
+  readonly namesACompOfTheProject?: (projectFolder: string, comp: string) => boolean;
   /** Whether the runtime lists a stream from a folder; at the default, whether `compAssetsOfTheProject` gives it any. */
   readonly aCompIsListedFrom?: (projectFolder: string) => boolean;
   /** Whether the runtime lists a folder's project open; none at the default. */
@@ -124,7 +124,7 @@ export interface StudioServicesOfATest {
   /** Each status round asked for; nothing happens at the default. */
   readonly requestARound?: Effect.Effect<void>;
   /** The stream the runtime lists with an id; none at the default. */
-  readonly listedComp?: (stream: string) => ListedComp | null;
+  readonly listedComp?: (comp: string) => ListedComp | null;
   /** The streams the runtime lists of a folder's project; none at the default. */
   readonly compsOfTheProject?: (projectFolder: string) => readonly ListedComp[];
   readonly author?: ProjectTransactionAuthor;
@@ -202,7 +202,7 @@ export function studioServicesLayerForTest(overrides: StudioServicesOfATest = {}
     Layer.succeed(ProjectViewsListed, { passedExtensionFolder: () => null, startAListing: Effect.succeed(1), rememberTheListing: () => Effect.void, extensionFolderChecks: { kitFolderOfThisCheckout: null, checksKept: new ExtensionFolderChecksKept() } }),
     Layer.succeed(ListedComps, {
       compAssetsOfTheProject: overrides.compAssetsOfTheProject ?? (() => new Set()),
-      namesACompOfTheProject: overrides.namesACompOfTheProject ?? ((projectFolder, stream) => overrides.compAssetsOfTheProject?.(projectFolder).has(stream) ?? false),
+      namesACompOfTheProject: overrides.namesACompOfTheProject ?? ((projectFolder, comp) => overrides.compAssetsOfTheProject?.(projectFolder).has(comp) ?? false),
       aCompIsListedFrom: overrides.aCompIsListedFrom ?? ((projectFolder) => (overrides.compAssetsOfTheProject?.(projectFolder).size ?? 0) > 0),
       theProjectIsListedOpen: overrides.theProjectIsListedOpen ?? (() => false),
       listedComp: overrides.listedComp ?? (() => null),
@@ -436,7 +436,7 @@ export const RECORDED_UNLISTED_PROJECT_THE_RUNTIME_HOLDS_OPEN = "/tmp/tatolab-pr
 /** A stream of the project in `projectDirectory` as `list_open_projects` lists it in `state`. */
 export function listedCompOfTheProject(projectDirectory: string, state: string, compName = "main"): ListedComp {
   return {
-    stream: `${path.basename(projectDirectory)}-${compName}-${state}`,
+    comp: `${path.basename(projectDirectory)}-${compName}-${state}`,
     project_id: `${path.basename(projectDirectory)}-project-${state}`,
     display_name: compName,
     location: { project_directory: projectDirectory, project: "4be1ae19-0c7f-4cff-a959-d596c611e05b", comp_asset: `asset-${compName}-${state}` },

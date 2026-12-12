@@ -15,22 +15,22 @@ export const studioSelectionSchema = schemaOfThePublicType<StudioSelection>()(
   Schema.Union([
     Schema.Struct({ kind: Schema.Literal("nothing") }),
     Schema.Struct({ kind: Schema.Literal("project"), project_name: Schema.String, project_folder: Schema.NullOr(Schema.String) }),
-    Schema.Struct({ kind: Schema.Literal("stream"), stream: Schema.String, project_folder: Schema.String }),
-    Schema.Struct({ kind: Schema.Literal("node"), stream: Schema.String, node: Schema.String, level: levelSchema }),
-    Schema.Struct({ kind: Schema.Literal("nodes"), stream: Schema.String, nodes: Schema.mutable(Schema.Array(Schema.String)).check(Schema.isMinLength(2)), level: levelSchema }),
-    Schema.Struct({ kind: Schema.Literal("node_contents_row"), stream: Schema.String, node: Schema.String, path: Schema.String }),
+    Schema.Struct({ kind: Schema.Literal("comp"), comp: Schema.String, project_folder: Schema.String }),
+    Schema.Struct({ kind: Schema.Literal("node"), comp: Schema.String, node: Schema.String, level: levelSchema }),
+    Schema.Struct({ kind: Schema.Literal("nodes"), comp: Schema.String, nodes: Schema.mutable(Schema.Array(Schema.String)).check(Schema.isMinLength(2)), level: levelSchema }),
+    Schema.Struct({ kind: Schema.Literal("node_contents_row"), comp: Schema.String, node: Schema.String, path: Schema.String }),
   ]),
 );
 
 /** A stream a tab is open on. */
-export const compTabAddressSchema = schemaOfThePublicType<CompTabAddress>()(Schema.Struct({ stream: Schema.String, project_name: Schema.String, display_name: Schema.String }));
+export const compTabAddressSchema = schemaOfThePublicType<CompTabAddress>()(Schema.Struct({ comp: Schema.String, project_name: Schema.String, display_name: Schema.String }));
 
 /** The output port of a running node a port viewer reads. */
-export const portViewerTargetSchema = schemaOfThePublicType<PortViewerTarget>()(Schema.Struct({ stream: Schema.String, node_id: Schema.String, port: Schema.String }));
+export const portViewerTargetSchema = schemaOfThePublicType<PortViewerTarget>()(Schema.Struct({ comp: Schema.String, node_id: Schema.String, port: Schema.String }));
 
 /** The output port of a running node a port viewer reads, and the display view it asks for its pictures through. */
 export const portViewerTargetThroughADisplayViewSchema = schemaOfThePublicType<PortViewerTargetThroughADisplayView>()(
-  Schema.Struct({ stream: Schema.String, node_id: Schema.String, port: Schema.String, display_view: Schema.optionalKey(Schema.Struct({ display: Schema.String, view: Schema.String })) }),
+  Schema.Struct({ comp: Schema.String, node_id: Schema.String, port: Schema.String, display_view: Schema.optionalKey(Schema.Struct({ display: Schema.String, view: Schema.String })) }),
 );
 
 /** Whose change an undo or a redo reverses. */

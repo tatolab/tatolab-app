@@ -54,7 +54,7 @@ export class MockReplayedRefusals {
    * The recorded refusal answering `operations` sent in `mode`, naming the index of the operation it answers, on the stream
    * `compIdOf` gives the id of; `null` once a commit has been refused, or for a transaction holding no operation it was recorded answering.
    */
-  refusalOf(operations: readonly CompGraphAction[], mode: GraphEditMode, compIdOf: (stream: string) => string): ProjectActionRefusal | null {
+  refusalOf(operations: readonly CompGraphAction[], mode: GraphEditMode, compIdOf: (comp: string) => string): ProjectActionRefusal | null {
     if (this.#stillReplayed === null) return null;
     const replayedOn = REPLAYED[this.#stillReplayed];
     const refusedOperationIndex = operations.findIndex((operation) => isTheOperationTheRecordingAnswered(operation, replayedOn(compIdOf(operation.comp))));

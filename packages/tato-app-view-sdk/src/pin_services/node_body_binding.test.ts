@@ -27,7 +27,7 @@ const CROSSFADE_NODE: NodeOfABody = {
     {
       declaration: declarationOf("caption", { type: "string" }),
       value_address: null,
-      wiring: { kind: "wired", target: { stream: COMP_ASSET, node_id: "TITLE-ID", port: "text" }, wired_from_words: "title › text" },
+      wiring: { kind: "wired", target: { comp: COMP_ASSET, node_id: "TITLE-ID", port: "text" }, wired_from_words: "title › text" },
     },
     { declaration: declarationOf("gain", { type: "float" }), value_address: addressOf("gain"), wiring: null },
   ],

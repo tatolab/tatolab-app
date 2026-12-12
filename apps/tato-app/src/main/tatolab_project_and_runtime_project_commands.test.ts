@@ -55,7 +55,7 @@ test("each queued action answers the window null, and a missing argument or a pr
   await sharedState.statusPublisher.refreshAndPublish();
 
   expect(await commandHandlers.remove_project({ project_directory: "/home/jonathan-fontanez/scratch/app176/projects/doorways" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
-  expect(await commandHandlers.remove_project({ stream: "pattern-main-d76f70" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+  expect(await commandHandlers.remove_project({ comp: "pattern-main-d76f70" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: 'remove_project: Missing key\n  at ["project_directory"]',
   });
@@ -129,8 +129,8 @@ test("renaming a stream sets the display name of the stream asset the runtime li
   const commandHandlers = commandHandlersOver(sharedState);
   await sharedState.statusPublisher.refreshAndPublish();
 
-  expect(JSON.stringify(await commandHandlers.rename_comp({ stream: "666895f1-e258-4587-8c62-ed07c0cc70db", display_name: "Heat map" }, FROM_THE_PROJECTS_WINDOW))).toBe('{"ok":true,"value":null}');
-  expect(await commandHandlers.rename_comp({ stream: "666895f1-e258-4587-8c62-ed07c0cc70db", display_name: "   " }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+  expect(JSON.stringify(await commandHandlers.rename_comp({ comp: "666895f1-e258-4587-8c62-ed07c0cc70db", display_name: "Heat map" }, FROM_THE_PROJECTS_WINDOW))).toBe('{"ok":true,"value":null}');
+  expect(await commandHandlers.rename_comp({ comp: "666895f1-e258-4587-8c62-ed07c0cc70db", display_name: "   " }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: `set_comp_display_name failed: "   " cannot be a comp's display name: it shows nothing`,
   });
@@ -139,11 +139,11 @@ test("renaming a stream sets the display name of the stream asset the runtime li
     ["set_comp_display_name", { project_directory: "/private/tmp/tatolab-proof-projects/hallways", comp: "666895f1-e258-4587-8c62-ed07c0cc70db", display_name: "Heat map", author: { kind: "person", name: "sam" } }],
     ["set_comp_display_name", { project_directory: "/private/tmp/tatolab-proof-projects/hallways", comp: "666895f1-e258-4587-8c62-ed07c0cc70db", display_name: "   ", author: { kind: "person", name: "sam" } }],
   ]);
-  expect(await commandHandlers.rename_comp({ stream: "doorways-main-0b1c2d", display_name: "Heat map" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+  expect(await commandHandlers.rename_comp({ comp: "doorways-main-0b1c2d", display_name: "Heat map" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: "The runtime does not list doorways-main-0b1c2d, so Tato Studio has no comp to rename.",
   });
-  expect(await commandHandlers.rename_comp({ stream: "666895f1-e258-4587-8c62-ed07c0cc70db" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+  expect(await commandHandlers.rename_comp({ comp: "666895f1-e258-4587-8c62-ed07c0cc70db" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: 'rename_comp: Missing key\n  at ["display_name"]',
   });
@@ -181,19 +181,19 @@ test("opening_a_projects_project_opens_the_folder_the_runtime_last_listed_for_it
     ["/Users/jonathanf/projects/main", "/Users/jonathanf/projects/main/.streamlib/logs"],
   );
   const commandHandlers = commandHandlersOver(sharedState);
-  expect(await commandHandlers.open_comp_project_folder({ stream: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+  expect(await commandHandlers.open_comp_project_folder({ comp: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: "The runtime does not list 7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68, so Tato Studio has no project folder to open.",
   });
   await sharedState.statusPublisher.refreshAndPublish();
 
-  expect(await commandHandlers.open_comp_project_folder({ stream: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68", project_directory: "/etc" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
-  expect(await commandHandlers.open_comp_project_folder({ stream: "main" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+  expect(await commandHandlers.open_comp_project_folder({ comp: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68", project_directory: "/etc" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
+  expect(await commandHandlers.open_comp_project_folder({ comp: "main" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: "The runtime does not list main, so Tato Studio has no project folder to open.",
   });
-  expect(await commandHandlers.open_terminal_at_comp_project({ stream: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
-  expect(await commandHandlers.open_terminal_at_comp_project({ stream: "other" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+  expect(await commandHandlers.open_terminal_at_comp_project({ comp: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
+  expect(await commandHandlers.open_terminal_at_comp_project({ comp: "other" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: "The runtime does not list other, so Tato Studio has no project folder to open.",
   });
@@ -202,7 +202,7 @@ test("opening_a_projects_project_opens_the_folder_the_runtime_last_listed_for_it
     refusal: expect.stringMatching(/^open_terminal_at_comp_project: /),
   });
 
-  expect(await commandHandlers.open_project_log_folder({ stream: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
+  expect(await commandHandlers.open_project_log_folder({ comp: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
   expect(await commandHandlers.open_project_log_folder({}, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: expect.stringMatching(/^open_project_log_folder: /),
@@ -321,9 +321,9 @@ test("deleting_a_comp_deletes_the_comp_asset_the_runtime_last_listed_for_it_by_t
   await sharedState.statusPublisher.refreshAndPublish();
   const refreshRequests = vi.spyOn(sharedState.statusPublisher, "requestRefresh");
 
-  expect(await commandHandlers.delete_comp({ stream: "38766917-e6ed-443f-bad5-6d70eff6efac" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
+  expect(await commandHandlers.delete_comp({ comp: "38766917-e6ed-443f-bad5-6d70eff6efac" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
   expect(refreshRequests).toHaveBeenCalledTimes(1);
-  expect(await commandHandlers.delete_comp({ stream: "38766917-e6ed-443f-bad5-6d70eff6efac" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+  expect(await commandHandlers.delete_comp({ comp: "38766917-e6ed-443f-bad5-6d70eff6efac" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: "delete_comp failed: the project holds no stream asset 38766917-e6ed-443f-bad5-6d70eff6efac",
   });
@@ -332,11 +332,11 @@ test("deleting_a_comp_deletes_the_comp_asset_the_runtime_last_listed_for_it_by_t
     "delete_comp",
     { project_directory: "/root/streams/lobby", comp: "38766917-e6ed-443f-bad5-6d70eff6efac", author: { kind: "person", name: "sam" } },
   ]);
-  expect(await commandHandlers.delete_comp({ stream: "doorways-main-0b1c2d" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+  expect(await commandHandlers.delete_comp({ comp: "doorways-main-0b1c2d" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
     refusal: "The runtime does not list doorways-main-0b1c2d, so Tato Studio has no comp to delete.",
   });
-  expect(await commandHandlers.delete_comp({}, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: 'delete_comp: Missing key\n  at ["stream"]' });
+  expect(await commandHandlers.delete_comp({}, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: 'delete_comp: Missing key\n  at ["comp"]' });
   expect(refreshRequests).toHaveBeenCalledTimes(2);
 });
 

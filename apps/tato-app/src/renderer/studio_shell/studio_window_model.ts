@@ -65,13 +65,13 @@ export function projectTimeHoldReadingOf(status: TatolabStatus, openProject: Ope
   if (projectFolder === null) return { kind: "cannot_hold", because: NO_PROJECT_OPEN_REASON };
   const listedCompsReading = listedCompsReadingOf(status);
   if (listedCompsReading.kind !== "listed") return { kind: "cannot_hold", because: listedCompsReading.because };
-  return projectTimeHoldOf(projectAsListed(listedCompsReading.streams, projectFolder).time_held);
+  return projectTimeHoldOf(projectAsListed(listedCompsReading.comps, projectFolder).time_held);
 }
 
 /** The projects the runtime lists in `status`, or why it lists none now: a runtime of another age that refuses the listing is named by its notice's title, not by each refusal. */
 export function listedCompsReadingOf(status: TatolabStatus): ListedCompsReading {
   const runtimeStatus = presentRuntimeStatus(status);
-  if (runtimeStatus.runtimeState === "running" && status.projects !== null) return { kind: "listed", streams: status.projects };
+  if (runtimeStatus.runtimeState === "running" && status.projects !== null) return { kind: "listed", comps: status.projects };
   const runtimeOfAnotherAge = runtimeOfAnotherAgeShownFor(status);
   if (runtimeOfAnotherAge !== null) return { kind: "not_listed", because: presentRuntimeOfAnotherAge(runtimeOfAnotherAge).title };
   if (runtimeStatus.runtimeState === "running" && status.projects_not_listed_because !== null) return { kind: "listing_failed", because: status.projects_not_listed_because };
@@ -80,27 +80,27 @@ export function listedCompsReadingOf(status: TatolabStatus): ListedCompsReading 
 
 /** A stream of the open project the runtime lists failed, and why in its own words; `null` when it gives no reason. */
 export interface OpenProjectFailure {
-  stream: string;
+  comp: string;
   display_name: string;
   failed_because: string | null;
 }
 
 /** The display name of the stream `selection` holds, as the runtime lists it, or as its tab names it before a listing; `null` while it holds no stream, or one the runtime no longer lists. */
 export function selectedCompDisplayNameOf(selection: StudioSelection, listedComps: ListedCompsReading, openCompTabs: OpenCompTabs): string | null {
-  return selection.kind === "stream" ? compDisplayNameOf(selection.stream, listedComps, openCompTabs) : null;
+  return selection.kind === "comp" ? compDisplayNameOf(selection.comp, listedComps, openCompTabs) : null;
 }
 
 /** The display name of the stream `stream` as the runtime lists it, `null` when it lists no such stream; while it lists none, as its tab shows it, or its id. */
-export function compDisplayNameOf(stream: string, listedComps: ListedCompsReading, openCompTabs: OpenCompTabs): string | null {
-  if (listedComps.kind === "listed") return listedComps.streams.find((listed) => listed.stream === stream)?.display_name ?? null;
-  return openCompTabs.tabs.find((tab) => tab.stream === stream)?.display_name ?? stream;
+export function compDisplayNameOf(compId: string, listedComps: ListedCompsReading, openCompTabs: OpenCompTabs): string | null {
+  if (listedComps.kind === "listed") return listedComps.comps.find((listed) => listed.comp === compId)?.display_name ?? null;
+  return openCompTabs.tabs.find((tab) => tab.comp === compId)?.display_name ?? compId;
 }
 
 /** The failures `listedComps` lists for streams of the project in `projectFolder`, each in the runtime's words. */
 export function projectFailuresOfTheProject(listedComps: readonly ListedComp[], projectFolder: string): OpenProjectFailure[] {
   return listedComps
     .filter((listing) => listing.location?.project_directory === projectFolder && listing.state === "failed")
-    .map((listing) => ({ stream: listing.stream, display_name: listing.display_name, failed_because: listing.failed_because }));
+    .map((listing) => ({ comp: listing.comp, display_name: listing.display_name, failed_because: listing.failed_because }));
 }
 
 /** The open comp tabs, in the strip's order, and the one shown. */
@@ -125,10 +125,10 @@ export function openProjectFolderOf(reading: OpenProjectReading): string | null 
 export type NewProjectSheetOpening = { kind: "new_project"; defaults: NewProjectDefaults } | { kind: "project_archive"; chosen: ProjectArchiveChosenToImport };
 
 /** What the Stream menu asks the person while its dialog shows: a new stream's name, the shown stream's new name, or whether to delete it. */
-export type CompMenuQuestion = { kind: "name_a_new_comp" } | { kind: "rename_comp"; stream: string; display_name: string } | { kind: "delete_comp"; stream: string; display_name: string };
+export type CompMenuQuestion = { kind: "name_a_new_comp" } | { kind: "rename_comp"; comp: string; display_name: string } | { kind: "delete_comp"; comp: string; display_name: string };
 
 /** What Project › Node asks the person while its dialog shows: the selected node's new name, or whether to delete it; the node by its name at `level`, the path of subgraph node ids it sits in, in the stream `display_name` names. */
-export type NodeMenuQuestion = { kind: "rename_node" | "delete_node"; stream: string; display_name: string; node: string; level: readonly string[] };
+export type NodeMenuQuestion = { kind: "rename_node" | "delete_node"; comp: string; display_name: string; node: string; level: readonly string[] };
 
 /** The name of the one node `selection` holds, or `null` while it holds none or several. */
 export function selectedNodeNameOf(selection: StudioSelection): string | null {
@@ -213,7 +213,7 @@ export class StudioWindowModel {
   private viewHistory: StudioViewHistory<StudioViewsShown> | null = null;
 
   /** The tab a project opens on once it is open and the runtime lists the stream: the stream New project just made, or with `stream` `null` the first the runtime lists from the folder; cleared when any tab is opened. */
-  private compTabAwaitedByTheOpeningProject: { project_folder: string; stream: string | null } | null = null;
+  private compTabAwaitedByTheOpeningProject: { project_folder: string; comp: string | null } | null = null;
 
   /** The stream asset of a stream New stream just made, whose tab opens once the runtime lists a stream of it; `null` while none is awaited. */
   private compAssetAwaitedAsATab: string | null = null;
@@ -338,12 +338,12 @@ export class StudioWindowModel {
     this.expandedAreaId.publish(null);
     this.publishTheViewHistory(null);
     if (folderNow !== null && this.compTabAwaitedByTheOpeningProject?.project_folder !== folderNow) {
-      this.compTabAwaitedByTheOpeningProject = { project_folder: folderNow, stream: null };
+      this.compTabAwaitedByTheOpeningProject = { project_folder: folderNow, comp: null };
     }
     this.openTheCompTabTheOpeningProjectAwaits();
     this.raiseTheOpenProjectsProjectActionFailure();
     const listedComps = this.listedComps.readLatest();
-    if (listedComps.kind === "listed") this.raiseEachNewFailureOfTheOpenProjectsProjects(listedComps.streams);
+    if (listedComps.kind === "listed") this.raiseEachNewFailureOfTheOpenProjectsProjects(listedComps.comps);
   }
 
   /** Stop raising the open project's comp action failure shown now. */
@@ -356,7 +356,7 @@ export class StudioWindowModel {
 
   /** Open the tab of the first comp the runtime lists of the project New project just made in `projectFolder`, as that project opens, or now when it is already open. */
   openTheNewProjectsComp(projectFolder: string): void {
-    this.compTabAwaitedByTheOpeningProject = { project_folder: projectFolder, stream: null };
+    this.compTabAwaitedByTheOpeningProject = { project_folder: projectFolder, comp: null };
     this.openTheCompTabTheOpeningProjectAwaits();
   }
 
@@ -368,10 +368,10 @@ export class StudioWindowModel {
     this.listedComps.publish(listedComps);
     if (listedComps.kind !== "listed") return;
     this.openTheCompTabTheOpeningProjectAwaits();
-    this.openTheTabOfTheAwaitedCompAssetOnceListed(listedComps.streams);
-    this.raiseEachNewFailureOfTheOpenProjectsProjects(listedComps.streams);
+    this.openTheTabOfTheAwaitedCompAssetOnceListed(listedComps.comps);
+    this.raiseEachNewFailureOfTheOpenProjectsProjects(listedComps.comps);
     const { tabs, active_comp } = this.openCompTabs.readLatest();
-    const displayNameListedFor = (tab: CompTabAddress) => listedComps.streams.find((listing) => listing.stream === tab.stream)?.display_name ?? tab.display_name;
+    const displayNameListedFor = (tab: CompTabAddress) => listedComps.comps.find((listing) => listing.comp === tab.comp)?.display_name ?? tab.display_name;
     if (tabs.every((tab) => displayNameListedFor(tab) === tab.display_name)) return;
     this.publishCompTabs({ tabs: tabs.map((tab) => ({ ...tab, display_name: displayNameListedFor(tab) })), active_comp });
   }
@@ -380,42 +380,42 @@ export class StudioWindowModel {
   select(selection: StudioSelection): void {
     this.selection.publish(selection);
     if (this.poppedOutView.readLatest() !== null || selection.kind === "nothing" || selection.kind === "project") return;
-    if (this.openCompTabs.readLatest().active_comp !== selection.stream) this.openCompTabOfAListedComp(selection.stream);
+    if (this.openCompTabs.readLatest().active_comp !== selection.comp) this.openCompTabOfAListedComp(selection.comp);
   }
 
   /** Open `compTab`, or show it where it is already open. */
   openCompTab(compTab: CompTabAddress): void {
     this.compTabAwaitedByTheOpeningProject = null;
     const { tabs } = this.openCompTabs.readLatest();
-    const isOpen = tabs.some((tab) => tab.stream === compTab.stream);
+    const isOpen = tabs.some((tab) => tab.comp === compTab.comp);
     const closedCompTabs = this.closedCompTabs.readLatest();
-    if (closedCompTabs.some((tab) => tab.stream === compTab.stream)) this.closedCompTabs.publish(closedCompTabs.filter((tab) => tab.stream !== compTab.stream));
-    this.publishCompTabs({ tabs: isOpen ? tabs : [...tabs, compTab], active_comp: compTab.stream });
+    if (closedCompTabs.some((tab) => tab.comp === compTab.comp)) this.closedCompTabs.publish(closedCompTabs.filter((tab) => tab.comp !== compTab.comp));
+    this.publishCompTabs({ tabs: isOpen ? tabs : [...tabs, compTab], active_comp: compTab.comp });
   }
 
   /** Open the tab of `compId` as the runtime lists it, named by its project when that is the open project or one of its imports, or else by its folder; as asked from the tray. */
   openCompTabOfAListedComp(compId: string): void {
     const listedComps = this.listedComps.readLatest();
-    const listedComp = listedComps.kind === "listed" ? listedComps.streams.find((stream) => stream.stream === compId) : undefined;
+    const listedComp = listedComps.kind === "listed" ? listedComps.comps.find((listing) => listing.comp === compId) : undefined;
     const projectFolder = listedComp?.location?.project_directory ?? null;
     this.openCompTab({
-      stream: compId,
+      comp: compId,
       project_name: projectFolder === null ? "" : (this.projectNameOfTheFolder(projectFolder) ?? projectFolder.split(/[\\/]/).filter((pathPart) => pathPart !== "").at(-1) ?? projectFolder),
       display_name: listedComp?.display_name ?? compId,
     });
   }
 
   /** Show the tab open on `stream`. */
-  chooseCompTab(stream: string): void {
-    this.publishCompTabs({ ...this.openCompTabs.readLatest(), active_comp: stream });
+  chooseCompTab(comp: string): void {
+    this.publishCompTabs({ ...this.openCompTabs.readLatest(), active_comp: comp });
   }
 
   /** Close the tab open on `stream`, which Reopen closed tab can open again; closing the shown one shows the tab after it, or before it when it was last. */
-  closeCompTab(stream: string): void {
-    const closedTab = this.openCompTabs.readLatest().tabs.find((tab) => tab.stream === stream);
+  closeCompTab(compId: string): void {
+    const closedTab = this.openCompTabs.readLatest().tabs.find((tab) => tab.comp === compId);
     if (closedTab === undefined) return;
     this.closedCompTabs.publish([...this.closedCompTabs.readLatest(), closedTab]);
-    this.takeTheCompTabAway(stream);
+    this.takeTheCompTabAway(compId);
   }
 
   /** Ask, in the Project menu's dialog, for a new project's name. */
@@ -440,9 +440,9 @@ export class StudioWindowModel {
   askAboutTheSelectedComp(asked: "rename_comp" | "delete_comp"): void {
     const selection = this.selection.readLatest();
     const displayName = selectedCompDisplayNameOf(selection, this.listedComps.readLatest(), this.openCompTabs.readLatest());
-    if (selection.kind !== "stream" || displayName === null) return;
+    if (selection.kind !== "comp" || displayName === null) return;
     this.compDeletionRefusal.publish(null);
-    this.compMenuQuestion.publish({ kind: asked, stream: selection.stream, display_name: displayName });
+    this.compMenuQuestion.publish({ kind: asked, comp: selection.comp, display_name: displayName });
   }
 
   /**
@@ -463,7 +463,7 @@ export class StudioWindowModel {
     if (compGraphAreaIds.length === 0) return null;
     const expandedAreaId = this.expandedAreaId.readLatest();
     if (expandedAreaId !== null && !compGraphAreaIds.includes(expandedAreaId)) this.expandArea(expandedAreaId, false);
-    this.nodeTypeSearchAsk.publish({ stream: activeCompTab.stream, ask: crypto.randomUUID() });
+    this.nodeTypeSearchAsk.publish({ comp: activeCompTab.comp, ask: crypto.randomUUID() });
     return expandedAreaId !== null && compGraphAreaIds.includes(expandedAreaId) ? expandedAreaId : (compGraphAreaIds[0] ?? null);
   }
 
@@ -472,8 +472,8 @@ export class StudioWindowModel {
     const selection = this.selection.readLatest();
     this.nodeMenuRefusal.publish(null);
     if (selection.kind !== "node") return;
-    const displayName = compDisplayNameOf(selection.stream, this.listedComps.readLatest(), this.openCompTabs.readLatest()) ?? selection.stream;
-    this.nodeMenuQuestion.publish({ kind: asked, stream: selection.stream, display_name: displayName, node: selection.node, level: selection.level ?? [] });
+    const displayName = compDisplayNameOf(selection.comp, this.listedComps.readLatest(), this.openCompTabs.readLatest()) ?? selection.comp;
+    this.nodeMenuQuestion.publish({ kind: asked, comp: selection.comp, display_name: displayName, node: selection.node, level: selection.level ?? [] });
   }
 
   /** Open again the tab closed last, which Reopen closed tab does. */
@@ -488,24 +488,24 @@ export class StudioWindowModel {
   /** Show the tab after the shown one, or before it, round from the last to the first. */
   showTheCompTabBeside(direction: "next" | "previous"): void {
     const { tabs, active_comp } = this.openCompTabs.readLatest();
-    const shownIndex = tabs.findIndex((tab) => tab.stream === active_comp);
+    const shownIndex = tabs.findIndex((tab) => tab.comp === active_comp);
     const besideTab = tabs[(shownIndex + (direction === "next" ? 1 : -1) + tabs.length) % tabs.length];
-    if (besideTab !== undefined && besideTab.stream !== active_comp) this.chooseCompTab(besideTab.stream);
+    if (besideTab !== undefined && besideTab.comp !== active_comp) this.chooseCompTab(besideTab.comp);
   }
 
   /** Take away every tab of `stream`, which was deleted, open or left to reopen. */
-  forgetTheTabsOfADeletedComp(stream: string): void {
+  forgetTheTabsOfADeletedComp(compId: string): void {
     const selection = this.selection.readLatest();
-    if (selection.kind !== "nothing" && selection.kind !== "project" && selection.stream === stream) this.selection.publish({ kind: "nothing" });
-    this.closedCompTabs.publish(this.closedCompTabs.readLatest().filter((tab) => tab.stream !== stream));
-    this.takeTheCompTabAway(stream);
+    if (selection.kind !== "nothing" && selection.kind !== "project" && selection.comp === compId) this.selection.publish({ kind: "nothing" });
+    this.closedCompTabs.publish(this.closedCompTabs.readLatest().filter((tab) => tab.comp !== compId));
+    this.takeTheCompTabAway(compId);
   }
 
   /** Open the tab of the stream the runtime lists of `compAsset`, which New stream just made, now or once it lists one. */
   openTheTabOfTheNewCompAsset(compAsset: string): void {
     this.compAssetAwaitedAsATab = compAsset;
     const listedComps = this.listedComps.readLatest();
-    if (listedComps.kind === "listed") this.openTheTabOfTheAwaitedCompAssetOnceListed(listedComps.streams);
+    if (listedComps.kind === "listed") this.openTheTabOfTheAwaitedCompAssetOnceListed(listedComps.comps);
   }
 
   private openTheTabOfTheAwaitedCompAssetOnceListed(listedComps: readonly ListedComp[]): void {
@@ -513,15 +513,15 @@ export class StudioWindowModel {
     const newComp = listedComps.find((listing) => listing.location?.comp_asset === this.compAssetAwaitedAsATab);
     if (newComp === undefined) return;
     this.compAssetAwaitedAsATab = null;
-    this.openCompTabOfAListedComp(newComp.stream);
+    this.openCompTabOfAListedComp(newComp.comp);
   }
 
-  private takeTheCompTabAway(stream: string): void {
+  private takeTheCompTabAway(compId: string): void {
     const { tabs, active_comp } = this.openCompTabs.readLatest();
-    const closedIndex = tabs.findIndex((tab) => tab.stream === stream);
+    const closedIndex = tabs.findIndex((tab) => tab.comp === compId);
     if (closedIndex === -1) return;
-    const tabsLeft = tabs.filter((tab) => tab.stream !== stream);
-    const nextActive = active_comp !== stream ? active_comp : (tabsLeft[Math.min(closedIndex, tabsLeft.length - 1)]?.stream ?? null);
+    const tabsLeft = tabs.filter((tab) => tab.comp !== compId);
+    const nextActive = active_comp !== compId ? active_comp : (tabsLeft[Math.min(closedIndex, tabsLeft.length - 1)]?.comp ?? null);
     this.publishCompTabs({ tabs: tabsLeft, active_comp: nextActive });
   }
 
@@ -686,7 +686,7 @@ export class StudioWindowModel {
   private raiseEachNewFailureOfTheOpenProjectsProjects(listedComps: readonly ListedComp[]): void {
     const projectFolder = openProjectFolderOf(this.openProject.readLatest());
     const failures = projectFolder === null ? [] : projectFailuresOfTheProject(listedComps, projectFolder);
-    const failureKey = (failure: OpenProjectFailure) => `${failure.stream}\n${failure.failed_because ?? ""}`;
+    const failureKey = (failure: OpenProjectFailure) => `${failure.comp}\n${failure.failed_because ?? ""}`;
     const failureKeysListed = new Set(failures.map(failureKey));
     for (const raisedKey of this.openProjectFailuresRaised) if (!failureKeysListed.has(raisedKey)) this.openProjectFailuresRaised.delete(raisedKey);
     const failuresNotRaisedYet = failures.filter((failure) => !this.openProjectFailuresRaised.has(failureKey(failure)));
@@ -700,13 +700,13 @@ export class StudioWindowModel {
     const awaited = this.compTabAwaitedByTheOpeningProject;
     if (awaited === null || openProjectFolderOf(this.openProject.readLatest()) !== awaited.project_folder) return;
     const listedComps = this.listedComps.readLatest();
-    const listedCompsOfTheProject = listedComps.kind === "listed" ? listedComps.streams.filter((listing) => listing.location?.project_directory === awaited.project_folder) : [];
-    const stream = awaited.stream ?? listedCompsOfTheProject[0]?.stream ?? null;
-    if (stream === null) return;
+    const listedCompsOfTheProject = listedComps.kind === "listed" ? listedComps.comps.filter((listing) => listing.location?.project_directory === awaited.project_folder) : [];
+    const compId = awaited.comp ?? listedCompsOfTheProject[0]?.comp ?? null;
+    if (compId === null) return;
     this.openCompTab({
-      stream,
+      comp: compId,
       project_name: this.projectNameOfTheFolder(awaited.project_folder) ?? awaited.project_folder.split(/[\\/]/).filter((pathPart) => pathPart !== "").at(-1) ?? awaited.project_folder,
-      display_name: listedCompsOfTheProject.find((listing) => listing.stream === stream)?.display_name ?? stream,
+      display_name: listedCompsOfTheProject.find((listing) => listing.comp === compId)?.display_name ?? compId,
     });
   }
 
@@ -722,7 +722,7 @@ export class StudioWindowModel {
 
   private publishCompTabs(openCompTabs: OpenCompTabs): void {
     this.openCompTabs.publish(openCompTabs);
-    this.activeCompTab.publish(openCompTabs.tabs.find((tab) => tab.stream === openCompTabs.active_comp) ?? null);
+    this.activeCompTab.publish(openCompTabs.tabs.find((tab) => tab.comp === openCompTabs.active_comp) ?? null);
   }
 
   /**

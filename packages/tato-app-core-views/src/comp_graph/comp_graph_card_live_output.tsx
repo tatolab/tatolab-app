@@ -16,22 +16,22 @@ const LIVE_OUTPUT_PANEL_CLASS_NAME = "node-graph-card-live-output-panel";
  * output, or a line of a number output's latest values. It reads the output only while it is drawn, and shows nothing until
  * the output has something to show, so a node that sends nothing leaves its card as it was.
  */
-export function CompGraphCardLiveOutputShown({ connection, stream, node }: { connection: TatoAppViewConnection; stream: string; node: CompGraphNode }) {
+export function CompGraphCardLiveOutputShown({ connection, comp: compId, node }: { connection: TatoAppViewConnection; comp: string; node: CompGraphNode }) {
   const liveOutput = liveOutputOfTheCard(node);
   if (liveOutput === null) return null;
   const outputWords = `${nodeTitle(node.name, node.type)} › ${liveOutput.port}`;
   // A read the runtime ended stays ended, so the card opens a new one each time its node's state changes, as when the project runs again.
   const readKey = node.components.state ?? "";
   return liveOutput.draws === "picture" ? (
-    <CompGraphCardPicture key={readKey} connection={connection} stream={stream} nodeId={node.id} liveOutput={liveOutput} outputWords={outputWords} />
+    <CompGraphCardPicture key={readKey} connection={connection} comp={compId} nodeId={node.id} liveOutput={liveOutput} outputWords={outputWords} />
   ) : (
-    <CompGraphCardNumberLine key={readKey} connection={connection} stream={stream} nodeId={node.id} liveOutput={liveOutput} outputWords={outputWords} />
+    <CompGraphCardNumberLine key={readKey} connection={connection} comp={compId} nodeId={node.id} liveOutput={liveOutput} outputWords={outputWords} />
   );
 }
 
-type LiveOutputProps = { connection: TatoAppViewConnection; stream: string; nodeId: string; liveOutput: CompGraphCardLiveOutput; outputWords: string };
+type LiveOutputProps = { connection: TatoAppViewConnection; comp: string; nodeId: string; liveOutput: CompGraphCardLiveOutput; outputWords: string };
 
-function CompGraphCardPicture({ connection, stream, nodeId, liveOutput, outputWords }: LiveOutputProps) {
+function CompGraphCardPicture({ connection, comp: compId, nodeId, liveOutput, outputWords }: LiveOutputProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawn, setIsDrawn] = useState(false);
   const [refusedBecause, setRefusedBecause] = useState<string | null>(null);
@@ -46,7 +46,7 @@ function CompGraphCardPicture({ connection, stream, nodeId, liveOutput, outputWo
       setIsDrawn(false);
       setRefusedBecause(because);
     };
-    const target = { stream, node_id: nodeId, port: liveOutput.port };
+    const target = { comp: compId, node_id: nodeId, port: liveOutput.port };
     const stopWatching = connection.watchPortViewer(
       target,
       (event: PortViewerEvent) => {
@@ -61,7 +61,7 @@ function CompGraphCardPicture({ connection, stream, nodeId, liveOutput, outputWo
       stopWatching();
       pictureDrawn.dropTheWaitingPicture();
     };
-  }, [connection, stream, nodeId, liveOutput.port]);
+  }, [connection, compId, nodeId, liveOutput.port]);
   return (
     <>
       <div className={`${LIVE_OUTPUT_PANEL_CLASS_NAME} port-preview-surface`} hidden={!isDrawn} data-node-graph-card-live-picture={liveOutput.port}>
@@ -72,7 +72,7 @@ function CompGraphCardPicture({ connection, stream, nodeId, liveOutput, outputWo
   );
 }
 
-function CompGraphCardNumberLine({ connection, stream, nodeId, liveOutput, outputWords }: LiveOutputProps) {
+function CompGraphCardNumberLine({ connection, comp: compId, nodeId, liveOutput, outputWords }: LiveOutputProps) {
   const [values, setValues] = useState<readonly number[]>([]);
   const [refusedBecause, setRefusedBecause] = useState<string | null>(null);
   useEffect(() => {
@@ -91,7 +91,7 @@ function CompGraphCardNumberLine({ connection, stream, nodeId, liveOutput, outpu
       setValues([]);
       setRefusedBecause(because);
     };
-    const target = { stream, node_id: nodeId, port: liveOutput.port };
+    const target = { comp: compId, node_id: nodeId, port: liveOutput.port };
     const stopWatching = connection.watchPortViewer(
       target,
       (event: PortViewerEvent) => {
@@ -113,7 +113,7 @@ function CompGraphCardNumberLine({ connection, stream, nodeId, liveOutput, outpu
       stopWatching();
       stopDrawing();
     };
-  }, [connection, stream, nodeId, liveOutput.port]);
+  }, [connection, compId, nodeId, liveOutput.port]);
   const latest = values.at(-1);
   if (latest === undefined) return refusedBecause === null ? null : <CompGraphCardLiveOutputRefusal because={refusedBecause} />;
   const points = pointsOfTheNumberLine(values, NUMBER_LINE_BOX.width, NUMBER_LINE_BOX.height);

@@ -147,7 +147,7 @@ function nodeStateOf(state: string): NodeState {
 
 /** The `graph {stream}` answer of `graph` for the stream `listing` lists, on `machineName` at `moment`, each top-level Input carrying what its `value` input reads. */
 export function mockCompGraphOf(listing: ListedComp, machineName: string, graph: MockCompGraph, moment: MockCompGraphMoment): CompGraph {
-  const compId = listing.stream;
+  const compId = listing.comp;
   const compAsset = listing.location?.comp_asset ?? null;
   const nodeState = (state: string | null): NodeState | null => (state === null ? null : moment.hasSettled ? nodeStateOf(state) : "Pending");
   const linkState = (state: MockGraphLink["state"]): MockGraphLink["state"] => (moment.hasSettled ? state : "pending");

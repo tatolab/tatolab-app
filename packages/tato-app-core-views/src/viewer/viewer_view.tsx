@@ -91,7 +91,7 @@ export function PortViewerPicture({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [shown, setShown] = useState<PortViewerShown>({ kind: "waiting" });
   const [timesOpenedAgain, setTimesOpenedAgain] = useState(0);
-  const { stream, node_id, port } = target;
+  const { comp: compId, node_id, port } = target;
   const watchThePort = useWatchingThroughTheDisplayView(displayView);
   useEffect(() => {
     setShown({ kind: "waiting" });
@@ -145,7 +145,7 @@ export function PortViewerPicture({
       }
     };
     // Studio refuses only a watch it holds under the same id already, which opening again, under a new watch id, does not repeat.
-    const stopWatching = watchThePort(connection, { stream, node_id, port }, handleTheEvent, (because) => {
+    const stopWatching = watchThePort(connection, { comp: compId, node_id, port }, handleTheEvent, (because) => {
       pictureDrawn.dropTheWaitingPicture();
       show({ kind: "ended", because, recovery: "open_the_port_again" });
     });
@@ -153,7 +153,7 @@ export function PortViewerPicture({
       stopWatching();
       pictureDrawn.dropTheWaitingPicture();
     };
-  }, [connection, watchThePort, stream, node_id, port, timesOpenedAgain]);
+  }, [connection, watchThePort, compId, node_id, port, timesOpenedAgain]);
   const isAPicture = shown.kind === "picture";
   useEffect(() => onIsAPictureChanged?.(isAPicture), [onIsAPictureChanged, isAPicture]);
   const streamFactsWords = portStreamFactsWords(streamFactsOfThePort).join(" · ");
@@ -218,8 +218,8 @@ function declaredOutputPortOf(graph: CompGraph, address: NodeVisualizerPortAddre
   return graph.nodes.find((node) => node.id === address.node_id)?.ports.outputs.find((outputPort) => outputPort.name === address.port);
 }
 
-function useTheGraphOfTheTab(connection: TatoAppViewConnection, stream: string): CompGraphReading | null {
-  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => connection.watchCompGraph(stream, listener), [connection, stream]);
+function useTheGraphOfTheTab(connection: TatoAppViewConnection, comp: string): CompGraphReading | null {
+  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => connection.watchCompGraph(comp, listener), [connection, comp]);
   return useViewReading(watchTheTabsGraph);
 }
 
@@ -276,7 +276,7 @@ function ViewerOfTheGraph({
     <NodeVisualizerComparison
       key={nodeVisualizerPortKey(playedPort)}
       connection={connection}
-      stream={compTab.stream}
+      comp={compTab.comp}
       graph={graph}
       played={playedPort}
       comparedInputs={subject.compared_inputs}
@@ -284,7 +284,7 @@ function ViewerOfTheGraph({
       renderThePlayedPicture={(onIsAPictureChanged, isCoveredWhole) => (
         <PortViewerPicture
           connection={connection}
-          target={{ stream: compTab.stream, node_id: playedPort.node_id, port: playedPort.port }}
+          target={{ comp: compTab.comp, node_id: playedPort.node_id, port: playedPort.port }}
           nodeName={playedPort.node_name}
           portWords={portWords}
           streamFactsOfThePort={declaredPort}
@@ -327,13 +327,13 @@ function NodeVisualizerFrame({ connection, children }: { connection: TatoAppView
 
 /** The Node visualizer's frame for the open stream tab, following the selection once the tab's graph and the selection are read. */
 function ViewerOfTheTab({ connection, compTab }: { connection: TatoAppViewConnection; compTab: CompTabAddress }) {
-  const graphReading = useTheGraphOfTheTab(connection, compTab.stream);
+  const graphReading = useTheGraphOfTheTab(connection, compTab.comp);
   const listedComps = useViewReading(connection.watchListedComps);
   const selection = useViewReading(connection.watchSelection);
-  const displayView = useTheDisplayViewOfTheProject(connection, projectFolderOfTheComp(listedComps, compTab.stream));
+  const displayView = useTheDisplayViewOfTheProject(connection, projectFolderOfTheComp(listedComps, compTab.comp));
   if (graphReading === null) return <NodeVisualizerFrame connection={connection}>{null}</NodeVisualizerFrame>;
   if (graphReading.kind === "not_read") {
-    const preparingWords = compPreparingWords(listedComps?.kind === "listed" ? listedComps.streams.find((listed) => listed.stream === compTab.stream) : undefined, compTab.display_name);
+    const preparingWords = compPreparingWords(listedComps?.kind === "listed" ? listedComps.comps.find((listed) => listed.comp === compTab.comp) : undefined, compTab.display_name);
     return (
       <NodeVisualizerFrame connection={connection}>
         {preparingWords !== null ? (
@@ -367,5 +367,5 @@ export function ViewerView({ connection }: { connection: TatoAppViewConnection }
       </NodeVisualizerFrame>
     );
   }
-  return <ViewerOfTheTab key={activeCompTab.reading.stream} connection={connection} compTab={activeCompTab.reading} />;
+  return <ViewerOfTheTab key={activeCompTab.reading.comp} connection={connection} compTab={activeCompTab.reading} />;
 }

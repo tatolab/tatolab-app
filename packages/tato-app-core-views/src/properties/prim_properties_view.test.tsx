@@ -32,9 +32,9 @@ function thePropertiesOfThePrim(path: string) {
   const selected: StudioSelection[] = [];
   const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
     watchOpenProject: (listener: (reading: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: "/w/glasses", project: "p-uuid", name: "glasses" }, imports: [], imports_not_listed_because: null } }), () => undefined),
-    watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ stream: STREAM, project_name: "glasses", display_name: "main" }), () => undefined),
+    watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ comp: STREAM, project_name: "glasses", display_name: "main" }), () => undefined),
     watchCompGraph: (_comp: string, listener: (reading: CompGraphReading) => void) => (listener({ kind: "read", graph: theGraph() }), () => undefined),
-    watchSelection: (listener: (selection: StudioSelection) => void) => (listener({ kind: "node_contents_row", stream: STREAM, node: "glasses", path }), () => undefined),
+    watchSelection: (listener: (selection: StudioSelection) => void) => (listener({ kind: "node_contents_row", comp: STREAM, node: "glasses", path }), () => undefined),
     select: (selection: StudioSelection) => {
       selected.push(selection);
       return Promise.resolve({ kind: "done" });
@@ -57,7 +57,7 @@ test("a prim a Model drives says which node drives it, and its name selects that
   expect(line?.getAttribute("data-properties-prim-driven-by-a-model")).toBe("lens");
   expect(line?.textContent).toBe("This object is driven by the node lens (Model, a part of glasses).");
   act(() => document.querySelector<HTMLButtonElement>("[data-properties-prim-driving-model-jump]")?.click());
-  expect(properties.selected).toEqual([{ kind: "node", stream: STREAM, node: "lens" }]);
+  expect(properties.selected).toEqual([{ kind: "node", comp: STREAM, node: "lens" }]);
 });
 
 test("a prim no Model drives says nothing of one", () => {

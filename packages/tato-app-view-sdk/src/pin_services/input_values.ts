@@ -173,8 +173,8 @@ export function createInputValues(sending: InputValuesSending): InputValues {
    * Takes what one input of the stream at `stream` reads, answering its key, or `null` when it is not taken: a link renders
    * on every input it feeds, one that takes no stored value too, so a wired input is taken only where the store holds it.
    */
-  const takeTheValue = (stream: Omit<GraphAddress, "level">, { level, node_id, input, member, value_read }: CompInputValue): string | null => {
-    const address: InputAddress = { graph: { ...stream, level }, node_id, input, member };
+  const takeTheValue = (comp: Omit<GraphAddress, "level">, { level, node_id, input, member, value_read }: CompInputValue): string | null => {
+    const address: InputAddress = { graph: { ...comp, level }, node_id, input, member };
     const key = inputAddressKey(address);
     const known = statesByKey.get(key);
     if (value_read.comes_from === "wire" && known === undefined) return null;
@@ -283,14 +283,14 @@ export function createInputValues(sending: InputValuesSending): InputValues {
     takeTheInputValues: (projectFolder, reading) => {
       const compAsset = reading.comp_asset;
       if (compAsset === null) return;
-      const stream = { project_folder: projectFolder, comp_asset: compAsset };
+      const comp = { project_folder: projectFolder, comp_asset: compAsset };
       if (reading.kind === "changed") {
-        takeTheValue(stream, reading.change);
+        takeTheValue(comp, reading.change);
         return;
       }
       const keysRead = new Set<string>();
       for (const value of reading.values) {
-        const key = takeTheValue(stream, value);
+        const key = takeTheValue(comp, value);
         if (key !== null) keysRead.add(key);
       }
       for (const [key, state] of statesByKey) {

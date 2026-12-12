@@ -138,6 +138,6 @@ function compDiagnosticPlaceOnTheWire(place: JsonObjectOnTheWire): Result<CompDi
       return succeeded({ on: "link", from_node: fromNode.value, from_port: fromPort.value, to_node: toNode.value, to_port: toPort.value });
     }
     default:
-      return succeeded({ on: "stream" });
+      return succeeded({ on: "project" });
   }
 }

@@ -352,7 +352,7 @@ test("an_open_and_a_close_are_described_under_their_own_kinds_with_each_project_
   ]);
   const kindAndProjectStatesOf = async (action: string) => {
     const followed = answerOf(await server.run(describeProjectAction(action)));
-    return followed.kind === "described" ? [followed.description.kind, followed.description.state, followed.description.projects.map((stream) => stream.state)] : followed;
+    return followed.kind === "described" ? [followed.description.kind, followed.description.state, followed.description.projects.map((comp) => comp.state)] : followed;
   };
 
   expect(await kindAndProjectStatesOf("Rhrb4oumhnnzujbb137ivd7ah-8")).toEqual(["open", "done", ["running"]]);

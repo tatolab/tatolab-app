@@ -74,7 +74,7 @@ test("a_real_listing_after_the_runtime_restarted_lists_each_comp_in_the_state_of
   ]);
 
   const listedComps = answerOf(await server.run(listComps()));
-  expect(listedComps.map((listed) => [listed.stream, listed.project_id, listed.state, listed.node_count])).toEqual([
+  expect(listedComps.map((listed) => [listed.comp, listed.project_id, listed.state, listed.node_count])).toEqual([
     ["b0da5496-c9c2-486d-9d17-f5cdc63cb534", RECORDED_DOORWAYS_ID, "failed", null],
     ["04eda0c2-bea3-4534-abe2-6e120edb7267", RECORDED_DOORWAYS_ID, "failed", null],
     [RECORDED_PATTERN_MAIN, RECORDED_PATTERN_ID, "closed", null],
@@ -105,7 +105,7 @@ test("a_project_whose_comps_the_runtime_would_not_list_is_listed_as_itself", asy
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-assets-refusal-for-a-folder-that-is-not-a-project.json")),
   ]);
 
-  expect(answerOf(await server.run(listComps())).map((listed) => [listed.stream, listed.project_id, listed.location?.comp_asset, listed.state])).toEqual([
+  expect(answerOf(await server.run(listComps())).map((listed) => [listed.comp, listed.project_id, listed.location?.comp_asset, listed.state])).toEqual([
     ["hallways-project-26aa44", "hallways-project-26aa44", "ab4b415c-debc-454f-8514-c9b6993459d7", "running"],
   ]);
 });
@@ -284,7 +284,7 @@ test("each_projects_condition_reads_with_its_diagnostics_a_value_newer_than_this
     diagnostics: [
       { kind: "link_refused", place: { on: "link", from_node: "camera", from_port: "video", to_node: "display", to_port: "video" }, words: "the link was refused", recovery: "fix_the_link" },
       { kind: "other", place: { on: "node", node_id: "D1", node_name: "display" }, words: "the node failed", recovery: "retry_the_load" },
-      { kind: "other", place: { on: "stream" }, words: "something newer", recovery: "retry_the_load" },
+      { kind: "other", place: { on: "project" }, words: "something newer", recovery: "retry_the_load" },
     ],
   });
   expect(listedWithNone?.condition).toBeNull();

@@ -8,7 +8,7 @@ import { CommandRefused } from "./window_command.js";
 
 function listedComp(displayName: string, projectDirectory: string | null): ListedComp {
   return {
-    stream: `${displayName}-main-7a03be`,
+    comp: `${displayName}-main-7a03be`,
     project_id: `${displayName}-project-7a03be`,
     display_name: displayName,
     location: projectDirectory === null ? null : { project_directory: projectDirectory, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", comp_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" },
@@ -30,7 +30,7 @@ function openingOverFakes(existingFolders: readonly string[], terminalRefusal: s
       namesACompOfTheProject: () => false,
       aCompIsListedFrom: () => true,
       theProjectIsListedOpen: () => true,
-      listedComp: (stream) => LISTED_COMPS.find((listedComp) => listedComp.stream === stream) ?? null,
+      listedComp: (compId) => LISTED_COMPS.find((listedComp) => listedComp.comp === compId) ?? null,
       compsOfTheProject: () => LISTED_COMPS,
     }),
     Layer.succeed(FileManager, { showAnExistingFolder: (folder, refusalWhenMissing) => openedWhenAnExistingFolder(folder, refusalWhenMissing, foldersShownInTheFileManager) }),
@@ -39,9 +39,9 @@ function openingOverFakes(existingFolders: readonly string[], terminalRefusal: s
         terminalRefusal === null ? openedWhenAnExistingFolder(folder, refusalWhenMissing, terminalOpenedInFolders) : Effect.fail(new CommandRefused({ words: terminalRefusal })),
     }),
   );
-  const open = (stream: string, opening: CompProjectFolderOpening): Promise<Result<void, string>> =>
+  const open = (comp: string, opening: CompProjectFolderOpening): Promise<Result<void, string>> =>
     Effect.runPromise(
-      openTheCompsProjectFolder(stream, opening).pipe(
+      openTheCompsProjectFolder(comp, opening).pipe(
         Effect.match({ onSuccess: () => succeeded(undefined), onFailure: (refused) => failedWith(refused.words) }),
         Effect.provide(servicesOfTheOpening),
       ),

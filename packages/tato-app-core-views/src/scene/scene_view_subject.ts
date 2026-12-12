@@ -127,9 +127,9 @@ export function modelDrivingTheRow(graph: Pick<CompGraph, "nodes" | "links">, no
  * The prim of `subject` that `selection` selects in the stream `stream`: a row of the node at the chain's start, or the
  * object a Model selected adds or drives; `null` for a selection of anything else.
  */
-export function selectedPathOf(subject: Extract<SceneViewSubject, { kind: "scene" }>, selection: StudioSelection | null, stream: string): string | null {
-  if (selection?.kind === "node_contents_row") return selection.stream === stream && selection.node === subject.scene.name ? selection.path : null;
-  if (selection?.kind === "node") return selection.stream === stream && (selection.level ?? []).length === 0 ? (subject.objects.find((object) => object.model.name === selection.node)?.path ?? null) : null;
+export function selectedPathOf(subject: Extract<SceneViewSubject, { kind: "scene" }>, selection: StudioSelection | null, compId: string): string | null {
+  if (selection?.kind === "node_contents_row") return selection.comp === compId && selection.node === subject.scene.name ? selection.path : null;
+  if (selection?.kind === "node") return selection.comp === compId && (selection.level ?? []).length === 0 ? (subject.objects.find((object) => object.model.name === selection.node)?.path ?? null) : null;
   return null;
 }
 

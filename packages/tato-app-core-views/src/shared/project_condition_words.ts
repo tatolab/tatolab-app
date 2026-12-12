@@ -150,7 +150,7 @@ export function diagnosticCardWords(diagnostic: CompDiagnostic): string {
 /** Where `place` is, in words, the stream as a whole named `compWords`. */
 export function diagnosticPlaceWords(place: CompDiagnosticPlace, compWords: string): string {
   switch (place.on) {
-    case "stream":
+    case "project":
       return compWords;
     case "node":
       return place.node_name;
@@ -168,8 +168,8 @@ export function diagnosticRowWords(diagnostic: CompDiagnostic, compWords: string
 function diagnosticKey(diagnostic: CompDiagnostic): string {
   const { place } = diagnostic;
   switch (place.on) {
-    case "stream":
-      return `${diagnostic.kind}@stream`;
+    case "project":
+      return `${diagnostic.kind}@project`;
     case "node":
       return `${diagnostic.kind}@node:${place.node_id}`;
     case "link":

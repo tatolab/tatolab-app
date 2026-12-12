@@ -6,7 +6,7 @@ const PROJECT_FOLDER = "/Users/someone/Tato Studio/camera_to_screen";
 
 function listedCompOf(projectDirectory: string, state: string, compName = "main"): ListedComp {
   return {
-    stream: `camera_to_screen-${compName}-${state}`,
+    comp: `camera_to_screen-${compName}-${state}`,
     project_id: `camera_to_screen-project-${state}`,
     display_name: compName,
     location: { project_directory: projectDirectory, project: "4be1ae19-0c7f-4cff-a959-d596c611e05b", comp_asset: `asset-${compName}` },
@@ -74,8 +74,8 @@ describe("a project as the runtime lists its streams", () => {
   it("names the loaded streams whose time holding or releasing their project's time changes, never one that is not loaded", () => {
     const loaded = (compName: string, timeHeld: boolean): ListedComp => ({ ...listedCompOf(PROJECT_FOLDER, "running", compName), condition: { load: "loaded", health: "healthy", diagnostics: [] }, time_held: timeHeld });
     const loading: ListedComp = { ...listedCompOf(PROJECT_FOLDER, "preparing", "camera"), condition: { load: "loading", health: "healthy", diagnostics: [] } };
-    const streams = [loaded("main", false), loaded("lobby", true), loading];
-    expect(loadedProjectsWhoseTimeIsNot(streams, true).map((listedComp) => listedComp.display_name)).toEqual(["main"]);
-    expect(loadedProjectsWhoseTimeIsNot(streams, false).map((listedComp) => listedComp.display_name)).toEqual(["lobby"]);
+    const comps = [loaded("main", false), loaded("lobby", true), loading];
+    expect(loadedProjectsWhoseTimeIsNot(comps, true).map((listedComp) => listedComp.display_name)).toEqual(["main"]);
+    expect(loadedProjectsWhoseTimeIsNot(comps, false).map((listedComp) => listedComp.display_name)).toEqual(["lobby"]);
   });
 });

@@ -35,7 +35,7 @@ test("the recorded refusal of a Sweep into a Float answers that connect alone, s
   const connect = (port: string): CompGraphAction => ({ operation: "connect", comp: COMP_ASSET, source: { node: sweep, port: "result" }, target: { node: idOfTheRecordedNode("beat"), port } });
   expect(replayed.refusalOf([connect("level")], "commit", () => COMP_ID)).toBeNull();
 
-  const refusal = replayed.refusalOf([connect("beats_per_minute")], "commit", (stream) => (stream === COMP_ASSET ? COMP_ID : "another-stream"));
+  const refusal = replayed.refusalOf([connect("beats_per_minute")], "commit", (comp) => (comp === COMP_ASSET ? COMP_ID : "another-stream"));
   expect(refusal).toMatchObject({ refusal_code: "link_needs_a_module_conversion", refused_operation_index: 0, refused_link: { source: { node: sweep, port: "result" }, target: { port: "beats_per_minute" } } });
   expect(refusal?.suggested_call).toEqual({
     operation: "transact",

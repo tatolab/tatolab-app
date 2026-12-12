@@ -82,7 +82,7 @@ function viewAskDoneOf(applying: ProjectGraphTransactionApplying): ViewAskDone {
 }
 
 /** The editor view's picture, drawn from its port on a canvas fitted whole into the view, the latest frame each animation frame. */
-function useTheEditorViewPicture(connection: TatoAppViewConnection, stream: string, nodeId: string): { canvasRef: React.RefObject<HTMLCanvasElement | null>; hasAPicture: boolean; ended: string | null } {
+function useTheEditorViewPicture(connection: TatoAppViewConnection, compId: string, nodeId: string): { canvasRef: React.RefObject<HTMLCanvasElement | null>; hasAPicture: boolean; ended: string | null } {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hasAPicture, setHasAPicture] = useState(false);
   const [ended, setEnded] = useState<string | null>(null);
@@ -99,7 +99,7 @@ function useTheEditorViewPicture(connection: TatoAppViewConnection, stream: stri
       setEnded(because);
     };
     const stopWatching = connection.watchPortViewer(
-      { stream, node_id: nodeId, port: EDITOR_VIEW_OUTPUT },
+      { comp: compId, node_id: nodeId, port: EDITOR_VIEW_OUTPUT },
       (event) => {
         if (event.kind === "image_frame" || event.kind === "image_pixels") pictureDrawn.drawOnTheNextAnimationFrame(event);
         else if (event.kind === "ended") endedBecause(event.because);
@@ -110,7 +110,7 @@ function useTheEditorViewPicture(connection: TatoAppViewConnection, stream: stri
       stopWatching();
       pictureDrawn.dropTheWaitingPicture();
     };
-  }, [connection, stream, nodeId]);
+  }, [connection, compId, nodeId]);
   return { canvasRef, hasAPicture, ended };
 }
 
@@ -160,7 +160,7 @@ function GizmoHandles({ handles, tool, onPressed }: { handles: readonly GizmoHan
  */
 function SceneSurface({
   connection,
-  stream,
+  comp: compId,
   graphAddress,
   renderer,
   scene,
@@ -170,7 +170,7 @@ function SceneSurface({
   objectsMissing,
 }: {
   connection: TatoAppViewConnection;
-  stream: string;
+  comp: string;
   graphAddress: GraphAddress;
   renderer: CompGraphNode;
   scene: CompGraphNode;
@@ -191,7 +191,7 @@ function SceneSurface({
   // Numbered from a start of this view's own, so a pick an earlier view or another Scene view sent isn't taken for this one's.
   const pickRequests = useRef(Math.floor(Math.random() * 1_000_000));
   const [pickAwaited, setPickAwaited] = useState<number | null>(null);
-  const { canvasRef, hasAPicture, ended } = useTheEditorViewPicture(connection, stream, renderer.id);
+  const { canvasRef, hasAPicture, ended } = useTheEditorViewPicture(connection, compId, renderer.id);
   const reported = editorViewReportedBy(renderer);
   const projectFolder = graphAddress.project_folder;
 
@@ -204,13 +204,13 @@ function SceneSurface({
       setSendingRefusal,
     );
     setSender(steering);
-    const stopWatching = connection.watchCompInputValues(stream, (reading) => steering.takeTheInputValues(reading));
+    const stopWatching = connection.watchCompInputValues(compId, (reading) => steering.takeTheInputValues(reading));
     // Studio sets the inputs back once the view closes; this lets go of a node the view stops steering while it stays open.
     return () => {
       stopWatching();
       steering.letGo();
     };
-  }, [connection, stream, graphAddress, projectFolder, renderer.id]);
+  }, [connection, compId, graphAddress, projectFolder, renderer.id]);
   useEffect(() => {
     if (size === null || sender === null) return;
     sender.set({ [EDITOR_VIEW_INPUTS.camera]: orbitCameraTransform(camera), [EDITOR_VIEW_INPUTS.width]: size.width, [EDITOR_VIEW_INPUTS.height]: size.height });
@@ -226,8 +226,8 @@ function SceneSurface({
       return;
     }
     const model = modelOfThePrim(objects, picked.path);
-    void connection.select(model === undefined ? { kind: "node_contents_row", stream, node: scene.name, path: picked.path } : { kind: "node", stream, node: model.name });
-  }, [connection, stream, scene.name, objects, pickAwaited, picked]);
+    void connection.select(model === undefined ? { kind: "node_contents_row", comp: compId, node: scene.name, path: picked.path } : { kind: "node", comp: compId, node: model.name });
+  }, [connection, compId, scene.name, objects, pickAwaited, picked]);
 
   const [released, setReleased] = useState<ReleasedDrag | null>(null);
   useEffect(() => {
@@ -452,13 +452,13 @@ function SceneOfTheGraph({ connection, compTab, graph, subject, projectFolder, t
     <SceneSurface
       key={`${subject.renderer.id}/${subject.scene.id}`}
       connection={connection}
-      stream={compTab.stream}
+      comp={compTab.comp}
       graphAddress={graphAddress}
       renderer={subject.renderer}
       scene={subject.scene}
       objects={subject.objects}
       tool={tool}
-      selectedPath={selectedPathOf(subject, selection, compTab.stream)}
+      selectedPath={selectedPathOf(subject, selection, compTab.comp)}
       objectsMissing={sceneChainInto(graph, subject.renderer).flatMap((model) => missingObjectOfTheModel(graph, model, assets) ?? [])}
     />
   );
@@ -471,7 +471,7 @@ function SceneOfTheTab({ connection, compTab, graphReading, subject, tool }: { c
   if (graphReading === null) return null;
   if (graphReading.kind === "not_read" || subject === null) {
     const because = graphReading.kind === "not_read" ? graphReading.because : undefined;
-    const preparingWords = compPreparingWords(listedComps?.kind === "listed" ? listedComps.streams.find((listed) => listed.stream === compTab.stream) : undefined, compTab.display_name);
+    const preparingWords = compPreparingWords(listedComps?.kind === "listed" ? listedComps.comps.find((listed) => listed.comp === compTab.comp) : undefined, compTab.display_name);
     return preparingWords !== null ? (
       <PortPlaceholder title={preparingWords.title} explanation={preparingWords.explanation} data-scene-state="preparing" />
     ) : (
@@ -504,19 +504,19 @@ export function SceneView({ connection }: { connection: TatoAppViewConnection })
     return () => window.removeEventListener("keydown", chooseTheToolOfTheKey);
   }, []);
   const compTab = activeCompTab.kind === "read" ? activeCompTab.reading : null;
-  const stream = compTab?.stream ?? null;
-  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => (stream === null ? watchNoGraph() : connection.watchCompGraph(stream, listener)), [connection, stream]);
+  const compId = compTab?.comp ?? null;
+  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => (compId === null ? watchNoGraph() : connection.watchCompGraph(compId, listener)), [connection, compId]);
   const graphReading = useViewReading(watchTheTabsGraph);
-  const subject = stream === null || graphReading?.kind !== "read" ? null : sceneViewSubjectOf(graphReading.graph, chosenRenderers[stream] ?? null);
+  const subject = compId === null || graphReading?.kind !== "read" ? null : sceneViewSubjectOf(graphReading.graph, chosenRenderers[compId] ?? null);
   const rendererMenu =
-    stream !== null && subject !== null && subject.kind !== "no_editor_view" && subject.renderers.length > 1 ? (
-      <RendererMenu renderers={subject.renderers} shown={subject.renderer} onChosen={(rendererId) => setChosenRenderers((before) => ({ ...before, [stream]: rendererId }))} />
+    compId !== null && subject !== null && subject.kind !== "no_editor_view" && subject.renderers.length > 1 ? (
+      <RendererMenu renderers={subject.renderers} shown={subject.renderer} onChosen={(rendererId) => setChosenRenderers((before) => ({ ...before, [compId]: rendererId }))} />
     ) : null;
   const body =
     activeCompTab.kind === "not_read_yet" ? null : compTab === null ? (
       <PortPlaceholder title="No stream is open" explanation="Double-click a stream in the outliner to see its scene here." data-scene-state="no_tab" />
     ) : (
-      <SceneOfTheTab key={compTab.stream} connection={connection} compTab={compTab} graphReading={graphReading} subject={subject} tool={tool} />
+      <SceneOfTheTab key={compTab.comp} connection={connection} compTab={compTab} graphReading={graphReading} subject={subject} tool={tool} />
     );
   return (
     <SceneFrame connection={connection} tool={tool} onToolChosen={setTool} rendererMenu={rendererMenu}>

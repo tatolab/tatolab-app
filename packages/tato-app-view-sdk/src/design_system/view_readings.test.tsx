@@ -19,15 +19,15 @@ function watchTheTestSends<Reading>() {
 
 describe("a watched reading so far", () => {
   it("tells a reading not yet given from a reading of null", () => {
-    const activeTab = watchTheTestSends<{ stream: string } | null>();
+    const activeTab = watchTheTestSends<{ comp: string } | null>();
     const { result } = renderHook(() => useViewReadingSoFar(activeTab.watch));
     expect(result.current).toEqual({ kind: "not_read_yet" });
 
     activeTab.send(null);
     expect(result.current).toEqual({ kind: "read", reading: null });
 
-    activeTab.send({ stream: "camera" });
-    expect(result.current).toEqual({ kind: "read", reading: { stream: "camera" } });
+    activeTab.send({ comp: "camera" });
+    expect(result.current).toEqual({ kind: "read", reading: { comp: "camera" } });
   });
 
   it("forgets the reading of a watch it no longer holds", () => {

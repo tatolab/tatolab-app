@@ -21,12 +21,12 @@ async function projectNodeTypesDescribedThrough(backend: NodeTypesBackend, proje
 }
 
 /** Each loaded stream of `streams`, by its project folder; a stream the runtime lists in no project is left out. */
-function loadedProjectsByProjectFolder(streams: readonly ListedComp[]): ReadonlyMap<string, ReadonlySet<string>> {
+function loadedProjectsByProjectFolder(comps: readonly ListedComp[]): ReadonlyMap<string, ReadonlySet<string>> {
   const byProjectFolder = new Map<string, Set<string>>();
-  for (const listed of streams) {
+  for (const listed of comps) {
     if (listed.location === null || listed.node_count === null) continue;
     const loadedOfTheProject = byProjectFolder.get(listed.location.project_directory) ?? new Set<string>();
-    loadedOfTheProject.add(listed.stream);
+    loadedOfTheProject.add(listed.comp);
     byProjectFolder.set(listed.location.project_directory, loadedOfTheProject);
   }
   return byProjectFolder;
@@ -34,7 +34,7 @@ function loadedProjectsByProjectFolder(streams: readonly ListedComp[]): Readonly
 
 function holdTheSameComps(left: ReadonlySet<string> | undefined, right: ReadonlySet<string> | undefined): boolean {
   if (left === undefined || right === undefined) return left === right;
-  return left.size === right.size && [...left].every((stream) => right.has(stream));
+  return left.size === right.size && [...left].every((comp) => right.has(comp));
 }
 
 /** Every watched project's node types, each described, read through `backend`. */
@@ -60,8 +60,8 @@ export class ProjectNodeTypesDescribedReadings {
   }
 
   /** Take the projects the runtime lists now, from each status the window is shown: a project one of whose projects loaded or unloaded since the last is listed again. */
-  takeTheCompsListed(streams: readonly ListedComp[] | null): void {
-    const loadedProjectsNow = loadedProjectsByProjectFolder(streams ?? []);
+  takeTheCompsListed(comps: readonly ListedComp[] | null): void {
+    const loadedProjectsNow = loadedProjectsByProjectFolder(comps ?? []);
     for (const projectFolder of new Set([...this.loadedProjectsBefore.keys(), ...loadedProjectsNow.keys()])) {
       if (!holdTheSameComps(this.loadedProjectsBefore.get(projectFolder), loadedProjectsNow.get(projectFolder))) this.readings.listTheProjectAgainNow(projectFolder);
     }

@@ -71,7 +71,7 @@ const tatolabElectronBridge: TatolabElectronBridge = {
   },
   onCompPageRequested: (listener) => {
     const compPageRequestedListener = (_compPageRequestedEvent: IpcRendererEvent, compPageRequest: unknown) => {
-      if (isATatolabCompPageRequest(compPageRequest)) listener(compPageRequest.stream);
+      if (isATatolabCompPageRequest(compPageRequest)) listener(compPageRequest.comp);
     };
     ipcRenderer.on(TATOLAB_COMP_PAGE_REQUESTED_EVENT, compPageRequestedListener);
     return () => {
@@ -80,7 +80,7 @@ const tatolabElectronBridge: TatolabElectronBridge = {
   },
   onCompGraphChanged: (listener) => {
     const compGraphChangedListener = (_compGraphChangedEvent: IpcRendererEvent, compGraphChanged: unknown) => {
-      if (isACompGraphChanged(compGraphChanged)) listener(compGraphChanged.stream, compGraphChanged.input_value_changed);
+      if (isACompGraphChanged(compGraphChanged)) listener(compGraphChanged.comp, compGraphChanged.input_value_changed);
     };
     ipcRenderer.on(TATOLAB_COMP_GRAPH_CHANGED_EVENT, compGraphChangedListener);
     return () => {

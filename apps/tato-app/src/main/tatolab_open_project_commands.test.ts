@@ -430,7 +430,7 @@ test("a port viewer asked for through a display view names its display and view,
   cleanUps.push(() => studioRuntime.dispose());
   const { open_port_viewer: openPortViewer } = openProjectCommandHandlersOf(await sharedStateOverFakes([], "linux"), studioRuntime);
   const fromTheStudioWindow = { windowContentsId: STUDIO_WINDOW_UNDER_TEST.windowContentsId };
-  const port = { stream: "hallways-main-running", node_id: "grade-id", port: "graded" };
+  const port = { comp: "hallways-main-running", node_id: "grade-id", port: "graded" };
 
   for (const displayView of [{ display: "sRGB - Display" }, "sRGB - Display / ACES 2.0", { display: "sRGB - Display", view: 7 }]) {
     expect(await openPortViewer({ ...port, display_view: displayView }, fromTheStudioWindow)).toEqual({ ok: false, refusal: expect.stringMatching(/^open_port_viewer: .*display_view/s) });

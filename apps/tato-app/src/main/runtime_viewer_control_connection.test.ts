@@ -29,7 +29,7 @@ async function fakeControlWebSocketRuntime(answerCall: FakeControlWebSocketAnswe
 /** `OPEN_VIEWER_RESULT_ON_LINUX` as the contract types `open_viewer`'s answer: the same fields, as JSON carries them. */
 const openViewerAnsweredOnLinux = (): ControlOperationResult<"open_viewer"> => JSON.parse(JSON.stringify(OPEN_VIEWER_RESULT_ON_LINUX));
 
-const A_TARGET = { stream: "7194d1f9-721a-41e5-9cc9-7db50336a1ed", project_id: "pattern-project-1a2b3c", node_id: "7f3a", port: "video", viewer_process_id: 4242 };
+const A_TARGET = { comp: "7194d1f9-721a-41e5-9cc9-7db50336a1ed", project_id: "pattern-project-1a2b3c", node_id: "7f3a", port: "video", viewer_process_id: 4242 };
 
 /** Why a call came back without an answer, as a port viewer reads it. */
 type RuntimeViewerCallFailure = { words: string; theRuntimeRefusedIt: boolean };
@@ -129,7 +129,7 @@ test("a_viewer_of_a_float_output_opens_with_the_pin_type_a_real_open_viewer_answ
   const runtime = await fakeControlWebSocketRuntime((call) => [resultLine(call["id"], recordedResult)]);
   const { connection } = await connectionOver(runtimeControlLayer(runtime.localApiSocketPath, 2_000));
 
-  const openedViewer = answerOf(await settled(connection.openViewer({ stream: "facts-main-c8b289", project_id: "facts-main-c8b289", node_id: "a8b2e1f2-21c8-48e1-89f8-de081cbdabc9", port: "count", viewer_process_id: 4242 })));
+  const openedViewer = answerOf(await settled(connection.openViewer({ comp: "facts-main-c8b289", project_id: "facts-main-c8b289", node_id: "a8b2e1f2-21c8-48e1-89f8-de081cbdabc9", port: "count", viewer_process_id: 4242 })));
 
   expect(openedViewer).toMatchObject({ node_name: "counter", port: "count", pin_type: { type: "float" }, viewer_reads: "latest_message" });
 });

@@ -48,12 +48,12 @@ function thePropertiesOfTheModel() {
   };
   const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
     watchOpenProject: (listener: (reading: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: "/w/glasses", project: "p-uuid", name: "glasses" }, imports: [], imports_not_listed_because: null } }), () => undefined),
-    watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ stream: STREAM, project_name: "glasses", display_name: "main" }), () => undefined),
+    watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ comp: STREAM, project_name: "glasses", display_name: "main" }), () => undefined),
     watchCompGraph: (_comp: string, listener: (reading: CompGraphReading) => void) => (listener({ kind: "read", graph: theGraph() }), () => undefined),
     watchProjectAssets: (_folder: string, listener: (reading: ProjectAssetsReading) => void) => (listener(assets), () => undefined),
     watchSelection: (listener: (selection: StudioSelection) => void) => {
       selectionListeners.add(listener);
-      listener({ kind: "node", stream: STREAM, node: "lens" });
+      listener({ kind: "node", comp: STREAM, node: "lens" });
       return () => selectionListeners.delete(listener);
     },
     select: (selection: StudioSelection) => {
@@ -95,15 +95,15 @@ test("Pick in Scene view takes the next prim of the scene selected as the part, 
   act(() => document.querySelector<HTMLButtonElement>("[data-properties-pick-in-the-scene-view]")?.click());
   expect(document.querySelector("[data-properties-pick-in-the-scene-view]")?.getAttribute("data-properties-pick-in-the-scene-view")).toBe("picking");
 
-  await act(async () => properties.selectInTheStudio({ kind: "node_contents_row", stream: STREAM, node: "glasses", path: "/World/Face/Lens_L" }));
+  await act(async () => properties.selectInTheStudio({ kind: "node_contents_row", comp: STREAM, node: "glasses", path: "/World/Face/Lens_L" }));
   expect(properties.committed).toEqual([PART_SET_TO("/World/Face/Lens_L")]);
-  expect(properties.selected).toEqual([{ kind: "node", stream: STREAM, node: "lens" }]);
+  expect(properties.selected).toEqual([{ kind: "node", comp: STREAM, node: "lens" }]);
 });
 
 test("a pick awaited lets go when something else is selected, and commits nothing", async () => {
   const properties = thePropertiesOfTheModel();
   act(() => document.querySelector<HTMLButtonElement>("[data-properties-pick-in-the-scene-view]")?.click());
-  await act(async () => properties.selectInTheStudio({ kind: "node", stream: STREAM, node: "glasses" }));
-  await act(async () => properties.selectInTheStudio({ kind: "node_contents_row", stream: STREAM, node: "glasses", path: "/World/Face/Lens_L" }));
+  await act(async () => properties.selectInTheStudio({ kind: "node", comp: STREAM, node: "glasses" }));
+  await act(async () => properties.selectInTheStudio({ kind: "node_contents_row", comp: STREAM, node: "glasses", path: "/World/Face/Lens_L" }));
   expect(properties.committed).toEqual([]);
 });

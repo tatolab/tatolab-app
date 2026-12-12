@@ -31,7 +31,7 @@ function setTheKaleidoscopesSpinLiveFromAShell(backend: TatolabBackend, value: n
   window.setTimeout(() => {
     void backend
       .getTatolabStatus()
-      .then((status) => status.projects?.find((listed) => listed.display_name === "main")?.stream)
+      .then((status) => status.projects?.find((listed) => listed.display_name === "main")?.comp)
       .then((mainComp) => (mainComp === undefined ? undefined : backend.describeCompGraph(mainComp)))
       .then((graph) => {
         const kaleidoscope = graph?.nodes.find((node) => node.name === "kaleidoscope");

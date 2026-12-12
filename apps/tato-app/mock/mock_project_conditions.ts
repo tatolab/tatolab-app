@@ -65,7 +65,7 @@ export function mockConditionOf(listing: ListedComp, isLoaded: boolean): Project
       return {
         load: isLoaded ? "loaded" : "not_loaded",
         health: "failed",
-        diagnostics: [{ kind, place: { on: "stream" }, words: listing.failed_because ?? "The runtime gives no reason.", recovery: RECOVERY_OF_EACH_KIND[kind] }],
+        diagnostics: [{ kind, place: { on: "project" }, words: listing.failed_because ?? "The runtime gives no reason.", recovery: RECOVERY_OF_EACH_KIND[kind] }],
       };
     }
     default:

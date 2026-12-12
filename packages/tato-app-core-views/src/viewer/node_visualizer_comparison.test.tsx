@@ -74,7 +74,7 @@ function mounted(connection: TatoAppViewConnection, displayView: PortViewerDispl
     root.render(
       <NodeVisualizerComparison
         connection={connection}
-        stream="gulf-stream"
+        comp="gulf-stream"
         graph={GRAPH}
         played={FILM_FINISH}
         comparedInputs={COMPARED_INPUTS}
@@ -82,7 +82,7 @@ function mounted(connection: TatoAppViewConnection, displayView: PortViewerDispl
         renderThePlayedPicture={(onIsAPictureChanged, isCoveredWhole) => (
           <PortViewerPicture
             connection={connection}
-            target={{ stream: "gulf-stream", ...FILM_FINISH }}
+            target={{ comp: "gulf-stream", ...FILM_FINISH }}
             nodeName="film_finish"
             portWords="Film Finish › result"
             streamFactsOfThePort={{ stream_facts: null, values_checked: false, pin_type: { type: "texture" } }}
@@ -217,7 +217,7 @@ describe("the Node visualizer's comparison of a node's input with its output", (
       watchOf(watches, "neon_grade-id")?.onEvent(acesCg);
       watchOf(watches, "film_finish-id")?.onEvent(aPicture);
     });
-    expect(watchOf(watches, "neon_grade-id")?.target).toEqual({ stream: "gulf-stream", node_id: "neon_grade-id", port: "result", display_view: sdrView });
+    expect(watchOf(watches, "neon_grade-id")?.target).toEqual({ comp: "gulf-stream", node_id: "neon_grade-id", port: "result", display_view: sdrView });
     act(() => watchOf(watches, "neon_grade-id")?.onEvent(drawnThroughTheView));
     runTheAnimationFrames();
     act(() => holder.querySelector<HTMLElement>('[data-viewer-comparison-shown="before"]')?.click());

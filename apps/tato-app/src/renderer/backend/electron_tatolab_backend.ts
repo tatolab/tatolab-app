@@ -32,12 +32,12 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
       await invokeTatolabCommand("stop_following_project_log_records", { project_directory: projectDirectory });
     },
     onProjectLogRecordsWritten: (listener) => tatolabElectronBridge.onProjectLogRecordsWritten(listener),
-    describeCompGraph: (compId) => invokeTatolabCommand("describe_comp_graph", { stream: compId }),
+    describeCompGraph: (compId) => invokeTatolabCommand("describe_comp_graph", { comp: compId }),
     followCompGraphChanges: async (compId) => {
-      await invokeTatolabCommand("follow_comp_graph_changes", { stream: compId });
+      await invokeTatolabCommand("follow_comp_graph_changes", { comp: compId });
     },
     stopFollowingCompGraphChanges: async (compId) => {
-      await invokeTatolabCommand("stop_following_comp_graph_changes", { stream: compId });
+      await invokeTatolabCommand("stop_following_comp_graph_changes", { comp: compId });
     },
     onCompGraphChanged: (listener) => tatolabElectronBridge.onCompGraphChanged(listener),
     listNodeTypes: (projectDirectory) => invokeTatolabCommand("list_node_types", { project_directory: projectDirectory }),
@@ -77,20 +77,20 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
       await invokeTatolabCommand("remove_project", { project_directory: projectDirectory });
     },
     renameComp: async (compId, displayName) => {
-      await invokeTatolabCommand("rename_comp", { stream: compId, display_name: displayName });
+      await invokeTatolabCommand("rename_comp", { comp: compId, display_name: displayName });
     },
     createCompInTheOpenProject: (displayName) => invokeTatolabCommand("create_comp_in_the_open_project", { display_name: displayName }),
     deleteComp: async (compId) => {
-      await invokeTatolabCommand("delete_comp", { stream: compId });
+      await invokeTatolabCommand("delete_comp", { comp: compId });
     },
     openCompProjectFolder: async (compId) => {
-      await invokeTatolabCommand("open_comp_project_folder", { stream: compId });
+      await invokeTatolabCommand("open_comp_project_folder", { comp: compId });
     },
     openTerminalAtCompProject: async (compId) => {
-      await invokeTatolabCommand("open_terminal_at_comp_project", { stream: compId });
+      await invokeTatolabCommand("open_terminal_at_comp_project", { comp: compId });
     },
     openProjectLogFolder: async (compId) => {
-      await invokeTatolabCommand("open_project_log_folder", { stream: compId });
+      await invokeTatolabCommand("open_project_log_folder", { comp: compId });
     },
     chooseCompProjectFolder: (chosenFor) => invokeTatolabCommand("choose_comp_project_folder", { chosen_for: chosenFor }),
     createCompProject: (folder) => invokeTatolabCommand("create_comp_project", { folder }),

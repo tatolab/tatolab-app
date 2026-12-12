@@ -83,7 +83,7 @@ function placeOfTheInput(input: string): PlaceOfAnEdit {
 /** What every port row of the selected node reads and sends through. */
 interface PortRowsOfTheNode {
   connection: TatoAppViewConnection;
-  stream: string;
+  comp: string;
   level: readonly string[];
   graph: CompGraph;
   node: CompGraphNode;
@@ -119,7 +119,7 @@ function InputRowOfTheNode({
   rows: PortRowsOfTheNode;
   asTheElement?: ElementOfOnePort;
 }) {
-  const { connection, stream, level, graph, node, compAsset, graphEdits, searchWords } = rows;
+  const { connection, comp: compId, level, graph, node, compAsset, graphEdits, searchWords } = rows;
   const place = placeOfTheInput(pin.name);
   const state = inputRowStateOf({ input: pin, value_comes_from: whereTheInputReadsFrom(node, port, describedInput)?.comes_from ?? null, driven_by: linkedEndsOfThePort(graph, node, "input", pin.name), is_editable: compAsset !== null });
   const valueSource = useWhereTheInputsValueComesFrom(state.kind === "holds_a_value" ? state.address : null, "commit");
@@ -146,7 +146,7 @@ function InputRowOfTheNode({
           ? []
           : state.driven_by.map((linkedEnd) => {
               const driverTitle = nodeTitle(linkedEnd.node.name, linkedEnd.node.type);
-              const selectionOfTheDriver = selectionOfTheNodes(stream, [linkedEnd.node.name], level);
+              const selectionOfTheDriver = selectionOfTheNodes(compId, [linkedEnd.node.name], level);
               return {
                 nodeTitle: driverTitle,
                 port: linkedEnd.port,
@@ -161,7 +161,7 @@ function InputRowOfTheNode({
       }
       wireCarries={
         theDriver === undefined ? undefined : (
-          <ValueTheWireCarries connection={connection} source={{ stream, node_id: theDriver.node.id, port: theDriver.port }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} />
+          <ValueTheWireCarries connection={connection} source={{ comp: compId, node_id: theDriver.node.id, port: theDriver.port }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} />
         )
       }
       wireReading={wireDriven === null ? undefined : <InputControlMount input={wireDriven} surface="properties" readOnly={compAsset === null} fallback={null} className="w-full" />}
@@ -206,7 +206,7 @@ function RefusalOfTheInputsValue({ address }: { address: InputAddress }) {
 
 /** One output of the node: its type, its description, and each input it feeds. */
 function OutputRowOfTheNode({ pin, rows, asTheElement }: { pin: NodePin; rows: PortRowsOfTheNode; asTheElement?: ElementOfOnePort }) {
-  const { connection, stream, level, graph, node, searchWords } = rows;
+  const { connection, comp: compId, level, graph, node, searchWords } = rows;
   const linkedEnds = linkedEndsOfThePort(graph, node, "output", pin.name);
   return (
     <PropertyPortRow
@@ -221,7 +221,7 @@ function OutputRowOfTheNode({ pin, rows, asTheElement }: { pin: NodePin; rows: P
       description={pin.description ?? undefined}
       linkedEnds={linkedEnds.map((reader) => {
         const readerTitle = nodeTitle(reader.node.name, reader.node.type);
-        const selectionOfTheReader = selectionOfTheNodes(stream, [reader.node.name], level);
+        const selectionOfTheReader = selectionOfTheNodes(compId, [reader.node.name], level);
         return {
           nodeTitle: readerTitle,
           port: reader.port,
@@ -229,7 +229,7 @@ function OutputRowOfTheNode({ pin, rows, asTheElement }: { pin: NodePin; rows: P
           jump: selectionOfTheReader === null ? undefined : { label: `Go to ${readerTitle}`, onJumped: () => void connection.select(selectionOfTheReader) },
         };
       })}
-      wireCarries={linkedEnds.length === 0 ? undefined : <ValueTheWireCarries connection={connection} source={{ stream, node_id: node.id, port: pin.name }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} />}
+      wireCarries={linkedEnds.length === 0 ? undefined : <ValueTheWireCarries connection={connection} source={{ comp: compId, node_id: node.id, port: pin.name }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} />}
     />
   );
 }
@@ -348,7 +348,7 @@ function ViewNodeShownInAreasRow({ connection, viewTypeId }: { connection: TatoA
 /** The selected node's name, and its inputs, in the graph's port order then each field of a node type not yet typed, and outputs, with what each joins and the value each unwired input holds. */
 function PropertiesOfTheSelectedNode({
   connection,
-  stream,
+  comp: compId,
   level,
   nodeName,
   graphEditsInTheProject,
@@ -359,7 +359,7 @@ function PropertiesOfTheSelectedNode({
   onPartPickAwaited,
 }: {
   connection: TatoAppViewConnection;
-  stream: string;
+  comp: string;
   level: readonly string[];
   nodeName: string;
   graphEditsInTheProject: GraphEditsInTheOpenProject;
@@ -371,7 +371,7 @@ function PropertiesOfTheSelectedNode({
   partPickAwaited: PartPickAwaited | null;
   onPartPickAwaited: (pick: PartPickAwaited | null) => void;
 }) {
-  const watchTheCompsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => connection.watchCompGraph(stream, listener), [connection, stream]);
+  const watchTheCompsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => connection.watchCompGraph(compId, listener), [connection, compId]);
   const graphReading = useViewReading(watchTheCompsGraph);
   const nodeTypesReading = useNodeTypesOfTheProject(connection, projectFolder);
   const describedByType = useMemo(() => nodeTypeDescriptionsByType(nodeTypesReading?.kind === "listed" ? nodeTypesReading.node_types.described : []), [nodeTypesReading]);
@@ -389,7 +389,7 @@ function PropertiesOfTheSelectedNode({
   const graphEdits = graphEditsInTheProject.ofTheNode(node?.id ?? "", level);
   const described: NodeTypeDescription | undefined = node === undefined ? undefined : describedByType.get(node.type);
   const valuesNotAmongThePorts = useMemo(() => (compGraph === null ? [] : valuesOfTheInputsNotAmongThePorts(compGraph, describedByType)), [compGraph, describedByType]);
-  useInputValuesOfTheComp(connection, inputValues, stream, projectFolder, valuesNotAmongThePorts);
+  useInputValuesOfTheComp(connection, inputValues, compId, projectFolder, valuesNotAmongThePorts);
   const compAssetOfTheGraph = compGraph?.asset ?? null;
   const valuesAt = useMemo(
     (): GraphAddress | null => (projectFolder === null || compAssetOfTheGraph === null ? null : { project_folder: projectFolder, comp_asset: compAssetOfTheGraph, level }),
@@ -399,9 +399,9 @@ function PropertiesOfTheSelectedNode({
   const nameTheNodeGoesByNow = node?.name;
   useEffect(() => {
     if (nameTheNodeGoesByNow === undefined || nameTheNodeGoesByNow === nodeName) return;
-    const selectionOfTheNodeRenamed = selectionOfTheNodes(stream, [nameTheNodeGoesByNow], level);
+    const selectionOfTheNodeRenamed = selectionOfTheNodes(compId, [nameTheNodeGoesByNow], level);
     if (selectionOfTheNodeRenamed !== null) void connection.select(selectionOfTheNodeRenamed);
-  }, [connection, stream, level, nodeName, nameTheNodeGoesByNow]);
+  }, [connection, compId, level, nodeName, nameTheNodeGoesByNow]);
 
   if (graphReading === null) return null;
   if (graphReading.kind === "not_read") return <WaitingState title={`${nodeName} can't be read`} explanation={graphReading.because} data-properties-state="graph_not_read" />;
@@ -410,11 +410,11 @@ function PropertiesOfTheSelectedNode({
   const compAsset = graph.asset ?? null;
   const missingPart = level.length === 0 ? missingObjectOfTheModel(graph, node, assets) : null;
   const partAddress = valuesAt === null ? null : { graph: valuesAt, node_id: node.id, input: MODEL_INPUTS.part, member: null };
-  const listedComp = listedComps?.kind === "listed" ? listedComps.streams.find((candidate) => candidate.stream === stream) : undefined;
-  const compName = listedComp?.display_name ?? stream;
+  const listedComp = listedComps?.kind === "listed" ? listedComps.comps.find((candidate) => candidate.comp === compId) : undefined;
+  const compName = listedComp?.display_name ?? compId;
   const typeClassName = nodeTypeClassName(node.type);
   const refusalOfTheName = graphEdits.refusalsByPlace.get("name");
-  const inputPins = nodeInputs(graph, node, described, valuesAt, wiresReadAtTheLevel(stream, valuesAt));
+  const inputPins = nodeInputs(graph, node, described, valuesAt, wiresReadAtTheLevel(compId, valuesAt));
   const outputPins = nodeOutputs(node, described);
   const matching = propertiesMatchingTheSearch(inputPins, outputPins, searchWords);
   const inputsListed = inputPins.flatMap((pin) =>
@@ -424,7 +424,7 @@ function PropertiesOfTheSelectedNode({
     const port = node.ports.outputs.find((candidate) => candidate.name === pin.name);
     return port !== undefined && matching.outputs_listed.has(pin.name) ? [{ port, pin }] : [];
   });
-  const portRows: PortRowsOfTheNode = { connection, stream, level, graph, node, compAsset, graphEdits, searchWords };
+  const portRows: PortRowsOfTheNode = { connection, comp: compId, level, graph, node, compAsset, graphEdits, searchWords };
   // A group's edits sit on its count input's place, the input named after it, and on its array among the inputs where it has one.
   const editingOfTheArray = (group: string) => (compAsset === null ? null : (edit: NodeGraphArrayEdit) => void graphEdits.commit(`input:${group}`, [{ operation: "edit_pin_group", comp: compAsset, node: node.id, group, edit }]));
   const groupsAmongTheInputs = new Set(inputPins.flatMap((pin) => (pin.slot === null ? [] : [pin.slot.group])));
@@ -496,12 +496,12 @@ function PropertiesOfTheSelectedNode({
         {missingPart !== null && (
           <MissingPartChoices
             missing={missingPart}
-            isPicking={partPickAwaited?.stream === stream && partPickAwaited.part.node_id === node.id}
+            isPicking={partPickAwaited?.comp === compId && partPickAwaited.part.node_id === node.id}
             onUsed={(path) => {
               if (partAddress !== null) inputValues.beginGesture(partAddress, "commit").release(path);
             }}
             onPickAskedFor={() => {
-              if (partAddress !== null) onPartPickAwaited({ stream, model: node.name, part: partAddress, holder: missingPart.holder.name });
+              if (partAddress !== null) onPartPickAwaited({ comp: compId, model: node.name, part: partAddress, holder: missingPart.holder.name });
             }}
             onPickCanceled={() => onPartPickAwaited(null)}
           />
@@ -549,8 +549,8 @@ function PropertiesOfTheSelectedNode({
 }
 
 /** How many nodes are selected together and their titles, in place of fields that would belong to no one node. */
-function SummaryOfTheSeveralSelectedNodes({ connection, stream, level, nodeNames }: { connection: TatoAppViewConnection; stream: string; level: readonly string[]; nodeNames: readonly string[] }) {
-  const watchTheCompsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => connection.watchCompGraph(stream, listener), [connection, stream]);
+function SummaryOfTheSeveralSelectedNodes({ connection, comp: compId, level, nodeNames }: { connection: TatoAppViewConnection; comp: string; level: readonly string[]; nodeNames: readonly string[] }) {
+  const watchTheCompsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => connection.watchCompGraph(compId, listener), [connection, compId]);
   const graphReading = useViewReading(watchTheCompsGraph);
   const nodesOfTheLevel = graphReading?.kind === "read" ? (compGraphLevelAtTheSubgraphIds(graphReading.graph, level)?.graph.nodes ?? []) : [];
   const { title, explanation } = wordsForTheSeveralSelectedNodes(nodeNames, nodesOfTheLevel);
@@ -570,12 +570,12 @@ function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
   // one, and the Model is selected again; selecting anything else lets it go.
   useEffect(() => {
     if (partPickAwaited === null || selection === null) return;
-    const { stream, model, part, holder } = partPickAwaited;
-    if (selection.kind === "node" && selection.stream === stream && selection.node === model) return;
+    const { comp: compId, model, part, holder } = partPickAwaited;
+    if (selection.kind === "node" && selection.comp === compId && selection.node === model) return;
     setPartPickAwaited(null);
-    if (selection.kind !== "node_contents_row" || selection.stream !== stream || selection.node !== holder) return;
+    if (selection.kind !== "node_contents_row" || selection.comp !== compId || selection.node !== holder) return;
     inputValues.beginGesture(part, "commit").release(selection.path);
-    const selectionOfTheModel = selectionOfTheNodes(stream, [model]);
+    const selectionOfTheModel = selectionOfTheNodes(compId, [model]);
     if (selectionOfTheModel !== null) void connection.select(selectionOfTheModel);
   }, [selection, partPickAwaited, inputValues, connection]);
   const searchTools = (
@@ -583,18 +583,18 @@ function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
       <SearchField label="Search properties" placeholder="Search properties" text={searchWords} onTextChanged={setSearchWords} width="fills_the_row" data-properties-search="" />
     </StudioViewToolbarTools>
   );
-  if (selection?.kind === "nodes" && activeCompTab?.stream === selection.stream) {
-    return <SummaryOfTheSeveralSelectedNodes connection={connection} stream={selection.stream} level={selection.level ?? NO_LEVEL} nodeNames={selection.nodes} />;
+  if (selection?.kind === "nodes" && activeCompTab?.comp === selection.comp) {
+    return <SummaryOfTheSeveralSelectedNodes connection={connection} comp={selection.comp} level={selection.level ?? NO_LEVEL} nodeNames={selection.nodes} />;
   }
-  if (selection?.kind === "node_contents_row" && activeCompTab?.stream === selection.stream) {
+  if (selection?.kind === "node_contents_row" && activeCompTab?.comp === selection.comp) {
     return (
       <>
         {searchTools}
         <InputControlBinderContext value={inputControls}>
           <PropertiesOfTheSelectedPrim
-            key={`${selection.stream}/${selection.node}${selection.path}`}
+            key={`${selection.comp}/${selection.node}${selection.path}`}
             connection={connection}
-            stream={selection.stream}
+            comp={selection.comp}
             nodeName={selection.node}
             path={selection.path}
             graphEditsInTheProject={graphEditsInTheProject}
@@ -605,7 +605,7 @@ function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
       </>
     );
   }
-  if (selection?.kind !== "node" || activeCompTab?.stream !== selection.stream) {
+  if (selection?.kind !== "node" || activeCompTab?.comp !== selection.comp) {
     return <WaitingState title="Nothing to show" explanation="Select a node in the comp graph to set its inputs and see what it's connected to, or a prim in the Outliner to move it and set its material." data-properties-state="no_node" />;
   }
   return (
@@ -613,9 +613,9 @@ function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
       {searchTools}
         <InputControlBinderContext value={inputControls}>
           <PropertiesOfTheSelectedNode
-            key={`${selection.stream}/${(selection.level ?? []).join("/")}`}
+            key={`${selection.comp}/${(selection.level ?? []).join("/")}`}
             connection={connection}
-            stream={selection.stream}
+            comp={selection.comp}
             level={selection.level ?? NO_LEVEL}
             nodeName={selection.node}
             graphEditsInTheProject={graphEditsInTheProject}

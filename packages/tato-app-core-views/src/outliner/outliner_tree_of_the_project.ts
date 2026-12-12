@@ -26,10 +26,10 @@ import { nodesTheSelectionHolds, nodesTheSelectionHoldsInTheComp, selectionOfThe
 
 /** What a row stands for, so choosing it selects or opens the right thing. */
 export type OutlinerRowMeaning =
-  | { kind: "stream"; stream: string; display_name: string; project_name: string; project_folder: string }
-  | { kind: "node"; stream: string; node: string; node_type: string; display_name: string; project_name: string; kind_look: NodeGraphCardKind["look"] }
+  | { kind: "comp"; comp: string; display_name: string; project_name: string; project_folder: string }
+  | { kind: "node"; comp: string; node: string; node_type: string; display_name: string; project_name: string; kind_look: NodeGraphCardKind["look"] }
   /** A row of what a node holds, as a prim of a Scene, by its node's name and its path among the node's contents. */
-  | { kind: "node_contents_row"; stream: string; node: string; path: string }
+  | { kind: "node_contents_row"; comp: string; node: string; path: string }
   | { kind: "nothing_to_select" };
 
 /** A row of the outliner and what it stands for. */
@@ -47,18 +47,18 @@ export type OutlinerCompGraphReadings = Readonly<Record<string, CompGraphReading
 type OutlinerTreeNode = StudioTreeNode<OutlinerRowMeaning>;
 
 /** The id of the outliner's row for the stream `stream`. */
-function compRowId(stream: string): string {
-  return `stream:${stream}`;
+function compRowId(compId: string): string {
+  return `comp:${compId}`;
 }
 
 /** The id of the outliner's row for the node named `node` of the stream `stream`. */
-function nodeRowId(stream: string, node: string): string {
-  return `node:${stream}/${node}`;
+function nodeRowId(comp: string, node: string): string {
+  return `node:${comp}/${node}`;
 }
 
 /** The id of the outliner's row for what the node named `node` of the stream `stream` holds at `path`, such as a prim at `/World/Chair`. */
-function nodeContentsRowId(stream: string, node: string, path: string): string {
-  return `contents:${stream}/${node}${path}`;
+function nodeContentsRowId(comp: string, node: string, path: string): string {
+  return `contents:${comp}/${node}${path}`;
 }
 
 /** The rows that stand for `selection`: the one picked last, and every one selected with it. */
@@ -67,24 +67,24 @@ export function outlinerRowIdsOfTheSelection(selection: StudioSelection): { pick
     case "nothing":
     case "project":
       return { picked_last: null, all: new Set() };
-    case "stream":
-      return { picked_last: compRowId(selection.stream), all: new Set([compRowId(selection.stream)]) };
+    case "comp":
+      return { picked_last: compRowId(selection.comp), all: new Set([compRowId(selection.comp)]) };
     case "node":
-      return { picked_last: nodeRowId(selection.stream, selection.node), all: new Set([nodeRowId(selection.stream, selection.node)]) };
+      return { picked_last: nodeRowId(selection.comp, selection.node), all: new Set([nodeRowId(selection.comp, selection.node)]) };
     case "nodes": {
       const pickedLastNode = selection.nodes.at(-1);
-      return { picked_last: pickedLastNode === undefined ? null : nodeRowId(selection.stream, pickedLastNode), all: new Set(selection.nodes.map((node) => nodeRowId(selection.stream, node))) };
+      return { picked_last: pickedLastNode === undefined ? null : nodeRowId(selection.comp, pickedLastNode), all: new Set(selection.nodes.map((node) => nodeRowId(selection.comp, node))) };
     }
     case "node_contents_row": {
-      const rowId = nodeContentsRowId(selection.stream, selection.node, selection.path);
+      const rowId = nodeContentsRowId(selection.comp, selection.node, selection.path);
       return { picked_last: rowId, all: new Set([rowId]) };
     }
   }
 }
 
 /** The selection of `nodes` of `stream`, or nothing when there are none. */
-function selectionOfTheNodesOrNothing(stream: string, nodes: readonly string[]): StudioSelection {
-  return selectionOfTheNodes(stream, nodes) ?? { kind: "nothing" };
+function selectionOfTheNodesOrNothing(comp: string, nodes: readonly string[]): StudioSelection {
+  return selectionOfTheNodes(comp, nodes) ?? { kind: "nothing" };
 }
 
 /**
@@ -92,23 +92,23 @@ function selectionOfTheNodesOrNothing(stream: string, nodes: readonly string[]):
  * node alone; toggled, the nodes of its stream selected with it, or without it if it was among them; extended, those nodes and
  * every node row of its stream in `rowsShown` from the one picked last to it.
  */
-export function selectionAfterTheOutlinerPick(selection: StudioSelection, picked: { stream: string; node: string }, pick: TreeRowPick, rowsShown: readonly OutlinerRow[]): StudioSelection {
-  const selectedBefore = nodesTheSelectionHoldsInTheComp(selection, picked.stream);
+export function selectionAfterTheOutlinerPick(selection: StudioSelection, picked: { comp: string; node: string }, pick: TreeRowPick, rowsShown: readonly OutlinerRow[]): StudioSelection {
+  const selectedBefore = nodesTheSelectionHoldsInTheComp(selection, picked.comp);
   if (pick === "toggled") {
-    return selectedBefore.includes(picked.node) ? selectionOfTheNodesOrNothing(picked.stream, selectedBefore.filter((node) => node !== picked.node)) : selectionOfTheNodesOrNothing(picked.stream, [...selectedBefore, picked.node]);
+    return selectedBefore.includes(picked.node) ? selectionOfTheNodesOrNothing(picked.comp, selectedBefore.filter((node) => node !== picked.node)) : selectionOfTheNodesOrNothing(picked.comp, [...selectedBefore, picked.node]);
   }
   const pickedBefore = selectedBefore.at(-1);
   if (pick === "extended" && pickedBefore !== undefined) {
-    const nodeRowsOfTheComp = rowsShown.flatMap(({ meaning }) => (meaning.kind === "node" && meaning.stream === picked.stream ? [meaning.node] : []));
+    const nodeRowsOfTheComp = rowsShown.flatMap(({ meaning }) => (meaning.kind === "node" && meaning.comp === picked.comp ? [meaning.node] : []));
     const fromIndex = nodeRowsOfTheComp.indexOf(pickedBefore);
     const toIndex = nodeRowsOfTheComp.indexOf(picked.node);
     if (fromIndex !== -1 && toIndex !== -1) {
       const rowsBetween = nodeRowsOfTheComp.slice(Math.min(fromIndex, toIndex), Math.max(fromIndex, toIndex) + 1);
       const rowsBetweenEndingAtThePick = toIndex >= fromIndex ? rowsBetween : rowsBetween.reverse();
-      return selectionOfTheNodesOrNothing(picked.stream, [...selectedBefore.filter((node) => !rowsBetweenEndingAtThePick.includes(node)), ...rowsBetweenEndingAtThePick]);
+      return selectionOfTheNodesOrNothing(picked.comp, [...selectedBefore.filter((node) => !rowsBetweenEndingAtThePick.includes(node)), ...rowsBetweenEndingAtThePick]);
     }
   }
-  return { kind: "node", stream: picked.stream, node: picked.node };
+  return { kind: "node", comp: picked.comp, node: picked.node };
 }
 
 /** What the Outliner does to nodes, each as the Comp graph does it to selected cards: group them in a frame, collapse them into a subgraph, hide or show their pins, delete them, or rename one. */
@@ -116,20 +116,20 @@ export type OutlinerNodeEdit = { kind: "group" } | { kind: "collapse" } | { kind
 
 /** The nodes of one stream an edit acts on, by name. */
 export interface OutlinerNodesActedOn {
-  stream: string;
+  comp: string;
   nodes: readonly string[];
 }
 
 /** The nodes an action chosen on the node row `row` acts on: every node selected with it, or the node alone when it isn't selected. */
-export function nodesTheRowActsOn(selection: StudioSelection | null, row: { stream: string; node: string }): OutlinerNodesActedOn {
-  const selectedNodes = nodesTheSelectionHoldsInTheComp(selection, row.stream);
-  return { stream: row.stream, nodes: selectedNodes.includes(row.node) ? selectedNodes : [row.node] };
+export function nodesTheRowActsOn(selection: StudioSelection | null, row: { comp: string; node: string }): OutlinerNodesActedOn {
+  const selectedNodes = nodesTheSelectionHoldsInTheComp(selection, row.comp);
+  return { comp: row.comp, nodes: selectedNodes.includes(row.node) ? selectedNodes : [row.node] };
 }
 
 /** The graph actions `edit` sends for `actedOn`; or why there are none to send. */
 export function outlinerNodeEdits(edit: OutlinerNodeEdit, actedOn: OutlinerNodesActedOn | null, compGraphs: OutlinerCompGraphReadings): { kind: "edits"; actions: CompGraphAction[] } | { kind: "cannot_edit"; because: string } {
   if (actedOn === null || actedOn.nodes.length === 0) return { kind: "cannot_edit", because: "Select the nodes first." };
-  const graphReading = compGraphs[actedOn.stream];
+  const graphReading = compGraphs[actedOn.comp];
   if (graphReading === undefined) return { kind: "cannot_edit", because: "The stream's graph isn't read yet." };
   if (graphReading.kind === "not_read") return { kind: "cannot_edit", because: graphReading.because };
   const editedGraph = editedCompGraphOf(graphReading.graph);
@@ -158,7 +158,7 @@ export function outlinerNodeEdits(edit: OutlinerNodeEdit, actedOn: OutlinerNodes
 
 /** Whether every node of `actedOn` hides its pins, so the Outliner offers Show pins rather than Hide pins; `false` while its graph isn't read. */
 export function doTheNodesHideTheirPins(actedOn: OutlinerNodesActedOn, compGraphs: OutlinerCompGraphReadings): boolean {
-  const graphReading = compGraphs[actedOn.stream];
+  const graphReading = compGraphs[actedOn.comp];
   if (graphReading?.kind !== "read") return false;
   return actedOn.nodes.every((nodeName) => {
     const node = graphReading.graph.nodes.find((graphNode) => graphNode.name === nodeName);
@@ -215,7 +215,7 @@ function pathWithoutOuterSeparators(path: string): string {
  * of the editor view a node draws for a Scene view, which it holds only while the view is open. A row a Model node of
  * `graph` drives says so.
  */
-function nodeContentsRows(stream: string, graph: Pick<CompGraph, "nodes" | "links">, node: CompGraphNode): OutlinerTreeNode[] {
+function nodeContentsRows(compId: string, graph: Pick<CompGraph, "nodes" | "links">, node: CompGraphNode): OutlinerTreeNode[] {
   const roots: OutlinerTreeNode[] = [];
   const rowsByPath = new Map<string, OutlinerTreeNode>();
   for (const contentsRow of node.components.contents ?? []) {
@@ -225,12 +225,12 @@ function nodeContentsRows(stream: string, graph: Pick<CompGraph, "nodes" | "link
     const drivingModel = modelDrivingTheRow(graph, node, `/${path}`);
     const treeNode: OutlinerTreeNode = {
       row: {
-        row_id: nodeContentsRowId(stream, node.name, `/${path}`),
+        row_id: nodeContentsRowId(compId, node.name, `/${path}`),
         label: path.slice(lastSeparator + 1),
         icon: "node_contents_row",
         ...(drivingModel === undefined ? {} : { drivenBy: `Driven by the Model node ${drivingModel.name}` }),
       },
-      meaning: { kind: "node_contents_row", stream, node: node.name, path: `/${path}` },
+      meaning: { kind: "node_contents_row", comp: compId, node: node.name, path: `/${path}` },
       isOpenByDefault: false,
       children: [],
     };
@@ -241,26 +241,26 @@ function nodeContentsRows(stream: string, graph: Pick<CompGraph, "nodes" | "link
   return roots;
 }
 
-function graphNodeRow(stream: ListedComp, projectName: string, graph: Pick<CompGraph, "nodes" | "links">, node: CompGraphNode): OutlinerTreeNode {
+function graphNodeRow(listed: ListedComp, projectName: string, graph: Pick<CompGraph, "nodes" | "links">, node: CompGraphNode): OutlinerTreeNode {
   const kindMark = cardKindOf(node);
   return {
     row: {
-      row_id: nodeRowId(stream.stream, node.name),
+      row_id: nodeRowId(listed.comp, node.name),
       label: nodeTitle(node.name, node.type),
       icon: "graph_node",
       kindMark,
     },
     meaning: {
       kind: "node",
-      stream: stream.stream,
+      comp: listed.comp,
       node: node.name,
       node_type: node.type,
-      display_name: stream.display_name,
+      display_name: listed.display_name,
       project_name: projectName,
       kind_look: kindMark.look,
     },
     isOpenByDefault: false,
-    children: nodeContentsRows(stream.stream, graph, node),
+    children: nodeContentsRows(listed.comp, graph, node),
     alsoFoundBy: [nodeGraphCardKindWords(kindMark), node.type],
   };
 }
@@ -271,40 +271,40 @@ function nodesOfTheGroup(group: string, nodes: readonly CompGraphNode[]): CompGr
 }
 
 /** The rows of the nodes in the group `group`, or a row saying it holds none. */
-function groupChildren(stream: ListedComp, projectName: string, group: string, graph: CompGraph): OutlinerTreeNode[] {
-  const nodeRows = nodesOfTheGroup(group, graph.nodes).map((node) => graphNodeRow(stream, projectName, graph, node));
-  return nodeRows.length > 0 ? nodeRows : [leafNode({ row_id: `group:${stream.stream}/${group}/empty`, label: "No nodes", icon: "waiting", tone: "waiting" })];
+function groupChildren(listed: ListedComp, projectName: string, group: string, graph: CompGraph): OutlinerTreeNode[] {
+  const nodeRows = nodesOfTheGroup(group, graph.nodes).map((node) => graphNodeRow(listed, projectName, graph, node));
+  return nodeRows.length > 0 ? nodeRows : [leafNode({ row_id: `group:${listed.comp}/${group}/empty`, label: "No nodes", icon: "waiting", tone: "waiting" })];
 }
 
 /** The rows of a graph the runtime served: its groups, each holding its nodes, then the nodes in no group; or a row saying it holds none. */
-function compGraphRows(stream: ListedComp, projectName: string, graph: CompGraph): OutlinerTreeNode[] {
+function compGraphRows(listed: ListedComp, projectName: string, graph: CompGraph): OutlinerTreeNode[] {
   const { groups = [], nodes } = graph;
-  if (nodes.length === 0 && groups.length === 0) return [leafNode({ row_id: `${compRowId(stream.stream)}/empty`, label: "No nodes yet", icon: "waiting", tone: "waiting" })];
+  if (nodes.length === 0 && groups.length === 0) return [leafNode({ row_id: `${compRowId(listed.comp)}/empty`, label: "No nodes yet", icon: "waiting", tone: "waiting" })];
   const groupIds = new Set(groups.map((group) => group.id));
   const groupRows = groups.map(
     (group): OutlinerTreeNode => ({
-      row: { row_id: `group:${stream.stream}/${group.id}`, label: group.title, icon: "graph_group" },
+      row: { row_id: `group:${listed.comp}/${group.id}`, label: group.title, icon: "graph_group" },
       meaning: { kind: "nothing_to_select" },
       isOpenByDefault: true,
-      children: groupChildren(stream, projectName, group.id, graph),
+      children: groupChildren(listed, projectName, group.id, graph),
     }),
   );
   const ungroupedNodeRows = nodes.filter((node) => {
     const { group } = studioFieldsOfTheNode(node);
     return group === null || !groupIds.has(group);
-  }).map((node) => graphNodeRow(stream, projectName, graph, node));
+  }).map((node) => graphNodeRow(listed, projectName, graph, node));
   return [...groupRows, ...ungroupedNodeRows];
 }
 
 /** The rows under a stream: the groups and nodes of the graph the runtime served, whatever the stream is doing; or, with no graph read, a quiet row saying its nodes aren't read yet. */
-function compChildren(stream: ListedComp, projectName: string, graphReading: CompGraphReading | undefined): OutlinerTreeNode[] {
-  if (graphReading?.kind === "read") return compGraphRows(stream, projectName, graphReading.graph);
-  return [leafNode({ row_id: `${compRowId(stream.stream)}/waiting`, label: "Nodes not read yet", icon: "waiting", tone: "waiting" })];
+function compChildren(listed: ListedComp, projectName: string, graphReading: CompGraphReading | undefined): OutlinerTreeNode[] {
+  if (graphReading?.kind === "read") return compGraphRows(listed, projectName, graphReading.graph);
+  return [leafNode({ row_id: `${compRowId(listed.comp)}/waiting`, label: "Nodes not read yet", icon: "waiting", tone: "waiting" })];
 }
 
 /** The streams of `streams` the runtime loaded from `project`'s folder. */
-function compsOfTheOpenProject(project: OpenProject, streams: readonly ListedComp[]): ListedComp[] {
-  return streams.filter((stream) => stream.location?.project_directory === project.project.folder);
+function compsOfTheOpenProject(project: OpenProject, comps: readonly ListedComp[]): ListedComp[] {
+  return comps.filter((comp) => comp.location?.project_directory === project.project.folder);
 }
 
 /** The open project's streams, each holding its groups and nodes; a row saying none are listed yet, or why listing them failed. */
@@ -315,20 +315,20 @@ function projectCompNodes(project: OpenProject, listedComps: ListedCompsReading,
     case "not_listed":
       return [leafNode({ row_id: "comps-waiting", label: "Comps not read yet", icon: "waiting", tone: "waiting" })];
     case "listed": {
-      const compsOfTheProject = compsOfTheOpenProject(project, listedComps.streams);
-      if (compsOfTheProject.length === 0) return [leafNode({ row_id: "streams-none", label: "No streams yet", icon: "waiting", tone: "waiting" })];
+      const compsOfTheProject = compsOfTheOpenProject(project, listedComps.comps);
+      if (compsOfTheProject.length === 0) return [leafNode({ row_id: "comps-none", label: "No comps yet", icon: "waiting", tone: "waiting" })];
       return compsOfTheProject.map(
-        (stream): OutlinerTreeNode => ({
+        (listed): OutlinerTreeNode => ({
           row: {
-            row_id: compRowId(stream.stream),
-            label: stream.display_name,
-            icon: "stream",
+            row_id: compRowId(listed.comp),
+            label: listed.display_name,
+            icon: "comp",
             isSection: true,
-            isCurrent: stream.stream === openComp,
+            isCurrent: listed.comp === openComp,
           },
-          meaning: { kind: "stream", stream: stream.stream, display_name: stream.display_name, project_name: openProject.name, project_folder: openProject.folder },
-          isOpenByDefault: stream.stream === openComp,
-          children: compChildren(stream, openProject.name, compGraphs[stream.stream]),
+          meaning: { kind: "comp", comp: listed.comp, display_name: listed.display_name, project_name: openProject.name, project_folder: openProject.folder },
+          isOpenByDefault: listed.comp === openComp,
+          children: compChildren(listed, openProject.name, compGraphs[listed.comp]),
         }),
       );
     }
@@ -337,7 +337,7 @@ function projectCompNodes(project: OpenProject, listedComps: ListedCompsReading,
 
 /** The ids of the streams the outliner shows for `project`, whose graphs it reads. */
 export function compsTheOutlinerShows(project: OpenProject, listedComps: ListedCompsReading): string[] {
-  return listedComps.kind === "listed" ? compsOfTheOpenProject(project, listedComps.streams).map((stream) => stream.stream) : [];
+  return listedComps.kind === "listed" ? compsOfTheOpenProject(project, listedComps.comps).map((listed) => listed.comp) : [];
 }
 
 /**

@@ -3,7 +3,7 @@ import type { ListedComp } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { compPreparingWords } from "./comp_preparing_words";
 
 const listed = (state: string, step: string | null): ListedComp => ({
-  stream: "night-show-main-b21feb", project_id: "night-show-main-b21feb",
+  comp: "night-show-main-b21feb", project_id: "night-show-main-b21feb",
   display_name: "main",
   location: null,
   state,

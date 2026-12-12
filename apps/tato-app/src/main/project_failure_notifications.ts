@@ -58,12 +58,12 @@ export class ProjectFailureNotifications {
     if (status.projects === null) return;
     const failedProjects = status.projects.filter((listedComp) => listedComp.state === FAILED_PROJECT_STATE);
     const failedProjectsBefore = this.failedProjectsInTheLastListing;
-    this.failedProjectsInTheLastListing = new Set(failedProjects.map((failedProject) => failedProject.stream));
+    this.failedProjectsInTheLastListing = new Set(failedProjects.map((failedProject) => failedProject.comp));
     if (failedProjectsBefore === null || !this.notifyWhenACompFails.valueNow()) return;
-    for (const newlyFailedProject of failedProjects.filter((failedProject) => !failedProjectsBefore.has(failedProject.stream))) {
-      this.tatolabAppLog.info("a project failed; notifying", { stream: newlyFailedProject.stream });
+    for (const newlyFailedProject of failedProjects.filter((failedProject) => !failedProjectsBefore.has(failedProject.comp))) {
+      this.tatolabAppLog.info("a project failed; notifying", { comp: newlyFailedProject.comp });
       this.systemNotifications.showNotification(PROJECT_FAILURE_NOTIFICATION_TITLE, projectFailureNotificationBody(newlyFailedProject.display_name), () =>
-        this.showTheCompsPage(newlyFailedProject.stream),
+        this.showTheCompsPage(newlyFailedProject.comp),
       );
     }
   }

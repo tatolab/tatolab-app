@@ -22,6 +22,6 @@ export function linkedEndsOfThePort(graph: Pick<CompGraph, "nodes" | "links">, n
 }
 
 /** The edit that takes out the link from `drivenBy`, a node's output, into `node`'s input `input`. */
-export function linkDrivingTheInputTakenOut(stream: string, drivenBy: { node: Pick<CompGraphNode, "id">; port: string }, node: Pick<CompGraphNode, "id">, input: string): CompGraphAction[] {
-  return [{ operation: "disconnect", comp: stream, source: { node: drivenBy.node.id, port: drivenBy.port }, target: { node: node.id, port: input } }];
+export function linkDrivingTheInputTakenOut(compId: string, drivenBy: { node: Pick<CompGraphNode, "id">; port: string }, node: Pick<CompGraphNode, "id">, input: string): CompGraphAction[] {
+  return [{ operation: "disconnect", comp: compId, source: { node: drivenBy.node.id, port: drivenBy.port }, target: { node: node.id, port: input } }];
 }

@@ -25,7 +25,7 @@ export interface AreaPoppingOut {
 function poppedOutViewWindowTitleOf(areaPoppingOut: AreaPoppingOut): string {
   const { comp_tab: compTab, selection, view_title: viewTitle } = areaPoppingOut;
   if (compTab !== null) {
-    const selectedNode = selection.kind === "node" && selection.stream === compTab.stream ? selection.node : null;
+    const selectedNode = selection.kind === "node" && selection.comp === compTab.comp ? selection.node : null;
     return `${compTab.display_name}${selectedNode === null ? "" : ` › ${selectedNode}`} · ${viewTitle}`;
   }
   return areaPoppingOut.project_name === null ? viewTitle : `${areaPoppingOut.project_name} · ${viewTitle}`;

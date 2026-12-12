@@ -149,10 +149,10 @@ function ownCompTheNodePlaces(node: MockGraphNode): string | null {
 
 /** Why `subgraph`, the node `subgraphId` names at a level, has no inside an edit can reach, the defect thrown at an edit sent there; `null` when it places one of the project's own streams. */
 function whyTheNodeHasNoInsideToEdit(subgraph: MockGraphNode | undefined, subgraphId: string): string | null {
-  if (subgraph === undefined) return `no node ${subgraphId} in the stream's graph`;
+  if (subgraph === undefined) return `no node ${subgraphId} in the comp's graph`;
   const placed = compTheNodePlaces(subgraph);
   if (placed !== null && subgraph.fragment !== undefined) {
-    return placed.from === null ? null : `node ${subgraphId} \`${subgraph.name}\` places a stream of the import ${JSON.stringify(placed.from)}, which is edited by opening the import's folder as a project of its own`;
+    return placed.from === null ? null : `node ${subgraphId} \`${subgraph.name}\` places a comp of the import ${JSON.stringify(placed.from)}, which is edited by opening the import's folder as a project of its own`;
   }
   if (subgraph.fragment !== undefined) return `node ${subgraphId} \`${subgraph.name}\` holds what the graph generator \`${subgraph.type}\` builds, which a refresh replaces; unlock it with unlock_subgraph to edit inside it`;
   return `node ${subgraphId} \`${subgraph.name}\` is no subgraph, so it has no inside to edit`;
@@ -279,65 +279,65 @@ const isACanvasPair = (value: JsonValue | undefined): value is [number, number] 
 /** The graph action that applies `historyOperation`, an operation as history records it, to the mock graphs; `null` for one that names no graph. */
 export function graphActionApplyingTheHistoryOperation(historyOperation: JsonValue): CompGraphAction | null {
   if (typeof historyOperation !== "object" || historyOperation === null || Array.isArray(historyOperation)) return null;
-  const { operation, comp: stream, node } = historyOperation;
-  if (typeof stream !== "string") return null;
+  const { operation, comp: compId, node } = historyOperation;
+  if (typeof compId !== "string") return null;
   const to = historyOperation["to"] ?? null;
   switch (operation) {
     case "set_node_input_value": {
       const input = historyOperation["input"];
       const member = historyOperation["member"];
-      return typeof node === "string" && typeof input === "string" ? { operation, comp: stream, node, input, value: to, ...(typeof member === "string" ? { member } : {}) } : null;
+      return typeof node === "string" && typeof input === "string" ? { operation, comp: compId, node, input, value: to, ...(typeof member === "string" ? { member } : {}) } : null;
     }
     case "rename_node":
-      return typeof node === "string" && typeof to === "string" ? { operation, comp: stream, node, name: to } : null;
+      return typeof node === "string" && typeof to === "string" ? { operation, comp: compId, node, name: to } : null;
     case "edit_node_contents":
-      return typeof node === "string" && isAJsonObject(to) ? { operation, comp: stream, node, edit: to } : null;
+      return typeof node === "string" && isAJsonObject(to) ? { operation, comp: compId, node, edit: to } : null;
     case "remove_node":
-      return typeof node === "string" ? { operation, comp: stream, node } : null;
+      return typeof node === "string" ? { operation, comp: compId, node } : null;
     case "add_node": {
       const added = historyOperation["node"];
       if (typeof added !== "object" || added === null || Array.isArray(added)) return null;
       const { type, name, studio, id } = added;
       if (typeof type !== "string" || typeof name !== "string" || typeof id !== "string") return null;
-      return { operation, comp: stream, type, name, as: id, ...(isAJsonObject(studio) ? { studio } : {}) };
+      return { operation, comp: compId, type, name, as: id, ...(isAJsonObject(studio) ? { studio } : {}) };
     }
     case "set_studio_fields":
-      return typeof node === "string" && isAJsonObject(to) ? { operation, comp: stream, node, studio: to } : null;
+      return typeof node === "string" && isAJsonObject(to) ? { operation, comp: compId, node, studio: to } : null;
     case "set_group_fields": {
       const group = historyOperation["group"];
       if (typeof group !== "string" || !isAJsonObject(to)) return null;
       const { title, description, color } = to;
-      return { operation, comp: stream, group, ...(typeof title === "string" ? { title } : {}), ...(typeof description === "string" ? { description } : description === null ? { description: "" } : {}), ...(typeof color === "string" ? { color } : {}) };
+      return { operation, comp: compId, group, ...(typeof title === "string" ? { title } : {}), ...(typeof description === "string" ? { description } : description === null ? { description: "" } : {}), ...(typeof color === "string" ? { color } : {}) };
     }
     case "add_group":
     case "remove_group": {
       const group = historyOperation["group"];
       if (!isAJsonObject(group) || typeof group["id"] !== "string" || typeof group["title"] !== "string") return null;
-      if (operation === "remove_group") return { operation, comp: stream, group: group["id"] };
+      if (operation === "remove_group") return { operation, comp: compId, group: group["id"] };
       const { title, description, color, nodes } = group;
       const memberIds = Array.isArray(nodes) ? nodes.flatMap((member) => (typeof member === "string" ? [member] : [])) : [];
-      return { operation, comp: stream, title, nodes: memberIds, ...(typeof description === "string" ? { description } : description === null ? { description: "" } : {}), ...(typeof color === "string" ? { color } : {}) };
+      return { operation, comp: compId, title, nodes: memberIds, ...(typeof description === "string" ? { description } : description === null ? { description: "" } : {}), ...(typeof color === "string" ? { color } : {}) };
     }
     case "set_note_fields": {
       const note = historyOperation["note"];
       if (typeof note !== "string" || !isAJsonObject(to)) return null;
       const { text, position, size } = to;
-      return { operation, comp: stream, note, ...(typeof text === "string" ? { text } : {}), ...(isACanvasPair(position) ? { position } : {}), ...(isACanvasPair(size) ? { size } : {}) };
+      return { operation, comp: compId, note, ...(typeof text === "string" ? { text } : {}), ...(isACanvasPair(position) ? { position } : {}), ...(isACanvasPair(size) ? { size } : {}) };
     }
     case "add_note":
     case "remove_note": {
       const note = historyOperation["note"];
       if (!isAJsonObject(note) || typeof note["id"] !== "string") return null;
-      if (operation === "remove_note") return { operation, comp: stream, note: note["id"] };
+      if (operation === "remove_note") return { operation, comp: compId, note: note["id"] };
       const { text, position, size } = note;
-      return typeof text === "string" && isACanvasPair(position) && isACanvasPair(size) ? { operation, comp: stream, text, position, size } : null;
+      return typeof text === "string" && isACanvasPair(position) && isACanvasPair(size) ? { operation, comp: compId, text, position, size } : null;
     }
     case "fold_into_fragment":
     case "unfold_fragment": {
       const { fragment, name, nodes } = historyOperation;
       if (typeof fragment !== "string" || typeof name !== "string" || !Array.isArray(nodes)) return null;
-      if (operation === "unfold_fragment") return { operation: "unlock_subgraph", comp: stream, fragment };
-      return { operation: "collapse_selection_into_subgraph", comp: stream, name, nodes: nodes.flatMap((member) => (typeof member === "string" ? [member] : [])) };
+      if (operation === "unfold_fragment") return { operation: "unlock_subgraph", comp: compId, fragment };
+      return { operation: "collapse_selection_into_subgraph", comp: compId, name, nodes: nodes.flatMap((member) => (typeof member === "string" ? [member] : [])) };
     }
     case "connect":
     case "disconnect": {
@@ -349,7 +349,7 @@ export function graphActionApplyingTheHistoryOperation(historyOperation: JsonVal
           : null;
       const source = end(link["source"]);
       const target = end(link["target"]);
-      return source !== null && target !== null ? { operation, comp: stream, source, target } : null;
+      return source !== null && target !== null ? { operation, comp: compId, source, target } : null;
     }
     default:
       return null;

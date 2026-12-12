@@ -51,8 +51,8 @@ test("an_edit_inside_names_the_level_by_the_uuids_of_the_subgraphs_stepped_throu
 
 test("stepping_out_selects_the_subgraph_stepped_out_of_at_the_level_it_is_drawn_and_nothing_when_none_is_left", () => {
   const steppedThrough = compGraphLevelReached(GRAPH, ["look", "inner"]).subgraphs_stepped_through;
-  expect(selectionOfTheSubgraphSteppedOutOf("main", steppedThrough, 1)).toEqual({ kind: "node", stream: "main", node: "inner", level: ["uuid-look"] });
-  expect(selectionOfTheSubgraphSteppedOutOf("main", steppedThrough, 0)).toEqual({ kind: "node", stream: "main", node: "look" });
+  expect(selectionOfTheSubgraphSteppedOutOf("main", steppedThrough, 1)).toEqual({ kind: "node", comp: "main", node: "inner", level: ["uuid-look"] });
+  expect(selectionOfTheSubgraphSteppedOutOf("main", steppedThrough, 0)).toEqual({ kind: "node", comp: "main", node: "look" });
   expect(selectionOfTheSubgraphSteppedOutOf("main", steppedThrough, 2)).toBeNull();
 });
 

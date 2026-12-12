@@ -70,6 +70,6 @@ export function mockMessagesPublishedBy(actions: readonly CompGraphAction[], gra
     const { comp_id: compId } = graphTarget;
     const node = graphTarget.graph.nodes.find((candidate) => mockGraphNodeIdOf(compId, candidate) === action.node || candidate.name === action.node);
     const reading = node === undefined ? null : mockMessageOnTheOutputOfAValueSource(node, action.input);
-    return node === undefined || reading === null ? [] : [{ target: { stream: compId, node_id: mockGraphNodeIdOf(compId, node), port: action.input }, reading }];
+    return node === undefined || reading === null ? [] : [{ target: { comp: compId, node_id: mockGraphNodeIdOf(compId, node), port: action.input }, reading }];
   });
 }

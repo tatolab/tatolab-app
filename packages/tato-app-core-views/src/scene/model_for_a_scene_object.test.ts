@@ -6,7 +6,7 @@ import { modelForTheSceneObjectEdits, nameOfTheModelFor } from "./model_for_a_sc
 
 const SCENE = aGraphNode("glasses", { id: "glasses-id", outputs: [aGraphPort("stage")] });
 const RENDERER = aGraphNode("draw", { id: "draw-id", inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("pick_at")], outputs: [aGraphPort("editor_view")] });
-const FRAMES = { stream: "main", node: "glasses", path: "/World/Face/Frames", name: "Frames" };
+const FRAMES = { comp: "main", node: "glasses", path: "/World/Face/Frames", name: "Frames" };
 const AT = { x: 320.4, y: 99.6 };
 
 function aModel(name: string) {

@@ -14,9 +14,9 @@ import { CommandRefused } from "./window_command.js";
 export type CompProjectFolderOpening = "file_manager" | "terminal" | "log_folder_in_the_file_manager";
 
 /** `open_comp_project_folder`, `open_terminal_at_comp_project` or `open_project_log_folder`: the project folder the runtime last listed for the stream `stream`, or its log folder, opened as `opening` asks; refused naming why when it is not listed, has no location, or the folder is gone. */
-export const openTheCompsProjectFolder = Effect.fn("openTheCompsProjectFolder")(function* (stream: string, opening: CompProjectFolderOpening) {
-  const listedComp = (yield* ListedComps).listedComp(stream);
-  if (listedComp === null) return yield* new CommandRefused({ words: `The runtime does not list ${stream}, so Tato Studio has no project folder to open.` });
+export const openTheCompsProjectFolder = Effect.fn("openTheCompsProjectFolder")(function* (comp: string, opening: CompProjectFolderOpening) {
+  const listedComp = (yield* ListedComps).listedComp(comp);
+  if (listedComp === null) return yield* new CommandRefused({ words: `The runtime does not list ${comp}, so Tato Studio has no project folder to open.` });
   const compDisplayName = listedComp.display_name;
   if (listedComp.location === null) return yield* new CommandRefused({ words: `The runtime lists no project folder for ${compDisplayName}.` });
   const projectFolder = listedComp.location.project_directory;

@@ -17,7 +17,7 @@ function studioWindowFollowingTheRuntime() {
   const compGraphsToldChanged: string[] = [];
   return {
     compGraphsToldChanged,
-    sendTheWindowTheCompGraphChanged: (stream: string) => void compGraphsToldChanged.push(stream),
+    sendTheWindowTheCompGraphChanged: (comp: string) => void compGraphsToldChanged.push(comp),
     sendTheWindowTheProjectLogRecordsWritten: () => {},
   };
 }
@@ -37,29 +37,29 @@ test("a studio window following a stream's graph is told once it is subscribed a
   const studioWindow = studioWindowFollowingTheRuntime();
   const { commands, connectionsOpened } = commandsFollowingOverAFakeRuntime(studioWindow);
 
-  expect(await commands.follow_comp_graph_changes({ stream: "main" }, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: null });
+  expect(await commands.follow_comp_graph_changes({ comp: "main" }, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: null });
   await vi.waitFor(() => expect(studioWindow.compGraphsToldChanged).toEqual(["main"]));
   connectionsOpened[0]?.push("graph_changed", { project_id: "main", change: "missed" });
   await vi.waitFor(() => expect(studioWindow.compGraphsToldChanged).toEqual(["main", "main"]));
   expect(connectionsOpened[0]?.callsMade.map(([method]) => method)).toEqual(["subscribe_graph_changes", "subscribe_input_value_changes"]);
 
-  expect(await commands.stop_following_comp_graph_changes({ stream: "main" }, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: null });
+  expect(await commands.stop_following_comp_graph_changes({ comp: "main" }, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: null });
   await vi.waitFor(() => expect(connectionsOpened[0]?.closedByTheApp).toBe(true));
 });
 
 test("the Projects window is refused following a comp's graph, and its stop does nothing", async () => {
   const { commands, connectionsOpened } = commandsFollowingOverAFakeRuntime(studioWindowFollowingTheRuntime());
 
-  expect(await commands.follow_comp_graph_changes({ stream: "main" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "Only a studio window or a popped-out view follows a comp's graph." });
-  expect(await commands.stop_following_comp_graph_changes({ stream: "main" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
+  expect(await commands.follow_comp_graph_changes({ comp: "main" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "Only a studio window or a popped-out view follows a comp's graph." });
+  expect(await commands.stop_following_comp_graph_changes({ comp: "main" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
   expect(connectionsOpened).toEqual([]);
 });
 
 test("a window that closes stops following every comp graph, and the connection closes", async () => {
   const studioWindow = studioWindowFollowingTheRuntime();
   const { commands, connectionsOpened, studioRuntime } = commandsFollowingOverAFakeRuntime(studioWindow);
-  await commands.follow_comp_graph_changes({ stream: "main" }, FROM_A_STUDIO_WINDOW);
-  await commands.follow_comp_graph_changes({ stream: "lobby" }, FROM_A_STUDIO_WINDOW);
+  await commands.follow_comp_graph_changes({ comp: "main" }, FROM_A_STUDIO_WINDOW);
+  await commands.follow_comp_graph_changes({ comp: "lobby" }, FROM_A_STUDIO_WINDOW);
   await vi.waitFor(() => expect(studioWindow.compGraphsToldChanged.sort()).toEqual(["lobby", "main"]));
 
   await studioRuntime.runPromise(CompGraphsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(studioWindow)));

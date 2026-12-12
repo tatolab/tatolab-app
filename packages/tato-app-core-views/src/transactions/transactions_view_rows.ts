@@ -81,7 +81,7 @@ export function authorWordsOf(author: { author_kind: string; author_name: string
 /** The name each operation's `comp` reads as: the listed comp whose asset or project id it names, or the value itself. */
 export function compWordsByOperationComp(listedComps: readonly ListedComp[]): (operationComp: string) => string {
   return (operationComp) =>
-    listedComps.find((listedComp) => listedComp.location?.comp_asset === operationComp || listedComp.stream === operationComp)?.display_name ?? operationComp;
+    listedComps.find((listedComp) => listedComp.location?.comp_asset === operationComp || listedComp.comp === operationComp)?.display_name ?? operationComp;
 }
 
 /** `happenedAt`, RFC 3339, as hours, minutes and seconds in `timeZone`, with milliseconds when the runtime sent a fraction, for display only. */

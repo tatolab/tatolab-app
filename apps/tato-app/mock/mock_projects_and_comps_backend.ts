@@ -112,8 +112,8 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
       if (simulation.openProjectReading.kind !== "read") throw "No project is open in this window.";
       if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
       const compsOfTheProject = compsOfTheProjectIn(listComps() ?? [], simulation.openProjectReading.open_project.project.folder);
-      if (!aProjectOfTheProjectIsLoaded(compsOfTheProject)) throw `No stream of the project is loaded yet, so there is no time to ${held ? "hold" : "release"}.`;
-      for (const listedComp of loadedProjectsWhoseTimeIsNot(compsOfTheProject, held)) setMockProjectTimeHeld(listedComp.stream, held);
+      if (!aProjectOfTheProjectIsLoaded(compsOfTheProject)) throw `No comp of the project is loaded yet, so there is no time to ${held ? "hold" : "release"}.`;
+      for (const listedComp of loadedProjectsWhoseTimeIsNot(compsOfTheProject, held)) setMockProjectTimeHeld(listedComp.comp, held);
     },
     removeProject: async (projectDirectory) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
@@ -149,7 +149,7 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
     openProjectLogFolder: async (compId) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       const projectFolder = listedProjectFolderOf(compId);
-      const displayName = listComps()?.find((listing) => listing.stream === compId)?.display_name ?? compId;
+      const displayName = listComps()?.find((listing) => listing.comp === compId)?.display_name ?? compId;
       if (isTheLogFolderMissing) throw `${displayName} has no log folder yet: ${projectFolder}/${PROJECT_LOG_FOLDER_IN_THE_PROJECT} is not on this machine.`;
     },
     chooseCompProjectFolder: async (chosenFor) => {
@@ -163,13 +163,13 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
       if (folder !== null) refuseAFolderNotHandedToTheWindow(folder);
       if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
       const projectDirectory = folder ?? newProjectFolderTheRuntimeDraws();
-      const stream = mockCompIdOf({ project_directory: projectDirectory, comp_name: "main" });
+      const comp = mockCompIdOf({ project_directory: projectDirectory, comp_name: "main" });
       if (projectFolders.has(projectDirectory)) {
         const failedBecause = `Invalid configuration: \`${projectDirectory}\` already has pyproject.toml, and a new project's files would overwrite it; create the project in an empty directory`;
-        return { action: queueAMockProjectLoadThatFails(projectDirectory, "open", failedBecause), project_id: stream, project_directory: projectDirectory };
+        return { action: queueAMockProjectLoadThatFails(projectDirectory, "open", failedBecause), project_id: comp, project_directory: projectDirectory };
       }
       projectFolders.set(projectDirectory, { compNames: ["main"], hasAPythonEnvironment: false });
-      return { action: queueAMockProjectLoad(projectDirectory, "open"), project_id: stream, project_directory: projectDirectory };
+      return { action: queueAMockProjectLoad(projectDirectory, "open"), project_id: comp, project_directory: projectDirectory };
     },
     openCompProject: async (folder) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
@@ -253,7 +253,7 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
       const recentProject = simulation.recentProjects.find((recent) => recent.folder === folder);
       if (recentProject === undefined) throw `${folder} is not one of the recent projects.`;
       if (folder.endsWith(`/${MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS}`)) {
-        throw `the first-party packages of ${folder} were not moved to 0.68.82: \`uv lock\` exited with exit status: 1. Its standard error ended with:\nerror: No solution found when resolving dependencies:\n  Because tatolab-stream==0.68.82 was not found in the package registry and your project depends on tatolab-stream==0.68.82, we can conclude that your project's requirements are unsatisfiable.`;
+        throw `the first-party packages of ${folder} were not moved to 0.68.82: \`uv lock\` exited with exit status: 1. Its standard error ended with:\nerror: No solution found when resolving dependencies:\n  Because tatolab-sdk==0.68.82 was not found in the package registry and your project depends on tatolab-sdk==0.68.82, we can conclude that your project's requirements are unsatisfiable.`;
       }
       simulation.recentProjects = simulation.recentProjects.map((recent) => (recent.folder === folder ? { ...recent, update_on_open: null } : recent));
       const updatedProject = { ...recentProject, update_on_open: null };
@@ -366,7 +366,7 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
         return { kind: "applied", transaction: { ...structuredClone(committedBefore), added_nodes: committedBefore.added_nodes.map((addedNode) => ({ ...addedNode, as: null })) } };
       }
       savedGraphTargetsOfTheOpenProject();
-      const replayedRefusal = replayedRefusals.refusalOf(operations, mode, (stream) => graphTargetsOfTheOpenProject().get(stream)?.comp_id ?? stream);
+      const replayedRefusal = replayedRefusals.refusalOf(operations, mode, (comp) => graphTargetsOfTheOpenProject().get(comp)?.comp_id ?? comp);
       if (replayedRefusal !== null) return { kind: "refused", refusal: replayedRefusal };
       const outcome = mode === "commit" ? commitGraphActions(operations, "a_transaction") : applyMockGraphTransaction(graphTargetsOfTheOpenProject(), graphEditGrounds, operations, "a_live_transaction");
       // A live transaction of values alone changes no graph, so only each value's change is pushed; a commit edits the graph too.

@@ -16,7 +16,7 @@ const liveLoadedProject = process.env["TATOLAB_APP_LIVE_LOADED_PROJECT"] ?? "";
 test.skipIf(liveLocalApiSocket === "" || liveLoadedProject === "")("a_real_runtime_pushes_an_edit_of_a_followed_project_to_its_window", async () => {
   const liveRuntime = pushesFollowedOverALiveRuntime(liveLocalApiSocket);
   const compsToldChanged: string[] = [];
-  const studioWindow = { sendTheWindowTheCompGraphChanged: (stream: string) => compsToldChanged.push(stream) };
+  const studioWindow = { sendTheWindowTheCompGraphChanged: (comp: string) => compsToldChanged.push(comp) };
   try {
     await liveRuntime.runPromise(CompGraphsFollowed.use((followed) => followed.follow(liveLoadedProject, studioWindow)));
     await expect.poll(() => compsToldChanged.length, { timeout: 5_000 }).toBe(1);
@@ -63,7 +63,7 @@ function firstOf<Item>(items: readonly Item[]): Item {
 
 function windowRecordingWhatItIsSent(): WindowFollowingCompGraphs & { sent: [string, CompGraphInputValueChange | null][] } {
   const sent: [string, CompGraphInputValueChange | null][] = [];
-  return { sent, sendTheWindowTheCompGraphChanged: (stream, inputValueChange) => void sent.push([stream, inputValueChange]) };
+  return { sent, sendTheWindowTheCompGraphChanged: (comp, inputValueChange) => void sent.push([comp, inputValueChange]) };
 }
 
 test("a_followed_comp_is_subscribed_to_both_its_graph_and_its_input_values_on_one_connection_and_its_window_reads_the_graph_once_both_answer", async () => {

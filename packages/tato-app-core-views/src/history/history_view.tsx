@@ -50,7 +50,7 @@ function HistoryBody({ connection, projectFolder }: { connection: TatoAppViewCon
     useCallback((listener: (reading: ProjectTransactionsReading) => void) => connection.watchProjectTransactions(projectFolder, listener), [connection, projectFolder]),
   );
   const activeCompTab = useViewReading(connection.watchActiveCompTab);
-  const activeComp = activeCompTab?.stream ?? null;
+  const activeComp = activeCompTab?.comp ?? null;
   const activeCompGraph = useViewReading(
     useCallback(
       (listener: (reading: CompGraphReading) => void): StopWatching => (activeComp === null ? NOTHING_TO_WATCH : connection.watchCompGraph(activeComp, listener)),

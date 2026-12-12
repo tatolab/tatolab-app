@@ -62,7 +62,7 @@ function mounted(connection: TatoAppViewConnection, node: CompGraphNode): { hold
   document.body.append(holder);
   const root = createRoot(holder);
   mountedRoots.push(root);
-  const showAgain = (shown: CompGraphNode | null) => act(() => root.render(shown === null ? null : <CompGraphCardLiveOutputShown connection={connection} stream="gulf-stream" node={shown} />));
+  const showAgain = (shown: CompGraphNode | null) => act(() => root.render(shown === null ? null : <CompGraphCardLiveOutputShown connection={connection} comp="gulf-stream" node={shown} />));
   showAgain(node);
   return { holder, showAgain };
 }
@@ -78,7 +78,7 @@ describe("a card's live output", () => {
   it("reads its node's picture output by the node's id while it is drawn, shows the picture once it arrives, and stops reading once taken off", () => {
     const { connection, watches } = aConnectionHoldingItsWatches();
     const { holder, showAgain } = mounted(connection, FILM_FINISH);
-    expect(watches.map((watch) => watch.target)).toEqual([{ stream: "gulf-stream", node_id: "film-finish-id", port: "result" }]);
+    expect(watches.map((watch) => watch.target)).toEqual([{ comp: "gulf-stream", node_id: "film-finish-id", port: "result" }]);
     const panel = holder.querySelector<HTMLElement>("[data-node-graph-card-live-picture]");
     expect(panel?.hidden).toBe(true);
 

@@ -81,7 +81,7 @@ export type CompDiagnosticRecovery = DiagnosticRecoveryOnTheWire;
 
 /** Where a problem applies: the stream as a whole, one node by its graph `id` and name, or one link by the node names and ports its document draws it between. */
 export type CompDiagnosticPlace =
-  | { on: "stream" }
+  | { on: "project" }
   | { on: "node"; node_id: string; node_name: string }
   | { on: "link"; from_node: string; from_port: string; to_node: string; to_port: string };
 
@@ -97,7 +97,7 @@ export type ProjectCondition = { load: CompLoad; health: CompHealth; diagnostics
 /** One comp the runtime lists. `state` is running, failed, preparing, closing or closed, or a state newer than this app. */
 export type ListedComp = {
   /** The comp's asset UUID, which every tool about one comp's graph names it by; the project's own id for a project listed as itself. */
-  stream: string;
+  comp: string;
   /** The running id of the open project that runs it, `<project name>-project-<hash>`, which every tool about the running project names it by. */
   project_id: string;
   /** The label the runtime shows it under; free text, and never unique. */
@@ -619,7 +619,7 @@ export type ProjectLogRecord = {
 };
 
 /** The output port of a running node a port viewer reads: the stream's id, the node's id as `graph` lists it, and the port's name. */
-export type PortViewerTarget = { stream: string; node_id: string; port: string };
+export type PortViewerTarget = { comp: string; node_id: string; port: string };
 
 /**
  * The output port a port viewer reads, and the display view its pictures are drawn through, as an Output transform on the port
@@ -693,19 +693,19 @@ export function wordsOfTheMessageRead(reading: PortViewerMessageReading): string
 export type StudioSelection =
   | { kind: "nothing" }
   | { kind: "project"; project_name: string; project_folder: string | null }
-  | { kind: "stream"; stream: string; project_folder: string }
+  | { kind: "comp"; comp: string; project_folder: string }
   /** One node of a stream, by name, at `level`: the path of subgraph node UUIDs from the stream's own level inward, its own level when absent. */
-  | { kind: "node"; stream: string; node: string; level?: string[] | undefined }
+  | { kind: "node"; comp: string; node: string; level?: string[] | undefined }
   /** Two or more nodes of one level of a stream selected together, by name, the one picked last at the end. */
-  | { kind: "nodes"; stream: string; nodes: string[]; level?: string[] | undefined }
+  | { kind: "nodes"; comp: string; nodes: string[]; level?: string[] | undefined }
   /** One row of what a node of a stream's own level holds, by the node's name and the row's `/`-separated path, such as a prim of a Scene at `/World/Chair`. */
-  | { kind: "node_contents_row"; stream: string; node: string; path: string };
+  | { kind: "node_contents_row"; comp: string; node: string; path: string };
 
 /** A stream a tab is open on: its id, and the project and words its tab is labeled with. */
-export type CompTabAddress = { stream: string; project_name: string; display_name: string };
+export type CompTabAddress = { comp: string; project_name: string; display_name: string };
 
 /** The streams the runtime lists; why none are listed while the runtime is not running; or why listing them failed while it runs, in the failure's own words. */
-export type ListedCompsReading = { kind: "listed"; streams: ListedComp[] } | { kind: "not_listed"; because: string } | { kind: "listing_failed"; because: string };
+export type ListedCompsReading = { kind: "listed"; comps: ListedComp[] } | { kind: "not_listed"; because: string } | { kind: "listing_failed"; because: string };
 
 /** A stream's graph as the runtime renders it now, or why it renders none, in its own words. */
 export type CompGraphReading = { kind: "read"; graph: GraphOnTheWire } | { kind: "not_read"; because: string };

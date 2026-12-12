@@ -90,19 +90,19 @@ function pinGroupsOfTheNode(node: Pick<CompGraphNode, "ports">): ReadonlySet<str
 
 /** Where Studio reads the wires into a node's inputs: the stream whose port viewers it reads, and the level of its graph, its own; `null` where it reads none. */
 export interface WiresReadAt {
-  readonly stream: string;
+  readonly comp: string;
   readonly graph: GraphAddress;
 }
 
 /** Where Studio reads the wires into the inputs of the stream `stream` at `valuesAt`: on the comp's own level, whose outputs its port viewers read, and nowhere inside a subgraph or while no level is known. */
-export function wiresReadAtTheLevel(stream: string, valuesAt: GraphAddress | null): WiresReadAt | null {
-  return valuesAt === null || valuesAt.level.length > 0 ? null : { stream, graph: valuesAt };
+export function wiresReadAtTheLevel(compId: string, valuesAt: GraphAddress | null): WiresReadAt | null {
+  return valuesAt === null || valuesAt.level.length > 0 ? null : { comp: compId, graph: valuesAt };
 }
 
 /** What the input `port` of `node` reads through its wire in `graph`, at `wiresAt`; `null` for one that takes no wire, and where no wire is read. */
 function wireIntoTheInput(graph: Pick<CompGraph, "nodes" | "links">, node: CompGraphNode, port: CompGraphPort, takesAWire: boolean, wiresAt: WiresReadAt | null): NodePinWire | null {
   if (wiresAt === null || !takesAWire) return null;
-  return { into: { graph: wiresAt.graph, node_id: node.id, input: port.name, member: null }, wiring: wiringOfTheInput(wiresAt.stream, graph, node.name, port.name) };
+  return { into: { graph: wiresAt.graph, node_id: node.id, input: port.name, member: null }, wiring: wiringOfTheInput(wiresAt.comp, graph, node.name, port.name) };
 }
 
 /**

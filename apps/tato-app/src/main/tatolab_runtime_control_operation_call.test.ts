@@ -59,14 +59,14 @@ test("an answer off the contract fails as a contract mismatch naming the contrac
 
 test("params off the contract are not sent, and fail as a contract mismatch naming the contract type of the params", async () => {
   const server = await fakeLocalApiServerAnswering([]);
-  const paramsTheTypeCheckCannotSee: ControlOperationParams<"graph"> = JSON.parse('{"stream":5}');
+  const paramsTheTypeCheckCannotSee: ControlOperationParams<"graph"> = JSON.parse('{"comp":5}');
 
   const settled = await settledCall(server.localApiSocketPath, "graph", paramsTheTypeCheckCannotSee);
 
   expect(settled._tag).toBe("Failure");
   if (settled._tag !== "Failure") return;
   expect(settled.failure).toMatchObject({ _tag: "ContractMismatch", operation: "graph", contractType: "GraphRequest", direction: "request" });
-  expect(settled.failure.words).toMatch(/^`graph` was not sent: its params are not the contract's `GraphRequest`: stream: /);
+  expect(settled.failure.words).toMatch(/^`graph` was not sent: its params are not the contract's `GraphRequest`: comp: /);
   expect(server.receivedRequests()).toEqual([]);
 });
 

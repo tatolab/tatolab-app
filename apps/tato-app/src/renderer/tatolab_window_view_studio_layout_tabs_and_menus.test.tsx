@@ -37,17 +37,17 @@ describe("the studio", () => {
     const groupRow = expect.stringMatching(new RegExp(`^group:${PULSE_STAGE_MAIN_COMP}/`));
     await waitFor(() => expect(outlinerRowIds()).toContain(mainNodeRowId("kaleidoscope")));
     expect(outlinerRowIds()).toEqual([
-      `stream:${PULSE_STAGE_MAIN_COMP}`,
+      `comp:${PULSE_STAGE_MAIN_COMP}`,
       groupRow,
       ...["clock", "beat", "follow", "set_pulse", "set_clock", "previous_pulse", "cue", "click", "speaker"].map(mainNodeRowId),
       groupRow,
       ...["canvas", "speed", "segments", "get_clock", "get_pulse", "orbits", "kaleidoscope", "glow", "title", "program"].map(mainNodeRowId),
-      `stream:${mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "recorder" })}`,
-      `stream:${mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "rehearsal" })}`,
+      `comp:${mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "recorder" })}`,
+      `comp:${mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "rehearsal" })}`,
     ]);
-    expect(outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`).getAttribute("aria-level")).toBe("1");
+    expect(outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`).getAttribute("aria-level")).toBe("1");
     expect(coreViewPage("outliner").querySelector("[data-outliner] [data-tree-column-headings]")).toBeNull();
-    expect(outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`).textContent).toBe("main");
+    expect(outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`).textContent).toBe("main");
     const pictureGroupRowId = outlinerRowIds().filter((rowId) => rowId.startsWith("group:"))[1] ?? expect.unreachable("no second group row");
     expect([outlinerRow(pictureGroupRowId).getAttribute("aria-level"), outlinerRow(pictureGroupRowId).textContent]).toEqual(["2", "Picture"]);
     const kindMarked = (rowId: string) => [outlinerRow(rowId).textContent, outlinerRow(rowId).querySelector("[data-tree-row-kind]")?.getAttribute("data-tree-row-kind")];
@@ -221,8 +221,8 @@ describe("the studio", () => {
 
   it("moves through the outliner from the keyboard, opening and closing rows and selecting as it goes", async () => {
     await mountedWindowOverTheMock("state=running");
-    const mainCompRowId = `stream:${PULSE_STAGE_MAIN_COMP}`;
-    const rehearsalRowId = `stream:${mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "rehearsal" })}`;
+    const mainCompRowId = `comp:${PULSE_STAGE_MAIN_COMP}`;
+    const rehearsalRowId = `comp:${mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "rehearsal" })}`;
     await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/clock`));
     const beatGroupRowId = outlinerRowIds().find((rowId) => rowId.startsWith("group:")) ?? expect.unreachable("no group row");
     const tree = inTheCoreView("outliner").getByRole("tree", { name: "Outliner" });
@@ -258,10 +258,10 @@ describe("the studio", () => {
         return () => undefined;
       },
     });
-    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
     await waitFor(() => expect(within(screen.getByRole("tablist", { name: "Open comps" })).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["main"]));
 
-    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`));
+    fireEvent.doubleClick(outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
     fireEvent.keyDown(inTheCoreView("outliner").getByRole("tree", { name: "Outliner" }), { key: "Enter" });
     const cameraComp = mockCompIdOf({ project_directory: CAMERA_PROJECT, comp_name: "main" });
     act(() => askToShowAComp(cameraComp));
@@ -354,7 +354,7 @@ describe("the studio", () => {
     await waitFor(() => expect(compTabNames()).toEqual(["main", "Lobby loop"]));
 
     await chooseFromTheMenuBarSubmenu("Project", "Comp", /^Delete comp…/);
-    await waitFor(() => expect(textOf("[data-delete-stream-dialog]")).toContain("Delete “Lobby loop”?"));
+    await waitFor(() => expect(textOf("[data-delete-comp-dialog]")).toContain("Delete “Lobby loop”?"));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(compTabNames()).toEqual(["main"]));
     expect(outlinerRowNamed("Lobby loop")).toBeUndefined();
@@ -472,7 +472,7 @@ describe("the studio", () => {
     expect(compEntry("Rename comp…")).toMatchObject({ unavailable_because: "Select a comp in the Outliner first" });
     expect(JSON.stringify(menusShownLast())).not.toMatch(/Close tab|Reopen closed tab|Next tab|Previous tab/);
 
-    fireEvent.click(await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_COMP}`)));
+    fireEvent.click(await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`)));
     await waitFor(() => expect(compEntry("Rename comp…")).toMatchObject({ unavailable_because: null }));
     chooseFromTheSystemMenuBar("Project › Comp › Rename comp…");
     await waitFor(() => expect((document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"rename_comp\"] [data-naming-dialog-name]") ?? expect.unreachable("no Rename project dialog")).value).toBe("main"));

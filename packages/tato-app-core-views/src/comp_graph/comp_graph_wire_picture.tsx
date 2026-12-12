@@ -5,13 +5,13 @@ import { PictureCaption } from "@tatolab/tato-app-view-sdk/design_system/picture
 import { linkIdAsTheCanvasKeysIt } from "../shared/comp_graph_edits";
 
 /** The output a link of `graph` keyed `linkId` on the canvas starts at, read as a port viewer reads it, when it may carry pictures; `null` for a link that carries something else, or that the graph no longer holds. */
-export function pictureOutputOfTheLink(graph: Pick<CompGraph, "nodes" | "links">, stream: string, linkId: string): PortViewerTarget | null {
+export function pictureOutputOfTheLink(graph: Pick<CompGraph, "nodes" | "links">, compId: string, linkId: string): PortViewerTarget | null {
   const link = graph.links.find((graphLink) => linkIdAsTheCanvasKeysIt(graphLink) === linkId);
   if (link === undefined || (link.source.member ?? null) !== null) return null;
   const sourceNode = graph.nodes.find((node) => node.name === link.source.node);
   const sourcePort = sourceNode?.ports.outputs.find((outputPort) => outputPort.name === link.source.port);
   if (sourceNode === undefined || sourcePort === undefined || !mayCarryAPicture(sourcePort.pin_type)) return null;
-  return { stream, node_id: sourceNode.id, port: sourcePort.name };
+  return { comp: compId, node_id: sourceNode.id, port: sourcePort.name };
 }
 
 /**
@@ -21,11 +21,11 @@ export function pictureOutputOfTheLink(graph: Pick<CompGraph, "nodes" | "links">
  */
 export function CompGraphWirePictureWords({ connection, output }: { connection: TatoAppViewConnection; output: PortViewerTarget }) {
   const [words, setWords] = useState<string | null>(null);
-  const { stream, node_id: nodeId, port } = output;
+  const { comp: compId, node_id: nodeId, port } = output;
   useEffect(() => {
     setWords(null);
     const stopWatching = connection.watchPortViewer(
-      { stream, node_id: nodeId, port },
+      { comp: compId, node_id: nodeId, port },
       (event: PortViewerEvent) => {
         if (event.kind === "image_frame") event.video_frame.close();
         if (event.kind === "image_frame" || event.kind === "image_pixels") setWords(pictureDescriptionWords(event.picture));
@@ -34,7 +34,7 @@ export function CompGraphWirePictureWords({ connection, output }: { connection: 
       () => setWords(null),
     );
     return stopWatching;
-  }, [connection, stream, nodeId, port]);
+  }, [connection, compId, nodeId, port]);
   if (words === null) return null;
   return (
     <PictureCaption className="block max-w-80" data-comp-graph-wire-picture={words}>
@@ -47,10 +47,10 @@ export function CompGraphWirePictureWords({ connection, output }: { connection: 
  * What each link of `graph` draws while the pointer rests on it: a picture wire, what its pictures are. `null` inside a
  * subgraph, as the runtime reads the outputs of a stream's own level only, or while the level's graph is not read.
  */
-export function liveWordsOfTheLinksOf(graph: Pick<CompGraph, "nodes" | "links"> | null, isInsideASubgraph: boolean, stream: string, connection: TatoAppViewConnection): ((linkId: string) => ReactNode) | null {
+export function liveWordsOfTheLinksOf(graph: Pick<CompGraph, "nodes" | "links"> | null, isInsideASubgraph: boolean, comp: string, connection: TatoAppViewConnection): ((linkId: string) => ReactNode) | null {
   if (graph === null || isInsideASubgraph) return null;
   return (linkId) => {
-    const output = pictureOutputOfTheLink(graph, stream, linkId);
+    const output = pictureOutputOfTheLink(graph, comp, linkId);
     return output === null ? null : <CompGraphWirePictureWords connection={connection} output={output} />;
   };
 }

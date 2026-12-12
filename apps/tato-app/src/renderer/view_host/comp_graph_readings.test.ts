@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 /** A graph of one node of each type, each with a `gain` input reading `gain`, saved, the first reporting a `whole frame` timing of `wholeFrameMs` unless it is `null`. */
-function graphOfTheTypes(stream: string, nodeTypes: string[], gain: number, wholeFrameMs: number | null = null): CompGraph {
+function graphOfTheTypes(comp: string, nodeTypes: string[], gain: number, wholeFrameMs: number | null = null): CompGraph {
   const gainInput = aGraphPort("gain", { value: gain, value_comes_from: "saved" });
   const metrics = (index: number) =>
     wholeFrameMs === null || index > 0
@@ -18,7 +18,7 @@ function graphOfTheTypes(stream: string, nodeTypes: string[], gain: number, whol
   return aCompGraph(
     nodeTypes.map((type, index) => aGraphNode(`n${index}`, { id: `P${index}`, type, kind: "process", inputs: [gainInput], components: { state: "Running", ...metrics(index) } })),
     [],
-    { project_id: stream, asset: "STREAM-ASSET" },
+    { project_id: comp, asset: "STREAM-ASSET" },
   );
 }
 
@@ -27,24 +27,24 @@ function countingBackend() {
   const served: { graphTypes: string[]; gain: number; wholeFrameMs: number | null } = { graphTypes: ["A"], gain: 0.5, wholeFrameMs: null };
   const reads = { graph: 0 };
   const compsFollowed = new Set<string>();
-  const compGraphChangedListeners = new Set<(stream: string, inputValueChange: CompGraphInputValueChange | null) => void>();
-  const pushTheCompGraphChanged = (stream: string, inputValueChange: CompGraphInputValueChange | null = null) => {
-    for (const listener of compGraphChangedListeners) listener(stream, inputValueChange);
+  const compGraphChangedListeners = new Set<(comp: string, inputValueChange: CompGraphInputValueChange | null) => void>();
+  const pushTheCompGraphChanged = (comp: string, inputValueChange: CompGraphInputValueChange | null = null) => {
+    for (const listener of compGraphChangedListeners) listener(comp, inputValueChange);
   };
   const projectTransactionsListeners = new Set<(reading: ProjectTransactionsReading) => void>();
   const announceAProjectTransaction = () => {
     for (const listener of projectTransactionsListeners) listener({ kind: "not_read", because: "a transaction was announced" });
   };
   const backend = {
-    followCompGraphChanges: (stream: string): Promise<void> => {
-      compsFollowed.add(stream);
+    followCompGraphChanges: (comp: string): Promise<void> => {
+      compsFollowed.add(comp);
       return Promise.resolve();
     },
-    stopFollowingCompGraphChanges: (stream: string): Promise<void> => {
-      compsFollowed.delete(stream);
+    stopFollowingCompGraphChanges: (comp: string): Promise<void> => {
+      compsFollowed.delete(comp);
       return Promise.resolve();
     },
-    onCompGraphChanged: (listener: (stream: string, inputValueChange: CompGraphInputValueChange | null) => void): (() => void) => {
+    onCompGraphChanged: (listener: (comp: string, inputValueChange: CompGraphInputValueChange | null) => void): (() => void) => {
       compGraphChangedListeners.add(listener);
       return () => compGraphChangedListeners.delete(listener);
     },
@@ -52,9 +52,9 @@ function countingBackend() {
       projectTransactionsListeners.add(listener);
       return () => projectTransactionsListeners.delete(listener);
     },
-    describeCompGraph: (stream: string): Promise<CompGraph> => {
+    describeCompGraph: (comp: string): Promise<CompGraph> => {
       reads.graph += 1;
-      return Promise.resolve(graphOfTheTypes(stream, served.graphTypes, served.gain, served.wholeFrameMs));
+      return Promise.resolve(graphOfTheTypes(comp, served.graphTypes, served.gain, served.wholeFrameMs));
     },
   };
   return { backend, served, reads, compsFollowed, pushTheCompGraphChanged, announceAProjectTransaction };
@@ -82,11 +82,11 @@ test("two_views_watching_one_comp_share_one_read_and_nothing_is_read_again_until
   expect(reads.graph).toBe(2);
 });
 
-function listedProjectLoaded(stream: string, load: "loaded" | "not_loaded"): ListedComp {
+function listedProjectLoaded(compId: string, load: "loaded" | "not_loaded"): ListedComp {
   return {
-    stream,
-    project_id: stream,
-    display_name: stream,
+    comp: compId,
+    project_id: compId,
+    display_name: compId,
     location: null,
     state: load === "loaded" ? "running" : "closed",
     node_count: null,

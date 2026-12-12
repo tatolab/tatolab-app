@@ -47,7 +47,7 @@ function aStatusListing(projects: ListedComp[]): TatolabStatus {
 
 function aCompOf(projectFolder: string, state: string): ListedComp {
   return {
-    stream: "night-show-main-0a1b2c",
+    comp: "night-show-main-0a1b2c",
     project_id: "night-show-main-0a1b2c",
     display_name: "main",
     location: { project_directory: projectFolder, project: "uuid-of-night-show", comp_asset: "asset-of-main" },

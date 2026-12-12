@@ -133,9 +133,9 @@ export interface StudioViewHostServices {
   watchActiveCompTab(listener: (activeCompTab: CompTabAddress | null) => void): StopWatching;
   openCompTab(compTab: CompTabAddress): void;
   /** The graph of `stream`, read while any view watches it and the window is shown; the first reading arrives once read. */
-  watchCompGraph(stream: string, listener: (reading: CompGraphReading) => void): StopWatching;
+  watchCompGraph(comp: string, listener: (reading: CompGraphReading) => void): StopWatching;
   /** Every input's value in the graph of `stream`, once it is read, then each change the runtime announces; it keeps that graph followed as `watchCompGraph` does. */
-  watchCompInputValues(stream: string, listener: (reading: CompInputValuesReading) => void): StopWatching;
+  watchCompInputValues(comp: string, listener: (reading: CompInputValuesReading) => void): StopWatching;
   /** Open a view of `viewTypeId` on `on`, in the area of the layout showing that type; refused while no area shows it. */
   openView(viewTypeId: string, on: ViewOpeningTarget): ViewOpening;
   /** What views of `viewTypeId` were last opened on, at once and again on each `openView` of that type; `null` until one is. */

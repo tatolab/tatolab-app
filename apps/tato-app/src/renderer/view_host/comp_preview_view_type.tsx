@@ -53,8 +53,8 @@ function compViewNodeShown(viewNodes: readonly CompViewNode[], shownNodeId: stri
 
 /** The graph of the comp `compTab` names, as the host reads it and each time it changes. */
 function useGraphOfTheTab(compTab: CompTabAddress, hostServices: StudioViewHostServices): CompGraphReading | null {
-  const { stream } = compTab;
-  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => hostServices.watchCompGraph(stream, listener), [hostServices, stream]);
+  const { comp: compId } = compTab;
+  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => hostServices.watchCompGraph(compId, listener), [hostServices, compId]);
   return useViewReading(watchTheTabsGraph);
 }
 
@@ -114,7 +114,7 @@ function CompPreview(preview: PreviewOfAnArea) {
       </TatolabViewWaiting>
     );
   }
-  return <PreviewOfTheTab key={activeCompTab.stream} {...preview} compTab={activeCompTab} />;
+  return <PreviewOfTheTab key={activeCompTab.comp} {...preview} compTab={activeCompTab} />;
 }
 
 /** Which view node the Preview shows, at the top of its area's menu: "<view> on the <node> node in <comp>", and a choice of the others when the graph holds several; nothing while it shows none. */
@@ -140,7 +140,7 @@ function WhichViewNodeThePreviewShowsInTheTab({ compTab, area, hostServices, vie
 function WhichViewNodeThePreviewShows(preview: PreviewOfAnArea) {
   const activeCompTab = useViewReading(preview.hostServices.watchActiveCompTab);
   if (activeCompTab === null) return null;
-  return <WhichViewNodeThePreviewShowsInTheTab key={activeCompTab.stream} {...preview} compTab={activeCompTab} />;
+  return <WhichViewNodeThePreviewShowsInTheTab key={activeCompTab.comp} {...preview} compTab={activeCompTab} />;
 }
 
 /**

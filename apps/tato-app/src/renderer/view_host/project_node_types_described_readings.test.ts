@@ -38,12 +38,12 @@ function nodeTypesBackend() {
   return { backend, served, asked };
 }
 
-function compOfTheProject(stream: string, isLoaded: boolean): ListedComp {
+function compOfTheProject(compId: string, isLoaded: boolean): ListedComp {
   return {
-    stream,
+    comp: compId,
     project_id: "project-of-the-folder",
-    display_name: stream,
-    location: { project_directory: PROJECT_FOLDER, project: "2c4b1f0e-9a77-4c1d-8e55-3d0f6a2b7c90", comp_asset: `${stream}-asset` },
+    display_name: compId,
+    location: { project_directory: PROJECT_FOLDER, project: "2c4b1f0e-9a77-4c1d-8e55-3d0f6a2b7c90", comp_asset: `${compId}-asset` },
     state: isLoaded ? "running" : "closed",
     node_count: isLoaded ? 3 : null,
     failed_because: null,

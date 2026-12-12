@@ -12,7 +12,7 @@ import { projectConditionOnTheWire } from "./project_condition_on_the_wire.js";
 export type ListedProjectLocation = { project_directory: string; project: string };
 
 /** One open project `list_open_projects` lists, read as Studio lists each of its comps: everything but the comp it is. */
-export type ListedProject = Omit<ListedComp, "stream" | "display_name" | "location"> & { display_name: string; location: ListedProjectLocation | null };
+export type ListedProject = Omit<ListedComp, "comp" | "display_name" | "location"> & { display_name: string; location: ListedProjectLocation | null };
 
 function projectLocationOnTheWire(location: JsonObjectOnTheWire): Result<ListedProjectLocation, string> {
   const projectDirectory = requiredText(location, "project_directory");
@@ -39,7 +39,7 @@ function listedProjectsFromTheParsedToolResult(operationResult: unknown): Result
 
 /** The project `listedProject` itself as Studio lists it while it names no comp: an earlier runtime's record, or a project whose comps were not read. */
 export function theProjectListedAsItsOwnEntry(listedProject: ListedProject): ListedComp {
-  return { stream: listedProject.project_id, ...listedProject, location: listedProject.location === null ? null : { ...listedProject.location, comp_asset: listedProject.location.project } };
+  return { comp: listedProject.project_id, ...listedProject, location: listedProject.location === null ? null : { ...listedProject.location, comp_asset: listedProject.location.project } };
 }
 
 /** Each comp of `listedProject` that a `list_comps` tool result lists, as Studio lists it: by its asset, under its own name, in the state of the project that runs it. */
@@ -59,7 +59,7 @@ export function listedCompsOfTheProject(listedProject: ListedProject, operationR
     if (!name.ok) return name;
     const displayName = optionalText(comp.value, "display_name");
     if (!displayName.ok) return displayName;
-    return succeeded({ stream: asset.value, ...listedProject, display_name: displayName.value ?? name.value, location: { ...location, comp_asset: asset.value } });
+    return succeeded({ comp: asset.value, ...listedProject, display_name: displayName.value ?? name.value, location: { ...location, comp_asset: asset.value } });
   });
 }
 

@@ -3,7 +3,7 @@ import type { PortViewerEvent, PortViewerImageFrameFacts } from "../../shared/ta
 import { PortViewerConnections } from "./port_viewer_connections";
 import type { PortViewerConnectionEvent } from "./studio_view_contract";
 
-const CAMERA_VIDEO = { stream: "studio", node_id: "camera-id", port: "video" };
+const CAMERA_VIDEO = { comp: "studio", node_id: "camera-id", port: "video" };
 
 function fakePortViewerBackend() {
   const eventListeners: ((event: PortViewerEvent) => void)[] = [];

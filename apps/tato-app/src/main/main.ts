@@ -281,12 +281,12 @@ export async function startTatolabApp(
     RememberedSettingFile.projectFailureNotificationsInAppConfigDirectory(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog),
     tatolabElectronAppShell.systemNotifications,
     (compId) => {
-      const listedComp = statusPublisherOnceBuilt?.lastPublishedStatusNow()?.projects?.find((stream) => stream.stream === compId);
+      const listedComp = statusPublisherOnceBuilt?.lastPublishedStatusNow()?.projects?.find((listing) => listing.comp === compId);
       tatolabAppWindows
         .showTheCompsPageInItsProjectsWindow(compId, listedComp?.location?.project_directory ?? null)
         .then(() => statusPublisherOnceBuilt?.sendTheLastPublishedStatusToTheWindow())
         .catch((unexpectedFailure: unknown) =>
-          tatolabAppLog.error("showing a failed project's page ended without finishing", { stream: compId, failure: describeCaughtFailure(unexpectedFailure) }),
+          tatolabAppLog.error("showing a failed project's page ended without finishing", { comp: compId, failure: describeCaughtFailure(unexpectedFailure) }),
         );
     },
     tatolabAppLog,
@@ -353,8 +353,8 @@ export async function startTatolabApp(
     openAChannelReader: runtimeViewerChannelReaderOpenerOver(tatolabElectronAppShell.runtimeViewerFrameImportAddonPath, platformForThisBuild.viewerImageFrameReading),
     viewerProcessId: tatolabElectronAppShell.mainProcessId,
     waitBeforeReopening: Effect.sleep(Duration.millis(PORT_VIEWER_REOPEN_AFTER_MS)),
-    projectStateTheRuntimeListsNow: (stream) => statusPublisher.lastPublishedStatusNow()?.projects?.find((listedComp) => listedComp.stream === stream)?.state ?? null,
-    projectIdTheRuntimeListsNow: (stream) => statusPublisher.lastPublishedStatusNow()?.projects?.find((listedComp) => listedComp.stream === stream)?.project_id ?? null,
+    projectStateTheRuntimeListsNow: (compId) => statusPublisher.lastPublishedStatusNow()?.projects?.find((listedComp) => listedComp.comp === compId)?.state ?? null,
+    projectIdTheRuntimeListsNow: (compId) => statusPublisher.lastPublishedStatusNow()?.projects?.find((listedComp) => listedComp.comp === compId)?.project_id ?? null,
     tatolabAppLog,
   });
   runtimePortViewersOnceBuilt = runtimePortViewers;

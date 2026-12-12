@@ -46,20 +46,20 @@ describe("a view's connection to Studio, through the one bridge every view is se
     connection.watchSelection((seen) => selectionsSeen.push(seen));
     connection.watchCompGraph("set", () => undefined, (because) => refusals.push(because));
     await messagesDelivered();
-    selection.publish({ kind: "node", stream: "set", node: "mixer" });
+    selection.publish({ kind: "node", comp: "set", node: "mixer" });
     const selectAnswer = await connection.select({ kind: "nothing" });
     await messagesDelivered();
 
     expect(openProjectReadings).toEqual(["none_open"]);
-    expect(selectionsSeen).toEqual([{ kind: "nothing" }, { kind: "node", stream: "set", node: "mixer" }]);
+    expect(selectionsSeen).toEqual([{ kind: "nothing" }, { kind: "node", comp: "set", node: "mixer" }]);
     expect(refusals).toEqual([]);
     expect(selectAnswer).toEqual({ kind: "done" });
   });
 
   it("asks the studio to select", async () => {
     const { connection, selectionsAsked } = await connectedView(DJ_DECK_MANIFEST, {});
-    expect(await connection.select({ kind: "node", stream: "set", node: "deck_a" })).toEqual({ kind: "done" });
-    expect(selectionsAsked).toEqual([{ kind: "node", stream: "set", node: "deck_a" }]);
+    expect(await connection.select({ kind: "node", comp: "set", node: "deck_a" })).toEqual({ kind: "done" });
+    expect(selectionsAsked).toEqual([{ kind: "node", comp: "set", node: "deck_a" }]);
   });
 
   it("reads an input from the output wired into it, says why when nothing is, and reopens it on the output wired in next", async () => {
@@ -156,7 +156,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     await messagesDelivered();
     bridge.close();
     selection.publish({ kind: "nothing" });
-    selection.publish({ kind: "node", stream: "set", node: "mixer" });
+    selection.publish({ kind: "node", comp: "set", node: "mixer" });
     await messagesDelivered();
 
     expect(selectionsSeen).toEqual([{ kind: "nothing" }]);

@@ -41,9 +41,9 @@ export interface RuntimePortViewersSources {
   /** The wait before a port opens again: `PORT_VIEWER_REOPEN_AFTER_MS`. */
   waitBeforeReopening: Effect.Effect<void>;
   /** The state the runtime's last listing gives the stream `stream`, or `null` when it lists no such stream. */
-  projectStateTheRuntimeListsNow(stream: string): string | null;
+  projectStateTheRuntimeListsNow(comp: string): string | null;
   /** The id of the open project that runs the comp `stream` as the runtime last listed it, or `null` when it lists no such comp. */
-  projectIdTheRuntimeListsNow(stream: string): string | null;
+  projectIdTheRuntimeListsNow(comp: string): string | null;
   tatolabAppLog: TatolabAppLog;
 }
 
@@ -112,7 +112,7 @@ function sharedWhileInFlight<K, A, E>(inFlight: Map<K, Deferred.Deferred<A, E>>,
 }
 
 function portViewerTargetKey(target: PortViewerTargetThroughADisplayView): string {
-  return JSON.stringify([target.stream, target.node_id, target.port, viewerConnectionKey(target)]);
+  return JSON.stringify([target.comp, target.node_id, target.port, viewerConnectionKey(target)]);
 }
 
 /** The key of the connection every viewer of a port's frames as written is opened on, held while the app runs. */
@@ -228,7 +228,7 @@ export class RuntimePortViewers {
   }
 
   private isTheProjectNotYetRunning(target: PortViewerTargetThroughADisplayView, refusal: PortViewerOpenRefused): boolean {
-    const listedState = this.sources.projectStateTheRuntimeListsNow(target.stream);
+    const listedState = this.sources.projectStateTheRuntimeListsNow(target.comp);
     return refusal.theRuntimeRefusedIt && listedState !== null && PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT.has(listedState);
   }
 
@@ -286,7 +286,7 @@ export class RuntimePortViewers {
     return Effect.gen({ self: this }, function* () {
       const connection = yield* this.theViewerConnection(viewerConnectionKey(target));
       const openedViewer = yield* connection
-        .openViewer({ ...target, project_id: sources.projectIdTheRuntimeListsNow(target.stream) ?? target.stream, viewer_process_id: sources.viewerProcessId })
+        .openViewer({ ...target, project_id: sources.projectIdTheRuntimeListsNow(target.comp) ?? target.comp, viewer_process_id: sources.viewerProcessId })
         .pipe(Effect.mapError((failure) => new PortViewerOpenRefused({ words: failure.words, theRuntimeRefusedIt: failure.theRuntimeRefusedIt })));
       const closeTheViewer = this.viewerClosedOn(connection, openedViewer.viewer);
       const runForkHere = Effect.runForkWith(yield* Effect.context<never>());

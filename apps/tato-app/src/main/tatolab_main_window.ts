@@ -210,8 +210,8 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
   }
 
   /** Send the window `stream` and the change of what one of its inputs reads, or `null` to read its graph again, as `tatolab-comp-graph-changed`; nothing, before the window is first shown, which reads each graph it follows when it opens. */
-  sendTheWindowTheCompGraphChanged(stream: string, inputValueChange: CompGraphInputValueChange | null): void {
-    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_COMP_GRAPH_CHANGED_EVENT, { stream, input_value_changed: inputValueChange } satisfies CompGraphChanged);
+  sendTheWindowTheCompGraphChanged(compId: string, inputValueChange: CompGraphInputValueChange | null): void {
+    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_COMP_GRAPH_CHANGED_EVENT, { comp: compId, input_value_changed: inputValueChange } satisfies CompGraphChanged);
   }
 
   /** Send the window `projectDirectory` and the records pushed of its log, or `null` to read on from its cursor, as `tatolab-project-log-records-written`; nothing, before the window is first shown, which reads each log it follows when it opens. */
@@ -240,7 +240,7 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
   /** Show the window on the page of the stream whose id is `compId`, as a click on its failure notification asks. */
   showTheCompsPage(compId: string): void {
     this.show();
-    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_COMP_PAGE_REQUESTED_EVENT, { stream: compId } satisfies TatolabCompPageRequest);
+    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_COMP_PAGE_REQUESTED_EVENT, { comp: compId } satisfies TatolabCompPageRequest);
   }
 
   /** Let the window close, rather than hide, from here on: the app is quitting. */

@@ -20,16 +20,16 @@ describe("what the Node visualizer shows", () => {
   it("is nothing while no node of the project is selected", () => {
     expect(nodeVisualizerSubjectOf(GRAPH, null)).toEqual({ kind: "nothing_selected" });
     expect(nodeVisualizerSubjectOf(GRAPH, { kind: "nothing" })).toEqual({ kind: "nothing_selected" });
-    expect(nodeVisualizerSubjectOf(GRAPH, { kind: "node", stream: "another-stream", node: "camera" })).toEqual({ kind: "nothing_selected" });
+    expect(nodeVisualizerSubjectOf(GRAPH, { kind: "node", comp: "another-stream", node: "camera" })).toEqual({ kind: "nothing_selected" });
   });
 
   it("is the selected node's first Texture output, whatever order its ports come in, or else its first output of any type, linked or not", () => {
-    expect(nodeVisualizerSubjectOf(GRAPH, { kind: "node", stream: STREAM, node: "brightnessmeter" })).toEqual({ kind: "port", port: { node_id: "id-brightnessmeter", node_name: "brightnessmeter", port: "preview" }, compared_inputs: [] });
-    expect(nodeVisualizerSubjectOf(GRAPH, { kind: "node", stream: STREAM, node: "lfo" })).toEqual({ kind: "port", port: { node_id: "id-lfo", node_name: "lfo", port: "result" }, compared_inputs: [] });
+    expect(nodeVisualizerSubjectOf(GRAPH, { kind: "node", comp: STREAM, node: "brightnessmeter" })).toEqual({ kind: "port", port: { node_id: "id-brightnessmeter", node_name: "brightnessmeter", port: "preview" }, compared_inputs: [] });
+    expect(nodeVisualizerSubjectOf(GRAPH, { kind: "node", comp: STREAM, node: "lfo" })).toEqual({ kind: "port", port: { node_id: "id-lfo", node_name: "lfo", port: "result" }, compared_inputs: [] });
   });
 
   it("is the selected node itself when it has no output, never a port of another node", () => {
-    expect(nodeVisualizerSubjectOf(GRAPH, { kind: "node", stream: STREAM, node: "displaywindow" })).toEqual({ kind: "node_without_output", node: DISPLAY });
+    expect(nodeVisualizerSubjectOf(GRAPH, { kind: "node", comp: STREAM, node: "displaywindow" })).toEqual({ kind: "node_without_output", node: DISPLAY });
   });
 });
 
@@ -39,7 +39,7 @@ describe("the inputs the Node visualizer compares the played picture with", () =
     aGraphNode(name, { id: `id-${name}`, type: "Shader", kind: "shader", inputs, outputs: [aGraphPort("result", texture)], components: { state: "Running" } });
   const MIX = shader("mix", [aGraphPort("level", { pin_type: { type: "float" } }), aGraphPort("base", texture), aGraphPort("overlay", texture), aGraphPort("mask", texture)]);
   const graphOf = (links: CompGraph["links"]) => aCompGraph([CAMERA, LFO, shader("grade", [aGraphPort("image", texture)]), MIX], links, { asset: STREAM });
-  const mixSelected = { kind: "node", stream: STREAM, node: "mix" } as const;
+  const mixSelected = { kind: "node", comp: STREAM, node: "mix" } as const;
 
   it("are the played node's picture inputs a link feeds, in the order it declares them, each with the output wired in", () => {
     const graph = graphOf([
@@ -58,7 +58,7 @@ describe("the inputs the Node visualizer compares the played picture with", () =
     const subject = nodeVisualizerSubjectOf(graphOf([]), mixSelected);
     expect(subject.kind === "port" && subject.compared_inputs).toEqual([]);
     const counterGraph = aCompGraph([CAMERA, nodeWithOutputs("counter", [aGraphPort("count", { pin_type: { type: "integer" } })])], [], { asset: STREAM });
-    const counter = nodeVisualizerSubjectOf(counterGraph, { kind: "node", stream: STREAM, node: "counter" });
+    const counter = nodeVisualizerSubjectOf(counterGraph, { kind: "node", comp: STREAM, node: "counter" });
     expect(counter.kind === "port" && counter.compared_inputs).toEqual([]);
   });
 });

@@ -43,7 +43,7 @@ async function transactCommandAt(localApiSocketPath: string, compAsset: string, 
       localApiTimeLimitMs: timeLimitMs,
       studioWindow: { windowContentsId: FROM_HALLWAYS_STUDIO_WINDOW.windowContentsId, projectFolder: HALLWAYS },
       compAssetsOfTheProject: (projectFolder) => new Set(projectFolder === HALLWAYS ? [compAsset] : []),
-      namesACompOfTheProject: (projectFolder, stream) => projectFolder === HALLWAYS && (stream === compAsset || stream === HALLWAYS_MAIN),
+      namesACompOfTheProject: (projectFolder, comp) => projectFolder === HALLWAYS && (comp === compAsset || comp === HALLWAYS_MAIN),
       author: SAM_EDITING_IN_STUDIO,
       tatolabAppLog: createTatolabAppLog("debug", (logLine) => loggedLines.push(logLine)),
     }),
@@ -71,17 +71,17 @@ test("a graph transaction in the open project reaches the runtime's transact hel
   await sharedState.appWindows.openTheProjectInItsStudioWindow(projectFolder);
   const fromTheStudioWindow = { windowContentsId: PROJECTS_WINDOW_CONTENTS_ID + 1 };
   const commandHandlers = commandHandlersOver(sharedState);
-  const stream = "ab38b36d-ea2a-4948-bc01-f231ca4fa043";
+  const compId = "ab38b36d-ea2a-4948-bc01-f231ca4fa043";
   const testPattern = "ea646832-0f5f-45f4-bd5c-6b5b50a0b70a";
   const setTheSize = [
-    { operation: "set_node_input_value", comp: stream, node: testPattern, input: "width", value: 640 },
-    { operation: "set_node_input_value", comp: stream, node: testPattern, input: "height", value: 360 },
+    { operation: "set_node_input_value", comp: compId, node: testPattern, input: "width", value: 640 },
+    { operation: "set_node_input_value", comp: compId, node: testPattern, input: "height", value: 360 },
   ];
   const hallwaysMainListed: ListedComp = {
-    stream: "hallways-main-3990b7",
+    comp: "hallways-main-3990b7",
     project_id: "hallways-main-3990b7",
     display_name: "main",
-    location: { project_directory: projectFolder, project: "6f1d0b7e-hallways", comp_asset: stream },
+    location: { project_directory: projectFolder, project: "6f1d0b7e-hallways", comp_asset: compId },
     state: "running",
     node_count: 3,
     failed_because: null,
@@ -140,7 +140,7 @@ test("a graph transaction in the open project reaches the runtime's transact hel
     },
   });
   const link = { source: { node: RECORDED_TEST_PATTERN, port: "video" }, target: { node: RECORDED_TEST_PATTERN, port: "width" } };
-  expect(await commandHandlers.transact_in_the_open_project({ operations: [{ operation: "connect", comp: stream, ...link }], mode: "commit", idempotency_key: null }, fromTheStudioWindow)).toEqual({
+  expect(await commandHandlers.transact_in_the_open_project({ operations: [{ operation: "connect", comp: compId, ...link }], mode: "commit", idempotency_key: null }, fromTheStudioWindow)).toEqual({
     ok: true,
     value: {
       kind: "refused",
@@ -375,7 +375,7 @@ test("an edit naming another project's stream asset, or sent from the Projects w
   const server = await FakeLocalApiServer.answering([]);
   const { transact } = await transactCommandOver(server);
   const anotherProjectsComp = "0c4e2f9a-7b13-4d58-a6e1-3f9b2c7d8e10";
-  const setTheSize = (stream: string) => ({ operation: "set_node_input_value", comp: stream, node: TEST_PATTERN, input: "width", value: 640 });
+  const setTheSize = (compId: string) => ({ operation: "set_node_input_value", comp: compId, node: TEST_PATTERN, input: "width", value: 640 });
 
   expect(await transact({ operations: [setTheSize(COMP_ASSET), setTheSize(anotherProjectsComp)], mode: "commit", idempotency_key: null }, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual({
     ok: false,

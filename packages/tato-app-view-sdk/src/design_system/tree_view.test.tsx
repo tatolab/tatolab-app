@@ -181,9 +181,9 @@ describe("a tree whose rows drag", () => {
 
 describe("a tree whose top rows head sections", () => {
   const SECTIONED_ROWS: TreeViewRow[] = [
-    { row_id: "lobby", depth: 0, label: "Lobby wall", icon: "stream", expansion: "expanded", isSection: true },
+    { row_id: "lobby", depth: 0, label: "Lobby wall", icon: "project", expansion: "expanded", isSection: true },
     { row_id: "lobby/camera", depth: 1, label: "Camera Source", icon: "graph_node", expansion: "leaf" },
-    { row_id: "door", depth: 0, label: "Door", icon: "stream", expansion: "expanded", isSection: true },
+    { row_id: "door", depth: 0, label: "Door", icon: "project", expansion: "expanded", isSection: true },
     { row_id: "door/bell", depth: 1, label: "Doorbell", icon: "graph_node", expansion: "leaf" },
     { row_id: "note", depth: 0, label: "Comps not read yet", icon: "waiting", expansion: "leaf" },
   ];

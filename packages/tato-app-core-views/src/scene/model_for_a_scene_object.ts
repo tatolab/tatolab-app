@@ -46,8 +46,8 @@ export function nameOfTheModelFor(graph: Pick<CompGraph, "nodes">, objectName: s
  * inside a subgraph (`level` not empty), for an object of another stream, of a node the graph no longer holds or that
  * hands no scene on, or one a Model already drives.
  */
-export function modelForTheSceneObjectEdits(edited: EditedCompGraph, stream: string, level: readonly string[], object: SceneObjectOnTheDrag, position: CompGraphCanvasPosition): CompGraphAction[] {
-  if (level.length > 0 || object.stream !== stream) return [];
+export function modelForTheSceneObjectEdits(edited: EditedCompGraph, compId: string, level: readonly string[], object: SceneObjectOnTheDrag, position: CompGraphCanvasPosition): CompGraphAction[] {
+  if (level.length > 0 || object.comp !== compId) return [];
   const holder = edited.graph.nodes.find((node) => node.name === object.node);
   if (holder === undefined || !holder.ports.outputs.some((port) => port.name === STAGE_OUTPUT)) return [];
   if (modelDrivingTheRow(edited.graph, holder, object.path) !== undefined) return [];
