@@ -66,7 +66,7 @@ async function historyLength(backend: TatolabBackend): Promise<number> {
   return reading.kind === "read" ? reading.project_transactions.transactions.length : -1;
 }
 
-/** What the main stream's Kaleidoscope reads on its `spin`, as the mock's graph renders it. */
+/** What the main comp's Kaleidoscope reads on its `spin`, as the mock's graph renders it. */
 async function spinTheGraphReads(backend: TatolabBackend): Promise<unknown> {
   const graph = await backend.describeCompGraph(PULSE_STAGE_MAIN_COMP);
   const spin = graph.nodes.find((node) => node.name === "kaleidoscope")?.ports.inputs.find((port) => port.name === "spin");
@@ -130,7 +130,7 @@ describe("a Float input's control", () => {
 
     const graph = await backend.describeCompGraph(PULSE_STAGE_MAIN_COMP);
     const kaleidoscope = graph.nodes.find((node) => node.name === "kaleidoscope") ?? expect.unreachable("no Kaleidoscope");
-    const setLive = (value: number | null) => backend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset ?? expect.unreachable("the main stream has no asset"), node: kaleidoscope.id, input: "spin", value }], "live", null);
+    const setLive = (value: number | null) => backend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset ?? expect.unreachable("the main comp has no asset"), node: kaleidoscope.id, input: "spin", value }], "live", null);
     await setLive(1.5);
     await waitFor(() => expect(words()).toBe("1.5"), AS_LONG_AS_A_FRAME_BINDS);
 

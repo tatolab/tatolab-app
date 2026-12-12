@@ -25,7 +25,7 @@ test("a choice with no list offers every built-in type written by its name alone
   });
 });
 
-test("a choice among the bundles its stream declares offers each of them, two of the same members or the same name staying two, and none while the stream declares none", () => {
+test("a choice among the bundles its comp declares offers each of them, two of the same members or the same name staying two, and none while the comp declares none", () => {
   expect(amongTheBundles([READING, TONE, OTHER_READING, READING])).toEqual({ offers: "the_bundles_its_comp_declares", entries: [READING, TONE, OTHER_READING] });
   expect(pinTypesTheChoiceOffers({ type: "pin_type_choice", among_the_bundles_its_project_declares: true })).toEqual({ offers: "the_bundles_its_comp_declares", entries: [] });
   expect(pinTypesTheChoiceOffers({ type: "pin_type_choice", among_the_bundles_its_project_declares: false })).toEqual({ offers: "any_type", entries: PIN_TYPES_A_CHOICE_OF_ANY_TYPE_OFFERS });

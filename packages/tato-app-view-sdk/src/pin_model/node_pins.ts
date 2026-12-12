@@ -20,13 +20,13 @@ export interface NodePin {
   /** What its node type's annotations state of its value, such as its range and the control that edits it; empty where it states none. */
   readonly annotations: PinAnnotations;
   readonly stream_facts_words: readonly string[];
-  /** Where a person sets an unwired input, the key its row reads the value by: where the value it holds is kept, or where an unlinked Trigger is fired; `null` on an output, on an input that takes no stored value and is no Trigger, on one a link feeds, and outside a stream's graph. */
+  /** Where a person sets an unwired input, the key its row reads the value by: where the value it holds is kept, or where an unlinked Trigger is fired; `null` on an output, on an input that takes no stored value and is no Trigger, on one a link feeds, and outside a comp's graph. */
   readonly value_address: InputAddress | null;
   /** Whether a link may end at it, as the runtime marks the input, so its card draws it a socket; `true` on an output, which a link starts at. */
   readonly takes_a_wire: boolean;
-  /** On an input that takes a wire, what it reads through it; `null` on every other pin, and where Studio reads no wire: outside a stream's graph and inside a subgraph. */
+  /** On an input that takes a wire, what it reads through it; `null` on every other pin, and where Studio reads no wire: outside a comp's graph and inside a subgraph. */
   readonly wire: NodePinWire | null;
-  /** On an input a link feeds in a stream's graph, what the runtime marks on that link; `null` on every other pin, and on a link it marks neither way. */
+  /** On an input a link feeds in a comp's graph, what the runtime marks on that link; `null` on every other pin, and on a link it marks neither way. */
   readonly link: NodeInputLink | null;
   /** On a pin carrying a bundle, a row for each of its members, in the order the bundle declares them, and whether its card shows them; `null` on every other pin and on a member. */
   readonly bundle: NodePinBundle | null;
@@ -132,7 +132,7 @@ export function doesTheDescribedInputTakeAWire(input: Pick<NodeTypeInputDescribe
   return input.takes_a_wire ?? true;
 }
 
-/** Whether `input` is a field of a node type not yet typed, as the runtime describes one after its ports: an input that states no pin type and takes no wire, which a stream's graph lists among no node's ports. */
+/** Whether `input` is a field of a node type not yet typed, as the runtime describes one after its ports: an input that states no pin type and takes no wire, which a comp's graph lists among no node's ports. */
 export function isAFieldOfANodeTypeNotYetTyped(input: Pick<NodeTypeInputDescribed, "pin_type" | "takes_a_wire">): boolean {
   return input.pin_type === undefined && !doesTheDescribedInputTakeAWire(input);
 }

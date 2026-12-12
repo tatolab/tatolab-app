@@ -40,7 +40,7 @@ export interface RuntimePortViewersSources {
   viewerProcessId: number;
   /** The wait before a port opens again: `PORT_VIEWER_REOPEN_AFTER_MS`. */
   waitBeforeReopening: Effect.Effect<void>;
-  /** The state the runtime's last listing gives the stream `stream`, or `null` when it lists no such stream. */
+  /** The state the runtime's last listing gives the comp `comp`, or `null` when it lists no such comp. */
   projectStateTheRuntimeListsNow(comp: string): string | null;
   /** The id of the open project that runs the comp `project` as the runtime last listed it, or `null` when it lists no such comp. */
   projectIdTheRuntimeListsNow(comp: string): string | null;

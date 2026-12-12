@@ -287,7 +287,7 @@ test("asks the node to show the prim selected anywhere, and draws its gizmo once
   expect(document.querySelector("[data-scene-gizmo]")?.getAttribute("data-scene-gizmo")).toBe("rotate");
 });
 
-test("says what to add while the stream has no node drawing an editor view", () => {
+test("says what to add while the comp has no node drawing an editor view", () => {
   theSceneViewMounted(aCompGraph([aGraphNode("room", { outputs: [aGraphPort("stage")] })], [], { asset: COMP_ASSET }));
   expect(document.querySelector("[data-scene-state]")?.getAttribute("data-scene-state")).toBe("no_editor_view");
 });
@@ -337,7 +337,7 @@ test("notes a part a Model drives that the scene no longer holds as not being dr
   expect(document.querySelector("[data-scene-objects-missing]")).toBeNull();
 });
 
-test("offers a menu of the stream's Scene Renders only where it has several, the first shown until another is chosen", async () => {
+test("offers a menu of the comp's Scene Renders only where it has several, the first shown until another is chosen", async () => {
   theSceneViewMounted(theGraph());
   expect(document.querySelector("[data-scene-renderer-menu]")).toBeNull();
   for (const root of mountedRoots.splice(0)) act(() => root.unmount());
@@ -365,7 +365,7 @@ test("offers a menu of the stream's Scene Renders only where it has several, the
   expect(view.transactions.filter((each) => each.mode === "live").at(-1)?.operations[0]).toMatchObject({ node: "draw two-id" });
 });
 
-test("keeps its frame and toolbar in place while the stream's graph is read again and its Scene Renders change", async () => {
+test("keeps its frame and toolbar in place while the comp's graph is read again and its Scene Renders change", async () => {
   const view = theSceneViewMounted(theGraph());
   await view.settle();
   const selectButton = document.querySelector("[data-scene-tool-button='select']");

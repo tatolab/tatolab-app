@@ -1,6 +1,6 @@
 // A listing the runtime answers, as a control watches it: the machine's audio inputs or cameras, or
 // the color spaces of a project's OpenColorIO setup. It is listed once the watch starts, and again
-// each time the runtime lists streams after it did not, as once it has started, so a menu drawn while
+// each time the runtime lists comps after it did not, as once it has started, so a menu drawn while
 // the runtime was down fills in; a listing that follows something else as well, such as the project's
 // history, is listed again each time that moves too.
 
@@ -50,7 +50,7 @@ export type ColorSpacesWatchedBy = Pick<TatoAppViewConnection, "watchListedComps
 
 /**
  * Hands `listener` each listing of the color spaces of the project at `projectFolder`: listed once the watch starts, again as the
- * runtime starts listing streams, and again each time the project names another OpenColorIO setup, an undo or a redo of one
+ * runtime starts listing comps, and again each time the project names another OpenColorIO setup, an undo or a redo of one
  * included, after the first reading of its history.
  */
 export function watchTheColorSpacesOfTheProject(connection: ColorSpacesWatchedBy, projectFolder: string, listener: (reading: ColorSpacesReading) => void): StopWatching {

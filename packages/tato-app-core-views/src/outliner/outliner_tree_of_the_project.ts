@@ -130,7 +130,7 @@ export function nodesTheRowActsOn(selection: StudioSelection | null, row: { comp
 export function outlinerNodeEdits(edit: OutlinerNodeEdit, actedOn: OutlinerNodesActedOn | null, compGraphs: OutlinerCompGraphReadings): { kind: "edits"; actions: CompGraphAction[] } | { kind: "cannot_edit"; because: string } {
   if (actedOn === null || actedOn.nodes.length === 0) return { kind: "cannot_edit", because: "Select the nodes first." };
   const graphReading = compGraphs[actedOn.comp];
-  if (graphReading === undefined) return { kind: "cannot_edit", because: "The stream's graph isn't read yet." };
+  if (graphReading === undefined) return { kind: "cannot_edit", because: "The comp's graph isn't read yet." };
   if (graphReading.kind === "not_read") return { kind: "cannot_edit", because: graphReading.because };
   const editedGraph = editedCompGraphOf(graphReading.graph);
   if ("because" in editedGraph) return { kind: "cannot_edit", because: editedGraph.because };
@@ -153,7 +153,7 @@ export function outlinerNodeEdits(edit: OutlinerNodeEdit, actedOn: OutlinerNodes
     }
   })();
   if (actions.length > 0) return { kind: "edits", actions };
-  return { kind: "cannot_edit", because: edit.kind === "hide_pins" || edit.kind === "show_pins" ? "Their pins already show that way." : "The nodes aren't in the stream's graph." };
+  return { kind: "cannot_edit", because: edit.kind === "hide_pins" || edit.kind === "show_pins" ? "Their pins already show that way." : "The nodes aren't in the comp's graph." };
 }
 
 /** Whether every node of `actedOn` hides its pins, so the Outliner offers Show pins rather than Hide pins; `false` while its graph isn't read. */

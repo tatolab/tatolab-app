@@ -22,7 +22,7 @@ function graphOfTheTypes(comp: string, nodeTypes: string[], gain: number, wholeF
   );
 }
 
-/** A backend whose graph names `served.graphTypes`, each node's gain reading `served.gain`, counting each read, recording the streams followed, and pushing a graph change with `pushTheCompGraphChanged`. */
+/** A backend whose graph names `served.graphTypes`, each node's gain reading `served.gain`, counting each read, recording the comps followed, and pushing a graph change with `pushTheCompGraphChanged`. */
 function countingBackend() {
   const served: { graphTypes: string[]; gain: number; wholeFrameMs: number | null } = { graphTypes: ["A"], gain: 0.5, wholeFrameMs: null };
   const reads = { graph: 0 };
@@ -194,7 +194,7 @@ test("a_pushed_change_reads_the_graph_at_once", async () => {
   expect(reads.graph).toBe(1);
   served.graphTypes = ["A", "B"];
   pushTheCompGraphChanged("main");
-  pushTheCompGraphChanged("another-stream");
+  pushTheCompGraphChanged("another-comp");
   await vi.advanceTimersByTimeAsync(10);
   expect(reads.graph).toBe(2);
   expect(graphReadings.map((reading) => (reading.kind === "read" ? reading.graph.nodes.map((node) => node.type) : reading.because))).toEqual([["A"], ["A", "B"]]);
@@ -231,7 +231,7 @@ test("a_value_change_the_runtime_pushes_reaches_every_view_watching_the_comps_va
   await vi.advanceTimersByTimeAsync(10);
   expect(reads.graph).toBe(1);
   for (const value of [0.6, 0.7, 0.8]) pushTheCompGraphChanged("main", { node: "P0", input: "gain", member: null, value_read: { value, comes_from: "live" } });
-  pushTheCompGraphChanged("another-stream", { node: "P0", input: "gain", member: null, value_read: { value: 0.1, comes_from: "live" } });
+  pushTheCompGraphChanged("another-comp", { node: "P0", input: "gain", member: null, value_read: { value: 0.1, comes_from: "live" } });
   await vi.advanceTimersByTimeAsync(10);
   expect(reads.graph).toBe(1);
   const changedTo = (told: CompInputValuesReading[]) => told.map((reading) => (reading.kind === "values" ? reading.values.map((value) => value.value_read.value) : reading.change.value_read.value));

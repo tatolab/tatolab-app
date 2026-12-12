@@ -113,7 +113,7 @@ test("closing a running project's window asks nothing: it closes the project, ne
   expect(fakeShell.studioWindowsOpen()).toEqual([]);
 });
 
-test("a studio window whose project is open closes its project first, even with a stream failed or preparing, since an open project runs", async () => {
+test("a studio window whose project is open closes its project first, even with a comp failed or preparing, since an open project runs", async () => {
   for (const state of ["failed", "preparing"]) {
     const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
     appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, state)]));
@@ -150,7 +150,7 @@ test("a studio window whose project the runtime holds closed closes at once and 
   expect(projectsClosed).toEqual([]);
 });
 
-test("the window of a project the runtime deleted closes as main closes it, closing nothing, though the last status still lists its streams running", async () => {
+test("the window of a project the runtime deleted closes as main closes it, closing nothing, though the last status still lists its comps running", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
   appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "running")]));
 

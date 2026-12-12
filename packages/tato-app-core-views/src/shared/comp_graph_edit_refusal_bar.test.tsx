@@ -101,7 +101,7 @@ test("a refused link whose refusal suggests placing a conversion offers it besid
   expect(bar.container.textContent).toBe("");
 });
 
-test("a suggested edit inside a placed stream is sent with the level the runtime named, and no level of the view's is added", async () => {
+test("a suggested edit inside a placed comp is sent with the level the runtime named, and no level of the view's is added", async () => {
   const atTheLevel = placingTheSweepPosition({ level: ["a1b2c3d4-0000-4000-8000-000000000001"] });
   const bar = drawTheBarAgainstAStudioAnswering([aRefusalSuggesting({ operation: "transact", params: { operations: atTheLevel } })]);
   await bar.send([SWEEP_INTO_A_FLOAT], ["a1b2c3d4-0000-4000-8000-000000000001"]);

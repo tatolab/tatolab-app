@@ -1,4 +1,4 @@
-// Preview: the active stream shown through whichever view node its graph holds — the Audio Video Preview the Core Nodes
+// Preview: the active comp shown through whichever view node its graph holds — the Audio Video Preview the Core Nodes
 // project brings, or a view the project's own project brings to show and steer its picture, as Gulf Project Neon's stage
 // does — so the area a layout keeps for the picture shows each project the way it was made to be seen, not one view type
 // that most projects hold no node of.
@@ -73,7 +73,7 @@ function NothingToPreview({ compTab, graph, hostServices, viewTypes }: Omit<Prev
     <TatolabViewWaiting>
       <WaitingState
         title={`${compTab.display_name} has no view node to preview`}
-        explanation="Preview shows the stream through a view node in its graph: an Audio Video Preview, or a view its project brings. Add one, then wire the stream's picture into it."
+        explanation="Preview shows the comp through a view node in its graph: an Audio Video Preview, or a view its project brings. Add one, then wire the comp's picture into it."
         data-comp-preview-state="no_view_node"
       >
         {projectFolder !== null && audioVideoPreview !== null && (
@@ -154,7 +154,7 @@ export function compPreviewViewType(viewTypesOf: () => StudioViewTypesForThePrev
     icon: "preview",
     brought_by: { kind: "tato_studio" },
     declared: {
-      description: "The active stream through the view node its graph holds: an Audio Video Preview, or a view its project brings.",
+      description: "The active comp through the view node its graph holds: an Audio Video Preview, or a view its project brings.",
       placement: "area",
       inputs: [],
       outputs: [],

@@ -229,7 +229,7 @@ export function memberValueReadsOfThePort(port: { readonly member_values?: reado
 /** What each shape of `Facts` is of, and the pin type it names: one pair for each shape. */
 type WhatEachIsOf<Facts extends PortStreamFacts> = Facts extends PortStreamFacts ? Pick<Facts, "facts_of" | "type"> : never;
 
-/** What a port's facts are of, by the pin type they name under `type`; `null` for a type whose stream no facts describe, or none named. */
+/** What a port's facts are of, by the pin type they name under `type`; `null` for a type whose comp no facts describe, or none named. */
 function whatTheStreamFactsAreOf(streamFacts: { readonly [key: string]: unknown }): WhatEachIsOf<PortStreamFacts> | null {
   const pinTypeName = streamFacts["type"];
   if (pinTypeName === "texture") return { facts_of: "pictures", type: pinTypeName };
@@ -493,7 +493,7 @@ export type AssetPreviewPicture = {
 export type ProjectAsset = {
   /** The asset's UUID, which a node's input value names it by as `{"asset": <uuid>}`. */
   asset: string;
-  /** `media` (video, audio, an image), `scene`, `data` (a LUT, model weights, a font…) or `stream` (a graph document); a kind the runtime adds later reads as it spells it. */
+  /** `media` (video, audio, an image), `scene`, `data` (a LUT, model weights, a font…) or `comp` (a graph document); a kind the runtime adds later reads as it spells it. */
   kind: string;
   /** Where it sits, `/`-separated and relative to the project's folder. */
   path: string;
@@ -502,9 +502,9 @@ export type ProjectAsset = {
   content_byte_len: number;
   /** The settings its import took, kept in its sidecar. */
   import_settings: Record<string, JsonValue>;
-  /** Its preview picture; `null` for an asset with none, as a stream, audio or a LUT, and for one whose bytes the runtime is still reading. */
+  /** Its preview picture; `null` for an asset with none, as a comp, audio or a LUT, and for one whose bytes the runtime is still reading. */
   preview: ProjectAssetPreview | null;
-  /** Each member of its `media_facts` the runtime read, such as `image` or `video` and `audio`; `null` while its bytes are still being read, and for an asset with no media facts, as a stream. */
+  /** Each member of its `media_facts` the runtime read, such as `image` or `video` and `audio`; `null` while its bytes are still being read, and for an asset with no media facts, as a comp. */
   media_its_bytes_hold: string[] | null;
 };
 

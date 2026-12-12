@@ -92,7 +92,7 @@ function rowMatchesTheSearch(row: ModuleCardRow, searchText: string): boolean {
   );
 }
 
-/** Of `everyRow`, the catalog's entries of `kindShown`, narrowed to `searchText` by name, title, summary, or a node's or stream's name. */
+/** Of `everyRow`, the catalog's entries of `kindShown`, narrowed to `searchText` by name, title, summary, or a node's or comp's name. */
 export function marketplaceRowsShownOf(everyRow: readonly ModuleCardRow[], kindShown: MarketplaceKindShown, searchText: string): ModuleCardRow[] {
   return everyRow.filter((row) => rowIsOfTheKind(row, kindShown) && rowMatchesTheSearch(row, searchText));
 }
@@ -236,13 +236,13 @@ export function workInProgressWordsOf(wordsOfEachWorkUnderWay: readonly string[]
   return wordsOfEachWorkUnderWay.length === 1 ? firstWorkUnderWay : `${wordsOfEachWorkUnderWay.length} in progress: ${wordsOfEachWorkUnderWay.join(" ")}`;
 }
 
-/** What a row holds, in words, as "2 nodes · 1 stream · 1 view": its nodes and streams as the catalog names them, and its views once the project has it; `""` where nothing says. */
+/** What a row holds, in words, as "2 nodes · 1 comp · 1 view": its nodes and comps as the catalog names them, and its views once the project has it; `""` where nothing says. */
 export function moduleContentsWordsOf(row: ModuleCardRow): string {
   const { catalog_entry: entry, module_of_the_project: dependency } = row;
   const viewCount = dependency !== null && dependency.views.kind === "listed" ? dependency.views.views.length : 0;
   return [
     ...(entry !== null && entry.nodes.length > 0 ? [countedWords(entry.nodes.length, "node")] : []),
-    ...(entry !== null && entry.streams.length > 0 ? [countedWords(entry.streams.length, "stream")] : []),
+    ...(entry !== null && entry.streams.length > 0 ? [countedWords(entry.streams.length, "comp")] : []),
     ...(viewCount > 0 ? [countedWords(viewCount, "view")] : []),
   ].join(" · ");
 }

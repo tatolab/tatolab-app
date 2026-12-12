@@ -24,7 +24,7 @@ async function addingAProjectOverFakes(options: { dialogAnswer?: string | null; 
   const dialogAsked: { chosenFor: CompProjectFolderChosenFor; defaultFolder: string }[] = [];
   let statusRounds = 0;
   const runtime = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
-    const projectDirectory = typeof params["project_directory"] === "string" ? params["project_directory"] : "/tmp/streams/kind-butte";
+    const projectDirectory = typeof params["project_directory"] === "string" ? params["project_directory"] : "/tmp/comps/kind-butte";
     switch (method) {
       case "create_project":
         return options.creationRefusal === undefined
@@ -94,7 +94,7 @@ test("a chosen folder is created or opened through the runtime then a status rou
 
   expect(await adding.run(chooseACompProjectFolder("new_project_directory"))).toEqual(succeeded(lobby));
   expect(await adding.run(createACompProject(lobby))).toEqual(succeeded({ action: "R1-2", project_id: "lobby-main-caa719", project_directory: lobby }));
-  expect(await adding.run(createACompProject(null))).toEqual(succeeded({ action: "R1-2", project_id: "kind-butte-main-caa719", project_directory: "/tmp/streams/kind-butte" }));
+  expect(await adding.run(createACompProject(null))).toEqual(succeeded({ action: "R1-2", project_id: "kind-butte-main-caa719", project_directory: "/tmp/comps/kind-butte" }));
   expect(await adding.run(openACompProject(lobby))).toEqual(succeeded({ action: "R1-3", project_directory: lobby }));
   expect(adding.callsReceived()).toEqual([
     ["create_project", { project_directory: lobby }],

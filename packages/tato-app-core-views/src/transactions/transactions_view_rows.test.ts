@@ -109,7 +109,7 @@ describe("a Transactions row", () => {
     });
   });
 
-  it("reads the runtime by its kind alone, an asset change as touching no stream, and an unlisted stream by what the runtime sent", () => {
+  it("reads the runtime by its kind alone, an asset change as touching no comp, and an unlisted comp by what the runtime sent", () => {
     const imported = transactionsViewRowOf(transactionWith({ author_kind: "runtime", author_name: "tatolab", parent_commit: null, operations: [{ operation: "import_asset", asset: {} }] }), compWordsOf);
     expect(imported).toMatchObject({ author_words: "runtime", comp_words: [], comp_cell_words: "project" });
     const elsewhere = transactionsViewRowOf(transactionWith({ operations: [{ operation: "rename_node", comp: "a-comp-no-longer-listed" }] }), compWordsOf);

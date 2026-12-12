@@ -243,7 +243,7 @@ describe("the type choice", () => {
       ]);
     });
 
-    it("says the stream declares no bundle, offering no type, while it declares none", async () => {
+    it("says the comp declares no bundle, offering no type, while it declares none", async () => {
       const control = mountedTypeChoice(null, [], "editable", true);
       await openedMenuNamed(control, "carries");
       await vi.waitFor(() => expect(document.querySelector("[role=menu]")?.textContent).toBe("No node type in this project declares a bundle."));

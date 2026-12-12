@@ -2,14 +2,14 @@
 
 import { inputValueReadOfThePort, type CompGraphInputValueRead, type CompGraphPort } from "../studio_readings.js";
 
-/** One level of one stream's graph a value is set on: the project it is in, the stream by its asset's UUID, and the subgraph node UUIDs from the stream's own level inward. */
+/** One level of one comp's graph a value is set on: the project it is in, the comp by its asset's UUID, and the subgraph node UUIDs from the comp's own level inward. */
 export interface GraphAddress {
   readonly project_folder: string;
   readonly comp_asset: string;
   readonly level: readonly string[];
 }
 
-/** The stream's own level, where a value can be set live, in the project at `projectFolder`, of the stream whose asset's UUID is `compAsset`; `null` while either is unknown. */
+/** The comp's own level, where a value can be set live, in the project at `projectFolder`, of the comp whose asset's UUID is `compAsset`; `null` while either is unknown. */
 export function graphAddressOfTheCompsOwnLevel(projectFolder: string, compAsset: string): GraphAddress;
 export function graphAddressOfTheCompsOwnLevel(projectFolder: string | null, compAsset: string | null): GraphAddress | null;
 export function graphAddressOfTheCompsOwnLevel(projectFolder: string | null, compAsset: string | null): GraphAddress | null {
@@ -37,7 +37,7 @@ export function isOnTheCompsOwnLevel(address: InputAddress): boolean {
 /**
  * Where a person sets `port`, an input of the node `nodeId` at `valuesAt`: where the value it holds of its own is kept, or, on
  * an unlinked Trigger, which holds none, where it is fired. `null` on an input that takes no stored value and is no Trigger, on
- * one a link feeds, and where no stream's graph is known.
+ * one a link feeds, and where no comp's graph is known.
  */
 export function valueAddressOfTheInput(valuesAt: GraphAddress | null, nodeId: string, port: Pick<CompGraphPort, "name" | "value" | "value_comes_from" | "flow">): InputAddress | null {
   if (valuesAt === null) return null;
@@ -46,7 +46,7 @@ export function valueAddressOfTheInput(valuesAt: GraphAddress | null, nodeId: st
   return isSetHere ? { graph: valuesAt, node_id: nodeId, input: port.name, member: null } : null;
 }
 
-/** Where a person sets member `member` of the bundle input `input` of the node `nodeId` at `valuesAt`, which reads `valueRead`: `null` for a member a link feeds, and where no stream's graph is known. */
+/** Where a person sets member `member` of the bundle input `input` of the node `nodeId` at `valuesAt`, which reads `valueRead`: `null` for a member a link feeds, and where no comp's graph is known. */
 export function valueAddressOfTheMember(valuesAt: GraphAddress | null, nodeId: string, input: string, member: string, valueRead: CompGraphInputValueRead | null): InputAddress | null {
   if (valuesAt === null || valueRead === null || valueRead.comes_from === "wire") return null;
   return { graph: valuesAt, node_id: nodeId, input, member };

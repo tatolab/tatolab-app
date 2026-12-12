@@ -20,7 +20,7 @@ describe("what the Node visualizer shows", () => {
   it("is nothing while no node of the project is selected", () => {
     expect(nodeVisualizerSubjectOf(GRAPH, null)).toEqual({ kind: "nothing_selected" });
     expect(nodeVisualizerSubjectOf(GRAPH, { kind: "nothing" })).toEqual({ kind: "nothing_selected" });
-    expect(nodeVisualizerSubjectOf(GRAPH, { kind: "node", comp: "another-stream", node: "camera" })).toEqual({ kind: "nothing_selected" });
+    expect(nodeVisualizerSubjectOf(GRAPH, { kind: "node", comp: "another-comp", node: "camera" })).toEqual({ kind: "nothing_selected" });
   });
 
   it("is the selected node's first Texture output, whatever order its ports come in, or else its first output of any type, linked or not", () => {

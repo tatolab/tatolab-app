@@ -108,7 +108,7 @@ describe("a picture wire's words", () => {
 describe("the live words of a comp graph's links", () => {
   it("draw a picture wire's words at the comp's own level, nothing on a number wire, and none inside a subgraph", () => {
     const { connection } = aConnectionHoldingItsWatches();
-    const atTheCompsLevel = liveWordsOfTheLinksOf(GRAPH, false, "studio", connection) ?? expect.unreachable("no live words at the stream's own level");
+    const atTheCompsLevel = liveWordsOfTheLinksOf(GRAPH, false, "studio", connection) ?? expect.unreachable("no live words at the comp's own level");
     const pictureWireWords = atTheCompsLevel("render-to-transform");
     expect(isValidElement(pictureWireWords) && pictureWireWords.type === CompGraphWirePictureWords && pictureWireWords.props).toEqual({ connection, output: { comp: "studio", node_id: "render-id", port: "picture" } });
     expect(atTheCompsLevel("level-to-gain")).toBeNull();

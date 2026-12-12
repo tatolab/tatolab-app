@@ -11,13 +11,13 @@ import { cleanUpTheFakesTheLastTestMade, cleanUps, FROM_THE_PROJECTS_WINDOW, stu
 afterEach(cleanUpTheFakesTheLastTestMade);
 
 const EVERY_PIN_KIND = "/home/sam/projects/every-pin-kind";
-/** The stream asset and the node the recording was made on: the sample's `main` and its `beat` node. */
+/** The comp asset and the node the recording was made on: the sample's `main` and its `beat` node. */
 const COMP_ASSET = "f0b00b1e-b952-44c8-81e5-6d44602e7fb4";
 const BEAT = "2f44fe9c-94cb-4bf0-af2c-b91345adc7c9";
 const FROM_THE_STUDIO_WINDOW = { windowContentsId: PROJECTS_WINDOW_CONTENTS_ID + 1 };
 const BEAT_COUNT_AMONG_PLACED_PORTS = { comp: COMP_ASSET, from: { output: { node: BEAT, port: "count" } }, among: "placed_ports", include_refused: true } as const;
 
-/** The window's `check_link_candidates_in_the_open_project` on the live `RuntimeControl` over `server`, in the studio window of every-pin-kind, whose one listed stream asset is `COMP_ASSET`. */
+/** The window's `check_link_candidates_in_the_open_project` on the live `RuntimeControl` over `server`, in the studio window of every-pin-kind, whose one listed comp asset is `COMP_ASSET`. */
 function checkCommandOver(server: FakeLocalApiServer) {
   cleanUps.push(() => server.close());
   const studioRuntime = ManagedRuntime.make(
@@ -51,15 +51,15 @@ test("a wire drag's question reaches the runtime's check_link_candidates as the 
 });
 
 test("a refusal of the runtime's comes back in its own words", async () => {
-  // As the runtime refused a question asked inside a placed stream.
-  const runtimeWords = "check_link_candidates failed: the link is inside a placed stream; check one at the stream's own level, with `level` omitted, and such a link is not checked yet";
+  // As the runtime refused a question asked inside a placed comp.
+  const runtimeWords = "check_link_candidates failed: the link is inside a placed comp; check one at the comp's own level, with `level` omitted, and such a link is not checked yet";
   const server = await FakeLocalApiServer.answering([controlOperationRefusedResponse(runtimeWords, { refusal_code: "refused", action: "check_link_candidates", runtime_words: runtimeWords })]);
   const check = checkCommandOver(server);
 
   expect(await check({ ...BEAT_COUNT_AMONG_PLACED_PORTS, level: ["01ccd74d-f7e1-4fa5-a400-5c42ad278f19"] }, FROM_THE_STUDIO_WINDOW)).toEqual({ ok: false, refusal: runtimeWords });
 });
 
-test("a question naming another project's stream asset, sent from the Projects window or off the contract, is refused in Studio's words before it reaches the runtime", async () => {
+test("a question naming another project's comp asset, sent from the Projects window or off the contract, is refused in Studio's words before it reaches the runtime", async () => {
   const server = await FakeLocalApiServer.answering([]);
   const check = checkCommandOver(server);
   const anotherProjectsComp = "0c4e2f9a-7b13-4d58-a6e1-3f9b2c7d8e10";

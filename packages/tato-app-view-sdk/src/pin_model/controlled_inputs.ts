@@ -79,7 +79,7 @@ export interface InputOfANodeBody {
   readonly wiring: InputWiring | null;
 }
 
-/** The node a body draws: its node type, the project its stream is in, and each of its inputs whose type is exact, which is each one a body may draw. */
+/** The node a body draws: its node type, the project its comp is in, and each of its inputs whose type is exact, which is each one a body may draw. */
 export interface NodeOfABody {
   readonly node_type: string;
   readonly project_folder: string;
@@ -88,7 +88,7 @@ export interface NodeOfABody {
 
 /**
  * The node of `nodeType` whose inputs are `inputs`, as a body draws it, each input whose type is exact, wired or not; `null` outside
- * a stream's graph, where no input of it is addressed, so no body draws it.
+ * a comp's graph, where no input of it is addressed, so no body draws it.
  */
 export function nodeOfABody(nodeType: string, inputs: readonly InputAControlMayDraw[]): NodeOfABody | null {
   const projectFolder = inputs.map((input) => (input.value_address ?? input.wire?.into ?? null)?.graph.project_folder).find((folder) => folder !== undefined);

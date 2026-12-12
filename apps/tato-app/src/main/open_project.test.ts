@@ -159,11 +159,11 @@ test("bringing a project's open window forward leaves the project as the person 
   expect(projectsStarted).toEqual([studioFolder]);
 });
 
-test("opening a project in a new window reloads one the runtime holds running with a failed stream, and leaves one running or loading with none failed as it runs", async () => {
+test("opening a project in a new window reloads one the runtime holds running with a failed comp, and leaves one running or loading with none failed as it runs", async () => {
   const failedFolder = await aFolder();
   const loadingFolder = await aFolder();
   const runningFolder = await aFolder();
-  for (const [folder, name] of [[failedFolder, "gulf stream"], [loadingFolder, "loading"], [runningFolder, "running"]] as const) await writeAProject(folder, name);
+  for (const [folder, name] of [[failedFolder, "gulf comp"], [loadingFolder, "loading"], [runningFolder, "running"]] as const) await writeAProject(folder, name);
   const { openProject, projectsStarted, projectsReloaded, projectsClosed } = await anOpenProject({
     dialogAnswers: null,
     recentFolders: [failedFolder, loadingFolder, runningFolder].map((folder, folderIndex) => ({ folder, opened_at_wall_clock_ms: folderIndex + 1 })),
@@ -445,7 +445,7 @@ test("a project .zip import is refused before the runtime is asked for a relativ
   expect(openProject.readOpenProject()).toEqual({ kind: "none_open" });
 });
 
-test("a project is opened on the runtime when the runtime, asked then, lists none of its streams or each closed, reloaded when a stream of it failed, and left alone while it runs, with a status round after; its refusal in its own words", async () => {
+test("a project is opened on the runtime when the runtime, asked then, lists none of its comps or each closed, reloaded when a comp of it failed, and left alone while it runs, with a status round after; its refusal in its own words", async () => {
   const listedComps = await recordedListingAnswers("local-api-list-open-projects-tool-result-of-a-running-a-failed-and-a-closed-project.json");
   const localApi = await FakeLocalApiServer.answering([
     ...listedComps,
@@ -558,7 +558,7 @@ test("Update and open reloads from scratch a project the runtime already holds o
   expect(loadsFromScratch).toEqual([{ operation: "reload_project", projectDirectory: studioFolder, removeUnrecordedImportFolders: false }]);
 });
 
-test("an update that fails, or leaves a stream failed, is refused in the runtime's words and opens no window; a folder that is no recent project is refused unasked", async () => {
+test("an update that fails, or leaves a comp failed, is refused in the runtime's words and opens no window; a folder that is no recent project is refused unasked", async () => {
   const studioFolder = await aFolder();
   await writeAProject(studioFolder, "studio");
   const recentFolders = [{ folder: studioFolder, opened_at_wall_clock_ms: 1 }];

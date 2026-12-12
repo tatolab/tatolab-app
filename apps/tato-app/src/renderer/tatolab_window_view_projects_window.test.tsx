@@ -14,14 +14,14 @@ vi.mock("@tatolab/tato-app-view-sdk/design_system/support/code_text_editor_monac
 
 afterEach(cleanUpTheWindowsOfEarlierTests);
 
-/** The states the runtime lists each stream of the project whose folder ends in `folderEnding` in, as the backend's status says. */
+/** The states the runtime lists each comp of the project whose folder ends in `folderEnding` in, as the backend's status says. */
 async function statesOfTheProjectsListedIn(backend: TatolabBackend, folderEnding: string): Promise<string[]> {
   const { projects } = await backend.getTatolabStatus();
   return (projects ?? []).filter((listedComp) => listedComp.location?.project_directory.endsWith(folderEnding) === true).map((listedComp) => listedComp.state);
 }
 
 describe("the studio", () => {
-  it("shows the Projects window with no project open, its recent projects as cards, and opens the one chosen on its stream", async () => {
+  it("shows the Projects window with no project open, its recent projects as cards, and opens the one chosen on its comp", async () => {
     await mountedWindowOverTheMock("state=running&project=none");
     const pulseStageCard = await waitFor(() => document.querySelector<HTMLElement>(`[data-projects-project="${PULSE_STAGE_FOLDER}"]`) ?? expect.unreachable("no Pulse Stage card"));
     expect(document.querySelectorAll("[data-projects-project]")).toHaveLength(6);
@@ -458,7 +458,7 @@ describe("the studio", () => {
     await waitFor(() => expect(compTabs.getByRole("tab").textContent).toBe("main"));
   });
 
-  it("shows a project made from New project loading, then running with nothing pressed, its Preview saying the stream is preparing", async () => {
+  it("shows a project made from New project loading, then running with nothing pressed, its Preview saying the comp is preparing", async () => {
     const { backend } = await mountedWindowOverTheMock("state=running&project=none");
     fireEvent.click(await projectsWindowNewProjectButton());
     await waitFor(() => document.querySelector<HTMLInputElement>("[data-new-project-name]") ?? expect.unreachable("no New project sheet"));

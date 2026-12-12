@@ -51,7 +51,7 @@ test("a request outside a view folder, climbing out of one, with no folder versi
     `tatolab-app://app/project_views/${encodedNightShow}/${A_VERSION}/views/deck/..%5C..%5Cnodes%5Ccamera.py`,
     `tatolab-app://app/project_views/${encodedNightShow}/views/deck/index.html`,
     `tatolab-app://app/project_views/${encodedNightShow}/NOT-A-VERSION/views/deck/index.html`,
-    `tatolab-app://app/project_views/${Buffer.from("streams/night-show").toString("base64url")}/${A_VERSION}/views/deck/index.html`,
+    `tatolab-app://app/project_views/${Buffer.from("comps/night-show").toString("base64url")}/${A_VERSION}/views/deck/index.html`,
     `tatolab-app://app/project_views/${encodedNightShow}`,
     `tatolab-app://app/core_views/outliner/index.html`,
     `https://example.com/project_views/${encodedNightShow}/${A_VERSION}/views/deck/index.html`,

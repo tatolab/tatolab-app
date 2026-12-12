@@ -37,7 +37,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     });
   });
 
-  it("reads the open project, the selection and a stream's graph, and selects", async () => {
+  it("reads the open project, the selection and a comp's graph, and selects", async () => {
     const { connection, selection } = await connectedView(DJ_DECK_MANIFEST, {});
     const selectionsSeen: StudioSelection[] = [];
     const refusals: string[] = [];
@@ -117,9 +117,9 @@ describe("a view's connection to Studio, through the one bridge every view is se
     expect(graphTransactionsAsked).toEqual([]);
   });
 
-  it("sets what it sends at the address its node was given last, once the stream's asset becomes known", async () => {
-    const { connection, bridge, graphTransactionsAsked } = await connectedView(DJ_DECK_MANIFEST, {}, undefined, { kind: "not_addressed", because: "The runtime's graph of Set names no stream asset, so nothing is set on its Deck node." });
-    expect(await connection.sendOutput("crossfader", 0.1)).toEqual({ kind: "refused", because: "The runtime's graph of Set names no stream asset, so nothing is set on its Deck node." });
+  it("sets what it sends at the address its node was given last, once the comp's asset becomes known", async () => {
+    const { connection, bridge, graphTransactionsAsked } = await connectedView(DJ_DECK_MANIFEST, {}, undefined, { kind: "not_addressed", because: "The runtime's graph of Set names no comp asset, so nothing is set on its Deck node." });
+    expect(await connection.sendOutput("crossfader", 0.1)).toEqual({ kind: "refused", because: "The runtime's graph of Set names no comp asset, so nothing is set on its Deck node." });
 
     bridge.readdress({ kind: "addressed", graph: { project_folder: "/set", comp_asset: "s-uuid", level: [] }, node_id: "id-dj-deck" });
     expect(await connection.sendOutput("crossfader", 0.2)).toEqual({ kind: "done" });
@@ -135,9 +135,9 @@ describe("a view's connection to Studio, through the one bridge every view is se
   });
 
   it("is refused an output while its node has no address a value is set at, writing nothing", async () => {
-    const { connection, graphTransactionsAsked } = await connectedView(DJ_DECK_MANIFEST, {}, undefined, { kind: "not_addressed", because: "The runtime's graph of set names no stream asset, so no value is set on DJ Deck's node." });
+    const { connection, graphTransactionsAsked } = await connectedView(DJ_DECK_MANIFEST, {}, undefined, { kind: "not_addressed", because: "The runtime's graph of set names no comp asset, so no value is set on DJ Deck's node." });
 
-    expect(await connection.sendOutput("crossfader", 0.42)).toEqual({ kind: "refused", because: "The runtime's graph of set names no stream asset, so no value is set on DJ Deck's node." });
+    expect(await connection.sendOutput("crossfader", 0.42)).toEqual({ kind: "refused", because: "The runtime's graph of set names no comp asset, so no value is set on DJ Deck's node." });
     expect(graphTransactionsAsked).toEqual([]);
   });
 
@@ -280,8 +280,8 @@ describe("a view's connection to Studio, through the one bridge every view is se
 
     hostServices.transactInTheProject = async () => ({ kind: "refused", refusal: VIEW_OUTPUT_VALUE_REFUSAL });
     expect(await connection.rememberSettings({ zoom: 4 })).toEqual({ kind: "refused", because: VIEW_OUTPUT_VALUE_REFUSAL.runtime_words });
-    bridge.readdress({ kind: "not_addressed", because: "The runtime's graph of Set names no stream asset, so nothing is set on its Deck node." });
-    expect(await connection.rememberSettings({ zoom: 4 })).toEqual({ kind: "refused", because: "The runtime's graph of Set names no stream asset, so nothing is set on its Deck node." });
+    bridge.readdress({ kind: "not_addressed", because: "The runtime's graph of Set names no comp asset, so nothing is set on its Deck node." });
+    expect(await connection.rememberSettings({ zoom: 4 })).toEqual({ kind: "refused", because: "The runtime's graph of Set names no comp asset, so nothing is set on its Deck node." });
     expect(graphTransactionsAsked).toHaveLength(2);
   });
 

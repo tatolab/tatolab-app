@@ -20,7 +20,7 @@ export function releaseOfAGestureOn(surface: NodeUiSurface): InputValueRelease {
   return surface === "perform" ? "live" : "commit";
 }
 
-/** What a control asks of the project an input's stream is in, through the frame's connection. */
+/** What a control asks of the project an input's comp is in, through the frame's connection. */
 export type ProjectAControlReaches = Pick<
   TatoAppViewConnection,
   "pickAProjectAsset" | "readAssetPreviewInTheProject" | "watchProjectAssets" | "watchPortViewer" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesInTheProject" | "watchProjectTransactions" | "watchListedComps"

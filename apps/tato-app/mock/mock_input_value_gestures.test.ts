@@ -40,7 +40,7 @@ it("a drag on an input's value is live while it moves, reads no graph, and is on
   host.watchCompInputValues(MAIN, (reading) => inputValues.takeTheInputValues(PULSE_STAGE_FOLDER, reading));
   const graph = await settled(backend.describeCompGraph(MAIN));
   const kaleidoscope = graph.nodes.find((node) => node.name === "kaleidoscope");
-  if (kaleidoscope === undefined || typeof graph.asset !== "string") return expect.unreachable("the main stream holds the kaleidoscope");
+  if (kaleidoscope === undefined || typeof graph.asset !== "string") return expect.unreachable("the main comp holds the kaleidoscope");
   const spin: InputAddress = { graph: { project_folder: PULSE_STAGE_FOLDER, comp_asset: graph.asset, level: [] }, node_id: kaleidoscope.id, input: "spin", member: null };
   expect(inputValues.shownValue(spin)).toEqual({ value: 0, comes_from: "default" });
   const entriesBefore = await historyLength();
@@ -85,7 +85,7 @@ it("a value set live from outside the window shows in every frame's store with n
   await vi.advanceTimersByTimeAsync(100);
   const graph = await reading;
   const kaleidoscope = graph.nodes.find((node) => node.name === "kaleidoscope");
-  if (kaleidoscope === undefined || typeof graph.asset !== "string") return expect.unreachable("the main stream holds the kaleidoscope");
+  if (kaleidoscope === undefined || typeof graph.asset !== "string") return expect.unreachable("the main comp holds the kaleidoscope");
   const spin: InputAddress = { graph: { project_folder: PULSE_STAGE_FOLDER, comp_asset: graph.asset, level: [] }, node_id: kaleidoscope.id, input: "spin", member: null };
   const readsBeforeTheSet = graphReads;
 
@@ -116,7 +116,7 @@ it("a drag on a Graph Input's value released live in Perform leaves no history e
   host.watchCompInputValues(MAIN, (reading) => inputValues.takeTheInputValues(PULSE_STAGE_FOLDER, reading));
   const graph = await settled(backend.describeCompGraph(MAIN));
   const speedInput = graph.nodes.find((node) => node.components.graph_interface?.port === "speed");
-  if (speedInput === undefined || typeof graph.asset !== "string") return expect.unreachable("the main stream declares speed");
+  if (speedInput === undefined || typeof graph.asset !== "string") return expect.unreachable("the main comp declares speed");
   const speed: InputAddress = { graph: { project_folder: PULSE_STAGE_FOLDER, comp_asset: graph.asset, level: [] }, node_id: speedInput.id, input: "value", member: null };
   expect(inputValues.shownValue(speed)).toEqual({ value: 1, comes_from: "saved" });
   const entriesBefore = await historyLength();

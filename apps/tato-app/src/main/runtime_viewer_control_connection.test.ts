@@ -150,7 +150,7 @@ test("a_viewer_and_a_close_are_called_on_the_one_connection_opened", async () =>
 });
 
 test("a_viewer_the_operation_refuses_is_the_runtimes_refusal_in_its_own_words", async () => {
-  const refusal = "open_viewer failed: node `pattern` of stream `pattern-main-1a2b3c` is not running";
+  const refusal = "open_viewer failed: node `pattern` of comp `pattern-main-1a2b3c` is not running";
   const { connection } = await connectionOver(fakeRuntimeOfConnections({ open_viewer: () => Effect.fail(refusedByTheOperation("open_viewer", refusal)) }).layer);
 
   expect(failureOf(await settled(connection.openViewer(A_TARGET)))).toEqual<RuntimeViewerCallFailure>({ words: refusal, theRuntimeRefusedIt: true });

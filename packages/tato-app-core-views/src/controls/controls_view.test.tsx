@@ -50,13 +50,13 @@ function performDrawn({ openProject, graphPorts, answer }: { openProject: OpenPr
 const OPEN_PROJECT: OpenProjectReading = { kind: "read", open_project: answering({ project: answering({ folder: PROJECT }) }) };
 const REFUSED: ProjectGraphTransactionApplying = { kind: "refused", refusal: answering({ runtime_words: "Scene Render is not running." }) };
 
-test("Perform shows the finish toggle only on a stream whose nodes mark a finish input, in an open project", () => {
+test("Perform shows the finish toggle only on a comp whose nodes mark a finish input, in an open project", () => {
   expect(performDrawn({ openProject: OPEN_PROJECT, graphPorts: [bloom({})], answer: REFUSED }).toggle()).toBeNull();
   expect(performDrawn({ openProject: { kind: "none_open" }, graphPorts: [bloom({ finish_off: false })], answer: REFUSED }).toggle()).toBeNull();
   expect(performDrawn({ openProject: OPEN_PROJECT, graphPorts: [bloom({ finish_off: false })], answer: REFUSED }).toggle()).not.toBeNull();
 });
 
-test("a switch of the finish the runtime refuses shows its words after what was asked, and sends the stream's own finish inputs", async () => {
+test("a switch of the finish the runtime refuses shows its words after what was asked, and sends the comp's own finish inputs", async () => {
   const perform = performDrawn({ openProject: OPEN_PROJECT, graphPorts: [bloom({ finish_off: false })], answer: REFUSED });
 
   await act(async () => perform.toggle()?.click());

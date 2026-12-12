@@ -16,7 +16,7 @@ export function queuedProjectActionFromTheToolResult(toolName: ProjectActionTool
   return action.ok ? action : failedWith(`the runtime's ${toolName} result could not be read: ${action.failure}`);
 }
 
-/** The stream-asset tools that change one comp asset as one transaction on the project's history. */
+/** The comp-asset tools that change one comp asset as one transaction on the project's history. */
 export type CompAssetChangeToolName = "create_comp" | "set_comp_display_name" | "delete_comp";
 
 /** What `create_comp`, `set_comp_display_name` and `delete_comp` answer: the comp asset's UUID as `asset.asset`, the one transaction that changed it, and its commit on the project's history. */
@@ -26,7 +26,7 @@ export interface CompAssetChange {
   commit: string;
 }
 
-/** A stream-asset tool's result read field for field; unknown fields, the rest of the asset and a `create_comp`'s load `action` among them, are ignored. */
+/** A comp-asset tool's result read field for field; unknown fields, the rest of the asset and a `create_comp`'s load `action` among them, are ignored. */
 export function compAssetChangeFromTheToolResult(toolName: CompAssetChangeToolName, operationResult: ControlOperationResult<CompAssetChangeToolName>): Result<CompAssetChange, string> {
   const toolResult = jsonObject(operationResult, `the ${toolName} result`);
   const compAssetChange = toolResult.ok ? compAssetChangeOnTheWire(toolResult.value) : toolResult;

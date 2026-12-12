@@ -84,7 +84,7 @@ async function whatTheAreaMenuSays(area: HTMLElement, selector: string): Promise
   return words;
 }
 
-/** The fixture view shown in the viewer area on the stream's node of its type, and a panel connected over the port its frame is handed. */
+/** The fixture view shown in the viewer area on the comp's node of its type, and a panel connected over the port its frame is handed. */
 async function thePictureAndFaderPanelInTheViewer(): Promise<TatoAppViewConnection> {
   const viewerArea = await waitFor(() => document.querySelector<HTMLElement>('[data-studio-area="viewer"]') ?? expect.unreachable("no viewer area"));
   pressAsAPointerDoes(viewerArea.querySelector<HTMLElement>("[data-area-view-type-menu]") ?? expect.unreachable("no view-type menu"));
@@ -180,7 +180,7 @@ describe("the studio", () => {
     expect(placeholder.getAttribute("data-viewer-node-state")).toBe("Stopped");
     expect(placeholder.textContent).toContain("Kaleidoscope › result");
     expect(placeholder.textContent).toContain("Loading. It shows here live once the node runs.");
-    expect(placeholder.textContent).not.toMatch(/Stopped|Paused|stream plays/);
+    expect(placeholder.textContent).not.toMatch(/Stopped|Paused|comp plays/);
     expect(coreViewPage("viewer", "viewer").querySelector("[data-viewer-playing]")).toBeNull();
   });
 
@@ -237,7 +237,7 @@ describe("the studio", () => {
     expect(document.querySelector('[data-studio-area="viewer"]')).toBeNull();
   });
 
-  it("pops any area's view out into a window from its view-type menu, pinned to the stream shown and the selection, and says why where it is refused", async () => {
+  it("pops any area's view out into a window from its view-type menu, pinned to the comp shown and the selection, and says why where it is refused", async () => {
     const popOutsAsked: PoppedOutView[] = [];
     let popOutRefusal: string | null = null;
     await mountedWindowOverTheMock("state=running", {
@@ -322,7 +322,7 @@ describe("the studio", () => {
     await waitFor(() => expect(coreViewPage("outliner", "viewer").querySelector("[data-outliner]")).not.toBeNull());
   });
 
-  it("draws the open stream tab's graph in the Comp graph's own frame, and a node chosen there shows in Properties", async () => {
+  it("draws the open comp tab's graph in the Comp graph's own frame, and a node chosen there shows in Properties", async () => {
     await mountedWindowOverTheMock("state=running");
     const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
     expect(compGraph.querySelector('[aria-label="Graph of main"]')).not.toBeNull();
@@ -430,7 +430,7 @@ describe("the studio", () => {
     expect(properties().querySelector("[data-properties-listed-count]")).toBeNull();
   });
 
-  it("filters the Outliner's tree in place from its toolbar's search field, keeping each match's stream", async () => {
+  it("filters the Outliner's tree in place from its toolbar's search field, keeping each match's comp", async () => {
     await mountedWindowOverTheMock("state=running");
     const outliner = () => coreViewPage("outliner");
     const rowLabels = () => [...outliner().querySelectorAll('[role="treeitem"]')].map((row) => row.textContent);
@@ -692,7 +692,7 @@ describe("the studio", () => {
     await theAreasShownAre(["comp-graph"]);
   });
 
-  it("opens a stream's tab on a single click of its Outliner row, and the views follow the tab", async () => {
+  it("opens a comp's tab on a single click of its Outliner row, and the views follow the tab", async () => {
     await mountedWindowOverTheMock("state=running");
     const recorderComp = mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "recorder" });
     const compTabs = within(await screen.findByRole("tablist", { name: "Open comps" }));
@@ -704,7 +704,7 @@ describe("the studio", () => {
     await waitFor(() => expect(coreViewPage("comp_graph", "comp-graph").querySelector("[data-comp-graph]")?.getAttribute("data-comp-graph")).toBe(recorderComp));
   });
 
-  it("draws a stream whose start the runtime refused as its graph, under what refused it and that it is being retried in the Comp graph and quietly in the Outliner, and its cards still select", async () => {
+  it("draws a comp whose start the runtime refused as its graph, under what refused it and that it is being retried in the Comp graph and quietly in the Outliner, and its cards still select", async () => {
     await mountedWindowOverTheMock("state=refused-at-start");
     const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
     await waitFor(() => expect(compGraph.querySelector('[aria-label="Graph of main"]')).not.toBeNull());
@@ -735,11 +735,11 @@ describe("the studio", () => {
     expect(deviceMissing.textContent).toContain("Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the project runs.");
     expect(within(deviceMissing).queryByRole("button")).toBeNull();
     const holder = deviceMissing.closest("[data-comp-condition-bars]");
-    expect(holder?.getAttribute("aria-label"), "the bars sit in the stream's condition holder").toBe("main's condition");
+    expect(holder?.getAttribute("aria-label"), "the bars sit in the comp's condition holder").toBe("main's condition");
     expect(holder?.className.split(" "), "the holder caps its height at a third of the view and scrolls past it").toEqual(expect.arrayContaining(["max-h-1/3", "overflow-y-auto", "shrink-0"]));
   });
 
-  it("keeps a stream's diagnostic bar as the graph is read under it", async () => {
+  it("keeps a comp's diagnostic bar as the graph is read under it", async () => {
     await mountedWindowOverTheMock("state=refused-at-start");
     const startRefused = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>('[data-comp-diagnostic="graph_compile_failed"]') ?? expect.unreachable("no start refused bar"));
 
@@ -747,7 +747,7 @@ describe("the studio", () => {
     expect(startRefused.isConnected).toBe(true);
   });
 
-  it("draws a second stream of the open project in the Comp graph, and says no stream is open once its tab closes", async () => {
+  it("draws a second comp of the open project in the Comp graph, and says no comp is open once its tab closes", async () => {
     await mountedWindowOverTheMock("state=running");
     const rehearsalComp = mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "rehearsal" });
     fireEvent.doubleClick(await waitFor(() => outlinerRow(`comp:${rehearsalComp}`)));
@@ -759,7 +759,7 @@ describe("the studio", () => {
     await waitFor(() => expect(coreViewPage("comp_graph", "comp-graph").querySelector('[data-comp-graph-state="no_tab"]')).not.toBeNull());
   });
 
-  it("lists a view the project brings, and draws it with full access in a frame of its own on the stream's node of its type", async () => {
+  it("lists a view the project brings, and draws it with full access in a frame of its own on the comp's node of its type", async () => {
     await mountedWindowOverTheMock("state=running&studio_views=fixture");
     const viewerArea = await waitFor(() => document.querySelector<HTMLElement>('[data-studio-area="viewer"]') ?? expect.unreachable("no viewer area"));
     await waitFor(() => expect(coreViewPage("viewer", "viewer").querySelector('[data-viewer-state="nothing_selected"]')).not.toBeNull());
@@ -779,7 +779,7 @@ describe("the studio", () => {
     expect(viewerArea.querySelector("[data-studio-area-header] [data-node-view-shows]")).toBeNull();
   });
 
-  it("previews the open stream in the Composition layout's top area through the view node its graph holds, whatever view brings it", async () => {
+  it("previews the open comp in the Composition layout's top area through the view node its graph holds, whatever view brings it", async () => {
     await mountedWindowOverTheMock("state=running&studio_views=fixture", {}, undefined, true);
     const previewArea = await waitFor(() => document.querySelector<HTMLElement>('[data-studio-area="preview"]') ?? expect.unreachable("no preview area"));
 
@@ -790,7 +790,7 @@ describe("the studio", () => {
     expect(previewArea.querySelector("[data-node-view-shows]")?.textContent).toBe("Picture and fader on the pictureandfader node in main");
   });
 
-  it("says in the top area that the open stream has no view node to preview, while its graph holds none", async () => {
+  it("says in the top area that the open comp has no view node to preview, while its graph holds none", async () => {
     await mountedWindowOverTheMock("state=running", {}, undefined, true);
     const previewArea = await waitFor(() => document.querySelector<HTMLElement>('[data-studio-area="preview"]') ?? expect.unreachable("no preview area"));
 
@@ -798,7 +798,7 @@ describe("the studio", () => {
     expect(previewArea.querySelector("iframe")).toBeNull();
   });
 
-  it("sets what a node view's panel sends on its output, live, on its node's input of that name in the open project's stream", async () => {
+  it("sets what a node view's panel sends on its output, live, on its node's input of that name in the open project's comp", async () => {
     const { backend } = await mountedWindowOverTheMock("state=running&studio_views=fixture");
     const transactionsSent = vi.spyOn(backend, "transactInTheOpenProject");
     const panel = await thePictureAndFaderPanelInTheViewer();

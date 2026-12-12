@@ -26,7 +26,7 @@ export function studioViewNodeAddressOf(projectFolder: string | null, graph: Com
   const title = nodeTitle(viewNode.name, viewNode.type);
   if (projectFolder === null) return { kind: "not_addressed", because: `No project is open in this window, so nothing is set on the ${title} node in ${compWords}.` };
   const compAsset = graph.asset ?? null;
-  if (compAsset === null) return { kind: "not_addressed", because: `The runtime's graph of ${compWords} names no stream asset, so nothing is set on its ${title} node.` };
+  if (compAsset === null) return { kind: "not_addressed", because: `The runtime's graph of ${compWords} names no comp asset, so nothing is set on its ${title} node.` };
   return { kind: "addressed", graph: graphAddressOfTheCompsOwnLevel(projectFolder, compAsset), node_id: viewNode.id };
 }
 

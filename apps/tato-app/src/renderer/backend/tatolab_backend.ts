@@ -155,7 +155,7 @@ export interface TatolabBackend {
   reloadProject(projectDirectory: string, howMuch?: ProjectReloadKind): Promise<ProjectActionQueued>;
   /** Where the project action `action` has got to, or the runtime's words that it no longer holds it; rejects when the runtime does not answer. */
   describeProjectAction(action: string): Promise<ProjectActionFollowed>;
-  /** End the stream action `action` early, resolving once the runtime has dropped it or begun stopping it and rejecting in its own words, as for a stop past canceling; the streams it leaves arrive as the next statuses. */
+  /** End the comp action `action` early, resolving once the runtime has dropped it or begun stopping it and rejecting in its own words, as for a stop past canceling; the comps it leaves arrive as the next statuses. */
   cancelProjectAction(action: string): Promise<ProjectActionCancelAnswer>;
   /** How the running runtime describes itself, rejecting in its own words when it does not answer. */
   describeRuntime(): Promise<RuntimeDescription>;

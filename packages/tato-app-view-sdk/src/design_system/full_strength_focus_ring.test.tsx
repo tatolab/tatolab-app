@@ -23,7 +23,7 @@ describe("every design-system control", () => {
     const { container } = render(
       <>
         <ActionButton icon={Plus} onPressed={() => {}}>
-          Add stream
+          Add comp
         </ActionButton>
         <ActionButton appearance="destructive" onPressed={() => {}}>
           Remove

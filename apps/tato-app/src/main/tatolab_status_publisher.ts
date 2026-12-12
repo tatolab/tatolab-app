@@ -80,7 +80,7 @@ export class TatolabStatusPublisher {
     this.tatolabTrayMenu = tatolabTrayMenu;
   }
 
-  /** Hand the stream-failure notifications every later change; attached before polling starts, so the first listing they see is the launch's. */
+  /** Hand the comp-failure notifications every later change; attached before polling starts, so the first listing they see is the launch's. */
   attachProjectFailureNotifications(projectFailureNotifications: Pick<ProjectFailureNotifications, "noticeStatus">): void {
     this.projectFailureNotifications = projectFailureNotifications;
   }

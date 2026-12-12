@@ -10,7 +10,7 @@ test("a selection of nodes inside a subgraph names its level, and is read only a
   expect(nodesTheSelectionHolds(insideTheLook, ["look-id", "inner-id"])).toBeNull();
 });
 
-test("a selection at the stream's own level names no level", () => {
+test("a selection at the comp's own level names no level", () => {
   const atTheTop = selectionOfTheNodes("main", ["camera"]);
   expect(atTheTop).toEqual({ kind: "node", comp: "main", node: "camera" });
   expect(nodesTheSelectionHolds(atTheTop)).toEqual({ comp: "main", nodes: ["camera"] });

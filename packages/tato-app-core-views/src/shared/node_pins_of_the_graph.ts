@@ -1,4 +1,4 @@
-// A node's pins as every surface reads them from a stream's graph: the card on the canvas and its
+// A node's pins as every surface reads them from a comp's graph: the card on the canvas and its
 // row in Properties draw the same pins, each described by its node type and addressed where its
 // value is kept. A node's inputs are its input ports, then each input of a node type not yet typed
 // that the graph lists among no port. Whether a link may end at an input is the runtime's mark on it,
@@ -88,13 +88,13 @@ function pinGroupsOfTheNode(node: Pick<CompGraphNode, "ports">): ReadonlySet<str
   return new Set([...node.ports.inputs, ...node.ports.outputs].flatMap((port) => (port.pin_group_slot === undefined || port.pin_group_slot === null ? [] : [port.pin_group_slot.group])));
 }
 
-/** Where Studio reads the wires into a node's inputs: the stream whose port viewers it reads, and the level of its graph, its own; `null` where it reads none. */
+/** Where Studio reads the wires into a node's inputs: the comp whose port viewers it reads, and the level of its graph, its own; `null` where it reads none. */
 export interface WiresReadAt {
   readonly comp: string;
   readonly graph: GraphAddress;
 }
 
-/** Where Studio reads the wires into the inputs of the stream `stream` at `valuesAt`: on the comp's own level, whose outputs its port viewers read, and nowhere inside a subgraph or while no level is known. */
+/** Where Studio reads the wires into the inputs of the comp `comp` at `valuesAt`: on the comp's own level, whose outputs its port viewers read, and nowhere inside a subgraph or while no level is known. */
 export function wiresReadAtTheLevel(compId: string, valuesAt: GraphAddress | null): WiresReadAt | null {
   return valuesAt === null || valuesAt.level.length > 0 ? null : { comp: compId, graph: valuesAt };
 }

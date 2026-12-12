@@ -78,7 +78,7 @@ test("a chain that loops back on itself ends where it would come round again", (
   expect(sceneViewSubjectOf(graph)).toMatchObject({ kind: "scene", scene: first });
 });
 
-test("shows the Scene Render the person chose where a stream has several, the first while none is chosen or the chosen one is gone", () => {
+test("shows the Scene Render the person chose where a comp has several, the first while none is chosen or the chosen one is gone", () => {
   const other = aGraphNode("draw two", { id: "draw-two-id", inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("pick_at")], outputs: [aGraphPort("editor_view")] });
   const graph = aCompGraph([SCENE, RENDERER, other], [aGraphLink("1", ["room", "stage"], ["draw", "scene"]), aGraphLink("2", ["room", "stage"], ["draw two", "scene"])]);
   expect(sceneViewSubjectOf(graph)).toMatchObject({ renderer: RENDERER, renderers: [RENDERER, other] });
@@ -119,7 +119,7 @@ test("a row of the Scene node is driven by the Model at work whose part it is, a
   expect(modelDrivingTheRow(graph, SCENE, "/World/Lamp")).toBeUndefined();
 });
 
-test("the prim selected is a row of the Scene node, or the object a Model selected adds or drives, and nothing of another stream or kind", () => {
+test("the prim selected is a row of the Scene node, or the object a Model selected adds or drives, and nothing of another comp or kind", () => {
   const logo = aModel("Logo");
   const lens = aModel("lens", { part: "/World/Face/Lens" });
   const subject = sceneViewSubjectOf(

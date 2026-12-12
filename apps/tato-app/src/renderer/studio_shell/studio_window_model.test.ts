@@ -14,7 +14,7 @@ function listedComp(comp: string, projectDirectory: string, compName: string, st
     comp,
     project_id: `project-at-${projectDirectory}`,
     display_name: displayName,
-    location: { project_directory: projectDirectory, project: `project-of-${projectDirectory}`, comp_asset: `stream-asset-${compName}` },
+    location: { project_directory: projectDirectory, project: `project-of-${projectDirectory}`, comp_asset: `comp-asset-${compName}` },
     state,
     node_count: state === "running" ? 4 : null,
     failed_because: state === "failed" ? "`uv sync` did not make …/Sheet Check/.venv" : null,
@@ -266,8 +266,8 @@ describe("Project › Node's asks", () => {
   });
 });
 
-describe("a new stream's tab", () => {
-  it("opens once the runtime lists a stream of its stream asset", () => {
+describe("a new comp's tab", () => {
+  it("opens once the runtime lists a comp of its comp asset", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
     studioWindowModel.openTheTabOfTheNewCompAsset(PREVIEW_RUNNING.location?.comp_asset ?? "");

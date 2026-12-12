@@ -100,7 +100,7 @@ test("a live value says so and offers Back to saved, which takes the live value 
 });
 
 test("the runtime's refusal of a value set live shows on its row in the runtime's own words", async () => {
-  const because = "the stream is stopped, and `strobe` is reset at Stop, so a value set on it now is refused";
+  const because = "the comp is stopped, and `strobe` is reset at Stop, so a value set on it now is refused";
   const row = drawTheRow(STROBE, { value: false, comes_from: "default" }, () => ({ kind: "not_sent", because }));
 
   expect(row.field("[data-graph-input-lifetime]").textContent).toBe("Reset at Stop");

@@ -117,7 +117,7 @@ export function nodeTypeSearchNarrowing(looseWire: LooseWire): SearchPopoverNarr
   };
 }
 
-/** A node type's port as a card placed now draws its pin: the type it states exactly, or none, no stream yet, and a bundle closed. */
+/** A node type's port as a card placed now draws its pin: the type it states exactly, or none, no comp yet, and a bundle closed. */
 function nodePinOfTheDescribedPort(port: NodeTypePortDescribed): NodePin {
   return {
     name: port.name,

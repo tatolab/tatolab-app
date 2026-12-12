@@ -85,7 +85,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     expect(await pickingAgain).toEqual({ kind: "ended", because: "The asset picker closed." });
   });
 
-  it("tells the view each ask, from Project › Node › Add node…, to open its node type search over a stream, and tells it no more once it stops watching", async () => {
+  it("tells the view each ask, from Project › Node › Add node…, to open its node type search over a comp, and tells it no more once it stops watching", async () => {
     const { connection, nodeTypeSearchAsk } = await connectedView(DJ_DECK_MANIFEST, {});
     const asksSeen: (NodeTypeSearchAsk | null)[] = [];
     const stopWatching = connection.watchNodeTypeSearchAsk((seen) => asksSeen.push(seen));
@@ -161,7 +161,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     ]);
   });
 
-  it("recovers the project's streams as asked, a refusal in Studio's words", async () => {
+  it("recovers the project's comps as asked, a refusal in Studio's words", async () => {
     const { connection, recoveriesAsked } = await connectedView(DJ_DECK_MANIFEST, {});
     expect(await connection.recoverTheProjectsComps("/set", "reload_the_project")).toEqual({ kind: "done" });
     expect(await connection.recoverTheProjectsComps("/elsewhere", "reload_the_project")).toEqual({ kind: "refused", because: "Tato Studio recovers the comps of this window's project only, not /elsewhere." });

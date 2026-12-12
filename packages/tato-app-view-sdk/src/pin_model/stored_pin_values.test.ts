@@ -121,7 +121,7 @@ const READING = { type: "bundle", name: "Reading", members: [{ name: "level", me
 const TONE = { type: "bundle", name: "Tone", members: [{ name: "hertz", member_type: { type: "float" } }] } satisfies PinType & JsonValue;
 const A_BUNDLE_OF_THE_COMP: PinType = { type: "pin_type_choice", among_the_bundles_its_project_declares: true, among: [READING, TONE] };
 
-test("a choice among the bundles its stream declares reads a bundle saved unnamed as the listed bundle of its members, and sends that named bundle", () => {
+test("a choice among the bundles its comp declares reads a bundle saved unnamed as the listed bundle of its members, and sends that named bundle", () => {
   expect(storedPinValueOfTheJson(A_BUNDLE_OF_THE_COMP, { type: "bundle", members: [{ name: "level", member_type: { type: "float" } }] })).toEqual(READING);
   expect(storedPinValueOfTheJson(A_BUNDLE_OF_THE_COMP, TONE)).toEqual(TONE);
   expect(jsonOfTheStoredPinValue(A_BUNDLE_OF_THE_COMP, TONE)).toEqual(TONE);
@@ -136,7 +136,7 @@ test("a bundle saved unnamed with the members of two listed bundles reads as it 
   expect(jsonOfTheStoredPinValue(TWO_OF_THE_SAME_MEMBERS, PITCH)).toEqual(PITCH);
 });
 
-test("a choice among the bundles of a stream that declares none takes no type, not any type", () => {
+test("a choice among the bundles of a comp that declares none takes no type, not any type", () => {
   const NO_BUNDLE_OF_THE_COMP: PinType = { type: "pin_type_choice", among_the_bundles_its_project_declares: true, among: [] };
   expect(storedPinValueOfTheJson(NO_BUNDLE_OF_THE_COMP, { type: "float" })).toBeUndefined();
   expect(storedPinValueOfTheJson(NO_BUNDLE_OF_THE_COMP, READING)).toBeUndefined();

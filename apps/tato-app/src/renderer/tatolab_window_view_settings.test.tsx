@@ -180,7 +180,7 @@ describe("Settings", () => {
     expect(within(settingsRow("runtime-logs")).getByRole("button", { name: "Open logs folder" }).hasAttribute("disabled")).toBe(true);
   });
 
-  it("switches stream-failure notifications and opening at login through the backend, and says why where a build can't open at login", async () => {
+  it("switches comp-failure notifications and opening at login through the backend, and says why where a build can't open at login", async () => {
     const switchesAsked: string[] = [];
     await mountedWindowOverTheMock("state=running", {
       setProjectFailureNotifications: async (enabled) => {

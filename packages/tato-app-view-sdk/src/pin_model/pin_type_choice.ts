@@ -1,6 +1,6 @@
 // What a Pin type choice offers, which entry of it a held type is, and the type it stores for a held
 // one: every built-in type written by its name alone while its `among` list is empty, each entry of
-// that list, or the bundles its stream declares, which the runtime lists for a placed node and which
+// that list, or the bundles its comp declares, which the runtime lists for a placed node and which
 // may be none. Two types are compared with their absent or null fields left out and in any key order.
 
 import { BUILT_IN_PIN_TYPES } from "@tatolab/runtime-client/pin_types";

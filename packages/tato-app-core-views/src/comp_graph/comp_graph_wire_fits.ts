@@ -10,7 +10,7 @@ import { suggestedGraphEditOf } from "@tatolab/tato-app-view-sdk/suggested_graph
 import { nameInWords, nodeTypeClassName } from "../shared/node_words";
 import type { EditedCompGraph } from "../shared/comp_graph_edits";
 
-/** What a wire dragged off a pin is asked against: the pins placed in its graph, or every port of each node type its stream offers. */
+/** What a wire dragged off a pin is asked against: the pins placed in its graph, or every port of each node type its comp offers. */
 export type LinkCandidatesAsked = "placed_ports" | "node_type_ports";
 
 /** The runtime's question of how a wire dragged off `draggedOff` at `level` links to each of `among`, refusals among the placed pins included; `null` for a pin of a node `edited` names no id for. */

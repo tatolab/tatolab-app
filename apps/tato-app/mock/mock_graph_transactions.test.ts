@@ -6,7 +6,7 @@ import type { JsonValue, ListedComp, CompGraphAction } from "../src/shared/tatol
 import { mockNodeIdOf, type MockGraphNode, type MockCompGraph } from "./mock_comp_fixtures";
 import { mockCompGraphOf } from "./mock_comp_graph_document";
 
-const COMP_ASSET = "a-stream-asset";
+const COMP_ASSET = "a-comp-asset";
 const COMP_ID = "pulse-stage-main-1a2b3c";
 
 function aCanvasAlone(): MockCompGraph {
@@ -177,7 +177,7 @@ test("a group frames its nodes until it is removed, and a note is added, changed
   expect(graph.notes?.map((restored) => restored.id)).toEqual([note]);
 });
 
-test("a collapsed node is saved as a stream the subgraph places, wired through its Graph Input, and its undo unlocks it, wiring the node back", () => {
+test("a collapsed node is saved as a comp the subgraph places, wired through its Graph Input, and its undo unlocks it, wiring the node back", () => {
   const graph = aCanvasAlone();
   apply(graph, [
     { operation: "add_node", comp: COMP_ASSET, type: GLOW_BLUR, as: "blur" },
@@ -240,13 +240,13 @@ test("a Graph Input added with no family carries none, a link leaving it so", ()
   expect(graph.nodes.find((node) => node.type === "tatolab.sdk:GraphInput")).toMatchObject({ config: { port: "input1" }, output_ports: [{ name: "value", family: null }] });
 });
 
-/** The stream asset `placing`, a Stream Fragment node, places. */
+/** The comp asset `placing`, a Comp node, places. */
 function assetPlacedBy(placing: MockGraphNode): string {
   const placed = placing.config["comp"];
-  return isAJsonObject(placed) && typeof placed["asset"] === "string" ? placed["asset"] : expect.unreachable("the node places no stream");
+  return isAJsonObject(placed) && typeof placed["asset"] === "string" ? placed["asset"] : expect.unreachable("the node places no comp");
 }
 
-/** `aCanvasAlone` with its source saved as the stream `look`, which `look` and `look-again` both place, each wired to a blur through the stream's one port. */
+/** `aCanvasAlone` with its source saved as the comp `look`, which `look` and `look-again` both place, each wired to a blur through the comp's one port. */
 function aLookPlacedTwice(): { graph: MockCompGraph; placedComp: string; look: string } {
   const graph = aCanvasAlone();
   apply(graph, [
@@ -261,7 +261,7 @@ function aLookPlacedTwice(): { graph: MockCompGraph; placedComp: string; look: s
   return { graph, placedComp: assetPlacedBy(look), look: mockNodeIdOf(COMP_ID, "look") };
 }
 
-test("an edit at a placed stream's level reaches every placement, is recorded on that stream, and its undo, naming that stream, undoes it at both", () => {
+test("an edit at a placed comp's level reaches every placement, is recorded on that comp, and its undo, naming that comp, undoes it at both", () => {
   const { graph, placedComp, look } = aLookPlacedTwice();
   const added = apply(graph, [{ operation: "add_node", comp: COMP_ASSET, type: GLOW_BLUR, name: "preview", level: [look] }]);
   const insideOf = (name: string) => graph.nodes.find((node) => node.name === name)?.fragment?.nodes.map((node) => node.name);
@@ -346,7 +346,7 @@ test("a Trigger input is fired by a live set with no value, which stores nothing
   expect(() => fire(null)).toThrow(/is a Trigger a link feeds/);
 });
 
-/** The listing of the stream `apply` edits, as `list_open_projects` lists it while it runs. */
+/** The listing of the comp `apply` edits, as `list_open_projects` lists it while it runs. */
 const LISTED: ListedComp = {
   comp: COMP_ID,
   project_id: COMP_ID,

@@ -25,7 +25,7 @@ const GAIN: ControlledInput = {
   driven_by: null,
 };
 
-/** The host's values of the stream, in which the mix node's `gain` reads `value`, saved. */
+/** The host's values of the comp, in which the mix node's `gain` reads `value`, saved. */
 function valuesOfTheGain(value: JsonValue): CompInputValuesReading {
   return { kind: "values", comp_asset: "STREAM-ASSET", values: [{ level: [], node_id: "MIX-ID", input: "gain", member: null, value_read: { value, comes_from: "saved" } }] };
 }

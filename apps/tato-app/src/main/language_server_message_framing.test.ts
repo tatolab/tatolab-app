@@ -37,7 +37,7 @@ test("other headers are allowed beside Content-Length, in any case", () => {
   expect(reader.readChunk(Buffer.from(`content-type: application/vscode-jsonrpc; charset=utf-8\r\ncontent-length: ${body.length}\r\n\r\n${body}`)).messages).toEqual([{ id: 7 }]);
 });
 
-test("headers without a Content-Length fail the stream, and nothing reads after", () => {
+test("headers without a Content-Length fail the comp, and nothing reads after", () => {
   const reader = new LanguageServerMessageReader();
 
   const read = reader.readChunk(Buffer.from("X-Other: 1\r\n\r\n{}"));
@@ -47,7 +47,7 @@ test("headers without a Content-Length fail the stream, and nothing reads after"
   expect(reader.readChunk(frameLanguageServerMessage({ id: 1 }))).toEqual({ messages: [], framing_failure: null });
 });
 
-test("a body that is not JSON fails the stream, keeping the messages read before it", () => {
+test("a body that is not JSON fails the comp, keeping the messages read before it", () => {
   const reader = new LanguageServerMessageReader();
 
   const read = reader.readChunk(Buffer.concat([frameLanguageServerMessage({ id: 1 }), Buffer.from("Content-Length: 3\r\n\r\n{x}")]));

@@ -58,7 +58,7 @@ export interface StudioWindowSources {
   commands: StudioMenuBarCommands;
   /** What the Project menu's dialogs make, rename and delete projects through. */
   compEdits: CompEditsOfTheCompMenu;
-  /** Pop the view `area` shows out into a window of its own, pinned to the stream tab shown and the selection, with the area's settings. */
+  /** Pop the view `area` shows out into a window of its own, pinned to the comp tab shown and the selection, with the area's settings. */
   popOutTheViewOfTheArea(area: StudioArea): void;
   systemMenuBar: StudioWindowSystemMenuBar;
   /** What the Projects window reads its projects from and opens them through. */

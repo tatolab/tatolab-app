@@ -52,7 +52,7 @@ test("each top-level GraphInput is listed by the port the graph renders it decla
   ]);
 });
 
-test("a GraphInput the graph renders no graph_interface or value input for is named by its node and addresses nothing; with no stream level known nothing is addressed", () => {
+test("a GraphInput the graph renders no graph_interface or value input for is named by its node and addresses nothing; with no comp level known nothing is addressed", () => {
   const graph = graphOf([node("e5", "tint", "tatolab.sdk:GraphInput"), node("f6", "settings", "tatolab.sdk:GraphInput", null, [valueInput("string", "")])]);
 
   expect(graphInputsOfTheComp(graph, COMP_LEVEL).map(({ port_name, value_address }) => ({ port_name, addressed: value_address !== null }))).toEqual([

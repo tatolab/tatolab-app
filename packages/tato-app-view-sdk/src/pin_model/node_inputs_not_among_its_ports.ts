@@ -1,5 +1,5 @@
 // The inputs of a node type not yet typed that hold a value and take no wire, which the runtime describes after its ports as inputs
-// that state no pin type and take no wire, and which a stream's graph lists among no node's ports:
+// that state no pin type and take no wire, and which a comp's graph lists among no node's ports:
 // what each reads is the value the node's graph document holds for it, else the default its node type
 // describes, else nothing.
 

@@ -5,14 +5,14 @@ import { fakeRuntimeOfConnections, refusedByTheOperation, runOnATestClock, settl
 import { isAJsonObject } from "./json_on_the_wire.js";
 import { CONTROL_PUSHES_SUBSCRIBED_AGAIN_AFTER, controlPushesFollowedForTheWindows, type ControlPushesFeed } from "./control_pushes_followed_for_the_windows.js";
 
-/** Comp graphs followed with one subscribe each, refused for a stream the runtime does not hold loaded, and each `graph_changed` pushed with nothing. */
+/** Comp graphs followed with one subscribe each, refused for a comp the runtime does not hold loaded, and each `graph_changed` pushed with nothing. */
 const COMP_GRAPHS: ControlPushesFeed<null> = {
   subjectAsTheLogNamesIt: "comp graph",
   subscribe: (connection, comp) => connection.call("subscribe_graph_changes", { projects: [comp] }).pipe(Effect.asVoid),
   pushes: (connection) => connection.notifications("graph_changed").pipe(Stream.map((changed) => ({ subject: changed.project_id, pushed: null }))),
 };
 
-/** A window recording each stream it is told changed. */
+/** A window recording each comp it is told changed. */
 interface WindowRecordingTheChanges {
   readonly compsToldChanged: string[];
 }
@@ -26,13 +26,13 @@ function compGraphsFollowedOverAFakeRuntime(projectsLoaded: Set<string>) {
   const runtime = fakeRuntimeOfConnections({
     subscribe_graph_changes: ({ projects }) => projects.every((comp) => projectsLoaded.has(comp))
         ? Effect.succeed({ projects })
-        : Effect.fail(refusedByTheOperation("subscribe_graph_changes", `subscribe_graph_changes failed: no stream with the id \`${projects.join(", ")}\` is loaded in this runtime`)),
+        : Effect.fail(refusedByTheOperation("subscribe_graph_changes", `subscribe_graph_changes failed: no comp with the id \`${projects.join(", ")}\` is loaded in this runtime`)),
   });
   const followed = controlPushesFollowedForTheWindows(COMP_GRAPHS, (windowFollowing: WindowRecordingTheChanges, comp) => void windowFollowing.compsToldChanged.push(comp));
   return { ...runtime, followed };
 }
 
-/** Each stream `connection` was asked to subscribe, in order. */
+/** Each comp `connection` was asked to subscribe, in order. */
 function compsSubscribedOn(connection: FakeControlConnection | undefined): string[] {
   return (connection?.callsMade ?? []).flatMap(([, params]) =>
     isAJsonObject(params) && Array.isArray(params["projects"]) ? params["projects"].filter((comp): comp is string => typeof comp === "string") : [],
@@ -51,7 +51,7 @@ test("two_windows_following_one_comp_share_one_subscription_and_each_is_told_of_
       yield* compGraphs.follow("main", poppedOutView);
       yield* settle;
       connectionsOpened[0]?.push("graph_changed", { project_id: "main", change: "missed" });
-      connectionsOpened[0]?.push("graph_changed", { project_id: "another-stream", change: "missed" });
+      connectionsOpened[0]?.push("graph_changed", { project_id: "another-comp", change: "missed" });
       yield* settle;
     }),
     layer,

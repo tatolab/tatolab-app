@@ -40,7 +40,7 @@ function paintPulseRegistry(): StudioViewTypeRegistry {
 
 const node = (name: string, type: string) => aGraphNode(name, { id: `id-${name}`, type, kind: "process" });
 
-describe("the nodes the Preview shows a stream through", () => {
+describe("the nodes the Preview shows a comp through", () => {
   it("are the nodes a node view shows, the Audio Video Preview's first and the others in the graph's order", () => {
     const graph = aCompGraph([node("clock", "core_nodes.animation:Timer"), node("stage", STAGE), node("outliner", "outliner"), node("program", AUDIO_VIDEO_PREVIEW), node("second_stage", STAGE)], [], { project_id: "main" });
     const viewNodes = compViewNodesOf(graph, paintPulseRegistry());
@@ -51,7 +51,7 @@ describe("the nodes the Preview shows a stream through", () => {
     ]);
   });
 
-  it("are the stream's own view's nodes alone where it holds no Audio Video Preview, as Gulf Stream Neon's stage", () => {
+  it("are the comp's own view's nodes alone where it holds no Audio Video Preview, as Gulf Comp Neon's stage", () => {
     const graph = aCompGraph([node("neon_horizon", "nodes.neon_horizon_renderer:NeonHorizonRenderer"), node("stage", STAGE)], [], { project_id: "main" });
     expect(compViewNodesOf(graph, paintPulseRegistry()).map(({ node: viewNode }) => viewNode.name)).toEqual(["stage"]);
   });

@@ -319,7 +319,7 @@ describe("the studio's Project › Node menu", () => {
     return nodeSubmenu?.kind === "submenu" ? nodeSubmenu.entries.find((entry) => entry.kind !== "separator" && entry.label === label) : undefined;
   };
 
-  it("adds a node to the shown stream, and renames and deletes the one node selected", () => {
+  it("adds a node to the shown comp, and renames and deletes the one node selected", () => {
     const commands = commandsCounted();
     const { onChosenByEntryId } = studioMenusSentToTheSystemMenuBar(studioMenusInTheSystemMenuBar(LAYOUT_WITH_NO_PRESET, CLOCK_NODE_SELECTED, NO_VIEW_HISTORY, UP_TO_DATE, commands));
     for (const entryId of ["Project › Node › Add node…", "Project › Node › Rename node…", "Project › Node › Delete node…"]) onChosenByEntryId.get(entryId)?.();

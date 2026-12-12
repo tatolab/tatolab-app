@@ -63,7 +63,7 @@ test("the slot draws its fallback while the control is pending, and draws a chan
   expect(binds()).toBe(1);
 });
 
-/** The host's values of the stream: the one node `LOOP-ID`, its `count` reading `count`. */
+/** The host's values of the comp: the one node `LOOP-ID`, its `count` reading `count`. */
 function valuesRead(count: CompGraphInputValueRead): CompInputValuesReading {
   return { kind: "values", comp_asset: COUNT.address.graph.comp_asset, values: [{ level: [], node_id: "LOOP-ID", input: "count", member: null, value_read: count }] };
 }

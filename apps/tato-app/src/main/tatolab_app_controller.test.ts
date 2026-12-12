@@ -90,9 +90,9 @@ function controllerReadingTheLocalApiAt(localApiSocketPath: string, options: Con
 const healthyAnswer = () => httpResponse("200 OK", "text/plain", "ok");
 const noComps = () => controlOperationResultResponse({ projects: [] });
 const describedRuntime = () => runtimeDescribedResponse("0.68.90+old.1");
-/** A first round's answers from a healthy runtime listing `streams`: its health, its streams, the contract age left unread, and its description. */
+/** A first round's answers from a healthy runtime listing `comps`: its health, its comps, the contract age left unread, and its description. */
 const aFirstHealthyRound = (comps = noComps(), ...compsOfEachProject: Buffer[]) => [healthyAnswer(), comps, ...compsOfEachProject, controlWebSocketUpgradeRefusedWithWords(), describedRuntime()];
-test("a healthy runtime's status names its streams and machine, read as the window reads them, and starts no runtime of the app's", async () => {
+test("a healthy runtime's status names its comps and machine, read as the window reads them, and starts no runtime of the app's", async () => {
   const { controller, localApiServer, carriedRuntimeStarts } = await controllerOverFakes(
     aFirstHealthyRound(
       controlOperationResultResponse({ projects: [{ project_id: "p-project-0a1b2c", display_name: "p", location: { project_directory: "/p", project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55" }, state: "running", node_count: 4, failed_because: null, capture_devices_whose_access_was_never_asked_for: [] }] }),
@@ -177,7 +177,7 @@ test("a runtime that comes back up still unable to give its machine's name is wa
   expect(loggedLines.filter((line) => line.includes("the runtime's machine name could not be read"))).toHaveLength(2);
 });
 
-test("each status round carries the syncs the followed stream actions took", async () => {
+test("each status round carries the syncs the followed comp actions took", async () => {
   const syncJustEnded = {
     action: "Rvxjb0uiacgp6c3o13o9qvzj1-1",
     project_directory: "/private/tmp/tatolab-proof-projects/numpy-pillow",
@@ -195,12 +195,12 @@ test("each status round carries the syncs the followed stream actions took", asy
   expect(status.project_venv_syncs_just_ended).toEqual([syncJustEnded]);
 });
 
-test("each status round carries each project whose latest stream action failed, in the runtime's words", async () => {
+test("each status round carries each project whose latest comp action failed, in the runtime's words", async () => {
   const openThatFailed = {
     action: "Rvxjb0uiacgp6c3o13o9qvzj1-2",
     project_directory: "/Users/someone/Sample Project",
     kind: "open",
-    failed_because: "the stream id is held by a record an earlier runtime wrote",
+    failed_because: "the comp id is held by a record an earlier runtime wrote",
   };
   const { controller } = await controllerOverFakes(aFirstHealthyRound(), {
     projectActionFailuresOfTheFollowedProjectActions: { projectActionFailuresNow: () => [openThatFailed] },
@@ -212,10 +212,10 @@ test("each status round carries each project whose latest stream action failed, 
 });
 
 
-test("a healthy runtime whose streams cannot be read lists none, and says why in the failure's own words", async () => {
+test("a healthy runtime whose comps cannot be read lists none, and says why in the failure's own words", async () => {
   const { controller } = await controllerOverFakes(
     aFirstHealthyRound(
-      controlOperationResultResponse({ projects: [{ project_id: "p-project-0a1b2c", display_name: "p", location: { project_directory: "/p", comp_function: "stream:main" }, state: "running", node_count: 4, failed_because: null, capture_devices_whose_access_was_never_asked_for: [] }] }),
+      controlOperationResultResponse({ projects: [{ project_id: "p-project-0a1b2c", display_name: "p", location: { project_directory: "/p", comp_function: "comp:main" }, state: "running", node_count: 4, failed_because: null, capture_devices_whose_access_was_never_asked_for: [] }] }),
     ),
   );
 

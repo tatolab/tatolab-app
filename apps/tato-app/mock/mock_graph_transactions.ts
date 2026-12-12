@@ -1,6 +1,6 @@
 // The browser mock's `transact`: graph actions applied to the mock projects' graphs whole or not at all, a node named
 // by its id or an earlier `add_node`'s `as`, answered as the runtime answers (`GraphTransactionToolResult`). History
-// keeps each operation as the runtime does: its stream by asset UUID, with `from` and `to`, the inverse swapping them.
+// keeps each operation as the runtime does: its comp by asset UUID, with `from` and `to`, the inverse swapping them.
 // The mock judges no edit: it applies each one as asked, a node added with the ports the recorded node types
 // describe, a link made between any two ports. What the runtime decides, a refusal among it, is a recording a scenario
 // replays before the edit reaches here. An edit naming what the mock's graphs do not hold, which no window sends, or
@@ -133,7 +133,7 @@ export function configHoldingTheDefaultNameOfAGraphPortOrVariable(nodeType: stri
   return named === undefined || named === null || named === "" ? { ...config, [defaultName.key]: defaultName.name } : config;
 }
 
-/** The stream a project's Stream Fragment node places, by asset UUID, and the import it is a stream of, `null` for one of the project's own; `null` for any other node. */
+/** The comp a project's Comp node places, by asset UUID, and the import it is a comp of, `null` for one of the project's own; `null` for any other node. */
 function compTheNodePlaces(node: MockGraphNode): { asset: string; from: JsonValue | null } | null {
   if (node.type !== COMP_FRAGMENT_NODE_TYPE) return null;
   const heldProject = node.config["comp"];

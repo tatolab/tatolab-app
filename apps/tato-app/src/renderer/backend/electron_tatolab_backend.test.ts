@@ -146,7 +146,7 @@ describe("createElectronTatolabBackend", () => {
 
   it("sends each queued action under its command, rejecting a refusal in the main process's words", async () => {
     const fakeBridge = fakeTatolabElectronBridge({
-      remove_project: { ok: false, refusal: "Resource not found: this runtime holds no stream of the project in /q, so there is none to remove. Loaded: none. Recorded: none" },
+      remove_project: { ok: false, refusal: "Resource not found: this runtime holds no comp of the project in /q, so there is none to remove. Loaded: none. Recorded: none" },
     });
     const backend = createElectronTatolabBackend(fakeBridge.tatolabElectronBridge);
 
@@ -189,7 +189,7 @@ describe("createElectronTatolabBackend", () => {
   });
 
   it("rejects with a refusal in the main process's own words", async () => {
-    const runtimeRefusal = "stream `camera` is not loaded";
+    const runtimeRefusal = "comp `camera` is not loaded";
     const backend = createElectronTatolabBackend(
       fakeTatolabElectronBridge({ describe_comp_graph: { ok: false, refusal: runtimeRefusal } }).tatolabElectronBridge,
     );
@@ -214,7 +214,7 @@ describe("createElectronTatolabBackend", () => {
     expect(heardStatuses).toEqual([tatolabStatus]);
   });
 
-  it("sends the stream-failure notifications and open-at-login switches, and hands each stream page request to the listener until it stops listening", async () => {
+  it("sends the comp-failure notifications and open-at-login switches, and hands each comp page request to the listener until it stops listening", async () => {
     const fakeBridge = fakeTatolabElectronBridge({
       set_project_failure_notifications: { ok: true, value: null },
       set_open_tatolab_at_login: { ok: true, value: null },

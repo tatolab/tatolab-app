@@ -539,7 +539,7 @@ describe("one window per project", () => {
   });
 
   describe("a view popped out of a studio window", () => {
-    const VIEWER_PINNED_TO_THE_DISPLAY = { view_type_id: "viewer", window_title: "main › display · Node visualizer", pinned_to: { comp_tab: { stream: "night-show-1a2b" }, node: "display" } };
+    const VIEWER_PINNED_TO_THE_DISPLAY = { view_type_id: "viewer", window_title: "main › display · Node visualizer", pinned_to: { comp_tab: { comp: "night-show-1a2b" }, node: "display" } };
 
     async function aStudioWindowOfNightShow(): Promise<FakeTatolabElectronAppShell> {
       const fakeShell = await fakeShellOverARuntimeReadingEachProjectsFile();
@@ -580,7 +580,7 @@ describe("one window per project", () => {
       expect(fakeShell.records).toContainEqual(expect.objectContaining({ asked: "send_window_event", eventChannel: "tatolab-status-changed", windowContentsId: 3 }));
     });
 
-    test("popping out the same view on the same stream and node again brings its window forward, whatever else it pins; another node gets a window of its own", async () => {
+    test("popping out the same view on the same comp and node again brings its window forward, whatever else it pins; another node gets a window of its own", async () => {
       const fakeShell = await aStudioWindowOfNightShow();
       await fakeShell.invokeTheCommand("pop_out_view", VIEWER_PINNED_TO_THE_DISPLAY, 2);
       fakeShell.forgetTheRecords();
@@ -589,9 +589,9 @@ describe("one window per project", () => {
       expect(fakeShell.records.filter((fakeShellRecord) => fakeShellRecord.asked === "create_main_window")).toEqual([]);
       expect(fakeShell.records).toContainEqual({ asked: "focus", windowContentsId: 3 });
 
-      await fakeShell.invokeTheCommand("pop_out_view", { ...VIEWER_PINNED_TO_THE_DISPLAY, pinned_to: { comp_tab: { stream: "night-show-1a2b" }, node: "display", settings: { chosen_port: null } } }, 2);
+      await fakeShell.invokeTheCommand("pop_out_view", { ...VIEWER_PINNED_TO_THE_DISPLAY, pinned_to: { comp_tab: { comp: "night-show-1a2b" }, node: "display", settings: { chosen_port: null } } }, 2);
       expect(fakeShell.records.filter((fakeShellRecord) => fakeShellRecord.asked === "create_main_window")).toEqual([]);
-      await fakeShell.invokeTheCommand("pop_out_view", { ...VIEWER_PINNED_TO_THE_DISPLAY, window_title: "main · Node visualizer", pinned_to: { comp_tab: { stream: "night-show-1a2b" }, node: null } }, 2);
+      await fakeShell.invokeTheCommand("pop_out_view", { ...VIEWER_PINNED_TO_THE_DISPLAY, window_title: "main · Node visualizer", pinned_to: { comp_tab: { comp: "night-show-1a2b" }, node: null } }, 2);
       await fakeShell.invokeTheCommand("pop_out_view", { view_type_id: "outliner", window_title: "night-show · Outliner", pinned_to: null }, 2);
       expect(fakeShell.studioWindowsOpen().map(({ title }) => title)).toEqual(["night-show", "main › display · Node visualizer", "main · Node visualizer", "night-show · Outliner"]);
     });

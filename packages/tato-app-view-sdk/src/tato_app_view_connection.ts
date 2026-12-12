@@ -200,7 +200,7 @@ export interface TatoAppViewConnection {
   recoverTheProjectsComps(projectFolder: string, recovery: ProjectCompsRecovery): Promise<ViewAskDone>;
   /** The person editing in Studio: the author their graph edits are recorded under, and so whose edits their own Undo reverts. */
   readThePersonEditing(): Promise<ThePersonEditingReading>;
-  /** How a link from `request`'s placed pin to each of its candidates would connect, or why not, as the runtime's `check_link_candidates` judges it on a stream of the project in `projectFolder`; nothing is changed. */
+  /** How a link from `request`'s placed pin to each of its candidates would connect, or why not, as the runtime's `check_link_candidates` judges it on a comp of the project in `projectFolder`; nothing is changed. */
   checkLinkCandidates(projectFolder: string, request: CheckLinkCandidatesRequest): Promise<LinkCandidatesChecking>;
   /** Apply `operations` on the graphs of the project's comps as one transaction, whole or not at all, answering what it applied or the runtime's structured refusal. */
   transactInTheProject(projectFolder: string, operations: readonly CompGraphAction[], sending: GraphTransactionSending): Promise<ProjectGraphTransactionApplying>;

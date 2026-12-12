@@ -33,7 +33,7 @@ function commandsFollowingOverAFakeRuntime(windowFollowing: ReturnType<typeof st
   return { ...runtime, studioRuntime, commands: projectAndRuntimeProjectCommandHandlersOf(studioRuntime) };
 }
 
-test("a studio window following a stream's graph is told once it is subscribed and of each change, and stopping closes the connection", async () => {
+test("a studio window following a comp's graph is told once it is subscribed and of each change, and stopping closes the connection", async () => {
   const studioWindow = studioWindowFollowingTheRuntime();
   const { commands, connectionsOpened } = commandsFollowingOverAFakeRuntime(studioWindow);
 

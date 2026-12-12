@@ -18,7 +18,7 @@ const LOBBY_CAMERA_LISTING: ProjectAssetListing = {
 };
 
 describe("the Library's assets", () => {
-  it("lists every imported file but the graph documents, which are the project's streams", () => {
+  it("lists every imported file but the graph documents, which are the project's comps", () => {
     expect(assetsTheLibraryLists(LOBBY_CAMERA_LISTING).map((asset) => asset.path)).toEqual(["luts/warm.cube", "media/lobby-intro.mp4", "media/poster.png", "readme-cover.jpg"]);
   });
 

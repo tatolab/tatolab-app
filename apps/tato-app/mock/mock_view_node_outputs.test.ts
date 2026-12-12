@@ -23,7 +23,7 @@ it("a value set live on the fixture view node's input of its output's name is wh
   };
   const graph = await settled(backend.describeCompGraph(MAIN));
   const viewNode = graph.nodes.find((node) => node.name === "pictureandfader");
-  if (viewNode === undefined || typeof graph.asset !== "string") return expect.unreachable("the main stream holds the fixture view's node");
+  if (viewNode === undefined || typeof graph.asset !== "string") return expect.unreachable("the main comp holds the fixture view's node");
   const faderInput = viewNode.ports.inputs.find((port) => port.name === "fader") ?? expect.unreachable("the fixture view's node takes a fader");
   expect(inputValueReadOfThePort(faderInput)).toEqual({ value: null, comes_from: null });
   const wiredFromTheFader = graph.links.find((link) => link.source.node === "pictureandfader" && link.source.port === "fader");

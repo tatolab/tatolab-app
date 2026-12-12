@@ -11,7 +11,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** The mock streams' ids, which the runtime would compute from their locations. */
+/** The mock comps' ids, which the runtime would compute from their locations. */
 const MAIN = "pulse-stage-main-111b09";
 const CAMERA = "camera-main-21791c";
 const RECORDER = "pulse-stage-recorder-03092a";
@@ -49,8 +49,8 @@ async function everyProjectLogRecord(backend: TatolabBackend, projectDirectory: 
 const PULSE_STAGE_FOLDER = "/Users/jonathanf/projects/pulse-stage";
 const LOBBY_RECORDER_FOLDER = "/Users/jonathanf/projects/lobby-recorder";
 
-describe("the mock backend's stream actions", () => {
-  it("lists every stream by its id and display name, running or failed, and none attached", async () => {
+describe("the mock backend's comp actions", () => {
+  it("lists every comp by its id and display name, running or failed, and none attached", async () => {
     const { backend } = await runningMockBackend();
     const status = backend.getTatolabStatus();
     await vi.advanceTimersByTimeAsync(100);
@@ -73,7 +73,7 @@ describe("the mock backend's stream actions", () => {
     });
   });
 
-  it("renames a stream under the same id, and refuses a name that shows nothing or an id it does not hold, in the runtime's words", async () => {
+  it("renames a comp under the same id, and refuses a name that shows nothing or an id it does not hold, in the runtime's words", async () => {
     const { backend } = await runningMockBackend();
     const settledRename = async (compId: string, displayName: string) => {
       const answer = backend.renameComp(compId, displayName).then(
@@ -94,7 +94,7 @@ describe("the mock backend's stream actions", () => {
     expect(await settledRename("camera", "Desk")).toEqual({ refusal: expect.stringMatching(/^Resource not found: no project with the id \`camera\` is loaded or recorded in this runtime\./) });
   });
 
-  it("holds the open project's time on each of its loaded streams, still running, and releases it, leaving every other project's stream as it was", async () => {
+  it("holds the open project's time on each of its loaded comps, still running, and releases it, leaving every other project's comp as it was", async () => {
     const { backend, compsAfterEachChange } = await runningMockBackend();
     const timeOf = (comps: ListedComp[] | null | undefined) => (comps ?? []).map((listed) => [listed.comp, listed.state, listed.time_held]);
 
@@ -226,7 +226,7 @@ describe("the mock backend's stream actions", () => {
     expect((await settled(backend.describeCompGraph(MAIN))).links.filter((link) => link.target.node === "warmth" && link.target.port === "base").map((link) => link.source.node)).toEqual(["warmth_base", "tally"]);
   });
 
-  it("answers the recorded check and refusal of a Sweep into a Float with the transact placing SweepPosition, makes that edit as given, by the stream's id, and one undo takes it back", async () => {
+  it("answers the recorded check and refusal of a Sweep into a Float with the transact placing SweepPosition, makes that edit as given, by the comp's id, and one undo takes it back", async () => {
     const { backend } = await runningMockBackend("main_graph=every_pin_kind&refusal=link_needs_a_module_conversion");
     const settled = async <Answer>(answering: Promise<Answer>): Promise<Answer> => {
       await vi.advanceTimersByTimeAsync(100);
@@ -307,7 +307,7 @@ describe("the mock backend's stream actions", () => {
     expect(pinTypeOf(graphBefore)?.value).toEqual({ type: "float" });
     expect(choosingOf(graphBefore)?.ports.inputs.find((port) => port.name === "range")?.value).toEqual([0, 1]);
     expect(choosingOf(graphBefore)?.ports.inputs.find((port) => port.name === "value")?.annotations).toEqual({ range: { minimum: 0, maximum: 1 } });
-    // Recorded while the stream played, so the running Input carries its current value.
+    // Recorded while the comp played, so the running Input carries its current value.
     expect(choosingOf(graphBefore)?.components.graph_interface).toEqual({ direction: "input", port: "warmth_base", pin_type: { type: "float" }, current_value: 0.1 });
     expect(graphBefore.links.filter((link) => link.target.node === "warmth" && link.target.port === "base").map((link) => `${link.source.node}.${link.source.port}`)).toEqual(["warmth_base.value"]);
 
@@ -396,7 +396,7 @@ describe("the mock backend's stream actions", () => {
     await refused;
   });
 
-  it("saves a collapse as a placed stream, commits an edit inside it, and undoes both in turn", async () => {
+  it("saves a collapse as a placed comp, commits an edit inside it, and undoes both in turn", async () => {
     const { backend } = await runningMockBackend();
     const settled = async <Answer>(answering: Promise<Answer>): Promise<Answer> => {
       await vi.advanceTimersByTimeAsync(100);
@@ -446,7 +446,7 @@ describe("the mock backend's stream actions", () => {
     ]);
   });
 
-  it("removes a project: each of its streams closing, then forgotten, and no other", async () => {
+  it("removes a project: each of its comps closing, then forgotten, and no other", async () => {
     const { backend, compsAfterEachChange } = await runningMockBackend();
 
     const removing = await compsAfterEachChange(() => backend.removeProject(PULSE_STAGE_FOLDER));
@@ -458,7 +458,7 @@ describe("the mock backend's stream actions", () => {
 });
 
 describe("the mock backend's project logs", () => {
-  it("holds a failed stream's error under the action that failed it", async () => {
+  it("holds a failed comp's error under the action that failed it", async () => {
     const { backend } = await runningMockBackend();
 
     const records = await everyProjectLogRecord(backend, LOBBY_RECORDER_FOLDER, { project_id: LOBBY_RECORDER, action: null });
@@ -467,7 +467,7 @@ describe("the mock backend's project logs", () => {
     expect(new Set(records.map((record) => record.action)).size).toBe(1);
   });
 
-  it("narrows a project's log to one stream, and pages on from each cursor", async () => {
+  it("narrows a project's log to one comp, and pages on from each cursor", async () => {
     const { backend } = await runningMockBackend();
 
     const wholeProject = await everyProjectLogRecord(backend, PULSE_STAGE_FOLDER, { project_id: null, action: null });
@@ -520,7 +520,7 @@ describe("the mock backend's New project and Import project", () => {
     return [...new Set(followed.map((answer) => (answer.kind === "described" ? `${answer.description.state}:${answer.description.step ?? ""}` : answer.kind)))];
   }
 
-  it("imports the chosen folder as a queued open, lists its stream preparing then running, and refuses a folder it never handed the window", async () => {
+  it("imports the chosen folder as a queued open, lists its comp preparing then running, and refuses a folder it never handed the window", async () => {
     vi.useFakeTimers();
     const backend = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams()));
     await settled(() => backend.getTatolabStatus());
@@ -542,7 +542,7 @@ describe("the mock backend's New project and Import project", () => {
     expect(await settled(() => backend.openCompProject("/etc"))).toEqual({ refusal: "Tato Studio acts only on a folder chosen in its window. Choose /etc again." });
   });
 
-  it("imports a folder with two streams, one running and one failing, and makes a .venv first for a folder with none", async () => {
+  it("imports a folder with two comps, one running and one failing, and makes a .venv first for a folder with none", async () => {
     vi.useFakeTimers();
     const doorways = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams("add_folder=several")));
     await settled(() => doorways.getTatolabStatus());
@@ -697,7 +697,7 @@ describe("the mock backend's node types", () => {
   });
 });
 
-/** The node types of a stream's variables, whose ports the runtime serves no family on. */
+/** The node types of a comp's variables, whose ports the runtime serves no family on. */
 
 /** The mock's status, once its fake timers have run past its answer's delay. */
 async function statusAfterTheMockAnswers(backend: TatolabBackend) {

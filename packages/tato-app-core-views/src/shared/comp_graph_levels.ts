@@ -41,7 +41,7 @@ export function isTheInsideOfTheSubgraphEdited(subgraph: CompGraphNode): boolean
   return fragmentOfTheNode(subgraph) !== null && fragmentKindOfTheNode(subgraph) === "placed_comp" && theImportAPlacedCompIsOf(subgraph) === null;
 }
 
-/** The import whose stream `subgraph` places, from the `stream.from` of its input values; `null` for a stream of its own project. */
+/** The import whose comp `subgraph` places, from the `comp.from` of its input values; `null` for a comp of its own project. */
 function theImportAPlacedCompIsOf(subgraph: CompGraphNode): string | null {
   const placedComp = jsonObjectMembersOf(subgraph.input_values)["comp"];
   if (placedComp === null || typeof placedComp !== "object" || Array.isArray(placedComp)) return null;

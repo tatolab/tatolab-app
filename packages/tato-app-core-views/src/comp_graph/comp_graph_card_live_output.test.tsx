@@ -108,7 +108,7 @@ describe("a card's live output", () => {
     const { holder } = mounted(connection, LEVEL);
     act(() => watches[0]?.onEvent(aNumberMessage(0.5)));
     runTheAnimationFrames();
-    act(() => watches[0]?.onEvent({ kind: "ended", because: "The stream stopped.", recovery: "shows_once_the_node_runs" }));
+    act(() => watches[0]?.onEvent({ kind: "ended", because: "The comp stopped.", recovery: "shows_once_the_node_runs" }));
     expect(holder.innerHTML).toBe("");
 
     act(() => watches[0]?.whenRefused?.("No node level-id in this project."));

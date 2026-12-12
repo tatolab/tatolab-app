@@ -89,14 +89,14 @@ async function historyLength(backend: TatolabBackend): Promise<number> {
   return reading.kind === "read" ? reading.project_transactions.transactions.length : -1;
 }
 
-/** What the main stream's node `nodeName` reads on its input `input`, as the mock's graph renders it. */
+/** What the main comp's node `nodeName` reads on its input `input`, as the mock's graph renders it. */
 async function valueTheGraphReads(backend: TatolabBackend, nodeName: string, input: string): Promise<unknown> {
   const graph = await backend.describeCompGraph(PULSE_STAGE_MAIN_COMP);
   const port = graph.nodes.find((node) => node.name === nodeName)?.ports.inputs.find((candidate) => candidate.name === input);
   return port === undefined ? undefined : inputValueReadOfThePort(port);
 }
 
-/** The links of the main stream's graph into the node `nodeName`, as `source.port -> input`. */
+/** The links of the main comp's graph into the node `nodeName`, as `source.port -> input`. */
 async function linksInto(backend: TatolabBackend, nodeName: string): Promise<string[]> {
   const graph = await backend.describeCompGraph(PULSE_STAGE_MAIN_COMP);
   return graph.links.filter((link) => link.target.node === nodeName).map((link) => `${link.source.node}.${link.source.port} -> ${link.target.port}`);
@@ -200,7 +200,7 @@ describe("Properties' bundle type of a Make Bundle", () => {
   /** The words Properties names the type of the selected node's port `port` by. */
   const typeWordsOf = (port: string) => properties().querySelector(`[data-properties-port="${port}"] [data-properties-port-type-words]`)?.textContent;
 
-  it("hands its control the stream's bundles by name and the bundle saved unnamed as its named match, and a pick retypes the node as one Undo step", { timeout: 20_000 }, async () => {
+  it("hands its control the comp's bundles by name and the bundle saved unnamed as its named match, and a pick retypes the node as one Undo step", { timeout: 20_000 }, async () => {
     const { backend } = await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_make_bundle");
     await selectInTheCompGraph("make_reading");
     const control = await typeChoiceOnTheRow("bundle_type");

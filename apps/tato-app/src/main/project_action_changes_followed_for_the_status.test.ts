@@ -28,7 +28,7 @@ function describedOnTheWire(description: ProjectActionDescription): ControlOpera
   return JSON.parse(JSON.stringify(description));
 }
 
-/** The followed stream actions over a fake runtime's connections, each describing an action as `describedActions` holds it now, counting each status read asked for and logging to `logLines`. */
+/** The followed comp actions over a fake runtime's connections, each describing an action as `describedActions` holds it now, counting each status read asked for and logging to `logLines`. */
 function projectActionsFollowedOverAFakeRuntime(options: { subscribeRefusals?: (string | null)[]; actionsUnderWay?: string[]; whenTheRuntimeLetGoOfAProject?: (projectDirectory: string) => void } = {}) {
   const describedActions = new Map<string, ProjectActionDescription>();
   /** What the test has the runtime do before it answers a describe or the subscribe: nothing at the default. */
@@ -51,7 +51,7 @@ function projectActionsFollowedOverAFakeRuntime(options: { subscribeRefusals?: (
           .pipe(
             Effect.andThen(
               description === undefined
-                ? Effect.fail(refusedByTheOperation("describe_project_action", `describe_project_action failed: no stream action ${action} is held`))
+                ? Effect.fail(refusedByTheOperation("describe_project_action", `describe_project_action failed: no comp action ${action} is held`))
                 : Effect.succeed(describedOnTheWire(description)),
             ),
           );
@@ -215,7 +215,7 @@ test("an_action_the_runtime_no_longer_describes_is_logged_and_shows_no_sync", as
   );
 
   expect(noticed.takeTheProjectVenvSyncs()).toEqual({ underWay: [], justEnded: [] });
-  expect(logLines.join("\n")).toContain(`no stream action ${SYNCING_ACTION} is held`);
+  expect(logLines.join("\n")).toContain(`no comp action ${SYNCING_ACTION} is held`);
   expect(connectionsOpened).toHaveLength(1);
 });
 
@@ -375,7 +375,7 @@ test("closing_the_scope_closes_the_connection_and_reads_the_status_no_more", asy
 
 const OPEN_ACTION = "Rvxjb0uiacgp6c3o13o9qvzj1-2";
 const RELOAD_ACTION = "Rvxjb0uiacgp6c3o13o9qvzj1-3";
-const EARLIER_RECORD_REFUSAL = "stream p-main-0a1b2c is held by a record an earlier runtime wrote";
+const EARLIER_RECORD_REFUSAL = "comp p-main-0a1b2c is held by a record an earlier runtime wrote";
 
 async function anOpenThatFailed(): Promise<ProjectActionDescription> {
   const done = await doneAfterItsSync();

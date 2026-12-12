@@ -18,7 +18,7 @@ function listedComp(displayName: string, projectDirectory: string | null): Liste
   };
 }
 
-/** The stream folders opened against `listedComps`, with `existingFolders` on this machine and the terminal answering `terminalAnswer`; with every folder shown and every terminal opened. */
+/** The comp folders opened against `listedComps`, with `existingFolders` on this machine and the terminal answering `terminalAnswer`; with every folder shown and every terminal opened. */
 function openingOverFakes(existingFolders: readonly string[], terminalRefusal: string | null = null) {
   const foldersShownInTheFileManager: string[] = [];
   const terminalOpenedInFolders: string[] = [];

@@ -57,7 +57,7 @@ test("it goes after the last Model the scene already passes through, and every n
   ]);
 });
 
-test("a scene running into nothing gets the Model at its end alone; an object of another stream or of a node gone makes nothing", () => {
+test("a scene running into nothing gets the Model at its end alone; an object of another comp or of a node gone makes nothing", () => {
   const graph = edited(aCompGraph([SCENE], []));
   expect(modelForTheSceneObjectEdits(graph, "main", [], FRAMES, AT)).toEqual([
     addedFrames,

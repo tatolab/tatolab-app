@@ -33,9 +33,9 @@ test("an asset and a graph edit read by the asset's file and the node's name now
   expect(sentenceAndLinesOf([{ operation: "import_asset", asset: WARM_LUT }])[0]).toBe("Imported warm.cube");
   expect(
     sentenceAndLinesOf([
-      { stream: STREAM, operation: "rename_node", node: KALEIDOSCOPE, from: "fold", to: "kaleidoscope" },
-      { stream: STREAM, operation: "set_node_input_value", node: KALEIDOSCOPE, input: "spin", from: 0, to: 0.5 },
-      { stream: STREAM, operation: "remove_group", group: {} },
+      { comp: STREAM, operation: "rename_node", node: KALEIDOSCOPE, from: "fold", to: "kaleidoscope" },
+      { comp: STREAM, operation: "set_node_input_value", node: KALEIDOSCOPE, input: "spin", from: 0, to: 0.5 },
+      { comp: STREAM, operation: "remove_group", group: {} },
     ])[0],
   ).toBe("Renamed fold to kaleidoscope, and 2 more changes");
 });
@@ -50,10 +50,10 @@ test("an added node whose other operations each link it reads as added and linke
   const HALFTONE = "7d1f0c2a-5555-4c1d-8e55-000000000005";
   const LIGHTS = "7d1f0c2a-6666-4c1d-8e55-000000000006";
   const names = new Map([[HALFTONE, "halftone"], [LIGHTS, "lights"]]);
-  const added = { stream: STREAM, operation: "add_node", node: { id: LOUDNESS, name: "loudness", type: "nodes.loudness:LoudnessMeter", config: {} }, links: [] };
-  const toHalftone = { stream: STREAM, operation: "connect", link: { source: { node: LOUDNESS, port: "level" }, target: { node: HALFTONE, port: "level" } } };
-  const toLights = { stream: STREAM, operation: "connect", link: { source: { node: LOUDNESS, port: "level" }, target: { node: LIGHTS, port: "level" } } };
-  const unrelated = { stream: STREAM, operation: "rename_node", node: HALFTONE, from: "halftone", to: "dots" };
+  const added = { comp: STREAM, operation: "add_node", node: { id: LOUDNESS, name: "loudness", type: "nodes.loudness:LoudnessMeter", config: {} }, links: [] };
+  const toHalftone = { comp: STREAM, operation: "connect", link: { source: { node: LOUDNESS, port: "level" }, target: { node: HALFTONE, port: "level" } } };
+  const toLights = { comp: STREAM, operation: "connect", link: { source: { node: LOUDNESS, port: "level" }, target: { node: LIGHTS, port: "level" } } };
+  const unrelated = { comp: STREAM, operation: "rename_node", node: HALFTONE, from: "halftone", to: "dots" };
   const sentence = (operations: JsonValue[]) => {
     const { what } = whatAnEditChanged(operations, names);
     return [what.lead, what.subject, what.rest].filter((words) => words !== null && words !== "").join(" ");
@@ -65,8 +65,8 @@ test("an added node whose other operations each link it reads as added and linke
 
 test("an added node that carries its own links, or links to itself, reads with a count instead", () => {
   const NODE = "7d1f0c2a-7777-4c1d-8e55-000000000007";
-  const selfLink = { stream: STREAM, operation: "connect", link: { source: { node: NODE, port: "out" }, target: { node: NODE, port: "in" } } };
-  const added = (links: JsonValue[]) => ({ stream: STREAM, operation: "add_node", node: { id: NODE, name: "echo", type: "nodes.echo:Echo", config: {} }, links });
+  const selfLink = { comp: STREAM, operation: "connect", link: { source: { node: NODE, port: "out" }, target: { node: NODE, port: "in" } } };
+  const added = (links: JsonValue[]) => ({ comp: STREAM, operation: "add_node", node: { id: NODE, name: "echo", type: "nodes.echo:Echo", config: {} }, links });
   const sentence = (operations: JsonValue[]) => {
     const { what } = whatAnEditChanged(operations, new Map());
     return [what.lead, what.subject, what.rest].filter((words) => words !== null && words !== "").join(" ");
@@ -77,7 +77,7 @@ test("an added node that carries its own links, or links to itself, reads with a
 });
 
 test("an input's value set reads as the value it was set to", () => {
-  expect(sentenceAndLinesOf([{ stream: STREAM, operation: "set_node_input_value", node: KALEIDOSCOPE, input: "spin", from: 0, to: 0.5 }])).toEqual([
+  expect(sentenceAndLinesOf([{ comp: STREAM, operation: "set_node_input_value", node: KALEIDOSCOPE, input: "spin", from: 0, to: 0.5 }])).toEqual([
     "Set kaleidoscope.spin to 0.5",
     ["set_node_input_value spin 0 → 0.5"],
   ]);

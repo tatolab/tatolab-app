@@ -43,11 +43,11 @@ test("sends what was refused again a moment later, or at once with the next chan
   try {
     const { sender, sent, refusals, answerTheNext } = aSenderRecordingItsSends();
     sender.set({ view_camera: [1], view_width: 640 });
-    await answerTheNext("the stream is reloading");
-    expect(refusals).toEqual(["the stream is reloading"]);
+    await answerTheNext("the comp is reloading");
+    expect(refusals).toEqual(["the comp is reloading"]);
     vi.advanceTimersByTime(SENT_AGAIN_AFTER_A_REFUSAL_MS);
     expect(sent[1]).toEqual([set("view_camera", [1]), set("view_width", 640)]);
-    await answerTheNext("the stream is reloading");
+    await answerTheNext("the comp is reloading");
     // A change while waiting to send again goes at once, with what was refused.
     sender.set({ view_camera: [2] });
     expect(sent[2]).toEqual([set("view_camera", [2]), set("view_width", 640)]);

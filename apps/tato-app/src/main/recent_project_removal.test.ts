@@ -76,7 +76,7 @@ test("a removed recent project is let go of by the runtime, its files kept, then
   expect(projectsStarted).toEqual([studioFolder]);
 });
 
-test("a recent project the runtime holds no stream of is removed without asking the runtime, and a removal that fails is refused in the runtime's words with the project kept", async () => {
+test("a recent project the runtime holds no comp of is removed without asking the runtime, and a removal that fails is refused in the runtime's words with the project kept", async () => {
   const studioFolder = await aFolder();
   await writeAProject(studioFolder, "studio");
   const recentFolders = [{ folder: studioFolder, opened_at_wall_clock_ms: 200 }];

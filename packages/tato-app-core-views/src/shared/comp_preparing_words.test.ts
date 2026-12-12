@@ -14,7 +14,7 @@ const listed = (state: string, step: string | null): ListedComp => ({
   step,
 });
 
-test("names a preparing stream's step, waits in its queue, keeps a newer step's spelling, and says nothing of a stream at rest", () => {
+test("names a preparing comp's step, waits in its queue, keeps a newer step's spelling, and says nothing of a comp at rest", () => {
   expect(compPreparingWords(listed("preparing", "making_the_venv"), "main")).toEqual({ title: "main is preparing", explanation: "Installing the project's Python packages…" });
   expect(compPreparingWords(listed("preparing", null), "main")?.explanation).toBe("Waiting for the project's other project actions to finish…");
   expect(compPreparingWords(listed("preparing", "warming_the_cache"), "main")?.explanation).toBe("warming_the_cache…");

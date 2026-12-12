@@ -200,7 +200,7 @@ test("a_refused_live_write_a_waiting_commit_overtook_keeps_the_value_sent_ahead_
   const gesture = inputValues.beginGesture(GAIN, "commit");
   gesture.move(0.6);
   gesture.release(0.9);
-  await answerTheNext({ kind: "not_sent", because: "the stream is closed" });
+  await answerTheNext({ kind: "not_sent", because: "the comp is closed" });
   expect(inputValues.shownValue(GAIN).value).toBe(0.9);
   await answerTheNext();
   inputValues.takeTheInputValues(PROJECT, valuesRead(saved(0.9)));

@@ -19,9 +19,9 @@ function listedCompOf(projectDirectory: string, state: string, compName = "main"
   };
 }
 
-describe("a project as the runtime lists its streams", () => {
-  it("reads a project loading while a stream of it prepares and none runs yet, and running once it is open otherwise", () => {
-    const runningOf = (...states: string[]) => projectAsListed(states.map((state, compIndex) => listedCompOf(PROJECT_FOLDER, state, `stream_${compIndex}`)), PROJECT_FOLDER).running;
+describe("a project as the runtime lists its comps", () => {
+  it("reads a project loading while a comp of it prepares and none runs yet, and running once it is open otherwise", () => {
+    const runningOf = (...states: string[]) => projectAsListed(states.map((state, compIndex) => listedCompOf(PROJECT_FOLDER, state, `comp_${compIndex}`)), PROJECT_FOLDER).running;
     expect(runningOf()).toBe("closed");
     expect(runningOf("closed", "closed")).toBe("closed");
     expect(runningOf("preparing", "preparing")).toBe("loading");
@@ -47,7 +47,7 @@ describe("a project as the runtime lists its streams", () => {
     expect(projectAsListed(listedComps, PROJECT_FOLDER)).toEqual({ running: "running", a_project_has_failed: true, time_held: "not_held" });
   });
 
-  it("lists a project open while any stream of it is listed running, preparing or failed, and closed while each is closed or none is listed", () => {
+  it("lists a project open while any comp of it is listed running, preparing or failed, and closed while each is closed or none is listed", () => {
     const openAsListed = (...listedComps: ListedComp[]) => theCompsListTheProjectOpen(compsOfTheProjectIn(listedComps, PROJECT_FOLDER));
     expect(openAsListed(listedCompOf(PROJECT_FOLDER, "running"), listedCompOf(PROJECT_FOLDER, "failed", "lobby"))).toBe(true);
     expect(openAsListed(listedCompOf(PROJECT_FOLDER, "preparing"))).toBe(true);
@@ -56,7 +56,7 @@ describe("a project as the runtime lists its streams", () => {
     expect(openAsListed(listedCompOf("/elsewhere", "failed"))).toBe(false);
   });
 
-  it("reads a project's time held while the runtime holds the time of every stream of it it holds loaded, partly held while it holds only some, and as neither while it holds none loaded, its running unchanged", () => {
+  it("reads a project's time held while the runtime holds the time of every comp of it it holds loaded, partly held while it holds only some, and as neither while it holds none loaded, its running unchanged", () => {
     const withTime = (compName: string, load: "loading" | "loaded", timeHeld: boolean): ListedComp => ({
       ...listedCompOf(PROJECT_FOLDER, load === "loaded" ? "running" : "preparing", compName),
       condition: { load, health: "healthy", diagnostics: [] },
@@ -71,7 +71,7 @@ describe("a project as the runtime lists its streams", () => {
     expect(projectAsListed([{ ...listedCompOf(PROJECT_FOLDER, "running"), time_held: true }], PROJECT_FOLDER).time_held).toBe("held");
   });
 
-  it("names the loaded streams whose time holding or releasing their project's time changes, never one that is not loaded", () => {
+  it("names the loaded comps whose time holding or releasing their project's time changes, never one that is not loaded", () => {
     const loaded = (compName: string, timeHeld: boolean): ListedComp => ({ ...listedCompOf(PROJECT_FOLDER, "running", compName), condition: { load: "loaded", health: "healthy", diagnostics: [] }, time_held: timeHeld });
     const loading: ListedComp = { ...listedCompOf(PROJECT_FOLDER, "preparing", "camera"), condition: { load: "loading", health: "healthy", diagnostics: [] } };
     const comps = [loaded("main", false), loaded("lobby", true), loading];

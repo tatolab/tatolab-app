@@ -6,7 +6,7 @@ import { projectLogRecordsPushedIn } from "./project_log_records_followed_for_th
 import { ProjectLogsFollowed } from "./studio_runtime.js";
 import { RuntimeControl } from "./tatolab_runtime_control_operation_call.js";
 
-/** Against a real runtime holding a stream of the project: `TATOLAB_APP_LIVE_LOCAL_API_SOCKET=<socket> TATOLAB_APP_LIVE_PROJECT_DIRECTORY=<project directory> npx vitest run src/main/project_log_records_followed_for_the_windows.test.ts`. */
+/** Against a real runtime holding a comp of the project: `TATOLAB_APP_LIVE_LOCAL_API_SOCKET=<socket> TATOLAB_APP_LIVE_PROJECT_DIRECTORY=<project directory> npx vitest run src/main/project_log_records_followed_for_the_windows.test.ts`. */
 const liveLocalApiSocket = process.env["TATOLAB_APP_LIVE_LOCAL_API_SOCKET"] ?? "";
 const liveProjectDirectory = process.env["TATOLAB_APP_LIVE_PROJECT_DIRECTORY"] ?? "";
 test.skipIf(liveLocalApiSocket === "" || liveProjectDirectory === "")("a_real_runtime_pushes_the_records_written_to_a_followed_projects_log_to_its_window_each_push_following_the_last", async () => {

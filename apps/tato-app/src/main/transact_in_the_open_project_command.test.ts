@@ -15,19 +15,19 @@ afterEach(cleanUpTheFakesTheLastTestMade);
 
 const HALLWAYS = "/home/sam/projects/hallways";
 const COMP_ASSET = "ab38b36d-ea2a-4948-bc01-f231ca4fa043";
-/** The stream id the runtime lists hallways' `main` under, which a suggested edit names it by. */
+/** The comp id the runtime lists hallways' `main` under, which a suggested edit names it by. */
 const HALLWAYS_MAIN = "hallways-main-3990b7";
 const TEST_PATTERN = "ea646832-0f5f-45f4-bd5c-6b5b50a0b70a";
 const HOLD_FRAME = "d28273fd-8094-41f7-b832-a55f58d60f37";
 const SAM_EDITING_IN_STUDIO = { kind: "person", name: "sam" } as const;
 const FROM_HALLWAYS_STUDIO_WINDOW = { windowContentsId: PROJECTS_WINDOW_CONTENTS_ID + 1 };
-/** The stream asset the refusals were recorded on, and two of its nodes. */
+/** The comp asset the refusals were recorded on, and two of its nodes. */
 const RECORDED_REFUSALS_COMP_ASSET = "0eaf9ee2-0f73-4154-a3f6-a99c261b850d";
 const RECORDED_TEST_PATTERN = "777c0dab-ae92-4df3-9d8f-bb1c4d4e98b6";
 const RECORDED_HALFTONE = "02a2b427-bbc4-4d9f-a376-854af4fa8755";
 /**
  * The window's `transact_in_the_open_project` on the live `RuntimeControl` over `server`, given up after `timeLimitMs`, Sam
- * editing in the studio window of hallways, whose one listed stream asset is `COMP_ASSET`; with every line the app logged.
+ * editing in the studio window of hallways, whose one listed comp asset is `COMP_ASSET`; with every line the app logged.
  */
 async function transactCommandOver(server: FakeLocalApiServer, timeLimitMs = 2_000) {
   cleanUps.push(() => server.close());
@@ -58,7 +58,7 @@ async function serverReplaying(...fixtureFileNames: string[]): Promise<FakeLocal
 }
 
 /** The window's `ProjectGraphTransactionTheRuntimeAnswered` reads exactly this JSON. */
-test("a graph transaction in the open project reaches the runtime's transact held to its shape and to the project's streams, by the person editing, answering what it applied or the runtime's structured refusal, its code and its words unchanged", async () => {
+test("a graph transaction in the open project reaches the runtime's transact held to its shape and to the project's comps, by the person editing, answering what it applied or the runtime's structured refusal, its code and its words unchanged", async () => {
   const sharedState = await sharedStateOverFakes(
     [
       controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-transact-tool-result-of-setting-the-test-pattern-to-640-by-360.json")),
@@ -213,7 +213,7 @@ test("adding a node wired to the test pattern is sent as the runtime's transact 
   expect(loggedLines).toEqual([]);
 });
 
-test("an edit naming the project's stream by its stream id, as a refusal's suggested edit does, is sent to the runtime's transact as given; another project's stream id is refused", async () => {
+test("an edit naming the project's comp by its comp id, as a refusal's suggested edit does, is sent to the runtime's transact as given; another project's comp id is refused", async () => {
   const server = await serverReplaying("local-api-transact-tool-result-of-adding-hold-frame-wired-to-the-test-pattern-in-hallways.json");
   const { transact } = await transactCommandOver(server);
   const placingTheHoldFrame = [
@@ -371,7 +371,7 @@ test("an answer on the contract in a mode the window does not read is refused as
   );
 });
 
-test("an edit naming another project's stream asset, or sent from the Projects window, is refused in Studio's words before it reaches the runtime", async () => {
+test("an edit naming another project's comp asset, or sent from the Projects window, is refused in Studio's words before it reaches the runtime", async () => {
   const server = await FakeLocalApiServer.answering([]);
   const { transact } = await transactCommandOver(server);
   const anotherProjectsComp = "0c4e2f9a-7b13-4d58-a6e1-3f9b2c7d8e10";

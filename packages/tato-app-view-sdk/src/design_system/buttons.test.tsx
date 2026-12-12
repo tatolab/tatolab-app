@@ -26,8 +26,8 @@ describe("the icon button", () => {
 
   it("keeps its focus while it cannot act, says why in its name, and does nothing when pressed", () => {
     const onPressed = vi.fn();
-    render(<IconButton icon={Activity} label="Open graph" disabledReason="No graph: the stream is not loaded" onPressed={onPressed} />);
-    const openGraph = screen.getByRole("button", { name: "Open graph: No graph: the stream is not loaded" });
+    render(<IconButton icon={Activity} label="Open graph" disabledReason="No graph: the comp is not loaded" onPressed={onPressed} />);
+    const openGraph = screen.getByRole("button", { name: "Open graph: No graph: the comp is not loaded" });
 
     fireEvent.click(openGraph);
 

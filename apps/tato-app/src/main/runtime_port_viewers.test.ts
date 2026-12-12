@@ -586,7 +586,7 @@ test("a_port_viewer_opened_before_its_project_runs_waits_saying_why_and_opens_on
   const connection = connections[0];
   if (connection === undefined) throw new Error("the connection was not opened");
   projectStatesTheRuntimeLists.set(CAMERA_VIDEO.comp, "preparing");
-  const notRunningYet = "Link error: node `camera-id` (camera) of the stream `studio` is not running, so its port `video` writes nothing yet";
+  const notRunningYet = "Link error: node `camera-id` (camera) of the comp `studio` is not running, so its port `video` writes nothing yet";
   connection.openRefusal = notRunningYet;
 
   const waiting = await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers);

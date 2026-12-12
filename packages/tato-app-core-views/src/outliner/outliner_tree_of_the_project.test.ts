@@ -220,7 +220,7 @@ describe("filtering the outliner by kind", () => {
 });
 
 describe("the outliner's tree", () => {
-  it("heads one section per stream of the project, each holding only its own groups and nodes", () => {
+  it("heads one section per comp of the project, each holding only its own groups and nodes", () => {
     const doorGraph: CompGraphReading = { kind: "read", graph: aCompGraph([graphNode("doorbell", "tatolab.sdk:CameraSource", null)], [], { asset: "door-id" }) };
     const rows = outlinerTreeOfTheProject(
       PROJECT,
@@ -265,7 +265,7 @@ describe("the outliner's tree", () => {
     ]);
   });
 
-  it("marks the active tab's stream as the current row, and only it", () => {
+  it("marks the active tab's comp as the current row, and only it", () => {
     const listedComps = [listedComp("/w/studio", "lobby_wall"), listedComp("/w/studio", "door")];
     const currentRows = (openComp: string | null) =>
       outlinerTreeOfTheProject(PROJECT, { kind: "listed", comps: listedComps }, {}, openComp, {})
@@ -326,14 +326,14 @@ describe("the outliner's tree", () => {
     ]);
   });
 
-  it("says quietly that a stream's nodes aren't read yet, whatever keeps them, and when it holds none", () => {
+  it("says quietly that a comp's nodes aren't read yet, whatever keeps them, and when it holds none", () => {
     const failedProject: ListedComp = { ...listedComp("/w/studio", "Lobby Wall"), comp: "studio-main-ff588e", state: "failed", node_count: null, failed_because: "`uv sync` did not make /w/studio/.venv" };
     const preparingComp: ListedComp = { ...listedComp("/w/studio", "preparing"), state: "preparing", node_count: null, step: "making_the_venv" };
     const listedComps = [listedComp("/w/studio", "waiting"), listedComp("/w/studio", "refused"), listedComp("/w/studio", "empty"), failedProject, preparingComp];
     const graphs: Record<string, CompGraphReading> = {
-      "refused-id": { kind: "not_read", because: "graph failed: no stream refused-id" },
+      "refused-id": { kind: "not_read", because: "graph failed: no comp refused-id" },
       "empty-id": { kind: "read", graph: aCompGraph([], [], { asset: "empty-id" }) },
-      "preparing-id": { kind: "not_read", because: "graph failed: no stream with the id `preparing-id` is loaded in this runtime" },
+      "preparing-id": { kind: "not_read", because: "graph failed: no comp with the id `preparing-id` is loaded in this runtime" },
     };
     const expansion = { "comp:waiting-id": true, "comp:refused-id": true, "comp:empty-id": true, "comp:studio-main-ff588e": true, "comp:preparing-id": true };
     const rows = outlinerTreeOfTheProject(PROJECT, { kind: "listed", comps: listedComps }, graphs, null, expansion);
@@ -385,7 +385,7 @@ describe("selecting nodes together in the outliner", () => {
   const rowsShown = outlinerTreeOfTheProject(PROJECT, { kind: "listed", comps: listedComps }, { "lobby_wall-id": LOBBY_WALL_GRAPH }, "lobby_wall-id", {});
   const lobbyWall = (node: string) => ({ comp: "lobby_wall-id", node });
 
-  it("selects a node on its own, and toggles a node in or out of the nodes of its stream selected with ⌘", () => {
+  it("selects a node on its own, and toggles a node in or out of the nodes of its comp selected with ⌘", () => {
     expect(selectionAfterTheOutlinerPick({ kind: "nodes", comp: "lobby_wall-id", nodes: ["display", "stray"] }, lobbyWall("Halftone"), "alone", rowsShown)).toEqual({ kind: "node", comp: "lobby_wall-id", node: "Halftone" });
     expect(selectionAfterTheOutlinerPick({ kind: "node", comp: "lobby_wall-id", node: "display" }, lobbyWall("Halftone"), "toggled", rowsShown)).toEqual({ kind: "nodes", comp: "lobby_wall-id", nodes: ["display", "Halftone"] });
     expect(selectionAfterTheOutlinerPick({ kind: "nodes", comp: "lobby_wall-id", nodes: ["display", "Halftone"] }, lobbyWall("display"), "toggled", rowsShown)).toEqual({ kind: "node", comp: "lobby_wall-id", node: "Halftone" });
@@ -437,8 +437,8 @@ describe("selecting nodes together in the outliner", () => {
     expect(outlinerNodeEdits({ kind: "hide_pins" }, both, graphs)).toMatchObject({ kind: "edits", actions: [{ operation: "set_studio_fields", node: "display-uuid" }, { operation: "set_studio_fields", node: "stray-uuid" }] });
     expect(doTheNodesHideTheirPins(both, graphs)).toBe(false);
     expect(outlinerNodeEdits({ kind: "rename", name: "screen" }, { comp: "lobby_wall-id", nodes: ["display"] }, graphs)).toEqual({ kind: "edits", actions: [{ operation: "rename_node", comp: asset, node: "display-uuid", name: "screen" }] });
-    expect(outlinerNodeEdits({ kind: "rename", name: "screen" }, both, graphs)).toEqual({ kind: "cannot_edit", because: "The nodes aren't in the stream's graph." });
-    expect(outlinerNodeEdits({ kind: "delete" }, both, {})).toEqual({ kind: "cannot_edit", because: "The stream's graph isn't read yet." });
+    expect(outlinerNodeEdits({ kind: "rename", name: "screen" }, both, graphs)).toEqual({ kind: "cannot_edit", because: "The nodes aren't in the comp's graph." });
+    expect(outlinerNodeEdits({ kind: "delete" }, both, {})).toEqual({ kind: "cannot_edit", because: "The comp's graph isn't read yet." });
     expect(outlinerNodeEdits({ kind: "delete" }, null, graphs)).toEqual({ kind: "cannot_edit", because: "Select the nodes first." });
   });
 
@@ -449,7 +449,7 @@ describe("selecting nodes together in the outliner", () => {
     });
     expect(groupOfTheSelectedNodes({ kind: "comp", comp: "lobby_wall-id", project_folder: "/w/studio" }, { "lobby_wall-id": LOBBY_WALL_GRAPH })).toEqual({ kind: "cannot_group", because: "Select the nodes to group first." });
     expect(groupOfTheSelectedNodes(null, { "lobby_wall-id": LOBBY_WALL_GRAPH })).toEqual({ kind: "cannot_group", because: "Select the nodes to group first." });
-    expect(groupOfTheSelectedNodes({ kind: "node", comp: "lobby_wall-id", node: "display" }, {})).toEqual({ kind: "cannot_group", because: "The stream's graph isn't read yet." });
-    expect(groupOfTheSelectedNodes({ kind: "node", comp: "lobby_wall-id", node: "display" }, { "lobby_wall-id": { kind: "not_read", because: "graph failed: no stream" } })).toEqual({ kind: "cannot_group", because: "graph failed: no stream" });
+    expect(groupOfTheSelectedNodes({ kind: "node", comp: "lobby_wall-id", node: "display" }, {})).toEqual({ kind: "cannot_group", because: "The comp's graph isn't read yet." });
+    expect(groupOfTheSelectedNodes({ kind: "node", comp: "lobby_wall-id", node: "display" }, { "lobby_wall-id": { kind: "not_read", because: "graph failed: no comp" } })).toEqual({ kind: "cannot_group", because: "graph failed: no comp" });
   });
 });

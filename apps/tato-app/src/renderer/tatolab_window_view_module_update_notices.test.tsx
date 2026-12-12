@@ -132,7 +132,7 @@ describe("the studio's Activity", () => {
     const graph = await backend.describeCompGraph(PULSE_STAGE_MAIN_COMP);
     const kaleidoscope = graph.nodes.find((node) => node.name === "kaleidoscope") ?? expect.unreachable("no Kaleidoscope");
     await act(async () => {
-      await backend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset ?? expect.unreachable("the main stream has no asset"), node: kaleidoscope.id, input: "spin", value: 1.5 }], "commit", null);
+      await backend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset ?? expect.unreachable("the main comp has no asset"), node: kaleidoscope.id, input: "spin", value: 1.5 }], "commit", null);
     });
     const transactionsAfter = await backend.readOpenProjectTransactions();
     expect(transactionsAfter.kind === "read" && transactionsBefore.kind === "read" && transactionsAfter.project_transactions.transactions.length).toBe(transactionsBefore.kind === "read" ? transactionsBefore.project_transactions.transactions.length + 1 : -1);

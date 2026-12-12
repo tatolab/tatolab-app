@@ -142,7 +142,7 @@ export const PULSE_STAGE_FOLDER = "/Users/jonathanf/projects/pulse-stage";
 const PULSE_STAGE_FOLDER_ON_EACH_PLATFORM = [PULSE_STAGE_FOLDER, "/home/jonathanf/projects/pulse-stage"];
 /** The mock's camera project's folder. */
 export const CAMERA_PROJECT = "/Users/jonathanf/projects/camera";
-/** The id of Pulse Stage's `main` stream. */
+/** The id of Pulse Stage's `main` comp. */
 export const PULSE_STAGE_MAIN_COMP = mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "main" });
 
 /** The page of the core view `viewTypeId` drawn in its frame, in the area `areaId` when one is named. */

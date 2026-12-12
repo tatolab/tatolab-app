@@ -100,7 +100,7 @@ export interface MockGraphPort {
   name: string;
   /** The family it carries; `null` for one the runtime serves none for. */
   family: PortFamily | null;
-  /** What an output states about its stream; `null` for none. */
+  /** What an output states about its comp; `null` for none. */
   stream_facts: PortStreamFacts | null;
   /** `false` on a Records port; `null` on every other. */
   values_checked: boolean | null;
@@ -876,7 +876,7 @@ export interface MockCompFixtures {
   cameraComp: MockCompFixture;
   /** The camera project as the runtime re-loads it at its start before anyone has asked for camera access. */
   cameraCompWaitingForCameraAccess: MockCompFixture;
-  /** A recorder in Pulse Stage's folder reading `main`'s folded lights, a link whose source is in another stream. */
+  /** A recorder in Pulse Stage's folder reading `main`'s folded lights, a link whose source is in another comp. */
   recorderOfMainComp: MockCompFixture;
   /** A second comp of the project, its lights alone, running with the rest of the open project. */
   rehearsalComp: MockCompFixture;

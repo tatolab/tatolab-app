@@ -111,7 +111,7 @@ test("a_watch_that_ends_before_the_display_draws_closes_the_waiting_frame_and_dr
   const ended = theViewerMountedOnAnImagePort();
   ended.send({ kind: "ended", because: "camera stopped", recovery: "shows_once_the_node_runs" });
   const refused = theViewerMountedOnAnImagePort();
-  refused.refuse("no node named `camera` in stream `studio`");
+  refused.refuse("no node named `camera` in comp `studio`");
   act(() => runTheAnimationFrames());
   expect(ended.framesArriving.map((frame) => frame.closes())).toEqual([1, 1, 1]);
   expect(refused.framesArriving.map((frame) => frame.closes())).toEqual([1, 1, 1]);

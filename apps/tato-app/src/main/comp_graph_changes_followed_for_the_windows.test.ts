@@ -10,7 +10,7 @@ import { CompGraphsFollowed } from "./studio_runtime.js";
 import { readControlContractValue, RuntimeControl, type ControlNotifications } from "./tatolab_runtime_control_operation_call.js";
 import { TestClock } from "effect/testing";
 
-/** Against a real runtime holding the stream loaded: `TATOLAB_APP_LIVE_LOCAL_API_SOCKET=<socket> TATOLAB_APP_LIVE_LOADED_PROJECT=<stream id> npx vitest run src/main/comp_graph_changes_followed_for_the_windows.test.ts`. */
+/** Against a real runtime holding the comp loaded: `TATOLAB_APP_LIVE_LOCAL_API_SOCKET=<socket> TATOLAB_APP_LIVE_LOADED_PROJECT=<comp id> npx vitest run src/main/comp_graph_changes_followed_for_the_windows.test.ts`. */
 const liveLocalApiSocket = process.env["TATOLAB_APP_LIVE_LOCAL_API_SOCKET"] ?? "";
 const liveLoadedProject = process.env["TATOLAB_APP_LIVE_LOADED_PROJECT"] ?? "";
 test.skipIf(liveLocalApiSocket === "" || liveLoadedProject === "")("a_real_runtime_pushes_an_edit_of_a_followed_project_to_its_window", async () => {
@@ -36,7 +36,7 @@ test.skipIf(liveLocalApiSocket === "" || liveLoadedProject === "")("a_real_runti
   }
 });
 
-/** A runtime whose connections answer both subscriptions for each stream, or refuse `refused` in the runtime's words, and the comp graphs followed over it. */
+/** A runtime whose connections answer both subscriptions for each comp, or refuse `refused` in the runtime's words, and the comp graphs followed over it. */
 function compGraphsFollowedOverAFakeRuntime(refused: "subscribe_graph_changes" | "subscribe_input_value_changes" | null = null) {
   const subscribed = (method: "subscribe_graph_changes" | "subscribe_input_value_changes", projects: readonly string[]) =>
     method === refused ? Effect.fail(refusedByTheOperation(method, `${method} failed: no open project with the id \`${projects.join(", ")}\``)) : Effect.succeed({ projects: [...projects] });
@@ -144,7 +144,7 @@ test("each_recorded_value_change_reaches_only_the_windows_following_its_comp_as_
  * Against a real runtime holding the comp loaded, one of whose top-level nodes has an unlinked input reading a number: the same variables as the
  * test above, with values set from within the input's range. The runtime sends each input at most once each 33 ms, the newest kept and the last always sent, so a window is sent the values set
  * live in order, as many as that leaves, and ends on the value the input reads once cleared. A playing comp's other graph changes, such as its
- * drops or a node's state, still reach the window as a graph to read again; a connection following the stream the same way is sent no `edited`.
+ * drops or a node's state, still reach the window as a graph to read again; a connection following the comp the same way is sent no `edited`.
  */
 test.skipIf(liveLocalApiSocket === "" || liveLoadedProject === "")("a_real_runtime_sends_a_window_following_a_comp_each_value_set_live_and_no_graph_change", { timeout: 30_000 }, async () => {
   const liveRuntime = pushesFollowedOverALiveRuntime(liveLocalApiSocket);

@@ -29,7 +29,7 @@ describe("the studio", () => {
     expect(document.querySelectorAll("[data-runtime-of-another-age]")).toHaveLength(1);
   });
 
-  it("opens the project on its default layout, the outliner showing the project's streams, the open tab's stream open on its nodes, each under its kind's mark and nothing else", async () => {
+  it("opens the project on its default layout, the outliner showing the project's comps, the open tab's comp open on its nodes, each under its kind's mark and nothing else", async () => {
     await mountedWindowOverTheMock("state=running");
 
     await theAreasShownAre(AREAS_OF_THE_EDIT_LAYOUT);
@@ -196,14 +196,14 @@ describe("the studio", () => {
     expect(outlinerRowIds()).not.toContain(mainNodeRowId("speed"));
   });
 
-  it("names the project once on macOS, at the start of the title row before the stream tabs, never on a tab", async () => {
+  it("names the project once on macOS, at the start of the title row before the comp tabs, never on a tab", async () => {
     await mountedWindowOverTheMock("state=running");
     await waitFor(() => expect(document.querySelector("[data-studio-window-title]")?.textContent).toBe("Pulse Stage"));
     const compTabs = within(await screen.findByRole("tablist", { name: "Open comps" }));
     await waitFor(() => expect(compTabs.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["main"]));
   });
 
-  it("on Linux, draws the menus in a row of their own with the stream tabs under them, and leaves the project's name to the window's title bar", async () => {
+  it("on Linux, draws the menus in a row of their own with the comp tabs under them, and leaves the project's name to the window's title bar", async () => {
     await mountedWindowOverTheMock("platform=linux&state=running");
     const compTabs = await screen.findByRole("tablist", { name: "Open comps" });
     expect(document.querySelector("[data-studio-window-title]")).toBeNull();
@@ -213,7 +213,7 @@ describe("the studio", () => {
     expect(menuRow.compareDocumentPosition(compTabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("shows a project's streams waiting on the runtime while it lists none", async () => {
+  it("shows a project's comps waiting on the runtime while it lists none", async () => {
     await mountedWindowOverTheMock("state=not-running");
     await waitFor(() => outlinerRow("comps-waiting"));
     expect(outlinerRow("comps-waiting").textContent).toBe("Comps not read yet");
@@ -250,8 +250,8 @@ describe("the studio", () => {
     expect(coreViewPage("outliner").activeElement).toBe(outlinerRow(mainCompRowId));
   });
 
-  it("opens a stream's tab from the outliner and from the app's request, shows one tab per stream, and closes it", async () => {
-    let askToShowAComp: (compId: string) => void = () => expect.unreachable("the window did not listen for stream requests");
+  it("opens a comp's tab from the outliner and from the app's request, shows one tab per comp, and closes it", async () => {
+    let askToShowAComp: (compId: string) => void = () => expect.unreachable("the window did not listen for comp requests");
     await mountedWindowOverTheMock("state=running", {
       onCompPageRequested: (listener) => {
         askToShowAComp = listener;
@@ -300,14 +300,14 @@ describe("the studio", () => {
     await waitFor(() => expect(clockShown()).toEqual(["Paused", "still", "Resume clock", "Global clock · paused"]));
     fireEvent.click(screen.getByRole("button", { name: "Resume clock" }));
     await waitFor(() => expect(clockShown()).toEqual(["Running", "running", "Pause clock", "Global clock"]));
-    // Pausing the clock is a fact about time: the outliner still lists the project's stream, and nothing offers to stop it.
+    // Pausing the clock is a fact about time: the outliner still lists the project's comp, and nothing offers to stop it.
     expect(document.body.textContent).not.toMatch(/\b(Stop|Stopped|Play)\b/);
   });
 
   it("says inside the global clock dialog why a pause was refused, and not again over the window once the dialog closes", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux", {
       setOpenProjectTimeHeld: async () => {
-        throw "set_project_time_held failed: the stream is not loaded";
+        throw "set_project_time_held failed: the comp is not loaded";
       },
     });
     fireEvent.click(await waitFor(() => document.querySelector<HTMLElement>("[data-studio-status-bar-global-clock]") ?? expect.unreachable("no Global clock")));
@@ -322,14 +322,14 @@ describe("the studio", () => {
     await waitFor(() => expect(textOf("[data-project-time-hold-refusal]")).toContain("The clock wasn't paused"));
   });
 
-  it("on Linux, makes a stream from Project › Comp › New comp… and opens its tab, renames it once it is selected in the outliner, and deletes it once the question naming it is answered", async () => {
+  it("on Linux, makes a comp from Project › Comp › New comp… and opens its tab, renames it once it is selected in the outliner, and deletes it once the question naming it is answered", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux");
     const compTabNames = () => within(screen.getByRole("tablist", { name: "Open comps" })).getAllByRole("tab").map((tab) => tab.textContent);
     const outlinerRowNamed = (name: string) => [...coreViewPage("outliner").querySelectorAll<HTMLElement>("[data-outliner] [data-tree-row-id]")].find((row) => row.textContent === name);
     await waitFor(() => expect(compTabNames()).toEqual(["main"]));
 
     await chooseFromTheMenuBarSubmenu("Project", "Comp", /^New comp…/);
-    const newCompName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"new_comp\"] [data-naming-dialog-name]") ?? expect.unreachable("no New stream dialog"));
+    const newCompName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"new_comp\"] [data-naming-dialog-name]") ?? expect.unreachable("no New comp dialog"));
     fireEvent.change(newCompName, { target: { value: "  " } });
     fireEvent.keyDown(newCompName, { key: "Enter" });
     expect(document.querySelector("[data-name-form-dialog]")).not.toBeNull();
@@ -347,7 +347,7 @@ describe("the studio", () => {
     await waitFor(() => expect(screen.queryByRole("menuitem", { name: /^Rename comp…/ })).toBeNull());
     fireEvent.click(outlinerRowNamed("Lobby preview") ?? expect.unreachable("no Lobby preview row"));
     await chooseFromTheMenuBarSubmenu("Project", "Comp", /^Rename comp…/);
-    const newName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"rename_comp\"] [data-naming-dialog-name]") ?? expect.unreachable("no Rename stream dialog"));
+    const newName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"rename_comp\"] [data-naming-dialog-name]") ?? expect.unreachable("no Rename comp dialog"));
     expect(newName.value).toBe("Lobby preview");
     fireEvent.change(newName, { target: { value: "Lobby loop" } });
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
@@ -363,7 +363,7 @@ describe("the studio", () => {
     expect((await screen.findByRole("menuitem", { name: /^Rename comp…/ })).getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("adds a node to the shown stream through the Comp graph's own search, and renames and deletes the node selected, from Project › Node, each an edit Undo and Redo step", async () => {
+  it("adds a node to the shown comp through the Comp graph's own search, and renames and deletes the node selected, from Project › Node, each an edit Undo and Redo step", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux");
     const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_COMP}/${node}`;
     const outlinerNodeRows = () => outlinerRowIds().filter((rowId) => rowId.startsWith(`node:${PULSE_STAGE_MAIN_COMP}/`));
@@ -412,22 +412,22 @@ describe("the studio", () => {
     expect(compGraph.querySelector("[data-comp-graph-node-type-search]")).toBeNull();
   });
 
-  it("says in the runtime's words why New stream made no stream, and keeps the dialog open", async () => {
+  it("says in the runtime's words why New comp made no comp, and keeps the dialog open", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux", {
       createCompInTheOpenProject: async () => {
-        throw "create_comp failed: streams/lobby_preview.json already holds a stream asset";
+        throw "create_comp failed: comps/lobby_preview.json already holds a comp asset";
       },
     });
     await chooseFromTheMenuBarSubmenu("Project", "Comp", /^New comp…/);
-    const newCompName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-naming-dialog-name]") ?? expect.unreachable("no New stream dialog"));
+    const newCompName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-naming-dialog-name]") ?? expect.unreachable("no New comp dialog"));
     fireEvent.change(newCompName, { target: { value: "Lobby preview" } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
-    await waitFor(() => expect(textOf("[data-naming-dialog-refusal]")).toContain("streams/lobby_preview.json already holds a stream asset"));
+    await waitFor(() => expect(textOf("[data-naming-dialog-refusal]")).toContain("comps/lobby_preview.json already holds a comp asset"));
     expect(document.querySelector("[data-name-form-dialog]")).not.toBeNull();
   });
 
   it("closes the shown tab with ⌘W, reopens it with ⇧⌘T, and moves between tabs with ⌃Tab and ⌃⇧Tab, none of them behind a dialog", async () => {
-    let askToShowAComp: (compId: string) => void = () => expect.unreachable("the window did not listen for stream requests");
+    let askToShowAComp: (compId: string) => void = () => expect.unreachable("the window did not listen for comp requests");
     await mountedWindowOverTheMock("state=running", {
       onCompPageRequested: (listener) => {
         askToShowAComp = listener;
@@ -459,7 +459,7 @@ describe("the studio", () => {
     expect(shownTabName()).toBe("camera");
   });
 
-  it("on macOS, offers the Project menu in the system menu bar, its Stream submenu renaming and deleting only a stream selected in the outliner, and no tab entries", async () => {
+  it("on macOS, offers the Project menu in the system menu bar, its Comp submenu renaming and deleting only a comp selected in the outliner, and no tab entries", async () => {
     const { backendChanges, menusShownLast, chooseFromTheSystemMenuBar } = systemMenuBarOverTheMock();
     await mountedWindowOverTheMock("state=running", backendChanges);
     await waitFor(() => expect(within(screen.getByRole("tablist", { name: "Open comps" })).getAllByRole("tab")).toHaveLength(1));

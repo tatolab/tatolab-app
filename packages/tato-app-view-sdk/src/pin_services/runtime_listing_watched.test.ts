@@ -5,7 +5,7 @@ import { watchARuntimeListing, type ListedCompsWatchedBy } from "./runtime_listi
 const LISTED: AudioCaptureDevicesReading = { kind: "listed", listing: { audio_backend: "stub-audio", devices: [{ id: "stub-microphone", name: "Stub Microphone", kind: "input" }] } };
 const REFUSED: AudioCaptureDevicesReading = { kind: "not_listed", because: "No runtime answers." };
 
-/** A connection answering each listing with the next of `readings`, the last again once they run out, whose listed streams the test tells. */
+/** A connection answering each listing with the next of `readings`, the last again once they run out, whose listed comps the test tells. */
 function connectionAnswering(...readings: [AudioCaptureDevicesReading, ...AudioCaptureDevicesReading[]]) {
   let listingsAsked = 0;
   const compsListeners = new Set<(reading: ListedCompsReading) => void>();
@@ -29,7 +29,7 @@ const flush = async () => {
   for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
 };
 
-test("the devices are listed as the watch starts, and again once the runtime lists streams after it did not", async () => {
+test("the devices are listed as the watch starts, and again once the runtime lists comps after it did not", async () => {
   const { connection, listTheDevices, tellTheComps, listingsAsked } = connectionAnswering(REFUSED, LISTED);
   const readings: AudioCaptureDevicesReading[] = [];
   watchARuntimeListing(connection, listTheDevices, (reading) => readings.push(reading));
@@ -47,7 +47,7 @@ test("the devices are listed as the watch starts, and again once the runtime lis
   expect(readings).toEqual([REFUSED, LISTED]);
 });
 
-test("a stopped watch hands on no listing still answering, and stops watching the listed streams", async () => {
+test("a stopped watch hands on no listing still answering, and stops watching the listed comps", async () => {
   const { connection, listTheDevices, compWatchesOpen } = connectionAnswering(LISTED);
   const readings: AudioCaptureDevicesReading[] = [];
   const stop = watchARuntimeListing(connection, listTheDevices, (reading) => readings.push(reading));

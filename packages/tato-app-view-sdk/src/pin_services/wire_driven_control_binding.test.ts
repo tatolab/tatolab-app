@@ -145,7 +145,7 @@ test("wired_otherwise_the_control_reads_the_new_output_and_unbound_it_reads_none
 });
 
 test("a_port_viewer_studio_refuses_ends_the_reading_in_words_naming_the_output", async () => {
-  const preview = await previewUnderTest(videoIn(WIRED_FROM_THE_CAMERA), "the stream is stopped");
+  const preview = await previewUnderTest(videoIn(WIRED_FROM_THE_CAMERA), "the comp is stopped");
   preview.watch();
-  expect(preview.read).toEqual([{ kind: "ended", because: "camera › video cannot be read: the stream is stopped", recovery: "open_the_port_again" }]);
+  expect(preview.read).toEqual([{ kind: "ended", because: "camera › video cannot be read: the comp is stopped", recovery: "open_the_port_again" }]);
 });

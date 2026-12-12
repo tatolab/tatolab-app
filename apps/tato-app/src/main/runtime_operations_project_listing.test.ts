@@ -222,7 +222,7 @@ test("a_projects_time_held_reads_as_listed_and_as_not_held_from_a_runtime_that_l
 
 test("a_location_naming_no_project_is_refused_naming_the_missing_field", () => {
   const toolResult = {
-    projects: [{ project_id: "pattern-project-d76f70", display_name: "pattern", location: { project_directory: "/tmp/p", comp_function: "stream:main" }, state: "running", node_count: 4, failed_because: null }],
+    projects: [{ project_id: "pattern-project-d76f70", display_name: "pattern", location: { project_directory: "/tmp/p", comp_function: "comp:main" }, state: "running", node_count: 4, failed_because: null }],
   };
 
   expect(failureOf(listedProjectsFromTheListOpenProjectsToolResult(toolResult))).toBe("the runtime's list_open_projects result could not be read: missing field `project`");

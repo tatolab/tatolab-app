@@ -96,7 +96,7 @@ export const MOCK_RECORDED_NODE_TYPES: Readonly<Record<MockRecordedSample, MockR
   },
 };
 
-/** The every-pin-kind sample's stream `main` as the runtime's `graph` answered it while it played. */
+/** The every-pin-kind sample's comp `main` as the runtime's `graph` answered it while it played. */
 const RECORDED_GRAPH_OF_MAIN: CompGraph = recordedResultOfTheContractType("every-pin-kind-graph-result-of-main", graphResultOfMain, "GraphOnTheWire");
 
 /** Pulse Stage's comp `main` as the runtime's `graph` answered it while it played. */
@@ -181,7 +181,7 @@ function mockGraphOfTheRecordedGraph(recorded: CompGraph): MockCompGraph {
   };
 }
 
-/** A fresh copy of the every-pin-kind sample's stream `main` as the mock holds a graph. */
+/** A fresh copy of the every-pin-kind sample's comp `main` as the mock holds a graph. */
 export function mockRecordedGraphOfTheEveryPinKindSample(): MockCompGraph {
   return mockGraphOfTheRecordedGraph(RECORDED_GRAPH_OF_MAIN);
 }

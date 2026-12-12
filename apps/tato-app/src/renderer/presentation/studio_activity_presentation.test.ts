@@ -65,7 +65,7 @@ describe("the studio's Activity panel", () => {
     expect(log.ended).toEqual([]);
   });
 
-  it("names a project whose streams are preparing on any other step by its step, which opens no panel by itself and leaves no row once its streams move on", () => {
+  it("names a project whose comps are preparing on any other step by its step, which opens no panel by itself and leaves no row once its comps move on", () => {
     const waiting = nextStudioActivityLog(EMPTY_STUDIO_ACTIVITY_LOG, { ...NOTHING_UNDER_WAY, listedComps: [{ ...NIGHT_SHOW_MAIN, step: null }, { ...LOBBY_MAIN, step: "reading_the_graph_documents" }] });
     expect(waiting.in_progress.map((activity) => [activity.title, activity.kind === "in_progress" ? activity.detail : null])).toEqual([
       ["Preparing Night Show", "Waiting for the project's other project actions to finish…"],

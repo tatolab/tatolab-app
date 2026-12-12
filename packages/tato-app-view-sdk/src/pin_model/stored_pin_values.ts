@@ -4,7 +4,7 @@
 // type reads as no value, so no control is handed a value of a form it does not declare. A Trigger
 // stores none. A Pin type choice stores the pin type it chose, read as
 // the type the choice stores for it: an entry of its `among` list, a type its menu offers when the
-// list is empty, or the one listed bundle of the stream an unnamed saved bundle has the members of.
+// list is empty, or the one listed bundle of the comp an unnamed saved bundle has the members of.
 
 import { pinTypesTheChoiceOffers, pinTypeTheChoiceTakes, type PinTypeChoice } from "./pin_type_choice.js";
 import type { AssetPinValue, BuiltInPinTypeName, BundleMember, ColorPinValue, PinType, RectanglePinValue, VectorComponentCount, VectorPinValue } from "../pin_types.js";

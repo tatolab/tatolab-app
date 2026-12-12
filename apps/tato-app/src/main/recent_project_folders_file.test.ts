@@ -26,29 +26,29 @@ test("no project is recent before one is remembered, in a config directory not m
 test("each project opened moves first, once, across loads", async () => {
   const appConfigDirectory = path.join(await temporaryConfigDirectory(), "com.tatolab.tatolab");
   const recentProjects = recentProjectFoldersFileIn(appConfigDirectory, quietTatolabAppLog);
-  expect(await recentProjects.rememberOpened("/streams/pattern", 100)).toEqual({ ok: true, value: undefined });
-  expect(await recentProjects.rememberOpened("/streams/lobby", 200)).toEqual({ ok: true, value: undefined });
-  expect(await recentProjects.rememberOpened("/streams/pattern", 300)).toEqual({ ok: true, value: undefined });
+  expect(await recentProjects.rememberOpened("/comps/pattern", 100)).toEqual({ ok: true, value: undefined });
+  expect(await recentProjects.rememberOpened("/comps/lobby", 200)).toEqual({ ok: true, value: undefined });
+  expect(await recentProjects.rememberOpened("/comps/pattern", 300)).toEqual({ ok: true, value: undefined });
 
   expect(await recentProjectFoldersFileIn(appConfigDirectory, quietTatolabAppLog).readRecentFolders()).toEqual([
-    { folder: "/streams/pattern", opened_at_wall_clock_ms: 300 },
-    { folder: "/streams/lobby", opened_at_wall_clock_ms: 200 },
+    { folder: "/comps/pattern", opened_at_wall_clock_ms: 300 },
+    { folder: "/comps/lobby", opened_at_wall_clock_ms: 200 },
   ]);
   expect(JSON.parse(await readFile(path.join(appConfigDirectory, RECENT_PROJECTS_FILE_NAME), "utf8"))).toEqual({
     recent_projects: [
-      { folder: "/streams/pattern", opened_at_wall_clock_ms: 300 },
-      { folder: "/streams/lobby", opened_at_wall_clock_ms: 200 },
+      { folder: "/comps/pattern", opened_at_wall_clock_ms: 300 },
+      { folder: "/comps/lobby", opened_at_wall_clock_ms: 200 },
     ],
   });
 });
 
 test("only the most recent projects are remembered", async () => {
   const recentProjects = recentProjectFoldersFileIn(await temporaryConfigDirectory(), quietTatolabAppLog);
-  for (let opened = 0; opened <= RECENT_PROJECTS_REMEMBERED; opened++) await recentProjects.rememberOpened(`/streams/project-${opened}`, opened);
+  for (let opened = 0; opened <= RECENT_PROJECTS_REMEMBERED; opened++) await recentProjects.rememberOpened(`/comps/project-${opened}`, opened);
   const remembered = await recentProjects.readRecentFolders();
   expect(remembered).toHaveLength(RECENT_PROJECTS_REMEMBERED);
-  expect(remembered[0]).toEqual({ folder: `/streams/project-${RECENT_PROJECTS_REMEMBERED}`, opened_at_wall_clock_ms: RECENT_PROJECTS_REMEMBERED });
-  expect(remembered.some(({ folder }) => folder === "/streams/project-0")).toBe(false);
+  expect(remembered[0]).toEqual({ folder: `/comps/project-${RECENT_PROJECTS_REMEMBERED}`, opened_at_wall_clock_ms: RECENT_PROJECTS_REMEMBERED });
+  expect(remembered.some(({ folder }) => folder === "/comps/project-0")).toBe(false);
 });
 
 test("a malformed file lists none, and a malformed entry is passed over", async () => {
@@ -58,7 +58,7 @@ test("a malformed file lists none, and a malformed entry is passed over", async 
   expect(await recentProjects.readRecentFolders()).toEqual([]);
   await writeFile(
     path.join(configDirectory, RECENT_PROJECTS_FILE_NAME),
-    JSON.stringify({ recent_projects: [{ folder: "/streams/pattern", opened_at_wall_clock_ms: 5 }, { folder: 7 }, "/streams/lobby"] }),
+    JSON.stringify({ recent_projects: [{ folder: "/comps/pattern", opened_at_wall_clock_ms: 5 }, { folder: 7 }, "/comps/lobby"] }),
   );
-  expect(await recentProjects.readRecentFolders()).toEqual([{ folder: "/streams/pattern", opened_at_wall_clock_ms: 5 }]);
+  expect(await recentProjects.readRecentFolders()).toEqual([{ folder: "/comps/pattern", opened_at_wall_clock_ms: 5 }]);
 });

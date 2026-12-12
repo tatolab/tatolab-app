@@ -113,7 +113,7 @@ test("reloading a project the runtime lists open queues reload_project, one it l
   });
 });
 
-test("renaming a stream sets the display name of the stream asset the runtime lists for it, then observes again whether it renamed or refused", async () => {
+test("renaming a comp sets the display name of the comp asset the runtime lists for it, then observes again whether it renamed or refused", async () => {
   const sharedState = await sharedStateOverFakes(
     [
       httpResponse("200 OK", "text/plain", "ok"),
@@ -378,7 +378,7 @@ test("creating_a_comp_in_the_open_project_places_its_graph_document_in_comps_und
   expect(refreshRequests).toHaveBeenCalledTimes(2);
 });
 
-test("a studio window reads the log and assets of its own project before the runtime lists a stream of it, the folder resolved as it holds it", async () => {
+test("a studio window reads the log and assets of its own project before the runtime lists a comp of it, the folder resolved as it holds it", async () => {
   const sharedState = await sharedStateOverFakes(
     [
       controlOperationResultResponse({ project_directory: "/unused", records: [], next_after: "1:0", records_no_longer_held: false }),
@@ -406,7 +406,7 @@ test("a studio window reads the log and assets of its own project before the run
   ]);
 });
 
-test("a studio window lists and describes the node types of its own project, the folder resolved as it holds it; a folder the runtime lists no stream from is never asked about", async () => {
+test("a studio window lists and describes the node types of its own project, the folder resolved as it holds it; a folder the runtime lists no comp from is never asked about", async () => {
   const sharedState = await sharedStateOverFakes(
     [
       controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-list-node-types-result-of-every-pin-kind.json")),

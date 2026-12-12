@@ -79,7 +79,7 @@ export function PortViewerPicture({
   displayView: PortViewerDisplayView | null;
   nodeName: string;
   portWords: string;
-  /** What the played port states of its stream, with the pin type it carries, `null` for none. */
+  /** What the played port states of its comp, with the pin type it carries, `null` for none. */
   streamFactsOfThePort: Pick<CompGraphPort, "stream_facts" | "values_checked"> & { pin_type: PinType | null };
   /** Marks the preview of a node the runtime reports not ready, whose frames arrive transparent, showing the checker behind the picture. */
   isTheNodeNotReady: boolean;

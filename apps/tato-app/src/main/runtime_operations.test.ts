@@ -189,9 +189,9 @@ test("a_runtime_refusing_the_studios_contract_with_its_record_is_refused_in_the_
 });
 
 test("an_operation_that_ran_and_failed_is_reported_with_its_words", async () => {
-  const server = await fakeLocalApiServerAnswering([controlOperationFailedResponse("the stream action did not finish")]);
+  const server = await fakeLocalApiServerAnswering([controlOperationFailedResponse("the comp action did not finish")]);
 
-  expect(failureOf(await server.run(listComps())).words).toBe("the stream action did not finish");
+  expect(failureOf(await server.run(listComps())).words).toBe("the comp action did not finish");
 });
 
 test("a_chunked_response_is_dechunked", async () => {

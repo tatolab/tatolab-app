@@ -15,7 +15,7 @@ afterEach(async () => {
   await Promise.all(temporaryConfigDirectories.splice(0).map((configDirectory) => rm(configDirectory, { recursive: true, force: true })));
 });
 
-/** A stream from `/Users/u/projects/<displayName>` whose id is `<displayName>-main-<hash>`. */
+/** A comp from `/Users/u/projects/<displayName>` whose id is `<displayName>-main-<hash>`. */
 function listedComp(displayName: string, state: string, failedBecause: string | null = null): ListedComp {
   return {
     comp: `${displayName}-main-0c4e2a`,

@@ -1,5 +1,5 @@
 // The window's one store of input values, one per view frame, and its one set-value path. It takes
-// each input's value from what the host keeps of a stream's values, every input's from its latest
+// each input's value from what the host keeps of a comp's values, every input's from its latest
 // graph reading and then each change the runtime announces, shows a gesture's value at once, and
 // sends every value as `set_node_input_value` through one sender per input.
 
@@ -34,7 +34,7 @@ export interface InputValues {
   /** Why the latest write of `address` was refused, in the words of what refused it, at once and on each change; `null` once a write applies. */
   watchRefusal(address: InputAddress, listener: (refusal: string | null) => void): StopWatching;
   /**
-   * Open a gesture on `address`, ended by one commit or by its last live value, its moves sent live on a stream's own level. It
+   * Open a gesture on `address`, ended by one commit or by its last live value, its moves sent live on a comp's own level. It
    * takes the place of a gesture still open there.
    */
   beginGesture(address: InputAddress, release: InputValueRelease): InputValueGesture;
@@ -51,7 +51,7 @@ export interface InputValues {
   fire(address: InputAddress): void;
   /**
    * Take `reading` of the values of a comp of the project in `projectFolder`: what every input reads, at every level,
-   * forgetting an input of that stream it no longer holds that nothing watches or sends; or what one input reads now.
+   * forgetting an input of that comp it no longer holds that nothing watches or sends; or what one input reads now.
    */
   takeTheInputValues(projectFolder: string, reading: CompInputValuesReading): void;
 }
@@ -170,7 +170,7 @@ export function createInputValues(sending: InputValuesSending): InputValues {
     publishTheValue(state);
   };
   /**
-   * Takes what one input of the stream at `stream` reads, answering its key, or `null` when it is not taken: a link renders
+   * Takes what one input of the comp at `comp` reads, answering its key, or `null` when it is not taken: a link renders
    * on every input it feeds, one that takes no stored value too, so a wired input is taken only where the store holds it.
    */
   const takeTheValue = (comp: Omit<GraphAddress, "level">, { level, node_id, input, member, value_read }: CompInputValue): string | null => {

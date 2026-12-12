@@ -8,7 +8,7 @@ test("an input is set where it holds a value of its own, and an unlinked Trigger
   expect(valueAddressOfTheInput(MAIN, "FLASH-ID", { name: "flash", flow: "trigger" })).toEqual({ graph: MAIN, node_id: "FLASH-ID", input: "flash", member: null });
 });
 
-test("an input a link feeds, one that takes no stored value and is no Trigger, and any outside a known stream's graph are set nowhere", () => {
+test("an input a link feeds, one that takes no stored value and is no Trigger, and any outside a known comp's graph are set nowhere", () => {
   expect(valueAddressOfTheInput(MAIN, "BEAT-ID", { name: "gain", flow: "value", value_comes_from: "wire" })).toBeNull();
   expect(valueAddressOfTheInput(MAIN, "FLASH-ID", { name: "flash", flow: "trigger", value_comes_from: "wire" })).toBeNull();
   expect(valueAddressOfTheInput(MAIN, "GLOW-ID", { name: "image", flow: "stream" })).toBeNull();

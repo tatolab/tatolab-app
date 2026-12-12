@@ -72,7 +72,7 @@ test("the_status_and_a_log_page_serialize_exactly_as_the_window_reads_them", asy
       project_directory: "/private/tmp/x/pattern",
       records: [
         {
-          message: "Loading the stream `main`",
+          message: "Loading the comp `main`",
           host_ts: 1791757115431254000,
           target: "streamlib_engine::core::runtime::loaded_project",
           source: "rust",
@@ -91,10 +91,10 @@ test("the_status_and_a_log_page_serialize_exactly_as_the_window_reads_them", asy
     '{"project_directory":"/private/tmp/x/pattern","records":[' +
       '{"host_ts_ns":1791757115431254000,"level":"info","source":"rust",' +
       '"target":"streamlib_engine::core::runtime::loaded_project",' +
-      '"message":"Loading the stream `main`",' +
+      '"message":"Loading the comp `main`",' +
       '"attrs":{"processor_class_import_path":"nodes.x:X"},"processor_id":null,"sent_by_its_own_process":false,' +
       '"action":"R1-2","project_id":"pattern-project-41d0c2",' +
-      '"jsonl_line":"{\\"message\\":\\"Loading the stream `main`\\",\\"host_ts\\":1791757115431254000,' +
+      '"jsonl_line":"{\\"message\\":\\"Loading the comp `main`\\",\\"host_ts\\":1791757115431254000,' +
       '\\"target\\":\\"streamlib_engine::core::runtime::loaded_project\\",\\"source\\":\\"rust\\",' +
       '\\"attrs\\":{\\"processor_class_import_path\\":\\"nodes.x:X\\"},\\"level\\":\\"info\\",' +
       '\\"action\\":\\"R1-2\\",\\"project_id\\":\\"pattern-project-41d0c2\\"}"},' +
@@ -104,8 +104,8 @@ test("the_status_and_a_log_page_serialize_exactly_as_the_window_reads_them", asy
   );
 });
 
-test("a refusal from the runtime reaches the window in the runtime's own words, and a folder the runtime lists no stream from is never asked about", async () => {
-  const graphRefusal = "graph failed: Resource not found: no stream named `nope` is loaded in this runtime. Loaded: main";
+test("a refusal from the runtime reaches the window in the runtime's own words, and a folder the runtime lists no comp from is never asked about", async () => {
+  const graphRefusal = "graph failed: Resource not found: no comp named `nope` is loaded in this runtime. Loaded: main";
   const sharedState = await sharedStateOverFakes([controlOperationFailedResponse(graphRefusal)], "macos");
   const commandHandlers = commandHandlersOver(sharedState);
 
@@ -117,7 +117,7 @@ test("a refusal from the runtime reaches the window in the runtime's own words, 
 });
 
 test("each command answers the window in the contract's shape, a refusal in its own words and nothing as null", async () => {
-  const graphRefusal = "graph failed: Resource not found: no stream named `nope` is loaded in this runtime. Loaded: main";
+  const graphRefusal = "graph failed: Resource not found: no comp named `nope` is loaded in this runtime. Loaded: main";
   const sharedState = await sharedStateOverFakes(
     [controlOperationFailedResponse(graphRefusal)],
     "linux"

@@ -45,7 +45,7 @@ test("a_connection_carries_a_call_and_hands_on_each_push_after_it_until_its_scop
 });
 
 test("a_call_the_operation_refuses_fails_as_the_runtimes_refusal_by_the_operation", async () => {
-  const runtime = await fakeRuntime((call) => [JSON.stringify({ jsonrpc: "2.0", id: call["id"], error: { code: 2, message: "no stream with the id `gone` is loaded in this runtime" } })]);
+  const runtime = await fakeRuntime((call) => [JSON.stringify({ jsonrpc: "2.0", id: call["id"], error: { code: 2, message: "no comp with the id `gone` is loaded in this runtime" } })]);
 
   const refused = await runOnTheLiveRuntimeControl(
     runtime.localApiSocketPath,
@@ -53,7 +53,7 @@ test("a_call_the_operation_refuses_fails_as_the_runtimes_refusal_by_the_operatio
   );
 
   expect(refused._tag === "Failure" ? refused.cause.reasons.map((reason) => (reason._tag === "Fail" ? reason.error : reason)) : refused.value).toMatchObject([
-    { _tag: "RuntimeRefused", byTheOperation: true, words: "no stream with the id `gone` is loaded in this runtime" },
+    { _tag: "RuntimeRefused", byTheOperation: true, words: "no comp with the id `gone` is loaded in this runtime" },
   ]);
 });
 

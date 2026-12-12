@@ -138,7 +138,7 @@ describe("a scene object dragged onto the canvas", () => {
     const { container } = drawnCanvas(editing);
     const canvas = await vi.waitFor(() => container.querySelector<HTMLElement>("[data-node-graph-editable]") ?? expect.unreachable("no editable canvas"));
     const carrying = dragHolding();
-    const elsewhere = { comp: "other-stream", node: "n", path: "/World/Lamp", name: "Lamp" };
+    const elsewhere = { comp: "other-comp", node: "n", path: "/World/Lamp", name: "Lamp" };
     putTheSceneObjectOnTheDrag(carrying, elsewhere);
     expect(dragFired(canvas, "dragOver", carrying)).toBe(true);
     expect(editing.doesItTakeTheSceneObject).toHaveBeenCalledWith(elsewhere);

@@ -6,7 +6,7 @@ import type { ProjectAssetPickEnding, StopWatching } from "../tato_app_view_conn
 import type { ProjectAssetPick, ViewInputEvent } from "../view_wire_messages.js";
 import type { ControlledPin, InputControlElement } from "./input_control_element.js";
 
-/** The Studio, as a control or a node body reaches it through its `pin`; each ask is of the project the input's stream is in. */
+/** The Studio, as a control or a node body reaches it through its `pin`; each ask is of the project the input's comp is in. */
 export interface NodeUiElementHost {
   /** Have the person choose an asset of the project in the Studio's asset picker, answered once it closes. */
   pickAProjectAsset(pick: ProjectAssetPick): Promise<ProjectAssetPickEnding>;

@@ -9,8 +9,8 @@ import { isTheLinkInto } from "./node_input_link.js";
 export type InputWiring = { kind: "wired"; target: PortViewerTarget; wired_from_words: string } | { kind: "unwired"; because: string };
 
 /**
- * What the input `inputName` of the node `nodeName` reads in `graph`, the graph of the stream `stream`: the output a link
- * wires into the whole input, unless that output is in another stream. The runtime judges each link as it makes it, so one it
+ * What the input `inputName` of the node `nodeName` reads in `graph`, the graph of the comp `comp`: the output a link
+ * wires into the whole input, unless that output is in another comp. The runtime judges each link as it makes it, so one it
  * renders joins an output the input takes.
  */
 export function wiringOfTheInput(compId: string, graph: Pick<CompGraph, "nodes" | "links">, nodeName: string, inputName: string): InputWiring {

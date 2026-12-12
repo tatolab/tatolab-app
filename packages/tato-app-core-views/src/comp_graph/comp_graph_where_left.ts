@@ -38,7 +38,7 @@ export function isTheSamePlaceLeft(one: WhereACompWasLeft, other: WhereACompWasL
 /** How many projects' records the area keeps; the projects left longest ago go first. */
 export const COMPS_WHOSE_PLACE_LEFT_IS_KEPT = 50;
 
-/** `settings` with `stream` left at `left`, as the newest record, keeping the other streams' records up to the limit. */
+/** `settings` with `comp` left at `left`, as the newest record, keeping the other comps' records up to the limit. */
 export function settingsWithTheCompLeft(settings: ViewSettings, comp: string, left: WhereACompWasLeft): { [settingName: string]: JsonValue } {
   const everyComp = settings?.[WHERE_EACH_COMP_WAS_LEFT];
   const otherCompsKept = Object.entries(isAJsonObject(everyComp) ? everyComp : {})

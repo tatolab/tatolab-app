@@ -3,7 +3,7 @@ import { compTabAddressSchema, studioSelectionSchema } from "@tatolab/tato-app-v
 import { Result, Schema } from "effect";
 import type { PoppedOutView } from "../../shared/tatolab_backend_contract";
 
-/** What a popped-out view's window pins it to: the stream tab shown and the selection as they were when it popped out, and the settings its area held. */
+/** What a popped-out view's window pins it to: the comp tab shown and the selection as they were when it popped out, and the settings its area held. */
 export interface PoppedOutViewPin {
   comp_tab: CompTabAddress | null;
   selection: StudioSelection;
@@ -11,7 +11,7 @@ export interface PoppedOutViewPin {
   settings: JsonValue;
 }
 
-/** What an area pops out with: its view type and title, the settings it holds, and the window's stream tab, selection and project. */
+/** What an area pops out with: its view type and title, the settings it holds, and the window's comp tab, selection and project. */
 export interface AreaPoppingOut {
   view_type_id: string;
   view_title: string;
@@ -21,7 +21,7 @@ export interface AreaPoppingOut {
   project_name: string | null;
 }
 
-/** The words a popped-out view's window is titled with: the stream it shows and the node selected in it, or else the project, then the view. */
+/** The words a popped-out view's window is titled with: the comp it shows and the node selected in it, or else the project, then the view. */
 function poppedOutViewWindowTitleOf(areaPoppingOut: AreaPoppingOut): string {
   const { comp_tab: compTab, selection, view_title: viewTitle } = areaPoppingOut;
   if (compTab !== null) {
@@ -31,7 +31,7 @@ function poppedOutViewWindowTitleOf(areaPoppingOut: AreaPoppingOut): string {
   return areaPoppingOut.project_name === null ? viewTitle : `${areaPoppingOut.project_name} · ${viewTitle}`;
 }
 
-/** The popped-out view an area pops out as, pinned to the window's stream tab and selection with the area's settings. */
+/** The popped-out view an area pops out as, pinned to the window's comp tab and selection with the area's settings. */
 export function poppedOutViewOfTheArea(areaPoppingOut: AreaPoppingOut): PoppedOutView {
   const { comp_tab: compTab, selection } = areaPoppingOut;
   return {

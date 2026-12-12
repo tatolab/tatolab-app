@@ -27,8 +27,8 @@ describe("a code area's settings and words", () => {
   });
 
   it("names a tab by its file name, with the folders that tell two of the same name apart", () => {
-    const names = codeFileTabNames([`${PATTERN}/stream.py`, "/home/jonathanf/projects/camera/stream.py", `${PATTERN}/nodes/looks.py`]);
-    expect([...names.values()]).toEqual(["pattern/stream.py", "camera/stream.py", "looks.py"]);
+    const names = codeFileTabNames([`${PATTERN}/comp.py`, "/home/jonathanf/projects/camera/comp.py", `${PATTERN}/nodes/looks.py`]);
+    expect([...names.values()]).toEqual(["pattern/comp.py", "camera/comp.py", "looks.py"]);
   });
 
   it("writes a log record as its message then its attributes", () => {

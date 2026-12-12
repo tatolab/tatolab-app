@@ -89,7 +89,7 @@ test("each status sent reaches the listener, and stopping removes the very liste
   expect(fakeElectron.ipcRenderer.removeListener).toHaveBeenCalledWith("tatolab-status-changed", addedListener);
 });
 
-test("each stream page request reaches the listener with its stream, one naming no stream is dropped, and stopping removes the listener", async () => {
+test("each comp page request reaches the listener with its comp, one naming no comp is dropped, and stopping removes the listener", async () => {
   const tatolabElectronBridge = await exposedTatolabElectronBridge();
   const requestedComps: string[] = [];
 

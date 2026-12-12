@@ -38,8 +38,8 @@ test("messages_sent_before_the_session_starts_wait_for_it_and_each_session_hears
   const connections = new PythonLanguageServerConnections(backend);
   const heardByPattern: PythonLanguageServerConnectionEvent[] = [];
   const heardByCamera: PythonLanguageServerConnectionEvent[] = [];
-  const pattern = connections.connectToPythonLanguageServer("/streams/pattern", (event) => heardByPattern.push(event));
-  connections.connectToPythonLanguageServer("/streams/camera", (event) => heardByCamera.push(event));
+  const pattern = connections.connectToPythonLanguageServer("/comps/pattern", (event) => heardByPattern.push(event));
+  connections.connectToPythonLanguageServer("/comps/camera", (event) => heardByCamera.push(event));
   pattern.send({ id: 1 });
   expect(sent).toEqual([]);
   starts[0]?.startNext();
@@ -65,7 +65,7 @@ test("a_refused_start_ends_the_connection_in_its_words_and_a_close_stops_the_ses
   await settled();
   expect(heard).toEqual([{ kind: "ended", because: "/projects/elsewhere is not the folder of the open project or of one of its imports." }]);
 
-  const closedEarly = connections.connectToPythonLanguageServer("/streams/pattern", () => undefined);
+  const closedEarly = connections.connectToPythonLanguageServer("/comps/pattern", () => undefined);
   closedEarly.close();
   starts[1]?.startNext();
   await settled();

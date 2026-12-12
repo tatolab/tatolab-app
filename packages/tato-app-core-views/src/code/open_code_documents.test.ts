@@ -11,9 +11,9 @@ import {
 } from "./open_code_documents";
 
 const PROJECT_FOLDER = "/home/jonathanf/projects/pattern";
-const COMP_PY = `${PROJECT_FOLDER}/stream.py`;
+const COMP_PY = `${PROJECT_FOLDER}/comp.py`;
 const PYPROJECT = `${PROJECT_FOLDER}/pyproject.toml`;
-const IMPORTED_COMP_PY = "/home/jonathanf/projects/camera/stream.py";
+const IMPORTED_COMP_PY = "/home/jonathanf/projects/camera/comp.py";
 
 /** Files on a pretend disk, versioned by a counter, and the language server sessions asked for. */
 function fakeHost() {
@@ -36,7 +36,7 @@ function fakeHost() {
     },
     saveProjectFile: async (file, text, basedOnVersion): Promise<ProjectFileSaving> => {
       const onDisk = disk.get(file);
-      if (onDisk !== undefined && String(onDisk.version) !== basedOnVersion) return { kind: "not_saved", because: "stream.py changed since it was opened, so it was not saved." };
+      if (onDisk !== undefined && String(onDisk.version) !== basedOnVersion) return { kind: "not_saved", because: "comp.py changed since it was opened, so it was not saved." };
       versionCount += 1;
       disk.set(file, { text, version: versionCount });
       return { kind: "saved", version: String(versionCount) };
@@ -104,7 +104,7 @@ describe("the code pane's open documents", () => {
     changeOnDisk(COMP_PY, "a = 3\n");
     documents.editText(COMP_PY, "a = 4\n");
     await documents.save(COMP_PY);
-    expect(readDocument(documents, COMP_PY).save).toEqual({ kind: "refused", because: "stream.py changed since it was opened, so it was not saved." });
+    expect(readDocument(documents, COMP_PY).save).toEqual({ kind: "refused", because: "comp.py changed since it was opened, so it was not saved." });
     expect(disk.get(COMP_PY)?.text).toBe("a = 3\n");
     await documents.saveOverTheFileOnDisk(COMP_PY);
     expect(disk.get(COMP_PY)?.text).toBe("a = 4\n");

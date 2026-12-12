@@ -37,10 +37,10 @@ describe("a view node's wiring", () => {
     });
   });
 
-  it("sets a value on the node's inputs at the stream's own level of the window's project, and says why not while the project or the stream asset is unknown", () => {
+  it("sets a value on the node's inputs at the comp's own level of the window's project, and says why not while the project or the comp asset is unknown", () => {
     const unnamedDeck = graphNode("deck", "acme-dj:deck", {}, []);
     expect(studioViewNodeAddressOf("/set", { ...GRAPH, asset: "s-uuid" }, DECK, "Set")).toEqual({ kind: "addressed", graph: { project_folder: "/set", comp_asset: "s-uuid", level: [] }, node_id: "id-djdeck" });
-    expect(studioViewNodeAddressOf("/set", GRAPH, unnamedDeck, "Set")).toEqual({ kind: "not_addressed", because: "The runtime's graph of Set names no stream asset, so nothing is set on its Deck node." });
+    expect(studioViewNodeAddressOf("/set", GRAPH, unnamedDeck, "Set")).toEqual({ kind: "not_addressed", because: "The runtime's graph of Set names no comp asset, so nothing is set on its Deck node." });
     expect(studioViewNodeAddressOf(null, { ...GRAPH, asset: "s-uuid" }, DECK, "Set")).toEqual({ kind: "not_addressed", because: "No project is open in this window, so nothing is set on the djdeck node in Set." });
   });
 });
@@ -61,9 +61,9 @@ describe("the settings a view node holds", () => {
   const valueOf = (nodeId: string, input: string, value: JsonValue, level: string[] = [], member: string | null = null) => ({ level, node_id: nodeId, input, member, value_read: { value, comes_from: null } });
 
   it("reads a setting the runtime announced since the graph was read over the graph's own value", () => {
-    let held = inputValuesReadNow(new Map(), { kind: "values", comp_asset: "streams/main.json", values: [valueOf("preview-id", "fit", "fit"), valueOf("other-id", "fit", "fit"), valueOf("preview-id", "fit", "actual_size", ["subgraph-id"])] });
-    held = inputValuesReadNow(held, { kind: "changed", comp_asset: "streams/main.json", change: valueOf("preview-id", "fit", "actual_size") });
-    held = inputValuesReadNow(held, { kind: "changed", comp_asset: "streams/main.json", change: valueOf("preview-id", "safe_areas", true) });
+    let held = inputValuesReadNow(new Map(), { kind: "values", comp_asset: "comps/main.json", values: [valueOf("preview-id", "fit", "fit"), valueOf("other-id", "fit", "fit"), valueOf("preview-id", "fit", "actual_size", ["subgraph-id"])] });
+    held = inputValuesReadNow(held, { kind: "changed", comp_asset: "comps/main.json", change: valueOf("preview-id", "fit", "actual_size") });
+    held = inputValuesReadNow(held, { kind: "changed", comp_asset: "comps/main.json", change: valueOf("preview-id", "safe_areas", true) });
     expect(settingsTheViewNodeHolds(PREVIEW_SETTINGS, { input_values: { fit: "fit", safe_areas: false } }, held.get("preview-id"))).toEqual({ fit: "actual_size", safe_areas: true });
     expect(held.get("other-id")?.get("fit")).toBe("fit");
   });

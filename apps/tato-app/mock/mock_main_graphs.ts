@@ -1,6 +1,6 @@
 // The graphs `?main_graph=` names `main` to hold in place of Pulse Stage's own graph: the one recorded
 // from streamlib's every-pin-kind sample, that graph with a stand-in warned link, a stand-in failed link, a stand-in node with bundle
-// pins, a stand-in value input a link feeds, a stand-in Make Bundle choosing among its stream's bundles, a
+// pins, a stand-in value input a link feeds, a stand-in Make Bundle choosing among its comp's bundles, a
 // stand-in Alpha Over Compositor whose layers pin group holds two wired slots, a stand-in Halftone Compute
 // whose pins have long names, a stand-in Scene node holding a room's prims, a stand-in Scene Render feeding a stand-in Output transform,
 // and the large graph of the canvas measurements.

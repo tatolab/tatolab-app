@@ -15,7 +15,7 @@ beforeAll(() => {
   };
 });
 
-const GRAPH = { project_folder: "/projects/demo", comp_asset: "main.stream", level: [] } as const;
+const GRAPH = { project_folder: "/projects/demo", comp_asset: "main.comp", level: [] } as const;
 
 function aPin(name: string, fields: Partial<NodePin> = {}): NodePin {
   return { name, member: null, bundle: null, pin: { pin_type: { type: "texture" }, flow: "stream" }, description: null, annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null, ...fields };
