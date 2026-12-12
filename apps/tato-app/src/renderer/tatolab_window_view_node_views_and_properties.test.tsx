@@ -601,7 +601,7 @@ describe("the studio", () => {
 
     const offered = await waitFor(() => nodeSearch.querySelector<HTMLElement>(CAMERA_SOURCE_FROM_THE_MARKETPLACE) ?? expect.unreachable("Camera Source not offered"));
     expect(offered.textContent).toContain("In the Camera module");
-    expect([...nodeSearch.querySelectorAll("[data-search-popover-section-heading]")].map((heading) => heading.textContent)).toEqual(["Ungrouped", "Not in Pulse StageMarketplace", "Sample projectsMarketplace"]);
+    expect([...nodeSearch.querySelectorAll("[data-search-popover-section-heading]")].map((heading) => heading.textContent)).toEqual(["Color", "Ungrouped", "Not in Pulse StageMarketplace", "Sample projectsMarketplace"]);
     fireEvent.click(offered);
 
     await waitFor(() => expect(nodeSearch.querySelector('[data-search-popover-item="tatolab.camera:CameraSource"]')).not.toBeNull());

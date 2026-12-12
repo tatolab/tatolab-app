@@ -1,21 +1,21 @@
 // What a real runtime answered with streamlib's sample projects open and running, each answer kept as
 // the runtime sent it under `recordings/` and read here through the readers the app uses on a real
 // answer. Pulse Stage (`examples/pulse-stage`), the mock's open project, its node types listed and each
-// one described, and its stream `main`'s graph; and the sample that declares each kind of pin
+// one described, and its comp `main`'s graph; the sample that declares each kind of pin
 // (`examples/every-pin-kind`), which `?main_graph=` shows in its place, its node types listed and each one
 // described with an import of a small Stage Lights project, a graph generator and a module that does not
-// parse added to it, and its stream `main`'s graph, are from a contract 6 `tatolabd` built from streamlib
-// at 71c477c under a test root, in a Linux container drawing with Mesa's lavapipe, less the three test
-// node types only a test-root build registers. The link candidates the canvas asks for and the refusals
-// of `transact` a scenario replays are from a contract 6 `tatolabd` built from streamlib at 3e5a4cc. The
-// machine's audio capture devices, a virtual microphone and the monitor of PipeWire's dummy output, are
-// from a contract 5 runtime listing PipeWire's virtual devices, and the cameras from a Linux machine's
-// runtime listing them over V4L2. OCIO's ACES studio setup's color spaces, displays, views and looks are
-// from a contract 6 `tatolabd` built from streamlib at a86c7c7 under a test root, listing them for a
-// project naming no setup. The mock holds no node type, graph or refusal of its own for this work, but
-// for one warning on a link, one node with bundle pins and a value input a link feeds, which no
-// recording carries, each named as a stand-in where it is held; a recording that no longer reads fails
-// the mock's load, as the app would fail to read the runtime's answer.
+// parse added to it, and its comp `main`'s graph; the link candidates the canvas asks for and the
+// refusals of `transact` a scenario replays; Browser Source described from a copy of the lower-third
+// sample holding that one node; and OCIO's ACES studio setup's color spaces, displays, views and looks,
+// listed for a project naming no setup, are all from a contract 7 `tatolabd` built from streamlib at
+// 2e0d87f under a test root, in a Linux container drawing with Mesa's lavapipe, less the three test node
+// types only a test-root build registers. The machine's audio capture devices, a virtual microphone and
+// the monitor of PipeWire's dummy output, are from a contract 5 runtime listing PipeWire's virtual
+// devices, and the cameras from a Linux machine's runtime listing them over V4L2. The mock holds no node
+// type, graph or refusal of its own for this work, but for one warning on a link, one node with bundle
+// pins and a value input a link feeds, which no recording carries, each named as a stand-in where it is
+// held; a recording that no longer reads fails the mock's load, as the app would fail to read the
+// runtime's answer.
 
 import pulseStageListNodeTypesResult from "./recordings/pulse-stage-list-node-types-result.json?raw";
 import pulseStageDescribeNodeTypesResult from "./recordings/pulse-stage-describe-node-types-result.json?raw";
