@@ -99,7 +99,7 @@ describe("createElectronTatolabBackend", () => {
       link_command_line_tool: { ok: true, value: null },
       quit_tatolab_app: { ok: true, value: null },
       read_project_log_records: { ok: true, value: { project_directory: "/p", records: [], next_after: "1:90", records_no_longer_held: false } },
-      describe_stream_graph: { ok: true, value: { stream: "camera", machine: "studio-machine", nodes: [], links: [] } },
+      describe_stream_graph: { ok: true, value: { project_id: "camera", machine: "studio-machine", nodes: [], links: [] } },
       open_stream_project_folder: { ok: true, value: null },
       open_terminal_at_stream_project: { ok: true, value: null },
       open_stream_log_folder: { ok: true, value: null },
@@ -108,7 +108,7 @@ describe("createElectronTatolabBackend", () => {
 
     await backend.linkCommandLineTool();
     await backend.quitTatolabApp();
-    await backend.readProjectLogRecords("/p", { stream: "camera", action: null }, "1:40", "1:90");
+    await backend.readProjectLogRecords("/p", { project_id: "camera", action: null }, "1:40", "1:90");
     await backend.describeStreamGraph("camera");
     await backend.openStreamProjectFolder("camera");
     await backend.openTerminalAtStreamProject("camera");
@@ -117,7 +117,7 @@ describe("createElectronTatolabBackend", () => {
     expect(fakeBridge.invokedCommands).toEqual([
       ["link_command_line_tool", undefined],
       ["quit_tatolab_app", undefined],
-      ["read_project_log_records", { project_directory: "/p", stream: "camera", action: null, after: "1:40", until: "1:90" }],
+      ["read_project_log_records", { project_directory: "/p", project_id: "camera", action: null, after: "1:40", until: "1:90" }],
       ["describe_stream_graph", { stream: "camera" }],
       ["open_stream_project_folder", { stream: "camera" }],
       ["open_terminal_at_stream_project", { stream: "camera" }],
@@ -155,14 +155,14 @@ describe("createElectronTatolabBackend", () => {
   });
 
   it("sends each command that adds a project under its name, answering what the main process answered", async () => {
-    const creationQueued = { action: "R1-7", stream: "kind-butte-main-e51c2f", project_directory: "/Users/someone/streams/kind-butte" };
+    const creationQueued = { action: "R1-7", project_id: "kind-butte-project-e51c2f", project_directory: "/Users/someone/streams/kind-butte" };
     const runQueued = { action: "R1-3", project_directory: "/Users/someone/code/hallways" };
     const notHeld = { kind: "not_held" as const, words: "Invalid configuration: the stream action `R1-999` is not held" };
     const fakeBridge = fakeTatolabElectronBridge({
       choose_stream_project_folder: { ok: true, value: "/Users/someone/code/hallways" },
       create_stream_project: { ok: true, value: creationQueued },
       open_stream_project: { ok: true, value: runQueued },
-      describe_stream_action: { ok: true, value: notHeld },
+      describe_project_action: { ok: true, value: notHeld },
     });
     const backend = createElectronTatolabBackend(fakeBridge.tatolabElectronBridge);
 
@@ -175,7 +175,7 @@ describe("createElectronTatolabBackend", () => {
       ["choose_stream_project_folder", { chosen_for: "project_to_open" }],
       ["create_stream_project", { folder: null }],
       ["open_stream_project", { folder: "/Users/someone/code/hallways" }],
-      ["describe_stream_action", { action: "R1-999" }],
+      ["describe_project_action", { action: "R1-999" }],
     ]);
   });
 

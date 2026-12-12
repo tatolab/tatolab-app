@@ -1,6 +1,6 @@
 // The runtime's answers about a queued stream action: `create_project`, `open_project` and `reload_project`, which answer
-// at once with the action they queued, `describe_stream_action`, which follows it to its end, and
-// `cancel_stream_action`, which ends it early.
+// at once with the action they queued, `describe_project_action`, which follows it to its end, and
+// `cancel_project_action`, which ends it early.
 
 import type { ControlOperationResult } from "./tatolab_runtime_control_operation_call.js";
 import type {
@@ -10,7 +10,7 @@ import type {
   StreamActionDescription,
   StreamActionVenvSync,
   StreamActionVenvSyncPackage,
-  StreamTakenInByAnAction,
+  ProjectTakenInByAnAction,
 } from "../shared/tatolab_backend_contract.js";
 import {
   arrayOrEmpty,
@@ -39,11 +39,11 @@ export function projectCreationQueuedFromTheCreateProjectToolResult(operationRes
   if (!toolResult.ok) return readOrSayWhy("create_project", toolResult);
   const action = requiredText(toolResult.value, "action");
   if (!action.ok) return readOrSayWhy("create_project", action);
-  const stream = requiredText(toolResult.value, "stream");
-  if (!stream.ok) return readOrSayWhy("create_project", stream);
+  const projectId = requiredText(toolResult.value, "project_id");
+  if (!projectId.ok) return readOrSayWhy("create_project", projectId);
   const projectDirectory = requiredText(toolResult.value, "project_directory");
   if (!projectDirectory.ok) return readOrSayWhy("create_project", projectDirectory);
-  return succeeded({ action: action.value, stream: stream.value, project_directory: projectDirectory.value });
+  return succeeded({ action: action.value, project_id: projectId.value, project_directory: projectDirectory.value });
 }
 
 /** A runtime tool that queues an action on an open or closed project and answers the action beside the project's folder. */
@@ -63,16 +63,16 @@ export function projectStreamActionQueuedFromTheToolResult(
   return succeeded({ action: action.value, project_directory: projectDirectory.value });
 }
 
-function streamTakenInOnTheWire(streamOnTheWire: unknown): Result<StreamTakenInByAnAction, string> {
-  const streamTakenIn = jsonObject(streamOnTheWire, "a stream of the action");
+function projectTakenInOnTheWire(projectOnTheWire: unknown): Result<ProjectTakenInByAnAction, string> {
+  const streamTakenIn = jsonObject(projectOnTheWire, "a project of the action");
   if (!streamTakenIn.ok) return streamTakenIn;
-  const stream = requiredText(streamTakenIn.value, "stream");
-  if (!stream.ok) return stream;
+  const projectId = requiredText(streamTakenIn.value, "project_id");
+  if (!projectId.ok) return projectId;
   const displayName = requiredText(streamTakenIn.value, "display_name");
   if (!displayName.ok) return displayName;
   const state = optionalText(streamTakenIn.value, "state");
   if (!state.ok) return state;
-  return succeeded({ stream: stream.value, display_name: displayName.value, state: state.value });
+  return succeeded({ project_id: projectId.value, display_name: displayName.value, state: state.value });
 }
 
 function streamActionDescriptionOnTheWireRead(descriptionOnTheWire: JsonObjectOnTheWire): Result<StreamActionDescription, string> {
@@ -86,10 +86,10 @@ function streamActionDescriptionOnTheWireRead(descriptionOnTheWire: JsonObjectOn
   if (!state.ok) return state;
   const step = optionalText(descriptionOnTheWire, "step");
   if (!step.ok) return step;
-  const streamsOnTheWire = arrayOrEmpty(descriptionOnTheWire, "streams");
-  if (!streamsOnTheWire.ok) return streamsOnTheWire;
-  const streams = everyOneRead(streamsOnTheWire.value, streamTakenInOnTheWire);
-  if (!streams.ok) return streams;
+  const projectsOnTheWire = arrayOrEmpty(descriptionOnTheWire, "projects");
+  if (!projectsOnTheWire.ok) return projectsOnTheWire;
+  const projects = everyOneRead(projectsOnTheWire.value, projectTakenInOnTheWire);
+  if (!projects.ok) return projects;
   const failedBecause = optionalText(descriptionOnTheWire, "failed_because");
   if (!failedBecause.ok) return failedBecause;
   const venvSyncOnTheWire = optionalObject(descriptionOnTheWire, "venv_sync");
@@ -102,17 +102,17 @@ function streamActionDescriptionOnTheWireRead(descriptionOnTheWire: JsonObjectOn
     kind: kind.value,
     state: state.value,
     step: step.value,
-    streams: streams.value,
+    projects: projects.value,
     failed_because: failedBecause.value,
     venv_sync: venvSync.value,
   });
 }
 
-/** A `describe_stream_action` tool result read field for field; unknown fields are ignored. */
-export function streamActionDescriptionFromTheDescribeStreamActionToolResult(operationResult: ControlOperationResult<"describe_stream_action">): Result<StreamActionDescription, string> {
-  const toolResult = jsonObjectOfTheRuntimesAnswer("describe_stream_action", operationResult);
-  if (!toolResult.ok) return readOrSayWhy("describe_stream_action", toolResult);
-  return readOrSayWhy("describe_stream_action", streamActionDescriptionOnTheWireRead(toolResult.value));
+/** A `describe_project_action` tool result read field for field; unknown fields are ignored. */
+export function streamActionDescriptionFromTheDescribeStreamActionToolResult(operationResult: ControlOperationResult<"describe_project_action">): Result<StreamActionDescription, string> {
+  const toolResult = jsonObjectOfTheRuntimesAnswer("describe_project_action", operationResult);
+  if (!toolResult.ok) return readOrSayWhy("describe_project_action", toolResult);
+  return readOrSayWhy("describe_project_action", streamActionDescriptionOnTheWireRead(toolResult.value));
 }
 
 function venvSyncPackageOnTheWireRead(packageOnTheWire: unknown): Result<StreamActionVenvSyncPackage, string> {
@@ -159,13 +159,13 @@ function venvSyncOnTheWireRead(venvSyncOnTheWire: JsonObjectOnTheWire): Result<S
   });
 }
 
-/** A `cancel_stream_action` tool result read field for field; unknown fields are ignored. */
-export function streamActionCancelAnswerFromTheCancelStreamActionToolResult(operationResult: ControlOperationResult<"cancel_stream_action">): Result<StreamActionCancelAnswer, string> {
-  const toolResult = jsonObjectOfTheRuntimesAnswer("cancel_stream_action", operationResult);
-  if (!toolResult.ok) return readOrSayWhy("cancel_stream_action", toolResult);
+/** A `cancel_project_action` tool result read field for field; unknown fields are ignored. */
+export function streamActionCancelAnswerFromTheCancelStreamActionToolResult(operationResult: ControlOperationResult<"cancel_project_action">): Result<StreamActionCancelAnswer, string> {
+  const toolResult = jsonObjectOfTheRuntimesAnswer("cancel_project_action", operationResult);
+  if (!toolResult.ok) return readOrSayWhy("cancel_project_action", toolResult);
   const action = requiredText(toolResult.value, "action");
-  if (!action.ok) return readOrSayWhy("cancel_stream_action", action);
+  if (!action.ok) return readOrSayWhy("cancel_project_action", action);
   const state = requiredText(toolResult.value, "state");
-  if (!state.ok) return readOrSayWhy("cancel_stream_action", state);
+  if (!state.ok) return readOrSayWhy("cancel_project_action", state);
   return succeeded({ action: action.value, state: state.value });
 }

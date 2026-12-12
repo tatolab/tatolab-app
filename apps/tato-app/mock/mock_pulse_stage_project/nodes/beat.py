@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 from typing import Annotated, NamedTuple
 
-from tatolab.stream import Description, NumberRange, NumberStep, node
+from tatolab.sdk import Description, NumberRange, NumberStep, node
 
 SECONDS_PER_MINUTE = 60.0
 

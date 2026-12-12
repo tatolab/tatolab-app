@@ -149,7 +149,7 @@ export function cardsMovedEdits(edited: EditedStreamGraph, moves: readonly { nod
     const group = move.frame_id;
     const isWhereItWas = studio.position !== null && studio.position[0] === position[0] && studio.position[1] === position[1];
     if (isWhereItWas && studio.group === group) return [];
-    return [{ operation: "set_studio_fields", stream: edited.streamAsset, node: node.id, studio: studioObjectOf({ ...studio, position, group }) }];
+    return [{ operation: "set_studio_fields", comp: edited.streamAsset, node: node.id, studio: studioObjectOf({ ...studio, position, group }) }];
   });
 }
 
@@ -158,7 +158,7 @@ export function pinsWiredEdits(edited: EditedStreamGraph, source: WiredPinEnd, t
   const sourceNode = nodeIdOf(edited, source.node_id);
   const targetNode = nodeIdOf(edited, target.node_id);
   if (sourceNode === null || targetNode === null) return [];
-  return [{ operation: "connect", stream: edited.streamAsset, source: linkEndOfThePin(sourceNode, source), target: linkEndOfThePin(targetNode, target) }];
+  return [{ operation: "connect", comp: edited.streamAsset, source: linkEndOfThePin(sourceNode, source), target: linkEndOfThePin(targetNode, target) }];
 }
 
 /** One end of a wire a person drew: a pin by its node's name, or one member of a bundle pin. */
@@ -192,7 +192,7 @@ export interface LooseWire extends WiredPinEnd {
 export function nodePlacedEdits(edited: EditedStreamGraph, nodeType: string, position: StreamGraphCanvasPosition, wired: { looseWire: LooseWire; port: string } | null): StreamGraphAction[] {
   const placed: StreamGraphAction = {
     operation: "add_node",
-    stream: edited.streamAsset,
+    comp: edited.streamAsset,
     type: nodeType,
     studio: { position: toTheCanvasPixel(position) },
     as: NODE_PLACED_IN_THIS_TRANSACTION,
@@ -201,7 +201,7 @@ export function nodePlacedEdits(edited: EditedStreamGraph, nodeType: string, pos
   if (wired === null || wiredNode === null) return [placed];
   const wiredEnd = linkEndOfThePin(wiredNode, wired.looseWire);
   const placedEnd = { node: NODE_PLACED_IN_THIS_TRANSACTION, port: wired.port };
-  return [placed, { operation: "connect", stream: edited.streamAsset, ...(wired.looseWire.side === "output" ? { source: wiredEnd, target: placedEnd } : { source: placedEnd, target: wiredEnd }) }];
+  return [placed, { operation: "connect", comp: edited.streamAsset, ...(wired.looseWire.side === "output" ? { source: wiredEnd, target: placedEnd } : { source: placedEnd, target: wiredEnd }) }];
 }
 
 /** The selected links, nodes and notes taken out: a link of a removed node goes with it, so only the others are disconnected. */
@@ -212,10 +212,10 @@ export function deletedEdits(edited: EditedStreamGraph, deleted: { node_ids: rea
     .flatMap((link) => {
       const source = linkEndByNodeId(edited, link.source);
       const target = linkEndByNodeId(edited, link.target);
-      return source === null || target === null ? [] : [{ operation: "disconnect", stream: edited.streamAsset, source, target } satisfies StreamGraphAction];
+      return source === null || target === null ? [] : [{ operation: "disconnect", comp: edited.streamAsset, source, target } satisfies StreamGraphAction];
     });
-  const removedNodes: StreamGraphAction[] = edited.graph.nodes.filter((node) => removedNodeNames.has(node.name)).map((node) => ({ operation: "remove_node", stream: edited.streamAsset, node: node.id }));
-  const removedNotes: StreamGraphAction[] = deleted.note_ids.map((note) => ({ operation: "remove_note", stream: edited.streamAsset, note }));
+  const removedNodes: StreamGraphAction[] = edited.graph.nodes.filter((node) => removedNodeNames.has(node.name)).map((node) => ({ operation: "remove_node", comp: edited.streamAsset, node: node.id }));
+  const removedNotes: StreamGraphAction[] = deleted.note_ids.map((note) => ({ operation: "remove_note", comp: edited.streamAsset, note }));
   return [...disconnected, ...removedNodes, ...removedNotes];
 }
 
@@ -224,7 +224,7 @@ export function linkDisconnectedEdits(edited: EditedStreamGraph, link: { from_no
   const sourceNode = nodeIdOf(edited, link.from_node);
   const targetNode = nodeIdOf(edited, link.to_node);
   if (sourceNode === null || targetNode === null) return [];
-  return [{ operation: "disconnect", stream: edited.streamAsset, source: { node: sourceNode, port: link.from_port }, target: { node: targetNode, port: link.to_port } }];
+  return [{ operation: "disconnect", comp: edited.streamAsset, source: { node: sourceNode, port: link.from_port }, target: { node: targetNode, port: link.to_port } }];
 }
 
 /** A link end of the graph, its node by name, as an action names it: its node by id, its port, and the member it names; `null` for a node the graph holds no id for. */
@@ -258,9 +258,9 @@ export function cardLetGoOverALinkEdits(edited: EditedStreamGraph, describedByTy
   const linkTarget = linkEndByNodeId(edited, link.target);
   if (input === null || output === null || linkSource === null || linkTarget === null) return [];
   return [
-    { operation: "disconnect", stream: edited.streamAsset, source: linkSource, target: linkTarget },
-    { operation: "connect", stream: edited.streamAsset, source: linkSource, target: { node: node.id, port: input } },
-    { operation: "connect", stream: edited.streamAsset, source: { node: node.id, port: output }, target: linkTarget },
+    { operation: "disconnect", comp: edited.streamAsset, source: linkSource, target: linkTarget },
+    { operation: "connect", comp: edited.streamAsset, source: linkSource, target: { node: node.id, port: input } },
+    { operation: "connect", comp: edited.streamAsset, source: { node: node.id, port: output }, target: linkTarget },
   ];
 }
 
@@ -270,7 +270,7 @@ export function selectionFramedEdits(edited: EditedStreamGraph, nodeNames: reado
     const nodeId = edited.nodeIdByName.get(nodeName);
     return nodeId === undefined ? [] : [nodeId];
   });
-  return nodes.length === 0 ? [] : [{ operation: "add_group", stream: edited.streamAsset, title: PLACED_FRAME_TITLE, nodes }];
+  return nodes.length === 0 ? [] : [{ operation: "add_group", comp: edited.streamAsset, title: PLACED_FRAME_TITLE, nodes }];
 }
 
 /** A frame's new title, description or color, each one that differs from the frame's; a blank title is no edit, since the runtime refuses a group with no title. */
@@ -284,18 +284,18 @@ export function frameChangedEdits(edited: EditedStreamGraph, group: string, chan
     ...(description === undefined || description === (frame.description ?? "") ? {} : { description }),
     ...(change.color === undefined || change.color === frame.color ? {} : { color: change.color }),
   };
-  return Object.keys(changedFields).length === 0 ? [] : [{ operation: "set_group_fields", stream: edited.streamAsset, group, ...changedFields }];
+  return Object.keys(changedFields).length === 0 ? [] : [{ operation: "set_group_fields", comp: edited.streamAsset, group, ...changedFields }];
 }
 
 /** A frame taken out, its nodes left where they are, ungrouped. */
 export function frameRemovedEdits(edited: EditedStreamGraph, group: string): StreamGraphAction[] {
-  return (edited.graph.groups ?? []).some((graphGroup) => graphGroup.id === group) ? [{ operation: "remove_group", stream: edited.streamAsset, group }] : [];
+  return (edited.graph.groups ?? []).some((graphGroup) => graphGroup.id === group) ? [{ operation: "remove_group", comp: edited.streamAsset, group }] : [];
 }
 
 /** The edit `edit` to the pin group `group` of the node `nodeName`: one `edit_pin_group`, which the runtime expands into the links, values and count it moves; none for a node the graph lists no more. */
 export function arrayEditedEdits(edited: EditedStreamGraph, nodeName: string, group: string, edit: PinGroupEdit): StreamGraphAction[] {
   const node = edited.graph.nodes.find((graphNode) => graphNode.name === nodeName);
-  return node === undefined ? [] : [{ operation: "edit_pin_group", stream: edited.streamAsset, node: node.id, group, edit }];
+  return node === undefined ? [] : [{ operation: "edit_pin_group", comp: edited.streamAsset, node: node.id, group, edit }];
 }
 
 /** A bundle pin `pin` on `side` of the node `nodeName`'s card shown as a row for each of its members, or folded back into its own row: its node's studio fields as they are, with the bundle pins `studio.metadata.open_bundles` keeps open, the key left out once none is. */
@@ -309,7 +309,7 @@ export function bundleOpenedEdits(edited: EditedStreamGraph, nodeName: string, s
   const isAnyOpen = openAfter.inputs.length > 0 || openAfter.outputs.length > 0;
   const { [OPEN_BUNDLES_METADATA_KEY]: _openBefore, ...metadataBesides } = studio.metadata;
   const metadata = isAnyOpen ? { ...metadataBesides, [OPEN_BUNDLES_METADATA_KEY]: { inputs: [...openAfter.inputs], outputs: [...openAfter.outputs] } } : metadataBesides;
-  return [{ operation: "set_studio_fields", stream: edited.streamAsset, node: node.id, studio: studioObjectOf({ ...studio, metadata }) }];
+  return [{ operation: "set_studio_fields", comp: edited.streamAsset, node: node.id, studio: studioObjectOf({ ...studio, metadata }) }];
 }
 
 /** A card collapsed to its header, or opened again: its node's studio fields as they are, with `collapsed`. */
@@ -318,12 +318,12 @@ export function cardCollapsedEdits(edited: EditedStreamGraph, nodeName: string, 
   if (node === undefined) return [];
   const studio = studioToBuildOn(edited, node);
   if (studio.collapsed === collapsed) return [];
-  return [{ operation: "set_studio_fields", stream: edited.streamAsset, node: node.id, studio: studioObjectOf({ ...studio, collapsed }) }];
+  return [{ operation: "set_studio_fields", comp: edited.streamAsset, node: node.id, studio: studioObjectOf({ ...studio, collapsed }) }];
 }
 
 /** A note placed with its top-left corner at `position`. */
 export function notePlacedEdits(edited: EditedStreamGraph, position: StreamGraphCanvasPosition): StreamGraphAction[] {
-  return [{ operation: "add_note", stream: edited.streamAsset, text: PLACED_NOTE_TEXT, position: toTheCanvasPixel(position), size: PLACED_NOTE_SIZE }];
+  return [{ operation: "add_note", comp: edited.streamAsset, text: PLACED_NOTE_TEXT, position: toTheCanvasPixel(position), size: PLACED_NOTE_SIZE }];
 }
 
 /** A note's new text, place or size; a field not given is kept. */
@@ -335,7 +335,7 @@ export function noteChangedEdits(
   return [
     {
       operation: "set_note_fields",
-      stream: edited.streamAsset,
+      comp: edited.streamAsset,
       note,
       ...(change.text === undefined ? {} : { text: change.text }),
       ...(change.position === undefined ? {} : { position: toTheCanvasPixel(change.position) }),
@@ -358,13 +358,13 @@ export function selectionCollapsedEdits(edited: EditedStreamGraph, nodeNames: re
     const nodeId = edited.nodeIdByName.get(nodeName);
     return nodeId === undefined ? [] : [nodeId];
   });
-  return nodes.length === 0 ? [] : [{ operation: "collapse_selection_into_subgraph", stream: edited.streamAsset, nodes, name: subgraphName }];
+  return nodes.length === 0 ? [] : [{ operation: "collapse_selection_into_subgraph", comp: edited.streamAsset, nodes, name: subgraphName }];
 }
 
 /** A subgraph unlocked: its nodes, or a copy of the placed stream's, become plain nodes of the stream, wired as they were. */
 export function subgraphUnlockedEdits(edited: EditedStreamGraph, subgraphName: string): StreamGraphAction[] {
   const fragment = edited.nodeIdByName.get(subgraphName);
-  return fragment === undefined ? [] : [{ operation: "unlock_subgraph", stream: edited.streamAsset, fragment }];
+  return fragment === undefined ? [] : [{ operation: "unlock_subgraph", comp: edited.streamAsset, fragment }];
 }
 
 /** The name a newly placed generator's subgraph takes: the generator function's name as the runtime casts it, with the next free `-2`, `-3` … so it never refreshes a subgraph the graph holds already. */
@@ -379,8 +379,8 @@ export function nameOfTheNewGeneratorSubgraph(graph: Pick<StreamGraph, "nodes">,
 /** A graph generator run and its subgraph placed with its card at `position`, under a name no node holds. */
 export function generatorSubgraphPlacedEdits(edited: EditedStreamGraph, generator: string, position: StreamGraphCanvasPosition): StreamGraphAction[] {
   return [
-    { operation: "import_graph_generator", stream: edited.streamAsset, generator, name: nameOfTheNewGeneratorSubgraph(edited.graph, generator), as: NODE_PLACED_IN_THIS_TRANSACTION },
-    { operation: "set_studio_fields", stream: edited.streamAsset, node: NODE_PLACED_IN_THIS_TRANSACTION, studio: { position: toTheCanvasPixel(position) } },
+    { operation: "import_graph_generator", comp: edited.streamAsset, generator, name: nameOfTheNewGeneratorSubgraph(edited.graph, generator), as: NODE_PLACED_IN_THIS_TRANSACTION },
+    { operation: "set_studio_fields", comp: edited.streamAsset, node: NODE_PLACED_IN_THIS_TRANSACTION, studio: { position: toTheCanvasPixel(position) } },
   ];
 }
 
@@ -388,7 +388,7 @@ export function generatorSubgraphPlacedEdits(edited: EditedStreamGraph, generato
 export function subgraphRefreshedEdits(edited: EditedStreamGraph, subgraphName: string): StreamGraphAction[] {
   const subgraph = edited.graph.nodes.find((node) => node.name === subgraphName);
   if (subgraph === undefined || fragmentOfTheNode(subgraph) === null || fragmentKindOfTheNode(subgraph) !== "generated") return [];
-  return [{ operation: "import_graph_generator", stream: edited.streamAsset, generator: subgraph.type, name: subgraph.name }];
+  return [{ operation: "import_graph_generator", comp: edited.streamAsset, generator: subgraph.type, name: subgraph.name }];
 }
 
 /** `actions` sent inside the subgraph `level` names, the path of subgraph node UUIDs from the stream's own level inward; why not when one of them is an edit the runtime makes only on the stream's own level. */
@@ -398,7 +398,7 @@ export function streamGraphActionsAtTheLevel(actions: readonly StreamGraphAction
   for (const action of actions) {
     switch (action.operation) {
       case "import_graph_generator":
-      case "use_dependency_stream":
+      case "use_dependency_comp":
         return { because: "The runtime places a subgraph from code or from another stream only on the stream's own level." };
       case "add_note":
       case "set_note_fields":

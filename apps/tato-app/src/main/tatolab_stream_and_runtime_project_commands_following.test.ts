@@ -25,8 +25,8 @@ function studioWindowFollowingTheRuntime() {
 /** The window's commands on the runtime's streams, in a Studio whose studio window is `windowFollowing`, following over a fake runtime holding `main`. */
 function commandsFollowingOverAFakeRuntime(windowFollowing: ReturnType<typeof studioWindowFollowingTheRuntime>) {
   const runtime = fakeRuntimeOfConnections({
-    subscribe_stream_graph_changes: ({ streams }) => Effect.succeed({ streams }),
-    subscribe_input_value_changes: ({ streams }) => Effect.succeed({ streams }),
+    subscribe_graph_changes: ({ projects }) => Effect.succeed({ projects }),
+    subscribe_input_value_changes: ({ projects }) => Effect.succeed({ projects }),
   });
   const studioRuntime = ManagedRuntime.make(studioServicesLayerForTest({ runtimeControlOfThePushes: runtime.layer, windowFollowingTheRuntime: windowFollowing }));
   disposals.push(() => studioRuntime.dispose());
@@ -39,9 +39,9 @@ test("a studio window following a stream's graph is told once it is subscribed a
 
   expect(await commands.follow_stream_graph_changes({ stream: "main" }, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: null });
   await vi.waitFor(() => expect(studioWindow.streamGraphsToldChanged).toEqual(["main"]));
-  connectionsOpened[0]?.push("stream_graph_changed", { stream: "main", change: "missed" });
+  connectionsOpened[0]?.push("graph_changed", { project_id: "main", change: "missed" });
   await vi.waitFor(() => expect(studioWindow.streamGraphsToldChanged).toEqual(["main", "main"]));
-  expect(connectionsOpened[0]?.callsMade.map(([method]) => method)).toEqual(["subscribe_stream_graph_changes", "subscribe_input_value_changes"]);
+  expect(connectionsOpened[0]?.callsMade.map(([method]) => method)).toEqual(["subscribe_graph_changes", "subscribe_input_value_changes"]);
 
   expect(await commands.stop_following_stream_graph_changes({ stream: "main" }, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: null });
   await vi.waitFor(() => expect(connectionsOpened[0]?.closedByTheApp).toBe(true));

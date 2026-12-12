@@ -1,5 +1,5 @@
 // A stand-in, since no recording holds a Make Bundle: the every-pin-kind sample's recorded graph
-// with a `tatolab.stream:MakeBundle` placed as `make_reading` beside it. Its ports follow what streamlib at d4ec292 declares of a placed
+// with a `tatolab.sdk:MakeBundle` placed as `make_reading` beside it. Its ports follow what streamlib at d4ec292 declares of a placed
 // Make Bundle: its `bundle_type` input chooses among the bundles its stream declares, listed
 // by name, `Reading` and `Tone`, and holds `Reading` saved unnamed, as a graph saved before
 // bundles were named holds it; its `members` input and `bundle` output carry the bundle the
@@ -11,7 +11,7 @@ import { mockRecordedGraphOfTheEveryPinKindSample } from "./mock_recordings";
 import type { MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_stream_fixtures";
 
 /** The node types of the built-ins that carry the bundle their `bundle_type` input chooses on their bundle ports. */
-const NODE_TYPES_TYPED_BY_THEIR_BUNDLE_TYPE = ["tatolab.stream:MakeBundle", "tatolab.stream:BreakBundle"];
+const NODE_TYPES_TYPED_BY_THEIR_BUNDLE_TYPE = ["tatolab.sdk:MakeBundle", "tatolab.sdk:BreakBundle"];
 
 /** The input that chooses the bundle a Make Bundle or Break Bundle carries. */
 const BUNDLE_TYPE_INPUT = "bundle_type";
@@ -66,7 +66,7 @@ function standInMakeBundle(): MockGraphNode {
   const savedPin: StreamGraphPortPin = { pin_type: READING_SAVED_UNNAMED, flow: "value" };
   return {
     name: "make_reading",
-    type: "tatolab.stream:MakeBundle",
+    type: "tatolab.sdk:MakeBundle",
     kind: "process",
     state: "Running",
     config: {},
@@ -78,7 +78,7 @@ function standInMakeBundle(): MockGraphNode {
         family: "records",
         stream_facts: null,
         values_checked: false,
-        pin: { pin_type: { type: "pin_type_choice", among: [...MOCK_STAND_IN_BUNDLES_THE_STREAM_DECLARES], among_the_bundles_its_stream_declares: true }, flow: "value" },
+        pin: { pin_type: { type: "pin_type_choice", among: [...MOCK_STAND_IN_BUNDLES_THE_STREAM_DECLARES], among_the_bundles_its_project_declares: true }, flow: "value" },
         value_read: { value: READING_SAVED_UNNAMED, comes_from: "saved" },
         takes_a_wire: false,
       },

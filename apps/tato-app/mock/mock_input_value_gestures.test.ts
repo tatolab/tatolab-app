@@ -89,7 +89,7 @@ it("a value set live from outside the window shows in every frame's store with n
   const spin: InputAddress = { graph: { project_folder: PULSE_STAGE_FOLDER, stream_asset: graph.asset, level: [] }, node_id: kaleidoscope.id, input: "spin", member: null };
   const readsBeforeTheSet = graphReads;
 
-  const setFromAShell = backend.transactInTheOpenProject([{ operation: "set_node_input_value", stream: graph.asset, node: kaleidoscope.id, input: "spin", value: 0.3 }], "live", null);
+  const setFromAShell = backend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset, node: kaleidoscope.id, input: "spin", value: 0.3 }], "live", null);
   await vi.advanceTimersByTimeAsync(100);
   await setFromAShell;
   expect(canvas.shownValue(spin)).toEqual({ value: 0.3, comes_from: "live" });

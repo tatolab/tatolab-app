@@ -22,7 +22,7 @@ const finishGraph = aStreamGraph(
     aGraphNode("color_grade", { id: "c2", inputs: [aGraphPort("saturation", { pin_type: { type: "float" }, flow: "value", annotations: { finish_off: 1 }, value: 1.2, value_comes_from: "saved" })] }),
   ],
   [],
-  { stream: "virtual-set-main" },
+  { project_id: "virtual-set-main" },
 );
 
 const BLOOM: FinishInput = { address: { graph: STREAM_LEVEL, node_id: "s1", input: "bloom", member: null }, finish_off: false };
@@ -63,7 +63,7 @@ test("the finish is switched off with each off value, and back on by taking each
 
   expect(await switchTheFinish(connection, PROJECT, [BLOOM, SATURATION], true)).toEqual({ kind: "done" });
   expect(await switchTheFinish(connection, PROJECT, [BLOOM, SATURATION], false)).toEqual({ kind: "done" });
-  const setOf = (node: string, input: string, value: JsonValue | null) => ({ operation: "set_node_input_value", stream: STREAM_LEVEL.stream_asset, node, input, value });
+  const setOf = (node: string, input: string, value: JsonValue | null) => ({ operation: "set_node_input_value", comp: STREAM_LEVEL.stream_asset, node, input, value });
   expect(sent).toEqual([
     { operations: [setOf("s1", "bloom", false), setOf("c2", "saturation", 1)], mode: "live", key: null },
     { operations: [setOf("s1", "bloom", null), setOf("c2", "saturation", null)], mode: "live", key: null },

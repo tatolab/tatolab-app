@@ -187,7 +187,7 @@ test("a pin carries the label the graph serves on its port, else the one its nod
 test("a_subgraph_card_carries_its_kind_and_a_generated_one_names_its_generator_beside_its_title", () => {
   const holding = (name: string, type: string): StreamGraphNode => graphNode(name, [], [], { type, kind: "fragment", fragment: { nodes: [], links: [], groups: [] } });
   const cards = streamGraphCanvasContents(
-    { ...GRAPH, links: [], nodes: [holding("look", "tatolab.project:StreamFragment"), holding("levels", "generators.looks:mic_levels")] },
+    { ...GRAPH, links: [], nodes: [holding("look", "tatolab.project:Comp"), holding("levels", "generators.looks:mic_levels")] },
     NONE_DESCRIBED,
   ).nodes;
   expect(cards.map((card) => [card.node_id, card.subgraph, card.kind, card.type_name])).toEqual([
@@ -417,7 +417,7 @@ test("a_convert_node_the_runtime_inserted_on_a_link_is_an_ordinary_card_collapse
     [
       graphNode("camera", [], [], { outputs: [aGraphPort("video", { pin_type: { type: "texture" }, flow: "stream" })] }),
       graphNode("texturetotensor", [], [], {
-        type: "tatolab.stream:TextureToTensor",
+        type: "tatolab.sdk:TextureToTensor",
         studio: { position: [100, 50], collapsed: true },
         inputs: [aGraphPort("image", { pin_type: { type: "texture" }, flow: "stream" })],
         outputs: [aGraphPort("array", { pin_type: { type: "tensor" }, flow: "stream" })],

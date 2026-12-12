@@ -37,7 +37,7 @@ import type {
   StreamGraphAction,
   PinGroupEdit,
   StreamGraphActionLinkEnd,
-  StreamGraphOnTheWire,
+  GraphOnTheWire,
 } from "@tatolab/runtime-client/contract";
 import type { PinFlow, PinType } from "./pin_type_readings.js";
 import type { PortFamily } from "./port_families.js";
@@ -96,8 +96,10 @@ export type StreamCondition = { load: StreamLoad; health: StreamHealth; diagnost
 
 /** One stream the runtime lists. `state` is running, failed, preparing, closing or closed, or a state newer than this app. */
 export type ListedStream = {
-  /** Its stream id, `<project name>-<stream name>-<hash>`, which every tool about one stream names it by. */
+  /** The comp's asset UUID, which every tool about one comp's graph names it by; the project's own id for a project listed as itself. */
   stream: string;
+  /** The running id of the open project that runs it, `<project name>-project-<hash>`, which every tool about the running project names it by. */
+  project_id: string;
   /** The label the runtime shows it under; free text, and never unique. */
   display_name: string;
   /** `null` for a record an earlier runtime wrote, which is listed failed until it is removed. */
@@ -155,7 +157,7 @@ export type PortStreamFacts =
 
 /** A stream's graph and its parts, as the runtime's `graph` answers them: the control contract's own types, passed on unchanged. */
 export type {
-  StreamGraphOnTheWire as StreamGraph,
+  GraphOnTheWire as StreamGraph,
   GraphNodeOnTheWire as StreamGraphNode,
   GraphNodePortOnTheWire as StreamGraphPort,
   GraphLinkOnTheWire as StreamGraphLink,
@@ -383,7 +385,7 @@ export type StreamGraphNote = {
 const CANVAS_NOTES_READ = new WeakMap<object, readonly StreamGraphNote[]>();
 
 /** The canvas notes the graph's `studio.notes` holds, each one the runtime would refuse (no id or text, or no two-number position or size) left out rather than losing the graph over. */
-export function canvasNotesOfTheGraph(graph: Pick<StreamGraphOnTheWire, "studio">): readonly StreamGraphNote[] {
+export function canvasNotesOfTheGraph(graph: Pick<GraphOnTheWire, "studio">): readonly StreamGraphNote[] {
   const studio = jsonObjectOrNull(graph.studio);
   if (studio === null) return [];
   const readBefore = CANVAS_NOTES_READ.get(studio);
@@ -401,11 +403,11 @@ export function canvasNotesOfTheGraph(graph: Pick<StreamGraphOnTheWire, "studio"
   return notes;
 }
 
-/** How a subgraph came to be: `generated` is a `@graph_generator`'s frozen output, its node's `type` the generator; `placed_stream` a stream placed by reference (`tatolab.project:StreamFragment`), which a collapse saves the selection as. */
+/** How a subgraph came to be: `generated` is a `@graph_generator`'s frozen output, its node's `type` the generator; `placed_stream` a stream placed by reference (`tatolab.project:Comp`), which a collapse saves the selection as. */
 export type StreamGraphFragmentKind = "generated" | "placed_stream";
 
 /** The node type of another stream placed by reference (`STREAM_FRAGMENT_NODE_TYPE` in streamlib). */
-const STREAM_FRAGMENT_NODE_TYPE = "tatolab.project:StreamFragment";
+const STREAM_FRAGMENT_NODE_TYPE = "tatolab.project:Comp";
 
 /** How the subgraph `node` holds came to be, by its type. */
 export function fragmentKindOfTheNode(node: Pick<GraphNodeOnTheWire, "type">): StreamGraphFragmentKind {
@@ -610,8 +612,8 @@ export type ProjectLogRecord = {
   sent_by_its_own_process: boolean;
   /** The id of the stream action it was written for; `null` for a record written outside one. */
   action: string | null;
-  /** The id of the stream that wrote it; `null` for a record of the project's own. */
-  stream: string | null;
+  /** The id of the open project that wrote it, as it ran then; `null` for a record of the project's own outside a run. */
+  project_id: string | null;
   /** The record as JSON text, every number in the digits the runtime wrote, so `host_ts` is exact. */
   jsonl_line: string;
 };
@@ -706,7 +708,7 @@ export type StreamTabAddress = { stream: string; project_name: string; display_n
 export type ListedStreamsReading = { kind: "listed"; streams: ListedStream[] } | { kind: "not_listed"; because: string } | { kind: "listing_failed"; because: string };
 
 /** A stream's graph as the runtime renders it now, or why it renders none, in its own words. */
-export type StreamGraphReading = { kind: "read"; graph: StreamGraphOnTheWire } | { kind: "not_read"; because: string };
+export type StreamGraphReading = { kind: "read"; graph: GraphOnTheWire } | { kind: "not_read"; because: string };
 
 /** What one input of a stream's graph reads, or one member of a bundle input (`member` `null` for the whole input), at the level of the subgraphs it is inside, by their node ids from the outermost, and its node by its graph `id`. */
 export type StreamInputValue = { level: string[]; node_id: string; input: string; member: string | null; value_read: StreamGraphInputValueRead };
@@ -866,7 +868,7 @@ export type { GraphEditMode, PinGroupEdit, StreamGraphAction, StreamGraphActionL
 /** A link end as the runtime answers it: a node by its UUID, and one of its ports. */
 export type GraphLinkEnd = { node: string; port: string };
 
-/** What a graph transaction applied, as `transact` answers it (`GraphTransactionToolResult` in `local_api_wire_contract.rs`); each `stream` here is a stream id. */
+/** What a graph transaction applied, as `transact` answers it (`GraphTransactionToolResult` in `local_api_wire_contract.rs`); each `project_id` here is the id of the open project the change applied to. */
 export type ProjectGraphTransaction = {
   mode: GraphEditMode;
   /** The transaction's UUID; `null` on a live one, which history never records. */
@@ -876,11 +878,11 @@ export type ProjectGraphTransaction = {
   /** Each operation as applied, in order, tagged by its `operation`. */
   operations: JsonValue[];
   /** Each node it added: its new UUID as `node`, the name it took, and the `as` its `add_node` gave it. */
-  added_nodes: { stream: string; node: string; name: string; as: string | null }[];
+  added_nodes: { project_id: string; node: string; name: string; as: string | null }[];
   /** Each link it made, with `state` `pending`, `wired` or `error` (`null` when the graph could not be read after it) and why an `error` link carries nothing. */
-  connected_links: { stream: string; source: GraphLinkEnd; target: GraphLinkEnd; state: string | null; error_reason: string | null }[];
-  added_groups: { stream: string; group: string; title: string }[];
-  added_notes: { stream: string; note: string }[];
+  connected_links: { project_id: string; source: GraphLinkEnd; target: GraphLinkEnd; state: string | null; error_reason: string | null }[];
+  added_groups: { project_id: string; group: string; title: string }[];
+  added_notes: { project_id: string; note: string }[];
 };
 
 /** A graph transaction the runtime answered: applied whole, or refused, structured, with nothing changed. */

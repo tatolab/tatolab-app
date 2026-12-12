@@ -38,6 +38,7 @@ const DMA_BUF_FRAME_PICTURE = { color_space: { names: "a_color_space", name: "sR
 function listedStudioStream(state: string, action: string | null): ListedStream {
   return {
     stream: CAMERA_VIDEO.stream,
+    project_id: CAMERA_VIDEO.stream,
     display_name: "studio",
     location: null,
     state,
@@ -128,8 +129,8 @@ class FakeViewerConnection implements RuntimeViewerConnection {
       if (this.openBreaksWith !== null) return Effect.die(this.openBreaksWith);
       if (this.openRefusal !== null) return Effect.fail(new RuntimeViewerCallFailed({ words: this.openRefusal, theRuntimeRefusedIt: true }));
       return Effect.succeed({
-        viewer: `${target.stream}/${target.node_id}/${target.port}`,
-        stream: target.stream,
+        viewer: `${target.project_id}/${target.node_id}/${target.port}`,
+        project_id: target.project_id,
         node_id: target.node_id,
         node_name: target.node_id.replace(/-id$/, ""),
         port: target.port,
@@ -235,6 +236,7 @@ function harness() {
       waits.push({ afterMs: PORT_VIEWER_REOPEN_AFTER_MS, then: () => resume(Effect.void) });
     }),
     streamStateTheRuntimeListsNow: (stream) => streamStatesTheRuntimeLists.get(stream) ?? null,
+    projectIdTheRuntimeListsNow: (stream) => stream,
     tatolabAppLog: SILENT_TATOLAB_APP_LOG,
   });
   const writeAndSettle = async () => {
@@ -277,7 +279,7 @@ test("a_port_viewer_opens_a_runtime_viewer_as_the_main_process_reads_its_latest_
   await settle();
 
   expect(opened).toEqual({ ok: true, value: { port_viewer: "port-viewer-1" } });
-  expect(connections[0]?.openedTargets).toEqual([{ ...CAMERA_VIDEO, viewer_process_id: 4242 }]);
+  expect(connections[0]?.openedTargets).toEqual([{ ...CAMERA_VIDEO, project_id: "studio", viewer_process_id: 4242 }]);
   expect(channelReaders[0]?.readsMade).toBe(1);
   expect(channelReaders[0]?.tellAWriteCame).not.toBeNull();
 });
@@ -347,10 +349,10 @@ test("a_port_viewed_as_written_and_through_a_display_view_is_two_runtime_viewers
   await runtimePortViewers.openAPortViewer({ ...CAMERA_VIDEO, port: "depth", display_view: SDR_VIEW }, throughTheView);
 
   expect(connections).toHaveLength(2);
-  expect(connections[0]?.openedTargets).toEqual([{ ...CAMERA_VIDEO, viewer_process_id: 4242 }]);
+  expect(connections[0]?.openedTargets).toEqual([{ ...CAMERA_VIDEO, project_id: "studio", viewer_process_id: 4242 }]);
   expect(connections[1]?.openedTargets).toEqual([
-    { ...CAMERA_VIDEO, viewer_process_id: 4242, display_view: SDR_VIEW },
-    { ...CAMERA_VIDEO, port: "depth", viewer_process_id: 4242, display_view: SDR_VIEW },
+    { ...CAMERA_VIDEO, project_id: "studio", viewer_process_id: 4242, display_view: SDR_VIEW },
+    { ...CAMERA_VIDEO, project_id: "studio", port: "depth", viewer_process_id: 4242, display_view: SDR_VIEW },
   ]);
   expect(channelReaders).toHaveLength(3);
 
@@ -376,7 +378,7 @@ test("a_port_viewed_as_written_and_through_a_display_view_is_two_runtime_viewers
   expect(connections.map((connection) => connection.isOpenNow())).toEqual([true, false]);
   await runtimePortViewers.openAPortViewer({ ...CAMERA_VIDEO, display_view: SDR_VIEW }, throughTheView);
   expect(connections).toHaveLength(3);
-  expect(connections[2]?.openedTargets).toEqual([{ ...CAMERA_VIDEO, viewer_process_id: 4242, display_view: SDR_VIEW }]);
+  expect(connections[2]?.openedTargets).toEqual([{ ...CAMERA_VIDEO, project_id: "studio", viewer_process_id: 4242, display_view: SDR_VIEW }]);
 });
 
 test("a_display_view_connection_whose_open_the_runtime_refuses_closes_and_the_one_as_written_stays", async () => {
@@ -455,7 +457,7 @@ test("a_dropped_display_view_connection_reopens_only_the_viewers_it_held", async
   waits[0]?.then();
   await settle();
   expect(connections).toHaveLength(3);
-  expect(connections[2]?.openedTargets).toEqual([{ ...CAMERA_VIDEO, viewer_process_id: 4242, display_view: SDR_VIEW }]);
+  expect(connections[2]?.openedTargets).toEqual([{ ...CAMERA_VIDEO, project_id: "studio", viewer_process_id: 4242, display_view: SDR_VIEW }]);
 
   runtimePortViewers.closeEveryPortViewer();
   await settle();
@@ -715,7 +717,7 @@ test("a_dropped_connection_tells_the_windows_and_reopens_their_port_on_a_new_one
   await settle();
 
   expect(connections).toHaveLength(2);
-  expect(connections[1]?.openedTargets).toEqual([{ ...CAMERA_VIDEO, viewer_process_id: 4242 }]);
+  expect(connections[1]?.openedTargets).toEqual([{ ...CAMERA_VIDEO, project_id: "studio", viewer_process_id: 4242 }]);
   expect(channelReaders).toHaveLength(2);
 });
 

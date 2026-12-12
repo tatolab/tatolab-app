@@ -94,8 +94,8 @@ const MOCK_CHOSEN_PROJECT_FOLDERS: readonly MockChosenProjectFolder[] = ["ready"
 /** The runtime the mock describes: the streamlib release the app bundles, and its build. */
 export const MOCK_RUNTIME_VERSION = "0.55.2";
 
-/** Why the app could not list the streams in the mock's `?state=not-listed`, as the app words a `list_streams` result it cannot read. */
-const MOCK_STREAMS_NOT_LISTED_BECAUSE = "the runtime's list_streams result could not be read: missing field `stream_asset`";
+/** Why the app could not list the streams in the mock's `?state=not-listed`, as the app words a `list_open_projects` result it cannot read. */
+const MOCK_STREAMS_NOT_LISTED_BECAUSE = "the runtime's list_open_projects result could not be read: missing field `stream_asset`";
 
 /** How the mock lists the Studio's own elements: served, listed with scripts nothing serves, or refused. */
 export type MockNodeUiElementsListing = "served" | "unserved" | "refused";

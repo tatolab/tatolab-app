@@ -24,7 +24,7 @@ function theGraph(): StreamGraph {
     { path: "/World/Face", kind: "Xform", properties: {} },
     { path: "/World/Face/Lens", kind: "Mesh", properties: {} },
   ];
-  return aStreamGraph([{ ...glasses, components: { ...glasses.components, contents } }, lens], [aGraphLink("glasses-lens", ["glasses", "stage"], ["lens", "scene"])], { stream: STREAM, asset: "stream-asset" });
+  return aStreamGraph([{ ...glasses, components: { ...glasses.components, contents } }, lens], [aGraphLink("glasses-lens", ["glasses", "stage"], ["lens", "scene"])], { project_id: STREAM, asset: "stream-asset" });
 }
 
 /** The Properties view mounted with the prim at `path` of the Scene node selected, and the selections it asks for. */

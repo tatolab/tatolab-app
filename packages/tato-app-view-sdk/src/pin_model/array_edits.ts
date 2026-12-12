@@ -10,7 +10,7 @@ export type NodeGraphArrayEdit = PinGroupEdit;
 export function editPinGroupAction(graph: GraphAddress, nodeId: string, group: string, edit: NodeGraphArrayEdit): StreamGraphAction {
   return {
     operation: "edit_pin_group",
-    stream: graph.stream_asset,
+    comp: graph.stream_asset,
     ...(graph.level.length === 0 ? {} : { level: [...graph.level] }),
     node: nodeId,
     group,

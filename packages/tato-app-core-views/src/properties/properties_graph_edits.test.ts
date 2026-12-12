@@ -35,6 +35,6 @@ test("taking out the link that drives an input disconnects it by both nodes' UUI
   const camera = aNode("camera", [], [aPort("frames", "image")]);
   const glow = aNode("glow", [aPort("video", "image")], []);
   expect(linkDrivingTheInputTakenOut("asset", { node: camera, port: "frames" }, glow, "video")).toEqual([
-    { operation: "disconnect", stream: "asset", source: { node: "id-camera", port: "frames" }, target: { node: "id-glow", port: "video" } },
+    { operation: "disconnect", comp: "asset", source: { node: "id-camera", port: "frames" }, target: { node: "id-glow", port: "video" } },
   ]);
 });

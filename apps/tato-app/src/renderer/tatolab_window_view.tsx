@@ -265,7 +265,7 @@ export function mountTatolabWindow(
     redoYourLastUndo: () => undoOrRedoTheOpenProject("redo"),
     createAStream: () => studioWindowModel.askForANewStreamName(),
     renameTheSelectedStream: () => studioWindowModel.askAboutTheSelectedStream("rename_stream"),
-    deleteTheSelectedStream: () => studioWindowModel.askAboutTheSelectedStream("delete_stream"),
+    deleteTheSelectedStream: () => studioWindowModel.askAboutTheSelectedStream("delete_comp"),
     addANodeToTheShownStream: () => {
       const streamGraphAreaId = studioWindowModel.askTheStreamGraphToAddANode(studioViewTypeTitlesOf(viewTypeRegistry));
       if (streamGraphAreaId !== null) focusTheViewFrameOfTheArea(streamGraphAreaId);
@@ -370,7 +370,7 @@ export function mountTatolabWindow(
       chooseNewProjectLocation: (startingAt) => backend.chooseNewProjectLocation(startingAt),
       createNewProject: async (name, location) => {
         const created = await backend.createNewProject(name, location);
-        if (created.project_creation !== null) studioWindowModel.openTheNewProjectsStream(created.folder, created.project_creation.stream);
+        if (created.project_creation !== null) studioWindowModel.openTheNewProjectsStream(created.folder);
         return created;
       },
       importProjectArchive: (archive, name, location) => backend.importProjectArchive(archive, name, location),

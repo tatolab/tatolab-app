@@ -14,6 +14,7 @@ import type { ModuleUpdateNotice } from "./module_update_notices_presentation";
 
 const NIGHT_SHOW_MAIN: ListedStream = {
   stream: "night-show-main-ba4886",
+  project_id: "night-show-main-ba4886",
   display_name: "main",
   location: { project_directory: "/Users/jonathanf/Documents/Tato Studio/Night Show", project: "ab4b415c-debc-454f-8514-c9b6993459d7", stream_asset: "666895f1-e258-4587-8c62-ed07c0cc70db" },
   state: "preparing",

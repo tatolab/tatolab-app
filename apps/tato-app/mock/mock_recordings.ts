@@ -97,10 +97,10 @@ export const MOCK_RECORDED_NODE_TYPES: Readonly<Record<MockRecordedSample, MockR
 };
 
 /** The every-pin-kind sample's stream `main` as the runtime's `graph` answered it while it played. */
-const RECORDED_GRAPH_OF_MAIN: StreamGraph = recordedResultOfTheContractType("every-pin-kind-graph-result-of-main", graphResultOfMain, "StreamGraphOnTheWire");
+const RECORDED_GRAPH_OF_MAIN: StreamGraph = recordedResultOfTheContractType("every-pin-kind-graph-result-of-main", graphResultOfMain, "GraphOnTheWire");
 
 /** Pulse Stage's stream `main` as the runtime's `graph` answered it while it played. */
-const RECORDED_PULSE_STAGE_GRAPH_OF_MAIN: StreamGraph = recordedResultOfTheContractType("pulse-stage-graph-result-of-main", pulseStageGraphResultOfMain, "StreamGraphOnTheWire");
+const RECORDED_PULSE_STAGE_GRAPH_OF_MAIN: StreamGraph = recordedResultOfTheContractType("pulse-stage-graph-result-of-main", pulseStageGraphResultOfMain, "GraphOnTheWire");
 
 /** `port`, as the runtime's graph serves it, held as the mock holds a port. */
 function mockGraphPortOfTheRecordedPort(port: StreamGraphPort, direction: "input" | "output"): MockGraphPort {
@@ -327,7 +327,7 @@ function withTheSuggestedTransactOnTheStream(refusal: ProjectActionRefusal, stre
       ...refusal.suggested_call,
       params: {
         ...refusal.suggested_call.params,
-        operations: operations.map((operation) => (typeof operation === "object" && operation !== null && !Array.isArray(operation) && "stream" in operation ? { ...operation, stream: streamId } : operation)),
+        operations: operations.map((operation) => (typeof operation === "object" && operation !== null && !Array.isArray(operation) && "comp" in operation ? { ...operation, comp: streamId } : operation)),
       },
     },
   };
@@ -339,7 +339,7 @@ export function mockRecordedRefusalOfASweepIntoAFloat(streamId: string): Project
 }
 
 /** The node type of the built-in `TensorToAudio`, whose value inputs each take a wire. */
-const TENSOR_TO_AUDIO_NODE_TYPE = "tatolab.stream:TensorToAudio";
+const TENSOR_TO_AUDIO_NODE_TYPE = "tatolab.sdk:TensorToAudio";
 
 /** `TensorToAudio` as the runtime described it. */
 function recordedTensorToAudioDescribed(): NodeTypeDescription {

@@ -20,12 +20,12 @@ test("a project's own settings read as what they changed, in the runtime's recor
   expect(sentenceAndLinesOf([{ operation: "set_node_type_group", node_type: "nodes.mix:Mixer", from: "Show/Levels", to: null }])[0]).toBe("Put Mixer back in its own group");
 });
 
-test("a project file and a stream document read by their file names", () => {
+test("a project file and a comp document read by their file names", () => {
   expect(sentenceAndLinesOf([{ operation: "write_project_file", path: "nodes/meter.py", content: { staged_at: "x" }, replaced_a_file: true }])).toEqual(["Edited meter.py", ["write_project_file nodes/meter.py"]]);
   expect(sentenceAndLinesOf([{ operation: "write_project_file", path: "nodes/meter.py", content: { staged_at: "x" }, replaced_a_file: false }])[0]).toBe("Added meter.py");
   expect(sentenceAndLinesOf([{ operation: "remove_project_file", path: "nodes/meter.py" }])[0]).toBe("Removed meter.py");
-  expect(sentenceAndLinesOf([{ operation: "create_stream_document", stream: STREAM, path: "streams/main.graph.json", document: {} }])).toEqual(["Created the stream main.graph.json", ["create_stream_document streams/main.graph.json"]]);
-  expect(sentenceAndLinesOf([{ operation: "set_stream_display_name", stream: STREAM, path: "streams/main.graph.json", from: null, to: "Main" }])).toEqual(["Named a stream Main", ["set_stream_display_name nothing → Main"]]);
+  expect(sentenceAndLinesOf([{ operation: "create_comp_document", comp: STREAM, path: "comps/main.comp.json", document: {} }])).toEqual(["Created the comp main.comp.json", ["create_comp_document comps/main.comp.json"]]);
+  expect(sentenceAndLinesOf([{ operation: "set_comp_display_name", comp: STREAM, path: "comps/main.comp.json", from: null, to: "Main" }])).toEqual(["Named a comp Main", ["set_comp_display_name nothing → Main"]]);
   expect(sentenceAndLinesOf([{ operation: "replace_asset_content", asset: WARM_LUT.asset, path: "media/warm.cube", from: {}, to: {} }])[0]).toBe("Replaced the content of warm.cube");
 });
 

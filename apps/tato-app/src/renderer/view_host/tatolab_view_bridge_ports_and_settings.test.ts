@@ -104,8 +104,8 @@ describe("a view's connection to Studio, through the one bridge every view is se
     expect(await connection.sendOutput("crossfader", 0.42)).toEqual({ kind: "done" });
     expect(await connection.sendOutput("play_a", { playing: true })).toEqual({ kind: "refused", because: VIEW_OUTPUT_VALUE_REFUSAL.runtime_words });
     expect(graphTransactionsAsked).toEqual([
-      { projectFolder: "/set", operations: [{ operation: "set_node_input_value", stream: "s-uuid", node: "id-dj-deck", input: "crossfader", value: 0.42 }], mode: "live", idempotencyKey: null },
-      { projectFolder: "/set", operations: [{ operation: "set_node_input_value", stream: "s-uuid", node: "id-dj-deck", input: "play_a", value: { playing: true } }], mode: "live", idempotencyKey: null },
+      { projectFolder: "/set", operations: [{ operation: "set_node_input_value", comp: "s-uuid", node: "id-dj-deck", input: "crossfader", value: 0.42 }], mode: "live", idempotencyKey: null },
+      { projectFolder: "/set", operations: [{ operation: "set_node_input_value", comp: "s-uuid", node: "id-dj-deck", input: "play_a", value: { playing: true } }], mode: "live", idempotencyKey: null },
     ]);
   });
 
@@ -123,7 +123,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
 
     bridge.readdress({ kind: "addressed", graph: { project_folder: "/set", stream_asset: "s-uuid", level: [] }, node_id: "id-dj-deck" });
     expect(await connection.sendOutput("crossfader", 0.2)).toEqual({ kind: "done" });
-    expect(graphTransactionsAsked).toEqual([{ projectFolder: "/set", operations: [{ operation: "set_node_input_value", stream: "s-uuid", node: "id-dj-deck", input: "crossfader", value: 0.2 }], mode: "live", idempotencyKey: null }]);
+    expect(graphTransactionsAsked).toEqual([{ projectFolder: "/set", operations: [{ operation: "set_node_input_value", comp: "s-uuid", node: "id-dj-deck", input: "crossfader", value: 0.2 }], mode: "live", idempotencyKey: null }]);
   });
 
   it("answers why Studio sent nothing when the write never reached the runtime", async () => {
@@ -266,8 +266,8 @@ describe("a view's connection to Studio, through the one bridge every view is se
       {
         projectFolder: "/set",
         operations: [
-          { operation: "set_node_input_value", stream: "s-uuid", node: "id-dj-deck", input: "show_waveform", value: false },
-          { operation: "set_node_input_value", stream: "s-uuid", node: "id-dj-deck", input: "zoom", value: 3 },
+          { operation: "set_node_input_value", comp: "s-uuid", node: "id-dj-deck", input: "show_waveform", value: false },
+          { operation: "set_node_input_value", comp: "s-uuid", node: "id-dj-deck", input: "zoom", value: 3 },
         ],
         mode: "commit",
         idempotencyKey: null,
@@ -275,7 +275,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     ]);
     expect(saved.readLatest()).toEqual({ saved: { zoom: 2 } });
     expect(await connection.rememberSettings({ zoom: 2, show_waveform: false })).toEqual({ kind: "done" });
-    expect(graphTransactionsAsked[1]?.operations).toEqual([{ operation: "set_node_input_value", stream: "s-uuid", node: "id-dj-deck", input: "zoom", value: 2 }]);
+    expect(graphTransactionsAsked[1]?.operations).toEqual([{ operation: "set_node_input_value", comp: "s-uuid", node: "id-dj-deck", input: "zoom", value: 2 }]);
     expect(await connection.rememberSettings({ zoom: 0 })).toMatchObject({ kind: "refused", because: expect.stringContaining("`zoom`:") });
 
     hostServices.transactInTheProject = async () => ({ kind: "refused", refusal: VIEW_OUTPUT_VALUE_REFUSAL });

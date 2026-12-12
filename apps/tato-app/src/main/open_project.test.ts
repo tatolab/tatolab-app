@@ -18,7 +18,7 @@ import {
 import type { OpenProjectReading } from "../shared/tatolab_backend_contract.js";
 import { failedWith, succeeded } from "./result.js";
 import { RECORDED_HALLWAYS_PROJECT, RECORDED_LOBBY_PROJECT, RECORDED_PATTERN_PROJECT, RECORDED_UNLISTED_PROJECT_THE_RUNTIME_HOLDS_OPEN, recordedResponseBody } from "./tatolab_commands_test_support.js";
-import { controlOperationCallsReceivedBy } from "./runtime_operations_test_support.js";
+import { controlOperationCallsReceivedBy, recordedListingAnswers } from "./runtime_operations_test_support.js";
 import { StatusRounds } from "./studio_runtime.js";
 
 afterEach(closeAndRemoveWhatTheTestMade);
@@ -127,7 +127,7 @@ test("a new project is made in its location, which is made when missing, created
   const projectFolder = path.join(location, "Night Show");
 
   expect(await openProject.createNewProject("  Night Show ", location)).toEqual(
-    succeeded({ folder: projectFolder, project_creation: { action: "action-1", stream: "fresh-main-0a1b2c", project_directory: projectFolder } }),
+    succeeded({ folder: projectFolder, project_creation: { action: "action-1", project_id: "fresh-project-0a1b2c", project_directory: projectFolder } }),
   );
   expect(projectDirectoriesCreated).toEqual([projectFolder]);
   expect(statusRoundsAsEachProjectWindowOpened).toEqual([null]);
@@ -446,14 +446,14 @@ test("a project .zip import is refused before the runtime is asked for a relativ
 });
 
 test("a project is opened on the runtime when the runtime, asked then, lists none of its streams or each closed, reloaded when a stream of it failed, and left alone while it runs, with a status round after; its refusal in its own words", async () => {
-  const listedStreams = await recordedResponseBody("local-api-list-streams-tool-result-of-a-running-a-failed-and-a-closed-project.json");
+  const listedStreams = await recordedListingAnswers("local-api-list-open-projects-tool-result-of-a-running-a-failed-and-a-closed-project.json");
   const localApi = await FakeLocalApiServer.answering([
-    controlOperationResponseOfTheRecordedToolResponse(listedStreams),
+    ...listedStreams,
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-open-project-answer-for-the-closed-project-lobby.json")),
-    controlOperationResponseOfTheRecordedToolResponse(listedStreams),
+    ...listedStreams,
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-reload-project-answer-for-the-open-project-pattern.json")),
-    controlOperationResponseOfTheRecordedToolResponse(listedStreams),
-    controlOperationResponseOfTheRecordedToolResponse(listedStreams),
+    ...listedStreams,
+    ...listedStreams,
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-open-project-refusal-for-the-open-project-pattern.json")),
   ]);
   closeAfterTheTest(localApi);
@@ -469,7 +469,7 @@ test("a project is opened on the runtime when the runtime, asked then, lists non
     failure: { words: expect.stringContaining("is already open, so there is none to open; `reload_project` re-reads what changed on disk") },
   });
   expect(statusRounds).toBe(3);
-  expect(controlOperationCallsReceivedBy(localApi).filter(([method]) => method !== "list_streams")).toEqual([
+  expect(controlOperationCallsReceivedBy(localApi).filter(([method]) => method !== "list_open_projects" && method !== "list_comps")).toEqual([
     ["open_project", { project_directory: RECORDED_LOBBY_PROJECT }],
     ["reload_project", { project_directory: RECORDED_PATTERN_PROJECT }],
     ["open_project", { project_directory: RECORDED_UNLISTED_PROJECT_THE_RUNTIME_HOLDS_OPEN }],

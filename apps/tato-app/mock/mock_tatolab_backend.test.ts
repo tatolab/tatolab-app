@@ -89,7 +89,7 @@ describe("the mock backend's stream actions", () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(listingWithTheId((await status).streams, CAMERA)).toMatchObject({ display_name: "Desk camera", state: "running" });
     expect(await settledRename(CAMERA, "   ")).toEqual({
-      refusal: `set_stream_display_name failed: "   " cannot be a stream's display name: it shows nothing`,
+      refusal: `set_comp_display_name failed: "   " cannot be a comp's display name: it shows nothing`,
     });
     expect(await settledRename("camera", "Desk")).toEqual({ refusal: expect.stringMatching(/^Resource not found: no stream with the id \`camera\` is loaded or recorded in this runtime\./) });
   });
@@ -122,7 +122,7 @@ describe("the mock backend's stream actions", () => {
     const graphBefore = await settled(backend.describeStreamGraph(MAIN));
     const firstNode = graphBefore.nodes[0];
     if (firstNode === undefined) return expect.unreachable("the main stream holds a node");
-    const setReset = (reset: boolean) => ({ operation: "set_node_input_value" as const, stream: streamAsset, node: firstNode.id, input: "reset", value: reset });
+    const setReset = (reset: boolean) => ({ operation: "set_node_input_value" as const, comp: streamAsset, node: firstNode.id, input: "reset", value: reset });
     const resetRead = async () => inputValueReadOfThePort((await settled(backend.describeStreamGraph(MAIN))).nodes[0]?.ports.inputs.find((port) => port.name === "reset") ?? {});
     const gesture = "drag-1";
 
@@ -152,11 +152,11 @@ describe("the mock backend's stream actions", () => {
     const firstNode = (await settled(backend.describeStreamGraph(MAIN))).nodes[0];
     if (firstNode === undefined) return expect.unreachable("the main stream holds a node");
 
-    const grouped = await settled(backend.transactInTheOpenProject([{ operation: "add_group", stream: streamAsset, title: "Frame", nodes: [firstNode.id] }], "commit", null));
+    const grouped = await settled(backend.transactInTheOpenProject([{ operation: "add_group", comp: streamAsset, title: "Frame", nodes: [firstNode.id] }], "commit", null));
     if (grouped.kind !== "applied") return expect.unreachable("the group was added");
     const group = (await settled(backend.describeStreamGraph(MAIN))).groups?.at(-1);
     expect(group?.id).toBe(grouped.transaction.added_groups[0]?.group);
-    const colored = await settled(backend.transactInTheOpenProject([{ operation: "set_group_fields", stream: streamAsset, group: group?.id ?? "", color: "#3fcf8e", description: "The source" }], "commit", null));
+    const colored = await settled(backend.transactInTheOpenProject([{ operation: "set_group_fields", comp: streamAsset, group: group?.id ?? "", color: "#3fcf8e", description: "The source" }], "commit", null));
     expect(colored.kind).toBe("applied");
     expect((await settled(backend.describeStreamGraph(MAIN))).groups?.at(-1)).toMatchObject({ color: "#3fcf8e", description: "The source" });
   });
@@ -171,7 +171,7 @@ describe("the mock backend's stream actions", () => {
     const graph = await settled(backend.describeStreamGraph(MAIN));
     const idOf = (name: string) => graph.nodes.find((node) => node.name === name)?.id ?? expect.unreachable(`no ${name} in the sample`);
 
-    const answered = await settled(backend.checkLinkCandidatesInTheOpenProject({ stream: streamAsset, from: { output: { node: idOf("beat"), port: "count" } }, among: "placed_ports", include_refused: true }));
+    const answered = await settled(backend.checkLinkCandidatesInTheOpenProject({ comp: streamAsset, from: { output: { node: idOf("beat"), port: "count" } }, among: "placed_ports", include_refused: true }));
     const nameOfEnd = (end: (typeof answered.candidates)[number]["end"]) => (end.kind === "placed_port" ? `${graph.nodes.find((node) => node.id === end.node)?.name}.${end.port}` : end.node_type);
     expect(answered.candidates.filter(({ end }) => end.kind === "placed_port" && [idOf("warmth"), idOf("glow"), idOf("tally")].includes(end.node)).map(({ end, check }) => [nameOfEnd(end), check.outcome])).toEqual([
       ["warmth.count", "refused"],
@@ -186,7 +186,7 @@ describe("the mock backend's stream actions", () => {
     ]);
     expect(answered.not_checked?.map(({ end }) => end.port)).toEqual(["level", "beats_per_minute", "accent_every", "accent"]);
 
-    const unrecorded = backend.checkLinkCandidatesInTheOpenProject({ stream: streamAsset, from: { output: { node: idOf("glow"), port: "result" } }, among: "placed_ports", include_refused: true });
+    const unrecorded = backend.checkLinkCandidatesInTheOpenProject({ comp: streamAsset, from: { output: { node: idOf("glow"), port: "result" } }, among: "placed_ports", include_refused: true });
     const rejection = expect(unrecorded).rejects.toBe("The mock holds no recorded answer of check_link_candidates for this pin.");
     await vi.advanceTimersByTimeAsync(100);
     await rejection;
@@ -201,9 +201,9 @@ describe("the mock backend's stream actions", () => {
     const streamAsset = listingWithTheId((await settled(backend.getTatolabStatus())).streams, MAIN)?.location?.stream_asset ?? "";
     const graphBefore = await settled(backend.describeStreamGraph(MAIN));
     const idOf = (name: string) => graphBefore.nodes.find((node) => node.name === name)?.id ?? expect.unreachable(`no ${name} in the sample`);
-    const tallyIntoBase = { operation: "connect" as const, stream: streamAsset, source: { node: idOf("tally"), port: "tally" }, target: { node: idOf("warmth"), port: "base" } };
+    const tallyIntoBase = { operation: "connect" as const, comp: streamAsset, source: { node: idOf("tally"), port: "tally" }, target: { node: idOf("warmth"), port: "base" } };
 
-    const refused = await settled(backend.transactInTheOpenProject([{ operation: "rename_node", stream: streamAsset, node: idOf("glow"), name: "shine" }, tallyIntoBase], "commit", null));
+    const refused = await settled(backend.transactInTheOpenProject([{ operation: "rename_node", comp: streamAsset, node: idOf("glow"), name: "shine" }, tallyIntoBase], "commit", null));
     expect(refused).toEqual({
       kind: "refused",
       refusal: {
@@ -235,8 +235,8 @@ describe("the mock backend's stream actions", () => {
     const streamAsset = listingWithTheId((await settled(backend.getTatolabStatus())).streams, MAIN)?.location?.stream_asset ?? "";
     const graphBefore = await settled(backend.describeStreamGraph(MAIN));
     const idOf = (name: string) => graphBefore.nodes.find((node) => node.name === name)?.id ?? expect.unreachable(`no ${name} in the sample`);
-    const sweepIntoTheBeat = { operation: "connect" as const, stream: streamAsset, source: { node: idOf("sweep"), port: "result" }, target: { node: idOf("beat"), port: "beats_per_minute" } };
-    const checked = await settled(backend.checkLinkCandidatesInTheOpenProject({ stream: streamAsset, from: { output: { node: idOf("sweep"), port: "result" } }, among: "placed_ports", include_refused: true }));
+    const sweepIntoTheBeat = { operation: "connect" as const, comp: streamAsset, source: { node: idOf("sweep"), port: "result" }, target: { node: idOf("beat"), port: "beats_per_minute" } };
+    const checked = await settled(backend.checkLinkCandidatesInTheOpenProject({ comp: streamAsset, from: { output: { node: idOf("sweep"), port: "result" } }, among: "placed_ports", include_refused: true }));
     const checkOf = (port: string) => checked.candidates.find(({ end }) => end.kind === "placed_port" && end.node === idOf("beat") && end.port === port)?.check;
     expect(checkOf("beats_per_minute")).toMatchObject({ outcome: "refused", refusal: { refusal_code: "link_needs_a_module_conversion", suggested_call: { operation: "transact" } } });
 
@@ -245,7 +245,7 @@ describe("the mock backend's stream actions", () => {
     expect(refused.refusal).toMatchObject({ refusal_code: "link_needs_a_module_conversion", suggested_call: { operation: "transact" } });
     const suggestedEdit = suggestedGraphEditOf(refused.refusal.suggested_call);
     if (suggestedEdit === null) return expect.unreachable("the refusal suggests an edit");
-    expect(suggestedEdit.operations.map((operation) => operation.stream)).toEqual([MAIN, MAIN, MAIN]);
+    expect(suggestedEdit.operations.map((operation) => operation.comp)).toEqual([MAIN, MAIN, MAIN]);
     expect(await settled(backend.describeStreamGraph(MAIN))).toEqual(graphBefore);
 
     const placed = await settled(backend.transactInTheOpenProject(suggestedEdit.operations, suggestedEdit.mode, "take-the-fix"));
@@ -271,7 +271,7 @@ describe("the mock backend's stream actions", () => {
     expect(marksOf(graphBefore)).toEqual([]);
     const streamAsset = listingWithTheId((await settled(backend.getTatolabStatus())).streams, MAIN)?.location?.stream_asset ?? "";
     const idOf = (name: string) => graphBefore.nodes.find((node) => node.name === name)?.id ?? expect.unreachable(`no ${name} in the sample`);
-    const connect = (sourceNode: string, sourcePort: string, targetNode: string, targetPort: string) => ({ operation: "connect" as const, stream: streamAsset, source: { node: idOf(sourceNode), port: sourcePort }, target: { node: idOf(targetNode), port: targetPort } });
+    const connect = (sourceNode: string, sourcePort: string, targetNode: string, targetPort: string) => ({ operation: "connect" as const, comp: streamAsset, source: { node: idOf(sourceNode), port: sourcePort }, target: { node: idOf(targetNode), port: targetPort } });
     expect((await settled(backend.transactInTheOpenProject([connect("beat", "count", "warmth", "beats_per_bar"), connect("beat", "count", "tally", "report_every_frames")], "commit", null))).kind).toBe("applied");
     expect(marksOf(await settled(backend.describeStreamGraph(MAIN)))).toEqual([]);
 
@@ -292,7 +292,7 @@ describe("the mock backend's stream actions", () => {
     const choosingOf = (graph: StreamGraph) => graph.nodes.find((node) => node.name === "warmth_base");
     const pinTypeOf = (graph: StreamGraph) => choosingOf(graph)?.ports.inputs.find((port) => port.name === "pin_type");
     const graphBefore = await settled(backend.describeStreamGraph(MAIN));
-    expect(choosingOf(graphBefore)?.type).toBe("tatolab.stream:GraphInput");
+    expect(choosingOf(graphBefore)?.type).toBe("tatolab.sdk:GraphInput");
     expect(choosingOf(graphBefore)?.ports.inputs.map((port) => [port.name, port.pin_type?.type ?? null, port.value_comes_from ?? null])).toEqual([
       ["port", "string", "saved"],
       ["pin_type", "pin_type_choice", "saved"],
@@ -313,7 +313,7 @@ describe("the mock backend's stream actions", () => {
 
     const streamAsset = listingWithTheId((await settled(backend.getTatolabStatus())).streams, MAIN)?.location?.stream_asset ?? "";
     const choosingId = choosingOf(graphBefore)?.id ?? expect.unreachable("the graph holds warmth_base");
-    expect((await settled(backend.transactInTheOpenProject([{ operation: "set_node_input_value", stream: streamAsset, node: choosingId, input: "pin_type", value: { type: "integer" } }], "commit", null))).kind).toBe("applied");
+    expect((await settled(backend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: streamAsset, node: choosingId, input: "pin_type", value: { type: "integer" } }], "commit", null))).kind).toBe("applied");
     expect(pinTypeOf(await settled(backend.describeStreamGraph(MAIN)))?.value).toEqual({ type: "integer" });
     await settled(backend.undoInTheOpenProject({ kind: "person", name: "Sam" }));
     expect(pinTypeOf(await settled(backend.describeStreamGraph(MAIN)))?.value).toEqual({ type: "float" });
@@ -338,7 +338,7 @@ describe("the mock backend's stream actions", () => {
     expect(graph.links.filter((link) => link.target.node === "tensortoaudio").map((link) => `${link.source.node}.${link.source.port} → ${link.target.port}`)).toEqual(["beat.count → sample_rate"]);
     expect(graph.nodes.find((node) => node.name === "tensortoaudio")?.ports.inputs.find((port) => port.name === "sample_rate")?.value_comes_from).toBe("wire");
 
-    const described = await settled(backend.describeNodeTypes(PULSE_STAGE_FOLDER, ["tatolab.stream:TensorToAudio", "tatolab.stream:TensorToTexture"]));
+    const described = await settled(backend.describeNodeTypes(PULSE_STAGE_FOLDER, ["tatolab.sdk:TensorToAudio", "tatolab.sdk:TensorToTexture"]));
     expect(described.node_types.flatMap((nodeType) => ("not_described_because" in nodeType ? [] : nodeType.inputs.map((input) => [input.name, input.takes_a_wire])))).toEqual([
       ["array", true],
       ["attribute", true],
@@ -351,7 +351,7 @@ describe("the mock backend's stream actions", () => {
 
     const streamAsset = listingWithTheId((await settled(backend.getTatolabStatus())).streams, MAIN)?.location?.stream_asset ?? "";
     const idOf = (name: string) => graph.nodes.find((node) => node.name === name)?.id ?? expect.unreachable(`no ${name} in the graph`);
-    const intoTheGraphInputsPort = { operation: "connect", stream: streamAsset, source: { node: idOf("caption"), port: "result" }, target: { node: idOf("warmth_base"), port: "port" } } as const;
+    const intoTheGraphInputsPort = { operation: "connect", comp: streamAsset, source: { node: idOf("caption"), port: "result" }, target: { node: idOf("warmth_base"), port: "port" } } as const;
     expect(await settled(backend.transactInTheOpenProject([intoTheGraphInputsPort], "commit", null))).toMatchObject({
       kind: "refused",
       refusal: { refusal_code: "input_takes_no_wire", refused_operation_index: 0, refused_input: "port", refused_link: { source: intoTheGraphInputsPort.source, target: intoTheGraphInputsPort.target } },
@@ -376,8 +376,8 @@ describe("the mock backend's stream actions", () => {
 
     const streamAsset = listingWithTheId((await settled(backend.getTatolabStatus())).streams, MAIN)?.location?.stream_asset ?? "";
     const idOf = (name: string) => graphBefore.nodes.find((node) => node.name === name)?.id ?? expect.unreachable(`no ${name} in the graph`);
-    const memberLink = { stream: streamAsset, source: { node: idOf("warmth"), port: "result" }, target: { node: idOf("mixer"), port: "levels", member: "right" } };
-    expect((await settled(backend.transactInTheOpenProject([{ operation: "set_node_input_value", stream: streamAsset, node: idOf("mixer"), input: "levels", member: "left", value: 0.75 }], "commit", null))).kind).toBe("applied");
+    const memberLink = { comp: streamAsset, source: { node: idOf("warmth"), port: "result" }, target: { node: idOf("mixer"), port: "levels", member: "right" } };
+    expect((await settled(backend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: streamAsset, node: idOf("mixer"), input: "levels", member: "left", value: 0.75 }], "commit", null))).kind).toBe("applied");
     expect((await settled(backend.transactInTheOpenProject([{ operation: "disconnect", ...memberLink }], "commit", null))).kind).toBe("applied");
     const graphAfter = await settled(backend.describeStreamGraph(MAIN));
     expect(levelsOf(graphAfter)?.member_values).toEqual([
@@ -391,7 +391,7 @@ describe("the mock backend's stream actions", () => {
     const graphUndone = await settled(backend.describeStreamGraph(MAIN));
     expect(levelsOf(graphUndone)?.member_values).toEqual(levelsOf(graphBefore)?.member_values);
     expect(memberLinksOf(graphUndone)).toEqual(memberLinksOf(graphBefore));
-    const refused = expect(backend.transactInTheOpenProject([{ operation: "set_node_input_value", stream: streamAsset, node: idOf("mixer"), input: "levels", member: "middle", value: 1 }], "commit", null)).rejects.toThrow("has no member `middle`");
+    const refused = expect(backend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: streamAsset, node: idOf("mixer"), input: "levels", member: "middle", value: 1 }], "commit", null)).rejects.toThrow("has no member `middle`");
     await vi.advanceTimersByTimeAsync(100);
     await refused;
   });
@@ -407,13 +407,13 @@ describe("the mock backend's stream actions", () => {
     const firstNode = graphBefore.nodes[0];
     if (firstNode === undefined) return expect.unreachable("the main stream holds a node");
 
-    const collapsed = await settled(backend.transactInTheOpenProject([{ operation: "collapse_selection_into_subgraph", stream: streamAsset, nodes: [firstNode.id], name: "look", as: "look" }], "commit", null));
+    const collapsed = await settled(backend.transactInTheOpenProject([{ operation: "collapse_selection_into_subgraph", comp: streamAsset, nodes: [firstNode.id], name: "look", as: "look" }], "commit", null));
     if (collapsed.kind !== "applied") return expect.unreachable("the collapse applied");
     const look = collapsed.transaction.added_nodes[0]?.node ?? "";
     const lookNode = (await settled(backend.describeStreamGraph(MAIN))).nodes.find((node) => node.id === look);
-    expect(lookNode).toMatchObject({ type: "tatolab.project:StreamFragment" });
+    expect(lookNode).toMatchObject({ type: "tatolab.project:Comp" });
 
-    const addInside = { operation: "add_node" as const, stream: streamAsset, level: [look], type: "nodes.looks:GlowBlur", name: "preview" };
+    const addInside = { operation: "add_node" as const, comp: streamAsset, level: [look], type: "nodes.looks:GlowBlur", name: "preview" };
     expect((await settled(backend.transactInTheOpenProject([addInside], "commit", null))).kind).toBe("applied");
     const insideNames = async () => (await settled(backend.describeStreamGraph(MAIN))).nodes.find((node) => node.id === look)?.fragment?.nodes.map((node) => node.name);
     expect(await insideNames()).toContain("preview");
@@ -461,7 +461,7 @@ describe("the mock backend's project logs", () => {
   it("holds a failed stream's error under the action that failed it", async () => {
     const { backend } = await runningMockBackend();
 
-    const records = await everyProjectLogRecord(backend, LOBBY_RECORDER_FOLDER, { stream: LOBBY_RECORDER, action: null });
+    const records = await everyProjectLogRecord(backend, LOBBY_RECORDER_FOLDER, { project_id: LOBBY_RECORDER, action: null });
 
     expect(records.map((record) => record.level)).toEqual(["info", "error"]);
     expect(new Set(records.map((record) => record.action)).size).toBe(1);
@@ -470,15 +470,15 @@ describe("the mock backend's project logs", () => {
   it("narrows a project's log to one stream, and pages on from each cursor", async () => {
     const { backend } = await runningMockBackend();
 
-    const wholeProject = await everyProjectLogRecord(backend, PULSE_STAGE_FOLDER, { stream: null, action: null });
-    const mainOnly = await everyProjectLogRecord(backend, PULSE_STAGE_FOLDER, { stream: MAIN, action: null });
-    expect(new Set(wholeProject.map((record) => record.stream))).toEqual(new Set([MAIN, RECORDER, REHEARSAL]));
+    const wholeProject = await everyProjectLogRecord(backend, PULSE_STAGE_FOLDER, { project_id: null, action: null });
+    const mainOnly = await everyProjectLogRecord(backend, PULSE_STAGE_FOLDER, { project_id: MAIN, action: null });
+    expect(new Set(wholeProject.map((record) => record.project_id))).toEqual(new Set([MAIN, RECORDER, REHEARSAL]));
     expect(mainOnly.length).toBeGreaterThan(0);
-    expect(mainOnly.every((record) => record.stream === MAIN)).toBe(true);
+    expect(mainOnly.every((record) => record.project_id === MAIN)).toBe(true);
 
-    const firstPage = backend.readProjectLogRecords(PULSE_STAGE_FOLDER, { stream: null, action: null }, null, null);
+    const firstPage = backend.readProjectLogRecords(PULSE_STAGE_FOLDER, { project_id: null, action: null }, null, null);
     await vi.advanceTimersByTimeAsync(100);
-    const pageAfterIt = backend.readProjectLogRecords(PULSE_STAGE_FOLDER, { stream: null, action: null }, (await firstPage).next_after, null);
+    const pageAfterIt = backend.readProjectLogRecords(PULSE_STAGE_FOLDER, { project_id: null, action: null }, (await firstPage).next_after, null);
     await vi.advanceTimersByTimeAsync(100);
     expect((await pageAfterIt).records.length).toBeLessThan(wholeProject.length);
   });
@@ -486,7 +486,7 @@ describe("the mock backend's project logs", () => {
   it("marks records no longer held once the log's retention deleted some, with ?held_records=", async () => {
     const { backend } = await runningMockBackend("held_records=5");
 
-    const page = backend.readProjectLogRecords(PULSE_STAGE_FOLDER, { stream: null, action: null }, null, null);
+    const page = backend.readProjectLogRecords(PULSE_STAGE_FOLDER, { project_id: null, action: null }, null, null);
     await vi.advanceTimersByTimeAsync(100);
 
     expect(await page).toMatchObject({ records_no_longer_held: true });
@@ -534,7 +534,7 @@ describe("the mock backend's New project and Import project", () => {
     expect(statesOf(followed)).toEqual(["queued:", "in_progress:reading_the_graph_documents", "in_progress:starting", "done:"]);
     expect(followed.at(-1)).toEqual({
       kind: "described",
-      description: expect.objectContaining({ kind: "open", state: "done", streams: [{ stream: HEAT_MAP, display_name: "heat_map", state: "running" }] }),
+      description: expect.objectContaining({ kind: "open", state: "done", projects: [{ project_id: HEAT_MAP, display_name: "heat_map", state: "running" }] }),
     });
     const status = await settled(() => backend.getTatolabStatus());
     expect("answer" in status && listingWithTheId(status.answer.streams, HEAT_MAP)).toMatchObject({ state: "running" });
@@ -550,7 +550,7 @@ describe("the mock backend's New project and Import project", () => {
     const queued = await settled(() => doorways.openStreamProject("/Users/jonathanf/code/doorways"), 50);
     if (!("answer" in queued)) throw new Error("the open was refused");
     const ending = (await followedToItsEnd(doorways, queued.answer.action)).at(-1);
-    expect(ending?.kind === "described" && ending.description.streams.map((stream) => [stream.display_name, stream.state])).toEqual([
+    expect(ending?.kind === "described" && ending.description.projects.map((stream) => [stream.display_name, stream.state])).toEqual([
       ["front_door", "running"],
       ["back_door", "failed"],
     ]);
@@ -568,7 +568,7 @@ describe("the mock backend's New project and Import project", () => {
     const backend = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams()));
     await settled(() => backend.getTatolabStatus());
     const drawn = await settled(() => backend.createStreamProject(null), 50);
-    expect(drawn).toEqual({ answer: { action: expect.any(String), stream: expect.stringMatching(/^kind-butte-main-/), project_directory: "/Users/jonathanf/streams/kind-butte" } });
+    expect(drawn).toEqual({ answer: { action: expect.any(String), project_id: expect.stringMatching(/^kind-butte-main-/), project_directory: "/Users/jonathanf/streams/kind-butte" } });
     if (!("answer" in drawn)) throw new Error("the creation was refused");
     expect(statesOf(await followedToItsEnd(backend, drawn.answer.action))).toEqual(["queued:", "in_progress:reading_the_graph_documents", "in_progress:making_the_venv", "in_progress:starting", "done:"]);
     expect(await settled(() => backend.chooseStreamProjectFolder("new_project_directory"))).toEqual({ answer: "/Users/jonathanf/streams/lobby" });
@@ -692,7 +692,7 @@ describe("the mock backend's node types", () => {
     expect(described.node_types).toMatchObject([{ node_type: "nodes.sparkle:Sparkle", declared_at: { path: "nodes/sparkle.py" }, inputs: [{ name: "video_in" }], outputs: [{ name: "video_out" }] }]);
 
     const streamAsset = listingWithTheId((await settled(backend.getTatolabStatus())).streams, MAIN)?.location?.stream_asset ?? "";
-    expect(await settled(backend.transactInTheOpenProject([{ operation: "add_node", stream: streamAsset, type: "nodes.sparkle:Sparkle" }], "commit", "place-sparkle"))).toMatchObject({ kind: "applied" });
+    expect(await settled(backend.transactInTheOpenProject([{ operation: "add_node", comp: streamAsset, type: "nodes.sparkle:Sparkle" }], "commit", "place-sparkle"))).toMatchObject({ kind: "applied" });
     expect((await settled(backend.describeStreamGraph(MAIN))).nodes.find((node) => node.type === "nodes.sparkle:Sparkle")).toMatchObject({ name: "sparkle" });
   });
 });

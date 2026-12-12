@@ -19,7 +19,7 @@ export function linkCandidatesRequestOf(edited: EditedStreamGraph, draggedOff: N
   if (node === undefined) return null;
   const end = { node, port: draggedOff.pin, ...(draggedOff.member === null ? {} : { member: draggedOff.member }) };
   return {
-    stream: edited.streamAsset,
+    comp: edited.streamAsset,
     ...(level.length === 0 ? {} : { level: [...level] }),
     from: draggedOff.side === "output" ? { output: end } : { input: end },
     among,

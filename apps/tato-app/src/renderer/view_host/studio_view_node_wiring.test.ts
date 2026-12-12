@@ -11,13 +11,13 @@ function graphNode(name: string, type: string, inputValues: StreamGraphNode["inp
 
 const DECK = graphNode("djdeck", "acme-dj:deck", { level: 0.5 }, []);
 const GRAPH: StreamGraph = aStreamGraph(
-  [graphNode("player", "acme_dj:Player", {}, [aGraphPort("audio")]), graphNode("camera", "tatolab.stream:Camera", {}, [aGraphPort("video", { pin_type: { type: "texture" }, flow: "stream" })]), DECK, graphNode("otherview", "acme-stage:rig", {}, [])],
+  [graphNode("player", "acme_dj:Player", {}, [aGraphPort("audio")]), graphNode("camera", "tatolab.sdk:Camera", {}, [aGraphPort("video", { pin_type: { type: "texture" }, flow: "stream" })]), DECK, graphNode("otherview", "acme-stage:rig", {}, [])],
   [
     aGraphLink("L1", ["player", "audio"], ["djdeck", "deck_a"]),
     aGraphLink("L2", ["camera", "video"], ["djdeck", "deck_b"]),
     aGraphLink("L3", ["lobby-a1b2c3/player", "audio"], ["djdeck", "booth"]),
   ],
-  { stream: "set" },
+  { project_id: "set" },
 );
 
 describe("a view node's wiring", () => {

@@ -49,7 +49,7 @@ function drawTheGraphEdits(connection: Pick<TatoAppViewConnection, "transactInTh
 }
 
 function settingTheInput(input: string): StreamGraphAction[] {
-  return [{ operation: "set_node_input_value", stream: "stream-asset", node: "node-id", input, value: 30 }];
+  return [{ operation: "set_node_input_value", comp: "stream-asset", node: "node-id", input, value: 30 }];
 }
 
 function anApplied(mode: GraphEditMode): ProjectGraphTransactionApplying {
@@ -89,7 +89,7 @@ test("a commit on the node that applies clears every refusal kept for it, as eac
   act(() => drawn.edits.keepTheRefusal("input:width", "fast is not a number."));
   expect(drawn.edits.refusalsByPlace.get("input:width")).toBe("fast is not a number.");
 
-  act(() => void drawn.edits.commit("name", [{ operation: "rename_node", stream: "stream-asset", node: "node-id", name: "Bars" }]));
+  act(() => void drawn.edits.commit("name", [{ operation: "rename_node", comp: "stream-asset", node: "node-id", name: "Bars" }]));
   await letTheQueuedSendsRun();
   await studio.theTransactionAsked(0).answer(anApplied("commit"));
   expect(drawn.edits.refusalsByPlace.size).toBe(0);
@@ -99,7 +99,7 @@ test("edits are sent one after another, a later commit waiting for the earlier t
   const studio = aStudioThatAnswersEachTransactionLater();
   const drawn = drawTheGraphEdits(studio.connection, "/projects/hallways");
 
-  act(() => void drawn.edits.commit("name", [{ operation: "rename_node", stream: "stream-asset", node: "node-id", name: "Bars" }]));
+  act(() => void drawn.edits.commit("name", [{ operation: "rename_node", comp: "stream-asset", node: "node-id", name: "Bars" }]));
   act(() => void drawn.edits.commit("input:fps", settingTheInput("fps")));
   await letTheQueuedSendsRun();
   expect(studio.asked).toHaveLength(1);
@@ -147,7 +147,7 @@ test("a node's edits at a level inside a subgraph carry that level, each sent as
   await studio.theTransactionAsked(0).answer(anApplied("commit"));
   expect(await act(async () => settingInside)).toBe(true);
 
-  const notedInside = await editsInside().commit("name", [{ operation: "add_note", stream: "stream-asset", text: "Note", position: [0, 0], size: [10, 10] }]);
+  const notedInside = await editsInside().commit("name", [{ operation: "add_note", comp: "stream-asset", text: "Note", position: [0, 0], size: [10, 10] }]);
   expect(notedInside).toBe(false);
   await letTheQueuedSendsRun();
   expect(studio.asked).toHaveLength(1);

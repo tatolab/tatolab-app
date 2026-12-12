@@ -150,18 +150,18 @@ function whatOneOperationChanged(operation: OperationFields, nodeNames: NodeName
       const path = pathOfTheAsset(operation);
       return { sentence: { lead: "Replaced the content of", subject: fileNameOf(path), rest: "" }, line: `replace_asset_content ${path}` };
     }
-    case "create_stream_document":
-    case "delete_stream_document": {
+    case "create_comp_document":
+    case "delete_comp_document": {
       const path = textOf(operation["path"]);
-      const verb = operationName === "create_stream_document" ? "Created" : "Deleted";
-      const sentence = path === null ? { lead: `${verb} a stream`, subject: null, rest: "" } : { lead: `${verb} the stream`, subject: fileNameOf(path), rest: "" };
+      const verb = operationName === "create_comp_document" ? "Created" : "Deleted";
+      const sentence = path === null ? { lead: `${verb} a comp`, subject: null, rest: "" } : { lead: `${verb} the comp`, subject: fileNameOf(path), rest: "" };
       return { sentence, line: path === null ? operationName : `${operationName} ${path}` };
     }
-    case "set_stream_display_name": {
+    case "set_comp_display_name": {
       const to = textOf(operation["to"]);
       return {
-        sentence: to === null ? { lead: "Showed a stream under its file name", subject: null, rest: "" } : { lead: "Named a stream", subject: to, rest: "" },
-        line: `set_stream_display_name ${wordsOfAValue(operation["from"] ?? undefined)} → ${wordsOfAValue(operation["to"] ?? undefined)}`,
+        sentence: to === null ? { lead: "Showed a comp under its file name", subject: null, rest: "" } : { lead: "Named a comp", subject: to, rest: "" },
+        line: `set_comp_display_name ${wordsOfAValue(operation["from"] ?? undefined)} → ${wordsOfAValue(operation["to"] ?? undefined)}`,
       };
     }
     case "write_project_file":

@@ -93,6 +93,7 @@ test("each open project shows with how it runs on the line under it, and a click
   const trayMenu = buildTrayMenuOnAFakeTrayIconHost();
   const listedStream = (projectFolder: string, state: string) => ({
     stream: `${state}-main-3d9f01`,
+    project_id: `${state}-project-3d9f01`,
     display_name: "main",
     location: { project_directory: projectFolder, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" },
     state,

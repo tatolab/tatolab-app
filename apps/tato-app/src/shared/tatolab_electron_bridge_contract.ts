@@ -100,7 +100,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "remove_project",
   "rename_stream",
   "create_stream_in_the_open_project",
-  "delete_stream",
+  "delete_comp",
   "open_stream_project_folder",
   "open_terminal_at_stream_project",
   "open_stream_log_folder",
@@ -111,8 +111,8 @@ export const TATOLAB_COMMAND_NAMES = [
   "create_stream_project",
   "open_stream_project",
   "reload_project",
-  "describe_stream_action",
-  "cancel_stream_action",
+  "describe_project_action",
+  "cancel_project_action",
   "describe_runtime",
   "restart_runtime",
   "open_runtime_log_folder",
@@ -179,8 +179,8 @@ export const TATOLAB_COMMAND_NAMES = [
 
 /**
  * One command the window invokes. Arguments: `set_stream_failure_notifications`, `set_developer_mode` and `set_open_tatolab_at_login` `{ enabled }`, `set_tatolab_app_update_channel` `{ channel }`, `read_project_log_records` `{ project_directory, stream, action, after, until }`, `follow_project_log_records` and `stop_following_project_log_records` `{ project_directory }`,
- * `remove_project` and `list_node_types` `{ project_directory }`, `reload_project` `{ project_directory, from_scratch }`, `describe_node_types` `{ project_directory, node_types }`, `describe_stream_graph`, `open_stream_project_folder`, `open_terminal_at_stream_project` and `open_stream_log_folder` `{ stream }`, `rename_stream` `{ stream, display_name }`, `delete_stream` `{ stream }`, `create_stream_in_the_open_project` `{ display_name }`,
- * `choose_stream_project_folder` `{ chosen_for }`, `create_stream_project` and `open_stream_project` `{ folder }`, `describe_stream_action` and `cancel_stream_action` `{ action }`,
+ * `remove_project` and `list_node_types` `{ project_directory }`, `reload_project` `{ project_directory, from_scratch }`, `describe_node_types` `{ project_directory, node_types }`, `describe_stream_graph`, `open_stream_project_folder`, `open_terminal_at_stream_project` and `open_stream_log_folder` `{ stream }`, `rename_stream` `{ stream, display_name }`, `delete_comp` `{ stream }`, `create_stream_in_the_open_project` `{ display_name }`,
+ * `choose_stream_project_folder` `{ chosen_for }`, `create_stream_project` and `open_stream_project` `{ folder }`, `describe_project_action` and `cancel_project_action` `{ action }`,
  * `choose_project_folder` `{ chosen_for }`, `update_and_open_recent_project` `{ folder, remove_unrecorded_import_folders }`, `open_recent_project`, `duplicate_recent_project`, `remove_recent_project` and `delete_recent_project` `{ folder }`, `rename_recent_project` `{ folder, name }`, `read_recent_project_cover` `{ folder }`, `set_recent_project_description` `{ folder, description }`, `set_recent_project_cover` `{ folder, image }`, `import_project_archive` `{ archive, name, location }`, `choose_new_project_location` `{ starting_at }`, `create_new_project` `{ name, location }`, `pop_out_view` a `PoppedOutView`, `open_module_manager_window` `{ shows, page }`, `list_workspace_dependencies` `{ check_for_newer }`, `choose_dependency_source` `{ source_kind }`, `add_dependency_to_the_workspace` `{ source }`, `update_workspace_dependency` `{ project, overwrite_edited_files }`, `import_from_the_marketplace`, `cancel_marketplace_import` and `clone_marketplace_sample` `{ name }`, `remove_workspace_dependency` `{ project }`, the project file, language server and port viewer commands as their signatures below give, the rest none. A command naming a stream opens the folder the runtime listed for it, or its log folder; one naming a folder
  * acts only on a folder the app handed the window from its folder dialog, `open_recent_project` and the recent-project commands only on one of the recent projects, `import_project_archive` on any absolute `.zip`, which the runtime reads, and `read_project_log_records`, `follow_project_log_records`, `list_node_types`, `describe_node_types`, `remove_project` and `reload_project` only on a project the runtime last listed a stream from. `check_for_tatolab_app_updates` checks and, finding a newer Tatolab
  * that installs in place, downloads it; `take_the_newer_tatolab_app_version` restarts into a downloaded one, downloads one a check found, or opens a `.deb`'s download, the person choosing it being the confirmation. `restart_runtime` answers once the app's runtime has been started again; `open_runtime_log_folder` opens the
@@ -434,22 +434,22 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   /** From a studio window only: a new, empty stream in the window's project shown under `display_name`, its graph document placed in `streams/` under a name no file holds, as one transaction by the person editing; answers its stream asset's UUID, refused in the runtime's own words. */
   create_stream_in_the_open_project: { commandArguments: { display_name: string }; answer: StreamAssetCreated };
   /** `stream` a stream's id; answers once the runtime has deleted its stream asset as one transaction by the person editing, which an undo writes back, refused in its own words. */
-  delete_stream: { commandArguments: { stream: string }; answer: null };
+  delete_comp: { commandArguments: { stream: string }; answer: null };
   open_stream_project_folder: { commandArguments: { stream: string }; answer: null };
   open_terminal_at_stream_project: { commandArguments: { stream: string }; answer: null };
   open_stream_log_folder: { commandArguments: { stream: string }; answer: null };
   /** The chosen folder, absolute with its links resolved; `null` when the person cancels the dialog. */
   choose_stream_project_folder: { commandArguments: { chosen_for: StreamProjectFolderChosenFor }; answer: string | null };
-  /** `folder` `null` lets the runtime draw one under `~/streams`; answers once the runtime has queued the creation, which the window follows with `describe_stream_action`. */
+  /** `folder` `null` lets the runtime draw one under `~/streams`; answers once the runtime has queued the creation, which the window follows with `describe_project_action`. */
   create_stream_project: { commandArguments: { folder: string | null }; answer: ProjectCreationQueued };
-  /** Answers once the runtime has queued the open of the project in the folder, which runs it, and which the window follows with `describe_stream_action`. */
+  /** Answers once the runtime has queued the open of the project in the folder, which runs it, and which the window follows with `describe_project_action`. */
   open_stream_project: { commandArguments: { folder: string }; answer: ProjectStreamActionQueued };
-  /** Answers once the runtime has queued `reload_project` on a project it lists open, or `open_project` on one it lists closed, which the window follows with `describe_stream_action`; `from_scratch` asks the runtime to bring the project to itself from nothing first. */
+  /** Answers once the runtime has queued `reload_project` on a project it lists open, or `open_project` on one it lists closed, which the window follows with `describe_project_action`; `from_scratch` asks the runtime to bring the project to itself from nothing first. */
   reload_project: { commandArguments: { project_directory: string; from_scratch: boolean }; answer: ProjectStreamActionQueued };
   /** The action's description, or the runtime's words that it no longer holds it; refused when the runtime could not be asked. */
-  describe_stream_action: { commandArguments: { action: string }; answer: StreamActionFollowed };
-  /** Answers once the runtime has dropped the action or begun stopping it, which the listing and `describe_stream_action` then show; refused in the runtime's own words, as for a stop past canceling. */
-  cancel_stream_action: { commandArguments: { action: string }; answer: StreamActionCancelAnswer };
+  describe_project_action: { commandArguments: { action: string }; answer: StreamActionFollowed };
+  /** Answers once the runtime has dropped the action or begun stopping it, which the listing and `describe_project_action` then show; refused in the runtime's own words, as for a stop past canceling. */
+  cancel_project_action: { commandArguments: { action: string }; answer: StreamActionCancelAnswer };
   describe_runtime: { commandArguments: undefined; answer: RuntimeDescription };
   restart_runtime: { commandArguments: undefined; answer: null };
   open_runtime_log_folder: { commandArguments: undefined; answer: null };
@@ -567,7 +567,7 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   delete_asset_from_the_open_project: { commandArguments: { asset: string }; answer: null };
   /** From a studio window only: the runtime's `set_node_type_group` of `node_type`, as the window's project lists it, filing it under `group`, a `/`-separated path, or with `null` putting it back where an import or its author files it, by the person editing; refused in the runtime's own words, as for a group with a blank name in it. */
   set_node_type_group_in_the_open_project: { commandArguments: { node_type: string; group: string | null }; answer: null };
-  /** The open project's time, whose folder the window never names, held where it stands when `held` or carried on from where it stood when not: `set_stream_time_held` on each stream of it the runtime holds loaded, every node of it running and every edit applying all the while. Refused while none of its streams is loaded, or in the runtime's own words. */
+  /** The open project's time, whose folder the window never names, held where it stands when `held` or carried on from where it stood when not: `set_project_time_held` on each stream of it the runtime holds loaded, every node of it running and every edit applying all the while. Refused while none of its streams is loaded, or in the runtime's own words. */
   set_open_project_time_held: { commandArguments: { held: boolean }; answer: null };
   /** From a studio window only: the runtime's `list_color_spaces` of the window's project, the color spaces, displays, views and looks of the OpenColorIO setup it takes its color from, as the contract types them; refused in the runtime's own words, as for a setup that does not open. */
   list_color_spaces_of_the_open_project: { commandArguments: undefined; answer: ListColorSpacesToolResult };

@@ -25,7 +25,7 @@ const SWEEP = "3e8b1c47-9d2a-4f60-b5e8-1a7c4d9f2e36";
 /** A question the runtime was asked, without its stream, and the response it gave. */
 interface RecordedLinkCandidatesQuestion {
   readonly recording: string;
-  readonly asked: Omit<CheckLinkCandidatesRequest, "stream" | "level">;
+  readonly asked: Omit<CheckLinkCandidatesRequest, "comp" | "level">;
   readonly responseText: string;
 }
 

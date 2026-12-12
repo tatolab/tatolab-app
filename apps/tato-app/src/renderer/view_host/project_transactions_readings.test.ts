@@ -80,12 +80,12 @@ test("an undo asked while an edit is unanswered reaches the backend once that ed
       answerTheEdit = resolve;
     }),
   );
-  const edit = readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "rename_node", stream: "s", node: "n", name: "camera" }], "commit", "k1");
+  const edit = readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "rename_node", comp: "s", node: "n", name: "camera" }], "commit", "k1");
   const undo = readings.undoInTheProject(OPEN_PROJECT_FOLDER, { kind: "person", name: "Sam" });
   for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
   expect(undosAsked).toEqual([]);
 
-  const editAfterTheUndo = readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "rename_node", stream: "s", node: "n", name: "screen" }], "commit", "k2");
+  const editAfterTheUndo = readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "rename_node", comp: "s", node: "n", name: "screen" }], "commit", "k2");
   for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
   expect(transactionsAsked).toHaveLength(1);
 
@@ -106,9 +106,9 @@ test("an undo asked while an edit waits on an earlier undo reaches the backend o
     }),
   );
   const sam = { kind: "person", name: "Sam" } as const;
-  const firstEdit = readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "rename_node", stream: "s", node: "n", name: "camera" }], "commit", "k1");
+  const firstEdit = readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "rename_node", comp: "s", node: "n", name: "camera" }], "commit", "k1");
   const firstUndo = readings.undoInTheProject(OPEN_PROJECT_FOLDER, sam);
-  const editBetween = readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "rename_node", stream: "s", node: "n", name: "screen" }], "commit", "k2");
+  const editBetween = readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "rename_node", comp: "s", node: "n", name: "screen" }], "commit", "k2");
   const secondUndo = readings.undoInTheProject(OPEN_PROJECT_FOLDER, sam);
   answerTheEdits();
   await Promise.all([firstEdit, firstUndo, editBetween, secondUndo]);
@@ -126,7 +126,7 @@ test("an undo or redo that waited on an edit is not sent once the window has ano
       answerTheEdit = resolve;
     }),
   );
-  const edit = readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "rename_node", stream: "s", node: "n", name: "camera" }], "commit", "k1");
+  const edit = readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "rename_node", comp: "s", node: "n", name: "camera" }], "commit", "k1");
   const undo = readings.undoInTheProject(OPEN_PROJECT_FOLDER, { kind: "person", name: "Sam" });
   const redo = readings.redoInTheProject(OPEN_PROJECT_FOLDER, { kind: "person", name: "Sam" });
   openProjectFolder = "/home/sam/streams/imports/lobby-wall";
@@ -139,21 +139,21 @@ test("an undo or redo that waited on an edit is not sent once the window has ano
 
 test("a graph transaction reaches the backend only for the window's open project, its structured refusal kept whole and any other in its own words", async () => {
   const { readings, transactionsAsked } = readingsOverAFakeBackend(OPEN_PROJECT_FOLDER);
-  const rename = { operation: "rename_node", stream: "s", node: "n", name: "camera" } as const;
+  const rename = { operation: "rename_node", comp: "s", node: "n", name: "camera" } as const;
 
   expect(await readings.transactInTheProject("/home/sam/streams/imports/lobby-wall", [rename], "commit", "k1")).toEqual({ kind: "not_sent", because: onlyTheOpenProjectsFeedRefusal("/home/sam/streams/imports/lobby-wall") });
   expect(await readings.transactInTheProject(OPEN_PROJECT_FOLDER, [rename], "commit", "k1")).toMatchObject({ kind: "refused", refusal: { refused_node: "n", runtime_words: "no node n" } });
-  expect(await readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "remove_node", stream: "s", node: "n" }], "live", null)).toEqual({ kind: "not_sent", because: "No runtime answers." });
+  expect(await readings.transactInTheProject(OPEN_PROJECT_FOLDER, [{ operation: "remove_node", comp: "s", node: "n" }], "live", null)).toEqual({ kind: "not_sent", because: "No runtime answers." });
   expect(transactionsAsked).toEqual([
     { operations: [rename], mode: "commit", idempotencyKey: "k1" },
-    { operations: [{ operation: "remove_node", stream: "s", node: "n" }], mode: "live", idempotencyKey: null },
+    { operations: [{ operation: "remove_node", comp: "s", node: "n" }], mode: "live", idempotencyKey: null },
   ]);
 });
 
 test("link candidates are checked only for the window's open project, the runtime's answer unchanged and any rejection in its own words", async () => {
   const { readings, checksAsked } = readingsOverAFakeBackend(OPEN_PROJECT_FOLDER);
-  const amongPlacedPorts = { stream: "s", from: { output: { node: "m", port: "video" } }, among: "placed_ports", include_refused: true } as const;
-  const amongNodeTypePorts = { stream: "s", from: { output: { node: "m", port: "video" } }, among: "node_type_ports" } as const;
+  const amongPlacedPorts = { comp: "s", from: { output: { node: "m", port: "video" } }, among: "placed_ports", include_refused: true } as const;
+  const amongNodeTypePorts = { comp: "s", from: { output: { node: "m", port: "video" } }, among: "node_type_ports" } as const;
 
   expect(await readings.checkLinkCandidates("/home/sam/streams/imports/lobby-wall", amongPlacedPorts)).toEqual({ kind: "not_checked", because: onlyTheOpenProjectsFeedRefusal("/home/sam/streams/imports/lobby-wall") });
   expect(await readings.checkLinkCandidates(OPEN_PROJECT_FOLDER, amongPlacedPorts)).toEqual({ kind: "checked", result: { candidates: [{ end: { kind: "placed_port", node: "n", port: "video" }, check: { outcome: "connects" } }] } });

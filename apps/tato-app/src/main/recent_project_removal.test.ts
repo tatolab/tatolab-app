@@ -33,7 +33,7 @@ test("a deletion that fails, is canceled or is no longer held is refused in the 
   const studioFolder = await aFolder();
   await writeAProject(studioFolder, "studio");
   const recentFolders = [{ folder: studioFolder, opened_at_wall_clock_ms: 200 }];
-  const notHeld = { notHeld: "describe_stream_action failed: no action deletion-1" };
+  const notHeld = { notHeld: "describe_project_action failed: no action deletion-1" };
   const refusalsOfEachEnd = [
     { streamActionStates: [aStreamActionIn("failed", "the folder is on another disk than the Trash")], refusal: "the folder is on another disk than the Trash" },
     { streamActionStates: [aStreamActionIn("failed")], refusal: `The runtime could not delete ${studioFolder}.` },

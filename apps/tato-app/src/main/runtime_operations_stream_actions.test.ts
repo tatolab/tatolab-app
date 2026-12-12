@@ -10,7 +10,7 @@ afterEach(cleanUpWhatTheTestStarted);
 
 const SAM_EDITING = { kind: "person", name: "Sam" } as const;
 
-/** The description `describe_stream_action` answered, failing the test when it answered anything else. */
+/** The description `describe_project_action` answered, failing the test when it answered anything else. */
 function describedOf(followed: StreamActionFollowed): StreamActionDescription {
   return followed.kind === "described" ? followed.description : expect.unreachable(`the action was not described: ${followed.words}`);
 }
@@ -70,8 +70,8 @@ test("removing_a_project_queues_remove_project_with_its_folder_and_a_project_the
 
 test("setting_a_streams_display_name_calls_set_stream_display_name_with_its_project_stream_asset_and_author_and_a_refusal_is_the_runtimes_own_words", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-set-stream-display-name-answer-for-the-main-stream-of-hallways-renamed-heat-map.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-set-stream-display-name-refusal-for-a-display-name-that-shows-nothing.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-set-comp-display-name-answer-for-the-main-stream-of-hallways-renamed-heat-map.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-set-comp-display-name-refusal-for-a-display-name-that-shows-nothing.json")),
   ]);
   const hallways = "/private/tmp/tatolab-proof-projects/hallways";
   const mainStreamAsset = "666895f1-e258-4587-8c62-ed07c0cc70db";
@@ -83,40 +83,40 @@ test("setting_a_streams_display_name_calls_set_stream_display_name_with_its_proj
   });
   expect(failureOf(await server.run(setStreamDisplayName(hallways, mainStreamAsset, "   ", SAM_EDITING)))).toMatchObject({
     _tag: "RuntimeRefused",
-    words: `set_stream_display_name failed: "   " cannot be a stream's display name: it shows nothing`,
+    words: `set_comp_display_name failed: "   " cannot be a comp's display name: it shows nothing`,
   });
   expect(controlOperationCallsReceivedBy(server)).toEqual([
-    ["set_stream_display_name", { project_directory: hallways, stream_asset: mainStreamAsset, display_name: "Heat map", author: SAM_EDITING }],
-    ["set_stream_display_name", { project_directory: hallways, stream_asset: mainStreamAsset, display_name: "   ", author: SAM_EDITING }],
+    ["set_comp_display_name", { project_directory: hallways, comp: mainStreamAsset, display_name: "Heat map", author: SAM_EDITING }],
+    ["set_comp_display_name", { project_directory: hallways, comp: mainStreamAsset, display_name: "   ", author: SAM_EDITING }],
   ]);
 });
 
 test("creating_a_stream_calls_create_stream_with_its_project_path_display_name_and_author_and_reads_the_stream_asset_it_made", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-create-stream-answer-for-preview-in-lobby-loading-it.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-create-stream-refusal-for-a-path-another-asset-holds.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-create-stream-refusal-for-a-display-name-that-shows-nothing.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-create-comp-answer-for-preview-in-lobby-loading-it.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-create-comp-refusal-for-a-path-another-asset-holds.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-create-comp-refusal-for-a-display-name-that-shows-nothing.json")),
   ]);
   const lobby = "/root/streams/lobby";
 
-  expect(answerOf(await server.run(createStream(lobby, "streams/preview.graph.json", "Preview", SAM_EDITING)))).toEqual({
+  expect(answerOf(await server.run(createStream(lobby, "comps/preview.comp.json", "Preview", SAM_EDITING)))).toEqual({
     stream_asset: "38766917-e6ed-443f-bad5-6d70eff6efac",
     transaction: "9f884a11-5efd-4189-b119-6d6ea8212744",
     commit: "7af0da3b8cb0bae77712253ab2df7108217fac22",
   });
-  expect(failureOf(await server.run(createStream(lobby, "streams/preview.graph.json", "Preview", SAM_EDITING))).words).toBe(
-    "create_stream failed: `streams/preview.graph.json` is already the path of the asset 38766917-e6ed-443f-bad5-6d70eff6efac",
+  expect(failureOf(await server.run(createStream(lobby, "comps/preview.comp.json", "Preview", SAM_EDITING))).words).toBe(
+    "create_comp failed: `comps/preview.comp.json` is already the path of the asset 38766917-e6ed-443f-bad5-6d70eff6efac",
   );
-  expect(failureOf(await server.run(createStream(lobby, "streams/blank.graph.json", "   ", SAM_EDITING))).words).toBe(
-    `create_stream failed: "   " cannot be a stream's display name: it shows nothing`,
+  expect(failureOf(await server.run(createStream(lobby, "comps/blank.comp.json", "   ", SAM_EDITING))).words).toBe(
+    `create_comp failed: "   " cannot be a comp's display name: it shows nothing`,
   );
-  expect(controlOperationCallsReceivedBy(server)[0]).toEqual(["create_stream", { project_directory: lobby, path: "streams/preview.graph.json", display_name: "Preview", author: SAM_EDITING }]);
+  expect(controlOperationCallsReceivedBy(server)[0]).toEqual(["create_comp", { project_directory: lobby, path: "comps/preview.comp.json", display_name: "Preview", author: SAM_EDITING }]);
 });
 
 test("deleting_a_stream_calls_delete_stream_with_its_project_stream_asset_and_author_and_a_refusal_is_the_runtimes_own_words", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-delete-stream-answer-for-preview-of-lobby.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-delete-stream-refusal-for-a-stream-asset-the-project-no-longer-holds.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-delete-comp-answer-for-preview-of-lobby.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-delete-comp-refusal-for-a-stream-asset-the-project-no-longer-holds.json")),
   ]);
   const lobby = "/root/streams/lobby";
   const previewStreamAsset = "38766917-e6ed-443f-bad5-6d70eff6efac";
@@ -128,17 +128,17 @@ test("deleting_a_stream_calls_delete_stream_with_its_project_stream_asset_and_au
   });
   expect(failureOf(await server.run(deleteStream(lobby, previewStreamAsset, SAM_EDITING)))).toMatchObject({
     _tag: "RuntimeRefused",
-    words: `delete_stream failed: the project holds no stream asset ${previewStreamAsset}`,
+    words: `delete_comp failed: the project holds no stream asset ${previewStreamAsset}`,
   });
-  expect(controlOperationCallsReceivedBy(server)[0]).toEqual(["delete_stream", { project_directory: lobby, stream_asset: previewStreamAsset, author: SAM_EDITING }]);
+  expect(controlOperationCallsReceivedBy(server)[0]).toEqual(["delete_comp", { project_directory: lobby, comp: previewStreamAsset, author: SAM_EDITING }]);
 });
 
 test("a_stream_asset_tool_answer_missing_its_commit_or_asset_is_refused_naming_it", () => {
-  expect(failureOf(streamAssetChangeFromTheToolResult("set_stream_display_name", JSON.parse('{"asset":{"asset":"666895f1-e258-4587-8c62-ed07c0cc70db"},"transaction":"43d874c1-83a9-4506-90fc-e01bfc47b9ca"}')))).toBe(
-    "the runtime's set_stream_display_name result could not be read: missing field `commit`",
+  expect(failureOf(streamAssetChangeFromTheToolResult("set_comp_display_name", JSON.parse('{"asset":{"asset":"666895f1-e258-4587-8c62-ed07c0cc70db"},"transaction":"43d874c1-83a9-4506-90fc-e01bfc47b9ca"}')))).toBe(
+    "the runtime's set_comp_display_name result could not be read: missing field `commit`",
   );
-  expect(failureOf(streamAssetChangeFromTheToolResult("delete_stream", JSON.parse('{"transaction":"43d874c1-83a9-4506-90fc-e01bfc47b9ca","commit":"22857d5b"}')))).toBe(
-    "the runtime's delete_stream result could not be read: missing field `asset`",
+  expect(failureOf(streamAssetChangeFromTheToolResult("delete_comp", JSON.parse('{"transaction":"43d874c1-83a9-4506-90fc-e01bfc47b9ca","commit":"22857d5b"}')))).toBe(
+    "the runtime's delete_comp result could not be read: missing field `asset`",
   );
 });
 
@@ -150,12 +150,12 @@ test("creating_a_project_calls_create_project_with_its_folder_or_none_and_reads_
 
   expect(answerOf(await server.run(createProject("/tmp/tatolab-proof-projects/lobby")))).toEqual({
     action: "Rj12j3eujz3zn0dposliv79k9-2",
-    stream: "lobby-main-caa719",
+    project_id: "lobby-main-caa719",
     project_directory: "/tmp/tatolab-proof-projects/lobby",
   });
   expect(answerOf(await server.run(createProject(null)))).toEqual({
     action: "Rj12j3eujz3zn0dposliv79k9-7",
-    stream: "kind-butte-main-e51c2f",
+    project_id: "kind-butte-main-e51c2f",
     project_directory: "/tmp/tatolab-proof/streams/kind-butte",
   });
   expect(controlOperationCallsReceivedBy(server)).toEqual([
@@ -213,9 +213,9 @@ test("an_open_or_reload_project_answer_missing_its_action_is_refused_naming_the_
 
 test("describing_a_stream_action_reads_its_state_step_and_streams_from_queued_to_done", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-a-run-of-hallways-queued.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-a-create-making-the-venv.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-the-run-of-hallways-done-one-running-one-failed.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-project-action-of-a-run-of-hallways-queued.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-project-action-of-a-create-making-the-venv.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-project-action-of-the-run-of-hallways-done-its-back-door-failing-the-project.json")),
   ]);
 
   expect(answerOf(await server.run(describeStreamAction("Rj12j3eujz3zn0dposliv79k9-9")))).toEqual({
@@ -226,23 +226,22 @@ test("describing_a_stream_action_reads_its_state_step_and_streams_from_queued_to
       kind: "load",
       state: "queued",
       step: null,
-      streams: [],
+      projects: [],
       failed_because: null,
       venv_sync: null,
     },
   });
   expect(describedOf(answerOf(await server.run(describeStreamAction("Riioiuiuj7n1z3ghkm7s9n1xi-6"))))).toMatchObject({ state: "in_progress", step: "making_the_venv" });
-  expect(describedOf(answerOf(await server.run(describeStreamAction("Rj12j3eujz3zn0dposliv79k9-3")))).streams).toEqual([
-    { stream: "hallways-front_door-58034f", display_name: "front_door", state: "running" },
-    { stream: "hallways-back_door-2416d3", display_name: "back_door", state: "failed" },
+  expect(describedOf(answerOf(await server.run(describeStreamAction("Rj12j3eujz3zn0dposliv79k9-3")))).projects).toEqual([
+    { project_id: "hallways-project-58034f", display_name: "hallways", state: "failed" },
   ]);
-  expect(controlOperationCallsReceivedBy(server)[0]).toEqual(["describe_stream_action", { action: "Rj12j3eujz3zn0dposliv79k9-9" }]);
+  expect(controlOperationCallsReceivedBy(server)[0]).toEqual(["describe_project_action", { action: "Rj12j3eujz3zn0dposliv79k9-9" }]);
 });
 
 test("describing_a_stream_action_reads_its_venv_sync_package_by_package_while_uv_downloads_and_once_it_installed", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-a-new-project-downloading-numpy-and-pillow.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-a-new-project-done-numpy-and-pillow-installed.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-project-action-of-a-new-project-downloading-numpy-and-pillow.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-project-action-of-a-new-project-done-numpy-and-pillow-installed.json")),
   ]);
 
   expect(describedOf(answerOf(await server.run(describeStreamAction("Rvxjb0uiacgp6c3o13o9qvzj1-1")))).venv_sync).toEqual({
@@ -275,13 +274,13 @@ test("describing_a_stream_action_reads_its_venv_sync_package_by_package_while_uv
 
 test("a_failed_action_reads_its_reason_one_the_tool_no_longer_holds_answers_its_words_and_a_json_rpc_error_stays_a_refusal", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-a-create-into-pattern-failed-on-its-files.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-refusal-for-an-action-not-held.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-project-action-of-a-create-into-pattern-failed-on-its-files.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-project-action-refusal-for-an-action-not-held.json")),
     httpResponse("200 OK", "application/json", '{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"the runtime is shutting down"}}'),
   ]);
 
   const failedCreation = describedOf(answerOf(await server.run(describeStreamAction("Rj12j3eujz3zn0dposliv79k9-5"))));
-  expect(failedCreation).toMatchObject({ state: "failed", streams: [] });
+  expect(failedCreation).toMatchObject({ state: "failed", projects: [] });
   expect(failedCreation.failed_because).toContain("already has .gitignore");
   expect(answerOf(await server.run(describeStreamAction("Rj12j3eujz3zn0dposliv79k9-999")))).toEqual({
     kind: "not_held",
@@ -290,16 +289,16 @@ test("a_failed_action_reads_its_reason_one_the_tool_no_longer_holds_answers_its_
   });
   expect(failureOf(await server.run(describeStreamAction("Rj12j3eujz3zn0dposliv79k9-5")))).toMatchObject({
     _tag: "RuntimeRefused",
-    words: "the runtime refused `describe_stream_action`: the runtime is shutting down",
+    words: "the runtime refused `describe_project_action`: the runtime is shutting down",
   });
 });
 
 test("a_cancel_answers_canceled_for_a_queued_action_and_in_progress_for_one_it_stops_at_its_step_the_action_then_read_canceled", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-stream-action-answer-for-a-queued-run-of-slowpoke-canceled.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-stream-action-answer-for-a-run-of-slowpoke-making-the-venv-in-progress.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-the-run-of-slowpoke-canceled-while-making-the-venv.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-stream-action-answer-for-a-queued-stop-of-doorways-front-door-canceled.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-project-action-answer-for-a-queued-run-of-slowpoke-canceled.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-project-action-answer-for-a-run-of-slowpoke-making-the-venv-in-progress.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-project-action-of-the-run-of-slowpoke-canceled-while-making-the-venv.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-project-action-answer-for-a-queued-stop-of-doorways-front-door-canceled.json")),
   ]);
 
   expect(answerOf(await server.run(cancelStreamAction("Ra19ljkh20wimdvgya5udt9v1-10")))).toEqual({ action: "Ra19ljkh20wimdvgya5udt9v1-10", state: "canceled" });
@@ -310,18 +309,18 @@ test("a_cancel_answers_canceled_for_a_queued_action_and_in_progress_for_one_it_s
     kind: "load",
     state: "canceled",
     step: null,
-    streams: [],
+    projects: [],
     failed_because: null,
     venv_sync: null,
   });
   expect(answerOf(await server.run(cancelStreamAction("Ra19ljkh20wimdvgya5udt9v1-12")))).toEqual({ action: "Ra19ljkh20wimdvgya5udt9v1-12", state: "canceled" });
-  expect(controlOperationCallsReceivedBy(server)[0]).toEqual(["cancel_stream_action", { action: "Ra19ljkh20wimdvgya5udt9v1-10" }]);
+  expect(controlOperationCallsReceivedBy(server)[0]).toEqual(["cancel_project_action", { action: "Ra19ljkh20wimdvgya5udt9v1-10" }]);
 });
 
 test("a_cancel_the_runtime_declines_carries_its_own_words_a_running_stop_past_canceling_among_them", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-stream-action-refusal-for-a-running-stop-of-doorways-front-door.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-stream-action-refusal-for-an-action-already-canceled.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-project-action-refusal-for-a-running-stop-of-doorways-front-door.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-cancel-project-action-refusal-for-an-action-already-canceled.json")),
   ]);
 
   expect(failureOf(await server.run(cancelStreamAction("Ra19ljkh20wimdvgya5udt9v1-13")))).toMatchObject({
@@ -336,24 +335,24 @@ test("a_cancel_the_runtime_declines_carries_its_own_words_a_running_stop_past_ca
 
 test("a_describe_stream_action_result_missing_a_field_is_refused_naming_it", () => {
   expect(failureOf(streamActionCancelAnswerFromTheCancelStreamActionToolResult(JSON.parse('{"action":"R1-2"}')))).toBe(
-    "the runtime's cancel_stream_action result could not be read: missing field `state`",
+    "the runtime's cancel_project_action result could not be read: missing field `state`",
   );
   expect(failureOf(streamActionDescriptionFromTheDescribeStreamActionToolResult(JSON.parse('{"action":"R1-2","project_directory":"/tmp/p","kind":"load"}')))).toBe(
-    "the runtime's describe_stream_action result could not be read: missing field `state`",
+    "the runtime's describe_project_action result could not be read: missing field `state`",
   );
   expect(failureOf(projectCreationQueuedFromTheCreateProjectToolResult(JSON.parse('{"action":"R1-2","project_directory":"/tmp/p"}')))).toBe(
-    "the runtime's create_project result could not be read: missing field `stream`",
+    "the runtime's create_project result could not be read: missing field `project_id`",
   );
 });
 
 test("an_open_and_a_close_are_described_under_their_own_kinds_with_each_stream_as_the_action_left_it", async () => {
   const server = await fakeLocalApiServerAnswering([
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-the-open-of-lobby-done.json")),
-    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-stream-action-of-the-close-of-lobby-done.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-project-action-of-the-open-of-lobby-done.json")),
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-describe-project-action-of-the-close-of-lobby-done.json")),
   ]);
   const kindAndStreamStatesOf = async (action: string) => {
     const followed = answerOf(await server.run(describeStreamAction(action)));
-    return followed.kind === "described" ? [followed.description.kind, followed.description.state, followed.description.streams.map((stream) => stream.state)] : followed;
+    return followed.kind === "described" ? [followed.description.kind, followed.description.state, followed.description.projects.map((stream) => stream.state)] : followed;
   };
 
   expect(await kindAndStreamStatesOf("Rhrb4oumhnnzujbb137ivd7ah-8")).toEqual(["open", "done", ["running"]]);
@@ -361,17 +360,17 @@ test("an_open_and_a_close_are_described_under_their_own_kinds_with_each_stream_a
 });
 
 test("a_stream_action_whose_params_the_runtime_does_not_read_is_a_failure_in_its_words_never_an_action_not_held", async () => {
-  const runtimeWords = "`describe_stream_action`'s params do not match its request: missing field `action`";
+  const runtimeWords = "`describe_project_action`'s params do not match its request: missing field `action`";
   const paramsRefused = {
     jsonrpc: "2.0",
     id: 1,
-    error: { code: -32602, message: runtimeWords, data: { refusal_code: "params_do_not_match_schema", action: "describe_stream_action", runtime_words: runtimeWords } },
+    error: { code: -32602, message: runtimeWords, data: { refusal_code: "params_do_not_match_schema", action: "describe_project_action", runtime_words: runtimeWords } },
   };
   const server = await fakeLocalApiServerAnswering([httpResponse("200 OK", "application/json", JSON.stringify(paramsRefused))]);
 
   expect(failureOf(await server.run(describeStreamAction("Rgw2h0t6a3cjv8y1-4")))).toMatchObject({
     _tag: "RuntimeRefused",
     byTheOperation: false,
-    words: `the runtime refused \`describe_stream_action\`: ${runtimeWords}`,
+    words: `the runtime refused \`describe_project_action\`: ${runtimeWords}`,
   });
 });

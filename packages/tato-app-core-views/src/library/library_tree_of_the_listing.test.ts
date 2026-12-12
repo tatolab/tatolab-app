@@ -78,8 +78,8 @@ function patternNodeTypes(isEveryOwnModuleUnreadable = false): ProjectNodeTypesD
     {
       source: "built_in",
       node_types: [
-        listed("tatolab.stream:ChannelsToRecords", null),
-        ...["SetVariable", "GetVariable", "GraphInput", "GraphOutput"].map((name) => ({ ...listed(`tatolab.stream:${name}`, "Graph"), kind: null, described_from: "built_in" as const })),
+        listed("tatolab.sdk:ChannelsToRecords", null),
+        ...["SetVariable", "GetVariable", "GraphInput", "GraphOutput"].map((name) => ({ ...listed(`tatolab.sdk:${name}`, "Graph"), kind: null, described_from: "built_in" as const })),
       ],
       graph_generators: [],
       unreadable_modules: [],

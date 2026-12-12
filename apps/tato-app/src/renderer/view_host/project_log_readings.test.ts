@@ -7,7 +7,7 @@ const PROJECT_FOLDER = "/home/jonathanf/streams/pattern";
 const ANOTHER_PROJECT_FOLDER = "/home/jonathanf/streams/lobby";
 
 function record(message: string): ProjectLogRecord {
-  return { host_ts_ns: null, level: "info", source: "rust", target: null, message, attrs: {}, processor_id: null, sent_by_its_own_process: false, action: null, stream: null, jsonl_line: "{}" };
+  return { host_ts_ns: null, level: "info", source: "rust", target: null, message, attrs: {}, processor_id: null, sent_by_its_own_process: false, action: null, project_id: null, jsonl_line: "{}" };
 }
 
 /** A project log of `log.records`, served two records a page after a numeric cursor and before `until`, or refused in `log.refusal`; it records each read and follow, and pushes a write with `pushTheLogWritten`. */

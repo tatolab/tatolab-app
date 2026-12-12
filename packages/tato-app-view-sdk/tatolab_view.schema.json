@@ -1048,7 +1048,7 @@
                 "$ref": "#/$defs/PinType"
               }
             },
-            "among_the_bundles_its_stream_declares": {
+            "among_the_bundles_its_project_declares": {
               "type": "boolean"
             },
             "type": {
@@ -1113,7 +1113,7 @@
         },
         {
           "type": "string",
-          "const": "stream"
+          "const": "comp"
         }
       ]
     },

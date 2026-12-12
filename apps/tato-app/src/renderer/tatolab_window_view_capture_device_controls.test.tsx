@@ -137,7 +137,7 @@ describe("the studio's capture device controls", () => {
 
     const graph = await mockBackend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
     const imageFile = graph.nodes.find((node) => node.name === "posterimage") ?? expect.unreachable("no Image File in the graph");
-    await act(async () => mockBackend.transactInTheOpenProject([{ operation: "set_node_input_value", stream: graph.asset ?? "", node: imageFile.id, input: "device_id", value: "alsa_input.usb-gone.mono" }], "commit", null));
+    await act(async () => mockBackend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset ?? "", node: imageFile.id, input: "device_id", value: "alsa_input.usb-gone.mono" }], "commit", null));
     await waitFor(() => expect(deviceControl().held).toBe("alsa_input.usb-gone.mono"), { timeout: 5000 });
   });
 
@@ -169,7 +169,7 @@ describe("the studio's capture device controls", () => {
 
     const graph = await mockBackend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
     const imageFile = graph.nodes.find((node) => node.name === "posterimage") ?? expect.unreachable("no Image File in the graph");
-    await act(async () => mockBackend.transactInTheOpenProject([{ operation: "set_node_input_value", stream: graph.asset ?? "", node: imageFile.id, input: "device_id", value: "/dev/video9" }], "commit", null));
+    await act(async () => mockBackend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset ?? "", node: imageFile.id, input: "device_id", value: "/dev/video9" }], "commit", null));
     await waitFor(() => expect(cameraControl().held).toBe("/dev/video9"), { timeout: 5000 });
   });
 });

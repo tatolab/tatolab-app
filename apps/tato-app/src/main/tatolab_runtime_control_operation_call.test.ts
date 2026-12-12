@@ -1,4 +1,4 @@
-import type { ControlOperations, DescribeRuntimeToolResult, ListStreamsToolResult } from "@tatolab/runtime-client";
+import type { ControlOperations, DescribeRuntimeToolResult, ListOpenProjectsToolResult } from "@tatolab/runtime-client";
 import { Effect } from "effect";
 import { afterEach, expect, expectTypeOf, test } from "vitest";
 import { controlOperationResponseOfTheRecordedToolResponse, controlOperationResultResponse } from "./fake_local_api_server.js";
@@ -27,7 +27,7 @@ function settledCall<Method extends keyof ControlOperations>(localApiSocketPath:
 }
 
 test("each call answers its operation's result in the contract's type", () => {
-  expectTypeOf<ControlOperationResult<"list_streams">>().toEqualTypeOf<ListStreamsToolResult>();
+  expectTypeOf<ControlOperationResult<"list_open_projects">>().toEqualTypeOf<ListOpenProjectsToolResult>();
   const describeTheRuntime = Effect.gen(function* () {
     const runtimeControl = yield* RuntimeControl;
     return yield* runtimeControl.call("describe_runtime", {});
@@ -47,14 +47,14 @@ test("a recorded describe_runtime answer is handed on as the contract's Describe
 });
 
 test("an answer off the contract fails as a contract mismatch naming the contract type it is not, and where it is not", async () => {
-  const server = await fakeLocalApiServerAnswering([controlOperationResultResponse({ streams: [{ stream: "p-main-0a1b2c" }] })]);
+  const server = await fakeLocalApiServerAnswering([controlOperationResultResponse({ projects: [{ project_id: "p-project-0a1b2c" }] })]);
 
-  const settled = await settledCall(server.localApiSocketPath, "list_streams", {});
+  const settled = await settledCall(server.localApiSocketPath, "list_open_projects", {});
 
   expect(settled._tag).toBe("Failure");
   if (settled._tag !== "Failure") return;
-  expect(settled.failure).toMatchObject({ _tag: "ContractMismatch", operation: "list_streams", contractType: "ListStreamsToolResult", direction: "answer" });
-  expect(settled.failure.words).toMatch(/^the runtime's answer to `list_streams` is not the contract's `ListStreamsToolResult`: streams\.0\.display_name: /);
+  expect(settled.failure).toMatchObject({ _tag: "ContractMismatch", operation: "list_open_projects", contractType: "ListOpenProjectsToolResult", direction: "answer" });
+  expect(settled.failure.words).toMatch(/^the runtime's answer to `list_open_projects` is not the contract's `ListOpenProjectsToolResult`: projects\.0\.display_name: /);
 });
 
 test("params off the contract are not sent, and fail as a contract mismatch naming the contract type of the params", async () => {

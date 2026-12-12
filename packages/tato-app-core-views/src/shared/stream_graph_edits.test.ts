@@ -46,7 +46,7 @@ const PATTERN = graphNode("pattern", "uuid-pattern", { outputs: [["video", "imag
 const HALFTONE = graphNode("halftone", "uuid-halftone", { inputs: [["level", "array"], ["frames", "image"]], outputs: [["image", "image"]] });
 const DISPLAY = graphNode("display", "uuid-display", { inputs: [["video", "image"]] });
 
-const GRAPH: StreamGraph = aStreamGraph([PATTERN, HALFTONE, DISPLAY], [aGraphLink("L1", ["pattern", "video"], ["display", "video"])], { stream: "pattern-main-d76f70", asset: STREAM_ASSET });
+const GRAPH: StreamGraph = aStreamGraph([PATTERN, HALFTONE, DISPLAY], [aGraphLink("L1", ["pattern", "video"], ["display", "video"])], { project_id: "pattern-main-d76f70", asset: STREAM_ASSET });
 
 function edited(graph: StreamGraph = GRAPH): EditedStreamGraph {
   const editedGraph = editedStreamGraphOf(graph);
@@ -91,8 +91,8 @@ describe("moving_cards", () => {
         { node_id: "halftone", position: { x: 300, y: 20 }, frame_id: null },
       ]),
     ).toEqual([
-      { operation: "set_studio_fields", stream: STREAM_ASSET, node: "uuid-pattern", studio: { position: [40, -13], comment: "the source", metadata: { pinned: true } } },
-      { operation: "set_studio_fields", stream: STREAM_ASSET, node: "uuid-halftone", studio: { position: [300, 20] } },
+      { operation: "set_studio_fields", comp: STREAM_ASSET, node: "uuid-pattern", studio: { position: [40, -13], comment: "the source", metadata: { pinned: true } } },
+      { operation: "set_studio_fields", comp: STREAM_ASSET, node: "uuid-halftone", studio: { position: [300, 20] } },
     ]);
     expect(cardsMovedEdits(edited(), [{ node_id: "pattern", position: { x: 0.2, y: 0 }, frame_id: null }])).toEqual([]);
   });
@@ -106,8 +106,8 @@ describe("moving_cards", () => {
         { node_id: "pattern", position: { x: 0, y: 0 }, frame_id: null },
       ]),
     ).toEqual([
-      { operation: "set_studio_fields", stream: STREAM_ASSET, node: "uuid-halftone", studio: { position: [300, 20], group } },
-      { operation: "set_studio_fields", stream: STREAM_ASSET, node: "uuid-pattern", studio: { position: [0, 0], comment: "the source", metadata: { pinned: true } } },
+      { operation: "set_studio_fields", comp: STREAM_ASSET, node: "uuid-halftone", studio: { position: [300, 20], group } },
+      { operation: "set_studio_fields", comp: STREAM_ASSET, node: "uuid-pattern", studio: { position: [0, 0], comment: "the source", metadata: { pinned: true } } },
     ]);
     expect(cardsMovedEdits(grouped, [{ node_id: "pattern", position: { x: 0, y: 0 }, frame_id: group }])).toEqual([]);
   });
@@ -115,7 +115,7 @@ describe("moving_cards", () => {
 
 test("a_wire_drawn_between_pins_connects_them_by_node_uuid", () => {
   expect(pinsWiredEdits(edited(), { node_id: "pattern", pin: "video", member: null }, { node_id: "halftone", pin: "frames", member: null })).toEqual([
-    { operation: "connect", stream: STREAM_ASSET, source: { node: "uuid-pattern", port: "video" }, target: { node: "uuid-halftone", port: "frames" } },
+    { operation: "connect", comp: STREAM_ASSET, source: { node: "uuid-pattern", port: "video" }, target: { node: "uuid-halftone", port: "frames" } },
   ]);
 });
 
@@ -127,7 +127,7 @@ test("the_studio_sent_ahead_for_a_node_inside_a_subgraph_is_shown_once_the_subgr
   const sentAhead = { ...studioFieldsOfTheNode(HALFTONE), collapsed: true };
   const subgraphHolding = (studio: StreamGraphNode["studio"]): StreamGraph => ({
     ...GRAPH,
-    nodes: [PATTERN, { ...graphNode("look", "uuid-look", {}), type: "tatolab.project:StreamFragment", kind: "fragment", fragment: { nodes: [{ ...HALFTONE, studio }], links: [], groups: [] } }],
+    nodes: [PATTERN, { ...graphNode("look", "uuid-look", {}), type: "tatolab.project:Comp", kind: "fragment", fragment: { nodes: [{ ...HALFTONE, studio }], links: [], groups: [] } }],
   });
   expect(doesTheGraphShowTheStudioSentAhead(subgraphHolding(HALFTONE.studio), "uuid-halftone", sentAhead)).toBe(false);
   expect(doesTheGraphShowTheStudioSentAhead(subgraphHolding(studioOnTheWire(sentAhead)), "uuid-halftone", sentAhead)).toBe(true);
@@ -138,7 +138,7 @@ describe("editing_inside_a_subgraph", () => {
     const wired = pinsWiredEdits(edited(), { node_id: "pattern", pin: "video", member: null }, { node_id: "halftone", pin: "frames", member: null });
     expect(streamGraphActionsAtTheLevel(wired, [])).toEqual(wired);
     expect(streamGraphActionsAtTheLevel(wired, ["uuid-look", "uuid-inner"])).toEqual([
-      { operation: "connect", stream: STREAM_ASSET, level: ["uuid-look", "uuid-inner"], source: { node: "uuid-pattern", port: "video" }, target: { node: "uuid-halftone", port: "frames" } },
+      { operation: "connect", comp: STREAM_ASSET, level: ["uuid-look", "uuid-inner"], source: { node: "uuid-pattern", port: "video" }, target: { node: "uuid-halftone", port: "frames" } },
     ]);
   });
 
@@ -163,21 +163,21 @@ test("the_studio_sent_ahead_is_shown_once_the_graph_holds_each_field_it_set_even
 describe("placing_a_node", () => {
   test("a_node_placed_with_tab_is_added_at_the_pointer_under_the_label_later_operations_name_it_by", () => {
     expect(nodePlacedEdits(edited(), BLUR.node_type, { x: 120.6, y: 80 }, null)).toEqual([
-      { operation: "add_node", stream: STREAM_ASSET, type: "nodes.blur:GaussianBlur", studio: { position: [121, 80] }, as: "placed" },
+      { operation: "add_node", comp: STREAM_ASSET, type: "nodes.blur:GaussianBlur", studio: { position: [121, 80] }, as: "placed" },
     ]);
   });
 
   test("a_node_placed_off_an_output_wire_links_the_wire_to_the_port_the_runtime_answered_it_fits_in_the_same_transaction", () => {
     expect(nodePlacedEdits(edited(), BLUR.node_type, { x: 0, y: 0 }, { looseWire: { node_id: "pattern", pin: "video", member: null, side: "output" }, port: "video_in" })).toEqual([
-      { operation: "add_node", stream: STREAM_ASSET, type: "nodes.blur:GaussianBlur", studio: { position: [0, 0] }, as: "placed" },
-      { operation: "connect", stream: STREAM_ASSET, source: { node: "uuid-pattern", port: "video" }, target: { node: "placed", port: "video_in" } },
+      { operation: "add_node", comp: STREAM_ASSET, type: "nodes.blur:GaussianBlur", studio: { position: [0, 0] }, as: "placed" },
+      { operation: "connect", comp: STREAM_ASSET, source: { node: "uuid-pattern", port: "video" }, target: { node: "placed", port: "video_in" } },
     ]);
   });
 
   test("a_node_placed_off_an_input_wire_feeds_it_from_the_port_the_runtime_answered_fits", () => {
     expect(nodePlacedEdits(edited(), BLUR.node_type, { x: 0, y: 0 }, { looseWire: { node_id: "display", pin: "video", member: null, side: "input" }, port: "video_out" })[1]).toEqual({
       operation: "connect",
-      stream: STREAM_ASSET,
+      comp: STREAM_ASSET,
       source: { node: "placed", port: "video_out" },
       target: { node: "uuid-display", port: "video" },
     });
@@ -185,7 +185,7 @@ describe("placing_a_node", () => {
 
   test("a_node_placed_off_a_wire_of_a_node_the_graph_names_no_id_for_is_placed_unlinked", () => {
     expect(nodePlacedEdits(edited(), BLUR.node_type, { x: 0, y: 0 }, { looseWire: { node_id: "gone", pin: "video", member: null, side: "output" }, port: "video_in" })).toEqual([
-      { operation: "add_node", stream: STREAM_ASSET, type: "nodes.blur:GaussianBlur", studio: { position: [0, 0] }, as: "placed" },
+      { operation: "add_node", comp: STREAM_ASSET, type: "nodes.blur:GaussianBlur", studio: { position: [0, 0] }, as: "placed" },
     ]);
   });
 
@@ -196,19 +196,19 @@ describe("placing_a_node", () => {
 
 test("deleting_disconnects_the_selected_links_removes_the_nodes_and_notes_and_leaves_a_removed_nodes_links_to_go_with_it", () => {
   expect(deletedEdits(edited(), { node_ids: [], link_ids: ["L1"], note_ids: [] })).toEqual([
-    { operation: "disconnect", stream: STREAM_ASSET, source: { node: "uuid-pattern", port: "video" }, target: { node: "uuid-display", port: "video" } },
+    { operation: "disconnect", comp: STREAM_ASSET, source: { node: "uuid-pattern", port: "video" }, target: { node: "uuid-display", port: "video" } },
   ]);
   expect(deletedEdits(edited(), { node_ids: ["display"], link_ids: ["L1"], note_ids: ["note-1"] })).toEqual([
-    { operation: "remove_node", stream: STREAM_ASSET, node: "uuid-display" },
-    { operation: "remove_note", stream: STREAM_ASSET, note: "note-1" },
+    { operation: "remove_node", comp: STREAM_ASSET, node: "uuid-display" },
+    { operation: "remove_note", comp: STREAM_ASSET, note: "note-1" },
   ]);
 });
 
 test("a_card_let_go_over_a_link_is_spliced_in_by_its_first_ports_of_the_links_pin_type_and_one_without_them_asks_nothing", () => {
   expect(cardLetGoOverALinkEdits(edited(), new Map(), "halftone", "L1")).toEqual([
-    { operation: "disconnect", stream: STREAM_ASSET, source: { node: "uuid-pattern", port: "video" }, target: { node: "uuid-display", port: "video" } },
-    { operation: "connect", stream: STREAM_ASSET, source: { node: "uuid-pattern", port: "video" }, target: { node: "uuid-halftone", port: "frames" } },
-    { operation: "connect", stream: STREAM_ASSET, source: { node: "uuid-halftone", port: "image" }, target: { node: "uuid-display", port: "video" } },
+    { operation: "disconnect", comp: STREAM_ASSET, source: { node: "uuid-pattern", port: "video" }, target: { node: "uuid-display", port: "video" } },
+    { operation: "connect", comp: STREAM_ASSET, source: { node: "uuid-pattern", port: "video" }, target: { node: "uuid-halftone", port: "frames" } },
+    { operation: "connect", comp: STREAM_ASSET, source: { node: "uuid-halftone", port: "image" }, target: { node: "uuid-display", port: "video" } },
   ]);
   const meterOnly = edited({ ...GRAPH, nodes: [...GRAPH.nodes, graphNode("meter", "uuid-meter", { inputs: [["level", "array"]] })] });
   expect(cardLetGoOverALinkEdits(meterOnly, new Map(), "meter", "L1")).toEqual([]);
@@ -219,7 +219,7 @@ test("a_card_let_go_over_a_link_is_spliced_in_by_its_first_input_of_the_links_pi
   const withAnInputTakingNoWireFirst = aGraphNode("lens", { id: "uuid-lens", kind: "process", inputs: [takesNoWire, aGraphPort("frames", { takes_a_wire: true })], outputs: [aGraphPort("image", { pin_type: { type: "texture" }, flow: "stream" })], components: { state: "Running" } });
   expect(cardLetGoOverALinkEdits(edited({ ...GRAPH, nodes: [...GRAPH.nodes, withAnInputTakingNoWireFirst] }), new Map(), "lens", "L1")[1]).toEqual({
     operation: "connect",
-    stream: STREAM_ASSET,
+    comp: STREAM_ASSET,
     source: { node: "uuid-pattern", port: "video" },
     target: { node: "uuid-lens", port: "frames" },
   });
@@ -232,27 +232,27 @@ test("a_card_let_go_over_a_link_is_spliced_in_by_its_first_input_of_the_links_pi
 });
 
 test("framing_the_selection_makes_one_labeled_group_of_its_nodes", () => {
-  expect(selectionFramedEdits(edited(), ["pattern", "halftone"])).toEqual([{ operation: "add_group", stream: STREAM_ASSET, title: "Frame", nodes: ["uuid-pattern", "uuid-halftone"] }]);
+  expect(selectionFramedEdits(edited(), ["pattern", "halftone"])).toEqual([{ operation: "add_group", comp: STREAM_ASSET, title: "Frame", nodes: ["uuid-pattern", "uuid-halftone"] }]);
   expect(selectionFramedEdits(edited(), [])).toEqual([]);
 });
 
 test("a_note_is_placed_at_the_point_and_its_change_sets_only_the_fields_that_changed", () => {
-  expect(notePlacedEdits(edited(), { x: 10, y: 20 })).toEqual([{ operation: "add_note", stream: STREAM_ASSET, text: "Note", position: [10, 20], size: [220, 110] }]);
-  expect(noteChangedEdits(edited(), "note-1", { text: "Tune here" })).toEqual([{ operation: "set_note_fields", stream: STREAM_ASSET, note: "note-1", text: "Tune here" }]);
+  expect(notePlacedEdits(edited(), { x: 10, y: 20 })).toEqual([{ operation: "add_note", comp: STREAM_ASSET, text: "Note", position: [10, 20], size: [220, 110] }]);
+  expect(noteChangedEdits(edited(), "note-1", { text: "Tune here" })).toEqual([{ operation: "set_note_fields", comp: STREAM_ASSET, note: "note-1", text: "Tune here" }]);
   expect(noteChangedEdits(edited(), "note-1", { position: { x: 1, y: 2 }, size: { width: 300.4, height: 90 } })).toEqual([
-    { operation: "set_note_fields", stream: STREAM_ASSET, note: "note-1", position: [1, 2], size: [300, 90] },
+    { operation: "set_note_fields", comp: STREAM_ASSET, note: "note-1", position: [1, 2], size: [300, 90] },
   ]);
 });
 
 test("a_frame_changed_sets_only_the_fields_that_differ_trimmed_and_a_blank_title_or_nothing_changed_asks_nothing", () => {
   const group = "21d9c0ee-a01d-40a0-ad61-bd05476819e7";
   const framed = edited({ ...GRAPH, groups: [{ id: group, title: "Frame", color: "#6f9bff" }] });
-  expect(frameChangedEdits(framed, group, { title: "  Titles " })).toEqual([{ operation: "set_group_fields", stream: STREAM_ASSET, group, title: "Titles" }]);
+  expect(frameChangedEdits(framed, group, { title: "  Titles " })).toEqual([{ operation: "set_group_fields", comp: STREAM_ASSET, group, title: "Titles" }]);
   expect(frameChangedEdits(framed, group, { title: "   " })).toEqual([]);
   expect(frameChangedEdits(framed, group, { title: "Frame" })).toEqual([]);
-  expect(frameChangedEdits(framed, group, { description: " The camera " })).toEqual([{ operation: "set_group_fields", stream: STREAM_ASSET, group, description: "The camera" }]);
+  expect(frameChangedEdits(framed, group, { description: " The camera " })).toEqual([{ operation: "set_group_fields", comp: STREAM_ASSET, group, description: "The camera" }]);
   expect(frameChangedEdits(framed, group, { description: "" })).toEqual([]);
-  expect(frameChangedEdits(framed, group, { color: "#3fcf8e" })).toEqual([{ operation: "set_group_fields", stream: STREAM_ASSET, group, color: "#3fcf8e" }]);
+  expect(frameChangedEdits(framed, group, { color: "#3fcf8e" })).toEqual([{ operation: "set_group_fields", comp: STREAM_ASSET, group, color: "#3fcf8e" }]);
   expect(frameChangedEdits(framed, group, { color: "#6f9bff" })).toEqual([]);
   expect(frameChangedEdits(framed, "another-group", { title: "Titles" })).toEqual([]);
 });
@@ -260,16 +260,16 @@ test("a_frame_changed_sets_only_the_fields_that_differ_trimmed_and_a_blank_title
 test("a_frame_removed_takes_out_its_group_and_one_the_graph_does_not_hold_asks_nothing", () => {
   const group = "21d9c0ee-a01d-40a0-ad61-bd05476819e7";
   const framed = edited({ ...GRAPH, groups: [{ id: group, title: "Frame" }] });
-  expect(frameRemovedEdits(framed, group)).toEqual([{ operation: "remove_group", stream: STREAM_ASSET, group }]);
+  expect(frameRemovedEdits(framed, group)).toEqual([{ operation: "remove_group", comp: STREAM_ASSET, group }]);
   expect(frameRemovedEdits(framed, "another-group")).toEqual([]);
 });
 
 test("a_card_collapsed_keeps_its_other_studio_fields_and_one_already_so_asks_nothing", () => {
   expect(cardCollapsedEdits(edited(), "pattern", true)).toEqual([
-    { operation: "set_studio_fields", stream: STREAM_ASSET, node: "uuid-pattern", studio: { position: [0, 0], comment: "the source", collapsed: true, metadata: { pinned: true } } },
+    { operation: "set_studio_fields", comp: STREAM_ASSET, node: "uuid-pattern", studio: { position: [0, 0], comment: "the source", collapsed: true, metadata: { pinned: true } } },
   ]);
   expect(cardCollapsedEdits(edited(), "halftone", false)).toEqual([
-    { operation: "set_studio_fields", stream: STREAM_ASSET, node: "uuid-halftone", studio: { collapsed: false } },
+    { operation: "set_studio_fields", comp: STREAM_ASSET, node: "uuid-halftone", studio: { collapsed: false } },
   ]);
   const collapsed = edited({ ...GRAPH, nodes: [{ ...DISPLAY, studio: studioOnTheWire({ collapsed: true }) }] });
   expect(cardCollapsedEdits(collapsed, "display", true)).toEqual([]);
@@ -278,31 +278,31 @@ test("a_card_collapsed_keeps_its_other_studio_fields_and_one_already_so_asks_not
 test("a_bundle_opened_is_kept_by_side_in_its_nodes_metadata_beside_what_else_it_holds_the_key_left_out_once_none_is_open_and_one_already_so_asks_nothing", () => {
   const opened = bundleOpenedEdits(edited(), "pattern", "output", "video", true);
   expect(opened).toEqual([
-    { operation: "set_studio_fields", stream: STREAM_ASSET, node: "uuid-pattern", studio: { position: [0, 0], comment: "the source", metadata: { pinned: true, open_bundles: { inputs: [], outputs: ["video"] } } } },
+    { operation: "set_studio_fields", comp: STREAM_ASSET, node: "uuid-pattern", studio: { position: [0, 0], comment: "the source", metadata: { pinned: true, open_bundles: { inputs: [], outputs: ["video"] } } } },
   ]);
   const openedAhead = editedStreamGraphOf(GRAPH, studioFieldsSetBy(opened));
   if ("because" in openedAhead) return expect.unreachable(openedAhead.because);
   expect(bundleOpenedEdits(openedAhead, "pattern", "output", "video", true)).toEqual([]);
   expect(bundleOpenedEdits(openedAhead, "pattern", "output", "video", false)).toEqual([
-    { operation: "set_studio_fields", stream: STREAM_ASSET, node: "uuid-pattern", studio: { position: [0, 0], comment: "the source", metadata: { pinned: true } } },
+    { operation: "set_studio_fields", comp: STREAM_ASSET, node: "uuid-pattern", studio: { position: [0, 0], comment: "the source", metadata: { pinned: true } } },
   ]);
   expect(bundleOpenedEdits(edited(), "gone", "input", "levels", true)).toEqual([]);
 });
 
 test("an_array_edited_on_a_card_is_one_edit_pin_group_naming_its_node_by_uuid_and_a_node_gone_asks_nothing", () => {
   expect(arrayEditedEdits(edited(), "halftone", "layers", { kind: "move", element: 1, to: 0 })).toEqual([
-    { operation: "edit_pin_group", stream: STREAM_ASSET, node: "uuid-halftone", group: "layers", edit: { kind: "move", element: 1, to: 0 } },
+    { operation: "edit_pin_group", comp: STREAM_ASSET, node: "uuid-halftone", group: "layers", edit: { kind: "move", element: 1, to: 0 } },
   ]);
   expect(arrayEditedEdits(edited(), "gone", "layers", { kind: "add" })).toEqual([]);
 });
 
 test("a_wire_drawn_to_or_from_a_member_names_the_member_and_a_link_at_a_member_is_deleted_by_it", () => {
   expect(pinsWiredEdits(edited(), { node_id: "pattern", pin: "video", member: "luma" }, { node_id: "halftone", pin: "level", member: "low" })).toEqual([
-    { operation: "connect", stream: STREAM_ASSET, source: { node: "uuid-pattern", port: "video", member: "luma" }, target: { node: "uuid-halftone", port: "level", member: "low" } },
+    { operation: "connect", comp: STREAM_ASSET, source: { node: "uuid-pattern", port: "video", member: "luma" }, target: { node: "uuid-halftone", port: "level", member: "low" } },
   ]);
   const memberLinked = edited({ ...GRAPH, links: [{ ...aGraphLink("L2", ["pattern", "video"], ["halftone", "level"]), target: { node: "halftone", port: "level", member: "low" } }] });
   expect(deletedEdits(memberLinked, { node_ids: [], link_ids: ["L2"], note_ids: [] })).toEqual([
-    { operation: "disconnect", stream: STREAM_ASSET, source: { node: "uuid-pattern", port: "video" }, target: { node: "uuid-halftone", port: "level", member: "low" } },
+    { operation: "disconnect", comp: STREAM_ASSET, source: { node: "uuid-pattern", port: "video" }, target: { node: "uuid-halftone", port: "level", member: "low" } },
   ]);
 });
 
@@ -312,18 +312,18 @@ test("a_second_studio_edit_sent_before_the_graph_shows_the_first_builds_on_it_in
   const editedAhead = editedStreamGraphOf(GRAPH, sentAhead);
   if ("because" in editedAhead) return expect.unreachable(editedAhead.because);
   expect(cardsMovedEdits(editedAhead, [{ node_id: "halftone", position: { x: 10, y: 20 }, frame_id: null }])).toEqual([
-    { operation: "set_studio_fields", stream: STREAM_ASSET, node: "uuid-halftone", studio: { position: [10, 20], collapsed: true } },
+    { operation: "set_studio_fields", comp: STREAM_ASSET, node: "uuid-halftone", studio: { position: [10, 20], collapsed: true } },
   ]);
   expect(cardCollapsedEdits(editedAhead, "halftone", true)).toEqual([]);
 });
 
 describe("subgraphs", () => {
   const LEVELS = { ...graphNode("levels", "uuid-levels", { outputs: [["level", "array"]] }), type: "generators.mics:mic_levels", input_values: { mic_count: 2 }, fragment: { kind: "generated" as const, nodes: [], links: [], groups: [] } };
-  const LOOK = { ...graphNode("subgraph", "uuid-look", {}), type: "tatolab.project:StreamFragment", fragment: { kind: "placed_stream" as const, nodes: [], links: [], groups: [] } };
+  const LOOK = { ...graphNode("subgraph", "uuid-look", {}), type: "tatolab.project:Comp", fragment: { kind: "placed_stream" as const, nodes: [], links: [], groups: [] } };
 
   test("a_collapsed_selection_names_its_nodes_by_uuid_and_takes_the_first_free_subgraph_name", () => {
     expect(selectionCollapsedEdits(edited(), ["pattern", "halftone", "gone"], nameOfTheNewSubgraph(GRAPH))).toEqual([
-      { operation: "collapse_selection_into_subgraph", stream: STREAM_ASSET, nodes: ["uuid-pattern", "uuid-halftone"], name: "subgraph" },
+      { operation: "collapse_selection_into_subgraph", comp: STREAM_ASSET, nodes: ["uuid-pattern", "uuid-halftone"], name: "subgraph" },
     ]);
     expect(nameOfTheNewSubgraph({ nodes: [LOOK, { ...LOOK, name: "subgraph-2" }] })).toBe("subgraph-3");
     expect(selectionCollapsedEdits(edited(), ["gone"], "subgraph")).toEqual([]);
@@ -331,8 +331,8 @@ describe("subgraphs", () => {
 
   test("unlock_names_the_subgraph_by_uuid_and_refresh_runs_its_generator_again_under_its_name_with_its_promoted_inputs", () => {
     const graph = edited({ ...GRAPH, nodes: [...GRAPH.nodes, LEVELS, LOOK] });
-    expect(subgraphUnlockedEdits(graph, "subgraph")).toEqual([{ operation: "unlock_subgraph", stream: STREAM_ASSET, fragment: "uuid-look" }]);
-    expect(subgraphRefreshedEdits(graph, "levels")).toEqual([{ operation: "import_graph_generator", stream: STREAM_ASSET, generator: "generators.mics:mic_levels", name: "levels" }]);
+    expect(subgraphUnlockedEdits(graph, "subgraph")).toEqual([{ operation: "unlock_subgraph", comp: STREAM_ASSET, fragment: "uuid-look" }]);
+    expect(subgraphRefreshedEdits(graph, "levels")).toEqual([{ operation: "import_graph_generator", comp: STREAM_ASSET, generator: "generators.mics:mic_levels", name: "levels" }]);
     expect(subgraphRefreshedEdits(graph, "subgraph")).toEqual([]);
   });
 });
@@ -342,8 +342,8 @@ test("a_graph_generator_is_placed_under_a_name_no_node_holds_with_its_card_where
   expect(nameOfTheNewGeneratorSubgraph(GRAPH, "generators.mics:mic_levels")).toBe("mic_levels");
   expect(nameOfTheNewGeneratorSubgraph({ nodes: [...GRAPH.nodes, LEVELS] }, "generators.mics:mic_levels")).toBe("mic_levels-2");
   expect(generatorSubgraphPlacedEdits(edited({ ...GRAPH, nodes: [...GRAPH.nodes, LEVELS] }), "generators.mics:mic_levels", { x: 120.4, y: 80.6 })).toEqual([
-    { operation: "import_graph_generator", stream: STREAM_ASSET, generator: "generators.mics:mic_levels", name: "mic_levels-2", as: NODE_PLACED_IN_THIS_TRANSACTION },
-    { operation: "set_studio_fields", stream: STREAM_ASSET, node: NODE_PLACED_IN_THIS_TRANSACTION, studio: { position: [120, 81] } },
+    { operation: "import_graph_generator", comp: STREAM_ASSET, generator: "generators.mics:mic_levels", name: "mic_levels-2", as: NODE_PLACED_IN_THIS_TRANSACTION },
+    { operation: "set_studio_fields", comp: STREAM_ASSET, node: NODE_PLACED_IN_THIS_TRANSACTION, studio: { position: [120, 81] } },
   ]);
 });
 

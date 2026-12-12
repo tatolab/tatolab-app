@@ -10,7 +10,7 @@ import { graphInterfacePortOfTheNode, inputValueReadOfThePort, type StreamGraph,
 import { nodeInputs } from "../shared/node_pins_of_the_graph";
 
 /** The node type a stream declares one of its input ports with. */
-export const GRAPH_INPUT_NODE_TYPE = "tatolab.stream:GraphInput";
+export const GRAPH_INPUT_NODE_TYPE = "tatolab.sdk:GraphInput";
 
 /** The input of a `GraphInput` that holds the value it carries, an input that takes no wire. */
 export const GRAPH_INPUT_VALUE_INPUT = "value";

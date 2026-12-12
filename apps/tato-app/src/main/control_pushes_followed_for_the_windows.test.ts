@@ -5,11 +5,11 @@ import { fakeRuntimeOfConnections, refusedByTheOperation, runOnATestClock, settl
 import { isAJsonObject } from "./json_on_the_wire.js";
 import { CONTROL_PUSHES_SUBSCRIBED_AGAIN_AFTER, controlPushesFollowedForTheWindows, type ControlPushesFeed } from "./control_pushes_followed_for_the_windows.js";
 
-/** Stream graphs followed with one subscribe each, refused for a stream the runtime does not hold loaded, and each `stream_graph_changed` pushed with nothing. */
+/** Stream graphs followed with one subscribe each, refused for a stream the runtime does not hold loaded, and each `graph_changed` pushed with nothing. */
 const STREAM_GRAPHS: ControlPushesFeed<null> = {
   subjectAsTheLogNamesIt: "stream graph",
-  subscribe: (connection, stream) => connection.call("subscribe_stream_graph_changes", { streams: [stream] }).pipe(Effect.asVoid),
-  pushes: (connection) => connection.notifications("stream_graph_changed").pipe(Stream.map((changed) => ({ subject: changed.stream, pushed: null }))),
+  subscribe: (connection, stream) => connection.call("subscribe_graph_changes", { projects: [stream] }).pipe(Effect.asVoid),
+  pushes: (connection) => connection.notifications("graph_changed").pipe(Stream.map((changed) => ({ subject: changed.project_id, pushed: null }))),
 };
 
 /** A window recording each stream it is told changed. */
@@ -24,9 +24,9 @@ function windowRecordingTheChanges(): WindowRecordingTheChanges {
 /** A runtime holding `streamsLoaded`, whose connections subscribe each and refuse any other in the runtime's words, and the stream graphs followed over it. */
 function streamGraphsFollowedOverAFakeRuntime(streamsLoaded: Set<string>) {
   const runtime = fakeRuntimeOfConnections({
-    subscribe_stream_graph_changes: ({ streams }) => streams.every((stream) => streamsLoaded.has(stream))
-        ? Effect.succeed({ streams })
-        : Effect.fail(refusedByTheOperation("subscribe_stream_graph_changes", `subscribe_stream_graph_changes failed: no stream with the id \`${streams.join(", ")}\` is loaded in this runtime`)),
+    subscribe_graph_changes: ({ projects }) => projects.every((stream) => streamsLoaded.has(stream))
+        ? Effect.succeed({ projects })
+        : Effect.fail(refusedByTheOperation("subscribe_graph_changes", `subscribe_graph_changes failed: no stream with the id \`${projects.join(", ")}\` is loaded in this runtime`)),
   });
   const followed = controlPushesFollowedForTheWindows(STREAM_GRAPHS, (windowFollowing: WindowRecordingTheChanges, stream) => void windowFollowing.streamsToldChanged.push(stream));
   return { ...runtime, followed };
@@ -35,7 +35,7 @@ function streamGraphsFollowedOverAFakeRuntime(streamsLoaded: Set<string>) {
 /** Each stream `connection` was asked to subscribe, in order. */
 function streamsSubscribedOn(connection: FakeControlConnection | undefined): string[] {
   return (connection?.callsMade ?? []).flatMap(([, params]) =>
-    isAJsonObject(params) && Array.isArray(params["streams"]) ? params["streams"].filter((stream): stream is string => typeof stream === "string") : [],
+    isAJsonObject(params) && Array.isArray(params["projects"]) ? params["projects"].filter((stream): stream is string => typeof stream === "string") : [],
   );
 }
 
@@ -50,8 +50,8 @@ test("two_windows_following_one_stream_share_one_subscription_and_each_is_told_o
       yield* streamGraphs.follow("main", studioWindow);
       yield* streamGraphs.follow("main", poppedOutView);
       yield* settle;
-      connectionsOpened[0]?.push("stream_graph_changed", { stream: "main", change: "missed" });
-      connectionsOpened[0]?.push("stream_graph_changed", { stream: "another-stream", change: "missed" });
+      connectionsOpened[0]?.push("graph_changed", { project_id: "main", change: "missed" });
+      connectionsOpened[0]?.push("graph_changed", { project_id: "another-stream", change: "missed" });
       yield* settle;
     }),
     layer,
@@ -96,7 +96,7 @@ test("a_connection_the_runtime_closes_is_opened_again_on_the_schedule_and_every_
       yield* settle;
       connectionsOpened[0]?.closeFromTheRuntime();
       yield* settle;
-      connectionsOpened[0]?.push("stream_graph_changed", { stream: "main", change: "missed" });
+      connectionsOpened[0]?.push("graph_changed", { project_id: "main", change: "missed" });
       expect(connectionsOpened).toHaveLength(1);
       yield* TestClock.adjust(CONTROL_PUSHES_SUBSCRIBED_AGAIN_AFTER);
     }),
@@ -141,7 +141,7 @@ test("the_connection_closes_once_no_window_follows_and_a_closed_window_is_told_n
       yield* streamGraphs.follow("lobby", poppedOutView);
       yield* settle;
       yield* streamGraphs.stopFollowingEverySubjectOf(poppedOutView);
-      connectionsOpened[0]?.push("stream_graph_changed", { stream: "lobby", change: "missed" });
+      connectionsOpened[0]?.push("graph_changed", { project_id: "lobby", change: "missed" });
       yield* settle;
       expect(connectionsOpened[0]?.closedByTheApp).toBe(false);
       yield* streamGraphs.stopFollowing("main", studioWindow);
@@ -177,7 +177,7 @@ test("a_stream_followed_again_after_the_connection_closed_opens_a_new_one", asyn
 });
 
 test("a_window_that_breaks_on_a_push_closes_the_connection_and_it_is_opened_again_on_the_schedule", async () => {
-  const runtime = fakeRuntimeOfConnections({ subscribe_stream_graph_changes: ({ streams }) => Effect.succeed({ streams }) });
+  const runtime = fakeRuntimeOfConnections({ subscribe_graph_changes: ({ projects }) => Effect.succeed({ projects }) });
   let timesTold = 0;
   const studioWindow = windowRecordingTheChanges();
   const followed = controlPushesFollowedForTheWindows(STREAM_GRAPHS, (windowFollowing: WindowRecordingTheChanges, stream) => {
@@ -191,11 +191,11 @@ test("a_window_that_breaks_on_a_push_closes_the_connection_and_it_is_opened_agai
       const streamGraphs = yield* followed;
       yield* streamGraphs.follow("main", studioWindow);
       yield* settle;
-      runtime.connectionsOpened[0]?.push("stream_graph_changed", { stream: "main", change: "missed" });
+      runtime.connectionsOpened[0]?.push("graph_changed", { project_id: "main", change: "missed" });
       yield* settle;
       expect(runtime.connectionsOpened[0]?.closedByTheApp).toBe(true);
       yield* TestClock.adjust(CONTROL_PUSHES_SUBSCRIBED_AGAIN_AFTER);
-      runtime.connectionsOpened[1]?.push("stream_graph_changed", { stream: "main", change: "missed" });
+      runtime.connectionsOpened[1]?.push("graph_changed", { project_id: "main", change: "missed" });
       yield* settle;
     }),
     runtime.layer,

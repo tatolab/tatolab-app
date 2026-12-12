@@ -6,7 +6,7 @@
 /** Short words written in capitals wherever a name holds them. */
 const WORDS_WRITTEN_IN_CAPITALS = new Set(["id", "fps", "url", "uri", "gpu", "cpu", "rgb", "rgba", "hdr", "ip", "ui", "mp4", "midi", "osc", "ndi"]);
 
-/** The class a node type names, the part after its module: `TestPatternSource` of `tatolab.stream:TestPatternSource`. */
+/** The class a node type names, the part after its module: `TestPatternSource` of `tatolab.sdk:TestPatternSource`. */
 export function nodeTypeClassName(nodeType: string): string {
   return nodeType.slice(Math.max(nodeType.lastIndexOf(":"), nodeType.lastIndexOf(".")) + 1);
 }

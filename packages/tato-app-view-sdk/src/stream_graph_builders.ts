@@ -2,7 +2,7 @@
 // contract requires is filled with what the runtime writes for a node, port or link that states nothing more, so a test writes
 // only what it reads.
 
-import type { GraphLinkOnTheWire, GraphLinkStateOnTheWire, GraphNodeComponentsOnTheWire, GraphNodeOnTheWire, GraphNodePortOnTheWire, StreamGraphOnTheWire } from "@tatolab/runtime-client/contract";
+import type { GraphLinkOnTheWire, GraphLinkStateOnTheWire, GraphNodeComponentsOnTheWire, GraphNodeOnTheWire, GraphNodePortOnTheWire, GraphOnTheWire } from "@tatolab/runtime-client/contract";
 
 /** The port `name`, with the fields a test reads of it, such as its pin type. */
 export function aGraphPort(name: string, fields: Omit<Partial<GraphNodePortOnTheWire>, "name"> = {}): GraphNodePortOnTheWire {
@@ -34,7 +34,7 @@ export function aGraphLink(id: string, source: readonly [string, string], target
   return { id, source: { node: source[0], port: source[1] }, target: { node: target[0], port: target[1] }, state, components: {} };
 }
 
-/** The graph of the stream `main` on the machine `studio-machine` holding `nodes` and `links`, with any other field `fields` names. */
-export function aStreamGraph(nodes: readonly GraphNodeOnTheWire[], links: readonly GraphLinkOnTheWire[], fields: Omit<Partial<StreamGraphOnTheWire>, "nodes" | "links"> = {}): StreamGraphOnTheWire {
-  return { stream: "main", machine: "studio-machine", ...fields, nodes: [...nodes], links: [...links] };
+/** A graph on the machine `studio-machine` holding `nodes` and `links`, with any other field `fields` names. */
+export function aStreamGraph(nodes: readonly GraphNodeOnTheWire[], links: readonly GraphLinkOnTheWire[], fields: Omit<Partial<GraphOnTheWire>, "nodes" | "links"> = {}): GraphOnTheWire {
+  return { machine: "studio-machine", ...fields, nodes: [...nodes], links: [...links] };
 }

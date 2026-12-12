@@ -354,6 +354,7 @@ export async function startTatolabApp(
     viewerProcessId: tatolabElectronAppShell.mainProcessId,
     waitBeforeReopening: Effect.sleep(Duration.millis(PORT_VIEWER_REOPEN_AFTER_MS)),
     streamStateTheRuntimeListsNow: (stream) => statusPublisher.lastPublishedStatusNow()?.streams?.find((listedStream) => listedStream.stream === stream)?.state ?? null,
+    projectIdTheRuntimeListsNow: (stream) => statusPublisher.lastPublishedStatusNow()?.streams?.find((listedStream) => listedStream.stream === stream)?.project_id ?? null,
     tatolabAppLog,
   });
   runtimePortViewersOnceBuilt = runtimePortViewers;

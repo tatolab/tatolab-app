@@ -101,14 +101,14 @@ export function studioAsTheRuntimeRendersIt(studio: StreamGraphNodeStudioFields)
 /** Whether a client writes `node`, a top-level `GraphInput` of a family that runs: Array, Channels or Records. */
 export function isAGraphInputAClientWrites(node: MockGraphNode): boolean {
   const family = familyTheInterfaceNodeCarries(node);
-  return node.type === "tatolab.stream:GraphInput" && portTheInterfaceNodeNames(node) !== null && (family === null || ["array", "channels", "records"].includes(family));
+  return node.type === "tatolab.sdk:GraphInput" && portTheInterfaceNodeNames(node) !== null && (family === null || ["array", "channels", "records"].includes(family));
 }
 
 /** The family an interface node's messages travel in, as the mock's runtime finds it: its config's or its pins' `family`, else the one its `value` port's pin type travels in; `null` while it names none. */
 function familyTheInterfaceNodeCarries(node: MockGraphNode): string | null {
   const family = node.config["family"] ?? node.pins?.["family"];
   if (typeof family === "string") return family;
-  const valuePort = (node.type === "tatolab.stream:GraphInput" ? node.output_ports : node.input_ports).find((port) => port.name === "value");
+  const valuePort = (node.type === "tatolab.sdk:GraphInput" ? node.output_ports : node.input_ports).find((port) => port.name === "value");
   return valuePort?.pin === null || valuePort?.pin === undefined ? (valuePort?.family ?? null) : mockFamilyOfThePort(valuePort.pin);
 }
 
@@ -120,7 +120,7 @@ function portTheInterfaceNodeNames(node: MockGraphNode): string | null {
 
 /** The port `node` declares as the runtime renders its `graph_interface`: a top-level Input a client writes, while it reads `nodeState` `Running`, carrying the pin type its `value` port carries, as its `pin_type` input chose it, and what its `value` input reads, else the `value` the mock keeps in the config of an Input it added with no `value` input; `null` for a node that is no interface node. */
 function graphInterfacePortAsTheRuntimeRendersIt(node: MockGraphNode, nodeState: string | null, isTopLevel: boolean): StreamGraphInterfacePort | null {
-  const direction = node.type === "tatolab.stream:GraphInput" ? "input" : node.type === "tatolab.stream:GraphOutput" ? "output" : null;
+  const direction = node.type === "tatolab.sdk:GraphInput" ? "input" : node.type === "tatolab.sdk:GraphOutput" ? "output" : null;
   const port = portTheInterfaceNodeNames(node);
   if (direction === null || port === null) return null;
   const carriesAValue = isTopLevel && nodeState === "Running" && isAGraphInputAClientWrites(node);
@@ -233,7 +233,7 @@ export function mockStreamGraphOf(listing: ListedStream, machineName: string, gr
   const notes = graph.notes ?? [];
   return {
     ...(streamAsset === null ? {} : { asset: streamAsset }),
-    stream: streamId,
+    project_id: streamId,
     nodes: nodesOfTheLevel(graph.nodes, graph.links, true),
     links: graph.links.map(linkAsTheRuntimeRendersIt),
     ...(groups.length === 0 ? {} : { groups }),

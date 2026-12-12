@@ -7,7 +7,7 @@ import type { InputAddress } from "./node_inputs.js";
 export function setNodeInputValueAction(address: InputAddress, value: JsonValue | null): StreamGraphAction {
   return {
     operation: "set_node_input_value",
-    stream: address.graph.stream_asset,
+    comp: address.graph.stream_asset,
     ...(address.graph.level.length === 0 ? {} : { level: [...address.graph.level] }),
     node: address.node_id,
     input: address.input,

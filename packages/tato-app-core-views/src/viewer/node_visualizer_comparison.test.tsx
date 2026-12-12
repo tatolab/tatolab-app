@@ -56,7 +56,7 @@ function aConnectionHoldingItsWatches(): { connection: TatoAppViewConnection; wa
 
 const texture = { pin_type: { type: "texture" }, flow: "stream" } as const;
 const shader = (name: string, type: string) => aGraphNode(name, { id: `${name}-id`, type, kind: "shader", outputs: [aGraphPort("result", texture)], components: { state: "Running" } });
-const GRAPH = aStreamGraph([shader("neon_grade", "NeonGrade"), shader("lens_dust", "LensDust"), shader("film_finish", "FilmFinish")], [], { stream: "gulf-stream" });
+const GRAPH = aStreamGraph([shader("neon_grade", "NeonGrade"), shader("lens_dust", "LensDust"), shader("film_finish", "FilmFinish")], [], { asset: "gulf-stream" });
 const FILM_FINISH = { node_id: "film_finish-id", node_name: "film_finish", port: "result" };
 const COMPARED_INPUTS = [
   { input: "image", source: { node_id: "neon_grade-id", node_name: "neon_grade", port: "result" } },

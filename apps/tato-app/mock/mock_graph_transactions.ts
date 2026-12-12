@@ -6,7 +6,7 @@
 // replays before the edit reaches here. An edit naming what the mock's graphs do not hold, which no window sends, or
 // an action the mock does not model, is a defect of whoever sent it, thrown as `MockGraphEditNotApplicable`.
 //
-// A placed stream's nodes are held inside each `tatolab.project:StreamFragment` node placing it, every placement kept
+// A placed stream's nodes are held inside each `tatolab.project:Comp` node placing it, every placement kept
 // alike: an edit at its level is made on one and copied to the others, recorded on the placed stream's asset, and the
 // links onto a port it renames or removes are carried at every placement. History names a node inside by the id its
 // first placement draws it under, where the runtime names it by the placed stream's own.
@@ -83,12 +83,12 @@ function studioFieldsOfTheAction(studio: Record<string, JsonValue>, node: string
   };
 }
 
-const GRAPH_INPUT_NODE_TYPE = "tatolab.stream:GraphInput";
-const GRAPH_OUTPUT_NODE_TYPE = "tatolab.stream:GraphOutput";
-const STREAM_FRAGMENT_NODE_TYPE = "tatolab.project:StreamFragment";
-const SET_VARIABLE_NODE_TYPE = "tatolab.stream:SetVariable";
+const GRAPH_INPUT_NODE_TYPE = "tatolab.sdk:GraphInput";
+const GRAPH_OUTPUT_NODE_TYPE = "tatolab.sdk:GraphOutput";
+const STREAM_FRAGMENT_NODE_TYPE = "tatolab.project:Comp";
+const SET_VARIABLE_NODE_TYPE = "tatolab.sdk:SetVariable";
 
-const GET_VARIABLE_NODE_TYPE = "tatolab.stream:GetVariable";
+const GET_VARIABLE_NODE_TYPE = "tatolab.sdk:GetVariable";
 
 /** The non-empty string each node of `nodeType` among `nodes` holds at `nameKey`, in the order `nodes` lists them. */
 function namesTheNodesOfTheTypeHold(nodes: readonly MockGraphNode[], nodeType: string, nameKey: string): string[] {
@@ -136,7 +136,7 @@ export function configHoldingTheDefaultNameOfAGraphPortOrVariable(nodeType: stri
 /** The stream a project's Stream Fragment node places, by asset UUID, and the import it is a stream of, `null` for one of the project's own; `null` for any other node. */
 function streamTheNodePlaces(node: MockGraphNode): { asset: string; from: JsonValue | null } | null {
   if (node.type !== STREAM_FRAGMENT_NODE_TYPE) return null;
-  const heldStream = node.config["stream"];
+  const heldStream = node.config["comp"];
   if (!isAJsonObject(heldStream) || typeof heldStream["asset"] !== "string") return null;
   return { asset: heldStream["asset"], from: heldStream["from"] ?? null };
 }
@@ -253,7 +253,7 @@ function placedStreamDocumentOf(level: MockGraphLevel): JsonValue {
 
 /** The history operations that change no mock graph of their own: a placed stream's document, which the mock holds inside its placements, and the links an edit inside carries, which the mock carries again when it applies that edit. */
 export function isAHistoryOperationTheMockMakesAgainFromTheEditInside(historyOperation: JsonValue): boolean {
-  return isAJsonObject(historyOperation) && ["create_stream_document", "delete_stream_document", "carry_the_links_onto_the_ports_of_a_placed_stream"].includes(String(historyOperation["operation"]));
+  return isAJsonObject(historyOperation) && ["create_comp_document", "delete_comp_document", "carry_the_links_onto_the_ports_of_a_placed_stream"].includes(String(historyOperation["operation"]));
 }
 
 /** A port of a node added from `port`, as its node type's description describes it: its name and pin type as described, stating no stream facts and reading no value yet. */
@@ -279,65 +279,65 @@ const isACanvasPair = (value: JsonValue | undefined): value is [number, number] 
 /** The graph action that applies `historyOperation`, an operation as history records it, to the mock graphs; `null` for one that names no graph. */
 export function graphActionApplyingTheHistoryOperation(historyOperation: JsonValue): StreamGraphAction | null {
   if (typeof historyOperation !== "object" || historyOperation === null || Array.isArray(historyOperation)) return null;
-  const { operation, stream, node } = historyOperation;
+  const { operation, comp: stream, node } = historyOperation;
   if (typeof stream !== "string") return null;
   const to = historyOperation["to"] ?? null;
   switch (operation) {
     case "set_node_input_value": {
       const input = historyOperation["input"];
       const member = historyOperation["member"];
-      return typeof node === "string" && typeof input === "string" ? { operation, stream, node, input, value: to, ...(typeof member === "string" ? { member } : {}) } : null;
+      return typeof node === "string" && typeof input === "string" ? { operation, comp: stream, node, input, value: to, ...(typeof member === "string" ? { member } : {}) } : null;
     }
     case "rename_node":
-      return typeof node === "string" && typeof to === "string" ? { operation, stream, node, name: to } : null;
+      return typeof node === "string" && typeof to === "string" ? { operation, comp: stream, node, name: to } : null;
     case "edit_node_contents":
-      return typeof node === "string" && isAJsonObject(to) ? { operation, stream, node, edit: to } : null;
+      return typeof node === "string" && isAJsonObject(to) ? { operation, comp: stream, node, edit: to } : null;
     case "remove_node":
-      return typeof node === "string" ? { operation, stream, node } : null;
+      return typeof node === "string" ? { operation, comp: stream, node } : null;
     case "add_node": {
       const added = historyOperation["node"];
       if (typeof added !== "object" || added === null || Array.isArray(added)) return null;
       const { type, name, studio, id } = added;
       if (typeof type !== "string" || typeof name !== "string" || typeof id !== "string") return null;
-      return { operation, stream, type, name, as: id, ...(isAJsonObject(studio) ? { studio } : {}) };
+      return { operation, comp: stream, type, name, as: id, ...(isAJsonObject(studio) ? { studio } : {}) };
     }
     case "set_studio_fields":
-      return typeof node === "string" && isAJsonObject(to) ? { operation, stream, node, studio: to } : null;
+      return typeof node === "string" && isAJsonObject(to) ? { operation, comp: stream, node, studio: to } : null;
     case "set_group_fields": {
       const group = historyOperation["group"];
       if (typeof group !== "string" || !isAJsonObject(to)) return null;
       const { title, description, color } = to;
-      return { operation, stream, group, ...(typeof title === "string" ? { title } : {}), ...(typeof description === "string" ? { description } : description === null ? { description: "" } : {}), ...(typeof color === "string" ? { color } : {}) };
+      return { operation, comp: stream, group, ...(typeof title === "string" ? { title } : {}), ...(typeof description === "string" ? { description } : description === null ? { description: "" } : {}), ...(typeof color === "string" ? { color } : {}) };
     }
     case "add_group":
     case "remove_group": {
       const group = historyOperation["group"];
       if (!isAJsonObject(group) || typeof group["id"] !== "string" || typeof group["title"] !== "string") return null;
-      if (operation === "remove_group") return { operation, stream, group: group["id"] };
+      if (operation === "remove_group") return { operation, comp: stream, group: group["id"] };
       const { title, description, color, nodes } = group;
       const memberIds = Array.isArray(nodes) ? nodes.flatMap((member) => (typeof member === "string" ? [member] : [])) : [];
-      return { operation, stream, title, nodes: memberIds, ...(typeof description === "string" ? { description } : description === null ? { description: "" } : {}), ...(typeof color === "string" ? { color } : {}) };
+      return { operation, comp: stream, title, nodes: memberIds, ...(typeof description === "string" ? { description } : description === null ? { description: "" } : {}), ...(typeof color === "string" ? { color } : {}) };
     }
     case "set_note_fields": {
       const note = historyOperation["note"];
       if (typeof note !== "string" || !isAJsonObject(to)) return null;
       const { text, position, size } = to;
-      return { operation, stream, note, ...(typeof text === "string" ? { text } : {}), ...(isACanvasPair(position) ? { position } : {}), ...(isACanvasPair(size) ? { size } : {}) };
+      return { operation, comp: stream, note, ...(typeof text === "string" ? { text } : {}), ...(isACanvasPair(position) ? { position } : {}), ...(isACanvasPair(size) ? { size } : {}) };
     }
     case "add_note":
     case "remove_note": {
       const note = historyOperation["note"];
       if (!isAJsonObject(note) || typeof note["id"] !== "string") return null;
-      if (operation === "remove_note") return { operation, stream, note: note["id"] };
+      if (operation === "remove_note") return { operation, comp: stream, note: note["id"] };
       const { text, position, size } = note;
-      return typeof text === "string" && isACanvasPair(position) && isACanvasPair(size) ? { operation, stream, text, position, size } : null;
+      return typeof text === "string" && isACanvasPair(position) && isACanvasPair(size) ? { operation, comp: stream, text, position, size } : null;
     }
     case "fold_into_fragment":
     case "unfold_fragment": {
       const { fragment, name, nodes } = historyOperation;
       if (typeof fragment !== "string" || typeof name !== "string" || !Array.isArray(nodes)) return null;
-      if (operation === "unfold_fragment") return { operation: "unlock_subgraph", stream, fragment };
-      return { operation: "collapse_selection_into_subgraph", stream, name, nodes: nodes.flatMap((member) => (typeof member === "string" ? [member] : [])) };
+      if (operation === "unfold_fragment") return { operation: "unlock_subgraph", comp: stream, fragment };
+      return { operation: "collapse_selection_into_subgraph", comp: stream, name, nodes: nodes.flatMap((member) => (typeof member === "string" ? [member] : [])) };
     }
     case "connect":
     case "disconnect": {
@@ -349,7 +349,7 @@ export function graphActionApplyingTheHistoryOperation(historyOperation: JsonVal
           : null;
       const source = end(link["source"]);
       const target = end(link["target"]);
-      return source !== null && target !== null ? { operation, stream, source, target } : null;
+      return source !== null && target !== null ? { operation, comp: stream, source, target } : null;
     }
     default:
       return null;
@@ -402,13 +402,13 @@ export function applyMockGraphTransaction(
   const historyOperations: JsonValue[] = [];
   const inverseOperations: JsonValue[] = [];
   for (const [operationIndex, operation] of operations.entries()) {
-    const streamAssetOfTheStreamIdNamed = [...targetsByStreamAsset].find(([, target]) => target.stream_id === operation.stream)?.[0] ?? null;
-    const placementNamed = targetsByStreamAsset.has(operation.stream) || streamAssetOfTheStreamIdNamed !== null ? null : firstPlacementOf(operation.stream, targetsByStreamAsset);
-    const streamAsset = placementNamed?.streamAsset ?? streamAssetOfTheStreamIdNamed ?? operation.stream;
+    const streamAssetOfTheStreamIdNamed = [...targetsByStreamAsset].find(([, target]) => target.stream_id === operation.comp)?.[0] ?? null;
+    const placementNamed = targetsByStreamAsset.has(operation.comp) || streamAssetOfTheStreamIdNamed !== null ? null : firstPlacementOf(operation.comp, targetsByStreamAsset);
+    const streamAsset = placementNamed?.streamAsset ?? streamAssetOfTheStreamIdNamed ?? operation.comp;
     const target = targetsByStreamAsset.get(streamAsset);
     const streamGraph = workingGraphs.get(streamAsset);
     if (target === undefined || streamGraph === undefined) {
-      throw new MockGraphEditNotApplicable(`no loaded stream of the mock is the stream asset ${operation.stream}`);
+      throw new MockGraphEditNotApplicable(`no loaded stream of the mock is the stream asset ${operation.comp}`);
     }
     const nodeIdOf = (graphNode: MockGraphNode) => mockGraphNodeIdOf(target.stream_id, graphNode);
     const level = [...(placementNamed?.level ?? []), ...("level" in operation ? (operation.level ?? []) : [])];
@@ -446,9 +446,9 @@ export function applyMockGraphTransaction(
       return isAJsonObject(kept) && typeof kept["id"] === "string" ? kept["id"] : null;
     };
     const recordInHistory = (historyOperation: { [key: string]: JsonValue }, inverseOperation: { [key: string]: JsonValue }) => {
-      historyOperations.push({ stream: streamOfTheLevel, ...historyOperation });
-      inverseOperations.unshift({ stream: streamOfTheLevel, ...inverseOperation });
-      applied.operations.push({ ...historyOperation, stream: target.stream_id });
+      historyOperations.push({ comp: streamOfTheLevel, ...historyOperation });
+      inverseOperations.unshift({ comp: streamOfTheLevel, ...inverseOperation });
+      applied.operations.push({ ...historyOperation, comp: target.stream_id });
     };
     switch (operation.operation) {
       case "set_node_input_value": {
@@ -557,7 +557,7 @@ export function applyMockGraphTransaction(
         graph.nodes.push(addedNode);
         const nodeId = nodeIdOf(addedNode);
         if (label !== null) nodeIdsByLabel.set(label, nodeId);
-        applied.added_nodes.push({ stream: target.stream_id, node: nodeId, name, as: label });
+        applied.added_nodes.push({ project_id: target.stream_id, node: nodeId, name, as: label });
         const studio: { studio?: JsonValue } = addedNode.studio === undefined ? {} : { studio: studioAsTheRuntimeRendersIt(addedNode.studio) };
         recordInHistory({ operation: "add_node", node: { id: nodeId, name, type: operation.type, config, pins, ...studio } }, { operation: "remove_node", node: nodeId });
         break;
@@ -576,7 +576,7 @@ export function applyMockGraphTransaction(
             const linked = nodeName === node.name ? node : graph.nodes.find((candidate) => candidate.name === nodeName);
             return { node: linked === undefined ? nodeName : nodeIdOf(linked), port, ...(member === undefined ? {} : { member }) };
           };
-          inverseOperations.splice(1, 0, { stream: streamOfTheLevel, operation: "connect", link: { source: endOf(link.source_node, link.source_port, link.source_member), target: endOf(link.target_node, link.target_port, link.target_member) } });
+          inverseOperations.splice(1, 0, { comp: streamOfTheLevel, operation: "connect", link: { source: endOf(link.source_node, link.source_port, link.source_member), target: endOf(link.target_node, link.target_port, link.target_member) } });
         }
         break;
       }
@@ -591,7 +591,7 @@ export function applyMockGraphTransaction(
         const marks = mockRecordedMarksOfTheLink(source.end, targetEnd.end);
         graph.links.push({ id: `Lmock${mockLinksMade.toString(36).padStart(21, "0")}`, source_node: source.graphNode.name, source_port: operation.source.port, ...(source.member === undefined ? {} : { source_member: source.member }), target_node: targetEnd.graphNode.name, target_port: operation.target.port, ...(targetEnd.member === undefined ? {} : { target_member: targetEnd.member }), state: "wired", ...marks });
         const link = { source: source.end, target: targetEnd.end };
-        applied.connected_links.push({ stream: target.stream_id, ...link, state: "wired", error_reason: null });
+        applied.connected_links.push({ project_id: target.stream_id, ...link, state: "wired", error_reason: null });
         recordInHistory({ operation: "connect", link }, { operation: "disconnect", link });
         break;
       }
@@ -632,7 +632,7 @@ export function applyMockGraphTransaction(
         groups.push(added);
         for (const member of members) member.studio = { ...(member.studio ?? NODE_STUDIO_FIELDS_NONE_SET), group };
         const memberIds = members.map(nodeIdOf);
-        applied.added_groups.push({ stream: target.stream_id, group, title: operation.title });
+        applied.added_groups.push({ project_id: target.stream_id, group, title: operation.title });
         recordInHistory({ operation: "add_group", group: { ...added, nodes: memberIds } }, { operation: "remove_group", group: { ...added, nodes: memberIds } });
         break;
       }
@@ -662,7 +662,7 @@ export function applyMockGraphTransaction(
         mockGroupsAndNotesMade += 1;
         const note = { id: idTheReplayedOperationKept("note") ?? mockUuidOf(`note\n${target.stream_id}\n${mockGroupsAndNotesMade}\n${operation.text}\n${operation.position.join(",")}`), text: operation.text, position: operation.position, size: operation.size };
         notes.push(note);
-        applied.added_notes.push({ stream: target.stream_id, note: note.id });
+        applied.added_notes.push({ project_id: target.stream_id, note: note.id });
         recordInHistory({ operation: "add_note", note }, { operation: "remove_note", note });
         break;
       }
@@ -702,7 +702,7 @@ export function applyMockGraphTransaction(
         const outsideLinks: typeof graph.links = [];
         mockPlacedStreamsSaved += 1;
         const placedStream = theReplayedFoldsPlacedStream() ?? mockUuidOf(`placed stream\n${target.stream_id}\n${mockPlacedStreamsSaved}\n${name}`);
-        const subgraph: MockGraphNode = { name, type: STREAM_FRAGMENT_NODE_TYPE, state: null, config: { stream: { asset: placedStream } }, input_ports: [], output_ports: [] };
+        const subgraph: MockGraphNode = { name, type: STREAM_FRAGMENT_NODE_TYPE, state: null, config: { comp: { asset: placedStream } }, input_ports: [], output_ports: [] };
         for (const link of graph.links) {
           const isSourceInside = memberNames.has(link.source_node);
           const isTargetInside = memberNames.has(link.target_node);
@@ -711,7 +711,7 @@ export function applyMockGraphTransaction(
             const interfaceName = `${link.target_node}-${link.target_port}`;
             const family = familyOfTheOutput(link.source_node, link.source_port);
             if (!insideNodes.some((node) => node.name === interfaceName)) {
-              insideNodes.push(interfaceNode(interfaceName, "tatolab.stream:GraphInput", family));
+              insideNodes.push(interfaceNode(interfaceName, "tatolab.sdk:GraphInput", family));
               subgraph.input_ports.push({ name: interfaceName, family, stream_facts: null, values_checked: null, pin: null, value_read: null });
             }
             insideLinks.push({ ...link, id: `${link.id}-in`, source_node: interfaceName, source_port: "value" });
@@ -720,7 +720,7 @@ export function applyMockGraphTransaction(
             const interfaceName = `${link.source_node}-${link.source_port}`;
             const family = familyOfTheOutput(link.source_node, link.source_port);
             if (!insideNodes.some((node) => node.name === interfaceName)) {
-              insideNodes.push(interfaceNode(interfaceName, "tatolab.stream:GraphOutput", family));
+              insideNodes.push(interfaceNode(interfaceName, "tatolab.sdk:GraphOutput", family));
               subgraph.output_ports.push({ name: interfaceName, family, stream_facts: null, values_checked: null, pin: null, value_read: null });
               insideLinks.push({ ...link, id: `${link.id}-out`, target_node: interfaceName, target_port: "value" });
             }
@@ -734,10 +734,10 @@ export function applyMockGraphTransaction(
         graph.links = outsideLinks;
         const memberIds = members.map(nodeIdOf);
         const fragment = nodeIdOf(subgraph);
-        applied.added_nodes.push({ stream: target.stream_id, node: fragment, name, as: operation.as ?? null });
-        const savedStreamDocument = { stream: placedStream, path: `streams/${name}.graph.json`, document: placedStreamDocumentOf(subgraph.fragment) };
-        historyOperations.push({ operation: "create_stream_document", ...savedStreamDocument });
-        inverseOperations.unshift({ operation: "delete_stream_document", ...savedStreamDocument });
+        applied.added_nodes.push({ project_id: target.stream_id, node: fragment, name, as: operation.as ?? null });
+        const savedStreamDocument = { comp: placedStream, path: `comps/${name}.comp.json`, document: placedStreamDocumentOf(subgraph.fragment) };
+        historyOperations.push({ operation: "create_comp_document", ...savedStreamDocument });
+        inverseOperations.unshift({ operation: "delete_comp_document", ...savedStreamDocument });
         recordInHistory({ operation: "fold_into_fragment", fragment, name, nodes: memberIds, placed_stream: placedStream }, { operation: "unfold_fragment", fragment, name, nodes: memberIds, placed_stream: placedStream });
         break;
       }
@@ -752,7 +752,7 @@ export function applyMockGraphTransaction(
       case "unlock_subgraph": {
         const subgraph = nodeNamed(operation.fragment);
         if (subgraph.fragment === undefined) throw new MockGraphEditNotApplicable(`node ${operation.fragment} is not a fragment`);
-        const isAnInterfaceNode = (node: MockGraphNode) => node.type === "tatolab.stream:GraphInput" || node.type === "tatolab.stream:GraphOutput";
+        const isAnInterfaceNode = (node: MockGraphNode) => node.type === "tatolab.sdk:GraphInput" || node.type === "tatolab.sdk:GraphOutput";
         const interfaceNames = new Set(subgraph.fragment.nodes.filter(isAnInterfaceNode).map((node) => node.name));
         const plainNodes = subgraph.fragment.nodes.filter((node) => !isAnInterfaceNode(node));
         const interfaceNodeOfThePort = (direction: "input" | "output", port: string) =>
@@ -818,8 +818,8 @@ export function applyMockGraphTransaction(
       for (const [holdingStream, carried] of carriedByHoldingStream) {
         if (carried.port_links_taken_out.length === 0) continue;
         const carry = { operation: "carry_the_links_onto_the_ports_of_a_placed_stream", placed_stream: streamOfTheLevel };
-        historyOperations.push({ stream: holdingStream, ...carry, ...carried });
-        inverseOperations.unshift({ stream: holdingStream, ...carry, port_links_taken_out: carried.port_links_put_back, port_links_put_back: carried.port_links_taken_out });
+        historyOperations.push({ comp: holdingStream, ...carry, ...carried });
+        inverseOperations.unshift({ comp: holdingStream, ...carry, port_links_taken_out: carried.port_links_put_back, port_links_put_back: carried.port_links_taken_out });
       }
     }
   }

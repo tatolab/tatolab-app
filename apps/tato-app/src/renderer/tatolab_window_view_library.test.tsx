@@ -252,7 +252,7 @@ describe("the studio", () => {
     fireEvent.click(library.querySelector<HTMLElement>("[data-library-import-asset]") ?? expect.unreachable("no Import asset button"));
 
     const refusal = await waitFor(() => library.querySelector<HTMLElement>("[data-library-import-refused]") ?? expect.unreachable("no refusal"));
-    expect(refusal.textContent).toBe("Didn't import main.graph.json: import_asset failed: `data/main.graph.json` is not an asset path: it names a stream's graph document, which only the stream verbs write");
+    expect(refusal.textContent).toBe("Didn't import main.comp.json: import_asset failed: `data/main.comp.json` is not an asset path: it names a comp's document, which only the comp verbs write");
     expect(library.querySelector<HTMLInputElement>("[data-library-asset-search]")?.value).toBe("");
     const imported = await waitFor(() => library.querySelector<HTMLElement>('[data-library-asset="media/night-sky.jpg"]') ?? expect.unreachable("the imported file is not shown"));
     await waitFor(() => expect(imported.getAttribute("aria-pressed")).toBe("true"));

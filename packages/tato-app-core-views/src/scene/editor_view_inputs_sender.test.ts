@@ -2,7 +2,7 @@ import { isAJsonValue, type JsonValue, type StreamGraphAction, type StreamInputV
 import { expect, test, vi } from "vitest";
 import { EditorViewInputsSender, SENT_AGAIN_AFTER_A_REFUSAL_MS } from "./editor_view_inputs_sender";
 
-const GRAPH = { project_folder: "/projects/room", stream_asset: "streams/main.graph.json", level: [] };
+const GRAPH = { project_folder: "/projects/room", stream_asset: "comps/main.comp.json", level: [] };
 
 function aSenderRecordingItsSends() {
   const sent: StreamGraphAction[][] = [];
@@ -25,7 +25,7 @@ function aSenderRecordingItsSends() {
   return { sender, sent, refusals, answerTheNext };
 }
 
-const set = (input: string, value: unknown) => ({ operation: "set_node_input_value", stream: GRAPH.stream_asset, node: "draw-id", input, value });
+const set = (input: string, value: unknown) => ({ operation: "set_node_input_value", comp: GRAPH.stream_asset, node: "draw-id", input, value });
 
 test("sends each change live, one transaction at a time, the latest value of each input changed while one was under way", async () => {
   const { sender, sent, refusals, answerTheNext } = aSenderRecordingItsSends();
@@ -84,7 +84,7 @@ test("sends an input it set again once it reads its saved value, as another wind
 
   sender.takeTheInputValues({ kind: "changed", stream_asset: GRAPH.stream_asset, change: read("view_camera", [9], "live") });
   sender.takeTheInputValues({ kind: "changed", stream_asset: GRAPH.stream_asset, change: read("view_camera", null, "wire") });
-  sender.takeTheInputValues({ kind: "changed", stream_asset: "streams/other.graph.json", change: read("view_camera", null, "saved") });
+  sender.takeTheInputValues({ kind: "changed", stream_asset: "comps/other.comp.json", change: read("view_camera", null, "saved") });
   sender.takeTheInputValues({ kind: "changed", stream_asset: GRAPH.stream_asset, change: read("view_camera", null, "saved", "other-id") });
   expect(sent).toHaveLength(1);
 

@@ -29,7 +29,7 @@ const bloom = (annotations: StreamGraphPort["annotations"]) => aGraphPort("bloom
 /** Perform drawn on a connection whose open project, active tab and graph are these, answering each transaction with `answer`. */
 function performDrawn({ openProject, graphPorts, answer }: { openProject: OpenProjectReading; graphPorts: StreamGraphPort[]; answer: ProjectGraphTransactionApplying }) {
   const sent: (readonly StreamGraphAction[])[] = [];
-  const graph: StreamGraphReading = { kind: "read", graph: aStreamGraph([aGraphNode("scene_render", { id: "s1", inputs: graphPorts })], [], { stream: VIRTUAL_SET.stream, asset: STREAM_ASSET }) };
+  const graph: StreamGraphReading = { kind: "read", graph: aStreamGraph([aGraphNode("scene_render", { id: "s1", inputs: graphPorts })], [], { project_id: VIRTUAL_SET.stream, asset: STREAM_ASSET }) };
   const values: StreamInputValuesReading = { kind: "values", stream_asset: STREAM_ASSET, values: [{ level: [], node_id: "s1", input: "bloom", member: null, value_read: { value: true, comes_from: "saved" } }] };
   const answers: Record<string, unknown> = {
     watchActiveStreamTab: (listener: (tab: StreamTabAddress | null) => void) => (listener(VIRTUAL_SET), () => undefined),
@@ -61,7 +61,7 @@ test("a switch of the finish the runtime refuses shows its words after what was 
 
   await act(async () => perform.toggle()?.click());
 
-  expect(perform.sent).toEqual([[{ operation: "set_node_input_value", stream: STREAM_ASSET, node: "s1", input: "bloom", value: false }]]);
+  expect(perform.sent).toEqual([[{ operation: "set_node_input_value", comp: STREAM_ASSET, node: "s1", input: "bloom", value: false }]]);
   expect(perform.holder.textContent).toContain("Didn't take the finish off:");
   expect(perform.holder.textContent).toContain("Scene Render is not running.");
 });

@@ -28,7 +28,7 @@ const PROJECT: OpenProject = {
 
 function listedStream(projectFolder: string, displayName: string): ListedStream {
   return {
-    stream: `${displayName}-id`,
+    stream: `${displayName}-id`, project_id: `${displayName}-id`,
     display_name: displayName,
     location: { project_directory: projectFolder, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" },
     state: "running",
@@ -62,14 +62,14 @@ const LOBBY_WALL_GRAPH: StreamGraphReading = {
   kind: "read",
   graph: aStreamGraph(
     [
-      graphNode("camerasource", "tatolab.stream:CameraSource", INPUTS_GROUP),
+      graphNode("camerasource", "tatolab.sdk:CameraSource", INPUTS_GROUP),
       graphNode("Halftone", "lens.nodes:HalftoneLensEffect", LOOK_GROUP, "the shader did not compile", "shader"),
-      graphNode("display", "tatolab.stream:Display", null, null, "function"),
-      graphNode("stray", "tatolab.stream:Display", "a-group-the-graph-no-longer-has", null, null),
+      graphNode("display", "tatolab.sdk:Display", null, null, "function"),
+      graphNode("stray", "tatolab.sdk:Display", "a-group-the-graph-no-longer-has", null, null),
     ],
     [],
     {
-      stream: "lobby_wall-id",
+      project_id: "lobby_wall-id",
       asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68",
       groups: [
         { id: INPUTS_GROUP, title: "Inputs" },
@@ -88,7 +88,7 @@ function tree(streams: ListedStream[], graphs: Record<string, StreamGraphReading
 describe("what a node holds, under its row", () => {
   const streams = [listedStream("/w/studio", "lobby_wall")];
   const scene = (contents: StreamGraphNode["components"]["contents"]): Record<string, StreamGraphReading> => ({
-    "lobby_wall-id": { kind: "read", graph: aStreamGraph([withComponents(graphNode("Room", "tatolab.scene:Scene", null), { contents })], [], { stream: "lobby_wall-id" }) },
+    "lobby_wall-id": { kind: "read", graph: aStreamGraph([withComponents(graphNode("Room", "tatolab.scene:Scene", null), { contents })], [], { asset: "lobby_wall-id" }) },
   });
   const ROOM_PRIMS: StreamGraphNode["components"]["contents"] = [
     { path: "/World", kind: "Xform", properties: {} },
@@ -221,7 +221,7 @@ describe("filtering the outliner by kind", () => {
 
 describe("the outliner's tree", () => {
   it("heads one section per stream of the project, each holding only its own groups and nodes", () => {
-    const doorGraph: StreamGraphReading = { kind: "read", graph: aStreamGraph([graphNode("doorbell", "tatolab.stream:CameraSource", null)], [], { stream: "door-id" }) };
+    const doorGraph: StreamGraphReading = { kind: "read", graph: aStreamGraph([graphNode("doorbell", "tatolab.sdk:CameraSource", null)], [], { asset: "door-id" }) };
     const rows = outlinerTreeOfTheProject(
       PROJECT,
       { kind: "listed", streams: [listedStream("/w/studio", "lobby_wall"), listedStream("/w/studio", "door")] },
@@ -276,16 +276,16 @@ describe("the outliner's tree", () => {
   });
 
   it("draws a node's row as its name and kind mark alone, whatever its node is doing or the runtime finds wrong with it", () => {
-    const raising = withComponents(graphNode("Halftone", "tatolab.stream:HalftoneLensEffect", null), { process_raising_because: "process() raised ValueError: no lens" });
+    const raising = withComponents(graphNode("Halftone", "tatolab.sdk:HalftoneLensEffect", null), { process_raising_because: "process() raised ValueError: no lens" });
     const notReady = withComponents(graphNode("Poster", "core_nodes.image_file:ImageFile", null), { not_ready_because: "ImageFile names no image asset" });
-    const failed = graphNode("display", "tatolab.stream:Display", null, "it broke", "function");
+    const failed = graphNode("display", "tatolab.sdk:Display", null, "it broke", "function");
     const condition: StreamCondition = {
       load: "loaded",
       health: "degraded",
       diagnostics: [
         { kind: "link_refused", place: { on: "link", from_node: "Halftone", from_port: "video", to_node: "display", to_port: "video" }, words: "the ports take different frames", recovery: "fix_the_link" },
         { kind: "node_type_not_described", place: { on: "node", node_id: "Poster-uuid", node_name: "Poster" }, words: "Poster's code describes no node type", recovery: "fix_the_code" },
-        { kind: "recorded_by_an_earlier_runtime", place: { on: "stream" }, words: "an earlier runtime recorded it", recovery: "remove_the_stream" },
+        { kind: "recorded_by_an_earlier_runtime", place: { on: "stream" }, words: "an earlier runtime recorded it", recovery: "remove_the_project" },
       ],
     };
     if (LOBBY_WALL_GRAPH.kind !== "read") throw new Error("LOBBY_WALL_GRAPH is a read graph");
@@ -332,7 +332,7 @@ describe("the outliner's tree", () => {
     const streams = [listedStream("/w/studio", "waiting"), listedStream("/w/studio", "refused"), listedStream("/w/studio", "empty"), failedStream, preparingStream];
     const graphs: Record<string, StreamGraphReading> = {
       "refused-id": { kind: "not_read", because: "graph failed: no stream refused-id" },
-      "empty-id": { kind: "read", graph: aStreamGraph([], [], { stream: "empty-id" }) },
+      "empty-id": { kind: "read", graph: aStreamGraph([], [], { asset: "empty-id" }) },
       "preparing-id": { kind: "not_read", because: "graph failed: no stream with the id `preparing-id` is loaded in this runtime" },
     };
     const expansion = { "stream:waiting-id": true, "stream:refused-id": true, "stream:empty-id": true, "stream:studio-main-ff588e": true, "stream:preparing-id": true };
@@ -361,14 +361,14 @@ describe("the outliner's tree", () => {
   it("says when the project has no streams, and quietly while they aren't read, whatever keeps them", () => {
     expect(tree([listedStream("/elsewhere", "other")], {}, null)).toEqual(["No streams yet leaf"]);
     expect(outlinerTreeOfTheProject(PROJECT, { kind: "not_listed", because: "Stopped" }, {}, null, {}).map(({ row }) => row.label)).toEqual(["Streams not read yet"]);
-    const because = "the runtime's list_streams result could not be read: missing field `stream_asset`";
+    const because = "the runtime's list_open_projects result could not be read: missing field `stream_asset`";
     expect(outlinerTreeOfTheProject(PROJECT, { kind: "listing_failed", because }, {}, null, {}).map(({ row }) => [row.label, row.tone])).toEqual([["Streams not read yet", "waiting"]]);
   });
 
   it("says a group holds no nodes", () => {
     const emptyGroupGraph: StreamGraphReading = {
       kind: "read",
-      graph: aStreamGraph([], [], { stream: "lobby_wall-id", groups: [{ id: INPUTS_GROUP, title: "Inputs" }] }),
+      graph: aStreamGraph([], [], { asset: "lobby_wall-id", groups: [{ id: INPUTS_GROUP, title: "Inputs" }] }),
     };
     expect(tree([listedStream("/w/studio", "lobby_wall")], { "lobby_wall-id": emptyGroupGraph }, "lobby_wall-id")).toEqual(["lobby_wall expanded", "  Inputs expanded", "    No nodes leaf"]);
   });
@@ -429,14 +429,14 @@ describe("selecting nodes together in the outliner", () => {
     expect(outlinerNodeEdits({ kind: "delete" }, both, graphs)).toEqual({
       kind: "edits",
       actions: [
-        { operation: "remove_node", stream: asset, node: "display-uuid" },
-        { operation: "remove_node", stream: asset, node: "stray-uuid" },
+        { operation: "remove_node", comp: asset, node: "display-uuid" },
+        { operation: "remove_node", comp: asset, node: "stray-uuid" },
       ],
     });
-    expect(outlinerNodeEdits({ kind: "collapse" }, both, graphs)).toEqual({ kind: "edits", actions: [{ operation: "collapse_selection_into_subgraph", stream: asset, nodes: ["display-uuid", "stray-uuid"], name: "subgraph" }] });
+    expect(outlinerNodeEdits({ kind: "collapse" }, both, graphs)).toEqual({ kind: "edits", actions: [{ operation: "collapse_selection_into_subgraph", comp: asset, nodes: ["display-uuid", "stray-uuid"], name: "subgraph" }] });
     expect(outlinerNodeEdits({ kind: "hide_pins" }, both, graphs)).toMatchObject({ kind: "edits", actions: [{ operation: "set_studio_fields", node: "display-uuid" }, { operation: "set_studio_fields", node: "stray-uuid" }] });
     expect(doTheNodesHideTheirPins(both, graphs)).toBe(false);
-    expect(outlinerNodeEdits({ kind: "rename", name: "screen" }, { stream: "lobby_wall-id", nodes: ["display"] }, graphs)).toEqual({ kind: "edits", actions: [{ operation: "rename_node", stream: asset, node: "display-uuid", name: "screen" }] });
+    expect(outlinerNodeEdits({ kind: "rename", name: "screen" }, { stream: "lobby_wall-id", nodes: ["display"] }, graphs)).toEqual({ kind: "edits", actions: [{ operation: "rename_node", comp: asset, node: "display-uuid", name: "screen" }] });
     expect(outlinerNodeEdits({ kind: "rename", name: "screen" }, both, graphs)).toEqual({ kind: "cannot_edit", because: "The nodes aren't in the stream's graph." });
     expect(outlinerNodeEdits({ kind: "delete" }, both, {})).toEqual({ kind: "cannot_edit", because: "The stream's graph isn't read yet." });
     expect(outlinerNodeEdits({ kind: "delete" }, null, graphs)).toEqual({ kind: "cannot_edit", because: "Select the nodes first." });
@@ -445,7 +445,7 @@ describe("selecting nodes together in the outliner", () => {
   it("groups the selected nodes with the edit the Stream graph's F sends, and says why it can't", () => {
     expect(groupOfTheSelectedNodes({ kind: "nodes", stream: "lobby_wall-id", nodes: ["display", "stray"] }, { "lobby_wall-id": LOBBY_WALL_GRAPH })).toEqual({
       kind: "groups",
-      actions: [{ operation: "add_group", stream: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68", title: expect.any(String), nodes: ["display-uuid", "stray-uuid"] }],
+      actions: [{ operation: "add_group", comp: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68", title: expect.any(String), nodes: ["display-uuid", "stray-uuid"] }],
     });
     expect(groupOfTheSelectedNodes({ kind: "stream", stream: "lobby_wall-id", project_folder: "/w/studio" }, { "lobby_wall-id": LOBBY_WALL_GRAPH })).toEqual({ kind: "cannot_group", because: "Select the nodes to group first." });
     expect(groupOfTheSelectedNodes(null, { "lobby_wall-id": LOBBY_WALL_GRAPH })).toEqual({ kind: "cannot_group", because: "Select the nodes to group first." });

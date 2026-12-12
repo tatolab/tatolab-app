@@ -2,7 +2,7 @@ import type { StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readin
 import { expect, test } from "vitest";
 import { LiveInputValuesEndingWithViews, liveInputValuesOfTheWindow } from "./live_input_values_ending_with_views";
 
-const at = (input: string, value: number[] | null, stream = "s-uuid") => ({ operation: "set_node_input_value", stream, node: "draw-uuid", input, value }) as const;
+const at = (input: string, value: number[] | null, comp = "s-uuid") => ({ operation: "set_node_input_value", comp, node: "draw-uuid", input, value }) as const;
 
 function theInputValuesHeld() {
   const sent: { projectFolder: string; operations: readonly StreamGraphAction[] }[] = [];

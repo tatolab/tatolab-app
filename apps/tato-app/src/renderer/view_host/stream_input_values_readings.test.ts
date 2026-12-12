@@ -7,7 +7,7 @@ import { aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk
 function graphNode(id: string, gain: StreamGraphInputValueRead | null, fragmentNodes: StreamGraphNode[] | null = null): StreamGraphNode {
   return aGraphNode(id.toLowerCase(), {
     id,
-    type: fragmentNodes === null ? "nodes.mix:Mix" : "tatolab.project:StreamFragment",
+    type: fragmentNodes === null ? "nodes.mix:Mix" : "tatolab.project:Comp",
     kind: fragmentNodes === null ? "function" : "fragment",
     inputs: [
       aGraphPort("gain", { pin_type: { type: "float" }, flow: "value", ...(gain === null ? {} : { value: gain.value, value_comes_from: gain.comes_from }) }),

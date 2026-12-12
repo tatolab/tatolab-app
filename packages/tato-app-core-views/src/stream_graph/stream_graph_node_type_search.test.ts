@@ -35,7 +35,7 @@ const offeredFrom = (source: NodeTypeSourceListed, described: NodeTypeDescriptio
 });
 
 const BLUR = describedNodeType("nodes.blur:GaussianBlur", "Softens an image", [["video_in", "image"]], [["video_out", "image"]]);
-const METER = describedNodeType("tatolab.stream.Meter", "Reads a level", [["level", "array"]], []);
+const METER = describedNodeType("tatolab.sdk.Meter", "Reads a level", [["level", "array"]], []);
 
 /** A node type as its description lists it: its port `video_in`, then its config inputs, each with no family, `gain` taking a wire and `layers`, a field of a node type not yet typed, none. */
 const WIRE_OR_VALUE_MODE = { mode: "wire_or_value" } as const;
@@ -60,7 +60,7 @@ const NIGHT_SHOW: OpenProject = {
 test("each_node_type_is_offered_titled_in_words_under_the_category_the_runtime_serves_and_never_under_its_module", () => {
   expect(nodeTypeSearchItems([offeredFrom(BUILT_IN, BLUR, "Effects/Blur"), offeredFrom(THE_PROJECT, METER)], null, NIGHT_SHOW)).toEqual([
     { item_id: "nodes.blur:GaussianBlur", title: "Gaussian Blur", summary: "Softens an image", origin_words: null, category_path: ["Effects", "Blur"], listed_above_the_categories: null },
-    { item_id: "tatolab.stream.Meter", title: "Meter", summary: "Reads a level", origin_words: "Night Show", category_path: [], listed_above_the_categories: { entry: THIS_PROJECT_SEARCH_ENTRY, heading: THIS_PROJECT_SEARCH_ENTRY } },
+    { item_id: "tatolab.sdk.Meter", title: "Meter", summary: "Reads a level", origin_words: "Night Show", category_path: [], listed_above_the_categories: { entry: THIS_PROJECT_SEARCH_ENTRY, heading: THIS_PROJECT_SEARCH_ENTRY } },
   ]);
 });
 

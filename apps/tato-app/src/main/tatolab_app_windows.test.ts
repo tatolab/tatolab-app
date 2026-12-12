@@ -48,6 +48,7 @@ function aStatusListing(streams: ListedStream[]): TatolabStatus {
 function aStreamOf(projectFolder: string, state: string): ListedStream {
   return {
     stream: "night-show-main-0a1b2c",
+    project_id: "night-show-main-0a1b2c",
     display_name: "main",
     location: { project_directory: projectFolder, project: "uuid-of-night-show", stream_asset: "asset-of-main" },
     state,

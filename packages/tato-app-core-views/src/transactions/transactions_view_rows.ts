@@ -78,7 +78,7 @@ export function authorWordsOf(author: { author_kind: string; author_name: string
   return author.author_kind === "runtime" ? "runtime" : `${author.author_kind} · ${author.author_name}`;
 }
 
-/** The name each operation's `stream` reads as: the listed stream whose stream asset or stream id it names, or the value itself. */
+/** The name each operation's `comp` reads as: the listed comp whose asset or project id it names, or the value itself. */
 export function streamWordsByOperationStream(listedStreams: readonly ListedStream[]): (operationStream: string) => string {
   return (operationStream) =>
     listedStreams.find((listedStream) => listedStream.location?.stream_asset === operationStream || listedStream.stream === operationStream)?.display_name ?? operationStream;
@@ -99,7 +99,7 @@ function operationVerbsOf(operations: readonly JsonValue[]): string[] {
 function streamWordsOfOperations(operations: readonly JsonValue[], streamWordsOf: (operationStream: string) => string): string[] {
   return distinctInOrder(
     operations.flatMap((operation) => {
-      const operationStream = stringFieldOf(operation, "stream");
+      const operationStream = stringFieldOf(operation, "comp");
       return operationStream === null ? [] : [streamWordsOf(operationStream)];
     }),
   );

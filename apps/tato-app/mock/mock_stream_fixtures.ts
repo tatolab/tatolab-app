@@ -32,7 +32,7 @@ function castAsAStreamIdPart(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-/** A mock stream as the person names it: the project directory it is loaded from and its stream asset's name, `main` for `streams/main.graph.json`. */
+/** A mock stream as the person names it: the project directory it is loaded from and its stream asset's name, `main` for `comps/main.comp.json`. */
 export interface MockStreamAddress {
   project_directory: string;
   stream_name: string;
@@ -77,7 +77,7 @@ export function mockStreamIdOf(address: MockStreamAddress): string {
 
 /** A stream listed running, its graph loaded with `nodeCount` nodes, under the id its address computes to. */
 function runningListing(address: MockStreamAddress, displayName: string, nodeCount: number): ListedStream {
-  return { stream: mockStreamIdOf(address), display_name: displayName, location: mockStreamLocationOf(address), state: "running", node_count: nodeCount, failed_because: null, capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null, action: null, step: null };
+  return { stream: mockStreamIdOf(address), project_id: mockStreamIdOf(address), display_name: displayName, location: mockStreamLocationOf(address), state: "running", node_count: nodeCount, failed_because: null, capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null, action: null, step: null };
 }
 
 /** A log record before the mock runtime numbers and stamps it. */
@@ -411,7 +411,7 @@ function graphInputLifetimeInput(lifetime: JsonValue | undefined): MockGraphPort
 function graphInputDeclaring(name: string, family: PortFamily, config: Record<string, JsonValue> & { port: string }, savedValue: JsonValue): MockGraphNode {
   return {
     name,
-    type: "tatolab.stream:GraphInput",
+    type: "tatolab.sdk:GraphInput",
     state: "Running",
     config: { ...config, family },
     pins: { value: savedValue },
@@ -520,7 +520,7 @@ const ALPHA_OVER_COMPOSITOR_LINK: MockGraphLink = {
 /** An MP4 recorder of `main`'s folded lights, read across streams. */
 const RECORDER_OF_MAIN_NODE: MockGraphNode = {
   name: "mp4writer",
-  type: "tatolab.stream:Mp4Writer",
+  type: "tatolab.sdk:Mp4Writer",
   state: "Running",
   config: { path: "recordings/main.mp4" },
   input_ports: portsStatingNoStreamFacts("image", "video"),
@@ -689,7 +689,7 @@ function createCameraStream(machine: MockMachine): MockStreamFixture {
       nodes: [
         {
           name: "camerasource",
-          type: "tatolab.stream:CameraSource",
+          type: "tatolab.sdk:CameraSource",
           state: "Running",
           config: { device_id: "0", width: 1920, height: 1080 },
           input_ports: [],
@@ -697,7 +697,7 @@ function createCameraStream(machine: MockMachine): MockStreamFixture {
         },
         {
           name: "microphonesource",
-          type: "tatolab.stream:MicrophoneSource",
+          type: "tatolab.sdk:MicrophoneSource",
           state: "Running",
           config: { sample_rate: 48000 },
           input_ports: [],
@@ -705,7 +705,7 @@ function createCameraStream(machine: MockMachine): MockStreamFixture {
         },
         {
           name: "displaywindow",
-          type: "tatolab.stream:DisplayWindow",
+          type: "tatolab.sdk:DisplayWindow",
           state: "Running",
           config: { title: "Camera", scaling: "fit" },
           input_ports: [textureInput("video")],
@@ -803,7 +803,7 @@ function pulseStageProjectDirectory(machine: MockMachine): string {
 /** A stream that could not load at the runtime's start. */
 function failedLobbyRecorderListing(machine: MockMachine): ListedStream {
   const address = { project_directory: `${machine.homeDirectory}/streams/lobby-recorder`, stream_name: "main" };
-  return { stream: mockStreamIdOf(address), display_name: "lobby-recorder", location: mockStreamLocationOf(address), state: "failed", node_count: null, failed_because: machine.cameraFailure, capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null, action: null, step: null };
+  return { stream: mockStreamIdOf(address), project_id: mockStreamIdOf(address), display_name: "lobby-recorder", location: mockStreamLocationOf(address), state: "failed", node_count: null, failed_because: machine.cameraFailure, capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null, action: null, step: null };
 }
 
 /** Why the runtime failed `main` in the mock's `?state=refused-at-start`: a start that refused a link from a function node into a node in the app process, in the runtime's words. */
@@ -936,6 +936,7 @@ export function createMockStreamFixtures(platform: TatolabPlatform): MockStreamF
     failedLobbyRecorder,
     earlierRuntimesRecord: {
       stream: "doorbell",
+      project_id: "doorbell",
       display_name: "doorbell",
       location: null,
       state: "failed",
@@ -990,7 +991,7 @@ export function stampMockLogRecord(draft: MockLogRecordDraft, action: string, lo
     processor_id: processorId,
     sent_by_its_own_process: draft.source === "python",
     action,
-    stream: streamId,
+    project_id: streamId,
     jsonl_line: JSON.stringify(jsonlRecord),
   };
 }

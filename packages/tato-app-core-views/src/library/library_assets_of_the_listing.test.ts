@@ -13,7 +13,7 @@ const LOBBY_CAMERA_LISTING: ProjectAssetListing = {
     assetAt("media/lobby-intro.mp4", "media", 39_845_888),
     assetAt("media/poster.png", "media", 11_194),
     assetAt("readme-cover.jpg", "media"),
-    assetAt("streams/main.graph.json", "stream"),
+    assetAt("comps/main.comp.json", "stream"),
   ],
 };
 

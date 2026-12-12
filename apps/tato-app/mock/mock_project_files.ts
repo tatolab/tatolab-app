@@ -12,8 +12,8 @@ import pulseStageNodesInitPy from "./mock_pulse_stage_project/nodes/__init__.py?
 import pulseStageLooksPy from "./mock_pulse_stage_project/nodes/looks.py?raw";
 import pulseStageStageShadersPy from "./mock_pulse_stage_project/nodes/stage_shaders.py?raw";
 import pulseStagePyprojectToml from "./mock_pulse_stage_project/pyproject.toml?raw";
-import pulseStageMainGraph from "./mock_pulse_stage_project/streams/main.graph.json?raw";
-import pulseStageTitleCardGraph from "./mock_pulse_stage_project/streams/title_card.graph.json?raw";
+import pulseStageMainGraph from "./mock_pulse_stage_project/comps/main.comp.json?raw";
+import pulseStageTitleCardGraph from "./mock_pulse_stage_project/comps/title_card.comp.json?raw";
 import pulseStageTatolabProjectJson from "./mock_pulse_stage_project/tatolab-project.json?raw";
 import { mockStreamLocationOf } from "./mock_stream_fixtures";
 
@@ -27,8 +27,8 @@ const PULSE_STAGE_FILES: readonly (readonly [string, string])[] = [
   ["nodes/looks.py", pulseStageLooksPy],
   ["nodes/stage_shaders.py", pulseStageStageShadersPy],
   ["pyproject.toml", pulseStagePyprojectToml],
-  ["streams/main.graph.json", pulseStageMainGraph],
-  ["streams/title_card.graph.json", pulseStageTitleCardGraph],
+  ["comps/main.comp.json", pulseStageMainGraph],
+  ["comps/title_card.comp.json", pulseStageTitleCardGraph],
   ["tatolab-project.json", pulseStageTatolabProjectJson],
 ];
 
@@ -67,7 +67,7 @@ const PYTHON_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** The runtime's node template as `create_node_file` writes it, for a class named `className`. */
 function nodeFileFromTheTemplate(className: string): string {
-  return `from tatolab.stream import Image, Input, Output, RuntimeContextLimitedAccess, node
+  return `from tatolab.sdk import Image, Input, Output, RuntimeContextLimitedAccess, node
 
 
 @node.process(description="Hands on each frame it reads, unchanged.")
@@ -100,11 +100,11 @@ export class MockProjectFiles {
     this.importFolders = [`${streamsFolder}/camera`, `${streamsFolder}/lobby-recorder`];
     const initialTexts: [string, string][] = [
       ...PULSE_STAGE_FILES.map(([pathInTheProject, text]): [string, string] => [`${this.openProjectFolder}/${pathInTheProject}`, text]),
-      [`${this.openProjectFolder}/streams/rehearsal.graph.json`, rehearsalGraphDocument(this.openProjectFolder)],
+      [`${this.openProjectFolder}/comps/rehearsal.comp.json`, rehearsalGraphDocument(this.openProjectFolder)],
       [`${this.openProjectFolder}/views/deck/tatolab_view.json`, DECK_VIEW_JSON],
       [`${this.openProjectFolder}/views/deck/index.html`, DECK_VIEW_INDEX_HTML],
       [`${streamsFolder}/camera/pyproject.toml`, '[project]\nname = "camera"\nversion = "0.1.0"\n'],
-      [`${streamsFolder}/camera/nodes/camera_frames.py`, "from tatolab.stream import node\n"],
+      [`${streamsFolder}/camera/nodes/camera_frames.py`, "from tatolab.sdk import node\n"],
       [`${streamsFolder}/lobby-recorder/pyproject.toml`, '[project]\nname = "lobby-recorder"\nversion = "0.1.0"\n'],
     ];
     for (const [file, text] of initialTexts) this.filesByPath.set(file, { text, version: this.nextVersion() });

@@ -144,7 +144,7 @@ describe("connectToTatoAppOverPort", () => {
       transaction: "t1",
       commit: "c1",
       operations: [{ operation: "add_node" }],
-      added_nodes: [{ stream: "hallways-main-3990b7", node: "n-uuid", name: "holdframe", as: "hold" }],
+      added_nodes: [{ project_id: "hallways-main-3990b7", node: "n-uuid", name: "holdframe", as: "hold" }],
       connected_links: [],
       added_groups: [],
       added_notes: [],
@@ -157,7 +157,7 @@ describe("connectToTatoAppOverPort", () => {
       refused_link: null,
       refused_input: "width",
       refused_params_pointer: "/operations/0/config/width",
-      refused_file: { path: "streams/main.graph.json", line: 7, column: 3 },
+      refused_file: { path: "comps/main.comp.json", line: 7, column: 3 },
       suggested_call: { operation: "describe_operations", params: { operations: ["transact"] } },
       runtime_words: "width is not an integer",
     };
@@ -169,7 +169,7 @@ describe("connectToTatoAppOverPort", () => {
       if (asksAnswered === 2) return [{ kind: "answered", ask_id: message.ask_id, answer: { kind: "project_action_refused", refusal } }];
       return [{ kind: "answered", ask_id: message.ask_id, answer: { kind: "refused", because: "No project is open." } }];
     });
-    const addHoldFrame = { operation: "add_node", stream: "s-uuid", type: "tatolab.ops:HoldFrame", as: "hold" } as const;
+    const addHoldFrame = { operation: "add_node", comp: "s-uuid", type: "tatolab.ops:HoldFrame", as: "hold" } as const;
     const gesture = newGestureIdempotencyKey();
     expect(await connection.transactInTheProject("/p", [addHoldFrame], { mode: "commit", idempotencyKey: gesture })).toEqual({ kind: "applied", transaction: applied });
     expect(messagesFromTheView.at(-1)).toMatchObject({ kind: "ask", ask: { kind: "transact_in_the_project", project_folder: "/p", operations: [addHoldFrame], mode: "commit", idempotency_key: gesture } });
@@ -182,7 +182,7 @@ describe("connectToTatoAppOverPort", () => {
   });
 
   it("never sends a graph action out of the runtime's shape", () => {
-    const askWithAKeyTheRuntimeRefuses = { kind: "ask", ask_id: 1, ask: { kind: "transact_in_the_project", project_folder: "/p", operations: [{ operation: "remove_node", stream: "s", node: "n", force: true }], mode: "commit", idempotency_key: null } };
+    const askWithAKeyTheRuntimeRefuses = { kind: "ask", ask_id: 1, ask: { kind: "transact_in_the_project", project_folder: "/p", operations: [{ operation: "remove_node", comp: "s", node: "n", force: true }], mode: "commit", idempotency_key: null } };
     expect(Result.isFailure(Schema.decodeUnknownResult(messageFromTheViewSchema)(askWithAKeyTheRuntimeRefuses))).toBe(true);
     const askWithNoOperations = { kind: "ask", ask_id: 1, ask: { kind: "transact_in_the_project", project_folder: "/p", operations: [], mode: "commit", idempotency_key: null } };
     expect(Result.isFailure(Schema.decodeUnknownResult(messageFromTheViewSchema)(askWithNoOperations))).toBe(true);

@@ -221,7 +221,7 @@ export function AddTheViewNode({ projectFolder, graph, viewTypeId, viewTitle, ho
   const addTheNode = () => {
     setIsAdding(true);
     setRefusal(null);
-    void hostServices.transactInTheProject(projectFolder, [{ operation: "add_node", stream: streamAsset, type: viewTypeId }], "commit", crypto.randomUUID()).then((applying) => {
+    void hostServices.transactInTheProject(projectFolder, [{ operation: "add_node", comp: streamAsset, type: viewTypeId }], "commit", crypto.randomUUID()).then((applying) => {
       setIsAdding(false);
       if (applying.kind === "refused") setRefusal(applying.refusal.runtime_words);
       else if (applying.kind === "not_sent") setRefusal(applying.because);

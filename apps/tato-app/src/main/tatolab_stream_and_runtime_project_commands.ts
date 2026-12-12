@@ -64,7 +64,7 @@ const StreamActionArguments = Schema.Struct({ action: Schema.String });
 /** `read_project_log_records`'s arguments: the project's folder, the stream and stream action to narrow to, and the cursors of the page before and of where the read stops, each `null` for none. */
 const ReadProjectLogRecordsArguments = Schema.Struct({
   project_directory: Schema.String,
-  stream: Schema.NullOr(Schema.String),
+  project_id: Schema.NullOr(Schema.String),
   action: Schema.NullOr(Schema.String),
   after: Schema.NullOr(Schema.String),
   until: Schema.NullOr(Schema.String),
@@ -130,7 +130,7 @@ type StreamAndRuntimeProjectCommandName =
   | "list_project_assets"
   | "remove_project"
   | "rename_stream"
-  | "delete_stream"
+  | "delete_comp"
   | "create_stream_in_the_open_project"
   | "open_stream_project_folder"
   | "open_terminal_at_stream_project"
@@ -139,8 +139,8 @@ type StreamAndRuntimeProjectCommandName =
   | "create_stream_project"
   | "open_stream_project"
   | "reload_project"
-  | "describe_stream_action"
-  | "cancel_stream_action"
+  | "describe_project_action"
+  | "cancel_project_action"
   | "follow_stream_graph_changes"
   | "stop_following_stream_graph_changes"
   | "follow_project_log_records"
@@ -153,7 +153,7 @@ export function streamAndRuntimeProjectCommandHandlersOf(
   return {
     read_project_log_records: windowCommand(studioRuntime, "read_project_log_records", ReadProjectLogRecordsArguments, (reading, commandFromWindow) =>
       projectFolderTheWindowMayAskTheRuntimeAbout(reading.project_directory, commandFromWindow).pipe(
-        Effect.flatMap((projectFolder) => readProjectLogRecords(projectFolder, { stream: reading.stream, action: reading.action }, reading.after, reading.until)),
+        Effect.flatMap((projectFolder) => readProjectLogRecords(projectFolder, { project_id: reading.project_id, action: reading.action }, reading.after, reading.until)),
       ),
     ),
     describe_stream_graph: windowCommand(studioRuntime, "describe_stream_graph", StreamArguments, ({ stream }) => describeStreamGraph(stream)),
@@ -168,7 +168,7 @@ export function streamAndRuntimeProjectCommandHandlersOf(
     list_project_assets: windowCommand(studioRuntime, "list_project_assets", ProjectDirectoryArguments, ({ project_directory }, commandFromWindow) =>
       projectFolderTheWindowMayAskTheRuntimeAbout(project_directory, commandFromWindow).pipe(Effect.flatMap(listProjectAssets)),
     ),
-    cancel_stream_action: windowCommand(studioRuntime, "cancel_stream_action", StreamActionArguments, ({ action }) => thenAStatusRound(cancelStreamAction(action))),
+    cancel_project_action: windowCommand(studioRuntime, "cancel_project_action", StreamActionArguments, ({ action }) => thenAStatusRound(cancelStreamAction(action))),
     remove_project: windowCommand(studioRuntime, "remove_project", ProjectDirectoryArguments, ({ project_directory }) =>
       projectFolderTheRuntimeLastListed(project_directory).pipe(Effect.flatMap((projectFolder) => thenAStatusRound(removeProject(projectFolder))), Effect.as(null)),
     ),
@@ -180,7 +180,7 @@ export function streamAndRuntimeProjectCommandHandlersOf(
         return null;
       }),
     ),
-    delete_stream: windowCommand(studioRuntime, "delete_stream", StreamArguments, ({ stream }) =>
+    delete_comp: windowCommand(studioRuntime, "delete_comp", StreamArguments, ({ stream }) =>
       Effect.gen(function* () {
         const location = yield* streamLocationTheRuntimeLastListedFor(stream, "delete");
         const { author } = yield* PersonEditingInStudio;
@@ -205,7 +205,7 @@ export function streamAndRuntimeProjectCommandHandlersOf(
         return yield* thenAStatusRound(loadTheProjectAsListed(projectFolder, listedOpen, fromScratch));
       }),
     ),
-    describe_stream_action: windowCommand(studioRuntime, "describe_stream_action", StreamActionArguments, ({ action }) => describeStreamAction(action)),
+    describe_project_action: windowCommand(studioRuntime, "describe_project_action", StreamActionArguments, ({ action }) => describeStreamAction(action)),
     open_stream_project_folder: streamProjectFolderCommand(studioRuntime, "open_stream_project_folder", "file_manager"),
     open_terminal_at_stream_project: streamProjectFolderCommand(studioRuntime, "open_terminal_at_stream_project", "terminal"),
     open_stream_log_folder: streamProjectFolderCommand(studioRuntime, "open_stream_log_folder", "log_folder_in_the_file_manager"),

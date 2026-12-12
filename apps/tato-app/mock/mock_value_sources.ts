@@ -65,7 +65,7 @@ export interface MockMessagePublished {
 export function mockMessagesPublishedBy(actions: readonly StreamGraphAction[], graphTargets: ReadonlyMap<string, MockStreamGraphTarget>): MockMessagePublished[] {
   return actions.flatMap((action) => {
     if (action.operation !== "set_node_input_value" || (action.level ?? []).length > 0) return [];
-    const graphTarget = graphTargets.get(action.stream);
+    const graphTarget = graphTargets.get(action.comp);
     if (graphTarget === undefined) return [];
     const { stream_id: streamId } = graphTarget;
     const node = graphTarget.graph.nodes.find((candidate) => mockGraphNodeIdOf(streamId, candidate) === action.node || candidate.name === action.node);

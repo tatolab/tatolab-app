@@ -107,7 +107,7 @@ export const GRAPH_TRANSACTION_APPLIED = {
   transaction: "t-add",
   commit: "c3",
   operations: [{ operation: "add_node" }],
-  added_nodes: [{ stream: "set-main-1a2b3c", node: "n-uuid", name: "holdframe", as: "hold" }],
+  added_nodes: [{ project_id: "set-project-1a2b3c", node: "n-uuid", name: "holdframe", as: "hold" }],
   connected_links: [],
   added_groups: [],
   added_notes: [],
@@ -121,7 +121,7 @@ export const GRAPH_TRANSACTION_REFUSAL: ProjectActionRefusal = {
   refused_link: null,
   refused_input: null,
   refused_params_pointer: "/operations/0/name",
-  refused_file: { path: "streams/main.graph.json", line: 12, column: 5 },
+  refused_file: { path: "comps/main.comp.json", line: 12, column: 5 },
   suggested_call: { operation: "describe_operations", params: { operations: ["transact"] } },
   runtime_words: "a node of that name exists",
 };
@@ -218,7 +218,7 @@ export function recordingHostServices() {
       if (projectFolder === "/canceled") return { kind: "nothing_chosen" };
       return {
         kind: "imported",
-        assets_imported: { imported: [{ asset: "a-uuid", path: "media/intro.mp4" }], refused: [{ file_name: "main.graph.json", because: "import_asset failed: `data/main.graph.json` is not an asset path: it names a stream's graph document, which only the stream verbs write" }] },
+        assets_imported: { imported: [{ asset: "a-uuid", path: "media/intro.mp4" }], refused: [{ file_name: "main.comp.json", because: "import_asset failed: `data/main.comp.json` is not an asset path: it names a comp's document, which only the comp verbs write" }] },
       };
     },
     relocateAssetInTheProject: async (projectFolder, asset, toPath) => {
@@ -297,7 +297,7 @@ export function recordingHostServices() {
     },
     liveInputValuesEndingWithViews: new LiveInputValuesEndingWithViews((projectFolder, operations) => void hostServices.transactInTheProject(projectFolder, operations, "live", null)),
     checkLinkCandidates: async (projectFolder, request) =>
-      projectFolder === "/set" ? { kind: "checked", result: { candidates: [{ end: { kind: "placed_port", node: "n-uuid", port: "video" }, check: { outcome: "connects" } }] } } : { kind: "not_checked", because: `No runtime follows ${request.stream}.` },
+      projectFolder === "/set" ? { kind: "checked", result: { candidates: [{ end: { kind: "placed_port", node: "n-uuid", port: "video" }, check: { outcome: "connects" } }] } } : { kind: "not_checked", because: `No runtime follows ${request.comp}.` },
     readThePersonEditing: async () => ({ kind: "read", author: { kind: "person", name: "sam" } }),
     connectToPythonLanguageServer: (projectFolder, onEvent) => {
       const opened = { projectFolder, onEvent, closed: false };

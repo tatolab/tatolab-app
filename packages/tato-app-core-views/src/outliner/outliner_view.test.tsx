@@ -19,9 +19,9 @@ afterEach(() => {
 });
 
 const LISTED: ListedStream = {
-  stream: STREAM,
+  stream: STREAM, project_id: STREAM,
   display_name: "main",
-  location: { project_directory: PROJECT_FOLDER, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "streams/main.graph.json" },
+  location: { project_directory: PROJECT_FOLDER, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "comps/main.comp.json" },
   state: "running",
   node_count: 1,
   failed_because: null,
@@ -41,9 +41,9 @@ const ROOM_PRIMS: StreamGraphNode["components"]["contents"] = [
 function theGraph({ withALampModel = false } = {}): StreamGraph {
   const room = aGraphNode("Room", { id: "room-id", type: "tatolab.scene:Scene", kind: "process", studio: { contract: 1, group: null }, outputs: [aGraphPort("stage")] });
   const roomWithItsPrims = { ...room, components: { ...room.components, contents: ROOM_PRIMS } };
-  if (!withALampModel) return aStreamGraph([roomWithItsPrims], [], { stream: STREAM });
+  if (!withALampModel) return aStreamGraph([roomWithItsPrims], [], { asset: STREAM });
   const lamp = aGraphNode("lamp", { id: "lamp-id", type: "tatolab.scene.model:Model", inputs: [aGraphPort("scene"), aGraphPort("shape"), aGraphPort("part", { value: "/World/Lamp" })], outputs: [aGraphPort("stage")] });
-  return aStreamGraph([roomWithItsPrims, lamp], [aGraphLink("room-lamp", ["Room", "stage"], ["lamp", "scene"])], { stream: STREAM });
+  return aStreamGraph([roomWithItsPrims, lamp], [aGraphLink("room-lamp", ["Room", "stage"], ["lamp", "scene"])], { asset: STREAM });
 }
 
 /** The Outliner mounted on a connection the test drives: its selection and graph, and the settings it remembers. */

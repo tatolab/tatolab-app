@@ -29,7 +29,7 @@ async function fakeControlWebSocketRuntime(answerCall: FakeControlWebSocketAnswe
 /** `OPEN_VIEWER_RESULT_ON_LINUX` as the contract types `open_viewer`'s answer: the same fields, as JSON carries them. */
 const openViewerAnsweredOnLinux = (): ControlOperationResult<"open_viewer"> => JSON.parse(JSON.stringify(OPEN_VIEWER_RESULT_ON_LINUX));
 
-const A_TARGET = { stream: "pattern-main-1a2b3c", node_id: "7f3a", port: "video", viewer_process_id: 4242 };
+const A_TARGET = { stream: "7194d1f9-721a-41e5-9cc9-7db50336a1ed", project_id: "pattern-project-1a2b3c", node_id: "7f3a", port: "video", viewer_process_id: 4242 };
 
 /** Why a call came back without an answer, as a port viewer reads it. */
 type RuntimeViewerCallFailure = { words: string; theRuntimeRefusedIt: boolean };
@@ -74,7 +74,7 @@ test("the_connection_upgrades_control_ws_by_the_apps_name_and_opens_a_viewer_wit
   expect(upgradeHeadLines[0]).toBe("get /control/ws http/1.1");
   expect(upgradeHeadLines).toContain("tatolab-control-client-name: tatolab-app");
   expect(runtime.callsRead).toEqual([
-    { jsonrpc: "2.0", id: expect.anything(), method: "open_viewer", params: { stream: "pattern-main-1a2b3c", node_id: "7f3a", port: "video", viewer_process_id: 4242 } },
+    { jsonrpc: "2.0", id: expect.anything(), method: "open_viewer", params: { project_id: "pattern-project-1a2b3c", node_id: "7f3a", port: "video", viewer_process_id: 4242 } },
   ]);
 });
 
@@ -95,7 +95,7 @@ test("a_viewer_through_a_display_view_asks_open_viewer_for_it_and_reads_the_colo
 
   expect(openedViewer.display_view).toEqual({ ...displayView, color_space: "sRGB - Display" });
   expect(runtime.callsRead).toEqual([
-    { jsonrpc: "2.0", id: expect.anything(), method: "open_viewer", params: { stream: "pattern-main-1a2b3c", node_id: "7f3a", port: "video", viewer_process_id: 4242, display_view: displayView } },
+    { jsonrpc: "2.0", id: expect.anything(), method: "open_viewer", params: { project_id: "pattern-project-1a2b3c", node_id: "7f3a", port: "video", viewer_process_id: 4242, display_view: displayView } },
   ]);
 });
 
@@ -129,7 +129,7 @@ test("a_viewer_of_a_float_output_opens_with_the_pin_type_a_real_open_viewer_answ
   const runtime = await fakeControlWebSocketRuntime((call) => [resultLine(call["id"], recordedResult)]);
   const { connection } = await connectionOver(runtimeControlLayer(runtime.localApiSocketPath, 2_000));
 
-  const openedViewer = answerOf(await settled(connection.openViewer({ stream: "facts-main-c8b289", node_id: "a8b2e1f2-21c8-48e1-89f8-de081cbdabc9", port: "count", viewer_process_id: 4242 })));
+  const openedViewer = answerOf(await settled(connection.openViewer({ stream: "facts-main-c8b289", project_id: "facts-main-c8b289", node_id: "a8b2e1f2-21c8-48e1-89f8-de081cbdabc9", port: "count", viewer_process_id: 4242 })));
 
   expect(openedViewer).toMatchObject({ node_name: "counter", port: "count", pin_type: { type: "float" }, viewer_reads: "latest_message" });
 });
@@ -140,11 +140,11 @@ test("a_viewer_and_a_close_are_called_on_the_one_connection_opened", async () =>
 
   const [openedViewer, closedViewer] = await Promise.all([settled(connection.openViewer(A_TARGET)), settled(connection.closeViewer("s/b/out"))]);
 
-  expect(answerOf(openedViewer).viewer).toBe("pattern-main-1a2b3c/7f3a/video");
+  expect(answerOf(openedViewer).viewer).toBe("pattern-project-1a2b3c/7f3a/video");
   expect(answerOf(closedViewer)).toBe("s/b/out");
   expect(runtime.connectionsOpened).toHaveLength(1);
   expect(runtime.connectionsOpened[0]?.callsMade).toEqual([
-    ["open_viewer", { stream: "pattern-main-1a2b3c", node_id: "7f3a", port: "video", viewer_process_id: 4242 }],
+    ["open_viewer", { project_id: "pattern-project-1a2b3c", node_id: "7f3a", port: "video", viewer_process_id: 4242 }],
     ["close_viewer", { viewer: "s/b/out" }],
   ]);
 });

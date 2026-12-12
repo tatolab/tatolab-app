@@ -5,7 +5,7 @@ import type { StreamGraphInputValueChange } from "../shared/tatolab_backend_cont
 import { fakeRuntimeOfConnections, pushesFollowedOverALiveRuntime, refusedByTheOperation, runOnATestClock, settle } from "./control_connection_test_support.js";
 import { CONTROL_PUSHES_SUBSCRIBED_AGAIN_AFTER, controlPushesFollowedForTheWindows } from "./control_pushes_followed_for_the_windows.js";
 import { isAJsonObject } from "./json_on_the_wire.js";
-import { STREAM_GRAPH_CHANGES, tellTheWindowTheStreamGraphChanged, type WindowFollowingStreamGraphs } from "./stream_graph_changes_followed_for_the_windows.js";
+import { compGraphChangesFeed, NO_COMPS_LISTED, tellTheWindowTheStreamGraphChanged, type WindowFollowingStreamGraphs } from "./stream_graph_changes_followed_for_the_windows.js";
 import { StreamGraphsFollowed } from "./studio_runtime.js";
 import { readControlContractValue, RuntimeControl, type ControlNotifications } from "./tatolab_runtime_control_operation_call.js";
 import { TestClock } from "effect/testing";
@@ -21,11 +21,11 @@ test.skipIf(liveLocalApiSocket === "" || liveLoadedStream === "")("a_real_runtim
     await liveRuntime.runPromise(StreamGraphsFollowed.use((followed) => followed.follow(liveLoadedStream, studioWindow)));
     await expect.poll(() => streamsToldChanged.length, { timeout: 5_000 }).toBe(1);
 
-    const graph = await liveRuntime.runPromise(RuntimeControl.use((runtimeControl) => runtimeControl.call("graph", { stream: liveLoadedStream })));
+    const graph = await liveRuntime.runPromise(RuntimeControl.use((runtimeControl) => runtimeControl.call("graph", { comp: liveLoadedStream })));
     const streamAsset = isAJsonObject(graph) ? graph["asset"] : undefined;
     if (typeof streamAsset !== "string") return expect.unreachable(`the graph of ${liveLoadedStream} names no asset`);
     const noteAdded = await liveRuntime.runPromiseExit(
-      RuntimeControl.use((runtimeControl) => runtimeControl.call("add_note", { stream: streamAsset, text: "pushed", position: [0, 0], size: [120, 60], mode: "live" })),
+      RuntimeControl.use((runtimeControl) => runtimeControl.call("add_note", { comp: streamAsset, text: "pushed", position: [0, 0], size: [120, 60], mode: "live" })),
     );
 
     expect(Exit.isSuccess(noteAdded)).toBe(true);
@@ -37,14 +37,14 @@ test.skipIf(liveLocalApiSocket === "" || liveLoadedStream === "")("a_real_runtim
 });
 
 /** A runtime whose connections answer both subscriptions for each stream, or refuse `refused` in the runtime's words, and the stream graphs followed over it. */
-function streamGraphsFollowedOverAFakeRuntime(refused: "subscribe_stream_graph_changes" | "subscribe_input_value_changes" | null = null) {
-  const subscribed = (method: "subscribe_stream_graph_changes" | "subscribe_input_value_changes", streams: readonly string[]) =>
-    method === refused ? Effect.fail(refusedByTheOperation(method, `${method} failed: no stream with the id \`${streams.join(", ")}\` is loaded in this runtime`)) : Effect.succeed({ streams: [...streams] });
+function streamGraphsFollowedOverAFakeRuntime(refused: "subscribe_graph_changes" | "subscribe_input_value_changes" | null = null) {
+  const subscribed = (method: "subscribe_graph_changes" | "subscribe_input_value_changes", projects: readonly string[]) =>
+    method === refused ? Effect.fail(refusedByTheOperation(method, `${method} failed: no open project with the id \`${projects.join(", ")}\``)) : Effect.succeed({ projects: [...projects] });
   const runtime = fakeRuntimeOfConnections({
-    subscribe_stream_graph_changes: ({ streams }) => subscribed("subscribe_stream_graph_changes", streams),
-    subscribe_input_value_changes: ({ streams }) => subscribed("subscribe_input_value_changes", streams),
+    subscribe_graph_changes: ({ projects }) => subscribed("subscribe_graph_changes", projects),
+    subscribe_input_value_changes: ({ projects }) => subscribed("subscribe_input_value_changes", projects),
   });
-  return { ...runtime, followed: controlPushesFollowedForTheWindows(STREAM_GRAPH_CHANGES, tellTheWindowTheStreamGraphChanged) };
+  return { ...runtime, followed: controlPushesFollowedForTheWindows(compGraphChangesFeed(NO_COMPS_LISTED), tellTheWindowTheStreamGraphChanged) };
 }
 
 /** The notifications of a drag on Mix's gain and a color set on the lobby wall, then a link fed into the gain, and a label that reads nothing, as `input_value_changed` carries them. */
@@ -79,8 +79,8 @@ test("a_followed_stream_is_subscribed_to_both_its_graph_and_its_input_values_on_
   );
 
   expect(connectionsOpened[0]?.callsMade).toEqual([
-    ["subscribe_stream_graph_changes", { streams: ["pattern-main-bcd55b"] }],
-    ["subscribe_input_value_changes", { streams: ["pattern-main-bcd55b"] }],
+    ["subscribe_graph_changes", { projects: ["pattern-main-bcd55b"] }],
+    ["subscribe_input_value_changes", { projects: ["pattern-main-bcd55b"] }],
   ]);
   expect(studioWindow.sent).toEqual([["pattern-main-bcd55b", null]]);
 });
@@ -118,7 +118,7 @@ test("each_recorded_value_change_reaches_only_the_windows_following_its_stream_a
       for (const notification of recorded) connectionsOpened[0]?.push("input_value_changed", notification);
       connectionsOpened[0]?.push("input_value_changed", { ...firstOf(recorded), input: "levels", member: "left", value: 0.25, value_comes_from: "live" });
       yield* settle;
-      connectionsOpened[0]?.push("stream_graph_changed", { stream: "pattern-main-bcd55b", change: "missed" });
+      connectionsOpened[0]?.push("graph_changed", { project_id: "pattern-main-bcd55b", change: "missed" });
       yield* settle;
     }),
     layer,
@@ -155,10 +155,10 @@ test.skipIf(liveLocalApiSocket === "" || liveLoadedStream === "")("a_real_runtim
     Effect.scoped(
       Effect.gen(function* () {
         const connection = yield* (yield* RuntimeControl).connect;
-        yield* connection.call("subscribe_stream_graph_changes", { streams: [liveLoadedStream] });
-        yield* connection.call("subscribe_input_value_changes", { streams: [liveLoadedStream] });
+        yield* connection.call("subscribe_graph_changes", { projects: [liveLoadedStream] });
+        yield* connection.call("subscribe_input_value_changes", { projects: [liveLoadedStream] });
         subscribedAlongside = true;
-        yield* connection.notifications("stream_graph_changed").pipe(Stream.runForEach((changed) => Effect.sync(() => graphChangesSentAlongside.push(changed.change))));
+        yield* connection.notifications("graph_changed").pipe(Stream.runForEach((changed) => Effect.sync(() => graphChangesSentAlongside.push(changed.change))));
       }),
     ),
   );
@@ -167,7 +167,7 @@ test.skipIf(liveLocalApiSocket === "" || liveLoadedStream === "")("a_real_runtim
     await expect.poll(() => studioWindow.sent.length, { timeout: 5_000 }).toBe(1);
     await expect.poll(() => subscribedAlongside, { timeout: 5_000 }).toBe(true);
 
-    const graph = await liveRuntime.runPromise(RuntimeControl.use((runtimeControl) => runtimeControl.call("graph", { stream: liveLoadedStream })));
+    const graph = await liveRuntime.runPromise(RuntimeControl.use((runtimeControl) => runtimeControl.call("graph", { comp: liveLoadedStream })));
     const graphRead = isAJsonObject(graph) ? graph : null;
     const streamAsset = graphRead?.["asset"];
     const nodes = graphRead?.["nodes"];
@@ -184,7 +184,7 @@ test.skipIf(liveLocalApiSocket === "" || liveLoadedStream === "")("a_real_runtim
     const setTheInput = (value: number | null) =>
       liveRuntime.runPromiseExit(
         RuntimeControl.use((runtimeControl) =>
-          runtimeControl.call("transact", { operations: [{ operation: "set_node_input_value", stream: streamAsset, node: numberInput.node, input: numberInput.input, value }], mode: "live" }),
+          runtimeControl.call("transact", { operations: [{ operation: "set_node_input_value", comp: streamAsset, node: numberInput.node, input: numberInput.input, value }], mode: "live" }),
         ),
       );
     for (const value of valuesSetLive) expect(Exit.isSuccess(await setTheInput(value))).toBe(true);

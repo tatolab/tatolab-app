@@ -19,9 +19,10 @@ import {
 
 /** What `open_viewer` answers (`OpenViewerToolResult`): where the viewer's own process subscribes to read the port. */
 export interface OpenedRuntimeViewer {
-  /** The id `close_viewer` takes: `<stream>/<node_id>/<port>`. */
+  /** The id `close_viewer` takes: `<project id>/<node_id>/<port>`. */
   viewer: string;
-  stream: string;
+  /** The id of the open project the node runs in. */
+  project_id: string;
   /** The node's id, as `graph` lists it. */
   node_id: string;
   /** The node's name: its label, not its identity. */
@@ -57,6 +58,8 @@ function isARuntimeViewerReads(wireValue: string): wireValue is RuntimeViewerRea
 
 /** The output port of a running node a viewer reads, the display view it reads the port's frames through, if any, and the process that imports its Image frames. */
 export type RuntimeViewerTarget = PortViewerTargetThroughADisplayView & {
+  /** The id of the open project that runs the comp `stream` names, which `open_viewer` names it by. */
+  project_id: string;
   /** The pid of the process that imports the frames; the runtime's surface-sharing service on macOS admits only that process. */
   viewer_process_id: number;
 };
@@ -71,8 +74,8 @@ export function openedRuntimeViewerFromTheOpenViewerToolResult(operationResult: 
 function openedRuntimeViewerOnTheWire(toolResult: JsonObjectOnTheWire): Result<OpenedRuntimeViewer, string> {
   const viewer = requiredText(toolResult, "viewer");
   if (!viewer.ok) return viewer;
-  const stream = requiredText(toolResult, "stream");
-  if (!stream.ok) return stream;
+  const projectId = requiredText(toolResult, "project_id");
+  if (!projectId.ok) return projectId;
   const nodeId = requiredText(toolResult, "node_id");
   if (!nodeId.ok) return nodeId;
   const nodeName = requiredText(toolResult, "node_name");
@@ -96,7 +99,7 @@ function openedRuntimeViewerOnTheWire(toolResult: JsonObjectOnTheWire): Result<O
   if (!displayView.ok) return displayView;
   return succeeded({
     viewer: viewer.value,
-    stream: stream.value,
+    project_id: projectId.value,
     node_id: nodeId.value,
     node_name: nodeName.value,
     port: port.value,
@@ -203,7 +206,7 @@ export function runtimeViewerConnectionOpenedIn(outerScope: Scope.Scope): Effect
         answerOf(
           "open_viewer",
           {
-            stream: target.stream,
+            project_id: target.project_id,
             node_id: target.node_id,
             port: target.port,
             viewer_process_id: target.viewer_process_id,

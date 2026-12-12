@@ -17,16 +17,16 @@ export function queuedStreamActionFromTheToolResult(toolName: ProjectActionToolN
 }
 
 /** The stream-asset tools that change one stream asset as one transaction on the project's history. */
-export type StreamAssetChangeToolName = "create_stream" | "set_stream_display_name" | "delete_stream";
+export type StreamAssetChangeToolName = "create_comp" | "set_comp_display_name" | "delete_comp";
 
-/** What `create_stream`, `set_stream_display_name` and `delete_stream` answer: the stream asset's UUID as `asset.asset`, the one transaction that changed it, and its commit on the project's history. */
+/** What `create_comp`, `set_comp_display_name` and `delete_comp` answer: the stream asset's UUID as `asset.asset`, the one transaction that changed it, and its commit on the project's history. */
 export interface StreamAssetChange {
   stream_asset: string;
   transaction: string;
   commit: string;
 }
 
-/** A stream-asset tool's result read field for field; unknown fields, the rest of the asset and a `create_stream`'s load `action` among them, are ignored. */
+/** A stream-asset tool's result read field for field; unknown fields, the rest of the asset and a `create_comp`'s load `action` among them, are ignored. */
 export function streamAssetChangeFromTheToolResult(toolName: StreamAssetChangeToolName, operationResult: ControlOperationResult<StreamAssetChangeToolName>): Result<StreamAssetChange, string> {
   const toolResult = jsonObject(operationResult, `the ${toolName} result`);
   const streamAssetChange = toolResult.ok ? streamAssetChangeOnTheWire(toolResult.value) : toolResult;

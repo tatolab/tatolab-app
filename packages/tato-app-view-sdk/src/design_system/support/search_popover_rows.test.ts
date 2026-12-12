@@ -25,7 +25,7 @@ const POSTERIZE = item("ops:Posterize", "Posterize", ["Effects", "Stylize"], nul
 const GAUSSIAN_BLUR = item("ops:GaussianBlur", "Gaussian Blur", ["Effects", "Blur"]);
 const HALFTONE = item("nodes.halftone:Halftone", "Halftone", ["Effects", "Stylize"], { entry: "This project", heading: "This project" }, "Night Show");
 const ADD = item("ops:Add", "Add", ["Math"]);
-const CAMERA = item("tatolab.stream:CameraSource", "Camera Source", []);
+const CAMERA = item("tatolab.sdk:CameraSource", "Camera Source", []);
 const MIC_LEVELS = item("graph_generator:mics", "Mic Levels", null, { entry: "This project", heading: "Subgraphs from code" }, "Night Show");
 const ITEMS = [POSTERIZE, GAUSSIAN_BLUR, HALFTONE, ADD, CAMERA, MIC_LEVELS];
 const INVERT = { ...item("nodes.invert:Invert", "Invert", ["Effects"]), summary: "Flips every color" };
@@ -110,7 +110,7 @@ test("an_item_from_beyond_what_the_search_browses_is_listed_after_every_category
     ["category:Effects/Blur", null, ["ops:GaussianBlur"]],
     ["category:Effects/Stylize", null, ["ops:Posterize", "nodes.halftone:Halftone"]],
     ["category:Math", null, ["ops:Add"]],
-    ["uncategorized", null, ["tatolab.stream:CameraSource"]],
+    ["uncategorized", null, ["tatolab.sdk:CameraSource"]],
     ["after:Not in night-show", "Marketplace", ["marketplace_node:tatolab-compositor/LowerThird"]],
     ["after:Sample projects", "Marketplace", ["marketplace_sample:lower-third"]],
   ]);

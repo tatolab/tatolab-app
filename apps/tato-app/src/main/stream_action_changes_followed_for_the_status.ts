@@ -1,7 +1,7 @@
 // The runtime's stream actions followed over one `/control/ws` connection, so the status is read
 // again the moment a load, a run, a stop or any other action moves on, rather than at the status
 // poll's next round, and each project's `.venv` sync is read as uv moves. Each
-// `stream_action_changed` names the action, which `describe_stream_action` describes on the same
+// `project_action_changed` names the action, which `describe_project_action` describes on the same
 // connection; `missed` describes every action followed again. An action's sync is under way while
 // it is on its `making_the_venv` step, and is handed over once as just ended when a later
 // description carries it on another step or ended, so a sync shorter than a status round still
@@ -28,7 +28,7 @@ export interface ProjectVenvSyncsUnderWayAndJustEnded {
 export const STREAM_ACTIONS_FOLLOWED_AGAIN_AFTER = Duration.millis(2_500);
 
 function actionsUnderWayFromTheSubscribeResult(operationResult: unknown): Result<string[], string> {
-  const subscribeResult = jsonObject(operationResult, "the subscribe_stream_action_changes answer");
+  const subscribeResult = jsonObject(operationResult, "the subscribe_project_action_changes answer");
   if (!subscribeResult.ok) return subscribeResult;
   const actionsUnderWay = requiredArray(subscribeResult.value, "actions_under_way");
   if (!actionsUnderWay.ok) return actionsUnderWay;
@@ -199,7 +199,7 @@ export function streamActionsFollowedForTheStatus(
         describing,
         Effect.fnUntraced(function* (action: string, endedSyncOfTheDescription: EndedSyncOfTheDescription): Effect.fn.Return<AfterTheRun> {
           const description = yield* Effect.result(
-            controlOperationOnTheConnectionReadWith(connection, "describe_stream_action", { action }, streamActionDescriptionFromTheDescribeStreamActionToolResult),
+            controlOperationOnTheConnectionReadWith(connection, "describe_project_action", { action }, streamActionDescriptionFromTheDescribeStreamActionToolResult),
           );
           if (EffectResult.isFailure(description)) {
             yield* Effect.logWarning("a stream action could not be described, so the Activity panel shows no sync for it").pipe(Effect.annotateLogs({ action, because: description.failure.words }));
@@ -212,7 +212,7 @@ export function streamActionsFollowedForTheStatus(
         (askedBefore, askedSince) => (askedSince === "hand_it_over" ? askedSince : askedBefore),
       );
 
-      const changesNoticed = yield* connection.notifications("stream_action_changed").pipe(
+      const changesNoticed = yield* connection.notifications("project_action_changed").pipe(
         Stream.runForEach((change) =>
           Effect.suspend(() => {
             readTheStatusAgain();
@@ -222,7 +222,7 @@ export function streamActionsFollowedForTheStatus(
         ),
         Effect.forkScoped({ startImmediately: true }),
       );
-      const actionsUnderWay = yield* controlOperationOnTheConnectionReadWith(connection, "subscribe_stream_action_changes", {}, actionsUnderWayFromTheSubscribeResult);
+      const actionsUnderWay = yield* controlOperationOnTheConnectionReadWith(connection, "subscribe_project_action_changes", {}, actionsUnderWayFromTheSubscribeResult);
       readTheStatusAgain();
       yield* Effect.forEach(actionsUnderWay, (action) => describes.ask(action, "count_it_handed_over"), { discard: true });
       return yield* Effect.raceAllFirst([

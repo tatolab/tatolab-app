@@ -130,7 +130,7 @@ describe("a Float input's control", () => {
 
     const graph = await backend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
     const kaleidoscope = graph.nodes.find((node) => node.name === "kaleidoscope") ?? expect.unreachable("no Kaleidoscope");
-    const setLive = (value: number | null) => backend.transactInTheOpenProject([{ operation: "set_node_input_value", stream: graph.asset ?? expect.unreachable("the main stream has no asset"), node: kaleidoscope.id, input: "spin", value }], "live", null);
+    const setLive = (value: number | null) => backend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset ?? expect.unreachable("the main stream has no asset"), node: kaleidoscope.id, input: "spin", value }], "live", null);
     await setLive(1.5);
     await waitFor(() => expect(words()).toBe("1.5"), AS_LONG_AS_A_FRAME_BINDS);
 

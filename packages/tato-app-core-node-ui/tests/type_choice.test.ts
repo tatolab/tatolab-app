@@ -10,7 +10,7 @@ customElements.define("tato-studio-type_choice-test", TypeChoice);
 
 function mountedTypeChoice(value: PinType | null, among: PinType[] = [], state: InputControlState = "editable", amongTheBundlesItsStreamDeclares = false): TypeChoice {
   const control = new TypeChoice();
-  const pinType: ControlledPin<"pin_type_choice">["declaration"]["pin_type"] = amongTheBundlesItsStreamDeclares ? { type: "pin_type_choice", among, among_the_bundles_its_stream_declares: true } : { type: "pin_type_choice", among };
+  const pinType: ControlledPin<"pin_type_choice">["declaration"]["pin_type"] = amongTheBundlesItsStreamDeclares ? { type: "pin_type_choice", among, among_the_bundles_its_project_declares: true } : { type: "pin_type_choice", among };
   const pin: ControlledPin<"pin_type_choice"> = {
     declaration: { input_name: "carries", label: "carries", pin_type: pinType, annotations: {}, may_be_unset: amongTheBundlesItsStreamDeclares },
     surface: "properties",

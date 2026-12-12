@@ -29,7 +29,7 @@ import { readThePackageCatalog } from "./package_catalog.js";
 import { controlPushesFollowedForTheWindows } from "./control_pushes_followed_for_the_windows.js";
 import { PROJECT_LOG_RECORDS_WRITTEN, tellTheWindowTheProjectLogRecordsWritten, type ProjectLogRecordsFollowedForTheWindows, type WindowFollowingProjectLogs } from "./project_log_records_followed_for_the_windows.js";
 import { streamActionsFollowedForTheStatus, type StreamActionsFollowedForTheStatus, type StreamActionsNoticed } from "./stream_action_changes_followed_for_the_status.js";
-import { STREAM_GRAPH_CHANGES, tellTheWindowTheStreamGraphChanged, type StreamGraphChangesFollowedForTheWindows, type WindowFollowingStreamGraphs } from "./stream_graph_changes_followed_for_the_windows.js";
+import { compGraphChangesFeed, NO_COMPS_LISTED, tellTheWindowTheStreamGraphChanged, type CompsOfTheOpenProjects, type StreamGraphChangesFollowedForTheWindows, type WindowFollowingStreamGraphs } from "./stream_graph_changes_followed_for_the_windows.js";
 import { failedWith, type Result } from "./result.js";
 import { fromResult } from "./result_as_effect.js";
 import type { TatolabAppLog, TatolabAppLogFields, TatolabAppLogLevel } from "./tatolab_app_log.js";
@@ -291,9 +291,13 @@ function projectFolderOrRefusal(studioWindow: StudioWindowOfAProject | null, wor
 }
 
 /** The stream graphs and project logs the windows follow, over the runtime's connections while the layer's scope is open. */
-export function runtimePushesFollowedLayerOver(runtimeControl: Layer.Layer<RuntimeControl>, tatolabAppLog: TatolabAppLog): Layer.Layer<StreamGraphsFollowed | ProjectLogsFollowed> {
+export function runtimePushesFollowedLayerOver(
+  runtimeControl: Layer.Layer<RuntimeControl>,
+  tatolabAppLog: TatolabAppLog,
+  compsOfTheOpenProjects: CompsOfTheOpenProjects = NO_COMPS_LISTED,
+): Layer.Layer<StreamGraphsFollowed | ProjectLogsFollowed> {
   return Layer.mergeAll(
-    Layer.effect(StreamGraphsFollowed, controlPushesFollowedForTheWindows(STREAM_GRAPH_CHANGES, tellTheWindowTheStreamGraphChanged)),
+    Layer.effect(StreamGraphsFollowed, controlPushesFollowedForTheWindows(compGraphChangesFeed(compsOfTheOpenProjects), tellTheWindowTheStreamGraphChanged)),
     Layer.effect(ProjectLogsFollowed, controlPushesFollowedForTheWindows(PROJECT_LOG_RECORDS_WRITTEN, tellTheWindowTheProjectLogRecordsWritten)),
     // The following runs in fibers of its own, which log through the logger provided to them here.
   ).pipe(Layer.provide(Layer.merge(runtimeControl, tatolabAppLogAsEffectsLogger(tatolabAppLog))));
@@ -465,7 +469,10 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
     fromResult(studioWindowTheCommandCameFrom(sharedState, commandFromWindow), (words) => new CommandRefused({ words }));
   return Layer.mergeAll(
     runtimeControlLayer(localApiSocketPath, LOCAL_API_REQUEST_TIMEOUT_MS),
-    runtimePushesFollowedLayerOver(runtimeControlLayer(localApiSocketPath, CONTROL_PUSHES_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog),
+    runtimePushesFollowedLayerOver(runtimeControlLayer(localApiSocketPath, CONTROL_PUSHES_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog, {
+      projectIdOfTheComp: (comp) => streamsLastListed().find((listedStream) => listedStream.stream === comp)?.project_id ?? null,
+      compsOfTheProject: (projectId) => streamsLastListed().flatMap((listedStream) => (listedStream.project_id === projectId ? [listedStream.stream] : [])),
+    }),
     projectFeedsFollowedLayerOver(runtimeControlLayer(localApiSocketPath, PROJECT_FEEDS_CONNECTION_REQUEST_TIMEOUT_MS)),
     runtimeConnectionsForPortViewersLayerOver(runtimeControlLayer(localApiSocketPath, PORT_VIEWER_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog),
     streamActionsFollowedLayerOver(runtimeControlLayer(localApiSocketPath, STREAM_ACTIONS_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog, sharedState.streamActionsNoticed, () =>
@@ -545,7 +552,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
     Layer.succeed(ListedStreams, {
       streamAssetsOfTheProject: (projectFolder) => new Set(streamsLastListedFrom(projectFolder).flatMap((listedStream) => listedStream.location?.stream_asset ?? [])),
       namesAStreamOfTheProject: (projectFolder, stream) =>
-        streamsLastListedFrom(projectFolder).some((listedStream) => listedStream.location?.stream_asset === stream || listedStream.stream === stream),
+        streamsLastListedFrom(projectFolder).some((listedStream) => listedStream.location?.stream_asset === stream || listedStream.stream === stream || listedStream.project_id === stream),
       aStreamIsListedFrom: (projectFolder) => streamsLastListedFrom(projectFolder).length > 0,
       theProjectIsListedOpen: (projectFolder) => theStreamsListTheProjectOpen(streamsLastListedFrom(projectFolder)),
       listedStream: (stream) => streamsLastListed().find((listedStream) => listedStream.stream === stream) ?? null,

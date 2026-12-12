@@ -23,5 +23,5 @@ export function linkedEndsOfThePort(graph: Pick<StreamGraph, "nodes" | "links">,
 
 /** The edit that takes out the link from `drivenBy`, a node's output, into `node`'s input `input`. */
 export function linkDrivingTheInputTakenOut(stream: string, drivenBy: { node: Pick<StreamGraphNode, "id">; port: string }, node: Pick<StreamGraphNode, "id">, input: string): StreamGraphAction[] {
-  return [{ operation: "disconnect", stream, source: { node: drivenBy.node.id, port: drivenBy.port }, target: { node: node.id, port: input } }];
+  return [{ operation: "disconnect", comp: stream, source: { node: drivenBy.node.id, port: drivenBy.port }, target: { node: node.id, port: input } }];
 }

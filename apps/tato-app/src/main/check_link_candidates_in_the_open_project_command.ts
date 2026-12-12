@@ -22,8 +22,8 @@ export const checkLinkCandidatesInTheOpenProject = Effect.fn("check_link_candida
   const studioWindows = yield* StudioWindows;
   const projectFolder = yield* studioWindows.projectFolderOfTheWindow(commandFromWindow);
   const listedStreams = yield* ListedStreams;
-  if (!listedStreams.streamAssetsOfTheProject(projectFolder).has(asking.stream)) {
-    return yield* new CommandRefused({ words: `The stream asset ${asking.stream} is not one of the streams the runtime lists in ${projectFolder}.` });
+  if (!listedStreams.streamAssetsOfTheProject(projectFolder).has(asking.comp)) {
+    return yield* new CommandRefused({ words: `The comp ${asking.comp} is not one of the comps the runtime lists in ${projectFolder}.` });
   }
   const runtimeControl = yield* RuntimeControl;
   return yield* runtimeControl.call("check_link_candidates", asking);

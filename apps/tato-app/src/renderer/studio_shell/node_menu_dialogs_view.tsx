@@ -76,7 +76,7 @@ function RenameOrDeleteTheNode({ question, sources, onClosed }: { question: Node
         nameRefusal={nodeNameRefusal}
         nameTheThing={async (name) => {
           noteTheEditSent(true);
-          const sent = await gestureSent(sources, [{ operation: "rename_node", stream: node.streamAsset, node: node.id, name }], level);
+          const sent = await gestureSent(sources, [{ operation: "rename_node", comp: node.streamAsset, node: node.id, name }], level);
           if (sent.kind === "refused") {
             noteTheEditSent(false);
             throw sent.words;
@@ -98,7 +98,7 @@ function RenameOrDeleteTheNode({ question, sources, onClosed }: { question: Node
       onConfirmed={() => {
         noteTheEditSent(true);
         onClosed();
-        void gestureSent(sources, [{ operation: "remove_node", stream: node.streamAsset, node: node.id }], level).then((sent) => {
+        void gestureSent(sources, [{ operation: "remove_node", comp: node.streamAsset, node: node.id }], level).then((sent) => {
           if (sent.kind === "refused") sources.showTheRefusal(sent.words);
           // As the Stream graph's own delete does, the stream is selected once its node is gone.
           else sources.select({ kind: "stream", stream: question.stream, project_folder: sources.projectFolder });

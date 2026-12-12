@@ -125,10 +125,10 @@ export async function writeAProjectFile(folder: string, projectFile: FakeProject
 /** The words of a `.zip` the fake runtime's `import_project` refuses, as the real one does a zip holding no project. */
 export const THE_FAKE_RUNTIMES_REFUSAL_OF_A_ZIP_HOLDING_NO_PROJECT = "import_project failed: the zip holds no tatolab-project.json";
 
-/** One answer the fake runtime's `describe_stream_action` gives a queued stream action: the action in a state, or the action no longer held, in the runtime's words. */
+/** One answer the fake runtime's `describe_project_action` gives a queued stream action: the action in a state, or the action no longer held, in the runtime's words. */
 export type FakeStreamActionState = { readonly state: string; readonly failedBecause: string | null } | { readonly notHeld: string };
 
-/** A queued stream action (a delete, remove, close or load from scratch) as `describe_stream_action` describes it in `state`. */
+/** A queued stream action (a delete, remove, close or load from scratch) as `describe_project_action` describes it in `state`. */
 export function aStreamActionIn(state: string, failedBecause: string | null = null): FakeStreamActionState {
   return { state, failedBecause };
 }
@@ -140,7 +140,7 @@ export interface FakeLoadFromScratch {
   readonly removeUnrecordedImportFolders: boolean;
 }
 
-/** A stream the fake runtime's `list_streams` lists: the project it is of, by its folder, and its state. */
+/** A stream the fake runtime's `list_open_projects` lists: the project it is of, by its folder, and its state. */
 export interface FakeListedStream {
   readonly projectDirectory: string;
   readonly state: string;
@@ -152,12 +152,12 @@ function aUuidOf(seed: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
-/** `listed` as the runtime's `list_streams` lists each, named after its project's folder. */
+/** `listed` as the runtime's `list_open_projects` lists each, named after its project's folder; the runtime lists no comps of them, so each is listed as itself. */
 function listedStreamsOnTheWire(listed: readonly FakeListedStream[]) {
   return listed.map(({ projectDirectory, state }, index) => ({
-    stream: `${path.basename(projectDirectory)}-main-${index}`,
+    project_id: `${path.basename(projectDirectory)}-project-${index}`,
     display_name: path.basename(projectDirectory),
-    location: { project_directory: projectDirectory, project: aUuidOf(`project ${projectDirectory}`), stream_asset: aUuidOf(`main stream ${index}`) },
+    location: { project_directory: projectDirectory, project: aUuidOf(`project ${projectDirectory}`) },
     state,
     node_count: state === "closed" ? null : 1,
     failed_because: state === "failed" ? "uv sync failed" : null,
@@ -237,8 +237,8 @@ async function aFakeRuntimeChangingProjects(options: {
   const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
     const projectDirectory = textParam(params, "project_directory");
     switch (method) {
-      case "list_streams":
-        return answered({ streams: listedStreamsOnTheWire(listedStreams) });
+      case "list_open_projects":
+        return answered({ projects: listedStreamsOnTheWire(listedStreams) });
       case "describe_runtime":
         if (options.runtimeVersion === undefined) return refused("the fake runtime answers no describe_runtime");
         return answered({ version: options.runtimeVersion, build_id: `${options.runtimeVersion}+fake.1`, up_for_ms: 1, runtime_log_directory: null, machine: "rig" });
@@ -265,7 +265,7 @@ async function aFakeRuntimeChangingProjects(options: {
         if (options.creationRefusal !== undefined) return refused(options.creationRefusal);
         projectDirectoriesCreated.push(projectDirectory);
         await writeAProject(projectDirectory, "fresh");
-        return answered({ action: "action-1", stream: "fresh-main-0a1b2c", project_directory: projectDirectory });
+        return answered({ action: "action-1", project_id: "fresh-project-0a1b2c", project_directory: projectDirectory });
       case "list_assets": {
         const projectFile = await readAProjectFile(projectDirectory);
         if (projectFile === null) return refused(refusalOfAFolderHoldingNoProject(projectDirectory));
@@ -342,14 +342,14 @@ async function aFakeRuntimeChangingProjects(options: {
         deletionsQueued.push(projectDirectory);
         streamActionQueuedLast = { kind: "delete", projectDirectory };
         return answered({ action: `deletion-${deletionsQueued.length}`, project_directory: projectDirectory });
-      case "describe_stream_action": {
+      case "describe_project_action": {
         describedDeletions += 1;
         const action = textParam(params, "action");
         const followed = deletionStatesLeft.length > 1 ? deletionStatesLeft.shift() : deletionStatesLeft[0];
         if (followed !== undefined && streamActionQueuedLast === null && updateQueuedLast !== null) {
           if ("notHeld" in followed) return refused(followed.notHeld);
           if (followed.state === "done" && options.listedStreamsOnceUpdated !== undefined) listedStreams = options.listedStreamsOnceUpdated;
-          return answered({ action, project_directory: updateQueuedLast, kind: "load", state: followed.state, step: null, streams: [], failed_because: followed.failedBecause });
+          return answered({ action, project_directory: updateQueuedLast, kind: "load", state: followed.state, step: null, projects: [], failed_because: followed.failedBecause });
         }
         if (streamActionQueuedLast === null || followed === undefined) return refused(`no state scripted for ${action}`);
         if ("notHeld" in followed) return refused(followed.notHeld);
@@ -361,7 +361,7 @@ async function aFakeRuntimeChangingProjects(options: {
             if (kind === "delete") await rm(removedFolder, { recursive: true, force: true });
           }
         }
-        return answered({ action, project_directory: removedFolder, kind, state: followed.state, step: null, streams: [], failed_because: followed.failedBecause });
+        return answered({ action, project_directory: removedFolder, kind, state: followed.state, step: null, projects: [], failed_because: followed.failedBecause });
       }
       case "import_project": {
         const archive: unknown = JSON.parse(await readFile(textParam(params, "source"), "utf8"));

@@ -86,7 +86,7 @@ test("a_drag_shows_each_value_at_once_and_its_release_is_one_commit_under_the_ge
   expect(inputValues.shownValue(GAIN)).toEqual({ value: 0.9, comes_from: "saved" });
   await answerTheNext();
   await answerTheNext();
-  const setGain = (value: number): StreamGraphAction => ({ operation: "set_node_input_value", stream: STREAM_ASSET, node: "MIX-ID", input: "gain", value });
+  const setGain = (value: number): StreamGraphAction => ({ operation: "set_node_input_value", comp: STREAM_ASSET, node: "MIX-ID", input: "gain", value });
   expect(sent).toEqual([
     { project_folder: PROJECT, operations: [setGain(0.6)], mode: "live", idempotency_key: null },
     { project_folder: PROJECT, operations: [setGain(0.9)], mode: "commit", idempotency_key: "gesture-1" },
@@ -146,7 +146,7 @@ test("below_a_streams_own_level_a_drag_sends_only_its_commit_with_the_level", as
   gesture.release(0.45);
   await answerTheNext();
   expect(sent).toEqual([
-    { project_folder: PROJECT, operations: [{ operation: "set_node_input_value", stream: STREAM_ASSET, level: ["SUB-ID"], node: "INNER-ID", input: "gain", value: 0.45 }], mode: "commit", idempotency_key: "gesture-1" },
+    { project_folder: PROJECT, operations: [{ operation: "set_node_input_value", comp: STREAM_ASSET, level: ["SUB-ID"], node: "INNER-ID", input: "gain", value: 0.45 }], mode: "commit", idempotency_key: "gesture-1" },
   ]);
 });
 
@@ -244,7 +244,7 @@ test("clearing_an_input_commits_its_value_off_under_a_new_key_and_shows_it_at_it
   expect(inputValues.shownValue(GAIN)).toEqual({ value: null, comes_from: "default" });
   inputValues.takeTheInputValues(PROJECT, valuesRead({ value: 1, comes_from: "default" }));
   expect(inputValues.shownValue(GAIN)).toEqual({ value: 1, comes_from: "default" });
-  expect(sent).toEqual([{ project_folder: PROJECT, operations: [{ operation: "set_node_input_value", stream: STREAM_ASSET, node: "MIX-ID", input: "gain", value: null }], mode: "commit", idempotency_key: "gesture-1" }]);
+  expect(sent).toEqual([{ project_folder: PROJECT, operations: [{ operation: "set_node_input_value", comp: STREAM_ASSET, node: "MIX-ID", input: "gain", value: null }], mode: "commit", idempotency_key: "gesture-1" }]);
 });
 
 test("two_clears_in_a_row_send_one_commit_and_clearing_an_input_at_its_default_sends_nothing", async () => {
@@ -255,7 +255,7 @@ test("two_clears_in_a_row_send_one_commit_and_clearing_an_input_at_its_default_s
   inputValues.clear(INSIDE, "commit");
   await answerTheNext();
   await answerTheNext();
-  expect(sent.map((transaction) => transaction.operations)).toEqual([[{ operation: "set_node_input_value", stream: STREAM_ASSET, node: "MIX-ID", input: "gain", value: null }]]);
+  expect(sent.map((transaction) => transaction.operations)).toEqual([[{ operation: "set_node_input_value", comp: STREAM_ASSET, node: "MIX-ID", input: "gain", value: null }]]);
 });
 
 test("clearing_an_input_ends_a_gesture_open_on_it_so_its_release_sends_nothing_more", async () => {
@@ -268,7 +268,7 @@ test("clearing_an_input_ends_a_gesture_open_on_it_so_its_release_sends_nothing_m
   await answerTheNext();
   await answerTheNext();
   expect(sent.map((transaction) => [transaction.operations, transaction.mode])).toEqual([
-    [[{ operation: "set_node_input_value", stream: STREAM_ASSET, level: ["SUB-ID"], node: "INNER-ID", input: "gain", value: null }], "commit"],
+    [[{ operation: "set_node_input_value", comp: STREAM_ASSET, level: ["SUB-ID"], node: "INNER-ID", input: "gain", value: null }], "commit"],
   ]);
 });
 
@@ -288,8 +288,8 @@ test("back_to_saved_sends_a_live_null_recorded_nowhere_and_shows_the_live_value_
   inputValues.takeTheInputValues(PROJECT, gainChanged({ value: 0.5, comes_from: "saved" }));
   expect(inputValues.shownValue(GAIN)).toEqual({ value: 0.5, comes_from: "saved" });
   expect(sent.map(({ operations, mode, idempotency_key }) => [operations, mode, idempotency_key])).toEqual([
-    [[{ operation: "set_node_input_value", stream: STREAM_ASSET, node: "MIX-ID", input: "gain", value: 0.9 }], "live", null],
-    [[{ operation: "set_node_input_value", stream: STREAM_ASSET, node: "MIX-ID", input: "gain", value: null }], "live", null],
+    [[{ operation: "set_node_input_value", comp: STREAM_ASSET, node: "MIX-ID", input: "gain", value: 0.9 }], "live", null],
+    [[{ operation: "set_node_input_value", comp: STREAM_ASSET, node: "MIX-ID", input: "gain", value: null }], "live", null],
   ]);
 });
 
@@ -352,7 +352,7 @@ test("each_fire_of_a_trigger_is_one_live_set_of_no_value_sent_after_the_one_befo
   inputValues.fire(FLASH);
   await answerTheNext();
   expect(sent).toHaveLength(1);
-  expect(sent[0]).toEqual({ project_folder: PROJECT, operations: [{ operation: "set_node_input_value", stream: STREAM_ASSET, node: "FLASH-ID", input: "flash", value: null }], mode: "live", idempotency_key: null });
+  expect(sent[0]).toEqual({ project_folder: PROJECT, operations: [{ operation: "set_node_input_value", comp: STREAM_ASSET, node: "FLASH-ID", input: "flash", value: null }], mode: "live", idempotency_key: null });
   await answerTheNext({ kind: "not_sent", because: "its node is not running" });
   await answerTheNext();
   expect(sent.map(({ mode, operations }) => [mode, operations[0]?.operation === "set_node_input_value" ? operations[0].value : "other"])).toEqual([

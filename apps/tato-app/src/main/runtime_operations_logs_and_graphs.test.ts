@@ -11,12 +11,12 @@ test("reading_a_projects_log_asks_the_logs_tool_for_the_project_narrowed_to_a_st
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-logs-tool-result-of-the-project-pattern-narrowed-to-its-stream-main-first-4.json")),
   ]);
 
-  const page = answerOf(await server.run(readProjectLogRecords("/tmp/tatolab-proof-projects/pattern", { stream: "pattern-main-d76f70", action: null }, null, null)));
+  const page = answerOf(await server.run(readProjectLogRecords("/tmp/tatolab-proof-projects/pattern", { project_id: "pattern-main-d76f70", action: null }, null, null)));
 
   expect(page.project_directory).toBe("/tmp/tatolab-proof-projects/pattern");
   expect(page.next_after).toBe("1:7830");
   expect(page.records_no_longer_held).toBe(false);
-  expect(page.records.map((record) => [record.stream, record.action, record.message])).toEqual([
+  expect(page.records.map((record) => [record.project_id, record.action, record.message])).toEqual([
     ["pattern-main-d76f70", "Rnd53mwtsrixjyxk7h3jfq5j5-2", "Loading the stream `pattern-main-d76f70` from /tmp/tatolab-proof-projects/pattern"],
     ["pattern-main-d76f70", "Rnd53mwtsrixjyxk7h3jfq5j5-2", "node type described in the stream's processor interpreter registered"],
     ["pattern-main-d76f70", "Rnd53mwtsrixjyxk7h3jfq5j5-2", "node type described in the stream's processor interpreter registered"],
@@ -24,7 +24,7 @@ test("reading_a_projects_log_asks_the_logs_tool_for_the_project_narrowed_to_a_st
   ]);
   const [, body] = headAndBodyOf(server.receivedRequests()[0]);
   expect(JSON.parse(body).method).toBe("logs");
-  expect(JSON.parse(body).params).toEqual({ project_directory: "/tmp/tatolab-proof-projects/pattern", stream: "pattern-main-d76f70", count: 500 });
+  expect(JSON.parse(body).params).toEqual({ project_directory: "/tmp/tatolab-proof-projects/pattern", project_id: "pattern-main-d76f70", count: 500 });
 });
 
 test("reading_on_from_a_cursor_until_another_narrowed_to_an_action_sends_both_cursors_and_the_action_and_no_stream", async () => {
@@ -33,7 +33,7 @@ test("reading_on_from_a_cursor_until_another_narrowed_to_an_action_sends_both_cu
   ]);
 
   const page = answerOf(
-    await server.run(readProjectLogRecords("/tmp/tatolab-proof-projects/doorways", { stream: null, action: "Rnd53mwtsrixjyxk7h3jfq5j5-7" }, "1:0", "1:1000000")),
+    await server.run(readProjectLogRecords("/tmp/tatolab-proof-projects/doorways", { project_id: null, action: "Rnd53mwtsrixjyxk7h3jfq5j5-7" }, "1:0", "1:1000000")),
   );
 
   expect(page.records).toHaveLength(12);
@@ -52,7 +52,7 @@ test("a_log_read_the_runtime_refuses_carries_its_own_words", async () => {
     httpResponse("200 OK", "application/json", await recordedResponseBody("local-api-control-refusal-for-logs-of-a-project-directory-that-is-not-absolute.json")),
   ]);
 
-  expect(failureOf(await server.run(readProjectLogRecords("relative", { stream: null, action: null }, null, null)))).toMatchObject({
+  expect(failureOf(await server.run(readProjectLogRecords("relative", { project_id: null, action: null }, null, null)))).toMatchObject({
     _tag: "RuntimeRefused",
     words: "`project_directory` must be an absolute path; got `relative`",
   });
@@ -65,7 +65,7 @@ test("describing_a_stream_graph_calls_the_graph_tool_and_passes_on_the_answer_th
 
   const graph = answerOf(await server.run(describeStreamGraph("test-pattern-halftone-lens-main-66e784")));
 
-  expect([graph.stream, graph.asset, graph.machine]).toEqual(["test-pattern-halftone-lens-main-66e784", "0eaf9ee2-0f73-4154-a3f6-a99c261b850d", "vm"]);
+  expect([graph.project_id, graph.asset, graph.machine]).toEqual(["test-pattern-halftone-lens-main-66e784", "0eaf9ee2-0f73-4154-a3f6-a99c261b850d", "vm"]);
   expect(graph.nodes.map((node) => [node.name, node.type, node.kind, node.components.state])).toEqual([
     ["testpatternsource", "tatolab.testpattern:TestPatternSource", "process", "Running"],
     ["halftonelenseffect", "nodes.halftone_lens_effect:HalftoneLensEffect", "process", "Running"],
@@ -87,7 +87,7 @@ test("describing_a_stream_graph_calls_the_graph_tool_and_passes_on_the_answer_th
   expect(bagsRefusedOnTheOutputPort(source, "video")).toBe(0);
   const [, body] = headAndBodyOf(server.receivedRequests()[0]);
   expect(JSON.parse(body).method).toBe("graph");
-  expect(JSON.parse(body).params).toEqual({ stream: "test-pattern-halftone-lens-main-66e784" });
+  expect(JSON.parse(body).params).toEqual({ comp: "test-pattern-halftone-lens-main-66e784" });
 });
 
 test("a_graph_answer_the_contract_does_not_type_fails_as_not_the_contracts_answer", async () => {

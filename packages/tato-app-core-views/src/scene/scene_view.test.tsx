@@ -13,7 +13,7 @@ import { HELD_AFTER_THE_COMMIT_MS } from "../properties/prim_property_value_sour
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
 const PROJECT_FOLDER = "/projects/room";
-const STREAM_ASSET = "streams/main.graph.json";
+const STREAM_ASSET = "comps/main.comp.json";
 const SURFACE = { left: 0, top: 0, width: 400, height: 300 };
 const mountedRoots: Root[] = [];
 
@@ -156,7 +156,7 @@ test("steers the Scene Render node's editor view live from its camera at the vie
     ["view_width", 400],
     ["view_height", 300],
   ]);
-  expect(view.transactions[0]?.operations[0]).toMatchObject({ stream: STREAM_ASSET, node: "draw-id" });
+  expect(view.transactions[0]?.operations[0]).toMatchObject({ comp: STREAM_ASSET, node: "draw-id" });
   view.unmount();
   await view.settle();
   expect(liveSets(view.transactions).slice(3)).toEqual([
@@ -237,7 +237,7 @@ test("moves the selected prim with the Move gizmo, sending the drag as one commi
   const edit = commits[0]?.operations[0];
   expect(edit).toMatchObject({
     operation: "edit_node_contents",
-    stream: STREAM_ASSET,
+    comp: STREAM_ASSET,
     node: "room-id",
     edit: { path: "/World/Cube", properties: { translate: [expect.closeTo(2, 6), expect.closeTo(0, 6), expect.closeTo(0, 6)] } },
   });

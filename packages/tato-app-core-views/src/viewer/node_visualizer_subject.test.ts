@@ -14,7 +14,7 @@ const METER = nodeWithOutputs("brightnessmeter", [aGraphPort("readings", { value
 const LFO = nodeWithOutputs("lfo", [aGraphPort("result")]);
 const DISPLAY = nodeWithOutputs("displaywindow", []);
 
-const GRAPH: StreamGraph = aStreamGraph([CAMERA, METER, LFO, DISPLAY], [aGraphLink("camera-to-display", ["camera", "video"], ["displaywindow", "video"])], { stream: STREAM });
+const GRAPH: StreamGraph = aStreamGraph([CAMERA, METER, LFO, DISPLAY], [aGraphLink("camera-to-display", ["camera", "video"], ["displaywindow", "video"])], { asset: STREAM });
 
 describe("what the Node visualizer shows", () => {
   it("is nothing while no node of the stream is selected", () => {
@@ -38,7 +38,7 @@ describe("the inputs the Node visualizer compares the played picture with", () =
   const shader = (name: string, inputs: StreamGraphPort[]) =>
     aGraphNode(name, { id: `id-${name}`, type: "Shader", kind: "shader", inputs, outputs: [aGraphPort("result", texture)], components: { state: "Running" } });
   const MIX = shader("mix", [aGraphPort("level", { pin_type: { type: "float" } }), aGraphPort("base", texture), aGraphPort("overlay", texture), aGraphPort("mask", texture)]);
-  const graphOf = (links: StreamGraph["links"]) => aStreamGraph([CAMERA, LFO, shader("grade", [aGraphPort("image", texture)]), MIX], links, { stream: STREAM });
+  const graphOf = (links: StreamGraph["links"]) => aStreamGraph([CAMERA, LFO, shader("grade", [aGraphPort("image", texture)]), MIX], links, { asset: STREAM });
   const mixSelected = { kind: "node", stream: STREAM, node: "mix" } as const;
 
   it("are the played node's picture inputs a link feeds, in the order it declares them, each with the output wired in", () => {
@@ -57,7 +57,7 @@ describe("the inputs the Node visualizer compares the played picture with", () =
   it("are none for a node no link feeds a picture, or one whose played port carries no picture", () => {
     const subject = nodeVisualizerSubjectOf(graphOf([]), mixSelected);
     expect(subject.kind === "port" && subject.compared_inputs).toEqual([]);
-    const counterGraph = aStreamGraph([CAMERA, nodeWithOutputs("counter", [aGraphPort("count", { pin_type: { type: "integer" } })])], [], { stream: STREAM });
+    const counterGraph = aStreamGraph([CAMERA, nodeWithOutputs("counter", [aGraphPort("count", { pin_type: { type: "integer" } })])], [], { asset: STREAM });
     const counter = nodeVisualizerSubjectOf(counterGraph, { kind: "node", stream: STREAM, node: "counter" });
     expect(counter.kind === "port" && counter.compared_inputs).toEqual([]);
   });

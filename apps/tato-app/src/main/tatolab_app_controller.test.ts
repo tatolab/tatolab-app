@@ -88,20 +88,25 @@ function controllerReadingTheLocalApiAt(localApiSocketPath: string, options: Con
 }
 
 const healthyAnswer = () => httpResponse("200 OK", "text/plain", "ok");
-const noStreams = () => controlOperationResultResponse({ streams: [] });
+const noStreams = () => controlOperationResultResponse({ projects: [] });
 const describedRuntime = () => runtimeDescribedResponse("0.68.90+old.1");
 /** A first round's answers from a healthy runtime listing `streams`: its health, its streams, the contract age left unread, and its description. */
-const aFirstHealthyRound = (streams = noStreams()) => [healthyAnswer(), streams, controlWebSocketUpgradeRefusedWithWords(), describedRuntime()];
+const aFirstHealthyRound = (streams = noStreams(), ...compsOfEachProject: Buffer[]) => [healthyAnswer(), streams, ...compsOfEachProject, controlWebSocketUpgradeRefusedWithWords(), describedRuntime()];
 test("a healthy runtime's status names its streams and machine, read as the window reads them, and starts no runtime of the app's", async () => {
   const { controller, localApiServer, carriedRuntimeStarts } = await controllerOverFakes(
     aFirstHealthyRound(
-      controlOperationResultResponse({ streams: [{ stream: "p-main-0a1b2c", display_name: "main", location: { project_directory: "/p", project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" }, state: "running", node_count: 4, failed_because: null, capture_devices_whose_access_was_never_asked_for: [] }] }),
+      controlOperationResultResponse({ projects: [{ project_id: "p-project-0a1b2c", display_name: "p", location: { project_directory: "/p", project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55" }, state: "running", node_count: 4, failed_because: null, capture_devices_whose_access_was_never_asked_for: [] }] }),
+      controlOperationResultResponse({
+        project_directory: "/p",
+        project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55",
+        comps: [{ asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68", name: "main", display_name: "main", path: "comps/main.comp.json", top_level: true }],
+      }),
     ),
   );
 
   expect(JSON.stringify(await controller.composeStatus(0))).toBe(
     '{"app_version":"0.45.0","app_build":null,"platform":"macos","runtime_state":"running","runtime_not_running_because":null,"runtime_of_another_age":null,' +
-      '"machine_name":"jonathanf-macbook","streams":[{"stream":"p-main-0a1b2c","display_name":"main","location":{"project_directory":"/p","project":"0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55","stream_asset":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68"},' +
+      '"machine_name":"jonathanf-macbook","streams":[{"stream":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68","project_id":"p-project-0a1b2c","display_name":"main","location":{"project_directory":"/p","project":"0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55","stream_asset":"7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68"},' +
       '"state":"running","node_count":4,"failed_because":null,"capture_devices_whose_access_was_never_asked_for":[],"condition":null,"action":null,"step":null,"time_held":false}],"project_venv_syncs_under_way":[],"project_venv_syncs_just_ended":[],"project_stream_action_failures":[],"streams_not_listed_because":null,' +
       '"command_line_tool_link":{"kind":"not_linked","path":"/Users/someone/.local/bin/tatolab"},' +
       '"app_update":{"kind":"not_checked"},"app_update_channel":"stable","app_update_announcement":null,' +
@@ -210,14 +215,14 @@ test("each status round carries each project whose latest stream action failed, 
 test("a healthy runtime whose streams cannot be read lists none, and says why in the failure's own words", async () => {
   const { controller } = await controllerOverFakes(
     aFirstHealthyRound(
-      controlOperationResultResponse({ streams: [{ stream: "p-main-0a1b2c", display_name: "main", location: { project_directory: "/p", stream_function: "stream:main" }, state: "running", node_count: 4, failed_because: null, capture_devices_whose_access_was_never_asked_for: [] }] }),
+      controlOperationResultResponse({ projects: [{ project_id: "p-project-0a1b2c", display_name: "p", location: { project_directory: "/p", stream_function: "stream:main" }, state: "running", node_count: 4, failed_because: null, capture_devices_whose_access_was_never_asked_for: [] }] }),
     ),
   );
 
   const status = await controller.composeStatus(0);
   expect(status.streams).toBeNull();
   expect(status.streams_not_listed_because).toBe(
-    "the runtime's answer to `list_streams` is not the contract's `ListStreamsToolResult`: streams.0.location: matches none of the 2 alternatives the contract allows here",
+    "the runtime's answer to `list_open_projects` is not the contract's `ListOpenProjectsToolResult`: projects.0.location: matches none of the 2 alternatives the contract allows here",
   );
 });
 
@@ -293,7 +298,7 @@ async function aRuntimeTheTestSwaps() {
     {
       answerHttpRequest: (request) => {
         if (request.startsWith("GET /health ")) return runtime.answersHealth ? healthyAnswer() : httpResponse("503 Service Unavailable", "text/plain", "down");
-        if (request.includes('"method":"list_streams"')) return noStreams();
+        if (request.includes('"method":"list_open_projects"')) return noStreams();
         if (request.includes('"method":"describe_runtime"')) return runtimeDescribedResponse(runtime.buildId);
         return null;
       },

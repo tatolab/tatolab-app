@@ -79,15 +79,15 @@ describe("a node type dragged onto the canvas", () => {
     const { container } = drawnCanvas(recorded.editing);
     const canvas = await vi.waitFor(() => container.querySelector<HTMLElement>("[data-node-graph-editable]") ?? expect.unreachable("no editable canvas"));
     const carryingANodeType = dragHolding();
-    putTheNodeTypeOnTheDrag(carryingANodeType, "tatolab.stream:SetVariable");
+    putTheNodeTypeOnTheDrag(carryingANodeType, "tatolab.sdk:SetVariable");
     expect(dragFired(canvas, "dragOver", carryingANodeType)).toBe(false);
     expect(carryingANodeType.dropEffect).toBe("copy");
     dragFired(canvas, "drop", carryingANodeType, { clientX: 120, clientY: 80 });
     expect(recorded.editing.onNodeTypeDropped).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(recorded.editing.onNodeTypeDropped).mock.calls[0]?.[0]).toBe("tatolab.stream:SetVariable");
+    expect(vi.mocked(recorded.editing.onNodeTypeDropped).mock.calls[0]?.[0]).toBe("tatolab.sdk:SetVariable");
 
     const carryingWords = dragHolding();
-    carryingWords.setData("text/plain", "tatolab.stream:SetVariable");
+    carryingWords.setData("text/plain", "tatolab.sdk:SetVariable");
     expect(dragFired(canvas, "dragOver", carryingWords)).toBe(true);
     dragFired(canvas, "drop", carryingWords);
     expect(recorded.editing.onNodeTypeDropped).toHaveBeenCalledTimes(1);
@@ -97,7 +97,7 @@ describe("a node type dragged onto the canvas", () => {
     const { container } = drawnCanvas(null);
     const canvas = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"]')?.closest<HTMLElement>(".relative") ?? expect.unreachable("no canvas"));
     const carryingANodeType = dragHolding();
-    putTheNodeTypeOnTheDrag(carryingANodeType, "tatolab.stream:SetVariable");
+    putTheNodeTypeOnTheDrag(carryingANodeType, "tatolab.sdk:SetVariable");
     expect(dragFired(canvas, "dragOver", carryingANodeType)).toBe(true);
   });
 });

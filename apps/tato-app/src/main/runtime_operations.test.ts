@@ -78,7 +78,7 @@ test("a_runtime_that_never_answers_times_out", async () => {
 });
 
 test("listing_streams_posts_list_streams_to_control_with_the_contract_version_and_the_apps_name", async () => {
-  const server = await fakeLocalApiServerAnswering([controlOperationResultResponse({ streams: [] })]);
+  const server = await fakeLocalApiServerAnswering([controlOperationResultResponse({ projects: [] })]);
 
   expect(answerOf(await server.run(listStreams()))).toEqual([]);
 
@@ -93,7 +93,7 @@ test("listing_streams_posts_list_streams_to_control_with_the_contract_version_an
   ]) {
     expect(headLines, `${requiredHeader} missing`).toContain(requiredHeader);
   }
-  expect(JSON.parse(body)).toEqual({ jsonrpc: "2.0", id: 1, method: "list_streams", params: {} });
+  expect(JSON.parse(body)).toEqual({ jsonrpc: "2.0", id: 1, method: "list_open_projects", params: {} });
 });
 
 test("describing_the_runtime_calls_describe_runtime_with_no_arguments_and_reads_its_four_fields", async () => {
@@ -163,7 +163,7 @@ test("a_runtime_serving_another_contract_version_is_refused_in_its_own_words", a
 
   expect(failureOf(await server.run(listStreams()))).toMatchObject({
     _tag: "RuntimeRefused",
-    words: "the runtime refused `list_streams`: the client was built against control contract version 1, and this runtime serves version 2",
+    words: "the runtime refused `list_open_projects`: the client was built against control contract version 1, and this runtime serves version 2",
   });
 });
 
@@ -216,7 +216,8 @@ test.skipIf(noLiveRuntimeSocketIsNamed)("a_real_runtime_answers_health_its_descr
   expect(machineName).not.toBe("");
   for (const loadedStream of streams.filter((listedStream) => listedStream.node_count !== null)) {
     const graph = await live(describeStreamGraph(loadedStream.stream));
-    expect(graph.stream).toBe(loadedStream.stream);
+    expect(graph.asset).toBe(loadedStream.stream);
+    expect(graph.project_id).toBe(loadedStream.project_id);
     expect(graph.machine).toBe(machineName);
     expect(graph.nodes.length).toBeGreaterThan(0);
   }
@@ -233,12 +234,12 @@ test.skipIf(noLiveRuntimeSocketIsNamed)("a_real_runtime_answers_health_its_descr
       const picture = await live(readAssetPreview(projectDirectory, previewedAsset.asset));
       expect([picture.pixel_width, picture.pixel_height, picture.media_type]).toEqual([previewedAsset.preview?.pixel_width, previewedAsset.preview?.pixel_height, previewedAsset.preview?.media_type]);
     }
-    const wholeLog = await live(readProjectLogRecords(projectDirectory, { stream: null, action: null }, null, null));
+    const wholeLog = await live(readProjectLogRecords(projectDirectory, { project_id: null, action: null }, null, null));
     expect(wholeLog.project_directory).toBe(projectDirectory);
     expect(wholeLog.records.length).toBeGreaterThan(0);
     for (const projectStream of projectStreams) {
-      const streamLog = await live(readProjectLogRecords(projectDirectory, { stream: projectStream.stream, action: null }, null, null));
-      expect(streamLog.records.every((record) => record.stream === projectStream.stream)).toBe(true);
+      const streamLog = await live(readProjectLogRecords(projectDirectory, { project_id: projectStream.stream, action: null }, null, null));
+      expect(streamLog.records.every((record) => record.project_id === projectStream.stream)).toBe(true);
     }
   }
 
@@ -253,10 +254,10 @@ test.skipIf(noLiveRuntimeSocketIsNamed)("a_real_runtime_names_its_stream_actions
     Effect.scoped(
       Effect.gen(function* () {
         const connection = yield* RuntimeControl.use((runtimeControl) => runtimeControl.connect);
-        const { actions_under_way: actionsUnderWay } = yield* connection.call("subscribe_stream_action_changes", {});
+        const { actions_under_way: actionsUnderWay } = yield* connection.call("subscribe_project_action_changes", {});
         const actionsToDescribe = finishedAction === undefined ? actionsUnderWay : [...actionsUnderWay, finishedAction];
         return yield* Effect.forEach(actionsToDescribe, (action) =>
-          controlOperationOnTheConnectionReadWith(connection, "describe_stream_action", { action }, streamActionDescriptionFromTheDescribeStreamActionToolResult).pipe(
+          controlOperationOnTheConnectionReadWith(connection, "describe_project_action", { action }, streamActionDescriptionFromTheDescribeStreamActionToolResult).pipe(
             Effect.map((description) => [action, description.action]),
           ),
         );

@@ -2,9 +2,9 @@
 // answers on `<socket>` what the app reads, from the responses recorded from a real runtime under
 // src/main/test-fixtures/: `GET /health`, and the control operations over the control WebSocket
 // `/control/ws` (and `POST /control`) — `describe_runtime`, which names the machine,
-// `list_streams`, `graph`, `logs`, what opening a project reads, and the graph and change
+// `list_open_projects`, `graph`, `logs`, what opening a project reads, and the graph and change
 // subscriptions — the queued project actions `open_project`, `close_project` and `remove_project`,
-// changing its listing as the runtime does once the action finishes, and `set_stream_time_held`, which
+// changing its listing as the runtime does once the action finishes, and `set_project_time_held`, which
 // changes it at once. It sends no notification. The WebSocket is
 // served by the tests' fake runtime, which node runs as TypeScript with its types stripped.
 // Usage: node tatolabd-local-api-stand-in.mjs <socket>
@@ -85,7 +85,7 @@ function projectReadAnswer(requestId, operation, projectDirectory, resultOfThePr
 /** `list_assets`'s answer for a listed project: the recorded answer, with one stream asset, shaped as recorded, per listed stream. */
 function assetsOfTheProject({ identity, streams }) {
   const [recordedStreamAsset] = recordedAssetsOfAProject.assets;
-  const assets = streams.map((listedStream) => ({ ...recordedStreamAsset, asset: listedStream.location.stream_asset, path: `streams/${listedStream.display_name}.graph.json` }));
+  const assets = streams.map((listedStream) => ({ ...recordedStreamAsset, asset: listedStream.location.stream_asset, path: `comps/${listedStream.display_name}.comp.json` }));
   return { ...recordedAssetsOfAProject, ...identity, assets, transactions_resource_uri: `streamlib://project/${identity.project}/transactions` };
 }
 
@@ -192,10 +192,10 @@ function logsAnswer(requestId, toolArguments) {
   return answerLine(requestId, JSON.stringify({ project_directory: toolArguments.project_directory, records, next_after: `1:${nextIndex}`, records_no_longer_held: false }));
 }
 
-/** `set_stream_time_held` as the runtime does it: a loaded stream's time held or released at once, listed so, its nodes running on; refused for one not loaded. */
+/** `set_project_time_held` as the runtime does it: a loaded stream's time held or released at once, listed so, its nodes running on; refused for one not loaded. */
 function streamTimeHeldAnswer(requestId, toolArguments) {
   const listing = listingOf(toolArguments.stream);
-  if (listing?.node_count == null) return notLoadedRefusal(requestId, "set_stream_time_held", toolArguments.stream);
+  if (listing?.node_count == null) return notLoadedRefusal(requestId, "set_project_time_held", toolArguments.stream);
   listing.time_held = toolArguments.held === true;
   return answerLine(requestId, JSON.stringify({ stream: listing.stream, time_held: listing.time_held }));
 }
@@ -216,9 +216,9 @@ function answerLine(requestId, toolResultText, isError = false) {
 
 /** The answer to one control call, as the runtime gives it over the WebSocket or `POST /control`. */
 function answerTheCall({ id: requestId, method: name, params: toolArguments = {} }) {
-  if (name === "list_streams") return answerLine(requestId, JSON.stringify(listedStreams));
+  if (name === "list_open_projects") return answerLine(requestId, JSON.stringify(listedStreams));
   if (name === "remove_project") return projectRemovalAnswer(requestId, toolArguments);
-  if (name === "set_stream_time_held") return streamTimeHeldAnswer(requestId, toolArguments);
+  if (name === "set_project_time_held") return streamTimeHeldAnswer(requestId, toolArguments);
   if (name === "open_project" || name === "close_project") return projectOpenOrCloseAnswer(requestId, name, toolArguments);
   if (name === "graph") {
     const isTheStreamLoaded = listingOf(toolArguments.stream)?.node_count != null;
@@ -229,10 +229,10 @@ function answerTheCall({ id: requestId, method: name, params: toolArguments = {}
   if (name in PROJECT_READS) return projectReadAnswer(requestId, name, toolArguments.project_directory, PROJECT_READS[name]);
   if (name === "describe_node_types") return nodeTypesDescribed(requestId, toolArguments.node_types);
   if (name === "subscribe_project_changes") return answerLine(requestId, JSON.stringify({ projects: toolArguments.projects }));
-  if (name === "subscribe_stream_graph_changes" || name === "subscribe_input_value_changes") return streamSubscriptionAnswer(requestId, name, toolArguments.streams);
+  if (name === "subscribe_graph_changes" || name === "subscribe_input_value_changes") return streamSubscriptionAnswer(requestId, name, toolArguments.streams);
   if (name === "describe_runtime") return answerLine(requestId, JSON.stringify(recordedRuntime));
   // Its actions finish on a timer, seen in the listing, so it tells a subscriber of none under way and sends no change.
-  if (name === "subscribe_stream_action_changes") return answerLine(requestId, JSON.stringify({ actions_under_way: [] }));
+  if (name === "subscribe_project_action_changes") return answerLine(requestId, JSON.stringify({ actions_under_way: [] }));
   console.error(`the stand-in does not answer \`${name}\``, JSON.stringify(toolArguments));
   return answerLine(requestId, `the stand-in does not answer \`${name}\``, true);
 }

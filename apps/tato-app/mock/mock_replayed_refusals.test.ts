@@ -11,7 +11,7 @@ function idOfTheRecordedNode(name: string): string {
 }
 
 function valueSetOn(node: string, input: string): StreamGraphAction {
-  return { operation: "set_node_input_value", stream: STREAM_ASSET, node, input, value: 0.3 };
+  return { operation: "set_node_input_value", comp: STREAM_ASSET, node, input, value: 0.3 };
 }
 
 test("a recorded value refusal answers a value set on the input it was recorded for alone, at its index in the transaction, until a commit is refused", () => {
@@ -32,7 +32,7 @@ test("no refusal is replayed while the page names none", () => {
 test("the recorded refusal of a Sweep into a Float answers that connect alone, suggesting the transact that places SweepPosition on the stream the connect names, by its id", () => {
   const replayed = new MockReplayedRefusals("link_needs_a_module_conversion");
   const sweep = "3e8b1c47-9d2a-4f60-b5e8-1a7c4d9f2e36";
-  const connect = (port: string): StreamGraphAction => ({ operation: "connect", stream: STREAM_ASSET, source: { node: sweep, port: "result" }, target: { node: idOfTheRecordedNode("beat"), port } });
+  const connect = (port: string): StreamGraphAction => ({ operation: "connect", comp: STREAM_ASSET, source: { node: sweep, port: "result" }, target: { node: idOfTheRecordedNode("beat"), port } });
   expect(replayed.refusalOf([connect("level")], "commit", () => STREAM_ID)).toBeNull();
 
   const refusal = replayed.refusalOf([connect("beats_per_minute")], "commit", (stream) => (stream === STREAM_ASSET ? STREAM_ID : "another-stream"));
@@ -41,9 +41,9 @@ test("the recorded refusal of a Sweep into a Float answers that connect alone, s
     operation: "transact",
     params: {
       operations: [
-        { operation: "add_node", stream: STREAM_ID, type: "nodes.sweep:SweepPosition", as: "conversion" },
-        { operation: "connect", stream: STREAM_ID, source: { node: sweep, port: "result" }, target: { node: "conversion", port: "sweep" } },
-        { operation: "connect", stream: STREAM_ID, source: { node: "conversion", port: "result" }, target: { node: idOfTheRecordedNode("beat"), port: "beats_per_minute" } },
+        { operation: "add_node", comp: STREAM_ID, type: "nodes.sweep:SweepPosition", as: "conversion" },
+        { operation: "connect", comp: STREAM_ID, source: { node: sweep, port: "result" }, target: { node: "conversion", port: "sweep" } },
+        { operation: "connect", comp: STREAM_ID, source: { node: "conversion", port: "result" }, target: { node: idOfTheRecordedNode("beat"), port: "beats_per_minute" } },
       ],
     },
   });

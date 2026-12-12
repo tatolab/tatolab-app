@@ -21,22 +21,22 @@ function edited(graph: StreamGraph): EditedStreamGraph {
 
 const addedFrames = {
   operation: "add_node",
-  stream: "stream-asset",
+  comp: "stream-asset",
   type: "tatolab.scene.model:Model",
   name: "frames",
   studio: { position: [320, 100] },
   as: "placed",
 };
-const partSet = { operation: "set_node_input_value", stream: "stream-asset", node: "placed", input: "part", value: "/World/Face/Frames" };
+const partSet = { operation: "set_node_input_value", comp: "stream-asset", node: "placed", input: "part", value: "/World/Face/Frames" };
 
 test("a Model for the object is wired between the Scene node holding it and what its scene ran into", () => {
   const graph = edited(aStreamGraph([SCENE, RENDERER], [aGraphLink("1", ["glasses", "stage"], ["draw", "scene"])]));
   expect(modelForTheSceneObjectEdits(graph, "main", [], FRAMES, AT)).toEqual([
     addedFrames,
     partSet,
-    { operation: "disconnect", stream: "stream-asset", source: { node: "glasses-id", port: "stage" }, target: { node: "draw-id", port: "scene" } },
-    { operation: "connect", stream: "stream-asset", source: { node: "placed", port: "stage" }, target: { node: "draw-id", port: "scene" } },
-    { operation: "connect", stream: "stream-asset", source: { node: "glasses-id", port: "stage" }, target: { node: "placed", port: "scene" } },
+    { operation: "disconnect", comp: "stream-asset", source: { node: "glasses-id", port: "stage" }, target: { node: "draw-id", port: "scene" } },
+    { operation: "connect", comp: "stream-asset", source: { node: "placed", port: "stage" }, target: { node: "draw-id", port: "scene" } },
+    { operation: "connect", comp: "stream-asset", source: { node: "glasses-id", port: "stage" }, target: { node: "placed", port: "scene" } },
   ]);
 });
 
@@ -49,11 +49,11 @@ test("it goes after the last Model the scene already passes through, and every n
   expect(modelForTheSceneObjectEdits(graph, "main", [], FRAMES, AT)).toEqual([
     addedFrames,
     partSet,
-    { operation: "disconnect", stream: "stream-asset", source: { node: "lens-id", port: "stage" }, target: { node: "draw-id", port: "scene" } },
-    { operation: "connect", stream: "stream-asset", source: { node: "placed", port: "stage" }, target: { node: "draw-id", port: "scene" } },
-    { operation: "disconnect", stream: "stream-asset", source: { node: "lens-id", port: "stage" }, target: { node: "draw-two-id", port: "scene" } },
-    { operation: "connect", stream: "stream-asset", source: { node: "placed", port: "stage" }, target: { node: "draw-two-id", port: "scene" } },
-    { operation: "connect", stream: "stream-asset", source: { node: "lens-id", port: "stage" }, target: { node: "placed", port: "scene" } },
+    { operation: "disconnect", comp: "stream-asset", source: { node: "lens-id", port: "stage" }, target: { node: "draw-id", port: "scene" } },
+    { operation: "connect", comp: "stream-asset", source: { node: "placed", port: "stage" }, target: { node: "draw-id", port: "scene" } },
+    { operation: "disconnect", comp: "stream-asset", source: { node: "lens-id", port: "stage" }, target: { node: "draw-two-id", port: "scene" } },
+    { operation: "connect", comp: "stream-asset", source: { node: "placed", port: "stage" }, target: { node: "draw-two-id", port: "scene" } },
+    { operation: "connect", comp: "stream-asset", source: { node: "lens-id", port: "stage" }, target: { node: "placed", port: "scene" } },
   ]);
 });
 
@@ -62,7 +62,7 @@ test("a scene running into nothing gets the Model at its end alone; an object of
   expect(modelForTheSceneObjectEdits(graph, "main", [], FRAMES, AT)).toEqual([
     addedFrames,
     partSet,
-    { operation: "connect", stream: "stream-asset", source: { node: "glasses-id", port: "stage" }, target: { node: "placed", port: "scene" } },
+    { operation: "connect", comp: "stream-asset", source: { node: "glasses-id", port: "stage" }, target: { node: "placed", port: "scene" } },
   ]);
   expect(modelForTheSceneObjectEdits(graph, "other", [], FRAMES, AT)).toEqual([]);
   expect(modelForTheSceneObjectEdits(graph, "main", [], { ...FRAMES, node: "gone" }, AT)).toEqual([]);
@@ -72,7 +72,7 @@ test("a chain that loops back on itself stops where it would come round again", 
   const first = aModel("first");
   const second = aModel("second");
   const graph = edited(aStreamGraph([SCENE, first, second], [aGraphLink("1", ["glasses", "stage"], ["first", "scene"]), aGraphLink("2", ["first", "stage"], ["second", "scene"]), aGraphLink("3", ["second", "stage"], ["first", "scene"])]));
-  expect(modelForTheSceneObjectEdits(graph, "main", [], FRAMES, AT).at(-1)).toEqual({ operation: "connect", stream: "stream-asset", source: { node: "second-id", port: "stage" }, target: { node: "placed", port: "scene" } });
+  expect(modelForTheSceneObjectEdits(graph, "main", [], FRAMES, AT).at(-1)).toEqual({ operation: "connect", comp: "stream-asset", source: { node: "second-id", port: "stage" }, target: { node: "placed", port: "scene" } });
 });
 
 test("the Model is named for the object as the runtime casts a name, numbered past a name taken", () => {

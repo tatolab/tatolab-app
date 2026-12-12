@@ -426,7 +426,7 @@ function PropertiesOfTheSelectedNode({
   });
   const portRows: PortRowsOfTheNode = { connection, stream, level, graph, node, streamAsset, graphEdits, searchWords };
   // A group's edits sit on its count input's place, the input named after it, and on its array among the inputs where it has one.
-  const editingOfTheArray = (group: string) => (streamAsset === null ? null : (edit: NodeGraphArrayEdit) => void graphEdits.commit(`input:${group}`, [{ operation: "edit_pin_group", stream: streamAsset, node: node.id, group, edit }]));
+  const editingOfTheArray = (group: string) => (streamAsset === null ? null : (edit: NodeGraphArrayEdit) => void graphEdits.commit(`input:${group}`, [{ operation: "edit_pin_group", comp: streamAsset, node: node.id, group, edit }]));
   const groupsAmongTheInputs = new Set(inputPins.flatMap((pin) => (pin.slot === null ? [] : [pin.slot.group])));
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-properties-of-node={node.name}>
@@ -440,7 +440,7 @@ function PropertiesOfTheSelectedNode({
                 streamAsset === null
                   ? undefined
                   : (name) => {
-                      void graphEdits.commit("name", [{ operation: "rename_node", stream: streamAsset, node: node.id, name }]);
+                      void graphEdits.commit("name", [{ operation: "rename_node", comp: streamAsset, node: node.id, name }]);
                     }
               }
             />

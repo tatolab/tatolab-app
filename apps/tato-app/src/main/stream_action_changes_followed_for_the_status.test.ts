@@ -13,18 +13,18 @@ import type { ControlOperationResult } from "./tatolab_runtime_control_operation
 
 const SYNCING_ACTION = "Rvxjb0uiacgp6c3o13o9qvzj1-1";
 
-/** The `describe_stream_action` answer a recorded tool response carries, read as the app reads one. */
+/** The `describe_project_action` answer a recorded tool response carries, read as the app reads one. */
 async function recordedStreamActionDescription(fixtureFileName: string): Promise<StreamActionDescription> {
   const toolResponse: { result: { content: { text: string }[] } } = JSON.parse(await readFile(new URL(`./test-fixtures/${fixtureFileName}`, import.meta.url), "utf8"));
   const described = streamActionDescriptionFromTheDescribeStreamActionToolResult(JSON.parse(toolResponse.result.content[0]?.text ?? "{}"));
   return described.ok ? described.value : expect.unreachable(described.failure);
 }
 
-const makingTheVenv = () => recordedStreamActionDescription("local-api-describe-stream-action-of-a-new-project-downloading-numpy-and-pillow.json");
-const doneAfterItsSync = () => recordedStreamActionDescription("local-api-describe-stream-action-of-a-new-project-done-numpy-and-pillow-installed.json");
+const makingTheVenv = () => recordedStreamActionDescription("local-api-describe-project-action-of-a-new-project-downloading-numpy-and-pillow.json");
+const doneAfterItsSync = () => recordedStreamActionDescription("local-api-describe-project-action-of-a-new-project-done-numpy-and-pillow-installed.json");
 
-/** `description` as `describe_stream_action` answers it: the same fields, as JSON carries them. */
-function describedOnTheWire(description: StreamActionDescription): ControlOperationResult<"describe_stream_action"> {
+/** `description` as `describe_project_action` answers it: the same fields, as JSON carries them. */
+function describedOnTheWire(description: StreamActionDescription): ControlOperationResult<"describe_project_action"> {
   return JSON.parse(JSON.stringify(description));
 }
 
@@ -35,15 +35,15 @@ function streamActionsFollowedOverAFakeRuntime(options: { subscribeRefusals?: (s
   const answering: { beforeADescribe: () => Effect.Effect<void>; beforeTheSubscribe: () => void } = { beforeADescribe: () => Effect.void, beforeTheSubscribe: () => {} };
   let subscribesAnswered = 0;
   const runtime = fakeRuntimeOfConnections({
-    subscribe_stream_action_changes: () => {
+    subscribe_project_action_changes: () => {
       answering.beforeTheSubscribe();
       const refusal = options.subscribeRefusals?.[subscribesAnswered] ?? null;
       subscribesAnswered += 1;
       return refusal === null
         ? Effect.succeed({ actions_under_way: options.actionsUnderWay ?? [] })
-        : Effect.fail(refusedByTheOperation("subscribe_stream_action_changes", refusal));
+        : Effect.fail(refusedByTheOperation("subscribe_project_action_changes", refusal));
     },
-    describe_stream_action: ({ action }) =>
+    describe_project_action: ({ action }) =>
       Effect.suspend(() => {
         const description = describedActions.get(action);
         return answering
@@ -51,7 +51,7 @@ function streamActionsFollowedOverAFakeRuntime(options: { subscribeRefusals?: (s
           .pipe(
             Effect.andThen(
               description === undefined
-                ? Effect.fail(refusedByTheOperation("describe_stream_action", `describe_stream_action failed: no stream action ${action} is held`))
+                ? Effect.fail(refusedByTheOperation("describe_project_action", `describe_project_action failed: no stream action ${action} is held`))
                 : Effect.succeed(describedOnTheWire(description)),
             ),
           );
@@ -69,12 +69,12 @@ function streamActionsFollowedOverAFakeRuntime(options: { subscribeRefusals?: (s
 
 /** Each action `connection` was asked to describe, in order. */
 function actionsDescribedOn(connection: FakeControlConnection | undefined): string[] {
-  return (connection?.callsMade ?? []).flatMap(([method, params]) => (method === "describe_stream_action" && isAJsonObject(params) && typeof params["action"] === "string" ? [params["action"]] : []));
+  return (connection?.callsMade ?? []).flatMap(([method, params]) => (method === "describe_project_action" && isAJsonObject(params) && typeof params["action"] === "string" ? [params["action"]] : []));
 }
 
-/** `stream_action_changed` naming `action`, as the runtime pushes one. */
+/** `project_action_changed` naming `action`, as the runtime pushes one. */
 function pushAStreamActionChanged(connection: FakeControlConnection | undefined, action = "Rsome-other-action-1"): void {
-  connection?.push("stream_action_changed", { change: "changed", action });
+  connection?.push("project_action_changed", { change: "changed", action });
 }
 
 test("each_stream_action_change_reads_the_status_again_and_so_does_the_subscription_itself", async () => {
@@ -95,7 +95,7 @@ test("each_stream_action_change_reads_the_status_again_and_so_does_the_subscript
   );
 
   expect(connectionsOpened).toHaveLength(1);
-  expect(connectionsOpened[0]?.callsMade.filter(([method]) => method === "subscribe_stream_action_changes")).toHaveLength(1);
+  expect(connectionsOpened[0]?.callsMade.filter(([method]) => method === "subscribe_project_action_changes")).toHaveLength(1);
   expect(statusReads.asked).toBe(3);
 });
 
@@ -190,7 +190,7 @@ test("missed_describes_every_action_followed_again", async () => {
       yield* (yield* followed).follow;
       yield* settle;
       describedActions.set(SYNCING_ACTION, done);
-      connectionsOpened[0]?.push("stream_action_changed", { change: "missed" });
+      connectionsOpened[0]?.push("project_action_changed", { change: "missed" });
       yield* settle;
       return noticed.takeTheProjectVenvSyncs().justEnded;
     }),
@@ -321,7 +321,7 @@ test("a_connection_the_runtime_closes_drops_its_syncs_under_way_and_is_followed_
 });
 
 test("a_runtime_that_does_not_answer_or_refuses_the_subscription_is_followed_again_on_the_schedule", async () => {
-  const { followed, connectionsOpened, statusReads, runtime, layer } = streamActionsFollowedOverAFakeRuntime({ subscribeRefusals: ["subscribe_stream_action_changes failed: not now"] });
+  const { followed, connectionsOpened, statusReads, runtime, layer } = streamActionsFollowedOverAFakeRuntime({ subscribeRefusals: ["subscribe_project_action_changes failed: not now"] });
   runtime.answers = false;
 
   await runOnATestClock(
@@ -379,7 +379,7 @@ const EARLIER_RECORD_REFUSAL = "stream p-main-0a1b2c is held by a record an earl
 
 async function anOpenThatFailed(): Promise<StreamActionDescription> {
   const done = await doneAfterItsSync();
-  return { ...done, action: OPEN_ACTION, kind: "open", state: "failed", step: null, streams: [], failed_because: EARLIER_RECORD_REFUSAL, venv_sync: null };
+  return { ...done, action: OPEN_ACTION, kind: "open", state: "failed", step: null, projects: [], failed_because: EARLIER_RECORD_REFUSAL, venv_sync: null };
 }
 
 test("an_action_that_failed_holds_its_projects_failure_in_the_runtimes_words_until_another_action_of_the_project_is_described", async () => {

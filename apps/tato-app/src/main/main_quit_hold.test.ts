@@ -19,7 +19,7 @@ test("a quit is held by one hold, as Electron runs each hold as a before-quit li
   fakeShell.carriedRuntimeStarts.exitEveryRuntimeAskedToStop();
   await fakeShell.quitHeldUntil;
 
-  expect(await fakeShell.invokeTheCommand("transact_in_the_open_project", { operations: [{ operation: "remove_node", stream: "s", node: "n" }], mode: "commit", idempotency_key: null })).toEqual({
+  expect(await fakeShell.invokeTheCommand("transact_in_the_open_project", { operations: [{ operation: "remove_node", comp: "s", node: "n" }], mode: "commit", idempotency_key: null })).toEqual({
     ok: false,
     refusal: expect.stringMatching(/^transact_in_the_open_project ended without an answer: /),
   });

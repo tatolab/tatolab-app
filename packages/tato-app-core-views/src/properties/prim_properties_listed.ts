@@ -188,7 +188,7 @@ export interface WhereThePrimIsEdited {
 
 /** The edit setting the property `name` of the prim to `value`, as the value its control sends reads for the edit. */
 export function primPropertyEdit(where: WhereThePrimIsEdited, name: string, value: JsonValue): StreamGraphAction {
-  return { operation: "edit_node_contents", stream: where.stream_asset, node: where.node_id, edit: { path: where.path, properties: { [name]: value } } };
+  return { operation: "edit_node_contents", comp: where.stream_asset, node: where.node_id, edit: { path: where.path, properties: { [name]: value } } };
 }
 
 /**

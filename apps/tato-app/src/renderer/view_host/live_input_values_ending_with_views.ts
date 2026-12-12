@@ -32,7 +32,7 @@ export class LiveInputValuesEndingWithViews {
     const settingsAgain: { projectFolder: string; setting: InputValueSet }[] = [];
     for (const operation of operations) {
       if (operation.operation !== "set_node_input_value") continue;
-      const key = JSON.stringify([projectFolder, operation.stream, operation.level ?? [], operation.node, operation.input, operation.member ?? null]);
+      const key = JSON.stringify([projectFolder, operation.comp, operation.level ?? [], operation.node, operation.input, operation.member ?? null]);
       const held = this.inputsHeld.get(key) ?? { projectFolder, settingBack: { ...operation, value: null }, holders: [] };
       const wasSetLastByTheView = held.holders.at(-1)?.view === view;
       held.holders = held.holders.filter((holder) => holder.view !== view);

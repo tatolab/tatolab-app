@@ -158,7 +158,7 @@ test("importing assets into the open project copies each file the person chooses
   const sharedState = await sharedStateOverFakes(
     [
       controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-import-asset-answer-for-poster-png-numbered-poster-3-in-media-imported-by-a-person.json")),
-      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-import-asset-refusal-for-main-graph-json-a-stream-graph-document.json")),
+      controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-import-asset-refusal-for-main-comp-json-a-comp-document.json")),
     ],
     "linux",
   );
@@ -169,12 +169,12 @@ test("importing assets into the open project copies each file the person chooses
   const commandHandlers = commandHandlersOver(sharedState);
 
   expect(await commandHandlers.import_assets_into_the_open_project({ media: null }, fromTheStudioWindow)).toEqual({ ok: true, value: null });
-  sharedState.assetFilesTheDialogAnswers.files = ["/home/sam/poster.png", "/home/sam/main.graph.json"];
+  sharedState.assetFilesTheDialogAnswers.files = ["/home/sam/poster.png", "/home/sam/main.comp.json"];
   expect(await commandHandlers.import_assets_into_the_open_project({ media: null }, fromTheStudioWindow)).toEqual({
     ok: true,
     value: {
       imported: [{ asset: "d18ac59c-d741-45fc-8d21-d3febd0d14a0", path: "media/poster-3.png" }],
-      refused: [{ file_name: "main.graph.json", because: "import_asset failed: `data/main.graph.json` is not an asset path: it names a stream's graph document, which only the stream verbs write" }],
+      refused: [{ file_name: "main.comp.json", because: "import_asset failed: `data/main.comp.json` is not an asset path: it names a comp's document, which only the comp verbs write" }],
     },
   });
   expect(await commandHandlers.import_assets_into_the_open_project({ media: null }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "No project is open in this window." });
@@ -380,19 +380,19 @@ test("the open project's views are the runtime's list_project_views of its folde
   expect(await commandHandlers.list_studio_views_of_the_open_project(undefined, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "No project is open in this window." });
 });
 
-test("holding and releasing the open project's time sets each stream of it the runtime holds loaded, never one loading or of another project, every one asked though another refuses, then asks for a status round; refused while none is loaded, in the runtime's words, or in the Projects window", async () => {
+test("holding and releasing the open project's time sets it once for the comps of it the runtime holds loaded, never for one loading or of another project, then asks for a status round; refused while none is loaded, in the runtime's words, or in the Projects window", async () => {
   const hallways = STUDIO_WINDOW_UNDER_TEST.projectFolder;
   const fromTheStudioWindow = { windowContentsId: STUDIO_WINDOW_UNDER_TEST.windowContentsId };
   const loaded = (streamName: string, timeHeld: boolean): ListedStream => ({ ...listedStreamOfTheProject(hallways, "running", streamName), condition: { load: "loaded", health: "healthy", diagnostics: [] }, time_held: timeHeld });
   const loading = (projectFolder: string, streamName: string): ListedStream => ({ ...listedStreamOfTheProject(projectFolder, "preparing", streamName), condition: { load: "loading", health: "healthy", diagnostics: [] } });
-  const notLoaded = "set_stream_time_held failed: no stream `hallways-lobby-running` is loaded";
+  const notLoaded = "set_project_time_held failed: no open project `hallways-project-running`";
   let streamsListed: ListedStream[] = [];
   const timesSet: [unknown, unknown][] = [];
   const localApiServer = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
-    if (method !== "set_stream_time_held") return null;
-    timesSet.push([params["stream"], params["held"]]);
-    if (params["stream"] === "hallways-lobby-running" && params["held"] === false) return controlOperationFailedResponse(notLoaded);
-    return controlOperationResultResponse({ stream: params["stream"], time_held: params["held"] });
+    if (method !== "set_project_time_held") return null;
+    timesSet.push([params["project_id"], params["held"]]);
+    if (params["held"] === false) return controlOperationFailedResponse(notLoaded);
+    return controlOperationResultResponse({ project_id: params["project_id"], time_held: params["held"] });
   });
   cleanUps.push(() => localApiServer.close());
   let statusRounds = 0;
@@ -408,16 +408,16 @@ test("holding and releasing the open project's time sets each stream of it the r
 
   streamsListed = [loaded("main", false), loaded("lobby", true), loading(hallways, "camera"), loading("/home/sam/projects/doorways", "main")];
   expect(await setTheTimeHeld({ held: true }, fromTheStudioWindow)).toEqual({ ok: true, value: null });
-  expect(timesSet.splice(0)).toEqual([["hallways-main-running", true]]);
+  expect(timesSet.splice(0)).toEqual([["hallways-project-running", true]]);
   expect(statusRounds).toBe(1);
 
   streamsListed = [loaded("lobby", true), loaded("main", true)];
   expect(await setTheTimeHeld({ held: false }, fromTheStudioWindow)).toEqual({ ok: false, refusal: notLoaded });
-  expect(timesSet.splice(0).sort()).toEqual([["hallways-lobby-running", false], ["hallways-main-running", false]]);
+  expect(timesSet.splice(0)).toEqual([["hallways-project-running", false]]);
   expect(statusRounds).toBe(2);
 
   streamsListed = [loading(hallways, "main")];
-  expect(await setTheTimeHeld({ held: true }, fromTheStudioWindow)).toEqual({ ok: false, refusal: "No stream of the project is loaded yet, so there is no time to hold." });
+  expect(await setTheTimeHeld({ held: true }, fromTheStudioWindow)).toEqual({ ok: false, refusal: "The project is not loaded yet, so there is no time to hold." });
   expect(await setTheTimeHeld({ held: true }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "No project is open in this window." });
   expect(await setTheTimeHeld({}, fromTheStudioWindow)).toEqual({ ok: false, refusal: expect.stringMatching(/^set_open_project_time_held: Missing key/) });
   expect([timesSet, statusRounds]).toEqual([[], 2]);

@@ -55,17 +55,17 @@ const ImportAssetsArguments = Schema.Struct({ media: Schema.NullOr(Schema.Array(
 const SetOpenProjectTimeHeldArguments = Schema.Struct({ held: Schema.Boolean });
 
 /**
- * The time of the project in `projectFolder` held or released as `held` says: `set_stream_time_held` asked at once of each stream of it the
- * runtime last listed loaded whose time is not so already, every node running all the while, then a status round; refused while it lists
- * none loaded, or in the words of the first stream the runtime refused, every other stream asked all the same.
+ * The time of the project in `projectFolder` held or released as `held` says: `set_project_time_held` asked of the open project that runs
+ * each comp of it the runtime last listed loaded whose time is not so already, every node running all the while, then a status round;
+ * refused while it lists none loaded, or in the words of the runtime's first refusal.
  */
 const setTheProjectsTimeHeld = Effect.fn("setTheProjectsTimeHeld")(function* (projectFolder: string, held: boolean) {
   const streamsOfTheProject = (yield* ListedStreams).streamsOfTheProject(projectFolder);
   if (!aStreamOfTheProjectIsLoaded(streamsOfTheProject)) {
-    return yield* new CommandRefused({ words: `No stream of the project is loaded yet, so there is no time to ${held ? "hold" : "release"}.` });
+    return yield* new CommandRefused({ words: `The project is not loaded yet, so there is no time to ${held ? "hold" : "release"}.` });
   }
   const [, refusals] = yield* thenAStatusRound(
-    Effect.partition(loadedStreamsWhoseTimeIsNot(streamsOfTheProject, held), (listedStream) => setStreamTimeHeld(listedStream.stream, held), { concurrency: "unbounded" }),
+    Effect.partition(new Set(loadedStreamsWhoseTimeIsNot(streamsOfTheProject, held).map((listedStream) => listedStream.project_id)), (projectId) => setStreamTimeHeld(projectId, held), { concurrency: "unbounded" }),
   );
   const [firstRefusal] = refusals;
   if (firstRefusal !== undefined) return yield* Effect.fail(firstRefusal);

@@ -11,7 +11,7 @@ function issuesOf(decoded: Result.Result<unknown, Schema.SchemaError>) {
   return Result.isSuccess(decoded) ? [] : issueWords(decoded.failure.issue).issues;
 }
 
-const REMOVE_A_NODE = { operation: "remove_node", stream: "ab38b36d-ea2a-4948-bc01-f231ca4fa043", node: "ea646832-0f5f-45f4-bd5c-6b5b50a0b70a" };
+const REMOVE_A_NODE = { operation: "remove_node", comp: "ab38b36d-ea2a-4948-bc01-f231ca4fa043", node: "ea646832-0f5f-45f4-bd5c-6b5b50a0b70a" };
 
 describe("a contract type inside a Studio Schema", () => {
   it("takes a value the runtime takes, as it was sent", () => {

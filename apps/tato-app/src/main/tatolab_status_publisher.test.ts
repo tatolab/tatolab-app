@@ -39,8 +39,10 @@ test("no_more_rounds_once_every_requester_is_gone", async () => {
 
 const runtimeHealthy = () => httpResponse("200 OK", "text/plain; charset=utf-8", "ok");
 const runtimeNotAnsweringHealth = () => httpResponse("503 Service Unavailable", "text/plain", "not ready");
-const oneStreamListed = () =>
-  controlOperationResultResponse({ streams: [{ stream: "p-main-0a1b2c", display_name: "main", location: { project_directory: "/p", project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" }, state: "running", node_count: 4, failed_because: null, capture_devices_whose_access_was_never_asked_for: [] }] });
+const oneProjectListed = () =>
+  controlOperationResultResponse({ projects: [{ project_id: "p-project-0a1b2c", display_name: "p", location: { project_directory: "/p", project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55" }, state: "running", node_count: 4, failed_because: null, capture_devices_whose_access_was_never_asked_for: [] }] });
+const itsOneComp = () =>
+  controlOperationResultResponse({ project_directory: "/p", project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", comps: [{ asset: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68", name: "main", display_name: "main", path: "comps/main.comp.json", top_level: true }] });
 
 function controllerReadingTheLocalApiAt(localApiSocket: string, carriedRuntimeStarts: FakeCarriedRuntimeStarts, readMonotonicClockMs: () => number) {
   return TatolabAppController.create({
@@ -69,11 +71,13 @@ test("the published status walks starting, running, starting and not running as 
   const localApiServer = await FakeLocalApiServer.answering([
     runtimeNotAnsweringHealth(),
     runtimeHealthy(),
-    oneStreamListed(),
+    oneProjectListed(),
+    itsOneComp(),
     controlWebSocketUpgradeRefusedWithWords(),
     runtimeDescribedResponse("0.69.84+test.1"),
     runtimeHealthy(),
-    oneStreamListed(),
+    oneProjectListed(),
+    itsOneComp(),
     runtimeDescribedResponse("0.69.84+test.1"),
     runtimeNotAnsweringHealth(),
     runtimeNotAnsweringHealth(),

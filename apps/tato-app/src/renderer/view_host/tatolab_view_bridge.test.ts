@@ -20,19 +20,19 @@ afterEach(closeTheBridgesAndConnectionsOpen);
 describe("a view's connection to Studio, through the one bridge every view is served by", () => {
   it("edits the project's graphs through it, the runtime's structured refusal reaching the view whole", async () => {
     const { connection, graphTransactionsAsked } = await connectedView(DJ_DECK_MANIFEST, {});
-    const addHoldFrame = { operation: "add_node", stream: "s-uuid", type: "tatolab.ops:HoldFrame", as: "hold" } as const;
+    const addHoldFrame = { operation: "add_node", comp: "s-uuid", type: "tatolab.ops:HoldFrame", as: "hold" } as const;
     expect(await connection.transactInTheProject("/set", [addHoldFrame], { mode: "commit", idempotencyKey: "gesture-1" })).toEqual({ kind: "applied", transaction: GRAPH_TRANSACTION_APPLIED });
-    expect(await connection.transactInTheProject("/set", [{ operation: "rename_node", stream: "s-uuid", node: "n-uuid", name: "camera" }], { mode: "commit", idempotencyKey: null })).toEqual({
+    expect(await connection.transactInTheProject("/set", [{ operation: "rename_node", comp: "s-uuid", node: "n-uuid", name: "camera" }], { mode: "commit", idempotencyKey: null })).toEqual({
       kind: "refused",
       refusal: GRAPH_TRANSACTION_REFUSAL,
     });
-    expect(await connection.transactInTheProject("/set", [{ operation: "remove_node", stream: "s-uuid", node: "n-uuid" }], { mode: "live", idempotencyKey: null })).toEqual({ kind: "not_sent", because: "No runtime answers." });
+    expect(await connection.transactInTheProject("/set", [{ operation: "remove_node", comp: "s-uuid", node: "n-uuid" }], { mode: "live", idempotencyKey: null })).toEqual({ kind: "not_sent", because: "No runtime answers." });
     expect(graphTransactionsAsked[0]).toEqual({ projectFolder: "/set", operations: [addHoldFrame], mode: "commit", idempotencyKey: "gesture-1" });
   });
 
   it("sets back each input value a view set live to end with it once it closes, though not one it set back itself, nor a live value it keeps", async () => {
     const { connection, bridge, graphTransactionsAsked } = await connectedView(DJ_DECK_MANIFEST, {});
-    const at = (input: string, value: JsonValue | null) => ({ operation: "set_node_input_value", stream: "s-uuid", node: "draw-uuid", input, value }) as const;
+    const at = (input: string, value: JsonValue | null) => ({ operation: "set_node_input_value", comp: "s-uuid", node: "draw-uuid", input, value }) as const;
     const endingWithTheView = { mode: "live", idempotencyKey: null, endsWithTheView: true } as const;
     await connection.transactInTheProject("/set", [at("view_camera", [1, 2, 3]), at("view_width", 640)], endingWithTheView);
     await connection.transactInTheProject("/set", [at("view_width", 800)], endingWithTheView);
@@ -52,7 +52,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
       const answering = transacting(...asked);
       return new Promise((resolve) => answersHeld.push(() => void answering.then(resolve)));
     };
-    const at = (input: string, value: JsonValue | null) => ({ operation: "set_node_input_value", stream: "s-uuid", node: "draw-uuid", input, value }) as const;
+    const at = (input: string, value: JsonValue | null) => ({ operation: "set_node_input_value", comp: "s-uuid", node: "draw-uuid", input, value }) as const;
     const endingWithTheView = { mode: "live", idempotencyKey: null, endsWithTheView: true } as const;
     void connection.transactInTheProject("/set", [at("view_camera", [1, 2, 3])], endingWithTheView);
     void connection.transactInTheProject("/set", [at("pick_at", null)], endingWithTheView);
@@ -113,7 +113,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
 
   it("asks the runtime how a placed pin links to its candidates, its answer reaching the view unchanged and a refusal in words", async () => {
     const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
-    const request = { stream: "s-uuid", from: { output: { node: "m-uuid", port: "video" } }, among: "placed_ports", include_refused: true } as const;
+    const request = { comp: "s-uuid", from: { output: { node: "m-uuid", port: "video" } }, among: "placed_ports", include_refused: true } as const;
     expect(await connection.checkLinkCandidates("/set", request)).toEqual({ kind: "checked", result: { candidates: [{ end: { kind: "placed_port", node: "n-uuid", port: "video" }, check: { outcome: "connects" } }] } });
     expect(await connection.checkLinkCandidates("/elsewhere", request)).toEqual({ kind: "not_checked", because: "No runtime follows s-uuid." });
   });
@@ -152,7 +152,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     const { connection, assetImportsAsked } = await connectedView(DJ_DECK_MANIFEST, {});
     expect(await connection.importAssetsIntoTheProject("/set", ["image"])).toEqual({
       kind: "imported",
-      assets_imported: { imported: [{ asset: "a-uuid", path: "media/intro.mp4" }], refused: [{ file_name: "main.graph.json", because: "import_asset failed: `data/main.graph.json` is not an asset path: it names a stream's graph document, which only the stream verbs write" }] },
+      assets_imported: { imported: [{ asset: "a-uuid", path: "media/intro.mp4" }], refused: [{ file_name: "main.comp.json", because: "import_asset failed: `data/main.comp.json` is not an asset path: it names a comp's document, which only the comp verbs write" }] },
     });
     expect(await connection.importAssetsIntoTheProject("/canceled", null)).toEqual({ kind: "nothing_chosen" });
     expect(assetImportsAsked).toEqual([

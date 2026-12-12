@@ -33,7 +33,7 @@ function theGraph(): StreamGraph {
       { ...lens, components: { ...lens.components, state: "Running", not_ready_because: "Model passes the scene on unchanged: /World/Face/Lens is not in glasses.usdz." } },
     ],
     [aGraphLink("glasses-lens", ["glasses", "stage"], ["lens", "scene"])],
-    { stream: STREAM, asset: "stream-asset" },
+    { project_id: STREAM, asset: "stream-asset" },
   );
 }
 
@@ -77,7 +77,7 @@ function thePropertiesOfTheModel() {
   return { selected, committed, selectInTheStudio };
 }
 
-const PART_SET_TO = (path: string) => expect.objectContaining({ operation: "set_node_input_value", stream: "stream-asset", node: "lens-id", input: "part", value: path });
+const PART_SET_TO = (path: string) => expect.objectContaining({ operation: "set_node_input_value", comp: "stream-asset", node: "lens-id", input: "part", value: path });
 
 test("a Model whose part is missing names it and its file, and a button per object in its place sets the part to it", async () => {
   const properties = thePropertiesOfTheModel();

@@ -204,7 +204,7 @@ describe("Properties' bundle type of a Make Bundle", () => {
     const { backend } = await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_make_bundle");
     await selectInTheStreamGraph("make_reading");
     const control = await typeChoiceOnTheRow("bundle_type");
-    expect(control.offered).toEqual({ type: "pin_type_choice", among: [READING, TONE], among_the_bundles_its_stream_declares: true });
+    expect(control.offered).toEqual({ type: "pin_type_choice", among: [READING, TONE], among_the_bundles_its_project_declares: true });
     await waitFor(() => expect(control.held).toEqual(READING));
     expect(typeWordsOf("bundle")).toBe("Bundle · level, pitch, one value at a time");
 

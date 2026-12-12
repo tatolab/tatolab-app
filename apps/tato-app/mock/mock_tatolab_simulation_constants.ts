@@ -26,7 +26,7 @@ export const MOCK_RECORDS_PAGE_SIZE = 500;
 /** How long each step of a queued stream action takes in the mock. */
 export const MOCK_STREAM_ACTION_STEP_MILLISECONDS = 700;
 
-/** The kinds of the mock's queued project loads, as `describe_stream_action` names them. */
+/** The kinds of the mock's queued project loads, as `describe_project_action` names them. */
 export type MockProjectLoadKind = "open" | "load";
 
 /** How long each step of the mock app update download takes. */

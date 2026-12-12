@@ -57,10 +57,10 @@ export class MockReplayedRefusals {
   refusalOf(operations: readonly StreamGraphAction[], mode: GraphEditMode, streamIdOf: (stream: string) => string): ProjectActionRefusal | null {
     if (this.#stillReplayed === null) return null;
     const replayedOn = REPLAYED[this.#stillReplayed];
-    const refusedOperationIndex = operations.findIndex((operation) => isTheOperationTheRecordingAnswered(operation, replayedOn(streamIdOf(operation.stream))));
+    const refusedOperationIndex = operations.findIndex((operation) => isTheOperationTheRecordingAnswered(operation, replayedOn(streamIdOf(operation.comp))));
     const refusedOperation = operations[refusedOperationIndex];
     if (refusedOperation === undefined) return null;
-    const replayed = replayedOn(streamIdOf(refusedOperation.stream));
+    const replayed = replayedOn(streamIdOf(refusedOperation.comp));
     if (mode === "commit") this.#stillReplayed = null;
     return {
       ...replayed,

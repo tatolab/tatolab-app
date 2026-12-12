@@ -7,6 +7,7 @@ const PROJECT_FOLDER = "/Users/someone/Tato Studio/camera_to_screen";
 function listedStreamOf(projectDirectory: string, state: string, streamName = "main"): ListedStream {
   return {
     stream: `camera_to_screen-${streamName}-${state}`,
+    project_id: `camera_to_screen-project-${state}`,
     display_name: streamName,
     location: { project_directory: projectDirectory, project: "4be1ae19-0c7f-4cff-a959-d596c611e05b", stream_asset: `asset-${streamName}` },
     state,

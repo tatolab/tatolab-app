@@ -125,7 +125,7 @@ export function openProjectFolderOf(reading: OpenProjectReading): string | null 
 export type NewProjectSheetOpening = { kind: "new_project"; defaults: NewProjectDefaults } | { kind: "project_archive"; chosen: ProjectArchiveChosenToImport };
 
 /** What the Stream menu asks the person while its dialog shows: a new stream's name, the shown stream's new name, or whether to delete it. */
-export type StreamMenuQuestion = { kind: "name_a_new_stream" } | { kind: "rename_stream"; stream: string; display_name: string } | { kind: "delete_stream"; stream: string; display_name: string };
+export type StreamMenuQuestion = { kind: "name_a_new_stream" } | { kind: "rename_stream"; stream: string; display_name: string } | { kind: "delete_comp"; stream: string; display_name: string };
 
 /** What Project › Node asks the person while its dialog shows: the selected node's new name, or whether to delete it; the node by its name at `level`, the path of subgraph node ids it sits in, in the stream `display_name` names. */
 export type NodeMenuQuestion = { kind: "rename_node" | "delete_node"; stream: string; display_name: string; node: string; level: readonly string[] };
@@ -354,9 +354,9 @@ export class StudioWindowModel {
     this.openProjectStreamActionFailureRaised.publish(null);
   }
 
-  /** Open the tab of `stream`, the stream of the project New project just made in `projectFolder`, as that project opens, or now when it is already open. */
-  openTheNewProjectsStream(projectFolder: string, stream: string): void {
-    this.streamTabAwaitedByTheOpeningProject = { project_folder: projectFolder, stream };
+  /** Open the tab of the first comp the runtime lists of the project New project just made in `projectFolder`, as that project opens, or now when it is already open. */
+  openTheNewProjectsStream(projectFolder: string): void {
+    this.streamTabAwaitedByTheOpeningProject = { project_folder: projectFolder, stream: null };
     this.openTheStreamTabTheOpeningProjectAwaits();
   }
 
@@ -437,7 +437,7 @@ export class StudioWindowModel {
   }
 
   /** Ask, in the Stream menu's dialog, about the stream selected in the Outliner: its new name, or whether to delete it. */
-  askAboutTheSelectedStream(asked: "rename_stream" | "delete_stream"): void {
+  askAboutTheSelectedStream(asked: "rename_stream" | "delete_comp"): void {
     const selection = this.selection.readLatest();
     const displayName = selectedStreamDisplayNameOf(selection, this.listedStreams.readLatest(), this.openStreamTabs.readLatest());
     if (selection.kind !== "stream" || displayName === null) return;

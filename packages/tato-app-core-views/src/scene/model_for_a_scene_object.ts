@@ -62,21 +62,21 @@ export function modelForTheSceneObjectEdits(edited: EditedStreamGraph, stream: s
     if (linkedId === undefined) return [];
     const target = { node: linkedId, port: linked.port };
     return [
-      { operation: "disconnect", stream: streamAsset, source: endStage, target },
-      { operation: "connect", stream: streamAsset, source: { node: placed, port: STAGE_OUTPUT }, target },
+      { operation: "disconnect", comp: streamAsset, source: endStage, target },
+      { operation: "connect", comp: streamAsset, source: { node: placed, port: STAGE_OUTPUT }, target },
     ];
   });
   return [
     {
       operation: "add_node",
-      stream: streamAsset,
+      comp: streamAsset,
       type: MODEL_NODE_TYPE,
       name: nameOfTheModelFor(edited.graph, object.name),
       studio: { position: [Math.round(position.x), Math.round(position.y)] },
       as: placed,
     },
-    { operation: "set_node_input_value", stream: streamAsset, node: placed, input: MODEL_INPUTS.part, value: object.path },
+    { operation: "set_node_input_value", comp: streamAsset, node: placed, input: MODEL_INPUTS.part, value: object.path },
     ...rewired,
-    { operation: "connect", stream: streamAsset, source: endStage, target: { node: placed, port: SCENE_INPUT } },
+    { operation: "connect", comp: streamAsset, source: endStage, target: { node: placed, port: SCENE_INPUT } },
   ];
 }

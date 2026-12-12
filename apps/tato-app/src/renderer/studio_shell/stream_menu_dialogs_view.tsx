@@ -47,10 +47,10 @@ export function StreamMenuDialogsView({
   }
   return (
     <ConfirmationDialog
-      isOpen={question?.kind === "delete_stream"}
+      isOpen={question?.kind === "delete_comp"}
       onOpenChange={(isOpen) => !isOpen && onClosed()}
       question={
-        question?.kind === "delete_stream"
+        question?.kind === "delete_comp"
           ? {
               title: `Delete “${question.display_name}”?`,
               explanation: "This removes the stream and everything in its graph from the project. You can undo it with Edit › Undo.",
@@ -60,7 +60,7 @@ export function StreamMenuDialogsView({
       }
       isDestructive
       onConfirmed={() => {
-        if (question?.kind === "delete_stream") streamEdits.deleteStream(question.stream);
+        if (question?.kind === "delete_comp") streamEdits.deleteStream(question.stream);
         onClosed();
       }}
       confirmDataAttributes={{ "data-delete-stream-action": "delete" }}

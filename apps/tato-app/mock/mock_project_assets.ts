@@ -95,7 +95,7 @@ export function mockImportTheFilesChosen(
   assetsChangedWhileTheMockRuns.imported.push(imported);
   const refused =
     assetImportScenario === "refuses_one"
-      ? [{ file_name: "main.graph.json", because: `import_asset failed: \`data/main.graph.json\` is not an asset path: it names a stream's graph document, which only the stream verbs write` }]
+      ? [{ file_name: "main.comp.json", because: `import_asset failed: \`data/main.comp.json\` is not an asset path: it names a comp's document, which only the comp verbs write` }]
       : [];
   return { imported: [{ asset: imported.asset, path: imported.path }], refused };
 }
@@ -127,7 +127,7 @@ export function mockProjectAssetListing(projectDirectory: string, streamsFolder:
     (streamName): ProjectAsset => ({
       asset: mockStreamLocationOf({ project_directory: projectDirectory, stream_name: streamName }).stream_asset,
       kind: "stream",
-      path: `streams/${streamName}.graph.json`,
+      path: `comps/${streamName}.comp.json`,
       content_sha256: "7532ea351de7579977e9522904ac0e774b55b702a15ad4e051ab50203fee6ff6",
       content_byte_len: 1_112,
       import_settings: {},

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { ExtensionFolderChecksKept } from "./extension_check_gate.js";
 import { ProjectViewsListedToTheWindows } from "./extension_files_served_with_types_removed.js";
 import { PortViewerConnectionNotOpened, RuntimePortViewers } from "./runtime_port_viewers.js";
@@ -91,7 +91,7 @@ export const THE_RUNTIME_READS_EACH_PROJECT_AS_HALLWAYS: ProjectReadingsOfTheRun
 };
 
 /** The text of the recorded runtime response `fixtureFileName` under `test-fixtures/`. */
-export const recordedResponseBody = (fixtureFileName: string) => readFile(new URL(`./test-fixtures/${fixtureFileName}`, import.meta.url), "utf8");
+export { recordedListingAnswers, recordedResponseBody } from "./runtime_operations_test_support.js";
 
 /** The control operation a request to the fake local API called and its params, or none for a request that calls no operation. */
 function controlOperationCallOfTheRequest(request: string): [string, unknown][] {
@@ -383,6 +383,7 @@ export async function sharedStateOverFakes(
       viewerProcessId: 4242,
       waitBeforeReopening: Effect.never,
       streamStateTheRuntimeListsNow: () => "running",
+      projectIdTheRuntimeListsNow: () => null,
       tatolabAppLog: quietTatolabAppLog,
     }),
     systemMenuBar: new SystemMenuBarOfTheFocusedWindow({
@@ -419,23 +420,24 @@ export async function sharedStateOverFakes(
 }
 
 
-/** The pattern project the recorded `list_streams`, `open_project` and `reload_project` answers name. */
+/** The pattern project the recorded `list_open_projects`, `open_project` and `reload_project` answers name. */
 export const RECORDED_PATTERN_PROJECT = "/tmp/tatolab-proof-projects/pattern";
 /** The action of the recorded `reload_project` answer of the pattern project. */
 export const RECORDED_PATTERN_RELOAD_ACTION = "Rhrb4oumhnnzujbb137ivd7ah-7";
-/** The hallways project the recorded `list_streams` answer lists running. */
+/** The hallways project the recorded `list_open_projects` answer lists running. */
 export const RECORDED_HALLWAYS_PROJECT = "/tmp/tatolab-proof-projects/hallways";
 /** The lobby project the recorded answers name. */
 export const RECORDED_LOBBY_PROJECT = "/tmp/tatolab-proof-projects/lobby";
 /** The action of the recorded `open_project` answer of the lobby project. */
 export const RECORDED_LOBBY_OPEN_ACTION = "Rhrb4oumhnnzujbb137ivd7ah-8";
-/** A project the runtime holds open that the recorded `list_streams` answer does not list. */
+/** A project the runtime holds open that the recorded `list_open_projects` answer does not list. */
 export const RECORDED_UNLISTED_PROJECT_THE_RUNTIME_HOLDS_OPEN = "/tmp/tatolab-proof-projects/doorways";
 
-/** A stream of the project in `projectDirectory` as `list_streams` lists it in `state`. */
+/** A stream of the project in `projectDirectory` as `list_open_projects` lists it in `state`. */
 export function listedStreamOfTheProject(projectDirectory: string, state: string, streamName = "main"): ListedStream {
   return {
     stream: `${path.basename(projectDirectory)}-${streamName}-${state}`,
+    project_id: `${path.basename(projectDirectory)}-project-${state}`,
     display_name: streamName,
     location: { project_directory: projectDirectory, project: "4be1ae19-0c7f-4cff-a959-d596c611e05b", stream_asset: `asset-${streamName}-${state}` },
     state,

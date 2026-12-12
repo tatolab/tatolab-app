@@ -24,7 +24,7 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
       await invokeTatolabCommand("quit_tatolab_app", undefined);
     },
     readProjectLogRecords: (projectDirectory, narrowing, after, until) =>
-      invokeTatolabCommand("read_project_log_records", { project_directory: projectDirectory, stream: narrowing.stream, action: narrowing.action, after, until }),
+      invokeTatolabCommand("read_project_log_records", { project_directory: projectDirectory, project_id: narrowing.project_id, action: narrowing.action, after, until }),
     followProjectLogRecords: async (projectDirectory) => {
       await invokeTatolabCommand("follow_project_log_records", { project_directory: projectDirectory });
     },
@@ -81,7 +81,7 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     },
     createStreamInTheOpenProject: (displayName) => invokeTatolabCommand("create_stream_in_the_open_project", { display_name: displayName }),
     deleteStream: async (streamId) => {
-      await invokeTatolabCommand("delete_stream", { stream: streamId });
+      await invokeTatolabCommand("delete_comp", { stream: streamId });
     },
     openStreamProjectFolder: async (streamId) => {
       await invokeTatolabCommand("open_stream_project_folder", { stream: streamId });
@@ -96,8 +96,8 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     createStreamProject: (folder) => invokeTatolabCommand("create_stream_project", { folder }),
     openStreamProject: (folder) => invokeTatolabCommand("open_stream_project", { folder }),
     reloadProject: (projectDirectory, howMuch = "what_changed") => invokeTatolabCommand("reload_project", { project_directory: projectDirectory, from_scratch: howMuch === "from_scratch" }),
-    describeStreamAction: (action) => invokeTatolabCommand("describe_stream_action", { action }),
-    cancelStreamAction: (action) => invokeTatolabCommand("cancel_stream_action", { action }),
+    describeStreamAction: (action) => invokeTatolabCommand("describe_project_action", { action }),
+    cancelStreamAction: (action) => invokeTatolabCommand("cancel_project_action", { action }),
     describeRuntime: () => invokeTatolabCommand("describe_runtime", undefined),
     restartRuntime: async () => {
       await invokeTatolabCommand("restart_runtime", undefined);

@@ -15,7 +15,7 @@ const EVERY_PIN_KIND = "/home/sam/projects/every-pin-kind";
 const STREAM_ASSET = "f0b00b1e-b952-44c8-81e5-6d44602e7fb4";
 const BEAT = "2f44fe9c-94cb-4bf0-af2c-b91345adc7c9";
 const FROM_THE_STUDIO_WINDOW = { windowContentsId: PROJECTS_WINDOW_CONTENTS_ID + 1 };
-const BEAT_COUNT_AMONG_PLACED_PORTS = { stream: STREAM_ASSET, from: { output: { node: BEAT, port: "count" } }, among: "placed_ports", include_refused: true } as const;
+const BEAT_COUNT_AMONG_PLACED_PORTS = { comp: STREAM_ASSET, from: { output: { node: BEAT, port: "count" } }, among: "placed_ports", include_refused: true } as const;
 
 /** The window's `check_link_candidates_in_the_open_project` on the live `RuntimeControl` over `server`, in the studio window of every-pin-kind, whose one listed stream asset is `STREAM_ASSET`. */
 function checkCommandOver(server: FakeLocalApiServer) {
@@ -64,9 +64,9 @@ test("a question naming another project's stream asset, sent from the Projects w
   const check = checkCommandOver(server);
   const anotherProjectsStream = "0c4e2f9a-7b13-4d58-a6e1-3f9b2c7d8e10";
 
-  expect(await check({ ...BEAT_COUNT_AMONG_PLACED_PORTS, stream: anotherProjectsStream }, FROM_THE_STUDIO_WINDOW)).toEqual({
+  expect(await check({ ...BEAT_COUNT_AMONG_PLACED_PORTS, comp: anotherProjectsStream }, FROM_THE_STUDIO_WINDOW)).toEqual({
     ok: false,
-    refusal: `The stream asset ${anotherProjectsStream} is not one of the streams the runtime lists in ${EVERY_PIN_KIND}.`,
+    refusal: `The comp ${anotherProjectsStream} is not one of the comps the runtime lists in ${EVERY_PIN_KIND}.`,
   });
   expect(await check(BEAT_COUNT_AMONG_PLACED_PORTS, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "No project is open in this window." });
   expect((await check({ ...BEAT_COUNT_AMONG_PLACED_PORTS, among: "every_port" }, FROM_THE_STUDIO_WINDOW)).ok).toBe(false);
@@ -90,7 +90,7 @@ test.skipIf(liveLocalApiSocket === "" || liveLoadedStreamAsset === "")("a real r
   const check = checkLinkCandidatesInTheOpenProjectCommand(studioRuntime);
   const nodeNoGraphHolds = "00000000-0000-4000-8000-000000000001";
 
-  expect(await check({ stream: liveLoadedStreamAsset, from: { output: { node: nodeNoGraphHolds, port: "video" } }, among: "placed_ports" }, FROM_THE_STUDIO_WINDOW)).toEqual({
+  expect(await check({ comp: liveLoadedStreamAsset, from: { output: { node: nodeNoGraphHolds, port: "video" } }, among: "placed_ports" }, FROM_THE_STUDIO_WINDOW)).toEqual({
     ok: false,
     refusal: expect.stringContaining(`holds no node ${nodeNoGraphHolds}`),
   });

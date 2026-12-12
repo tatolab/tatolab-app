@@ -12,6 +12,7 @@ const LOBBY_FOLDER = "/Users/someone/Documents/Tato Studio/Lobby";
 function listedStream(stream: string, projectDirectory: string, streamName: string, state: string, displayName = "Sheet Check"): ListedStream {
   return {
     stream,
+    project_id: `project-at-${projectDirectory}`,
     display_name: displayName,
     location: { project_directory: projectDirectory, project: `project-of-${projectDirectory}`, stream_asset: `stream-asset-${streamName}` },
     state,
@@ -70,7 +71,7 @@ const PREVIEW_FAILED = listedStream("sheet-check-preview-0b19d2", SHEET_CHECK_FO
 describe("the streams the studio reads from a status", () => {
   it("are why listing them failed, in the failure's own words, while the runtime runs", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
-    const because = "the runtime's list_streams result could not be read: missing field `stream_asset`";
+    const because = "the runtime's list_open_projects result could not be read: missing field `stream_asset`";
     studioWindowModel.showStatus({ ...runningRuntimeListing([]), streams: null, streams_not_listed_because: because });
     expect(studioWindowModel.listedStreams.readLatest()).toEqual({ kind: "listing_failed", because });
   });
@@ -87,12 +88,12 @@ describe("the streams the studio reads from a status", () => {
   });
 });
 
-describe("the stream tab a new project opens on", () => {
-  it("opens once the runtime lists the project's stream", () => {
+describe("the comp tab a new project opens on", () => {
+  it("opens on the project's first comp once the runtime lists it", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showStatus(runningRuntimeListing([]));
-    studioWindowModel.openTheNewProjectsStream(SHEET_CHECK_FOLDER, "sheet-check-main-14aec5");
-    expect(studioWindowModel.activeStreamTab.readLatest()?.stream).toBe("sheet-check-main-14aec5");
+    studioWindowModel.openTheNewProjectsStream(SHEET_CHECK_FOLDER);
+    expect(studioWindowModel.activeStreamTab.readLatest()).toBeNull();
 
     studioWindowModel.showStatus(runningRuntimeListing([MAIN_RUNNING]));
     expect(studioWindowModel.openStreamTabs.readLatest()).toEqual({

@@ -42,7 +42,7 @@ describe("a code area's settings and words", () => {
       processor_id: "brightnessmeter",
       sent_by_its_own_process: true,
       action: null,
-      stream: "pattern-main-1a2b",
+      project_id: "pattern-main-1a2b",
       jsonl_line: "{}",
     };
     expect(logRecordLineOf(record, 0)).toEqual({ line_id: "0:", time_words: "", level: "info", words: "brightness  mean=112.4" });

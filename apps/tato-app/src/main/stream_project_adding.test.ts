@@ -28,7 +28,7 @@ async function addingAProjectOverFakes(options: { dialogAnswer?: string | null; 
     switch (method) {
       case "create_project":
         return options.creationRefusal === undefined
-          ? controlOperationResultResponse({ action: "R1-2", stream: `${path.basename(projectDirectory)}-main-caa719`, project_directory: projectDirectory })
+          ? controlOperationResultResponse({ action: "R1-2", project_id: `${path.basename(projectDirectory)}-main-caa719`, project_directory: projectDirectory })
           : controlOperationFailedResponse(options.creationRefusal);
       case "open_project":
         return controlOperationResultResponse({ action: "R1-3", project_directory: projectDirectory });
@@ -93,8 +93,8 @@ test("a chosen folder is created or opened through the runtime then a status rou
   const adding = await addingAProjectOverFakes({ dialogAnswer: lobby });
 
   expect(await adding.run(chooseAStreamProjectFolder("new_project_directory"))).toEqual(succeeded(lobby));
-  expect(await adding.run(createAStreamProject(lobby))).toEqual(succeeded({ action: "R1-2", stream: "lobby-main-caa719", project_directory: lobby }));
-  expect(await adding.run(createAStreamProject(null))).toEqual(succeeded({ action: "R1-2", stream: "kind-butte-main-caa719", project_directory: "/tmp/streams/kind-butte" }));
+  expect(await adding.run(createAStreamProject(lobby))).toEqual(succeeded({ action: "R1-2", project_id: "lobby-main-caa719", project_directory: lobby }));
+  expect(await adding.run(createAStreamProject(null))).toEqual(succeeded({ action: "R1-2", project_id: "kind-butte-main-caa719", project_directory: "/tmp/streams/kind-butte" }));
   expect(await adding.run(openAStreamProject(lobby))).toEqual(succeeded({ action: "R1-3", project_directory: lobby }));
   expect(adding.callsReceived()).toEqual([
     ["create_project", { project_directory: lobby }],

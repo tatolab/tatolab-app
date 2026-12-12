@@ -315,9 +315,9 @@ export interface RuntimeDescription {
 /** The folder under a project directory that the runtime writes the project's log segments into. */
 export const PROJECT_LOG_FOLDER_IN_THE_PROJECT = ".streamlib/logs";
 
-/** Which of a project's log records a read asks for: all of them, one stream's, one stream action's, or both narrowings at once. */
+/** Which of a project's log records a read asks for: all of them, one run's of the project by the id it ran under, one action's, or both narrowings at once. */
 export interface ProjectLogNarrowing {
-  stream: string | null;
+  project_id: string | null;
   action: string | null;
 }
 
@@ -343,10 +343,10 @@ export interface ProjectLogRecordsPushed {
 /** What a project folder is chosen for in the app's folder dialog: a project to import, or the folder a new project is created in, which may not exist yet. */
 export type StreamProjectFolderChosenFor = "project_to_open" | "new_project_directory";
 
-/** What `create_project` answers at once: the action it queued, the stream id the new project's `main` runs under, and the project's folder resolved. */
+/** What `create_project` answers at once: the action it queued, the id the new project runs under, and the project's folder resolved. */
 export interface ProjectCreationQueued {
   action: string;
-  stream: string;
+  project_id: string;
   project_directory: string;
 }
 
@@ -361,15 +361,15 @@ export interface ProjectStreamActionQueued {
   project_directory: string;
 }
 
-/** A stream a stream action took in, as `describe_stream_action` lists it: `running` or `failed`, or a state newer than this app. */
-export interface StreamTakenInByAnAction {
-  stream: string;
+/** An open project an action took in, as `describe_project_action` lists it: `running` or `failed`, or a state newer than this app. */
+export interface ProjectTakenInByAnAction {
+  project_id: string;
   display_name: string;
-  /** The stream's state in the runtime's listing; `null` while the action has not yet started it. */
+  /** The project's state in the runtime's listing; `null` while the action has not yet started it. */
   state: string | null;
 }
 
-/** What `describe_stream_action` answers, field for field. */
+/** What `describe_project_action` answers, field for field. */
 export interface StreamActionDescription {
   action: string;
   project_directory: string;
@@ -379,7 +379,7 @@ export interface StreamActionDescription {
   state: string;
   /** `reading_the_graph_documents`, `making_the_venv` or `starting` while `in_progress`; `null` otherwise. */
   step: string | null;
-  streams: StreamTakenInByAnAction[];
+  projects: ProjectTakenInByAnAction[];
   /** Why a `failed` action failed, in the runtime's words; `null` otherwise. */
   failed_because: string | null;
   /** What the action's latest uv sync of the project's `.venv` has done, kept once it ends; `null` for an action that has not synced. */
@@ -433,7 +433,7 @@ export interface FailedProjectStreamAction {
   failed_because: string;
 }
 
-/** What `cancel_stream_action` answers: the action, `canceled` for one dropped from its queue, or `in_progress` for one stopping at the step it is on, or a state newer than this app. */
+/** What `cancel_project_action` answers: the action, `canceled` for one dropped from its queue, or `in_progress` for one stopping at the step it is on, or a state newer than this app. */
 export interface StreamActionCancelAnswer {
   action: string;
   state: string;

@@ -14,7 +14,7 @@ export interface MockInputValueChanged {
 export function inputValuesChangedBy(actions: readonly StreamGraphAction[], graphTargets: ReadonlyMap<string, MockStreamGraphTarget>, followedGraphOf: (streamId: string) => StreamGraph | null): MockInputValueChanged[] {
   return actions.flatMap((action) => {
     if (action.operation !== "set_node_input_value") return [];
-    const streamId = graphTargets.get(action.stream)?.stream_id;
+    const streamId = graphTargets.get(action.comp)?.stream_id;
     const graph = streamId === undefined ? null : followedGraphOf(streamId);
     const node = graph?.nodes.find((candidate) => candidate.id === action.node || candidate.name === action.node);
     const port = node?.ports.inputs.find((input) => input.name === action.input);

@@ -10,9 +10,9 @@ const PLACING_THE_SWEEP_POSITION: SuggestedCall = {
   operation: "transact",
   params: {
     operations: [
-      { operation: "add_node", stream: "every-pin-kind-main-8c1d2e", type: "nodes.sweep:SweepPosition", as: "conversion" },
-      { operation: "connect", stream: "every-pin-kind-main-8c1d2e", source: { node: SWEEP, port: "result" }, target: { node: "conversion", port: "sweep" } },
-      { operation: "connect", stream: "every-pin-kind-main-8c1d2e", source: { node: "conversion", port: "result" }, target: { node: BEAT, port: "beats_per_minute" } },
+      { operation: "add_node", comp: "every-pin-kind-main-8c1d2e", type: "nodes.sweep:SweepPosition", as: "conversion" },
+      { operation: "connect", comp: "every-pin-kind-main-8c1d2e", source: { node: SWEEP, port: "result" }, target: { node: "conversion", port: "sweep" } },
+      { operation: "connect", comp: "every-pin-kind-main-8c1d2e", source: { node: "conversion", port: "result" }, target: { node: BEAT, port: "beats_per_minute" } },
     ],
   },
 };

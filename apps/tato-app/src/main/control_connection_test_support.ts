@@ -37,9 +37,9 @@ export class FakeControlConnection implements ControlConnection {
   closedByTheApp = false;
   private readonly listeners: NotificationListeners = {
     project_changed: new Set(),
-    stream_graph_changed: new Set(),
+    graph_changed: new Set(),
     input_value_changed: new Set(),
-    stream_action_changed: new Set(),
+    project_action_changed: new Set(),
     project_log_records_written: new Set(),
   };
   private readonly closed = Deferred.makeUnsafe<string>();

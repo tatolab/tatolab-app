@@ -122,17 +122,17 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
     },
     renameStream: async (streamId, displayName) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
-      if (simulation.mockStatus.runtime_state !== "running") throw `the runtime is ${simulation.mockStatus.runtime_state}, so it did not answer set_stream_display_name`;
+      if (simulation.mockStatus.runtime_state !== "running") throw `the runtime is ${simulation.mockStatus.runtime_state}, so it did not answer set_comp_display_name`;
       renameMockStream(streamId, displayName);
     },
     createStreamInTheOpenProject: async (displayName) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
-      if (simulation.mockStatus.runtime_state !== "running") throw `the runtime is ${simulation.mockStatus.runtime_state}, so it did not answer create_stream`;
+      if (simulation.mockStatus.runtime_state !== "running") throw `the runtime is ${simulation.mockStatus.runtime_state}, so it did not answer create_comp`;
       return createMockStreamInTheOpenProject(displayName);
     },
     deleteStream: async (streamId) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
-      if (simulation.mockStatus.runtime_state !== "running") throw `the runtime is ${simulation.mockStatus.runtime_state}, so it did not answer delete_stream`;
+      if (simulation.mockStatus.runtime_state !== "running") throw `the runtime is ${simulation.mockStatus.runtime_state}, so it did not answer delete_comp`;
       deleteMockStream(streamId);
     },
     openStreamProjectFolder: async (streamId) => {
@@ -166,10 +166,10 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
       const stream = mockStreamIdOf({ project_directory: projectDirectory, stream_name: "main" });
       if (projectFolders.has(projectDirectory)) {
         const failedBecause = `Invalid configuration: \`${projectDirectory}\` already has pyproject.toml, and a new project's files would overwrite it; create the project in an empty directory`;
-        return { action: queueAMockProjectLoadThatFails(projectDirectory, "open", failedBecause), stream, project_directory: projectDirectory };
+        return { action: queueAMockProjectLoadThatFails(projectDirectory, "open", failedBecause), project_id: stream, project_directory: projectDirectory };
       }
       projectFolders.set(projectDirectory, { streamNames: ["main"], hasAPythonEnvironment: false });
-      return { action: queueAMockProjectLoad(projectDirectory, "open"), stream, project_directory: projectDirectory };
+      return { action: queueAMockProjectLoad(projectDirectory, "open"), project_id: stream, project_directory: projectDirectory };
     },
     openStreamProject: async (folder) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
@@ -229,7 +229,7 @@ export function mockProjectsAndStreamsBackendOf(simulation: MockTatolabSimulatio
       const action = queueAMockProjectLoad(folder, "open");
       const newReading = mockNewProjectReading(folder, name.trim());
       openTheProjectInTheMock(newReading, folder, newReading.kind === "read" ? newReading.open_project.project.name : null);
-      return { folder, project_creation: { action, stream: mockStreamIdOf({ project_directory: folder, stream_name: "main" }), project_directory: folder } };
+      return { folder, project_creation: { action, project_id: mockStreamIdOf({ project_directory: folder, stream_name: "main" }), project_directory: folder } };
     },
     readOpenProject: async () => structuredClone(simulation.openProjectReading),
     readRecentProjects: async () => {

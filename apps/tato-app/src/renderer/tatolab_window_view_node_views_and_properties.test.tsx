@@ -807,7 +807,7 @@ describe("the studio", () => {
     panel.close();
     const graph = await backend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
     const viewNode = graph.nodes.find((node) => node.name === "pictureandfader") ?? expect.unreachable("no view node");
-    expect(transactionsSent.mock.calls).toEqual([[[{ operation: "set_node_input_value", stream: graph.asset, node: viewNode.id, input: "fader", value: 0.6 }], "live", null]]);
+    expect(transactionsSent.mock.calls).toEqual([[[{ operation: "set_node_input_value", comp: graph.asset, node: viewNode.id, input: "fader", value: 0.6 }], "live", null]]);
     expect(viewNode.ports.inputs.find((port) => port.name === "fader")).toMatchObject({ value: 0.6, value_comes_from: "live" });
   });
 

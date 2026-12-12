@@ -20,7 +20,7 @@ function listingOf(projectNodeTypes: string[], builtInNodeTypes: string[]): List
 
 /** A runtime listing `served.listing` for each ask and describing each node type asked for, or refusing to describe in `served.describeRefusal`. */
 function nodeTypesBackend() {
-  const served: { listing: ListNodeTypesToolResult; describeRefusal: string | null } = { listing: listingOf(["nodes.a:A"], ["tatolab.stream:PreviousValue"]), describeRefusal: null };
+  const served: { listing: ListNodeTypesToolResult; describeRefusal: string | null } = { listing: listingOf(["nodes.a:A"], ["tatolab.sdk:PreviousValue"]), describeRefusal: null };
   const asked: string[] = [];
   const backend = {
     listNodeTypes: (projectFolder: string): Promise<ListNodeTypesToolResult> => {
@@ -41,6 +41,7 @@ function nodeTypesBackend() {
 function streamOfTheProject(stream: string, isLoaded: boolean): ListedStream {
   return {
     stream,
+    project_id: "project-of-the-folder",
     display_name: stream,
     location: { project_directory: PROJECT_FOLDER, project: "2c4b1f0e-9a77-4c1d-8e55-3d0f6a2b7c90", stream_asset: `${stream}-asset` },
     state: isLoaded ? "running" : "closed",
@@ -68,8 +69,8 @@ test("a_watched_project_is_listed_and_every_node_type_it_lists_described_in_the_
   readings.watchTheProject(PROJECT_FOLDER, (reading) => seen.push(reading));
   await settle();
 
-  expect(asked).toEqual([`list ${PROJECT_FOLDER}`, `describe ${PROJECT_FOLDER} nodes.a:A tatolab.stream:PreviousValue`]);
-  expect(describedSeen(seen)).toEqual([["nodes.a:A", "tatolab.stream:PreviousValue"]]);
+  expect(asked).toEqual([`list ${PROJECT_FOLDER}`, `describe ${PROJECT_FOLDER} nodes.a:A tatolab.sdk:PreviousValue`]);
+  expect(describedSeen(seen)).toEqual([["nodes.a:A", "tatolab.sdk:PreviousValue"]]);
   expect(seen[0]?.kind === "listed" && seen[0].node_types.listing.project_name).toBe("pattern");
 });
 
@@ -91,7 +92,7 @@ test("a_project_is_listed_again_as_one_of_its_streams_loads_or_unloads_and_not_w
   readings.takeTheStreamsListed(null);
   await settle();
 
-  expect(describedSeen(seen)).toEqual([["nodes.a:A", "tatolab.stream:PreviousValue"], ["nodes.a:A", "nodes.b:B"], ["nodes.a:A"]]);
+  expect(describedSeen(seen)).toEqual([["nodes.a:A", "tatolab.sdk:PreviousValue"], ["nodes.a:A", "nodes.b:B"], ["nodes.a:A"]]);
 });
 
 test("a_description_the_runtime_refuses_is_told_in_its_words", async () => {

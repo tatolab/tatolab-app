@@ -25,7 +25,7 @@ import {
 const MAIN_STREAM_ASSET = "0b6c5e2a-4c1d-4e8f-9a7b-3d2c1b0a9f8e";
 
 const MAIN_STREAM: ListedStream = {
-  stream: "pattern-main-1a2b3c",
+  stream: "pattern-main-1a2b3c", project_id: "pattern-main-1a2b3c",
   display_name: "Main",
   location: { project_directory: "/Users/sam/streams/pattern", project: "5d1f0e3c-0000-4000-8000-000000000001", stream_asset: MAIN_STREAM_ASSET },
   state: "running",
@@ -60,7 +60,7 @@ function refusedActionWith(fields: Partial<RefusedProjectAction>): RefusedProjec
     author_kind: "agent",
     author_name: "claude-code",
     mode: "commit",
-    operations: [{ operation: "set_node_input_value", stream: MAIN_STREAM_ASSET, node: "9c41", input: "softness", value: 2 }],
+    operations: [{ operation: "set_node_input_value", comp: MAIN_STREAM_ASSET, node: "9c41", input: "softness", value: 2 }],
     idempotency_key: null,
     refusal: {
       refusal_code: "refused",
@@ -86,9 +86,9 @@ describe("a Transactions row", () => {
     const row = transactionsViewRowOf(
       transactionWith({
         operations: [
-          { operation: "add_node", stream: MAIN_STREAM_ASSET, node: { id: "9c41", name: "loudness" } },
-          { operation: "connect", stream: MAIN_STREAM_ASSET, link: {} },
-          { operation: "connect", stream: MAIN_STREAM_ASSET, link: {} },
+          { operation: "add_node", comp: MAIN_STREAM_ASSET, node: { id: "9c41", name: "loudness" } },
+          { operation: "connect", comp: MAIN_STREAM_ASSET, link: {} },
+          { operation: "connect", comp: MAIN_STREAM_ASSET, link: {} },
         ],
       }),
       streamWordsOf,
@@ -112,7 +112,7 @@ describe("a Transactions row", () => {
   it("reads the runtime by its kind alone, an asset change as touching no stream, and an unlisted stream by what the runtime sent", () => {
     const imported = transactionsViewRowOf(transactionWith({ author_kind: "runtime", author_name: "tatolab", parent_commit: null, operations: [{ operation: "import_asset", asset: {} }] }), streamWordsOf);
     expect(imported).toMatchObject({ author_words: "runtime", stream_words: [], stream_cell_words: "project" });
-    const elsewhere = transactionsViewRowOf(transactionWith({ operations: [{ operation: "rename_node", stream: "a-stream-no-longer-listed" }] }), streamWordsOf);
+    const elsewhere = transactionsViewRowOf(transactionWith({ operations: [{ operation: "rename_node", comp: "a-stream-no-longer-listed" }] }), streamWordsOf);
     expect(elsewhere.stream_words).toEqual(["a-stream-no-longer-listed"]);
   });
 
@@ -127,7 +127,7 @@ describe("a Transactions row", () => {
   });
 
   it("copies the transaction as JSON exactly as the runtime sent it", () => {
-    const transaction = transactionWith({ operations: [{ operation: "set_node_input_value", stream: MAIN_STREAM_ASSET, input: "dot_size", from: 1, to: 1.45 }] });
+    const transaction = transactionWith({ operations: [{ operation: "set_node_input_value", comp: MAIN_STREAM_ASSET, input: "dot_size", from: 1, to: 1.45 }] });
     expect(JSON.parse(changeFeedEntryAsJson({ kind: "applied", transaction }))).toEqual(transaction);
   });
 });
@@ -199,8 +199,8 @@ describe("the feed as one list", () => {
 
 describe("the Filter popover", () => {
   const rows = [
-    transactionsViewRowOf(transactionWith({ transaction: "t1", operations: [{ operation: "add_node", stream: MAIN_STREAM_ASSET }] }), streamWordsOf),
-    transactionsViewRowOf(transactionWith({ transaction: "t2", author_kind: "agent", author_name: "claude-code", operations: [{ operation: "set_node_input_value", stream: MAIN_STREAM_ASSET, input: "softness", from: 0.5, to: 0.64 }] }), streamWordsOf),
+    transactionsViewRowOf(transactionWith({ transaction: "t1", operations: [{ operation: "add_node", comp: MAIN_STREAM_ASSET }] }), streamWordsOf),
+    transactionsViewRowOf(transactionWith({ transaction: "t2", author_kind: "agent", author_name: "claude-code", operations: [{ operation: "set_node_input_value", comp: MAIN_STREAM_ASSET, input: "softness", from: 0.5, to: 0.64 }] }), streamWordsOf),
     transactionsViewRowOf(transactionWith({ transaction: "t3", author_kind: "runtime", author_name: "tatolab", operations: [{ operation: "import_asset" }] }), streamWordsOf),
   ];
   const shownTransactions = (filter: Partial<typeof NO_TRANSACTIONS_FILTER>) => transactionsViewRowsShownBy(rows, { ...NO_TRANSACTIONS_FILTER, ...filter }).map((row) => row.row_id);

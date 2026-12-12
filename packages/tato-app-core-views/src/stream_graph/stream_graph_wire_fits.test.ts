@@ -30,9 +30,9 @@ const EDITED: EditedStreamGraph = (() => {
 const BEAT_COUNT = { node_id: "beat", pin: "count", member: null, side: "output" } as const;
 
 test("a wire dragged off a pin asks the runtime from the pin by its node's id, among the placed pins with their refusals or among every node type's ports, at the level shown", () => {
-  expect(linkCandidatesRequestOf(EDITED, BEAT_COUNT, [], "placed_ports")).toEqual({ stream: STREAM_ASSET, from: { output: { node: BEAT, port: "count" } }, among: "placed_ports", include_refused: true });
+  expect(linkCandidatesRequestOf(EDITED, BEAT_COUNT, [], "placed_ports")).toEqual({ comp: STREAM_ASSET, from: { output: { node: BEAT, port: "count" } }, among: "placed_ports", include_refused: true });
   expect(linkCandidatesRequestOf(EDITED, { node_id: "tally", pin: "picture", member: null, side: "input" }, [WARMTH], "node_type_ports")).toEqual({
-    stream: STREAM_ASSET,
+    comp: STREAM_ASSET,
     level: [WARMTH],
     from: { input: { node: TALLY, port: "picture" } },
     among: "node_type_ports",
@@ -51,7 +51,7 @@ test("the runtime's answer lights each placed pin by name with its outcome, a re
           end: { kind: "placed_port", node: WARMTH, port: "count" },
           check: {
             outcome: "connects_through_convert_node",
-            convert_node: { node_type: "tatolab.stream:TensorToTexture", input_port: "tensor", input_pin_type: { type: "tensor" }, output_port: "image", output_pin_type: { type: "texture" } },
+            convert_node: { node_type: "tatolab.sdk:TensorToTexture", input_port: "tensor", input_pin_type: { type: "tensor" }, output_port: "image", output_pin_type: { type: "texture" } },
           },
         },
         {
@@ -104,7 +104,7 @@ test("a loose wire fits each node type the runtime did not refuse, by the first 
 
 test("a wire dragged off a member asks from the member, each member the runtime answers lights its own socket, and a loose wire places a node by a whole port alone", () => {
   expect(linkCandidatesRequestOf(EDITED, { node_id: "warmth", pin: "level", member: "low", side: "input" }, [], "placed_ports")).toEqual({
-    stream: STREAM_ASSET,
+    comp: STREAM_ASSET,
     from: { input: { node: WARMTH, port: "level", member: "low" } },
     among: "placed_ports",
     include_refused: true,
@@ -144,7 +144,7 @@ test("a refused pin whose refusal suggests an edit takes the wire, so its connec
   });
   const placing = {
     operation: "transact",
-    params: { operations: [{ operation: "add_node", stream: "every-pin-kind-main-8c1d2e", type: "nodes.sweep:SweepPosition", as: "conversion" }] },
+    params: { operations: [{ operation: "add_node", comp: "every-pin-kind-main-8c1d2e", type: "nodes.sweep:SweepPosition", as: "conversion" }] },
   };
   const checking: LinkCandidatesChecking = {
     kind: "checked",

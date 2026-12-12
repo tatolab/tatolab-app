@@ -70,7 +70,7 @@ export function isTheSamePinType(pinType: PinType, other: PinType): boolean {
 export function pinTypesTheChoiceOffers(choice: PinTypeChoice): PinTypesTheChoiceOffers {
   const among = choice.among ?? [];
   const eachOnce = among.filter((pinType, index) => among.findIndex((earlier) => isTheSamePinType(earlier, pinType)) === index);
-  if (choice.among_the_bundles_its_stream_declares === true) return { offers: "the_bundles_its_stream_declares", entries: eachOnce };
+  if (choice.among_the_bundles_its_project_declares === true) return { offers: "the_bundles_its_stream_declares", entries: eachOnce };
   return among.length === 0 ? { offers: "any_type", entries: PIN_TYPES_A_CHOICE_OF_ANY_TYPE_OFFERS } : { offers: "one_of_its_list", entries: eachOnce };
 }
 

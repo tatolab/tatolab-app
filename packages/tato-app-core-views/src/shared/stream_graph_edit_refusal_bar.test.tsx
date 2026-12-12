@@ -13,14 +13,14 @@ const STREAM_ID = "every-pin-kind-main-8c1d2e";
 const SWEEP = "3e8b1c47-9d2a-4f60-b5e8-1a7c4d9f2e36";
 const BEAT = "2f44fe9c-94cb-4bf0-af2c-b91345adc7c9";
 
-const SWEEP_INTO_A_FLOAT: StreamGraphAction = { operation: "connect", stream: STREAM_ASSET, source: { node: SWEEP, port: "result" }, target: { node: BEAT, port: "beats_per_minute" } };
+const SWEEP_INTO_A_FLOAT: StreamGraphAction = { operation: "connect", comp: STREAM_ASSET, source: { node: SWEEP, port: "result" }, target: { node: BEAT, port: "beats_per_minute" } };
 
 /** The operations of the `transact` streamlib suggests refusing that link, each with `alsoNamed`: its project's `SweepPosition` placed between the two ends, the stream named by its id. */
 function placingTheSweepPosition(alsoNamed: { [key: string]: JsonValue } = {}): JsonValue[] {
   return [
-    { operation: "add_node", stream: STREAM_ID, type: "nodes.sweep:SweepPosition", as: "conversion", ...alsoNamed },
-    { operation: "connect", stream: STREAM_ID, source: { node: SWEEP, port: "result" }, target: { node: "conversion", port: "sweep" }, ...alsoNamed },
-    { operation: "connect", stream: STREAM_ID, source: { node: "conversion", port: "result" }, target: { node: BEAT, port: "beats_per_minute" }, ...alsoNamed },
+    { operation: "add_node", comp: STREAM_ID, type: "nodes.sweep:SweepPosition", as: "conversion", ...alsoNamed },
+    { operation: "connect", comp: STREAM_ID, source: { node: SWEEP, port: "result" }, target: { node: "conversion", port: "sweep" }, ...alsoNamed },
+    { operation: "connect", comp: STREAM_ID, source: { node: "conversion", port: "result" }, target: { node: BEAT, port: "beats_per_minute" }, ...alsoNamed },
   ];
 }
 

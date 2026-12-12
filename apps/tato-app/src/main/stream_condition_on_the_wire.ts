@@ -1,4 +1,4 @@
-// A stream's `condition` as `list_streams` answers it: its load and health, each read
+// A stream's `condition` as `list_open_projects` answers it: its load and health, each read
 // into this app's set with a value newer than it read as that set's fallback, and each diagnostic
 // with its kind, place, words and recovery.
 
@@ -33,7 +33,7 @@ const STREAM_DIAGNOSTIC_KINDS: Readonly<Record<StreamDiagnosticKind, true>> = {
   computed_value_build_panicked: true,
   computed_value_comparison_panicked: true,
   node_panicked: true,
-  stream_clock_not_runnable: true,
+  project_clock_not_runnable: true,
   node_start_failed: true,
   node_failed_itself: true,
   helper_process_stopped_answering: true,
@@ -46,11 +46,11 @@ const STREAM_DIAGNOSTIC_KINDS: Readonly<Record<StreamDiagnosticKind, true>> = {
   node_isolation_tier_untrusted: true,
   graph_edits_held_open: true,
   gpu_context_not_made: true,
-  stream_clock_board_not_made: true,
+  project_clock_board_not_made: true,
   graph_compile_failed: true,
   step_coordinator_not_started: true,
   shader_node_in_a_cycle: true,
-  stream_shutting_down: true,
+  project_shutting_down: true,
   device_missing: true,
   device_busy: true,
   device_not_permitted: true,
@@ -62,7 +62,7 @@ const STREAM_DIAGNOSTIC_RECOVERIES: Readonly<Record<StreamDiagnosticRecovery, tr
   fix_the_code: true,
   fix_the_dependencies: true,
   fix_the_link: true,
-  remove_the_stream: true,
+  remove_the_project: true,
   wait_for_the_node: true,
   change_an_input_the_build_read: true,
   change_an_input: true,
@@ -84,7 +84,7 @@ function setValueOnTheWire<Value extends string>(onTheWire: JsonObjectOnTheWire,
   return succeeded(isOneOf(values, spelled.value) ? spelled.value : fallback);
 }
 
-/** A stream's condition as `list_streams` renders it under `condition`. */
+/** A stream's condition as `list_open_projects` renders it under `condition`. */
 export function streamConditionOnTheWire(conditionOnTheWire: JsonObjectOnTheWire): Result<StreamCondition, string> {
   const load = setValueOnTheWire(conditionOnTheWire, "load", STREAM_LOADS, "not_loaded");
   if (!load.ok) return load;

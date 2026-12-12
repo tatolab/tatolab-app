@@ -3,7 +3,7 @@ import type { ListedStream } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { streamPreparingWords } from "./stream_preparing_words";
 
 const listed = (state: string, step: string | null): ListedStream => ({
-  stream: "night-show-main-b21feb",
+  stream: "night-show-main-b21feb", project_id: "night-show-main-b21feb",
   display_name: "main",
   location: null,
   state,

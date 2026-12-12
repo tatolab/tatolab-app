@@ -16,9 +16,14 @@ export type NodeVisualizerSubject =
   | { kind: "node_without_output"; node: StreamGraphNode }
   | { kind: "port"; port: NodeVisualizerPortAddress; compared_inputs: readonly NodeVisualizerComparedInput[] };
 
+/** Whether `graph` is what Studio lists as `listed`: the comp it renders, by its asset, or the project it renders whole, listed as itself by its project id. */
+function isTheGraphOf(graph: StreamGraph, listed: string): boolean {
+  return listed === graph.asset || listed === graph.project_id;
+}
+
 /** The selected node of `graph`'s stream and what the Node visualizer plays of it: its first port that may carry a picture, a Texture port or one of no exact type, or else its first port of any type. */
 export function nodeVisualizerSubjectOf(graph: StreamGraph, selection: StudioSelection | null): NodeVisualizerSubject {
-  if (selection?.kind !== "node" || selection.stream !== graph.stream || (selection.level ?? []).length > 0) return { kind: "nothing_selected" };
+  if (selection?.kind !== "node" || !isTheGraphOf(graph, selection.stream) || (selection.level ?? []).length > 0) return { kind: "nothing_selected" };
   const selectedNode = graph.nodes.find((node) => node.name === selection.node);
   if (selectedNode === undefined) return { kind: "nothing_selected" };
   const played = outputPortCarryingAPictureOf(selectedNode) ?? selectedNode.ports.outputs[0];

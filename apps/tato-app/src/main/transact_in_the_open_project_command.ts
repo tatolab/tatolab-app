@@ -28,22 +28,22 @@ function transactionTheWindowReads(answered: GraphTransactionToolResult): Result
     transaction: answered.transaction ?? null,
     commit: answered.commit ?? null,
     operations,
-    added_nodes: answered.added_nodes.map((addedNode) => ({ stream: addedNode.stream, node: addedNode.node, name: addedNode.name, as: addedNode.as ?? null })),
+    added_nodes: answered.added_nodes.map((addedNode) => ({ project_id: addedNode.project_id, node: addedNode.node, name: addedNode.name, as: addedNode.as ?? null })),
     connected_links: answered.connected_links.map((connectedLink) => ({
-      stream: connectedLink.stream,
+      project_id: connectedLink.project_id,
       source: { node: connectedLink.source.node, port: connectedLink.source.port },
       target: { node: connectedLink.target.node, port: connectedLink.target.port },
       state: connectedLink.state ?? null,
       error_reason: connectedLink.error_reason ?? null,
     })),
-    added_groups: (answered.added_groups ?? []).map((addedGroup) => ({ stream: addedGroup.stream, group: addedGroup.group, title: addedGroup.title })),
-    added_notes: (answered.added_notes ?? []).map((addedNote) => ({ stream: addedNote.stream, note: addedNote.note })),
+    added_groups: (answered.added_groups ?? []).map((addedGroup) => ({ project_id: addedGroup.project_id, group: addedGroup.group, title: addedGroup.title })),
+    added_notes: (answered.added_notes ?? []).map((addedNote) => ({ project_id: addedNote.project_id, note: addedNote.note })),
   });
 }
 
 /**
  * The runtime's `transact` of the window's graph actions by the person editing in Studio, answering what it applied or its
- * structured refusal, whatever JSON-RPC code carried it; a stream, named by its stream asset or its stream id, that is not one of
+ * structured refusal, whatever JSON-RPC code carried it; a comp, named by its asset or its project id, that is not one of
  * the window's project's is refused in Studio's words, and a refusal the runtime gave no structure for in the runtime's own.
  */
 export const transactInTheOpenProject = Effect.fn("transact_in_the_open_project")(function* (
@@ -53,9 +53,9 @@ export const transactInTheOpenProject = Effect.fn("transact_in_the_open_project"
   const studioWindows = yield* StudioWindows;
   const projectFolder = yield* studioWindows.projectFolderOfTheWindow(commandFromWindow);
   const listedStreams = yield* ListedStreams;
-  const foreignOperation = transacting.operations.find((operation) => !listedStreams.namesAStreamOfTheProject(projectFolder, operation.stream));
+  const foreignOperation = transacting.operations.find((operation) => !listedStreams.namesAStreamOfTheProject(projectFolder, operation.comp));
   if (foreignOperation !== undefined) {
-    return yield* new CommandRefused({ words: `The stream ${foreignOperation.stream} is not one of the streams the runtime lists in ${projectFolder}, by its stream asset or its stream id.` });
+    return yield* new CommandRefused({ words: `The comp ${foreignOperation.comp} is not one of the comps the runtime lists in ${projectFolder}, by its asset or its project id.` });
   }
   const { author } = yield* PersonEditingInStudio;
   const runtimeControl = yield* RuntimeControl;

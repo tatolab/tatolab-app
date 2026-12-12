@@ -21,15 +21,15 @@ function lifetimeInput(lifetime: "kept" | "reset"): StreamGraphPort {
 const STREAM_LEVEL: GraphAddress = { project_folder: "/projects/s06-perform", stream_asset: "0df4a7aa-1111-2222-3333-444444444444", level: [] };
 
 function graphOf(nodes: StreamGraphNode[]): StreamGraph {
-  return aStreamGraph(nodes, [], { stream: "s06-perform-main-0df4a7" });
+  return aStreamGraph(nodes, [], { asset: "s06-perform-main-0df4a7" });
 }
 
 test("each top-level GraphInput is listed by the port the graph renders it declaring, in the graph's order, its value read and addressed at its own value input, its lifetime from its lifetime input", () => {
   const graph = graphOf([
-    node("a1", "graphinput", "tatolab.stream:GraphInput", { direction: "input", port: "brightness", current_value: 0.8 }, [valueInput("float", 0.8, "live", { range: { minimum: 0, maximum: 1 } })]),
+    node("a1", "graphinput", "tatolab.sdk:GraphInput", { direction: "input", port: "brightness", current_value: 0.8 }, [valueInput("float", 0.8, "live", { range: { minimum: 0, maximum: 1 } })]),
     node("b2", "multiply", "tatolab.ops:Multiply"),
-    node("c3", "graphinput-2", "tatolab.stream:GraphInput", { direction: "input", port: "cue", current_value: "finale" }, [valueInput("string", "intro"), lifetimeInput("reset")]),
-    node("d4", "out", "tatolab.stream:GraphOutput", { direction: "output", port: "video" }),
+    node("c3", "graphinput-2", "tatolab.sdk:GraphInput", { direction: "input", port: "cue", current_value: "finale" }, [valueInput("string", "intro"), lifetimeInput("reset")]),
+    node("d4", "out", "tatolab.sdk:GraphOutput", { direction: "output", port: "video" }),
   ]);
 
   expect(graphInputsOfTheStream(graph, STREAM_LEVEL)).toEqual([
@@ -53,7 +53,7 @@ test("each top-level GraphInput is listed by the port the graph renders it decla
 });
 
 test("a GraphInput the graph renders no graph_interface or value input for is named by its node and addresses nothing; with no stream level known nothing is addressed", () => {
-  const graph = graphOf([node("e5", "tint", "tatolab.stream:GraphInput"), node("f6", "settings", "tatolab.stream:GraphInput", null, [valueInput("string", "")])]);
+  const graph = graphOf([node("e5", "tint", "tatolab.sdk:GraphInput"), node("f6", "settings", "tatolab.sdk:GraphInput", null, [valueInput("string", "")])]);
 
   expect(graphInputsOfTheStream(graph, STREAM_LEVEL).map(({ port_name, value_address }) => ({ port_name, addressed: value_address !== null }))).toEqual([
     { port_name: "tint", addressed: false },

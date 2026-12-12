@@ -8,17 +8,17 @@ function graphNode(name: string, type: string, fragment: StreamGraphFragment | n
 }
 
 const BLUR = graphNode("blur", "nodes.blur:Blur");
-const PLACED_STREAM = "tatolab.project:StreamFragment";
-const INNER = graphNode("inner", PLACED_STREAM, { nodes: [BLUR], links: [], groups: [] }, { stream: { asset: "asset-inner" } });
+const PLACED_STREAM = "tatolab.project:Comp";
+const INNER = graphNode("inner", PLACED_STREAM, { nodes: [BLUR], links: [], groups: [] }, { comp: { asset: "asset-inner" } });
 const LOOK = graphNode(
   "look",
   PLACED_STREAM,
   {
-    nodes: [graphNode("in", "tatolab.stream:GraphInput"), INNER],
+    nodes: [graphNode("in", "tatolab.sdk:GraphInput"), INNER],
     links: [aGraphLink("L9", ["in", "value"], ["inner", "in-video"])],
     groups: [{ id: "g", title: "Inside" }],
   },
-  { stream: { asset: "asset-look" } },
+  { comp: { asset: "asset-look" } },
 );
 const GRAPH: StreamGraph = aStreamGraph([graphNode("camera", "nodes.camera:Camera"), LOOK], [], {
   asset: "asset",
@@ -59,7 +59,7 @@ test("stepping_out_selects_the_subgraph_stepped_out_of_at_the_level_it_is_drawn_
 test("only_streams_of_the_project_placed_all_the_way_in_leave_the_level_editable_and_the_first_other_keeps_it_read_only", () => {
   expect(theSubgraphKeepingTheLevelReadOnly(streamGraphLevelReached(GRAPH, ["look", "inner"]).subgraphs_stepped_through)).toBeNull();
   const generated = graphNode("levels", "generators.mics:mic_levels", { nodes: [INNER], links: [], groups: [] });
-  const imported = graphNode("lobby", PLACED_STREAM, { nodes: [INNER], links: [], groups: [] }, { stream: { asset: "asset-lobby", from: "project-lobby-wall" } });
+  const imported = graphNode("lobby", PLACED_STREAM, { nodes: [INNER], links: [], groups: [] }, { comp: { asset: "asset-lobby", from: "project-lobby-wall" } });
   const graphHoldingBoth: StreamGraph = { ...GRAPH, nodes: [...GRAPH.nodes, generated, imported] };
   expect(theSubgraphKeepingTheLevelReadOnly(streamGraphLevelReached(graphHoldingBoth, ["levels", "inner"]).subgraphs_stepped_through)).toEqual({ subgraph: generated, depth: 0 });
   expect(theSubgraphKeepingTheLevelReadOnly(streamGraphLevelReached(graphHoldingBoth, ["lobby", "inner"]).subgraphs_stepped_through)).toEqual({ subgraph: imported, depth: 0 });
@@ -69,7 +69,7 @@ test("the_read_only_words_say_what_a_generators_subgraph_and_an_imports_stream_n
   expect(whyTheInsideOfTheSubgraphIsReadOnly(graphNode("levels", "generators.mics:mic_levels", { nodes: [], links: [], groups: [] }))).toBe(
     "Made by generators.mics:mic_levels. Refresh it from its code, or unlock it to edit its nodes.",
   );
-  expect(whyTheInsideOfTheSubgraphIsReadOnly(graphNode("lobby", PLACED_STREAM, { nodes: [], links: [], groups: [] }, { stream: { asset: "a", from: "p" } }))).toBe(
+  expect(whyTheInsideOfTheSubgraphIsReadOnly(graphNode("lobby", PLACED_STREAM, { nodes: [], links: [], groups: [] }, { comp: { asset: "a", from: "p" } }))).toBe(
     "A stream of an imported project. Open the import as its own project to edit it, or unlock it to edit a copy here.",
   );
 });

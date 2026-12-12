@@ -493,8 +493,8 @@ test("each press of a Trigger's control fires it once, live on every surface and
   fireInputControlEvent(control, "input", null);
   for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
   expect(sent).toEqual([
-    { operation: { operation: "set_node_input_value", stream: STREAM_ASSET, node: "FLASH-ID", input: "flash", value: null }, mode: "live" },
-    { operation: { operation: "set_node_input_value", stream: STREAM_ASSET, node: "FLASH-ID", input: "flash", value: null }, mode: "live" },
+    { operation: { operation: "set_node_input_value", comp: STREAM_ASSET, node: "FLASH-ID", input: "flash", value: null }, mode: "live" },
+    { operation: { operation: "set_node_input_value", comp: STREAM_ASSET, node: "FLASH-ID", input: "flash", value: null }, mode: "live" },
   ]);
   await control.pinsHanded[0]?.studio.readAssetPreview("an-asset");
   expect(previewsAsked).toEqual([[PROJECT, "an-asset"]]);

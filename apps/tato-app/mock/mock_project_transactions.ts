@@ -104,24 +104,24 @@ function mockTransactionsOldestFirst(projectDirectory: string): ProjectTransacti
   const refreshed = mockTransaction(
     2,
     THE_RUNTIME,
-    [{ stream: mainStream, operation: "refresh_fragment", node: "e3b0c442-98fc-4c14-9afb-f4c8996fb924", from: micLevelsBefore, to: micLevelsAfter }],
-    [{ stream: mainStream, operation: "refresh_fragment", node: "e3b0c442-98fc-4c14-9afb-f4c8996fb924", from: micLevelsAfter, to: micLevelsBefore }],
+    [{ comp: mainStream, operation: "refresh_fragment", node: "e3b0c442-98fc-4c14-9afb-f4c8996fb924", from: micLevelsBefore, to: micLevelsAfter }],
+    [{ comp: mainStream, operation: "refresh_fragment", node: "e3b0c442-98fc-4c14-9afb-f4c8996fb924", from: micLevelsAfter, to: micLevelsBefore }],
   );
   const renamed = mockTransaction(
     3,
     YOU,
-    [{ stream: mainStream, operation: "rename_node", node: nodeOf("kaleidoscope"), from: "fold", to: "kaleidoscope" }],
-    [{ stream: mainStream, operation: "rename_node", node: nodeOf("kaleidoscope"), from: "kaleidoscope", to: "fold" }],
+    [{ comp: mainStream, operation: "rename_node", node: nodeOf("kaleidoscope"), from: "fold", to: "kaleidoscope" }],
+    [{ comp: mainStream, operation: "rename_node", node: nodeOf("kaleidoscope"), from: "kaleidoscope", to: "fold" }],
   );
   const glow = { id: nodeOf("glow"), name: "glow", type: "nodes.looks:glow_look", config: { passes: 3, strength: 0.9 } };
   const glowLinks = [{ source: { node: nodeOf("kaleidoscope"), port: "result" }, target: { node: glow.id, port: "video_in" } }];
-  const added = mockTransaction(4, CLAUDE, [{ stream: mainStream, operation: "add_node", node: glow, links: glowLinks }], [{ stream: mainStream, operation: "remove_node", node: glow.id, links: glowLinks }]);
+  const added = mockTransaction(4, CLAUDE, [{ comp: mainStream, operation: "add_node", node: glow, links: glowLinks }], [{ comp: mainStream, operation: "remove_node", node: glow.id, links: glowLinks }]);
   // An edit from before contract version 4: its history still serves it as `set_node_config`.
   const fitted = mockTransaction(
     5,
     YOU,
-    [{ stream: mainStream, operation: "set_node_config", node: nodeOf("click"), from: { volume: 0.8 }, to: { volume: 0.4 } }],
-    [{ stream: mainStream, operation: "set_node_config", node: nodeOf("click"), from: { volume: 0.4 }, to: { volume: 0.8 } }],
+    [{ comp: mainStream, operation: "set_node_config", node: nodeOf("click"), from: { volume: 0.8 }, to: { volume: 0.4 } }],
+    [{ comp: mainStream, operation: "set_node_config", node: nodeOf("click"), from: { volume: 0.4 }, to: { volume: 0.8 } }],
   );
   const fittedUndone = mockTransaction(6, YOU, fitted.inverse_operations, fitted.operations, { undoes: fitted.transaction });
   return [imported, refreshed, renamed, added, fitted, fittedUndone];

@@ -42,7 +42,7 @@ const node = (name: string, type: string) => aGraphNode(name, { id: `id-${name}`
 
 describe("the nodes the Preview shows a stream through", () => {
   it("are the nodes a node view shows, the Audio Video Preview's first and the others in the graph's order", () => {
-    const graph = aStreamGraph([node("clock", "core_nodes.animation:Timer"), node("stage", STAGE), node("outliner", "outliner"), node("program", AUDIO_VIDEO_PREVIEW), node("second_stage", STAGE)], [], { stream: "main" });
+    const graph = aStreamGraph([node("clock", "core_nodes.animation:Timer"), node("stage", STAGE), node("outliner", "outliner"), node("program", AUDIO_VIDEO_PREVIEW), node("second_stage", STAGE)], [], { project_id: "main" });
     const viewNodes = streamViewNodesOf(graph, paintPulseRegistry());
     expect(viewNodes.map(({ node: viewNode, view_type }) => [viewNode.name, view_type.title])).toEqual([
       ["program", "Audio Video Preview"],
@@ -52,15 +52,15 @@ describe("the nodes the Preview shows a stream through", () => {
   });
 
   it("are the stream's own view's nodes alone where it holds no Audio Video Preview, as Gulf Stream Neon's stage", () => {
-    const graph = aStreamGraph([node("neon_horizon", "nodes.neon_horizon_renderer:NeonHorizonRenderer"), node("stage", STAGE)], [], { stream: "main" });
+    const graph = aStreamGraph([node("neon_horizon", "nodes.neon_horizon_renderer:NeonHorizonRenderer"), node("stage", STAGE)], [], { project_id: "main" });
     expect(streamViewNodesOf(graph, paintPulseRegistry()).map(({ node: viewNode }) => viewNode.name)).toEqual(["stage"]);
   });
 
   it("are none where the graph holds no node a node view shows, nor while the project's views are not listed", () => {
-    const graph = aStreamGraph([node("camera", "tatolab.camera.camera_source:CameraSource")], [], { stream: "main" });
+    const graph = aStreamGraph([node("camera", "tatolab.camera.camera_source:CameraSource")], [], { project_id: "main" });
     expect(streamViewNodesOf(graph, paintPulseRegistry())).toEqual([]);
     const unlisted = new StudioViewTypeRegistry([outlinerViewType()]);
-    expect(streamViewNodesOf(aStreamGraph([node("stage", STAGE)], [], { stream: "main" }), unlisted)).toEqual([]);
+    expect(streamViewNodesOf(aStreamGraph([node("stage", STAGE)], [], { project_id: "main" }), unlisted)).toEqual([]);
   });
 
   it("finds the Audio Video Preview by Core Nodes' UUID and its folder, whatever type the runtime lists it as", () => {

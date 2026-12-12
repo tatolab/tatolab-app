@@ -36,7 +36,7 @@ function setTheKaleidoscopesSpinLiveFromAShell(backend: TatolabBackend, value: n
       .then((graph) => {
         const kaleidoscope = graph?.nodes.find((node) => node.name === "kaleidoscope");
         if (graph === undefined || kaleidoscope === undefined || graph.asset === undefined || graph.asset === null) return undefined;
-        return backend.transactInTheOpenProject([{ operation: "set_node_input_value", stream: graph.asset, node: kaleidoscope.id, input: "spin", value }], "live", null);
+        return backend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset, node: kaleidoscope.id, input: "spin", value }], "live", null);
       });
   }, A_SHELL_SETS_THE_VALUE_AFTER_MILLISECONDS);
 }

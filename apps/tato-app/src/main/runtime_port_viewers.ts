@@ -42,6 +42,8 @@ export interface RuntimePortViewersSources {
   waitBeforeReopening: Effect.Effect<void>;
   /** The state the runtime's last listing gives the stream `stream`, or `null` when it lists no such stream. */
   streamStateTheRuntimeListsNow(stream: string): string | null;
+  /** The id of the open project that runs the comp `stream` as the runtime last listed it, or `null` when it lists no such comp. */
+  projectIdTheRuntimeListsNow(stream: string): string | null;
   tatolabAppLog: TatolabAppLog;
 }
 
@@ -130,7 +132,7 @@ export class RuntimePortViewers {
   private readonly portViewersWaitingByTargetKey = new Map<string, number>();
   private readonly connectionOpenings = new Map<string, Deferred.Deferred<RuntimeViewerConnection, PortViewerConnectionNotOpened>>();
   private readonly reopeningsByTargetKey = new Map<string, Fiber.Fiber<void>>();
-  private readonly streamsSeenWhileTheirNodesWereReplaced = new Set<string>();
+  private readonly projectsSeenWhileTheirNodesWereReplaced = new Set<string>();
   /** The keys of the ports asked for through each display view's connection, by `viewerConnectionKey`, forgotten as that connection closes. */
   private readonly targetKeysOfEachDisplayView = new Map<string, Set<string>>();
   /** The connections the runtime viewers are opened on, by `viewerConnectionKey`: the one as written held while the app runs, each display view's while a viewer through it is. */
@@ -171,13 +173,13 @@ export class RuntimePortViewers {
     );
   }
 
-  /** Open again each runtime viewer of a stream the runtime listed with a stream action working on it and now lists without one, unless it is now closed. A reload replaced the node it read, whose new channel the viewer held open does not carry. */
+  /** Open again each runtime viewer of an open project the runtime listed with an action working on it and now lists without one, unless it is now closed. A reload replaced the node it read, whose new channel the viewer held open does not carry. */
   noticeStatus(status: Pick<TatolabStatus, "streams">): void {
     for (const listedStream of status.streams ?? []) {
       if (aStreamActionReplacesTheNodesOf(listedStream)) {
-        this.streamsSeenWhileTheirNodesWereReplaced.add(listedStream.stream);
-      } else if (this.streamsSeenWhileTheirNodesWereReplaced.delete(listedStream.stream) && listedStream.state !== "closed") {
-        Effect.runFork(this.everyRuntimeViewerOfTheStreamReopened(listedStream.stream));
+        this.projectsSeenWhileTheirNodesWereReplaced.add(listedStream.project_id);
+      } else if (this.projectsSeenWhileTheirNodesWereReplaced.delete(listedStream.project_id) && listedStream.state !== "closed") {
+        Effect.runFork(this.everyRuntimeViewerOfTheProjectReopened(listedStream.project_id));
       }
     }
   }
@@ -284,7 +286,7 @@ export class RuntimePortViewers {
     return Effect.gen({ self: this }, function* () {
       const connection = yield* this.theViewerConnection(viewerConnectionKey(target));
       const openedViewer = yield* connection
-        .openViewer({ ...target, viewer_process_id: sources.viewerProcessId })
+        .openViewer({ ...target, project_id: sources.projectIdTheRuntimeListsNow(target.stream) ?? target.stream, viewer_process_id: sources.viewerProcessId })
         .pipe(Effect.mapError((failure) => new PortViewerOpenRefused({ words: failure.words, theRuntimeRefusedIt: failure.theRuntimeRefusedIt })));
       const closeTheViewer = this.viewerClosedOn(connection, openedViewer.viewer);
       const runForkHere = Effect.runForkWith(yield* Effect.context<never>());
@@ -376,10 +378,10 @@ export class RuntimePortViewers {
     );
   }
 
-  private everyRuntimeViewerOfTheStreamReopened(stream: string): Effect.Effect<void> {
+  private everyRuntimeViewerOfTheProjectReopened(projectId: string): Effect.Effect<void> {
     return Effect.suspend(() =>
       Effect.forEach(
-        [...this.runtimeViewersByTargetKey].filter(([, heldOpen]) => heldOpen.openedViewer.stream === stream),
+        [...this.runtimeViewersByTargetKey].filter(([, heldOpen]) => heldOpen.openedViewer.project_id === projectId),
         ([targetKey, heldOpen]) => this.runtimeViewerReopenedBecause(targetKey, heldOpen.connectionKey, `${heldOpen.openedViewer.node_name} › ${heldOpen.openedViewer.port} was replaced as its project loaded again.`),
         { discard: true },
       ),

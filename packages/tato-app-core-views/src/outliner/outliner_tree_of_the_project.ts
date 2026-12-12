@@ -148,7 +148,7 @@ export function outlinerNodeEdits(edit: OutlinerNodeEdit, actedOn: OutlinerNodes
         return deletedEdits(editedGraph, { node_ids: nodes, link_ids: [], note_ids: [] });
       case "rename": {
         const nodeId = nodes.length === 1 ? editedGraph.nodeIdByName.get(nodes[0] ?? "") : undefined;
-        return nodeId === undefined ? [] : [{ operation: "rename_node", stream: editedGraph.streamAsset, node: nodeId, name: edit.name }];
+        return nodeId === undefined ? [] : [{ operation: "rename_node", comp: editedGraph.streamAsset, node: nodeId, name: edit.name }];
       }
     }
   })();

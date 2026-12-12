@@ -18,7 +18,7 @@ function graphOfTheTypes(stream: string, nodeTypes: string[], gain: number, whol
   return aStreamGraph(
     nodeTypes.map((type, index) => aGraphNode(`n${index}`, { id: `P${index}`, type, kind: "process", inputs: [gainInput], components: { state: "Running", ...metrics(index) } })),
     [],
-    { stream, asset: "STREAM-ASSET" },
+    { project_id: stream, asset: "STREAM-ASSET" },
   );
 }
 
@@ -85,6 +85,7 @@ test("two_views_watching_one_stream_share_one_read_and_nothing_is_read_again_unt
 function listedStreamLoaded(stream: string, load: "loaded" | "not_loaded"): ListedStream {
   return {
     stream,
+    project_id: stream,
     display_name: stream,
     location: null,
     state: load === "loaded" ? "running" : "closed",
