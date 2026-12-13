@@ -11,7 +11,7 @@ const BUILD: StudioAreaLayoutNode = {
   direction: "row",
   parts: [
     { size_percent: 18, part: area("outliner", "outliner") },
-    { size_percent: 60, part: area("stream-graph", "stream_graph") },
+    { size_percent: 60, part: area("comp-graph", "comp_graph") },
     {
       size_percent: 22,
       part: {
@@ -32,7 +32,7 @@ const GRAPH_OVER_LOGS: StudioAreaLayoutNode = {
   split_id: "code-rows",
   direction: "column",
   parts: [
-    { size_percent: 70, part: area("graph", "stream_graph") },
+    { size_percent: 70, part: area("graph", "comp_graph") },
     { size_percent: 30, part: area("logs", "logs") },
   ],
 };
@@ -77,18 +77,18 @@ describe("a shape's picture in the layout menu", () => {
 describe("shaping a layout", () => {
   it("puts the view the layout gave the most room in the main slot, and the rest after it in order", () => {
     const shaped = studioLayoutShapedAs(BUILD, "three_columns");
-    expect(viewTypesOf(shaped)).toEqual(["outliner", "stream_graph", "viewer"]);
-    expect(shaped).toMatchObject({ kind: "split", direction: "row", parts: [{ size_percent: 33 }, { size_percent: 34, part: { area_id: "stream-graph" } }, { size_percent: 33 }] });
+    expect(viewTypesOf(shaped)).toEqual(["outliner", "comp_graph", "viewer"]);
+    expect(shaped).toMatchObject({ kind: "split", direction: "row", parts: [{ size_percent: 33 }, { size_percent: 34, part: { area_id: "comp-graph" } }, { size_percent: 33 }] });
   });
 
   it("keeps a single view, the largest, as Single", () => {
-    expect(studioLayoutShapedAs(BUILD, "single")).toEqual(area("stream-graph", "stream_graph"));
+    expect(studioLayoutShapedAs(BUILD, "single")).toEqual(area("comp-graph", "comp_graph"));
   });
 
   it("fills a shape with more slots than the layout has areas with views it did not show, on new area ids", () => {
     const shaped = studioLayoutShapedAs(GRAPH_OVER_LOGS, "grid");
     const areas = areasOfTheLayout(shaped);
-    expect(areas.map(({ view_type_id }) => view_type_id)).toEqual(["stream_graph", "logs", "viewer", "outliner"]);
+    expect(areas.map(({ view_type_id }) => view_type_id)).toEqual(["comp_graph", "logs", "viewer", "outliner"]);
     expect(new Set(areas.map(({ area_id }) => area_id)).size).toBe(4);
     expect(areas.slice(2).map(({ area_id }) => area_id)).toEqual(["area-1", "area-2"]);
   });
@@ -120,13 +120,13 @@ describe("hiding a layout's edges", () => {
 
   it("drops the left and right parts and sizes the rest up to fill the split", () => {
     const shown = studioLayoutWithEdgesHidden(BUILD, { ...NO_STUDIO_LAYOUT_EDGE_HIDDEN, left: true });
-    expect(viewTypesOf(shown)).toEqual(["stream_graph", "viewer", "properties"]);
+    expect(viewTypesOf(shown)).toEqual(["comp_graph", "viewer", "properties"]);
     expect(shown.kind === "split" ? shown.parts.map(({ size_percent }) => Math.round(size_percent)) : []).toEqual([73, 27]);
-    expect(studioLayoutWithEdgesHidden(BUILD, { left: true, bottom: false, right: true })).toEqual(area("stream-graph", "stream_graph"));
+    expect(studioLayoutWithEdgesHidden(BUILD, { left: true, bottom: false, right: true })).toEqual(area("comp-graph", "comp_graph"));
   });
 
   it("drops the bottom of a stack, leaving the one part above in its place", () => {
-    expect(studioLayoutWithEdgesHidden(GRAPH_OVER_LOGS, { ...NO_STUDIO_LAYOUT_EDGE_HIDDEN, bottom: true })).toEqual(area("graph", "stream_graph"));
+    expect(studioLayoutWithEdgesHidden(GRAPH_OVER_LOGS, { ...NO_STUDIO_LAYOUT_EDGE_HIDDEN, bottom: true })).toEqual(area("graph", "comp_graph"));
   });
 
   it("shows the layout as it is with no edge hidden, or one it has no area at", () => {
@@ -135,7 +135,7 @@ describe("hiding a layout's edges", () => {
   });
 
   it("keeps a hidden part's size when the parts shown are resized", () => {
-    const resized = studioLayoutWithShownSplitSizes(BUILD, "build-columns", { "stream-graph": 50, "build-right": 50 });
+    const resized = studioLayoutWithShownSplitSizes(BUILD, "build-columns", { "comp-graph": 50, "build-right": 50 });
     expect(resized.kind === "split" ? resized.parts.map(({ size_percent }) => size_percent) : []).toEqual([18, 41, 41]);
   });
 });

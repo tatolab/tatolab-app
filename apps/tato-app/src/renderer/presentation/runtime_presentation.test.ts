@@ -11,17 +11,17 @@ function statusWith(statusChanges: Partial<TatolabStatus>): TatolabStatus {
     runtime_not_running_because: null,
     runtime_of_another_age: null,
     machine_name: "ada-macbook-pro",
-    streams: [],
-    streams_not_listed_because: null,
+    projects: [],
+    projects_not_listed_because: null,
     command_line_tool_link: { kind: "linked", path: "/Users/ada/.local/bin/tatolab" },
     project_venv_syncs_under_way: [],
     project_venv_syncs_just_ended: [],
-    project_stream_action_failures: [],
+    project_action_failures: [],
     app_update: { kind: "not_checked" },
     app_update_channel: "stable",
     app_update_announcement: null,
     local_api_socket: "/tmp/streamlib-501/local-api.sock",
-    stream_failure_notifications: { enabled: true, shown_by_this_desktop: true },
+    project_failure_notifications: { enabled: true, shown_by_this_desktop: true },
     developer_mode: false,
     open_at_login: { kind: "off" },
     command_line_tool_version: { kind: "read", version: "0.55.2" },
@@ -47,7 +47,7 @@ describe("presentRuntimeStatus", () => {
   });
 
   it("shows a runtime the app is starting as in progress", () => {
-    expect(presentRuntimeStatus(statusWith({ runtime_state: "starting", machine_name: null, streams: null }))).toEqual({
+    expect(presentRuntimeStatus(statusWith({ runtime_state: "starting", machine_name: null, projects: null }))).toEqual({
       runtimeState: "starting",
       tone: "progress",
       shortLabel: "Starting",
@@ -60,7 +60,7 @@ describe("presentRuntimeStatus", () => {
       runtime_state: "not_running",
       runtime_not_running_because: "The runtime stopped: it exited with status 1. Tato Studio starts it again shortly.",
       machine_name: null,
-      streams: null,
+      projects: null,
     });
     expect(presentRuntimeStatus(notRunning)).toEqual({
       runtimeState: "not_running",

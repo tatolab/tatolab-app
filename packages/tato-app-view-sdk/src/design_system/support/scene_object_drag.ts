@@ -1,4 +1,4 @@
-// An object of a scene carried by a drag, from a row of the node holding it to a stream graph's canvas, which makes a
+// An object of a scene carried by a drag, from a row of the node holding it to a comp graph's canvas, which makes a
 // Model node for it where the drag is let go. Each view is a frame of its own on the window's origin, so the drag carries
 // the object as data under a media type of its own. While a drag is held over, only the media types it carries can be
 // read, so it carries the object a second time in a media type of its own, as JSON written in hexadecimal digits, which a
@@ -11,9 +11,9 @@ const SCENE_OBJECT_DRAG_MEDIA_TYPE = "application/x-tatolab-scene-object";
 /** The start of the media type a drag carries the object in again, readable while it is held over. */
 const SCENE_OBJECT_HELD_MEDIA_TYPE_START = "application/x-tatolab-scene-object-held.";
 
-/** An object of a scene: the row at `path` of the node `node` in the stream `stream`, named `name`. */
+/** An object of a scene: the row at `path` of the node `node` in the comp `comp`, named `name`. */
 export interface SceneObjectOnTheDrag {
-  stream: string;
+  comp: string;
   node: string;
   path: string;
   name: string;
@@ -40,8 +40,8 @@ function sceneObjectOf(carried: string | null): SceneObjectOnTheDrag | null {
   } catch {
     return null;
   }
-  const { stream, node, path, name } = jsonObjectMembersOf(object);
-  return typeof stream === "string" && typeof node === "string" && typeof path === "string" && typeof name === "string" ? { stream, node, path, name } : null;
+  const { comp, node, path, name } = jsonObjectMembersOf(object);
+  return typeof comp === "string" && typeof node === "string" && typeof path === "string" && typeof name === "string" ? { comp, node, path, name } : null;
 }
 
 /** Put `object` on the drag `dataTransfer` starts, for a Model node to be made for it where it is let go. */

@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, expect, test } from "vitest";
-import { APP_UPDATE_CHANNEL_PREFERENCE_FILE_NAME, DEVELOPER_MODE_PREFERENCE_FILE_NAME, HeldRememberedSetting, RememberedSettingFile, STREAM_FAILURE_NOTIFICATIONS_PREFERENCE_FILE_NAME } from "./remembered_setting_file.js";
+import { APP_UPDATE_CHANNEL_PREFERENCE_FILE_NAME, DEVELOPER_MODE_PREFERENCE_FILE_NAME, HeldRememberedSetting, RememberedSettingFile, COMP_FAILURE_NOTIFICATIONS_PREFERENCE_FILE_NAME } from "./remembered_setting_file.js";
 import { createTatolabAppLog } from "./tatolab_app_log.js";
 
 const quietTatolabAppLog = createTatolabAppLog("error", () => {});
@@ -20,18 +20,18 @@ afterEach(async () => {
 
 test("the_switch_is_on_when_nothing_was_remembered", async () => {
   const configDirectory = await temporaryConfigDirectory();
-  const notifications = RememberedSettingFile.streamFailureNotificationsInAppConfigDirectory(path.join(configDirectory, "new"), quietTatolabAppLog);
+  const notifications = RememberedSettingFile.projectFailureNotificationsInAppConfigDirectory(path.join(configDirectory, "new"), quietTatolabAppLog);
   expect(await notifications.loadRememberedSetting()).toBe(true);
 });
 
-test("the_stream_failure_notifications_switch_is_remembered_off_and_on_across_loads_in_its_own_file", async () => {
+test("the_project_failure_notifications_switch_is_remembered_off_and_on_across_loads_in_its_own_file", async () => {
   const appConfigDirectory = path.join(await temporaryConfigDirectory(), "com.tatolab.tatolab");
-  const notifications = RememberedSettingFile.streamFailureNotificationsInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog);
+  const notifications = RememberedSettingFile.projectFailureNotificationsInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog);
 
   expect(await notifications.saveRememberedSetting(false)).toEqual({ ok: true, value: undefined });
-  expect(await RememberedSettingFile.streamFailureNotificationsInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog).loadRememberedSetting()).toBe(false);
-  expect((await readFile(path.join(appConfigDirectory, STREAM_FAILURE_NOTIFICATIONS_PREFERENCE_FILE_NAME), "utf8")).replace(/[ \n]/g, "")).toBe(
-    '{"notify_when_a_stream_fails":false}',
+  expect(await RememberedSettingFile.projectFailureNotificationsInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog).loadRememberedSetting()).toBe(false);
+  expect((await readFile(path.join(appConfigDirectory, COMP_FAILURE_NOTIFICATIONS_PREFERENCE_FILE_NAME), "utf8")).replace(/[ \n]/g, "")).toBe(
+    '{"notify_when_a_comp_fails":false}',
   );
 
   await notifications.saveRememberedSetting(true);
@@ -40,8 +40,8 @@ test("the_stream_failure_notifications_switch_is_remembered_off_and_on_across_lo
 
 test("a_malformed_file_reads_as_the_switchs_default", async () => {
   const configDirectory = await temporaryConfigDirectory();
-  await writeFile(path.join(configDirectory, STREAM_FAILURE_NOTIFICATIONS_PREFERENCE_FILE_NAME), "not json");
-  expect(await RememberedSettingFile.streamFailureNotificationsInAppConfigDirectory(configDirectory, quietTatolabAppLog).loadRememberedSetting()).toBe(true);
+  await writeFile(path.join(configDirectory, COMP_FAILURE_NOTIFICATIONS_PREFERENCE_FILE_NAME), "not json");
+  expect(await RememberedSettingFile.projectFailureNotificationsInAppConfigDirectory(configDirectory, quietTatolabAppLog).loadRememberedSetting()).toBe(true);
 });
 
 test("developer_mode_is_off_until_it_is_remembered_on_in_its_own_file", async () => {
@@ -52,7 +52,7 @@ test("developer_mode_is_off_until_it_is_remembered_on_in_its_own_file", async ()
   expect(await developerMode.saveRememberedSetting(true)).toEqual({ ok: true, value: undefined });
   expect(await RememberedSettingFile.developerModeInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog).loadRememberedSetting()).toBe(true);
   expect((await readFile(path.join(appConfigDirectory, DEVELOPER_MODE_PREFERENCE_FILE_NAME), "utf8")).replace(/[ \n]/g, "")).toBe('{"developer_mode":true}');
-  expect(await RememberedSettingFile.streamFailureNotificationsInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog).loadRememberedSetting()).toBe(true);
+  expect(await RememberedSettingFile.projectFailureNotificationsInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog).loadRememberedSetting()).toBe(true);
 });
 
 test("a_held_switch_turned_on_holds_and_is_on_again_at_the_next_launch", async () => {

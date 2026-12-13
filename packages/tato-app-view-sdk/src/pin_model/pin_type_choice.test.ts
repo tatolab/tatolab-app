@@ -12,7 +12,7 @@ const PITCH: PinType = { type: "bundle", name: "Pitch", members: [...READING_MEM
 const OTHER_READING: PinType = { type: "bundle", name: "Reading", members: [{ name: "level", member_type: { type: "string" } }] };
 const READING_SAVED_UNNAMED: PinType = { type: "bundle", members: [...READING_MEMBERS] };
 
-const amongTheBundles = (among: PinType[]) => pinTypesTheChoiceOffers({ type: "pin_type_choice", among_the_bundles_its_stream_declares: true, among });
+const amongTheBundles = (among: PinType[]) => pinTypesTheChoiceOffers({ type: "pin_type_choice", among_the_bundles_its_project_declares: true, among });
 
 test("a choice with no list offers every built-in type written by its name alone, and one with a list offers each entry of it once", () => {
   expect(pinTypesTheChoiceOffers({ type: "pin_type_choice" })).toEqual({ offers: "any_type", entries: PIN_TYPES_A_CHOICE_OF_ANY_TYPE_OFFERS });
@@ -25,10 +25,10 @@ test("a choice with no list offers every built-in type written by its name alone
   });
 });
 
-test("a choice among the bundles its stream declares offers each of them, two of the same members or the same name staying two, and none while the stream declares none", () => {
-  expect(amongTheBundles([READING, TONE, OTHER_READING, READING])).toEqual({ offers: "the_bundles_its_stream_declares", entries: [READING, TONE, OTHER_READING] });
-  expect(pinTypesTheChoiceOffers({ type: "pin_type_choice", among_the_bundles_its_stream_declares: true })).toEqual({ offers: "the_bundles_its_stream_declares", entries: [] });
-  expect(pinTypesTheChoiceOffers({ type: "pin_type_choice", among_the_bundles_its_stream_declares: false })).toEqual({ offers: "any_type", entries: PIN_TYPES_A_CHOICE_OF_ANY_TYPE_OFFERS });
+test("a choice among the bundles its comp declares offers each of them, two of the same members or the same name staying two, and none while the comp declares none", () => {
+  expect(amongTheBundles([READING, TONE, OTHER_READING, READING])).toEqual({ offers: "the_bundles_its_comp_declares", entries: [READING, TONE, OTHER_READING] });
+  expect(pinTypesTheChoiceOffers({ type: "pin_type_choice", among_the_bundles_its_project_declares: true })).toEqual({ offers: "the_bundles_its_comp_declares", entries: [] });
+  expect(pinTypesTheChoiceOffers({ type: "pin_type_choice", among_the_bundles_its_project_declares: false })).toEqual({ offers: "any_type", entries: PIN_TYPES_A_CHOICE_OF_ANY_TYPE_OFFERS });
 });
 
 test("a bundle saved before bundles were named is the one listed bundle of its members, and a named one only itself", () => {

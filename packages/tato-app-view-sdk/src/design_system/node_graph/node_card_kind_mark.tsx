@@ -33,7 +33,7 @@ const MARK_OF_THE_KIND: Record<NodeGraphCardKind["look"], { words: string; mark:
   shader: { words: "Shader node", mark: ShadedSphere },
   function: { words: "Function node", mark: FunctionF },
   subgraph: { words: "Subgraph", mark: Layers },
-  placed_stream: { words: "Placed stream", mark: Link },
+  placed_comp: { words: "Placed comp", mark: Link },
   unknown: { words: "Kind not known", mark: CircleQuestionMark },
 };
 

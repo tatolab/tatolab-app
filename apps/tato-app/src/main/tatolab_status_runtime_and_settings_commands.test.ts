@@ -95,17 +95,17 @@ test("opening_the_runtimes_log_folder_opens_the_folder_the_runtime_names_and_ref
   expect(sharedState.foldersShownInTheFileManager).toEqual([runtimeLogFolder]);
 });
 
-test("turning_stream_failure_notifications_off_is_remembered_shown_in_the_next_status_and_refuses_anything_but_true_or_false", async () => {
+test("turning_project_failure_notifications_off_is_remembered_shown_in_the_next_status_and_refuses_anything_but_true_or_false", async () => {
   const sharedState = await sharedStateOverFakes([httpResponse("503 Service Unavailable", "text/plain", "")], "macos");
   const refreshRequests = vi.spyOn(sharedState.statusPublisher, "requestRefresh");
   const commandHandlers = commandHandlersOver(sharedState);
 
-  expect(await commandHandlers.set_stream_failure_notifications({ enabled: false }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
+  expect(await commandHandlers.set_project_failure_notifications({ enabled: false }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
   expect(refreshRequests).toHaveBeenCalledTimes(1);
-  expect(sharedState.streamFailureNotifications.stateNow()).toEqual({ enabled: false, shown_by_this_desktop: true });
-  expect(await commandHandlers.set_stream_failure_notifications({ enabled: "no" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
+  expect(sharedState.projectFailureNotifications.stateNow()).toEqual({ enabled: false, shown_by_this_desktop: true });
+  expect(await commandHandlers.set_project_failure_notifications({ enabled: "no" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
     ok: false,
-    refusal: expect.stringMatching(/^set_stream_failure_notifications: /),
+    refusal: expect.stringMatching(/^set_project_failure_notifications: /),
   });
 });
 

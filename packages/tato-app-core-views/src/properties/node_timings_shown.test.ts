@@ -1,4 +1,4 @@
-import { aGraphNode } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
+import { aGraphNode } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
 import { expect, test } from "vitest";
 import { FRAME_BUDGET_AT_60_FPS_MS, nodeTimingsShown } from "./node_timings_shown";
 

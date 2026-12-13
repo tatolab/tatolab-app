@@ -1,17 +1,17 @@
 import { expect, test } from "vitest";
 import type { InputAddress } from "../pin_model/node_inputs.js";
-import type { GraphEditMode, JsonValue, ProjectGraphTransactionApplying, StreamGraphAction, StreamGraphInputValueRead, StreamInputValuesReading } from "../studio_readings.js";
+import type { GraphEditMode, JsonValue, ProjectGraphTransactionApplying, CompGraphAction, CompGraphInputValueRead, CompInputValuesReading } from "../studio_readings.js";
 import { createInputValues, type ShownValue } from "./input_values.js";
 
 const PROJECT = "/projects/demo";
-const STREAM_ASSET = "11111111-2222-3333-4444-555555555555";
-const GAIN: InputAddress = { graph: { project_folder: PROJECT, stream_asset: STREAM_ASSET, level: [] }, node_id: "MIX-ID", input: "gain", member: null };
-const INSIDE: InputAddress = { graph: { project_folder: PROJECT, stream_asset: STREAM_ASSET, level: ["SUB-ID"] }, node_id: "INNER-ID", input: "gain", member: null };
+const COMP_ASSET = "11111111-2222-3333-4444-555555555555";
+const GAIN: InputAddress = { graph: { project_folder: PROJECT, comp_asset: COMP_ASSET, level: [] }, node_id: "MIX-ID", input: "gain", member: null };
+const INSIDE: InputAddress = { graph: { project_folder: PROJECT, comp_asset: COMP_ASSET, level: ["SUB-ID"] }, node_id: "INNER-ID", input: "gain", member: null };
 
-/** Every input's value as the host keeps it: Mix's gain on the stream's own level, and the gain of a node inside a subgraph. */
-const valuesRead = (gain: StreamGraphInputValueRead | null, innerGain: StreamGraphInputValueRead | null = null): StreamInputValuesReading => ({
+/** Every input's value as the host keeps it: Mix's gain on the comp's own level, and the gain of a node inside a subgraph. */
+const valuesRead = (gain: CompGraphInputValueRead | null, innerGain: CompGraphInputValueRead | null = null): CompInputValuesReading => ({
   kind: "values",
-  stream_asset: STREAM_ASSET,
+  comp_asset: COMP_ASSET,
   values: [
     ...(gain === null ? [] : [{ level: [], node_id: "MIX-ID", input: "gain", member: null, value_read: gain }]),
     ...(innerGain === null ? [] : [{ level: ["SUB-ID"], node_id: "INNER-ID", input: "gain", member: null, value_read: innerGain }]),
@@ -19,13 +19,13 @@ const valuesRead = (gain: StreamGraphInputValueRead | null, innerGain: StreamGra
 });
 
 /** A change the runtime announced of Mix's gain. */
-const gainChanged = (value_read: StreamGraphInputValueRead): StreamInputValuesReading => ({ kind: "changed", stream_asset: STREAM_ASSET, change: { level: [], node_id: "MIX-ID", input: "gain", member: null, value_read } });
+const gainChanged = (value_read: CompGraphInputValueRead): CompInputValuesReading => ({ kind: "changed", comp_asset: COMP_ASSET, change: { level: [], node_id: "MIX-ID", input: "gain", member: null, value_read } });
 
-const saved = (value: JsonValue): StreamGraphInputValueRead => ({ value, comes_from: "saved" });
+const saved = (value: JsonValue): CompGraphInputValueRead => ({ value, comes_from: "saved" });
 
 interface TransactionSent {
   project_folder: string;
-  operations: readonly StreamGraphAction[];
+  operations: readonly CompGraphAction[];
   mode: GraphEditMode;
   idempotency_key: string | null;
 }
@@ -86,7 +86,7 @@ test("a_drag_shows_each_value_at_once_and_its_release_is_one_commit_under_the_ge
   expect(inputValues.shownValue(GAIN)).toEqual({ value: 0.9, comes_from: "saved" });
   await answerTheNext();
   await answerTheNext();
-  const setGain = (value: number): StreamGraphAction => ({ operation: "set_node_input_value", stream: STREAM_ASSET, node: "MIX-ID", input: "gain", value });
+  const setGain = (value: number): CompGraphAction => ({ operation: "set_node_input_value", comp: COMP_ASSET, node: "MIX-ID", input: "gain", value });
   expect(sent).toEqual([
     { project_folder: PROJECT, operations: [setGain(0.6)], mode: "live", idempotency_key: null },
     { project_folder: PROJECT, operations: [setGain(0.9)], mode: "commit", idempotency_key: "gesture-1" },
@@ -135,7 +135,7 @@ test("a_refused_commit_shows_the_value_the_graph_reads_again_and_keeps_the_runti
   expect(refusals).toEqual([null, "input_value_not_valid: 7 is above the range", null]);
 });
 
-test("below_a_streams_own_level_a_drag_sends_only_its_commit_with_the_level", async () => {
+test("below_a_comps_own_level_a_drag_sends_only_its_commit_with_the_level", async () => {
   const { inputValues, sent, answerTheNext } = storeOverAHeldConnection();
   inputValues.takeTheInputValues(PROJECT, valuesRead(saved(0.5), saved(0.25)));
   const gesture = inputValues.beginGesture(INSIDE, "commit");
@@ -146,7 +146,7 @@ test("below_a_streams_own_level_a_drag_sends_only_its_commit_with_the_level", as
   gesture.release(0.45);
   await answerTheNext();
   expect(sent).toEqual([
-    { project_folder: PROJECT, operations: [{ operation: "set_node_input_value", stream: STREAM_ASSET, level: ["SUB-ID"], node: "INNER-ID", input: "gain", value: 0.45 }], mode: "commit", idempotency_key: "gesture-1" },
+    { project_folder: PROJECT, operations: [{ operation: "set_node_input_value", comp: COMP_ASSET, level: ["SUB-ID"], node: "INNER-ID", input: "gain", value: 0.45 }], mode: "commit", idempotency_key: "gesture-1" },
   ]);
 });
 
@@ -200,14 +200,14 @@ test("a_refused_live_write_a_waiting_commit_overtook_keeps_the_value_sent_ahead_
   const gesture = inputValues.beginGesture(GAIN, "commit");
   gesture.move(0.6);
   gesture.release(0.9);
-  await answerTheNext({ kind: "not_sent", because: "the stream is closed" });
+  await answerTheNext({ kind: "not_sent", because: "the comp is closed" });
   expect(inputValues.shownValue(GAIN).value).toBe(0.9);
   await answerTheNext();
   inputValues.takeTheInputValues(PROJECT, valuesRead(saved(0.9)));
   expect(shown.map(({ value }) => value)).toEqual([0.5, 0.6, 0.9]);
 });
 
-test("a_linked_input_is_held_only_where_the_store_already_holds_it_and_an_input_gone_from_the_stream_that_nothing_watches_is_forgotten", () => {
+test("a_linked_input_is_held_only_where_the_store_already_holds_it_and_an_input_gone_from_the_project_that_nothing_watches_is_forgotten", () => {
   const { inputValues } = storeOverAHeldConnection();
   const wiredOnly = valuesRead({ value: null, comes_from: "wire" });
   inputValues.takeTheInputValues(PROJECT, wiredOnly);
@@ -244,7 +244,7 @@ test("clearing_an_input_commits_its_value_off_under_a_new_key_and_shows_it_at_it
   expect(inputValues.shownValue(GAIN)).toEqual({ value: null, comes_from: "default" });
   inputValues.takeTheInputValues(PROJECT, valuesRead({ value: 1, comes_from: "default" }));
   expect(inputValues.shownValue(GAIN)).toEqual({ value: 1, comes_from: "default" });
-  expect(sent).toEqual([{ project_folder: PROJECT, operations: [{ operation: "set_node_input_value", stream: STREAM_ASSET, node: "MIX-ID", input: "gain", value: null }], mode: "commit", idempotency_key: "gesture-1" }]);
+  expect(sent).toEqual([{ project_folder: PROJECT, operations: [{ operation: "set_node_input_value", comp: COMP_ASSET, node: "MIX-ID", input: "gain", value: null }], mode: "commit", idempotency_key: "gesture-1" }]);
 });
 
 test("two_clears_in_a_row_send_one_commit_and_clearing_an_input_at_its_default_sends_nothing", async () => {
@@ -255,7 +255,7 @@ test("two_clears_in_a_row_send_one_commit_and_clearing_an_input_at_its_default_s
   inputValues.clear(INSIDE, "commit");
   await answerTheNext();
   await answerTheNext();
-  expect(sent.map((transaction) => transaction.operations)).toEqual([[{ operation: "set_node_input_value", stream: STREAM_ASSET, node: "MIX-ID", input: "gain", value: null }]]);
+  expect(sent.map((transaction) => transaction.operations)).toEqual([[{ operation: "set_node_input_value", comp: COMP_ASSET, node: "MIX-ID", input: "gain", value: null }]]);
 });
 
 test("clearing_an_input_ends_a_gesture_open_on_it_so_its_release_sends_nothing_more", async () => {
@@ -268,7 +268,7 @@ test("clearing_an_input_ends_a_gesture_open_on_it_so_its_release_sends_nothing_m
   await answerTheNext();
   await answerTheNext();
   expect(sent.map((transaction) => [transaction.operations, transaction.mode])).toEqual([
-    [[{ operation: "set_node_input_value", stream: STREAM_ASSET, level: ["SUB-ID"], node: "INNER-ID", input: "gain", value: null }], "commit"],
+    [[{ operation: "set_node_input_value", comp: COMP_ASSET, level: ["SUB-ID"], node: "INNER-ID", input: "gain", value: null }], "commit"],
   ]);
 });
 
@@ -288,8 +288,8 @@ test("back_to_saved_sends_a_live_null_recorded_nowhere_and_shows_the_live_value_
   inputValues.takeTheInputValues(PROJECT, gainChanged({ value: 0.5, comes_from: "saved" }));
   expect(inputValues.shownValue(GAIN)).toEqual({ value: 0.5, comes_from: "saved" });
   expect(sent.map(({ operations, mode, idempotency_key }) => [operations, mode, idempotency_key])).toEqual([
-    [[{ operation: "set_node_input_value", stream: STREAM_ASSET, node: "MIX-ID", input: "gain", value: 0.9 }], "live", null],
-    [[{ operation: "set_node_input_value", stream: STREAM_ASSET, node: "MIX-ID", input: "gain", value: null }], "live", null],
+    [[{ operation: "set_node_input_value", comp: COMP_ASSET, node: "MIX-ID", input: "gain", value: 0.9 }], "live", null],
+    [[{ operation: "set_node_input_value", comp: COMP_ASSET, node: "MIX-ID", input: "gain", value: null }], "live", null],
   ]);
 });
 
@@ -316,7 +316,7 @@ test("a_change_the_runtime_announces_shows_at_once_and_one_for_an_input_the_stor
     { value: 0.5, comes_from: "saved" },
   ]);
   const OTHER: InputAddress = { ...GAIN, node_id: "OTHER-ID" };
-  inputValues.takeTheInputValues(PROJECT, { kind: "changed", stream_asset: STREAM_ASSET, change: { level: [], node_id: "OTHER-ID", input: "gain", member: null, value_read: { value: null, comes_from: "wire" } } });
+  inputValues.takeTheInputValues(PROJECT, { kind: "changed", comp_asset: COMP_ASSET, change: { level: [], node_id: "OTHER-ID", input: "gain", member: null, value_read: { value: null, comes_from: "wire" } } });
   expect(inputValues.shownValue(OTHER)).toEqual({ value: null, comes_from: null });
 });
 
@@ -352,7 +352,7 @@ test("each_fire_of_a_trigger_is_one_live_set_of_no_value_sent_after_the_one_befo
   inputValues.fire(FLASH);
   await answerTheNext();
   expect(sent).toHaveLength(1);
-  expect(sent[0]).toEqual({ project_folder: PROJECT, operations: [{ operation: "set_node_input_value", stream: STREAM_ASSET, node: "FLASH-ID", input: "flash", value: null }], mode: "live", idempotency_key: null });
+  expect(sent[0]).toEqual({ project_folder: PROJECT, operations: [{ operation: "set_node_input_value", comp: COMP_ASSET, node: "FLASH-ID", input: "flash", value: null }], mode: "live", idempotency_key: null });
   await answerTheNext({ kind: "not_sent", because: "its node is not running" });
   await answerTheNext();
   expect(sent.map(({ mode, operations }) => [mode, operations[0]?.operation === "set_node_input_value" ? operations[0].value : "other"])).toEqual([

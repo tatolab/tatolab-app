@@ -11,7 +11,7 @@ import { runtimeControlLayer } from "./runtime_control_layer.js";
 import { ProjectFeedsFollowed, projectFeedsFollowedLayerOver } from "./studio_runtime.js";
 import type { ControlNotifications, ControlOperationResult } from "./tatolab_runtime_control_operation_call.js";
 
-const PROJECT_FOLDER = "/home/sam/streams/pattern";
+const PROJECT_FOLDER = "/home/sam/projects/pattern";
 const PROJECT = "2c4b1f0e-9a77-4c1d-8e55-3d0f6a2b7c90";
 const ANOTHER_PROJECT = "7d1e0c55-3b2a-4f6e-9c1d-0a8b2e4f6c13";
 
@@ -35,8 +35,8 @@ function changeFeedHolding(transactionIds: readonly string[]): ControlOperationR
         parent_commit: null,
         author_kind: "agent",
         author_name: "claude-code",
-        operations: [{ stream: "s", operation: "rename_node", node: "n", from: "a", to: "b" }],
-        inverse_operations: [{ stream: "s", operation: "rename_node", node: "n", from: "b", to: "a" }],
+        operations: [{ comp: "s", operation: "rename_node", node: "n", from: "a", to: "b" }],
+        inverse_operations: [{ comp: "s", operation: "rename_node", node: "n", from: "b", to: "a" }],
         undo_state: "applied",
         applied_at: "2026-11-10T18:17:08Z",
       })),

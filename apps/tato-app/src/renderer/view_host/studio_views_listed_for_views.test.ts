@@ -8,7 +8,7 @@ import { tatolabFrameViewType } from "./tatolab_frame_view_type";
 import type { StudioViewsReading } from "./studio_view_contract";
 import { studioViewsReadingOf, watchTheStudioViewsOfTheRegistry } from "./studio_views_listed_for_views";
 
-const OUTLINER = { folder: "outliner", manifest_text: JSON.stringify({ contract: "1.0", title: "Outliner", description: "The project's streams.", entry: "index.html", placement: "area" }) };
+const OUTLINER = { folder: "outliner", manifest_text: JSON.stringify({ contract: "1.0", title: "Outliner", description: "The project's comps.", entry: "index.html", placement: "area" }) };
 const TRANSACTIONS = { folder: "transactions", manifest_text: JSON.stringify({ contract: "1.0", title: "Transactions", entry: "index.html", placement: "area" }) };
 const BROKEN_CORE_VIEW = { folder: "broken", manifest_text: "{ not json" };
 

@@ -1,12 +1,12 @@
-import type { StreamGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { CompGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { TatolabBackend } from "../backend/tatolab_backend";
 import type { ProjectTransactionsReadings } from "./project_transactions_readings";
 import type { StopWatching } from "./studio_view_contract";
 
-type InputValueSet = Extract<StreamGraphAction, { operation: "set_node_input_value" }>;
+type InputValueSet = Extract<CompGraphAction, { operation: "set_node_input_value" }>;
 
-/** Sends `operations` live on the streams of the project at `projectFolder`, as one transaction. */
-export type LiveTransactSending = (projectFolder: string, operations: readonly StreamGraphAction[]) => void;
+/** Sends `operations` live on the projects of the project at `projectFolder`, as one transaction. */
+export type LiveTransactSending = (projectFolder: string, operations: readonly CompGraphAction[]) => void;
 
 interface InputHeld {
   projectFolder: string;
@@ -18,9 +18,9 @@ interface InputHeld {
 
 /**
  * Every input value the window's open views set live to end with them, by its project and address. When the last view holding an input lets it go, the
- * input is set back to its saved value; while another view still holds it, it is set to that view's value, so a second Scene view on the same stream keeps
+ * input is set back to its saved value; while another view still holds it, it is set to that view's value, so a second Scene view on the same project keeps
  * drawing from its own camera when the first closes. The window going sets every one back. A popped-out view's window holds its own, so a view there and
- * one in the main window on the same stream are not held together: a view still open sends its values again once it reads them set back.
+ * one in the main window on the same project are not held together: a view still open sends its values again once it reads them set back.
  */
 export class LiveInputValuesEndingWithViews {
   private readonly inputsHeld = new Map<string, InputHeld>();
@@ -28,11 +28,11 @@ export class LiveInputValuesEndingWithViews {
   constructor(private readonly sendLive: LiveTransactSending) {}
 
   /** Note each input value `operations`, applied live in `projectFolder` for `view`, set; a value set back to `null` is no longer held by `view`, and is set to the value of a view still holding it. */
-  hold(view: object, projectFolder: string, operations: readonly StreamGraphAction[]): void {
+  hold(view: object, projectFolder: string, operations: readonly CompGraphAction[]): void {
     const settingsAgain: { projectFolder: string; setting: InputValueSet }[] = [];
     for (const operation of operations) {
       if (operation.operation !== "set_node_input_value") continue;
-      const key = JSON.stringify([projectFolder, operation.stream, operation.level ?? [], operation.node, operation.input, operation.member ?? null]);
+      const key = JSON.stringify([projectFolder, operation.comp, operation.level ?? [], operation.node, operation.input, operation.member ?? null]);
       const held = this.inputsHeld.get(key) ?? { projectFolder, settingBack: { ...operation, value: null }, holders: [] };
       const wasSetLastByTheView = held.holders.at(-1)?.view === view;
       held.holders = held.holders.filter((holder) => holder.view !== view);

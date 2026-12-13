@@ -3,7 +3,7 @@ import { fireEvent, waitFor } from "@testing-library/react";
 import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
 import { NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_flow_elements";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mountedWindowOverTheMock, coreViewPage, cleanUpTheWindowsOfEarlierTests, PULSE_STAGE_MAIN_STREAM, tagOfTheStudiosFloatControl } from "./tatolab_window_view_test_support";
+import { mountedWindowOverTheMock, coreViewPage, cleanUpTheWindowsOfEarlierTests, PULSE_STAGE_MAIN_COMP, tagOfTheStudiosFloatControl } from "./tatolab_window_view_test_support";
 import type { TatolabBackend } from "./backend/tatolab_backend";
 import { inputValueReadOfThePort } from "@tatolab/tato-app-view-sdk/studio_readings";
 
@@ -46,9 +46,9 @@ function wordsOfTheControl(control: Element): string | null {
   return control.textContent;
 }
 
-/** The control in the stream graph's card `nodeName`, on its input `input`. */
+/** The control in the comp graph's card `nodeName`, on its input `input`. */
 function controlOnTheCard(nodeName: string, input: string): StandInFloatControl | null {
-  return floatControlIn(coreViewPage("stream_graph", "stream-graph").querySelector(`[data-node-graph-card="${nodeName}"] [data-input-control="${input}"]`));
+  return floatControlIn(coreViewPage("comp_graph", "comp-graph").querySelector(`[data-node-graph-card="${nodeName}"] [data-input-control="${input}"]`));
 }
 
 /** The Float control `slot` holds, or `null` while it holds none. */
@@ -66,9 +66,9 @@ async function historyLength(backend: TatolabBackend): Promise<number> {
   return reading.kind === "read" ? reading.project_transactions.transactions.length : -1;
 }
 
-/** What the main stream's Kaleidoscope reads on its `spin`, as the mock's graph renders it. */
+/** What the main comp's Kaleidoscope reads on its `spin`, as the mock's graph renders it. */
 async function spinTheGraphReads(backend: TatolabBackend): Promise<unknown> {
-  const graph = await backend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
+  const graph = await backend.describeCompGraph(PULSE_STAGE_MAIN_COMP);
   const spin = graph.nodes.find((node) => node.name === "kaleidoscope")?.ports.inputs.find((port) => port.name === "spin");
   return spin === undefined ? undefined : inputValueReadOfThePort(spin);
 }
@@ -82,9 +82,9 @@ describe("a Float input's control", () => {
     expect(onTheCard.parentElement?.classList.contains("nodrag")).toBe(true);
     expect(onTheCard.parentElement?.classList.contains("nopan")).toBe(true);
     expect(onTheCard.parentElement?.hasAttribute(NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE)).toBe(true);
-    expect(coreViewPage("stream_graph", "stream-graph").querySelector('[data-node-graph-card="kaleidoscope"] [data-input-control="image"]')).toBeNull();
+    expect(coreViewPage("comp_graph", "comp-graph").querySelector('[data-node-graph-card="kaleidoscope"] [data-input-control="image"]')).toBeNull();
 
-    fireEvent.click(coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card"));
+    fireEvent.click(coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card"));
     const inProperties = await waitFor(() => floatControlIn(coreViewPage("properties").querySelector('[data-properties-port="spin"] [data-input-control="spin"]')) ?? expect.unreachable("no control on Properties' spin row"), AS_LONG_AS_A_FRAME_BINDS);
     expect(inProperties.tagName).toBe(onTheCard.tagName);
     expect(inProperties.getAttribute("data-surface")).toBe("properties");
@@ -97,8 +97,8 @@ describe("a Float input's control", () => {
     expect(onTheCard.tagName.toLowerCase()).toBe(FLOAT_SLIDER_TAG);
     expect(wordsOfTheControl(onTheCard)).toBe("0.1");
     expect([onTheCard.getAttribute("data-surface"), onTheCard.getAttribute("data-state")]).toEqual(["node", "editable"]);
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    expect(streamGraph.querySelector('[data-node-graph-card="warmth"] [data-input-control="base"]')).toBeNull();
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    expect(compGraph.querySelector('[data-node-graph-card="warmth"] [data-input-control="base"]')).toBeNull();
   });
 
   it("sends a drag on the node live, with no history entry for a move, and its release is one Undo step", async () => {
@@ -123,14 +123,14 @@ describe("a Float input's control", () => {
 
   it("where the listing is refused, Properties shows the input's value in words, and the words follow each value set live and taken off", async () => {
     const { backend } = await mountedWindowOverTheMock("state=running&node_ui=refused");
-    fireEvent.click(await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
+    fireEvent.click(await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
     const words = () => coreViewPage("properties").querySelector('[data-properties-port="spin"] [data-properties-input-value-words]')?.textContent;
     await waitFor(() => expect(words()).toBe("0.0"), AS_LONG_AS_A_FRAME_BINDS);
     expect(coreViewPage("properties").querySelector('[data-properties-port="spin"] [data-input-control="spin"]')?.firstElementChild ?? null).toBeNull();
 
-    const graph = await backend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
+    const graph = await backend.describeCompGraph(PULSE_STAGE_MAIN_COMP);
     const kaleidoscope = graph.nodes.find((node) => node.name === "kaleidoscope") ?? expect.unreachable("no Kaleidoscope");
-    const setLive = (value: number | null) => backend.transactInTheOpenProject([{ operation: "set_node_input_value", stream: graph.asset ?? expect.unreachable("the main stream has no asset"), node: kaleidoscope.id, input: "spin", value }], "live", null);
+    const setLive = (value: number | null) => backend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset ?? expect.unreachable("the main comp has no asset"), node: kaleidoscope.id, input: "spin", value }], "live", null);
     await setLive(1.5);
     await waitFor(() => expect(words()).toBe("1.5"), AS_LONG_AS_A_FRAME_BINDS);
 
@@ -141,7 +141,7 @@ describe("a Float input's control", () => {
 
   it("shows the runtime's recorded refusal of a value under Properties' control, in its words, until a value is taken", async () => {
     await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind&refusal=value_of_another_type");
-    fireEvent.click(await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>('[data-node-graph-card="sweep"]') ?? expect.unreachable("no Sweep card")));
+    fireEvent.click(await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>('[data-node-graph-card="sweep"]') ?? expect.unreachable("no Sweep card")));
     const inProperties = await waitFor(() => floatControlIn(coreViewPage("properties").querySelector('[data-properties-port="width"] [data-input-control="width"]')) ?? expect.unreachable("no control on Properties' width row"), AS_LONG_AS_A_FRAME_BINDS);
     const refusalLine = () => coreViewPage("properties").querySelector('[data-properties-input-value-refusal="width"]');
     expect(refusalLine()).toBeNull();

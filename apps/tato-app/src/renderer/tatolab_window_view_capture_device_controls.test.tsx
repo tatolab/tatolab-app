@@ -5,7 +5,7 @@ import type { TatolabBackend } from "./backend/tatolab_backend";
 import { createMockTatolabBackend } from "../../mock/mock_tatolab_backend";
 import { readMockTatolabOptions } from "../../mock/mock_tatolab_options";
 import { MOCK_RECORDED_VIDEO_CAPTURE_DEVICES } from "../../mock/mock_recordings";
-import { mountedWindowOverTheMock, PULSE_STAGE_MAIN_STREAM, coreViewPage, cleanUpTheWindowsOfEarlierTests, tagOfTheStudiosControl, IMAGE_FILE, nodeTypesListingImageFile } from "./tatolab_window_view_test_support";
+import { mountedWindowOverTheMock, PULSE_STAGE_MAIN_COMP, coreViewPage, cleanUpTheWindowsOfEarlierTests, tagOfTheStudiosControl, IMAGE_FILE, nodeTypesListingImageFile } from "./tatolab_window_view_test_support";
 import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
 
 /** A capture device menu as a person picks a device on one, standing in for the Studio's own, which its package's tests open and choose in. */
@@ -115,8 +115,8 @@ describe("the studio's capture device controls", () => {
         return mockBackend.transactInTheOpenProject(operations, mode, idempotencyKey);
       },
     });
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="posterimage"]') ?? expect.unreachable("no Image File card"), { timeout: 5000 }));
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="posterimage"]') ?? expect.unreachable("no Image File card"), { timeout: 5000 }));
 
     const properties = () => coreViewPage("properties");
     const deviceControl = () => {
@@ -135,9 +135,9 @@ describe("the studio's capture device controls", () => {
     deviceControl().choose("auto_null.monitor");
     await waitFor(() => expect(deviceValuesSent).toEqual(["auto_null.monitor"]), { timeout: 5000 });
 
-    const graph = await mockBackend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
+    const graph = await mockBackend.describeCompGraph(PULSE_STAGE_MAIN_COMP);
     const imageFile = graph.nodes.find((node) => node.name === "posterimage") ?? expect.unreachable("no Image File in the graph");
-    await act(async () => mockBackend.transactInTheOpenProject([{ operation: "set_node_input_value", stream: graph.asset ?? "", node: imageFile.id, input: "device_id", value: "alsa_input.usb-gone.mono" }], "commit", null));
+    await act(async () => mockBackend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset ?? "", node: imageFile.id, input: "device_id", value: "alsa_input.usb-gone.mono" }], "commit", null));
     await waitFor(() => expect(deviceControl().held).toBe("alsa_input.usb-gone.mono"), { timeout: 5000 });
   });
 
@@ -154,8 +154,8 @@ describe("the studio's capture device controls", () => {
         return mockBackend.transactInTheOpenProject(operations, mode, idempotencyKey);
       },
     });
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    fireEvent.click(await waitFor(() => streamGraph.querySelector<HTMLElement>('[data-node-graph-card="posterimage"]') ?? expect.unreachable("no Image File card"), { timeout: 5000 }));
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    fireEvent.click(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="posterimage"]') ?? expect.unreachable("no Image File card"), { timeout: 5000 }));
 
     const properties = () => coreViewPage("properties");
     const cameraControl = () => {
@@ -167,9 +167,9 @@ describe("the studio's capture device controls", () => {
     cameraControl().choose(recordedCamera.id);
     await waitFor(() => expect(deviceValuesSent).toEqual([recordedCamera.id]), { timeout: 5000 });
 
-    const graph = await mockBackend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
+    const graph = await mockBackend.describeCompGraph(PULSE_STAGE_MAIN_COMP);
     const imageFile = graph.nodes.find((node) => node.name === "posterimage") ?? expect.unreachable("no Image File in the graph");
-    await act(async () => mockBackend.transactInTheOpenProject([{ operation: "set_node_input_value", stream: graph.asset ?? "", node: imageFile.id, input: "device_id", value: "/dev/video9" }], "commit", null));
+    await act(async () => mockBackend.transactInTheOpenProject([{ operation: "set_node_input_value", comp: graph.asset ?? "", node: imageFile.id, input: "device_id", value: "/dev/video9" }], "commit", null));
     await waitFor(() => expect(cameraControl().held).toBe("/dev/video9"), { timeout: 5000 });
   });
 });

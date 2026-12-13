@@ -693,7 +693,7 @@ export function ModuleManagerWindowView({
             ? null
             : {
                 title: `Uninstall ${rowWaitingOnItsRemoval.title} from ${projectName}?`,
-                explanation: `Its copy leaves ${projectName}, with the nodes and views it brought. The runtime refuses while a stream of ${projectName} still uses it.`,
+                explanation: `Its copy leaves ${projectName}, with the nodes and views it brought. The runtime refuses while ${projectName} is open and still uses it.`,
                 confirmWords: "Uninstall",
               }
         }

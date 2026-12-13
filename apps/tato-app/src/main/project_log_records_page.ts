@@ -98,7 +98,7 @@ export function projectLogRecordFromItsJsonlLine(jsonlLine: unknown, jsonlLineTe
     // `source_seq` marks a record a helper sent over its log IPC; a helper's captured stdout and stderr carry none, but only a helper writes `python`.
     sent_by_its_own_process: (helperSequence !== undefined && helperSequence !== null) || textField("source") === "python",
     action: textField("action"),
-    stream: textField("stream"),
+    project_id: textField("project_id"),
     jsonl_line: jsonlLineText,
   };
 }

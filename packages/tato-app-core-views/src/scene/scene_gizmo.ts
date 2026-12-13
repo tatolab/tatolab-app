@@ -4,7 +4,7 @@
 // `translate`, `rotate` (USD's rotateXYZ, in degrees) and `scale` in its parent's space, from the pivot and
 // world axes the Scene Render node reports of it and the pose the Scene node reports.
 
-import type { StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { contentsRowOfTheNode } from "../properties/prim_properties_listed";
 import { pointInTheView, pointsTowardTheCamera, worldLengthOfAPixelAt, type EditorViewReported, type PointInTheView } from "./editor_view_report";
 import {
@@ -78,7 +78,7 @@ const WORLD_AXES: readonly [Vector, Vector, Vector] = [
 const NO_POSE: PrimPose = { translate: [0, 0, 0], rotate: [0, 0, 0], scale: [1, 1, 1] };
 
 /** The pose the Scene node `node` reports of its prim at `path`, a part it reports none of reading as a prim without it does; `null` for a prim it reports no pose of, which a gizmo leaves alone. */
-export function primPoseOf(node: StreamGraphNode, path: string): PrimPose | null {
+export function primPoseOf(node: CompGraphNode, path: string): PrimPose | null {
   const properties = contentsRowOfTheNode(node, path)?.properties;
   if (properties === undefined || !("translate" in properties || "rotate" in properties || "scale" in properties)) return null;
   return {

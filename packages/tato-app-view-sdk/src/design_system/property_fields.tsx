@@ -551,7 +551,7 @@ function PropertyPortLinkMark({ portName, linkedEnds }: { portName: string; link
   );
 }
 
-/** Where the value an unwired input shows comes from: its type's default, the value saved with the stream, or a live value Perform holds over it. */
+/** Where the value an unwired input shows comes from: its type's default, the value saved with the project, or a live value Perform holds over it. */
 export type PropertyValueComesFrom = "default" | "saved" | "live";
 
 /** How a pill reads its value in each state: quiet at its default, brighter and heavier once saved or held live, with an edge of the warning color while held live. */

@@ -5,7 +5,7 @@
 import outlinerManifestText from "./outliner/tatolab_view.json?raw";
 import libraryManifestText from "./library/tatolab_view.json?raw";
 import propertiesManifestText from "./properties/tatolab_view.json?raw";
-import streamGraphManifestText from "./stream_graph/tatolab_view.json?raw";
+import compGraphManifestText from "./comp_graph/tatolab_view.json?raw";
 import viewerManifestText from "./viewer/tatolab_view.json?raw";
 import sceneManifestText from "./scene/tatolab_view.json?raw";
 import historyManifestText from "./history/tatolab_view.json?raw";
@@ -22,7 +22,7 @@ export interface CoreView {
 
 /** The core views in the order the view-type menu lists Studio's own. */
 export const CORE_VIEWS: readonly CoreView[] = [
-  { folder: "stream_graph", manifest_text: streamGraphManifestText },
+  { folder: "comp_graph", manifest_text: compGraphManifestText },
   { folder: "outliner", manifest_text: outlinerManifestText },
   { folder: "library", manifest_text: libraryManifestText },
   { folder: "properties", manifest_text: propertiesManifestText },

@@ -149,7 +149,7 @@ export class MockPortViewers {
   /** `reading`, a value just set on a value source, published on its output `target` to every port viewer open on it. */
   publish(target: PortViewerTarget, reading: PortViewerMessageReading): void {
     for (const [portViewer, { target: viewed, pinType }] of this.targetByPortViewerOfAValueSource) {
-      if (viewed.stream === target.stream && viewed.node_id === target.node_id && viewed.port === target.port) this.send(portViewer, reading, pinType);
+      if (viewed.comp === target.comp && viewed.node_id === target.node_id && viewed.port === target.port) this.send(portViewer, reading, pinType);
     }
   }
 

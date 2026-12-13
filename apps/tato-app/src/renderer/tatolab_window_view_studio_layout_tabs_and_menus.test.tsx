@@ -2,8 +2,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ProjectTransaction } from "../shared/tatolab_backend_contract";
-import { mockStreamIdOf } from "../../mock/mock_stream_fixtures";
-import { mountedWindowOverTheMock, textOf, pressAsAPointerDoes, systemMenuBarOverTheMock, chooseFromTheMenuBar, chooseFromTheMenuBarSubmenu, PULSE_STAGE_FOLDER, CAMERA_PROJECT, PULSE_STAGE_MAIN_STREAM, coreViewPage, inTheCoreView, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, AREAS_OF_THE_EDIT_LAYOUT, areaIdsShown, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests } from "./tatolab_window_view_test_support";
+import { mockCompIdOf } from "../../mock/mock_comp_fixtures";
+import { mountedWindowOverTheMock, textOf, pressAsAPointerDoes, systemMenuBarOverTheMock, chooseFromTheMenuBar, chooseFromTheMenuBarSubmenu, PULSE_STAGE_FOLDER, CAMERA_PROJECT, PULSE_STAGE_MAIN_COMP, coreViewPage, inTheCoreView, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, AREAS_OF_THE_EDIT_LAYOUT, areaIdsShown, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests } from "./tatolab_window_view_test_support";
 
 // Monaco left in the page listens on the document's body and rejects on events of every later test, so
 // Code's editor here says Monaco didn't load; the code pane's text and saves are tested beside it.
@@ -29,25 +29,25 @@ describe("the studio", () => {
     expect(document.querySelectorAll("[data-runtime-of-another-age]")).toHaveLength(1);
   });
 
-  it("opens the project on its default layout, the outliner showing the project's streams, the open tab's stream open on its nodes, each under its kind's mark and nothing else", async () => {
+  it("opens the project on its default layout, the outliner showing the project's comps, the open tab's comp open on its nodes, each under its kind's mark and nothing else", async () => {
     await mountedWindowOverTheMock("state=running");
 
     await theAreasShownAre(AREAS_OF_THE_EDIT_LAYOUT);
-    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_STREAM}/${node}`;
-    const groupRow = expect.stringMatching(new RegExp(`^group:${PULSE_STAGE_MAIN_STREAM}/`));
+    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_COMP}/${node}`;
+    const groupRow = expect.stringMatching(new RegExp(`^group:${PULSE_STAGE_MAIN_COMP}/`));
     await waitFor(() => expect(outlinerRowIds()).toContain(mainNodeRowId("kaleidoscope")));
     expect(outlinerRowIds()).toEqual([
-      `stream:${PULSE_STAGE_MAIN_STREAM}`,
+      `comp:${PULSE_STAGE_MAIN_COMP}`,
       groupRow,
       ...["clock", "beat", "follow", "set_pulse", "set_clock", "previous_pulse", "cue", "click", "speaker"].map(mainNodeRowId),
       groupRow,
       ...["canvas", "speed", "segments", "get_clock", "get_pulse", "orbits", "kaleidoscope", "glow", "title", "program"].map(mainNodeRowId),
-      `stream:${mockStreamIdOf({ project_directory: PULSE_STAGE_FOLDER, stream_name: "recorder" })}`,
-      `stream:${mockStreamIdOf({ project_directory: PULSE_STAGE_FOLDER, stream_name: "rehearsal" })}`,
+      `comp:${mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "recorder" })}`,
+      `comp:${mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "rehearsal" })}`,
     ]);
-    expect(outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`).getAttribute("aria-level")).toBe("1");
+    expect(outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`).getAttribute("aria-level")).toBe("1");
     expect(coreViewPage("outliner").querySelector("[data-outliner] [data-tree-column-headings]")).toBeNull();
-    expect(outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`).textContent).toBe("main");
+    expect(outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`).textContent).toBe("main");
     const pictureGroupRowId = outlinerRowIds().filter((rowId) => rowId.startsWith("group:"))[1] ?? expect.unreachable("no second group row");
     expect([outlinerRow(pictureGroupRowId).getAttribute("aria-level"), outlinerRow(pictureGroupRowId).textContent]).toEqual(["2", "Picture"]);
     const kindMarked = (rowId: string) => [outlinerRow(rowId).textContent, outlinerRow(rowId).querySelector("[data-tree-row-kind]")?.getAttribute("data-tree-row-kind")];
@@ -71,7 +71,7 @@ describe("the studio", () => {
 
   it("selects nodes together with ⌘ in the outliner, the graph and Properties showing the same nodes, and groups them from the + menu", { timeout: 20_000 }, async () => {
     await mountedWindowOverTheMock("state=running");
-    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_STREAM}/${node}`;
+    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_COMP}/${node}`;
     await waitFor(() => expect(outlinerRowIds()).toContain(mainNodeRowId("kaleidoscope")));
     const groupsBefore = groupRowCount();
 
@@ -82,8 +82,8 @@ describe("the studio", () => {
     expect(outlinerRow(mainNodeRowId("kaleidoscope")).getAttribute("aria-selected")).toBe("true");
     await waitFor(() => expect(coreViewPage("properties").body.textContent).toContain("Kaleidoscope, glow. Select one node to edit its config."));
     expect(coreViewPage("properties").body.textContent).toContain("2 nodes selected");
-    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
-    await waitFor(() => expect([...streamGraph.querySelectorAll<HTMLElement>("[data-node-graph-card][data-selected]")].map((card) => card.dataset.nodeGraphCard).sort()).toEqual(["glow", "kaleidoscope"]));
+    const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
+    await waitFor(() => expect([...compGraph.querySelectorAll<HTMLElement>("[data-node-graph-card][data-selected]")].map((card) => card.dataset.nodeGraphCard).sort()).toEqual(["glow", "kaleidoscope"]));
 
     pressAsAPointerDoes(coreViewPage("outliner").querySelector<HTMLElement>("[data-outliner-add-menu]") ?? expect.unreachable("no + menu"));
     fireEvent.click(await waitFor(() => document.querySelector<HTMLElement>("[data-outliner-group-selected-nodes]") ?? expect.unreachable("no Group selected nodes")));
@@ -92,7 +92,7 @@ describe("the studio", () => {
 
   it("groups the nodes selected in the outliner on F, and leaves F alone while nothing can be grouped", { timeout: 20_000 }, async () => {
     await mountedWindowOverTheMock("state=running");
-    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_STREAM}/${node}`;
+    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_COMP}/${node}`;
     await waitFor(() => expect(outlinerRowIds()).toContain(mainNodeRowId("orbits")));
     const groupsBefore = groupRowCount();
     expect(fireEvent.keyDown(outlinerRow(mainNodeRowId("orbits")), { key: "f" })).toBe(true);
@@ -108,7 +108,7 @@ describe("the studio", () => {
 
   it("offers a node row's actions on a right-click, only those every selected node shares with several selected, and each one acts", { timeout: 30_000 }, async () => {
     await mountedWindowOverTheMock("state=running");
-    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_STREAM}/${node}`;
+    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_COMP}/${node}`;
     const outliner = () => coreViewPage("outliner");
     // The menu opens over the window, outside the Outliner's frame.
     const choice = (name: string) => document.querySelector<HTMLElement>(`[data-outliner-choice="${name}"]`);
@@ -165,15 +165,15 @@ describe("the studio", () => {
 
   it("groups, hides and shows the pins of, and collapses into a subgraph every node selected, from a row's menu and from ⇧⌘G", { timeout: 30_000 }, async () => {
     await mountedWindowOverTheMock("state=running");
-    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_STREAM}/${node}`;
+    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_COMP}/${node}`;
     const choice = (name: string) => document.querySelector<HTMLElement>(`[data-outliner-choice="${name}"]`);
     const chooseOnTheRow = async (node: string, name: string) => {
       fireEvent.contextMenu(outlinerRow(mainNodeRowId(node)));
       fireEvent.click(await waitFor(() => choice(name) ?? expect.unreachable(`no ${name} on ${node}'s menu`)));
       await waitFor(() => expect(document.querySelector("[data-outliner-choice]")).toBeNull());
     };
-    const streamGraph = await waitFor(() => coreViewPage("stream_graph", "stream-graph").querySelector<HTMLElement>("[data-stream-graph]") ?? expect.unreachable("no stream graph drawn"));
-    const isCollapsed = (node: string) => streamGraph.querySelector<HTMLElement>(`[data-node-graph-card="${node}"]`)?.hasAttribute("data-collapsed");
+    const compGraph = await waitFor(() => coreViewPage("comp_graph", "comp-graph").querySelector<HTMLElement>("[data-comp-graph]") ?? expect.unreachable("no comp graph drawn"));
+    const isCollapsed = (node: string) => compGraph.querySelector<HTMLElement>(`[data-node-graph-card="${node}"]`)?.hasAttribute("data-collapsed");
     await waitFor(() => expect(outlinerRowIds()).toContain(mainNodeRowId("canvas")));
     fireEvent.click(outlinerRow(mainNodeRowId("canvas")));
     await waitFor(() => expect(outlinerRow(mainNodeRowId("canvas")).getAttribute("aria-selected")).toBe("true"));
@@ -196,81 +196,81 @@ describe("the studio", () => {
     expect(outlinerRowIds()).not.toContain(mainNodeRowId("speed"));
   });
 
-  it("names the project once on macOS, at the start of the title row before the stream tabs, never on a tab", async () => {
+  it("names the project once on macOS, at the start of the title row before the comp tabs, never on a tab", async () => {
     await mountedWindowOverTheMock("state=running");
     await waitFor(() => expect(document.querySelector("[data-studio-window-title]")?.textContent).toBe("Pulse Stage"));
-    const streamTabs = within(await screen.findByRole("tablist", { name: "Open streams" }));
-    await waitFor(() => expect(streamTabs.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["main"]));
+    const compTabs = within(await screen.findByRole("tablist", { name: "Open comps" }));
+    await waitFor(() => expect(compTabs.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["main"]));
   });
 
-  it("on Linux, draws the menus in a row of their own with the stream tabs under them, and leaves the project's name to the window's title bar", async () => {
+  it("on Linux, draws the menus in a row of their own with the comp tabs under them, and leaves the project's name to the window's title bar", async () => {
     await mountedWindowOverTheMock("platform=linux&state=running");
-    const streamTabs = await screen.findByRole("tablist", { name: "Open streams" });
+    const compTabs = await screen.findByRole("tablist", { name: "Open comps" });
     expect(document.querySelector("[data-studio-window-title]")).toBeNull();
     const menuRow = document.querySelector("[data-studio-menu-row]") ?? expect.unreachable("no menu row");
     expect(menuRow.querySelector("[data-studio-menu]")).not.toBeNull();
-    expect(menuRow.contains(streamTabs)).toBe(false);
-    expect(menuRow.compareDocumentPosition(streamTabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(menuRow.contains(compTabs)).toBe(false);
+    expect(menuRow.compareDocumentPosition(compTabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("shows a project's streams waiting on the runtime while it lists none", async () => {
+  it("shows a project's comps waiting on the runtime while it lists none", async () => {
     await mountedWindowOverTheMock("state=not-running");
-    await waitFor(() => outlinerRow("streams-waiting"));
-    expect(outlinerRow("streams-waiting").textContent).toBe("Streams not read yet");
+    await waitFor(() => outlinerRow("comps-waiting"));
+    expect(outlinerRow("comps-waiting").textContent).toBe("Comps not read yet");
   });
 
   it("moves through the outliner from the keyboard, opening and closing rows and selecting as it goes", async () => {
     await mountedWindowOverTheMock("state=running");
-    const mainStreamRowId = `stream:${PULSE_STAGE_MAIN_STREAM}`;
-    const rehearsalRowId = `stream:${mockStreamIdOf({ project_directory: PULSE_STAGE_FOLDER, stream_name: "rehearsal" })}`;
-    await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/clock`));
+    const mainCompRowId = `comp:${PULSE_STAGE_MAIN_COMP}`;
+    const rehearsalRowId = `comp:${mockCompIdOf({ project_directory: PULSE_STAGE_FOLDER, comp_name: "rehearsal" })}`;
+    await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/clock`));
     const beatGroupRowId = outlinerRowIds().find((rowId) => rowId.startsWith("group:")) ?? expect.unreachable("no group row");
     const tree = inTheCoreView("outliner").getByRole("tree", { name: "Outliner" });
-    outlinerRow(mainStreamRowId).focus();
+    outlinerRow(mainCompRowId).focus();
 
     fireEvent.keyDown(tree, { key: "End" });
     expect(coreViewPage("outliner").activeElement).toBe(outlinerRow(rehearsalRowId));
     await waitFor(() => expect(outlinerRow(rehearsalRowId).getAttribute("aria-selected")).toBe("true"));
     fireEvent.keyDown(tree, { key: "Home" });
-    await waitFor(() => expect(outlinerRow(mainStreamRowId).getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect(outlinerRow(mainCompRowId).getAttribute("aria-selected")).toBe("true"));
     fireEvent.keyDown(tree, { key: "ArrowLeft" });
-    await waitFor(() => expect(outlinerRow(mainStreamRowId).getAttribute("aria-expanded")).toBe("false"));
+    await waitFor(() => expect(outlinerRow(mainCompRowId).getAttribute("aria-expanded")).toBe("false"));
     fireEvent.keyDown(tree, { key: "ArrowRight" });
-    await waitFor(() => expect(outlinerRow(mainStreamRowId).getAttribute("aria-expanded")).toBe("true"));
-    await waitFor(() => expect(outlinerRowIds()).toContain(`node:${PULSE_STAGE_MAIN_STREAM}/clock`));
+    await waitFor(() => expect(outlinerRow(mainCompRowId).getAttribute("aria-expanded")).toBe("true"));
+    await waitFor(() => expect(outlinerRowIds()).toContain(`node:${PULSE_STAGE_MAIN_COMP}/clock`));
     fireEvent.keyDown(tree, { key: "ArrowDown" });
     await waitFor(() => expect(coreViewPage("outliner").activeElement).toBe(outlinerRow(beatGroupRowId)));
     fireEvent.keyDown(tree, { key: "ArrowDown" });
-    await waitFor(() => expect(outlinerRow(`node:${PULSE_STAGE_MAIN_STREAM}/clock`).getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect(outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/clock`).getAttribute("aria-selected")).toBe("true"));
     fireEvent.keyDown(tree, { key: "ArrowLeft" });
     await waitFor(() => expect(coreViewPage("outliner").activeElement).toBe(outlinerRow(beatGroupRowId)));
     fireEvent.keyDown(tree, { key: "ArrowLeft" });
     await waitFor(() => expect(outlinerRow(beatGroupRowId).getAttribute("aria-expanded")).toBe("false"));
     fireEvent.keyDown(tree, { key: "ArrowLeft" });
-    expect(coreViewPage("outliner").activeElement).toBe(outlinerRow(mainStreamRowId));
+    expect(coreViewPage("outliner").activeElement).toBe(outlinerRow(mainCompRowId));
   });
 
-  it("opens a stream's tab from the outliner and from the app's request, shows one tab per stream, and closes it", async () => {
-    let askToShowAStream: (streamId: string) => void = () => expect.unreachable("the window did not listen for stream requests");
+  it("opens a comp's tab from the outliner and from the app's request, shows one tab per comp, and closes it", async () => {
+    let askToShowAComp: (compId: string) => void = () => expect.unreachable("the window did not listen for comp requests");
     await mountedWindowOverTheMock("state=running", {
-      onStreamPageRequested: (listener) => {
-        askToShowAStream = listener;
+      onCompPageRequested: (listener) => {
+        askToShowAComp = listener;
         return () => undefined;
       },
     });
-    await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
-    await waitFor(() => expect(within(screen.getByRole("tablist", { name: "Open streams" })).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["main"]));
+    await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
+    await waitFor(() => expect(within(screen.getByRole("tablist", { name: "Open comps" })).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["main"]));
 
-    fireEvent.doubleClick(outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`));
+    fireEvent.doubleClick(outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
     fireEvent.keyDown(inTheCoreView("outliner").getByRole("tree", { name: "Outliner" }), { key: "Enter" });
-    const cameraStream = mockStreamIdOf({ project_directory: CAMERA_PROJECT, stream_name: "main" });
-    act(() => askToShowAStream(cameraStream));
+    const cameraComp = mockCompIdOf({ project_directory: CAMERA_PROJECT, comp_name: "main" });
+    act(() => askToShowAComp(cameraComp));
 
-    const streamTabs = within(screen.getByRole("tablist", { name: "Open streams" }));
-    expect(streamTabs.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["main", "camera"]);
-    expect(streamTabs.getAllByRole("tab").map((tab) => tab.getAttribute("aria-selected"))).toEqual(["false", "true"]);
+    const compTabs = within(screen.getByRole("tablist", { name: "Open comps" }));
+    expect(compTabs.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["main", "camera"]);
+    expect(compTabs.getAllByRole("tab").map((tab) => tab.getAttribute("aria-selected"))).toEqual(["false", "true"]);
     fireEvent.click(screen.getByRole("button", { name: "Close camera" }));
-    expect(streamTabs.getAllByRole("tab").map((tab) => tab.getAttribute("aria-selected"))).toEqual(["true"]);
+    expect(compTabs.getAllByRole("tab").map((tab) => tab.getAttribute("aria-selected"))).toEqual(["true"]);
   });
 
   it("pauses and resumes the open project's global clock from its dialog, which the status bar's Global clock and Project › Global clock (experimental)… open, and from Ctrl Shift F, every node still running", async () => {
@@ -300,19 +300,19 @@ describe("the studio", () => {
     await waitFor(() => expect(clockShown()).toEqual(["Paused", "still", "Resume clock", "Global clock · paused"]));
     fireEvent.click(screen.getByRole("button", { name: "Resume clock" }));
     await waitFor(() => expect(clockShown()).toEqual(["Running", "running", "Pause clock", "Global clock"]));
-    // Pausing the clock is a fact about time: the outliner still lists the project's stream, and nothing offers to stop it.
+    // Pausing the clock is a fact about time: the outliner still lists the project's comp, and nothing offers to stop it.
     expect(document.body.textContent).not.toMatch(/\b(Stop|Stopped|Play)\b/);
   });
 
   it("says inside the global clock dialog why a pause was refused, and not again over the window once the dialog closes", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux", {
       setOpenProjectTimeHeld: async () => {
-        throw "set_stream_time_held failed: the stream is not loaded";
+        throw "set_project_time_held failed: the comp is not loaded";
       },
     });
     fireEvent.click(await waitFor(() => document.querySelector<HTMLElement>("[data-studio-status-bar-global-clock]") ?? expect.unreachable("no Global clock")));
     fireEvent.click(await screen.findByRole("button", { name: "Pause clock" }));
-    await waitFor(() => expect(textOf("[data-explanation-dialog-refusal]")).toContain("The clock wasn't paused: set_stream_time_held failed"));
+    await waitFor(() => expect(textOf("[data-explanation-dialog-refusal]")).toContain("The clock wasn't paused: set_project_time_held failed"));
     expect(document.querySelector("[data-project-time-hold-refusal]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(document.querySelector("[data-global-clock-dialog]")).toBeNull());
@@ -322,51 +322,51 @@ describe("the studio", () => {
     await waitFor(() => expect(textOf("[data-project-time-hold-refusal]")).toContain("The clock wasn't paused"));
   });
 
-  it("on Linux, makes a stream from Project › Stream › New stream… and opens its tab, renames it once it is selected in the outliner, and deletes it once the question naming it is answered", async () => {
+  it("on Linux, makes a comp from Project › Comp › New comp… and opens its tab, renames it once it is selected in the outliner, and deletes it once the question naming it is answered", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux");
-    const streamTabNames = () => within(screen.getByRole("tablist", { name: "Open streams" })).getAllByRole("tab").map((tab) => tab.textContent);
+    const compTabNames = () => within(screen.getByRole("tablist", { name: "Open comps" })).getAllByRole("tab").map((tab) => tab.textContent);
     const outlinerRowNamed = (name: string) => [...coreViewPage("outliner").querySelectorAll<HTMLElement>("[data-outliner] [data-tree-row-id]")].find((row) => row.textContent === name);
-    await waitFor(() => expect(streamTabNames()).toEqual(["main"]));
+    await waitFor(() => expect(compTabNames()).toEqual(["main"]));
 
-    await chooseFromTheMenuBarSubmenu("Project", "Stream", /^New stream…/);
-    const newStreamName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"new_stream\"] [data-naming-dialog-name]") ?? expect.unreachable("no New stream dialog"));
-    fireEvent.change(newStreamName, { target: { value: "  " } });
-    fireEvent.keyDown(newStreamName, { key: "Enter" });
+    await chooseFromTheMenuBarSubmenu("Project", "Comp", /^New comp…/);
+    const newCompName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"new_comp\"] [data-naming-dialog-name]") ?? expect.unreachable("no New comp dialog"));
+    fireEvent.change(newCompName, { target: { value: "  " } });
+    fireEvent.keyDown(newCompName, { key: "Enter" });
     expect(document.querySelector("[data-name-form-dialog]")).not.toBeNull();
-    fireEvent.change(newStreamName, { target: { value: "Lobby preview" } });
-    fireEvent.keyDown(newStreamName, { key: "Enter" });
+    fireEvent.change(newCompName, { target: { value: "Lobby preview" } });
+    fireEvent.keyDown(newCompName, { key: "Enter" });
     await waitFor(() => expect(document.querySelector("[data-name-form-dialog]")).toBeNull());
-    await waitFor(() => expect(streamTabNames()).toEqual(["main", "Lobby preview"]));
+    await waitFor(() => expect(compTabNames()).toEqual(["main", "Lobby preview"]));
     await waitFor(() => expect(coreViewPage("outliner").querySelector("[data-tree-row-current]")?.textContent).toBe("Lobby preview"));
 
     const projectMenuTrigger = document.querySelector<HTMLElement>("[data-studio-menu=\"Project\"]") ?? expect.unreachable("no Project menu");
     pressAsAPointerDoes(projectMenuTrigger);
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Stream" }));
-    expect((await screen.findByRole("menuitem", { name: /^Rename stream…/ })).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Comp" }));
+    expect((await screen.findByRole("menuitem", { name: /^Rename comp…/ })).getAttribute("aria-disabled")).toBe("true");
     pressAsAPointerDoes(projectMenuTrigger);
-    await waitFor(() => expect(screen.queryByRole("menuitem", { name: /^Rename stream…/ })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("menuitem", { name: /^Rename comp…/ })).toBeNull());
     fireEvent.click(outlinerRowNamed("Lobby preview") ?? expect.unreachable("no Lobby preview row"));
-    await chooseFromTheMenuBarSubmenu("Project", "Stream", /^Rename stream…/);
-    const newName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"rename_stream\"] [data-naming-dialog-name]") ?? expect.unreachable("no Rename stream dialog"));
+    await chooseFromTheMenuBarSubmenu("Project", "Comp", /^Rename comp…/);
+    const newName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"rename_comp\"] [data-naming-dialog-name]") ?? expect.unreachable("no Rename comp dialog"));
     expect(newName.value).toBe("Lobby preview");
     fireEvent.change(newName, { target: { value: "Lobby loop" } });
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
-    await waitFor(() => expect(streamTabNames()).toEqual(["main", "Lobby loop"]));
+    await waitFor(() => expect(compTabNames()).toEqual(["main", "Lobby loop"]));
 
-    await chooseFromTheMenuBarSubmenu("Project", "Stream", /^Delete stream…/);
-    await waitFor(() => expect(textOf("[data-delete-stream-dialog]")).toContain("Delete “Lobby loop”?"));
+    await chooseFromTheMenuBarSubmenu("Project", "Comp", /^Delete comp…/);
+    await waitFor(() => expect(textOf("[data-delete-comp-dialog]")).toContain("Delete “Lobby loop”?"));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(streamTabNames()).toEqual(["main"]));
+    await waitFor(() => expect(compTabNames()).toEqual(["main"]));
     expect(outlinerRowNamed("Lobby loop")).toBeUndefined();
     pressAsAPointerDoes(projectMenuTrigger);
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Stream" }));
-    expect((await screen.findByRole("menuitem", { name: /^Rename stream…/ })).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Comp" }));
+    expect((await screen.findByRole("menuitem", { name: /^Rename comp…/ })).getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("adds a node to the shown stream through the Stream graph's own search, and renames and deletes the node selected, from Project › Node, each an edit Undo and Redo step", async () => {
+  it("adds a node to the shown comp through the Comp graph's own search, and renames and deletes the node selected, from Project › Node, each an edit Undo and Redo step", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux");
-    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_STREAM}/${node}`;
-    const outlinerNodeRows = () => outlinerRowIds().filter((rowId) => rowId.startsWith(`node:${PULSE_STAGE_MAIN_STREAM}/`));
+    const mainNodeRowId = (node: string) => `node:${PULSE_STAGE_MAIN_COMP}/${node}`;
+    const outlinerNodeRows = () => outlinerRowIds().filter((rowId) => rowId.startsWith(`node:${PULSE_STAGE_MAIN_COMP}/`));
     const isRenameNodeDimmed = async () => {
       pressAsAPointerDoes(document.querySelector<HTMLElement>("[data-studio-menu=\"Project\"]") ?? expect.unreachable("no Project menu"));
       fireEvent.click(await screen.findByRole("menuitem", { name: "Node" }));
@@ -403,41 +403,41 @@ describe("the studio", () => {
     await waitFor(() => expect(outlinerNodeRows()).not.toContain(mainNodeRowId("mirror-ball")));
 
     await chooseFromTheMenuBarSubmenu("Project", "Node", /^Add node…/);
-    const streamGraph = coreViewPage("stream_graph", "stream-graph");
-    const search = await waitFor(() => streamGraph.querySelector<HTMLElement>(`[data-stream-graph-node-type-search="${PULSE_STAGE_MAIN_STREAM}"]`) ?? expect.unreachable("the Stream graph opened no node type search"));
-    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-studio-area="stream-graph"] iframe')));
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    const search = await waitFor(() => compGraph.querySelector<HTMLElement>(`[data-comp-graph-node-type-search="${PULSE_STAGE_MAIN_COMP}"]`) ?? expect.unreachable("the Comp graph opened no node type search"));
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-studio-area="comp-graph"] iframe')));
     const firstNodeType = await waitFor(() => within(search).getAllByRole("option")[0] ?? expect.unreachable("the search offers no node type"));
     fireEvent.click(firstNodeType);
     await waitFor(() => expect(outlinerNodeRows()).toHaveLength(nodeRowsBeforeTheDelete));
-    expect(streamGraph.querySelector("[data-stream-graph-node-type-search]")).toBeNull();
+    expect(compGraph.querySelector("[data-comp-graph-node-type-search]")).toBeNull();
   });
 
-  it("says in the runtime's words why New stream made no stream, and keeps the dialog open", async () => {
+  it("says in the runtime's words why New comp made no comp, and keeps the dialog open", async () => {
     await mountedWindowOverTheMock("state=running&platform=linux", {
-      createStreamInTheOpenProject: async () => {
-        throw "create_stream failed: streams/lobby_preview.json already holds a stream asset";
+      createCompInTheOpenProject: async () => {
+        throw "create_comp failed: comps/lobby_preview.json already holds a comp asset";
       },
     });
-    await chooseFromTheMenuBarSubmenu("Project", "Stream", /^New stream…/);
-    const newStreamName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-naming-dialog-name]") ?? expect.unreachable("no New stream dialog"));
-    fireEvent.change(newStreamName, { target: { value: "Lobby preview" } });
+    await chooseFromTheMenuBarSubmenu("Project", "Comp", /^New comp…/);
+    const newCompName = await waitFor(() => document.querySelector<HTMLInputElement>("[data-naming-dialog-name]") ?? expect.unreachable("no New comp dialog"));
+    fireEvent.change(newCompName, { target: { value: "Lobby preview" } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
-    await waitFor(() => expect(textOf("[data-naming-dialog-refusal]")).toContain("streams/lobby_preview.json already holds a stream asset"));
+    await waitFor(() => expect(textOf("[data-naming-dialog-refusal]")).toContain("comps/lobby_preview.json already holds a comp asset"));
     expect(document.querySelector("[data-name-form-dialog]")).not.toBeNull();
   });
 
   it("closes the shown tab with ⌘W, reopens it with ⇧⌘T, and moves between tabs with ⌃Tab and ⌃⇧Tab, none of them behind a dialog", async () => {
-    let askToShowAStream: (streamId: string) => void = () => expect.unreachable("the window did not listen for stream requests");
+    let askToShowAComp: (compId: string) => void = () => expect.unreachable("the window did not listen for comp requests");
     await mountedWindowOverTheMock("state=running", {
-      onStreamPageRequested: (listener) => {
-        askToShowAStream = listener;
+      onCompPageRequested: (listener) => {
+        askToShowAComp = listener;
         return () => undefined;
       },
     });
-    const streamTabs = () => within(screen.getByRole("tablist", { name: "Open streams", hidden: true })).getAllByRole("tab", { hidden: true });
-    const shownTabName = () => streamTabs().find((tab) => tab.getAttribute("aria-selected") === "true")?.textContent;
-    await waitFor(() => expect(streamTabs().map((tab) => tab.textContent)).toEqual(["main"]));
-    act(() => askToShowAStream(mockStreamIdOf({ project_directory: CAMERA_PROJECT, stream_name: "main" })));
+    const compTabs = () => within(screen.getByRole("tablist", { name: "Open comps", hidden: true })).getAllByRole("tab", { hidden: true });
+    const shownTabName = () => compTabs().find((tab) => tab.getAttribute("aria-selected") === "true")?.textContent;
+    await waitFor(() => expect(compTabs().map((tab) => tab.textContent)).toEqual(["main"]));
+    act(() => askToShowAComp(mockCompIdOf({ project_directory: CAMERA_PROJECT, comp_name: "main" })));
     expect(shownTabName()).toBe("camera");
 
     fireEvent.keyDown(document, { key: "Tab", ctrlKey: true });
@@ -446,42 +446,42 @@ describe("the studio", () => {
     expect(shownTabName()).toBe("camera");
 
     fireEvent.keyDown(document, { key: "w", metaKey: true });
-    expect(streamTabs().map((tab) => tab.textContent)).toEqual(["main"]);
+    expect(compTabs().map((tab) => tab.textContent)).toEqual(["main"]);
     fireEvent.keyDown(document, { key: "T", metaKey: true, shiftKey: true });
-    expect(streamTabs().map((tab) => tab.textContent)).toEqual(["main", "camera"]);
+    expect(compTabs().map((tab) => tab.textContent)).toEqual(["main", "camera"]);
     expect(shownTabName()).toBe("camera");
 
     fireEvent.keyDown(document, { key: ",", metaKey: true });
     await waitFor(() => expect(document.querySelector("[role=dialog]")).not.toBeNull());
     fireEvent.keyDown(document, { key: "w", metaKey: true });
     fireEvent.keyDown(document, { key: "Tab", ctrlKey: true });
-    expect(streamTabs().map((tab) => tab.textContent)).toEqual(["main", "camera"]);
+    expect(compTabs().map((tab) => tab.textContent)).toEqual(["main", "camera"]);
     expect(shownTabName()).toBe("camera");
   });
 
-  it("on macOS, offers the Project menu in the system menu bar, its Stream submenu renaming and deleting only a stream selected in the outliner, and no tab entries", async () => {
+  it("on macOS, offers the Project menu in the system menu bar, its Comp submenu renaming and deleting only a comp selected in the outliner, and no tab entries", async () => {
     const { backendChanges, menusShownLast, chooseFromTheSystemMenuBar } = systemMenuBarOverTheMock();
     await mountedWindowOverTheMock("state=running", backendChanges);
-    await waitFor(() => expect(within(screen.getByRole("tablist", { name: "Open streams" })).getAllByRole("tab")).toHaveLength(1));
+    await waitFor(() => expect(within(screen.getByRole("tablist", { name: "Open comps" })).getAllByRole("tab")).toHaveLength(1));
     const projectMenu = () => menusShownLast().find((menu) => menu.label === "Project") ?? expect.unreachable("no Project menu");
-    const streamEntry = (label: string) => {
-      const streamSubmenu = projectMenu().entries.find((entry) => entry.kind === "submenu" && entry.label === "Stream");
-      return (streamSubmenu?.kind === "submenu" ? streamSubmenu.entries.find((entry) => entry.kind === "command" && entry.label === label) : undefined) ?? expect.unreachable(`no ${label}`);
+    const compEntry = (label: string) => {
+      const compSubmenu = projectMenu().entries.find((entry) => entry.kind === "submenu" && entry.label === "Comp");
+      return (compSubmenu?.kind === "submenu" ? compSubmenu.entries.find((entry) => entry.kind === "command" && entry.label === label) : undefined) ?? expect.unreachable(`no ${label}`);
     };
-    await waitFor(() => expect(streamEntry("New stream…")).toMatchObject({ shortcut_hint: null, unavailable_because: null }));
-    expect(streamEntry("Rename stream…")).toMatchObject({ unavailable_because: "Select a stream in the Outliner first" });
+    await waitFor(() => expect(compEntry("New comp…")).toMatchObject({ shortcut_hint: null, unavailable_because: null }));
+    expect(compEntry("Rename comp…")).toMatchObject({ unavailable_because: "Select a comp in the Outliner first" });
     expect(JSON.stringify(menusShownLast())).not.toMatch(/Close tab|Reopen closed tab|Next tab|Previous tab/);
 
-    fireEvent.click(await waitFor(() => outlinerRow(`stream:${PULSE_STAGE_MAIN_STREAM}`)));
-    await waitFor(() => expect(streamEntry("Rename stream…")).toMatchObject({ unavailable_because: null }));
-    chooseFromTheSystemMenuBar("Project › Stream › Rename stream…");
-    await waitFor(() => expect((document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"rename_stream\"] [data-naming-dialog-name]") ?? expect.unreachable("no Rename stream dialog")).value).toBe("main"));
+    fireEvent.click(await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`)));
+    await waitFor(() => expect(compEntry("Rename comp…")).toMatchObject({ unavailable_because: null }));
+    chooseFromTheSystemMenuBar("Project › Comp › Rename comp…");
+    await waitFor(() => expect((document.querySelector<HTMLInputElement>("[data-name-form-dialog=\"rename_comp\"] [data-naming-dialog-name]") ?? expect.unreachable("no Rename project dialog")).value).toBe("main"));
   });
 
   it("applies the saved presets with ⌘1 to ⌘9 in their order, and leaves the layout as it is on a digit with no preset", async () => {
     keepThePulseStageLayout({
       presets_saved: [
-        { title: "Graph alone", layout: { kind: "area", area_id: "stream-graph", view_type_id: "stream_graph" } },
+        { title: "Graph alone", layout: { kind: "area", area_id: "comp-graph", view_type_id: "comp_graph" } },
         { title: "Viewer alone", layout: { kind: "area", area_id: "viewer", view_type_id: "viewer" } },
       ],
     });
@@ -491,10 +491,10 @@ describe("the studio", () => {
     fireEvent.keyDown(document, { key: "2", metaKey: true });
     await theAreasShownAre(["viewer"]);
     fireEvent.keyDown(document, { key: "1", metaKey: true });
-    await theAreasShownAre(["stream-graph"]);
+    await theAreasShownAre(["comp-graph"]);
     fireEvent.keyDown(document, { key: "3", metaKey: true });
     await act(() => new Promise<void>((settled) => setTimeout(settled, 50)));
-    expect(areaIdsShown()).toEqual(["stream-graph"]);
+    expect(areaIdsShown()).toEqual(["comp-graph"]);
   });
 
   it("steps back and forward through the layouts shown with the mouse's back and forward buttons, and with ⌘[ and ⌘]", async () => {
@@ -631,7 +631,7 @@ describe("the studio", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "Layout" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Shape" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Single" }));
-    await theAreasShownAre(["stream-graph"]);
+    await theAreasShownAre(["comp-graph"]);
   });
 
   it("draws no player control in the title row and no Run menu on Linux, and leaves F5 and Shift F5 to the page", async () => {
@@ -648,22 +648,22 @@ describe("the studio", () => {
   it("hides the layout's left and right areas from the title row's buttons, reshapes it from the layout menu, and saves it as a preset", async () => {
     await mountedWindowOverTheMock("state=running");
     const edgeButton = (edge: string) => document.querySelector<HTMLElement>(`[data-studio-layout-edge="${edge}"]`) ?? expect.unreachable(`no ${edge} edge button`);
-    await waitFor(() => expect(areaIdsShown()).toEqual(["outliner", "stream-graph", "viewer", "properties"]));
+    await waitFor(() => expect(areaIdsShown()).toEqual(["outliner", "comp-graph", "viewer", "properties"]));
     expect(document.querySelector("[data-studio-layout-edge=bottom]")).toBeNull();
 
     fireEvent.click(edgeButton("left"));
-    await waitFor(() => expect(areaIdsShown()).toEqual(["stream-graph", "viewer", "properties"]));
+    await waitFor(() => expect(areaIdsShown()).toEqual(["comp-graph", "viewer", "properties"]));
     expect(edgeButton("left").getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(edgeButton("right"));
-    await waitFor(() => expect(areaIdsShown()).toEqual(["stream-graph"]));
+    await waitFor(() => expect(areaIdsShown()).toEqual(["comp-graph"]));
     fireEvent.click(edgeButton("left"));
     fireEvent.click(edgeButton("right"));
-    await waitFor(() => expect(areaIdsShown()).toEqual(["outliner", "stream-graph", "viewer", "properties"]));
+    await waitFor(() => expect(areaIdsShown()).toEqual(["outliner", "comp-graph", "viewer", "properties"]));
 
     pressAsAPointerDoes(document.querySelector<HTMLElement>("[data-studio-layout-menu]") ?? expect.unreachable("no layout menu button"));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Shape" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Two rows" }));
-    await waitFor(() => expect(areaIdsShown()).toEqual(["stream-graph", "outliner"]));
+    await waitFor(() => expect(areaIdsShown()).toEqual(["comp-graph", "outliner"]));
     await waitFor(() => expect(edgeButton("bottom")).not.toBeNull());
 
     pressAsAPointerDoes(document.querySelector<HTMLElement>("[data-studio-layout-menu]") ?? expect.unreachable("no layout menu button"));
@@ -676,13 +676,13 @@ describe("the studio", () => {
     pressAsAPointerDoes(document.querySelector<HTMLElement>("[data-studio-layout-menu]") ?? expect.unreachable("no layout menu button"));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Shape" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Single" }));
-    await theAreasShownAre(["stream-graph"]);
+    await theAreasShownAre(["comp-graph"]);
     pressAsAPointerDoes(document.querySelector<HTMLElement>("[data-studio-layout-menu]") ?? expect.unreachable("no layout menu button"));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Show night ⌘1" }));
-    await theAreasShownAre(["stream-graph", "outliner"]);
+    await theAreasShownAre(["comp-graph", "outliner"]);
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.keyDown(document, { key: "1", metaKey: true });
-    await theAreasShownAre(["stream-graph", "outliner"]);
+    await theAreasShownAre(["comp-graph", "outliner"]);
   });
 
   it("on macOS, draws no menus of its own and shows them in the system menu bar, where Window › Layout reshapes the layout", async () => {
@@ -711,6 +711,6 @@ describe("the studio", () => {
       ]),
     });
     await chooseFromTheSystemMenuBar("Window › Layout › Shape › Single");
-    await theAreasShownAre(["stream-graph"]);
+    await theAreasShownAre(["comp-graph"]);
   });
 });

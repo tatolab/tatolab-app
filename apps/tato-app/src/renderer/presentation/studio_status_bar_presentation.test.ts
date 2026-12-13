@@ -24,7 +24,7 @@ const RUNNING_WITH_AN_EDIT: StudioStatusBarSources = {
   runtimeDescription: { kind: "read", description: { version: "0.68.55", build_id: "0.68.55+3e1a48c.1", up_for_ms: 1_000, runtime_log_directory: "/tmp/logs" } },
   projectTransactions: {
     kind: "read",
-    project_transactions: { project: "ab4b415c-debc-454f-8514-c9b6993459d7", project_directory: "/Users/jonathanf/streams/pattern", transactions: [AN_AGENTS_EDIT], refused_actions: [] },
+    project_transactions: { project: "ab4b415c-debc-454f-8514-c9b6993459d7", project_directory: "/Users/jonathanf/projects/pattern", transactions: [AN_AGENTS_EDIT], refused_actions: [] },
   },
   wallClockNowMs: Date.parse("2026-11-10T19:02:00Z"),
 };

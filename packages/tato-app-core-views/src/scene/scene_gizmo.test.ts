@@ -1,4 +1,4 @@
-import { aGraphNode } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
+import { aGraphNode } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
 import { expect, test } from "vitest";
 import { pointInTheView } from "./editor_view_report";
 import { anEditorViewFrom } from "./editor_view_test_support";

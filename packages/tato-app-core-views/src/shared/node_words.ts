@@ -1,12 +1,12 @@
 // A node's names as the studio writes them: its type in words, as Blender titles a node by its type, and its
-// own name where its stream's code gave it one. The runtime names a node its code left unnamed by its class's
+// own name where its project's code gave it one. The runtime names a node its code left unnamed by its class's
 // short name cast to lowercase URL-safe characters (`TestPatternSource` → `testpatternsource`), and a second
 // one of that class `testpatternsource-2`.
 
 /** Short words written in capitals wherever a name holds them. */
 const WORDS_WRITTEN_IN_CAPITALS = new Set(["id", "fps", "url", "uri", "gpu", "cpu", "rgb", "rgba", "hdr", "ip", "ui", "mp4", "midi", "osc", "ndi"]);
 
-/** The class a node type names, the part after its module: `TestPatternSource` of `tatolab.stream:TestPatternSource`. */
+/** The class a node type names, the part after its module: `TestPatternSource` of `tatolab.sdk:TestPatternSource`. */
 export function nodeTypeClassName(nodeType: string): string {
   return nodeType.slice(Math.max(nodeType.lastIndexOf(":"), nodeType.lastIndexOf(".")) + 1);
 }
@@ -41,7 +41,7 @@ function ordinalAsAnUnnamedNode(nodeName: string, nodeType: string): number | nu
   return Number(ordinalDigits);
 }
 
-/** Whether the stream's code gave the node `nodeName` of `nodeType` a name of its own. */
+/** Whether the project's code gave the node `nodeName` of `nodeType` a name of its own. */
 export function isANameTheCodeGave(nodeName: string, nodeType: string): boolean {
   return ordinalAsAnUnnamedNode(nodeName, nodeType) === null;
 }

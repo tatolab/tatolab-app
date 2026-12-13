@@ -7,7 +7,7 @@ import { NewNodeFileForm } from "./new_node_file_form";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
-const PROJECT_FOLDER = "/home/sam/streams/s07-code";
+const PROJECT_FOLDER = "/home/sam/projects/s07-code";
 
 /** The form drawn over a Studio whose `createNodeFile` answers only when the test says, recording each file asked for and each close and creation the form reports. */
 function drawTheFormOverAStudioThatAnswersLater() {

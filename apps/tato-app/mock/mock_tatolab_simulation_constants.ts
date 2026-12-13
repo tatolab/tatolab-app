@@ -1,5 +1,5 @@
-import type { MockLiveLogWriter, MockLogRecordDraft, MockStreamFixture } from "./mock_stream_fixtures";
-import type { ProjectLogRecord, StreamActionVenvSync } from "../src/shared/tatolab_backend_contract";
+import type { MockLiveLogWriter, MockLogRecordDraft, MockCompFixture } from "./mock_comp_fixtures";
+import type { ProjectLogRecord, ProjectActionVenvSync } from "../src/shared/tatolab_backend_contract";
 
 /** How long the mock takes to answer a command, as the app would over IPC. */
 export const MOCK_COMMAND_LATENCY_MILLISECONDS = 30;
@@ -7,15 +7,15 @@ export const MOCK_COMMAND_LATENCY_MILLISECONDS = 30;
 /** How long the mock runtime takes to come up in the `starting` scenario. */
 export const MOCK_RUNTIME_STARTUP_MILLISECONDS = 2400;
 
-/** How often the mock advances each loaded stream's log while the runtime is up. */
+/** How often the mock advances each loaded project's log while the runtime is up. */
 export const MOCK_LIVE_TICK_MILLISECONDS = 700;
 
-/** How long a loaded stream takes to settle into running. */
-export const MOCK_STREAM_SETTLE_MILLISECONDS = 1600;
+/** How long a loaded project takes to settle into running. */
+export const MOCK_COMP_SETTLE_MILLISECONDS = 1600;
 
-/** The runtime's words for an `open_project` it fails while a record an earlier runtime wrote from another folder holds the project's stream id. */
+/** The runtime's words for an `open_project` it fails while a record an earlier runtime wrote from another folder holds the project id. */
 export const mockOpenRefusedForAnEarlierRuntimesRecord = (projectDirectory: string): string =>
-  `Stream graph error: the stream id \`pulse-stage-main\` of the stream asset 7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68 of the project 0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55 in ${projectDirectory} is held by a record an earlier runtime wrote from ${projectDirectory}-copy; two streams cannot share one id, so \`rm\` the stream that holds it, or give a second copy of a project its own project UUID`;
+  `Comp graph error: the project id \`pulse-stage-main\` of the comp asset 7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68 of the project 0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55 in ${projectDirectory} is held by a record an earlier runtime wrote from ${projectDirectory}-copy; two projects cannot share one id, so \`rm\` the project that holds it, or give a second copy of a project its own project UUID`;
 
 /** How long `main` stays listed but not loaded in the `loading` scenario. */
 export const MOCK_MAIN_LOADING_MILLISECONDS = 9000;
@@ -23,10 +23,10 @@ export const MOCK_MAIN_LOADING_MILLISECONDS = 9000;
 /** How many records one page of a project log holds at most. */
 export const MOCK_RECORDS_PAGE_SIZE = 500;
 
-/** How long each step of a queued stream action takes in the mock. */
-export const MOCK_STREAM_ACTION_STEP_MILLISECONDS = 700;
+/** How long each step of a queued project action takes in the mock. */
+export const MOCK_PROJECT_ACTION_STEP_MILLISECONDS = 700;
 
-/** The kinds of the mock's queued project loads, as `describe_stream_action` names them. */
+/** The kinds of the mock's queued project loads, as `describe_project_action` names them. */
 export type MockProjectLoadKind = "open" | "load";
 
 /** How long each step of the mock app update download takes. */
@@ -42,7 +42,7 @@ export const MOCK_RUNTIME_UP_FOR_AT_OPEN_MILLISECONDS = ((3 * 24 + 2) * 60 + 14)
 export const MOCK_PYTHON_ENVIRONMENT_MILLISECONDS = 3200;
 
 /** What the mock's uv has done at each stage of making a project's `.venv`, shaped as uv 0.13's lines for a numpy and pillow sync make the runtime's `venv_sync`. */
-export const MOCK_VENV_SYNC_STAGES: readonly StreamActionVenvSync[] = [
+export const MOCK_VENV_SYNC_STAGES: readonly ProjectActionVenvSync[] = [
   { phase: "resolving", packages_resolved: null, packages_prepared: null, packages_installed: null, downloads_started: 0, downloads_done: 0, packages: [] },
   {
     phase: "downloading",
@@ -82,24 +82,24 @@ export const MOCK_VENV_SYNC_STAGES: readonly StreamActionVenvSync[] = [
   },
 ];
 
-/** The folders the mock runtime draws a new project in under `~/streams`, the first one free. */
+/** The folders the mock runtime draws a new project in under `~/projects`, the first one free. */
 export const MOCK_NEW_PROJECT_FOLDER_NAMES = ["kind-butte", "quiet-harbor", "amber-delta"];
 
-/** The stream asset of the mock's doorways project that fails to load, as a stream whose camera is missing does. */
-export const MOCK_FAILING_STREAM_NAME = "back_door";
+/** The comp asset of the mock's doorways project that fails to load, as a project whose camera is missing does. */
+export const MOCK_FAILING_COMP_NAME = "back_door";
 
 /** What the runtime's uv says in the mock when `?add_venv=refused` has it fail to make a project's `.venv`: the package index out of reach. */
 export const MOCK_UV_SYNC_REFUSAL = [
-  "error: Failed to fetch: `https://pypi.org/simple/tatolab-stream/`",
+  "error: Failed to fetch: `https://pypi.org/simple/tatolab-sdk/`",
   "  Caused by: Request failed after 3 retries",
-  "  Caused by: error sending request for url (https://pypi.org/simple/tatolab-stream/)",
+  "  Caused by: error sending request for url (https://pypi.org/simple/tatolab-sdk/)",
   "  Caused by: dns error: failed to lookup address information: nodename nor servname provided, or not known",
 ].join("\n");
 
-/** A stream the mock runtime holds loaded. */
-export interface MockLoadedStream {
-  fixture: MockStreamFixture;
-  /** The stream action that loaded it, which every record its load writes carries. */
+/** A project the mock runtime holds loaded. */
+export interface MockLoadedProject {
+  fixture: MockCompFixture;
+  /** The project action that loaded it, which every record its load writes carries. */
   loadAction: string;
   loadedAtMilliseconds: number;
   unreleasedStartupDrafts: MockLogRecordDraft[];

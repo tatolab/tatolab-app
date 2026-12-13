@@ -16,7 +16,7 @@ import { cleanUpTheFakesTheLastTestMade, cleanUps } from "./tatolab_commands_tes
 
 afterEach(cleanUpTheFakesTheLastTestMade);
 
-const NIGHT_SHOW = "/home/sam/streams/night-show";
+const NIGHT_SHOW = "/home/sam/projects/night-show";
 /** The bytes of night-show's recorded `views/deck/icon.png`. */
 const RECORDED_DECK_ICON = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR4nGM4YRP1HxkzkC4AAAAXJdG9hqaJAAAAAElFTkSuQmCC", "base64");
 const A_VERSION = "0123456789abcdef";
@@ -25,7 +25,7 @@ test("a view's folder is served under the window page's scheme, naming the open 
   const deckFolderUrl = projectViewFolderUrl(NIGHT_SHOW, A_VERSION, "views/deck");
   const meterFolderUrl = projectViewFolderUrl(NIGHT_SHOW, A_VERSION, "imports/lobby-wall/views/meter");
 
-  expect(deckFolderUrl).toBe(`tatolab-app://app/project_views/L2hvbWUvc2FtL3N0cmVhbXMvbmlnaHQtc2hvdw/${A_VERSION}/views/deck/`);
+  expect(deckFolderUrl).toBe(`tatolab-app://app/project_views/L2hvbWUvc2FtL3Byb2plY3RzL25pZ2h0LXNob3c/${A_VERSION}/views/deck/`);
   expect(projectViewFileOfTheRequest(new URL("index.html", deckFolderUrl).href)).toEqual({
     open_project_folder: NIGHT_SHOW,
     folder_version: A_VERSION,
@@ -51,7 +51,7 @@ test("a request outside a view folder, climbing out of one, with no folder versi
     `tatolab-app://app/project_views/${encodedNightShow}/${A_VERSION}/views/deck/..%5C..%5Cnodes%5Ccamera.py`,
     `tatolab-app://app/project_views/${encodedNightShow}/views/deck/index.html`,
     `tatolab-app://app/project_views/${encodedNightShow}/NOT-A-VERSION/views/deck/index.html`,
-    `tatolab-app://app/project_views/${Buffer.from("streams/night-show").toString("base64url")}/${A_VERSION}/views/deck/index.html`,
+    `tatolab-app://app/project_views/${Buffer.from("comps/night-show").toString("base64url")}/${A_VERSION}/views/deck/index.html`,
     `tatolab-app://app/project_views/${encodedNightShow}`,
     `tatolab-app://app/core_views/outliner/index.html`,
     `https://example.com/project_views/${encodedNightShow}/${A_VERSION}/views/deck/index.html`,
@@ -237,10 +237,10 @@ test("only the bytes the gate passed are served: a file outside them, another ve
     status: 403,
     because: `views/deck at ${WEATHER_VERSION} is not a view the studio window of ${NIGHT_SHOW} last listed as passing its check.`,
   });
-  expect(await served.answerAProjectViewFileRequest(new URL("icon.png", projectViewFolderUrl("/home/sam/streams/other", DECK_VERSION, "views/deck")).href)).toEqual({
+  expect(await served.answerAProjectViewFileRequest(new URL("icon.png", projectViewFolderUrl("/home/sam/projects/other", DECK_VERSION, "views/deck")).href)).toEqual({
     kind: "not_served",
     status: 403,
-    because: "/home/sam/streams/other is not a project open in a studio window.",
+    because: "/home/sam/projects/other is not a project open in a studio window.",
   });
   expect(await served.answerAProjectViewFileRequest("tatolab-app://app/core_views/outliner/index.html")).toEqual({
     kind: "not_served",

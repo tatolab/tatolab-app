@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { ProjectListingReadingsWhileWatched } from "./project_listing_readings_while_watched";
 
-const PROJECT_FOLDER = "/home/jonathanf/streams/pattern";
+const PROJECT_FOLDER = "/home/jonathanf/projects/pattern";
 
 /** A listing of a project: the names of what it holds. */
 type NamesListed = { project_directory: string; names: string[] };

@@ -1,20 +1,20 @@
-import type { StreamGraphLink, StreamGraphNode, StreamGraphPort } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { aGraphLink, aGraphNode, aGraphPort } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
+import type { CompGraphLink, CompGraphNode, CompGraphPort } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { aGraphLink, aGraphNode, aGraphPort } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
 import { expect, test } from "vitest";
 import { linkDrivingTheInputTakenOut, linkedEndsOfThePort } from "./properties_graph_edits";
 
 /** A port carrying a picture (`"image"`), a number (`"number"`), or what the runtime has not typed (`null`). */
-function aPort(name: string, carries: "image" | "number" | null): StreamGraphPort {
+function aPort(name: string, carries: "image" | "number" | null): CompGraphPort {
   if (carries === "image") return aGraphPort(name, { pin_type: { type: "texture" }, flow: "stream" });
   if (carries === "number") return aGraphPort(name, { pin_type: { type: "float" } });
   return aGraphPort(name);
 }
 
-function aNode(name: string, inputs: StreamGraphPort[], outputs: StreamGraphPort[]): StreamGraphNode {
+function aNode(name: string, inputs: CompGraphPort[], outputs: CompGraphPort[]): CompGraphNode {
   return aGraphNode(name, { id: `id-${name}`, type: `tatolab.ops:${name}`, kind: "function", inputs, outputs, components: { state: "Running" } });
 }
 
-function aLink(source: StreamGraphNode, sourcePort: string, target: StreamGraphNode, targetPort: string): StreamGraphLink {
+function aLink(source: CompGraphNode, sourcePort: string, target: CompGraphNode, targetPort: string): CompGraphLink {
   return aGraphLink(`${source.name}.${sourcePort}->${target.name}.${targetPort}`, [source.name, sourcePort], [target.name, targetPort]);
 }
 
@@ -35,6 +35,6 @@ test("taking out the link that drives an input disconnects it by both nodes' UUI
   const camera = aNode("camera", [], [aPort("frames", "image")]);
   const glow = aNode("glow", [aPort("video", "image")], []);
   expect(linkDrivingTheInputTakenOut("asset", { node: camera, port: "frames" }, glow, "video")).toEqual([
-    { operation: "disconnect", stream: "asset", source: { node: "id-camera", port: "frames" }, target: { node: "id-glow", port: "video" } },
+    { operation: "disconnect", comp: "asset", source: { node: "id-camera", port: "frames" }, target: { node: "id-glow", port: "video" } },
   ]);
 });

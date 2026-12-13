@@ -56,7 +56,7 @@ type StatusRuntimeAndSettingsCommandName =
   | "describe_runtime"
   | "restart_runtime"
   | "open_runtime_log_folder"
-  | "set_stream_failure_notifications"
+  | "set_project_failure_notifications"
   | "set_developer_mode"
   | "set_tatolab_app_update_channel"
   | "dismiss_the_studio_warning_dialog"
@@ -105,8 +105,8 @@ export function statusRuntimeAndSettingsCommandHandlersOf(
       answeredWithNothingThenAStatusRound(CarriedTools.use((carriedTools) => carriedTools.restartTheRuntime)),
     ),
     open_runtime_log_folder: windowCommand(studioRuntime, "open_runtime_log_folder", Schema.Undefined, () => openTheRuntimesLogFolder.pipe(Effect.as(null))),
-    set_stream_failure_notifications: windowCommand(studioRuntime, "set_stream_failure_notifications", EnabledArguments, ({ enabled }) =>
-      answeredWithNothingThenAStatusRound(StudioSettings.use((studioSettings) => studioSettings.setStreamFailureNotifications(enabled))),
+    set_project_failure_notifications: windowCommand(studioRuntime, "set_project_failure_notifications", EnabledArguments, ({ enabled }) =>
+      answeredWithNothingThenAStatusRound(StudioSettings.use((studioSettings) => studioSettings.setProjectFailureNotifications(enabled))),
     ),
     set_developer_mode: windowCommand(studioRuntime, "set_developer_mode", EnabledArguments, ({ enabled }) =>
       answeredWithNothingThenAStatusRound(StudioSettings.use((studioSettings) => studioSettings.setDeveloperMode(enabled))),

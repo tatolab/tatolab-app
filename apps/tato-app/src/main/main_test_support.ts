@@ -127,8 +127,8 @@ async function aRuntimeReadingEachProjectsFile(): Promise<FakeLocalApiServer> {
         await writeFile(path.join(projectDirectory, "tatolab-project.json"), JSON.stringify(projectMade));
         return controlOperationResultResponse({ project_directory: projectDirectory, project: projectMade.project, name, commit: "6e9bf712f50159cf8b93aa40a7e366eab060e352" });
       }
-      case "list_streams":
-        return controlOperationResultResponse({ streams: [] });
+      case "list_open_projects":
+        return controlOperationResultResponse({ projects: [] });
       case "describe_runtime":
         return runtimeDescribedResponse(`${FAKE_RUNTIME_RELEASE}+fake.1`, { version: FAKE_RUNTIME_RELEASE });
       case "list_project_views":

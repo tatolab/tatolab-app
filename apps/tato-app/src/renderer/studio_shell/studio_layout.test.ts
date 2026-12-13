@@ -13,7 +13,7 @@ import {
   type StudioAreaLayoutNode,
 } from "./studio_area_layout";
 import { defaultStudioLayout, editStudioLayout, STUDIO_LAYOUT_PRESETS_STORAGE_KEY, STUDIO_LAYOUTS_SHIPPED, StudioLayoutKeptInStorage, studioLayoutFromSaved, studioLayoutStorageKey } from "./studio_layout";
-import { STREAM_PREVIEW_VIEW_TYPE_ID } from "../view_host/stream_preview_view_type";
+import { COMP_PREVIEW_VIEW_TYPE_ID } from "../view_host/comp_preview_view_type";
 
 function areaIdsOf(node: StudioAreaLayoutNode): string[] {
   return node.kind === "area" ? [node.area_id] : node.parts.flatMap(({ part }) => areaIdsOf(part));
@@ -28,12 +28,12 @@ function storageInMemory() {
 const ONLY_THE_VIEWER: StudioAreaLayoutNode = { kind: "area", area_id: "only", view_type_id: "viewer" };
 
 describe("the layout a project first opens on", () => {
-  it("is Composition: the outliner left, the Preview over a big stream graph in the middle, and properties right", () => {
+  it("is Composition: the outliner left, the Preview over a big comp graph in the middle, and properties right", () => {
     const columns = defaultStudioLayout();
-    expect(areaIdsOf(columns)).toEqual(["outliner", "preview", "stream-graph", "properties"]);
+    expect(areaIdsOf(columns)).toEqual(["outliner", "preview", "comp-graph", "properties"]);
     expect(columns.kind === "split" && columns.direction === "row" && columns.parts.map(({ size_percent }) => size_percent)).toEqual([17, 61, 22]);
     const middle = columns.kind === "split" ? columns.parts[1]?.part : undefined;
-    expect(middle).toMatchObject({ kind: "split", direction: "column", parts: [{ part: { view_type_id: STREAM_PREVIEW_VIEW_TYPE_ID } }, { part: { view_type_id: "stream_graph" } }] });
+    expect(middle).toMatchObject({ kind: "split", direction: "column", parts: [{ part: { view_type_id: COMP_PREVIEW_VIEW_TYPE_ID } }, { part: { view_type_id: "comp_graph" } }] });
     expect(STUDIO_LAYOUTS_SHIPPED.map(({ title }) => title)).toEqual(["Composition", "Edit", "Code", "Review"]);
   });
 
@@ -72,7 +72,7 @@ describe("a saved layout", () => {
   it("keeps the node an area shows, and forgets it when the area shows another view", () => {
     const showingANode = layoutWithAreaShowingNode(defaultStudioLayout(), "preview", "node-2");
     expect(studioAreaLayoutFromSaved(JSON.parse(JSON.stringify(showingANode)))).toEqual(showingANode);
-    expect(JSON.stringify(showingANode)).toContain(`"area_id":"preview","view_type_id":"${STREAM_PREVIEW_VIEW_TYPE_ID}","shown_node_id":"node-2"`);
+    expect(JSON.stringify(showingANode)).toContain(`"area_id":"preview","view_type_id":"${COMP_PREVIEW_VIEW_TYPE_ID}","shown_node_id":"node-2"`);
     expect(JSON.stringify(layoutWithAreaShowing(showingANode, "preview", "viewer"))).not.toContain("shown_node_id");
     expect(studioAreaLayoutFromSaved({ kind: "area", area_id: "a", view_type_id: "viewer", shown_node_id: 3 })).toBeNull();
   });
@@ -121,22 +121,22 @@ describe("arranging an area", () => {
   const newArea = { kind: "area", area_id: "area-1", view_type_id: "viewer" } as const;
 
   it("splits an area into two halves, joining a split of the same direction and nesting one across it", () => {
-    const beside = layoutWithAreaSplit(editStudioLayout(), "stream-graph", "row", newArea);
+    const beside = layoutWithAreaSplit(editStudioLayout(), "comp-graph", "row", newArea);
     expect(beside.kind === "split" && beside.parts.map(({ size_percent, part }) => [studioAreaLayoutNodeId(part), size_percent])).toEqual([
       ["outliner", 18],
-      ["stream-graph", 30],
+      ["comp-graph", 30],
       ["area-1", 30],
       ["main-right", 22],
     ]);
-    const under = layoutWithAreaSplit(editStudioLayout(), "stream-graph", "column", newArea);
+    const under = layoutWithAreaSplit(editStudioLayout(), "comp-graph", "column", newArea);
     const middle = under.kind === "split" ? under.parts[1] : undefined;
-    expect(middle).toMatchObject({ size_percent: 60, part: { kind: "split", split_id: "split-1", direction: "column", parts: [{ size_percent: 50, part: { area_id: "stream-graph" } }, { size_percent: 50, part: newArea }] } });
+    expect(middle).toMatchObject({ size_percent: 60, part: { kind: "split", split_id: "split-1", direction: "column", parts: [{ size_percent: 50, part: { area_id: "comp-graph" } }, { size_percent: 50, part: newArea }] } });
     expect(studioAreaLayoutFromSaved(JSON.parse(JSON.stringify(under)))).toEqual(under);
   });
 
   it("closes an area, its room going to the parts beside it and a split of one part giving way to that part, but never the only area", () => {
     const withoutTheViewer = layoutWithAreaClosed(editStudioLayout(), "viewer");
-    expect(withoutTheViewer?.kind === "split" && withoutTheViewer.parts.map(({ part }) => studioAreaLayoutNodeId(part))).toEqual(["outliner", "stream-graph", "properties"]);
+    expect(withoutTheViewer?.kind === "split" && withoutTheViewer.parts.map(({ part }) => studioAreaLayoutNodeId(part))).toEqual(["outliner", "comp-graph", "properties"]);
     const withoutTheOutliner = layoutWithAreaClosed(editStudioLayout(), "outliner");
     expect(withoutTheOutliner?.kind === "split" && withoutTheOutliner.parts.map(({ size_percent }) => Math.round(size_percent))).toEqual([73, 27]);
     expect(layoutWithAreaClosed(ONLY_THE_VIEWER, "only")).toBeNull();
@@ -148,7 +148,7 @@ describe("arranging an area", () => {
     expect(neighborOfTheArea(ONLY_THE_VIEWER, "only")).toBeNull();
     const swapped = layoutWithAreaSwappedWithItsNeighbor(editStudioLayout(), "outliner");
     expect(swapped.kind === "split" && swapped.parts.map(({ size_percent, part }) => [studioAreaLayoutNodeId(part), size_percent])).toEqual([
-      ["stream-graph", 18],
+      ["comp-graph", 18],
       ["outliner", 60],
       ["main-right", 22],
     ]);

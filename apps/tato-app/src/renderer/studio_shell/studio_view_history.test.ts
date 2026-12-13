@@ -113,8 +113,8 @@ describe("Back and Forward in a studio window", () => {
 
   it("step through the area grown to fill the window, an area closed and a layout chosen from the menu", () => {
     const studioWindowModel = studioWindowModelOpenOn(SHEET_CHECK_FOLDER);
-    studioWindowModel.expandArea("stream-graph", true);
-    studioWindowModel.expandArea("stream-graph", false);
+    studioWindowModel.expandArea("comp-graph", true);
+    studioWindowModel.expandArea("comp-graph", false);
     studioWindowModel.closeArea("outliner");
     studioWindowModel.applyTheShippedLayout("edit");
     const shownAfterEachBack = [1, 2, 3, 4].map(() => {
@@ -125,7 +125,7 @@ describe("Back and Forward in a studio window", () => {
     expect(shownAfterEachBack).toEqual([
       { shows_the_outliner: false, expanded_area_id: null },
       { shows_the_outliner: true, expanded_area_id: null },
-      { shows_the_outliner: true, expanded_area_id: "stream-graph" },
+      { shows_the_outliner: true, expanded_area_id: "comp-graph" },
       { shows_the_outliner: true, expanded_area_id: null },
     ]);
     expect(studioWindowModel.studioLayout.readLatest()?.layout).toEqual(compositionStudioLayout());
@@ -145,7 +145,7 @@ describe("Back and Forward in a studio window", () => {
   it("take no step for a change that shows the same views", () => {
     const studioWindowModel = studioWindowModelOpenOn(SHEET_CHECK_FOLDER);
     studioWindowModel.applyTheShippedLayout("composition");
-    studioWindowModel.expandArea("stream-graph", false);
+    studioWindowModel.expandArea("comp-graph", false);
     expect(studioWindowModel.viewHistorySteps.readLatest().can_go_back).toBe(false);
   });
 

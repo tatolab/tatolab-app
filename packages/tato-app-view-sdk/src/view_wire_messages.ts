@@ -13,7 +13,7 @@ import type {
   ListColorSpacesToolResult,
   GraphEditMode,
   JsonValue,
-  ListedStreamsReading,
+  ListedCompsReading,
   MarketplaceEntry,
   OpenProjectReading,
   PortViewerMessageReading,
@@ -30,15 +30,15 @@ import type {
   ProjectGraphTransaction,
   ProjectLogReading,
   ProjectNodeTypesDescribedReading,
-  ProjectStreamsRecovery,
+  ProjectCompsRecovery,
   ProjectTransaction,
   ProjectTransactionAuthor,
   ProjectTransactionsReading,
   PythonLanguageServerConnectionEvent,
-  StreamGraphAction,
-  StreamGraphReading,
-  StreamInputValuesReading,
-  StreamTabAddress,
+  CompGraphAction,
+  CompGraphReading,
+  CompInputValuesReading,
+  CompTabAddress,
   StudioSelection,
   StudioViewsReading,
   ViewHeaderRow,
@@ -94,20 +94,20 @@ export type ProjectAssetPick = {
   chosen_now: string | null;
 };
 
-/** Studio's ask, from Project › Node › Add node…, that a view showing the stream `stream` open its search of node types, as Tab on its canvas does; `ask` is fresh for each choice of the menu entry. */
-export type NodeTypeSearchAsk = { stream: string; ask: string };
+/** Studio's ask, from Project › Node › Add node…, that a view showing the project `project` open its search of node types, as Tab on its canvas does; `ask` is fresh for each choice of the menu entry. */
+export type NodeTypeSearchAsk = { comp: string; ask: string };
 
 /** What a view may watch. */
 export type ViewWatchedSubject =
   | { kind: "open_project" }
-  | { kind: "listed_streams" }
-  | { kind: "active_stream_tab" }
+  | { kind: "listed_comps" }
+  | { kind: "active_comp_tab" }
   | { kind: "selection" }
-  | { kind: "stream_graph"; stream: string }
-  /** Every input's value in the stream's graph, then each change of one. */
-  | { kind: "input_values"; stream: string }
+  | { kind: "comp_graph"; comp: string }
+  /** Every input's value in the project's graph, then each change of one. */
+  | { kind: "input_values"; comp: string }
   | { kind: "project_log"; project_folder: string }
-  /** The node types the project offers, each described, listed and described again each time the project's node types change or one of its streams loads. */
+  /** The node types the project offers, each described, listed and described again each time the project's node types change or one of its projects loads. */
   | { kind: "node_types"; project_folder: string }
   /** The project's assets, listed again while watched. */
   | { kind: "project_assets"; project_folder: string }
@@ -132,7 +132,7 @@ export type ViewWatchedSubject =
   | { kind: "areas_for_the_view_type"; view_type_id: string }
   /** The asset pick the view is shown in Studio's asset picker to answer; `null` for a view shown anywhere else. */
   | { kind: "project_asset_pick" }
-  /** Studio's latest ask that a view showing a stream open its node type search, at once and on each new ask; `null` until one is asked. */
+  /** Studio's latest ask that a view showing a project open its node type search, at once and on each new ask; `null` until one is asked. */
   | { kind: "node_type_search_ask" };
 
 /** A file of the open project or its imports, at its line `line` when one is named, or a running node's output port, that a view of some type is opened on. */
@@ -141,7 +141,7 @@ export type ViewOpeningTarget = { kind: "file"; file: string; line?: number } | 
 /** What a view may ask Studio to do; an output's payload travels beside the ask in the same message. */
 export type ViewAsk =
   | { kind: "select"; selection: StudioSelection }
-  | { kind: "open_stream_tab"; stream_tab: StreamTabAddress }
+  | { kind: "open_comp_tab"; comp_tab: CompTabAddress }
   /** Open a view of `view_type_id` on `on`, in an area showing that type, or in the area the layout gives it. */
   | { kind: "open_view"; view_type_id: string; on: ViewOpeningTarget }
   /** Keep `settings` with the view's area, checked against the view's declared settings. */
@@ -161,9 +161,9 @@ export type ViewAsk =
   | { kind: "undo_in_the_project"; project_folder: string; author: ProjectTransactionAuthor }
   /** Redo what `author`'s latest undo in the project reversed, through the runtime's `redo`. */
   | { kind: "redo_in_the_project"; project_folder: string; author: ProjectTransactionAuthor }
-  /** Apply `operations`, at least one, on the graphs of the project's streams as one transaction through the runtime's `transact`; `idempotency_key` is minted once per gesture, so a retry answers the first transaction. */
-  | { kind: "transact_in_the_project"; project_folder: string; operations: StreamGraphAction[]; mode: GraphEditMode; idempotency_key: string | null; ends_with_the_view: boolean }
-  /** What the runtime's `check_link_candidates` answers for `request`, on a stream of the project: how a link from its placed pin to each candidate would connect, or why it would not. */
+  /** Apply `operations`, at least one, on the graphs of the project's comps as one transaction through the runtime's `transact`; `idempotency_key` is minted once per gesture, so a retry answers the first transaction. */
+  | { kind: "transact_in_the_project"; project_folder: string; operations: CompGraphAction[]; mode: GraphEditMode; idempotency_key: string | null; ends_with_the_view: boolean }
+  /** What the runtime's `check_link_candidates` answers for `request`, on a comp of the project: how a link from its placed pin to each candidate would connect, or why it would not. */
   | { kind: "check_link_candidates"; project_folder: string; request: CheckLinkCandidatesRequest }
   /** The person editing in Studio, the author history records their edits under and their own undo takes. */
   | { kind: "read_the_person_editing" }
@@ -183,8 +183,8 @@ export type ViewAsk =
   | { kind: "list_color_spaces_in_the_project"; project_folder: string }
   /** File the node type `node_type` under `group`, a `/`-separated path, in the project through the runtime's `set_node_type_group`, by the person editing; `null` puts it back where an import or its author files it. */
   | { kind: "set_node_type_group_in_the_project"; project_folder: string; node_type: string; group: string | null }
-  /** Recover the project's streams with `recovery`: the project read again from disk. */
-  | { kind: "recover_the_projects_streams"; project_folder: string; recovery: ProjectStreamsRecovery }
+  /** Recover the project's comps with `recovery`: the project read again from disk. */
+  | { kind: "recover_the_projects_comps"; project_folder: string; recovery: ProjectCompsRecovery }
   /** Show the view type `view_type_id` in area `area_id` of the layout, in place of what it shows. */
   | { kind: "show_view_type_in_area"; view_type_id: string; area_id: string }
   /** Open the open project's Modules and Marketplace window on `shows`, or bring it forward on it, on the page of the Marketplace entry `page` names by the catalog's name for it when given. */
@@ -213,11 +213,11 @@ export type ViewInputEvent = PortViewerEvent | { kind: "unwired"; because: strin
 /** One reading of a watched subject, tagged with the subject's kind. */
 export type ViewWatchedReading =
   | { subject: "open_project"; reading: OpenProjectReading }
-  | { subject: "listed_streams"; reading: ListedStreamsReading }
-  | { subject: "active_stream_tab"; reading: StreamTabAddress | null }
+  | { subject: "listed_comps"; reading: ListedCompsReading }
+  | { subject: "active_comp_tab"; reading: CompTabAddress | null }
   | { subject: "selection"; reading: StudioSelection }
-  | { subject: "stream_graph"; reading: StreamGraphReading }
-  | { subject: "input_values"; reading: StreamInputValuesReading }
+  | { subject: "comp_graph"; reading: CompGraphReading }
+  | { subject: "input_values"; reading: CompInputValuesReading }
   | { subject: "project_log"; reading: ProjectLogReading }
   | { subject: "node_types"; reading: ProjectNodeTypesDescribedReading }
   | { subject: "project_assets"; reading: ProjectAssetsReading }

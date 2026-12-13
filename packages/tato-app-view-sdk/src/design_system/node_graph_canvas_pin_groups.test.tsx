@@ -15,7 +15,7 @@ beforeAll(() => {
   };
 });
 
-const GRAPH = { project_folder: "/projects/demo", stream_asset: "main.stream", level: [] } as const;
+const GRAPH = { project_folder: "/projects/demo", comp_asset: "main.comp", level: [] } as const;
 
 function aPin(name: string, fields: Partial<NodePin> = {}): NodePin {
   return { name, member: null, bundle: null, pin: { pin_type: { type: "texture" }, flow: "stream" }, description: null, annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null, ...fields };
@@ -75,7 +75,7 @@ function editingRecorded(): { editing: NodeGraphCanvasEditing; onArrayEdited: Re
 }
 
 async function drawnCompositor(editing: NodeGraphCanvasEditing | null): Promise<RenderResult> {
-  const drawn = render(<NodeGraphCanvas label="Stream graph" nodes={[COMPOSITOR]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={editing} inputValues={null} />);
+  const drawn = render(<NodeGraphCanvas label="Comp graph" nodes={[COMPOSITOR]} links={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={editing} inputValues={null} />);
   await vi.waitFor(() => expect(drawn.container.querySelectorAll("[data-node-graph-card]")).toHaveLength(1));
   return drawn;
 }

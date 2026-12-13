@@ -3,11 +3,11 @@ import type { ProjectLogRecord, ProjectLogRecordsPage, ProjectLogRecordsPushed }
 import { PROJECT_LOG_RECORDS_HELD, ProjectLogReadings } from "./project_log_readings";
 import type { ProjectLogReading } from "./studio_view_contract";
 
-const PROJECT_FOLDER = "/home/jonathanf/streams/pattern";
-const ANOTHER_PROJECT_FOLDER = "/home/jonathanf/streams/lobby";
+const PROJECT_FOLDER = "/home/jonathanf/projects/pattern";
+const ANOTHER_PROJECT_FOLDER = "/home/jonathanf/projects/lobby";
 
 function record(message: string): ProjectLogRecord {
-  return { host_ts_ns: null, level: "info", source: "rust", target: null, message, attrs: {}, processor_id: null, sent_by_its_own_process: false, action: null, stream: null, jsonl_line: "{}" };
+  return { host_ts_ns: null, level: "info", source: "rust", target: null, message, attrs: {}, processor_id: null, sent_by_its_own_process: false, action: null, project_id: null, jsonl_line: "{}" };
 }
 
 /** A project log of `log.records`, served two records a page after a numeric cursor and before `until`, or refused in `log.refusal`; it records each read and follow, and pushes a write with `pushTheLogWritten`. */
@@ -97,7 +97,7 @@ test("writes_pushed_during_a_read_are_read_in_one_more_read_after_it", async () 
 
 test("a_refused_read_is_told_in_the_runtimes_words_and_a_hidden_window_neither_reads_nor_follows", async () => {
   const { backend, log, cursorsAsked, projectsFollowed, pushTheLogWritten } = pagingBackend();
-  log.refusal = "The runtime lists no stream from /home/jonathanf/streams/pattern.";
+  log.refusal = "The runtime lists no project from /home/jonathanf/projects/pattern.";
   const readings = new ProjectLogReadings(backend);
   readings.setReadingAllowed(false);
   const seen: ProjectLogReading[] = [];
@@ -111,7 +111,7 @@ test("a_refused_read_is_told_in_the_runtimes_words_and_a_hidden_window_neither_r
   await settle();
 
   expect(projectsFollowed).toEqual(new Set([PROJECT_FOLDER]));
-  expect(seen).toEqual([{ kind: "not_read", because: "The runtime lists no stream from /home/jonathanf/streams/pattern." }]);
+  expect(seen).toEqual([{ kind: "not_read", because: "The runtime lists no project from /home/jonathanf/projects/pattern." }]);
 });
 
 test("a_long_log_is_read_to_its_end_in_several_reads_and_a_reading_holds_only_the_latest_records", async () => {

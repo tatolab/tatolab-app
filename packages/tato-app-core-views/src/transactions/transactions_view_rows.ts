@@ -2,7 +2,7 @@
 // action refused, the choices its Filter popover offers, what a row copies as JSON, and the file the
 // whole log downloads as.
 
-import type { JsonValue, ListedStream, ProjectTransaction, ProjectTransactions, RefusedProjectAction } from "@tatolab/tato-app-view-sdk";
+import type { JsonValue, ListedComp, ProjectTransaction, ProjectTransactions, RefusedProjectAction } from "@tatolab/tato-app-view-sdk";
 import type { StatusChipTone } from "@tatolab/tato-app-view-sdk/design_system/status_chip";
 
 /** Whether the runtime applied a change or refused it. */
@@ -19,10 +19,10 @@ export interface TransactionsViewRow {
   happened_at_words: string;
   /** `person · Sam`, `agent · claude-code` or `runtime`. */
   author_words: string;
-  /** Each stream it touched, by the name the runtime lists it under; empty for a change to the project alone. */
-  stream_words: readonly string[];
-  /** The Stream cell: the streams it touched, or `project` for a change to the project alone. */
-  stream_cell_words: string;
+  /** Each project it touched, by the name the runtime lists it under; empty for a change to the project alone. */
+  comp_words: readonly string[];
+  /** The Project cell: the projects it touched, or `project` for a change to the project alone. */
+  comp_cell_words: string;
   /** Each operation's verb, once each, in order. */
   operation_verbs: readonly string[];
   /** `undo · set_node_input_value`, or the verbs it ran or asked for. */
@@ -46,18 +46,18 @@ export interface TransactionsViewFilter {
   search_words: string;
   result: TransactionResult | null;
   author_words: string | null;
-  stream_words: string | null;
+  comp_words: string | null;
   operation_verb: string | null;
 }
 
 /** The filter with nothing narrowed. */
-export const NO_TRANSACTIONS_FILTER: TransactionsViewFilter = { search_words: "", result: null, author_words: null, stream_words: null, operation_verb: null };
+export const NO_TRANSACTIONS_FILTER: TransactionsViewFilter = { search_words: "", result: null, author_words: null, comp_words: null, operation_verb: null };
 
 /** The choices each of the Filter popover's lists offers: every value the rows hold, in the order first seen. */
 export interface TransactionsFilterChoices {
   results: readonly TransactionResult[];
   author_words: readonly string[];
-  stream_words: readonly string[];
+  comp_words: readonly string[];
   operation_verbs: readonly string[];
 }
 
@@ -78,10 +78,10 @@ export function authorWordsOf(author: { author_kind: string; author_name: string
   return author.author_kind === "runtime" ? "runtime" : `${author.author_kind} · ${author.author_name}`;
 }
 
-/** The name each operation's `stream` reads as: the listed stream whose stream asset or stream id it names, or the value itself. */
-export function streamWordsByOperationStream(listedStreams: readonly ListedStream[]): (operationStream: string) => string {
-  return (operationStream) =>
-    listedStreams.find((listedStream) => listedStream.location?.stream_asset === operationStream || listedStream.stream === operationStream)?.display_name ?? operationStream;
+/** The name each operation's `comp` reads as: the listed comp whose asset or project id it names, or the value itself. */
+export function compWordsByOperationComp(listedComps: readonly ListedComp[]): (operationComp: string) => string {
+  return (operationComp) =>
+    listedComps.find((listedComp) => listedComp.location?.comp_asset === operationComp || listedComp.comp === operationComp)?.display_name ?? operationComp;
 }
 
 /** `happenedAt`, RFC 3339, as hours, minutes and seconds in `timeZone`, with milliseconds when the runtime sent a fraction, for display only. */
@@ -96,11 +96,11 @@ function operationVerbsOf(operations: readonly JsonValue[]): string[] {
   return distinctInOrder(operations.map((operation) => stringFieldOf(operation, "operation") ?? "unnamed operation"));
 }
 
-function streamWordsOfOperations(operations: readonly JsonValue[], streamWordsOf: (operationStream: string) => string): string[] {
+function compWordsOfOperations(operations: readonly JsonValue[], compWordsOf: (operationComp: string) => string): string[] {
   return distinctInOrder(
     operations.flatMap((operation) => {
-      const operationStream = stringFieldOf(operation, "stream");
-      return operationStream === null ? [] : [streamWordsOf(operationStream)];
+      const operationComp = stringFieldOf(operation, "comp");
+      return operationComp === null ? [] : [compWordsOf(operationComp)];
     }),
   );
 }
@@ -110,19 +110,19 @@ function verbsWords(operationVerbs: readonly string[]): string {
 }
 
 /** The row `transaction`, one the runtime applied, shows. */
-export function transactionsViewRowOf(transaction: ProjectTransaction, streamWordsOf: (operationStream: string) => string, timeZone?: string): TransactionsViewRow {
+export function transactionsViewRowOf(transaction: ProjectTransaction, compWordsOf: (operationComp: string) => string, timeZone?: string): TransactionsViewRow {
   const operationVerbs = operationVerbsOf(transaction.operations);
   const lineage = transaction.undoes !== null ? "undo · " : transaction.redoes !== null ? "redo · " : "";
   const happenedAtWords = happenedAtWordsOf(transaction.applied_at, timeZone);
   const authorWords = authorWordsOf(transaction);
-  const streamWords = streamWordsOfOperations(transaction.operations, streamWordsOf);
+  const compWords = compWordsOfOperations(transaction.operations, compWordsOf);
   const operationsWords = `${lineage}${verbsWords(operationVerbs)}`;
   return {
     row_id: transaction.transaction,
     happened_at_words: happenedAtWords,
     author_words: authorWords,
-    stream_words: streamWords,
-    stream_cell_words: streamWords.length === 0 ? "project" : streamWords.join(", "),
+    comp_words: compWords,
+    comp_cell_words: compWords.length === 0 ? "project" : compWords.join(", "),
     operation_verbs: operationVerbs,
     operations_words: operationsWords,
     mode_words: "commit",
@@ -131,7 +131,7 @@ export function transactionsViewRowOf(transaction: ProjectTransaction, streamWor
     result_chip_tone: "positive",
     commit_cell_words: transaction.commit.slice(0, SHORT_COMMIT_LENGTH),
     sent: { kind: "applied", transaction },
-    searched_words: [authorWords, operationsWords, ...streamWords, JSON.stringify(transaction)].join("\n").toLowerCase(),
+    searched_words: [authorWords, operationsWords, ...compWords, JSON.stringify(transaction)].join("\n").toLowerCase(),
   };
 }
 
@@ -170,18 +170,18 @@ export function refusedNamesRowsOf(refusedAction: RefusedProjectAction): (readon
 }
 
 /** The row `refusedAction` shows, under `rowId`; an undo or redo, which asks for no operations, reads as its action. */
-function refusedActionViewRowOf(refusedAction: RefusedProjectAction, rowId: string, streamWordsOf: (operationStream: string) => string, timeZone?: string): TransactionsViewRow {
+function refusedActionViewRowOf(refusedAction: RefusedProjectAction, rowId: string, compWordsOf: (operationComp: string) => string, timeZone?: string): TransactionsViewRow {
   const operationVerbs = operationVerbsOf(refusedAction.operations);
   const happenedAtWords = happenedAtWordsOf(refusedAction.refused_at, timeZone);
   const authorWords = authorWordsOf(refusedAction);
-  const streamWords = streamWordsOfOperations(refusedAction.operations, streamWordsOf);
+  const compWords = compWordsOfOperations(refusedAction.operations, compWordsOf);
   const operationsWords = refusedAction.operations.length === 0 ? refusedAction.refusal.action : verbsWords(operationVerbs);
   return {
     row_id: rowId,
     happened_at_words: happenedAtWords,
     author_words: authorWords,
-    stream_words: streamWords,
-    stream_cell_words: streamWords.length === 0 ? "project" : streamWords.join(", "),
+    comp_words: compWords,
+    comp_cell_words: compWords.length === 0 ? "project" : compWords.join(", "),
     operation_verbs: operationVerbs,
     operations_words: operationsWords,
     mode_words: refusedAction.mode,
@@ -190,7 +190,7 @@ function refusedActionViewRowOf(refusedAction: RefusedProjectAction, rowId: stri
     result_chip_tone: "danger",
     commit_cell_words: "none",
     sent: { kind: "refused", refused_action: refusedAction },
-    searched_words: [authorWords, operationsWords, ...streamWords, JSON.stringify(refusedAction)].join("\n").toLowerCase(),
+    searched_words: [authorWords, operationsWords, ...compWords, JSON.stringify(refusedAction)].join("\n").toLowerCase(),
   };
 }
 
@@ -201,8 +201,8 @@ function secondOf(happenedAt: string): number | null {
 }
 
 /** The feed's applied transactions and refused actions as one list, newest first; a refusal in the same second as a transaction comes first, as the runtime orders them, and so does a refusal beside a time that cannot be read. */
-export function transactionsViewRowsOf(feed: ProjectTransactions, streamWordsOf: (operationStream: string) => string, timeZone?: string): TransactionsViewRow[] {
-  const appliedRows = feed.transactions.map((transaction) => ({ second: secondOf(transaction.applied_at), row: transactionsViewRowOf(transaction, streamWordsOf, timeZone) }));
+export function transactionsViewRowsOf(feed: ProjectTransactions, compWordsOf: (operationComp: string) => string, timeZone?: string): TransactionsViewRow[] {
+  const appliedRows = feed.transactions.map((transaction) => ({ second: secondOf(transaction.applied_at), row: transactionsViewRowOf(transaction, compWordsOf, timeZone) }));
   const twinsSeenByIdentity = new Map<string, number>();
   const refusedRows = [...feed.refused_actions]
     .reverse()
@@ -210,7 +210,7 @@ export function transactionsViewRowsOf(feed: ProjectTransactions, streamWordsOf:
       const identity = refusedActionRowIdOf(refusedAction, 0);
       const twinsOlderThanIt = twinsSeenByIdentity.get(identity) ?? 0;
       twinsSeenByIdentity.set(identity, twinsOlderThanIt + 1);
-      return { second: secondOf(refusedAction.refused_at), row: refusedActionViewRowOf(refusedAction, refusedActionRowIdOf(refusedAction, twinsOlderThanIt), streamWordsOf, timeZone) };
+      return { second: secondOf(refusedAction.refused_at), row: refusedActionViewRowOf(refusedAction, refusedActionRowIdOf(refusedAction, twinsOlderThanIt), compWordsOf, timeZone) };
     })
     .reverse();
   const rowsNewestFirst: TransactionsViewRow[] = [];
@@ -231,19 +231,19 @@ export function transactionsViewRowsOf(feed: ProjectTransactions, streamWordsOf:
   }
 }
 
-/** Every value the rows hold for the Filter popover's Result, Author, Stream and Operation lists. */
+/** Every value the rows hold for the Filter popover's Result, Author, Project and Operation lists. */
 export function transactionsFilterChoicesOf(rows: readonly TransactionsViewRow[]): TransactionsFilterChoices {
   return {
     results: distinctInOrder(rows.map((row) => row.result)),
     author_words: distinctInOrder(rows.map((row) => row.author_words)),
-    stream_words: distinctInOrder(rows.flatMap((row) => row.stream_words)),
+    comp_words: distinctInOrder(rows.flatMap((row) => row.comp_words)),
     operation_verbs: distinctInOrder(rows.flatMap((row) => row.operation_verbs)),
   };
 }
 
 /** How many of the Filter popover's narrowings are on, the search field apart. */
 export function transactionsFiltersOnCount(filter: TransactionsViewFilter): number {
-  return [filter.result, filter.author_words, filter.stream_words, filter.operation_verb].filter((narrowing) => narrowing !== null).length;
+  return [filter.result, filter.author_words, filter.comp_words, filter.operation_verb].filter((narrowing) => narrowing !== null).length;
 }
 
 /** The Filter ▾ button's words and its accessible name, saying how many narrowings are on. */
@@ -316,7 +316,7 @@ export function transactionsViewRowsShownBy(rows: readonly TransactionsViewRow[]
     (row) =>
       (filter.result === null || row.result === filter.result) &&
       (filter.author_words === null || row.author_words === filter.author_words) &&
-      (filter.stream_words === null || row.stream_words.includes(filter.stream_words)) &&
+      (filter.comp_words === null || row.comp_words.includes(filter.comp_words)) &&
       (filter.operation_verb === null || row.operation_verbs.includes(filter.operation_verb)) &&
       (searchWords === "" || row.searched_words.includes(searchWords)),
   );

@@ -22,7 +22,7 @@ afterEach(cleanUpTheFakesTheLastTestMade);
 
 type ProjectCodeCheckResult = ControlContractComponents["ProjectCodeCheckResult"];
 
-const NIGHT_SHOW = "/home/sam/streams/night-show";
+const NIGHT_SHOW = "/home/sam/projects/night-show";
 const METER_SCRIPT = "export const level: number = 1;\n";
 const METER_PAGE = '<!doctype html><script type="module" src="./meter.ts"></script>\n';
 const METER_FILES_READ = new Map([

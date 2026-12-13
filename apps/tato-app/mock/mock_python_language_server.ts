@@ -1,6 +1,6 @@
 // A scripted stand-in for Pyright in the mock window: it answers the handshake, keeps each open
-// document's text, publishes a diagnostic for each call of a `StreamBuilder` method that does not
-// exist, completes `stream_builder.` with its methods and anything else with the document's own
+// document's text, publishes a diagnostic for each call of a `CompBuilder` method that does not
+// exist, completes `comp_builder.` with its methods and anything else with the document's own
 // words, and describes those methods on hover.
 
 import type { JsonValue } from "../src/shared/tatolab_backend_contract";
@@ -11,7 +11,7 @@ function fieldOf(value: JsonValue | undefined, fieldName: string): JsonValue | u
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value[fieldName] : undefined;
 }
 
-const STREAM_BUILDER_METHODS: Record<string, string> = {
+const COMP_BUILDER_METHODS: Record<string, string> = {
   add: "(method) def add(node_class: type, *, name: str | None = None, config: Mapping[str, Any] | None = None) -> NodeReference",
   connect: "(method) def connect(source: NodeOutputPortReference, destination: NodeInputPortReference) -> None",
 };
@@ -70,15 +70,15 @@ export class MockPythonLanguageServer {
     this.textByUri.set(uri, text);
     const diagnostics: JsonObject[] = [];
     text.split("\n").forEach((lineText, line) => {
-      for (const call of lineText.matchAll(/stream_builder\.([A-Za-z_]\w*)\(/g)) {
+      for (const call of lineText.matchAll(/comp_builder\.([A-Za-z_]\w*)\(/g)) {
         const methodName = call[1] ?? "";
-        if (methodName in STREAM_BUILDER_METHODS) continue;
-        const character = (call.index ?? 0) + "stream_builder.".length;
+        if (methodName in COMP_BUILDER_METHODS) continue;
+        const character = (call.index ?? 0) + "comp_builder.".length;
         diagnostics.push({
           range: { start: { line, character }, end: { line, character: character + methodName.length } },
           severity: LSP_DIAGNOSTIC_SEVERITY_ERROR,
           source: "Pyright",
-          message: `Cannot access attribute "${methodName}" for class "StreamBuilder"\n  Attribute "${methodName}" is unknown`,
+          message: `Cannot access attribute "${methodName}" for class "CompBuilder"\n  Attribute "${methodName}" is unknown`,
         });
       }
     });
@@ -94,8 +94,8 @@ export class MockPythonLanguageServer {
 
   private completionsAt(uri: string, position: JsonValue | undefined): JsonValue {
     const { lineText, character } = this.lineBefore(uri, position);
-    if (/stream_builder\.\w*$/.test(lineText.slice(0, character))) {
-      return Object.entries(STREAM_BUILDER_METHODS).map(([label, detail]) => ({ label, kind: LSP_COMPLETION_KIND_METHOD, detail }));
+    if (/comp_builder\.\w*$/.test(lineText.slice(0, character))) {
+      return Object.entries(COMP_BUILDER_METHODS).map(([label, detail]) => ({ label, kind: LSP_COMPLETION_KIND_METHOD, detail }));
     }
     const words = new Set((this.textByUri.get(uri) ?? "").match(/[A-Za-z_]\w{2,}/g) ?? []);
     return [...words].sort().map((label) => ({ label, kind: LSP_COMPLETION_KIND_VARIABLE }));
@@ -103,10 +103,10 @@ export class MockPythonLanguageServer {
 
   private hoverAt(uri: string, position: JsonValue | undefined): JsonValue {
     const { lineText, character } = this.lineBefore(uri, position);
-    for (const call of lineText.matchAll(/stream_builder\.([A-Za-z_]\w*)/g)) {
+    for (const call of lineText.matchAll(/comp_builder\.([A-Za-z_]\w*)/g)) {
       const methodName = call[1] ?? "";
-      const start = (call.index ?? 0) + "stream_builder.".length;
-      const signature = STREAM_BUILDER_METHODS[methodName];
+      const start = (call.index ?? 0) + "comp_builder.".length;
+      const signature = COMP_BUILDER_METHODS[methodName];
       if (signature !== undefined && character >= start && character <= start + methodName.length) {
         return { contents: { kind: "markdown", value: `\`\`\`python\n${signature}\n\`\`\`` } };
       }

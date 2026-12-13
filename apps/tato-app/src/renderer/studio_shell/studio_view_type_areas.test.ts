@@ -9,7 +9,7 @@ const BUILD_LAYOUT: StudioAreaLayoutNode = {
   split_id: "root",
   direction: "row",
   parts: [
-    { size_percent: 60, part: { kind: "area", area_id: "graph", view_type_id: "stream_graph" } },
+    { size_percent: 60, part: { kind: "area", area_id: "graph", view_type_id: "comp_graph" } },
     {
       size_percent: 40,
       part: {
@@ -25,7 +25,7 @@ const BUILD_LAYOUT: StudioAreaLayoutNode = {
   ],
 };
 
-const VIEW_TITLES: Readonly<Record<string, string>> = { stream_graph: "Stream graph", viewer: "Viewer", "acme-dj:deck": "DJ Deck" };
+const VIEW_TITLES: Readonly<Record<string, string>> = { comp_graph: "Comp graph", viewer: "Viewer", "acme-dj:deck": "DJ Deck" };
 
 /** Areas read from `layoutTree`, which a call to `changeTheLayout` replaces and tells the watcher of. */
 function areaSources(layoutTree: StudioAreaLayoutNode | null, isPoppedOut = false) {
@@ -64,7 +64,7 @@ describe("a view type's areas in the layout", () => {
         kind: "areas_listed",
         view_title: "DJ Deck",
         areas: [
-          { area_id: "graph", shows_view_title: "Stream graph", shows_the_view_type: false },
+          { area_id: "graph", shows_view_title: "Comp graph", shows_the_view_type: false },
           { area_id: "viewer", shows_view_title: "Viewer", shows_the_view_type: false },
           { area_id: "empty", shows_view_title: null, shows_the_view_type: false },
         ],

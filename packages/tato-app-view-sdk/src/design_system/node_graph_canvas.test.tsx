@@ -79,7 +79,7 @@ function editingRecorded() {
 function drawnCanvas(editing: NodeGraphCanvasEditing | null, isCollapsed = false, description: string | null = null) {
   return render(
     <NodeGraphCanvas
-      label="Stream graph"
+      label="Comp graph"
       nodes={[card("pattern", isCollapsed)]}
       links={[]}
       frames={[{ frame_id: FRAME_ID, title: "Frame", description, color: null }]}
@@ -137,11 +137,11 @@ describe("a card's header", () => {
     [{ look: "function", language: "rust" }, "Function node in Rust", "Rust"],
     [{ look: "function", language: null }, "Function node", null],
     [{ look: "subgraph" }, "Subgraph", null],
-    [{ look: "placed_stream" }, "Placed stream", null],
+    [{ look: "placed_comp" }, "Placed comp", null],
     [{ look: "unknown" }, "Kind not known", null],
   ])("leads with the mark of a %o node, labeled %s, and names a function's language", async (kind, words, languageWords) => {
     const { container } = render(
-      <NodeGraphCanvas label="Stream graph" nodes={[{ ...card("pattern", false), kind }]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={null} />,
+      <NodeGraphCanvas label="Comp graph" nodes={[{ ...card("pattern", false), kind }]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={null} />,
     );
     const header = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"] .node-graph-card-header') ?? expect.unreachable("no card header"));
     expect(header.getAttribute("data-kind")).toBe(kind.look);
@@ -152,7 +152,7 @@ describe("a card's header", () => {
 
   it("marks a collapsed card's header with its kind too", async () => {
     const { container } = render(
-      <NodeGraphCanvas label="Stream graph" nodes={[{ ...card("pattern", true), kind: { look: "shader" } }]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={null} />,
+      <NodeGraphCanvas label="Comp graph" nodes={[{ ...card("pattern", true), kind: { look: "shader" } }]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={null} />,
     );
     const header = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"][data-collapsed] .node-graph-card-header') ?? expect.unreachable("no collapsed card header"));
     expect(header.querySelector('[data-node-graph-card-kind="shader"]')).not.toBeNull();
@@ -165,7 +165,7 @@ describe("a card's config inputs", () => {
     const configInput = (name: string, takesAWire: boolean): NodeGraphCanvasNode["inputs"][number] => ({ name, member: null, bundle: null, pin: { pin_type: { type: "integer" }, flow: "value" }, description: null, annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: takesAWire, wire: null, link: null, slot: null });
     const { container } = render(
       <NodeGraphCanvas
-        label="Stream graph"
+        label="Comp graph"
         nodes={[{ ...pattern, inputs: [configInput("width", true), configInput("fps", false), configInput("port", false), ...pattern.inputs] }]}
         links={[]}
         frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, color: null }]}
@@ -184,14 +184,14 @@ describe("a card's config inputs", () => {
     const pattern = card("pattern", true);
     const configInput = (name: string, takesAWire: boolean): NodeGraphCanvasNode["inputs"][number] => ({ name, member: null, bundle: null, pin: { pin_type: { type: "integer" }, flow: "value" }, description: null, annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: takesAWire, wire: null, link: null, slot: null });
     const { container } = render(
-      <NodeGraphCanvas label="Stream graph" nodes={[{ ...pattern, inputs: [configInput("width", true), configInput("port", false), ...pattern.inputs] }]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={null} />,
+      <NodeGraphCanvas label="Comp graph" nodes={[{ ...pattern, inputs: [configInput("width", true), configInput("port", false), ...pattern.inputs] }]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={null} />,
     );
     const header = await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"][data-collapsed] .node-graph-card-header') ?? expect.unreachable("no collapsed card header"));
     expect([...header.querySelectorAll(".node-graph-pin")].map((socket) => socket.getAttribute("data-handleid"))).toEqual(["output:video_out", "input:width", "input:video_in", "input:gain", "input:boxes", "input:reset"]);
   });
 
   it("opens a pin's card from its socket on a collapsed card's header, which has no row of its own", async () => {
-    const { container } = render(<NodeGraphCanvas label="Stream graph" nodes={[card("pattern", true)]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={null} />);
+    const { container } = render(<NodeGraphCanvas label="Comp graph" nodes={[card("pattern", true)]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={null} />);
     const target = await vi.waitFor(() => container.querySelector('[data-handleid="input:video_in"] [data-node-graph-pin-card-target]') ?? expect.unreachable("no pin card target on the collapsed socket"));
     fireEvent.pointerEnter(target, { pointerType: "mouse" });
     fireEvent.mouseEnter(target);
@@ -214,7 +214,7 @@ describe("what the runtime marks on a link into an input", () => {
     );
     const { container } = render(
       <NodeGraphCanvas
-        label="Stream graph"
+        label="Comp graph"
         nodes={[{ ...pattern, inputs }]}
         links={[]}
         frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, color: null }]}
@@ -390,7 +390,7 @@ describe("the node graph canvas while it takes edits", () => {
     const NEW_FRAME_ID = "5f0c2d9e-7b8a-4c61-9e3d-2a1b0c9d8e7f";
     const canvasWith = (frames: { frame_id: string; title: string; description: null; color: null }[]) => (
       <NodeGraphCanvas
-        label="Stream graph"
+        label="Comp graph"
         nodes={[{ ...card("pattern", false), frame_id: frames.length === 0 ? null : NEW_FRAME_ID }]}
         links={[]}
         frames={frames}
@@ -415,7 +415,7 @@ describe("the node graph canvas while it takes edits", () => {
     const NEW_FRAME_ID = "5f0c2d9e-7b8a-4c61-9e3d-2a1b0c9d8e7f";
     const canvasWith = (frameIds: string[]) => (
       <NodeGraphCanvas
-        label="Stream graph"
+        label="Comp graph"
         nodes={[{ ...card("pattern", false), frame_id: frameIds.at(-1) ?? null }]}
         links={[]}
         frames={frameIds.map((frame_id) => ({ frame_id, title: "Frame", description: null, color: null }))}
@@ -458,7 +458,7 @@ describe("the node graph canvas while it takes edits", () => {
     const onAsked = vi.fn();
     const canvasAsked = (ask: string | null) => (
       <NodeGraphCanvas
-        label="Stream graph"
+        label="Comp graph"
         nodes={[card("pattern", false)]}
         links={[]}
         selectedNodeIds={[]}
@@ -483,7 +483,7 @@ describe("the node graph canvas while it takes edits", () => {
     const { container } = drawnCanvas({ ...editing, onNodeAskedFor });
     const tool = (name: string) => container.querySelector<HTMLElement>(`[data-node-graph-tool="${name}"]`) ?? expect.unreachable(`no ${name}`);
     await vi.waitFor(() => tool("add_node"));
-    expect(tool("add_note").closest('[role="toolbar"]')?.getAttribute("aria-label")).toBe("Stream graph tools");
+    expect(tool("add_note").closest('[role="toolbar"]')?.getAttribute("aria-label")).toBe("Comp graph tools");
     expect([...container.querySelectorAll("[data-node-graph-tool]")].map((button) => button.getAttribute("data-node-graph-tool"))).toEqual(["pointer", "hand", "add_node", "frame_selection", "add_note", "add_subgraph", "tidy_up", "frame_all", "zoom_in", "zoom_out", "find"]);
     expect(tool("frame_selection").getAttribute("aria-disabled")).toBe("true");
     expect(tool("add_subgraph").getAttribute("aria-label")).toBe("Collapse the selection into a subgraph: Select the nodes to collapse into a subgraph first");
@@ -521,7 +521,7 @@ describe("the node graph canvas while it takes edits", () => {
     const onNodesSelected = vi.fn();
     const { container } = render(
       <NodeGraphCanvas
-        label="Stream graph"
+        label="Comp graph"
         nodes={[card("pattern", false)]}
         links={[]}
         frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, color: null }]}
@@ -560,7 +560,7 @@ describe("the node graph canvas while it takes edits", () => {
     const downstream = { ...card("downstream", false), saved_position: { x: 0, y: 0 }, frame_id: null };
     const { container } = render(
       <NodeGraphCanvas
-        label="Stream graph"
+        label="Comp graph"
         nodes={[upstream, downstream]}
         links={[{ link_id: "wire", source_node_id: "upstream", source_pin: "video_out", source_member: null, target_node_id: "downstream", target_pin: "video_in", target_member: null, look: "carrying", description: "wired", warning_words: [] }]}
         frames={[]}
@@ -606,7 +606,7 @@ describe("the node graph canvas while it takes edits", () => {
     const onDeleted = vi.fn();
     const onNodesSelected = vi.fn();
     const { container } = render(
-      <NodeGraphCanvas label="Stream graph" nodes={[card("pattern", false)]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={onNodesSelected} editing={{ ...editing, onDeleted }} />,
+      <NodeGraphCanvas label="Comp graph" nodes={[card("pattern", false)]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={onNodesSelected} editing={{ ...editing, onDeleted }} />,
     );
     const rightClickTheCard = async () => fireEvent.contextMenu(await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-card="pattern"]') ?? expect.unreachable("no card")));
     await rightClickTheCard();
@@ -626,10 +626,10 @@ describe("the node graph canvas while it takes edits", () => {
 
   it("offers Edit code on a card whose node type has code, and Edit code dimmed with why on one whose has none, editable or not", async () => {
     const onOpened = vi.fn();
-    const codeOfTheCard = (nodeId: string) => (nodeId === "pattern" ? { kind: "opens" as const, onOpened } : { kind: "does_not_open" as const, because: "tatolab.stream:Display is built into the runtime, which ships no file of its code." });
+    const codeOfTheCard = (nodeId: string) => (nodeId === "pattern" ? { kind: "opens" as const, onOpened } : { kind: "does_not_open" as const, because: "tatolab.sdk:Display is built into the runtime, which ships no file of its code." });
     const { editing } = editingRecorded();
     const { container, rerender } = render(
-      <NodeGraphCanvas label="Stream graph" nodes={[card("pattern", false), card("display", false)]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={editing} codeOfTheCard={codeOfTheCard} />,
+      <NodeGraphCanvas label="Comp graph" nodes={[card("pattern", false), card("display", false)]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={editing} codeOfTheCard={codeOfTheCard} />,
     );
     const rightClickTheCard = async (nodeId: string) => fireEvent.contextMenu(await vi.waitFor(() => container.querySelector<HTMLElement>(`[data-node-graph-card="${nodeId}"]`) ?? expect.unreachable("no card")));
     const editCode = () => vi.waitFor(() => document.querySelector<HTMLElement>('[data-node-graph-choice="edit_code"]') ?? expect.unreachable("no Edit code"));
@@ -639,11 +639,11 @@ describe("the node graph canvas while it takes edits", () => {
     fireEvent.click(await editCode());
     expect(onOpened).toHaveBeenCalledOnce();
 
-    rerender(<NodeGraphCanvas label="Stream graph" nodes={[card("pattern", false), card("display", false)]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} codeOfTheCard={codeOfTheCard} />);
+    rerender(<NodeGraphCanvas label="Comp graph" nodes={[card("pattern", false), card("display", false)]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} codeOfTheCard={codeOfTheCard} />);
     await rightClickTheCard("display");
     const dimmed = await editCode();
     expect(dimmed.getAttribute("aria-disabled")).toBe("true");
-    expect(document.getElementById(dimmed.getAttribute("aria-describedby") ?? "")?.textContent).toBe("tatolab.stream:Display is built into the runtime, which ships no file of its code.");
+    expect(document.getElementById(dimmed.getAttribute("aria-describedby") ?? "")?.textContent).toBe("tatolab.sdk:Display is built into the runtime, which ships no file of its code.");
     fireEvent.click(dimmed);
     expect(onOpened).toHaveBeenCalledOnce();
   });
@@ -671,7 +671,7 @@ describe("the node graph canvas while it takes edits", () => {
 
     rerender(
       <NodeGraphCanvas
-        label="Stream graph"
+        label="Comp graph"
         nodes={[card("pattern", true)]}
         links={[]}
         frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, color: null }]}
@@ -691,7 +691,7 @@ describe("finding nodes in the graph", () => {
   function drawnGraphToFindIn(onNodesSelected = vi.fn()) {
     return render(
       <NodeGraphCanvas
-        label="Stream graph"
+        label="Comp graph"
         nodes={[namedCard("orbits", "Orbit Lights", null, 0), namedCard("speed", "Graph Input", null, 300), namedCard("click", "Click Track", "Click", 600), namedCard("speaker", "Speaker Sink", null, 900)]}
         links={[]}
         selectedNodeIds={[]}
@@ -899,7 +899,7 @@ describe("a bundle pin", () => {
     outputs: [],
   });
   const drawnMix = (isOpen: boolean, editing: NodeGraphCanvasEditing | null) =>
-    render(<NodeGraphCanvas label="Stream graph" nodes={[mixCard(isOpen)]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={editing} />);
+    render(<NodeGraphCanvas label="Comp graph" nodes={[mixCard(isOpen)]} links={[]} frames={[]} selectedNodeIds={[]} onNodesSelected={vi.fn()} editing={editing} />);
 
   it("draws a doubled socket on its own row while closed, and a row and a socket of each member's type under it while open", async () => {
     const closed = drawnMix(false, null);
@@ -942,7 +942,7 @@ describe("a card's live output", () => {
   function canvasWithLiveOutput(selectedNodeIds: readonly string[]) {
     return (
       <NodeGraphCanvas
-        label="Stream graph"
+        label="Comp graph"
         nodes={[card("pattern", false), { ...card("blur", false), saved_position: { x: 400, y: 0 } }]}
         links={[]}
         frames={[{ frame_id: FRAME_ID, title: "Frame", description: null, color: null }]}

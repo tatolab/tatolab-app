@@ -1,6 +1,6 @@
 // What a Pin type choice offers, which entry of it a held type is, and the type it stores for a held
 // one: every built-in type written by its name alone while its `among` list is empty, each entry of
-// that list, or the bundles its stream declares, which the runtime lists for a placed node and which
+// that list, or the bundles its comp declares, which the runtime lists for a placed node and which
 // may be none. Two types are compared with their absent or null fields left out and in any key order.
 
 import { BUILT_IN_PIN_TYPES } from "@tatolab/runtime-client/pin_types";
@@ -45,7 +45,7 @@ export type PinTypeChoice = Extract<PinType, { type: "pin_type_choice" }>;
 
 /** The entries a Pin type choice offers, each once, and which of the three kinds of choice it is. */
 export interface PinTypesTheChoiceOffers {
-  readonly offers: "any_type" | "one_of_its_list" | "the_bundles_its_stream_declares";
+  readonly offers: "any_type" | "one_of_its_list" | "the_bundles_its_comp_declares";
   readonly entries: readonly PinType[];
 }
 
@@ -70,7 +70,7 @@ export function isTheSamePinType(pinType: PinType, other: PinType): boolean {
 export function pinTypesTheChoiceOffers(choice: PinTypeChoice): PinTypesTheChoiceOffers {
   const among = choice.among ?? [];
   const eachOnce = among.filter((pinType, index) => among.findIndex((earlier) => isTheSamePinType(earlier, pinType)) === index);
-  if (choice.among_the_bundles_its_stream_declares === true) return { offers: "the_bundles_its_stream_declares", entries: eachOnce };
+  if (choice.among_the_bundles_its_project_declares === true) return { offers: "the_bundles_its_comp_declares", entries: eachOnce };
   return among.length === 0 ? { offers: "any_type", entries: PIN_TYPES_A_CHOICE_OF_ANY_TYPE_OFFERS } : { offers: "one_of_its_list", entries: eachOnce };
 }
 
@@ -91,7 +91,7 @@ function entriesTheHeldTypeIs(offered: PinTypesTheChoiceOffers, held: PinType): 
       return offered.entries.filter((entry) => entry.type === held.type);
     case "one_of_its_list":
       return offered.entries.filter((entry) => isTheSamePinType(entry, held));
-    case "the_bundles_its_stream_declares":
+    case "the_bundles_its_comp_declares":
       return offered.entries.filter((entry) => isTheBundleOffered(held, entry));
   }
 }

@@ -109,7 +109,7 @@ export function presentTatolabAppUpdateAnnouncement(announcement: TatolabAppUpda
     case "update_ready":
       return {
         title: `Tato Studio ${announcement.version} is ready to install`,
-        explanation: "Installing it restarts Tato Studio, which stops every stream it runs until you run it again.",
+        explanation: "Installing it restarts Tato Studio, which stops every project it runs until you run it again.",
         confirmWords: "Install Update",
       };
     case "update_landed":

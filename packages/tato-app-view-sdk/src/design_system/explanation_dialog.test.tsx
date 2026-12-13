@@ -40,10 +40,10 @@ describe("the explanation dialog", () => {
 
   it("keeps an action that cannot act now from acting, and says why", () => {
     const onPressed = vi.fn();
-    renderTheDialog({ disabledReason: "No stream is loaded yet", onPressed, onOpenChange: vi.fn() });
+    renderTheDialog({ disabledReason: "No comp is loaded yet", onPressed, onOpenChange: vi.fn() });
     const action = screen.getByRole("button", { name: /Pause clock/ });
     expect(action.getAttribute("aria-disabled")).toBe("true");
-    expect(action.getAttribute("aria-label")).toContain("No stream is loaded yet");
+    expect(action.getAttribute("aria-label")).toContain("No comp is loaded yet");
     fireEvent.click(action);
     expect(onPressed).not.toHaveBeenCalled();
   });

@@ -34,7 +34,7 @@ test("an encoded dot-segment is folded by the URL and stays inside the built win
 
 test("the window navigates only on its own page's scheme and host, never to a file, data, another host or a web page", () => {
   const windowPageUrl = "tatolab-app://app/index.html";
-  expect(isOnTheWindowPagesOwnLocation(windowPageUrl, "tatolab-app://app/index.html?stream=main")).toBe(true);
+  expect(isOnTheWindowPagesOwnLocation(windowPageUrl, "tatolab-app://app/index.html?comp=main")).toBe(true);
   expect(isOnTheWindowPagesOwnLocation(windowPageUrl, "tatolab-app://app/assets/index.js")).toBe(true);
   for (const navigationUrl of ["file:///etc/passwd", "data:text/html,hi", "tatolab-app://elsewhere/", "https://app/", "not a url"]) {
     expect(isOnTheWindowPagesOwnLocation(windowPageUrl, navigationUrl)).toBe(false);

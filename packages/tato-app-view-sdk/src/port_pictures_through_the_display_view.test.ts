@@ -4,7 +4,7 @@ import type { PortViewerDisplayView, PortViewerPictureDescription, PortViewerTar
 import type { WhenStudioRefuses } from "./tato_app_view_connection.js";
 import type { PortViewerEvent } from "./view_wire_messages.js";
 
-const TARGET = { stream: "set", node_id: "id-grade", port: "graded" };
+const TARGET = { comp: "set", node_id: "id-grade", port: "graded" };
 const SDR_VIEW: PortViewerDisplayView = { display: "sRGB - Display", view: "ACES 2.0 - SDR 100 nits (Rec.709)" };
 
 const ACESCG: PortViewerPictureDescription = { color_space: { names: "a_color_space", name: "ACEScg", encoding: "scene-linear" }, holds_8_bit_channels: false, shown_through: "stored_values" };
@@ -93,7 +93,7 @@ test("a picture the view hands on unchanged, as a float picture naming no color 
 test("a port viewer through the view that ends before it draws leaves the port as written, saying why in the runtime's words, and the view is not asked for again", () => {
   const { portViewers, open, told } = watchedThroughTheView(SDR_VIEW);
   portViewers[0]?.onEvent(pixelsOf("rgba16_float", ACESCG));
-  portViewers[1]?.onEvent({ kind: "reopening", because: "the stream is preparing" });
+  portViewers[1]?.onEvent({ kind: "reopening", because: "the comp is preparing" });
   expect(open()).toHaveLength(2);
   const refusal = "open_viewer failed: the setup has no view `Filmic` onto `sRGB - Display`";
   portViewers[1]?.onEvent({ kind: "ended", because: refusal, recovery: "open_the_port_again" });

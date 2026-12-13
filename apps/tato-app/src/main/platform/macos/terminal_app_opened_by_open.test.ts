@@ -15,10 +15,10 @@ function programRunsAnswering(completion: ProgramCompletion) {
 test("terminal_app_opens_on_the_folder_through_open", async () => {
   const { runs, runOpen } = programRunsAnswering({ exitStatus: 0, endingSignal: null, standardOutput: "", standardError: "" });
 
-  const opened = await new TerminalAppOpenedByOpen(runOpen).openTerminalIn("/Users/jonathanf/streams/front door");
+  const opened = await new TerminalAppOpenedByOpen(runOpen).openTerminalIn("/Users/jonathanf/projects/front door");
 
   expect(opened).toEqual({ ok: true, value: undefined });
-  expect(runs).toEqual([["-a", "Terminal", "/Users/jonathanf/streams/front door"]]);
+  expect(runs).toEqual([["-a", "Terminal", "/Users/jonathanf/projects/front door"]]);
 });
 
 test("an_open_that_fails_is_refused_with_how_it_ended_and_what_it_said", async () => {

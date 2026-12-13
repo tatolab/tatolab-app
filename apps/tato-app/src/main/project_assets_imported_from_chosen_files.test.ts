@@ -26,7 +26,7 @@ async function importingFilesTheDialogAnswers(filesTheDialogAnswers: readonly st
     if (method !== "import_asset") return controlOperationFailedResponse(`this runtime answers no ${method}`);
     importsAsked.push(params);
     const source = typeof params["source"] === "string" ? params["source"] : "";
-    if (source.endsWith("notes.txt")) return controlOperationFailedResponse("import_asset failed: a stream is never imported");
+    if (source.endsWith("notes.txt")) return controlOperationFailedResponse("import_asset failed: a comp is never imported");
     const fileName = path.basename(source);
     return controlOperationResultResponse({
       asset: { asset: `uuid-of-${fileName}`, kind: "media", path: `media/${fileName}`, content_sha256: "0".repeat(64), content_byte_len: 4, import_settings: {} },
@@ -79,7 +79,7 @@ test("each chosen file is imported naming no path, so the runtime places it, by 
         { asset: "uuid-of-poster.png", path: "media/poster.png" },
         { asset: "uuid-of-intro.mp4", path: "media/intro.mp4" },
       ],
-      refused: [{ file_name: "notes.txt", because: "import_asset failed: a stream is never imported" }],
+      refused: [{ file_name: "notes.txt", because: "import_asset failed: a comp is never imported" }],
     }),
   );
 });

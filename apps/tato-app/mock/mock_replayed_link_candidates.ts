@@ -3,10 +3,10 @@
 // dims and names a convert node from the runtime's words with `?main_graph=every_pin_kind`. The mock judges no
 // pin: a question it holds a recording of is answered with that recording, and any other is refused in words,
 // as a runtime that answers nothing would leave the canvas judging nothing. A question is matched on its pin and
-// what it asks among, not its stream asset, which the mock names apart from the runtime. A link the mock connects
+// what it asks among, not its comp asset, which the mock names apart from the runtime. A link the mock connects
 // takes the marks the recorded check among the placed ports gave it.
 
-import type { CheckLinkCandidatesRequest, LinkCandidatesCheckResult, StreamGraphLinkWarning } from "../src/shared/tatolab_backend_contract";
+import type { CheckLinkCandidatesRequest, LinkCandidatesCheckResult, CompGraphLinkWarning } from "../src/shared/tatolab_backend_contract";
 import { describeTheContractIssues, readControlContractValue } from "../src/main/tatolab_runtime_control_operation_call";
 import beatCountAmongPlacedPorts from "./recordings/every-pin-kind-link-candidates-of-the-beat-count-output-among-placed-ports.json?raw";
 import beatCountAmongNodeTypePorts from "./recordings/every-pin-kind-link-candidates-of-the-beat-count-output-among-node-type-ports.json?raw";
@@ -22,10 +22,10 @@ const TALLY = "f511b25f-7028-4320-b538-a152f38695f8";
 const GLOW = "070e58f6-394d-4c38-8872-d4be5dcec5dd";
 const SWEEP = "3e8b1c47-9d2a-4f60-b5e8-1a7c4d9f2e36";
 
-/** A question the runtime was asked, without its stream, and the response it gave. */
+/** A question the runtime was asked, without its project, and the response it gave. */
 interface RecordedLinkCandidatesQuestion {
   readonly recording: string;
-  readonly asked: Omit<CheckLinkCandidatesRequest, "stream" | "level">;
+  readonly asked: Omit<CheckLinkCandidatesRequest, "comp" | "level">;
   readonly responseText: string;
 }
 
@@ -101,7 +101,7 @@ type PlacedPort = { readonly node: string; readonly port: string };
  * `free_conversion` where it answered `connects_with_free_conversion`, and the warnings it gave; none where no recording asks
  * about that link, as the mock judges none.
  */
-export function mockRecordedMarksOfTheLink(source: PlacedPort, target: PlacedPort): { free_conversion?: true; warnings?: StreamGraphLinkWarning[] } {
+export function mockRecordedMarksOfTheLink(source: PlacedPort, target: PlacedPort): { free_conversion?: true; warnings?: CompGraphLinkWarning[] } {
   const isTheEnd = (end: LinkCandidatesCheckResult["candidates"][number]["end"], placed: PlacedPort): boolean => end.kind === "placed_port" && end.node === placed.node && end.port === placed.port;
   for (const { asked, answer } of RECORDED_ANSWERS) {
     if (asked.among !== "placed_ports") continue;

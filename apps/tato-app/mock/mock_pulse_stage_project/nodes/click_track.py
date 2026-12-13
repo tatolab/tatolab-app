@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy
-from tatolab.stream import (
+from tatolab.sdk import (
     Channels,
     Input,
     Output,

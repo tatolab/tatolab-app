@@ -25,7 +25,7 @@ import {
   presentOpenAtLogin,
   presentRuntimeLogFolder,
   presentRuntimeStatusRow,
-  presentStreamFailureNotifications,
+  presentProjectFailureNotifications,
   DEVELOPER_MODE_DESCRIPTION,
   restartRuntimeUnavailableBecause,
   RUNTIME_LICENSE,
@@ -125,10 +125,10 @@ function GeneralSection() {
     (isOn) => backend.setOpenTatolabAtLogin(isOn),
     (isOn) => `Couldn't ${isOn ? "add Tato Studio to" : "remove Tato Studio from"} your login items:`,
   );
-  const streamFailureNotifications = presentStreamFailureNotifications(status.stream_failure_notifications);
+  const projectFailureNotifications = presentProjectFailureNotifications(status.project_failure_notifications);
   const notificationsSwitch = useSwitchSetThroughTheBackend(
-    streamFailureNotifications.isSwitchedOn,
-    (isOn) => backend.setStreamFailureNotifications(isOn),
+    projectFailureNotifications.isSwitchedOn,
+    (isOn) => backend.setProjectFailureNotifications(isOn),
     (isOn) => `Couldn't turn notifications ${isOn ? "on" : "off"}:`,
   );
   return (
@@ -157,10 +157,10 @@ function GeneralSection() {
       </SettingsGroup>
       <SettingsGroup title="Notifications">
         <SettingsRow
-          label="When a stream fails"
-          description={streamFailureNotifications.description}
+          label="When a project fails"
+          description={projectFailureNotifications.description}
           refusal={notificationsSwitch.refusal}
-          data-settings-row="stream-failure-notifications"
+          data-settings-row="project-failure-notifications"
           control={({ labelId, descriptionId }) => (
             <ToggleSwitch
               isOn={notificationsSwitch.isOn}
@@ -168,7 +168,7 @@ function GeneralSection() {
               onSwitched={notificationsSwitch.onSwitched}
               labeledBy={labelId}
               describedBy={descriptionId}
-              data-settings-switch="stream-failure-notifications"
+              data-settings-switch="project-failure-notifications"
             />
           )}
         />
@@ -225,11 +225,11 @@ function RuntimeSection() {
   const restartRuntime = useActionThroughTheBackend(() => backend.restartRuntime(), "Couldn't restart the runtime:");
   const runtimeLogFolder = presentRuntimeLogFolder(status, runtimeDescription);
   const openRuntimeLogFolder = useActionThroughTheBackend(() => backend.openRuntimeLogFolder(), "Couldn't open the runtime's log folder:");
-  const streamRecordsDirectory = platformPresentation.streamRecordsDirectory;
+  const compRecordsDirectory = platformPresentation.compRecordsDirectory;
   return (
     <>
       <SettingsSectionExplanation>
-        The tatolabd process that runs your streams on{" "}
+        The tatolabd process that runs your projects on{" "}
         {status.machine_name === null ? platformPresentation.thisMachineMidSentence : <SettingsMachineWords>{status.machine_name}</SettingsMachineWords>}.
       </SettingsSectionExplanation>
       <SettingsGroup>
@@ -290,14 +290,14 @@ function RuntimeSection() {
           )}
         />
         <SettingsRow
-          label="Stream records"
+          label="Project records"
           description={
             <>
-              Each stream's record, kept between launches.
-              <PathUnderTheWords>{streamRecordsDirectory}</PathUnderTheWords>
+              Each project's record, kept between launches.
+              <PathUnderTheWords>{compRecordsDirectory}</PathUnderTheWords>
             </>
           }
-          control={() => <CopyIconButton label="Copy the stream records' folder" readTextToCopy={() => streamRecordsDirectory} />}
+          control={() => <CopyIconButton label="Copy the project records' folder" readTextToCopy={() => compRecordsDirectory} />}
         />
       </SettingsGroup>
     </>
@@ -330,7 +330,7 @@ function CommandLineSection() {
               {linkedAt !== null && (
                 <>
                   {" "}
-                  Try <code>tatolab streams</code>.
+                  Try <code>tatolab projects</code>.
                 </>
               )}
               {commandLineToolVersion.unreadableLine !== null && <span className="block">{commandLineToolVersion.unreadableLine}</span>}

@@ -5,7 +5,7 @@
 
 import { Effect } from "effect";
 import type {
-  ListedStream,
+  ListedComp,
   DescribeNodeTypesToolResult,
   ListNodeTypesToolResult,
   ListAudioCaptureDevicesToolResult,
@@ -18,16 +18,16 @@ import type {
   ProjectAssetListing,
   ProjectLogNarrowing,
   ProjectLogRecordsPage,
-  ProjectStreamActionQueued,
+  ProjectActionQueued,
   ProjectTransaction,
   ProjectTransactionAuthor,
   RuntimeDescription,
-  StreamActionCancelAnswer,
-  StreamActionFollowed,
-  StreamGraph,
+  ProjectActionCancelAnswer,
+  ProjectActionFollowed,
+  CompGraph,
 } from "../shared/tatolab_backend_contract.js";
 import { assetPreviewPictureFromTheReadAssetPreviewToolResult, type AssetPreviewPictureTheRuntimeRead } from "./asset_preview_picture_on_the_wire.js";
-import { listedStreamsFromTheListStreamsToolResult } from "./listed_streams_on_the_wire.js";
+import { listedCompsOfTheProject, listedProjectsFromTheListOpenProjectsToolResult, theProjectListedAsItsOwnEntry } from "./listed_comps_on_the_wire.js";
 import { jsonTextKeepingTheWrittenNumbers } from "./json_on_the_wire.js";
 import { bodyOfAnOkAnswer } from "./local_api_plain_http.js";
 import { failedWith, succeeded, type Result } from "./result.js";
@@ -64,11 +64,11 @@ import { projectViewsFromTheListProjectViewsToolResult, type ProjectViewTheRunti
 import { ContractMismatch, type RuntimeControlFailure } from "./runtime_control_failures.js";
 import {
   projectCreationQueuedFromTheCreateProjectToolResult,
-  projectStreamActionQueuedFromTheToolResult,
-  streamActionCancelAnswerFromTheCancelStreamActionToolResult,
-  streamActionDescriptionFromTheDescribeStreamActionToolResult,
-} from "./stream_action_description.js";
-import { queuedStreamActionFromTheToolResult, streamAssetChangeFromTheToolResult, type StreamAssetChange } from "./stream_changes_on_the_wire.js";
+  projectActionQueuedFromTheToolResult,
+  projectActionCancelAnswerFromTheCancelProjectActionToolResult,
+  projectActionDescriptionFromTheDescribeProjectActionToolResult,
+} from "./project_action_description.js";
+import { queuedProjectActionFromTheToolResult, compAssetChangeFromTheToolResult, type CompAssetChange } from "./comp_changes_on_the_wire.js";
 import { authorOnTheWire, controlOperationReadWith, RuntimeControl } from "./tatolab_runtime_control_operation_call.js";
 
 /**
@@ -96,7 +96,7 @@ export function readProjectLogRecords(
     "logs",
     {
       project_directory: projectDirectory,
-      ...(narrowing.stream === null ? {} : { stream: narrowing.stream }),
+      ...(narrowing.project_id === null ? {} : { project_id: narrowing.project_id }),
       ...(narrowing.action === null ? {} : { action: narrowing.action }),
       ...(after === null ? {} : { after }),
       ...(until === null ? {} : { until }),
@@ -106,9 +106,9 @@ export function readProjectLogRecords(
   );
 }
 
-/** The graph of the stream `stream`, running or saved, the runtime's `graph` answer passed on as the contract types it; an answer of every stream's graph, which a call naming one never gets, fails as not the contract's. */
-export function describeStreamGraph(stream: string): Effect.Effect<StreamGraph, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("graph", { stream }, (answered) => ("streams" in answered ? failedWith("every loaded stream's graph answered for a call naming one") : succeeded(answered)));
+/** The graph of the project `project`, running or saved, the runtime's `graph` answer passed on as the contract types it; an answer of every project's graph, which a call naming one never gets, fails as not the contract's. */
+export function describeCompGraph(compId: string): Effect.Effect<CompGraph, RuntimeControlFailure, RuntimeControl> {
+  return controlOperationReadWith("graph", { comp: compId }, (answered) => ("projects" in answered ? failedWith("every open project's graph answered for a call naming one comp") : succeeded(answered)));
 }
 
 /** The node types the project in `projectDirectory` offers, by source, the runtime's `list_node_types` answer passed on as the contract types it. */
@@ -146,20 +146,20 @@ export function listProjectAssets(projectDirectory: string): Effect.Effect<Proje
   return controlOperationReadWith("list_assets", { project_directory: projectDirectory }, projectAssetListingFromTheListAssetsToolResult);
 }
 
-/** The stream action `action` ended early through the runtime's `cancel_stream_action`: dropped while queued, stopped at its step while running. */
-export function cancelStreamAction(action: string): Effect.Effect<StreamActionCancelAnswer, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("cancel_stream_action", { action }, streamActionCancelAnswerFromTheCancelStreamActionToolResult);
+/** The project action `action` ended early through the runtime's `cancel_project_action`: dropped while queued, stopped at its step while running. */
+export function cancelProjectAction(action: string): Effect.Effect<ProjectActionCancelAnswer, RuntimeControlFailure, RuntimeControl> {
+  return controlOperationReadWith("cancel_project_action", { action }, projectActionCancelAnswerFromTheCancelProjectActionToolResult);
 }
 
-/** The removal of every stream the runtime holds of the project in `projectDirectory` queued through its `remove_project`: the id of the action it queued. */
+/** The removal of every project the runtime holds of the project in `projectDirectory` queued through its `remove_project`: the id of the action it queued. */
 export function removeProject(projectDirectory: string): Effect.Effect<string, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("remove_project", { project_directory: projectDirectory }, (answered) => queuedStreamActionFromTheToolResult("remove_project", answered));
+  return controlOperationReadWith("remove_project", { project_directory: projectDirectory }, (answered) => queuedProjectActionFromTheToolResult("remove_project", answered));
 }
 
-/** The time of the loaded stream `stream` held where it stands when `held`, or carried on from where it was held when not, through the runtime's `set_stream_time_held`; every node of it keeps running either way. */
-export function setStreamTimeHeld(stream: string, held: boolean): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("set_stream_time_held", { stream, held }, (answered) =>
-    answered.stream === stream && answered.time_held === held ? succeeded(undefined) : failedWith(`it answered \`${answered.stream}\` with its time ${answered.time_held ? "held" : "not held"}`),
+/** The time of the open project `projectId` held where it stands when `held`, or carried on from where it was held when not, through the runtime's `set_project_time_held`; every node of it keeps running either way. */
+export function setProjectTimeHeld(projectId: string, held: boolean): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
+  return controlOperationReadWith("set_project_time_held", { project_id: projectId, held }, (answered) =>
+    answered.project_id === projectId && answered.time_held === held ? succeeded(undefined) : failedWith(`it answered \`${answered.project_id}\` with its time ${answered.time_held ? "held" : "not held"}`),
   );
 }
 
@@ -175,26 +175,26 @@ function openOrReloadArguments(projectDirectory: string, fromScratch: ProjectLoa
   return { project_directory: projectDirectory, from_scratch: true, remove_unrecorded_import_folders: fromScratch.removeUnrecordedImportFolders };
 }
 
-/** The open of the closed or never-opened project in `projectDirectory` queued through the runtime's `open_project`, which loads each of its stream assets running, `fromScratch` when it is given. */
-export function openProject(projectDirectory: string, fromScratch: ProjectLoadFromScratch | null = null): Effect.Effect<ProjectStreamActionQueued, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("open_project", openOrReloadArguments(projectDirectory, fromScratch), (answered) => projectStreamActionQueuedFromTheToolResult("open_project", answered));
+/** The open of the closed or never-opened project in `projectDirectory` queued through the runtime's `open_project`, which loads each of its comp assets running, `fromScratch` when it is given. */
+export function openProject(projectDirectory: string, fromScratch: ProjectLoadFromScratch | null = null): Effect.Effect<ProjectActionQueued, RuntimeControlFailure, RuntimeControl> {
+  return controlOperationReadWith("open_project", openOrReloadArguments(projectDirectory, fromScratch), (answered) => projectActionQueuedFromTheToolResult("open_project", answered));
 }
 
-/** The reload from disk of the open project in `projectDirectory` queued through the runtime's `reload_project`, which retries its failed streams, `fromScratch` when it is given. */
-export function reloadProject(projectDirectory: string, fromScratch: ProjectLoadFromScratch | null = null): Effect.Effect<ProjectStreamActionQueued, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("reload_project", openOrReloadArguments(projectDirectory, fromScratch), (answered) => projectStreamActionQueuedFromTheToolResult("reload_project", answered));
+/** The reload from disk of the open project in `projectDirectory` queued through the runtime's `reload_project`, which retries its failed projects, `fromScratch` when it is given. */
+export function reloadProject(projectDirectory: string, fromScratch: ProjectLoadFromScratch | null = null): Effect.Effect<ProjectActionQueued, RuntimeControlFailure, RuntimeControl> {
+  return controlOperationReadWith("reload_project", openOrReloadArguments(projectDirectory, fromScratch), (answered) => projectActionQueuedFromTheToolResult("reload_project", answered));
 }
 
 /** The load of the project in `projectDirectory` from disk the runtime takes for it: a reload when it lists it open as `listedOpen` says, an open when it does not, `fromScratch` when it is given. */
-export function loadTheProjectAsListed(projectDirectory: string, listedOpen: boolean, fromScratch: ProjectLoadFromScratch | null = null): Effect.Effect<ProjectStreamActionQueued, RuntimeControlFailure, RuntimeControl> {
+export function loadTheProjectAsListed(projectDirectory: string, listedOpen: boolean, fromScratch: ProjectLoadFromScratch | null = null): Effect.Effect<ProjectActionQueued, RuntimeControlFailure, RuntimeControl> {
   return listedOpen ? reloadProject(projectDirectory, fromScratch) : openProject(projectDirectory, fromScratch);
 }
 
-/** Where the stream action `action` is, from the runtime's `describe_stream_action`, or the runtime's words that it no longer holds it. */
-export function describeStreamAction(action: string): Effect.Effect<StreamActionFollowed, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("describe_stream_action", { action }, streamActionDescriptionFromTheDescribeStreamActionToolResult).pipe(
-    Effect.map((description): StreamActionFollowed => ({ kind: "described", description })),
-    Effect.catchTag("RuntimeRefused", (refused) => (refused.byTheOperation ? Effect.succeed<StreamActionFollowed>({ kind: "not_held", words: refused.words }) : Effect.fail(refused))),
+/** Where the project action `action` is, from the runtime's `describe_project_action`, or the runtime's words that it no longer holds it. */
+export function describeProjectAction(action: string): Effect.Effect<ProjectActionFollowed, RuntimeControlFailure, RuntimeControl> {
+  return controlOperationReadWith("describe_project_action", { action }, projectActionDescriptionFromTheDescribeProjectActionToolResult).pipe(
+    Effect.map((description): ProjectActionFollowed => ({ kind: "described", description })),
+    Effect.catchTag("RuntimeRefused", (refused) => (refused.byTheOperation ? Effect.succeed<ProjectActionFollowed>({ kind: "not_held", words: refused.words }) : Effect.fail(refused))),
   );
 }
 
@@ -207,30 +207,30 @@ export function listProjectFiles(projectDirectory: string, under: string | null)
   );
 }
 
-/** A stream made in the project in `projectDirectory`, its empty graph document at `streamDocumentPath`, shown under `displayName`, through the runtime's `create_stream`, one transaction by `author`. */
-export function createStream(projectDirectory: string, streamDocumentPath: string, displayName: string, author: ProjectTransactionAuthor): Effect.Effect<StreamAssetChange, RuntimeControlFailure, RuntimeControl> {
+/** A project made in the project in `projectDirectory`, its empty graph document at `compDocumentPath`, shown under `displayName`, through the runtime's `create_comp`, one transaction by `author`. */
+export function createComp(projectDirectory: string, compDocumentPath: string, displayName: string, author: ProjectTransactionAuthor): Effect.Effect<CompAssetChange, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith(
-    "create_stream",
-    { project_directory: projectDirectory, path: streamDocumentPath, display_name: displayName, author: authorOnTheWire(author) },
-    (answered) => streamAssetChangeFromTheToolResult("create_stream", answered),
+    "create_comp",
+    { project_directory: projectDirectory, path: compDocumentPath, display_name: displayName, author: authorOnTheWire(author) },
+    (answered) => compAssetChangeFromTheToolResult("create_comp", answered),
   );
 }
 
-/** The stream asset `streamAsset` of the project in `projectDirectory` shown under `displayName` through the runtime's `set_stream_display_name`, one transaction by `author`. */
-export function setStreamDisplayName(projectDirectory: string, streamAsset: string, displayName: string, author: ProjectTransactionAuthor): Effect.Effect<StreamAssetChange, RuntimeControlFailure, RuntimeControl> {
+/** The comp asset `compAsset` of the project in `projectDirectory` shown under `displayName` through the runtime's `set_comp_display_name`, one transaction by `author`. */
+export function setCompDisplayName(projectDirectory: string, compAsset: string, displayName: string, author: ProjectTransactionAuthor): Effect.Effect<CompAssetChange, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith(
-    "set_stream_display_name",
-    { project_directory: projectDirectory, stream_asset: streamAsset, display_name: displayName, author: authorOnTheWire(author) },
-    (answered) => streamAssetChangeFromTheToolResult("set_stream_display_name", answered),
+    "set_comp_display_name",
+    { project_directory: projectDirectory, comp: compAsset, display_name: displayName, author: authorOnTheWire(author) },
+    (answered) => compAssetChangeFromTheToolResult("set_comp_display_name", answered),
   );
 }
 
-/** The stream asset `streamAsset` deleted from the project in `projectDirectory`, its stream unloaded and forgotten, through the runtime's `delete_stream`, one transaction by `author`. */
-export function deleteStream(projectDirectory: string, streamAsset: string, author: ProjectTransactionAuthor): Effect.Effect<StreamAssetChange, RuntimeControlFailure, RuntimeControl> {
+/** The comp asset `compAsset` deleted from the project in `projectDirectory`, its project unloaded and forgotten, through the runtime's `delete_comp`, one transaction by `author`. */
+export function deleteComp(projectDirectory: string, compAsset: string, author: ProjectTransactionAuthor): Effect.Effect<CompAssetChange, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith(
-    "delete_stream",
-    { project_directory: projectDirectory, stream_asset: streamAsset, author: authorOnTheWire(author) },
-    (answered) => streamAssetChangeFromTheToolResult("delete_stream", answered),
+    "delete_comp",
+    { project_directory: projectDirectory, comp: compAsset, author: authorOnTheWire(author) },
+    (answered) => compAssetChangeFromTheToolResult("delete_comp", answered),
   );
 }
 
@@ -300,9 +300,20 @@ export function readAssetPreview(projectDirectory: string, asset: string): Effec
   return controlOperationReadWith("read_asset_preview", { project_directory: projectDirectory, asset }, (answered) => assetPreviewPictureFromTheReadAssetPreviewToolResult(asset, answered));
 }
 
-/** Every stream the runtime holds, from its `list_streams`. */
-export function listStreams(): Effect.Effect<ListedStream[], RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("list_streams", {}, listedStreamsFromTheListStreamsToolResult);
+/** Every comp of each project the runtime holds open, from its `list_open_projects` and each project's `list_comps`; a project whose comps were not read is listed as itself. */
+export function listComps(): Effect.Effect<ListedComp[], RuntimeControlFailure, RuntimeControl> {
+  return controlOperationReadWith("list_open_projects", {}, listedProjectsFromTheListOpenProjectsToolResult).pipe(
+    Effect.flatMap((listedProjects) =>
+      Effect.forEach(listedProjects, (listedProject) =>
+        listedProject.location === null
+          ? Effect.succeed([theProjectListedAsItsOwnEntry(listedProject)])
+          : controlOperationReadWith("list_comps", { project_directory: listedProject.location.project_directory }, (answered) => listedCompsOfTheProject(listedProject, answered)).pipe(
+              Effect.orElseSucceed(() => [theProjectListedAsItsOwnEntry(listedProject)]),
+            ),
+      ),
+    ),
+    Effect.map((listedCompsOfEachProject) => listedCompsOfEachProject.flat()),
+  );
 }
 
 /** The project in `projectDirectory` as its card shows it, from the runtime's `list_assets`: its name, description, last edit and cover. */
@@ -378,12 +389,12 @@ export function importProject(source: string, projectDirectory: string): Effect.
   return controlOperationReadWith("import_project", { source, project_directory: projectDirectory }, projectFromTheImportProjectToolResult);
 }
 
-/** The deletion of the project in `projectDirectory` queued through the runtime's `delete_project`, its streams unloaded and forgotten, then its folder moved to the Trash: the id of the action it queued. */
+/** The deletion of the project in `projectDirectory` queued through the runtime's `delete_project`, its projects unloaded and forgotten, then its folder moved to the Trash: the id of the action it queued. */
 export function deleteProject(projectDirectory: string): Effect.Effect<string, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("delete_project", { project_directory: projectDirectory }, (answered) => queuedStreamActionFromTheToolResult("delete_project", answered));
+  return controlOperationReadWith("delete_project", { project_directory: projectDirectory }, (answered) => queuedProjectActionFromTheToolResult("delete_project", answered));
 }
 
-/** A new project's creation and open queued through the runtime's `create_project`, in `projectDirectory`, a folder that does not exist yet, or with `null` in a folder the runtime draws under `~/streams`. */
+/** A new project's creation and open queued through the runtime's `create_project`, in `projectDirectory`, a folder that does not exist yet, or with `null` in a folder the runtime draws under `~/projects`. */
 export function createProject(projectDirectory: string | null): Effect.Effect<ProjectCreationQueued, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith("create_project", projectDirectory === null ? {} : { project_directory: projectDirectory }, projectCreationQueuedFromTheCreateProjectToolResult);
 }
@@ -406,7 +417,7 @@ export function checkTheRuntimesHealth(): Effect.Effect<void, RuntimeControlFail
   return restReadWith("/health", "the health answer", (body) => (body.trim() === "ok" ? succeeded(undefined) : failedWith(`the runtime answered /health with: ${body.trim()}`)));
 }
 
-/** The close of the open project in `projectDirectory` queued through the runtime's `close_project`, which ends and unloads every stream of it: the id of the action it queued. */
+/** The close of the open project in `projectDirectory` queued through the runtime's `close_project`, which ends and unloads every project of it: the id of the action it queued. */
 export function closeProject(projectDirectory: string): Effect.Effect<string, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("close_project", { project_directory: projectDirectory }, (answered) => queuedStreamActionFromTheToolResult("close_project", answered));
+  return controlOperationReadWith("close_project", { project_directory: projectDirectory }, (answered) => queuedProjectActionFromTheToolResult("close_project", answered));
 }

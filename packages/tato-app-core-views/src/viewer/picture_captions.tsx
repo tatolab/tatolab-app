@@ -4,7 +4,7 @@ import type { PortViewerPictureDescription } from "@tatolab/tato-app-view-sdk/st
 
 /**
  * What the Node visualizer says of a picture it shows, at its bottom-left corner: its color space and bit depth, with what its port
- * states of its stream, and how the picture is shown when not as stored. A picture drawn through the display view says what the
+ * states of its project, and how the picture is shown when not as stored. A picture drawn through the display view says what the
  * port carries, and the display and view it is shown through; one the runtime would not show through it says so, in its words.
  */
 export function PictureCaptions({

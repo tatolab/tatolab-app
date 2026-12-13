@@ -5,7 +5,7 @@
 // `view_prim` names, with that prim's pivot and where its X, Y and Z go in the world, as the node finds them
 // each frame.
 
-import type { StreamGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { EDITOR_VIEW_ROW_KIND, EDITOR_VIEW_ROW_PATH } from "../shared/editor_view_row";
 import { lengthOf, vectorOfTheJson, type Vector } from "./vectors";
 
@@ -58,7 +58,7 @@ function primShownOf(value: unknown): PrimShown | null {
 }
 
 /** What `node` reports of its editor view; `null` while it reports none, as before its first frame from a view camera, or one of another form. */
-export function editorViewReportedBy(node: StreamGraphNode): EditorViewReported | null {
+export function editorViewReportedBy(node: CompGraphNode): EditorViewReported | null {
   const row = node.components.contents?.find((each) => each.path === EDITOR_VIEW_ROW_PATH && each.kind === EDITOR_VIEW_ROW_KIND);
   const properties = row?.properties;
   if (properties === undefined) return null;

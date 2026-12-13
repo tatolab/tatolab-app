@@ -1,6 +1,6 @@
 import type { TatoAppViewConnection, ViewSettings } from "@tatolab/tato-app-view-sdk";
-import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
-import type { JsonValue, ListedStream, StreamGraph, StreamGraphNode, StreamGraphReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { aGraphLink, aGraphNode, aGraphPort, aCompGraph } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
+import type { JsonValue, ListedComp, CompGraph, CompGraphNode, CompGraphReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
@@ -18,10 +18,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const LISTED: ListedStream = {
-  stream: STREAM,
+const LISTED: ListedComp = {
+  comp: STREAM, project_id: STREAM,
   display_name: "main",
-  location: { project_directory: PROJECT_FOLDER, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", stream_asset: "streams/main.graph.json" },
+  location: { project_directory: PROJECT_FOLDER, project: "0d4c4e2a-6f1b-4a57-9d0e-3b2f8c1a7e55", comp_asset: "comps/main.comp.json" },
   state: "running",
   node_count: 1,
   failed_because: null,
@@ -32,18 +32,18 @@ const LISTED: ListedStream = {
   step: null,
 };
 
-const ROOM_PRIMS: StreamGraphNode["components"]["contents"] = [
+const ROOM_PRIMS: CompGraphNode["components"]["contents"] = [
   { path: "/World", kind: "Xform", properties: {} },
   { path: "/World/Lamp", kind: "Xform", properties: {} },
   { path: "/World/Lamp/Bulb", kind: "Sphere", properties: {} },
 ];
 
-function theGraph({ withALampModel = false } = {}): StreamGraph {
+function theGraph({ withALampModel = false } = {}): CompGraph {
   const room = aGraphNode("Room", { id: "room-id", type: "tatolab.scene:Scene", kind: "process", studio: { contract: 1, group: null }, outputs: [aGraphPort("stage")] });
   const roomWithItsPrims = { ...room, components: { ...room.components, contents: ROOM_PRIMS } };
-  if (!withALampModel) return aStreamGraph([roomWithItsPrims], [], { stream: STREAM });
+  if (!withALampModel) return aCompGraph([roomWithItsPrims], [], { asset: STREAM });
   const lamp = aGraphNode("lamp", { id: "lamp-id", type: "tatolab.scene.model:Model", inputs: [aGraphPort("scene"), aGraphPort("shape"), aGraphPort("part", { value: "/World/Lamp" })], outputs: [aGraphPort("stage")] });
-  return aStreamGraph([roomWithItsPrims, lamp], [aGraphLink("room-lamp", ["Room", "stage"], ["lamp", "scene"])], { stream: STREAM });
+  return aCompGraph([roomWithItsPrims, lamp], [aGraphLink("room-lamp", ["Room", "stage"], ["lamp", "scene"])], { asset: STREAM });
 }
 
 /** The Outliner mounted on a connection the test drives: its selection and graph, and the settings it remembers. */
@@ -51,12 +51,12 @@ function theOutlinerMounted({ areTheSettingsReadAtOnce = true, withALampModel = 
   const remembered: JsonValue[] = [];
   let showTheSettings: (settings: ViewSettings) => void = () => undefined;
   let showTheSelection: (selection: StudioSelection) => void = () => undefined;
-  let showTheGraph: (reading: StreamGraphReading) => void = () => undefined;
+  let showTheGraph: (reading: CompGraphReading) => void = () => undefined;
   const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
     watchOpenProject: (listener: (reading: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: PROJECT_FOLDER, project: "p-uuid", name: "room" }, imports: [], imports_not_listed_because: null } }), () => undefined),
-    watchListedStreams: (listener: (reading: unknown) => void) => (listener({ kind: "listed", streams: [LISTED] }), () => undefined),
-    watchActiveStreamTab: (listener: (tab: unknown) => void) => (listener({ stream: STREAM, project_name: "room", display_name: "main" }), () => undefined),
-    watchStreamGraph: (_stream: string, listener: (reading: StreamGraphReading) => void) => {
+    watchListedComps: (listener: (reading: unknown) => void) => (listener({ kind: "listed", comps: [LISTED] }), () => undefined),
+    watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ comp: STREAM, project_name: "room", display_name: "main" }), () => undefined),
+    watchCompGraph: (_comp: string, listener: (reading: CompGraphReading) => void) => {
       showTheGraph = listener;
       listener({ kind: "read", graph: theGraph({ withALampModel }) });
       return () => undefined;
@@ -108,7 +108,7 @@ test("opens the rows above a prim selected elsewhere, as by a pick in a Scene vi
   expect(outliner.row("node:main-id/Room")?.getAttribute("aria-expanded")).toBe("false");
   expect(outliner.row(bulb)).toBeNull();
 
-  outliner.showTheSelection({ kind: "node_contents_row", stream: STREAM, node: "Room", path: "/World/Lamp/Bulb" });
+  outliner.showTheSelection({ kind: "node_contents_row", comp: STREAM, node: "Room", path: "/World/Lamp/Bulb" });
   expect(outliner.row(bulb)?.getAttribute("aria-selected")).toBe("true");
   expect(outliner.remembered).toEqual([{ row_expansion: { "node:main-id/Room": true, "contents:main-id/Room/World": true, "contents:main-id/Room/World/Lamp": true } }]);
 
@@ -119,14 +119,14 @@ test("opens the rows above a prim selected elsewhere, as by a pick in a Scene vi
 
   // Picked again after nothing was selected, as a click on empty space in the Scene view leaves it, the row shows again.
   outliner.showTheSelection({ kind: "nothing" });
-  outliner.showTheSelection({ kind: "node_contents_row", stream: STREAM, node: "Room", path: "/World/Lamp/Bulb" });
+  outliner.showTheSelection({ kind: "node_contents_row", comp: STREAM, node: "Room", path: "/World/Lamp/Bulb" });
   expect(outliner.row("node:main-id/Room")?.getAttribute("aria-expanded")).toBe("true");
   expect(outliner.row(bulb)?.getAttribute("aria-selected")).toBe("true");
 });
 
 test("waits for the area's settings before opening the rows above a row selected elsewhere, so the rows kept open stay open", () => {
   const outliner = theOutlinerMounted({ areTheSettingsReadAtOnce: false });
-  outliner.showTheSelection({ kind: "node_contents_row", stream: STREAM, node: "Room", path: "/World/Lamp/Bulb" });
+  outliner.showTheSelection({ kind: "node_contents_row", comp: STREAM, node: "Room", path: "/World/Lamp/Bulb" });
   expect(outliner.remembered).toEqual([]);
   outliner.showTheSettings({ row_expansion: { "group:main-id/kept": true, "node:main-id/Room": true } });
   expect(outliner.remembered).toEqual([{ row_expansion: { "group:main-id/kept": true, "node:main-id/Room": true, "contents:main-id/Room/World": true, "contents:main-id/Room/World/Lamp": true } }]);
@@ -135,7 +135,7 @@ test("waits for the area's settings before opening the rows above a row selected
 test("opens nothing for a row selected while a search shows every row it keeps, even once the search is cleared", () => {
   const outliner = theOutlinerMounted();
   outliner.search("lamp");
-  outliner.showTheSelection({ kind: "node_contents_row", stream: STREAM, node: "Room", path: "/World/Lamp/Bulb" });
+  outliner.showTheSelection({ kind: "node_contents_row", comp: STREAM, node: "Room", path: "/World/Lamp/Bulb" });
   outliner.search("");
   expect(outliner.remembered).toEqual([]);
   expect(outliner.row("node:main-id/Room")?.getAttribute("aria-expanded")).toBe("false");
@@ -169,5 +169,5 @@ test("a prim's row drags its object, to make a Model node for it on the canvas; 
   const dragStart = new Event("dragstart", { bubbles: true });
   Object.defineProperty(dragStart, "dataTransfer", { value: dragged });
   act(() => lamp?.dispatchEvent(dragStart));
-  expect(JSON.parse(dragged.getData("application/x-tatolab-scene-object"))).toEqual({ stream: STREAM, node: "Room", path: "/World/Lamp", name: "Lamp" });
+  expect(JSON.parse(dragged.getData("application/x-tatolab-scene-object"))).toEqual({ comp: STREAM, node: "Room", path: "/World/Lamp", name: "Lamp" });
 });

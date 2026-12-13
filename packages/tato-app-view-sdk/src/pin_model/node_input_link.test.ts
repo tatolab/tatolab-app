@@ -1,11 +1,11 @@
 import { expect, test } from "vitest";
-import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "../stream_graph_builders.js";
-import type { StreamGraph, StreamGraphLink } from "../studio_readings.js";
+import { aGraphLink, aGraphNode, aGraphPort, aCompGraph } from "../comp_graph_builders.js";
+import type { CompGraph, CompGraphLink } from "../studio_readings.js";
 import { freeConversionWords, nodeInputLinkOfTheGraph } from "./node_input_link.js";
 
 /** `beat.count`, an Integer, wired into `warmth.base`, a Float, with the link's marks as `marks` gives them. */
-function graphWithTheCountIntoTheBase(marks: Pick<StreamGraphLink, "free_conversion" | "warnings">): StreamGraph {
-  return aStreamGraph(
+function graphWithTheCountIntoTheBase(marks: Pick<CompGraphLink, "free_conversion" | "warnings">): CompGraph {
+  return aCompGraph(
     [
       aGraphNode("beat", { outputs: [aGraphPort("count", { pin_type: { type: "integer" }, flow: "value" })] }),
       aGraphNode("warmth", { inputs: [aGraphPort("base", { pin_type: { type: "float" }, flow: "value" })] }),

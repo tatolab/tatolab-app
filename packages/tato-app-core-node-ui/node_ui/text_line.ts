@@ -1,5 +1,5 @@
 // The default control of a String input: one line of text. It follows the field as a native input
-// does: each keystroke is `input`, so the running stream reads the words as they are typed, and the
+// does: each keystroke is `input`, so the running project reads the words as they are typed, and the
 // words left by Enter or by leaving the field are one `change`, one undo step. Escape puts back the
 // words the field held when it was focused and fires nothing. A value the host sets while words are
 // being typed waits until the field is left.

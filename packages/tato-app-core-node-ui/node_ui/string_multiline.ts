@@ -1,6 +1,6 @@
 // The `multiline` control of a String input: text over several lines, the row as tall as its lines
 // need up to a limit. It follows the field as `text_line.ts` does: each keystroke is `input`, so the
-// running stream reads the words as they are typed, and the words left by leaving the field, or by
+// running project reads the words as they are typed, and the words left by leaving the field, or by
 // ⌘Enter or Ctrl+Enter, are one `change`, one undo step. Enter starts a new line. Escape puts back
 // the words the field held when it was focused and fires nothing. A value the host sets while words
 // are being typed waits until the field is left.

@@ -1,7 +1,7 @@
 // What the tray, the window's commands and the app's events reach once the app is set up: the
 // controller, the status publisher, the updater, and the requests the tray and the window both make.
 
-import type { StreamActionsNoticed } from "./stream_action_changes_followed_for_the_status.js";
+import type { ProjectActionsNoticed } from "./project_action_changes_followed_for_the_status.js";
 import type { StudioWarningsOfThisRun } from "./studio_warnings.js";
 import type { ExtensionFolderChecksSources } from "./extension_check_gate.js";
 import type { ProjectViewsListedToTheWindows } from "./extension_files_served_with_types_removed.js";
@@ -13,8 +13,8 @@ import type { TatolabAppUpdateAnnouncements } from "./tatolab_app_update_announc
 import type { TatolabAppWindows } from "./tatolab_app_windows.js";
 import type { TatolabStatusPublisher } from "./tatolab_status_publisher.js";
 import type { TerminalOpenedInAFolder } from "./platform/terminal_opened_in_a_folder.js";
-import type { StreamProjectFolderDialog } from "./stream_project_adding.js";
-import type { StreamFailureNotifications } from "./stream_failure_notifications.js";
+import type { ProjectFolderToAddDialog } from "./comp_project_adding.js";
+import type { ProjectFailureNotifications } from "./project_failure_notifications.js";
 import type { HeldRememberedSetting } from "./remembered_setting_file.js";
 import type { OcioFileDialog, ProjectArchiveDialog, ProjectCoverImageDialog, ProjectFolderDialog, RecentProjectFolders } from "./open_project.js";
 import type { PythonLanguageServers } from "./python_language_servers.js";
@@ -27,28 +27,28 @@ import type { PackageCatalogMachine, ProjectTransactionAuthor } from "../shared/
 import type { SystemMediaAccessAskedAheadForViews } from "./system_media_access_asked_ahead_for_views.js";
 
 /** What opens a folder, and how the app tells a folder still exists. */
-export interface StreamProjectFolderOpeners {
+export interface CompProjectFolderOpeners {
   /** Show `folder` in the desktop's file manager, refused in the file manager's own words. */
   openAFolderInTheFileManager(folder: string): Promise<Result<void, string>>;
   terminalOpenedInAFolder: TerminalOpenedInAFolder;
   isAnExistingFolder(folderPath: string): Promise<boolean>;
 }
 
-/** The controller, the status publisher, the updater, what opens a stream's project, the add-a-project folder dialog, the stream-failure notifications, Developer mode, the project dialogs and recent projects, the app's windows, the language servers, the port viewers and the system menu bar, which the tray's choices and the window's commands reach. */
+/** The controller, the status publisher, the updater, what opens a comp's project, the add-a-project folder dialog, the comp-failure notifications, Developer mode, the project dialogs and recent projects, the app's windows, the language servers, the port viewers and the system menu bar, which the tray's choices and the window's commands reach. */
 export interface TatolabAppSharedState {
   controller: TatolabAppController;
   statusPublisher: TatolabStatusPublisher;
-  /** What the followed stream actions noticed, which the status carries. */
-  streamActionsNoticed: StreamActionsNoticed;
+  /** What the followed project actions noticed, which the status carries. */
+  projectActionsNoticed: ProjectActionsNoticed;
   tatolabAppUpdater: TatolabAppUpdater;
   /** The update dialog the Projects and studio windows show. */
   tatolabAppUpdateAnnouncements: TatolabAppUpdateAnnouncements;
   /** Open a web page in the person's browser, as an update's release notes open. */
   openAWebPageInTheBrowser: (webPageUrl: string) => Promise<Result<void, string>>;
-  streamProjectFolderOpeners: StreamProjectFolderOpeners;
+  compProjectFolderOpeners: CompProjectFolderOpeners;
   /** Asks the person for a folder from the Projects window's add menu. */
-  streamProjectFolderDialog: StreamProjectFolderDialog;
-  streamFailureNotifications: StreamFailureNotifications;
+  projectFolderToAddDialog: ProjectFolderToAddDialog;
+  projectFailureNotifications: ProjectFailureNotifications;
   /** Whether Developer mode is on, which the status carries. */
   developerModeSwitch: HeldRememberedSetting<boolean>;
   /** The warnings the status carries, and whether each one's dialog was shown. */

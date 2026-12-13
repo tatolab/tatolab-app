@@ -1,6 +1,6 @@
 // A stand-in, since no recording holds a Make Bundle: the every-pin-kind sample's recorded graph
-// with a `tatolab.stream:MakeBundle` placed as `make_reading` beside it. Its ports follow what streamlib at d4ec292 declares of a placed
-// Make Bundle: its `bundle_type` input chooses among the bundles its stream declares, listed
+// with a `tatolab.sdk:MakeBundle` placed as `make_reading` beside it. Its ports follow what streamlib at d4ec292 declares of a placed
+// Make Bundle: its `bundle_type` input chooses among the bundles its project declares, listed
 // by name, `Reading` and `Tone`, and holds `Reading` saved unnamed, as a graph saved before
 // bundles were named holds it; its `members` input and `bundle` output carry the bundle the
 // input holds, as the runtime types them from it.
@@ -8,10 +8,10 @@
 import { NODE_STUDIO_FIELDS_NONE_SET } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { JsonValue, PinType, StreamGraphPortPin } from "../src/shared/tatolab_backend_contract";
 import { mockRecordedGraphOfTheEveryPinKindSample } from "./mock_recordings";
-import type { MockGraphNode, MockGraphPort, MockStreamGraph } from "./mock_stream_fixtures";
+import type { MockGraphNode, MockGraphPort, MockCompGraph } from "./mock_comp_fixtures";
 
 /** The node types of the built-ins that carry the bundle their `bundle_type` input chooses on their bundle ports. */
-const NODE_TYPES_TYPED_BY_THEIR_BUNDLE_TYPE = ["tatolab.stream:MakeBundle", "tatolab.stream:BreakBundle"];
+const NODE_TYPES_TYPED_BY_THEIR_BUNDLE_TYPE = ["tatolab.sdk:MakeBundle", "tatolab.sdk:BreakBundle"];
 
 /** The input that chooses the bundle a Make Bundle or Break Bundle carries. */
 const BUNDLE_TYPE_INPUT = "bundle_type";
@@ -24,8 +24,8 @@ const READING_MEMBERS = [
   { name: "pitch", member_type: { type: "integer" } },
 ] as const satisfies Extract<PinType, { type: "bundle" }>["members"];
 
-/** The bundles the stand-in's stream declares, as the runtime lists them in `bundle_type`'s `among`. */
-const MOCK_STAND_IN_BUNDLES_THE_STREAM_DECLARES: readonly PinType[] = [
+/** The bundles the stand-in's project declares, as the runtime lists them in `bundle_type`'s `among`. */
+const MOCK_STAND_IN_BUNDLES_THE_COMP_DECLARES: readonly PinType[] = [
   { type: "bundle", name: "Reading", members: [...READING_MEMBERS] },
   { type: "bundle", name: "Tone", members: [{ name: "hertz", member_type: { type: "float" } }] },
 ];
@@ -66,7 +66,7 @@ function standInMakeBundle(): MockGraphNode {
   const savedPin: StreamGraphPortPin = { pin_type: READING_SAVED_UNNAMED, flow: "value" };
   return {
     name: "make_reading",
-    type: "tatolab.stream:MakeBundle",
+    type: "tatolab.sdk:MakeBundle",
     kind: "process",
     state: "Running",
     config: {},
@@ -78,7 +78,7 @@ function standInMakeBundle(): MockGraphNode {
         family: "records",
         stream_facts: null,
         values_checked: false,
-        pin: { pin_type: { type: "pin_type_choice", among: [...MOCK_STAND_IN_BUNDLES_THE_STREAM_DECLARES], among_the_bundles_its_stream_declares: true }, flow: "value" },
+        pin: { pin_type: { type: "pin_type_choice", among: [...MOCK_STAND_IN_BUNDLES_THE_COMP_DECLARES], among_the_bundles_its_project_declares: true }, flow: "value" },
         value_read: { value: READING_SAVED_UNNAMED, comes_from: "saved" },
         takes_a_wire: false,
       },
@@ -90,7 +90,7 @@ function standInMakeBundle(): MockGraphNode {
 }
 
 /** The every-pin-kind sample's recorded graph with the stand-in `make_reading` beside it. */
-export function mockEveryPinKindGraphWithAStandInMakeBundle(): MockStreamGraph {
+export function mockEveryPinKindGraphWithAStandInMakeBundle(): MockCompGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
   return { ...graph, nodes: [...graph.nodes, standInMakeBundle()] };
 }

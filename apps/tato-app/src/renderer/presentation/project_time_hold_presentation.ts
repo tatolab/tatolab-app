@@ -9,18 +9,18 @@ import { shiftedShortcutHint } from "./platform_presentation";
 /** The key held with ⌘ and Shift on macOS, Ctrl and Shift on Linux, that pauses the open project's global clock and resumes it. */
 export const PROJECT_TIME_HOLD_KEY = "f";
 
-/** Why the open project's global clock can be neither paused nor resumed while none of its streams is loaded. */
-export const NO_STREAM_LOADED_TO_HOLD_THE_TIME_OF_REASON = "No stream of the project is loaded yet";
+/** Why the open project's global clock can be neither paused nor resumed while none of its comps is loaded. */
+export const NO_PROJECT_LOADED_TO_HOLD_THE_TIME_OF_REASON = "No comp of the project is loaded yet";
 
 /** The open project's time as the window can hold it: held, partly held or not, or why it can be neither held nor released now. */
 export type ProjectTimeHold = { kind: "can_hold"; held: ProjectTimeHeld } | { kind: "cannot_hold"; because: string };
 
-/** The time of a project whose `time_held` the runtime lists as `ProjectAsListed` says: as listed once a stream of it is loaded, else why it cannot be held. */
+/** The time of a project whose `time_held` the runtime lists as `ProjectAsListed` says: as listed once a project of it is loaded, else why it cannot be held. */
 export function projectTimeHoldOf(timeHeld: ProjectTimeHeld | null): ProjectTimeHold {
-  return timeHeld === null ? { kind: "cannot_hold", because: NO_STREAM_LOADED_TO_HOLD_THE_TIME_OF_REASON } : { kind: "can_hold", held: timeHeld };
+  return timeHeld === null ? { kind: "cannot_hold", because: NO_PROJECT_LOADED_TO_HOLD_THE_TIME_OF_REASON } : { kind: "can_hold", held: timeHeld };
 }
 
-/** Whether pausing is what the clock's button does, as it is unless every loaded stream's time is held already, when it resumes instead. */
+/** Whether pausing is what the clock's button does, as it is unless every loaded project's time is held already, when it resumes instead. */
 export function pausingIsTheClocksAction(held: ProjectTimeHeld): boolean {
   return held !== "held";
 }
@@ -28,10 +28,10 @@ export function pausingIsTheClocksAction(held: ProjectTimeHeld): boolean {
 /** What the window says of the open project's global clock, in its dialog and the status bar's button. */
 export interface GlobalClockWords {
   /** The status bar button's words: "Global clock", with whether it is paused. */
-  status_bar: "Global clock" | "Global clock · paused" | "Global clock · paused on some streams";
-  /** What the dialog says under its clock face, or why the clock can't be paused while no stream of the project is loaded. */
-  state: "Running" | "Paused" | "Paused on some streams" | "No stream is loaded yet";
-  /** Whether the dialog draws its clock face still: while the time of every loaded stream is held. */
+  status_bar: "Global clock" | "Global clock · paused" | "Global clock · paused on some projects";
+  /** What the dialog says under its clock face, or why the clock can't be paused while no comp of the project is loaded. */
+  state: "Running" | "Paused" | "Paused on some projects" | "No project is loaded yet";
+  /** Whether the dialog draws its clock face still: while the time of every loaded project is held. */
   shows_still: boolean;
   /** The dialog's button: "Pause clock", or "Resume clock" while the clock is paused; "Pause clock", dim, while it can be neither. */
   action: "Pause clock" | "Resume clock";
@@ -41,15 +41,15 @@ export interface GlobalClockWords {
 
 const GLOBAL_CLOCK_STATUS_BAR_WORDS: Readonly<Record<ProjectTimeHeld, GlobalClockWords["status_bar"]>> = {
   held: "Global clock · paused",
-  partly_held: "Global clock · paused on some streams",
+  partly_held: "Global clock · paused on some projects",
   not_held: "Global clock",
 };
-const GLOBAL_CLOCK_STATE_WORDS: Readonly<Record<ProjectTimeHeld, GlobalClockWords["state"]>> = { held: "Paused", partly_held: "Paused on some streams", not_held: "Running" };
+const GLOBAL_CLOCK_STATE_WORDS: Readonly<Record<ProjectTimeHeld, GlobalClockWords["state"]>> = { held: "Paused", partly_held: "Paused on some projects", not_held: "Running" };
 
-/** The words for the open project's global clock as `timeHold` says on `platform`; a clock paused on some streams is offered to be paused on every one. */
+/** The words for the open project's global clock as `timeHold` says on `platform`; a clock paused on some comps is offered to be paused on every one. */
 export function presentGlobalClock(timeHold: ProjectTimeHold, platform: TatolabPlatform): GlobalClockWords {
   const shortcutHint = shiftedShortcutHint(platform, PROJECT_TIME_HOLD_KEY.toUpperCase());
-  if (timeHold.kind === "cannot_hold") return { status_bar: "Global clock", state: "No stream is loaded yet", shows_still: false, action: "Pause clock", shortcut_hint: shortcutHint };
+  if (timeHold.kind === "cannot_hold") return { status_bar: "Global clock", state: "No project is loaded yet", shows_still: false, action: "Pause clock", shortcut_hint: shortcutHint };
   const { held } = timeHold;
   return {
     status_bar: GLOBAL_CLOCK_STATUS_BAR_WORDS[held],

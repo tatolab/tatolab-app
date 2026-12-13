@@ -8,7 +8,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { Clock, Effect, Result } from "effect";
 import { newProjectFolderNameRefusal, projectNameNumbered, UNTITLED_PROJECT_NAME } from "../shared/new_project_folder_name.js";
-import { projectAsListed, streamsOfTheProjectIn } from "../shared/project_as_listed.js";
+import { projectAsListed, compsOfTheProjectIn } from "../shared/project_as_listed.js";
 import type {
   ChosenProjectFolder,
   ImportedProject,
@@ -28,12 +28,12 @@ import {
   deleteProject,
   describeRuntime,
   loadTheProjectAsListed,
-  describeStreamAction,
+  describeProjectAction,
   duplicateProject,
   importAsset,
   importProject,
   listDependencies,
-  listStreams,
+  listComps,
   openProject,
   readProjectFile,
   reloadProject,
@@ -233,15 +233,15 @@ const newProjectDirectoryFor = Effect.fn("newProjectDirectoryFor")(function* (na
 
 /**
  * The project in `folder` brought up on the runtime from what is on disk, running, then a status round: opened when the runtime holds it closed; reloaded when it holds
- * it open with a failed stream, since the runtime retries a failed stream only on a reload; and one running with none failed left as it runs.
+ * it open with a failed project, since the runtime retries a failed project only on a reload; and one running with none failed left as it runs.
  */
 export const openTheProjectFromDiskOnTheRuntime = Effect.fn("openTheProjectFromDiskOnTheRuntime")(function* (folder: string) {
-  const { running, a_stream_has_failed: aStreamHasFailed } = projectAsListed(yield* listStreams(), folder);
+  const { running, a_project_has_failed: aProjectHasFailed } = projectAsListed(yield* listComps(), folder);
   if (running === "closed") {
     yield* thenAStatusRound(openProject(folder));
     return;
   }
-  if (aStreamHasFailed) yield* thenAStatusRound(reloadProject(folder));
+  if (aProjectHasFailed) yield* thenAStatusRound(reloadProject(folder));
 });
 
 /**
@@ -378,7 +378,7 @@ export const setRecentProjectCover = Effect.fn("setRecentProjectCover")(function
 });
 
 /** How a removal, a deletion or an update of a project is told when it does not end done. */
-interface ProjectStreamActionEndWords {
+interface ProjectActionEndWords {
   readonly failed: string;
   readonly canceled: string;
   readonly stillRunning: string;
@@ -388,11 +388,11 @@ interface ProjectStreamActionEndWords {
  * The removal, deletion or update `action` of a project, asked about until it ends: done, or refused with why it failed, was canceled, is no longer held, or is
  * still running past `longestWaitMs`, as `words` tell each when the runtime gives no words of its own.
  */
-const followTheStreamActionToItsEnd = Effect.fn("followTheStreamActionToItsEnd")(function* (action: string, words: ProjectStreamActionEndWords, longestWaitMs: number = PROJECT_REMOVAL_LONGEST_WAIT_MS) {
+const followTheProjectActionToItsEnd = Effect.fn("followTheProjectActionToItsEnd")(function* (action: string, words: ProjectActionEndWords, longestWaitMs: number = PROJECT_REMOVAL_LONGEST_WAIT_MS) {
   const followedSinceNanos = yield* Clock.monotonicTimeNanos;
   const longestWaitNanos = BigInt(longestWaitMs) * 1_000_000n;
   while ((yield* Clock.monotonicTimeNanos) - followedSinceNanos <= longestWaitNanos) {
-    const followed = yield* describeStreamAction(action);
+    const followed = yield* describeProjectAction(action);
     if (followed.kind === "not_held") return yield* new CommandRefused({ words: followed.words });
     const { state, failed_because: failedBecause } = followed.description;
     if (state === "done") return;
@@ -410,16 +410,16 @@ const closeAndForgetTheProject = Effect.fn("closeAndForgetTheProject")(function*
 });
 
 /**
- * The project in `folder`, one of the recent projects, taken off them, its files left where they are: the runtime stops and forgets each of its streams it
+ * The project in `folder`, one of the recent projects, taken off them, its files left where they are: the runtime stops and forgets each of its comps it
  * holds, deleting no file, so the next open or import of the folder loads it from disk afresh; answers once it has, its studio window closed and the project
  * forgotten here. Refused for any other folder, in the runtime's words when it failed, and when the runtime has not finished within
  * `PROJECT_REMOVAL_LONGEST_WAIT_MS`.
  */
 export const removeRecentProject = Effect.fn("removeRecentProject")(function* (folder: string) {
   yield* oneOfTheRecentFolders(folder);
-  if (streamsOfTheProjectIn(yield* listStreams(), folder).length > 0) {
+  if (compsOfTheProjectIn(yield* listComps(), folder).length > 0) {
     const action = yield* removeProject(folder);
-    yield* followTheStreamActionToItsEnd(action, {
+    yield* followTheProjectActionToItsEnd(action, {
       failed: `The runtime could not remove ${folder}.`,
       canceled: `Removing ${folder} was canceled; the project is still here.`,
       stillRunning: `The runtime is still removing ${folder}. Its card stays here until it has.`,
@@ -429,14 +429,14 @@ export const removeRecentProject = Effect.fn("removeRecentProject")(function* (f
 });
 
 /**
- * The project in `folder`, one of the recent projects, deleted through the runtime, which stops and forgets its streams and moves its folder to the Trash;
+ * The project in `folder`, one of the recent projects, deleted through the runtime, which stops and forgets its comps and moves its folder to the Trash;
  * answers once it has, its studio window closed and the project forgotten here. Refused for any other folder, in the runtime's words when it failed, and
  * when the runtime has not finished within `PROJECT_REMOVAL_LONGEST_WAIT_MS`.
  */
 export const deleteRecentProject = Effect.fn("deleteRecentProject")(function* (folder: string) {
   yield* oneOfTheRecentFolders(folder);
   const action = yield* deleteProject(folder);
-  yield* followTheStreamActionToItsEnd(action, {
+  yield* followTheProjectActionToItsEnd(action, {
     failed: `The runtime could not delete ${folder}.`,
     canceled: `Deleting ${folder} was canceled; the project is where it was.`,
     stillRunning: `The runtime is still deleting ${folder}. Its card stays here, and reads as gone from disk once the folder is in the Trash.`,
@@ -445,13 +445,13 @@ export const deleteRecentProject = Effect.fn("deleteRecentProject")(function* (f
 });
 
 /**
- * The open project in `folder` closed through the runtime, which ends and unloads every stream of it; answers once it has, refused in the runtime's words
+ * The open project in `folder` closed through the runtime, which ends and unloads every project of it; answers once it has, refused in the runtime's words
  * when it failed, and when the runtime has not finished within `PROJECT_REMOVAL_LONGEST_WAIT_MS`.
  */
 export const closeTheProjectToItsEnd = Effect.fn("closeTheProjectToItsEnd")(function* (folder: string) {
   const action = yield* thenAStatusRound(closeProject(folder));
   yield* thenAStatusRound(
-    followTheStreamActionToItsEnd(action, {
+    followTheProjectActionToItsEnd(action, {
       failed: `The runtime could not close ${folder}.`,
       canceled: `Closing ${folder} was canceled; the project is still open.`,
       stillRunning: `The runtime is still closing ${folder}, so its window stays open.`,
@@ -524,7 +524,7 @@ const marketplaceImportsBroughtToTheCatalogsRelease = Effect.fn("marketplaceImpo
  * `folder`, one of the recent projects, brought to the runtime answering from scratch, then opened as `openRecentProject` opens it: its Marketplace imports not
  * edited since their copy brought to the catalog's current release first, its imports copied again, its first-party packages moved to the runtime's version, its
  * `.venv` made again, and, when `removeUnrecordedImportFolders`, each folder under `imports/` its file records no import in moved to the Trash. Refused with no
- * window opened in the runtime's words when the update or a stream of the project failed.
+ * window opened in the runtime's words when the update or a project of the project failed.
  */
 export const updateAndOpenRecentProject = Effect.fn("updateAndOpenRecentProject")(function* (folder: string, removeUnrecordedImportFolders: boolean) {
   yield* oneOfTheRecentFolders(folder);
@@ -532,9 +532,9 @@ export const updateAndOpenRecentProject = Effect.fn("updateAndOpenRecentProject"
     Effect.catch((failure) => Effect.logWarning("did not read the project's Marketplace imports before updating it").pipe(Effect.annotateLogs({ project_folder: folder, because: failure.words }))),
   );
   const fromScratch = { removeUnrecordedImportFolders };
-  const { running } = projectAsListed(yield* listStreams(), folder);
+  const { running } = projectAsListed(yield* listComps(), folder);
   const queued = yield* thenAStatusRound(loadTheProjectAsListed(folder, running !== "closed", fromScratch));
-  yield* followTheStreamActionToItsEnd(
+  yield* followTheProjectActionToItsEnd(
     queued.action,
     {
       failed: `The runtime could not update ${folder}.`,
@@ -543,8 +543,8 @@ export const updateAndOpenRecentProject = Effect.fn("updateAndOpenRecentProject"
     },
     PROJECT_UPDATE_LONGEST_WAIT_MS,
   );
-  const failedStream = streamsOfTheProjectIn(yield* listStreams(), folder).find((listedStream) => listedStream.state === "failed");
-  if (failedStream !== undefined) return yield* new CommandRefused({ words: failedStream.failed_because ?? `A stream of ${folder} failed once it was updated.` });
+  const failedProject = compsOfTheProjectIn(yield* listComps(), folder).find((listedComp) => listedComp.state === "failed");
+  if (failedProject !== undefined) return yield* new CommandRefused({ words: failedProject.failed_because ?? `A project of ${folder} failed once it was updated.` });
   yield* openAndRememberTheFolder(folder);
 });
 

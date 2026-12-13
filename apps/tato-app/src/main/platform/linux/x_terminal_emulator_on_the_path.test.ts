@@ -10,15 +10,15 @@ test("x_terminal_emulator_starts_in_the_folder", async () => {
     return succeeded(undefined);
   });
 
-  expect(await terminal.openTerminalIn("/home/jonathanf/streams/front-door")).toEqual(succeeded(undefined));
-  expect(starts).toEqual([["x-terminal-emulator", "/home/jonathanf/streams/front-door"]]);
+  expect(await terminal.openTerminalIn("/home/jonathanf/projects/front-door")).toEqual(succeeded(undefined));
+  expect(starts).toEqual([["x-terminal-emulator", "/home/jonathanf/projects/front-door"]]);
 });
 
 test("a_desktop_without_x_terminal_emulator_is_refused_naming_it", async () => {
   const missing: ProgramStartFailure = { errorCode: "ENOENT", description: "spawn x-terminal-emulator ENOENT" };
   const terminal = new XTerminalEmulatorOnThePath(async () => failedWith(missing));
 
-  expect(await terminal.openTerminalIn("/home/jonathanf/streams/front-door")).toEqual(failedWith(NO_X_TERMINAL_EMULATOR_REFUSAL));
+  expect(await terminal.openTerminalIn("/home/jonathanf/projects/front-door")).toEqual(failedWith(NO_X_TERMINAL_EMULATOR_REFUSAL));
 });
 
 test("another_start_failure_is_refused_in_its_own_words", async () => {

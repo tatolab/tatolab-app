@@ -2,7 +2,7 @@
 import { fireEvent, waitFor } from "@testing-library/react";
 import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState } from "@tatolab/tato-app-view-sdk/node_ui";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mountedWindowOverTheMock, coreViewPage, cleanUpTheWindowsOfEarlierTests, PULSE_STAGE_MAIN_STREAM, tagOfTheStudiosControl, tagOfTheStudiosFloatControl } from "./tatolab_window_view_test_support";
+import { mountedWindowOverTheMock, coreViewPage, cleanUpTheWindowsOfEarlierTests, PULSE_STAGE_MAIN_COMP, tagOfTheStudiosControl, tagOfTheStudiosFloatControl } from "./tatolab_window_view_test_support";
 import type { TatolabBackend } from "./backend/tatolab_backend";
 import { inputValueReadOfThePort } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
@@ -59,11 +59,11 @@ afterEach(cleanUpTheWindowsOfEarlierTests);
 const AS_LONG_AS_A_FRAME_BINDS = { timeout: 5_000 };
 
 const properties = () => coreViewPage("properties");
-const streamGraph = () => coreViewPage("stream_graph", "stream-graph");
+const compGraph = () => coreViewPage("comp_graph", "comp-graph");
 
-/** Selects the card `nodeName` in the Stream graph and waits for Properties to show its node. */
-async function selectInTheStreamGraph(nodeName: string): Promise<void> {
-  fireEvent.click(await waitFor(() => streamGraph().querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"]`) ?? expect.unreachable(`no ${nodeName} card`), AS_LONG_AS_A_FRAME_BINDS));
+/** Selects the card `nodeName` in the Comp graph and waits for Properties to show its node. */
+async function selectInTheCompGraph(nodeName: string): Promise<void> {
+  fireEvent.click(await waitFor(() => compGraph().querySelector<HTMLElement>(`[data-node-graph-card="${nodeName}"]`) ?? expect.unreachable(`no ${nodeName} card`), AS_LONG_AS_A_FRAME_BINDS));
   await waitFor(() => expect(properties().querySelector(`[data-properties-of-node="${nodeName}"]`)).not.toBeNull(), AS_LONG_AS_A_FRAME_BINDS);
 }
 
@@ -89,23 +89,23 @@ async function historyLength(backend: TatolabBackend): Promise<number> {
   return reading.kind === "read" ? reading.project_transactions.transactions.length : -1;
 }
 
-/** What the main stream's node `nodeName` reads on its input `input`, as the mock's graph renders it. */
+/** What the main comp's node `nodeName` reads on its input `input`, as the mock's graph renders it. */
 async function valueTheGraphReads(backend: TatolabBackend, nodeName: string, input: string): Promise<unknown> {
-  const graph = await backend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
+  const graph = await backend.describeCompGraph(PULSE_STAGE_MAIN_COMP);
   const port = graph.nodes.find((node) => node.name === nodeName)?.ports.inputs.find((candidate) => candidate.name === input);
   return port === undefined ? undefined : inputValueReadOfThePort(port);
 }
 
-/** The links of the main stream's graph into the node `nodeName`, as `source.port -> input`. */
+/** The links of the main comp's graph into the node `nodeName`, as `source.port -> input`. */
 async function linksInto(backend: TatolabBackend, nodeName: string): Promise<string[]> {
-  const graph = await backend.describeStreamGraph(PULSE_STAGE_MAIN_STREAM);
+  const graph = await backend.describeCompGraph(PULSE_STAGE_MAIN_COMP);
   return graph.links.filter((link) => link.target.node === nodeName).map((link) => `${link.source.node}.${link.source.port} -> ${link.target.port}`);
 }
 
 describe("Properties' Inputs", () => {
   it("draws the recorded sample's unwired Float input's own control with where its value comes from, and its Reset to default is one Undo step", { timeout: 20_000 }, async () => {
     const { backend } = await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind");
-    await selectInTheStreamGraph("sweep");
+    await selectInTheCompGraph("sweep");
     const control = await waitFor(() => controlOnTheRow("width") ?? expect.unreachable("no control on Properties' width row"), AS_LONG_AS_A_FRAME_BINDS);
     expect(control.getAttribute("data-surface")).toBe("properties");
     expect(inputRow("width").querySelector("[data-properties-input-description]")?.textContent).toBe("How wide the band is.");
@@ -130,7 +130,7 @@ describe("Properties' Inputs", () => {
 
   it("keeps an input's Reset to default while a wheel turn or a pull moves its value live, and writes no word beside it", { timeout: 20_000 }, async () => {
     const { backend } = await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind");
-    await selectInTheStreamGraph("sweep");
+    await selectInTheCompGraph("sweep");
     const control = await waitFor(() => controlOnTheRow("width") ?? expect.unreachable("no control on Properties' width row"), AS_LONG_AS_A_FRAME_BINDS);
     control.commitTyped(0.4);
     await waitFor(async () => expect(await valueTheGraphReads(backend, "sweep", "width")).toEqual({ value: 0.4, comes_from: "saved" }));
@@ -146,7 +146,7 @@ describe("Properties' Inputs", () => {
 
   it("names the node and pin that drive a wired input, with no value of its own, its disconnect is one Undo step, and it jumps to that node", { timeout: 20_000 }, async () => {
     const { backend } = await mountedWindowOverTheMock("state=running");
-    await selectInTheStreamGraph("kaleidoscope");
+    await selectInTheCompGraph("kaleidoscope");
     const linkedEnds = () => [...inputRow("image").querySelectorAll("[data-property-port-linked-end]")].map((linkedEnd) => linkedEnd.getAttribute("data-property-port-linked-end"));
     await waitFor(() => expect(linkedEnds()).toEqual(["orbits › result"]));
     expect(inputRow("image").querySelector("input, [data-input-control]")).toBeNull();
@@ -171,7 +171,7 @@ describe("Properties' Inputs", () => {
 
   it("while the control table's listing loads, draws an input's value in words and no field that would write it", { timeout: 20_000 }, async () => {
     await mountedWindowOverTheMock("state=running", { listNodeUiElements: () => new Promise(() => undefined) });
-    await selectInTheStreamGraph("kaleidoscope");
+    await selectInTheCompGraph("kaleidoscope");
     await waitFor(() => expect(inputRow("spin").querySelector("[data-properties-input-value-words]")?.textContent).toBe("0.0"), AS_LONG_AS_A_FRAME_BINDS);
     expect(inputRow("spin").querySelector('input[aria-label="Value of spin"]')).toBeNull();
     expect(controlOnTheRow("spin")).toBeNull();
@@ -200,11 +200,11 @@ describe("Properties' bundle type of a Make Bundle", () => {
   /** The words Properties names the type of the selected node's port `port` by. */
   const typeWordsOf = (port: string) => properties().querySelector(`[data-properties-port="${port}"] [data-properties-port-type-words]`)?.textContent;
 
-  it("hands its control the stream's bundles by name and the bundle saved unnamed as its named match, and a pick retypes the node as one Undo step", { timeout: 20_000 }, async () => {
+  it("hands its control the comp's bundles by name and the bundle saved unnamed as its named match, and a pick retypes the node as one Undo step", { timeout: 20_000 }, async () => {
     const { backend } = await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_make_bundle");
-    await selectInTheStreamGraph("make_reading");
+    await selectInTheCompGraph("make_reading");
     const control = await typeChoiceOnTheRow("bundle_type");
-    expect(control.offered).toEqual({ type: "pin_type_choice", among: [READING, TONE], among_the_bundles_its_stream_declares: true });
+    expect(control.offered).toEqual({ type: "pin_type_choice", among: [READING, TONE], among_the_bundles_its_project_declares: true });
     await waitFor(() => expect(control.held).toEqual(READING));
     expect(typeWordsOf("bundle")).toBe("Bundle · level, pitch, one value at a time");
 
@@ -222,7 +222,7 @@ describe("Properties' bundle type of a Make Bundle", () => {
 describe("Properties' arrays of a pin group", () => {
   it("draws a pin group as one array beside the ports around it, its count beside its name and an element for each wired slot, which folds away", { timeout: 20_000 }, async () => {
     await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_compositor");
-    await selectInTheStreamGraph("compositor");
+    await selectInTheCompGraph("compositor");
     const inputs = () => properties().querySelector<HTMLElement>('[data-properties-section="inputs"]') ?? expect.unreachable("no Inputs section");
     const array = () => inputs().querySelector<HTMLElement>('[data-property-array="layers"]') ?? expect.unreachable("no layers array");
     await waitFor(() => expect(array().querySelector("[data-property-array-count]")?.textContent).toBe("2 items"));
@@ -239,7 +239,7 @@ describe("Properties' arrays of a pin group", () => {
   });
   it("draws an item of one pin as that pin's row under the item's title", { timeout: 20_000 }, async () => {
     await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_browser_source_of_several_items");
-    await selectInTheStreamGraph("browser");
+    await selectInTheCompGraph("browser");
     const inputs = () => properties().querySelector<HTMLElement>('[data-properties-section="inputs"]') ?? expect.unreachable("no Inputs section");
     const videoIn = () => inputs().querySelector<HTMLElement>('[data-property-array="video_in"]') ?? expect.unreachable("no Video in array");
     await waitFor(() => expect(videoIn().querySelector("[data-property-array-count]")?.textContent).toBe("3 items"));
@@ -251,7 +251,7 @@ describe("Properties' arrays of a pin group", () => {
     const inputs = () => properties().querySelector<HTMLElement>('[data-properties-section="inputs"]') ?? expect.unreachable("no Inputs section");
     const videoIn = () => inputs().querySelector<HTMLElement>('[data-property-array="video_in"]') ?? expect.unreachable("no Video in array");
     await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind_with_a_browser_source_of_no_items");
-    await selectInTheStreamGraph("browser");
+    await selectInTheCompGraph("browser");
     await waitFor(() => expect(videoIn().querySelector("[data-property-array-count]")?.textContent).toBe("No items"));
     expect(videoIn().querySelector("input")).toBeNull();
     expect(videoIn().querySelector("[data-property-array-add]")).not.toBeNull();

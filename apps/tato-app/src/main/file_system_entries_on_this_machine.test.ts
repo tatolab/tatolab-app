@@ -7,13 +7,13 @@ import { isAFileOnThisMachine, isAnExistingFolderOnThisMachine, somethingIsAt } 
 test("a folder, a file and nothing are each told apart", async () => {
   const folder = await mkdtemp(path.join(os.tmpdir(), "tl-app-project-"));
   try {
-    await writeFile(path.join(folder, "stream.py"), "");
+    await writeFile(path.join(folder, "project.py"), "");
     expect(await isAnExistingFolderOnThisMachine(folder)).toBe(true);
-    expect(await isAnExistingFolderOnThisMachine(path.join(folder, "stream.py"))).toBe(false);
+    expect(await isAnExistingFolderOnThisMachine(path.join(folder, "project.py"))).toBe(false);
     expect(await isAnExistingFolderOnThisMachine(path.join(folder, "missing"))).toBe(false);
-    expect(await isAFileOnThisMachine(path.join(folder, "stream.py"))).toBe(true);
+    expect(await isAFileOnThisMachine(path.join(folder, "project.py"))).toBe(true);
     expect(await isAFileOnThisMachine(folder)).toBe(false);
-    expect(await somethingIsAt(path.join(folder, "stream.py"))).toBe(true);
+    expect(await somethingIsAt(path.join(folder, "project.py"))).toBe(true);
     expect(await somethingIsAt(path.join(folder, "missing"))).toBe(false);
   } finally {
     await rm(folder, { recursive: true, force: true });

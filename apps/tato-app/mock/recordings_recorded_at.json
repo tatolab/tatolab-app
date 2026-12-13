@@ -1,63 +1,63 @@
 {
   "every-pin-kind-describe-node-types-result": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "every-pin-kind-graph-result-of-main": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "every-pin-kind-link-candidates-of-the-beat-count-output-among-node-type-ports": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "every-pin-kind-link-candidates-of-the-beat-count-output-among-placed-ports": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "every-pin-kind-link-candidates-of-the-glow-image-input-among-node-type-ports": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "every-pin-kind-link-candidates-of-the-glow-image-input-among-placed-ports": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "every-pin-kind-link-candidates-of-the-sweep-result-output-among-placed-ports": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "every-pin-kind-link-candidates-of-the-tally-output-among-node-type-ports": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "every-pin-kind-link-candidates-of-the-tally-output-among-placed-ports": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "every-pin-kind-list-node-types-result": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "every-pin-kind-transact-refusal-for-a-bundle-output-into-a-float-input": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "every-pin-kind-transact-refusal-for-a-sweep-output-into-a-float-input": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "every-pin-kind-transact-refusal-for-a-wire-into-the-warmth-base-port-input": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "every-pin-kind-transact-refusal-for-words-as-a-float-value": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "lower-third-describe-browser-source-result": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "pipewire-machine-list-audio-capture-devices-result": {
     "contract_version": 5
   },
   "pulse-stage-describe-node-types-result": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "pulse-stage-graph-result-of-main": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "pulse-stage-list-node-types-result": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "studio-setup-list-color-spaces-result": {
-    "contract_version": 6
+    "contract_version": 7
   },
   "v4l2-machine-list-video-capture-devices-result": {
     "contract_version": 5

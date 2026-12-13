@@ -99,7 +99,7 @@ export const LOCAL_API_REQUEST_TIMEOUT_MS = 3_000;
 /**
  * The time limit of each operation that takes longer than a call's default: `list_node_types` runs the project's
  * interpreter over its source, which the runtime bounds at 60 seconds and refuses soon after, and `describe_node_types`
- * reads that source again for each project node type no loaded stream has described; a dependency tool locks the
+ * reads that source again for each project node type no loaded project has described; a dependency tool locks the
  * project's Python requirements with uv, which may resolve them over the network, and a check for newer versions reads
  * every source; a tool that copies files copies a whole project or asset, or unpacks a `.zip`.
  */

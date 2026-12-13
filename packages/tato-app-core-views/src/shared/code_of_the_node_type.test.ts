@@ -8,7 +8,7 @@ const PAINT_PULSE: NodeTypeSourceListed = { source: "project", node_types: [list
 const STAGE_LIGHTS: NodeTypeSourceListed = { source: "dependency", project: "lights-uuid", folder: "stage-lights", version: "1.0.0", project_name: "Stage Lights", node_types: [listed("imports/stage-lights/nodes.dimmer:Dimmer")], graph_generators: [], unreadable_modules: [] };
 const GONE: NodeTypeSourceListed = { source: "dependency", project: "gone-uuid", folder: "gone", version: "1.0.0", project_name: null, node_types: [listed("imports/gone/nodes.left:Left")], graph_generators: [], unreadable_modules: [] };
 const TEST_PATTERN: NodeTypeSourceListed = { source: "installed_distribution", distribution: "tatolab-testpattern", distribution_version: "0.68.82", node_types: [listed("tatolab.testpattern:TestPatternSource")], graph_generators: [], unreadable_modules: [] };
-const BUILT_IN: NodeTypeSourceListed = { source: "built_in", node_types: [listed("tatolab.stream:GraphInput")], graph_generators: [], unreadable_modules: [] };
+const BUILT_IN: NodeTypeSourceListed = { source: "built_in", node_types: [listed("tatolab.sdk:GraphInput")], graph_generators: [], unreadable_modules: [] };
 
 const describedAt = (nodeType: string, declaredAt: { path: string; line?: number } | null, source: Pick<NodeTypeSourceListed, "source"> & Partial<{ project: string; folder: string; version: string; project_name: string | null }>): NodeTypeDescribedOrWhyNot => {
   const description = { node_type: nodeType, described_from: "interpreter" as const, documentation: "", declared_at: declaredAt, inputs: [], outputs: [] };
@@ -51,7 +51,7 @@ describe("a node type's code", () => {
       const code = codeOfTheNodeType(LISTED, imports, nodeType);
       return code.kind === "does_not_open" ? code.because : null;
     };
-    expect(why("tatolab.stream:GraphInput")).toBe("tatolab.stream:GraphInput is built into the runtime, which ships no file of its code.");
+    expect(why("tatolab.sdk:GraphInput")).toBe("tatolab.sdk:GraphInput is built into the runtime, which ships no file of its code.");
     expect(why("tatolab.testpattern:TestPatternSource")).toBe("tatolab.testpattern:TestPatternSource comes from tatolab-testpattern 0.68.82, installed with the runtime, not from a file of the project.");
     expect(why("imports/gone/nodes.left:Left")).toBe("imports/gone/nodes.left:Left comes from imports/gone, which the open project doesn't import.");
     expect(why("imports/stage-lights/nodes.dimmer:Dimmer", [{ ...STAGE_LIGHTS_IMPORTED, source: { kind: "folder_unreadable", folder: "/w/paint-pulse/imports/stage-lights", refusal: "permission denied" } }])).toBe(
@@ -76,9 +76,9 @@ describe("a node type's code", () => {
     const connection: Pick<TatoAppViewConnection, "openView"> = { openView };
     await expect(openTheCodeOfTheNodeType(connection, codeOfTheNodeType(LISTED, [], "nodes.paint_ball:PaintBall"))).resolves.toEqual({ kind: "done" });
     expect(openView).toHaveBeenCalledWith("code", { kind: "file", file: "/w/paint-pulse/nodes/paint_ball.py", line: 27 });
-    await expect(openTheCodeOfTheNodeType(connection, codeOfTheNodeType(LISTED, [], "tatolab.stream:GraphInput"))).resolves.toEqual({
+    await expect(openTheCodeOfTheNodeType(connection, codeOfTheNodeType(LISTED, [], "tatolab.sdk:GraphInput"))).resolves.toEqual({
       kind: "refused",
-      because: "tatolab.stream:GraphInput is built into the runtime, which ships no file of its code.",
+      because: "tatolab.sdk:GraphInput is built into the runtime, which ships no file of its code.",
     });
     expect(openView).toHaveBeenCalledOnce();
   });

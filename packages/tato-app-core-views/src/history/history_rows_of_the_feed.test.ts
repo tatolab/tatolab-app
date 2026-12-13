@@ -40,15 +40,15 @@ function transaction(
 function anEditedProject() {
   const warmLut = { asset: "a1", kind: "data", path: "media/warm.cube", content_sha256: "9f", content_byte_len: 75, import_settings: {} };
   const imported = transaction(SAM, [{ operation: "import_asset", asset: warmLut }]);
-  const refreshed = transaction(THE_RUNTIME, [{ stream: STREAM, operation: "refresh_fragment", node: "f1", from: { type: "nodes.mic:MicLevels", config: {} }, to: { type: "nodes.mic:MicLevels", config: {} } }]);
-  const renamed = transaction(SAM, [{ stream: STREAM, operation: "rename_node", node: KALEIDOSCOPE, from: "fold", to: "kaleidoscope" }]);
+  const refreshed = transaction(THE_RUNTIME, [{ comp: STREAM, operation: "refresh_fragment", node: "f1", from: { type: "nodes.mic:MicLevels", config: {} }, to: { type: "nodes.mic:MicLevels", config: {} } }]);
+  const renamed = transaction(SAM, [{ comp: STREAM, operation: "rename_node", node: KALEIDOSCOPE, from: "fold", to: "kaleidoscope" }]);
   const glowBlur = { id: GLOW_BLUR, name: "glowblur", type: "nodes.looks:GlowBlur", config: {} };
   const link = { source: { node: KALEIDOSCOPE, port: "result" }, target: { node: GLOW_BLUR, port: "image" } };
   const added = transaction(CLAUDE, [
-    { stream: STREAM, operation: "add_node", node: glowBlur, links: [] },
-    { stream: STREAM, operation: "connect", link },
+    { comp: STREAM, operation: "add_node", node: glowBlur, links: [] },
+    { comp: STREAM, operation: "connect", link },
   ]);
-  const quieter = transaction(SAM, [{ stream: STREAM, operation: "set_node_input_value", node: CLICK, input: "volume", from: 0.8, to: 0.4 }]);
+  const quieter = transaction(SAM, [{ comp: STREAM, operation: "set_node_input_value", node: CLICK, input: "volume", from: 0.8, to: 0.4 }]);
   return { imported, refreshed, renamed, added, quieter };
 }
 

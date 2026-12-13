@@ -17,10 +17,10 @@ export const VIEW_CONTRACT_MINOR_OF_A_PORTS_PIN_TYPE = 1;
 export const VIEW_CAPABILITIES = [
   "read.selection",
   "write.selection",
-  "read.stream_graph",
+  "read.comp_graph",
   "read.project_assets",
   "write.project_assets",
-  "edit.stream_graph",
+  "edit.comp_graph",
   "gpu",
   "camera",
   "microphone",

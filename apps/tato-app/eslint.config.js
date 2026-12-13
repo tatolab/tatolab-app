@@ -42,7 +42,7 @@ const SHIPPED_MAIN_PROCESS_SELECTORS = [
   { selector: "NewExpression[callee.name='Date']", message: "Time is performance.now(); wall-clock time is for display only." },
 ];
 const WALL_CLOCK_PROPERTIES = [{ object: "Date", property: "now", message: "Time is performance.now(); wall-clock time is for display only." }];
-const STANDARD_STREAM_WRITE_SELECTORS = [
+const STANDARD_COMP_WRITE_SELECTORS = [
   { selector: "MemberExpression[object.object.name='process'][object.property.name=/^std(out|err)$/][property.name='write']", message: "The main process logs through tatolab_app_log.ts." },
 ];
 
@@ -57,11 +57,11 @@ const MAIN_PROCESS_FILES = ["src/main/**/*.{ts,cts}", "src/preload/**/*.{ts,cts}
 const TEST_FILES = ["src/**/*.test.{ts,tsx}", "mock/**/*.test.{ts,tsx}"];
 
 /** The restrictions that hold for one group of main-process files. */
-function mainProcessRestrictions({ mayImportElectron, mayReadPlatform, mayImportTheRuntimeClient, isShipped, isTest, mayWriteStandardStreams }) {
+function mainProcessRestrictions({ mayImportElectron, mayReadPlatform, mayImportTheRuntimeClient, isShipped, isTest, mayWriteStandardComps }) {
   const restrictedSyntax = [
     ...(mayImportElectron ? [] : ELECTRON_REQUIRE_SELECTORS),
     ...(isShipped ? SHIPPED_MAIN_PROCESS_SELECTORS : []),
-    ...(isTest || mayWriteStandardStreams ? [] : STANDARD_STREAM_WRITE_SELECTORS),
+    ...(isTest || mayWriteStandardComps ? [] : STANDARD_COMP_WRITE_SELECTORS),
   ];
   const restrictedImports = [...(mayImportElectron ? [] : ELECTRON_IMPORT_PATHS), ...(mayReadPlatform ? [] : PLATFORM_READ_IMPORTS)];
   const restrictedProperties = [...(mayReadPlatform ? [] : PLATFORM_READ_PROPERTIES), ...(isShipped ? WALL_CLOCK_PROPERTIES : [])];
@@ -76,7 +76,7 @@ const MAIN_PROCESS_GROUPS = [
   { files: ["src/main/electron_adapters/**/*.{ts,cts}"], mayImportElectron: true },
   { files: ["src/preload/**/*.{ts,cts}"], mayImportElectron: true },
   { files: ["src/main/platform/**/*.{ts,cts}"], mayReadPlatform: true },
-  { files: ["src/main/tatolab_app_log.ts"], mayWriteStandardStreams: true },
+  { files: ["src/main/tatolab_app_log.ts"], mayWriteStandardComps: true },
   { files: ["src/main/tatolab_runtime_control_operation_call.ts"], mayImportTheRuntimeClient: true },
 ];
 const FAKE_FILES = ["src/**/fake_*.ts"];

@@ -7,7 +7,7 @@ import type { MissingObjectOfAModel } from "../scene/missing_object_of_a_model";
 
 /** A Model's part asked for by a pick: the next prim of `holder` selected, as a pick in the Scene view selects one, becomes its part. */
 export interface PartPickAwaited {
-  readonly stream: string;
+  readonly comp: string;
   /** The Model's name, selected again once the pick is taken. */
   readonly model: string;
   /** The Model's part input, which the pick sets. */

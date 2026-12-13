@@ -151,9 +151,9 @@ export class MockNodeTypesTheProjectGains {
   }
 }
 
-/** The project folder the recordings answer for, under `streamsFolder`: the mock's open project, Pulse Stage. */
-function projectFolderTheRecordingsAnswerFor(streamsFolder: string): string {
-  return `${streamsFolder}/${PULSE_STAGE_FOLDER_NAME}`;
+/** The project folder the recordings answer for, under `compsFolder`: the mock's open project, Pulse Stage. */
+function projectFolderTheRecordingsAnswerFor(compsFolder: string): string {
+  return `${compsFolder}/${PULSE_STAGE_FOLDER_NAME}`;
 }
 
 /** `listed`, under the group the project files it in when it files it, served with `category_from` as the runtime serves it. */
@@ -163,8 +163,8 @@ function filedAsTheProjectFilesIt(listed: NodeTypeListedUnderASource, gained: Mo
 }
 
 /** The node types the project in `projectDirectory` lists, as the runtime's `list_node_types` listed them; `null` for a folder holding no project. */
-export function mockNodeTypesListed(projectDirectory: string, streamsFolder: string, recorded: MockRecordedNodeTypes, gained: MockNodeTypesTheProjectGains): ListNodeTypesToolResult | null {
-  if (projectDirectory !== projectFolderTheRecordingsAnswerFor(streamsFolder)) return null;
+export function mockNodeTypesListed(projectDirectory: string, compsFolder: string, recorded: MockRecordedNodeTypes, gained: MockNodeTypesTheProjectGains): ListNodeTypesToolResult | null {
+  if (projectDirectory !== projectFolderTheRecordingsAnswerFor(compsFolder)) return null;
   const listed = structuredClone(recorded.listed);
   const sources = listed.sources
     .map((source) => (source.source === "project" ? { ...source, node_types: [...source.node_types, ...gained.made.map(({ listed }) => structuredClone(listed))] } : source))
@@ -189,14 +189,14 @@ function mockNodeTypeGroupFiledBy(operation: JsonValue): { nodeType: string; gro
  */
 export function mockSetTheNodeTypeGroup(
   projectDirectory: string,
-  streamsFolder: string,
+  compsFolder: string,
   recorded: MockRecordedNodeTypes,
   gained: MockNodeTypesTheProjectGains,
   nodeType: string,
   group: string | null,
   recordTheTransaction: (operations: JsonValue[], inverseOperations: JsonValue[]) => void,
 ): string | null {
-  const listed = mockNodeTypesListed(projectDirectory, streamsFolder, recorded, gained);
+  const listed = mockNodeTypesListed(projectDirectory, compsFolder, recorded, gained);
   if (listed === null) return `set_node_type_group failed: ${projectDirectory} holds no project: it has no tatolab-project.json`;
   if (group !== null && group.split("/").some((name) => name.trim() === "")) {
     return `set_node_type_group failed: ${JSON.stringify(group)} cannot file \`${nodeType}\`: a group is one or more names split by \`/\`, none of them blank, as \`Effects/Stylize\``;
@@ -226,13 +226,13 @@ function withEachTextureInputPreviewed(nodeType: NodeTypeDescribedOrWhyNot): Nod
  */
 export function mockNodeTypesDescribed(
   projectDirectory: string,
-  streamsFolder: string,
+  compsFolder: string,
   nodeTypes: readonly string[],
   served: Pick<MockTatolabOptions, "areWireControlsNamed">,
   recorded: MockRecordedNodeTypes,
   gained: MockNodeTypesTheProjectGains,
 ): DescribeNodeTypesToolResult | null {
-  if (projectDirectory !== projectFolderTheRecordingsAnswerFor(streamsFolder)) return null;
+  if (projectDirectory !== projectFolderTheRecordingsAnswerFor(compsFolder)) return null;
   const recordedByType = new Map<string, NodeTypeDescribedOrWhyNot>([
     ...recorded.described.node_types.map((nodeType) => [nodeType.node_type, nodeType] as const),
     ...gained.described.map((described) => [described.node_type, described] as const),

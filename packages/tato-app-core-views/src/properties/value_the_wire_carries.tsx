@@ -3,7 +3,7 @@ import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, t
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
 import { valueWords } from "@tatolab/tato-app-view-sdk/pin_model/value_words";
 import type { PortViewerTarget } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { numberTheMessageCarries } from "../stream_graph/stream_graph_card_live_output_port";
+import { numberTheMessageCarries } from "../comp_graph/comp_graph_card_live_output_port";
 
 /** How a wired input's row shows what its wire carries: a Texture as a small picture, a Float or an Integer as its latest value; `null` for any other type, whose row shows only where its wire comes from. */
 export function howTheRowShowsTheWire(pinType: PinType | null): "picture" | "number" | null {
@@ -15,7 +15,7 @@ export function howTheRowShowsTheWire(pinType: PinType | null): "picture" | "num
 /**
  * What a wire carries, read off the output `source` at its start, as the row in Properties of either end of it shows it: the
  * latest picture, small, or the latest number in words. It reads the output only while the row is drawn, and shows nothing until
- * the output sends, so the row of a stream that is not running shows only where its wire comes from.
+ * the output sends, so the row of a project that is not running shows only where its wire comes from.
  */
 export function ValueTheWireCarries({ connection, source, pinType, portName }: { connection: TatoAppViewConnection; source: PortViewerTarget; pinType: PinType | null; portName: string }) {
   const shows = howTheRowShowsTheWire(pinType);
@@ -32,7 +32,7 @@ type WireProps = { connection: TatoAppViewConnection; source: PortViewerTarget; 
 function PictureTheWireCarries({ connection, source, portName }: WireProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawn, setIsDrawn] = useState(false);
-  const { stream, node_id: nodeId, port } = source;
+  const { comp: compId, node_id: nodeId, port } = source;
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) return;
@@ -43,7 +43,7 @@ function PictureTheWireCarries({ connection, source, portName }: WireProps) {
       setIsDrawn(false);
     };
     const stopWatching = connection.watchPortViewer(
-      { stream, node_id: nodeId, port },
+      { comp: compId, node_id: nodeId, port },
       (event: PortViewerEvent) => {
         if (event.kind === "image_frame" || event.kind === "image_pixels") pictureDrawn.drawOnTheNextAnimationFrame(event);
         else if (event.kind !== "message") showNoPicture();
@@ -54,7 +54,7 @@ function PictureTheWireCarries({ connection, source, portName }: WireProps) {
       stopWatching();
       pictureDrawn.dropTheWaitingPicture();
     };
-  }, [connection, stream, nodeId, port]);
+  }, [connection, compId, nodeId, port]);
   return (
     <span className="port-preview-surface flex h-5 w-[34px] shrink-0 overflow-hidden rounded-[3px]" hidden={!isDrawn} data-properties-input-wire-picture={portName}>
       <canvas ref={canvasRef} aria-label={`What the wire at ${portName} carries`} className="block h-full w-full object-cover" />
@@ -64,7 +64,7 @@ function PictureTheWireCarries({ connection, source, portName }: WireProps) {
 
 function NumberTheWireCarries({ connection, source, pinType, portName }: WireProps & { pinType: PinType | null }) {
   const [latest, setLatest] = useState<number | null>(null);
-  const { stream, node_id: nodeId, port } = source;
+  const { comp: compId, node_id: nodeId, port } = source;
   useEffect(() => {
     setLatest(null);
     let latestRead: number | null = null;
@@ -79,7 +79,7 @@ function NumberTheWireCarries({ connection, source, pinType, portName }: WirePro
       setLatest(null);
     };
     const stopWatching = connection.watchPortViewer(
-      { stream, node_id: nodeId, port },
+      { comp: compId, node_id: nodeId, port },
       (event: PortViewerEvent) => {
         if (event.kind === "image_frame") event.video_frame.close();
         if (event.kind === "reopening" || event.kind === "ended") return showNoValue();
@@ -97,7 +97,7 @@ function NumberTheWireCarries({ connection, source, pinType, portName }: WirePro
       stopWatching();
       stopDrawing();
     };
-  }, [connection, stream, nodeId, port]);
+  }, [connection, compId, nodeId, port]);
   if (latest === null) return null;
   const words = valueWords(pinType, latest) ?? String(latest);
   return (

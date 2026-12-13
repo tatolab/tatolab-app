@@ -1,4 +1,4 @@
-import type { ListedStream, ProjectTransaction, RefusedProjectAction } from "@tatolab/tato-app-view-sdk";
+import type { ListedComp, ProjectTransaction, RefusedProjectAction } from "@tatolab/tato-app-view-sdk";
 import { describe, expect, it } from "vitest";
 import {
   changeFeedEntryAsJson,
@@ -6,7 +6,7 @@ import {
   NO_TRANSACTIONS_FILTER,
   refusedNamesRowsOf,
   refusedOperationWordsOf,
-  streamWordsByOperationStream,
+  compWordsByOperationComp,
   transactionsFilterButtonWordsOf,
   transactionsFilterChoicesOf,
   transactionsFiltersOnCount,
@@ -22,12 +22,12 @@ import {
   transactionsViewRowsShownBy,
 } from "./transactions_view_rows";
 
-const MAIN_STREAM_ASSET = "0b6c5e2a-4c1d-4e8f-9a7b-3d2c1b0a9f8e";
+const MAIN_COMP_ASSET = "0b6c5e2a-4c1d-4e8f-9a7b-3d2c1b0a9f8e";
 
-const MAIN_STREAM: ListedStream = {
-  stream: "pattern-main-1a2b3c",
+const MAIN_COMP: ListedComp = {
+  comp: "pattern-main-1a2b3c", project_id: "pattern-main-1a2b3c",
   display_name: "Main",
-  location: { project_directory: "/Users/sam/streams/pattern", project: "5d1f0e3c-0000-4000-8000-000000000001", stream_asset: MAIN_STREAM_ASSET },
+  location: { project_directory: "/Users/sam/projects/pattern", project: "5d1f0e3c-0000-4000-8000-000000000001", comp_asset: MAIN_COMP_ASSET },
   state: "running",
   node_count: 3,
   failed_because: null,
@@ -60,7 +60,7 @@ function refusedActionWith(fields: Partial<RefusedProjectAction>): RefusedProjec
     author_kind: "agent",
     author_name: "claude-code",
     mode: "commit",
-    operations: [{ operation: "set_node_input_value", stream: MAIN_STREAM_ASSET, node: "9c41", input: "softness", value: 2 }],
+    operations: [{ operation: "set_node_input_value", comp: MAIN_COMP_ASSET, node: "9c41", input: "softness", value: 2 }],
     idempotency_key: null,
     refusal: {
       refusal_code: "refused",
@@ -79,25 +79,25 @@ function refusedActionWith(fields: Partial<RefusedProjectAction>): RefusedProjec
   };
 }
 
-const streamWordsOf = streamWordsByOperationStream([MAIN_STREAM]);
+const compWordsOf = compWordsByOperationComp([MAIN_COMP]);
 
 describe("a Transactions row", () => {
-  it("names its author, the streams it touched by their listed names, its verbs once each, and its short commits", () => {
+  it("names its author, the projects it touched by their listed names, its verbs once each, and its short commits", () => {
     const row = transactionsViewRowOf(
       transactionWith({
         operations: [
-          { operation: "add_node", stream: MAIN_STREAM_ASSET, node: { id: "9c41", name: "loudness" } },
-          { operation: "connect", stream: MAIN_STREAM_ASSET, link: {} },
-          { operation: "connect", stream: MAIN_STREAM_ASSET, link: {} },
+          { operation: "add_node", comp: MAIN_COMP_ASSET, node: { id: "9c41", name: "loudness" } },
+          { operation: "connect", comp: MAIN_COMP_ASSET, link: {} },
+          { operation: "connect", comp: MAIN_COMP_ASSET, link: {} },
         ],
       }),
-      streamWordsOf,
+      compWordsOf,
       "UTC",
     );
     expect(row).toMatchObject({
       happened_at_words: "18:42:31.204",
       author_words: "person · Sam",
-      stream_words: ["Main"],
+      comp_words: ["Main"],
       operation_verbs: ["add_node", "connect"],
       operations_words: "add_node, connect",
       mode_words: "commit",
@@ -105,20 +105,20 @@ describe("a Transactions row", () => {
       result: "applied",
       result_chip_tone: "positive",
       commit_cell_words: "3b0fc2d",
-      stream_cell_words: "Main",
+      comp_cell_words: "Main",
     });
   });
 
-  it("reads the runtime by its kind alone, an asset change as touching no stream, and an unlisted stream by what the runtime sent", () => {
-    const imported = transactionsViewRowOf(transactionWith({ author_kind: "runtime", author_name: "tatolab", parent_commit: null, operations: [{ operation: "import_asset", asset: {} }] }), streamWordsOf);
-    expect(imported).toMatchObject({ author_words: "runtime", stream_words: [], stream_cell_words: "project" });
-    const elsewhere = transactionsViewRowOf(transactionWith({ operations: [{ operation: "rename_node", stream: "a-stream-no-longer-listed" }] }), streamWordsOf);
-    expect(elsewhere.stream_words).toEqual(["a-stream-no-longer-listed"]);
+  it("reads the runtime by its kind alone, an asset change as touching no comp, and an unlisted comp by what the runtime sent", () => {
+    const imported = transactionsViewRowOf(transactionWith({ author_kind: "runtime", author_name: "tatolab", parent_commit: null, operations: [{ operation: "import_asset", asset: {} }] }), compWordsOf);
+    expect(imported).toMatchObject({ author_words: "runtime", comp_words: [], comp_cell_words: "project" });
+    const elsewhere = transactionsViewRowOf(transactionWith({ operations: [{ operation: "rename_node", comp: "a-comp-no-longer-listed" }] }), compWordsOf);
+    expect(elsewhere.comp_words).toEqual(["a-comp-no-longer-listed"]);
   });
 
   it("leads an undo and a redo with what it is", () => {
-    expect(transactionsViewRowOf(transactionWith({ undoes: "x", operations: [{ operation: "set_node_input_value" }] }), streamWordsOf).operations_words).toBe("undo · set_node_input_value");
-    expect(transactionsViewRowOf(transactionWith({ redoes: "x", operations: [{ operation: "set_node_input_value" }] }), streamWordsOf).operations_words).toBe("redo · set_node_input_value");
+    expect(transactionsViewRowOf(transactionWith({ undoes: "x", operations: [{ operation: "set_node_input_value" }] }), compWordsOf).operations_words).toBe("undo · set_node_input_value");
+    expect(transactionsViewRowOf(transactionWith({ redoes: "x", operations: [{ operation: "set_node_input_value" }] }), compWordsOf).operations_words).toBe("redo · set_node_input_value");
   });
 
   it("shows a time it cannot read as sent, and a time to the second without milliseconds it never had", () => {
@@ -127,7 +127,7 @@ describe("a Transactions row", () => {
   });
 
   it("copies the transaction as JSON exactly as the runtime sent it", () => {
-    const transaction = transactionWith({ operations: [{ operation: "set_node_input_value", stream: MAIN_STREAM_ASSET, input: "dot_size", from: 1, to: 1.45 }] });
+    const transaction = transactionWith({ operations: [{ operation: "set_node_input_value", comp: MAIN_COMP_ASSET, input: "dot_size", from: 1, to: 1.45 }] });
     expect(JSON.parse(changeFeedEntryAsJson({ kind: "applied", transaction }))).toEqual(transaction);
   });
 });
@@ -135,11 +135,11 @@ describe("a Transactions row", () => {
 describe("a refused action's row", () => {
   it("reads refused, names who asked and what, has no commit, and carries the runtime's own words", () => {
     const refusedAction = refusedActionWith({});
-    const row = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [], refused_actions: [refusedAction] }, streamWordsOf, "UTC")[0];
+    const row = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [], refused_actions: [refusedAction] }, compWordsOf, "UTC")[0];
     expect(row).toMatchObject({
       result: "refused",
       author_words: "agent · claude-code",
-      stream_cell_words: "Main",
+      comp_cell_words: "Main",
       operations_words: "set_node_input_value",
       happened_at_words: "18:42:31",
       mode_words: "commit",
@@ -150,7 +150,7 @@ describe("a refused action's row", () => {
   });
 
   it("is found by a search for the runtime's words", () => {
-    const rows = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [transactionWith({ transaction: "t1" })], refused_actions: [refusedActionWith({})] }, streamWordsOf);
+    const rows = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [transactionWith({ transaction: "t1" })], refused_actions: [refusedActionWith({})] }, compWordsOf);
     expect(transactionsViewRowsShownBy(rows, { ...NO_TRANSACTIONS_FILTER, search_words: "MAXIMUM" }).map((row) => row.result)).toEqual(["refused"]);
     expect(transactionsViewRowsShownBy(rows, { ...NO_TRANSACTIONS_FILTER, result: "refused" }).map((row) => row.result)).toEqual(["refused"]);
     expect(transactionsFilterChoicesOf(rows).results).toEqual(["refused", "applied"]);
@@ -170,7 +170,7 @@ describe("the feed as one list", () => {
         ],
         refused_actions: [refusedActionWith({ refused_at: "2026-11-09T18:44:00Z" }), refusedActionWith({ refused_at: "2026-11-09T18:42:00Z" })],
       },
-      streamWordsOf,
+      compWordsOf,
     );
     expect(rows.map((row) => (row.sent.kind === "applied" ? row.sent.transaction.transaction : row.sent.refused_action.refused_at))).toEqual([
       "t-newest",
@@ -184,7 +184,7 @@ describe("the feed as one list", () => {
   it("keeps a refused row's id when the runtime drops its oldest refusal, and tells identical twins apart", () => {
     const twin = refusedActionWith({ refused_at: "2026-11-09T18:44:00Z" });
     const oldest = refusedActionWith({ refused_at: "2026-11-09T18:30:00Z" });
-    const feedOf = (refusedActions: RefusedProjectAction[]) => transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [], refused_actions: refusedActions }, streamWordsOf).map((row) => row.row_id);
+    const feedOf = (refusedActions: RefusedProjectAction[]) => transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [], refused_actions: refusedActions }, compWordsOf).map((row) => row.row_id);
     const before = feedOf([twin, twin, oldest]);
     expect(new Set(before).size).toBe(3);
     expect(feedOf([twin, twin])).toEqual(before.slice(0, 2));
@@ -192,32 +192,32 @@ describe("the feed as one list", () => {
 
   it("names a refused undo or redo, which asks for no operations, by its action", () => {
     const refusedRedo = refusedActionWith({ operations: [], refusal: { refusal_code: "refused", action: "redo", refused_operation_index: null, refused_node: null, refused_link: null, refused_input: null, refused_params_pointer: null, refused_file: null, suggested_call: null, runtime_words: "nothing left to redo" } });
-    const row = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [], refused_actions: [refusedRedo] }, streamWordsOf)[0];
-    expect(row).toMatchObject({ operations_words: "redo", operation_verbs: [], stream_cell_words: "project" });
+    const row = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [], refused_actions: [refusedRedo] }, compWordsOf)[0];
+    expect(row).toMatchObject({ operations_words: "redo", operation_verbs: [], comp_cell_words: "project" });
   });
 });
 
 describe("the Filter popover", () => {
   const rows = [
-    transactionsViewRowOf(transactionWith({ transaction: "t1", operations: [{ operation: "add_node", stream: MAIN_STREAM_ASSET }] }), streamWordsOf),
-    transactionsViewRowOf(transactionWith({ transaction: "t2", author_kind: "agent", author_name: "claude-code", operations: [{ operation: "set_node_input_value", stream: MAIN_STREAM_ASSET, input: "softness", from: 0.5, to: 0.64 }] }), streamWordsOf),
-    transactionsViewRowOf(transactionWith({ transaction: "t3", author_kind: "runtime", author_name: "tatolab", operations: [{ operation: "import_asset" }] }), streamWordsOf),
+    transactionsViewRowOf(transactionWith({ transaction: "t1", operations: [{ operation: "add_node", comp: MAIN_COMP_ASSET }] }), compWordsOf),
+    transactionsViewRowOf(transactionWith({ transaction: "t2", author_kind: "agent", author_name: "claude-code", operations: [{ operation: "set_node_input_value", comp: MAIN_COMP_ASSET, input: "softness", from: 0.5, to: 0.64 }] }), compWordsOf),
+    transactionsViewRowOf(transactionWith({ transaction: "t3", author_kind: "runtime", author_name: "tatolab", operations: [{ operation: "import_asset" }] }), compWordsOf),
   ];
   const shownTransactions = (filter: Partial<typeof NO_TRANSACTIONS_FILTER>) => transactionsViewRowsShownBy(rows, { ...NO_TRANSACTIONS_FILTER, ...filter }).map((row) => row.row_id);
 
-  it("offers every result, author, stream and operation the rows hold", () => {
+  it("offers every result, author, project and operation the rows hold", () => {
     expect(transactionsFilterChoicesOf(rows)).toEqual({
       results: ["applied"],
       author_words: ["person · Sam", "agent · claude-code", "runtime"],
-      stream_words: ["Main"],
+      comp_words: ["Main"],
       operation_verbs: ["add_node", "set_node_input_value", "import_asset"],
     });
   });
 
-  it("narrows by author, stream, operation and result, and searches what the runtime sent", () => {
+  it("narrows by author, project, operation and result, and searches what the runtime sent", () => {
     expect(shownTransactions({})).toEqual(["t1", "t2", "t3"]);
     expect(shownTransactions({ author_words: "agent · claude-code" })).toEqual(["t2"]);
-    expect(shownTransactions({ stream_words: "Main" })).toEqual(["t1", "t2"]);
+    expect(shownTransactions({ comp_words: "Main" })).toEqual(["t1", "t2"]);
     expect(shownTransactions({ operation_verb: "import_asset" })).toEqual(["t3"]);
     expect(shownTransactions({ result: "refused" })).toEqual([]);
     expect(shownTransactions({ search_words: "  SOFTNESS " })).toEqual(["t2"]);
@@ -258,13 +258,13 @@ describe("the log menu's rows", () => {
   it("copies the rows shown as one JSON array, each entry exactly as the runtime sent it", () => {
     const transaction = transactionWith({ transaction: "t1" });
     const refusedAction = refusedActionWith({ mode: "live" });
-    const rows = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [transaction], refused_actions: [refusedAction] }, streamWordsOf);
+    const rows = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [transaction], refused_actions: [refusedAction] }, compWordsOf);
     expect(rows.find((row) => row.result === "refused")).toMatchObject({ mode_words: "live", mode_chip_tone: "caution", result_chip_tone: "danger" });
     expect(JSON.parse(transactionsViewRowsAsJson(rows))).toEqual(rows.map((row) => (row.sent.kind === "applied" ? transaction : refusedAction)));
   });
 
   const feedOf = (transactionIds: string[]) =>
-    transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: transactionIds.map((transaction) => transactionWith({ transaction })), refused_actions: [] }, streamWordsOf);
+    transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: transactionIds.map((transaction) => transactionWith({ transaction })), refused_actions: [] }, compWordsOf);
   const idsOf = (rows: readonly { row_id: string }[]) => rows.map((row) => row.row_id);
 
   it("freezes the rows while paused and follows the feed again once resumed", () => {

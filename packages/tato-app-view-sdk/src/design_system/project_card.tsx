@@ -87,7 +87,7 @@ interface ProjectShown {
   readonly description: string;
   /** Whether `description` is the project's own; a placeholder reads dimmed. */
   readonly hasADescription: boolean;
-  /** Where the project is, as "~/streams/pattern", in the tooltip of its open button. */
+  /** Where the project is, as "~/projects/pattern", in the tooltip of its open button. */
   readonly folderWords: string;
   readonly coverNumber: ProjectCoverNumber;
   readonly coverInitial: string;
@@ -97,7 +97,7 @@ interface ProjectShown {
   readonly onOpened: () => void;
   /** The ⋯ menu's choices, as `MenuItem`s; it shows while the pointer is over the project, its menu is open or it holds the keyboard's focus. */
   readonly moreActions: ReactNode;
-  /** The ⋯ button's name, as "Actions for pattern, ~/streams/pattern". */
+  /** The ⋯ button's name, as "Actions for pattern, ~/projects/pattern". */
   readonly moreActionsLabel: string;
   /** What is being done to the project while a change of it runs, as "Moving to Trash…"; it then neither opens nor offers its ⋯ menu. `null` when nothing is. */
   readonly pendingWords: string | null;

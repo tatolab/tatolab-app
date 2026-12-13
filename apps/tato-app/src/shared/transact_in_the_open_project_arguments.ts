@@ -8,7 +8,7 @@ import { Schema } from "effect";
 
 /** The graph actions a studio window sends as one transaction, at least one, with their mode and the gesture's idempotency key or none. */
 export const TransactInTheOpenProjectArguments = Schema.Struct({
-  operations: Schema.Array(contractValue("StreamGraphAction")).check(Schema.isNonEmpty()),
+  operations: Schema.Array(contractValue("CompGraphAction")).check(Schema.isNonEmpty()),
   mode: contractValue("GraphEditMode"),
   idempotency_key: Schema.NullOr(Schema.String),
 });

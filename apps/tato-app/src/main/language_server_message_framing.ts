@@ -14,7 +14,7 @@ export function frameLanguageServerMessage(message: unknown): Buffer {
   return Buffer.concat([Buffer.from(`Content-Length: ${body.length}\r\n\r\n`, "ascii"), body]);
 }
 
-/** What one chunk read gives: the whole messages it completed, and a framing failure that ends the stream, if any. */
+/** What one chunk read gives: the whole messages it completed, and a framing failure that ends the project, if any. */
 export interface LanguageServerMessagesRead {
   messages: unknown[];
   framing_failure: string | null;

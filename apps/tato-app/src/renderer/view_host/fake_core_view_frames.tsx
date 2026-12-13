@@ -8,7 +8,7 @@ import { HistoryView } from "@tatolab/tato-app-core-views/views/history";
 import { OutlinerView } from "@tatolab/tato-app-core-views/views/outliner";
 import { LibraryView } from "@tatolab/tato-app-core-views/views/library";
 import { PropertiesView } from "@tatolab/tato-app-core-views/views/properties";
-import { StreamGraphView } from "@tatolab/tato-app-core-views/views/stream_graph";
+import { CompGraphView } from "@tatolab/tato-app-core-views/views/comp_graph";
 import { ViewerView } from "@tatolab/tato-app-core-views/views/viewer";
 import { CodeView } from "@tatolab/tato-app-core-views/views/code";
 import { TransactionsView } from "@tatolab/tato-app-core-views/views/transactions";
@@ -16,7 +16,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 const CORE_VIEW_DRAWINGS: Record<string, (connection: TatoAppViewConnection) => ReactNode> = {
-  stream_graph: (connection) => <StreamGraphView connection={connection} />,
+  comp_graph: (connection) => <CompGraphView connection={connection} />,
   outliner: (connection) => <OutlinerView connection={connection} />,
   library: (connection) => <LibraryView connection={connection} />,
   properties: (connection) => <PropertiesView connection={connection} />,

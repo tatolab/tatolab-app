@@ -8,7 +8,7 @@ import type { StudioServices } from "./studio_runtime.js";
 import type { TatolabAppSharedState } from "./tatolab_app_shared_state.js";
 import type { TatolabWindowCommandHandlers } from "./tatolab_command_answers.js";
 import { statusRuntimeAndSettingsCommandHandlersOf } from "./tatolab_status_runtime_and_settings_commands.js";
-import { streamAndRuntimeProjectCommandHandlersOf } from "./tatolab_stream_and_runtime_project_commands.js";
+import { projectAndRuntimeProjectCommandHandlersOf } from "./tatolab_project_and_runtime_project_commands.js";
 import { projectsWindowCommandHandlersOf } from "./tatolab_projects_window_commands.js";
 import { openProjectCommandHandlersOf } from "./tatolab_open_project_commands.js";
 import { moduleManagerCommandHandlersOf } from "./tatolab_module_manager_commands.js";
@@ -20,7 +20,7 @@ import { listNodeUiElementsCommand } from "./list_node_ui_elements_command.js";
 export function tatolabWindowCommandHandlers(sharedState: TatolabAppSharedState, studioRuntime: ManagedRuntime.ManagedRuntime<StudioServices, never>, quitTheApp: () => void): TatolabWindowCommandHandlers {
   return {
     ...statusRuntimeAndSettingsCommandHandlersOf(sharedState, studioRuntime, quitTheApp),
-    ...streamAndRuntimeProjectCommandHandlersOf(studioRuntime),
+    ...projectAndRuntimeProjectCommandHandlersOf(studioRuntime),
     ...projectsWindowCommandHandlersOf(sharedState, studioRuntime),
     ...openProjectCommandHandlersOf(sharedState, studioRuntime),
     ...moduleManagerCommandHandlersOf(sharedState, studioRuntime),

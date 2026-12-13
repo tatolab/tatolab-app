@@ -27,18 +27,18 @@ with `import_project`, leaving the open project as it was. The tab named for the
 projects the runtime's `list_dependencies` says it imports, adds one from a folder or a `.zip` with
 `add_dependency`, copies a newer version in with `update_dependency`, asking before it overwrites a file
 edited since the copy, and takes one out with `remove_dependency`. Every window shares the one runtime. It reads
-everything from the runtime's local API: each project's name from `list_assets`, `list_streams`, `logs` and `graph` over `POST /control`, with changes pushed over `/control/ws`, and
+everything from the runtime's local API: each project's name from `list_assets`, `list_open_projects`, `logs` and `graph` over `POST /control`, with changes pushed over `/control/ws`, and
 the machine's name from `describe_runtime`. A project is open or closed, and an open one runs. Opening a
 project's window opens it with `open_project` when the runtime holds it closed, and
-reloads it with `reload_project` while a stream of it has failed. The removal of a whole project queues
-`remove_project`, then the window shows each stream `closing` at each step the runtime lists until
+reloads it with `reload_project` while a project of it has failed. The removal of a whole project queues
+`remove_project`, then the window shows each project `closing` at each step the runtime lists until
 it settles. Closing a project's window closes the project with `close_project`, asking nothing:
-while the runtime holds it open, the window stays until `describe_stream_action` says the close is
+while the runtime holds it open, the window stays until `describe_project_action` says the close is
 done, showing its progress when it takes a moment, and shows the runtime's refusal in its own words
 when it does not close. New project and Import project queue `create_project` and `open_project`, File › Reload
 project queues `reload_project` (`open_project` on a closed one), and saving a node's
 Python file reloads an open project the same way; the window follows each load with
-`describe_stream_action` until it ends. Cancel ends an action early with `cancel_stream_action`,
+`describe_project_action` until it ends. Cancel ends an action early with `cancel_project_action`,
 on a stream the listing shows `preparing` or `closing`, on a Reload, and on a New project or
 Import project, and shows the runtime's refusal in its own words. A stream's Logs tab reads its project's log with `logs`,
 narrowed to the stream or showing the whole project; a project's page lists its streams and reads
@@ -121,7 +121,7 @@ The app installs nothing outside itself but the `~/.local/bin/tatolab` link and 
 AppImage, whose mount goes when it quits, links `tatolab` to a copy of its CLI in
 `$XDG_DATA_HOME/tato-studio/bin/` (else `~/.local/share/tato-studio/bin/`); delete that folder too.
 Quit it and move Tato Studio.app to the Trash, or remove the Linux package. The runtime's state
-directory, where it keeps your streams and logs (`~/Library/Application Support/Tatolab`; Linux
+directory, where it keeps your projects and logs (`~/Library/Application Support/Tatolab`; Linux
 `$XDG_STATE_HOME/tatolab`, else `~/.local/state/tatolab`), stays. `brew uninstall --zap --cask
 tato-studio` removes the state directory and the app's settings too.
 

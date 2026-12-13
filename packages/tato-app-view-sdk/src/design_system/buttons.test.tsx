@@ -16,18 +16,18 @@ afterEach(() => {
 describe("the icon button", () => {
   it("is named by its label and runs its action when pressed", () => {
     const onPressed = vi.fn();
-    render(<IconButton icon={Ban} label="Clear" onPressed={onPressed} data-stream-log-toolbar="clear" />);
+    render(<IconButton icon={Ban} label="Clear" onPressed={onPressed} data-project-log-toolbar="clear" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
 
     expect(onPressed).toHaveBeenCalledOnce();
-    expect(screen.getByRole("button", { name: "Clear" }).getAttribute("data-stream-log-toolbar")).toBe("clear");
+    expect(screen.getByRole("button", { name: "Clear" }).getAttribute("data-project-log-toolbar")).toBe("clear");
   });
 
   it("keeps its focus while it cannot act, says why in its name, and does nothing when pressed", () => {
     const onPressed = vi.fn();
-    render(<IconButton icon={Activity} label="Open graph" disabledReason="No graph: the stream is not loaded" onPressed={onPressed} />);
-    const openGraph = screen.getByRole("button", { name: "Open graph: No graph: the stream is not loaded" });
+    render(<IconButton icon={Activity} label="Open graph" disabledReason="No graph: the comp is not loaded" onPressed={onPressed} />);
+    const openGraph = screen.getByRole("button", { name: "Open graph: No graph: the comp is not loaded" });
 
     fireEvent.click(openGraph);
 

@@ -14,14 +14,14 @@ vi.mock("@tatolab/tato-app-view-sdk/design_system/support/code_text_editor_monac
 
 afterEach(cleanUpTheWindowsOfEarlierTests);
 
-/** The states the runtime lists each stream of the project whose folder ends in `folderEnding` in, as the backend's status says. */
-async function statesOfTheStreamsListedIn(backend: TatolabBackend, folderEnding: string): Promise<string[]> {
-  const { streams } = await backend.getTatolabStatus();
-  return (streams ?? []).filter((listedStream) => listedStream.location?.project_directory.endsWith(folderEnding) === true).map((listedStream) => listedStream.state);
+/** The states the runtime lists each comp of the project whose folder ends in `folderEnding` in, as the backend's status says. */
+async function statesOfTheProjectsListedIn(backend: TatolabBackend, folderEnding: string): Promise<string[]> {
+  const { projects } = await backend.getTatolabStatus();
+  return (projects ?? []).filter((listedComp) => listedComp.location?.project_directory.endsWith(folderEnding) === true).map((listedComp) => listedComp.state);
 }
 
 describe("the studio", () => {
-  it("shows the Projects window with no project open, its recent projects as cards, and opens the one chosen on its stream", async () => {
+  it("shows the Projects window with no project open, its recent projects as cards, and opens the one chosen on its comp", async () => {
     await mountedWindowOverTheMock("state=running&project=none");
     const pulseStageCard = await waitFor(() => document.querySelector<HTMLElement>(`[data-projects-project="${PULSE_STAGE_FOLDER}"]`) ?? expect.unreachable("no Pulse Stage card"));
     expect(document.querySelectorAll("[data-projects-project]")).toHaveLength(6);
@@ -30,8 +30,8 @@ describe("the studio", () => {
 
     await theAreasShownAre(AREAS_OF_THE_EDIT_LAYOUT);
     expect(document.querySelector("[data-projects]")).toBeNull();
-    const streamTabs = within(await screen.findByRole("tablist", { name: "Open streams" }));
-    await waitFor(() => expect(streamTabs.getAllByRole("tab").map((tab) => `${tab.textContent} ${tab.getAttribute("aria-selected")}`)).toEqual(["main true"]));
+    const compTabs = within(await screen.findByRole("tablist", { name: "Open comps" }));
+    await waitFor(() => expect(compTabs.getAllByRole("tab").map((tab) => `${tab.textContent} ${tab.getAttribute("aria-selected")}`)).toEqual(["main true"]));
     await waitFor(() => expect(coreViewPage("viewer", "viewer").querySelector('[data-viewer-state="nothing_selected"]')).not.toBeNull(), { timeout: 8000 });
   }, 15_000);
 
@@ -86,7 +86,7 @@ describe("the studio", () => {
     expect(screen.getByRole("button", { name: "View: List" })).toBeTruthy();
     expect(document.querySelectorAll("[data-projects-project]")).toHaveLength(6);
     const pulseStageRow = document.querySelector<HTMLElement>(`[data-projects-project="${PULSE_STAGE_FOLDER}"]`) ?? expect.unreachable("no Pulse Stage row");
-    expect(pulseStageRow.querySelector("[data-project-open]")?.getAttribute("title")).toBe("~/streams/pulse-stage");
+    expect(pulseStageRow.querySelector("[data-project-open]")?.getAttribute("title")).toBe("~/projects/pulse-stage");
     expect(pulseStageRow.textContent).toContain(PULSE_STAGE_PROJECT_DESCRIPTION);
     expect(pulseStageRow.textContent).toMatch(/(ago|just now)$/);
 
@@ -123,7 +123,7 @@ describe("the studio", () => {
     const pulseStageCard = await waitFor(() => document.querySelector<HTMLElement>(`[data-projects-project="${PULSE_STAGE_FOLDER}"]`) ?? expect.unreachable("no Pulse Stage card"));
     expect(pulseStageCard.textContent).toContain(PULSE_STAGE_PROJECT_DESCRIPTION);
     expect(pulseStageCard.textContent).toMatch(/Edited (\d+ minutes? ago|just now)/);
-    const galleryCard = document.querySelector<HTMLElement>(`[data-projects-project$="/streams/gallery-wall"]`) ?? expect.unreachable("no gallery card");
+    const galleryCard = document.querySelector<HTMLElement>(`[data-projects-project$="/projects/gallery-wall"]`) ?? expect.unreachable("no gallery card");
     expect(galleryCard.textContent).toContain("No description yet");
     expect(galleryCard.textContent).toContain("Opened 2 weeks ago");
   });
@@ -185,7 +185,7 @@ describe("the studio", () => {
     const createAProject = vi.spyOn(backend, "readNewProjectDefaults");
     const pulseStageCard = await waitFor(() => document.querySelector<HTMLElement>(`[data-projects-project="${PULSE_STAGE_FOLDER}"]`) ?? expect.unreachable("no Pulse Stage card"));
     await waitFor(() => expect(pulseStageCard.querySelector('[data-project-cover="image"] img')?.getAttribute("src")).toMatch(/^data:image\/svg\+xml;base64,/));
-    const galleryCard = document.querySelector<HTMLElement>(`[data-projects-project$="/streams/gallery-wall"]`) ?? expect.unreachable("no gallery card");
+    const galleryCard = document.querySelector<HTMLElement>(`[data-projects-project$="/projects/gallery-wall"]`) ?? expect.unreachable("no gallery card");
     expect(galleryCard.querySelector('[data-project-cover="plain"]')?.textContent).toBe("G");
 
     const listItems = [...document.querySelectorAll('[role="list"][aria-label="Projects"] > [role="listitem"]')];
@@ -202,10 +202,10 @@ describe("the studio", () => {
     await waitFor(() => expect(detailsPanel().getAttribute("data-project-details")).toBe(PULSE_STAGE_FOLDER));
     expect(detailsPanel().querySelector<HTMLInputElement>("[data-project-details-name]")?.value).toBe("Pulse Stage");
 
-    const cameraCard = document.querySelector<HTMLElement>(`[data-projects-project$="/streams/camera"]`) ?? expect.unreachable("no camera card");
+    const cameraCard = document.querySelector<HTMLElement>(`[data-projects-project$="/projects/camera"]`) ?? expect.unreachable("no camera card");
     pressAsAPointerDoes(within(cameraCard).getByRole("button", { name: /^Actions for camera,/ }));
     fireEvent.click(await screen.findByRole("menuitem", { name: /Details/ }));
-    await waitFor(() => expect(detailsPanel().getAttribute("data-project-details")).toMatch(/\/streams\/camera$/));
+    await waitFor(() => expect(detailsPanel().getAttribute("data-project-details")).toMatch(/\/projects\/camera$/));
     const cameraFolder = detailsPanel().getAttribute("data-project-details") ?? "";
     const descriptionField = detailsPanel().querySelector<HTMLTextAreaElement>("[data-project-details-description]") ?? expect.unreachable("no description field");
     expect(descriptionField.value).toBe("Camera test bench for the new capture cards.");
@@ -235,7 +235,7 @@ describe("the studio", () => {
     pressAsAPointerDoes(screen.getByRole("button", { name: "Sort: Last edited" }));
     fireEvent.click(await waitFor(() => document.querySelector<HTMLElement>('[data-projects-sort-choice="name"]') ?? expect.unreachable("no Name choice")));
     const detailsPanel = () => document.querySelector<HTMLElement>("[data-project-details]") ?? expect.unreachable("no Project details");
-    await waitFor(() => expect(detailsPanel().getAttribute("data-project-details")).toMatch(/\/streams\/camera$/));
+    await waitFor(() => expect(detailsPanel().getAttribute("data-project-details")).toMatch(/\/projects\/camera$/));
     const cameraFolder = detailsPanel().getAttribute("data-project-details") ?? "";
 
     const nameField = detailsPanel().querySelector<HTMLInputElement>("[data-project-details-name]") ?? expect.unreachable("no name field");
@@ -254,14 +254,14 @@ describe("the studio", () => {
     const { backend } = await mountedWindowOverTheMock("state=running&project=none");
     const setRecentProjectCover = vi.spyOn(backend, "setRecentProjectCover");
     const detailsPanel = () => document.querySelector<HTMLElement>("[data-project-details]") ?? expect.unreachable("no Project details");
-    const galleryCard = await waitFor(() => document.querySelector<HTMLElement>(`[data-projects-project$="/streams/gallery-wall"]`) ?? expect.unreachable("no gallery card"));
+    const galleryCard = await waitFor(() => document.querySelector<HTMLElement>(`[data-projects-project$="/projects/gallery-wall"]`) ?? expect.unreachable("no gallery card"));
     pressAsAPointerDoes(within(galleryCard).getByRole("button", { name: /^Actions for gallery-wall,/ }));
     fireEvent.click(await screen.findByRole("menuitem", { name: /Details/ }));
-    await waitFor(() => expect(detailsPanel().getAttribute("data-project-details")).toMatch(/\/streams\/gallery-wall$/));
+    await waitFor(() => expect(detailsPanel().getAttribute("data-project-details")).toMatch(/\/projects\/gallery-wall$/));
     expect(detailsPanel().querySelector('[data-project-details-action="remove-image"]')).toBeNull();
 
     fireEvent.click(detailsPanel().querySelector<HTMLElement>('[data-project-details-action="choose-image"]') ?? expect.unreachable("no Choose image…"));
-    await waitFor(() => expect(setRecentProjectCover).toHaveBeenCalledWith(expect.stringMatching(/\/streams\/gallery-wall$/), expect.stringMatching(/night-market-poster\.png$/)));
+    await waitFor(() => expect(setRecentProjectCover).toHaveBeenCalledWith(expect.stringMatching(/\/projects\/gallery-wall$/), expect.stringMatching(/night-market-poster\.png$/)));
     await waitFor(() => expect(galleryCard.querySelector('[data-project-cover="image"] img')).not.toBeNull());
     expect(detailsPanel().querySelector('[data-project-cover="image"] img')).not.toBeNull();
 
@@ -346,8 +346,8 @@ describe("the studio", () => {
     await theAreasShownAre(AREAS_OF_THE_COMPOSITION_LAYOUT);
     expect(document.querySelector("[data-new-project-sheet]")).toBeNull();
     expect(document.querySelector("[data-projects]")).toBeNull();
-    await waitFor(() => expect(document.querySelector('[data-stream-preview-state="preparing"]')).not.toBeNull(), { timeout: 4000 });
-    await waitFor(async () => expect(await statesOfTheStreamsListedIn(backend, "/halftone-webcam-main")).toEqual(["running"]), { timeout: 8000 });
+    await waitFor(() => expect(document.querySelector('[data-comp-preview-state="preparing"]')).not.toBeNull(), { timeout: 4000 });
+    await waitFor(async () => expect(await statesOfTheProjectsListedIn(backend, "/halftone-webcam-main")).toEqual(["running"]), { timeout: 8000 });
   }, 15_000);
 
   it("keeps the Import project sheet open with the runtime's words when it refuses the zip, and a canceled dialog opens no sheet", async () => {
@@ -453,21 +453,21 @@ describe("the studio", () => {
     await theAreasShownAre(AREAS_OF_THE_COMPOSITION_LAYOUT);
     expect(document.querySelector("[data-new-project-sheet]")).toBeNull();
     expect(document.querySelector("[data-projects]")).toBeNull();
-    const streamTabs = within(await screen.findByRole("tablist", { name: "Open streams" }));
-    await waitFor(() => expect(streamTabs.getAllByRole("tab").map((tab) => tab.getAttribute("aria-selected"))).toEqual(["true"]));
-    await waitFor(() => expect(streamTabs.getByRole("tab").textContent).toBe("main"));
+    const compTabs = within(await screen.findByRole("tablist", { name: "Open comps" }));
+    await waitFor(() => expect(compTabs.getAllByRole("tab").map((tab) => tab.getAttribute("aria-selected"))).toEqual(["true"]));
+    await waitFor(() => expect(compTabs.getByRole("tab").textContent).toBe("main"));
   });
 
-  it("shows a project made from New project loading, then running with nothing pressed, its Preview saying the stream is preparing", async () => {
+  it("shows a project made from New project loading, then running with nothing pressed, its Preview saying the comp is preparing", async () => {
     const { backend } = await mountedWindowOverTheMock("state=running&project=none");
     fireEvent.click(await projectsWindowNewProjectButton());
     await waitFor(() => document.querySelector<HTMLInputElement>("[data-new-project-name]") ?? expect.unreachable("no New project sheet"));
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
     await theAreasShownAre(AREAS_OF_THE_COMPOSITION_LAYOUT);
-    await waitFor(() => expect(document.querySelector('[data-stream-preview-state="preparing"]')?.textContent).toMatch(/^main is preparing/), { timeout: 4000 });
-    await waitFor(async () => expect(await statesOfTheStreamsListedIn(backend, "/Untitled project 2")).toEqual(["running"]), { timeout: 8000 });
-    await waitFor(() => expect(document.querySelector("[data-stream-preview-state]")?.getAttribute("data-stream-preview-state")).toBe("no_view_node"), { timeout: 4000 });
+    await waitFor(() => expect(document.querySelector('[data-comp-preview-state="preparing"]')?.textContent).toMatch(/^main is preparing/), { timeout: 4000 });
+    await waitFor(async () => expect(await statesOfTheProjectsListedIn(backend, "/Untitled project 2")).toEqual(["running"]), { timeout: 8000 });
+    await waitFor(() => expect(document.querySelector("[data-comp-preview-state]")?.getAttribute("data-comp-preview-state")).toBe("no_view_node"), { timeout: 4000 });
   }, 15_000);
 
   it("opens the Activity panel as a new project's packages sync, naming each package uv downloads, and keeps how many it installed and each package once it ends", async () => {

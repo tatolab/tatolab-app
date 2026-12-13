@@ -1,6 +1,6 @@
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import { aGraphLink, aGraphNode, aGraphPort, aStreamGraph } from "@tatolab/tato-app-view-sdk/stream_graph_builders";
-import type { StreamGraph, StreamGraphAction, StreamGraphReading, StreamInputValuesReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { aGraphLink, aGraphNode, aGraphPort, aCompGraph } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
+import type { CompGraph, CompGraphAction, CompGraphReading, CompInputValuesReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -13,7 +13,7 @@ import { HELD_AFTER_THE_COMMIT_MS } from "../properties/prim_property_value_sour
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
 const PROJECT_FOLDER = "/projects/room";
-const STREAM_ASSET = "streams/main.graph.json";
+const COMP_ASSET = "comps/main.comp.json";
 const SURFACE = { left: 0, top: 0, width: 400, height: 300 };
 const mountedRoots: Root[] = [];
 
@@ -41,7 +41,7 @@ afterEach(() => {
 
 const CUBE_SHOWN: PrimShown = { path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
 
-function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[]; withALogoModel?: boolean; withASecondRenderer?: boolean; withACubeModel?: boolean; drivingALidGoneFromTheFile?: boolean } = {}): StreamGraph {
+function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[]; withALogoModel?: boolean; withASecondRenderer?: boolean; withACubeModel?: boolean; drivingALidGoneFromTheFile?: boolean } = {}): CompGraph {
   const { picked, shown, cubeTranslate = [0, 0, 0], withALogoModel = false, withASecondRenderer = false, withACubeModel = false, drivingALidGoneFromTheFile = false } = reports;
   const reported = anEditorViewFrom({ target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 }, SURFACE.width, SURFACE.height, 90);
   const editorViewRow = {
@@ -61,7 +61,7 @@ function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTrans
   const cube = aGraphNode("cube", { id: "cube-id", inputs: [aGraphPort("scene"), aGraphPort("shape"), aGraphPort("part", { value: drivingALidGoneFromTheFile ? "/World/Lid" : "/World/Cube" })], outputs: [aGraphPort("stage")], components: { state: "Running", not_ready_because: drivingALidGoneFromTheFile ? "Model passes the scene on unchanged: /World/Lid is not in the scene." : null } });
   const throughTheCube = [aGraphLink("room-cube", ["room", "stage"], ["cube", "scene"]), aGraphLink("cube-draw", ["cube", "stage"], ["draw", "scene"])];
   const intoTheRenderer = withACubeModel ? throughTheCube : withALogoModel ? [aGraphLink("room-logo", ["room", "stage"], ["Logo", "scene"]), aGraphLink("logo-draw", ["Logo", "stage"], ["draw", "scene"])] : [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])];
-  return aStreamGraph(
+  return aCompGraph(
     [
       aGraphNode("room", { id: "room-id", outputs: [aGraphPort("stage")], components: { state: "Running", contents: sceneRows } }),
       ...(withALogoModel ? [logo] : []),
@@ -70,23 +70,23 @@ function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTrans
       ...(withASecondRenderer ? [renderer("draw two")] : []),
     ],
     [...intoTheRenderer, ...(withASecondRenderer ? [aGraphLink("stage-in-two", ["room", "stage"], ["draw two", "scene"])] : [])],
-    { asset: STREAM_ASSET },
+    { asset: COMP_ASSET },
   );
 }
 
 /** The Scene view mounted on a connection the test drives: the graph it reads, the selection, and what it sends. */
-function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { kind: "nothing" }, { areCommitsHeld = false } = {}) {
+function theSceneViewMounted(graph: CompGraph, selection: StudioSelection = { kind: "nothing" }, { areCommitsHeld = false } = {}) {
   const commitsHeld: (() => void)[] = [];
-  const transactions: { operations: readonly StreamGraphAction[]; mode: string; ends_with_the_view: boolean }[] = [];
+  const transactions: { operations: readonly CompGraphAction[]; mode: string; ends_with_the_view: boolean }[] = [];
   const selected: StudioSelection[] = [];
-  let showTheGraph: (reading: StreamGraphReading) => void = () => undefined;
+  let showTheGraph: (reading: CompGraphReading) => void = () => undefined;
   let showTheSelection: (selection: StudioSelection) => void = () => undefined;
-  let showTheInputValues: (reading: StreamInputValuesReading) => void = () => undefined;
+  let showTheInputValues: (reading: CompInputValuesReading) => void = () => undefined;
   const portViewerOpenings: ((event: { kind: "ended"; because: string; recovery: "shows_once_the_node_runs" }) => void)[] = [];
   const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
-    watchActiveStreamTab: (listener: (tab: unknown) => void) => (listener({ stream: "main", project_name: "room", display_name: "Main" }), () => undefined),
+    watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ comp: "main", project_name: "room", display_name: "Main" }), () => undefined),
     watchOpenProject: (listener: (reading: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: PROJECT_FOLDER } } }), () => undefined),
-    watchStreamGraph: (_stream: string, listener: (reading: StreamGraphReading) => void) => {
+    watchCompGraph: (_comp: string, listener: (reading: CompGraphReading) => void) => {
       showTheGraph = listener;
       listener({ kind: "read", graph });
       return () => undefined;
@@ -96,7 +96,7 @@ function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { 
       listener(selection);
       return () => undefined;
     },
-    transactInTheProject: (_folder: string, operations: readonly StreamGraphAction[], sending: { mode: string; endsWithTheView?: boolean }) => {
+    transactInTheProject: (_folder: string, operations: readonly CompGraphAction[], sending: { mode: string; endsWithTheView?: boolean }) => {
       transactions.push({ operations, mode: sending.mode, ends_with_the_view: sending.endsWithTheView ?? false });
       const applied = { kind: "applied", transaction: {} };
       if (areCommitsHeld && sending.mode === "commit") return new Promise((resolve) => commitsHeld.push(() => resolve(applied)));
@@ -106,7 +106,7 @@ function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { 
       portViewerOpenings.push(onEvent);
       return () => undefined;
     },
-    watchStreamInputValues: (_stream: string, listener: (reading: StreamInputValuesReading) => void) => {
+    watchCompInputValues: (_comp: string, listener: (reading: CompInputValuesReading) => void) => {
       showTheInputValues = listener;
       return () => (showTheInputValues = () => undefined);
     },
@@ -135,17 +135,17 @@ function theSceneViewMounted(graph: StreamGraph, selection: StudioSelection = { 
     selected,
     surface,
     pointer,
-    showTheGraph: (next: StreamGraph) => act(() => showTheGraph({ kind: "read", graph: next })),
+    showTheGraph: (next: CompGraph) => act(() => showTheGraph({ kind: "read", graph: next })),
     showTheSelection: (next: StudioSelection) => act(() => showTheSelection(next)),
     portViewerOpenings,
-    showTheInputValues: (next: StreamInputValuesReading) => act(async () => (showTheInputValues(next), await Promise.resolve())),
+    showTheInputValues: (next: CompInputValuesReading) => act(async () => (showTheInputValues(next), await Promise.resolve())),
     press: (key: string) => act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key }))),
     settle: () => act(async () => await Promise.resolve()),
     unmount: () => act(() => root.unmount()),
   };
 }
 
-const liveSets = (transactions: { operations: readonly StreamGraphAction[]; mode: string }[]) =>
+const liveSets = (transactions: { operations: readonly CompGraphAction[]; mode: string }[]) =>
   transactions.filter((each) => each.mode === "live").flatMap((each) => each.operations.map((operation) => (operation.operation === "set_node_input_value" ? [operation.input, operation.value] : [])));
 
 test("steers the Scene Render node's editor view live from its camera at the view's size, and lets go when closed", async () => {
@@ -156,7 +156,7 @@ test("steers the Scene Render node's editor view live from its camera at the vie
     ["view_width", 400],
     ["view_height", 300],
   ]);
-  expect(view.transactions[0]?.operations[0]).toMatchObject({ stream: STREAM_ASSET, node: "draw-id" });
+  expect(view.transactions[0]?.operations[0]).toMatchObject({ comp: COMP_ASSET, node: "draw-id" });
   view.unmount();
   await view.settle();
   expect(liveSets(view.transactions).slice(3)).toEqual([
@@ -171,7 +171,7 @@ test("sends its camera and size again once a Scene view in another window lets g
   await view.settle();
   const sentFirst = liveSets(view.transactions);
   const savedAgain = (input: string) => ({ level: [], node_id: "draw-id", input, member: null, value_read: { value: null, comes_from: "saved" as const } });
-  await view.showTheInputValues({ kind: "values", stream_asset: STREAM_ASSET, values: ["view_camera", "view_width", "view_height"].map(savedAgain) });
+  await view.showTheInputValues({ kind: "values", comp_asset: COMP_ASSET, values: ["view_camera", "view_width", "view_height"].map(savedAgain) });
   await view.settle();
   expect(liveSets(view.transactions)).toEqual([...sentFirst, ...sentFirst]);
 });
@@ -186,7 +186,7 @@ test("says why its picture's port ended rather than showing the last picture as 
 });
 
 test("sends its editor view inputs live, to end with the view", async () => {
-  const view = theSceneViewMounted(theGraph(), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+  const view = theSceneViewMounted(theGraph(), { kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" });
   await view.settle();
   const live = view.transactions.filter((each) => each.mode === "live");
   expect(live.length).toBeGreaterThan(0);
@@ -207,7 +207,7 @@ test("picks the prim under a press and selects it in the Scene node once the nod
   view.showTheGraph(theGraph({ picked: { request: request - 1, path: "/World/Lamp" } }));
   expect(view.selected).toEqual([]);
   view.showTheGraph(theGraph({ picked: { request, path: "/World/Cube" } }));
-  expect(view.selected).toEqual([{ kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" }]);
+  expect(view.selected).toEqual([{ kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" }]);
 });
 
 test("orbits rather than picks when a press is dragged", async () => {
@@ -223,7 +223,7 @@ test("orbits rather than picks when a press is dragged", async () => {
 });
 
 test("moves the selected prim with the Move gizmo, sending the drag as one commit, and holds it where it was left until the nodes report it", async () => {
-  const view = theSceneViewMounted(theGraph({ shown: CUBE_SHOWN }), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+  const view = theSceneViewMounted(theGraph({ shown: CUBE_SHOWN }), { kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" });
   await view.settle();
   expect(document.querySelector("[data-scene-gizmo]")).toBeNull();
   view.press("w");
@@ -237,7 +237,7 @@ test("moves the selected prim with the Move gizmo, sending the drag as one commi
   const edit = commits[0]?.operations[0];
   expect(edit).toMatchObject({
     operation: "edit_node_contents",
-    stream: STREAM_ASSET,
+    comp: COMP_ASSET,
     node: "room-id",
     edit: { path: "/World/Cube", properties: { translate: [expect.closeTo(2, 6), expect.closeTo(0, 6), expect.closeTo(0, 6)] } },
   });
@@ -254,7 +254,7 @@ test("moves the selected prim with the Move gizmo, sending the drag as one commi
 test("holds a released drag for as long as its commit takes to apply, and only a moment after", async () => {
   vi.useFakeTimers();
   try {
-    const view = theSceneViewMounted(theGraph({ shown: CUBE_SHOWN }), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" }, { areCommitsHeld: true });
+    const view = theSceneViewMounted(theGraph({ shown: CUBE_SHOWN }), { kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" }, { areCommitsHeld: true });
     await view.settle();
     view.press("w");
     await view.pointer(document.querySelector("[data-scene-gizmo-handle='X'] polyline"), "pointerdown", 260, 150);
@@ -274,10 +274,10 @@ test("holds a released drag for as long as its commit takes to apply, and only a
 });
 
 test("asks the node to show the prim selected anywhere, and draws its gizmo once the node reports where it is", async () => {
-  const view = theSceneViewMounted(theGraph(), { kind: "node_contents_row", stream: "main", node: "room", path: "/World/Lamp" });
+  const view = theSceneViewMounted(theGraph(), { kind: "node_contents_row", comp: "main", node: "room", path: "/World/Lamp" });
   await view.settle();
   view.press("e");
-  view.showTheSelection({ kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+  view.showTheSelection({ kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" });
   await view.settle();
   expect(liveSets(view.transactions).filter(([input]) => input === "view_prim")).toEqual([["view_prim", "/World/Lamp"], ["view_prim", "/World/Cube"]]);
   expect(document.querySelector("[data-scene-gizmo]")).toBeNull();
@@ -287,8 +287,8 @@ test("asks the node to show the prim selected anywhere, and draws its gizmo once
   expect(document.querySelector("[data-scene-gizmo]")?.getAttribute("data-scene-gizmo")).toBe("rotate");
 });
 
-test("says what to add while the stream has no node drawing an editor view", () => {
-  theSceneViewMounted(aStreamGraph([aGraphNode("room", { outputs: [aGraphPort("stage")] })], [], { asset: STREAM_ASSET }));
+test("says what to add while the comp has no node drawing an editor view", () => {
+  theSceneViewMounted(aCompGraph([aGraphNode("room", { outputs: [aGraphPort("stage")] })], [], { asset: COMP_ASSET }));
   expect(document.querySelector("[data-scene-state]")?.getAttribute("data-scene-state")).toBe("no_editor_view");
 });
 
@@ -300,8 +300,8 @@ test("a press on an object a Model added selects the Model, and the Model select
   const pick = liveSets(view.transactions).at(-1)?.[1];
   const request = typeof pick === "object" && pick !== null && "z" in pick && typeof pick.z === "number" ? pick.z : Number.NaN;
   view.showTheGraph(theGraph({ withALogoModel: true, picked: { request, path: "/Added/Logo/Mesh_0" } }));
-  expect(view.selected).toEqual([{ kind: "node", stream: "main", node: "Logo" }]);
-  view.showTheSelection({ kind: "node", stream: "main", node: "Logo" });
+  expect(view.selected).toEqual([{ kind: "node", comp: "main", node: "Logo" }]);
+  view.showTheSelection({ kind: "node", comp: "main", node: "Logo" });
   await view.settle();
   expect(liveSets(view.transactions).filter(([input]) => input === "view_prim").at(-1)).toEqual(["view_prim", "/Added/Logo"]);
   // A prim of the Scene node's own file, drawn through the Model, still selects its row in the Scene node.
@@ -311,7 +311,7 @@ test("a press on an object a Model added selects the Model, and the Model select
   const secondPick = liveSets(view.transactions).at(-1)?.[1];
   const secondRequest = typeof secondPick === "object" && secondPick !== null && "z" in secondPick && typeof secondPick.z === "number" ? secondPick.z : Number.NaN;
   view.showTheGraph(theGraph({ withALogoModel: true, picked: { request: secondRequest, path: "/World/Cube" } }));
-  expect(view.selected.at(-1)).toEqual({ kind: "node_contents_row", stream: "main", node: "room", path: "/World/Cube" });
+  expect(view.selected.at(-1)).toEqual({ kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" });
 });
 
 test("a press on an object a Model drives selects the Model, and the Model selected anywhere is the prim the node shows", async () => {
@@ -322,8 +322,8 @@ test("a press on an object a Model drives selects the Model, and the Model selec
   const pick = liveSets(view.transactions).at(-1)?.[1];
   const request = typeof pick === "object" && pick !== null && "z" in pick && typeof pick.z === "number" ? pick.z : Number.NaN;
   view.showTheGraph(theGraph({ withACubeModel: true, picked: { request, path: "/World/Cube" } }));
-  expect(view.selected).toEqual([{ kind: "node", stream: "main", node: "cube" }]);
-  view.showTheSelection({ kind: "node", stream: "main", node: "cube" });
+  expect(view.selected).toEqual([{ kind: "node", comp: "main", node: "cube" }]);
+  view.showTheSelection({ kind: "node", comp: "main", node: "cube" });
   await view.settle();
   expect(liveSets(view.transactions).filter(([input]) => input === "view_prim").at(-1)).toEqual(["view_prim", "/World/Cube"]);
 });
@@ -337,7 +337,7 @@ test("notes a part a Model drives that the scene no longer holds as not being dr
   expect(document.querySelector("[data-scene-objects-missing]")).toBeNull();
 });
 
-test("offers a menu of the stream's Scene Renders only where it has several, the first shown until another is chosen", async () => {
+test("offers a menu of the comp's Scene Renders only where it has several, the first shown until another is chosen", async () => {
   theSceneViewMounted(theGraph());
   expect(document.querySelector("[data-scene-renderer-menu]")).toBeNull();
   for (const root of mountedRoots.splice(0)) act(() => root.unmount());
@@ -365,7 +365,7 @@ test("offers a menu of the stream's Scene Renders only where it has several, the
   expect(view.transactions.filter((each) => each.mode === "live").at(-1)?.operations[0]).toMatchObject({ node: "draw two-id" });
 });
 
-test("keeps its frame and toolbar in place while the stream's graph is read again and its Scene Renders change", async () => {
+test("keeps its frame and toolbar in place while the comp's graph is read again and its Scene Renders change", async () => {
   const view = theSceneViewMounted(theGraph());
   await view.settle();
   const selectButton = document.querySelector("[data-scene-tool-button='select']");

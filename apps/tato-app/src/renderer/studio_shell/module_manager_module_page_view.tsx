@@ -224,7 +224,7 @@ function ModulePageActions({
         <PageOutcome title={`${row.title} is in ${projectName}`} data-module-manager-added={row.row_id}>
           {nodeNames.length > 0 && (
             <p className="text-sm text-fg-2">
-              <span className="font-mono text-xs">{nodeNames.join(", ")}</span> {nodeNames.length === 1 ? "is" : "are"} in {projectName}'s node list now, ready for any of its streams.
+              <span className="font-mono text-xs">{nodeNames.join(", ")}</span> {nodeNames.length === 1 ? "is" : "are"} in {projectName}'s node list now, ready for any of its projects.
             </p>
           )}
           <PageAction onPressed={onKeepBrowsing}>Keep browsing</PageAction>

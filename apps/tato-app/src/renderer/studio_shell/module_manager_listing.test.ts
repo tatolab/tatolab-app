@@ -82,7 +82,7 @@ describe("what the Marketplace window lists", () => {
     expect(moduleRowCountsOf(everyRow)).toEqual({ marketplace: { all: 3, package: 2, sample: 1 }, project: { all: 2, updates: 1 } });
   });
 
-  it("narrows to a search by a node's or stream's name, or a module's folder or source", () => {
+  it("narrows to a search by a node's or comp's name, or a module's folder or source", () => {
     expect(idsOf(marketplaceRowsShownOf(everyModuleCardRowOf(CATALOG, []), "all", "opusencoder"))).toEqual(["catalog:tatolab-opus"]);
     expect(idsOf(marketplaceRowsShownOf(everyModuleCardRowOf(CATALOG, []), "all", "main"))).toEqual(["catalog:camera-halftone"]);
     expect(idsOf(projectModuleRowsShownOf(everyModuleCardRowOf(CATALOG, MODULES), "LOBBY"))).toEqual(["import:lobby-wall"]);
@@ -220,7 +220,7 @@ describe("what the Marketplace window lists", () => {
   });
 
   it("says what a Marketplace card holds, a sample's behind the words Sample project", () => {
-    expect(everyModuleCardRowOf(CATALOG, []).map(moduleCardContentsWordsOf)).toEqual(["Sample project · 1 stream", "1 node", "1 node"]);
+    expect(everyModuleCardRowOf(CATALOG, []).map(moduleCardContentsWordsOf)).toEqual(["Sample project · 1 comp", "1 node", "1 node"]);
     const sampleHoldingNothing: PackageCatalogReading = { ...CATALOG, entries: [{ ...CATALOG.entries[0], streams: [] }] };
     expect(everyModuleCardRowOf(sampleHoldingNothing, []).map(moduleCardContentsWordsOf)).toEqual(["Sample project"]);
   });
@@ -239,7 +239,7 @@ describe("what the Marketplace window lists", () => {
     const view: ViewOfAWorkspaceDependency = { view_type_id: "camera:preview", manifest_json: null, opens: true, not_opened_because: null };
     const camera = { ...aModule("tatolab-camera", null), views: { kind: "listed" as const, views: [view] } };
     const rows = everyModuleCardRowOf(CATALOG, [camera, aModule("lobby-wall", null)]);
-    expect(rows.map(moduleContentsWordsOf)).toEqual(["1 stream", "1 node · 1 view", "1 node", ""]);
+    expect(rows.map(moduleContentsWordsOf)).toEqual(["1 comp", "1 node · 1 view", "1 node", ""]);
   });
 
   it("says where a module was copied from, and how its copy stands against it", () => {
