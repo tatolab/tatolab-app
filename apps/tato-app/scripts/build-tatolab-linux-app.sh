@@ -315,7 +315,7 @@ cp "$app_directory/usr/share/icons/hicolor/256x256/apps/Tatolab.png" "$app_direc
 install -m 0755 packaging/linux/AppRun "$app_directory/AppRun"
 rm -f "$output_appimage"
 # appimagetool is itself an AppImage; extract-and-run spares the build machine FUSE.
-APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$appimage_tools_directory/appimagetool" --no-appcomp \
+APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$appimage_tools_directory/appimagetool" --no-appstream \
   --runtime-file "$appimage_tools_directory/runtime-x86_64" "$app_directory" "$output_appimage"
 chmod 0755 "$output_appimage"
 
