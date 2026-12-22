@@ -119,7 +119,7 @@ jobs:
 
       # The Python the build resolves is streamlib's, cloned by the build step after this one, so no
       # file here can key the cache; the streamlib release it bundles does.
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         if: steps.cached-release-files.outputs.cache-hit != 'true'
         with:
           cache-dependency-glob: ""
