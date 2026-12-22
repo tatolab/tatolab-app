@@ -40,6 +40,7 @@ import { ProjectTransactionsReadings } from "./view_host/project_transactions_re
 import { ProjectListingReadingsWhileWatched } from "./view_host/project_listing_readings_while_watched";
 import { PythonLanguageServerConnections } from "./view_host/python_language_server_connections";
 import { PortViewerConnections } from "./view_host/port_viewer_connections";
+import { REFRESHES_OF_THIS_DOCUMENTS_DISPLAY } from "./view_host/pictures_shown_reported_as_presentations";
 import { isTatolabWindowVisible, onTatolabWindowVisibilityChanged } from "./window_visibility";
 import { ProjectsHomeChoicesKeptInStorage } from "./studio_shell/projects_home_choices_kept_in_storage";
 import { tatolabWindowLocalStorage } from "./tatolab_window_local_storage";
@@ -177,7 +178,7 @@ export function mountTatolabWindow(
   projectAssetReadings.setReadingAllowed(isTatolabWindowVisible());
   onTatolabWindowVisibilityChanged((isVisible) => projectAssetReadings.setReadingAllowed(isVisible));
   const pythonLanguageServerConnections = new PythonLanguageServerConnections(backend);
-  const portViewerConnections = new PortViewerConnections(backend);
+  const portViewerConnections = new PortViewerConnections(backend, REFRESHES_OF_THIS_DOCUMENTS_DISPLAY);
   const studioWindowModel = new StudioWindowModel(new StudioLayoutKeptInStorage(tatolabWindowLocalStorage()));
   const readTheOpenProjectFolder = () => {
     const openProject = studioWindowModel.openProject.readLatest();

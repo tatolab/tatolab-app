@@ -1,17 +1,24 @@
 // The port viewers the host opens for its views, one per connection, each event and Image frame
-// the backend relays routed to the connection whose port viewer it names.
+// the backend relays routed to the connection whose port viewer it names, and each refresh of the
+// display reported while the window shows one of their pictures.
 
 import type { PortViewerEvent, PortViewerImageFrameFacts, PortViewerRecovery, PortViewerTargetThroughADisplayView } from "../../shared/tatolab_backend_contract";
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
+import { PicturesShownReportedAsPresentations, type RefreshesOfTheWindowsDisplay } from "./pictures_shown_reported_as_presentations";
 import type { PortViewerConnection, PortViewerConnectionEvent } from "./studio_view_contract";
 
-type PortViewerBackend = Pick<TatolabBackend, "openPortViewer" | "closePortViewer" | "onPortViewerEvent" | "onPortViewerImageFrame">;
+type PortViewerBackend = Pick<TatolabBackend, "openPortViewer" | "closePortViewer" | "reportPortViewerPresentation" | "onPortViewerEvent" | "onPortViewerImageFrame">;
 
 /** Every port viewer connection the host holds, routed through `backend`. */
 export class PortViewerConnections {
-  private readonly listenersByPortViewer = new Map<string, (event: PortViewerConnectionEvent) => void>();
+  private readonly openedByPortViewer = new Map<string, { readonly comp: string; readonly listener: (event: PortViewerConnectionEvent) => void }>();
+  private readonly picturesShown: PicturesShownReportedAsPresentations;
 
-  constructor(private readonly backend: PortViewerBackend) {
+  constructor(
+    private readonly backend: PortViewerBackend,
+    display: RefreshesOfTheWindowsDisplay,
+  ) {
+    this.picturesShown = new PicturesShownReportedAsPresentations((presentation) => backend.reportPortViewerPresentation(presentation), display);
     backend.onPortViewerEvent((event) => this.routeTheEvent(event));
     backend.onPortViewerImageFrame((videoFrame, frameFacts) => this.routeTheImageFrame(videoFrame, frameFacts));
   }
@@ -22,7 +29,7 @@ export class PortViewerConnections {
     const endWith = (because: string, recovery: PortViewerRecovery) => {
       if (isClosed) return;
       isClosed = true;
-      if (portViewer !== null) this.listenersByPortViewer.delete(portViewer);
+      if (portViewer !== null) this.forget(portViewer);
       onEvent({ kind: "ended", because, recovery });
     };
     this.backend.openPortViewer(target).then(
@@ -32,9 +39,12 @@ export class PortViewerConnections {
           return;
         }
         portViewer = openedPortViewer;
-        this.listenersByPortViewer.set(openedPortViewer, (event) => {
-          if (event.kind === "ended") endWith(event.because, event.recovery);
-          else onEvent(event);
+        this.openedByPortViewer.set(openedPortViewer, {
+          comp: target.comp,
+          listener: (event) => {
+            if (event.kind === "ended") endWith(event.because, event.recovery);
+            else onEvent(event);
+          },
         });
       },
       // A refused open is the runtime's or the addon's refusal of the port as it is now, which opening it again tries anew.
@@ -45,15 +55,25 @@ export class PortViewerConnections {
         if (isClosed) return;
         isClosed = true;
         if (portViewer === null) return;
-        this.listenersByPortViewer.delete(portViewer);
+        this.forget(portViewer);
         void this.backend.closePortViewer(portViewer).catch(() => undefined);
       },
     };
   };
 
+  private forget(portViewer: string): void {
+    const opened = this.openedByPortViewer.get(portViewer);
+    if (opened === undefined) return;
+    this.openedByPortViewer.delete(portViewer);
+    this.picturesShown.noPictureIsShown(portViewer, opened.comp);
+  }
+
   private routeTheEvent(event: PortViewerEvent): void {
-    const listener = this.listenersByPortViewer.get(event.port_viewer);
-    if (listener === undefined) return;
+    const opened = this.openedByPortViewer.get(event.port_viewer);
+    if (opened === undefined) return;
+    const { comp, listener } = opened;
+    if (event.kind === "image_pixels") this.picturesShown.aPictureCame(event.port_viewer, comp);
+    else this.picturesShown.noPictureIsShown(event.port_viewer, comp);
     if (event.kind === "image_pixels") {
       const { port_viewer: _portViewer, ...imagePixels } = event;
       listener(imagePixels);
@@ -67,11 +87,12 @@ export class PortViewerConnections {
   }
 
   private routeTheImageFrame(videoFrame: VideoFrame, frameFacts: PortViewerImageFrameFacts): void {
-    const listener = this.listenersByPortViewer.get(frameFacts.port_viewer);
-    if (listener === undefined) {
+    const opened = this.openedByPortViewer.get(frameFacts.port_viewer);
+    if (opened === undefined) {
       videoFrame.close();
       return;
     }
-    listener({ kind: "image_frame", video_frame: videoFrame, format_wire_name: frameFacts.format_wire_name, picture: frameFacts.picture, skipped_since_last_read: frameFacts.skipped_since_last_read });
+    this.picturesShown.aPictureCame(frameFacts.port_viewer, opened.comp);
+    opened.listener({ kind: "image_frame", video_frame: videoFrame, format_wire_name: frameFacts.format_wire_name, picture: frameFacts.picture, skipped_since_last_read: frameFacts.skipped_since_last_read });
   }
 }

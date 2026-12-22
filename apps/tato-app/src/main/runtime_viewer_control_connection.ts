@@ -1,10 +1,11 @@
 // Port viewers' connection to the runtime: one `/control/ws` connection opened over `RuntimeControl` in a scope of its
 // own, because the runtime ties a viewer to the connection that opened it and closes every viewer a connection opened
-// when it closes; and what `open_viewer` and `close_viewer` answer, read field for field.
+// when it closes; and what `open_viewer`, `close_viewer` and
+// `report_presentation` answer, read field for field.
 
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
 import { Data, Deferred, Effect, Exit, Scope } from "effect";
-import type { PortViewerDisplayView, PortViewerTargetThroughADisplayView } from "../shared/tatolab_backend_contract.js";
+import type { BeatAsAPresenterFindsIt, PortViewerDisplayView, PortViewerTargetThroughADisplayView } from "../shared/tatolab_backend_contract.js";
 import { jsonObject, optionalObject, optionalText, requiredText, type JsonObjectOnTheWire } from "./json_on_the_wire.js";
 import { describeCaughtFailure, failedWith, succeeded, type Result } from "./result.js";
 import type { RuntimeControlFailure } from "./runtime_control_failures.js";
@@ -155,6 +156,8 @@ export interface RuntimeViewerConnection {
   readonly openViewer: (target: RuntimeViewerTarget) => Effect.Effect<OpenedRuntimeViewer, RuntimeViewerCallFailed>;
   /** Close the viewer `viewer` this connection opened, answering the id the runtime closed; refused in the runtime's own words. */
   readonly closeViewer: (viewer: string) => Effect.Effect<string, RuntimeViewerCallFailed>;
+  /** Tell the project `project_id` names that `presenter` showed its picture, answering whether such reports drive its beat; refused in the runtime's own words. */
+  readonly reportPresentation: (presentation: ControlOperationParams<"report_presentation">) => Effect.Effect<BeatAsAPresenterFindsIt, RuntimeViewerCallFailed>;
   /** Why the connection closed, from either end, once it has. */
   readonly whyItClosed: Effect.Effect<string>;
   /** Whether the connection is still open. */
@@ -188,7 +191,7 @@ export function runtimeViewerConnectionOpenedIn(outerScope: Scope.Scope): Effect
     yield* connection.closedByTheRuntime.pipe(Effect.flatMap(closedBecause), Effect.forkIn(connectionScope));
 
     /** `method`'s answer read with `readTheAnswer`: a failure in its words, a call that breaks logged and failed as one. */
-    const answerOf = <Method extends "open_viewer" | "close_viewer", Value>(
+    const answerOf = <Method extends "open_viewer" | "close_viewer" | "report_presentation", Value>(
       method: Method,
       params: ControlOperationParams<Method>,
       readTheAnswer: (answered: ControlOperationResult<Method>) => Result<Value, string>,
@@ -215,6 +218,7 @@ export function runtimeViewerConnectionOpenedIn(outerScope: Scope.Scope): Effect
           openedRuntimeViewerFromTheOpenViewerToolResult,
         ),
       closeViewer: (viewer) => answerOf("close_viewer", { viewer }, closedViewerFromTheCloseViewerToolResult),
+      reportPresentation: (presentation) => answerOf("report_presentation", presentation, (answered) => succeeded(answered.beat)),
       whyItClosed: Deferred.await(closed),
       isOpen: Effect.map(Deferred.isDone(closed), (isDone) => !isDone),
       close: closedBecause(CLOSED_BY_THE_APP),

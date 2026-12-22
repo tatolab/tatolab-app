@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { PortViewerEvent, PortViewerImageFrameFacts } from "../../shared/tatolab_backend_contract";
+import type { PortViewerEvent, PortViewerImageFrameFacts, PortViewerPresentation } from "../../shared/tatolab_backend_contract";
 import { PortViewerConnections } from "./port_viewer_connections";
 import type { PortViewerConnectionEvent } from "./studio_view_contract";
 
@@ -9,6 +9,8 @@ function fakePortViewerBackend() {
   const eventListeners: ((event: PortViewerEvent) => void)[] = [];
   const imageFrameListeners: ((videoFrame: VideoFrame, frameFacts: PortViewerImageFrameFacts) => void)[] = [];
   const closedPortViewers: string[] = [];
+  const presentationsReported: PortViewerPresentation[] = [];
+  const refreshesAskedFor: ((refreshedAtMs: number) => void)[] = [];
   let openRefusal: string | null = null;
   return {
     backend: {
@@ -19,6 +21,10 @@ function fakePortViewerBackend() {
       closePortViewer: async (portViewer: string) => {
         closedPortViewers.push(portViewer);
       },
+      reportPortViewerPresentation: async (presentation: PortViewerPresentation) => {
+        presentationsReported.push(presentation);
+        return "driven_by_this_presenter" as const;
+      },
       onPortViewerEvent: (listener: (event: PortViewerEvent) => void) => {
         eventListeners.push(listener);
         return () => undefined;
@@ -28,6 +34,14 @@ function fakePortViewerBackend() {
         return () => undefined;
       },
     },
+    display: {
+      requestTheNextRefresh: (whenRefreshed: (refreshedAtMs: number) => void) => refreshesAskedFor.push(whenRefreshed),
+      cancelTheNextRefresh: () => refreshesAskedFor.splice(0),
+      nowMs: () => 1_000,
+      hasTheFocus: () => true,
+    },
+    refreshTheDisplay: () => refreshesAskedFor.splice(0).forEach((whenRefreshed) => whenRefreshed(1_000)),
+    presentationsReported,
     sendAnEvent: (event: PortViewerEvent) => eventListeners.forEach((listener) => listener(event)),
     sendAnImageFrame: (videoFrame: VideoFrame, frameFacts: PortViewerImageFrameFacts) => imageFrameListeners.forEach((listener) => listener(videoFrame, frameFacts)),
     closedPortViewers,
@@ -49,7 +63,7 @@ const settled = () => new Promise((settle) => setTimeout(settle, 0));
 
 test("a port viewer's events and frames reach the connection that opened it, and frames for no connection are closed", async () => {
   const fake = fakePortViewerBackend();
-  const connections = new PortViewerConnections(fake.backend);
+  const connections = new PortViewerConnections(fake.backend, fake.display);
   const eventsHeard: PortViewerConnectionEvent["kind"][] = [];
   connections.watchPortViewer(CAMERA_VIDEO, (event) => eventsHeard.push(event.kind));
   const frameForNoConnection = aVideoFrameThatCountsItsCloses();
@@ -67,7 +81,7 @@ test("a port viewer's events and frames reach the connection that opened it, and
 
 test("an end ends the connection once, and closing a connection closes its port viewer", async () => {
   const fake = fakePortViewerBackend();
-  const connections = new PortViewerConnections(fake.backend);
+  const connections = new PortViewerConnections(fake.backend, fake.display);
   const eventsHeard: PortViewerConnectionEvent[] = [];
   const portViewerConnection = connections.watchPortViewer(CAMERA_VIDEO, (event) => eventsHeard.push(event));
   await settled();
@@ -83,7 +97,7 @@ test("an end ends the connection once, and closing a connection closes its port 
 test("a refused open ends the connection in the runtime's words", async () => {
   const fake = fakePortViewerBackend();
   fake.refuseToOpen("no node named `mic` in project `studio`");
-  const connections = new PortViewerConnections(fake.backend);
+  const connections = new PortViewerConnections(fake.backend, fake.display);
   const eventsHeard: PortViewerConnectionEvent[] = [];
   connections.watchPortViewer({ ...CAMERA_VIDEO, node_id: "mic-id" }, (event) => eventsHeard.push(event));
   await settled();
@@ -93,7 +107,7 @@ test("a refused open ends the connection in the runtime's words", async () => {
 
 test("a message reaches the view read by its kind with the pin type its port carries, and with none for a port with none", async () => {
   const fake = fakePortViewerBackend();
-  const connections = new PortViewerConnections(fake.backend);
+  const connections = new PortViewerConnections(fake.backend, fake.display);
   const eventsHeard: PortViewerConnectionEvent[] = [];
   connections.watchPortViewer(CAMERA_VIDEO, (event) => eventsHeard.push(event));
   await settled();
@@ -105,4 +119,34 @@ test("a message reaches the view read by its kind with the pin type its port car
     { kind: "message", reading: { message: "records_message", record: 0.5 }, pin_type: { type: "float" }, skipped_since_last_read: 2 },
     { kind: "message", reading: { message: "bytes", byte_length: 8 }, pin_type: null, skipped_since_last_read: 0 },
   ]);
+});
+
+test("the display's refreshes are reported from a port viewer's first picture until it reopens, reads another message, ends or closes", async () => {
+  const theWindowShowsAPicture = async () => {
+    const fake = fakePortViewerBackend();
+    const portViewerConnection = new PortViewerConnections(fake.backend, fake.display).watchPortViewer(CAMERA_VIDEO, () => undefined);
+    await settled();
+    fake.refreshTheDisplay();
+    expect(fake.presentationsReported).toEqual([]);
+    fake.sendAnImageFrame(aVideoFrameThatCountsItsCloses().videoFrame, { port_viewer: "port-viewer-1", format_wire_name: "bgra32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
+    fake.refreshTheDisplay();
+    expect(fake.presentationsReported.map((presentation) => presentation.port_viewer)).toEqual(["port-viewer-1"]);
+    return { fake, portViewerConnection };
+  };
+  const eventsThatEndAPicture: PortViewerEvent[] = [
+    { port_viewer: "port-viewer-1", kind: "reopening", because: "the runtime stopped" },
+    { port_viewer: "port-viewer-1", kind: "message", reading: { message: "bytes", byte_length: 8 }, pin_type: null, skipped_since_last_read: 0 },
+    { port_viewer: "port-viewer-1", kind: "ended", because: "stopped", recovery: "shows_once_the_node_runs" },
+  ];
+
+  for (const event of eventsThatEndAPicture) {
+    const { fake } = await theWindowShowsAPicture();
+    fake.sendAnEvent(event);
+    fake.refreshTheDisplay();
+    expect(fake.presentationsReported).toHaveLength(1);
+  }
+  const { fake, portViewerConnection } = await theWindowShowsAPicture();
+  portViewerConnection.close();
+  fake.refreshTheDisplay();
+  expect(fake.presentationsReported).toHaveLength(1);
 });

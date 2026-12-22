@@ -8,9 +8,9 @@
 
 import type { ListedComp } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Data, Deferred, Effect, Fiber } from "effect";
-import type { PortViewerEvent, PortViewerRecovery, PortViewerTargetThroughADisplayView, TatolabStatus } from "../shared/tatolab_backend_contract.js";
+import type { BeatAsAPresenterFindsIt, PortViewerEvent, PortViewerPresentation, PortViewerRecovery, PortViewerTargetThroughADisplayView, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import { fromResult, resultInWordsOf } from "./result_as_effect.js";
-import { describeCaughtFailure, type Result } from "./result.js";
+import { describeCaughtFailure, failedWith, type Result } from "./result.js";
 import { RuntimePortViewerReads, type RuntimePortViewerReadsEnded, type WindowShowingPortViewers } from "./runtime_port_viewer_reads.js";
 import type { OpenedRuntimeViewer, RuntimeViewerConnection } from "./runtime_viewer_control_connection.js";
 import type { RuntimeViewerChannelReaderOfTheAddon } from "./runtime_viewer_image_frame_import.js";
@@ -151,6 +151,30 @@ export class RuntimePortViewers {
   closeAPortViewer(portViewer: string, windowShowingPortViewers: WindowShowingPortViewers): void {
     if (this.subscriptionsByPortViewer.get(portViewer)?.windowShowingPortViewers !== windowShowingPortViewers) return;
     Effect.runFork(this.portViewerClosed(portViewer));
+  }
+
+  /**
+   * Tell the runtime the display refreshed while `windowShowingPortViewers`, whose contents Electron numbers `windowContentsId`,
+   * showed the picture of its port viewer `presentation` names, answering whether such reports drive the project's beat. The window
+   * is the presenter, whichever of its port viewers it reports through, as it has one clock and one count of refreshes. Refused
+   * for a port viewer that window does not hold open now, and in the runtime's words.
+   */
+  reportAPresentation(presentation: PortViewerPresentation, windowShowingPortViewers: WindowShowingPortViewers, windowContentsId: number): Promise<Result<BeatAsAPresenterFindsIt, string>> {
+    const subscription = this.subscriptionsByPortViewer.get(presentation.port_viewer);
+    const heldOpen =
+      subscription?.windowShowingPortViewers === windowShowingPortViewers ? this.runtimeViewersByTargetKey.get(portViewerTargetKey(subscription.target)) : undefined;
+    if (heldOpen === undefined) return Promise.resolve(failedWith(`the window holds no port viewer \`${presentation.port_viewer}\` open`));
+    return Effect.runPromise(
+      resultInWordsOf(
+        heldOpen.connection.reportPresentation({
+          project_id: heldOpen.openedViewer.project_id,
+          presenter: `tato-app-${this.sources.viewerProcessId}/window-${windowContentsId}`,
+          sequence: presentation.sequence,
+          presented_at_ns: presentation.presented_at_ns,
+          sent_at_ns: presentation.sent_at_ns,
+        }),
+      ),
+    );
   }
 
   /** Close every port viewer `windowShowingPortViewers` opened, as it closes. */

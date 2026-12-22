@@ -149,6 +149,15 @@ test("a_viewer_and_a_close_are_called_on_the_one_connection_opened", async () =>
   ]);
 });
 
+test("a_presentation_is_reported_on_the_connection_and_answered_with_how_the_beat_takes_it", async () => {
+  const runtime = fakeRuntimeOfConnections({ report_presentation: ({ project_id }) => Effect.succeed({ project_id, beat: "driven_by_another_presenter" }) });
+  const { connection } = await connectionOver(runtime.layer);
+  const presentation = { project_id: "pattern-project-1a2b3c", presenter: "tato-app-4242/window-1", sequence: 3, presented_at_ns: 10, sent_at_ns: 12 };
+
+  expect(answerOf(await settled(connection.reportPresentation(presentation)))).toBe("driven_by_another_presenter");
+  expect(runtime.connectionsOpened[0]?.callsMade).toEqual([["report_presentation", presentation]]);
+});
+
 test("a_viewer_the_operation_refuses_is_the_runtimes_refusal_in_its_own_words", async () => {
   const refusal = "open_viewer failed: node `pattern` of comp `pattern-main-1a2b3c` is not running";
   const { connection } = await connectionOver(fakeRuntimeOfConnections({ open_viewer: () => Effect.fail(refusedByTheOperation("open_viewer", refusal)) }).layer);
