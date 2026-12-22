@@ -5,7 +5,7 @@ import { projectViewFolderUrl } from "./extension_files_served_with_types_remove
 import os from "node:os";
 import path from "node:path";
 import { Effect, ManagedRuntime } from "effect";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { controlOperationFailedResponse, controlOperationResponseOfTheRecordedToolResponse, controlOperationResultResponse, FakeLocalApiServer } from "./fake_local_api_server.js";
 import { PROJECTS_WINDOW_CONTENTS_ID } from "./fake_tatolab_electron_app_shell.js";
 import { succeeded } from "./result.js";
@@ -439,4 +439,22 @@ test("a port viewer asked for through a display view names its display and view,
     ok: false,
     refusal: "Only a studio window or a popped-out view shows a port.",
   });
+});
+
+test("a refresh is reported from a window that shows port viewers, with every number whole, and refused for a port viewer it does not hold", async () => {
+  const localApiServer = await FakeLocalApiServer.answeringEachControlOperation(async () => null);
+  cleanUps.push(() => localApiServer.close());
+  const studioRuntime = ManagedRuntime.make(studioServicesLayerForTest({ localApiSocketPath: localApiServer.localApiSocketPath }));
+  cleanUps.push(() => studioRuntime.dispose());
+  const sharedState = await sharedStateOverFakes([], "linux");
+  const { report_port_viewer_presentation: report } = openProjectCommandHandlersOf(sharedState, studioRuntime);
+  const presentation = { port_viewer: "port-viewer-1", sequence: 1, presented_at_ns: 10, sent_at_ns: 12 };
+  const fromTheStudioWindow = { windowContentsId: STUDIO_WINDOW_UNDER_TEST.windowContentsId };
+
+  expect(await report({ ...presentation, sent_at_ns: 12.5 }, fromTheStudioWindow)).toEqual({ ok: false, refusal: expect.stringMatching(/^report_port_viewer_presentation: .*sent_at_ns/s) });
+  expect(await report(presentation, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "Only a studio window or a popped-out view shows a port." });
+  vi.spyOn(sharedState.appWindows, "windowShowingPortViewersWithContents").mockReturnValue(Object.create(null));
+  expect(await report(presentation, fromTheStudioWindow)).toEqual({ ok: false, refusal: "the window holds no port viewer `port-viewer-1` open" });
+  vi.spyOn(sharedState.runtimePortViewers, "reportAPresentation").mockResolvedValue({ ok: true, value: "driven_by_this_presenter" });
+  expect(await report(presentation, fromTheStudioWindow)).toEqual({ ok: true, value: { beat: "driven_by_this_presenter" } });
 });

@@ -3,6 +3,7 @@
 // command answers.
 
 import type {
+  BeatAsAPresenterFindsIt,
   ChosenProjectFolder,
   NewProjectDefaults,
   DescribeNodeTypesToolResult,
@@ -26,6 +27,7 @@ import type {
   PortViewerEvent,
   PortViewerImageFrameFacts,
   PortViewerPictureDescription,
+  PortViewerPresentation,
   PortViewerTargetThroughADisplayView,
   RecentProject,
   ProjectCreationQueued,
@@ -170,6 +172,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "stop_python_language_server",
   "open_port_viewer",
   "close_port_viewer",
+  "report_port_viewer_presentation",
   "follow_comp_graph_changes",
   "stop_following_comp_graph_changes",
   "follow_project_log_records",
@@ -588,6 +591,8 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   open_port_viewer: { commandArguments: PortViewerTargetThroughADisplayView; answer: { port_viewer: string } };
   /** Closes the port viewer; one already closed is left as it is. */
   close_port_viewer: { commandArguments: { port_viewer: string }; answer: null };
+  /** From the window that opened the port viewer: the runtime's `report_presentation` of one refresh of the display the window shows its picture on, the window the presenter; refused for a port viewer the window does not hold open, and in the runtime's own words. */
+  report_port_viewer_presentation: { commandArguments: PortViewerPresentation; answer: { beat: BeatAsAPresenterFindsIt } };
   /** From a studio window or a popped-out view: follow `project`'s graph, each change the runtime pushes to it arriving on `tatolab-comp-graph-changed`; a project the runtime does not hold loaded is followed once it does. */
   follow_comp_graph_changes: { commandArguments: { comp: string }; answer: null };
   /** Stops following `project`'s graph; one the window does not follow is left as it is. */

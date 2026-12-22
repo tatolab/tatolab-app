@@ -1,7 +1,7 @@
 import path from "node:path";
 import { portViewerTargetThroughADisplayViewSchema, projectTransactionAuthorSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
 import { Data, Effect, Schema, type ManagedRuntime } from "effect";
-import type { JsonValue, OpenProjectReading, PoppedOutView, ProjectTransactionAuthor } from "../shared/tatolab_backend_contract.js";
+import type { BeatAsAPresenterFindsIt, JsonValue, OpenProjectReading, PoppedOutView, ProjectTransactionAuthor } from "../shared/tatolab_backend_contract.js";
 import { isAJsonObject, isAJsonValue } from "./json_on_the_wire.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import type { TatolabAppSharedState } from "./tatolab_app_shared_state.js";
@@ -150,6 +150,12 @@ function sendToPythonLanguageServerArgumentsFrom(commandArguments: unknown): Res
 /** The port viewer the window asked for did not open, in the runtime's or the viewer addon's words. */
 class PortViewerNotOpened extends Data.TaggedError("PortViewerNotOpened")<{ readonly words: string }> {}
 
+/** The runtime did not take a window's report of its display's refresh, or the window holds no such port viewer open. */
+class PortViewerPresentationNotReported extends Data.TaggedError("PortViewerPresentationNotReported")<{ readonly words: string }> {}
+
+/** `report_port_viewer_presentation`'s arguments. */
+const PortViewerPresentationArguments = Schema.Struct({ port_viewer: Schema.String, sequence: Schema.Int, presented_at_ns: Schema.Int, sent_at_ns: Schema.Int });
+
 type OpenProjectCommandName =
   | "pop_out_view"
   | "read_popped_out_view"
@@ -176,7 +182,8 @@ type OpenProjectCommandName =
   | "send_to_python_language_server"
   | "stop_python_language_server"
   | "open_port_viewer"
-  | "close_port_viewer";
+  | "close_port_viewer"
+  | "report_port_viewer_presentation";
 
 /** The handlers of a studio window's commands on its open project: its files, transactions, assets, its time, views, pop-outs, language servers and port viewers, over `sharedState`, the converted ones run on `studioRuntime`. */
 export function openProjectCommandHandlersOf(
@@ -281,5 +288,16 @@ export function openProjectCommandHandlersOf(
       if (windowShowingPortViewers !== null) sharedState.runtimePortViewers.closeAPortViewer(portViewer.value, windowShowingPortViewers);
       return { ok: true, value: null };
     },
+    report_port_viewer_presentation: windowCommand(studioRuntime, "report_port_viewer_presentation", PortViewerPresentationArguments, (presentation, commandFromWindow) =>
+      Effect.suspend((): Effect.Effect<{ beat: BeatAsAPresenterFindsIt }, CommandRefused | PortViewerPresentationNotReported> => {
+        const { windowContentsId } = commandFromWindow;
+        const windowShowingPortViewers = sharedState.appWindows.windowShowingPortViewersWithContents(windowContentsId);
+        if (windowShowingPortViewers === null) return Effect.fail(new CommandRefused({ words: "Only a studio window or a popped-out view shows a port." }));
+        return Effect.promise(() => sharedState.runtimePortViewers.reportAPresentation(presentation, windowShowingPortViewers, windowContentsId)).pipe(
+          Effect.flatMap((reported) => fromResult(reported, (words) => new PortViewerPresentationNotReported({ words }))),
+          Effect.map((beat) => ({ beat })),
+        );
+      }),
+    ),
   };
 }

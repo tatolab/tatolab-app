@@ -31,7 +31,7 @@ const MOCK_PROJECT_CLOSE_REFUSED_AFTER_MILLISECONDS = 2500;
 const MOCK_PROJECT_CLOSE_REFUSAL = "Runtime error: the project's removal is queued ahead of this close.";
 
 /** The mock backend's status and runtime methods over `simulation`. */
-export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "getTatolabStatus" | "linkCommandLineTool" | "quitTatolabApp" | "readProjectLogRecords" | "followProjectLogRecords" | "stopFollowingProjectLogRecords" | "onProjectLogRecordsWritten" | "describeCompGraph" | "followCompGraphChanges" | "stopFollowingCompGraphChanges" | "onCompGraphChanged" | "describeRuntime" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "restartRuntime" | "openRuntimeLogFolder" | "onCompPageRequested" | "onProjectClosing" | "showTheProjectsWindow" | "showTheMenusInTheSystemMenuBar" | "onSystemMenuBarEntryChosen" | "popOutView" | "readPoppedOutView" | "pathOfADroppedFile" | "onTatolabStatusChanged" | "startPythonLanguageServer" | "sendToPythonLanguageServer" | "stopPythonLanguageServer" | "onPythonLanguageServerEvent" | "openPortViewer" | "closePortViewer" | "onPortViewerEvent" | "onPortViewerImageFrame"> {
+export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "getTatolabStatus" | "linkCommandLineTool" | "quitTatolabApp" | "readProjectLogRecords" | "followProjectLogRecords" | "stopFollowingProjectLogRecords" | "onProjectLogRecordsWritten" | "describeCompGraph" | "followCompGraphChanges" | "stopFollowingCompGraphChanges" | "onCompGraphChanged" | "describeRuntime" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "restartRuntime" | "openRuntimeLogFolder" | "onCompPageRequested" | "onProjectClosing" | "showTheProjectsWindow" | "showTheMenusInTheSystemMenuBar" | "onSystemMenuBarEntryChosen" | "popOutView" | "readPoppedOutView" | "pathOfADroppedFile" | "onTatolabStatusChanged" | "startPythonLanguageServer" | "sendToPythonLanguageServer" | "stopPythonLanguageServer" | "onPythonLanguageServerEvent" | "openPortViewer" | "closePortViewer" | "reportPortViewerPresentation" | "onPortViewerEvent" | "onPortViewerImageFrame"> {
   const { fixtures, statusListeners, openProjectListeners, menusKeptForTheSystemMenuBar, chooseTheSystemMenuBarEntryOnceOffered, mockProjectFiles, languageServerEventListeners, mockLanguageServersBySession, mockPortViewers, refuseWithoutAnOpenProject, compsWhoseGraphsAreFollowed, compGraphChangedListeners, projectsWhoseLogsAreFollowed, projectLogRecordsWrittenListeners, publishStatus, listComps, takeRuntimeDown, startRuntime, noRuntimeAnswersRefusal, loadedProjectOfTheId, readMockProjectLog, graphOfTheComp, doesTheRuntimeKeepNoOwnLog, isTheRuntimeRestartRefused, compPageRequestedByANotification, mockTatolabOptions } = simulation;
   return {
     getTatolabStatus: async () => {
@@ -199,6 +199,7 @@ export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation)
     closePortViewer: async (portViewer) => {
       mockPortViewers.close(portViewer);
     },
+    reportPortViewerPresentation: async () => "not_driven_by_presenters",
     onPortViewerEvent: (listener) => mockPortViewers.onEvent(listener),
     onPortViewerImageFrame: (listener) => mockPortViewers.onImageFrame(listener),
   };

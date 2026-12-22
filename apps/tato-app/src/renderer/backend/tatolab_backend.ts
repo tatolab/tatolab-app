@@ -1,4 +1,5 @@
 import type {
+  BeatAsAPresenterFindsIt,
   CheckLinkCandidatesRequest,
   LinkCandidatesCheckResult,
   ChosenProjectFolder,
@@ -10,6 +11,7 @@ import type {
   PythonLanguageServerEvent,
   PortViewerEvent,
   PortViewerImageFrameFacts,
+  PortViewerPresentation,
   PortViewerTargetThroughADisplayView,
   ProjectFileRead,
   ProjectFileSaved,
@@ -296,6 +298,8 @@ export interface TatolabBackend {
   /** Read `target`'s output port, through `target.display_view` where it names one, while the port viewer is open, resolving with the id its events arrive under and rejecting in the runtime's own words. */
   openPortViewer(target: PortViewerTargetThroughADisplayView): Promise<string>;
   closePortViewer(portViewer: string): Promise<void>;
+  /** Tell the runtime the display refreshed while the window showed `presentation.port_viewer`'s picture, resolving with whether such reports drive the project's beat and rejecting in the runtime's own words. */
+  reportPortViewerPresentation(presentation: PortViewerPresentation): Promise<BeatAsAPresenterFindsIt>;
   /** Calls `listener` with each event of every port viewer the window opened; the returned function stops it. */
   onPortViewerEvent(listener: (event: PortViewerEvent) => void): () => void;
   /** Calls `listener` with each Image frame a port viewer hands over as a `VideoFrame`, which the listener closes once drawn; the returned function stops it. */

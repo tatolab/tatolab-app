@@ -678,6 +678,19 @@ export interface PortViewerImageFrameFacts {
   skipped_since_last_read: number;
 }
 
+/** One refresh of the display a window shows a port viewer's picture on, both times in whole nanoseconds on the window's own clock. */
+export interface PortViewerPresentation {
+  /** The port viewer whose project's picture was shown. */
+  port_viewer: string;
+  /** The refresh's place among the window's, counting the ones it missed. */
+  sequence: number;
+  presented_at_ns: number;
+  sent_at_ns: number;
+}
+
+/** Whether a window's reports of its display's refreshes drive the beat of the project it shows, as the runtime's `report_presentation` answers it. */
+export type BeatAsAPresenterFindsIt = "driven_by_this_presenter" | "driven_by_another_presenter" | "not_driven_by_presenters";
+
 /**
  * What `tatolab-port-viewer-event` carries about one port viewer: Image frames a shared texture cannot carry, as their pixels (a GPU
  * whose memory crosses only as CPU-readable bytes); any other message, read by its kind, with the port's pin type as `open_viewer`

@@ -1,7 +1,7 @@
 import type { ListedComp } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Effect } from "effect";
 import { expect, test } from "vitest";
-import type { PinType, PortViewerEvent, PortViewerImageFrameFacts } from "../shared/tatolab_backend_contract.js";
+import type { BeatAsAPresenterFindsIt, PinType, PortViewerEvent, PortViewerImageFrameFacts } from "../shared/tatolab_backend_contract.js";
 import { RuntimeViewerCallFailed, type OpenedRuntimeViewer, type RuntimeViewerConnection, type RuntimeViewerTarget } from "./runtime_viewer_control_connection.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import { PORT_VIEWER_REOPEN_AFTER_MS, RuntimePortViewers, type WindowShowingPortViewers } from "./runtime_port_viewers.js";
@@ -97,6 +97,7 @@ class FakeChannelReader implements RuntimeViewerChannelReaderOfTheAddon {
 class FakeViewerConnection implements RuntimeViewerConnection {
   readonly openedTargets: RuntimeViewerTarget[] = [];
   readonly closedViewers: string[] = [];
+  readonly presentationsReported: Parameters<RuntimeViewerConnection["reportPresentation"]>[0][] = [];
   openRefusal: string | null = null;
   /** A defect each open dies of, as a call that breaks rather than answers. */
   openBreaksWith: Error | null = null;
@@ -149,6 +150,13 @@ class FakeViewerConnection implements RuntimeViewerConnection {
     return Effect.sync(() => {
       this.closedViewers.push(viewer);
       return viewer;
+    });
+  }
+
+  reportPresentation(presentation: Parameters<RuntimeViewerConnection["reportPresentation"]>[0]): Effect.Effect<BeatAsAPresenterFindsIt, RuntimeViewerCallFailed> {
+    return Effect.sync(() => {
+      this.presentationsReported.push(presentation);
+      return "driven_by_this_presenter";
     });
   }
 
@@ -564,6 +572,25 @@ test("a_viewer_the_runtime_says_reads_every_message_hands_each_message_of_a_read
     { message: "records_message", record: { frame: 2 } },
     { message: "records_message", record: { frame: 3 } },
   ]);
+});
+
+test("a_windows_refresh_is_reported_as_the_windows_own_on_the_project_its_port_viewer_shows_and_refused_from_any_other_window", async () => {
+  const { runtimePortViewers, connections } = harness();
+  const studioWindow = new FakeWindowShowingPortViewers();
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, studioWindow);
+  await settle();
+  const presentation = { port_viewer: "port-viewer-1", sequence: 7, presented_at_ns: 10, sent_at_ns: 12 };
+
+  expect(await runtimePortViewers.reportAPresentation(presentation, studioWindow, 3)).toEqual(succeeded("driven_by_this_presenter"));
+  const reported = [{ project_id: "studio", presenter: "tato-app-4242/window-3", sequence: 7, presented_at_ns: 10, sent_at_ns: 12 }];
+  expect(connections[0]?.presentationsReported).toEqual(reported);
+
+  const refused = failedWith("the window holds no port viewer `port-viewer-1` open");
+  expect(await runtimePortViewers.reportAPresentation(presentation, new FakeWindowShowingPortViewers(), 4)).toEqual(refused);
+  runtimePortViewers.closeAPortViewer("port-viewer-1", studioWindow);
+  await settle();
+  expect(await runtimePortViewers.reportAPresentation(presentation, studioWindow, 3)).toEqual(refused);
+  expect(connections[0]?.presentationsReported).toEqual(reported);
 });
 
 test("the_runtimes_refusal_to_open_a_viewer_is_answered_in_its_own_words", async () => {
