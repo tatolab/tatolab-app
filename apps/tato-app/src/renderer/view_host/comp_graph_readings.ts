@@ -19,7 +19,7 @@ export const NODE_TIMINGS_READ_AGAIN_AFTER_MS = 1000;
 type CompGraphBackend = Pick<TatolabBackend, "describeCompGraph" | "followCompGraphChanges" | "stopFollowingCompGraphChanges" | "onCompGraphChanged" | "onProjectTransactionsChanged">;
 
 /** Whether the runtime holds `listed` loaded, and so pushes each change of its graph: by its condition's load, or, from a runtime that lists no condition, while it runs. */
-function doesTheRuntimePushTheChangesOf(listed: ListedComp): boolean {
+export function doesTheRuntimePushTheChangesOf(listed: ListedComp): boolean {
   return listed.condition === null ? listed.state === "running" : listed.condition.load === "loaded";
 }
 
