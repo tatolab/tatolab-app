@@ -440,7 +440,7 @@ export class TatolabViewBridge {
         return previewReading.kind === "read" ? { kind: "asset_preview_read", picture: previewReading.picture } : { kind: "refused", because: previewReading.because };
       }
       case "recover_the_projects_comps": {
-        const recovering = await this.hostServices.recoverTheProjectsComps(ask.project_folder);
+        const recovering = await this.hostServices.recoverTheProjectsComps(ask.project_folder, ask.recovery);
         return recovering.kind === "asked" ? { kind: "done" } : { kind: "refused", because: recovering.because };
       }
       case "list_audio_capture_devices": {

@@ -6,7 +6,7 @@ import type { ProjectTransactionsReadings } from "./project_transactions_reading
 import type { PythonLanguageServerConnections } from "./python_language_server_connections";
 import type { PortViewerConnections } from "./port_viewer_connections";
 import type { LiveInputValuesEndingWithViews } from "./live_input_values_ending_with_views";
-import type { MarketplaceModuleAdding, MarketplaceReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ProjectCompsRecovery, MarketplaceModuleAdding, MarketplaceReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { AreasForAViewTypeInTheWindow, ListedCompsReading, OpenProjectReading, StopWatching, ProjectChanging, ProjectCompsRecovering, ProjectAssetsImporting, CompTabAddress, StudioSelection, StudioViewHostServices, StudioViewsReading, ViewOpenedOnAsked, ViewOpening, ViewOpeningTarget } from "./studio_view_contract";
 import type { CompGraphReadings } from "./comp_graph_readings";
 import type { ProjectNodeTypesDescribedReadings } from "./project_node_types_described_readings";
@@ -35,7 +35,7 @@ export interface StudioWindowValuesServedToViews {
 
 /** What the host reads and writes of the open project and its imports for its views: their files through the backend, their logs, node types, assets and history, their language servers, and the port viewers of their running nodes. */
 export interface StudioViewHostProjectServices {
-  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject">;
+  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime">;
   projectLogReadings: ProjectLogReadings;
   projectNodeTypesDescribedReadings: ProjectNodeTypesDescribedReadings;
   projectAssetReadings: ProjectListingReadingsWhileWatched<ProjectAssetListing>;
@@ -113,22 +113,23 @@ export function changeTheOpenProjectForAView(projectFolder: string, changeSource
   );
 }
 
-/** What a view's recovery of a project's comps reaches: the window's open project, and the backend that reloads it. */
+/** What a view's recovery of a project's comps reaches: the window's open project, and the backend that reloads it and restarts the runtime. */
 export interface ProjectCompsRecoveryForAViewSources {
   readTheOpenProject: () => OpenProjectReading;
-  backend: Pick<TatolabBackend, "reloadProject">;
+  backend: Pick<TatolabBackend, "reloadProject" | "restartRuntime">;
 }
 
 /**
- * Recover the projects of `projectFolder` when it is the window's open project: the project reloaded, the one recovery a view asks for. Refused for any
- * other folder, or in the runtime's own words.
+ * Recover the projects of `projectFolder` with `recovery` when it is the window's open project: the project reloaded, or the runtime restarted. Refused for any
+ * other folder, or in the runtime's own words, as for a runtime Tato Studio did not start.
  */
-export function recoverTheOpenProjectsCompsForAView(projectFolder: string, sources: ProjectCompsRecoveryForAViewSources): Promise<ProjectCompsRecovering> {
+export function recoverTheOpenProjectsCompsForAView(projectFolder: string, recovery: ProjectCompsRecovery, sources: ProjectCompsRecoveryForAViewSources): Promise<ProjectCompsRecovering> {
   const openProject = sources.readTheOpenProject();
   if (openProject.kind !== "read" || openProject.open_project.project.folder !== projectFolder) {
     return Promise.resolve({ kind: "not_asked", because: `Tato Studio recovers the comps of this window's project only, not ${projectFolder}.` });
   }
-  return sources.backend.reloadProject(projectFolder).then(
+  const asked: Promise<unknown> = recovery === "restart_the_runtime" ? sources.backend.restartRuntime() : sources.backend.reloadProject(projectFolder);
+  return asked.then(
     (): ProjectCompsRecovering => ({ kind: "asked" }),
     (rejection: unknown): ProjectCompsRecovering => ({ kind: "not_asked", because: describeBackendRejection(rejection) }),
   );
@@ -258,7 +259,7 @@ export function studioViewHostServicesOf(
     listColorSpacesInTheProject: (projectFolder) => listTheColorSpacesOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, () => backend.listColorSpacesOfTheOpenProject()),
     setNodeTypeGroupInTheProject: (projectFolder, nodeType, group) =>
       changeTheOpenProjectForAView(projectFolder, nodeTypeGroupChangeSources, () => backend.setNodeTypeGroupInTheOpenProject(nodeType, group)),
-    recoverTheProjectsComps: (projectFolder) => recoverTheOpenProjectsCompsForAView(projectFolder, { readTheOpenProject: sources.openProject.readLatest, backend }),
+    recoverTheProjectsComps: (projectFolder, recovery) => recoverTheOpenProjectsCompsForAView(projectFolder, recovery, { readTheOpenProject: sources.openProject.readLatest, backend }),
     openModulesAndMarketplace: (shows, page) =>
       backend.openModuleManagerWindow({ shows, page }).then(
         (): ViewOpening => ({ kind: "opened" }),

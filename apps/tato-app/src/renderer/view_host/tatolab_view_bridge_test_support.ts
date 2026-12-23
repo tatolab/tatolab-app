@@ -9,6 +9,7 @@ import type {
   ProjectActionRefusal,
   StudioViewListed,
   VideoCaptureDevicesReading,
+  ProjectCompsRecovery,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { readTatolabViewManifest } from "@tatolab/tato-app-view-sdk/studio_host";
 import { connectToTatoAppOverPort, type NodeTypeSearchAsk, type TatoAppViewConnection, type TatolabViewManifest } from "@tatolab/tato-app-view-sdk";
@@ -155,7 +156,7 @@ export function recordingHostServices() {
   const assetImportsAsked: { projectFolder: string; media: readonly string[] | null }[] = [];
   const assetChangesAsked: string[][] = [];
   const nodeTypeGroupsAsked: [string, string, string | null][] = [];
-  const recoveriesAsked: string[] = [];
+  const recoveriesAsked: [string, ProjectCompsRecovery][] = [];
   const modulesAndMarketplaceSectionsOpened: string[] = [];
   const viewTypesShownInAreas: { viewTypeId: string; areaId: string }[] = [];
   const graphTransactionsAsked: { projectFolder: string; operations: readonly unknown[]; mode: string; idempotencyKey: string | null }[] = [];
@@ -247,8 +248,8 @@ export function recordingHostServices() {
         ? { kind: "not_changed", because: 'set_node_type_group failed: "Show//Levels" cannot file `nodes.mix:Mixer`: a group is one or more names split by `/`, none of them blank, as `Effects/Stylize`' }
         : { kind: "changed" };
     },
-    recoverTheProjectsComps: async (projectFolder) => {
-      recoveriesAsked.push(projectFolder);
+    recoverTheProjectsComps: async (projectFolder, recovery) => {
+      recoveriesAsked.push([projectFolder, recovery]);
       return projectFolder === "/set" ? { kind: "asked" } : { kind: "not_asked", because: `Tato Studio recovers the comps of this window's project only, not ${projectFolder}.` };
     },
     watchAreasForTheViewType: (viewTypeId, listener) => {

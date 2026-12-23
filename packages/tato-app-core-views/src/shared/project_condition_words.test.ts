@@ -105,6 +105,7 @@ const EACH_NEW_KIND: readonly CompDiagnostic[] = [
   { kind: "device_not_permitted", place: CAMERA, words: "/dev/video0", recovery: "wait_while_the_runtime_retries" },
   { kind: "device_list_not_read", place: CAMERA, words: "CoreAudio", recovery: "wait_while_the_runtime_retries" },
   { kind: "device_stream_ended_by_the_runtime", place: CAMERA, words: "the capture's converter failed", recovery: "wait_while_the_runtime_retries" },
+  { kind: "gpu_lost", place: CAMERA, words: "the GPU `RTX` is lost", recovery: "restart_the_runtime" },
   { kind: "project_shutting_down", place: { on: "project" }, words: "shutting down", recovery: "retry_the_load" },
   { kind: "graph_edits_held_open", place: { on: "project" }, words: "edits held", recovery: "wait_for_the_start" },
   { kind: "gpu_context_not_made", place: { on: "project" }, words: "no GPU", recovery: "wait_for_the_start" },
@@ -139,6 +140,18 @@ test("a_failed_node_says_to_change_an_input_that_the_runtime_is_retrying_it_or_t
   expect(recoveryOf("node_setup_refused")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Change an input or a link of the node, or fix its code. The node is made anew while the rest of the project runs.", action: { kind: "none" } });
   expect(recoveryOf("device_busy")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the project runs.", action: { kind: "none" } });
   expect(recoveryOf("capture_device_access_never_asked_for")).toMatchObject({ tone: "failure", whatRecoversFromIt: "Close the project and open it again, which asks for the device's access.", action: { kind: "none" } });
+});
+
+test("a_lost_gpu_offers_a_restart_of_the_runtime_for_a_node_and_for_the_project_it_shut_down", () => {
+  for (const place of [CAMERA, { on: "project" }] satisfies CompDiagnostic["place"][]) {
+    const [line] = compDiagnosticLines({ load: "not_loaded", health: "failed", diagnostics: [{ kind: "gpu_lost", place, words: "the GPU `RTX` is lost", recovery: "restart_the_runtime" }] }, "Lobby Wall");
+    expect(line).toMatchObject({
+      tone: "failure",
+      lead: `${place === CAMERA ? "camera" : "Lobby Wall"}: The GPU was lost.`,
+      whatRecoversFromIt: "Restart the runtime. Each open project loads again; changing or reloading this one does nothing.",
+      action: { kind: "ask_studio", recovery: "restart_the_runtime", label: "Restart runtime" },
+    });
+  }
 });
 
 test("a_recovery_newer_than_this_app_read_as_retrying_the_load_offers_a_reload_of_the_project", () => {

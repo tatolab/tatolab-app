@@ -165,7 +165,8 @@ describe("a view's connection to Studio, through the one bridge every view is se
     const { connection, recoveriesAsked } = await connectedView(DJ_DECK_MANIFEST, {});
     expect(await connection.recoverTheProjectsComps("/set", "reload_the_project")).toEqual({ kind: "done" });
     expect(await connection.recoverTheProjectsComps("/elsewhere", "reload_the_project")).toEqual({ kind: "refused", because: "Tato Studio recovers the comps of this window's project only, not /elsewhere." });
-    expect(recoveriesAsked).toEqual(["/set", "/elsewhere"]);
+    expect(await connection.recoverTheProjectsComps("/set", "restart_the_runtime")).toEqual({ kind: "done" });
+    expect(recoveriesAsked).toEqual([["/set", "reload_the_project"], ["/elsewhere", "reload_the_project"], ["/set", "restart_the_runtime"]]);
   });
 
   it("answers an ask it cannot read, such as a recovery Studio no longer serves, as refused rather than leaving it unanswered", async () => {

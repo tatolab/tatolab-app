@@ -35,6 +35,8 @@ const DIAGNOSTICS_THAT_WARN: ReadonlySet<CompDiagnosticKind> = new Set(["node_no
 
 const RELOAD_THE_PROJECT: ProjectDiagnosticAction = { kind: "ask_studio", recovery: "reload_the_project", label: "Reload project" };
 
+const RESTART_THE_RUNTIME: ProjectDiagnosticAction = { kind: "ask_studio", recovery: "restart_the_runtime", label: "Restart runtime" };
+
 const NO_ACTION: ProjectDiagnosticAction = { kind: "none" };
 
 /** The recoveries the runtime makes by itself, trying again while the rest of the project runs, whose diagnostic clears once the node or the project runs. */
@@ -53,6 +55,7 @@ const RECOVERY_WORDS_AND_ACTION: Readonly<Record<CompDiagnosticRecovery, { words
   change_an_input: { words: "Change an input or a link of the node, or fix its code. The node is made anew while the rest of the project runs.", actionAt: () => NO_ACTION },
   wait_while_the_runtime_retries: { words: "Being retried: the runtime makes it anew by itself, waiting longer after each failure, while the rest of the project runs.", actionAt: () => NO_ACTION },
   close_and_open_the_project: { words: "Close the project and open it again, which asks for the device's access.", actionAt: () => NO_ACTION },
+  restart_the_runtime: { words: "Restart the runtime. Each open project loads again; changing or reloading this one does nothing.", actionAt: () => RESTART_THE_RUNTIME },
   retry_the_load: RETRY_THE_LOAD,
   wait_for_the_start: { words: "Being retried: it starts again by itself, and at once when you edit the comp.", actionAt: () => NO_ACTION },
 };
@@ -80,6 +83,7 @@ const WHAT_IS_WRONG_OF_EACH_KIND: Readonly<Record<Exclude<CompDiagnosticKind, "o
   device_not_permitted: "It is not allowed to open its device.",
   device_list_not_read: "The system could not list its devices.",
   device_stream_ended_by_the_runtime: "The runtime ended its device's stream.",
+  gpu_lost: "The GPU was lost.",
   project_shutting_down: "Its start was refused: the project was shutting down.",
   graph_edits_held_open: "Its start was refused: edits of its graph were held open.",
   gpu_context_not_made: "Its start was refused: no GPU context could be made for it.",
@@ -124,7 +128,7 @@ const WHAT_IT_DOES_MEANWHILE_OF_EACH_KIND: Readonly<Partial<Record<CompDiagnosti
 const KINDS_THAT_SAY_WHY_THE_NODE_FAILED: ReadonlySet<CompDiagnosticKind> = new Set([
   "node_start_failed", "node_failed_itself", "helper_process_stopped_answering", "helper_process_keeps_dying", "helper_process_not_restarted", "node_paces_itself_in_a_stepped_clock",
   "node_setup_refused", "capture_device_access_never_asked_for", "device_stream_format_never_settled", "node_isolation_tier_untrusted", "shader_node_in_a_cycle", "node_panicked",
-  "device_missing", "device_busy", "device_not_permitted", "device_list_not_read", "device_stream_ended_by_the_runtime", "project_shutting_down", "graph_edits_held_open",
+  "device_missing", "device_busy", "device_not_permitted", "device_list_not_read", "device_stream_ended_by_the_runtime", "gpu_lost", "project_shutting_down", "graph_edits_held_open",
   "gpu_context_not_made", "project_clock_not_runnable", "project_clock_board_not_made", "graph_compile_failed", "step_coordinator_not_started",
 ]);
 

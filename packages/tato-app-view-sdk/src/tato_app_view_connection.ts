@@ -196,7 +196,7 @@ export interface TatoAppViewConnection {
   listColorSpacesInTheProject(projectFolder: string): Promise<ColorSpacesReading>;
   /** File the node type `nodeType`, as the project lists it, under `group`, a `/`-separated path such as `Effects/Stylize`, a group no node type is filed under made by filing it there, by the person editing, one edit Undo takes back; `null` puts it back where an import or its author files it. Refused in the runtime's own words, as for a group with a blank name in it. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ViewAskDone>;
-  /** Recover the project's comps with `recovery`: every project of the project read again from disk; answered once asked, refused in Studio's or the runtime's own words. */
+  /** Recover the project's comps with `recovery`: the project read again from disk, or the runtime restarted, which loads each open project again; answered once asked, refused in Studio's or the runtime's own words. */
   recoverTheProjectsComps(projectFolder: string, recovery: ProjectCompsRecovery): Promise<ViewAskDone>;
   /** The person editing in Studio: the author their graph edits are recorded under, and so whose edits their own Undo reverts. */
   readThePersonEditing(): Promise<ThePersonEditingReading>;
