@@ -42,6 +42,7 @@ const RECOVERY_OF_EACH_KIND: Record<CompDiagnosticKind, CompDiagnosticRecovery> 
   device_not_permitted: "wait_while_the_runtime_retries",
   device_list_not_read: "wait_while_the_runtime_retries",
   device_stream_ended_by_the_runtime: "wait_while_the_runtime_retries",
+  gpu_lost: "restart_the_runtime",
 };
 
 /** What kept a failed comp from running, as the runtime names it: no venv, a record of an earlier runtime, its load refused while it is not loaded, its graph's compile refusing its start while it is. */

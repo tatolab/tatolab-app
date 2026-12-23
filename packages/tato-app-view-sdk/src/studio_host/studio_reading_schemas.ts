@@ -35,6 +35,6 @@ export const portViewerTargetThroughADisplayViewSchema = schemaOfThePublicType<P
 
 /** Whose change an undo or a redo reverses. */
 /** What a view asks Studio to recover a project's comps with. */
-export const projectCompsRecoverySchema = schemaOfThePublicType<ProjectCompsRecovery>()(Schema.Literals(["reload_the_project"]));
+export const projectCompsRecoverySchema = schemaOfThePublicType<ProjectCompsRecovery>()(Schema.Literals(["reload_the_project", "restart_the_runtime"]));
 
 export const projectTransactionAuthorSchema = schemaOfThePublicType<ProjectTransactionAuthor>()(Schema.Struct({ kind: Schema.Literals(["person", "agent"]), name: Schema.String }));

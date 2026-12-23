@@ -34,6 +34,7 @@ import type {
   LinkCandidatesChecking,
   MarketplaceModuleAdding,
   MarketplaceReading,
+  ProjectCompsRecovery,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { AreaForAViewType, ModulesAndMarketplaceSection, NodeTypeSearchAsk, PortViewerEvent, ProjectAssetPick, ProjectAssetPickEnding, ViewOpeningTarget } from "@tatolab/tato-app-view-sdk";
 import type { ProjectAssetPickAnswering } from "./project_asset_pick_held_in_the_window";
@@ -180,8 +181,8 @@ export interface StudioViewHostServices {
   deleteAssetFromTheProject(projectFolder: string, asset: string): Promise<ProjectChanging>;
   /** File the node type `nodeType` of the window's project, when `projectFolder` names it, under `group`, a `/`-separated path, or with `null` put it back where an import or its author files it, by the person editing, the project's node types listed again at once; refused for any other folder, or in the runtime's own words. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ProjectChanging>;
-  /** Recover the projects of the window's project, when `projectFolder` names it, by reloading the project; refused for any other folder, or in the runtime's own words. */
-  recoverTheProjectsComps(projectFolder: string): Promise<ProjectCompsRecovering>;
+  /** Recover the projects of the window's project, when `projectFolder` names it, with `recovery`: the project reloaded, or the runtime restarted; refused for any other folder, or in the runtime's own words. */
+  recoverTheProjectsComps(projectFolder: string, recovery: ProjectCompsRecovery): Promise<ProjectCompsRecovering>;
   /** The views an area can show, at once and again each time the open project's are listed. */
   watchStudioViews(listener: (reading: StudioViewsReading) => void): StopWatching;
   /** The node UI elements every view's control table picks from; the first reading arrives once listed. */

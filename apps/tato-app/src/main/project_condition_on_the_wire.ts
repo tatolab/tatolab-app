@@ -56,6 +56,7 @@ const COMP_DIAGNOSTIC_KINDS: Readonly<Record<CompDiagnosticKind, true>> = {
   device_not_permitted: true,
   device_list_not_read: true,
   device_stream_ended_by_the_runtime: true,
+  gpu_lost: true,
   other: true,
 };
 const COMP_DIAGNOSTIC_RECOVERIES: Readonly<Record<CompDiagnosticRecovery, true>> = {
@@ -68,6 +69,7 @@ const COMP_DIAGNOSTIC_RECOVERIES: Readonly<Record<CompDiagnosticRecovery, true>>
   change_an_input: true,
   wait_while_the_runtime_retries: true,
   close_and_open_the_project: true,
+  restart_the_runtime: true,
   retry_the_load: true,
   wait_for_the_start: true,
 };

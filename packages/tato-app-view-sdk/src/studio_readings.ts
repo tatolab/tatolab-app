@@ -88,8 +88,8 @@ export type CompDiagnosticPlace =
 /** One problem a project or a node has: what it is, where it applies, the runtime's words for it, never rewritten, and what recovers from it. */
 export type CompDiagnostic = { kind: CompDiagnosticKind; place: CompDiagnosticPlace; words: string; recovery: CompDiagnosticRecovery };
 
-/** What a view asks Studio to recover a project's comps with: the project read again from disk. */
-export type ProjectCompsRecovery = "reload_the_project";
+/** What a view asks Studio to recover a project's comps with: the project read again from disk, or the runtime stopped and started again, with every project it holds. */
+export type ProjectCompsRecovery = "reload_the_project" | "restart_the_runtime";
 
 /** A project's load and health, each apart, and every problem behind its health: the project's own, then each of its nodes'. */
 export type ProjectCondition = { load: CompLoad; health: CompHealth; diagnostics: CompDiagnostic[] };

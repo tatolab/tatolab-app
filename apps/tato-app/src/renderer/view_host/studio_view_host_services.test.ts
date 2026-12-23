@@ -171,6 +171,10 @@ function aProjectRecoveryRecording(answerOf: (action: string) => Promise<void> =
         asked.push(`reload ${projectFolder}`);
         return answerOf(`reload ${projectFolder}`).then(() => ({ action: "action-1", project_directory: projectFolder }));
       },
+      restartRuntime: () => {
+        asked.push("restart the runtime");
+        return answerOf("restart the runtime");
+      },
     },
   };
   return { sources, asked };
@@ -178,14 +182,25 @@ function aProjectRecoveryRecording(answerOf: (action: string) => Promise<void> =
 
 test("a view reloads the open project by its folder", async () => {
   const reloading = aProjectRecoveryRecording();
-  expect(await recoverTheOpenProjectsCompsForAView("/projects/gallery-wall", reloading.sources)).toEqual({ kind: "asked" });
+  expect(await recoverTheOpenProjectsCompsForAView("/projects/gallery-wall", "reload_the_project", reloading.sources)).toEqual({ kind: "asked" });
   expect(reloading.asked).toEqual(["reload /projects/gallery-wall"]);
+});
+
+test("a view restarts the runtime for its open project, a refusal in the runtime's words", async () => {
+  const restarting = aProjectRecoveryRecording();
+  expect(await recoverTheOpenProjectsCompsForAView("/projects/gallery-wall", "restart_the_runtime", restarting.sources)).toEqual({ kind: "asked" });
+  expect(restarting.asked).toEqual(["restart the runtime"]);
+  const notStartedByStudio = aProjectRecoveryRecording(() => Promise.reject(new Error("The runtime running now was not started by Tato Studio, so Tato Studio leaves it alone.")));
+  expect(await recoverTheOpenProjectsCompsForAView("/projects/gallery-wall", "restart_the_runtime", notStartedByStudio.sources)).toEqual({
+    kind: "not_asked",
+    because: "The runtime running now was not started by Tato Studio, so Tato Studio leaves it alone.",
+  });
 });
 
 test("a reload the runtime refuses answers in the runtime's words, and another project's folder asks nothing", async () => {
   const refusedReload = aProjectRecoveryRecording(() => Promise.reject(new Error("no runtime answers")));
-  expect(await recoverTheOpenProjectsCompsForAView("/projects/gallery-wall", refusedReload.sources)).toEqual({ kind: "not_asked", because: "no runtime answers" });
+  expect(await recoverTheOpenProjectsCompsForAView("/projects/gallery-wall", "reload_the_project", refusedReload.sources)).toEqual({ kind: "not_asked", because: "no runtime answers" });
   const elsewhere = aProjectRecoveryRecording();
-  expect(await recoverTheOpenProjectsCompsForAView("/projects/another", elsewhere.sources)).toEqual({ kind: "not_asked", because: "Tato Studio recovers the comps of this window's project only, not /projects/another." });
+  expect(await recoverTheOpenProjectsCompsForAView("/projects/another", "reload_the_project", elsewhere.sources)).toEqual({ kind: "not_asked", because: "Tato Studio recovers the comps of this window's project only, not /projects/another." });
   expect(elsewhere.asked).toEqual([]);
 });
