@@ -1,5 +1,6 @@
 // The machine paths both platforms lay out as StreamLib does: the per-user runtime directory the
 // local API socket sits in, and the test root a local-proof build keeps every machine directory under.
+// They are macOS and Linux paths, spelled the same whichever OS runs the tests.
 
 import { posix as path } from "node:path";
 

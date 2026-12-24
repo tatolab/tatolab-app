@@ -2,6 +2,7 @@ import { Effect, Exit, Layer, ManagedRuntime, Result as EffectResult, Scope } fr
 import { afterEach, expect, test } from "vitest";
 import { fakeRuntimeOfConnections, refusedByTheOperation } from "./control_connection_test_support.js";
 import { fakeControlWebSocketRuntime as fakeControlWebSocketRuntimeOnASocket, resultLine, type FakeControlWebSocketAnswer } from "./fake_control_websocket_runtime.js";
+import { unusedLocalApiSocketAddress } from "./fake_local_api_server.js";
 import { RuntimeOfAnotherContract, RuntimeRefused, RuntimeTimedOut } from "./runtime_control_failures.js";
 import { runtimeControlLayer } from "./runtime_control_layer.js";
 import { answerOf, failureOf, recordedResponseBody } from "./runtime_operations_test_support.js";
@@ -21,7 +22,7 @@ afterEach(async () => {
 
 /** A fake `/control/ws` runtime answering each call after `discover` with `answerCall`, closed after the test. */
 async function fakeControlWebSocketRuntime(answerCall: FakeControlWebSocketAnswer) {
-  const runtime = await fakeControlWebSocketRuntimeOnASocket(answerCall);
+  const runtime = await fakeControlWebSocketRuntimeOnASocket(answerCall, { listenAt: unusedLocalApiSocketAddress() });
   cleanUps.push(() => runtime.close());
   return runtime;
 }

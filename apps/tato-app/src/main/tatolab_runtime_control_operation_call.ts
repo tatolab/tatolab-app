@@ -32,7 +32,7 @@ import {
 } from "@tatolab/runtime-client";
 import { Context, Effect, type Scope, type Stream } from "effect";
 import { TATO_STUDIO_MCP_CLIENT_NAME, type ProjectTransactionAuthor } from "../shared/tatolab_backend_contract.js";
-import { describeCaughtFailure, failedWith, succeeded, type Result } from "./result.js";
+import { describeCaughtFailure, errorCodeOf, failedWith, succeeded, type Result } from "./result.js";
 import { ContractMismatch, RuntimeOfAnotherContract, RuntimeRefused, RuntimeTimedOut, RuntimeUnreachable, type RuntimeControlFailure } from "./runtime_control_failures.js";
 import { fromResult } from "./result_as_effect.js";
 
@@ -131,7 +131,8 @@ export function durationAsTheTimeoutFailureSpellsIt(durationMs: number): string 
 }
 
 function isNoRuntimeListening(callFailure: unknown): boolean {
-  return callFailure instanceof Error && "code" in callFailure && typeof callFailure.code === "string" && NO_RUNTIME_LISTENING_ERROR_CODES.includes(callFailure.code);
+  const errorCode = errorCodeOf(callFailure);
+  return errorCode !== null && NO_RUNTIME_LISTENING_ERROR_CODES.includes(errorCode);
 }
 
 /** `author` as the runtime's tools take it: its kind and name, nothing else. */

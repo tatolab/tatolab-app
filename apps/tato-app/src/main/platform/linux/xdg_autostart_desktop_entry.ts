@@ -4,7 +4,7 @@
 // switch on and removes it when they turn it off; nothing else of theirs is touched.
 
 import { readFile, rm } from "node:fs/promises";
-import { posix as path } from "node:path";
+import path from "node:path";
 import type { TatolabAppOpenAtLogin } from "../../../shared/tatolab_backend_contract.js";
 import { replaceFileWhole } from "../../file_replaced_whole.js";
 import { isAMissingFileFailure } from "../../file_system_entries_on_this_machine.js";

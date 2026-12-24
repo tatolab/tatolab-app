@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { chmod, mkdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import os from "node:os";
-import path from "node:path";
+import { posix as path } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { commandLineToolCopyOutsideTheAppImage, copyTheCommandLineToolOutOfTheAppImage } from "./command_line_tool_copied_out_of_the_appimage.js";
 
@@ -26,10 +26,15 @@ test("the_copy_sits_under_xdg_data_home_when_it_is_absolute_and_under_local_shar
   expect(commandLineToolCopyOutsideTheAppImage("relative", "/home/someone")).toBe("/home/someone/.local/share/tato-studio/bin/tatolab");
 });
 
-test("the_cli_is_copied_runnable_with_its_folder", async () => {
+test("the_cli_is_copied_with_its_folder", async () => {
   await plantTheCarriedCommandLineTool("#!/bin/sh\necho 0.68.27\n", 1_700_000_000);
   expect(await copyTheCommandLineToolOutOfTheAppImage(carriedCommandLineTool, copyPath)).toEqual({ ok: true, value: undefined });
   expect(await readFile(copyPath, "utf8")).toBe("#!/bin/sh\necho 0.68.27\n");
+});
+
+test.skipIf(process.platform === "win32")("the_copy_of_the_cli_is_executable", async () => {
+  await plantTheCarriedCommandLineTool("#!/bin/sh\necho 0.68.27\n", 1_700_000_000);
+  await copyTheCommandLineToolOutOfTheAppImage(carriedCommandLineTool, copyPath);
   expect((await stat(copyPath)).mode & 0o111).not.toBe(0);
 });
 

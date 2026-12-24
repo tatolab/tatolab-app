@@ -25,9 +25,10 @@ const A_VERSION = "0123456789abcdef";
 
 test("a view's folder is served under the window page's scheme, naming the open project and the folder version, and a request in it names the view folder and the file in the project", () => {
   const deckFolderUrl = projectViewFolderUrl(NIGHT_SHOW, A_VERSION, "views/deck");
+  const encodedNightShow = Buffer.from(NIGHT_SHOW).toString("base64url");
   const meterFolderUrl = projectViewFolderUrl(NIGHT_SHOW, A_VERSION, "imports/lobby-wall/views/meter");
 
-  expect(deckFolderUrl).toBe(`tatolab-app://app/project_views/L2hvbWUvc2FtL3Byb2plY3RzL25pZ2h0LXNob3c/${A_VERSION}/views/deck/`);
+  expect(deckFolderUrl).toBe(`tatolab-app://app/project_views/${encodedNightShow}/${A_VERSION}/views/deck/`);
   expect(projectViewFileOfTheRequest(new URL("index.html", deckFolderUrl).href)).toEqual({
     open_project_folder: NIGHT_SHOW,
     folder_version: A_VERSION,

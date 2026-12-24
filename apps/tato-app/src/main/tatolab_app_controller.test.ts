@@ -3,7 +3,7 @@ import { afterEach, expect, test } from "vitest";
 import type { CarriedRuntime } from "./platform/carried_runtime.js";
 import { RUNTIME_NOT_STARTED_BY_THE_APP_REFUSAL, RUNTIME_STARTING_GRACE_PERIOD_MS } from "./carried_runtime_run_as_the_apps_child.js";
 import { fakeControlWebSocketRuntime, resultLine, DISCOVERED_AT_THIS_STUDIOS_CONTRACT } from "./fake_control_websocket_runtime.js";
-import { FakeLocalApiServer, httpResponse, controlOperationFailedResponse, controlOperationResultResponse, controlWebSocketUpgradeRefusedWithWords, runtimeDescribedResponse } from "./fake_local_api_server.js";
+import { FakeLocalApiServer, httpResponse, controlOperationFailedResponse, controlOperationResultResponse, controlWebSocketUpgradeRefusedWithWords, runtimeDescribedResponse, unusedLocalApiSocketAddress } from "./fake_local_api_server.js";
 import { FakeCarriedRuntimeStarts, FakeTatolabCommandLineToolLink, fakeTatolabPlatformForThisBuild } from "./fake_tatolab_platform_for_this_build.js";
 import { failedWith, succeeded } from "./result.js";
 import { AskedOncePerRuntimeUpEpisode, TatolabAppController, type TatolabAppControllerSources } from "./tatolab_app_controller.js";
@@ -294,8 +294,9 @@ async function aRuntimeTheTestSwaps() {
   const runtime = { answersHealth: true, buildId: "0.68.90+old.1", isOlder: true };
   const fake = await fakeControlWebSocketRuntime(
     () => null,
-    (call) => [runtime.isOlder ? discoverRefusedByTheOlderRuntime(call["id"]) : resultLine(call["id"], DISCOVERED_AT_THIS_STUDIOS_CONTRACT)],
     {
+      listenAt: unusedLocalApiSocketAddress(),
+      answerDiscover: (call) => [runtime.isOlder ? discoverRefusedByTheOlderRuntime(call["id"]) : resultLine(call["id"], DISCOVERED_AT_THIS_STUDIOS_CONTRACT)],
       answerHttpRequest: (request) => {
         if (request.startsWith("GET /health ")) return runtime.answersHealth ? healthyAnswer() : httpResponse("503 Service Unavailable", "text/plain", "down");
         if (request.includes('"method":"list_open_projects"')) return noComps();

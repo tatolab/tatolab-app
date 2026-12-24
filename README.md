@@ -135,7 +135,8 @@ open-file limit and keeps its last line on stderr), `TatolabCommandLineToolLink`
 Both platform modules expose the same items, and only `platform/` reads `process.platform`
 (ESLint, `eslint.config.js`). `CarriedRuntimeRunAsTheAppsChild` keeps the runtime running from the
 status rounds and stops it as the app quits. Neither platform module needs its OS to run its tests, so
-`npm test` on either platform runs both. On any other OS the app refuses to start.
+`npm test` on any OS runs both, but for the tests that run bash or `/bin/sh`, which Windows leaves out
+(`vitest.config.ts`). On any other OS the app refuses to start.
 
 ## macOS bundle layout
 
@@ -331,9 +332,8 @@ out, and packaging refuses an `apps/tato-app/out/renderer/` that carries it.
 
 ## Checks
 
-No hosted CI runs on this repository; every gate runs on a developer's machine. Before a pull
-request: `npm run lint`, `npm run build` and `npm test`, which dev-plugin's `studio-local-ci-runner` agent runs and reports.
-`npm test` runs both platforms' modules on any OS. A packaging change also carries a signed
+Every pull request runs types, lint and the tests on Linux and on Windows. Before one: `npm run lint`, `npm run build` and `npm test`, which dev-plugin's `studio-local-ci-runner` agent runs and reports.
+`npm test` runs both platforms' modules on any OS, but for what needs bash or `/bin/sh`. A packaging change also carries a signed
 `apps/tato-app/scripts/build-tatolab-app.sh` build of its branch, whose last step is
 `apps/tato-app/scripts/verify-tatolab-app-bundle.sh`, and a Linux packaging change a
 `apps/tato-app/scripts/build-tatolab-linux-app.sh` run on x86_64 Linux.
@@ -377,4 +377,5 @@ tests. Each platform's files are kept in tatolab/release's Actions cache under t
 commit, so a re-run takes them instead of building again; the macOS runtime unit, which streamlib
 does not publish, is kept per streamlib release.
 
-A pull request runs only `.github/workflows/ci.yml`: types, lint and the unit tests.
+A pull request runs only `.github/workflows/ci.yml`: types, lint and the unit tests, on
+Linux and on Windows, and the typed build on Windows.

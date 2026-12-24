@@ -28,7 +28,7 @@ function contractAgeReadAt(localApiSocketPath: string, howTheRuntimeRuns: HowThe
 }
 
 async function controlWebSocketRuntime(answerCall: FakeControlWebSocketAnswer, answerDiscover?: FakeControlWebSocketAnswer, answersTheClose = true) {
-  const runtime = await fakeControlWebSocketRuntime(answerCall, answerDiscover, { answersTheClose });
+  const runtime = await fakeControlWebSocketRuntime(answerCall, { listenAt: unusedLocalApiSocketAddress(), answerDiscover, answersTheClose });
   cleanUps.push(() => runtime.close());
   return runtime;
 }

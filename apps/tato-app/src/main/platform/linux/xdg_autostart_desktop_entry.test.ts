@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
-import { posix as path } from "node:path";
+import path from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { succeeded } from "../../result.js";
 import { createTatolabAppLog } from "../../tatolab_app_log.js";
@@ -25,10 +25,10 @@ async function temporaryConfigHome(): Promise<string> {
 }
 
 test("the_autostart_folder_is_under_xdg_config_home_and_falls_back_to_dot_config_when_it_is_unset_empty_or_relative", () => {
-  expect(xdgAutostartDirectory("/home/u/.xdg", "/home/u")).toBe("/home/u/.xdg/autostart");
-  expect(xdgAutostartDirectory(undefined, "/home/u")).toBe("/home/u/.config/autostart");
-  expect(xdgAutostartDirectory("", "/home/u")).toBe("/home/u/.config/autostart");
-  expect(xdgAutostartDirectory("relative/config", "/home/u")).toBe("/home/u/.config/autostart");
+  expect(xdgAutostartDirectory("/home/u/.xdg", "/home/u")).toBe(path.join("/home/u/.xdg", "autostart"));
+  expect(xdgAutostartDirectory(undefined, "/home/u")).toBe(path.join("/home/u", ".config", "autostart"));
+  expect(xdgAutostartDirectory("", "/home/u")).toBe(path.join("/home/u", ".config", "autostart"));
+  expect(xdgAutostartDirectory("relative/config", "/home/u")).toBe(path.join("/home/u", ".config", "autostart"));
 });
 
 test("a_program_path_is_one_exec_argument_quoted_and_escaped_only_where_the_spec_needs_it", () => {
