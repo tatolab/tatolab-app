@@ -97,14 +97,13 @@ async function codeShowsTheFile(file: string): Promise<void> {
   await waitFor(() => expect(coreViewPage("code", "code").querySelector('[data-code-text-editor-ready="true"]')).not.toBeNull());
 }
 
-/** Waits for the Outliner to have read the project's node types: Edit code on the Kaleidoscope's row, opened again until it does, offers to open its file. */
-async function theOutlinerHasReadTheNodeTypes(): Promise<void> {
-  const outliner = coreViewPage("outliner", "outliner");
-  await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`));
+/** Waits for the project's node types to be read: Edit code on what `kaleidoscopeOnTheViewPage` finds, its menu opened again until it does, offers to open the Kaleidoscope's file. */
+async function editCodeIsOfferedOn(viewPage: Document, kaleidoscopeOnTheViewPage: () => HTMLElement, editCodeSelector: string): Promise<void> {
+  await waitFor(kaleidoscopeOnTheViewPage);
   await waitFor(
     async () => {
-      fireEvent.contextMenu(outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`));
-      const editCode = await editCodeChoice(outliner, '[data-outliner-choice="edit_code"]');
+      fireEvent.contextMenu(kaleidoscopeOnTheViewPage());
+      const editCode = await editCodeChoice(viewPage, editCodeSelector);
       const isOffered = editCode.getAttribute("aria-disabled") !== "true";
       fireEvent.keyDown(editCode, { key: "Escape" });
       await waitFor(() => expect(editCode.isConnected).toBe(false));
@@ -112,6 +111,11 @@ async function theOutlinerHasReadTheNodeTypes(): Promise<void> {
     },
     { timeout: 8000 },
   );
+}
+
+/** Waits for the Outliner to have read the project's node types. */
+function theOutlinerHasReadTheNodeTypes(): Promise<void> {
+  return editCodeIsOfferedOn(coreViewPage("outliner", "outliner"), () => outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`), '[data-outliner-choice="edit_code"]');
 }
 
 describe("a node's own code", () => {
@@ -153,12 +157,14 @@ describe("a node's own code", () => {
     await codeShowsTheFile(KALEIDOSCOPE_FILE);
   });
 
-  it("opens from Edit code on a node's card in the Comp graph", async () => {
+  it("opens from Edit code on a node's card in the Comp graph", { timeout: 20_000 }, async () => {
     await mountedWindowOverTheMock("state=running&outliner=open");
     fireEvent.doubleClick(await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`)));
     const compGraph = coreViewPage("comp_graph", "comp-graph");
 
-    fireEvent.contextMenu(await waitFor(() => compGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card")));
+    const kaleidoscopeCard = () => compGraph.querySelector<HTMLElement>('[data-node-graph-card="kaleidoscope"]') ?? expect.unreachable("no Kaleidoscope card");
+    await editCodeIsOfferedOn(compGraph, kaleidoscopeCard, '[data-node-graph-choice="edit_code"]');
+    fireEvent.contextMenu(kaleidoscopeCard());
     fireEvent.click(await editCodeChoice(compGraph, '[data-node-graph-choice="edit_code"]'));
 
     await theAreasShownAre(AREAS_OF_THE_CODE_LAYOUT);

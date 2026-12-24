@@ -9,8 +9,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, test } from "vitest";
 
-const TATO_APP_ROOT = new URL("../..", import.meta.url).pathname;
-const MONOREPO_ROOT = new URL("../../../..", import.meta.url).pathname;
+const TATO_APP_ROOT = path.join(import.meta.dirname, "../..");
+const MONOREPO_ROOT = path.join(import.meta.dirname, "../../../..");
 const EFFECT_DIAGNOSTICS_STEP = "effect-tsgo diagnostics --project tsconfig.json --format text";
 const EFFECT_DIAGNOSTICS_CONFIG = "tsconfig.effect_diagnostics.json";
 const APP_TSCONFIGS = ["tsconfig.json", "tsconfig.node.json", "tsconfig.web.json", "tsconfig.base.json", EFFECT_DIAGNOSTICS_CONFIG];
@@ -74,7 +74,7 @@ interface PlantedRun {
 function runTheDiagnosticsStepOn(plantedFiles: Record<string, string>): PlantedRun {
   const mirrorRoot = mkdtempSync(path.join(tmpdir(), "tato-app-effect-diagnostics-"));
   try {
-    symlinkSync(path.join(MONOREPO_ROOT, "node_modules"), path.join(mirrorRoot, "node_modules"));
+    symlinkSync(path.join(MONOREPO_ROOT, "node_modules"), path.join(mirrorRoot, "node_modules"), "junction");
     const appMirror = path.join(mirrorRoot, "apps/tato-app");
     mkdirSync(appMirror, { recursive: true });
     for (const tsconfig of APP_TSCONFIGS) copyFileSync(path.join(TATO_APP_ROOT, tsconfig), path.join(appMirror, tsconfig));
@@ -82,13 +82,14 @@ function runTheDiagnosticsStepOn(plantedFiles: Record<string, string>): PlantedR
       mkdirSync(path.dirname(path.join(appMirror, pathInApp)), { recursive: true });
       writeFileSync(path.join(appMirror, pathInApp), plantedSource);
     }
-    const diagnosticsRun = spawnSync("sh", ["-c", EFFECT_DIAGNOSTICS_STEP], {
+    const diagnosticsRun = spawnSync(EFFECT_DIAGNOSTICS_STEP, {
+      shell: true,
       cwd: appMirror,
       encoding: "utf8",
       env: { ...process.env, PATH: `${path.join(MONOREPO_ROOT, "node_modules/.bin")}${path.delimiter}${process.env.PATH ?? ""}` },
     });
     const output = `${diagnosticsRun.stdout}${diagnosticsRun.stderr}`;
-    const reported = [...output.matchAll(/^(.+?)\(\d+,\d+\): \w+ effect\((\w+)\)/gm)].map(([, filePath = "", ruleName = ""]) => ({ pathInApp: path.relative(appMirror, filePath), ruleName }));
+    const reported = [...output.matchAll(/^(.+?)\(\d+,\d+\): \w+ effect\((\w+)\)/gm)].map(([, filePath = "", ruleName = ""]) => ({ pathInApp: path.relative(appMirror, filePath).replaceAll(path.sep, "/"), ruleName }));
     return {
       exitCode: diagnosticsRun.status,
       rulesReportedFor: (pathInApp) => reported.filter((diagnostic) => diagnostic.pathInApp === pathInApp).map((diagnostic) => diagnostic.ruleName),

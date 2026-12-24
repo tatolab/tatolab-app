@@ -1,8 +1,8 @@
 name: CI
 
-# A pull request runs the checks that say the code is good: types, lint and the unit tests, which
-# cover both platform modules on any OS. Nothing is built, packaged, signed or published here;
-# that is release.yml's, on main.
+# A pull request runs the checks that say the code is good: types, lint and the unit tests, on Linux
+# and on Windows, which leaves out only the tests that need bash or /bin/sh (vitest.config.ts). Nothing is packaged, signed or
+# published here; that is release.yml's, on main.
 on:
   pull_request:
 
@@ -15,9 +15,17 @@ permissions:
 
 jobs:
   checks:
-    name: Types, lint and unit tests
-    runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Types, lint and unit tests
+            runner: ubuntu-26.04
+          - name: Types, lint and unit tests (Windows)
+            runner: windows-2025
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,7 +36,20 @@ jobs:
           node-version: 26
           cache: npm
 
+      # The runner's TEMP is a shortened path (C:\Users\RUNNER~1\…), which is not the path Windows
+      # answers for the folders in it.
+      - name: Use the runner's own temporary folder
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
       - run: npm ci
 
       - name: Types, lint and unit tests of every workspace
-        run: npx turbo run typecheck lint test
+        run: npx turbo run typecheck lint test --continue
+
+      - name: The app's typed build
+        if: runner.os == 'Windows'
+        run: npm run build

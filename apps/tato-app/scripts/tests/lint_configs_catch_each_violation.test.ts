@@ -11,21 +11,21 @@ import { ESLint } from "eslint";
 import stylelint from "stylelint";
 import { afterAll, describe, expect, test } from "vitest";
 
-const TATO_APP_ROOT = new URL("../..", import.meta.url).pathname;
-const MONOREPO_ROOT = new URL("../../../..", import.meta.url).pathname;
-const VIEW_SDK_ROOT = `${MONOREPO_ROOT}packages/tato-app-view-sdk/`;
+const TATO_APP_ROOT = path.join(import.meta.dirname, "../..");
+const MONOREPO_ROOT = path.join(import.meta.dirname, "../../../..");
+const VIEW_SDK_ROOT = path.join(MONOREPO_ROOT, "packages/tato-app-view-sdk");
 const eslint = new ESLint({ cwd: TATO_APP_ROOT });
 const viewSdkEslint = new ESLint({ cwd: VIEW_SDK_ROOT });
 
 // Oxlint reads only files on disk, so a planted file goes into a copy of the oxlint configs beside the monorepo's
 // node_modules, where the typecheck and lint running alongside the tests never see it.
-const OXLINT = `${MONOREPO_ROOT}node_modules/.bin/oxlint`;
+const OXLINT = path.join(MONOREPO_ROOT, "node_modules/oxlint/bin/oxlint");
 const OXLINT_CONFIGS = ["apps/tato-app/.oxlintrc.json", "packages/package_oxlint_config.json", "packages/tato-app-view-sdk/.oxlintrc.json"];
 const oxlintMirrorRoot = mkdtempSync(path.join(tmpdir(), "tato-app-oxlint-"));
-symlinkSync(`${MONOREPO_ROOT}node_modules`, path.join(oxlintMirrorRoot, "node_modules"));
+symlinkSync(path.join(MONOREPO_ROOT, "node_modules"), path.join(oxlintMirrorRoot, "node_modules"), "junction");
 for (const configPath of OXLINT_CONFIGS) {
   mkdirSync(path.dirname(path.join(oxlintMirrorRoot, configPath)), { recursive: true });
-  copyFileSync(`${MONOREPO_ROOT}${configPath}`, path.join(oxlintMirrorRoot, configPath));
+  copyFileSync(path.join(MONOREPO_ROOT, configPath), path.join(oxlintMirrorRoot, configPath));
 }
 afterAll(() => rmSync(oxlintMirrorRoot, { recursive: true, force: true }));
 
@@ -40,7 +40,7 @@ function plantedLocation(filePath: string): { packageFolder: string; pathInPacka
 async function eslintRuleIdsReportedFor(filePath: string, plantedSource: string): Promise<string[]> {
   const { packageFolder, pathInPackage } = plantedLocation(filePath);
   const [lintResult] =
-    packageFolder === "apps/tato-app/" ? await eslint.lintText(plantedSource, { filePath: pathInPackage }) : await viewSdkEslint.lintText(plantedSource, { filePath: `${VIEW_SDK_ROOT}${pathInPackage}` });
+    packageFolder === "apps/tato-app/" ? await eslint.lintText(plantedSource, { filePath: pathInPackage }) : await viewSdkEslint.lintText(plantedSource, { filePath: path.join(VIEW_SDK_ROOT, pathInPackage) });
   return (lintResult?.messages ?? []).map((lintMessage) => lintMessage.ruleId ?? lintMessage.message);
 }
 
@@ -60,7 +60,7 @@ function oxlintRuleCodesReportedFor(filePath: string, plantedSource: string): st
   mkdirSync(path.dirname(plantedPath), { recursive: true });
   writeFileSync(plantedPath, plantedSource);
   try {
-    const oxlintRun = spawnSync(OXLINT, ["--format", "json", pathInPackage], { cwd: packageMirror, encoding: "utf8" });
+    const oxlintRun = spawnSync(process.execPath, [OXLINT, "--format", "json", pathInPackage], { cwd: packageMirror, encoding: "utf8" });
     return oxlintRuleCodes(JSON.parse(oxlintRun.stdout || "null"));
   } finally {
     rmSync(plantedPath);
@@ -225,7 +225,7 @@ const pullRequestTitleCases: [string, boolean][] = [
 
 test.each(pullRequestTitleCases)("commitlint on the title %j", async (pullRequestTitle, isAccepted) => {
   // A child's stdin is a socket; Linux's /dev/stdin reopens it through /proc, which fails with ENXIO, so `--edit /dev/stdin` reads nothing there.
-  const commitlint = promisify(execFile)(`${MONOREPO_ROOT}node_modules/.bin/commitlint`, [], { cwd: MONOREPO_ROOT });
+  const commitlint = promisify(execFile)(process.execPath, [path.join(MONOREPO_ROOT, "node_modules/@commitlint/cli/cli.js")], { cwd: MONOREPO_ROOT });
   commitlint.child.stdin?.end(pullRequestTitle);
   const accepted = await commitlint.then(
     () => true,

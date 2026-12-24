@@ -15,8 +15,8 @@ import { idempotencyKeysNumberedInOrder } from "./tatolab_commands_test_support.
 
 afterEach(cleanUpWhatTheTestStarted);
 
-const PROJECT_FOLDER = "/home/sam/projects/studio";
-const IMPORT_FOLDER = `${PROJECT_FOLDER}/imports/hall-of-light`;
+const PROJECT_FOLDER = path.resolve("/home/sam/projects/studio");
+const IMPORT_FOLDER = path.join(PROJECT_FOLDER, "imports", "hall-of-light");
 const SAM: ProjectTransactionAuthor = { kind: "person", name: "sam" };
 
 const OPEN_PROJECT: OpenProjectReading = {
@@ -131,7 +131,7 @@ async function aRuntimeHoldingTheOpenProjectsFiles() {
 
 test("an open project's file reads through the runtime with its text, its version, and as editable", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
-  const compPy = `${PROJECT_FOLDER}/stream.py`;
+  const compPy = path.join(PROJECT_FOLDER, "stream.py");
 
   expect(await openProjectFiles.readProjectFile(compPy)).toEqual({
     ok: true,
@@ -148,7 +148,7 @@ test("an open project's file reads through the runtime with its text, its versio
 test("an import's file reads through the open project, read-only, with the import as its project", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
 
-  const read = await openProjectFiles.readProjectFile(`${IMPORT_FOLDER}/stream.py`);
+  const read = await openProjectFiles.readProjectFile(path.join(IMPORT_FOLDER, "stream.py"));
 
   expect(read.ok && { text: read.value.text, project_folder: read.value.project_folder, is_editable: read.value.is_editable }).toEqual({
     text: "# imported\n",
@@ -164,7 +164,7 @@ test("a file outside the open project, by a relative path or by `..`, is refused
     const read = await openProjectFiles.readProjectFile(file);
     expect(read.ok ? "read" : read.failure).toContain("is not a file of the open project or its imports");
   }
-  expect(await openProjectFiles.readProjectFile(`${PROJECT_FOLDER}/nodes/gone.py`)).toEqual({
+  expect(await openProjectFiles.readProjectFile(path.join(PROJECT_FOLDER, "nodes", "gone.py"))).toEqual({
     ok: false,
     failure: "read_project_file failed: `nodes/gone.py` is not a file of the project",
   });
@@ -172,7 +172,7 @@ test("a file outside the open project, by a relative path or by `..`, is refused
 
 test("a save based on the version the runtime holds is one write_project_file by the person, with a fresh key each save, answering the new version", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
-  const nodeFile = `${PROJECT_FOLDER}/nodes/aurora_field.py`;
+  const nodeFile = path.join(PROJECT_FOLDER, "nodes", "aurora_field.py");
   const read = await openProjectFiles.readProjectFile(nodeFile);
   if (!read.ok) throw new Error(read.failure);
 
@@ -191,7 +191,7 @@ test("a save based on the version the runtime holds is one write_project_file by
 
 test("a save over a file changed since it was read, or over a file made since, asks the runtime to write nothing", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
-  const compPy = `${PROJECT_FOLDER}/stream.py`;
+  const compPy = path.join(PROJECT_FOLDER, "stream.py");
   const read = await openProjectFiles.readProjectFile(compPy);
   if (!read.ok) throw new Error(read.failure);
   openProjectFiles.filesByPath.set("stream.py", Buffer.from("# an agent's edit\n"));
@@ -207,10 +207,10 @@ test("a save over a file changed since it was read, or over a file made since, a
 test("a new file saves when based on no version, and an import's file is never sent to the runtime to write", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
 
-  expect(await openProjectFiles.saveProjectFile(`${PROJECT_FOLDER}/nodes/new_node.py`, "x = 1\n", null)).toEqual({ ok: true, value: { version: projectFileVersionOf("x = 1\n") } });
-  expect(await openProjectFiles.saveProjectFile(`${IMPORT_FOLDER}/stream.py`, "# no\n", projectFileVersionOf("# imported\n"))).toEqual({
+  expect(await openProjectFiles.saveProjectFile(path.join(PROJECT_FOLDER, "nodes", "new_node.py"), "x = 1\n", null)).toEqual({ ok: true, value: { version: projectFileVersionOf("x = 1\n") } });
+  expect(await openProjectFiles.saveProjectFile(path.join(IMPORT_FOLDER, "stream.py"), "# no\n", projectFileVersionOf("# imported\n"))).toEqual({
     ok: false,
-    failure: `${IMPORT_FOLDER}/stream.py belongs to an imported project, which the studio opens read-only.`,
+    failure: `${path.join(IMPORT_FOLDER, "stream.py")} belongs to an imported project, which the studio opens read-only.`,
   });
   expect(openProjectFiles.pathsWritten()).toEqual(["nodes/new_node.py"]);
 });
@@ -219,7 +219,7 @@ test("a refused write is answered in the runtime's own words", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
   openProjectFiles.writeRefusals.words = "write_project_file failed: the project's history is busy";
 
-  expect(await openProjectFiles.saveProjectFile(`${PROJECT_FOLDER}/stream.py`, "# mine\n", projectFileVersionOf("@stream\ndef main(comp_builder):\n    pass\n"))).toEqual({
+  expect(await openProjectFiles.saveProjectFile(path.join(PROJECT_FOLDER, "stream.py"), "# mine\n", projectFileVersionOf("@stream\ndef main(comp_builder):\n    pass\n"))).toEqual({
     ok: false,
     failure: "write_project_file failed: the project's history is busy",
   });
@@ -241,17 +241,17 @@ test("the open project's files list every file the runtime lists, leaving its im
 
 test("a new file saves into a folder the project does not hold yet, and saving what the file already holds writes nothing", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
-  const compPy = `${PROJECT_FOLDER}/stream.py`;
+  const compPy = path.join(PROJECT_FOLDER, "stream.py");
   const heldText = "@stream\ndef main(comp_builder):\n    pass\n";
 
-  expect(await openProjectFiles.saveProjectFile(`${PROJECT_FOLDER}/effects/glow/glow.py`, "class Glow: ...\n", null)).toEqual({ ok: true, value: { version: projectFileVersionOf("class Glow: ...\n") } });
+  expect(await openProjectFiles.saveProjectFile(path.join(PROJECT_FOLDER, "effects", "glow", "glow.py"), "class Glow: ...\n", null)).toEqual({ ok: true, value: { version: projectFileVersionOf("class Glow: ...\n") } });
   expect(await openProjectFiles.saveProjectFile(compPy, heldText, projectFileVersionOf(heldText))).toEqual({ ok: true, value: { version: projectFileVersionOf(heldText) } });
   expect(openProjectFiles.pathsWritten()).toEqual(["effects/glow/glow.py"]);
 });
 
 test("a new node file is one create_node_file by the person with a fresh key, answering the file and the node type it declares", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
-  const invertPy = `${PROJECT_FOLDER}/nodes/invert.py`;
+  const invertPy = path.join(PROJECT_FOLDER, "nodes", "invert.py");
 
   expect(await openProjectFiles.createNodeFile(invertPy)).toEqual({ ok: true, value: { file: invertPy, node_type: "nodes.invert:Invert" } });
   expect(openProjectFiles.nodeFileCreationsAsked()).toEqual([{ project_directory: PROJECT_FOLDER, path: "nodes/invert.py", author: SAM, idempotency_key: "a-key-1" }]);
@@ -264,9 +264,9 @@ test("a new node file is one create_node_file by the person with a fresh key, an
 test("a new node file in an import or outside the open project is refused before the runtime is asked", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
 
-  expect(await openProjectFiles.createNodeFile(`${IMPORT_FOLDER}/nodes/invert.py`)).toEqual({
+  expect(await openProjectFiles.createNodeFile(path.join(IMPORT_FOLDER, "nodes", "invert.py"))).toEqual({
     ok: false,
-    failure: `${IMPORT_FOLDER}/nodes/invert.py belongs to an imported project, which the studio opens read-only.`,
+    failure: `${path.join(IMPORT_FOLDER, "nodes", "invert.py")} belongs to an imported project, which the studio opens read-only.`,
   });
   const outside = await openProjectFiles.createNodeFile("/etc/invert.py");
   expect(outside.ok ? "created" : outside.failure).toContain("is not a file of the open project or its imports");
@@ -276,12 +276,12 @@ test("a new node file in an import or outside the open project is refused before
 test("a file of the open project is checked through the runtime's check_project_code, answering the findings in that file alone", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
 
-  expect(await openProjectFiles.checkProjectFile(`${PROJECT_FOLDER}/node_ui/knob.ts`)).toEqual({
+  expect(await openProjectFiles.checkProjectFile(path.join(PROJECT_FOLDER, "node_ui", "knob.ts"))).toEqual({
     ok: true,
     value: { findings: [{ finding_code: "TS2322", severity: "error", words: "Type 'number' is not assignable to type 'string'.", line: 19, column: 5 }] },
   });
   expect(openProjectFiles.checksAsked()).toEqual([{ project_directory: PROJECT_FOLDER, paths: ["node_ui/knob.ts"] }]);
 
-  expect(await openProjectFiles.checkProjectFile(`${IMPORT_FOLDER}/node_ui/knob.ts`)).toMatchObject({ ok: false });
+  expect(await openProjectFiles.checkProjectFile(path.join(IMPORT_FOLDER, "node_ui", "knob.ts"))).toMatchObject({ ok: false });
   expect(openProjectFiles.checksAsked()).toHaveLength(1);
 });

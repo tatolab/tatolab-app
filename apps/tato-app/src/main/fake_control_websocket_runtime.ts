@@ -1,12 +1,12 @@
-// Tests' stand-in for the runtime's `/control/ws`: a Unix socket that upgrades each connection, answers
+// Tests' stand-in for the runtime's `/control/ws`: a local socket that upgrades each connection, answers
 // `discover` as a runtime of the asked-for age does, and every later call as the test says, and any
 // other request, `/health` or `POST /control`, as the test says too. The Linux rung's local API
-// stand-in (scripts/verify/linux-stand-ins/) serves through it too. Never imported by shipped code.
+// stand-in (scripts/verify/linux-stand-ins/) serves through it too, loaded by plain node, which
+// resolves no `.js` import to a `.ts` file, so this imports nothing beside it. Never imported by shipped code.
 
 import { createHash } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import net from "node:net";
-import path from "node:path";
 import { CONTROL_CONTRACT_REVISION, CONTROL_CONTRACT_VERSION, CONTROL_OPERATION_METHOD_NAMES } from "@tatolab/runtime-client";
 
 /** How the fake runtime answers one call on `/control/ws` after `discover`: the messages to send back, or `null` to leave it unanswered. */
@@ -74,22 +74,21 @@ export interface FakeControlWebSocketRuntime {
  */
 export async function fakeControlWebSocketRuntime(
   answerCall: FakeControlWebSocketAnswer,
-  answerDiscover: FakeControlWebSocketAnswer = (call) => [resultLine(call["id"], DISCOVERED_AT_THIS_STUDIOS_CONTRACT)],
   {
+    listenAt,
+    answerDiscover = (call) => [resultLine(call["id"], DISCOVERED_AT_THIS_STUDIOS_CONTRACT)],
     answersTheClose = true,
     answerHttpRequest = () => null,
-    listenAt,
   }: {
+    /** The local socket to listen on, replacing any file already there. */
+    listenAt: string;
+    answerDiscover?: FakeControlWebSocketAnswer;
     answersTheClose?: boolean;
-    /** The socket to listen on, replacing any file already there; by default one in a fresh temporary folder, removed on `close`. */
-    listenAt?: string;
     /** The raw response to any other request than the upgrade, read whole, as `/health` or `POST /control`; `null` closes it unanswered. */
     answerHttpRequest?: (request: string) => Buffer | null;
-  } = {},
+  },
 ): Promise<FakeControlWebSocketRuntime> {
-  const socketDirectory = listenAt === undefined ? await mkdtemp("/tmp/tl-app-") : null;
-  const localApiSocketPath = listenAt ?? path.join(socketDirectory ?? "", "local-api.sock");
-  if (listenAt !== undefined) await rm(listenAt, { force: true });
+  await rm(listenAt, { force: true });
   const upgradeRequestsRead: string[] = [];
   const callsRead: Record<string, unknown>[] = [];
   const connectionsOpen: net.Socket[] = [];
@@ -144,16 +143,15 @@ export async function fakeControlWebSocketRuntime(
       if (answersTheClose) connection.end();
     });
   });
-  await new Promise<void>((listening) => server.listen(localApiSocketPath, listening));
+  await new Promise<void>((listening) => server.listen(listenAt, listening));
   return {
-    localApiSocketPath,
+    localApiSocketPath: listenAt,
     upgradeRequestsRead,
     callsRead,
     closeEveryConnection: () => connectionsOpen.forEach((connection) => connection.destroy()),
     close: async () => {
       for (const connection of connectionsOpen) connection.destroy();
       await new Promise<void>((closed) => server.close(() => closed()));
-      await rm(socketDirectory ?? localApiSocketPath, { recursive: true, force: true });
     },
   };
 }

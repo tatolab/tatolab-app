@@ -1,4 +1,4 @@
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, expect, test } from "vitest";
@@ -25,10 +25,10 @@ async function temporaryConfigHome(): Promise<string> {
 }
 
 test("the_autostart_folder_is_under_xdg_config_home_and_falls_back_to_dot_config_when_it_is_unset_empty_or_relative", () => {
-  expect(xdgAutostartDirectory("/home/u/.xdg", "/home/u")).toBe("/home/u/.xdg/autostart");
-  expect(xdgAutostartDirectory(undefined, "/home/u")).toBe("/home/u/.config/autostart");
-  expect(xdgAutostartDirectory("", "/home/u")).toBe("/home/u/.config/autostart");
-  expect(xdgAutostartDirectory("relative/config", "/home/u")).toBe("/home/u/.config/autostart");
+  expect(xdgAutostartDirectory("/home/u/.xdg", "/home/u")).toBe(path.join("/home/u/.xdg", "autostart"));
+  expect(xdgAutostartDirectory(undefined, "/home/u")).toBe(path.join("/home/u", ".config", "autostart"));
+  expect(xdgAutostartDirectory("", "/home/u")).toBe(path.join("/home/u", ".config", "autostart"));
+  expect(xdgAutostartDirectory("relative/config", "/home/u")).toBe(path.join("/home/u", ".config", "autostart"));
 });
 
 test("a_program_path_is_one_exec_argument_quoted_and_escaped_only_where_the_spec_needs_it", () => {
@@ -64,11 +64,10 @@ test("an_entry_the_desktop_was_told_to_skip_reads_off", async () => {
   expect(await new XdgAutostartDesktopEntry(autostartDirectory, "/usr/lib/tatolab/Tatolab", quietTatolabAppLog).readOpenAtLogin()).toEqual({ kind: "off" });
 });
 
-test.skipIf(process.getuid?.() === 0)("an_entry_that_cannot_be_written_is_refused_naming_where_and_why", async () => {
+test("an_entry_that_cannot_be_written_is_refused_naming_where_and_why", async () => {
   const configHome = await temporaryConfigHome();
-  await chmod(configHome, 0o500);
+  await writeFile(path.join(configHome, "autostart"), "a file where the folder goes");
   const set = await new XdgAutostartDesktopEntry(path.join(configHome, "autostart"), "/usr/lib/tatolab/Tatolab", quietTatolabAppLog).setOpenAtLogin(true);
-  await chmod(configHome, 0o700);
 
   expect(!set.ok && set.failure.startsWith(`Tato Studio could not write ${path.join(configHome, "autostart", "Tatolab.desktop")}: `)).toBe(true);
 });

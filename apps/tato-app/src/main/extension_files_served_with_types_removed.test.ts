@@ -1,3 +1,4 @@
+import path from "node:path";
 import { SUPPLIED_MODULES_IMPORT_MAP_TEXT } from "@tatolab/tato-app-view-sdk/supplied_modules";
 import { Layer, ManagedRuntime } from "effect";
 import { afterEach, expect, test } from "vitest";
@@ -16,16 +17,18 @@ import { cleanUpTheFakesTheLastTestMade, cleanUps } from "./tatolab_commands_tes
 
 afterEach(cleanUpTheFakesTheLastTestMade);
 
-const NIGHT_SHOW = "/home/sam/projects/night-show";
+const NIGHT_SHOW = path.resolve("/home/sam/projects/night-show");
+const ANOTHER_PROJECT = path.resolve("/home/sam/projects/other");
 /** The bytes of night-show's recorded `views/deck/icon.png`. */
 const RECORDED_DECK_ICON = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR4nGM4YRP1HxkzkC4AAAAXJdG9hqaJAAAAAElFTkSuQmCC", "base64");
 const A_VERSION = "0123456789abcdef";
 
 test("a view's folder is served under the window page's scheme, naming the open project and the folder version, and a request in it names the view folder and the file in the project", () => {
   const deckFolderUrl = projectViewFolderUrl(NIGHT_SHOW, A_VERSION, "views/deck");
+  const encodedNightShow = Buffer.from(NIGHT_SHOW).toString("base64url");
   const meterFolderUrl = projectViewFolderUrl(NIGHT_SHOW, A_VERSION, "imports/lobby-wall/views/meter");
 
-  expect(deckFolderUrl).toBe(`tatolab-app://app/project_views/L2hvbWUvc2FtL3Byb2plY3RzL25pZ2h0LXNob3c/${A_VERSION}/views/deck/`);
+  expect(deckFolderUrl).toBe(`tatolab-app://app/project_views/${encodedNightShow}/${A_VERSION}/views/deck/`);
   expect(projectViewFileOfTheRequest(new URL("index.html", deckFolderUrl).href)).toEqual({
     open_project_folder: NIGHT_SHOW,
     folder_version: A_VERSION,
@@ -237,10 +240,10 @@ test("only the bytes the gate passed are served: a file outside them, another ve
     status: 403,
     because: `views/deck at ${WEATHER_VERSION} is not a view the studio window of ${NIGHT_SHOW} last listed as passing its check.`,
   });
-  expect(await served.answerAProjectViewFileRequest(new URL("icon.png", projectViewFolderUrl("/home/sam/projects/other", DECK_VERSION, "views/deck")).href)).toEqual({
+  expect(await served.answerAProjectViewFileRequest(new URL("icon.png", projectViewFolderUrl(ANOTHER_PROJECT, DECK_VERSION, "views/deck")).href)).toEqual({
     kind: "not_served",
     status: 403,
-    because: "/home/sam/projects/other is not a project open in a studio window.",
+    because: `${ANOTHER_PROJECT} is not a project open in a studio window.`,
   });
   expect(await served.answerAProjectViewFileRequest("tatolab-app://app/core_views/outliner/index.html")).toEqual({
     kind: "not_served",

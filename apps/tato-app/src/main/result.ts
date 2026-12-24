@@ -17,3 +17,8 @@ export function failedWith<F>(failure: F): { ok: false; failure: F } {
 export function describeCaughtFailure(caughtFailure: unknown): string {
   return caughtFailure instanceof Error ? caughtFailure.message : String(caughtFailure);
 }
+
+/** The code Node names a caught system failure by, such as `ENOENT`; `null` for a failure with none. */
+export function errorCodeOf(caughtFailure: unknown): string | null {
+  return caughtFailure instanceof Error && "code" in caughtFailure && typeof caughtFailure.code === "string" ? caughtFailure.code : null;
+}

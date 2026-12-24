@@ -346,7 +346,7 @@ test("a refusal with no structure answers the runtime's own words, and a runtime
 
   const silent = await FakeLocalApiServer.answering([]);
   const unanswered = await transactCommandOver(silent);
-  expect(await unanswered.transact(removeANode, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual({ ok: false, refusal: expect.stringMatching(new RegExp(`^\`transact\` to ${silent.localApiSocketPath} got no answer: `)) });
+  expect(await unanswered.transact(removeANode, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual({ ok: false, refusal: expect.stringContaining(`\`transact\` to ${silent.localApiSocketPath} got no answer: `) });
 
   const late = await FakeLocalApiServer.answering([controlOperationResultResponse({})], 1_000);
   const answeredLate = await transactCommandOver(late, 100);

@@ -1,6 +1,7 @@
 import { Effect, Fiber, type Scope, Stream } from "effect";
 import { afterEach, expect, test } from "vitest";
 import { fakeControlWebSocketRuntime, resultLine, type FakeControlWebSocketAnswer } from "./fake_control_websocket_runtime.js";
+import { unusedLocalApiSocketAddress } from "./fake_local_api_server.js";
 import { runtimeControlLayer } from "./runtime_control_layer.js";
 import { RuntimeControl } from "./tatolab_runtime_control_operation_call.js";
 
@@ -12,7 +13,7 @@ afterEach(async () => {
 
 /** A fake `/control/ws` runtime answering each call after `discover` with `answerCall`, closed after the test. */
 async function fakeRuntime(answerCall: FakeControlWebSocketAnswer) {
-  const runtime = await fakeControlWebSocketRuntime(answerCall);
+  const runtime = await fakeControlWebSocketRuntime(answerCall, { listenAt: unusedLocalApiSocketAddress() });
   cleanUps.push(() => runtime.close());
   return runtime;
 }

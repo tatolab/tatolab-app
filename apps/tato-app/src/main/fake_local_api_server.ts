@@ -1,12 +1,12 @@
-// Tests' stand-in for the runtime's local API: a Unix socket answering each connection with the
+// Tests' stand-in for the runtime's local API: a local socket answering each connection with the
 // next scripted raw HTTP response, or each `POST /control` by its operation, and the responses the
 // runtime writes. Never imported by shipped code.
 
-import { mkdtemp, rm } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
 import net from "node:net";
-import path from "node:path";
 import { Effect } from "effect";
 import type { TatoStudioCameraState } from "../shared/tatolab_backend_contract.js";
+import { localSocketAddress } from "./platform/local_socket_address.js";
 import type { Result } from "./result.js";
 import { resultOf } from "./result_as_effect.js";
 import type { RuntimeControlFailure } from "./runtime_control_failures.js";
@@ -22,8 +22,10 @@ export function runOverTheLocalApiAt<Answer>(
   return Effect.runPromise(resultOf(runtimeOperation).pipe(Effect.provide(runtimeControlLayer(localApiSocketPath, defaultTimeLimitMs))));
 }
 
-/** The temporary directory the socket goes in: macOS caps a socket path at 104 bytes, which its `$TMPDIR` alone nearly fills. */
-const SHORT_TEMPORARY_DIRECTORY_PREFIX = "/tmp/tl-app-";
+/** A local socket no other test listens on. */
+export function unusedLocalApiSocketAddress(): string {
+  return localSocketAddress(`tl-app-${randomBytes(6).toString("hex")}`);
+}
 
 /** Answers one control operation call by its method and params, or `null` to close the connection unanswered, as no runtime would. */
 export type FakeLocalApiControlOperationAnswer = (method: string, params: Readonly<Record<string, unknown>>) => Promise<Buffer | null>;
@@ -32,7 +34,6 @@ export type FakeLocalApiControlOperationAnswer = (method: string, params: Readon
 export class FakeLocalApiServer {
   private constructor(
     readonly localApiSocketPath: string,
-    private readonly socketDirectory: string,
     private readonly server: net.Server,
     private readonly requestsReceived: string[],
     private readonly responsesLeft: Buffer[],
@@ -40,8 +41,7 @@ export class FakeLocalApiServer {
 
   /** A server answering its connections with `scriptedResponses`, in order, each `answerDelayMs` after its request arrives. */
   static async answering(scriptedResponses: readonly Buffer[], answerDelayMs = 0): Promise<FakeLocalApiServer> {
-    const socketDirectory = await mkdtemp(SHORT_TEMPORARY_DIRECTORY_PREFIX);
-    const localApiSocketPath = path.join(socketDirectory, "local-api.sock");
+    const localApiSocketPath = unusedLocalApiSocketAddress();
     const requestsReceived: string[] = [];
     const responsesLeft = [...scriptedResponses];
     const server = net.createServer((connection) => {
@@ -56,13 +56,12 @@ export class FakeLocalApiServer {
       });
     });
     await new Promise<void>((listening) => server.listen(localApiSocketPath, listening));
-    return new FakeLocalApiServer(localApiSocketPath, socketDirectory, server, requestsReceived, responsesLeft);
+    return new FakeLocalApiServer(localApiSocketPath, server, requestsReceived, responsesLeft);
   }
 
   /** A server answering each `POST /control` with what `answerTheCall` gives for its operation, and closing every other request unanswered. */
   static async answeringEachControlOperation(answerTheCall: FakeLocalApiControlOperationAnswer): Promise<FakeLocalApiServer> {
-    const socketDirectory = await mkdtemp(SHORT_TEMPORARY_DIRECTORY_PREFIX);
-    const localApiSocketPath = path.join(socketDirectory, "local-api.sock");
+    const localApiSocketPath = unusedLocalApiSocketAddress();
     const requestsReceived: string[] = [];
     const server = net.createServer((connection) => {
       connection.on("error", () => {});
@@ -77,7 +76,7 @@ export class FakeLocalApiServer {
       });
     });
     await new Promise<void>((listening) => server.listen(localApiSocketPath, listening));
-    return new FakeLocalApiServer(localApiSocketPath, socketDirectory, server, requestsReceived, []);
+    return new FakeLocalApiServer(localApiSocketPath, server, requestsReceived, []);
   }
 
   /** Answer the next connections with `scriptedResponses`, after any still left, as a runtime that comes up does. */
@@ -96,10 +95,9 @@ export class FakeLocalApiServer {
     return [...this.requestsReceived];
   }
 
-  /** Stop listening and remove the socket's directory. */
+  /** Stop listening, which removes the socket. */
   async close(): Promise<void> {
     await new Promise<void>((closed) => this.server.close(() => closed()));
-    await rm(this.socketDirectory, { recursive: true, force: true });
   }
 }
 

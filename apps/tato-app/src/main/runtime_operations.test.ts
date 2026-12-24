@@ -1,10 +1,8 @@
-import { mkdtemp, rm } from "node:fs/promises";
 import net from "node:net";
-import path from "node:path";
 import { CONTROL_CONTRACT_REVISION, CONTROL_CONTRACT_VERSION, CONTROL_CONTRACT_VERSION_MISMATCH_ERROR_CODE } from "@tatolab/runtime-client";
 import { Effect } from "effect";
 import { afterEach, expect, test } from "vitest";
-import { controlOperationResponseOfTheRecordedToolResponse, httpResponse, controlOperationFailedResponse, controlOperationResultResponse, runOverTheLocalApiAt } from "./fake_local_api_server.js";
+import { controlOperationResponseOfTheRecordedToolResponse, httpResponse, controlOperationFailedResponse, controlOperationResultResponse, runOverTheLocalApiAt, unusedLocalApiSocketAddress } from "./fake_local_api_server.js";
 import { httpRequestBytes, parseHttpResponse } from "./local_api_plain_http.js";
 import { checkTheRuntimesHealth, describeNodeTypes, describeRuntime, describeCompGraph, listDependencies, listProjectAssets, listNodeTypes, listComps, readAssetPreview, readProjectLogRecords } from "./runtime_operations.js";
 import { readTheAnsweringRuntime } from "./runtime_contract_age.js";
@@ -14,12 +12,6 @@ import { projectActionDescriptionFromTheDescribeProjectActionToolResult } from "
 import { answerOf, cleanUps, cleanUpWhatTheTestStarted, failureOf, fakeLocalApiServerAnswering, headAndBodyOf, recordedResponseBody } from "./runtime_operations_test_support.js";
 
 afterEach(cleanUpWhatTheTestStarted);
-
-async function shortTemporarySocketPath(): Promise<string> {
-  const socketDirectory = await mkdtemp("/tmp/tl-app-");
-  cleanUps.push(() => rm(socketDirectory, { recursive: true, force: true }));
-  return path.join(socketDirectory, "local-api.sock");
-}
 
 /** `describe_runtime`'s result as streamlib's wire-text test writes it, with and without the runtime's own log. */
 const DESCRIBE_RUNTIME_WIRE_TEXT_WITH_A_LOG_FOLDER =
@@ -53,7 +45,7 @@ test("a_runtime_answering_health_with_another_status_is_refused_and_with_another
 });
 
 test("nothing_listening_names_the_socket", async () => {
-  const socketPath = await shortTemporarySocketPath();
+  const socketPath = unusedLocalApiSocketAddress();
 
   const failure = failureOf(await runOverTheLocalApiAt(socketPath, checkTheRuntimesHealth(), 1_000));
 
@@ -62,7 +54,7 @@ test("nothing_listening_names_the_socket", async () => {
 });
 
 test("a_runtime_that_never_answers_times_out", async () => {
-  const socketPath = await shortTemporarySocketPath();
+  const socketPath = unusedLocalApiSocketAddress();
   const connectionsNeverAnswered: net.Socket[] = [];
   const listenerThatNeverAnswers = net.createServer((connection) => connectionsNeverAnswered.push(connection));
   await new Promise<void>((listening) => listenerThatNeverAnswers.listen(socketPath, listening));

@@ -1,3 +1,4 @@
+import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { Effect, ManagedRuntime, Result } from "effect";
 import { expect, test } from "vitest";
@@ -22,7 +23,7 @@ async function toolResultTextRecordedIn(fixtureFileName: string): Promise<string
   return recorded.result.content.map((content) => content.text).join("");
 }
 
-const namedByItsFolder = (projectFolder: string) => Effect.succeed({ folder: projectFolder, project: "uuid", name: projectFolder.split("/").pop() ?? "" });
+const namedByItsFolder = (projectFolder: string) => Effect.succeed({ folder: projectFolder, project: "uuid", name: path.basename(projectFolder) });
 
 test("each import carries the views the runtime lists under its folder, and none of the workspace's own or another import's", async () => {
   const listedViews = projectViewsFromTheListProjectViewsToolResult(JSON.parse(await toolResultTextRecordedIn("local-api-list-project-views-tool-result-of-night-show-importing-lobby-wall.json")));
@@ -61,6 +62,6 @@ test("an import the runtime gives no name for is listed without one, and why is 
     { folder: "doorways", name: null },
   ]);
   expect(loggedLines).toEqual([
-    ` WARN the runtime gave no name for an import of the workspace folder_path=${NIGHT_SHOW}/imports/doorways because="list_assets failed: imports/doorways holds no project"`,
+    ` WARN the runtime gave no name for an import of the workspace folder_path=${path.join(NIGHT_SHOW, "imports", "doorways")} because="list_assets failed: imports/doorways holds no project"`,
   ]);
 });

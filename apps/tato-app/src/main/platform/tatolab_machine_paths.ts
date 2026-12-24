@@ -1,7 +1,8 @@
 // The machine paths both platforms lay out as StreamLib does: the per-user runtime directory the
 // local API socket sits in, and the test root a local-proof build keeps every machine directory under.
+// They are macOS and Linux paths, spelled the same whichever OS runs the tests.
 
-import path from "node:path";
+import { posix as path } from "node:path";
 
 /** The root a local-proof build keeps every machine directory under when its own environment names none. */
 export const LOCAL_PROOF_TEST_MACHINE_ROOT_WHEN_THE_APP_ENVIRONMENT_NAMES_NONE = "/tmp/tatolab-proof";

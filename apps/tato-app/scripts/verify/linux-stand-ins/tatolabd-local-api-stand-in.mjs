@@ -261,4 +261,8 @@ function answerTheHttpRequest(request) {
 }
 
 const discovered = { ...DISCOVERED_AT_THIS_STUDIOS_CONTRACT, runtime_version: recordedRuntime.version, build_id: recordedRuntime.build_id };
-await fakeControlWebSocketRuntime((call) => [answerTheCall(call)], (call) => [resultLine(call.id, discovered)], { answerHttpRequest: answerTheHttpRequest, listenAt: process.argv[2] });
+await fakeControlWebSocketRuntime((call) => [answerTheCall(call)], {
+  listenAt: process.argv[2],
+  answerDiscover: (call) => [resultLine(call.id, discovered)],
+  answerHttpRequest: answerTheHttpRequest,
+});

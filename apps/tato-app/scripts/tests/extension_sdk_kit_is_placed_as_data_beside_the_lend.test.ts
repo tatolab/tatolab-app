@@ -63,7 +63,7 @@ test("without a destination the kit is only checked", async () => {
 });
 
 test("a kit missing a part the runtime looks for is refused, naming the part, and nothing is written", async () => {
-  for (const kitPart of ["tie_lines.json", "oxlint.json", path.join("check_folder", "tsconfig.json")]) {
+  for (const kitPart of ["tie_lines.json", "oxlint.json", "check_folder/tsconfig.json"]) {
     await rm(plantedKit, { recursive: true, force: true });
     plantedKit = await anExtensionSdkKitPlantedIn(scratchDirectory);
     await rm(path.join(plantedKit, kitPart));

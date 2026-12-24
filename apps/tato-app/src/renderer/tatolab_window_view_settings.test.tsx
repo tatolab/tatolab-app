@@ -53,11 +53,13 @@ describe("Settings", () => {
     const nameField = await waitFor(() => projectSettings.querySelector<HTMLInputElement>("[data-project-details-name]") ?? expect.unreachable("no name field"));
     expect(nameField.value).toBe("Pulse Stage");
 
+    nameField.focus();
     fireEvent.change(nameField, { target: { value: "Lobby Pulse Stage" } });
     fireEvent.keyDown(nameField, { key: "Enter" });
     await waitFor(() => expect(renameRecentProject).toHaveBeenCalledWith(PULSE_STAGE_FOLDER, "Lobby Pulse Stage"));
 
     const descriptionField = projectSettings.querySelector<HTMLTextAreaElement>("[data-project-details-description]") ?? expect.unreachable("no description field");
+    descriptionField.focus();
     fireEvent.change(descriptionField, { target: { value: "The lobby's light show." } });
     fireEvent.blur(descriptionField);
     await waitFor(() => expect(setRecentProjectDescription).toHaveBeenCalledWith(PULSE_STAGE_FOLDER, "The lobby's light show."));

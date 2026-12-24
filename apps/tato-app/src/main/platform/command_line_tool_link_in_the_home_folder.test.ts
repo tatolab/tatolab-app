@@ -7,7 +7,7 @@ import { CommandLineToolLinkInTheHomeFolder, commandLineToolLinkTakenRefusal } f
 
 const homeFolder = path.join(os.tmpdir(), `tl-home-${randomUUID()}`);
 const linkPath = path.join(homeFolder, ".local", "bin", "tatolab");
-const carriedCommandLineTool = "/Applications/Tato Studio.app/Contents/Helpers/Tatolab Runtime.app/Contents/MacOS/tatolab-cli";
+const carriedCommandLineTool = path.resolve("/Applications/Tato Studio.app/Contents/Helpers/Tatolab Runtime.app/Contents/MacOS/tatolab-cli");
 
 afterEach(async () => {
   await rm(homeFolder, { recursive: true, force: true });

@@ -2,13 +2,13 @@
 // downloads folder and checked against the SHA-256 the catalog gives, for the runtime's
 // `add_dependency` to import like any other zip.
 
-import { createHash, randomUUID } from "node:crypto";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { marketplaceDownloadFileNameOf } from "@tatolab/tato-app-view-sdk/marketplace_modules";
 import type { MarketplaceImportStage, PackageCatalogEntry } from "../shared/tatolab_backend_contract.js";
 import type { FetchBytesOverHttps } from "./package_catalog.js";
-import { describeCaughtFailure, failedWith, succeeded, type Result } from "./result.js";
+import { replaceFileWhole } from "./file_replaced_whole.js";
+import { failedWith, succeeded, type Result } from "./result.js";
 
 /** The most bytes one Marketplace download may be. */
 export const LARGEST_MODULE_DOWNLOAD_BYTES = 1024 * 1024 * 1024;
@@ -51,15 +51,6 @@ export async function downloadTheCatalogEntrysZip(
     return refused(`${entry.download.url} downloaded with the SHA-256 ${downloadedSha256}, not the catalog's ${entry.download.sha256}; nothing was imported.`);
   }
   const zipPath = path.join(downloadsFolder, zipFileName);
-  const partialZipPath = path.join(downloadsFolder, `.${zipFileName}.${randomUUID()}.partial`);
-  try {
-    await mkdir(downloadsFolder, { recursive: true });
-    await writeFile(partialZipPath, downloaded.value);
-    await rename(partialZipPath, zipPath);
-  } catch (writeFailure) {
-    // The write's failure is the one to report; a partial file that cannot be removed either is left.
-    await rm(partialZipPath, { force: true }).catch(() => undefined);
-    return refused(`Tato Studio couldn't write ${zipPath}: ${describeCaughtFailure(writeFailure)}`);
-  }
-  return succeeded(zipPath);
+  const written = await replaceFileWhole(zipPath, downloaded.value);
+  return written.ok ? succeeded(zipPath) : refused(`Tato Studio couldn't write ${zipPath}: ${written.failure}`);
 }

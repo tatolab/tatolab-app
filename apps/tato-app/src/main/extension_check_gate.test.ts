@@ -1,3 +1,4 @@
+import path from "node:path";
 import { Effect } from "effect";
 import { afterEach, expect, test } from "vitest";
 import {
@@ -295,5 +296,5 @@ test("an import's view is checked in the import's own folder, and served by its 
   const gate = await gateOver(answersOfAFolderPassingTheGate("imports/lobby-wall/views/meter", { "meter.ts": METER_SCRIPT }, "imports/lobby-wall/"));
 
   expect(await gate.gated("imports/lobby-wall/views/meter")).toMatchObject({ kind: "passed", files: new Map([["imports/lobby-wall/views/meter/meter.ts", Buffer.from(METER_SCRIPT)]]) });
-  expect(gate.callsReceived().at(-1)?.[1]).toEqual({ project_directory: `${NIGHT_SHOW}/imports/lobby-wall`, paths: ["views/meter/meter.ts"] });
+  expect(gate.callsReceived().at(-1)?.[1]).toEqual({ project_directory: path.join(NIGHT_SHOW, "imports", "lobby-wall"), paths: ["views/meter/meter.ts"] });
 });

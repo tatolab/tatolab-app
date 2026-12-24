@@ -1,10 +1,10 @@
-import { chmod, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, expect, test } from "vitest";
 import type { ListedComp, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import { FakeSystemNotifications } from "./fake_system_notifications.js";
-import { RememberedSettingFile } from "./remembered_setting_file.js";
+import { COMP_FAILURE_NOTIFICATIONS_PREFERENCE_FILE_NAME, RememberedSettingFile } from "./remembered_setting_file.js";
 import { PROJECT_FAILURE_NOTIFICATION_TITLE, projectFailureNotificationBody, ProjectFailureNotifications } from "./project_failure_notifications.js";
 import { createTatolabAppLog } from "./tatolab_app_log.js";
 
@@ -133,12 +133,11 @@ test("a_desktop_that_shows_no_notifications_says_so_in_the_state", async () => {
   expect(projectFailureNotifications.stateNow()).toEqual({ enabled: true, shown_by_this_desktop: false });
 });
 
-test.skipIf(process.getuid?.() === 0)("a_switch_that_cannot_be_remembered_holds_until_the_app_quits_and_says_why", async () => {
+test("a_switch_that_cannot_be_remembered_holds_until_the_app_quits_and_says_why", async () => {
   const { projectFailureNotifications, appConfigDirectory } = await notificationsOverFakes();
-  await chmod(appConfigDirectory, 0o500);
+  await mkdir(path.join(appConfigDirectory, COMP_FAILURE_NOTIFICATIONS_PREFERENCE_FILE_NAME, "a folder where the file goes"), { recursive: true });
 
   const set = await projectFailureNotifications.setNotifyWhenACompFails(false);
-  await chmod(appConfigDirectory, 0o700);
 
   expect(!set.ok && set.failure.startsWith("Tato Studio couldn't remember this, so it holds only until Tato Studio quits: ")).toBe(true);
   expect(projectFailureNotifications.stateNow().enabled).toBe(false);

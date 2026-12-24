@@ -137,7 +137,7 @@ if (subcommand === "write") {
 } else if (subcommand === "read" && flags.every((flag) => flag === "--shipping")) {
   let packagedBuildFeaturesSource = null;
   try {
-    packagedBuildFeaturesSource = extractFile(targetFile, buildFeaturesPathInTheAsar).toString("utf8");
+    packagedBuildFeaturesSource = extractFile(targetFile, path.normalize(buildFeaturesPathInTheAsar)).toString("utf8");
   } catch (extractionFailure) {
     process.stderr.write(`${targetFile} carries no ${buildFeaturesPathInTheAsar}: ${extractionFailure.message}\n`);
     process.exit(1);

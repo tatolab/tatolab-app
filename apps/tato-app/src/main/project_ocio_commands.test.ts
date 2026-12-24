@@ -75,7 +75,7 @@ test("an OCIO config file chosen in the dialog opened at the project folder is a
   dialogAnswering(null);
   expect(await commandHandlers.choose_ocio_file_of_the_open_project(undefined, fromTheStudioWindow)).toEqual({ ok: true, value: null });
   const linkToTheProject = `${projectFolder}-link`;
-  await symlink(projectFolder, linkToTheProject);
+  await symlink(projectFolder, linkToTheProject, "junction");
   cleanUps.push(() => rm(linkToTheProject, { force: true }));
   await mkdir(path.join(projectFolder, "color"));
   await writeFile(path.join(projectFolder, "color", "studio.ocio"), "ocio_profile_version: 2\n");

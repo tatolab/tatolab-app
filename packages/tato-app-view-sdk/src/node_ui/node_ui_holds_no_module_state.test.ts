@@ -48,11 +48,11 @@ function whyTheStatementIsModuleState(statement: ts.Statement): string | null {
 
 test("the entries that hold no module state declare only types, functions and classes with no static member", async () => {
   const sources = await sourcesTheEntriesReach();
-  expect(sources.map((source) => path.relative(SDK_SOURCE_FOLDER, source.fileName)).sort()).toContain("node_ui/node_ui_control_table.ts");
+  expect(sources.map((source) => path.relative(SDK_SOURCE_FOLDER, path.normalize(source.fileName))).sort()).toContain(path.join("node_ui", "node_ui_control_table.ts"));
   const moduleState = sources.flatMap((source) =>
     source.statements.flatMap((statement) => {
       const why = whyTheStatementIsModuleState(statement);
-      return why === null ? [] : [`${path.relative(SDK_SOURCE_FOLDER, source.fileName)}: ${why}`];
+      return why === null ? [] : [`${path.relative(SDK_SOURCE_FOLDER, path.normalize(source.fileName))}: ${why}`];
     }),
   );
   expect(moduleState).toEqual([]);

@@ -1,4 +1,4 @@
-// scripts/place-tatolab-runtime-client.sh places @tatolab/runtime-client in the workspace's
+// scripts/place_tatolab_runtime_client.mjs places @tatolab/runtime-client in the workspace's
 // node_modules: the files its package.json lists, fetched from streamlib at the pinned commit and
 // kept while the pin holds, or a runtime unit's own copy when that copy serves the pinned contract
 // version and the unit was built from a streamlib holding the pinned commit. Each test copies the script into a scratch workspace and fetches from a planted streamlib.
@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
-const PLACE_RUNTIME_CLIENT_SCRIPT = fileURLToPath(new URL("../place-tatolab-runtime-client.sh", import.meta.url));
+const PLACE_RUNTIME_CLIENT_SCRIPT = fileURLToPath(new URL("../place_tatolab_runtime_client.mjs", import.meta.url));
 const GIT_IDENTITY_ENVIRONMENT = {
   GIT_AUTHOR_NAME: "streamlib stand-in",
   GIT_AUTHOR_EMAIL: "stand-in@example.invalid",
@@ -73,7 +73,7 @@ async function writeRuntimeUnitBuiltFrom(streamlibCommit: string, contractVersio
 }
 
 function placeTheRuntimeClient(...placeArguments: string[]): Promise<ProgramOutcome> {
-  return runProgram(path.join(scratchWorkspace, "apps", "tato-app", "scripts", "place-tatolab-runtime-client.sh"), placeArguments, scratchWorkspace);
+  return runProgram(process.execPath, [path.join(scratchWorkspace, "apps", "tato-app", "scripts", "place_tatolab_runtime_client.mjs"), ...placeArguments], scratchWorkspace);
 }
 
 const placedPackage = () => path.join(scratchWorkspace, "node_modules", "@tatolab", "runtime-client");
@@ -83,7 +83,7 @@ beforeEach(async () => {
   scratchWorkspace = path.join(scratchDirectory, "workspace");
   plantedStreamlib = path.join(scratchDirectory, "streamlib");
   await mkdir(path.join(scratchWorkspace, "apps", "tato-app", "scripts"), { recursive: true });
-  await copyFile(PLACE_RUNTIME_CLIENT_SCRIPT, path.join(scratchWorkspace, "apps", "tato-app", "scripts", "place-tatolab-runtime-client.sh"));
+  await copyFile(PLACE_RUNTIME_CLIENT_SCRIPT, path.join(scratchWorkspace, "apps", "tato-app", "scripts", "place_tatolab_runtime_client.mjs"));
   await mkdir(plantedStreamlib);
   await runProgram("git", ["init", "-q"], plantedStreamlib);
 });
