@@ -34,7 +34,8 @@ describe.each(WORKSPACES_TYPE_CHECKED)("the type check of %s", (workspace) => {
   });
 
   test("finds TypeScript 7 at the path its script runs from that workspace", async () => {
-    const { stdout } = await promisify(execFile)("sh", ["-c", `${TYPESCRIPT_7_COMPILER} --version`], { cwd: path.join(MONOREPO_ROOT, workspace) });
+    const [, ...compilerArguments] = TYPESCRIPT_7_COMPILER.split(" ");
+    const { stdout } = await promisify(execFile)(process.execPath, [...compilerArguments, "--version"], { cwd: path.join(MONOREPO_ROOT, workspace) });
 
     expect(stdout).toMatch(/^Version 7\./);
   });

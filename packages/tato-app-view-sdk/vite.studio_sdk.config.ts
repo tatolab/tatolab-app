@@ -11,6 +11,7 @@
 // A supplied module listed as importing no library fails the build when its file, or a chunk it
 // imports, holds code from any package.
 
+import { readFileSync } from "node:fs";
 import { createRequire, findPackageJSON } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -45,7 +46,8 @@ function isCommonJs(libraryFile: string): boolean {
   if (libraryFile.endsWith(".mjs")) return false;
   const libraryPackageFile = findPackageJSON(pathToFileURL(libraryFile));
   if (libraryPackageFile === undefined) return true;
-  const libraryPackage: { type?: string } = requireFromThePackage(libraryPackageFile);
+  // Read rather than required: on Windows, Node 24 answers a path that starts with `\\?\` here, which `require` cannot load.
+  const libraryPackage: { type?: string } = JSON.parse(readFileSync(libraryPackageFile, "utf8"));
   return libraryPackage.type !== "module";
 }
 
