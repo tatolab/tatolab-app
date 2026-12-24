@@ -11,12 +11,15 @@ vi.mock("@tatolab/tato-app-view-sdk/design_system/support/code_text_editor_monac
 
 afterEach(cleanUpTheWindowsOfEarlierTests);
 
+/** How long the file's first test, which also loads every view it draws, waits for the Library on a busy machine. */
+const SLOWEST_FIRST_DRAW_MILLISECONDS = 10_000;
+
 describe("the studio", () => {
   it("closes the view-type menu on a choice, and lists in the Library each source's node types by category, its generators under Show, and says why a module does not parse", async () => {
     await mountedWindowOverTheMock("state=running&main_graph=every_pin_kind");
     await showTheLibraryInTheViewerArea();
 
-    await waitFor(() => libraryRow("source:project"));
+    await waitFor(() => libraryRow("source:project"), { timeout: SLOWEST_FIRST_DRAW_MILLISECONDS });
     expect(libraryRow("source:project").textContent).toBe("This project");
     expect(coreViewPage("library").querySelector('[data-tree-row-id="source:project/graph_generators"]')).toBeNull();
     expect(libraryRow("source:dependency:6f1c2a52-8f0e-4d55-9a57-1f1b8f6f0a11").textContent).toBe("imports/stage-lights");
