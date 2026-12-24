@@ -4,7 +4,8 @@ import { rowExpansionChoicesOf, type RowExpansionChoices } from "./row_expansion
 
 /**
  * A tree view's opened and closed rows, kept in its area's `row_expansion` setting: a toggle draws at once and is sent
- * on top of every toggle before it, so two toggles before Studio answers both stay; each settings reading replaces them.
+ * on top of every toggle before it, so two toggles before Studio answers both stay. Each settings reading replaces them,
+ * except one that only tells back a toggle the person has toggled past since.
  * Opening several rows at once, as to show a row under them, is one toggle of them all.
  */
 export function useRowExpansionKeptInSettings(
@@ -13,8 +14,13 @@ export function useRowExpansionKeptInSettings(
 ): [RowExpansionChoices, (rowId: string, expand: boolean) => void, (rowIds: readonly string[]) => void] {
   const [expansionChoices, setExpansionChoices] = useState(() => rowExpansionChoicesOf(settings));
   const latestExpansionChoices = useRef(expansionChoices);
+  const choicesSentAndNotReadBack = useRef<string[]>([]);
   useEffect(() => {
     const choicesInTheSettings = rowExpansionChoicesOf(settings);
+    const choicesSent = choicesSentAndNotReadBack.current;
+    const placeAmongTheChoicesSent = choicesSent.indexOf(JSON.stringify(choicesInTheSettings));
+    choicesSentAndNotReadBack.current = placeAmongTheChoicesSent === -1 ? [] : choicesSent.slice(placeAmongTheChoicesSent + 1);
+    if (choicesSentAndNotReadBack.current.length > 0) return;
     latestExpansionChoices.current = choicesInTheSettings;
     setExpansionChoices(choicesInTheSettings);
   }, [settings]);
@@ -23,6 +29,7 @@ export function useRowExpansionKeptInSettings(
       const toggledChoices = { ...latestExpansionChoices.current, ...choices };
       latestExpansionChoices.current = toggledChoices;
       setExpansionChoices(toggledChoices);
+      choicesSentAndNotReadBack.current.push(JSON.stringify(toggledChoices));
       void rememberSettings({ row_expansion: toggledChoices });
     },
     [rememberSettings],

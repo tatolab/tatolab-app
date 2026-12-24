@@ -44,6 +44,17 @@ test("the settings Studio reads back replace the rows drawn", () => {
   expect(drawn.choices).toEqual({ imports: true });
 });
 
+test("a toggle read back after the person toggled again does not undo the later toggle", () => {
+  const { drawn, settingsArrive } = drawTheRowExpansion({ row_expansion: { main: true } }, []);
+  act(() => drawn.toggleTheRow("main", false));
+  act(() => drawn.toggleTheRow("main", true));
+  settingsArrive({ row_expansion: { main: false } });
+  expect(drawn.choices).toEqual({ main: true });
+  settingsArrive({ row_expansion: { main: true } });
+  settingsArrive({ row_expansion: { main: false } });
+  expect(drawn.choices).toEqual({ main: false });
+});
+
 test("opens several rows as one toggle, on top of the toggles before it", () => {
   const settingsRemembered: JsonValue[] = [];
   const { drawn } = drawTheRowExpansion({ row_expansion: { imports: false } }, settingsRemembered);
