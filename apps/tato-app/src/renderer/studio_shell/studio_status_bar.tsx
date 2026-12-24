@@ -13,6 +13,7 @@ import {
   studioActivityButtonWordsOf,
   studioActivityLogWithTheEndedCleared,
   studioActivityPanelEmptyWordsOf,
+  type BackgroundWorkOfANode,
   type StudioActivity,
   type StudioActivityLog,
 } from "../presentation/studio_activity_presentation";
@@ -23,6 +24,7 @@ import { useRuntimeDescriptionReading, useTatolabStatus } from "../setup_and_set
 import type { StudioViewHostServices } from "../view_host/studio_view_contract";
 import { useStudioWarningRemedy } from "./studio_warning_remedy";
 import { useModuleUpdateNotices, type ModuleUpdateNotices } from "./module_update_notices";
+import { useBackgroundWorkOfTheLoadedComps } from "./background_work_of_the_loaded_comps";
 import { ModuleUpdateNoticeOverwriteDialog, ModuleUpdateNoticesInTheActivityPanel } from "./module_update_notices_view";
 
 /** How often the last edit's "2 minutes ago" is said again. */
@@ -49,8 +51,8 @@ function useWallClockForDisplay(everyMs: number): number {
   return wallClockNowMs;
 }
 
-/** The window's activity log, moved on by each status the main process sends, with a way to clear its ended activities. */
-function useStudioActivityLog(status: TatolabStatus): [StudioActivityLog, () => void] {
+/** The window's activity log, moved on by each status the main process sends and each change of the background work nodes report, with a way to clear its ended activities. */
+function useStudioActivityLog(status: TatolabStatus, backgroundWork: readonly BackgroundWorkOfANode[]): [StudioActivityLog, () => void] {
   const [activityLog, setActivityLog] = useState<StudioActivityLog>(EMPTY_STUDIO_ACTIVITY_LOG);
   useEffect(() => {
     setActivityLog((previousLog) =>
@@ -59,10 +61,11 @@ function useStudioActivityLog(status: TatolabStatus): [StudioActivityLog, () => 
         projectVenvSyncsUnderWay: status.project_venv_syncs_under_way,
         projectVenvSyncsJustEnded: status.project_venv_syncs_just_ended,
         projectActionFailures: status.project_action_failures,
+        backgroundWork,
         appUpdate: status.app_update,
       }),
     );
-  }, [status.projects, status.project_venv_syncs_under_way, status.project_venv_syncs_just_ended, status.project_action_failures, status.app_update]);
+  }, [status.projects, status.project_venv_syncs_under_way, status.project_venv_syncs_just_ended, status.project_action_failures, backgroundWork, status.app_update]);
   return [activityLog, () => setActivityLog(studioActivityLogWithTheEndedCleared)];
 }
 
@@ -106,12 +109,13 @@ function useStudioActivityPanelOpening(downloadsAndInstallsInProgressCount: numb
 }
 
 /**
- * The studio's Activity: a status bar phrase naming the project being prepared or what downloads or installs now, else that a Marketplace import of the open
- * project has a newer release, opening a panel of each under way with its progress, each install ended since the window opened, and each such import; it opens
+ * The studio's Activity: a status bar phrase naming the project being prepared, what downloads or installs or what a node does in the background now, else that a Marketplace import of the open
+ * project has a newer release, opening a panel of each under way with its progress, each install and piece of background work that has ended, and each such import; it opens
  * by itself when a download or install starts.
  */
-function StudioActivityPanelButton({ status, moduleUpdateNotices }: { status: TatolabStatus; moduleUpdateNotices: ModuleUpdateNotices }) {
-  const [activityLog, clearTheEndedActivities] = useStudioActivityLog(status);
+function StudioActivityPanelButton({ status, viewHostServices, moduleUpdateNotices }: { status: TatolabStatus; viewHostServices: StudioViewHostServices; moduleUpdateNotices: ModuleUpdateNotices }) {
+  const backgroundWork = useBackgroundWorkOfTheLoadedComps(viewHostServices, status.projects);
+  const [activityLog, clearTheEndedActivities] = useStudioActivityLog(status, backgroundWork);
   const [panelOpening, setThePanelOpen] = useStudioActivityPanelOpening(activityLog.in_progress.filter(opensTheActivityPanelAsItStarts).length);
   const words = studioActivityButtonWordsOf(activityLog, moduleUpdateNotices.notices);
   const emptyWords = studioActivityPanelEmptyWordsOf(activityLog, moduleUpdateNotices.notices, moduleUpdateNotices.checkRefusal);
@@ -258,7 +262,7 @@ export function StudioStatusBar({
           {words.runtime.words}
         </span>
       )}
-      <StudioActivityPanelButton status={status} moduleUpdateNotices={moduleUpdateNotices} />
+      <StudioActivityPanelButton status={status} viewHostServices={viewHostServices} moduleUpdateNotices={moduleUpdateNotices} />
       <ModuleUpdateNoticeOverwriteDialog moduleUpdateNotices={moduleUpdateNotices} />
       {globalClock !== null && (
         <StatusBarButton words={globalClock.words} icon={<Clock className="size-3" strokeWidth={1.75} aria-hidden />} onPressed={globalClock.onPressed} data-studio-status-bar-global-clock="" />

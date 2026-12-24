@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { aCompGraph, aGraphNode } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
 import type { ListedComp } from "@tatolab/tato-app-view-sdk/studio_readings";
 import {
+  backgroundWorkReportedIn,
   EMPTY_STUDIO_ACTIVITY_LOG,
   ENDED_STUDIO_ACTIVITIES_KEPT,
   nextStudioActivityLog,
@@ -8,6 +10,8 @@ import {
   studioActivityButtonWordsOf,
   studioActivityLogWithTheEndedCleared,
   studioActivityPanelEmptyWordsOf,
+  type BackgroundWorkOfANode,
+  type StudioActivityLog,
   type StudioActivitySources,
 } from "./studio_activity_presentation";
 import type { ModuleUpdateNotice } from "./module_update_notices_presentation";
@@ -32,7 +36,7 @@ const LOBBY_MAIN: ListedComp = {
 };
 const UV_REFUSAL = "`uv sync` failed for /Users/jonathanf/Documents/Tato Studio/Night Show/.venv: it exited with exit status: 1.";
 
-const NOTHING_UNDER_WAY: StudioActivitySources = { listedComps: [], projectVenvSyncsUnderWay: [], projectVenvSyncsJustEnded: [], projectActionFailures: [], appUpdate: { kind: "up_to_date" } };
+const NOTHING_UNDER_WAY: StudioActivitySources = { listedComps: [], projectVenvSyncsUnderWay: [], projectVenvSyncsJustEnded: [], projectActionFailures: [], backgroundWork: [], appUpdate: { kind: "up_to_date" } };
 const NIGHT_SHOW_FOLDER = "/Users/jonathanf/Documents/Tato Studio/Night Show";
 const NIGHT_SHOW_SYNC_ACTION = "Riioiuiuj7n1z3ghkm7s9n1xi-6";
 
@@ -76,7 +80,7 @@ describe("the studio's Activity panel", () => {
     expect(studioActivityButtonWordsOf(starting, [])).toBe("Preparing Night Show · Starting its nodes…");
     expect(studioActivityPanelEmptyWordsOf(starting, [], null)).toBeNull();
     const running = nextStudioActivityLog(starting, { ...NOTHING_UNDER_WAY, listedComps: [{ ...NIGHT_SHOW_MAIN, state: "running", action: null, step: null }] });
-    expect(running).toEqual({ in_progress: [], ended: [], sync_actions_ended: [] });
+    expect(running).toEqual(EMPTY_STUDIO_ACTIVITY_LOG);
     expect(studioActivityButtonWordsOf(running, [])).toBe("Activity");
     expect(studioActivityPanelEmptyWordsOf(running, [], null)).toBe("Nothing is under way.");
   });
@@ -359,5 +363,52 @@ describe("the studio's Activity panel", () => {
     expect(log.ended).toEqual([
       { activity_id: `python_packages:${lobbyFolder}`, title: "lobby's Python packages", kind: "done", detail: "Installed 1 package", package_lines: [{ name: "numpy", detail: "2.5.4 · Installed" }] },
     ]);
+  });
+
+  describe("the background work nodes report", () => {
+    const COMPILING: BackgroundWorkOfANode = { comp: "night-show-main-ba4886", node_id: "n7", node_name: "Depth", work: { name: "Compiling the model for this GPU", state: "under_way", share_done: 0.426 } };
+    const COMPILED: BackgroundWorkOfANode = { ...COMPILING, work: { name: COMPILING.work.name, state: "done" } };
+    const REFUSED: BackgroundWorkOfANode = { ...COMPILING, work: { name: COMPILING.work.name, state: "failed", failed_because: "the GPU has no memory left" } };
+    const logAfter = (previousLog: StudioActivityLog, ...backgroundWork: BackgroundWorkOfANode[]) => nextStudioActivityLog(previousLog, { ...NOTHING_UNDER_WAY, backgroundWork });
+    const underWay = logAfter(EMPTY_STUDIO_ACTIVITY_LOG, COMPILING);
+    const activityId = "background_work:night-show-main-ba4886:n7:Compiling the model for this GPU";
+    const doneRow = { activity_id: activityId, title: "Compiling the model for this GPU", kind: "done", detail: "Depth · Done", package_lines: [] };
+
+    it("are read from any node that reports them, and none from a runtime whose nodes carry none", () => {
+      const graph = aCompGraph([aGraphNode("Camera"), aGraphNode("Depth", { id: "n7", components: { background_work: [COMPILING.work] } })], []);
+      expect(backgroundWorkReportedIn("night-show-main-ba4886", graph)).toEqual([COMPILING]);
+    });
+
+    it("show under way in the node's words with its name, with a share only where the node tells one, and open no panel by themselves", () => {
+      const { share_done: _, ...workWithNoShare } = COMPILING.work;
+      const log = logAfter(EMPTY_STUDIO_ACTIVITY_LOG, COMPILING, { ...COMPILING, node_id: "n8", node_name: "Mask", work: workWithNoShare });
+      expect(log.in_progress).toEqual([
+        { activity_id: activityId, title: "Compiling the model for this GPU", kind: "in_progress", detail: "Depth · 43%", progress: { kind: "share_known", percent: 42.6 }, package_lines: [] },
+        { activity_id: activityId.replace(":n7:", ":n8:"), title: "Compiling the model for this GPU", kind: "in_progress", detail: "Mask", progress: { kind: "share_unknown" }, package_lines: [] },
+      ]);
+      expect(log.in_progress.some(opensTheActivityPanelAsItStarts)).toBe(false);
+      expect(studioActivityButtonWordsOf(underWay, [])).toBe("Compiling the model for this GPU · Depth · 43%");
+      expect(studioActivityButtonWordsOf(log, [])).toBe("2 under way…");
+    });
+
+    it("end done or failed with the node's reason, once however often the graph is read again, and stay cleared", () => {
+      const done = logAfter(underWay, COMPILED);
+      expect(done.in_progress).toEqual([]);
+      expect(done.ended).toEqual([doneRow]);
+      expect(logAfter(done, COMPILED)).toBe(done);
+      expect(logAfter(studioActivityLogWithTheEndedCleared(done), COMPILED).ended).toEqual([]);
+      expect(logAfter(underWay, REFUSED).ended).toEqual([{ activity_id: activityId, title: "Compiling the model for this GPU", kind: "failed", refusal: "Depth: the GPU has no memory left" }]);
+    });
+
+    it("show as ended when they ended before any reading showed them under way, and again when they run again", () => {
+      const done = logAfter(EMPTY_STUDIO_ACTIVITY_LOG, COMPILED);
+      expect(done.ended).toEqual([doneRow]);
+      expect(logAfter(logAfter(done, COMPILING), COMPILED).ended).toEqual([doneRow, doneRow]);
+      expect(logAfter(done, REFUSED).ended.map((activity) => activity.kind)).toEqual(["failed", "done"]);
+    });
+
+    it("leave no row when their node stopped before they ended", () => {
+      expect(logAfter(underWay)).toEqual(EMPTY_STUDIO_ACTIVITY_LOG);
+    });
   });
 });

@@ -5,7 +5,8 @@ import { PROJECT_CLOSING_SHOWN_AFTER_MS } from "./studio_shell/project_closing_v
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockTatolabBackend } from "../../mock/mock_tatolab_backend";
 import { readMockTatolabOptions } from "../../mock/mock_tatolab_options";
-import { mountedWindowOverTheMock, textOf, cleanUpTheWindowsOfEarlierTests } from "./tatolab_window_view_test_support";
+import { mountedWindowOverTheMock, PULSE_STAGE_MAIN_COMP, textOf, cleanUpTheWindowsOfEarlierTests } from "./tatolab_window_view_test_support";
+import type { CompGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 // Monaco left in the page listens on the document's body and rejects on events of every later test, so
 // Code's editor here says Monaco didn't load; the code pane's text and saves are tested beside it.
@@ -113,6 +114,32 @@ describe("the status bar's Activity button", () => {
 
     fireEvent.click(activityButton);
     await waitFor(() => expect(textOf("[data-studio-activity-empty]")).toBe("Nothing is under way."));
+  });
+
+  it("follows the background work a node of a loaded comp reports, from under way to failed with the node's reason, without opening its panel", async () => {
+    let backgroundWork: NonNullable<CompGraph["nodes"][number]["components"]["background_work"]> = [{ name: "Compiling the model", state: "under_way", share_done: 0.5 }];
+    let tellTheWindow: (comp: string, inputValueChange: null) => void = () => expect.unreachable("the window did not listen for graph changes");
+    const mockBackend = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams("state=running")));
+    const reportingNodeName = (await mockBackend.describeCompGraph(PULSE_STAGE_MAIN_COMP)).nodes[0]?.name ?? expect.unreachable("no node");
+    await mountedWindowOverTheMock("state=running", {
+      describeCompGraph: async (comp) => {
+        const graph = await mockBackend.describeCompGraph(comp);
+        if (comp !== PULSE_STAGE_MAIN_COMP) return graph;
+        return { ...graph, nodes: graph.nodes.map((node, index) => (index === 0 ? { ...node, components: { ...node.components, background_work: backgroundWork } } : node)) };
+      },
+      onCompGraphChanged: (listener) => {
+        tellTheWindow = listener;
+        return () => undefined;
+      },
+    });
+    await waitFor(() => expect(textOf("[data-studio-status-bar-activity]")).toBe(`Compiling the model · ${reportingNodeName} · 50%`));
+    expect(document.querySelector("[data-studio-activity-panel]")).toBeNull();
+
+    backgroundWork = [{ name: "Compiling the model", state: "failed", failed_because: "the GPU has no memory left" }];
+    act(() => tellTheWindow(PULSE_STAGE_MAIN_COMP, null));
+    await waitFor(() => expect(textOf("[data-studio-status-bar-activity]")).toBe("Activity · 1 failed"));
+    fireEvent.click(document.querySelector("[data-studio-status-bar-activity]") ?? expect.unreachable("no Activity button"));
+    await waitFor(() => expect(textOf("[data-studio-activity-panel]")).toContain(`${reportingNodeName}: the GPU has no memory left`));
   });
 });
 

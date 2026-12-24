@@ -1,10 +1,10 @@
 // What the studio's Activity panel lists: each project the runtime prepares, each download and install
-// the runtime or the app is doing, with its progress, and each install that has ended since the window
-// opened, with how it ended.
+// the runtime or the app is doing, and each piece of work a node says it does in the background, with
+// its progress, and each install and each piece of such work that has ended, with how it ended.
 
 import type { ProgressMeterPart } from "@tatolab/tato-app-view-sdk/design_system/progress_meter";
 import { preparingStepWords } from "@tatolab/tato-app-core-views/shared/comp_preparing_words";
-import type { ListedComp } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { CompGraph, CompGraphNode, ListedComp } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { moduleUpdateNoticesButtonWordsOf, type ModuleUpdateNotice } from "./module_update_notices_presentation";
 import { PROJECT_ACTION_STEP_MAKING_THE_VENV, type FailedProjectAction, type ProjectVenvSyncOfAProjectAction, type ProjectActionVenvSync, type ProjectActionVenvSyncPackage, type TatolabAppUpdateState } from "../../shared/tatolab_backend_contract";
 
@@ -16,7 +16,7 @@ export const ENDED_STUDIO_ACTIVITIES_KEPT = 20;
 export type StudioActivityProgress = { kind: "share_known"; percent: number } | { kind: "share_unknown" };
 
 
-/** One download or install in the Activity panel, under way or ended. */
+/** One download, install or piece of a node's background work in the Activity panel, under way or ended. */
 export type StudioActivity =
   | { activity_id: string; title: string; kind: "in_progress"; detail: string; progress: StudioActivityProgress; package_lines: readonly ProgressMeterPart[] }
   | {
@@ -36,20 +36,39 @@ export interface StudioActivityLog {
   ended: StudioActivity[];
   /** The actions whose just-ended sync this log has already ended a row for, newest first, so a status sent again ends none twice. */
   sync_actions_ended: readonly string[];
+  /** The ended background work the graphs last read still carry, each of which has had its row, so a graph read again ends none twice. */
+  background_work_ended: readonly string[];
 }
 
 /** The log of a window that has seen no activity yet. */
-export const EMPTY_STUDIO_ACTIVITY_LOG: StudioActivityLog = { in_progress: [], ended: [], sync_actions_ended: [] };
+export const EMPTY_STUDIO_ACTIVITY_LOG: StudioActivityLog = { in_progress: [], ended: [], sync_actions_ended: [], background_work_ended: [] };
 
 /** How many ended sync actions the log remembers, more than a status could ever name at once. */
 const SYNC_ACTIONS_ENDED_REMEMBERED = 64;
 
-/** What the Activity panel reads on each status: the runtime's listed comps, each project's sync under way and just ended, each project's latest failed comp action, and the app's update. */
+/** One piece of the background work a node reports, in the words of the runtime's graph. */
+type NodeBackgroundWork = NonNullable<CompGraphNode["components"]["background_work"]>[number];
+
+/** One piece of background work, and the node of a loaded comp that reports it. */
+export interface BackgroundWorkOfANode {
+  comp: string;
+  node_id: string;
+  node_name: string;
+  work: NodeBackgroundWork;
+}
+
+/** The background work every node of `graph`, the graph of `comp`, reports; none from a runtime that reports none. */
+export function backgroundWorkReportedIn(comp: string, graph: CompGraph): BackgroundWorkOfANode[] {
+  return graph.nodes.flatMap((node) => (node.components.background_work ?? []).map((work) => ({ comp, node_id: node.id, node_name: node.name, work })));
+}
+
+/** What the Activity panel reads: the runtime's listed comps, each project's sync under way and just ended, each project's latest failed comp action, the background work the loaded comps' nodes report, and the app's update. */
 export interface StudioActivitySources {
   listedComps: readonly ListedComp[] | null;
   projectVenvSyncsUnderWay: readonly ProjectVenvSyncOfAProjectAction[];
   projectVenvSyncsJustEnded: readonly ProjectVenvSyncOfAProjectAction[];
   projectActionFailures: readonly FailedProjectAction[];
+  backgroundWork: readonly BackgroundWorkOfANode[];
   appUpdate: TatolabAppUpdateState;
 }
 
@@ -60,6 +79,7 @@ function projectNameOfTheFolder(projectDirectory: string): string {
 const PREPARING_PROJECT_ACTIVITY_PREFIX = "preparing_project:";
 const PYTHON_PACKAGES_ACTIVITY_PREFIX = "python_packages:";
 const APP_UPDATE_ACTIVITY_PREFIX = "app_update:";
+const BACKGROUND_WORK_ACTIVITY_PREFIX = "background_work:";
 
 const BYTES_PER_MEGABYTE = 1_000_000;
 
@@ -187,18 +207,40 @@ function appUpdateActivitiesOf(appUpdate: TatolabAppUpdateState): StudioActivity
   ];
 }
 
-/** Every project being prepared, and every download and install under way, in `sources`. */
+function activityIdOfTheBackgroundWork({ comp, node_id: nodeId, work }: BackgroundWorkOfANode): string {
+  return `${BACKGROUND_WORK_ACTIVITY_PREFIX}${comp}:${nodeId}:${work.name}`;
+}
+
+function backgroundWorkActivitiesOf(backgroundWork: readonly BackgroundWorkOfANode[]): StudioActivity[] {
+  return backgroundWork.flatMap((reported) => {
+    if (reported.work.state !== "under_way") return [];
+    const percent = typeof reported.work.share_done === "number" ? reported.work.share_done * 100 : null;
+    return [
+      {
+        activity_id: activityIdOfTheBackgroundWork(reported),
+        title: reported.work.name,
+        kind: "in_progress",
+        detail: percent === null ? reported.node_name : `${reported.node_name} · ${Math.round(percent)}%`,
+        progress: percent === null ? { kind: "share_unknown" } : { kind: "share_known", percent },
+        package_lines: [],
+      },
+    ];
+  });
+}
+
+/** Every project being prepared, every download and install, and every piece of a node's background work under way, in `sources`. */
 export function studioActivitiesInProgressOf(sources: StudioActivitySources): StudioActivity[] {
   return [
     ...preparingProjectActivitiesOf(sources.listedComps),
     ...pythonPackagesActivitiesOf(sources.listedComps, sources.projectVenvSyncsUnderWay),
+    ...backgroundWorkActivitiesOf(sources.backgroundWork),
     ...appUpdateActivitiesOf(sources.appUpdate),
   ];
 }
 
-/** Whether `activity` opens the Activity panel by itself as it starts: a download or install does, preparing a project does not. */
+/** Whether `activity` opens the Activity panel by itself as it starts: a download or install does, preparing a project and a node's background work do not. */
 export function opensTheActivityPanelAsItStarts(activity: StudioActivity): boolean {
-  return !activity.activity_id.startsWith(PREPARING_PROJECT_ACTIVITY_PREFIX);
+  return !activity.activity_id.startsWith(PREPARING_PROJECT_ACTIVITY_PREFIX) && !activity.activity_id.startsWith(BACKGROUND_WORK_ACTIVITY_PREFIX);
 }
 
 function endOfThePythonPackagesActivity(activity: StudioActivity, projectFolder: string, sources: StudioActivitySources): StudioActivity {
@@ -242,11 +284,37 @@ function endOfTheAppUpdateActivity(activity: StudioActivity, appUpdate: TatolabA
   return { activity_id: activity.activity_id, title: activity.title, kind: "done", detail: appUpdate.kind === "ready_to_restart" ? "Downloaded · ready to restart" : "Downloaded", package_lines: [] };
 }
 
-/** How `activity` ended, or `null` for one that leaves no row: a project's preparing, whose outcome its projects show. */
+/** The row of background work that has ended, or `null` while it is under way. */
+function endOfTheBackgroundWork(reported: BackgroundWorkOfANode): StudioActivity | null {
+  const { state, name, failed_because: failedBecause } = reported.work;
+  if (state === "under_way") return null;
+  const activityId = activityIdOfTheBackgroundWork(reported);
+  if (state === "failed") return { activity_id: activityId, title: name, kind: "failed", refusal: `${reported.node_name}: ${failedBecause ?? "it failed."}` };
+  return { activity_id: activityId, title: name, kind: "done", detail: `${reported.node_name} · Done`, package_lines: [] };
+}
+
+/** What names one ended piece of background work, by how it ended: work that failed after it was done has ended anew. */
+function endedBackgroundWorkKeyOf(reported: BackgroundWorkOfANode): string {
+  return `${reported.work.state}:${activityIdOfTheBackgroundWork(reported)}`;
+}
+
+/** A row for each piece of background work that has ended and was never seen under way. */
+function backgroundWorkThatEndedUnseenOf(ended: readonly BackgroundWorkOfANode[], previousLog: StudioActivityLog): StudioActivity[] {
+  const seenUnderWayIds = new Set(previousLog.in_progress.map((activity) => activity.activity_id));
+  return ended
+    .filter((reported) => !seenUnderWayIds.has(activityIdOfTheBackgroundWork(reported)) && !previousLog.background_work_ended.includes(endedBackgroundWorkKeyOf(reported)))
+    .flatMap((reported) => endOfTheBackgroundWork(reported) ?? []);
+}
+
+/** How `activity` ended, or `null` for one that leaves no row: a project's preparing, whose outcome its projects show, and background work whose node stopped before it ended. */
 function endOfTheActivity(activity: StudioActivity, sources: StudioActivitySources): StudioActivity | null {
   if (activity.activity_id.startsWith(PREPARING_PROJECT_ACTIVITY_PREFIX)) return null;
   if (activity.activity_id.startsWith(PYTHON_PACKAGES_ACTIVITY_PREFIX)) {
     return endOfThePythonPackagesActivity(activity, activity.activity_id.slice(PYTHON_PACKAGES_ACTIVITY_PREFIX.length), sources);
+  }
+  if (activity.activity_id.startsWith(BACKGROUND_WORK_ACTIVITY_PREFIX)) {
+    const reported = sources.backgroundWork.find((each) => activityIdOfTheBackgroundWork(each) === activity.activity_id);
+    return reported === undefined ? null : endOfTheBackgroundWork(reported);
   }
   return endOfTheAppUpdateActivity(activity, sources.appUpdate);
 }
@@ -262,15 +330,20 @@ export function nextStudioActivityLog(previousLog: StudioActivityLog, sourcesAsS
     .flatMap((activity) => endOfTheActivity(activity, sources) ?? []);
   const previouslyInProgressIds = new Set(previousLog.in_progress.map((activity) => activity.activity_id));
   justEnded.push(...syncsThatEndedUnseenOf(sources, previouslyInProgressIds, stillInProgressIds));
+  const backgroundWorkEnded = sources.backgroundWork.filter((reported) => reported.work.state !== "under_way");
+  justEnded.push(...backgroundWorkThatEndedUnseenOf(backgroundWorkEnded, previousLog));
+  const backgroundWorkEndedKeys = backgroundWorkEnded.map(endedBackgroundWorkKeyOf);
+  const isTheSameBackgroundWorkEnded = backgroundWorkEndedKeys.length === previousLog.background_work_ended.length && backgroundWorkEndedKeys.every((key, index) => key === previousLog.background_work_ended[index]);
   const endedBefore = previousLog.ended.map((activity) => endedInTheWordsOfItsActionsFailure(activity, sources.projectActionFailures));
   const anEndedRowFailedSince = endedBefore.some((activity, index) => activity !== previousLog.ended[index]);
-  if (justEnded.length === 0 && !anEndedRowFailedSince && inProgress.length === previousLog.in_progress.length && inProgress.every((activity, index) => sameActivity(activity, previousLog.in_progress[index]))) {
+  if (justEnded.length === 0 && !anEndedRowFailedSince && isTheSameBackgroundWorkEnded && inProgress.length === previousLog.in_progress.length && inProgress.every((activity, index) => sameActivity(activity, previousLog.in_progress[index]))) {
     return previousLog;
   }
   return {
     in_progress: inProgress,
     ended: [...justEnded, ...endedBefore].slice(0, ENDED_STUDIO_ACTIVITIES_KEPT),
     sync_actions_ended: [...syncsNotEndedYet.map((syncJustEnded) => syncJustEnded.action), ...previousLog.sync_actions_ended].slice(0, SYNC_ACTIONS_ENDED_REMEMBERED),
+    background_work_ended: backgroundWorkEndedKeys,
   };
 }
 
@@ -280,7 +353,7 @@ function sameActivity(activity: StudioActivity, other: StudioActivity | undefine
 
 /** The log with its ended activities cleared, as Clear does. */
 export function studioActivityLogWithTheEndedCleared(log: StudioActivityLog): StudioActivityLog {
-  return { in_progress: log.in_progress, ended: [], sync_actions_ended: log.sync_actions_ended };
+  return { ...log, ended: [] };
 }
 
 /** What the Activity panel says while its log holds nothing, no module update notice is listed and no refused check for one is said, or null while it holds something to list. */
@@ -295,7 +368,10 @@ export function studioActivityPanelEmptyWordsOf(log: StudioActivityLog, moduleUp
 export function studioActivityButtonWordsOf(log: StudioActivityLog, moduleUpdateNotices: readonly ModuleUpdateNotice[]): string {
   const [onlyInProgress, ...otherInProgress] = log.in_progress;
   if (onlyInProgress !== undefined) {
-    if (otherInProgress.length > 0) return `${log.in_progress.length} downloads and installs…`;
+    if (otherInProgress.length > 0) {
+      const doesANodeWork = log.in_progress.some((activity) => activity.activity_id.startsWith(BACKGROUND_WORK_ACTIVITY_PREFIX));
+      return doesANodeWork ? `${log.in_progress.length} under way…` : `${log.in_progress.length} downloads and installs…`;
+    }
     return onlyInProgress.kind === "in_progress" ? `${onlyInProgress.title} · ${onlyInProgress.detail}` : onlyInProgress.title;
   }
   const failedCount = log.ended.filter((activity) => activity.kind === "failed").length;
