@@ -72,7 +72,7 @@ async function windowsWithNightShowOpen(closeTheProject: (projectFolder: string)
     platformItems: { mainWindowChrome: { titleBarStyle: "default" }, setDockIconVisible: () => {} },
     dockIconHost: fakeShell.tatolabElectronAppShell.dockIconHost,
     watchFolderEntries: () => null,
-    projectReadingsOfTheRuntime: { nameTheProject: async () => failedWith("no runtime answers"), listTheDependencies: async () => failedWith("no runtime answers") },
+    projectReadingsOfTheRuntime: { nameTheProject: async () => failedWith("no runtime answers"), listTheDependencies: async () => failedWith("no runtime answers"), listTheCompsOfAnImport: async () => failedWith("no runtime answers") },
     followOverTheRuntime: () => null,
     extensionFolderChecksKept: new ExtensionFolderChecksKept(),
     runAfter: () => () => {},

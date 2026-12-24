@@ -5,6 +5,7 @@
 
 import { Effect } from "effect";
 import type {
+  CompOfAnImportedProject,
   ListedComp,
   DescribeNodeTypesToolResult,
   ListNodeTypesToolResult,
@@ -27,7 +28,7 @@ import type {
   CompGraph,
 } from "../shared/tatolab_backend_contract.js";
 import { assetPreviewPictureFromTheReadAssetPreviewToolResult, type AssetPreviewPictureTheRuntimeRead } from "./asset_preview_picture_on_the_wire.js";
-import { listedCompsOfTheProject, listedProjectsFromTheListOpenProjectsToolResult, theProjectListedAsItsOwnEntry } from "./listed_comps_on_the_wire.js";
+import { compsOfAnImportFromTheListCompsToolResult, listedCompsOfTheProject, listedProjectsFromTheListOpenProjectsToolResult, theProjectListedAsItsOwnEntry } from "./listed_comps_on_the_wire.js";
 import { jsonTextKeepingTheWrittenNumbers } from "./json_on_the_wire.js";
 import { bodyOfAnOkAnswer } from "./local_api_plain_http.js";
 import { failedWith, succeeded, type Result } from "./result.js";
@@ -314,6 +315,11 @@ export function listComps(): Effect.Effect<ListedComp[], RuntimeControlFailure, 
     ),
     Effect.map((listedCompsOfEachProject) => listedCompsOfEachProject.flat()),
   );
+}
+
+/** The comps the imported project copied into `importFolder` brings, from the runtime's `list_comps`. */
+export function listTheCompsOfAnImport(importFolder: string): Effect.Effect<CompOfAnImportedProject[], RuntimeControlFailure, RuntimeControl> {
+  return controlOperationReadWith("list_comps", { project_directory: importFolder }, compsOfAnImportFromTheListCompsToolResult);
 }
 
 /** The project in `projectDirectory` as its card shows it, from the runtime's `list_assets`: its name, description, last edit and cover. */

@@ -82,12 +82,14 @@ const quietTatolabAppLog = createTatolabAppLog("error", () => {});
 const NO_RUNTIME_READS_THE_PROJECTS: ProjectReadingsOfTheRuntime = {
   nameTheProject: async () => failedWith("no runtime answers"),
   listTheDependencies: async () => failedWith("no runtime answers"),
+  listTheCompsOfAnImport: async () => failedWith("no runtime answers"),
 };
 
 /** Project readings of a runtime that names every project `hallways`, with no dependencies. */
 export const THE_RUNTIME_READS_EACH_PROJECT_AS_HALLWAYS: ProjectReadingsOfTheRuntime = {
   nameTheProject: async (folder) => succeeded({ folder, project: "6f1d0b7e-4c2a-4e8b-9a31-0d5e7c9b2f14", name: "hallways" }),
   listTheDependencies: async () => succeeded([]),
+  listTheCompsOfAnImport: async () => succeeded([]),
 };
 
 /** The text of the recorded runtime response `fixtureFileName` under `test-fixtures/`. */

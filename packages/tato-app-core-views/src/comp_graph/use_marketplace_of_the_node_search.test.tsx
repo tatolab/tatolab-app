@@ -21,6 +21,7 @@ const NIGHT_SHOW_WITH_THE_CAMERA: OpenProject = {
       name: "Camera",
       folder: "camera",
       copied_from: "/home/sam/.config/Tato Studio/module-downloads/tatolab-camera-0.68.85.zip",
+      comps: [],
       source: { kind: "folder", project: { folder: "/home/sam/night-show/imports/camera", project: "camera-uuid", name: "Camera" } },
     },
   ],

@@ -1,10 +1,13 @@
 import { expect, test } from "vitest";
 import type { ListNodeTypesToolResult, NodeTypeDescription, NodeTypeInputDescribed, NodeTypeSourceListed, OpenProject, ProjectNodeTypesDescribed } from "@tatolab/tato-app-view-sdk/studio_readings";
 import {
+  COMPS_FROM_IMPORTS_SEARCH_ENTRY,
   GRAPH_GENERATORS_SEARCH_HEADING,
   THIS_PROJECT_SEARCH_ENTRY,
   graphGeneratorOfTheSearchItem,
   graphGeneratorSearchItems,
+  importedCompOfTheSearchItem,
+  importedCompSearchItems,
   nodeTypeSearchItems,
   nodeTypeSearchNarrowing,
   nodeTypeSearchPreviewCard,
@@ -186,4 +189,27 @@ test("a_node_type_is_previewed_as_its_card_titled_in_words_with_its_pins_and_a_g
     outputs: [{ name: "video_out", member: null, bundle: null, pin: null, description: null, annotations: {}, label: null, stream_facts_words: [], value_address: null, takes_a_wire: true, wire: null, link: null, slot: null }],
   });
   expect(nodeTypeSearchPreviewCard(offered(BLUR, METER), "graph_generator:generators.mics:mic_levels")).toBeNull();
+});
+
+test("each_comp_an_import_brings_is_offered_named_for_its_import_and_none_for_a_loose_wire", () => {
+  const nightShowWithScene: OpenProject = {
+    ...NIGHT_SHOW,
+    imports: [
+      {
+        project: "scene-uuid",
+        name: "Scene",
+        folder: "scene",
+        copied_from: "/sources/scene",
+        source: { kind: "folder", project: { folder: "/p/imports/scene", project: "scene-uuid", name: "Scene" } },
+        comps: [{ comp_asset: "finished-scene-asset", name: "finished_scene", display_name: "Finished scene" }],
+      },
+    ],
+  };
+  const items = importedCompSearchItems(null, nightShowWithScene);
+  expect(items).toMatchObject([
+    { title: "Finished scene", origin_words: "Scene", category_path: null, listed_above_the_categories: { entry: COMPS_FROM_IMPORTS_SEARCH_ENTRY, heading: COMPS_FROM_IMPORTS_SEARCH_ENTRY } },
+  ]);
+  expect(importedCompOfTheSearchItem(items[0]?.item_id ?? "", nightShowWithScene)).toEqual({ project: "scene-uuid", comp_asset: "finished-scene-asset", name: "finished_scene" });
+  expect(importedCompOfTheSearchItem("nodes.blur:GaussianBlur", nightShowWithScene)).toBeNull();
+  expect(importedCompSearchItems({ node_id: "pattern", pin: "video", member: null, side: "output" }, nightShowWithScene)).toEqual([]);
 });

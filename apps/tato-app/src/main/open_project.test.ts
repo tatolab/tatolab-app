@@ -24,7 +24,7 @@ import { StatusRounds } from "./studio_runtime.js";
 afterEach(closeAndRemoveWhatTheTestMade);
 
 
-test("an open project is named by the runtime, and each import the runtime lists is named from its copy under imports/", async () => {
+test("an open project is named by the runtime, and each import the runtime lists is named from its copy under imports/, with the comps it brings", async () => {
   const projectFolder = await aFolder();
   await writeAProject(projectFolder, "studio");
   await writeAProject(path.join(projectFolder, "imports/hall-of-light"), "Hall of Light");
@@ -41,6 +41,7 @@ test("an open project is named by the runtime, and each import the runtime lists
           name: "Hall of Light",
           folder: "hall-of-light",
           copied_from: "/shows/hall-of-light",
+          comps: [{ comp_asset: "asset-of-hall-of-light", name: "hall-of-light", display_name: "hall-of-light comp" }],
           source: { kind: "folder", project: { folder: path.join(projectFolder, "imports/hall-of-light"), project: "uuid-of-Hall of Light", name: "Hall of Light" } },
         },
         {
@@ -48,6 +49,7 @@ test("an open project is named by the runtime, and each import the runtime lists
           name: "stage-lights",
           folder: "stage-lights",
           copied_from: "/shows/stage-lights",
+          comps: [],
           source: { kind: "folder_unreadable", folder: path.join(projectFolder, "imports/stage-lights"), refusal: refusalOfAFolderHoldingNoProject(path.join(projectFolder, "imports/stage-lights")) },
         },
       ],
@@ -261,6 +263,7 @@ test("a project opened before the runtime answers says so, and reads again once 
     projectReadingsOfTheRuntime: {
       nameTheProject: (folder) => (theRuntimeAnswers ? answeringRuntime.nameTheProject(folder) : Promise.resolve(failedWith("Tato Studio has not reached the runtime yet."))),
       listTheDependencies: answeringRuntime.listTheDependencies,
+      listTheCompsOfAnImport: answeringRuntime.listTheCompsOfAnImport,
     },
   });
 

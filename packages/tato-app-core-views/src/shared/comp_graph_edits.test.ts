@@ -9,6 +9,7 @@ import {
   cardsMovedEdits,
   nameTheRenamedNodeTook,
   generatorSubgraphPlacedEdits,
+  importedCompPlacedEdits,
   nameOfTheNewGeneratorSubgraph,
   NODE_PLACED_IN_THIS_TRANSACTION,
   deletedEdits,
@@ -345,6 +346,17 @@ test("a_graph_generator_is_placed_under_a_name_no_node_holds_with_its_card_where
     { operation: "import_graph_generator", comp: COMP_ASSET, generator: "generators.mics:mic_levels", name: "mic_levels-2", as: NODE_PLACED_IN_THIS_TRANSACTION },
     { operation: "set_studio_fields", comp: COMP_ASSET, node: NODE_PLACED_IN_THIS_TRANSACTION, studio: { position: [120, 81] } },
   ]);
+});
+
+test("a_comp_of_an_import_is_placed_as_one_node_at_the_pointer_under_its_own_name_or_the_next_free_one", () => {
+  const finishedScene = { project: "scene-uuid", comp_asset: "finished-scene-asset", name: "finished_scene" };
+  const nodeNamed = (name: string) => ({ ...PATTERN, id: `uuid-${name}`, name });
+  const placedAs = (graph: typeof GRAPH) => importedCompPlacedEdits(edited(graph), finishedScene, { x: 120.4, y: 80.6 });
+  expect(placedAs(GRAPH)).toEqual([
+    { operation: "use_dependency_comp", comp: COMP_ASSET, project: "scene-uuid", dependency_comp: "finished-scene-asset", name: "finished_scene", as: NODE_PLACED_IN_THIS_TRANSACTION },
+    { operation: "set_studio_fields", comp: COMP_ASSET, node: NODE_PLACED_IN_THIS_TRANSACTION, studio: { position: [120, 81] } },
+  ]);
+  expect(placedAs({ ...GRAPH, nodes: [...GRAPH.nodes, nodeNamed("finished_scene")] })[0]).toMatchObject({ name: "finished_scene-2" });
 });
 
 test("a renamed node goes by the name the runtime applied, which may be cast from the name asked for", () => {
