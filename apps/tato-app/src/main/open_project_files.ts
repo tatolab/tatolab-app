@@ -7,6 +7,7 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { Effect } from "effect";
+import type { NodeFileStartingPoint } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { NodeFileCreated, OpenProjectReading, ProjectFileChecked, ProjectFileRead, ProjectFileSaved, ProjectFiles } from "../shared/tatolab_backend_contract.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import { fromResult } from "./result_as_effect.js";
@@ -142,11 +143,11 @@ export const saveTheOpenProjectsFile = Effect.fn("saveTheOpenProjectsFile")(func
   return { version: versionSaved } satisfies ProjectFileSaved;
 });
 
-/** A new node file at `file`, inside the open project's own folder, from the runtime's node template as one transaction on its history by the person editing in Studio; refused for an import's file or in the runtime's words. */
-export const createANodeFileInTheOpenProject = Effect.fn("createANodeFileInTheOpenProject")(function* (reading: OpenProjectReading, file: string) {
+/** A new node file at `file`, inside the open project's own folder, from the runtime's node template for `startingPoint` as one transaction on its history by the person editing in Studio; refused for an import's file or in the runtime's words. */
+export const createANodeFileInTheOpenProject = Effect.fn("createANodeFileInTheOpenProject")(function* (reading: OpenProjectReading, file: string, startingPoint: NodeFileStartingPoint) {
   const fileAddress = yield* addressOfAnEditableFile(reading, file);
   const { author, idempotencyKey } = yield* aChangeByThePersonEditingInStudio;
-  const created = yield* createNodeFile(fileAddress.open_project_folder, fileAddress.path_in_the_open_project, author, idempotencyKey);
+  const created = yield* createNodeFile(fileAddress.open_project_folder, fileAddress.path_in_the_open_project, startingPoint, author, idempotencyKey);
   return { file: path.resolve(file), node_type: created.node_type } satisfies NodeFileCreated;
 });
 

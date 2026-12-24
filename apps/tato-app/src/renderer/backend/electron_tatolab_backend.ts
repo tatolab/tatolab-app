@@ -200,7 +200,7 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     onTatolabStatusChanged: async (listener) => tatolabElectronBridge.onTatolabStatusChanged(listener),
     readProjectFile: (file) => invokeTatolabCommand("read_project_file", { file }),
     saveProjectFile: (file, text, basedOnVersion) => invokeTatolabCommand("save_project_file", { file, text, based_on_version: basedOnVersion }),
-    createNodeFile: (file) => invokeTatolabCommand("create_node_file", { file }),
+    createNodeFile: (file, startingPoint) => invokeTatolabCommand("create_node_file", { file, starting_point: startingPoint }),
     checkProjectFile: (file) => invokeTatolabCommand("check_project_file", { file }),
     listProjectFiles: (projectFolder) => invokeTatolabCommand("list_project_files", { project_folder: projectFolder }),
     startPythonLanguageServer: async (projectFolder) => (await invokeTatolabCommand("start_python_language_server", { project_folder: projectFolder })).session,

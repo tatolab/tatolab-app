@@ -67,23 +67,23 @@ test("a new node file is created from the runtime's node template as one transac
   ]);
   const sam = { kind: "person", name: "Sam" } as const;
 
-  expect(answerOf(await server.run(createNodeFile(RECORDED_S07_CODE, "nodes/invert.py", sam, "create-1")))).toEqual({
+  expect(answerOf(await server.run(createNodeFile(RECORDED_S07_CODE, "nodes/invert.py", "python_node", sam, "create-1")))).toEqual({
     path: "nodes/invert.py",
     node_type: "nodes.invert:Invert",
     transaction: "9c38b2ef-7d8b-4d89-b6fd-c226ca507521",
     commit: "665925378946a3db63451a5eff799202db9bc04b",
   });
-  expect(failureOf(await server.run(createNodeFile(RECORDED_S07_CODE, "nodes/invert.py", sam, "create-2")))).toMatchObject({
+  expect(failureOf(await server.run(createNodeFile(RECORDED_S07_CODE, "nodes/invert.py", "picture_effect", sam, "create-2")))).toMatchObject({
     _tag: "RuntimeRefused",
     words: "create_node_file failed: the project already holds `nodes/invert.py`, and a new file is never written over it",
   });
-  expect(failureOf(await server.run(createNodeFile(RECORDED_S07_CODE, "nodes/my-effect.py", sam, "create-3"))).words).toBe(
+  expect(failureOf(await server.run(createNodeFile(RECORDED_S07_CODE, "nodes/my-effect.py", "picture_effect", sam, "create-3"))).words).toBe(
     "create_node_file failed: `nodes/my-effect.py` is not importable as a Python module: `my-effect` is not a Python identifier; use letters, digits and `_`, not starting with a digit",
   );
   expect(controlOperationCallsReceivedBy(server)).toEqual([
-    ["create_node_file", { project_directory: RECORDED_S07_CODE, path: "nodes/invert.py", author: sam, idempotency_key: "create-1" }],
-    ["create_node_file", { project_directory: RECORDED_S07_CODE, path: "nodes/invert.py", author: sam, idempotency_key: "create-2" }],
-    ["create_node_file", { project_directory: RECORDED_S07_CODE, path: "nodes/my-effect.py", author: sam, idempotency_key: "create-3" }],
+    ["create_node_file", { project_directory: RECORDED_S07_CODE, path: "nodes/invert.py", starting_point: "python_node", author: sam, idempotency_key: "create-1" }],
+    ["create_node_file", { project_directory: RECORDED_S07_CODE, path: "nodes/invert.py", starting_point: "picture_effect", author: sam, idempotency_key: "create-2" }],
+    ["create_node_file", { project_directory: RECORDED_S07_CODE, path: "nodes/my-effect.py", starting_point: "picture_effect", author: sam, idempotency_key: "create-3" }],
   ]);
 });
 

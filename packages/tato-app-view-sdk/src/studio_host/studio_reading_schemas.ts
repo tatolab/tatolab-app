@@ -2,7 +2,7 @@
 // what a layout pin an earlier run kept, or a view's ask, names.
 
 import { Schema } from "effect";
-import type { JsonValue, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
+import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
 
 /** A value as JSON carries it. */
@@ -33,8 +33,11 @@ export const portViewerTargetThroughADisplayViewSchema = schemaOfThePublicType<P
   Schema.Struct({ comp: Schema.String, node_id: Schema.String, port: Schema.String, display_view: Schema.optionalKey(Schema.Struct({ display: Schema.String, view: Schema.String })) }),
 );
 
-/** Whose change an undo or a redo reverses. */
+/** What a new node file starts from. */
+export const nodeFileStartingPointSchema = schemaOfThePublicType<NodeFileStartingPoint>()(Schema.Literals(["python_node", "picture_effect"]));
+
 /** What a view asks Studio to recover a project's comps with. */
 export const projectCompsRecoverySchema = schemaOfThePublicType<ProjectCompsRecovery>()(Schema.Literals(["reload_the_project", "restart_the_runtime"]));
 
+/** Whose change an undo or a redo reverses. */
 export const projectTransactionAuthorSchema = schemaOfThePublicType<ProjectTransactionAuthor>()(Schema.Struct({ kind: Schema.Literals(["person", "agent"]), name: Schema.String }));
