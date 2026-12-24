@@ -83,11 +83,11 @@ function specifiersNamedBy(sourceFile: ts.SourceFile): { modules: string[]; refe
   return { modules, referenced_paths: sourceFile.referencedFiles.map((reference) => reference.fileName), referenced_types: sourceFile.typeReferenceDirectives.map((reference) => reference.fileName) };
 }
 
-/** The declaration `specifier` resolves to from `containingFile`, or `null` where it resolves to none. */
+/** The declaration `specifier` resolves to from `containingFile`, or `null` where it resolves to none. The compiler answers with forward slashes on Windows too. */
 function declarationResolvedFrom(specifier: string, containingFile: string): string | null {
   const resolved = ts.resolveModuleName(specifier, containingFile, RESOLUTION_OPTIONS, ts.sys).resolvedModule;
   if (resolved === undefined || !/\.d\.[cm]?ts$/.test(resolved.resolvedFileName)) return null;
-  return resolved.resolvedFileName;
+  return path.normalize(resolved.resolvedFileName);
 }
 
 /** Whether `specifier` names a package rather than a file beside the one that imports it. */

@@ -1,0 +1,2 @@
+# Every checkout holds the same bytes: scripts and byte-exact fixtures break under Windows line endings.
+* text=auto eol=lf

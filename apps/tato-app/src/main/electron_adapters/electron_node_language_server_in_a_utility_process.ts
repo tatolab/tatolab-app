@@ -3,25 +3,23 @@
 // so the server is started with `--pipe=<socket>` and connects back to a socket this process
 // listens on, which carries the Language Server Protocol's bytes both ways.
 
-import { rm } from "node:fs/promises";
 import net from "node:net";
-import os from "node:os";
-import path from "node:path";
 import { utilityProcess, type UtilityProcess } from "electron";
+import { localSocketAddress } from "../platform/local_socket_address.js";
 import { describeCaughtFailure, succeeded } from "../result.js";
 import type { StartANodeLanguageServer } from "../python_language_servers.js";
 
 let languageServerSocketsMade = 0;
 
-/** A socket path short enough for macOS's 104-byte `sun_path`, unique to this process and server. */
-function aLanguageServerSocketPath(): string {
+/** A local socket's address, unique to this process and server. */
+function aLanguageServerSocketAddress(): string {
   languageServerSocketsMade += 1;
-  return path.join(os.tmpdir(), `tatolab-ls-${process.pid}-${languageServerSocketsMade}.sock`);
+  return localSocketAddress(`tatolab-ls-${process.pid}-${languageServerSocketsMade}`);
 }
 
-/** Start the language server module in a utility process named "Python language server", connected over a Unix socket. */
+/** Start the language server module in a utility process named "Python language server", connected over a local socket. */
 export const startANodeLanguageServerInAUtilityProcess: StartANodeLanguageServer = (modulePath, workingFolder, listeners) => {
-  const socketPath = aLanguageServerSocketPath();
+  const socketAddress = aLanguageServerSocketAddress();
   const socketServer = net.createServer();
   const bytesWaitingForTheConnection: Buffer[] = [];
   let serverConnection: net.Socket | null = null;
@@ -34,7 +32,6 @@ export const startANodeLanguageServerInAUtilityProcess: StartANodeLanguageServer
     socketServer.close();
     serverConnection?.destroy();
     languageServerProcess?.kill();
-    void rm(socketPath, { force: true });
     listeners.onExit(exitWords);
   };
 
@@ -50,10 +47,10 @@ export const startANodeLanguageServerInAUtilityProcess: StartANodeLanguageServer
     connection.on("close", () => endWith("its connection closed"));
   });
   socketServer.on("error", (socketFailure) => endWith(`its socket could not be opened: ${socketFailure.message}`));
-  socketServer.listen(socketPath, () => {
+  socketServer.listen(socketAddress, () => {
     if (hasEnded) return;
     try {
-      languageServerProcess = utilityProcess.fork(modulePath, [`--pipe=${socketPath}`], { cwd: workingFolder, stdio: "ignore", serviceName: "Python language server" });
+      languageServerProcess = utilityProcess.fork(modulePath, [`--pipe=${socketAddress}`], { cwd: workingFolder, stdio: "ignore", serviceName: "Python language server" });
     } catch (forkFailure) {
       endWith(`it could not be started: ${describeCaughtFailure(forkFailure)}`);
       return;

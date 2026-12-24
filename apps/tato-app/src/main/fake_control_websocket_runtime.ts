@@ -1,13 +1,13 @@
-// Tests' stand-in for the runtime's `/control/ws`: a Unix socket that upgrades each connection, answers
+// Tests' stand-in for the runtime's `/control/ws`: a local socket that upgrades each connection, answers
 // `discover` as a runtime of the asked-for age does, and every later call as the test says, and any
 // other request, `/health` or `POST /control`, as the test says too. The Linux rung's local API
 // stand-in (scripts/verify/linux-stand-ins/) serves through it too. Never imported by shipped code.
 
 import { createHash } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import net from "node:net";
-import path from "node:path";
 import { CONTROL_CONTRACT_REVISION, CONTROL_CONTRACT_VERSION, CONTROL_OPERATION_METHOD_NAMES } from "@tatolab/runtime-client";
+import { unusedLocalApiSocketAddress } from "./fake_local_api_server.js";
 
 /** How the fake runtime answers one call on `/control/ws` after `discover`: the messages to send back, or `null` to leave it unanswered. */
 export type FakeControlWebSocketAnswer = (call: Record<string, unknown>) => string[] | null;
@@ -81,14 +81,13 @@ export async function fakeControlWebSocketRuntime(
     listenAt,
   }: {
     answersTheClose?: boolean;
-    /** The socket to listen on, replacing any file already there; by default one in a fresh temporary folder, removed on `close`. */
+    /** The socket to listen on, replacing any file already there; by default one no other test listens on. */
     listenAt?: string;
     /** The raw response to any other request than the upgrade, read whole, as `/health` or `POST /control`; `null` closes it unanswered. */
     answerHttpRequest?: (request: string) => Buffer | null;
   } = {},
 ): Promise<FakeControlWebSocketRuntime> {
-  const socketDirectory = listenAt === undefined ? await mkdtemp("/tmp/tl-app-") : null;
-  const localApiSocketPath = listenAt ?? path.join(socketDirectory ?? "", "local-api.sock");
+  const localApiSocketPath = listenAt ?? unusedLocalApiSocketAddress();
   if (listenAt !== undefined) await rm(listenAt, { force: true });
   const upgradeRequestsRead: string[] = [];
   const callsRead: Record<string, unknown>[] = [];
@@ -153,7 +152,6 @@ export async function fakeControlWebSocketRuntime(
     close: async () => {
       for (const connection of connectionsOpen) connection.destroy();
       await new Promise<void>((closed) => server.close(() => closed()));
-      await rm(socketDirectory ?? localApiSocketPath, { recursive: true, force: true });
     },
   };
 }

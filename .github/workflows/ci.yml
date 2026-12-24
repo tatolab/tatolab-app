@@ -1,8 +1,8 @@
 name: CI
 
 # A pull request runs the checks that say the code is good: types, lint and the unit tests, which
-# cover both platform modules on any OS. Nothing is built, packaged, signed or published here;
-# that is release.yml's, on main.
+# cover every platform module on any OS, on Linux and on Windows. Nothing is packaged, signed or
+# published here; that is release.yml's, on main.
 on:
   pull_request:
 
@@ -15,9 +15,17 @@ permissions:
 
 jobs:
   checks:
-    name: Types, lint and unit tests
-    runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Types, lint and unit tests
+            runner: ubuntu-26.04
+          - name: Types, lint and unit tests (Windows)
+            runner: windows-2025
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,4 +39,8 @@ jobs:
       - run: npm ci
 
       - name: Types, lint and unit tests of every workspace
-        run: npx turbo run typecheck lint test
+        run: npx turbo run typecheck lint test --continue
+
+      - name: The app's typed build
+        if: runner.os == 'Windows'
+        run: npm run build

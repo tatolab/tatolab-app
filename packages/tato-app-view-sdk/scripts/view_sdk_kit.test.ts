@@ -33,7 +33,7 @@ function checkFolderHolding(files: Readonly<Record<string, string>>): string {
   const checkFolder = mkdtempSync(path.join(scratchFolder, "check-"));
   cpSync(path.join(kitFolder, "check_folder"), checkFolder, { recursive: true });
   mkdirSync(path.join(checkFolder, "node_modules", "@tatolab"), { recursive: true });
-  symlinkSync(kitFolder, path.join(checkFolder, "node_modules", "@tatolab", "tato-app-view-sdk"), "dir");
+  symlinkSync(kitFolder, path.join(checkFolder, "node_modules", "@tatolab", "tato-app-view-sdk"), "junction");
   for (const [fileName, text] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(checkFolder, fileName)), { recursive: true });
     writeFileSync(path.join(checkFolder, fileName), text);

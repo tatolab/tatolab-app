@@ -108,7 +108,7 @@ export function checkAnExtensionFolder(extensionFolder: string, kitFolder: strin
     cpSync(extensionFolder, checkFolder, { recursive: true, filter: (source) => path.basename(source) !== "node_modules" });
     cpSync(path.join(kitFolder, "check_folder"), checkFolder, { recursive: true });
     mkdirSync(path.join(checkFolder, "node_modules", "@tatolab"), { recursive: true });
-    symlinkSync(kitFolder, path.join(checkFolder, "node_modules", "@tatolab", "tato-app-view-sdk"), "dir");
+    symlinkSync(kitFolder, path.join(checkFolder, "node_modules", "@tatolab", "tato-app-view-sdk"), "junction");
     const tieLines: TieLines = JSON.parse(readFileSync(path.join(kitFolder, "tie_lines.json"), "utf8"));
     const manifestFile = path.join(extensionFolder, NODE_UI_MANIFEST);
     const controls = existsSync(manifestFile) ? controlsTheManifestRegisters(manifestFile) : [];

@@ -8,7 +8,7 @@
     "packages/*"
   ],
   "scripts": {
-    "postinstall": "apps/tato-app/scripts/place-tatolab-runtime-client.sh",
+    "postinstall": "node apps/tato-app/scripts/place_tatolab_runtime_client.mjs",
     "dev": "npm run dev --workspace tato-app",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
