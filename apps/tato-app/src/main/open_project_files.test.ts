@@ -15,7 +15,7 @@ import { idempotencyKeysNumberedInOrder } from "./tatolab_commands_test_support.
 
 afterEach(cleanUpWhatTheTestStarted);
 
-const PROJECT_FOLDER = "/home/sam/projects/studio";
+const PROJECT_FOLDER = path.resolve("/home/sam/projects/studio");
 const IMPORT_FOLDER = `${PROJECT_FOLDER}/imports/hall-of-light`;
 const SAM: ProjectTransactionAuthor = { kind: "person", name: "sam" };
 

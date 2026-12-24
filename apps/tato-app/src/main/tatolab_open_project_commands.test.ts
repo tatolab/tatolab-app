@@ -375,7 +375,7 @@ test("the open project's views are the runtime's list_project_views of its folde
   expect(sharedState.projectViewsListed.passedExtensionFolder(recordedNightShowFolder, deckVersion, "views/broken")).toBeNull();
   expect(sharedState.localApiControlOperationCallsReceived().filter(([method]) => method === "check_project_code").map(([, params]) => params)).toEqual([
     { project_directory: recordedNightShowFolder, paths: ["views/deck/index.html"] },
-    { project_directory: `${recordedNightShowFolder}/imports/lobby-wall`, paths: ["views/meter/index.html", "views/meter/meter.ts"] },
+    { project_directory: path.join(recordedNightShowFolder, "imports", "lobby-wall"), paths: ["views/meter/index.html", "views/meter/meter.ts"] },
   ]);
   expect(await commandHandlers.list_studio_views_of_the_open_project(undefined, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: false, refusal: "No project is open in this window." });
 });

@@ -57,7 +57,7 @@ async function scratchCheckoutAtOneCommit(): Promise<string> {
   for (const fileInTheRepository of [BUILD_FEATURES_SCRIPT_IN_THE_REPOSITORY, COMMITTED_BUILD_FEATURES_IN_THE_REPOSITORY]) {
     await cp(path.join(TATO_APP_ROOT, fileInTheRepository), path.join(scratchCheckout, fileInTheRepository));
   }
-  await symlink(path.join(MONOREPO_ROOT, "node_modules"), path.join(scratchCheckout, "node_modules"));
+  await symlink(path.join(MONOREPO_ROOT, "node_modules"), path.join(scratchCheckout, "node_modules"), "junction");
   await writeFile(path.join(scratchCheckout, ".gitignore"), "node_modules\nout/\n");
   for (const gitArguments of [["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "scratch"]]) {
     expect(await runGitInTheScratchCheckout(gitArguments)).toMatchObject({ exitCode: 0 });

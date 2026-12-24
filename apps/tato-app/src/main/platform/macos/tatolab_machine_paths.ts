@@ -5,7 +5,7 @@
 // its test root and never touches the person's home folder.
 
 import { realpath } from "node:fs/promises";
-import path from "node:path";
+import { posix as path } from "node:path";
 import { RUNTIME_VIEWER_FRAME_IMPORT_ADDON_FILE_NAME } from "../../runtime_viewer_frame_import_addon.js";
 import { TATOLAB_APP_BUILD_FEATURES } from "../../tatolab_app_build_features.js";
 import { COMMAND_LINE_TOOL_LINK_INSIDE_THE_HOME_FOLDER } from "../command_line_tool_link_in_the_home_folder.js";

@@ -1,6 +1,6 @@
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
-import path from "node:path";
+import { posix as path } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { succeeded } from "../../result.js";
 import { createTatolabAppLog } from "../../tatolab_app_log.js";
@@ -64,11 +64,10 @@ test("an_entry_the_desktop_was_told_to_skip_reads_off", async () => {
   expect(await new XdgAutostartDesktopEntry(autostartDirectory, "/usr/lib/tatolab/Tatolab", quietTatolabAppLog).readOpenAtLogin()).toEqual({ kind: "off" });
 });
 
-test.skipIf(process.getuid?.() === 0)("an_entry_that_cannot_be_written_is_refused_naming_where_and_why", async () => {
+test("an_entry_that_cannot_be_written_is_refused_naming_where_and_why", async () => {
   const configHome = await temporaryConfigHome();
-  await chmod(configHome, 0o500);
+  await writeFile(path.join(configHome, "autostart"), "a file where the folder goes");
   const set = await new XdgAutostartDesktopEntry(path.join(configHome, "autostart"), "/usr/lib/tatolab/Tatolab", quietTatolabAppLog).setOpenAtLogin(true);
-  await chmod(configHome, 0o700);
 
   expect(!set.ok && set.failure.startsWith(`Tato Studio could not write ${path.join(configHome, "autostart", "Tatolab.desktop")}: `)).toBe(true);
 });

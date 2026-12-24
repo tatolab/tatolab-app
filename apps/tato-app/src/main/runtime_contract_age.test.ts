@@ -1,11 +1,9 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import path from "node:path";
 import { CONTROL_CONTRACT_REVISION, CONTROL_CONTRACT_VERSION, CONTROL_CONTRACT_VERSION_MISMATCH_ERROR_CODE, type ControlContractVersionMismatch } from "@tatolab/runtime-client";
 import { Effect } from "effect";
 import { afterEach, describe, expect, test } from "vitest";
 import type { RuntimeOfAnotherAge } from "../shared/tatolab_backend_contract.js";
 import { fakeControlWebSocketRuntime, resultLine, type FakeControlWebSocketAnswer } from "./fake_control_websocket_runtime.js";
-import { controlOperationResponseOfTheRecordedToolResponse, controlOperationResultResponse, httpResponse } from "./fake_local_api_server.js";
+import { controlOperationResponseOfTheRecordedToolResponse, controlOperationResultResponse, httpResponse, unusedLocalApiSocketAddress } from "./fake_local_api_server.js";
 import { readTheAnsweringRuntime, readTheRuntimesContractAge, remedyForTheOlderSide, type HowTheRunningRuntimeRuns, type RuntimeContractAgeReading } from "./runtime_contract_age.js";
 import { runtimeControlLayer } from "./runtime_control_layer.js";
 import { cleanUps, cleanUpWhatTheTestStarted, fakeLocalApiServerAnswering, recordedResponseBody } from "./runtime_operations_test_support.js";
@@ -121,10 +119,7 @@ test("an upgrade refused with words alone is not read as an age, so it is read a
 });
 
 test("no runtime at the socket leaves the age unread", async () => {
-  const socketDirectory = await mkdtemp("/tmp/tl-app-");
-  cleanUps.push(() => rm(socketDirectory, { recursive: true, force: true }));
-
-  const reading = await contractAgeReadAt(path.join(socketDirectory, "local-api.sock"));
+  const reading = await contractAgeReadAt(unusedLocalApiSocketAddress());
 
   expect(reading.kind).toBe("unread");
   expect(reading.kind === "unread" && reading.why).toMatch(/^no runtime answers at /);

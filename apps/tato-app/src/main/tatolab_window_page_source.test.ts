@@ -1,3 +1,4 @@
+import path from "node:path";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { SUPPLIED_MODULES_IMPORT_MAP_TEXT } from "@tatolab/tato-app-view-sdk/supplied_modules";
@@ -16,9 +17,9 @@ import {
 } from "./tatolab_window_page_source.js";
 
 test("a request on the app's origin reads its file from the built window, and the root reads index.html", () => {
-  expect(builtWindowFileForRequest("/app/out/renderer", "tatolab-app://app/index.html")).toBe("/app/out/renderer/index.html");
-  expect(builtWindowFileForRequest("/app/out/renderer", "tatolab-app://app/")).toBe("/app/out/renderer/index.html");
-  expect(builtWindowFileForRequest("/app/out/renderer", "tatolab-app://app/assets/index-1a2b.js?v=1")).toBe("/app/out/renderer/assets/index-1a2b.js");
+  expect(builtWindowFileForRequest("/app/out/renderer", "tatolab-app://app/index.html")).toBe(path.normalize("/app/out/renderer/index.html"));
+  expect(builtWindowFileForRequest("/app/out/renderer", "tatolab-app://app/")).toBe(path.normalize("/app/out/renderer/index.html"));
+  expect(builtWindowFileForRequest("/app/out/renderer", "tatolab-app://app/assets/index-1a2b.js?v=1")).toBe(path.normalize("/app/out/renderer/assets/index-1a2b.js"));
 });
 
 test("a request off the app's origin or out of the built window reads nothing", () => {
@@ -29,7 +30,7 @@ test("a request off the app's origin or out of the built window reads nothing", 
 });
 
 test("an encoded dot-segment is folded by the URL and stays inside the built window", () => {
-  expect(builtWindowFileForRequest("/app/out/renderer", "tatolab-app://app/%2e%2e/%2e%2e/etc/passwd")).toBe("/app/out/renderer/etc/passwd");
+  expect(builtWindowFileForRequest("/app/out/renderer", "tatolab-app://app/%2e%2e/%2e%2e/etc/passwd")).toBe(path.normalize("/app/out/renderer/etc/passwd"));
 });
 
 test("the window navigates only on its own page's scheme and host, never to a file, data, another host or a web page", () => {

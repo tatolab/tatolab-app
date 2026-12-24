@@ -3,7 +3,7 @@
 // `$XDG_DATA_HOME/tato-studio/bin/tatolab`, and `~/.local/bin/tatolab` links to the copy.
 
 import { copyFile, mkdir, rename, rm, stat, utimes } from "node:fs/promises";
-import path from "node:path";
+import { posix as path } from "node:path";
 import { describeCaughtFailure, failedWith, succeeded, type Result } from "../../result.js";
 
 /** The copy's place under the XDG data folder. */

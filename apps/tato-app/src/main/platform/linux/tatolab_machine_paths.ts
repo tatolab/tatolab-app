@@ -5,7 +5,7 @@
 // root and links nothing. The machine runtime lock is an abstract socket the runtime binds itself,
 // so no path here names it.
 
-import path from "node:path";
+import { posix as path } from "node:path";
 import { COMMAND_LINE_TOOL_LINK_INSIDE_THE_HOME_FOLDER } from "../command_line_tool_link_in_the_home_folder.js";
 import {
   LOCAL_API_SOCKET_FILE_NAME,

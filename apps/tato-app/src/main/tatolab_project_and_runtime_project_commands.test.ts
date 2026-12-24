@@ -178,7 +178,7 @@ test("opening_a_projects_project_opens_the_folder_the_runtime_last_listed_for_it
       runtimeDescribedResponse("0.69.84+test.1"),
     ],
     "macos",
-    ["/Users/jonathanf/projects/main", "/Users/jonathanf/projects/main/.streamlib/logs"],
+    ["/Users/jonathanf/projects/main", path.join("/Users/jonathanf/projects/main", ".streamlib", "logs")],
   );
   const commandHandlers = commandHandlersOver(sharedState);
   expect(await commandHandlers.open_comp_project_folder({ comp: "7a9e1c3b-2d4f-4e6a-8b1c-5f3e9d2a4c68" }, FROM_THE_PROJECTS_WINDOW)).toEqual({
@@ -208,7 +208,7 @@ test("opening_a_projects_project_opens_the_folder_the_runtime_last_listed_for_it
     refusal: expect.stringMatching(/^open_project_log_folder: /),
   });
 
-  expect(sharedState.foldersShownInTheFileManager).toEqual(["/Users/jonathanf/projects/main", "/Users/jonathanf/projects/main/.streamlib/logs"]);
+  expect(sharedState.foldersShownInTheFileManager).toEqual(["/Users/jonathanf/projects/main", path.join("/Users/jonathanf/projects/main", ".streamlib", "logs")]);
   expect(sharedState.terminal.openedInFolders).toEqual(["/Users/jonathanf/projects/main"]);
 });
 

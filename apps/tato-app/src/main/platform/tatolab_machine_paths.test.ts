@@ -6,7 +6,7 @@ import {
   localProofTestMachineFromTheAppEnvironment,
   perUserStreamlibRuntimeDirectoryUnderTmp,
 } from "./tatolab_machine_paths.js";
-import path from "node:path";
+import { posix as path } from "node:path";
 
 test("the_local_api_socket_sits_where_the_runtime_serves_it", () => {
   expect(path.join(perUserStreamlibRuntimeDirectoryUnderTmp(501), LOCAL_API_SOCKET_FILE_NAME)).toBe("/tmp/streamlib-501/local-api.sock");

@@ -36,6 +36,15 @@ jobs:
           node-version: 26
           cache: npm
 
+      # The runner's TEMP is a shortened path (C:\Users\RUNNER~1\…), which is not the path Windows
+      # answers for the folders in it.
+      - name: Use the runner's own temporary folder
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
       - run: npm ci
 
       - name: Types, lint and unit tests of every workspace

@@ -320,8 +320,8 @@ test("a recent project is described through the runtime, trimmed, and a blank de
 });
 
 test("a cover image is asked for in the dialog opened at home, and a cancel answers null", async () => {
-  const { openProject, coverImageDialogsAsked, homeDirectory } = await anOpenProject({ dialogAnswers: null, coverImageDialogAnswers: "/pictures/poster.png" });
-  expect(await openProject.chooseProjectCoverImage()).toEqual(succeeded("/pictures/poster.png"));
+  const { openProject, coverImageDialogsAsked, homeDirectory } = await anOpenProject({ dialogAnswers: null, coverImageDialogAnswers: path.resolve("/pictures/poster.png") });
+  expect(await openProject.chooseProjectCoverImage()).toEqual(succeeded(path.resolve("/pictures/poster.png")));
   expect(coverImageDialogsAsked).toEqual([homeDirectory]);
   const canceled = await anOpenProject({ dialogAnswers: null });
   expect(await canceled.openProject.chooseProjectCoverImage()).toEqual(succeeded(null));

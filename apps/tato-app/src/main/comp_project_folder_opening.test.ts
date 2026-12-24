@@ -1,3 +1,4 @@
+import path from "node:path";
 import { expect, test } from "vitest";
 import type { ListedComp } from "../shared/tatolab_backend_contract.js";
 import { Effect, Layer } from "effect";
@@ -49,6 +50,7 @@ function openingOverFakes(existingFolders: readonly string[], terminalRefusal: s
   return { open, foldersShownInTheFileManager, terminalOpenedInFolders };
 }
 
+const FRONT_DOOR_LOG_FOLDER = path.join("/Users/jonathanf/projects/front-door", ".streamlib", "logs");
 const LISTED_COMPS = [listedComp("front-door", "/Users/jonathanf/projects/front-door"), listedComp("nowhere", null)];
 
 test("the_listed_project_folder_of_the_comp_opens_in_the_file_manager_or_a_terminal", async () => {
@@ -78,18 +80,18 @@ test("a_comp_the_runtime_does_not_list_or_names_no_folder_for_or_whose_folder_is
 });
 
 test("the_log_folder_under_the_listed_project_folder_opens_in_the_file_manager", async () => {
-  const { open, foldersShownInTheFileManager } = openingOverFakes(["/Users/jonathanf/projects/front-door", "/Users/jonathanf/projects/front-door/.streamlib/logs"]);
+  const { open, foldersShownInTheFileManager } = openingOverFakes(["/Users/jonathanf/projects/front-door", FRONT_DOOR_LOG_FOLDER]);
 
   expect(await open("front-door-main-7a03be", "log_folder_in_the_file_manager")).toEqual(succeeded(undefined));
 
-  expect(foldersShownInTheFileManager).toEqual(["/Users/jonathanf/projects/front-door/.streamlib/logs"]);
+  expect(foldersShownInTheFileManager).toEqual([FRONT_DOOR_LOG_FOLDER]);
 });
 
 test("a_log_folder_not_written_yet_opens_nothing_and_says_so", async () => {
   const { open, foldersShownInTheFileManager } = openingOverFakes(["/Users/jonathanf/projects/front-door"]);
 
   expect(await open("front-door-main-7a03be", "log_folder_in_the_file_manager")).toEqual(
-    failedWith("front-door has no log folder yet: /Users/jonathanf/projects/front-door/.streamlib/logs is not on this machine."),
+    failedWith(`front-door has no log folder yet: ${FRONT_DOOR_LOG_FOLDER} is not on this machine.`),
   );
   expect(await open("nowhere-main-7a03be", "log_folder_in_the_file_manager")).toEqual(
     failedWith("The runtime lists no project folder for nowhere."),

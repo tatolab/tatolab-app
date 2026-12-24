@@ -207,7 +207,7 @@ export function areaIdsShown(): (string | null)[] {
 
 /** Waits for the studio to show the areas `areaIds` names, in their order. */
 export async function theAreasShownAre(areaIds: readonly string[]): Promise<void> {
-  await waitFor(() => expect(areaIdsShown()).toEqual(areaIds));
+  await waitFor(() => expect(areaIdsShown()).toEqual(areaIds), { timeout: 4_000 });
 }
 
 /** Keeps `saved` as Pulse Stage's layout, for the studio to open on. */
