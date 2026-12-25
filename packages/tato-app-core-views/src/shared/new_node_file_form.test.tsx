@@ -1,5 +1,5 @@
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { NodeFileCreating } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { NodeFileCreating, NodeFileStartingPoint } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";
@@ -12,13 +12,15 @@ const PROJECT_FOLDER = "/home/sam/projects/s07-code";
 /** The form drawn over a Studio whose `createNodeFile` answers only when the test says, recording each file asked for and each close and creation the form reports. */
 function drawTheFormOverAStudioThatAnswersLater() {
   const filesAskedFor: string[] = [];
+  const startingPointsAskedFor: (NodeFileStartingPoint | undefined)[] = [];
   const answers: ((creating: NodeFileCreating) => Promise<void>)[] = [];
   const filesCreated: string[] = [];
   let closes = 0;
   const connection: Pick<TatoAppViewConnection, "createNodeFile"> = {
-    createNodeFile: (file) =>
+    createNodeFile: (file, startingPoint) =>
       new Promise((resolve) => {
         filesAskedFor.push(file);
+        startingPointsAskedFor.push(startingPoint);
         answers.push((creating) => act(async () => resolve(creating)));
       }),
   };
@@ -44,6 +46,7 @@ function drawTheFormOverAStudioThatAnswersLater() {
   return {
     formHolder,
     filesAskedFor,
+    startingPointsAskedFor,
     filesCreated,
     closes: () => closes,
     pathField,
@@ -77,6 +80,22 @@ test("the form opens on nodes/ with its field focused, and Enter in the field as
 
   expect(form.filesAskedFor).toEqual([`${PROJECT_FOLDER}/nodes/invert.py`]);
   expect(form.filesCreated).toEqual([`${PROJECT_FOLDER}/nodes/invert.py`]);
+});
+
+test("a new node starts from Python until the picture effect is chosen, whose words say what it makes", async () => {
+  const form = drawTheFormOverAStudioThatAnswersLater();
+  const startingPointWords = () => form.formHolder.querySelector("[data-new-node-file-starting-point-words]")?.textContent;
+
+  form.type("nodes/glow.py");
+  form.pressOn(form.pathField(), "Enter");
+  await form.answerTheLatest({ kind: "not_created", because: "the project's history is busy" });
+  expect(startingPointWords()).toContain("Python function");
+
+  act(() => form.formHolder.querySelector<HTMLButtonElement>('[data-new-node-file-starting-point="picture_effect"]')?.click());
+  expect(startingPointWords()).toContain("shader");
+  form.pressOn(form.pathField(), "Enter");
+
+  expect(form.startingPointsAskedFor).toEqual(["python_node", "picture_effect"]);
 });
 
 test("a refusal stays in the form in the runtime's own words, describing the path field, which takes the focus back, and nothing is reported created", async () => {

@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect";
 import type { MessageFromTheView, ModulesAndMarketplaceSection, ProjectAssetPick, ViewAsk, ViewOpeningTarget, ViewWatchedSubject } from "../view_wire_messages.js";
 import { contractValue } from "./contract_value.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
-import { jsonValueSchema, portViewerTargetSchema, portViewerTargetThroughADisplayViewSchema, projectCompsRecoverySchema, projectTransactionAuthorSchema, compTabAddressSchema, studioSelectionSchema } from "./studio_reading_schemas.js";
+import { jsonValueSchema, nodeFileStartingPointSchema, portViewerTargetSchema, portViewerTargetThroughADisplayViewSchema, projectCompsRecoverySchema, projectTransactionAuthorSchema, compTabAddressSchema, studioSelectionSchema } from "./studio_reading_schemas.js";
 
 const watchOrAskIdSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
@@ -65,7 +65,7 @@ export const viewAskSchema = schemaOfThePublicType<ViewAsk>()(
     Schema.Struct({ kind: Schema.Literal("remember_settings"), settings: jsonValueSchema }),
     Schema.Struct({ kind: Schema.Literal("read_project_file"), file: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("save_project_file"), file: Schema.String, text: Schema.String, based_on_version: Schema.NullOr(Schema.String) }),
-    Schema.Struct({ kind: Schema.Literal("create_node_file"), file: Schema.String }),
+    Schema.Struct({ kind: Schema.Literal("create_node_file"), file: Schema.String, starting_point: Schema.optionalKey(nodeFileStartingPointSchema) }),
     Schema.Struct({ kind: Schema.Literal("check_project_file"), file: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("list_project_files"), project_folder: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("send_to_python_language_server"), watch_id: watchOrAskIdSchema, message: jsonValueSchema }),

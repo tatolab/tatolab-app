@@ -683,7 +683,7 @@ describe("the mock backend's node types", () => {
     backend.onProjectNodeTypesChanged(() => {
       nodeTypesChanged += 1;
     });
-    expect(await settled(backend.createNodeFile(`${PULSE_STAGE_FOLDER}/nodes/sparkle.py`))).toEqual({ file: `${PULSE_STAGE_FOLDER}/nodes/sparkle.py`, node_type: "nodes.sparkle:Sparkle" });
+    expect(await settled(backend.createNodeFile(`${PULSE_STAGE_FOLDER}/nodes/sparkle.py`, "python_node"))).toEqual({ file: `${PULSE_STAGE_FOLDER}/nodes/sparkle.py`, node_type: "nodes.sparkle:Sparkle" });
     expect(nodeTypesChanged).toBe(1);
 
     const listing = await settled(backend.listNodeTypes(PULSE_STAGE_FOLDER));
@@ -694,6 +694,10 @@ describe("the mock backend's node types", () => {
     const compAsset = listingWithTheId((await settled(backend.getTatolabStatus())).projects, MAIN)?.location?.comp_asset ?? "";
     expect(await settled(backend.transactInTheOpenProject([{ operation: "add_node", comp: compAsset, type: "nodes.sparkle:Sparkle" }], "commit", "place-sparkle"))).toMatchObject({ kind: "applied" });
     expect((await settled(backend.describeCompGraph(MAIN))).nodes.find((node) => node.type === "nodes.sparkle:Sparkle")).toMatchObject({ name: "sparkle" });
+
+    expect(await settled(backend.createNodeFile(`${PULSE_STAGE_FOLDER}/nodes/fade.py`, "picture_effect"))).toMatchObject({ node_type: "nodes.fade:Fade" });
+    expect((await settled(backend.readProjectFile(`${PULSE_STAGE_FOLDER}/nodes/fade.py`))).text).toContain("float4 Fade(ImageInput image, float amount)");
+    expect((await settled(backend.describeNodeTypes(PULSE_STAGE_FOLDER, ["nodes.fade:Fade"]))).node_types).toMatchObject([{ inputs: [{ name: "image" }, { name: "amount" }], outputs: [{ name: "result" }] }]);
   });
 });
 

@@ -1,16 +1,27 @@
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { PendingActionWords } from "@tatolab/tato-app-view-sdk/design_system/pending_action_words";
+import { SegmentedChoiceControl, type SegmentedChoice } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { TextField } from "@tatolab/tato-app-view-sdk/design_system/text_field";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { NodeFileCreating } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { NodeFileCreating, NodeFileStartingPoint } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { nodeFileAskedForFromTheTypedPath } from "./node_file_asked_for";
 
 /** What the New node file field holds as it opens: the folder the runtime's node files usually sit in. */
 const NEW_NODE_FILE_PATH_TO_START_FROM = "nodes/";
 
-/** The New node file form: a path in the open project, created from the runtime's node template and handed to `onCreated` with the node type it declares; a refusal in the runtime's words. */
+const STARTING_POINT_CHOICES: readonly SegmentedChoice<NodeFileStartingPoint>[] = [
+  { choice: "python_node", label: "Python node" },
+  { choice: "picture_effect", label: "Picture effect" },
+];
+
+const WHAT_EACH_STARTING_POINT_MAKES: Record<NodeFileStartingPoint, string> = {
+  python_node: "A Python function that takes pictures in and hands pictures on.",
+  picture_effect: "A short shader the GPU runs for every pixel, with one setting to turn.",
+};
+
+/** The New node file form: what the node starts from and a path in the open project, created from the runtime's node template and handed to `onCreated` with the node type it declares; a refusal in the runtime's words. */
 export function NewNodeFileForm({
   connection,
   projectFolder,
@@ -36,6 +47,7 @@ export function NewNodeFileForm({
   };
   useEffect(focusThePathField, []);
   const [pathInTheProject, setPathInTheProject] = useState(NEW_NODE_FILE_PATH_TO_START_FROM);
+  const [startingPoint, setStartingPoint] = useState<NodeFileStartingPoint>("python_node");
   const [creationRefusal, setCreationRefusal] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const nodeFileAskedFor = nodeFileAskedForFromTheTypedPath(projectFolder, pathInTheProject);
@@ -43,7 +55,7 @@ export function NewNodeFileForm({
     if (nodeFileAskedFor.kind !== "file" || isCreating) return;
     setIsCreating(true);
     setCreationRefusal(null);
-    void connection.createNodeFile(nodeFileAskedFor.file).then((nodeFileCreating) => {
+    void connection.createNodeFile(nodeFileAskedFor.file, startingPoint).then((nodeFileCreating) => {
       setIsCreating(false);
       if (nodeFileCreating.kind === "not_created") {
         setCreationRefusal(nodeFileCreating.because);
@@ -65,6 +77,10 @@ export function NewNodeFileForm({
   };
   return (
     <div ref={formElement} className={layout === "under_a_header" ? "shrink-0 border-b px-3 py-2" : undefined} onKeyDown={answerTheKeyInTheForm} data-new-node-file-form="">
+      <SegmentedChoiceControl label="What the new node starts from" choices={STARTING_POINT_CHOICES} chosen={startingPoint} onChosen={setStartingPoint} dataAttributeOfEachSegment="data-new-node-file-starting-point" />
+      <p className="pt-1 pb-2 text-2xs text-fg-3" data-new-node-file-starting-point-words="">
+        {WHAT_EACH_STARTING_POINT_MAKES[startingPoint]}
+      </p>
       <label htmlFor={pathFieldId} className="block pb-1 text-2xs text-fg-3">
         Path in the project
       </label>

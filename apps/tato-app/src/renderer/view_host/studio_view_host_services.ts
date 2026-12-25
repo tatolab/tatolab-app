@@ -216,8 +216,8 @@ export function studioViewHostServicesOf(
         (fileSaved) => ({ kind: "saved", version: fileSaved.version }),
         (rejection: unknown) => ({ kind: "not_saved", because: describeBackendRejection(rejection) }),
       ),
-    createNodeFile: (file) =>
-      backend.createNodeFile(file).then(
+    createNodeFile: (file, startingPoint) =>
+      backend.createNodeFile(file, startingPoint).then(
         (nodeFileCreated) => ({ kind: "created", file: nodeFileCreated.file, node_type: nodeFileCreated.node_type }),
         (rejection: unknown) => ({ kind: "not_created", because: describeBackendRejection(rejection) }),
       ),

@@ -1,5 +1,5 @@
 import path from "node:path";
-import { portViewerTargetThroughADisplayViewSchema, projectTransactionAuthorSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
+import { nodeFileStartingPointSchema, portViewerTargetThroughADisplayViewSchema, projectTransactionAuthorSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
 import { Data, Effect, Schema, type ManagedRuntime } from "effect";
 import type { BeatAsAPresenterFindsIt, JsonValue, OpenProjectReading, PoppedOutView, ProjectTransactionAuthor } from "../shared/tatolab_backend_contract.js";
 import { isAJsonObject, isAJsonValue } from "./json_on_the_wire.js";
@@ -105,8 +105,11 @@ function ofTheWindowsOpenProject<Answer, Failure, Services>(
   return StudioWindows.use((studioWindows) => studioWindows.openProjectReadingOfTheWindow(commandFromWindow)).pipe(Effect.flatMap(ofTheReading));
 }
 
-/** The arguments of `read_project_file`, `create_node_file` and `check_project_file`: an absolute path in the open project. */
+/** The arguments of `read_project_file` and `check_project_file`: an absolute path in the open project. */
 const ProjectFileArguments = Schema.Struct({ file: Schema.String });
+
+/** The arguments of `create_node_file`: an absolute path in the open project, and the runtime's template the new file is made from. */
+const CreateNodeFileArguments = Schema.Struct({ file: Schema.String, starting_point: nodeFileStartingPointSchema });
 
 /** The arguments of `save_project_file`: an absolute path in the open project, its whole text, and the version it was read at, `null` for a new file. */
 const SaveProjectFileArguments = Schema.Struct({ file: Schema.String, text: Schema.String, based_on_version: Schema.NullOr(Schema.String) });
@@ -206,8 +209,8 @@ export function openProjectCommandHandlersOf(
     save_project_file: windowCommand(studioRuntime, "save_project_file", SaveProjectFileArguments, ({ file, text, based_on_version }, commandFromWindow) =>
       ofTheWindowsOpenProject(commandFromWindow, (reading) => saveTheOpenProjectFileThenReload(reading, file, text, based_on_version)),
     ),
-    create_node_file: windowCommand(studioRuntime, "create_node_file", ProjectFileArguments, ({ file }, commandFromWindow) =>
-      ofTheWindowsOpenProject(commandFromWindow, (reading) => createANodeFileInTheOpenProject(reading, file)),
+    create_node_file: windowCommand(studioRuntime, "create_node_file", CreateNodeFileArguments, ({ file, starting_point }, commandFromWindow) =>
+      ofTheWindowsOpenProject(commandFromWindow, (reading) => createANodeFileInTheOpenProject(reading, file, starting_point)),
     ),
     check_project_file: windowCommand(studioRuntime, "check_project_file", ProjectFileArguments, ({ file }, commandFromWindow) =>
       ofTheWindowsOpenProject(commandFromWindow, (reading) => checkTheOpenProjectsFile(reading, file)),

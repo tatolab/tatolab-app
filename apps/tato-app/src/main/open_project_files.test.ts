@@ -1,3 +1,4 @@
+import type { NodeFileStartingPoint } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { Effect, Layer } from "effect";
@@ -124,7 +125,7 @@ async function aRuntimeHoldingTheOpenProjectsFiles() {
     checkProjectFile: (file: string) => run(checkTheOpenProjectsFile(OPEN_PROJECT, file)),
     readProjectFile: (file: string) => run(readTheOpenProjectsFile(OPEN_PROJECT, file)),
     saveProjectFile: (file: string, text: string, basedOnVersion: string | null) => run(saveTheOpenProjectsFile(OPEN_PROJECT, file, text, basedOnVersion)),
-    createNodeFile: (file: string) => run(createANodeFileInTheOpenProject(OPEN_PROJECT, file)),
+    createNodeFile: (file: string, startingPoint: NodeFileStartingPoint) => run(createANodeFileInTheOpenProject(OPEN_PROJECT, file, startingPoint)),
     listProjectFiles: (projectFolder: string) => run(listTheOpenProjectsFiles(OPEN_PROJECT, projectFolder)),
   };
 }
@@ -253,9 +254,9 @@ test("a new node file is one create_node_file by the person with a fresh key, an
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
   const invertPy = path.join(PROJECT_FOLDER, "nodes", "invert.py");
 
-  expect(await openProjectFiles.createNodeFile(invertPy)).toEqual({ ok: true, value: { file: invertPy, node_type: "nodes.invert:Invert" } });
-  expect(openProjectFiles.nodeFileCreationsAsked()).toEqual([{ project_directory: PROJECT_FOLDER, path: "nodes/invert.py", author: SAM, idempotency_key: "a-key-1" }]);
-  expect(await openProjectFiles.createNodeFile(invertPy)).toEqual({
+  expect(await openProjectFiles.createNodeFile(invertPy, "picture_effect")).toEqual({ ok: true, value: { file: invertPy, node_type: "nodes.invert:Invert" } });
+  expect(openProjectFiles.nodeFileCreationsAsked()).toEqual([{ project_directory: PROJECT_FOLDER, path: "nodes/invert.py", starting_point: "picture_effect", author: SAM, idempotency_key: "a-key-1" }]);
+  expect(await openProjectFiles.createNodeFile(invertPy, "picture_effect")).toEqual({
     ok: false,
     failure: "create_node_file failed: the project already holds `nodes/invert.py`, and a new file is never written over it",
   });
@@ -264,11 +265,11 @@ test("a new node file is one create_node_file by the person with a fresh key, an
 test("a new node file in an import or outside the open project is refused before the runtime is asked", async () => {
   const openProjectFiles = await aRuntimeHoldingTheOpenProjectsFiles();
 
-  expect(await openProjectFiles.createNodeFile(path.join(IMPORT_FOLDER, "nodes", "invert.py"))).toEqual({
+  expect(await openProjectFiles.createNodeFile(path.join(IMPORT_FOLDER, "nodes", "invert.py"), "python_node")).toEqual({
     ok: false,
     failure: `${path.join(IMPORT_FOLDER, "nodes", "invert.py")} belongs to an imported project, which the studio opens read-only.`,
   });
-  const outside = await openProjectFiles.createNodeFile("/etc/invert.py");
+  const outside = await openProjectFiles.createNodeFile("/etc/invert.py", "python_node");
   expect(outside.ok ? "created" : outside.failure).toContain("is not a file of the open project or its imports");
   expect(openProjectFiles.nodeFileCreationsAsked()).toEqual([]);
 });

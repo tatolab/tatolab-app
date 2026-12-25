@@ -407,7 +407,7 @@ export class TatolabViewBridge {
         return fileSaving.kind === "saved" ? { kind: "project_file_saved", version: fileSaving.version } : { kind: "refused", because: fileSaving.because };
       }
       case "create_node_file": {
-        const nodeFileCreating = await this.hostServices.createNodeFile(ask.file);
+        const nodeFileCreating = await this.hostServices.createNodeFile(ask.file, ask.starting_point ?? "python_node");
         return nodeFileCreating.kind === "created"
           ? { kind: "node_file_created", file: nodeFileCreating.file, node_type: nodeFileCreating.node_type }
           : { kind: "refused", because: nodeFileCreating.because };
