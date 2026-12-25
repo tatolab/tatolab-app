@@ -3,4 +3,6 @@ export interface TrayIconImage {
   pngFileName: string;
   /** Whether the system tints it to the menu bar's appearance, as macOS does a template image. */
   isATemplate: boolean;
+  /** Whether the system shows the menu on a left click too; Windows shows it on a right click alone, so there the app opens it. */
+  theSystemShowsItsMenuOnALeftClick: boolean;
 }

@@ -52,6 +52,7 @@ export async function linuxTatolabPlatformForThisBuild(
     carriedRuntime: appIsPackaged
       ? {
           runtimeExecutable: carriedRuntimeExecutableInTheAppResources(appResourcesDirectory),
+          runtimeIsRunBy: "a_posix_shell",
           runtimeEnvironment: runtimeEnvironmentWithTheLoginShellPath(
             machinePaths.localProofTestMachine === null ? {} : localProofRuntimeEnvironment(machinePaths.localProofTestMachine),
             tatolabAppLog,

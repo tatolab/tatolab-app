@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { JsonValue } from "@tatolab/tato-app-view-sdk";
-import { fileOfUri, fileUriOf, PythonLanguageClient } from "./python_language_client";
+import { fileOfUri, fileUriOf } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
+import { PythonLanguageClient } from "./python_language_client";
 
 const PROJECT_FOLDER = "/home/jonathanf/projects/pattern";
 const COMP_PY = `${PROJECT_FOLDER}/project.py`;

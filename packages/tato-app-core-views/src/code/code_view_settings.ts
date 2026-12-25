@@ -4,6 +4,7 @@
 import type { LogRecordLine } from "@tatolab/tato-app-view-sdk/design_system/log_record_lines";
 import type { CodeFileTab, OpenableCodeFileGroup } from "@tatolab/tato-app-view-sdk/design_system/code_file_tab_strip";
 import type { JsonValue, ProjectLogRecord, ViewSettings } from "@tatolab/tato-app-view-sdk";
+import { namesInThePath, pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import type { ProjectFilesListing } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { isAFileTheCodeViewOpens } from "../shared/files_the_code_view_opens";
 import type { ProjectWithFiles } from "../shared/projects_with_files";
@@ -51,18 +52,14 @@ export function withTheFileClosed(settings: CodeViewSettings, file: string): Cod
   return { ...settings, open_files: openFiles, shown_file: shownFile };
 }
 
-function pathPartsOf(file: string): string[] {
-  return file.split("/").filter((part) => part !== "");
-}
-
 /** Each open file's tab name: its file name, with as many of its folders before it as tell it apart from another open file of the same name. */
 export function codeFileTabNames(files: readonly string[]): Map<string, string> {
   const names = new Map<string, string>();
   for (const file of files) {
-    const parts = pathPartsOf(file);
+    const parts = namesInThePath(file);
     let partsShown = 1;
     const nameWith = (count: number, otherParts: string[]) => otherParts.slice(-count).join("/");
-    const others = files.filter((other) => other !== file).map(pathPartsOf);
+    const others = files.filter((other) => other !== file).map(namesInThePath);
     while (partsShown < parts.length && others.some((otherParts) => nameWith(partsShown, otherParts) === nameWith(partsShown, parts))) partsShown += 1;
     names.set(file, nameWith(partsShown, parts));
   }
@@ -80,7 +77,7 @@ export function openableCodeFileGroupOf(project: ProjectWithFiles, listing: Proj
   if (listing.kind === "not_listed") return { project_name: project.project_name, files: [], not_listed_because: listing.because };
   return {
     project_name: project.project_name,
-    files: listing.project_files.files.filter(isAFileTheCodeViewOpens).map((name) => ({ file: `${project.project_folder}/${name}`, name })),
+    files: listing.project_files.files.filter(isAFileTheCodeViewOpens).map((name) => ({ file: pathInsideTheFolder(project.project_folder, name), name })),
     not_listed_because: null,
   };
 }

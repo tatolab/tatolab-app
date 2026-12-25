@@ -10,6 +10,7 @@ import { StudioAreaFrame, StudioAreaNameTab, StudioAreaOverAViewsOwnFrame, Studi
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import { ToolbarDivider } from "@tatolab/tato-app-view-sdk/design_system/toolbar";
 import { WindowNotice } from "@tatolab/tato-app-view-sdk/design_system/window_notice";
+import { lastNameOfThePath } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import { presentPlatform, windowDragRegionAttribute } from "../presentation/platform_presentation";
 import { globalClockRefusalTitle, presentGlobalClock, type ProjectTimeHold } from "../presentation/project_time_hold_presentation";
 import { compTabsDrawnInTheTitleRow } from "../presentation/comp_tabs_presentation";
@@ -287,7 +288,7 @@ function StudioAreaLayoutNodeView({ node, sources }: { node: StudioAreaLayoutNod
 /** The open project's name as the title row shows it, or its folder's when the project doesn't read. */
 function openProjectTitleInTheTitleRow(openProject: OpenProjectReading): string {
   if (openProject.kind === "read") return openProject.open_project.project.name;
-  if (openProject.kind === "unreadable") return openProject.folder.split("/").filter((part) => part !== "").at(-1) ?? openProject.folder;
+  if (openProject.kind === "unreadable") return lastNameOfThePath(openProject.folder);
   return "";
 }
 

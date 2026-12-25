@@ -21,7 +21,7 @@ function buildTrayMenuOnAFakeTrayIconHost() {
         return { showMenu: (trayMenuItems) => shownMenus.push(trayMenuItems) };
       },
     },
-    { pngFileName: "tray-colored.png", isATemplate: false },
+    { pngFileName: "tray-colored.png", isATemplate: false, theSystemShowsItsMenuOnALeftClick: true },
     (trayMenuChoice) => trayMenuChoices.push(trayMenuChoice),
   );
   return { tatolabTrayMenu, shownMenus, trayMenuChoices, clickTrayMenuItem, trayIconTooltip };

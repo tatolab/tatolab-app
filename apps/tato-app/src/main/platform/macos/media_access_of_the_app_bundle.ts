@@ -5,7 +5,7 @@
 
 import type { TatolabAppLog } from "../../tatolab_app_log.js";
 import type { Result } from "../../result.js";
-import type { SystemMediaAccess, SystemMediaAccessAnswer, SystemMediaDevice } from "../system_media_access.js";
+import type { AppMediaAccessSettings, SystemMediaAccess, SystemMediaAccessAnswer, SystemMediaDevice } from "../system_media_access.js";
 
 /** Privacy & Security's pane for each device, as System Settings opens it by URL. */
 export const PRIVACY_PANE_URL_OF_THE_DEVICE: Readonly<Record<SystemMediaDevice, string>> = {
@@ -15,18 +15,6 @@ export const PRIVACY_PANE_URL_OF_THE_DEVICE: Readonly<Record<SystemMediaDevice, 
 
 /** Login Items & Extensions, where the person allows Tato Studio Camera under Camera Extensions, as System Settings opens it by URL. */
 export const CAMERA_EXTENSIONS_PANE_URL = "x-apple.systempreferences:com.apple.LoginItems-Settings.extension";
-
-/** TCC's status for a device, as Electron spells it. */
-export type TccMediaAccessStatus = "not-determined" | "granted" | "denied" | "restricted" | "unknown";
-
-/** Electron's media access for the app bundle, which the macOS module is handed. */
-export interface AppMediaAccessSettings {
-  readMediaAccessStatus(device: SystemMediaDevice): TccMediaAccessStatus;
-  /** Show TCC's prompt for `device`, answering whether the person allowed it; macOS shows it only while the status is `not-determined`. */
-  askForMediaAccess(device: SystemMediaDevice): Promise<Result<boolean, string>>;
-  /** Open `url` with the app macOS hands it to, as System Settings for an `x-apple.systempreferences:` URL. */
-  openExternalUrl(url: string): Promise<Result<void, string>>;
-}
 
 /** The bundle's camera and microphone access, through Electron's media access. */
 export class MediaAccessOfTheAppBundle implements SystemMediaAccess {
@@ -43,7 +31,7 @@ export class MediaAccessOfTheAppBundle implements SystemMediaAccess {
       if (asked.ok && asked.value) return { kind: "allowed" };
       if (!asked.ok) this.tatolabAppLog.warn("macOS did not ask for a device a view declares", { device, failure: asked.failure });
     }
-    return { kind: "refused", openWhereThePersonAllowsIt: () => void this.openThePrivacyPaneOf(device) };
+    return { kind: "refused", settingsAppName: "System Settings", openWhereThePersonAllowsIt: () => void this.openThePrivacyPaneOf(device) };
   }
 
   async openWhereTatoStudioCameraIsAllowed(): Promise<Result<void, string>> {

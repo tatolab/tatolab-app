@@ -65,7 +65,10 @@ const tatolabPlatformHostServices: TatolabPlatformHostServices = {
   appLoginItemSettings: ELECTRON_APP_LOGIN_ITEM_SETTINGS,
   appMediaAccessSettings: ELECTRON_APP_MEDIA_ACCESS_SETTINGS,
 };
-const appConfigDirectory = path.join(app.getPath("appData"), tatolabAppIdentifierOfTheBuild(TATOLAB_APP_BUILD_FEATURES));
+const tatolabAppIdentifier = tatolabAppIdentifierOfTheBuild(TATOLAB_APP_BUILD_FEATURES);
+const appConfigDirectory = path.join(app.getPath("appData"), tatolabAppIdentifier);
+const appUserModelId = tatolabPlatformItems?.appUserModelIdOfTheBuild(tatolabAppIdentifier) ?? null;
+if (appUserModelId !== null) app.setAppUserModelId(appUserModelId);
 
 /** The account name of the person signed in; `os.userInfo()` throws when the account has no passwd entry, as in some containers, and the home folder's name stands in. */
 function accountNameOfThePersonSignedIn(): string {

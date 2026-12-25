@@ -278,10 +278,22 @@ describe("the app on Linux", () => {
 });
 
 describe("starting the app", () => {
-  test("only macOS and Linux have platform items, with macOS's template tray mark and Linux's colored one", () => {
+  test("macOS, Linux and Windows alone have platform items, with macOS's template tray mark and the colored one elsewhere", () => {
     expect(MACOS_PLATFORM_ITEMS).toMatchObject({ platform: "macos", trayIconImage: { pngFileName: "tray-template.png", isATemplate: true } });
     expect(LINUX_PLATFORM_ITEMS).toMatchObject({ platform: "linux", trayIconImage: { pngFileName: "tray-colored.png", isATemplate: false } });
-    expect(tatolabPlatformItemsFor("win32", "x64")).toBeNull();
+    expect(tatolabPlatformItemsFor("win32", "x64")).toMatchObject({
+      platform: "windows",
+      machineModulesInstallOn: { sys_platform: "win32", platform_machine: "AMD64" },
+      trayIconImage: { pngFileName: "tray-colored.png", isATemplate: false, theSystemShowsItsMenuOnALeftClick: false },
+      applicationMenu: "none",
+    });
+    expect(tatolabPlatformItemsFor("freebsd", "x64")).toBeNull();
+  });
+
+  test("Windows alone groups the app under an AppUserModelID, a local-proof build's apart from the installed app's", () => {
+    expect(tatolabPlatformItemsFor("win32", "x64")?.appUserModelIdOfTheBuild("com.tatolab.tatolab.proof")).toBe("com.tatolab.tatolab.proof");
+    expect(MACOS_PLATFORM_ITEMS?.appUserModelIdOfTheBuild("com.tatolab.tatolab")).toBeNull();
+    expect(LINUX_PLATFORM_ITEMS?.appUserModelIdOfTheBuild("com.tatolab.tatolab")).toBeNull();
   });
 
   test("a second launch hands itself to the running app and exits without a window or a tray icon", async () => {

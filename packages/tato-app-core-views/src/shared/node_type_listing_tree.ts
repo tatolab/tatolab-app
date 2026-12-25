@@ -6,6 +6,7 @@
 import type { TreeViewRow } from "@tatolab/tato-app-view-sdk/design_system/tree_view";
 import { whereTheSearchMatches } from "@tatolab/tato-app-view-sdk/design_system/matched_words";
 import { NODE_TYPES_SERVED_WITH_NO_CATEGORY_WORDS, nodeTypeCategoryPath } from "./node_type_category_path";
+import { pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import type { GraphGeneratorListed, NodeModuleNotReadable, NodeTypeDescribedOrWhyNot, NodeTypeListed, NodeTypeSourceListed } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /**
@@ -123,15 +124,10 @@ export function whereTheModuleStoppedTheParser(unreadableModule: NodeModuleNotRe
   return `${unreadableModule.path}${line}${column}`;
 }
 
-/** `relativePath` under the folder `folder`, as one absolute path. */
-export function fileUnderTheFolder(folder: string, relativePath: string): string {
-  return `${folder.replace(/\/+$/, "")}/${relativePath.replace(/^\/+/, "")}`;
-}
-
 /** `relativePath` under `projectDirectory`, for the project's own source; `null` for any other, whose files are not the project's to open. */
 function declaringFileOf(source: NodeTypeSourceListed, projectDirectory: string, relativePath: string | null): string | null {
   if (source.source !== "project" || relativePath === null) return null;
-  return fileUnderTheFolder(projectDirectory, relativePath);
+  return pathInsideTheFolder(projectDirectory, relativePath);
 }
 
 function compareByText(left: string, right: string): number {

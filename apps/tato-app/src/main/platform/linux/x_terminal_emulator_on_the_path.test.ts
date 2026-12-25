@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { failedWith, succeeded } from "../../result.js";
-import type { ProgramStartFailure } from "./start_a_detached_program.js";
+import type { ProgramStartFailure } from "../start_a_detached_program.js";
 import { NO_X_TERMINAL_EMULATOR_REFUSAL, XTerminalEmulatorOnThePath } from "./x_terminal_emulator_on_the_path.js";
 
 test("x_terminal_emulator_starts_in_the_folder", async () => {

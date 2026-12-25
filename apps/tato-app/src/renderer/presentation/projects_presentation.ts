@@ -1,5 +1,6 @@
 import type { ProjectUpdateOnOpen, RecentProject } from "../../shared/tatolab_backend_contract";
 import type { ConfirmationQuestion } from "@tatolab/tato-app-view-sdk/design_system/confirmation_dialog";
+import { lastNameOfThePath } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import { PROJECT_COVER_NUMBERS, type ProjectCoverNumber } from "@tatolab/tato-app-view-sdk/design_system/project_card";
 
 /** One project card in the Projects window. */
@@ -134,7 +135,7 @@ function aLaterVersionLastUpdatedTheProject(updateOnOpen: ProjectUpdateOnOpen): 
 }
 
 function cardOfTheRecentProject(recentProject: RecentProject, wallClockNowMs: number): CardWithItsMoment {
-  const name = recentProject.project_name ?? recentProject.folder.split("/").filter((segment) => segment !== "").at(-1) ?? recentProject.folder;
+  const name = recentProject.project_name ?? lastNameOfThePath(recentProject.folder);
   const description = recentProject.project_description?.trim() ?? "";
   const lastEditedAtMs = recentProject.last_edited_at_wall_clock_ms;
   const openedWords = `Opened ${presentTimeSince(recentProject.last_opened_at_wall_clock_ms, wallClockNowMs)}`;
@@ -314,16 +315,12 @@ export function presentNewProjectSheetWords(archive: string | null): {
   }
   return {
     title: "Import project",
-    description: `Tato Studio makes a project of its own from ${fileNameOfThePath(archive)}, in a new folder. It keeps the name it was saved with.`,
+    description: `Tato Studio makes a project of its own from ${lastNameOfThePath(archive)}, in a new folder. It keeps the name it was saved with.`,
     nameLabel: "Folder name",
     actionWords: "Import",
     pendingWords: "Importing…",
     refusalLead: "The project wasn't imported:",
   };
-}
-
-function fileNameOfThePath(filePath: string): string {
-  return filePath.slice(filePath.lastIndexOf("/") + 1);
 }
 
 /** The name the Project details panel saves for `nameTyped`: `null` when it is the name the project has or the one just sent, so a name is saved once. */

@@ -4,7 +4,8 @@
 
 import type { ImportedProject, ProjectNodeTypesDescribedReading, TatoAppViewConnection, ViewAskDone, ViewOpeningTarget } from "@tatolab/tato-app-view-sdk";
 import { CODE_VIEW_TYPE_ID } from "./files_the_code_view_opens";
-import { fileUnderTheFolder, nodeTypeSourceTitle } from "./node_type_listing_tree";
+import { pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
+import { nodeTypeSourceTitle } from "./node_type_listing_tree";
 
 /** A node type's code as the Code view opens it, which it shows read-only when it is an import's; or why it has none to open. */
 export type CodeOfTheNodeType = { kind: "opens"; on: Extract<ViewOpeningTarget, { kind: "file" }> } | { kind: "does_not_open"; because: string };
@@ -28,7 +29,7 @@ export function codeOfTheNodeType(nodeTypes: ProjectNodeTypesDescribedReading | 
   if (declaredAt === null) return { kind: "does_not_open", because: `The runtime doesn't say which file declares ${nodeType}.` };
   const line = declaredAt.line ?? null;
   const on = (folder: string): Extract<ViewOpeningTarget, { kind: "file" }> =>
-    line === null ? { kind: "file", file: fileUnderTheFolder(folder, declaredAt.path) } : { kind: "file", file: fileUnderTheFolder(folder, declaredAt.path), line };
+    line === null ? { kind: "file", file: pathInsideTheFolder(folder, declaredAt.path) } : { kind: "file", file: pathInsideTheFolder(folder, declaredAt.path), line };
   if (source.source === "project") return { kind: "opens", on: on(nodeTypes.node_types.listing.project_directory) };
   const importedProject = imports.find((imported) => imported.project === source.project);
   if (importedProject === undefined) return { kind: "does_not_open", because: `${nodeType} comes from ${nodeTypeSourceTitle(source)}, which the open project doesn't import.` };

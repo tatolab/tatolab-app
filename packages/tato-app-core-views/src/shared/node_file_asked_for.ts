@@ -1,3 +1,5 @@
+import { pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
+
 /** The file a New node file path asks the runtime for: absolute inside the open project, or why none is asked for yet. */
 export type NodeFileAskedFor = { kind: "file"; file: string } | { kind: "not_named"; why: string };
 
@@ -7,5 +9,5 @@ const WHY_NO_FILE_IS_NAMED_YET = "Name the file, as nodes/invert.py.";
 export function nodeFileAskedForFromTheTypedPath(projectFolder: string, typedPath: string): NodeFileAskedFor {
   const pathInTheProject = typedPath.trim().replace(/^(\.\/|\/)+/, "");
   if (pathInTheProject === "" || pathInTheProject.endsWith("/")) return { kind: "not_named", why: WHY_NO_FILE_IS_NAMED_YET };
-  return { kind: "file", file: `${projectFolder}/${pathInTheProject}` };
+  return { kind: "file", file: pathInsideTheFolder(projectFolder, pathInTheProject) };
 }

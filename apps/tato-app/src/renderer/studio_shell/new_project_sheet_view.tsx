@@ -7,6 +7,7 @@ import { FormDialog, FormDialogFooter, FormDialogRow, FormDialogRows } from "@ta
 import { PendingActionWords } from "@tatolab/tato-app-view-sdk/design_system/pending_action_words";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { TextField } from "@tatolab/tato-app-view-sdk/design_system/text_field";
+import { pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import { abbreviateHomeDirectory } from "../presentation/platform_presentation";
 import { presentNewProjectSheetWords } from "../presentation/projects_presentation";
 import type { NewProjectSheetOpening } from "./studio_window_model";
@@ -21,11 +22,6 @@ export interface NewProjectSources {
   importProjectArchive(archive: string, name: string, location: string): Promise<ChosenProjectFolder>;
 }
 
-/** `name` in `location`, as the folder the project is made in. */
-function newProjectFolderOf(location: string, name: string): string {
-  return `${location.replace(/\/+$/, "")}/${name.trim()}`;
-}
-
 /** The sheet's fields, opened with `openedWith`, and its Create or Import and Cancel; it closes once the project is made and open. */
 function NewProjectSheetFields({ openedWith, sources, onClosed }: { openedWith: NewProjectSheetOpening; sources: NewProjectSources; onClosed: () => void }) {
   const nameFieldId = useId();
@@ -38,7 +34,7 @@ function NewProjectSheetFields({ openedWith, sources, onClosed }: { openedWith: 
   const [isCreating, setIsCreating] = useState(false);
   const [isBrowsing, setIsBrowsing] = useState(false);
   const nameRefusal = newProjectFolderNameRefusal(name);
-  const folderWords = abbreviateHomeDirectory(newProjectFolderOf(location, name));
+  const folderWords = abbreviateHomeDirectory(pathInsideTheFolder(location, name.trim()));
 
   const browseForALocation = () => {
     setIsBrowsing(true);

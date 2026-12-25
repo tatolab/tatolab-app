@@ -92,7 +92,7 @@ import type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
 import type { JsonValue, ListedComp, PortViewerMessageReading, PortViewerPictureDescription, PortViewerRecovery, ProjectFileFinding, ProjectLogRecord } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** The platform the app runs on, which decides the window's chrome. */
-export type TatolabPlatform = "macos" | "linux";
+export type TatolabPlatform = "macos" | "linux" | "windows";
 
 /**
  * Whether the runtime answers its local API. `starting` is the runtime the app started not answering yet; `not_running`

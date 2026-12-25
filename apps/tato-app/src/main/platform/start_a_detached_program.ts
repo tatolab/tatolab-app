@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { describeCaughtFailure, failedWith, succeeded, type Result } from "../../result.js";
+import { describeCaughtFailure, failedWith, succeeded, type Result } from "../result.js";
 
 /** Why a program could not be started: its errno code, such as `ENOENT`, and Node's words. */
 export interface ProgramStartFailure {
@@ -8,13 +8,13 @@ export interface ProgramStartFailure {
 }
 
 /** Starts a program left running on its own, in `workingFolder`; a test's fake in its tests. */
-export type DetachedProgramStart = (programName: string, workingFolder: string) => Promise<Result<void, ProgramStartFailure>>;
+export type DetachedProgramStart = (programName: string, workingFolder: string, programArguments?: readonly string[]) => Promise<Result<void, ProgramStartFailure>>;
 
-/** `programName` started from the PATH in `workingFolder`, detached and unwatched, settling once it has started or could not. */
-export function startADetachedProgramOnThePath(programName: string, workingFolder: string): Promise<Result<void, ProgramStartFailure>> {
+/** `programName`, a path or a name on the PATH, started in `workingFolder` detached and unwatched, settling once it has started or could not. Windows looks for a bare name in `workingFolder` first. */
+export function startADetachedProgram(programName: string, workingFolder: string, programArguments: readonly string[] = []): Promise<Result<void, ProgramStartFailure>> {
   return new Promise((settle) => {
     try {
-      const startedProgram = spawn(programName, [], { cwd: workingFolder, detached: true, stdio: "ignore" });
+      const startedProgram = spawn(programName, programArguments, { cwd: workingFolder, detached: true, stdio: "ignore" });
       startedProgram.once("spawn", () => {
         startedProgram.unref();
         settle(succeeded(undefined));

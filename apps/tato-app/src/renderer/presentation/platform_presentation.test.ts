@@ -51,11 +51,12 @@ describe("platformOf", () => {
   it("reads the platform the status names", () => {
     expect(platformOf(statusOn("linux"))).toBe("linux");
     expect(platformOf(statusOn("macos"))).toBe("macos");
+    expect(platformOf(statusOn("windows"))).toBe("windows");
   });
 
   it("reads a status that names no platform, or one newer than this window, as macOS", () => {
     expect(platformOf(statusNamingAPlatformOutsideTheContract(undefined))).toBe("macos");
-    expect(platformOf(statusNamingAPlatformOutsideTheContract("windows"))).toBe("macos");
+    expect(platformOf(statusNamingAPlatformOutsideTheContract("haiku"))).toBe("macos");
   });
 });
 
@@ -172,5 +173,17 @@ describe("abbreviateHomeDirectory", () => {
     expect(abbreviateHomeDirectory("/home/ada")).toBe("~");
     expect(abbreviateHomeDirectory("/private/tmp/pattern")).toBe("/private/tmp/pattern");
     expect(abbreviateHomeDirectory("/srv/home/ada/pattern")).toBe("/srv/home/ada/pattern");
+  });
+});
+
+describe("Windows", () => {
+  it("draws its menus in the window under the system's title bar, with Control for its shortcuts", () => {
+    expect(presentPlatform("windows")).toMatchObject({ hasOverlayTitleBar: false, menusLiveInTheSystemMenuBar: false, windowShortcutModifier: "control" });
+    expect(shortcutHint("windows", "K")).toBe("Ctrl K");
+    expect(windowDragRegionAttribute("windows", "deep")).toBeNull();
+  });
+
+  it("offers no line for a shell profile, which it has none of", () => {
+    expect(presentCommandLineTool("windows", { kind: "linked", path: "C:\\Users\\ada\\.local\\bin\\tatolab" }).pathLineToAdd).toBeNull();
   });
 });

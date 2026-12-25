@@ -1,7 +1,7 @@
 // Everything that differs by platform: where the app carries the runtime and the CLI, the machine's
 // paths, the desktop's terminal, and the window's and the tray's platform looks. Each platform
 // module exposes the same items, picked here, so the rest of the app never asks which platform it
-// runs on; where a platform has nothing to do for one — Linux has no Dock icon — that item says so.
+// runs on; where a platform has nothing to do for one — Linux and Windows have no Dock icon — that item says so.
 
 import type { PackageCatalogMachine, TatolabPlatform } from "../../shared/tatolab_backend_contract.js";
 import type { TatolabAppLog } from "../tatolab_app_log.js";
@@ -17,6 +17,10 @@ import { LINUX_MAIN_WINDOW_CHROME, setLinuxDockIconVisible } from "./linux/main_
 import { linuxTatolabPlatformForThisBuild } from "./linux/linux_tatolab_platform_for_this_build.js";
 import { streamlibCommitFileTheAppCarriesInTheResources, viewerAddonThePackagedAppCarriesBesideItsAsar } from "./linux/tatolab_machine_paths.js";
 import { LINUX_TRAY_ICON_IMAGE } from "./linux/tray_icon_image.js";
+import { WINDOWS_MAIN_WINDOW_CHROME, setWindowsDockIconVisible } from "./windows/main_window_chrome.js";
+import { streamlibCommitFileTheWindowsAppCarries, viewerAddonTheWindowsAppCarriesBesideItsAsar } from "./windows/tatolab_machine_paths.js";
+import { WINDOWS_TRAY_ICON_IMAGE } from "./windows/tray_icon_image.js";
+import { windowsTatolabPlatformForThisBuild } from "./windows/windows_tatolab_platform_for_this_build.js";
 
 /** The platform items the app's lifecycle, window and tray use. */
 export interface TatolabPlatformItems {
@@ -27,6 +31,8 @@ export interface TatolabPlatformItems {
   mainWindowChrome: MainWindowChrome;
   applicationMenu: ApplicationMenu;
   setDockIconVisible(dockIconHost: DockIconHost, dockIconVisible: boolean): void;
+  /** The AppUserModelID Windows groups this build's windows, notifications and startup entry under; `null` on a system that has none. */
+  appUserModelIdOfTheBuild(tatolabAppIdentifier: string): string | null;
   /** The file naming the streamlib commit of the runtime the app carries, found from the app's resources folder; `null` where the app carries none. */
   streamlibCommitFileTheAppCarries(appResourcesDirectory: string): string | null;
   /** The viewer addon a packaged app carries, found from the app's resources folder. */
@@ -35,15 +41,17 @@ export interface TatolabPlatformItems {
   tatolabPlatformForThisBuild(tatolabAppLog: TatolabAppLog, tatolabPlatformHostServices: TatolabPlatformHostServices): Promise<TatolabPlatformForThisBuild>;
 }
 
-/** This build's platform items, or `null` on an OS Tato Studio does not run on: macOS and Linux only. */
+/** This build's platform items, or `null` on an OS Tato Studio does not run on: macOS, Linux and Windows only. */
 export function tatolabPlatformItemsForThisBuild(): TatolabPlatformItems | null {
   return tatolabPlatformItemsFor(process.platform, process.arch);
 }
 
 // Node names the CPU `x64` and `arm64`; a wheel's platform tag, and PEP 508's `platform_machine`
-// with it, says `x86_64` on both OSes and `aarch64` for 64-bit ARM on Linux, `arm64` on macOS.
+// with it, says `x86_64` on macOS and Linux and `AMD64` on Windows, and `aarch64` for 64-bit ARM on
+// Linux, `arm64` on macOS and `ARM64` on Windows.
 const PEP_508_LINUX_MACHINE_OF_NODES_ARCHITECTURE: Readonly<Record<string, string>> = { x64: "x86_64", arm64: "aarch64" };
 const PEP_508_MACOS_MACHINE_OF_NODES_ARCHITECTURE: Readonly<Record<string, string>> = { x64: "x86_64", arm64: "arm64" };
+const PEP_508_WINDOWS_MACHINE_OF_NODES_ARCHITECTURE: Readonly<Record<string, string>> = { x64: "AMD64", arm64: "ARM64" };
 
 /** The platform items for Node's name of an OS and of a CPU, or `null` for an OS Tatolab does not run on. */
 export function tatolabPlatformItemsFor(nodePlatformName: string, nodeArchitectureName: string): TatolabPlatformItems | null {
@@ -56,6 +64,7 @@ export function tatolabPlatformItemsFor(nodePlatformName: string, nodeArchitectu
         mainWindowChrome: MACOS_MAIN_WINDOW_CHROME,
         applicationMenu: "macos_menu_bar",
         setDockIconVisible: setMacosDockIconVisible,
+        appUserModelIdOfTheBuild: () => null,
         streamlibCommitFileTheAppCarries: streamlibCommitFileTheAppCarriesBeside,
         viewerAddonThePackagedAppCarries: viewerAddonThePackagedAppCarriesInItsFrameworks,
         tatolabPlatformForThisBuild: macosTatolabPlatformForThisBuild,
@@ -68,9 +77,23 @@ export function tatolabPlatformItemsFor(nodePlatformName: string, nodeArchitectu
         mainWindowChrome: LINUX_MAIN_WINDOW_CHROME,
         applicationMenu: "none",
         setDockIconVisible: setLinuxDockIconVisible,
+        appUserModelIdOfTheBuild: () => null,
         streamlibCommitFileTheAppCarries: streamlibCommitFileTheAppCarriesInTheResources,
         viewerAddonThePackagedAppCarries: viewerAddonThePackagedAppCarriesBesideItsAsar,
         tatolabPlatformForThisBuild: linuxTatolabPlatformForThisBuild,
+      };
+    case "win32":
+      return {
+        platform: "windows",
+        machineModulesInstallOn: { sys_platform: "win32", platform_machine: PEP_508_WINDOWS_MACHINE_OF_NODES_ARCHITECTURE[nodeArchitectureName] ?? nodeArchitectureName },
+        trayIconImage: WINDOWS_TRAY_ICON_IMAGE,
+        mainWindowChrome: WINDOWS_MAIN_WINDOW_CHROME,
+        applicationMenu: "none",
+        setDockIconVisible: setWindowsDockIconVisible,
+        appUserModelIdOfTheBuild: (tatolabAppIdentifier) => tatolabAppIdentifier,
+        streamlibCommitFileTheAppCarries: streamlibCommitFileTheWindowsAppCarries,
+        viewerAddonThePackagedAppCarries: viewerAddonTheWindowsAppCarriesBesideItsAsar,
+        tatolabPlatformForThisBuild: windowsTatolabPlatformForThisBuild,
       };
     default:
       return null;

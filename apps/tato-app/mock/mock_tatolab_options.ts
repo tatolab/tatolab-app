@@ -2,7 +2,7 @@ import { jsonValueSchema } from "@tatolab/tato-app-view-sdk/studio_host";
 import { Result, Schema } from "effect";
 import { mockWorkspaceDependenciesScenarioNamed, type MockWorkspaceDependenciesScenario } from "./mock_workspace_dependencies";
 import { mockMainGraphNamed, type MockMainGraph } from "./mock_main_graphs";
-import type { MockMachine } from "./mock_comp_fixtures";
+import type { MockMachine } from "./mock_machines";
 import { mockReplayedRefusalNamed, type MockReplayedRefusal } from "./mock_replayed_refusals";
 import { mockOpenProjectScenarioNamed, type MockOpenProjectScenario } from "./mock_open_project";
 import { mockProjectHistoryScenarioNamed, type MockProjectHistoryScenario } from "./mock_project_transactions";
@@ -291,11 +291,12 @@ function mockCommandLineToolVersion(commandLineToolVersionInTheQuery: string | n
 }
 
 /**
- * `?platform=` (`macos` unless it names `linux`), the scenario `?state=` names (`running` when it names none this
+ * `?platform=` (`macos` unless it names `linux` or `windows`), the scenario `?state=` names (`running` when it names none this
  * mock knows), and `?update=` (`up-to-date` when it names none this mock knows).
  */
 export function readMockTatolabOptions(pageQuery: URLSearchParams): MockTatolabOptions {
-  const platform: TatolabPlatform = pageQuery.get("platform") === "linux" ? "linux" : "macos";
+  const requestedPlatform = pageQuery.get("platform");
+  const platform: TatolabPlatform = requestedPlatform === "linux" || requestedPlatform === "windows" ? requestedPlatform : "macos";
   const requestedScenario = pageQuery.get("state");
   const scenario = MOCK_TATOLAB_SCENARIOS.find((knownScenario) => knownScenario === requestedScenario);
   const requestedAppUpdateScenario = pageQuery.get("update");

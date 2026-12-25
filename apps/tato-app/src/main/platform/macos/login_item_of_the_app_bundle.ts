@@ -3,23 +3,7 @@
 
 import type { TatolabAppOpenAtLogin } from "../../../shared/tatolab_backend_contract.js";
 import { failedWith, succeeded, type Result } from "../../result.js";
-import type { TatolabAppOpenedAtLogin } from "../tatolab_app_opened_at_login.js";
-
-/**
- * The app's login item as Electron reads it: `openAtLogin`, and `status`, `SMAppService.mainApp`'s status spelled
- * `not-registered`, `enabled`, `requires-approval` or `not-found`, absent where Electron gives none.
- */
-export interface AppLoginItemReading {
-  openAtLogin: boolean;
-  status?: string;
-}
-
-/** Electron's login-item settings for the app's own bundle, which the macOS module is handed. */
-export interface AppLoginItemSettings {
-  readAppLoginItem(): AppLoginItemReading;
-  /** Register or unregister the bundle's login item; refused in Electron's words when it throws. */
-  setAppOpensAtLogin(openAtLogin: boolean): Result<void, string>;
-}
+import type { AppLoginItemReading, AppLoginItemSettings, TatolabAppOpenedAtLogin } from "../tatolab_app_opened_at_login.js";
 
 /** What `SMAppService.mainApp`'s status says, or what `openAtLogin` says where it gives none. */
 export function tatolabAppOpenAtLoginFrom(appLoginItem: AppLoginItemReading): TatolabAppOpenAtLogin {

@@ -16,6 +16,7 @@ import { failedWith, succeeded, type Result } from "./result.js";
 /** The carried runtime a fake platform names. */
 export const FAKE_CARRIED_RUNTIME: CarriedRuntime = {
   runtimeExecutable: "/Applications/Tato Studio.app/Contents/Helpers/Tatolab Runtime.app/Contents/MacOS/tatolabd",
+  runtimeIsRunBy: "a_posix_shell",
   runtimeEnvironment: Promise.resolve({}),
 };
 
@@ -124,7 +125,7 @@ export class FakeSystemMediaAccess implements SystemMediaAccess {
   async askAheadFor(device: SystemMediaDevice): Promise<SystemMediaAccessAnswer> {
     this.devicesAsked.push(device);
     const answerKind = this.answerByDevice[device] ?? "allowed";
-    if (answerKind === "refused") return { kind: "refused", openWhereThePersonAllowsIt: () => this.privacyPanesOpened.push(device) };
+    if (answerKind === "refused") return { kind: "refused", settingsAppName: "System Settings", openWhereThePersonAllowsIt: () => this.privacyPanesOpened.push(device) };
     return { kind: answerKind };
   }
 

@@ -2,6 +2,7 @@
 // serves its views, the selection, the open comp tabs, the open project's layout, and the views it
 // showed, which Back and Forward step through.
 
+import { lastNameOfThePath } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import { Option } from "effect";
 import type { FailedProjectAction, ListedComp, NewProjectDefaults, OpenProjectReading, PoppedOutView, ProjectArchiveChosenToImport, TatolabStatus } from "../../shared/tatolab_backend_contract";
 import type { ModuleManagerSectionAsked, ModulesShown, ProjectClosing } from "../../shared/tatolab_electron_bridge_contract";
@@ -400,7 +401,7 @@ export class StudioWindowModel {
     const projectFolder = listedComp?.location?.project_directory ?? null;
     this.openCompTab({
       comp: compId,
-      project_name: projectFolder === null ? "" : (this.projectNameOfTheFolder(projectFolder) ?? projectFolder.split(/[\\/]/).filter((pathPart) => pathPart !== "").at(-1) ?? projectFolder),
+      project_name: projectFolder === null ? "" : (this.projectNameOfTheFolder(projectFolder) ?? lastNameOfThePath(projectFolder)),
       display_name: listedComp?.display_name ?? compId,
     });
   }
@@ -705,7 +706,7 @@ export class StudioWindowModel {
     if (compId === null) return;
     this.openCompTab({
       comp: compId,
-      project_name: this.projectNameOfTheFolder(awaited.project_folder) ?? awaited.project_folder.split(/[\\/]/).filter((pathPart) => pathPart !== "").at(-1) ?? awaited.project_folder,
+      project_name: this.projectNameOfTheFolder(awaited.project_folder) ?? lastNameOfThePath(awaited.project_folder),
       display_name: listedCompsOfTheProject.find((listing) => listing.comp === compId)?.display_name ?? compId,
     });
   }

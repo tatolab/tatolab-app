@@ -2,6 +2,7 @@
 // them, folders before files, then its imports, each read-only with its own files.
 
 import type { TreeViewRow } from "@tatolab/tato-app-view-sdk/design_system/tree_view";
+import { pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import type { OpenProject, ProjectFilesListing } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { RowExpansionChoices } from "../shared/row_expansion_settings";
 import { isAFileTheCodeViewOpens } from "../shared/files_the_code_view_opens";
@@ -67,14 +68,14 @@ function rowsOfAFolder(folder: ListedFolder, absoluteFolder: string, depth: numb
   for (const folderName of [...folder.folders.keys()].sort(byName)) {
     const innerFolder = folder.folders.get(folderName);
     if (innerFolder === undefined) continue;
-    const absoluteInnerFolder = `${absoluteFolder}/${folderName}`;
+    const absoluteInnerFolder = pathInsideTheFolder(absoluteFolder, folderName);
     const rowId = `folder:${absoluteInnerFolder}`;
     const expansion = expansionOf(rowId, expansionChoices, false);
     rows.push({ row: { row_id: rowId, depth, label: folderName, icon: "folder", expansion }, meaning: { kind: "folder" } });
     if (expansion === "expanded") rows.push(...rowsOfAFolder(innerFolder, absoluteInnerFolder, depth + 1, expansionChoices));
   }
   for (const fileName of [...folder.file_names].sort(byName)) {
-    const file = `${absoluteFolder}/${fileName}`;
+    const file = pathInsideTheFolder(absoluteFolder, fileName);
     rows.push({
       row: { row_id: `file:${file}`, depth, label: fileName, icon: "file", isMachineWords: true, expansion: "leaf" },
       meaning: { kind: "file", file, opens_in_code: isAFileTheCodeViewOpens(fileName) },

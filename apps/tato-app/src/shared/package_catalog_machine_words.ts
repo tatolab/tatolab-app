@@ -3,10 +3,10 @@
 
 import type { PackageCatalogMachine } from "./tatolab_backend_contract.js";
 
-const OPERATING_SYSTEM_WORDS_OF_SYS_PLATFORM: Readonly<Record<string, string>> = { darwin: "macOS", linux: "Linux" };
+const OPERATING_SYSTEM_WORDS_OF_SYS_PLATFORM: Readonly<Record<string, string>> = { darwin: "macOS", linux: "Linux", win32: "Windows" };
 
-// macOS's `arm64` is Apple silicon; Linux names the same CPU `aarch64`.
-const MACHINE_WORDS_OF_PLATFORM_MACHINE: Readonly<Record<string, string>> = { x86_64: "x86-64", aarch64: "ARM64", arm64: "Apple silicon" };
+// macOS's `arm64` is Apple silicon; Linux names the same CPU `aarch64`. Windows names Linux's `x86_64` `AMD64`.
+const MACHINE_WORDS_OF_PLATFORM_MACHINE: Readonly<Record<string, string>> = { x86_64: "x86-64", AMD64: "x86-64", aarch64: "ARM64", arm64: "Apple silicon" };
 
 function operatingSystemWordsOf(machine: PackageCatalogMachine): string {
   return OPERATING_SYSTEM_WORDS_OF_SYS_PLATFORM[machine.sys_platform] ?? machine.sys_platform;

@@ -39,6 +39,7 @@ export async function macosTatolabPlatformForThisBuild(
         ? null
         : {
             runtimeExecutable: carriedRuntimeExecutableIn(packagedAppBundle),
+            runtimeIsRunBy: "a_posix_shell",
             runtimeEnvironment: runtimeEnvironmentWithTheLoginShellPath(
               machinePaths.localProofTestMachine === null ? {} : localProofRuntimeEnvironment(machinePaths.localProofTestMachine),
               tatolabAppLog,

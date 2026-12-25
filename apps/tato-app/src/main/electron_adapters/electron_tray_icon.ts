@@ -11,6 +11,7 @@ export function createElectronTrayIconHostFactory(trayIconDirectory: string): Tr
       trayIconNativeImage.setTemplateImage(trayIconImage.isATemplate);
       const tray = new Tray(trayIconNativeImage);
       tray.setToolTip(tooltip);
+      if (!trayIconImage.theSystemShowsItsMenuOnALeftClick) tray.on("click", () => tray.popUpContextMenu());
       return {
         tray,
         showMenu(trayMenuItems: readonly TrayMenuItemDescription[]) {
