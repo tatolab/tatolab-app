@@ -839,7 +839,7 @@ fn hold_and_describe_the_image_frame(
                 let cpu_read_vulkan_device = match &reader_state.cpu_read_vulkan_device {
                     Some(device) => Arc::clone(device),
                     None => {
-                        let exporting_device_uuid = pool_slot.opaque_fd_exporting_device_uuid().ok_or_else(|| {
+                        let exporting_device_uuid = pool_slot.opaque_handle_exporting_device_uuid().ok_or_else(|| {
                             Error::from_reason("the pool slot's OPAQUE_FD memory names no exporting device")
                         })?;
                         let device = Arc::new(
