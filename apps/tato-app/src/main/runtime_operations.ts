@@ -3,6 +3,7 @@
 // keeps, or the answer passed on as the contract types it. Every one fails with a
 // `RuntimeControlFailure`, an answer its reader cannot read as not the contract's type.
 
+import type { NodeFileStartingPoint } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Effect } from "effect";
 import type {
   ListedComp,
@@ -341,11 +342,11 @@ export function writeProjectFile(
   );
 }
 
-/** A new Python node file at `filePath`, `/`-separated in the project in `projectDirectory`, from the runtime's node template through its `create_node_file`: one transaction on its history by `author`, keyed by `idempotencyKey`. */
-export function createNodeFile(projectDirectory: string, filePath: string, author: ProjectTransactionAuthor, idempotencyKey: string): Effect.Effect<NodeFileCreationRecorded, RuntimeControlFailure, RuntimeControl> {
+/** A new node file at `filePath`, `/`-separated in the project in `projectDirectory`, from the runtime's node template for `startingPoint` through its `create_node_file`: one transaction on its history by `author`, keyed by `idempotencyKey`. */
+export function createNodeFile(projectDirectory: string, filePath: string, startingPoint: NodeFileStartingPoint, author: ProjectTransactionAuthor, idempotencyKey: string): Effect.Effect<NodeFileCreationRecorded, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith(
     "create_node_file",
-    { project_directory: projectDirectory, path: filePath, author: authorOnTheWire(author), idempotency_key: idempotencyKey },
+    { project_directory: projectDirectory, path: filePath, starting_point: startingPoint, author: authorOnTheWire(author), idempotency_key: idempotencyKey },
     nodeFileCreationFromTheCreateNodeFileToolResult,
   );
 }

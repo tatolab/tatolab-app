@@ -16,6 +16,7 @@ import type {
   ProjectFileReading,
   ProjectFileSaving,
   NodeFileCreating,
+  NodeFileStartingPoint,
   ProjectFileChecking,
   ProjectFilesListing,
   ProjectGraphTransactionApplying,
@@ -158,8 +159,8 @@ export interface TatoAppViewConnection {
   readProjectFile(file: string): Promise<ProjectFileReading>;
   /** Write `text` to `file` whole when it is still at `basedOnVersion` on disk (`null` for a new file). */
   saveProjectFile(file: string, text: string, basedOnVersion: string | null): Promise<ProjectFileSaving>;
-  /** A new Python node file at `file` in the open project's own folder, from the runtime's node template, with the node type it declares, or why the runtime did not create it. */
-  createNodeFile(file: string): Promise<NodeFileCreating>;
+  /** A new node file at `file` in the open project's own folder, from the runtime's node template for `startingPoint`, `"python_node"` when it is left out, with the node type it declares, or why the runtime did not create it. */
+  createNodeFile(file: string, startingPoint?: NodeFileStartingPoint): Promise<NodeFileCreating>;
   /** What the runtime's check of `file`, in the open project's own folder, finds in it: a `.py` node file's declarations, or the views or node UI folder holding a `.ts` file, the findings in that file alone. */
   checkProjectFile(file: string): Promise<ProjectFileChecking>;
   /** The files of the project in `projectFolder`, or why they were not listed. */
@@ -360,8 +361,8 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
           if (answer.kind === "project_file_saved") return { kind: "saved", version: answer.version };
           return { kind: "not_saved", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
-      createNodeFile: (file) =>
-        ask({ kind: "create_node_file", file }).then((answer): NodeFileCreating => {
+      createNodeFile: (file, startingPoint = "python_node") =>
+        ask({ kind: "create_node_file", file, starting_point: startingPoint }).then((answer): NodeFileCreating => {
           if (answer.kind === "node_file_created") return { kind: "created", file: answer.file, node_type: answer.node_type };
           return { kind: "not_created", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),

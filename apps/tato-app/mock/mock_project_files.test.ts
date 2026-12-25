@@ -9,6 +9,6 @@ describe("the mock's project files", () => {
     const listed = files.list(files.openProjectFolder).files;
     expect(listed).toContain("nodes/looks.py");
     for (const file of listed) expect(files.read(pathInsideTheFolder(files.openProjectFolder, file)).project_folder).toBe(files.openProjectFolder);
-    expect(files.createNodeFile(pathInsideTheFolder(files.openProjectFolder, "nodes/invert.py")).node_type).toBe("nodes.invert:Invert");
+    expect(files.createNodeFile(pathInsideTheFolder(files.openProjectFolder, "nodes/invert.py"), "python_node").node_type).toBe("nodes.invert:Invert");
   });
 });

@@ -408,12 +408,12 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
       refuseWithoutAnOpenProject();
       return mockProjectFiles.save(file, text, basedOnVersion);
     },
-    createNodeFile: async (file) => {
+    createNodeFile: async (file, startingPoint) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseWithoutAnOpenProject();
-      const created = mockProjectFiles.createNodeFile(file);
+      const created = mockProjectFiles.createNodeFile(file, startingPoint);
       const pathInTheProject = mockProjectFiles.pathInTheOpenProjectOf(file);
-      nodeTypesTheProjectGains.take(created.node_type, pathInTheProject);
+      nodeTypesTheProjectGains.take(created.node_type, pathInTheProject, startingPoint);
       mockProjectTransactions?.record(
         MOCK_PERSON_EDITING_IN_STUDIO,
         [{ operation: "write_project_file", path: pathInTheProject, content: { staged_copy: { staged_at: `.tatolab/staged-file-writes/${crypto.randomUUID()}` } }, replaced_a_file: false }],

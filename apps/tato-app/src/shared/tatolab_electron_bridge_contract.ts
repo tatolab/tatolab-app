@@ -67,6 +67,7 @@ import type {
 } from "./tatolab_backend_contract.js";
 import type { ProjectGraphTransactionSentByTheWindow } from "./transact_in_the_open_project_arguments.js";
 import type { LinkCandidatesAskedByTheWindow } from "./check_link_candidates_in_the_open_project_arguments.js";
+import type { NodeFileStartingPoint } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { ListedNodeUiElement } from "@tatolab/tato-app-view-sdk/node_ui_host";
 
 /** The scheme the Electron app serves its window's page under: a page on it with no bridge is the app's window whose preload did not load. */
@@ -544,8 +545,8 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   read_project_file: { commandArguments: { file: string }; answer: ProjectFileRead };
   /** Written whole when the file on disk still has `based_on_version` (`null` for a new file), and only inside the open project's own folder; refused with nothing written otherwise. */
   save_project_file: { commandArguments: { file: string; text: string; based_on_version: string | null }; answer: ProjectFileSaved };
-  /** From a studio window only: a new Python node file at `file`, absolute, inside the open project's own folder, from the runtime's node template as one transaction; refused for an import's file, and in the runtime's own words. */
-  create_node_file: { commandArguments: { file: string }; answer: NodeFileCreated };
+  /** From a studio window only: a new node file at `file`, absolute, inside the open project's own folder, from the runtime's node template for `starting_point` as one transaction; refused for an import's file, and in the runtime's own words. */
+  create_node_file: { commandArguments: { file: string; starting_point: NodeFileStartingPoint }; answer: NodeFileCreated };
   /** From a studio window only: the runtime's `check_project_code` of `file`, absolute, inside the open project's own folder, answering the findings in that file; refused for an import's file, and in the runtime's own words. */
   check_project_file: { commandArguments: { file: string }; answer: ProjectFileChecked };
   /** `project_folder` the folder of the open project or of one of its imports. */

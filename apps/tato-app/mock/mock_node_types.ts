@@ -4,6 +4,7 @@
 // Texture input names the Studio's `preview` control, as a node type annotating it would.
 
 import { pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
+import type { NodeFileStartingPoint } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { PULSE_STAGE_FOLDER_NAME } from "./mock_pulse_stage_sample";
 import type { MockRecordedNodeTypes } from "./mock_recordings";
 import type { MockTatolabOptions } from "./mock_tatolab_options";
@@ -33,6 +34,40 @@ export function mockNodeTypeFromTheTemplate(nodeType: string, pathInTheProject: 
       declared_at: { path: pathInTheProject, line: 5 },
       inputs: [{ name: "video_in", documentation: "The frames this node reads.", pin_type: { kind: "is", pin_type: { type: "texture" } }, flow: "stream", mode: "wire_only", lifetime: "kept" }],
       outputs: [{ name: "video_out", documentation: "Each frame read from `video_in`, unchanged.", pin_type: { kind: "is", pin_type: { type: "texture" } }, flow: "stream" }],
+    },
+  };
+}
+
+/** `nodeType`, declared at `pathInTheProject` by a file made from the runtime's picture effect template: one picture in, a setting from 0 to 1, and the picture with the effect out. */
+function mockPictureEffectFromTheTemplate(nodeType: string, pathInTheProject: string): MockNodeTypeFromTheTemplate {
+  const documentation = "Fade a picture toward black and white by `amount`.";
+  const category = "Filters";
+  return {
+    listed: { node_type: nodeType, documentation, category, kind: "process", described_from: "interpreter" },
+    described: {
+      node_type: nodeType,
+      source: "project",
+      described_from: "interpreter",
+      documentation,
+      category,
+      kind: "process",
+      declared_at: { path: pathInTheProject, line: 6 },
+      inputs: [
+        { name: "image", documentation: "The picture the effect is drawn on.", pin_type: { kind: "is", pin_type: { type: "texture" } }, flow: "stream", mode: "wire_only", lifetime: "kept" },
+        {
+          name: "amount",
+          documentation: "0 leaves the picture as it is, 1 takes all its color.",
+          pin_type: { kind: "is", pin_type: { type: "float" } },
+          flow: "value",
+          annotations: { range: { minimum: 0, maximum: 1 } },
+          mode: "wire_or_value",
+          takes_a_wire: true,
+          default_value: 0.5,
+          lifetime: "kept",
+          value_json_schema: { type: "number", minimum: 0, maximum: 1 },
+        },
+      ],
+      outputs: [{ name: "result", documentation: "The picture with the effect.", pin_type: { kind: "is", pin_type: { type: "texture" } }, flow: "stream" }],
     },
   };
 }
@@ -92,9 +127,9 @@ export class MockNodeTypesTheProjectGains {
     return [...this.nodeTypesMade.map(({ described }) => described), ...this.modulesAdded.flatMap(({ described }) => described)];
   }
 
-  /** Take `nodeType`, which a new node file at `pathInTheProject` declares, and tell each listener the project's node types changed. */
-  take(nodeType: string, pathInTheProject: string): void {
-    const madeFromTheTemplate = mockNodeTypeFromTheTemplate(nodeType, pathInTheProject);
+  /** Take `nodeType`, which a new node file at `pathInTheProject` made from the template for `startingPoint` declares, and tell each listener the project's node types changed. */
+  take(nodeType: string, pathInTheProject: string, startingPoint: NodeFileStartingPoint): void {
+    const madeFromTheTemplate = startingPoint === "picture_effect" ? mockPictureEffectFromTheTemplate(nodeType, pathInTheProject) : mockNodeTypeFromTheTemplate(nodeType, pathInTheProject);
     this.nodeTypesMade.push(madeFromTheTemplate);
     this.gain([madeFromTheTemplate.described]);
   }

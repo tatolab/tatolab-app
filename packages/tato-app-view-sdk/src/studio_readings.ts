@@ -909,7 +909,10 @@ export type ProjectFileReading = { kind: "read"; file_read: ProjectFileRead } | 
 /** A file saved, with the version it now has on disk, or why nothing was written. */
 export type ProjectFileSaving = { kind: "saved"; version: string } | { kind: "not_saved"; because: string };
 
-/** A new node file from the runtime's node template, with the node type it declares as `<module>:<class>`, or why it was not created, in the runtime's own words. */
+/** What a new node file starts from: a node written in Python, or a picture effect, a short shader the GPU runs for every pixel. */
+export type NodeFileStartingPoint = "python_node" | "picture_effect";
+
+/** A new node file from one of the runtime's node templates, with the node type it declares as `<module>:<class>`, or why it was not created, in the runtime's own words. */
 export type NodeFileCreating = { kind: "created"; file: string; node_type: string } | { kind: "not_created"; because: string };
 
 /** One finding of the runtime's check of a file, as the runtime gave it: its line and column counted from 1, `null` when it names none. */

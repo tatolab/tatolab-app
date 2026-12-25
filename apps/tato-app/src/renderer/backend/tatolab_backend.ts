@@ -63,7 +63,7 @@ import type {
 } from "../../shared/tatolab_backend_contract";
 import type { ListedNodeUiElement } from "@tatolab/tato-app-view-sdk/node_ui_host";
 import { TATOLAB_WINDOW_PAGE_SCHEME, type ModuleManagerSectionAsked, type ProjectClosing, type TatolabElectronBridge } from "../../shared/tatolab_electron_bridge_contract";
-import { jsonTextOf } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { jsonTextOf, type NodeFileStartingPoint } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 declare global {
   interface Window {
@@ -278,8 +278,8 @@ export interface TatolabBackend {
   readProjectFile(file: string): Promise<ProjectFileRead>;
   /** Write `text` to `file` whole when the file on disk is still at `basedOnVersion` (`null` for a new file), rejecting with nothing written when it changed, belongs to an import, or the filesystem refuses. */
   saveProjectFile(file: string, text: string, basedOnVersion: string | null): Promise<ProjectFileSaved>;
-  /** A new Python node file at `file` in the open project's own folder, from the runtime's node template, resolving with the node type it declares and rejecting in the runtime's own words. */
-  createNodeFile(file: string): Promise<NodeFileCreated>;
+  /** A new node file at `file` in the open project's own folder, from the runtime's node template for `startingPoint`, resolving with the node type it declares and rejecting in the runtime's own words. */
+  createNodeFile(file: string, startingPoint: NodeFileStartingPoint): Promise<NodeFileCreated>;
   /** What the runtime's check of `file`, in the open project's own folder, finds in it, rejecting for an import's file and in the runtime's own words. */
   checkProjectFile(file: string): Promise<ProjectFileChecked>;
   /** Every file of `projectFolder`, the folder of the open project or of one of its imports. */

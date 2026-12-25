@@ -15,6 +15,7 @@ import type {
   JsonValue,
   ListedCompsReading,
   MarketplaceEntry,
+  NodeFileStartingPoint,
   OpenProjectReading,
   PortViewerMessageReading,
   PortViewerPictureDescription,
@@ -149,8 +150,8 @@ export type ViewAsk =
   | { kind: "read_project_file"; file: string }
   /** Write `text` to `file` whole when it is still at `based_on_version` on disk (`null` for a new file); never over a file changed since, or an import's. */
   | { kind: "save_project_file"; file: string; text: string; based_on_version: string | null }
-  /** A new Python node file at `file`, absolute, in the open project's own folder, from the runtime's node template. */
-  | { kind: "create_node_file"; file: string }
+  /** A new node file at `file`, absolute, in the open project's own folder, from the runtime's node template for `starting_point`; a view that names none asks for a Python node. */
+  | { kind: "create_node_file"; file: string; starting_point?: NodeFileStartingPoint }
   /** The runtime's check of `file`, absolute, in the open project's own folder, through its `check_project_code`. */
   | { kind: "check_project_file"; file: string }
   | { kind: "list_project_files"; project_folder: string }

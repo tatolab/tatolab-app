@@ -7,6 +7,7 @@ import type {
   ProjectFileReading,
   ProjectFileSaving,
   NodeFileCreating,
+  NodeFileStartingPoint,
   ProjectFileChecking,
   ProjectFilesListing,
   ProjectLogReading,
@@ -146,8 +147,8 @@ export interface StudioViewHostServices {
   readProjectFile(file: string): Promise<ProjectFileReading>;
   /** Write `text` to `file` whole when it is still at `basedOnVersion` on disk (`null` for a new file); never over a file changed since, or an import's. */
   saveProjectFile(file: string, text: string, basedOnVersion: string | null): Promise<ProjectFileSaving>;
-  /** A new Python node file at `file` in the open project's own folder, from the runtime's node template; never over a file the project holds, or in an import. */
-  createNodeFile(file: string): Promise<NodeFileCreating>;
+  /** A new node file at `file` in the open project's own folder, from the runtime's node template for `startingPoint`; never over a file the project holds, or in an import. */
+  createNodeFile(file: string, startingPoint: NodeFileStartingPoint): Promise<NodeFileCreating>;
   /** What the runtime's check of `file`, in the open project's own folder, finds in it; never for an import's file. */
   checkProjectFile(file: string): Promise<ProjectFileChecking>;
   listProjectFiles(projectFolder: string): Promise<ProjectFilesListing>;

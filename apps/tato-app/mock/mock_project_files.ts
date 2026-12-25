@@ -4,6 +4,7 @@
 // mock no longer holds is refused as a change on disk.
 
 import { lastNameOfThePath, namesInThePath, pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
+import type { NodeFileStartingPoint } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { NodeFileCreated, ProjectFileRead, ProjectFileSaved, ProjectFiles } from "../src/shared/tatolab_backend_contract";
 import pulseStageGitignore from "./mock_pulse_stage_project/.gitignore?raw";
 import pulseStagePythonVersion from "./mock_pulse_stage_project/.python-version?raw";
@@ -89,6 +90,36 @@ function mockPathInTheProject(projectFolder: string, file: string): string {
   return namesInThePath(file).slice(namesInThePath(projectFolder).length).join("/");
 }
 
+/** The runtime's picture effect template as `create_node_file` writes it, for a node function named `functionName`. */
+function pictureEffectFileFromTheTemplate(functionName: string): string {
+  return `from typing import Annotated
+
+from tatolab.sdk import Description, NumberRange, Texture, node
+
+
+@node.meta(category="Filters", description="Fade a picture toward black and white by \`amount\`.")
+@node.shader(
+    """
+// Runs on the GPU for every pixel. \`image.pixel\` is the pixel at this place, and
+// \`image.sample(image.uv + offset)\` reads another, with \`uv\` going from 0 to 1 across the picture.
+float4 ${functionName}(ImageInput image, float amount)
+{
+    float brightness = dot(image.pixel.rgb, float3(0.2126, 0.7152, 0.0722));
+    return float4(lerp(image.pixel.rgb, brightness.xxx, amount), image.pixel.a);
+}
+""",
+)
+def ${functionName}(
+    image: Annotated[Texture, Description("The picture the effect is drawn on.")],
+    amount: Annotated[
+        float,
+        NumberRange(minimum=0.0, maximum=1.0),
+        Description("0 leaves the picture as it is, 1 takes all its color."),
+    ] = 0.5,
+) -> Annotated[Texture, Description("The picture with the effect.")]: ...
+`;
+}
+
 interface MockProjectFile {
   text: string;
   version: number;
@@ -134,8 +165,8 @@ export class MockProjectFiles {
     return { version: String(saved.version) };
   }
 
-  /** A new node file at `file` from the runtime's node template, refused in the runtime's words as `create_node_file` refuses. */
-  createNodeFile(file: string): NodeFileCreated {
+  /** A new node file at `file` from the runtime's node template for `startingPoint`, refused in the runtime's words as `create_node_file` refuses. */
+  createNodeFile(file: string, startingPoint: NodeFileStartingPoint): NodeFileCreated {
     this.refuseUnlessWrittenInTheOpenProject(file);
     const pathInTheProject = this.pathInTheOpenProjectOf(file);
     if (this.filesByPath.has(file)) throw `create_node_file failed: the project already holds \`${pathInTheProject}\`, and a new file is never written over it`;
@@ -146,7 +177,7 @@ export class MockProjectFiles {
       throw `create_node_file failed: \`${pathInTheProject}\` is not importable as a Python module: \`${notAnIdentifier}\` is not a Python identifier; use letters, digits and \`_\`, not starting with a digit`;
     }
     const className = (moduleParts.at(-1) ?? "").split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join("");
-    this.filesByPath.set(file, { text: nodeFileFromTheTemplate(className), version: this.nextVersion() });
+    this.filesByPath.set(file, { text: startingPoint === "picture_effect" ? pictureEffectFileFromTheTemplate(className) : nodeFileFromTheTemplate(className), version: this.nextVersion() });
     return { file, node_type: `${moduleParts.join(".")}:${className}` };
   }
 
