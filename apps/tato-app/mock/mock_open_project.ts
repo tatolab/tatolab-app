@@ -12,6 +12,8 @@ import type { NewProjectDefaults, OpenProjectReading, ProjectArchiveChosenToImpo
 
 /** The UUID the mock's camera import is listed by. */
 const MOCK_CAMERA_IMPORT_PROJECT = "3a9d6e21-5b7c-4f08-a1e4-6c2b9f0d8e15";
+/** The asset UUID of the comp the mock's camera import brings. */
+const MOCK_CAMERA_IMPORT_COMP = "8c1f7a40-92d6-4e3b-b58a-0d7e6f4c2a19";
 /** The UUID the mock's lobby-recorder import is listed by. */
 const MOCK_LOBBY_RECORDER_IMPORT_PROJECT = "8e1f4c37-0d2a-4b96-b5c8-7f3e2a1d9c64";
 
@@ -53,6 +55,7 @@ export function mockOpenProjectReading(scenario: MockOpenProjectScenario, homeDi
               name: "camera",
               folder: "camera",
               copied_from: "/home/sam/sources/camera",
+              comps: [{ comp_asset: MOCK_CAMERA_IMPORT_COMP, name: "camera_with_grade", display_name: "Camera with grade" }],
               source: { kind: "folder", project: mockProject(pathInsideTheFolder(compsFolder, "camera"), MOCK_CAMERA_IMPORT_PROJECT, "camera") },
             },
             {
@@ -60,6 +63,7 @@ export function mockOpenProjectReading(scenario: MockOpenProjectScenario, homeDi
               name: "lobby-recorder",
               folder: "lobby-recorder",
               copied_from: "/home/sam/sources/lobby-recorder",
+              comps: [],
               source: { kind: "folder", project: mockProject(pathInsideTheFolder(compsFolder, "lobby-recorder"), MOCK_LOBBY_RECORDER_IMPORT_PROJECT, "lobby-recorder") },
             },
             {
@@ -67,6 +71,7 @@ export function mockOpenProjectReading(scenario: MockOpenProjectScenario, homeDi
               name: "stage-lights",
               folder: "stage-lights",
               copied_from: "/home/sam/sources/stage-lights",
+              comps: [],
               source: {
                 kind: "folder_unreadable",
                 folder: pathInsideTheFolder(projectFolder, "imports/stage-lights"),

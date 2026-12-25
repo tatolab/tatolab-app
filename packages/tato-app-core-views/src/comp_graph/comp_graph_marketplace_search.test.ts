@@ -4,7 +4,7 @@ import { doesChoosingThePackageAddIt, marketplaceChoiceOfTheSearchItem, marketpl
 
 const NIGHT_SHOW: OpenProject = {
   project: { folder: "/home/sam/night-show", project: "night-show-uuid", name: "night-show" },
-  imports: [{ project: "lights-uuid", name: "Stage Lights", folder: "tatolab-stage-lights", copied_from: "/home/sam/sources/tatolab-stage-lights", source: { kind: "folder", project: { folder: "/home/sam/night-show/imports/tatolab-stage-lights", project: "lights-uuid", name: "Stage Lights" } } }],
+  imports: [{ project: "lights-uuid", name: "Stage Lights", folder: "tatolab-stage-lights", copied_from: "/home/sam/sources/tatolab-stage-lights", comps: [], source: { kind: "folder", project: { folder: "/home/sam/night-show/imports/tatolab-stage-lights", project: "lights-uuid", name: "Stage Lights" } } }],
   imports_not_listed_because: null,
 };
 
@@ -37,7 +37,7 @@ const MARKETPLACE: MarketplaceReading = {
 const COMPOSITOR_INSTALLED: NodeTypeSourceListed = { source: "installed_distribution", distribution: "tatolab-compositor", distribution_version: "0.68.82", node_types: [], graph_generators: [], unreadable_modules: [] };
 
 test("offers each node of a package the project does not import and the runtime can resolve, then each sample, after every category", () => {
-  const items = marketplaceSearchItems(MARKETPLACE, { ...NIGHT_SHOW, imports: [...NIGHT_SHOW.imports, { project: "compositor-uuid", name: "Compositor", folder: "compositor", copied_from: "https://get.tatolab.com/modules/tatolab-compositor-0.68.82.zip", source: { kind: "folder", project: { folder: "/home/sam/night-show/imports/compositor", project: "compositor-uuid", name: "Compositor" } } }] }, [], {});
+  const items = marketplaceSearchItems(MARKETPLACE, { ...NIGHT_SHOW, imports: [...NIGHT_SHOW.imports, { project: "compositor-uuid", name: "Compositor", folder: "compositor", copied_from: "https://get.tatolab.com/modules/tatolab-compositor-0.68.82.zip", comps: [], source: { kind: "folder", project: { folder: "/home/sam/night-show/imports/compositor", project: "compositor-uuid", name: "Compositor" } } }] }, [], {});
   expect(items.map(({ item_id, title, origin_words, listed_after_the_categories, end_words }) => [item_id, title, origin_words, listed_after_the_categories, end_words])).toEqual([
     ["marketplace_node:tatolab-camera/CameraSource", "Camera Source", "In the Camera module", { heading: "Not in night-show", aside: "Marketplace" }, { kind: "what_choosing_does", words: "Add module" }],
     ["marketplace_sample:camera-halftone", "Camera halftone", "Sample project in the Marketplace", { heading: "Sample projects", aside: "Marketplace" }, { kind: "what_choosing_does", words: "See it" }],
@@ -62,8 +62,8 @@ test("tells a package the project has by its imports alone: one copied from the 
     ...NIGHT_SHOW,
     imports: [
       ...NIGHT_SHOW.imports,
-      { project: "camera-uuid", name: "Camera", folder: "camera", copied_from: "https://get.tatolab.com/modules/tatolab-camera-0.68.85.zip", source: { kind: "folder", project: { folder: "/home/sam/night-show/imports/camera", project: "camera-uuid", name: "Camera" } } },
-      { project: "browser-uuid", name: "Web page", folder: "web-page", copied_from: "/home/sam/.config/Tato Studio/module-downloads/tatolab-browser-0.68.85.zip", source: { kind: "folder", project: { folder: "/home/sam/night-show/imports/web-page", project: "browser-uuid", name: "Web page" } } },
+      { project: "camera-uuid", name: "Camera", folder: "camera", copied_from: "https://get.tatolab.com/modules/tatolab-camera-0.68.85.zip", comps: [], source: { kind: "folder", project: { folder: "/home/sam/night-show/imports/camera", project: "camera-uuid", name: "Camera" } } },
+      { project: "browser-uuid", name: "Web page", folder: "web-page", copied_from: "/home/sam/.config/Tato Studio/module-downloads/tatolab-browser-0.68.85.zip", comps: [], source: { kind: "folder", project: { folder: "/home/sam/night-show/imports/web-page", project: "browser-uuid", name: "Web page" } } },
     ],
   };
   const compositorWheel: NodeTypeSourceListed = { ...COMPOSITOR_INSTALLED, distribution: "Tatolab_Compositor" };

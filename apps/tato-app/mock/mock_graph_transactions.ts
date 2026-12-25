@@ -141,6 +141,10 @@ function compTheNodePlaces(node: MockGraphNode): { asset: string; from: JsonValu
   return { asset: heldProject["asset"], from: heldProject["from"] ?? null };
 }
 
+function anEmptyFragment(): NonNullable<MockGraphNode["fragment"]> {
+  return { nodes: [], links: [], groups: [] };
+}
+
 /** The asset of the project's own project `node` places; `null` for an import's project or any other node. */
 function ownCompTheNodePlaces(node: MockGraphNode): string | null {
   const placed = compTheNodePlaces(node);
@@ -552,6 +556,7 @@ export function applyMockGraphTransaction(
               ? { input_ports: described.inputs.filter((input) => !isAFieldOfANodeTypeNotYetTyped(input)).map(graphPortOfTheDescribedPort), output_ports: described.outputs.map(graphPortOfTheDescribedPort) }
               : structuredClone({ input_ports: heldBeforeItsRemoval?.input_ports ?? [], output_ports: heldBeforeItsRemoval?.output_ports ?? [] })),
         };
+        if (operation.type === COMP_FRAGMENT_NODE_TYPE) addedNode.fragment = anEmptyFragment();
         if (operation.studio !== undefined && operation.studio !== null) addedNode.studio = studioFieldsOfTheAction(jsonObjectTheActionCarries(operation.studio, "studio"), label ?? name);
         if (applying === "undo_or_redo" && label !== null) addedNode.id_kept_through_renames = label;
         graph.nodes.push(addedNode);
@@ -560,6 +565,19 @@ export function applyMockGraphTransaction(
         applied.added_nodes.push({ project_id: target.comp_id, node: nodeId, name, as: label });
         const studio: { studio?: JsonValue } = addedNode.studio === undefined ? {} : { studio: studioAsTheRuntimeRendersIt(addedNode.studio) };
         recordInHistory({ operation: "add_node", node: { id: nodeId, name, type: operation.type, config, pins, ...studio } }, { operation: "remove_node", node: nodeId });
+        break;
+      }
+      case "use_dependency_comp": {
+        // The mock holds no import's graph documents, so the node opens on an empty level.
+        const name = (operation.name ?? "comp").toLowerCase().replace(/[^a-z0-9\-._~]+/g, "-");
+        if (graph.nodes.some((node) => node.name === name)) throw new MockGraphEditNotApplicable(`node \`${name}\` in this graph already has that name`);
+        const placed: MockGraphNode = { name, type: COMP_FRAGMENT_NODE_TYPE, state: null, config: { comp: { asset: operation.dependency_comp, from: operation.project } }, input_ports: [], output_ports: [], fragment: anEmptyFragment() };
+        graph.nodes.push(placed);
+        const nodeId = nodeIdOf(placed);
+        const label = operation.as ?? null;
+        if (label !== null) nodeIdsByLabel.set(label, nodeId);
+        applied.added_nodes.push({ project_id: target.comp_id, node: nodeId, name, as: label });
+        recordInHistory({ operation: "add_node", node: { id: nodeId, name, type: placed.type, config: placed.config } }, { operation: "remove_node", node: nodeId });
         break;
       }
       case "remove_node": {

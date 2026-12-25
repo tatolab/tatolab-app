@@ -9,7 +9,7 @@ import { createMockTatolabBackend } from "../../mock/mock_tatolab_backend";
 import { readMockTatolabOptions } from "../../mock/mock_tatolab_options";
 import { mockCompIdOf } from "../../mock/mock_comp_fixtures";
 import { studioLayoutStorageKey } from "./studio_shell/studio_layout";
-import { mountedWindowOverTheMock, systemMenuBarOverTheMock, textOf, pressAsAPointerDoes, PULSE_STAGE_FOLDER, PULSE_STAGE_MAIN_COMP, coreViewPage, inTheCoreView, libraryRow, showTheLibraryInTheViewerArea, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests, tagOfTheStudiosControl, nodeTypesListingImageFile } from "./tatolab_window_view_test_support";
+import { chooseFromTheMenuBar, mountedWindowOverTheMock, systemMenuBarOverTheMock, textOf, pressAsAPointerDoes, PULSE_STAGE_FOLDER, PULSE_STAGE_MAIN_COMP, coreViewPage, inTheCoreView, libraryRow, showTheLibraryInTheViewerArea, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests, tagOfTheStudiosControl, nodeTypesListingImageFile } from "./tatolab_window_view_test_support";
 import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState, type NodeUiElementHost } from "@tatolab/tato-app-view-sdk/node_ui";
 import type { AssetPinValue } from "@tatolab/tato-app-view-sdk/pin_types";
 import { MOCK_STUDIO_VIEW_TYPE_ID } from "../../mock/mock_studio_view/mock_studio_view_listing";
@@ -601,12 +601,29 @@ describe("the studio", () => {
 
     const offered = await waitFor(() => nodeSearch.querySelector<HTMLElement>(CAMERA_SOURCE_FROM_THE_MARKETPLACE) ?? expect.unreachable("Camera Source not offered"));
     expect(offered.textContent).toContain("In the Camera module");
-    expect([...nodeSearch.querySelectorAll("[data-search-popover-section-heading]")].map((heading) => heading.textContent)).toEqual(["Color", "Ungrouped", "Not in Pulse StageMarketplace", "Sample projectsMarketplace"]);
+    expect([...nodeSearch.querySelectorAll("[data-search-popover-section-heading]")].map((heading) => heading.textContent)).toEqual(["Comps from imports", "Color", "Ungrouped", "Not in Pulse StageMarketplace", "Sample projectsMarketplace"]);
     fireEvent.click(offered);
 
     await waitFor(() => expect(nodeSearch.querySelector('[data-search-popover-item="tatolab.camera:CameraSource"]')).not.toBeNull());
     expect(nodeSearch.querySelector(CAMERA_SOURCE_FROM_THE_MARKETPLACE)).toBeNull();
     expect(within(compGraph.body).queryByRole("dialog", { name: "Add a node" })).not.toBeNull();
+  });
+
+  it("offers the comp an import brings, named for the import, places it as one node, and takes it out again on undo", async () => {
+    await mountedWindowOverTheMock("state=running&platform=linux");
+    const compGraph = coreViewPage("comp_graph", "comp-graph");
+    const cardOfTheComp = () => compGraph.querySelector('[data-node-graph-card="camera_with_grade"]');
+    const nodeSearch = await theNodeSearchTyped(compGraph, "camera with grade");
+    const offered = await waitFor(() => nodeSearch.querySelector<HTMLElement>('[data-search-popover-item^="imported_comp:"]') ?? expect.unreachable("the import's comp is not offered"));
+    expect(offered.textContent).toContain("Camera with grade");
+    expect(offered.textContent).toContain("camera");
+
+    fireEvent.click(offered);
+
+    await waitFor(() => expect(cardOfTheComp()).not.toBeNull());
+    expect(within(compGraph.body).queryByRole("dialog", { name: "Add a node" })).toBeNull();
+    await chooseFromTheMenuBar("Edit", /^Undo/);
+    await waitFor(() => expect(cardOfTheComp()).toBeNull());
   });
 
   it("says an add of a Marketplace package is under way, adds it once however often it is chosen, and says the runtime's refusal of it", async () => {

@@ -52,6 +52,7 @@ export type {
   ProjectAssetListing,
   ProjectAssetsImported,
   ProjectTheRuntimeNames,
+  CompOfAnImportedProject,
   ImportedProjectSource,
   ImportedProject,
   OpenProject,

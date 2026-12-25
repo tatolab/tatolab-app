@@ -13,6 +13,7 @@ const PROJECT: OpenProject = {
       name: "hall-of-light",
       folder: "hall-of-light",
       copied_from: "/home/sam/sources/hall-of-light",
+      comps: [],
       source: { kind: "folder", project: { folder: "/w/studio/imports/hall-of-light", project: HALL_OF_LIGHT_PROJECT, name: "hall-of-light" } },
     },
     {
@@ -20,6 +21,7 @@ const PROJECT: OpenProject = {
       name: "broken",
       folder: "broken",
       copied_from: "/home/sam/sources/broken",
+      comps: [],
       source: { kind: "folder_unreadable", folder: "/w/studio/imports/broken", refusal: "list_assets failed: /w/studio/imports/broken holds no project: it has no tatolab-project.json" },
     },
   ],

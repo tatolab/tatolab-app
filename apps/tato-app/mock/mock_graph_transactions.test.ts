@@ -78,7 +78,22 @@ test("an edit the mock cannot apply is the sender's defect, thrown by name, and 
   ).toThrow(new MockGraphEditNotApplicable("the recorded node types describe no node type `tatolab.sdk:MicrophoneSource`"));
   expect(graph).toEqual(aCanvasAlone());
   expect(() => apply(graph, [{ operation: "set_node_input_value", comp: COMP_ASSET, node: CANVAS, input: "level", value: 1 }])).toThrow(MockGraphEditNotApplicable);
-  expect(() => apply(graph, [{ operation: "use_dependency_comp", comp: COMP_ASSET, project: "p", dependency_comp: "d" }])).toThrow("the mock does not apply `use_dependency_comp`");
+});
+
+test("a comp of an import is placed as one node holding the comp and its import, and undone and made again", () => {
+  const graph = aCanvasAlone();
+  const placed = apply(graph, [
+    { operation: "use_dependency_comp", comp: COMP_ASSET, project: "scene-uuid", dependency_comp: "finished-scene-asset", name: "finished_scene", as: "placed" },
+    { operation: "set_studio_fields", comp: COMP_ASSET, node: "placed", studio: { position: [40, 60] } },
+  ]);
+  const placedNode = { name: "finished_scene", config: { comp: { asset: "finished-scene-asset", from: "scene-uuid" } }, fragment: { nodes: [], links: [], groups: [] } };
+  expect(graph.nodes[1]).toMatchObject({ ...placedNode, studio: { position: [40, 60] } });
+  const replay = (historyOperations: readonly JsonValue[]) => apply(graph, historyOperations.flatMap((historyOperation) => graphActionApplyingTheHistoryOperation(historyOperation) ?? []), "undo_or_redo", historyOperations);
+  replay(placed.inverse_operations);
+  expect(graph.nodes.map((node) => node.name)).toEqual(["canvas"]);
+  replay(placed.history_operations);
+  expect(graph.nodes[1]).toMatchObject(placedNode);
+  expect(() => apply(graph, [{ operation: "use_dependency_comp", comp: COMP_ASSET, project: "scene-uuid", dependency_comp: "finished-scene-asset", name: "finished_scene" }])).toThrow("already has that name");
 });
 
 test("a link is made as asked, the mock judging no family or pin of its ends, a typed port added with the pin type its description states and the family that type travels in", () => {

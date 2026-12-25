@@ -29,7 +29,7 @@ import {
 } from "./tatolab_app_shared_state.js";
 import type { TatolabWindowCommandHandlers } from "./tatolab_command_answers.js";
 import { tatolabWindowCommandHandlers } from "./tatolab_commands.js";
-import { listDependencies, nameTheProject } from "./runtime_operations.js";
+import { listDependencies, listTheCompsOfAnImport, nameTheProject } from "./runtime_operations.js";
 import { fromResult, resultInWordsOf } from "./result_as_effect.js";
 import { answerOnTheStudioRuntime } from "./window_command.js";
 import { RuntimeConnectionsForPortViewers, ProjectFeedsFollowed, ProjectLogsFollowed, ProjectActionsFollowed, CompGraphsFollowed, studioRuntimeLayer, type StudioServices } from "./studio_runtime.js";
@@ -201,6 +201,7 @@ export async function startTatolabApp(
   const projectReadingsOfTheRuntime: ProjectReadingsOfTheRuntime = {
     nameTheProject: (projectFolder) => answerInWordsOnTheStudioRuntime("naming the project", nameTheProject(projectFolder)),
     listTheDependencies: (projectFolder) => answerInWordsOnTheStudioRuntime("listing the project's dependencies", listDependencies(projectFolder, false)),
+    listTheCompsOfAnImport: (importFolder) => answerInWordsOnTheStudioRuntime("listing the comps an import brings", listTheCompsOfAnImport(importFolder)),
   };
   const extensionFolderChecksKept = new ExtensionFolderChecksKept();
   const tatolabAppWindows = new TatolabAppWindows({

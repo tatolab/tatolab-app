@@ -65,7 +65,7 @@ export function mockModulesBackendOf(simulation: MockTatolabSimulation): Pick<Ta
     const reading = simulation.openProjectReading;
     if (reading.kind !== "read") return;
     const folder = pathInsideTheFolder(reading.open_project.project.folder, `imports/${added.folder}`);
-    const importedProject = { project: added.project, name, folder: added.folder, copied_from: added.source, source: { kind: "folder" as const, project: { folder, project: added.project, name } } };
+    const importedProject = { project: added.project, name, folder: added.folder, copied_from: added.source, comps: [], source: { kind: "folder" as const, project: { folder, project: added.project, name } } };
     simulation.openProjectReading = { ...reading, open_project: { ...reading.open_project, imports: [...reading.open_project.imports, importedProject] } };
     for (const openProjectListener of openProjectListeners) openProjectListener(structuredClone(simulation.openProjectReading));
   };

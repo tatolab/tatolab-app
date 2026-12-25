@@ -10,6 +10,7 @@ import { Clock, Effect, Result } from "effect";
 import { newProjectFolderNameRefusal, newProjectFolderNameSuggestedBy, projectNameNumbered, UNTITLED_PROJECT_NAME } from "../shared/new_project_folder_name.js";
 import { projectAsListed, compsOfTheProjectIn } from "../shared/project_as_listed.js";
 import type {
+  CompOfAnImportedProject,
   ChosenProjectFolder,
   ImportedProject,
   NewProjectDefaults,
@@ -142,6 +143,8 @@ export interface ProjectReadingsOfTheRuntime {
   nameTheProject: (projectFolder: string) => Promise<PlainResult<ProjectTheRuntimeNames, string>>;
   /** Each project it imports, from `list_dependencies`. */
   listTheDependencies: (projectFolder: string) => Promise<PlainResult<ListedProjectDependency[], string>>;
+  /** The comps the import in a folder brings, from `list_comps`. */
+  listTheCompsOfAnImport: (importFolder: string) => Promise<PlainResult<CompOfAnImportedProject[], string>>;
 }
 
 /** The first of `name`, `name 2`, `name 3`, … that nothing in `location` holds as `<that name><extension>`; `name` itself when every one tried is taken, for the runtime or the sheet to refuse. */
@@ -160,7 +163,7 @@ function projectNameOfTheArchive(archive: string): string {
   return newProjectFolderNameSuggestedBy(path.basename(archive).replace(/\.zip$/i, "")) ?? IMPORTED_PROJECT_NAME;
 }
 
-/** Each import the runtime lists, its copy under `imports/` named by the runtime. */
+/** Each import the runtime lists, its copy under `imports/` named by the runtime, with the comps it brings. */
 async function importsOfTheOpenProject(
   projectFolder: string,
   listedDependencies: readonly ListedProjectDependency[],
@@ -168,13 +171,13 @@ async function importsOfTheOpenProject(
 ): Promise<ImportedProject[]> {
   return Promise.all(
     listedDependencies.map(async ({ dependency }): Promise<ImportedProject> => {
-      const listedAs = { project: dependency.project, name: dependency.folder, folder: dependency.folder, copied_from: dependency.source };
+      const listedAs = { project: dependency.project, name: dependency.folder, folder: dependency.folder, copied_from: dependency.source, comps: [] };
       const importFolder = importFolderInsideTheWorkspace(projectFolder, dependency.folder);
       if (importFolder === null) return { ...listedAs, source: { kind: "folder_unreadable", folder: projectFolder, refusal: `imports/${dependency.folder} is no folder name.` } };
       const importedProject = await projectReadingsOfTheRuntime.nameTheProject(importFolder);
-      return importedProject.ok
-        ? { ...listedAs, name: importedProject.value.name, source: { kind: "folder", project: importedProject.value } }
-        : { ...listedAs, source: { kind: "folder_unreadable", folder: importFolder, refusal: importedProject.failure } };
+      if (!importedProject.ok) return { ...listedAs, source: { kind: "folder_unreadable", folder: importFolder, refusal: importedProject.failure } };
+      const comps = await projectReadingsOfTheRuntime.listTheCompsOfAnImport(importFolder);
+      return { ...listedAs, name: importedProject.value.name, source: { kind: "folder", project: importedProject.value }, comps: comps.ok ? comps.value : [] };
     }),
   );
 }

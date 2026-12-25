@@ -377,7 +377,7 @@ async function aFakeRuntimeChangingProjects(options: {
   return { localApi, deletionsQueued, removalsQueued, projectsReloaded, projectsClosed, assetsImported, projectsOpened, projectDirectoriesCreated, loadsFromScratch, describedDeletions: () => describedDeletions };
 }
 
-/** A runtime that names a project from its folder's `tatolab-project.json`, as `list_assets` does, and lists the imports in `importFolders()`, or answers none. */
+/** A runtime that names a project from its folder's `tatolab-project.json`, as `list_assets` does, lists the imports in `importFolders()`, or answers none, and lists one comp of each, named after its folder. */
 export function aFakeRuntime(importFolders: () => readonly string[] | null): ProjectReadingsOfTheRuntime {
   return {
     nameTheProject: async (projectFolder) => {
@@ -401,6 +401,10 @@ export function aFakeRuntime(importFolders: () => readonly string[] | null): Pro
           marketplace_release_to_update_to: null,
         })),
       );
+    },
+    listTheCompsOfAnImport: async (importFolder) => {
+      const name = path.basename(importFolder);
+      return succeeded([{ comp_asset: `asset-of-${name}`, name, display_name: `${name} comp` }]);
     },
   };
 }
