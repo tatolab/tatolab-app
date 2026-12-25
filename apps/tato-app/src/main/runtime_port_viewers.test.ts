@@ -26,6 +26,7 @@ const DMA_BUF_FRAME: RuntimeViewerImageFrame = {
   dmaBufModifier: "0",
   cpuReadBytes: null,
   ioSurface: null,
+  ntHandle: null,
   colorSpaceId: 1,
   colorSpaceName: "sRGB - Display",
   colorSpaceEncoding: "sdr-video",

@@ -5,7 +5,7 @@ import type { TatolabAppUpdatePackaging } from "./tatolab_app_update_packaging.j
 import type { TatolabCommandLineTool } from "./tatolab_command_line_tool.js";
 import type { TerminalOpenedInAFolder } from "./terminal_opened_in_a_folder.js";
 import type { AppMediaAccessSettings, SystemMediaAccess } from "./system_media_access.js";
-import type { ViewerImageFrameReading } from "./viewer_image_frame_reading.js";
+import type { GraphicsCardOfThisMachine, HowTheWindowReadsFrames } from "./viewer_image_frame_reading.js";
 
 /** What this build's platform hands the app's controller. */
 export interface TatolabPlatformForThisBuild {
@@ -23,8 +23,8 @@ export interface TatolabPlatformForThisBuild {
   tatolabAppOpenedAtLogin: TatolabAppOpenedAtLogin;
   /** The camera and the microphone as the system grants them to the app: TCC on macOS, the privacy switches for desktop apps on Windows, asked by no system on Linux. */
   systemMediaAccess: SystemMediaAccess;
-  /** How a viewer reads the runtime's frames: an IOSurface the display imports on macOS; on Linux, imported under Wayland and copied through the CPU in any other session and on Windows. */
-  viewerImageFrameReading: ViewerImageFrameReading;
+  /** How a viewer reads the runtime's frames: an IOSurface the display imports on macOS; on Linux, imported under Wayland and copied through the CPU in any other session; on Windows, imported where the window is drawn on the runtime's graphics card. Asked as each viewer opens. */
+  howTheWindowReadsFramesNow(): HowTheWindowReadsFrames;
   /** Whether signing in to another desktop session would have viewers import their frames instead of copying them: a Linux session outside Wayland. */
   aWaylandSessionWouldShowFramesFaster: boolean;
 }
@@ -43,4 +43,8 @@ export interface TatolabPlatformHostServices {
   appLoginItemSettings: AppLoginItemSettings;
   /** Electron's camera and microphone access for the app itself, which macOS and Windows have. */
   appMediaAccessSettings: AppMediaAccessSettings;
+  /** The graphics card Chromium was told to draw the windows on; `null` where the platform leaves the choice to Chromium, or no card was found. */
+  graphicsCardOfTheWindows: GraphicsCardOfThisMachine | null;
+  /** Whether Chromium draws the windows on a graphics card now, rather than in software; known once a window has opened. */
+  aGraphicsCardDrawsTheWindows(): boolean;
 }

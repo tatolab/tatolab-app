@@ -34,6 +34,8 @@ export interface RuntimeViewerImageFrame {
   cpuReadBytes: Buffer | null;
   /** macOS: the frame's `IOSurfaceRef` pointer bytes. */
   ioSurface: Buffer | null;
+  /** Windows: the frame's shared Direct3D 11 texture, as its handle's bytes, valid until the frame is released. */
+  ntHandle: Buffer | null;
   /** The id of the color space the frame names, from the runtime's table of color space names; 0 for a frame that names none. */
   colorSpaceId: number;
   /** That color space's name, as OCIO's ACES studio config spells it; `null` for none, or an id the addon's table lacks. */
@@ -120,7 +122,7 @@ export interface SharedTextureImportOfARuntimeViewerFrame {
   colorSpace?: ElectronLinearRec709ColorSpace;
   /** Microseconds, which Electron reflects into the `VideoFrame`. */
   timestamp: number;
-  handle: { nativePixmap: { planes: RuntimeViewerDmaBufPlane[]; modifier: string; supportsZeroCopyWebGpuImport: boolean } } | { ioSurface: Buffer };
+  handle: { nativePixmap: { planes: RuntimeViewerDmaBufPlane[]; modifier: string; supportsZeroCopyWebGpuImport: boolean } } | { ioSurface: Buffer } | { ntHandle: Buffer };
 }
 
 const ELECTRON_SHARED_TEXTURE_PIXEL_FORMATS: readonly ElectronSharedTexturePixelFormat[] = ["bgra", "rgba", "rgbaf16", "nv12", "nv16", "p010le"];
@@ -171,6 +173,7 @@ export function sharedTextureImportOfARuntimeViewerFrame(imageFrame: RuntimeView
     ...(isShownThroughTheSrgbDisplayEncoding(imageFrame) ? { colorSpace: ELECTRON_LINEAR_REC709_COLOR_SPACE } : {}),
   };
   if (imageFrame.ioSurface !== null) return succeeded({ ...shared, handle: { ioSurface: imageFrame.ioSurface } });
+  if (imageFrame.ntHandle !== null) return succeeded({ ...shared, handle: { ntHandle: imageFrame.ntHandle } });
   if (imageFrame.dmaBufPlanes !== null && imageFrame.dmaBufPlanes.length > 0 && imageFrame.dmaBufModifier !== null) {
     return succeeded({
       ...shared,

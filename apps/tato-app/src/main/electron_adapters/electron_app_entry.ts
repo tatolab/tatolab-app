@@ -7,7 +7,7 @@ import path from "node:path";
 import { app, autoUpdater as electronNativeAutoUpdater, Menu } from "electron";
 import { startTatolabApp, type TatolabElectronAppShell, type TatolabRunningApp } from "../main.js";
 import { describeCaughtFailure } from "../result.js";
-import { RUNTIME_VIEWER_FRAME_IMPORT_ADDON_FILE_NAME } from "../runtime_viewer_frame_import_addon.js";
+import { graphicsCardARuntimeRendersOn, RUNTIME_VIEWER_FRAME_IMPORT_ADDON_FILE_NAME } from "../runtime_viewer_frame_import_addon.js";
 import { createTatolabAppLogToStandardError } from "../tatolab_app_log.js";
 import { TATOLAB_APP_BUILD_FEATURES, tatolabAppBuildForTheWindow } from "../tatolab_app_build_features.js";
 import {
@@ -17,6 +17,7 @@ import {
 } from "../tatolab_app_copy_handoff.js";
 import { tatolabAppIdentifierOfTheBuild } from "../platform/tatolab_app_identifier.js";
 import { tatolabPlatformItemsForThisBuild } from "../platform/tatolab_platform_items.js";
+import type { GraphicsCardOfThisMachine } from "../platform/viewer_image_frame_reading.js";
 import type { TatolabPlatformHostServices } from "../platform/tatolab_platform_for_this_build.js";
 import { startTheCarriedRuntimeAsAChildProcess } from "../platform/carried_runtime_child_process.js";
 import { TATOLAB_WINDOW_PAGE_URL } from "../tatolab_window_page_source.js";
@@ -57,6 +58,24 @@ const windowDevServerUrl = app.isPackaged ? null : windowDevServerUrlNamedIn(pro
 const windowPageUrl = windowDevServerUrl ?? TATOLAB_WINDOW_PAGE_URL;
 const builtWindowDirectory = path.join(app.getAppPath(), "out", "renderer");
 const builtWindowPreloadScript = path.join(app.getAppPath(), "out", "preload", "tatolab_window_preload.cjs");
+const runtimeViewerFrameImportAddonPath =
+  app.isPackaged && tatolabPlatformItems !== null
+    ? tatolabPlatformItems.viewerAddonThePackagedAppCarries(process.resourcesPath)
+    : path.join(app.getAppPath(), "out", "native", RUNTIME_VIEWER_FRAME_IMPORT_ADDON_FILE_NAME);
+
+/** The runtime's graphics card, once Chromium is told to draw the windows on it; Chromium takes the switch only before `ready`. */
+function graphicsCardTheWindowsAreDrawnOn(): GraphicsCardOfThisMachine | null {
+  if (tatolabPlatformItems?.windowsAreDrawnOnTheRuntimesGraphicsCard !== true) return null;
+  const graphicsCard = graphicsCardARuntimeRendersOn(runtimeViewerFrameImportAddonPath);
+  if (!graphicsCard.ok) {
+    tatolabAppLog.warn("the runtime's graphics card is not known, so viewers copy each frame through the CPU", { failure: graphicsCard.failure });
+    return null;
+  }
+  if (graphicsCard.value !== null) app.commandLine.appendSwitch("use-adapter-luid", graphicsCard.value.chromiumAdapterLuid);
+  tatolabAppLog.info("graphics card of the windows", { graphics_card: graphicsCard.value?.name ?? null, adapter_luid: graphicsCard.value?.chromiumAdapterLuid ?? null });
+  return graphicsCard.value;
+}
+
 const tatolabPlatformHostServices: TatolabPlatformHostServices = {
   homeDirectory: app.getPath("home"),
   appExecutable: process.execPath,
@@ -64,6 +83,8 @@ const tatolabPlatformHostServices: TatolabPlatformHostServices = {
   appResourcesDirectory: process.resourcesPath,
   appLoginItemSettings: ELECTRON_APP_LOGIN_ITEM_SETTINGS,
   appMediaAccessSettings: ELECTRON_APP_MEDIA_ACCESS_SETTINGS,
+  graphicsCardOfTheWindows: graphicsCardTheWindowsAreDrawnOn(),
+  aGraphicsCardDrawsTheWindows: () => app.getGPUFeatureStatus().gpu_compositing === "enabled",
 };
 const tatolabAppIdentifier = tatolabAppIdentifierOfTheBuild(TATOLAB_APP_BUILD_FEATURES);
 const appConfigDirectory = path.join(app.getPath("appData"), tatolabAppIdentifier);
@@ -169,10 +190,7 @@ const tatolabElectronAppShell: TatolabElectronAppShell = {
     : createRequire(import.meta.url).resolve("pyright/langserver.index.js"),
   // An unpackaged app starts no runtime, so whoever starts tatolabd names the kit this checkout's SDK build wrote.
   extensionSdkKitOfThisCheckout: app.isPackaged ? null : path.join(path.dirname(createRequire(import.meta.url).resolve("@tatolab/tato-app-view-sdk/package.json")), "dist", "kit"),
-  runtimeViewerFrameImportAddonPath:
-    app.isPackaged && tatolabPlatformItems !== null
-      ? tatolabPlatformItems.viewerAddonThePackagedAppCarries(process.resourcesPath)
-      : path.join(app.getAppPath(), "out", "native", RUNTIME_VIEWER_FRAME_IMPORT_ADDON_FILE_NAME),
+  runtimeViewerFrameImportAddonPath,
   mainProcessId: process.pid,
   watchFolderEntries: watchFolderEntriesOnThisMachine,
   fetchTextOverHttps: fetchTextOverHttpsThroughElectron,

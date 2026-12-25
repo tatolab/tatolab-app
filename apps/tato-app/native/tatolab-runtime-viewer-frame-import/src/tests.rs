@@ -3,7 +3,7 @@
 
 use crate::{
     AfterACpuReadInPlaceOfADisplayHold, AfterADisplayHold, after_a_cpu_read_in_place_of_a_display_hold, after_a_display_hold,
-    descriptor_reading_of, electron_pixel_format_of, message_layout_of, records_json_of,
+    chromium_adapter_luid_of, descriptor_reading_of, electron_pixel_format_of, message_layout_of, records_json_of,
     GpuPoolFrameHoldRefusal, LatestMessageRead, MessageNotRead, the_latest_message_read_past_recycled_frames,
 };
 use std::collections::VecDeque;
@@ -51,6 +51,14 @@ fn a_pool_slots_texture_format_imports_as_the_electron_format_of_its_byte_order(
     assert_eq!(electron_pixel_format_of("rgba16_float"), Some("rgbaf16"));
     assert_eq!(electron_pixel_format_of("bgra32"), Some("bgra"));
     assert_eq!(electron_pixel_format_of("rgba32_float"), None);
+}
+
+/// Chromium's `--use-adapter-luid` is `<high part>,<low part>`, its high part signed and its low part
+/// unsigned.
+#[test]
+fn a_graphics_cards_adapter_luid_reads_as_chromium_takes_it() {
+    assert_eq!(chromium_adapter_luid_of([0x9e, 0xd4, 0, 0xf0, 1, 0, 0, 0]), "1,4026586270");
+    assert_eq!(chromium_adapter_luid_of([7, 0, 0, 0, 0xff, 0xff, 0xff, 0xff]), "-1,7");
 }
 
 #[test]

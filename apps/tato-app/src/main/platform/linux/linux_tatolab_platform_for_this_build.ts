@@ -66,7 +66,7 @@ export async function linuxTatolabPlatformForThisBuild(
     tatolabCommandLineTool: tatolabCommandLineToolAt(carriedCommandLineTool),
     tatolabAppOpenedAtLogin: tatolabAppOpenedAtLoginOnLinux(appUpdatePackaging, appExecutable, process.env["XDG_CONFIG_HOME"], os.homedir(), tatolabAppLog),
     systemMediaAccess: MEDIA_DEVICES_ASKED_BY_NO_SYSTEM_ON_LINUX,
-    viewerImageFrameReading,
+    howTheWindowReadsFramesNow: () => ({ viewedFrameReadBy: viewerImageFrameReading, windowGraphicsCardUuid: null }),
     aWaylandSessionWouldShowFramesFaster: viewerImageFrameReading === "cpu_read",
   };
 }

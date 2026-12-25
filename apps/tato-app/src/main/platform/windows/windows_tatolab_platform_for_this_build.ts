@@ -9,6 +9,7 @@ import { UNPACKAGED_APP_UPDATE_REFUSAL } from "../tatolab_app_update_packaging.j
 import { NO_TATOLAB_COMMAND_LINE_TOOL_REFUSAL, tatolabCommandLineToolAt } from "../tatolab_command_line_tool.js";
 import { localProofRuntimeEnvironment } from "../tatolab_machine_paths.js";
 import type { TatolabPlatformForThisBuild, TatolabPlatformHostServices } from "../tatolab_platform_for_this_build.js";
+import { howTheWindowReadsFramesOnWindows } from "./how_the_window_reads_frames_on_windows.js";
 import { MediaAccessOfDesktopApps } from "./media_access_of_desktop_apps.js";
 import { StartupAppOfThePerson } from "./startup_app_of_the_person.js";
 import {
@@ -29,7 +30,7 @@ export function howToRunTheCommandLineToolOnWindows(carriedCommandLineTool: stri
 /** The runtime unit the app carries, run as the app's child, and the Windows side of its terminal, startup app and privacy settings. */
 export async function windowsTatolabPlatformForThisBuild(
   tatolabAppLog: TatolabAppLog,
-  { appIsPackaged, appResourcesDirectory, homeDirectory, appLoginItemSettings, appMediaAccessSettings }: TatolabPlatformHostServices,
+  { appIsPackaged, appResourcesDirectory, homeDirectory, appLoginItemSettings, appMediaAccessSettings, graphicsCardOfTheWindows, aGraphicsCardDrawsTheWindows }: TatolabPlatformHostServices,
 ): Promise<TatolabPlatformForThisBuild> {
   const machinePaths = tatolabMachinePathsOnWindowsForThisBuild(process.env, homeDirectory, os.tmpdir());
   const carriedRuntimeUnit = appIsPackaged ? runtimeUnitTheWindowsAppCarries(appResourcesDirectory) : null;
@@ -61,7 +62,7 @@ export async function windowsTatolabPlatformForThisBuild(
     tatolabCommandLineTool: tatolabCommandLineToolAt(carriedCommandLineTool),
     tatolabAppOpenedAtLogin: appIsPackaged ? new StartupAppOfThePerson(appLoginItemSettings) : tatolabAppNotOpenedAtLogin(UNPACKAGED_APP_OPEN_AT_LOGIN_REFUSAL),
     systemMediaAccess: new MediaAccessOfDesktopApps(appMediaAccessSettings, tatolabAppLog),
-    viewerImageFrameReading: "cpu_read",
+    howTheWindowReadsFramesNow: () => howTheWindowReadsFramesOnWindows(graphicsCardOfTheWindows, aGraphicsCardDrawsTheWindows()),
     aWaylandSessionWouldShowFramesFaster: false,
   };
 }

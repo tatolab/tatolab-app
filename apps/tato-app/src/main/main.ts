@@ -350,7 +350,7 @@ export async function startTatolabApp(
     openTheViewerConnection: Effect.promise(() => answerInWordsOnTheStudioRuntime("opening the port viewers' connection", RuntimeConnectionsForPortViewers.use((connections) => connections.open))).pipe(
       Effect.flatMap((opened) => fromResult(opened, (words) => new PortViewerConnectionNotOpened({ words }))),
     ),
-    openAChannelReader: runtimeViewerChannelReaderOpenerOver(tatolabElectronAppShell.runtimeViewerFrameImportAddonPath, platformForThisBuild.viewerImageFrameReading),
+    openAChannelReader: runtimeViewerChannelReaderOpenerOver(tatolabElectronAppShell.runtimeViewerFrameImportAddonPath, () => platformForThisBuild.howTheWindowReadsFramesNow()),
     viewerProcessId: tatolabElectronAppShell.mainProcessId,
     waitBeforeReopening: Effect.sleep(Duration.millis(PORT_VIEWER_REOPEN_AFTER_MS)),
     projectStateTheRuntimeListsNow: (compId) => statusPublisher.lastPublishedStatusNow()?.projects?.find((listedComp) => listedComp.comp === compId)?.state ?? null,

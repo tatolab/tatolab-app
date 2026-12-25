@@ -33,6 +33,8 @@ export interface TatolabPlatformItems {
   setDockIconVisible(dockIconHost: DockIconHost, dockIconVisible: boolean): void;
   /** The AppUserModelID Windows groups this build's windows, notifications and startup entry under; `null` on a system that has none. */
   appUserModelIdOfTheBuild(tatolabAppIdentifier: string): string | null;
+  /** Whether the app has Chromium draw its windows on the graphics card the runtime renders on, which Windows needs to share a picture between them. */
+  windowsAreDrawnOnTheRuntimesGraphicsCard: boolean;
   /** The file naming the streamlib commit of the runtime the app carries, found from the app's resources folder; `null` where the app carries none. */
   streamlibCommitFileTheAppCarries(appResourcesDirectory: string): string | null;
   /** The viewer addon a packaged app carries, found from the app's resources folder. */
@@ -65,6 +67,7 @@ export function tatolabPlatformItemsFor(nodePlatformName: string, nodeArchitectu
         applicationMenu: "macos_menu_bar",
         setDockIconVisible: setMacosDockIconVisible,
         appUserModelIdOfTheBuild: () => null,
+        windowsAreDrawnOnTheRuntimesGraphicsCard: false,
         streamlibCommitFileTheAppCarries: streamlibCommitFileTheAppCarriesBeside,
         viewerAddonThePackagedAppCarries: viewerAddonThePackagedAppCarriesInItsFrameworks,
         tatolabPlatformForThisBuild: macosTatolabPlatformForThisBuild,
@@ -78,6 +81,7 @@ export function tatolabPlatformItemsFor(nodePlatformName: string, nodeArchitectu
         applicationMenu: "none",
         setDockIconVisible: setLinuxDockIconVisible,
         appUserModelIdOfTheBuild: () => null,
+        windowsAreDrawnOnTheRuntimesGraphicsCard: false,
         streamlibCommitFileTheAppCarries: (appResourcesDirectory) => runtimeUnitTheLinuxPackageCarries(appResourcesDirectory).streamlibCommitFile,
         viewerAddonThePackagedAppCarries: (appResourcesDirectory) => runtimeUnitTheLinuxPackageCarries(appResourcesDirectory).viewerAddon,
         tatolabPlatformForThisBuild: linuxTatolabPlatformForThisBuild,
@@ -91,6 +95,7 @@ export function tatolabPlatformItemsFor(nodePlatformName: string, nodeArchitectu
         applicationMenu: "none",
         setDockIconVisible: setWindowsDockIconVisible,
         appUserModelIdOfTheBuild: (tatolabAppIdentifier) => tatolabAppIdentifier,
+        windowsAreDrawnOnTheRuntimesGraphicsCard: true,
         streamlibCommitFileTheAppCarries: (appResourcesDirectory) => runtimeUnitTheWindowsAppCarries(appResourcesDirectory).streamlibCommitFile,
         viewerAddonThePackagedAppCarries: (appResourcesDirectory) => runtimeUnitTheWindowsAppCarries(appResourcesDirectory).viewerAddon,
         tatolabPlatformForThisBuild: windowsTatolabPlatformForThisBuild,

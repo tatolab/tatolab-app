@@ -12,6 +12,7 @@ const LINUX_DMA_BUF_FRAME: RuntimeViewerImageFrame = {
   dmaBufModifier: "0",
   cpuReadBytes: null,
   ioSurface: null,
+  ntHandle: null,
   colorSpaceId: 0,
   colorSpaceName: null,
   colorSpaceEncoding: null,
@@ -51,6 +52,15 @@ test("an_io_surface_frame_imports_as_its_io_surface", () => {
   const sharedTextureImport = sharedTextureImportOfARuntimeViewerFrame(macFrame, 0);
 
   expect(sharedTextureImport.ok && sharedTextureImport.value.handle).toEqual({ ioSurface });
+});
+
+test("a_shared_direct3d_texture_frame_imports_as_its_nt_handle", () => {
+  const ntHandle = Buffer.from([0x54, 9, 0, 0, 0, 0, 0, 0]);
+  const windowsFrame: RuntimeViewerImageFrame = { ...LINUX_DMA_BUF_FRAME, dmaBufPlanes: null, dmaBufModifier: null, ntHandle };
+
+  const sharedTextureImport = sharedTextureImportOfARuntimeViewerFrame(windowsFrame, 0);
+
+  expect(sharedTextureImport.ok && sharedTextureImport.value.handle).toEqual({ ntHandle });
 });
 
 test("a_frame_in_a_format_electron_cannot_import_says_so_by_its_wire_name", () => {
