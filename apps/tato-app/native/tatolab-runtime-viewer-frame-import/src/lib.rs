@@ -2,8 +2,8 @@
 //! `open_viewer` answered, reads the latest message the port's node wrote, or every one for a viewer
 //! `open_viewer` said reads every message, and for an Image message
 //! claims and imports the pooled frame it names, handing Electron's `sharedTexture` what it imports
-//! from (DMA-BUF planes on Linux, an IOSurface on macOS), or the frame's rows copied for a format
-//! Electron cannot import. A frame stays claimed against the runtime's
+//! from (DMA-BUF planes on Linux, an IOSurface on macOS), or the frame's rows copied on Windows and
+//! for a format Electron cannot import. A frame stays claimed against the runtime's
 //! reuse until `releaseHeldImageFrame` names it. Every other message comes with what its
 //! descriptor states: a Channels block's layout, a Packets unit's codec, an Array frame's attribute
 //! table, and a Records message decoded to JSON.
@@ -52,13 +52,13 @@ pub struct RuntimeViewerImageFrame {
     pub electron_pixel_format: Option<String>,
     /// The first plane's row pitch, padding included.
     pub bytes_per_row: u32,
-    /// Linux: each plane's DMA-BUF, first plane first; `null` when the memory crossed as OPAQUE_FD.
+    /// Linux: each plane's DMA-BUF, first plane first; `null` when the memory crossed as an opaque handle.
     pub dma_buf_planes: Option<Vec<RuntimeViewerDmaBufPlane>>,
     /// Linux: Electron's `nativePixmap.modifier` for the planes, the DRM format modifier the runtime
     /// states for them, in decimal.
     pub dma_buf_modifier: Option<String>,
-    /// The first plane's rows, copied: on Linux for memory that crossed as OPAQUE_FD, and on either
-    /// platform for a format Electron cannot import.
+    /// The first plane's rows, copied: on Linux and Windows for memory that crossed as an opaque
+    /// handle, and on every platform for a format Electron cannot import.
     pub cpu_read_bytes: Option<Buffer>,
     /// macOS: the frame's `IOSurfaceRef`, as the pointer bytes Electron's `handle.ioSurface` takes.
     pub io_surface: Option<Buffer>,
@@ -140,20 +140,20 @@ pub struct RuntimeViewerMessageRead {
 struct RuntimeViewerReaderState {
     output_port_viewer_reader: OutputPortViewerReader,
     gpu_pool_frame_importer: Option<GpuPoolFrameImporterOfAViewer>,
-    /// Linux: the surface-sharing address, kept to open a CPU-read importer in place of the
+    /// Linux and Windows: the surface-sharing address, kept to open a CPU-read importer in place of the
     /// display-import one.
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     surface_share_address: Option<String>,
-    /// Linux: how `gpu_pool_frame_importer` asks for each frame; a display-import viewer moves to
+    /// Linux and Windows: how `gpu_pool_frame_importer` asks for each frame; a display-import viewer moves to
     /// CPU reads for good once a frame comes in a format Electron cannot import.
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     viewed_frame_read_by: streamlib_surface_client::ViewedFrameReadBy,
     held_image_frames_by_id: BTreeMap<u32, GpuPoolFrameHeldByAViewer>,
     next_held_frame_id: u32,
     /// Messages a latest-message read passed over without reading one, whose frames were
     /// recycled before the viewer held them: counted as skipped by the next message read.
     passed_over_before_the_next_read: u64,
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     cpu_read_vulkan_device: Option<Arc<streamlib_consumer_rhi::ConsumerVulkanDevice>>,
 }
 
@@ -178,7 +178,8 @@ impl RuntimeViewerChannelReader {
     /// reading the messages `viewerReads` names (`latest_message` or `every_message`, as `open_viewer`
     /// answered), woken through the event service `wakeService`, importing Image frames from `surfaceShareAddress` (`null` reads every message but an Image frame). On
     /// Linux `viewedFrameReadBy` asks the runtime for each frame as DMA-BUF planes the display imports
-    /// (`display_import`) or as rows the CPU reads (`cpu_read`); macOS always hands an IOSurface.
+    /// (`display_import`) or as rows the CPU reads (`cpu_read`), the only reading a Windows runtime
+    /// answers; macOS always hands an IOSurface.
     #[napi(constructor)]
     pub fn new(
         iceoryx2_domain_root: String,
@@ -194,9 +195,9 @@ impl RuntimeViewerChannelReader {
             "every_message" => OutputPortViewerReads::EveryMessage,
             other => return Err(Error::from_reason(format!("a viewer reads latest_message or every_message, not {other:?}"))),
         };
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         let viewed_frame_read_by = viewed_frame_read_by_named(&viewed_frame_read_by)?;
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         let gpu_pool_frame_importer =
             surface_share_address.clone().map(|address| GpuPoolFrameImporterOfAViewer::new(address, viewed_frame_read_by));
         // Every macOS frame crosses as an IOSurface, whatever reading the caller names.
@@ -220,14 +221,14 @@ impl RuntimeViewerChannelReader {
             reader_state: Arc::new(Mutex::new(Some(RuntimeViewerReaderState {
                 output_port_viewer_reader,
                 gpu_pool_frame_importer,
-                #[cfg(target_os = "linux")]
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
                 surface_share_address,
-                #[cfg(target_os = "linux")]
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
                 viewed_frame_read_by,
                 held_image_frames_by_id: BTreeMap::new(),
                 next_held_frame_id: 1,
                 passed_over_before_the_next_read: 0,
-                #[cfg(target_os = "linux")]
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
                 cpu_read_vulkan_device: None,
             }))),
         })
@@ -302,7 +303,7 @@ impl RuntimeViewerChannelReader {
 }
 
 /// The reading `viewed_frame_read_by_wire_name` names, or why it is not one the runtime offers.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 fn viewed_frame_read_by_named(viewed_frame_read_by_wire_name: &str) -> Result<streamlib_surface_client::ViewedFrameReadBy> {
     streamlib_surface_client::ViewedFrameReadBy::from_wire_name(viewed_frame_read_by_wire_name).ok_or_else(|| {
         Error::from_reason(format!("a viewer's frames are read by display_import or cpu_read, not {viewed_frame_read_by_wire_name:?}"))
@@ -702,7 +703,7 @@ const NO_SURFACE_SHARE_ADDRESS_REFUSAL: &str =
 
 /// What a display-import viewer does with a frame its display hold answered: `held_format` is the
 /// held frame's format, `None` when the runtime refused the hold.
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", target_os = "windows", test))]
 #[derive(Debug, PartialEq, Eq)]
 enum AfterADisplayHold {
     /// The frame is in a format Electron imports: hand it over.
@@ -712,7 +713,7 @@ enum AfterADisplayHold {
     AskForACpuRead,
 }
 
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", target_os = "windows", test))]
 fn after_a_display_hold(held_format: Option<&str>) -> AfterADisplayHold {
     match held_format {
         Some(format_wire_name) if electron_pixel_format_of(format_wire_name).is_some() => AfterADisplayHold::HandItOver,
@@ -722,7 +723,7 @@ fn after_a_display_hold(held_format: Option<&str>) -> AfterADisplayHold {
 
 /// What a display-import viewer does with the CPU read it asked for after a display hold, which
 /// `display_was_refused` says was refused or held in a format Electron cannot import.
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", target_os = "windows", test))]
 #[derive(Debug, PartialEq, Eq)]
 enum AfterACpuReadInPlaceOfADisplayHold {
     /// The frame's format is why the display hold could not be shown: hand the CPU read over, and
@@ -733,7 +734,7 @@ enum AfterACpuReadInPlaceOfADisplayHold {
     TheDisplayRefusalStands,
 }
 
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", target_os = "windows", test))]
 fn after_a_cpu_read_in_place_of_a_display_hold(display_was_refused: bool, cpu_read_format: &str) -> AfterACpuReadInPlaceOfADisplayHold {
     if display_was_refused && electron_pixel_format_of(cpu_read_format).is_some() {
         AfterACpuReadInPlaceOfADisplayHold::TheDisplayRefusalStands
@@ -745,7 +746,7 @@ fn after_a_cpu_read_in_place_of_a_display_hold(display_was_refused: bool, cpu_re
 /// Hold the frame `slot` names in memory Electron's window can be handed: a display-import viewer
 /// asks for a CPU read when the display hold cannot be shown, as [`after_a_display_hold`] and
 /// [`after_a_cpu_read_in_place_of_a_display_hold`] decide.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 fn hold_the_frame_in_memory_the_window_reads(
     reader_state: &mut RuntimeViewerReaderState,
     slot: streamlib_ipc_types::GpuPoolSlotFrameDescriptorBody,
@@ -781,6 +782,29 @@ fn hold_the_frame_in_memory_the_window_reads(
     }
 }
 
+/// The first plane's rows of `pool_slot`, whose memory crossed as an opaque handle, copied: the GPU
+/// that exported them is opened into `cpu_read_vulkan_device` on the viewer's first such read.
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+fn rows_read_by_the_cpu(
+    cpu_read_vulkan_device: &mut Option<Arc<streamlib_consumer_rhi::ConsumerVulkanDevice>>,
+    pool_slot: &streamlib_gpu_frame_import_client::GpuPoolSlotOfAViewer,
+) -> Result<Vec<u8>> {
+    let device = match cpu_read_vulkan_device {
+        Some(device) => device,
+        None => {
+            let exporting_device_uuid = pool_slot
+                .opaque_handle_exporting_device_uuid()
+                .ok_or_else(|| Error::from_reason("the pool slot's opaque-handle memory names no exporting device"))?;
+            let device = streamlib_consumer_rhi::ConsumerVulkanDevice::new_on_the_device_the_runtime_named(exporting_device_uuid)
+                .map_err(|refusal| {
+                    Error::from_reason(format!("the viewer could not open the runtime's GPU to read the frame: {refusal}"))
+                })?;
+            cpu_read_vulkan_device.insert(Arc::new(device))
+        }
+    };
+    Ok(pool_slot.bytes_for_a_cpu_read(device).map_err(Error::from_reason)?.to_vec())
+}
+
 /// The rows of `iosurface`, `bytes_per_row` apart for `height` rows, copied under a read-only lock,
 /// which waits for the GPU's writes to it.
 #[cfg(target_os = "macos")]
@@ -805,7 +829,7 @@ fn hold_and_describe_the_image_frame(
     slot: streamlib_ipc_types::GpuPoolSlotFrameDescriptorBody,
     image_frame_descriptor: Option<&ImageFrameDescriptorBody>,
 ) -> std::result::Result<ImageFrameReadOffTheEventLoop, MessageNotRead> {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     let held = hold_the_frame_in_memory_the_window_reads(reader_state, slot)?;
     #[cfg(target_os = "macos")]
     let held = reader_state
@@ -835,30 +859,17 @@ fn hold_and_describe_the_image_frame(
                     .collect();
                 (Some(planes), Some(drm_format_modifier), None, None::<usize>)
             }
-            _ => {
-                let cpu_read_vulkan_device = match &reader_state.cpu_read_vulkan_device {
-                    Some(device) => Arc::clone(device),
-                    None => {
-                        let exporting_device_uuid = pool_slot.opaque_handle_exporting_device_uuid().ok_or_else(|| {
-                            Error::from_reason("the pool slot's OPAQUE_FD memory names no exporting device")
-                        })?;
-                        let device = Arc::new(
-                            streamlib_consumer_rhi::ConsumerVulkanDevice::new_on_the_device_the_runtime_named(
-                                exporting_device_uuid,
-                            )
-                            .map_err(|refusal| {
-                                Error::from_reason(format!("the viewer could not open the runtime's GPU to read the frame: {refusal}"))
-                            })?,
-                        );
-                        reader_state.cpu_read_vulkan_device = Some(Arc::clone(&device));
-                        device
-                    }
-                };
-                let bytes = pool_slot.bytes_for_a_cpu_read(&cpu_read_vulkan_device).map_err(Error::from_reason)?;
-                (None, None, Some(bytes.to_vec()), None::<usize>)
-            }
+            _ => (None, None, Some(rows_read_by_the_cpu(&mut reader_state.cpu_read_vulkan_device, pool_slot)?), None),
         }
     };
+
+    #[cfg(target_os = "windows")]
+    let (dma_buf_planes, dma_buf_drm_format_modifier, cpu_read_bytes, io_surface_pointer) = (
+        None::<Vec<RuntimeViewerDmaBufPlane>>,
+        None::<u64>,
+        Some(rows_read_by_the_cpu(&mut reader_state.cpu_read_vulkan_device, pool_slot)?),
+        None::<usize>,
+    );
 
     #[cfg(target_os = "macos")]
     let (dma_buf_planes, dma_buf_drm_format_modifier, cpu_read_bytes, io_surface_pointer) = {

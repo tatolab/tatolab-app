@@ -20,7 +20,7 @@ streamlib-gpu-frame-import-client = { git = "https://github.com/tatolab/streamli
 streamlib-ipc-types = { git = "https://github.com/tatolab/streamlib", rev = "6541817c3ca9dc5587965754957497449e332b33" }
 tatolab-module-sdk = { git = "https://github.com/tatolab/streamlib", rev = "6541817c3ca9dc5587965754957497449e332b33", default-features = false }
 
-[target.'cfg(target_os = "linux")'.dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
 streamlib-surface-client = { git = "https://github.com/tatolab/streamlib", rev = "6541817c3ca9dc5587965754957497449e332b33" }
 streamlib-consumer-rhi = { git = "https://github.com/tatolab/streamlib", rev = "6541817c3ca9dc5587965754957497449e332b33" }
 

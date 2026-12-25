@@ -4,7 +4,8 @@
 # `cargo xtask build-runtime` makes (tatolab-runtime\: bin\, lib\, streamlib-commit), whose
 # tatolabd.exe the app runs as its own child process. Beside the unit's lend,
 # lib\tatolab\extension-sdk\ holds the extension SDK kit this app's SDK build wrote.
-# Until the viewer addon has a Windows build, the app opens and its viewers show nothing.
+# The viewer addon is compiled from the streamlib commit the unit was built from, so it reads the
+# frames of the runtime the app carries; that takes Rust's MSVC toolchain and libclang.
 # Prints the folder, whose "Tato Studio.exe" opens the app, as its last line.
 #
 # Usage: build-tatolab-windows-app.sh --runtime-unit DIR [--app-version X.Y.Z] [--local-proof-test-root]
@@ -45,7 +46,8 @@ tatolabd_version_output="$("$runtime_unit_directory/bin/tatolabd.exe" --version 
 app_version="${requested_app_version:-${tatolabd_version_output##* }}"
 [[ "$app_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the app's version is not X.Y.Z: $app_version" >&2; exit 1; }
 
-echo "    $runtime_unit_directory: streamlib $(cat "$runtime_unit_directory/streamlib-commit"), app version $app_version"
+streamlib_commit="$(tr -d '\r\n' < "$runtime_unit_directory/streamlib-commit")"
+echo "    $runtime_unit_directory: streamlib $streamlib_commit, app version $app_version"
 
 cd "$tato_app_root"
 echo "==> Electron app $app_version"
@@ -55,6 +57,10 @@ npm run build -- ${build_arguments[@]+"${build_arguments[@]}"}
 echo "==> the core projects' extensions, checked against the kit"
 # streamlib's build has no kit, so this is the only check of a core project's .ts before a release.
 node "$tato_app_root/../../packages/tato-app-view-sdk/scripts/check_extensions_against_the_kit.ts" "$runtime_unit_directory"/lib/tatolab/core-projects/*/
+echo "==> viewer addon (streamlib $streamlib_commit)"
+fetched_streamlib="$tato_app_root/build/windows-streamlib"
+"$scripts_directory/fetch-streamlib-for-the-app-build.sh" "$fetched_streamlib" --streamlib-ref "$streamlib_commit"
+"$scripts_directory/build-tatolab-runtime-viewer-frame-import.sh" "$fetched_streamlib" --release
 packaged_app_directory="$(node scripts/package_tatolab_electron_app.mjs win32 "$app_version" build/windows/packaged | tail -1)"
 packaged_app_directory="$(cygpath -u "$packaged_app_directory")"
 [ -f "$packaged_app_directory/Tato Studio.exe" ] || { echo "packaging left no Tato Studio.exe in $packaged_app_directory" >&2; exit 1; }

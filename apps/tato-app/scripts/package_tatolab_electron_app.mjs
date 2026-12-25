@@ -11,7 +11,7 @@
 import { FuseV1Options, FuseVersion, flipFuses } from "@electron/fuses";
 import { packager } from "@electron/packager";
 import { execFileSync } from "node:child_process";
-import { existsSync, lstatSync } from "node:fs";
+import { lstatSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -48,10 +48,8 @@ for (const builtWindowFileName of await readdir(path.join(tatoAppRoot, "out", "r
   }
 }
 // macOS carries the viewer addon in Contents/Frameworks/, where build-tatolab-app.sh places it, since
-// code signing reads Mach-O there; Linux carries it beside the asar, and so does a
-// Windows package made on Windows once the addon is built there.
-const carriesTheViewerAddonBesideTheAsar = targetPlatform === "linux" || (targetPlatform === "win32" && process.platform === "win32" && existsSync(path.join(tatoAppRoot, "out", "native", "tatolab_runtime_viewer_frame_import.node")));
-if (targetPlatform === "win32" && !carriesTheViewerAddonBesideTheAsar) process.stderr.write("this Windows package carries no viewer addon, so its viewers show nothing\n");
+// code signing reads Mach-O there; Linux and Windows carry it beside the asar.
+const carriesTheViewerAddonBesideTheAsar = targetPlatform !== "darwin";
 const builtDirectoriesTheAppCarries = ["main", "preload", "renderer", ...(carriesTheViewerAddonBesideTheAsar ? ["native"] : [])];
 for (const builtProcessDirectory of builtDirectoriesTheAppCarries) {
   await cp(path.join(tatoAppRoot, "out", builtProcessDirectory), path.join(stagedAppDirectory, "out", builtProcessDirectory), { recursive: true });
