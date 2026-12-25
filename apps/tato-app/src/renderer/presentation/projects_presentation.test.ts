@@ -140,21 +140,21 @@ describe("the Projects window's order", () => {
 
 describe("the question before a project is updated and opened", () => {
   it("names both versions, what updating does and that the person's own work stays", () => {
-    expect(presentProjectUpdateQuestion("camera", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: [] })).toEqual({
+    expect(presentProjectUpdateQuestion("macos", "camera", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: [] })).toEqual({
       title: "Update “camera” and open it?",
       explanation:
         "This project was last updated with version 0.68.60. This is version 0.68.82. Updating turns each Tatolab package it installs into a module, reinstalls its packages for this version, copies its imports again, and brings each module to its current release when the Marketplace can be reached, unless you edited its files. Your comps and files stay as they are.",
       confirmWords: "Update and open",
     });
-    expect(presentProjectUpdateQuestion("camera", { last_updated_with_runtime_version: null, runtime_version: "0.68.82", unrecorded_import_folders: [] }).explanation).toMatch(
+    expect(presentProjectUpdateQuestion("macos", "camera", { last_updated_with_runtime_version: null, runtime_version: "0.68.82", unrecorded_import_folders: [] }).explanation).toMatch(
       /^This project was made with an earlier version\. This is version 0\.68\.82\. /,
     );
   });
 
   it("names each folder it moves to the Trash, and that it comes back from there", () => {
-    const oneLeftover = presentProjectUpdateQuestion("lobby", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: ["halftone-lens"] });
+    const oneLeftover = presentProjectUpdateQuestion("macos", "lobby", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: ["halftone-lens"] });
     expect(oneLeftover.explanation).toContain("It also moves imports/halftone-lens to the Trash: the project no longer lists it as an import, and you can put it back from there");
-    const twoLeftovers = presentProjectUpdateQuestion("lobby", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: ["a", "b"] });
+    const twoLeftovers = presentProjectUpdateQuestion("macos", "lobby", { last_updated_with_runtime_version: "0.68.60", runtime_version: "0.68.82", unrecorded_import_folders: ["a", "b"] });
     expect(twoLeftovers.explanation).toContain("It also moves imports/a and imports/b to the Trash: the project no longer lists them as imports, and you can put them back from there");
   });
 
@@ -176,7 +176,7 @@ describe("the question before a project is updated and opened", () => {
 
 describe("a project's ⋯ menu", () => {
   it("asks before deleting, naming the project, that its files are deleted from disk, and that Remove from list keeps them", () => {
-    expect(presentProjectDeletionQuestion("pattern")).toEqual({
+    expect(presentProjectDeletionQuestion("macos", "pattern")).toEqual({
       title: "Delete “pattern” and its files?",
       explanation: "This removes the project from Tato Studio and deletes its folder, every file in it, from disk: the folder goes to the Trash, where you can still put it back. To only take it off this list and keep its files, choose Remove from list instead.",
       confirmWords: "Delete files",
@@ -190,9 +190,15 @@ describe("a project's ⋯ menu", () => {
   });
 
   it("says what is being done to a project while its duplicate, removal or deletion runs", () => {
-    expect(presentRecentProjectChangePendingWords("duplicate")).toBe("Duplicating…");
-    expect(presentRecentProjectChangePendingWords("remove")).toBe("Removing…");
-    expect(presentRecentProjectChangePendingWords("delete")).toBe("Moving to Trash…");
+    expect(presentRecentProjectChangePendingWords("macos", "duplicate")).toBe("Duplicating…");
+    expect(presentRecentProjectChangePendingWords("macos", "remove")).toBe("Removing…");
+    expect(presentRecentProjectChangePendingWords("macos", "delete")).toBe("Moving to Trash…");
+  });
+
+  it("names the Recycle Bin on Windows wherever a folder goes to the Trash elsewhere", () => {
+    expect(presentRecentProjectChangePendingWords("windows", "delete")).toBe("Moving to Recycle Bin…");
+    expect(presentProjectDeletionQuestion("windows", "pattern").explanation).toContain("the folder goes to the Recycle Bin, where you can still put it back");
+    expect(presentProjectUpdateQuestion("windows", "lobby", { last_updated_with_runtime_version: null, runtime_version: "0.68.82", unrecorded_import_folders: ["a"] }).explanation).toContain("It also moves imports/a to the Recycle Bin");
   });
 
   it("titles the notice of a change that did not happen by the change asked for", () => {

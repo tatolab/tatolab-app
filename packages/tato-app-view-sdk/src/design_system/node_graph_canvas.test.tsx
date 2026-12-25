@@ -10,6 +10,7 @@ import type { NodePin } from "../pin_model/node_pins";
 import type { NodeGraphCanvasEditing, NodeGraphCanvasNode, NodeGraphCardKind } from "./support/node_graph_canvas_contract";
 import { NodeGraphLinkLiveWordsContext, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
 import { NODE_GRAPH_POINTER_REST_KEPT_AFTER_LEAVING_MS, NODE_GRAPH_POINTER_RESTS_AFTER_MS } from "./support/use_node_graph_pointer_rested_on";
+import { GRAPH_SHORTCUT_KEY_CAPS } from "./support/shortcut_key_caps";
 
 afterEach(cleanup);
 
@@ -615,7 +616,7 @@ describe("the node graph canvas while it takes edits", () => {
       const choices = [...document.querySelectorAll<HTMLElement>("[data-node-graph-choice]")].map((choice) => choice.textContent);
       return choices.length > 0 ? choices : expect.unreachable("no card choices");
     });
-    expect(choiceWords).toEqual(["Frame the nodeF", "Collapse into a subgraph⇧⌘G", "Hide its pins", "Delete the node⌫"]);
+    expect(choiceWords).toEqual(["Frame the nodeF", `Collapse into a subgraph${GRAPH_SHORTCUT_KEY_CAPS.collapseIntoASubgraph}`, "Hide its pins", `Delete the node${GRAPH_SHORTCUT_KEY_CAPS.deleteTheSelection}`]);
     fireEvent.click(document.querySelector<HTMLElement>('[data-node-graph-choice="collapse_card"]') ?? expect.unreachable("no Hide its pins"));
     expect(onCardCollapsed).toHaveBeenCalledWith("pattern", true);
 

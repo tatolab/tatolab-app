@@ -284,7 +284,7 @@ describe("starting the app", () => {
     expect(tatolabPlatformItemsFor("win32", "x64")).toMatchObject({
       platform: "windows",
       machineModulesInstallOn: { sys_platform: "win32", platform_machine: "AMD64" },
-      trayIconImage: { pngFileName: "tray-colored.png", isATemplate: false, theSystemShowsItsMenuOnALeftClick: false },
+      trayIconImage: { pngFileName: "tray-colored.png", isATemplate: false, aLeftClick: "opens_the_app" },
       applicationMenu: "none",
     });
     expect(tatolabPlatformItemsFor("freebsd", "x64")).toBeNull();

@@ -438,9 +438,9 @@ export const deleteRecentProject = Effect.fn("deleteRecentProject")(function* (f
   yield* followTheProjectActionToItsEnd(action, {
     failed: `The runtime could not delete ${folder}.`,
     canceled: `Deleting ${folder} was canceled; the project is where it was.`,
-    stillRunning: `The runtime is still deleting ${folder}. Its card stays here, and reads as gone from disk once the folder is in the Trash.`,
+    stillRunning: `The runtime is still deleting ${folder}. Its card stays here, and reads as gone from disk once the folder is gone.`,
   });
-  yield* closeAndForgetTheProject(folder, "The project is in the Trash");
+  yield* closeAndForgetTheProject(folder, "The runtime deleted the project");
 });
 
 /**

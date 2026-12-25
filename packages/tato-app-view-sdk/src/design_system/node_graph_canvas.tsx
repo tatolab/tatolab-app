@@ -33,6 +33,7 @@ import { FIT_TO_VIEW_OPTIONS, useNodeGraphCardLayout } from "./support/use_node_
 import { onTheCanvasPixel } from "./support/node_graph_held_layout";
 import { useNodeGraphWireRoutes } from "./support/use_node_graph_wire_routes";
 import { useNodeGraphTidyUp } from "./support/use_node_graph_tidy_up";
+import { GRAPH_SHORTCUT_KEY_CAPS } from "./support/shortcut_key_caps";
 
 /** The room a card or note placed from a tool takes, so the view shows it whole. */
 const NODE_GRAPH_PLACED_ROOM = { width: 240, height: 120 };
@@ -490,7 +491,7 @@ function NodeGraphFlow({
                     <IconButton
                       icon={Combine}
                       label="Collapse the selection into a subgraph"
-                      tooltip="Collapse the selection into a subgraph (⇧⌘G)"
+                      tooltip={`Collapse the selection into a subgraph (${GRAPH_SHORTCUT_KEY_CAPS.collapseIntoASubgraph})`}
                       disabledReason={subgraphDisabledReason}
                       onPressed={collapseTheSelectionIntoASubgraph}
                       data-node-graph-tool="add_subgraph"
@@ -514,7 +515,7 @@ function NodeGraphFlow({
               </ToolbarGroup>
               <ToolbarDivider />
               <ToolbarGroup>
-                <IconButton icon={Search} label="Find nodes" tooltip="Find nodes (⌘F)" onPressed={openTheNodeFind} data-node-graph-tool="find" />
+                <IconButton icon={Search} label="Find nodes" tooltip={`Find nodes (${GRAPH_SHORTCUT_KEY_CAPS.findNodes})`} onPressed={openTheNodeFind} data-node-graph-tool="find" />
               </ToolbarGroup>
             </StudioViewToolbarTools>
             <RightClickMenu

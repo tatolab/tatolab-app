@@ -17,6 +17,8 @@ export interface PlatformPresentation {
   quitTatolabExplanation: string;
   /** Where the runtime keeps each project's records. */
   compRecordsDirectory: string;
+  /** What the system calls the place a deleted folder goes and can be put back from. */
+  nameOfTheTrash: "Trash" | "Recycle Bin";
   /** The shell profile a terminal reads its PATH from at login, where `~/.local/bin` is added; `null` on Windows, whose app links no command there. */
   loginShellProfile: string | null;
 }
@@ -28,6 +30,7 @@ const PLATFORM_PRESENTATIONS: Record<TatolabPlatform, PlatformPresentation> = {
     windowShortcutModifier: "meta",
     thisMachineMidSentence: "this Mac",
     quitTatolabExplanation: "Closes every window and the menu bar icon, and stops the runtime and your projects with it.",
+    nameOfTheTrash: "Trash",
     compRecordsDirectory: "~/Library/Application Support/Tatolab",
     loginShellProfile: "~/.zprofile",
   },
@@ -37,6 +40,7 @@ const PLATFORM_PRESENTATIONS: Record<TatolabPlatform, PlatformPresentation> = {
     windowShortcutModifier: "control",
     thisMachineMidSentence: "this computer",
     quitTatolabExplanation: "Closes every window and the tray icon, and stops the runtime and your projects with it.",
+    nameOfTheTrash: "Trash",
     compRecordsDirectory: "~/.local/state/tatolab",
     loginShellProfile: "~/.profile",
   },
@@ -46,6 +50,7 @@ const PLATFORM_PRESENTATIONS: Record<TatolabPlatform, PlatformPresentation> = {
     windowShortcutModifier: "control",
     thisMachineMidSentence: "this PC",
     quitTatolabExplanation: "Closes every window and the tray icon, and stops the runtime and your projects with it.",
+    nameOfTheTrash: "Recycle Bin",
     compRecordsDirectory: "%LOCALAPPDATA%\\Tatolab",
     loginShellProfile: null,
   },

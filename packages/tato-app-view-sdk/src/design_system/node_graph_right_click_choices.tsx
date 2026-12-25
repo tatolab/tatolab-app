@@ -3,6 +3,7 @@ import { RightClickMenuItem, RightClickMenuItemThatCannotBeChosen, RightClickMen
 import { useContext } from "react";
 import { type NodeGraphCanvasNode, type NodeGraphCanvasFrame, NODE_GRAPH_FRAME_COLORS, type NodeGraphCanvasPoint, type NodeGraphCanvasEditing, type NodeGraphCardCode } from "./support/node_graph_canvas_contract";
 import { type NodeGraphFrameWordsFieldName, NodeGraphFrameColorsUsedContext } from "./support/node_graph_flow_elements";
+import { GRAPH_SHORTCUT_KEY_CAPS } from "./support/shortcut_key_caps";
 
 /** What a right-click on the canvas landed on: the canvas itself at a point, a card, a link or a note. */
 export type NodeGraphRightClicked =
@@ -95,14 +96,14 @@ export function NodeGraphRightClickChoices({
   );
   if (rightClicked.kind === "link") {
     return (
-      <RightClickMenuItem icon={Trash2} isDestructive shortcutHint="⌫" onChosen={onDeleteTheSelection} data-node-graph-choice="delete">
+      <RightClickMenuItem icon={Trash2} isDestructive shortcutHint={GRAPH_SHORTCUT_KEY_CAPS.deleteTheSelection} onChosen={onDeleteTheSelection} data-node-graph-choice="delete">
         Delete link
       </RightClickMenuItem>
     );
   }
   if (rightClicked.kind === "note") {
     return (
-      <RightClickMenuItem icon={Trash2} isDestructive shortcutHint="⌫" onChosen={onDeleteTheSelection} data-node-graph-choice="delete">
+      <RightClickMenuItem icon={Trash2} isDestructive shortcutHint={GRAPH_SHORTCUT_KEY_CAPS.deleteTheSelection} onChosen={onDeleteTheSelection} data-node-graph-choice="delete">
         Delete note
       </RightClickMenuItem>
     );
@@ -150,7 +151,7 @@ export function NodeGraphRightClickChoices({
           <RightClickMenuItem icon={Frame} shortcutHint="F" onChosen={onFrameTheSelection} data-node-graph-choice="frame_selection">
             Frame {selectionWords}
           </RightClickMenuItem>
-          <RightClickMenuItem icon={Combine} shortcutHint="⇧⌘G" onChosen={onCollapseTheSelection} data-node-graph-choice="add_subgraph">
+          <RightClickMenuItem icon={Combine} shortcutHint={GRAPH_SHORTCUT_KEY_CAPS.collapseIntoASubgraph} onChosen={onCollapseTheSelection} data-node-graph-choice="add_subgraph">
             Collapse into a subgraph
           </RightClickMenuItem>
           <RightClickMenuItem
@@ -161,7 +162,7 @@ export function NodeGraphRightClickChoices({
             {graphNode.is_collapsed ? "Show its pins" : "Hide its pins"}
           </RightClickMenuItem>
           <RightClickMenuSeparator />
-          <RightClickMenuItem icon={Trash2} isDestructive shortcutHint="⌫" onChosen={onDeleteTheSelection} data-node-graph-choice="delete">
+          <RightClickMenuItem icon={Trash2} isDestructive shortcutHint={GRAPH_SHORTCUT_KEY_CAPS.deleteTheSelection} onChosen={onDeleteTheSelection} data-node-graph-choice="delete">
             Delete {selectionWords}
           </RightClickMenuItem>
         </>

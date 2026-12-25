@@ -1,7 +1,8 @@
-import type { ProjectUpdateOnOpen, RecentProject } from "../../shared/tatolab_backend_contract";
+import type { ProjectUpdateOnOpen, RecentProject, TatolabPlatform } from "../../shared/tatolab_backend_contract";
 import type { ConfirmationQuestion } from "@tatolab/tato-app-view-sdk/design_system/confirmation_dialog";
 import { lastNameOfThePath } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import { PROJECT_COVER_NUMBERS, type ProjectCoverNumber } from "@tatolab/tato-app-view-sdk/design_system/project_card";
+import { presentPlatform } from "./platform_presentation";
 
 /** One project card in the Projects window. */
 export interface RecentProjectCardPresentation {
@@ -219,12 +220,12 @@ export function presentProjectsHomeChoices(projectsHomeChoices: ProjectsHomeChoi
   return { sortWords, sortButtonLabel: `Sort: ${sortWords}`, viewButtonLabel: `View: ${PROJECTS_LAYOUT_WORDS[projectsHomeChoices.layout]}` };
 }
 
-/** What the Projects window asks before it deletes the project `name`: the question, what deleting does, and the button that does it. */
-export function presentProjectDeletionQuestion(name: string): { title: string; explanation: string; confirmWords: string } {
+/** What the Projects window on `platform` asks before it deletes the project `name`: the question, what deleting does, and the button that does it. */
+export function presentProjectDeletionQuestion(platform: TatolabPlatform, name: string): { title: string; explanation: string; confirmWords: string } {
   return {
     title: `Delete “${name}” and its files?`,
     explanation:
-      "This removes the project from Tato Studio and deletes its folder, every file in it, from disk: the folder goes to the Trash, where you can still put it back. To only take it off this list and keep its files, choose Remove from list instead.",
+      `This removes the project from Tato Studio and deletes its folder, every file in it, from disk: the folder goes to the ${presentPlatform(platform).nameOfTheTrash}, where you can still put it back. To only take it off this list and keep its files, choose Remove from list instead.`,
     confirmWords: "Delete files",
   };
 }
@@ -234,8 +235,8 @@ function importFoldersInWords(folders: readonly string[]): string {
   return new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(folders.map((folder) => `imports/${folder}`));
 }
 
-/** What the Projects window asks before it updates and opens the project `name`: both versions, what updating does, its Tatolab packages turned into modules, its modules not edited by hand brought to their current release among it where the Marketplace can be reached, and the folders it moves to the Trash. */
-export function presentProjectUpdateQuestion(name: string, updateOnOpen: ProjectUpdateOnOpen): ConfirmationQuestion {
+/** What the Projects window on `platform` asks before it updates and opens the project `name`: both versions, what updating does, its Tatolab packages turned into modules, its modules not edited by hand brought to their current release among it where the Marketplace can be reached, and the folders it moves to the Trash. */
+export function presentProjectUpdateQuestion(platform: TatolabPlatform, name: string, updateOnOpen: ProjectUpdateOnOpen): ConfirmationQuestion {
   const lastUpdatedWith = updateOnOpen.last_updated_with_runtime_version;
   const versionWords =
     lastUpdatedWith === null
@@ -245,7 +246,7 @@ export function presentProjectUpdateQuestion(name: string, updateOnOpen: Project
   const leftoverWords =
     leftoverFolders.length === 0
       ? ""
-      : ` It also moves ${importFoldersInWords(leftoverFolders)} to the Trash: the project no longer lists ${leftoverFolders.length === 1 ? "it as an import" : "them as imports"}, and you can put ${leftoverFolders.length === 1 ? "it" : "them"} back from there.`;
+      : ` It also moves ${importFoldersInWords(leftoverFolders)} to the ${presentPlatform(platform).nameOfTheTrash}: the project no longer lists ${leftoverFolders.length === 1 ? "it as an import" : "them as imports"}, and you can put ${leftoverFolders.length === 1 ? "it" : "them"} back from there.`;
   return {
     title: `Update “${name}” and open it?`,
     explanation: `${versionWords} Updating turns each Tatolab package it installs into a module, reinstalls its packages for this version, copies its imports again, and brings each module to its current release when the Marketplace can be reached, unless you edited its files. Your comps and files stay as they are.${leftoverWords}`,
@@ -289,8 +290,8 @@ export interface RecentProjectChangeRefusal {
 }
 
 /** What a card says is being done to its project while a duplicate, a removal or a deletion of it runs. */
-export function presentRecentProjectChangePendingWords(change: Exclude<RecentProjectChange, "rename">): string {
-  const pendingWords: Record<Exclude<RecentProjectChange, "rename">, string> = { duplicate: "Duplicating…", remove: "Removing…", delete: "Moving to Trash…" };
+export function presentRecentProjectChangePendingWords(platform: TatolabPlatform, change: Exclude<RecentProjectChange, "rename">): string {
+  const pendingWords: Record<Exclude<RecentProjectChange, "rename">, string> = { duplicate: "Duplicating…", remove: "Removing…", delete: `Moving to ${presentPlatform(platform).nameOfTheTrash}…` };
   return pendingWords[change];
 }
 
