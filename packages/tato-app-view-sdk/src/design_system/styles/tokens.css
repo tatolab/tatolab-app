@@ -280,7 +280,7 @@
 }
 
 /* The macOS overlay title bar puts the traffic lights at the menu bar's left end, so its menus start after them; Linux
-   decorates the window natively. */
+   and Windows decorate the window natively. */
 [data-platform="macos"] { --studio-menu-bar-leading-inset: 80px; }
-[data-platform="linux"] { --studio-menu-bar-leading-inset: 10px; }
+[data-platform="linux"], [data-platform="windows"] { --studio-menu-bar-leading-inset: 10px; }
 

@@ -1,3 +1,4 @@
+import { pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import { mockPicturePlayedBy } from "./mock_scene_render_stand_in";
 import { isAnOutputOfAValueSource, mockMessageOnTheOutputOfAValueSource } from "./mock_value_sources";
 import { mockGraphNodeIdOf } from "./mock_comp_fixtures";
@@ -149,7 +150,7 @@ export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation)
       window.open(mockPoppedOutViewPageUrl(window.location.href, target), "_blank");
     },
     readPoppedOutView: async () => structuredClone(mockTatolabOptions.poppedOutView),
-    pathOfADroppedFile: (droppedFile) => `${fixtures.machine.homeDirectory}/projects/${droppedFile.name}`,
+    pathOfADroppedFile: (droppedFile) => pathInsideTheFolder(fixtures.machine.homeDirectory, `projects/${droppedFile.name}`),
     onTatolabStatusChanged: async (statusListener) => {
       statusListeners.add(statusListener);
       return () => statusListeners.delete(statusListener);

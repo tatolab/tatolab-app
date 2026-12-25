@@ -1,3 +1,5 @@
+import { mockParentFolderOf } from "./mock_machines";
+import { lastNameOfThePath, pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import { mockCompIdOf } from "./mock_comp_fixtures";
 import { mockReplayedLinkCandidatesOf } from "./mock_replayed_link_candidates";
 import {
@@ -45,21 +47,21 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
     listNodeTypes: async (projectDirectory) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
-      const listed = mockNodeTypesListed(projectDirectory, `${fixtures.machine.homeDirectory}/projects`, recordedNodeTypes, nodeTypesTheProjectGains);
+      const listed = mockNodeTypesListed(projectDirectory, pathInsideTheFolder(fixtures.machine.homeDirectory, "projects"), recordedNodeTypes, nodeTypesTheProjectGains);
       if (listed === null) throw `list_node_types failed: ${projectDirectory} holds no project: it has no tatolab-project.json`;
       return listed;
     },
     describeNodeTypes: async (projectDirectory, nodeTypes) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
-      const described = mockNodeTypesDescribed(projectDirectory, `${fixtures.machine.homeDirectory}/projects`, nodeTypes, mockTatolabOptions, recordedNodeTypes, nodeTypesTheProjectGains);
+      const described = mockNodeTypesDescribed(projectDirectory, pathInsideTheFolder(fixtures.machine.homeDirectory, "projects"), nodeTypes, mockTatolabOptions, recordedNodeTypes, nodeTypesTheProjectGains);
       if (described === null) throw `describe_node_types failed: ${projectDirectory} holds no project: it has no tatolab-project.json`;
       return described;
     },
     listProjectAssets: async (projectDirectory) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
-      const listing = mockProjectAssetListing(projectDirectory, `${fixtures.machine.homeDirectory}/projects`, assetsChangedWhileTheMockRuns);
+      const listing = mockProjectAssetListing(projectDirectory, pathInsideTheFolder(fixtures.machine.homeDirectory, "projects"), assetsChangedWhileTheMockRuns);
       if (listing === null) throw `list_assets failed: ${projectDirectory} holds no project: it has no tatolab-project.json`;
       return listing;
     },
@@ -69,7 +71,7 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
       if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
       const assetsImported = mockImportTheFilesChosen(
         simulation.openProjectReading.open_project.project.folder,
-        `${fixtures.machine.homeDirectory}/projects`,
+        pathInsideTheFolder(fixtures.machine.homeDirectory, "projects"),
         assetsChangedWhileTheMockRuns,
         mockTatolabOptions.assetImportScenario,
       );
@@ -80,14 +82,14 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       if (simulation.openProjectReading.kind !== "read") throw "No project is open in this window.";
       if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
-      const refusal = mockRelocateTheAsset(simulation.openProjectReading.open_project.project.folder, `${fixtures.machine.homeDirectory}/projects`, assetsChangedWhileTheMockRuns, asset, toPath);
+      const refusal = mockRelocateTheAsset(simulation.openProjectReading.open_project.project.folder, pathInsideTheFolder(fixtures.machine.homeDirectory, "projects"), assetsChangedWhileTheMockRuns, asset, toPath);
       if (refusal !== null) throw refusal;
     },
     readAssetPreviewOfTheOpenProject: async (asset) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       if (simulation.openProjectReading.kind !== "read") throw "No project is open in this window.";
       if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
-      const picture = mockReadTheAssetPreview(simulation.openProjectReading.open_project.project.folder, `${fixtures.machine.homeDirectory}/projects`, assetsChangedWhileTheMockRuns, asset);
+      const picture = mockReadTheAssetPreview(simulation.openProjectReading.open_project.project.folder, pathInsideTheFolder(fixtures.machine.homeDirectory, "projects"), assetsChangedWhileTheMockRuns, asset);
       if (typeof picture === "string") throw picture;
       return picture;
     },
@@ -95,14 +97,14 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       if (simulation.openProjectReading.kind !== "read") throw "No project is open in this window.";
       if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
-      const refusal = mockDeleteTheAsset(simulation.openProjectReading.open_project.project.folder, `${fixtures.machine.homeDirectory}/projects`, assetsChangedWhileTheMockRuns, asset);
+      const refusal = mockDeleteTheAsset(simulation.openProjectReading.open_project.project.folder, pathInsideTheFolder(fixtures.machine.homeDirectory, "projects"), assetsChangedWhileTheMockRuns, asset);
       if (refusal !== null) throw refusal;
     },
     setNodeTypeGroupInTheOpenProject: async (nodeType, group) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       if (simulation.openProjectReading.kind !== "read") throw "No project is open in this window.";
       if (simulation.mockStatus.runtime_state !== "running") throw noRuntimeAnswersRefusal();
-      const refusal = mockSetTheNodeTypeGroup(simulation.openProjectReading.open_project.project.folder, `${fixtures.machine.homeDirectory}/projects`, recordedNodeTypes, nodeTypesTheProjectGains, nodeType, group, (operations, inverseOperations) =>
+      const refusal = mockSetTheNodeTypeGroup(simulation.openProjectReading.open_project.project.folder, pathInsideTheFolder(fixtures.machine.homeDirectory, "projects"), recordedNodeTypes, nodeTypesTheProjectGains, nodeType, group, (operations, inverseOperations) =>
         mockProjectTransactions?.record(MOCK_PERSON_EDITING_IN_STUDIO, operations, inverseOperations),
       );
       if (refusal !== null) throw refusal;
@@ -150,7 +152,7 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       const projectFolder = listedProjectFolderOf(compId);
       const displayName = listComps()?.find((listing) => listing.comp === compId)?.display_name ?? compId;
-      if (isTheLogFolderMissing) throw `${displayName} has no log folder yet: ${projectFolder}/${PROJECT_LOG_FOLDER_IN_THE_PROJECT} is not on this machine.`;
+      if (isTheLogFolderMissing) throw `${displayName} has no log folder yet: ${pathInsideTheFolder(projectFolder, PROJECT_LOG_FOLDER_IN_THE_PROJECT)} is not on this machine.`;
     },
     chooseCompProjectFolder: async (chosenFor) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
@@ -223,7 +225,7 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       const nameRefusal = newProjectFolderNameRefusal(name);
       if (nameRefusal !== null) throw nameRefusal;
-      const folder = `${location}/${name.trim()}`;
+      const folder = pathInsideTheFolder(location, name.trim());
       if (mockFoldersOnDisk().includes(folder)) throw `${folder} already exists. Choose another name or location.`;
       projectFolders.set(folder, { compNames: ["main"], hasAPythonEnvironment: false });
       const action = queueAMockProjectLoad(folder, "open");
@@ -252,7 +254,7 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS * 6);
       const recentProject = simulation.recentProjects.find((recent) => recent.folder === folder);
       if (recentProject === undefined) throw `${folder} is not one of the recent projects.`;
-      if (folder.endsWith(`/${MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS}`)) {
+      if (lastNameOfThePath(folder) === MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS) {
         throw `the first-party packages of ${folder} were not moved to 0.68.82: \`uv lock\` exited with exit status: 1. Its standard error ended with:\nerror: No solution found when resolving dependencies:\n  Because tatolab-sdk==0.68.82 was not found in the package registry and your project depends on tatolab-sdk==0.68.82, we can conclude that your project's requirements are unsatisfiable.`;
       }
       simulation.recentProjects = simulation.recentProjects.map((recent) => (recent.folder === folder ? { ...recent, update_on_open: null } : recent));
@@ -277,8 +279,8 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
       const recentProject = simulation.recentProjects.find((recent) => recent.folder === folder);
       if (recentProject === undefined) throw `${folder} is not one of the recent projects.`;
       if (recentProject.project_name === null) throw `duplicate_project failed: ${folder} holds no project: it has no tatolab-project.json`;
-      const parentFolder = folder.slice(0, folder.lastIndexOf("/"));
-      const duplicateFolder = `${parentFolder}/${mockFirstNameNothingHolds(parentFolder, `${folder.slice(folder.lastIndexOf("/") + 1)} copy`, mockFoldersOnDisk())}`;
+      const parentFolder = mockParentFolderOf(folder);
+      const duplicateFolder = pathInsideTheFolder(parentFolder, mockFirstNameNothingHolds(parentFolder, `${lastNameOfThePath(folder)} copy`, mockFoldersOnDisk()));
       simulation.recentProjects = [{ ...recentProject, folder: duplicateFolder, project_name: `${recentProject.project_name} copy`, last_opened_at_wall_clock_ms: Date.now(), last_edited_at_wall_clock_ms: Date.now() }, ...simulation.recentProjects];
       return duplicateFolder;
     },
@@ -298,7 +300,7 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       const recentProject = simulation.recentProjects.find((recent) => recent.folder === folder);
       if (recentProject === undefined) throw `${folder} is not one of the recent projects.`;
-      return recentProject.has_a_chosen_cover ? (coverImageUrlsByFolder.get(folder) ?? mockProjectCoverImageUrl(folder.endsWith(`/${PULSE_STAGE_FOLDER_NAME}`) ? "arcs" : "stripes")) : null;
+      return recentProject.has_a_chosen_cover ? (coverImageUrlsByFolder.get(folder) ?? mockProjectCoverImageUrl(lastNameOfThePath(folder) === PULSE_STAGE_FOLDER_NAME ? "arcs" : "stripes")) : null;
     },
     setRecentProjectDescription: async (folder, description) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
@@ -312,7 +314,7 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
     },
     chooseProjectCoverImage: async () => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
-      return `${fixtures.machine.homeDirectory}/Pictures/night-market-poster.png`;
+      return pathInsideTheFolder(fixtures.machine.homeDirectory, "Pictures/night-market-poster.png");
     },
     setRecentProjectCover: async (folder, image) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS * 2);
@@ -330,7 +332,7 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS * 4);
       const nameRefusal = newProjectFolderNameRefusal(name);
       if (nameRefusal !== null) throw nameRefusal;
-      const folder = `${location}/${name.trim()}`;
+      const folder = pathInsideTheFolder(location, name.trim());
       if (mockFoldersOnDisk().includes(folder)) throw `${folder} already exists. Choose another name or location.`;
       if (!archive.endsWith(".zip")) throw `import_project failed: ${archive} is not a .zip`;
       projectFolders.set(folder, { compNames: ["main"], hasAPythonEnvironment: false });

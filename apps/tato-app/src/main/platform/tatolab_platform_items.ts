@@ -15,10 +15,10 @@ import { MACOS_TRAY_ICON_IMAGE } from "./macos/tray_icon_image.js";
 import { streamlibCommitFileTheAppCarriesBeside, viewerAddonThePackagedAppCarriesInItsFrameworks } from "./macos/tatolab_machine_paths.js";
 import { LINUX_MAIN_WINDOW_CHROME, setLinuxDockIconVisible } from "./linux/main_window_chrome.js";
 import { linuxTatolabPlatformForThisBuild } from "./linux/linux_tatolab_platform_for_this_build.js";
-import { streamlibCommitFileTheAppCarriesInTheResources, viewerAddonThePackagedAppCarriesBesideItsAsar } from "./linux/tatolab_machine_paths.js";
+import { runtimeUnitTheLinuxPackageCarries } from "./linux/tatolab_machine_paths.js";
 import { LINUX_TRAY_ICON_IMAGE } from "./linux/tray_icon_image.js";
 import { WINDOWS_MAIN_WINDOW_CHROME, setWindowsDockIconVisible } from "./windows/main_window_chrome.js";
-import { streamlibCommitFileTheWindowsAppCarries, viewerAddonTheWindowsAppCarriesBesideItsAsar } from "./windows/tatolab_machine_paths.js";
+import { runtimeUnitTheWindowsAppCarries } from "./windows/tatolab_machine_paths.js";
 import { WINDOWS_TRAY_ICON_IMAGE } from "./windows/tray_icon_image.js";
 import { windowsTatolabPlatformForThisBuild } from "./windows/windows_tatolab_platform_for_this_build.js";
 
@@ -78,8 +78,8 @@ export function tatolabPlatformItemsFor(nodePlatformName: string, nodeArchitectu
         applicationMenu: "none",
         setDockIconVisible: setLinuxDockIconVisible,
         appUserModelIdOfTheBuild: () => null,
-        streamlibCommitFileTheAppCarries: streamlibCommitFileTheAppCarriesInTheResources,
-        viewerAddonThePackagedAppCarries: viewerAddonThePackagedAppCarriesBesideItsAsar,
+        streamlibCommitFileTheAppCarries: (appResourcesDirectory) => runtimeUnitTheLinuxPackageCarries(appResourcesDirectory).streamlibCommitFile,
+        viewerAddonThePackagedAppCarries: (appResourcesDirectory) => runtimeUnitTheLinuxPackageCarries(appResourcesDirectory).viewerAddon,
         tatolabPlatformForThisBuild: linuxTatolabPlatformForThisBuild,
       };
     case "win32":
@@ -91,8 +91,8 @@ export function tatolabPlatformItemsFor(nodePlatformName: string, nodeArchitectu
         applicationMenu: "none",
         setDockIconVisible: setWindowsDockIconVisible,
         appUserModelIdOfTheBuild: (tatolabAppIdentifier) => tatolabAppIdentifier,
-        streamlibCommitFileTheAppCarries: streamlibCommitFileTheWindowsAppCarries,
-        viewerAddonThePackagedAppCarries: viewerAddonTheWindowsAppCarriesBesideItsAsar,
+        streamlibCommitFileTheAppCarries: (appResourcesDirectory) => runtimeUnitTheWindowsAppCarries(appResourcesDirectory).streamlibCommitFile,
+        viewerAddonThePackagedAppCarries: (appResourcesDirectory) => runtimeUnitTheWindowsAppCarries(appResourcesDirectory).viewerAddon,
         tatolabPlatformForThisBuild: windowsTatolabPlatformForThisBuild,
       };
     default:

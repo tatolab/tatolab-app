@@ -4,7 +4,8 @@
 
 const WINDOWS_PATH_START = /^(?:[A-Za-z]:[\\/]|\\\\)/;
 
-function isAWindowsPath(path: string): boolean {
+/** Whether `path` is absolute as Windows writes one, from a drive or a share. */
+export function isAWindowsPath(path: string): boolean {
   return WINDOWS_PATH_START.test(path);
 }
 

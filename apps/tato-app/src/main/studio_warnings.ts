@@ -1,9 +1,8 @@
-// The warnings Studio shows while they hold, each with a dialog. Viewers copying their frames through the CPU, outside a Wayland session, shows its
+// The warnings Studio shows while they hold, each with a dialog. A Linux session outside Wayland, whose viewers copy their frames through the CPU, shows its
 // dialog once per machine. Tato Studio Camera waiting for the person, as the runtime describes it, shows its dialog each time it starts holding in a
 // run of the app, since it stops a VirtualCameraSink until the person acts.
 
 import type { StudioWarning, StudioWarningKind, TatoStudioCameraState } from "../shared/tatolab_backend_contract.js";
-import type { ViewerImageFrameReading } from "./platform/viewer_image_frame_reading.js";
 import type { HeldRememberedSetting } from "./remembered_setting_file.js";
 import { succeeded, type Result } from "./result.js";
 
@@ -32,7 +31,7 @@ export class StudioWarningsOfThisRun {
   private tatoStudioCameraDialogShown = false;
 
   constructor(
-    private readonly viewerImageFrameReading: ViewerImageFrameReading,
+    private readonly aWaylandSessionWouldShowFramesFaster: boolean,
     private readonly x11WarningDialogShown: HeldRememberedSetting<boolean>,
   ) {}
 
@@ -46,7 +45,7 @@ export class StudioWarningsOfThisRun {
   /** Each warning that holds now, which every status carries. */
   warningsNow(): StudioWarning[] {
     const warnings: StudioWarning[] = [];
-    if (this.viewerImageFrameReading === "cpu_read") {
+    if (this.aWaylandSessionWouldShowFramesFaster) {
       warnings.push({ kind: "viewer_frames_copied_on_x11", first_open_dialog_due: !this.x11WarningDialogShown.valueNow(), detail: null });
     }
     if (this.tatoStudioCameraWarning !== null) warnings.push({ ...this.tatoStudioCameraWarning, first_open_dialog_due: !this.tatoStudioCameraDialogShown });

@@ -12,8 +12,7 @@ import type { TatolabPlatformForThisBuild, TatolabPlatformHostServices } from ".
 import { MediaAccessOfDesktopApps } from "./media_access_of_desktop_apps.js";
 import { StartupAppOfThePerson } from "./startup_app_of_the_person.js";
 import {
-  carriedCommandLineToolInTheWindowsAppResources,
-  carriedRuntimeExecutableInTheWindowsAppResources,
+  runtimeUnitTheWindowsAppCarries,
   localApplicationDataFolder,
   tatolabMachinePathsOnWindowsForThisBuild,
 } from "./tatolab_machine_paths.js";
@@ -33,7 +32,8 @@ export async function windowsTatolabPlatformForThisBuild(
   { appIsPackaged, appResourcesDirectory, homeDirectory, appLoginItemSettings, appMediaAccessSettings }: TatolabPlatformHostServices,
 ): Promise<TatolabPlatformForThisBuild> {
   const machinePaths = tatolabMachinePathsOnWindowsForThisBuild(process.env, homeDirectory, os.tmpdir());
-  const carriedCommandLineTool = appIsPackaged ? carriedCommandLineToolInTheWindowsAppResources(appResourcesDirectory) : null;
+  const carriedRuntimeUnit = appIsPackaged ? runtimeUnitTheWindowsAppCarries(appResourcesDirectory) : null;
+  const carriedCommandLineTool = carriedRuntimeUnit?.commandLineTool ?? null;
   tatolabAppLog.info("Tatolab app paths", {
     local_api_socket: machinePaths.localApiSocket,
     carried_runtime_in: appIsPackaged ? appResourcesDirectory : null,
@@ -41,12 +41,12 @@ export async function windowsTatolabPlatformForThisBuild(
     local_proof_runtime_loopback_http_port: machinePaths.localProofTestMachine?.runtimeLoopbackHttpPort ?? null,
   });
   return {
-    carriedRuntime: appIsPackaged
+    carriedRuntime: carriedRuntimeUnit !== null
       ? {
-          runtimeExecutable: carriedRuntimeExecutableInTheWindowsAppResources(appResourcesDirectory),
+          runtimeExecutable: carriedRuntimeUnit.runtimeExecutable,
           runtimeIsRunBy: "windows",
           // An app opened from the Start menu already has the Path a terminal has.
-          runtimeEnvironment: Promise.resolve(machinePaths.localProofTestMachine === null ? {} : localProofRuntimeEnvironment(machinePaths.localProofTestMachine)),
+          runtimeEnvironment: Promise.resolve(localProofRuntimeEnvironment(machinePaths.localProofTestMachine)),
         }
       : null,
     commandLineToolLink: CommandLineToolLinkInTheHomeFolder.notOffered(
@@ -62,5 +62,6 @@ export async function windowsTatolabPlatformForThisBuild(
     tatolabAppOpenedAtLogin: appIsPackaged ? new StartupAppOfThePerson(appLoginItemSettings) : tatolabAppNotOpenedAtLogin(UNPACKAGED_APP_OPEN_AT_LOGIN_REFUSAL),
     systemMediaAccess: new MediaAccessOfDesktopApps(appMediaAccessSettings, tatolabAppLog),
     viewerImageFrameReading: "cpu_read",
+    aWaylandSessionWouldShowFramesFaster: false,
   };
 }

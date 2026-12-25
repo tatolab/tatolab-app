@@ -1,14 +1,11 @@
 import { expect, test } from "vitest";
 import {
-  carriedCommandLineToolInTheWindowsAppResources,
-  carriedRuntimeExecutableInTheWindowsAppResources,
+  runtimeUnitTheWindowsAppCarries,
   localApiNamedPipeOfTheRuntimeDirectory,
   localApplicationDataFolder,
   localProofTestMachineOnWindows,
-  streamlibCommitFileTheWindowsAppCarries,
   tatolabMachinePathsOnWindowsForTheRealMachine,
   tatolabMachinePathsOnWindowsUnderALocalProofTestRoot,
-  viewerAddonTheWindowsAppCarriesBesideItsAsar,
 } from "./tatolab_machine_paths.js";
 
 const PIPE_STREAMLIB_NAMES_FOR_JONATHAN = "\\\\.\\pipe\\tatolab-local-api-bfb866834a5b9661";
@@ -38,8 +35,8 @@ test("a_local_proof_build_keeps_its_runtime_under_its_test_root_with_a_pipe_of_i
 
 test("the_app_carries_the_runtime_unit_and_the_viewer_addon_in_its_resources", () => {
   const resources = "C:\\Users\\jonathan\\AppData\\Local\\Programs\\Tato Studio\\resources";
-  expect(carriedRuntimeExecutableInTheWindowsAppResources(resources)).toBe(`${resources}\\tatolab-runtime\\bin\\tatolabd.exe`);
-  expect(carriedCommandLineToolInTheWindowsAppResources(resources)).toBe(`${resources}\\tatolab-runtime\\bin\\tatolab.exe`);
-  expect(streamlibCommitFileTheWindowsAppCarries(resources)).toBe(`${resources}\\tatolab-runtime\\streamlib-commit`);
-  expect(viewerAddonTheWindowsAppCarriesBesideItsAsar(resources)).toBe(`${resources}\\app.asar.unpacked\\out\\native\\tatolab_runtime_viewer_frame_import.node`);
+  expect(runtimeUnitTheWindowsAppCarries(resources).runtimeExecutable).toBe(`${resources}\\tatolab-runtime\\bin\\tatolabd.exe`);
+  expect(runtimeUnitTheWindowsAppCarries(resources).commandLineTool).toBe(`${resources}\\tatolab-runtime\\bin\\tatolab.exe`);
+  expect(runtimeUnitTheWindowsAppCarries(resources).streamlibCommitFile).toBe(`${resources}\\tatolab-runtime\\streamlib-commit`);
+  expect(runtimeUnitTheWindowsAppCarries(resources).viewerAddon).toBe(`${resources}\\app.asar.unpacked\\out\\native\\tatolab_runtime_viewer_frame_import.node`);
 });

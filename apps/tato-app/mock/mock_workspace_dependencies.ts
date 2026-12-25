@@ -5,6 +5,8 @@
 // `?module_manager=marketplace_newer_edited` has that Camera with a file of its copy edited since, so its Update waits on the overwrite.
 // Each import's views are those the mock's own project-views listing lists under its folder.
 
+import { mockParentFolderOf } from "./mock_machines";
+import { lastNameOfThePath, pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import type { DependencySourceKind, ListedStudioView, ProjectDependency, ViewsOfAWorkspaceDependency, WorkspaceDependency, WorkspaceDependencyUpdate } from "../src/shared/tatolab_backend_contract";
 import { isAMarketplaceDownloadOf, marketplaceDownloadFileNameOf, moduleFolderNameOf, MODULE_DOWNLOADS_FOLDER_NAME } from "@tatolab/tato-app-view-sdk/marketplace_modules";
 import { MOCK_PACKAGE_CATALOG_ENTRIES } from "./mock_package_catalog";
@@ -41,14 +43,14 @@ export class MockWorkspaceDependencies {
     scenario: MockWorkspaceDependenciesScenario,
     private readonly viewsListedInTheWorkspace: () => ListedStudioView[],
   ) {
-    const sourceFolder = `${workspaceFolder.slice(0, workspaceFolder.lastIndexOf("/"))}/lobby-wall`;
+    const sourceFolder = pathInsideTheFolder(mockParentFolderOf(workspaceFolder), "lobby-wall");
     this.dependencies = [
       {
         project: "5d0f7a52-8c1e-4b9a-9d3f-2e6b8a4c1f70",
         folder: "lobby-wall",
         source: sourceFolder,
         version: MOCK_VERSION_COPIED,
-        folder_path: `${workspaceFolder}/imports/lobby-wall`,
+        folder_path: pathInsideTheFolder(workspaceFolder, "imports/lobby-wall"),
         name: "lobby-wall",
         edited_files: scenario === "edited_files" ? ["nodes/wall_mapping.py"] : [],
         newer_version_exists: scenario === "newer" || scenario === "edited_files" ? true : null,
@@ -62,7 +64,7 @@ export class MockWorkspaceDependencies {
 
   /** The folder the mock's Marketplace downloads are in, beside the workspace. */
   private get marketplaceDownloadsFolder(): string {
-    return `${this.workspaceFolder.slice(0, this.workspaceFolder.lastIndexOf("/"))}/${MODULE_DOWNLOADS_FOLDER_NAME}`;
+    return pathInsideTheFolder(mockParentFolderOf(this.workspaceFolder), MODULE_DOWNLOADS_FOLDER_NAME);
   }
 
   /** Camera as the runtime lists it once added from the Marketplace at a version the catalog has since replaced, with `editedFiles` of its copy edited since. */
@@ -71,9 +73,9 @@ export class MockWorkspaceDependencies {
     return {
       project: "a3c1e5b7-9d2f-4a6c-8e0b-1d3f5a7c9e2b",
       folder: "camera",
-      source: `${this.marketplaceDownloadsFolder}/${marketplaceDownloadFileNameOf("tatolab-camera", MOCK_CAMERA_VERSION_DOWNLOADED)}`,
+      source: pathInsideTheFolder(this.marketplaceDownloadsFolder, marketplaceDownloadFileNameOf("tatolab-camera", MOCK_CAMERA_VERSION_DOWNLOADED)),
       version: MOCK_VERSION_COPIED,
-      folder_path: `${this.workspaceFolder}/imports/camera`,
+      folder_path: pathInsideTheFolder(this.workspaceFolder, "imports/camera"),
       name: "Camera",
       edited_files: editedFiles,
       newer_version_exists: true,
@@ -104,12 +106,12 @@ export class MockWorkspaceDependencies {
 
   /** What the dialog answers for `sourceKind`: a project beside the workspace. */
   sourceTheDialogAnswers(sourceKind: DependencySourceKind): string {
-    const besideTheWorkspace = this.workspaceFolder.slice(0, this.workspaceFolder.lastIndexOf("/"));
-    return sourceKind === "folder" ? `${besideTheWorkspace}/doorways` : `${besideTheWorkspace}/doorways.zip`;
+    const besideTheWorkspace = mockParentFolderOf(this.workspaceFolder);
+    return sourceKind === "folder" ? pathInsideTheFolder(besideTheWorkspace, "doorways") : pathInsideTheFolder(besideTheWorkspace, "doorways.zip");
   }
 
   /** `source` copied into `imports/<name in its project file>`, the folder named as the runtime names it, refused where it is held already. */
-  add(source: string, nameInItsProjectFile: string = (source.split("/").pop() ?? source).replace(/\.zip$/, "")): ProjectDependency {
+  add(source: string, nameInItsProjectFile: string = lastNameOfThePath(source).replace(/\.zip$/, "")): ProjectDependency {
     const name = moduleFolderNameOf(nameInItsProjectFile);
     if (this.dependencies.some((dependency) => dependency.source === source || dependency.folder === name)) throw `the project already imports ${source} in imports/${name}`;
     const dependency: WorkspaceDependency = {
@@ -117,7 +119,7 @@ export class MockWorkspaceDependencies {
       folder: name,
       source,
       version: MOCK_VERSION_COPIED,
-      folder_path: `${this.workspaceFolder}/imports/${name}`,
+      folder_path: pathInsideTheFolder(this.workspaceFolder, `imports/${name}`),
       name: nameInItsProjectFile,
       edited_files: [],
       newer_version_exists: null,
@@ -139,7 +141,7 @@ export class MockWorkspaceDependencies {
     // A Marketplace download updates to the catalog's current download, which becomes its source.
     const downloadedEntry = MOCK_PACKAGE_CATALOG_ENTRIES.find((entry) => isAMarketplaceDownloadOf(entry.name, dependency.source));
     if (dependency.newer_version_exists === true && downloadedEntry !== undefined) {
-      dependency.source = `${this.marketplaceDownloadsFolder}/${marketplaceDownloadFileNameOf(downloadedEntry.name, downloadedEntry.version)}`;
+      dependency.source = pathInsideTheFolder(this.marketplaceDownloadsFolder, marketplaceDownloadFileNameOf(downloadedEntry.name, downloadedEntry.version));
     }
     dependency.newer_version_exists = false;
     dependency.marketplace_release_to_update_to = null;

@@ -30,6 +30,15 @@ export function newProjectFolderNameRefusal(name: string): string | null {
   return null;
 }
 
+/** `name`, an archive's or a sample's own, made a name a new project can take, with a space for each character Windows refuses; `null` when none is left. */
+export function newProjectFolderNameSuggestedBy(name: string): string | null {
+  const suggestedName = name
+    .replace(/[<>:"/\\|?*\0-\u001f]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[. ]+|[. ]+$/g, "");
+  return newProjectFolderNameRefusal(suggestedName) === null ? suggestedName : null;
+}
+
 /** `name` with `number` after it: `name` itself, then `name 2`, `name 3`, …. */
 export function projectNameNumbered(name: string, number: number): string {
   return number <= 1 ? name : `${name} ${number}`;

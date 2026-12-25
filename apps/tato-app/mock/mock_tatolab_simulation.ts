@@ -1,3 +1,4 @@
+import { pathInsideTheFolder, projectVenvPythonOf } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import { MockWorkspaceDependencies } from "./mock_workspace_dependencies";
 import {
   createMockCompFixtures,
@@ -140,7 +141,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     rememberTheProjectAsOpenedLast(folder, projectName);
     for (const openProjectListener of openProjectListeners) openProjectListener(structuredClone(openProjectReading));
   };
-  const mockProjectFiles = new MockProjectFiles(`${fixtures.machine.homeDirectory}/projects`);
+  const mockProjectFiles = new MockProjectFiles(pathInsideTheFolder(fixtures.machine.homeDirectory, "projects"));
   const languageServerEventListeners = new Set<(event: PythonLanguageServerEvent) => void>();
   const mockLanguageServersBySession = new Map<string, MockPythonLanguageServer>();
   const mockPortViewers = new MockPortViewers();
@@ -271,35 +272,35 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
 
   /** Each project folder the mock knows, by path: its comp assets' names, none for a folder that is no project, and whether it has a `.venv`; a folder not here does not exist. */
   const projectFolders = new Map<string, { compNames: readonly string[]; hasAPythonEnvironment: boolean }>([
-    [`${fixtures.machine.homeDirectory}/code/heat-map`, { compNames: ["heat_map"], hasAPythonEnvironment: chosenProjectFolder !== "no-venv" }],
-    [`${fixtures.machine.homeDirectory}/code/doorways`, { compNames: ["front_door", MOCK_FAILING_COMP_NAME], hasAPythonEnvironment: true }],
+    [pathInsideTheFolder(fixtures.machine.homeDirectory, "code/heat-map"), { compNames: ["heat_map"], hasAPythonEnvironment: chosenProjectFolder !== "no-venv" }],
+    [pathInsideTheFolder(fixtures.machine.homeDirectory, "code/doorways"), { compNames: ["front_door", MOCK_FAILING_COMP_NAME], hasAPythonEnvironment: true }],
     [fixtures.pulseStageProjectDirectory, { compNames: ["main", "recorder", "rehearsal"], hasAPythonEnvironment: true }],
-    [`${fixtures.machine.homeDirectory}/code/notes`, { compNames: [], hasAPythonEnvironment: true }],
+    [pathInsideTheFolder(fixtures.machine.homeDirectory, "code/notes"), { compNames: [], hasAPythonEnvironment: true }],
   ]);
   const foldersHandedToTheWindow = new Set<string>();
   const projectFolderTheDialogChooses = (chosenFor: CompProjectFolderChosenFor): string | null => {
-    const projectsFolder = `${fixtures.machine.homeDirectory}/code`;
+    const projectsFolder = pathInsideTheFolder(fixtures.machine.homeDirectory, "code");
     if (chosenProjectFolder === "cancel") return null;
-    if (chosenFor === "new_project_directory") return isTheNewProjectFolderChosenAnExistingProject ? `${projectsFolder}/heat-map` : `${fixtures.machine.homeDirectory}/projects/lobby`;
+    if (chosenFor === "new_project_directory") return isTheNewProjectFolderChosenAnExistingProject ? pathInsideTheFolder(projectsFolder, "heat-map") : pathInsideTheFolder(fixtures.machine.homeDirectory, "projects/lobby");
     switch (chosenProjectFolder) {
       case "ready":
       case "no-venv":
-        return `${projectsFolder}/heat-map`;
+        return pathInsideTheFolder(projectsFolder, "heat-map");
       case "several":
-        return `${projectsFolder}/doorways`;
+        return pathInsideTheFolder(projectsFolder, "doorways");
       case "recorded":
         return fixtures.pulseStageProjectDirectory;
       case "no-project-file":
-        return `${projectsFolder}/notes`;
+        return pathInsideTheFolder(projectsFolder, "notes");
     }
   };
   const refuseAFolderNotHandedToTheWindow = (folder: string): void => {
     if (!foldersHandedToTheWindow.has(folder)) throw `Tato Studio acts only on a folder chosen in its window. Choose ${folder} again.`;
   };
   const newProjectFolderTheRuntimeDraws = (): string => {
-    const newProjectsFolder = `${fixtures.machine.homeDirectory}/projects`;
-    const freeName = MOCK_NEW_PROJECT_FOLDER_NAMES.find((name) => !projectFolders.has(`${newProjectsFolder}/${name}`));
-    return `${newProjectsFolder}/${freeName ?? `project-${projectFolders.size}`}`;
+    const newProjectsFolder = pathInsideTheFolder(fixtures.machine.homeDirectory, "projects");
+    const freeName = MOCK_NEW_PROJECT_FOLDER_NAMES.find((name) => !projectFolders.has(pathInsideTheFolder(newProjectsFolder, name)));
+    return pathInsideTheFolder(newProjectsFolder, freeName ?? `project-${projectFolders.size}`);
   };
 
   /** Each load `create_project`, `open_project` or `reload_project` queued, by action, as `describe_project_action` reads it. */
@@ -446,7 +447,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     if (!project.hasAPythonEnvironment) {
       Object.assign(description, { state: "in_progress", step: "making_the_venv" });
       listEveryCompPreparingAt("making_the_venv");
-      writeProjectRecord(projectDirectory, description.action, "info", `${projectDirectory}/.venv/bin/python does not start, so ${projectDirectory}/.venv is made again`);
+      writeProjectRecord(projectDirectory, description.action, "info", `${projectVenvPythonOf(projectDirectory)} does not start, so ${pathInsideTheFolder(projectDirectory, ".venv")} is made again`);
       for (const venvSyncStage of MOCK_VENV_SYNC_STAGES) {
         description.venv_sync = structuredClone(venvSyncStage);
         publishStatus({ project_venv_syncs_under_way: projectVenvSyncsUnderWay() });
@@ -461,7 +462,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
         publishStatus({ projects: listComps(), project_venv_syncs_under_way: projectVenvSyncsUnderWay() });
         return;
       }
-      writeProjectRecord(projectDirectory, description.action, "info", `\`uv sync\` made ${projectDirectory}/.venv`);
+      writeProjectRecord(projectDirectory, description.action, "info", `\`uv sync\` made ${pathInsideTheFolder(projectDirectory, ".venv")}`);
       project.hasAPythonEnvironment = true;
     }
     const venvSyncJustEnded = description.venv_sync;

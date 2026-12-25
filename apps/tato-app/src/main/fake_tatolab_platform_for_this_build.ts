@@ -163,5 +163,6 @@ export function fakeTatolabPlatformForThisBuild(parts: FakeTatolabPlatformParts)
     tatolabAppOpenedAtLogin: parts.tatolabAppOpenedAtLogin ?? new FakeTatolabAppOpenedAtLogin(),
     systemMediaAccess: parts.systemMediaAccess ?? new FakeSystemMediaAccess(),
     viewerImageFrameReading: parts.viewerImageFrameReading ?? "display_import",
+    aWaylandSessionWouldShowFramesFaster: false,
   };
 }

@@ -142,13 +142,7 @@ echo "==> viewer addon (streamlib $streamlib_commit)"
 packaged_app_directory="$(node scripts/package_tatolab_electron_app.mjs linux "$app_version" "$linux_build_directory/packaged" | tail -1)"
 [ -x "$packaged_app_directory/Tatolab" ] || { echo "packaging left no $packaged_app_directory/Tatolab" >&2; exit 1; }
 [ -f "$packaged_app_directory/chrome-sandbox" ] || { echo "packaging left no $packaged_app_directory/chrome-sandbox" >&2; exit 1; }
-# A process could otherwise run the app as plain Node.
-electron_fuse_states="$(npx --no-install @electron/fuses read --app "$packaged_app_directory/Tatolab")"
-for required_electron_fuse_state in "RunAsNode is Disabled" "EnableNodeOptionsEnvironmentVariable is Disabled" \
-  "EnableNodeCliInspectArguments is Disabled" "OnlyLoadAppFromAsar is Enabled"; do
-  grep -qF "$required_electron_fuse_state" <<<"$electron_fuse_states" \
-    || { echo "the packaged app's Electron fuse is not '$required_electron_fuse_state'" >&2; exit 1; }
-done
+"$scripts_directory/verify-packaged-electron-fuses.sh" "$packaged_app_directory/Tatolab"
 build_features_read_arguments=(--shipping)
 $local_proof_test_root && build_features_read_arguments=()
 packaged_build_features="$(node scripts/tatolab_app_build_features.mjs read "$packaged_app_directory/resources/app.asar" ${build_features_read_arguments[@]+"${build_features_read_arguments[@]}"})" \

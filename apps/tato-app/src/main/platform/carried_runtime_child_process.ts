@@ -1,4 +1,4 @@
-import { spawn, type ChildProcessByStdio } from "node:child_process";
+import { spawn, type ChildProcessByStdio, type SpawnOptionsWithStdioTuple, type StdioNull, type StdioPipe } from "node:child_process";
 import type { Readable, Writable } from "node:stream";
 import { describeCaughtFailure, succeeded, type Result } from "../result.js";
 import type { CarriedRuntime, HowTheCarriedRuntimeIsRun, RuntimeChildProcess, RuntimeChildProcessExit } from "./carried_runtime.js";
@@ -14,7 +14,9 @@ const RAISE_THE_OPEN_FILE_LIMIT_THEN_EXEC_THE_RUNTIME = 'ulimit -n 65536 2>/dev/
 
 // The app holds the write end of the runtime's standard input and never writes to it. However the
 // app ends, a quit, a crash, a kill or an update's quit that stopped waiting, the kernel closes it,
-// and the runtime ends as a first SIGTERM ends it, so no runtime of an earlier copy outlives it.
+// and the runtime ends as a first SIGTERM ends it, so no runtime of an earlier copy outlives it. On
+// Windows only a quit gives it that time: Node keeps a child in a job that Windows ends at once with
+// an app that crashed or was killed, and the runtime's own job ends its nodes with it.
 const RUNTIME_ENDS_WITH_ITS_STANDARD_INPUT_ARGUMENT = "--ends-with-its-standard-input";
 
 // The app opens each project as its window shows it, so its runtime opens none that an earlier run,
@@ -24,13 +26,16 @@ const RUNTIME_CLOSES_EVERY_PROJECT_AT_ITS_START_ARGUMENT = "--closes-every-proje
 const RUNTIME_ARGUMENTS = [RUNTIME_ENDS_WITH_ITS_STANDARD_INPUT_ARGUMENT, RUNTIME_CLOSES_EVERY_PROJECT_AT_ITS_START_ARGUMENT];
 
 function runtimeProcessStarted({ runtimeExecutable, runtimeIsRunBy }: CarriedRuntime, runtimeEnvironment: Readonly<Record<string, string>>): ChildProcessByStdio<Writable, null, Readable> {
-  const spawnOptions = { env: { ...process.env, ...runtimeEnvironment }, windowsHide: true };
-  const standardStreams: ["pipe", "ignore", "pipe"] = ["pipe", "ignore", "pipe"];
+  const spawnOptions: SpawnOptionsWithStdioTuple<StdioPipe, StdioNull, StdioPipe> = {
+    env: { ...process.env, ...runtimeEnvironment },
+    windowsHide: true,
+    stdio: ["pipe", "ignore", "pipe"],
+  };
   switch (runtimeIsRunBy) {
     case "a_posix_shell":
-      return spawn(POSIX_SHELL_AT_ITS_SYSTEM_PATH, ["-c", RAISE_THE_OPEN_FILE_LIMIT_THEN_EXEC_THE_RUNTIME, runtimeExecutable, ...RUNTIME_ARGUMENTS], { ...spawnOptions, stdio: standardStreams });
+      return spawn(POSIX_SHELL_AT_ITS_SYSTEM_PATH, ["-c", RAISE_THE_OPEN_FILE_LIMIT_THEN_EXEC_THE_RUNTIME, runtimeExecutable, ...RUNTIME_ARGUMENTS], spawnOptions);
     case "windows":
-      return spawn(runtimeExecutable, RUNTIME_ARGUMENTS, { ...spawnOptions, stdio: standardStreams });
+      return spawn(runtimeExecutable, RUNTIME_ARGUMENTS, spawnOptions);
   }
 }
 

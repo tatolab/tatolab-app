@@ -5,7 +5,8 @@
 // They are Windows paths, spelled the same whichever OS runs the tests.
 
 import { win32 as path } from "node:path";
-import { RUNTIME_VIEWER_FRAME_IMPORT_ADDON_FILE_NAME } from "../../runtime_viewer_frame_import_addon.js";
+import { isAWindowsPath } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
+import { runtimeUnitInTheAppResources, type RuntimeUnitInTheAppResources } from "../runtime_unit_in_the_app_resources.js";
 import { TATOLAB_APP_BUILD_FEATURES } from "../../tatolab_app_build_features.js";
 import { localProofRuntimeLoopbackHttpPortFromTheAppEnvironment, type LocalProofTestMachine } from "../tatolab_machine_paths.js";
 
@@ -17,9 +18,6 @@ const RUNTIME_DIRECTORY_INSIDE_LOCAL_APPLICATION_DATA = "Tatolab\\run";
 
 /** The folder a local-proof build keeps every machine directory under, in the temporary folder, when its own environment names none. */
 const LOCAL_PROOF_TEST_MACHINE_ROOT_INSIDE_THE_TEMPORARY_FOLDER = "tatolab-proof";
-
-/** The runtime unit the app carries in its resources: streamlib's `bin/`, `lib/` and `streamlib-commit`. */
-const CARRIED_RUNTIME_UNIT_FOLDER_NAME = "tatolab-runtime";
 
 /** Every path this build of the app reads on Windows. */
 export interface TatolabMachinePathsOnWindows {
@@ -53,14 +51,14 @@ export function tatolabMachinePathsOnWindowsUnderALocalProofTestRoot(localProofT
 export function localProofTestMachineOnWindows(appEnvironment: NodeJS.ProcessEnv, temporaryDirectory: string): LocalProofTestMachine {
   const testMachineRoot = appEnvironment["TATOLAB_TEST_MACHINE_ROOT"];
   return {
-    testMachineRoot: testMachineRoot !== undefined && isAFullPath(testMachineRoot) ? testMachineRoot : path.join(temporaryDirectory, LOCAL_PROOF_TEST_MACHINE_ROOT_INSIDE_THE_TEMPORARY_FOLDER),
+    testMachineRoot: testMachineRoot !== undefined && isAWindowsPath(testMachineRoot) ? testMachineRoot : path.join(temporaryDirectory, LOCAL_PROOF_TEST_MACHINE_ROOT_INSIDE_THE_TEMPORARY_FOLDER),
     runtimeLoopbackHttpPort: localProofRuntimeLoopbackHttpPortFromTheAppEnvironment(appEnvironment["TATOLAB_TEST_LOOPBACK_HTTP_PORT"]),
   };
 }
 
 /** `%LOCALAPPDATA%` when it is a full path, else where Windows keeps it in `homeDirectory`. */
 export function localApplicationDataFolder(localApplicationData: string | undefined, homeDirectory: string): string {
-  return localApplicationData !== undefined && isAFullPath(localApplicationData) ? localApplicationData : path.join(homeDirectory, "AppData", "Local");
+  return localApplicationData !== undefined && isAWindowsPath(localApplicationData) ? localApplicationData : path.join(homeDirectory, "AppData", "Local");
 }
 
 /** The named pipe of the runtime whose runtime directory is `runtimeDirectory`, told apart from another's by the FNV-1a 64-bit hash of that path in UTF-8. */
@@ -74,33 +72,13 @@ function fnv1a64(bytes: Uint8Array): bigint {
   return hash;
 }
 
-/** Whether `folder` names its drive or share, so it means one place whatever the working folder. */
-function isAFullPath(folder: string): boolean {
-  return /^(?:[A-Za-z]:[\\/]|\\\\)/.test(folder);
-}
-
 // The pipe's name is a hash of the runtime directory's exact spelling, so the folder is left as the
 // environment spells it, as Rust's `Path::join` leaves it, where `path.join` would respell it.
 function pathUnder(folder: string, pathInTheFolder: string): string {
   return /[\\/]$/.test(folder) ? `${folder}${pathInTheFolder}` : `${folder}\\${pathInTheFolder}`;
 }
 
-/** `tatolabd` in the runtime unit the app carries in `appResourcesDirectory`. */
-export function carriedRuntimeExecutableInTheWindowsAppResources(appResourcesDirectory: string): string {
-  return path.join(appResourcesDirectory, CARRIED_RUNTIME_UNIT_FOLDER_NAME, "bin", "tatolabd.exe");
-}
-
-/** The `tatolab` CLI in the runtime unit the app carries in `appResourcesDirectory`. */
-export function carriedCommandLineToolInTheWindowsAppResources(appResourcesDirectory: string): string {
-  return path.join(appResourcesDirectory, CARRIED_RUNTIME_UNIT_FOLDER_NAME, "bin", "tatolab.exe");
-}
-
-/** The viewer addon the app carries beside its asar, since a native module loads only from a plain file. */
-export function viewerAddonTheWindowsAppCarriesBesideItsAsar(appResourcesDirectory: string): string {
-  return path.join(appResourcesDirectory, "app.asar.unpacked", "out", "native", RUNTIME_VIEWER_FRAME_IMPORT_ADDON_FILE_NAME);
-}
-
-/** The streamlib commit file of the runtime unit the app carries in `appResourcesDirectory`. */
-export function streamlibCommitFileTheWindowsAppCarries(appResourcesDirectory: string): string {
-  return path.join(appResourcesDirectory, CARRIED_RUNTIME_UNIT_FOLDER_NAME, "streamlib-commit");
+/** The runtime unit and viewer addon the app carries in `appResourcesDirectory`. */
+export function runtimeUnitTheWindowsAppCarries(appResourcesDirectory: string): RuntimeUnitInTheAppResources {
+  return runtimeUnitInTheAppResources(path, appResourcesDirectory, ".exe");
 }

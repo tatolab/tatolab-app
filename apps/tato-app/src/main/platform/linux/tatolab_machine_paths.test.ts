@@ -1,9 +1,6 @@
 import { expect, test } from "vitest";
 import {
-  carriedCommandLineToolInTheAppResources,
-  carriedRuntimeExecutableInTheAppResources,
-  streamlibCommitFileTheAppCarriesInTheResources,
-  viewerAddonThePackagedAppCarriesBesideItsAsar,
+  runtimeUnitTheLinuxPackageCarries,
   tatolabMachinePathsOnLinuxForTheRealMachine,
   tatolabMachinePathsOnLinuxUnderALocalProofTestRoot,
 } from "./tatolab_machine_paths.js";
@@ -39,13 +36,13 @@ test("a_local_proof_build_reads_the_socket_under_its_test_root_and_no_cli_link",
 });
 
 test("the_carried_runtime_cli_and_commit_sit_in_the_packages_resources_where_the_linux_build_puts_them", () => {
-  expect(carriedRuntimeExecutableInTheAppResources("/usr/lib/tatolab/resources")).toBe("/usr/lib/tatolab/resources/tatolab-runtime/bin/tatolabd");
-  expect(carriedCommandLineToolInTheAppResources("/usr/lib/tatolab/resources")).toBe("/usr/lib/tatolab/resources/tatolab-runtime/bin/tatolab");
-  expect(streamlibCommitFileTheAppCarriesInTheResources("/tmp/.mount_TatolaAbCdEf/usr/lib/tatolab/resources")).toBe(
+  expect(runtimeUnitTheLinuxPackageCarries("/usr/lib/tatolab/resources").runtimeExecutable).toBe("/usr/lib/tatolab/resources/tatolab-runtime/bin/tatolabd");
+  expect(runtimeUnitTheLinuxPackageCarries("/usr/lib/tatolab/resources").commandLineTool).toBe("/usr/lib/tatolab/resources/tatolab-runtime/bin/tatolab");
+  expect(runtimeUnitTheLinuxPackageCarries("/tmp/.mount_TatolaAbCdEf/usr/lib/tatolab/resources").streamlibCommitFile).toBe(
     "/tmp/.mount_TatolaAbCdEf/usr/lib/tatolab/resources/tatolab-runtime/streamlib-commit",
   );
 });
 
 test("the package's viewer addon is beside its asar", () => {
-  expect(viewerAddonThePackagedAppCarriesBesideItsAsar("/usr/lib/tatolab/resources")).toBe("/usr/lib/tatolab/resources/app.asar.unpacked/out/native/tatolab_runtime_viewer_frame_import.node");
+  expect(runtimeUnitTheLinuxPackageCarries("/usr/lib/tatolab/resources").viewerAddon).toBe("/usr/lib/tatolab/resources/app.asar.unpacked/out/native/tatolab_runtime_viewer_frame_import.node");
 });

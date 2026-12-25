@@ -1,3 +1,4 @@
+import { lastNameOfThePath, pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import { MOCK_MACHINES, type MockMachine } from "./mock_machines";
 import { mapEachMockMainGraph, type MockMainGraph } from "./mock_main_graphs";
 import { PULSE_STAGE_FOLDER_NAME, PULSE_STAGE_PROJECT, PULSE_STAGE_COMP_ASSETS } from "./mock_pulse_stage_sample";
@@ -39,9 +40,9 @@ export interface MockCompAddress {
   comp_name: string;
 }
 
-/** `projectDirectory` with the person's home folder written `~`, so a mock project has the same ids on both platforms. */
+/** `projectDirectory` with the person's home folder written `~`, so a mock project has the same ids on every platform. */
 function projectDirectoryUnderHomeOf(projectDirectory: string): string {
-  return projectDirectory.replace(/^\/(Users|home)\/[^/]+/, "~");
+  return projectDirectory.replaceAll("\\", "/").replace(/^(?:C:)?\/(Users|home)\/[^/]+/, "~");
 }
 
 /** A stand-in UUID, the same for the same `text`. */
@@ -56,7 +57,7 @@ export function mockUuidOf(text: string): string {
  */
 export function mockCompLocationOf(address: MockCompAddress): CompLocation {
   const projectDirectoryUnderHome = projectDirectoryUnderHomeOf(address.project_directory);
-  const isPulseStage = address.project_directory.split("/").at(-1) === PULSE_STAGE_FOLDER_NAME;
+  const isPulseStage = lastNameOfThePath(address.project_directory) === PULSE_STAGE_FOLDER_NAME;
   return {
     project_directory: address.project_directory,
     project: isPulseStage ? PULSE_STAGE_PROJECT : mockUuidOf(`project\n${projectDirectoryUnderHome}`),
@@ -69,7 +70,7 @@ export function mockCompLocationOf(address: MockCompAddress): CompLocation {
  * named by its folder as a created project is, with a stand-in hash over its two UUIDs.
  */
 export function mockCompIdOf(address: MockCompAddress): string {
-  const projectName = castAsACompIdPart(address.project_directory.split("/").filter((segment) => segment !== "").at(-1) ?? "");
+  const projectName = castAsACompIdPart(lastNameOfThePath(address.project_directory));
   const compName = castAsACompIdPart(address.comp_name);
   const location = mockCompLocationOf(address);
   const hash = fnv1aHashOf(`${location.project}\n${location.comp_asset}`).toString(16).padStart(8, "0").slice(0, 6);
@@ -636,7 +637,7 @@ function createPulseStageComp(
 
 /** A camera and a microphone, each watched and metered, loaded with `tatolab run --name camera`. */
 function createCameraComp(machine: MockMachine): MockCompFixture {
-  const projectDirectory = `${machine.homeDirectory}/projects/camera`;
+  const projectDirectory = pathInsideTheFolder(machine.homeDirectory, "projects/camera");
   const listing = runningListing({ project_directory: projectDirectory, comp_name: "main" }, "camera", 4);
   return {
     listing,
@@ -752,12 +753,12 @@ function createCameraComp(machine: MockMachine): MockCompFixture {
 
 /** The folder Pulse Stage runs from. */
 function pulseStageProjectDirectory(machine: MockMachine): string {
-  return `${machine.homeDirectory}/projects/pulse-stage`;
+  return pathInsideTheFolder(machine.homeDirectory, "projects/pulse-stage");
 }
 
 /** A project that could not load at the runtime's start. */
 function failedLobbyRecorderListing(machine: MockMachine): ListedComp {
-  const address = { project_directory: `${machine.homeDirectory}/projects/lobby-recorder`, comp_name: "main" };
+  const address = { project_directory: pathInsideTheFolder(machine.homeDirectory, "projects/lobby-recorder"), comp_name: "main" };
   return { comp: mockCompIdOf(address), project_id: mockCompIdOf(address), display_name: "lobby-recorder", location: mockCompLocationOf(address), state: "failed", node_count: null, failed_because: machine.cameraFailure, capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null, action: null, step: null };
 }
 

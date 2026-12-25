@@ -25,6 +25,8 @@ export interface TatolabPlatformForThisBuild {
   systemMediaAccess: SystemMediaAccess;
   /** How a viewer reads the runtime's frames: an IOSurface the display imports on macOS; on Linux, imported under Wayland and copied through the CPU in any other session and on Windows. */
   viewerImageFrameReading: ViewerImageFrameReading;
+  /** Whether signing in to another desktop session would have viewers import their frames instead of copying them: a Linux session outside Wayland. */
+  aWaylandSessionWouldShowFramesFaster: boolean;
 }
 
 /** What a platform takes from the app around it to build its items. */

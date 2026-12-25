@@ -183,7 +183,10 @@ describe("Windows", () => {
     expect(windowDragRegionAttribute("windows", "deep")).toBeNull();
   });
 
-  it("offers no line for a shell profile, which it has none of", () => {
-    expect(presentCommandLineTool("windows", { kind: "linked", path: "C:\\Users\\ada\\.local\\bin\\tatolab" }).pathLineToAdd).toBeNull();
+  it("shows how to run the command it links nowhere, in the app's own words", () => {
+    const howToRunIt = "Run tatolab.exe, or add its folder to your Path to type tatolab in any terminal.";
+    const presented = presentCommandLineTool("windows", { kind: "not_offered", reason: howToRunIt });
+    expect(presented.pathLineToAdd).toBeNull();
+    expect(Object.values(presented)).toContain(howToRunIt);
   });
 });

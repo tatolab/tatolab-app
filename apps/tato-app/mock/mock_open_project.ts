@@ -5,6 +5,7 @@
 // one gone from disk, four described and four with a last edit; `?recent=none` lists none, as on first run. Documents/Tato Studio already
 // holds an `Untitled project`, so New project suggests `Untitled project 2`, and Browse… answers ~/Shows.
 
+import { pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import { projectNameNumbered, untitledProjectNameNumbered } from "../src/shared/new_project_folder_name";
 import { PULSE_STAGE_FOLDER_NAME, PULSE_STAGE_PROJECT, PULSE_STAGE_PROJECT_DESCRIPTION, PULSE_STAGE_PROJECT_NAME } from "./mock_pulse_stage_sample";
 import type { NewProjectDefaults, OpenProjectReading, ProjectArchiveChosenToImport, ProjectTheRuntimeNames, RecentProject } from "../src/shared/tatolab_backend_contract";
@@ -30,8 +31,8 @@ function mockProject(folder: string, project: string, name: string): ProjectTheR
 
 /** The mock's project, Pulse Stage, in `homeDirectory`'s `projects/pulse-stage`, as `scenario` has it. */
 export function mockOpenProjectReading(scenario: MockOpenProjectScenario, homeDirectory: string): OpenProjectReading {
-  const compsFolder = `${homeDirectory}/projects`;
-  const projectFolder = `${compsFolder}/${PULSE_STAGE_FOLDER_NAME}`;
+  const compsFolder = pathInsideTheFolder(homeDirectory, "projects");
+  const projectFolder = pathInsideTheFolder(compsFolder, PULSE_STAGE_FOLDER_NAME);
   switch (scenario) {
     case "none":
       return { kind: "none_open" };
@@ -52,14 +53,14 @@ export function mockOpenProjectReading(scenario: MockOpenProjectScenario, homeDi
               name: "camera",
               folder: "camera",
               copied_from: "/home/sam/sources/camera",
-              source: { kind: "folder", project: mockProject(`${compsFolder}/camera`, MOCK_CAMERA_IMPORT_PROJECT, "camera") },
+              source: { kind: "folder", project: mockProject(pathInsideTheFolder(compsFolder, "camera"), MOCK_CAMERA_IMPORT_PROJECT, "camera") },
             },
             {
               project: MOCK_LOBBY_RECORDER_IMPORT_PROJECT,
               name: "lobby-recorder",
               folder: "lobby-recorder",
               copied_from: "/home/sam/sources/lobby-recorder",
-              source: { kind: "folder", project: mockProject(`${compsFolder}/lobby-recorder`, MOCK_LOBBY_RECORDER_IMPORT_PROJECT, "lobby-recorder") },
+              source: { kind: "folder", project: mockProject(pathInsideTheFolder(compsFolder, "lobby-recorder"), MOCK_LOBBY_RECORDER_IMPORT_PROJECT, "lobby-recorder") },
             },
             {
               project: MOCK_STAGE_LIGHTS_IMPORT_PROJECT,
@@ -68,8 +69,8 @@ export function mockOpenProjectReading(scenario: MockOpenProjectScenario, homeDi
               copied_from: "/home/sam/sources/stage-lights",
               source: {
                 kind: "folder_unreadable",
-                folder: `${projectFolder}/imports/stage-lights`,
-                refusal: `list_assets failed: ${projectFolder}/imports/stage-lights holds no project: it has no tatolab-project.json`,
+                folder: pathInsideTheFolder(projectFolder, "imports/stage-lights"),
+                refusal: `list_assets failed: ${pathInsideTheFolder(projectFolder, "imports/stage-lights")} holds no project: it has no tatolab-project.json`,
               },
             },
           ],
@@ -92,7 +93,7 @@ export const MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS = "gallery-wall";
 
 export function mockRecentProjects(recentInTheQuery: string | null, homeDirectory: string, wallClockNowMs: number): RecentProject[] {
   if (recentInTheQuery === "none") return [];
-  const compsFolder = `${homeDirectory}/projects`;
+  const compsFolder = pathInsideTheFolder(homeDirectory, "projects");
   const openedHoursAgo = (hours: number) => wallClockNowMs - hours * MILLISECONDS_IN_AN_HOUR;
   const recentProject = (
     folder: string,
@@ -113,24 +114,24 @@ export function mockRecentProjects(recentInTheQuery: string | null, homeDirector
     last_opened_at_wall_clock_ms: openedHoursAgo(openedHours),
   });
   return [
-    recentProject(`${compsFolder}/${PULSE_STAGE_FOLDER_NAME}`, PULSE_STAGE_PROJECT_NAME, PULSE_STAGE_PROJECT_DESCRIPTION, 0.1, 2, true),
-    recentProject(`${compsFolder}/night-market-visuals`, "night-market-visuals", "Projection loops for the night market's north wall.", 20, 26, true),
-    recentProject(`${compsFolder}/camera`, "camera", "Camera test bench for the new capture cards.", 75, 75, false, {
+    recentProject(pathInsideTheFolder(compsFolder, PULSE_STAGE_FOLDER_NAME), PULSE_STAGE_PROJECT_NAME, PULSE_STAGE_PROJECT_DESCRIPTION, 0.1, 2, true),
+    recentProject(pathInsideTheFolder(compsFolder, "night-market-visuals"), "night-market-visuals", "Projection loops for the night market's north wall.", 20, 26, true),
+    recentProject(pathInsideTheFolder(compsFolder, "camera"), "camera", "Camera test bench for the new capture cards.", 75, 75, false, {
       last_updated_with_runtime_version: MOCK_EARLIER_RUNTIME_VERSION,
       runtime_version: MOCK_RUNTIME_VERSION_PROJECTS_UPDATE_TO,
       unrecorded_import_folders: [],
     }),
-    recentProject(`${compsFolder}/lobby-recorder`, "lobby-recorder", null, 170, 170, false, {
+    recentProject(pathInsideTheFolder(compsFolder, "lobby-recorder"), "lobby-recorder", null, 170, 170, false, {
       last_updated_with_runtime_version: MOCK_EARLIER_RUNTIME_VERSION,
       runtime_version: MOCK_RUNTIME_VERSION_PROJECTS_UPDATE_TO,
       unrecorded_import_folders: ["halftone-lens"],
     }),
-    recentProject(`${compsFolder}/${MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS}`, "gallery-wall", null, null, 400, false, {
+    recentProject(pathInsideTheFolder(compsFolder, MOCK_PROJECT_FOLDER_NAME_WHOSE_UPDATE_FAILS), "gallery-wall", null, null, 400, false, {
       last_updated_with_runtime_version: null,
       runtime_version: MOCK_RUNTIME_VERSION_PROJECTS_UPDATE_TO,
       unrecorded_import_folders: [],
     }),
-    recentProject(`${homeDirectory}/Desktop/old-sketch`, null, null, null, 900),
+    recentProject(pathInsideTheFolder(homeDirectory, "Desktop/old-sketch"), null, null, null, 900),
   ];
 }
 
@@ -151,12 +152,12 @@ export function mockRecentProjectReading(recentProject: RecentProject, homeDirec
 
 /** The mock's `Documents/Tato Studio` under `homeDirectory`, where New project suggests a project goes. */
 export function mockNewProjectsFolder(homeDirectory: string): string {
-  return `${homeDirectory}/Documents/Tato Studio`;
+  return pathInsideTheFolder(homeDirectory, "Documents/Tato Studio");
 }
 
 /** The folders the mock's `Documents/Tato Studio` already holds. */
 export function mockFoldersInDocumentsTatoStudio(homeDirectory: string): string[] {
-  return [`${mockNewProjectsFolder(homeDirectory)}/${untitledProjectNameNumbered(1)}`];
+  return [pathInsideTheFolder(mockNewProjectsFolder(homeDirectory), untitledProjectNameNumbered(1))];
 }
 
 /** `Documents/Tato Studio` and the first untitled name no folder in `foldersOnDisk` holds there. */
@@ -164,27 +165,27 @@ export function mockNewProjectDefaults(homeDirectory: string, foldersOnDisk: rea
   const location = mockNewProjectsFolder(homeDirectory);
   for (let number = 1; ; number += 1) {
     const name = untitledProjectNameNumbered(number);
-    if (!foldersOnDisk.includes(`${location}/${name}`)) return { location, name };
+    if (!foldersOnDisk.includes(pathInsideTheFolder(location, name))) return { location, name };
   }
 }
 
 /** The `.zip` the mock's import dialog answers, in Downloads, and where the Import project sheet starts for it among `foldersOnDisk`. */
 export function mockProjectArchiveTheDialogAnswers(homeDirectory: string, foldersOnDisk: readonly string[]): ProjectArchiveChosenToImport {
   const location = mockNewProjectsFolder(homeDirectory);
-  return { archive: `${homeDirectory}/Downloads/halftone-webcam-main.zip`, location, name: mockFirstNameNothingHolds(location, "halftone-webcam-main", foldersOnDisk) };
+  return { archive: pathInsideTheFolder(homeDirectory, "Downloads/halftone-webcam-main.zip"), location, name: mockFirstNameNothingHolds(location, "halftone-webcam-main", foldersOnDisk) };
 }
 
 /** The first of `name`, `name 2`, … that no folder in `foldersOnDisk` holds in `location`. */
 export function mockFirstNameNothingHolds(location: string, name: string, foldersOnDisk: readonly string[]): string {
   for (let number = 1; ; number += 1) {
     const numberedName = projectNameNumbered(name, number);
-    if (!foldersOnDisk.includes(`${location}/${numberedName}`)) return numberedName;
+    if (!foldersOnDisk.includes(pathInsideTheFolder(location, numberedName))) return numberedName;
   }
 }
 
 /** The folder the mock's location dialog answers. */
 export function mockNewProjectLocationTheDialogAnswers(homeDirectory: string): string {
-  return `${homeDirectory}/Shows`;
+  return pathInsideTheFolder(homeDirectory, "Shows");
 }
 
 /** A project just made in `folder` as `name`, named after its folder as the runtime names a new project, and importing nothing. */

@@ -41,7 +41,7 @@ export async function macosTatolabPlatformForThisBuild(
             runtimeExecutable: carriedRuntimeExecutableIn(packagedAppBundle),
             runtimeIsRunBy: "a_posix_shell",
             runtimeEnvironment: runtimeEnvironmentWithTheLoginShellPath(
-              machinePaths.localProofTestMachine === null ? {} : localProofRuntimeEnvironment(machinePaths.localProofTestMachine),
+              localProofRuntimeEnvironment(machinePaths.localProofTestMachine),
               tatolabAppLog,
             ),
           },
@@ -60,5 +60,6 @@ export async function macosTatolabPlatformForThisBuild(
       : tatolabAppNotOpenedAtLogin(UNPACKAGED_APP_OPEN_AT_LOGIN_REFUSAL),
     systemMediaAccess: new MediaAccessOfTheAppBundle(appMediaAccessSettings, tatolabAppLog),
     viewerImageFrameReading: "display_import",
+    aWaylandSessionWouldShowFramesFaster: false,
   };
 }

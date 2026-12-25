@@ -106,11 +106,3 @@ test("on_windows_the_runtime_itself_is_started_and_closing_its_standard_input_as
     lastStandardErrorLine: "--ends-with-its-standard-input --closes-every-project-at-its-start, its standard input closed",
   });
 });
-
-test("a_missing_runtime_on_windows_ends_in_the_words_of_the_failed_start", async () => {
-  const exit = whenItExits();
-  startTheCarriedRuntimeAsAChildProcess({ runtimeExecutable: path.join(scratchDirectory, "no-such-tatolabd.exe"), runtimeIsRunBy: "windows", runtimeEnvironment: Promise.resolve({}) }, exit.whenItExits);
-  const ended = await exit.exited;
-  expect(ended.exitStatus).toBeNull();
-  expect(ended.lastStandardErrorLine).toContain("no-such-tatolabd.exe");
-});

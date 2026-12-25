@@ -3,6 +3,7 @@
 // document and a view's files beside them, which the code pane reads and saves as it would on disk. A save at a version the
 // mock no longer holds is refused as a change on disk.
 
+import { lastNameOfThePath, namesInThePath, pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import type { NodeFileCreated, ProjectFileRead, ProjectFileSaved, ProjectFiles } from "../src/shared/tatolab_backend_contract";
 import pulseStageGitignore from "./mock_pulse_stage_project/.gitignore?raw";
 import pulseStagePythonVersion from "./mock_pulse_stage_project/.python-version?raw";
@@ -83,6 +84,11 @@ class ${className}:
 `;
 }
 
+/** `file`'s path inside `projectFolder`, separated by `/` as the runtime lists it. */
+function mockPathInTheProject(projectFolder: string, file: string): string {
+  return namesInThePath(file).slice(namesInThePath(projectFolder).length).join("/");
+}
+
 interface MockProjectFile {
   text: string;
   version: number;
@@ -96,16 +102,16 @@ export class MockProjectFiles {
   private readonly importFolders: string[];
 
   constructor(compsFolder: string) {
-    this.openProjectFolder = `${compsFolder}/pulse-stage`;
-    this.importFolders = [`${compsFolder}/camera`, `${compsFolder}/lobby-recorder`];
+    this.openProjectFolder = pathInsideTheFolder(compsFolder, "pulse-stage");
+    this.importFolders = [pathInsideTheFolder(compsFolder, "camera"), pathInsideTheFolder(compsFolder, "lobby-recorder")];
     const initialTexts: [string, string][] = [
-      ...PULSE_STAGE_FILES.map(([pathInTheProject, text]): [string, string] => [`${this.openProjectFolder}/${pathInTheProject}`, text]),
-      [`${this.openProjectFolder}/comps/rehearsal.comp.json`, rehearsalGraphDocument(this.openProjectFolder)],
-      [`${this.openProjectFolder}/views/deck/tatolab_view.json`, DECK_VIEW_JSON],
-      [`${this.openProjectFolder}/views/deck/index.html`, DECK_VIEW_INDEX_HTML],
-      [`${compsFolder}/camera/pyproject.toml`, '[project]\nname = "camera"\nversion = "0.1.0"\n'],
-      [`${compsFolder}/camera/nodes/camera_frames.py`, "from tatolab.sdk import node\n"],
-      [`${compsFolder}/lobby-recorder/pyproject.toml`, '[project]\nname = "lobby-recorder"\nversion = "0.1.0"\n'],
+      ...PULSE_STAGE_FILES.map(([pathInTheProject, text]): [string, string] => [pathInsideTheFolder(this.openProjectFolder, pathInTheProject), text]),
+      [pathInsideTheFolder(this.openProjectFolder, "comps/rehearsal.comp.json"), rehearsalGraphDocument(this.openProjectFolder)],
+      [pathInsideTheFolder(this.openProjectFolder, "views/deck/tatolab_view.json"), DECK_VIEW_JSON],
+      [pathInsideTheFolder(this.openProjectFolder, "views/deck/index.html"), DECK_VIEW_INDEX_HTML],
+      [pathInsideTheFolder(compsFolder, "camera/pyproject.toml"), '[project]\nname = "camera"\nversion = "0.1.0"\n'],
+      [pathInsideTheFolder(compsFolder, "camera/nodes/camera_frames.py"), "from tatolab.sdk import node\n"],
+      [pathInsideTheFolder(compsFolder, "lobby-recorder/pyproject.toml"), '[project]\nname = "lobby-recorder"\nversion = "0.1.0"\n'],
     ];
     for (const [file, text] of initialTexts) this.filesByPath.set(file, { text, version: this.nextVersion() });
   }
@@ -122,7 +128,7 @@ export class MockProjectFiles {
     this.refuseUnlessWrittenInTheOpenProject(file);
     const known = this.filesByPath.get(file);
     const versionOnDisk = known === undefined ? null : String(known.version);
-    if (versionOnDisk !== basedOnVersion) throw `${file.split("/").at(-1) ?? file} changed since it was opened, so it was not saved.`;
+    if (versionOnDisk !== basedOnVersion) throw `${lastNameOfThePath(file)} changed since it was opened, so it was not saved.`;
     const saved = { text, version: this.nextVersion() };
     this.filesByPath.set(file, saved);
     return { version: String(saved.version) };
@@ -149,15 +155,15 @@ export class MockProjectFiles {
       throw `${projectFolder} is not the folder of the open project or of one of its imports.`;
     }
     const files = [...this.filesByPath.keys()]
-      .filter((file) => file.startsWith(`${projectFolder}/`))
-      .map((file) => file.slice(projectFolder.length + 1))
+      .filter((file) => file.startsWith(pathInsideTheFolder(projectFolder, "")))
+      .map((file) => mockPathInTheProject(projectFolder, file))
       .sort();
     return { project_folder: projectFolder, files };
   }
 
   /** `file`'s `/`-separated path inside the open project's folder. */
   pathInTheOpenProjectOf(file: string): string {
-    return file.slice(this.openProjectFolder.length + 1);
+    return mockPathInTheProject(this.openProjectFolder, file);
   }
 
   private refuseUnlessWrittenInTheOpenProject(file: string): void {
@@ -167,7 +173,7 @@ export class MockProjectFiles {
   }
 
   private projectFolderOf(file: string): string | null {
-    return [this.openProjectFolder, ...this.importFolders].find((folder) => file.startsWith(`${folder}/`)) ?? null;
+    return [this.openProjectFolder, ...this.importFolders].find((folder) => file.startsWith(pathInsideTheFolder(folder, ""))) ?? null;
   }
 
   private nextVersion(): number {

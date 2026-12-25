@@ -317,7 +317,7 @@ describe("starting the app", () => {
     const fakeShell = fakeShellQuitAfterTheTest();
     expect(await startTatolabApp(fakeShell.tatolabElectronAppShell, null, fakeShell.tatolabAppLog)).toBeNull();
     expect(fakeShell.records).toEqual([{ asked: "exit", exitCode: 1 }]);
-    expect(fakeShell.writtenLogLines[0]).toContain("Tato Studio runs on macOS and Linux only");
+    expect(fakeShell.writtenLogLines[0]).toContain("Tato Studio runs on macOS, Linux and Windows only");
   });
 
   test("a window that cannot be created is logged, the Dock icon goes again, and the tray still serves", async () => {

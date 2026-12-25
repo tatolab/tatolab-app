@@ -1,3 +1,4 @@
+import { pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import { mockPackageCatalogEntryNamed, mockPackageCatalogReading } from "./mock_package_catalog";
 import { MOCK_PERSON_EDITING_IN_STUDIO } from "./mock_project_transactions";
 import { whyTheModuleBringsNothingOnThisMachine } from "../src/shared/package_catalog_machine_words";
@@ -63,7 +64,7 @@ export function mockModulesBackendOf(simulation: MockTatolabSimulation): Pick<Ta
   const theOpenProjectTakesTheModule = (added: ProjectDependency, name: string) => {
     const reading = simulation.openProjectReading;
     if (reading.kind !== "read") return;
-    const folder = `${reading.open_project.project.folder}/imports/${added.folder}`;
+    const folder = pathInsideTheFolder(reading.open_project.project.folder, `imports/${added.folder}`);
     const importedProject = { project: added.project, name, folder: added.folder, copied_from: added.source, source: { kind: "folder" as const, project: { folder, project: added.project, name } } };
     simulation.openProjectReading = { ...reading, open_project: { ...reading.open_project, imports: [...reading.open_project.imports, importedProject] } };
     for (const openProjectListener of openProjectListeners) openProjectListener(structuredClone(simulation.openProjectReading));
@@ -119,8 +120,8 @@ export function mockModulesBackendOf(simulation: MockTatolabSimulation): Pick<Ta
       } finally {
         marketplaceDownloadsByName.delete(name);
       }
-      const downloadsFolder = `${fixtures.machine.homeDirectory}/Library/Application Support/Tato Studio/${MODULE_DOWNLOADS_FOLDER_NAME}`;
-      const added = workspaceDependencies.add(`${downloadsFolder}/${marketplaceDownloadFileNameOf(entry.name, entry.version)}`, entry.title);
+      const downloadsFolder = pathInsideTheFolder(fixtures.machine.homeDirectory, `Library/Application Support/Tato Studio/${MODULE_DOWNLOADS_FOLDER_NAME}`);
+      const added = workspaceDependencies.add(pathInsideTheFolder(downloadsFolder, marketplaceDownloadFileNameOf(entry.name, entry.version)), entry.title);
       theOpenProjectTakesTheModule(added, entry.title);
       nodeTypesTheProjectGains.takeTheModule(entry.name, entry.version, entry.nodes);
       return { kind: "imported", dependency: added };
@@ -150,7 +151,7 @@ export function mockModulesBackendOf(simulation: MockTatolabSimulation): Pick<Ta
       if (entry.kind !== "sample") throw `${entry.title} is not a sample project; add it to a project instead.`;
       await mockMarketplaceDownloadOf(entry, mockTatolabOptions.marketplaceAddScenario, () => undefined, new AbortController().signal);
       const location = mockNewProjectsFolder(fixtures.machine.homeDirectory);
-      const folder = `${location}/${mockFirstNameNothingHolds(location, entry.title, mockFoldersOnDisk())}`;
+      const folder = pathInsideTheFolder(location, mockFirstNameNothingHolds(location, entry.title, mockFoldersOnDisk()));
       projectFolders.set(folder, { compNames: ["main"], hasAPythonEnvironment: false });
       rememberTheProjectAsOpenedLast(folder, entry.title);
       return { folder, project_creation: null };

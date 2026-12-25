@@ -1,6 +1,6 @@
 # Tato Studio
 
-Tato Studio, made by Tatolab LLC, is the desktop app for the [Tatolab](https://tatolab.com) runtime, on macOS and Linux: a menu-bar (tray) app
+Tato Studio, made by Tatolab LLC, is the desktop app for the [Tatolab](https://tatolab.com) runtime, on macOS, Linux and Windows: a menu-bar (tray) app
 with a window. The window lists the streams the Tatolab runtime (`tatolabd`) holds as they load,
 run and close, and shows each stream's graph and logs. The app runs the runtime it carries as its own
 child process, the way an editor runs a language server: it starts it when the app opens and no

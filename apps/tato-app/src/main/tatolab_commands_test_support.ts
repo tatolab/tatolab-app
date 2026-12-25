@@ -281,7 +281,7 @@ export async function sharedStateOverFakes(
     tatolabAppOpenedAtLogin,
   });
   const studioWarnings = new StudioWarningsOfThisRun(
-    platform === "linux" ? "cpu_read" : "display_import",
+    platform === "linux",
     await HeldRememberedSetting.load(RememberedSettingFile.x11WarningDialogShownInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog)),
   );
   const controller = TatolabAppController.create({

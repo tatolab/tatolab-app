@@ -167,7 +167,7 @@ export async function startTatolabApp(
   tatolabAppLog: TatolabAppLog,
 ): Promise<TatolabRunningApp | null> {
   if (platformItems === null) {
-    tatolabAppLog.error("Tato Studio runs on macOS and Linux only");
+    tatolabAppLog.error("Tato Studio runs on macOS, Linux and Windows only");
     tatolabElectronAppShell.exitTheApp(1);
     return null;
   }
@@ -293,7 +293,7 @@ export async function startTatolabApp(
   );
   const developerModeSwitch = await HeldRememberedSetting.load(RememberedSettingFile.developerModeInAppConfigDirectory(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog));
   const studioWarnings = new StudioWarningsOfThisRun(
-    platformForThisBuild.viewerImageFrameReading,
+    platformForThisBuild.aWaylandSessionWouldShowFramesFaster,
     await HeldRememberedSetting.load(RememberedSettingFile.x11WarningDialogShownInAppConfigDirectory(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog)),
   );
   const tatolabCommandLineToolVersion = new TatolabCommandLineToolVersionReadOncePerLaunch(
