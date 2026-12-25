@@ -147,7 +147,7 @@ export const DECK_B_TARGET: PortViewerTarget = { comp: "set", node_id: "id-deck-
 /** Host services answering the selection from a watched value and each port viewer from a recorded list; every other part refuses. */
 export function recordingHostServices() {
   const selection = new WatchedStudioValue<StudioSelection>({ kind: "nothing" });
-  const portViewersOpened: { target: PortViewerTarget; onEvent: (event: PortViewerConnectionEvent) => void; closed: boolean }[] = [];
+  const portViewersOpened: { target: PortViewerTarget; onEvent: (event: PortViewerConnectionEvent) => void; closed: boolean; picturePixelsTaken: number }[] = [];
   const selectionsAsked: StudioSelection[] = [];
   const viewsOpened: { viewTypeId: string; on: ViewOpeningTarget }[] = [];
   const viewsOpenedOn = new WatchedStudioValue<Readonly<Record<string, ViewOpenedOnAsked>>>({});
@@ -316,9 +316,12 @@ export function recordingHostServices() {
     endTheProjectAssetPick: (because) => projectAssetPickHeld.end(because),
     watchNodeTypeSearchAsk: nodeTypeSearchAsk.watch,
     watchPortViewer: (target, onEvent) => {
-      const opened = { target, onEvent, closed: false };
+      const opened = { target, onEvent, closed: false, picturePixelsTaken: 0 };
       portViewersOpened.push(opened);
       return {
+        picturePixelsTaken: () => {
+          opened.picturePixelsTaken += 1;
+        },
         close: () => {
           opened.closed = true;
         },

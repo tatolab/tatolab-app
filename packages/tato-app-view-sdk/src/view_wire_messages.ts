@@ -204,6 +204,8 @@ export type ViewAsk =
 export type MessageFromTheView =
   | { kind: "watch"; watch_id: number; subject: ViewWatchedSubject }
   | { kind: "stop_watching"; watch_id: number }
+  /** The view has read the `image_pixels` picture `watch_id` last delivered; the next one waits for this. */
+  | { kind: "picture_pixels_taken"; watch_id: number }
   /** `payload`, beside a `send_output` ask: a `VideoFrame` for Image, which Studio then owns, or JSON. */
   | { kind: "ask"; ask_id: number; ask: ViewAsk; payload?: unknown };
 

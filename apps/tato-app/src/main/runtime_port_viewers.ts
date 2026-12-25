@@ -12,6 +12,7 @@ import type { BeatAsAPresenterFindsIt, PortViewerEvent, PortViewerPresentation, 
 import { fromResult, resultInWordsOf } from "./result_as_effect.js";
 import { describeCaughtFailure, failedWith, type Result } from "./result.js";
 import { RuntimePortViewerReads, type RuntimePortViewerReadsEnded, type WindowShowingPortViewers } from "./runtime_port_viewer_reads.js";
+import { PortViewerDeliveryToItsWindow } from "./port_viewer_delivery_to_its_window.js";
 import type { OpenedRuntimeViewer, RuntimeViewerConnection } from "./runtime_viewer_control_connection.js";
 import type { RuntimeViewerChannelReaderOfTheAddon } from "./runtime_viewer_image_frame_import.js";
 import type { TatolabAppLog } from "./tatolab_app_log.js";
@@ -56,6 +57,8 @@ export const PORT_VIEWER_REOPEN_AFTER_MS = 1_000;
 interface PortViewerSubscription {
   target: PortViewerTargetThroughADisplayView;
   windowShowingPortViewers: WindowShowingPortViewers;
+  /** What the port viewer's events and frames go through on their way to its window. */
+  deliveryToItsWindow: PortViewerDeliveryToItsWindow;
 }
 
 /** One runtime viewer held open, shared by every port viewer of its port, and the connection it was opened on. */
@@ -155,6 +158,12 @@ export class RuntimePortViewers {
     Effect.runFork(this.portViewerClosed(portViewer));
   }
 
+  /** Send `windowShowingPortViewers` the picture waiting for its port viewer `portViewer`, if any, now that it has read the one before; a port viewer already closed, or another window's, is left as it is. */
+  noticePicturePixelsTaken(portViewer: string, windowShowingPortViewers: WindowShowingPortViewers): void {
+    const subscription = this.subscriptionsByPortViewer.get(portViewer);
+    if (subscription?.windowShowingPortViewers === windowShowingPortViewers) subscription.deliveryToItsWindow.noticePicturePixelsTaken();
+  }
+
   /**
    * Tell the runtime the display refreshed while `windowShowingPortViewers`, whose contents Electron numbers `windowContentsId`,
    * showed the picture of its port viewer `presentation` names, answering whether such reports drive the project's beat. The window
@@ -226,7 +235,7 @@ export class RuntimePortViewers {
           Effect.suspend(() => {
             this.portViewersOpened += 1;
             const portViewer = `port-viewer-${this.portViewersOpened}`;
-            this.subscriptionsByPortViewer.set(portViewer, { target, windowShowingPortViewers });
+            this.subscriptionsByPortViewer.set(portViewer, { target, windowShowingPortViewers, deliveryToItsWindow: new PortViewerDeliveryToItsWindow(windowShowingPortViewers) });
             return (isHeldOpen ? Effect.void : this.reopenAfterAWait(targetKey, connectionKey)).pipe(Effect.as({ port_viewer: portViewer }));
           }),
         ),
@@ -268,7 +277,7 @@ export class RuntimePortViewers {
   }
 
   private tellEveryPortViewerOf(targetKey: string, event: EventToEveryPortViewerOfAPort): void {
-    for (const [portViewer, subscription] of this.subscriptionsOf(targetKey)) subscription.windowShowingPortViewers.sendTheWindowAPortViewerEvent({ port_viewer: portViewer, ...event });
+    for (const [portViewer, subscription] of this.subscriptionsOf(targetKey)) subscription.deliveryToItsWindow.sendTheWindowAPortViewerEvent({ port_viewer: portViewer, ...event });
   }
 
   /** The connection the port viewers under `connectionKey` share, opened once however many ask for it at a time. */
@@ -322,7 +331,7 @@ export class RuntimePortViewers {
       const reads = new RuntimePortViewerReads({
         openedViewer,
         channelReader,
-        windowsShowingThePort: () => this.subscriptionsOf(targetKey).map(([portViewer, subscription]) => [portViewer, subscription.windowShowingPortViewers] as const),
+        windowsShowingThePort: () => this.subscriptionsOf(targetKey).map(([portViewer, subscription]) => [portViewer, subscription.deliveryToItsWindow] as const),
         whenTheReadsEnd: (ended) => runForkHere(this.everyPortViewerEnded(targetKey, heldOpen, ended)),
         monotonicNowMs: () => sources.monotonicNowMs(),
         tatolabAppLog: sources.tatolabAppLog,

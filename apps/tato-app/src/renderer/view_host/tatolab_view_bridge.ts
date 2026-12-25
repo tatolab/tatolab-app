@@ -84,6 +84,7 @@ const decodeJsonValue = Schema.decodeUnknownResult(jsonValueSchema);
 export class TatolabViewBridge {
   private readonly stopWatchingByWatchId = new Map<number, StopWatching>();
   private readonly inputWatchesByWatchId = new Map<number, InputWatch>();
+  private readonly watchedPortViewerConnectionsByWatchId = new Map<number, PortViewerConnection>();
   private readonly pythonLanguageServersByWatchId = new Map<number, PythonLanguageServerConnection>();
   private isClosed = false;
   /** Each setting a `node` view last set on its node, kept until its node is read holding that value, so a set made before then is judged against it. */
@@ -103,6 +104,7 @@ export class TatolabViewBridge {
     const message = decoded.success;
     if (message.kind === "watch") this.startWatching(message.watch_id, message.subject);
     else if (message.kind === "stop_watching") this.stopWatching(message.watch_id);
+    else if (message.kind === "picture_pixels_taken") this.portViewerConnectionOf(message.watch_id)?.picturePixelsTaken();
     else void this.answerTheAsk(message.ask, sentPayload).then((answer) => this.send({ kind: "answered", ask_id: message.ask_id, answer }));
   };
 
@@ -281,7 +283,11 @@ export class TatolabViewBridge {
         return;
       case "port_viewer": {
         const portViewerConnection = this.readThePortViewer(subject.target, (reading, transfer) => sendReading({ subject: "port_viewer", reading }, transfer));
-        keep(() => portViewerConnection.close());
+        this.watchedPortViewerConnectionsByWatchId.set(watchId, portViewerConnection);
+        keep(() => {
+          this.watchedPortViewerConnectionsByWatchId.delete(watchId);
+          portViewerConnection.close();
+        });
         return;
       }
       case "input":
@@ -350,11 +356,17 @@ export class TatolabViewBridge {
       else sendEvent(portViewerEvent, [portViewerEvent.video_frame]);
     });
     return {
+      picturePixelsTaken: () => watchedConnection.picturePixelsTaken(),
       close: () => {
         isWatched = false;
         watchedConnection.close();
       },
     };
+  }
+
+  /** The port viewer the watch `watchId` reads, a port's own or the one wired into an input. */
+  private portViewerConnectionOf(watchId: number): PortViewerConnection | null {
+    return this.watchedPortViewerConnectionsByWatchId.get(watchId) ?? this.inputWatchesByWatchId.get(watchId)?.portViewerConnection ?? null;
   }
 
   private readTheInput(watchId: number, input: string): InputWatch {

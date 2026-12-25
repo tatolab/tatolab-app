@@ -59,6 +59,17 @@ describe("connectToTatoAppOverPort", () => {
     expect(events[0]).toBe(frame);
   });
 
+  it("tells Studio it took a frame's pixels once its listener has read them", async () => {
+    const { connection, messagesFromTheView, viewsEnd } = await connectionToAStandInStudio(() => []);
+    const messagesSentAsTheListenerReads: number[] = [];
+    connection.watchPortViewer({ comp: "s", node_id: "camera", port: "video" }, () => messagesSentAsTheListenerReads.push(messagesFromTheView.length));
+    await vi.waitFor(() => expect(messagesFromTheView).toHaveLength(1));
+    const frame: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array([1, 2, 3, 4]), skipped_since_last_read: 0 };
+    viewsEnd.dispatchEvent(new MessageEvent("message", { data: { kind: "watched", watch_id: 1, watched: { subject: "port_viewer", reading: frame } } satisfies MessageFromStudio }));
+    await vi.waitFor(() => expect(messagesFromTheView.at(-1)).toEqual({ kind: "picture_pixels_taken", watch_id: 1 }));
+    expect(messagesSentAsTheListenerReads).toEqual([1]);
+  });
+
   it("records the contract: MessageFromStudio admits no shape outside it", () => {
     expectTypeOf<{ kind: "watched"; watch_id: number; watched: { subject: "selection"; reading: { kind: "everything" } } }>().not.toExtend<MessageFromStudio>();
     expectTypeOf<{ kind: "answered"; ask_id: number; answer: { kind: "project_file_saved" } }>().not.toExtend<MessageFromStudio>();

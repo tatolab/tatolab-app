@@ -458,3 +458,22 @@ test("a refresh is reported from a window that shows port viewers, with every nu
   vi.spyOn(sharedState.runtimePortViewers, "reportAPresentation").mockResolvedValue({ ok: true, value: "driven_by_this_presenter" });
   expect(await report(presentation, fromTheStudioWindow)).toEqual({ ok: true, value: { beat: "driven_by_this_presenter" } });
 });
+
+test("port_viewer_picture_pixels_taken_reaches_the_port_viewers_only_from_a_window_that_shows_ports", async () => {
+  const localApiServer = await FakeLocalApiServer.answeringEachControlOperation(async () => null);
+  cleanUps.push(() => localApiServer.close());
+  const studioRuntime = ManagedRuntime.make(studioServicesLayerForTest({ localApiSocketPath: localApiServer.localApiSocketPath }));
+  cleanUps.push(() => studioRuntime.dispose());
+  const sharedState = await sharedStateOverFakes([], "linux");
+  const { port_viewer_picture_pixels_taken: picturePixelsTaken } = openProjectCommandHandlersOf(sharedState, studioRuntime);
+  const noticed = vi.spyOn(sharedState.runtimePortViewers, "noticePicturePixelsTaken");
+
+  expect(await picturePixelsTaken({}, FROM_THE_PROJECTS_WINDOW)).toMatchObject({ ok: false });
+  expect(await picturePixelsTaken({ port_viewer: "port-viewer-1" }, FROM_THE_PROJECTS_WINDOW)).toEqual({ ok: true, value: null });
+  expect(noticed).not.toHaveBeenCalled();
+
+  const studioWindow = Object.create(null);
+  vi.spyOn(sharedState.appWindows, "windowShowingPortViewersWithContents").mockReturnValue(studioWindow);
+  expect(await picturePixelsTaken({ port_viewer: "port-viewer-1" }, { windowContentsId: STUDIO_WINDOW_UNDER_TEST.windowContentsId })).toEqual({ ok: true, value: null });
+  expect(noticed).toHaveBeenCalledWith("port-viewer-1", studioWindow);
+});

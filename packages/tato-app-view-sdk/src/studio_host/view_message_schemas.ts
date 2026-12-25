@@ -110,6 +110,7 @@ export const messageFromTheViewSchema = schemaOfThePublicType<MessageFromTheView
   Schema.Union([
     Schema.Struct({ kind: Schema.Literal("watch"), watch_id: watchOrAskIdSchema, subject: viewWatchedSubjectSchema }),
     Schema.Struct({ kind: Schema.Literal("stop_watching"), watch_id: watchOrAskIdSchema }),
+    Schema.Struct({ kind: Schema.Literal("picture_pixels_taken"), watch_id: watchOrAskIdSchema }),
     Schema.Struct({ kind: Schema.Literal("ask"), ask_id: watchOrAskIdSchema, ask: viewAskSchema, payload: Schema.optional(Schema.Unknown) }),
   ]),
 );

@@ -552,6 +552,26 @@ test("a_frame_that_crossed_as_cpu_memory_reaches_the_window_as_its_pixels_and_is
   expect(channelReaders[0]?.releasedHeldFrameIds).toEqual([3]);
 });
 
+test("a_port_viewers_next_pixels_wait_until_the_window_that_opened_it_has_taken_the_last_while_another_windows_go_on", async () => {
+  const { runtimePortViewers, channelReaders, writeAndSettle } = harness();
+  const slowWindow = new FakeWindowShowingPortViewers();
+  const quickWindow = new FakeWindowShowingPortViewers();
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, slowWindow);
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, quickWindow);
+
+  for (let written = 0; written < 3; written += 1) {
+    channelReaders[0]?.messagesToRead.push(imageMessage({ ...DMA_BUF_FRAME, dmaBufPlanes: null, dmaBufModifier: null, cpuReadBytes: Buffer.from([9, 8, 7, 6]) }));
+    await writeAndSettle();
+    runtimePortViewers.noticePicturePixelsTaken("port-viewer-2", quickWindow);
+    runtimePortViewers.noticePicturePixelsTaken("port-viewer-1", quickWindow);
+  }
+  expect(quickWindow.portViewerEvents).toHaveLength(3);
+  expect(slowWindow.portViewerEvents).toHaveLength(1);
+
+  runtimePortViewers.noticePicturePixelsTaken("port-viewer-1", slowWindow);
+  expect(slowWindow.portViewerEvents).toHaveLength(2);
+});
+
 test("a_frame_electron_cannot_import_and_that_has_no_pixels_ends_the_port_viewer_saying_why", async () => {
   const { runtimePortViewers, channelReaders, writeAndSettle } = harness();
   const windowShowingPortViewers = new FakeWindowShowingPortViewers();

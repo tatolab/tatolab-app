@@ -298,6 +298,8 @@ export interface TatolabBackend {
   /** Read `target`'s output port, through `target.display_view` where it names one, while the port viewer is open, resolving with the id its events arrive under and rejecting in the runtime's own words. */
   openPortViewer(target: PortViewerTargetThroughADisplayView): Promise<string>;
   closePortViewer(portViewer: string): Promise<void>;
+  /** Tell the app the `image_pixels` picture `portViewer` last sent has been read: a port viewer sends its next one only then. */
+  tellTheAppPicturePixelsWereTaken(portViewer: string): Promise<void>;
   /** Tell the runtime the display refreshed while the window showed `presentation.port_viewer`'s picture, resolving with whether such reports drive the project's beat and rejecting in the runtime's own words. */
   reportPortViewerPresentation(presentation: PortViewerPresentation): Promise<BeatAsAPresenterFindsIt>;
   /** Calls `listener` with each event of every port viewer the window opened; the returned function stops it. */

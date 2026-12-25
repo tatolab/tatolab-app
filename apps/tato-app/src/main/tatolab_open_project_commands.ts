@@ -183,6 +183,7 @@ type OpenProjectCommandName =
   | "stop_python_language_server"
   | "open_port_viewer"
   | "close_port_viewer"
+  | "port_viewer_picture_pixels_taken"
   | "report_port_viewer_presentation";
 
 /** The handlers of a studio window's commands on its open project: its files, transactions, assets, its time, views, pop-outs, language servers and port viewers, over `sharedState`, the converted ones run on `studioRuntime`. */
@@ -286,6 +287,13 @@ export function openProjectCommandHandlersOf(
       if (!portViewer.ok) return { ok: false, refusal: portViewer.failure };
       const windowShowingPortViewers = sharedState.appWindows.windowShowingPortViewersWithContents(commandFromWindow.windowContentsId);
       if (windowShowingPortViewers !== null) sharedState.runtimePortViewers.closeAPortViewer(portViewer.value, windowShowingPortViewers);
+      return { ok: true, value: null };
+    },
+    port_viewer_picture_pixels_taken: async (commandArguments, commandFromWindow) => {
+      const portViewer = oneTextArgumentFrom("port_viewer_picture_pixels_taken", commandArguments, "port_viewer", "a port viewer the window opened");
+      if (!portViewer.ok) return { ok: false, refusal: portViewer.failure };
+      const windowShowingPortViewers = sharedState.appWindows.windowShowingPortViewersWithContents(commandFromWindow.windowContentsId);
+      if (windowShowingPortViewers !== null) sharedState.runtimePortViewers.noticePicturePixelsTaken(portViewer.value, windowShowingPortViewers);
       return { ok: true, value: null };
     },
     report_port_viewer_presentation: windowCommand(studioRuntime, "report_port_viewer_presentation", PortViewerPresentationArguments, (presentation, commandFromWindow) =>

@@ -250,6 +250,10 @@ function graphTransactionApplyingOf(answer: ViewAskAnswer): ProjectGraphTransact
   return { kind: "not_sent", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
 }
 
+function carriesPicturePixels(watched: ViewWatchedReading): boolean {
+  return (watched.subject === "port_viewer" || watched.subject === "input") && watched.reading.kind === "image_pixels";
+}
+
 /** The view's connection over `port`, once Studio has said what it granted. */
 export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppViewConnection> {
   return new Promise((resolveConnection) => {
@@ -292,7 +296,11 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
           resolveConnection(connectionGranted(message.grant));
           return;
         case "watched":
-          watchesHeldById.get(message.watch_id)?.onWatched(message.watched);
+          try {
+            watchesHeldById.get(message.watch_id)?.onWatched(message.watched);
+          } finally {
+            if (carriesPicturePixels(message.watched)) send({ kind: "picture_pixels_taken", watch_id: message.watch_id });
+          }
           return;
         case "watch_refused": {
           const watchHeld = watchesHeldById.get(message.watch_id);

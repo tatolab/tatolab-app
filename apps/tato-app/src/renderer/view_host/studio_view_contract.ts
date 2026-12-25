@@ -121,6 +121,8 @@ export type AreasForAViewTypeInTheWindow =
 
 /** One port viewer, reading a running node's output port until closed. */
 export interface PortViewerConnection {
+  /** The reader has read the `image_pixels` picture last delivered, so the next one may come. */
+  picturePixelsTaken(): void;
   /** Close the viewer; nothing arrives after. */
   close(): void;
 }
