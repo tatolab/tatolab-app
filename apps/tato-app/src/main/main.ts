@@ -355,6 +355,7 @@ export async function startTatolabApp(
     waitBeforeReopening: Effect.sleep(Duration.millis(PORT_VIEWER_REOPEN_AFTER_MS)),
     projectStateTheRuntimeListsNow: (compId) => statusPublisher.lastPublishedStatusNow()?.projects?.find((listedComp) => listedComp.comp === compId)?.state ?? null,
     projectIdTheRuntimeListsNow: (compId) => statusPublisher.lastPublishedStatusNow()?.projects?.find((listedComp) => listedComp.comp === compId)?.project_id ?? null,
+    monotonicNowMs: () => performance.now(),
     tatolabAppLog,
   });
   runtimePortViewersOnceBuilt = runtimePortViewers;

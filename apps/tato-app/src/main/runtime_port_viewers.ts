@@ -44,6 +44,8 @@ export interface RuntimePortViewersSources {
   projectStateTheRuntimeListsNow(comp: string): string | null;
   /** The id of the open project that runs the comp `project` as the runtime last listed it, or `null` when it lists no such comp. */
   projectIdTheRuntimeListsNow(comp: string): string | null;
+  /** The time now, in milliseconds of a clock that never goes back. */
+  monotonicNowMs(): number;
   tatolabAppLog: TatolabAppLog;
 }
 
@@ -322,6 +324,7 @@ export class RuntimePortViewers {
         channelReader,
         windowsShowingThePort: () => this.subscriptionsOf(targetKey).map(([portViewer, subscription]) => [portViewer, subscription.windowShowingPortViewers] as const),
         whenTheReadsEnd: (ended) => runForkHere(this.everyPortViewerEnded(targetKey, heldOpen, ended)),
+        monotonicNowMs: () => sources.monotonicNowMs(),
         tatolabAppLog: sources.tatolabAppLog,
       });
       const heldOpen: RuntimeViewerHeldOpen = { openedViewer, channelReader, reads, connection, connectionKey: viewerConnectionKey(target) };

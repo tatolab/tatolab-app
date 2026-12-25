@@ -32,6 +32,8 @@ export interface RuntimeViewerImageFrame {
   dmaBufModifier: string | null;
   /** The first plane's rows, copied: on Linux and Windows for memory that crossed as an opaque handle, and on every platform for a format Electron cannot import. */
   cpuReadBytes: Buffer | null;
+  /** Linux and Windows: why a viewer opened to import its frames was handed this one as rows; `null` for a frame it imports, and for every frame of a viewer opened to read by the CPU. */
+  readByTheCpuBecause: string | null;
   /** macOS: the frame's `IOSurfaceRef` pointer bytes. */
   ioSurface: Buffer | null;
   /** Windows: the frame's shared Direct3D 11 texture, as its handle's bytes, valid until the frame is released. */

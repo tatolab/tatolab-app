@@ -76,6 +76,25 @@ function graphicsCardTheWindowsAreDrawnOn(): GraphicsCardOfThisMachine | null {
   return graphicsCard.value;
 }
 
+let chromiumGpuInformation: unknown = null;
+
+/** Keep what Chromium says of the graphics card it draws on, asked again each time its GPU process starts. */
+function followTheGraphicsCardChromiumDrawsOn(): void {
+  if (tatolabPlatformItems?.windowsAreDrawnOnTheRuntimesGraphicsCard !== true) return;
+  app.on("gpu-info-update", () => {
+    app.getGPUInfo("basic").then(
+      (gpuInformation) => {
+        chromiumGpuInformation = gpuInformation;
+      },
+      (failure: unknown) => tatolabAppLog.warn("Chromium did not say which graphics card draws the windows", { failure: describeCaughtFailure(failure) }),
+    );
+  });
+  app.on("child-process-gone", (_event, { type }) => {
+    if (type === "GPU") chromiumGpuInformation = null;
+  });
+}
+followTheGraphicsCardChromiumDrawsOn();
+
 const tatolabPlatformHostServices: TatolabPlatformHostServices = {
   homeDirectory: app.getPath("home"),
   appExecutable: process.execPath,
@@ -85,6 +104,7 @@ const tatolabPlatformHostServices: TatolabPlatformHostServices = {
   appMediaAccessSettings: ELECTRON_APP_MEDIA_ACCESS_SETTINGS,
   graphicsCardOfTheWindows: graphicsCardTheWindowsAreDrawnOn(),
   aGraphicsCardDrawsTheWindows: () => app.getGPUFeatureStatus().gpu_compositing === "enabled",
+  chromiumGpuInformationNow: () => chromiumGpuInformation,
 };
 const tatolabAppIdentifier = tatolabAppIdentifierOfTheBuild(TATOLAB_APP_BUILD_FEATURES);
 const appConfigDirectory = path.join(app.getPath("appData"), tatolabAppIdentifier);

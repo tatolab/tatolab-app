@@ -12,6 +12,10 @@ export interface GraphicsCardOfThisMachine {
   deviceUuid: string;
   /** What Chromium's `--use-adapter-luid` takes to draw on the card. */
   chromiumAdapterLuid: string;
+  /** The card's PCI vendor id, as Chromium's GPU information names it. */
+  pciVendorId: number;
+  /** The card's PCI device id, which every card of its model shares. */
+  pciDeviceId: number;
 }
 
 /** How the window takes the runtime's Image frames, as the viewer addon is told for each viewer it opens. */

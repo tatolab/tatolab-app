@@ -26,7 +26,7 @@ import {
   type TatolabCompPageRequest,
 } from "../shared/tatolab_electron_bridge_contract.js";
 import { failedWith, type Result } from "./result.js";
-import type { WindowShowingPortViewers } from "./runtime_port_viewer_reads.js";
+import type { ImageFrameNotHandedOver, WindowShowingPortViewers } from "./runtime_port_viewer_reads.js";
 import type { SharedTextureImportOfARuntimeViewerFrame } from "./runtime_viewer_image_frame_import.js";
 import type { WindowFollowingCompGraphs } from "./comp_graph_changes_followed_for_the_windows.js";
 import type { WindowFollowingProjectLogs } from "./project_log_records_followed_for_the_windows.js";
@@ -67,7 +67,7 @@ export interface MainWindowHost {
     sharedTextureImport: SharedTextureImportOfARuntimeViewerFrame,
     frameFacts: PortViewerImageFrameFacts,
     whenEveryReferenceIsReleased: () => void,
-  ): Promise<Result<void, string>>;
+  ): Promise<Result<void, ImageFrameNotHandedOver>>;
 }
 
 /** What creates a window, hidden, asking `answerCloseRequest` at each close request whether to close it, and calling `whenClosed` once it has closed. */
@@ -229,10 +229,10 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
     imageFrame: SharedTextureImportOfARuntimeViewerFrame,
     frameFacts: PortViewerImageFrameFacts,
     whenTheWindowLetsGo: () => void,
-  ): Promise<Result<void, string>> {
+  ): Promise<Result<void, ImageFrameNotHandedOver>> {
     if (this.mainWindowHost === null) {
       whenTheWindowLetsGo();
-      return Promise.resolve(failedWith("the window is not open"));
+      return Promise.resolve(failedWith({ kind: "the_window_did_not_take_it", words: "the window is not open" }));
     }
     return this.mainWindowHost.sendTheWindowASharedTexture(imageFrame, frameFacts, whenTheWindowLetsGo);
   }

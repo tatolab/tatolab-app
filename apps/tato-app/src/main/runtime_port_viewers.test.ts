@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import type { BeatAsAPresenterFindsIt, PinType, PortViewerEvent, PortViewerImageFrameFacts } from "../shared/tatolab_backend_contract.js";
 import { RuntimeViewerCallFailed, type OpenedRuntimeViewer, type RuntimeViewerConnection, type RuntimeViewerTarget } from "./runtime_viewer_control_connection.js";
 import { failedWith, succeeded, type Result } from "./result.js";
+import type { ImageFrameNotHandedOver } from "./runtime_port_viewer_reads.js";
 import { PORT_VIEWER_REOPEN_AFTER_MS, RuntimePortViewers, type WindowShowingPortViewers } from "./runtime_port_viewers.js";
 import type { RuntimeViewerChannelReaderOfTheAddon, RuntimeViewerImageFrame, RuntimeViewerMessageRead, SharedTextureImportOfARuntimeViewerFrame } from "./runtime_viewer_image_frame_import.js";
 import type { TatolabAppLog } from "./tatolab_app_log.js";
@@ -25,6 +26,7 @@ const DMA_BUF_FRAME: RuntimeViewerImageFrame = {
   dmaBufPlanes: [{ fd: 40, stride: 2560, offset: 0, size: 1_228_800 }],
   dmaBufModifier: "0",
   cpuReadBytes: null,
+  readByTheCpuBecause: null,
   ioSurface: null,
   ntHandle: null,
   colorSpaceId: 1,
@@ -193,13 +195,19 @@ class FakeViewerConnection implements RuntimeViewerConnection {
 
 class FakeWindowShowingPortViewers implements WindowShowingPortViewers {
   readonly portViewerEvents: PortViewerEvent[] = [];
+  /** What Electron answers each frame's import with, in words, or `null` where it imports them. */
+  importRefusal: string | null = null;
   readonly imageFramesReceived: { imageFrame: SharedTextureImportOfARuntimeViewerFrame; frameFacts: PortViewerImageFrameFacts; letGo: () => void }[] = [];
 
   sendTheWindowAPortViewerEvent(event: PortViewerEvent): void {
     this.portViewerEvents.push(event);
   }
 
-  sendTheWindowAnImageFrame(imageFrame: SharedTextureImportOfARuntimeViewerFrame, frameFacts: PortViewerImageFrameFacts, whenTheWindowLetsGo: () => void): Promise<Result<void, string>> {
+  sendTheWindowAnImageFrame(imageFrame: SharedTextureImportOfARuntimeViewerFrame, frameFacts: PortViewerImageFrameFacts, whenTheWindowLetsGo: () => void): Promise<Result<void, ImageFrameNotHandedOver>> {
+    if (this.importRefusal !== null) {
+      whenTheWindowLetsGo();
+      return Promise.resolve(failedWith({ kind: "electron_did_not_import_it", words: this.importRefusal }));
+    }
     this.imageFramesReceived.push({ imageFrame, frameFacts, letGo: whenTheWindowLetsGo });
     return Promise.resolve(succeeded(undefined));
   }
@@ -218,6 +226,7 @@ function harness() {
   let followRefusal: Error | null = null;
   let heldConnectionOpenings: (() => void)[] | null = null;
   let openRefusalOfEachNewConnection: string | null = null;
+  const clock = { nowMs: 0 };
   const projectStatesTheRuntimeLists = new Map([[CAMERA_VIDEO.comp, "running"]]);
   const runtimePortViewers = new RuntimePortViewers({
     openTheViewerConnection: Effect.callback<void>((resume) => {
@@ -246,6 +255,7 @@ function harness() {
     }),
     projectStateTheRuntimeListsNow: (comp) => projectStatesTheRuntimeLists.get(comp) ?? null,
     projectIdTheRuntimeListsNow: (comp) => comp,
+    monotonicNowMs: () => clock.nowMs,
     tatolabAppLog: SILENT_TATOLAB_APP_LOG,
   });
   const writeAndSettle = async () => {
@@ -257,6 +267,7 @@ function harness() {
     connections,
     channelReaders,
     waits,
+    clock,
     writeAndSettle,
     /** Hold every connection opening from now on until `releaseHeldConnectionOpenings`, as a runtime slow to accept the connection. */
     holdConnectionOpenings: () => {
@@ -490,6 +501,30 @@ test("an_image_frame_reaches_every_window_and_is_released_once_the_last_lets_go"
   expect(channelReader?.releasedHeldFrameIds).toEqual([]);
   secondWindow.imageFramesReceived[0]?.letGo();
   expect(channelReader?.releasedHeldFrameIds).toEqual([3]);
+});
+
+test("a_port_viewer_whose_frames_electron_keeps_refusing_ends_saying_why_rather_than_freeze", async () => {
+  const { runtimePortViewers, channelReaders, clock, writeAndSettle } = harness();
+  const windowShowingPortViewers = new FakeWindowShowingPortViewers();
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers);
+  const anotherFrameAt = async (nowMs: number) => {
+    clock.nowMs = nowMs;
+    channelReaders[0]?.messagesToRead.push(imageMessage(DMA_BUF_FRAME));
+    await writeAndSettle();
+  };
+
+  windowShowingPortViewers.importRefusal = "GPU is not available";
+  await anotherFrameAt(0);
+  windowShowingPortViewers.importRefusal = null;
+  await anotherFrameAt(1_900);
+  windowShowingPortViewers.importRefusal = "GPU is not available";
+  await anotherFrameAt(2_100);
+  await anotherFrameAt(4_000);
+  expect(windowShowingPortViewers.portViewerEvents).toEqual([]);
+
+  await anotherFrameAt(4_100);
+  expect(windowShowingPortViewers.portViewerEvents).toMatchObject([{ kind: "ended", recovery: "open_the_port_again" }]);
+  expect(JSON.stringify(windowShowingPortViewers.portViewerEvents)).toContain("GPU is not available");
 });
 
 test("a_frame_that_crossed_as_cpu_memory_reaches_the_window_as_its_pixels_and_is_released_at_once", async () => {

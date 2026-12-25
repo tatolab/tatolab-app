@@ -26,6 +26,10 @@ if (!argumentsAreValid) {
   process.stderr.write("usage: package_tatolab_electron_app.mjs <darwin|linux|win32> <X.Y.Z> <output dir>\n");
   process.exit(2);
 }
+if (targetPlatform === "win32" && process.platform !== "win32") {
+  process.stderr.write("package_tatolab_electron_app.mjs: the Windows app carries the viewer addon, which is built on Windows alone; run this there\n");
+  process.exit(2);
+}
 const outputDirectory = path.resolve(outputDirectoryArgument);
 const stagedAppDirectory = path.join(outputDirectory, "staged-app");
 

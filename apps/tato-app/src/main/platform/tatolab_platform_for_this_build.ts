@@ -47,4 +47,6 @@ export interface TatolabPlatformHostServices {
   graphicsCardOfTheWindows: GraphicsCardOfThisMachine | null;
   /** Whether Chromium draws the windows on a graphics card now, rather than in software; known once a window has opened. */
   aGraphicsCardDrawsTheWindows(): boolean;
+  /** What Chromium last said of the machine's graphics cards and the one it draws on, as Electron's `app.getGPUInfo("basic")` answers it; `null` until it did, and on a platform that leaves the card to Chromium. */
+  chromiumGpuInformationNow(): unknown;
 }

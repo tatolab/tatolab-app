@@ -384,7 +384,8 @@ export async function sharedStateOverFakes(
       waitBeforeReopening: Effect.never,
       projectStateTheRuntimeListsNow: () => "running",
       projectIdTheRuntimeListsNow: () => null,
-      tatolabAppLog: quietTatolabAppLog,
+      monotonicNowMs: () => 0,
+    tatolabAppLog: quietTatolabAppLog,
     }),
     systemMenuBar: new SystemMenuBarOfTheFocusedWindow({
       applicationMenu: platform === "macos" ? "macos_menu_bar" : "none",

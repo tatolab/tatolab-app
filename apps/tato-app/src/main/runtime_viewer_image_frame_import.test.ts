@@ -11,6 +11,7 @@ const LINUX_DMA_BUF_FRAME: RuntimeViewerImageFrame = {
   dmaBufPlanes: [{ fd: 41, stride: 7680, offset: 0, size: 8_294_400 }],
   dmaBufModifier: "0",
   cpuReadBytes: null,
+  readByTheCpuBecause: null,
   ioSurface: null,
   ntHandle: null,
   colorSpaceId: 0,
