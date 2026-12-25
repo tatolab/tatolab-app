@@ -63,7 +63,7 @@ const COMPARED_INPUTS = [
   { input: "dust", source: { node_id: "lens_dust-id", node_name: "lens_dust", port: "result" } },
 ];
 
-const aPicture: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), skipped_since_last_read: 0 };
+const aPicture: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), timestamp_microseconds: 0, skipped_since_last_read: 0 };
 
 function mounted(connection: TatoAppViewConnection, displayView: PortViewerDisplayView | null = null): HTMLElement {
   const holder = document.createElement("div");
@@ -211,8 +211,8 @@ describe("the Node visualizer's comparison of a node's input with its output", (
     const sdrView = { display: "sRGB - Display", view: "ACES 2.0 - SDR 100 nits (Rec.709)" };
     const { connection, watches } = aConnectionHoldingItsWatches();
     const holder = mounted(connection, sdrView);
-    const acesCg: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba16_float", picture: { color_space: { names: "a_color_space", name: "ACEScg", encoding: "scene-linear" }, holds_8_bit_channels: false, shown_through: "stored_values" }, bytes_per_row: 8, pixels: new Uint8Array(8), skipped_since_last_read: 0 };
-    const drawnThroughTheView: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "a_color_space", name: "sRGB - Display", encoding: "sdr-video" }, holds_8_bit_channels: true, shown_through: "display_view" }, bytes_per_row: 4, pixels: new Uint8Array(4), skipped_since_last_read: 0 };
+    const acesCg: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba16_float", picture: { color_space: { names: "a_color_space", name: "ACEScg", encoding: "scene-linear" }, holds_8_bit_channels: false, shown_through: "stored_values" }, bytes_per_row: 8, pixels: new Uint8Array(8), timestamp_microseconds: 0, skipped_since_last_read: 0 };
+    const drawnThroughTheView: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "a_color_space", name: "sRGB - Display", encoding: "sdr-video" }, holds_8_bit_channels: true, shown_through: "display_view" }, bytes_per_row: 4, pixels: new Uint8Array(4), timestamp_microseconds: 0, skipped_since_last_read: 0 };
     act(() => {
       watchOf(watches, "neon_grade-id")?.onEvent(acesCg);
       watchOf(watches, "film_finish-id")?.onEvent(aPicture);

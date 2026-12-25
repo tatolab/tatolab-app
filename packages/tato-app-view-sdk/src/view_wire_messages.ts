@@ -62,6 +62,8 @@ export type PortViewerEvent =
       picture: PortViewerPictureDescription;
       bytes_per_row: number;
       pixels: Uint8Array;
+      /** When the frame was made on the project's clock, as an `image_frame`'s `video_frame` states it in its `timestamp`. */
+      timestamp_microseconds: number;
       /** Messages the viewer skipped before this one, because a viewer reads only the latest. */
       skipped_since_last_read: number;
     }

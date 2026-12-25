@@ -540,12 +540,12 @@ test("a_frame_that_crossed_as_cpu_memory_reaches_the_window_as_its_pixels_and_is
     {
       port_viewer: "port-viewer-1",
       kind: "image_pixels",
-      width: 640,
-      height: 480,
+      width: 640, height: 480,
       format_wire_name: "bgra32",
       picture: DMA_BUF_FRAME_PICTURE,
       bytes_per_row: 2560,
       pixels: new Uint8Array([9, 8, 7, 6]),
+      timestamp_microseconds: 1_000,
       skipped_since_last_read: 2,
     },
   ]);

@@ -218,7 +218,7 @@ test("a_picture_that_came_as_its_pixels_says_it_was_copied_through_the_cpu_and_o
   const viewer = theViewerMountedOnAnImagePort();
   act(() => runTheAnimationFrames());
   expect(document.querySelector("[data-viewer-picture-copied-through-the-cpu]")).toBeNull();
-  viewer.send({ kind: "image_pixels", width: 1, height: 1, bytes_per_row: 4, pixels: new Uint8Array(4), format_wire_name: "bgra32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
+  viewer.send({ kind: "image_pixels", width: 1, height: 1, bytes_per_row: 4, pixels: new Uint8Array(4), format_wire_name: "bgra32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, timestamp_microseconds: 0, skipped_since_last_read: 0 });
   act(() => runTheAnimationFrames());
   expect(document.querySelector("[data-viewer-picture-copied-through-the-cpu]")?.textContent).toMatch(/^Copied through the CPU\. /);
 });

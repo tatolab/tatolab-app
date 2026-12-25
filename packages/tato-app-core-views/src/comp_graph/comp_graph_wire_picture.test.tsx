@@ -95,6 +95,7 @@ describe("a picture wire's words", () => {
         picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" },
         bytes_per_row: 4,
         pixels: new Uint8Array(4),
+        timestamp_microseconds: 0,
         skipped_since_last_read: 0,
       }),
     );

@@ -708,6 +708,8 @@ export type PortViewerEvent =
       picture: PortViewerPictureDescription;
       bytes_per_row: number;
       pixels: Uint8Array;
+      /** When the frame was made on the project's clock, as an Image frame's `VideoFrame` states it in its `timestamp`. */
+      timestamp_microseconds: number;
       skipped_since_last_read: number;
     }
   | { port_viewer: string; kind: "message"; reading: PortViewerMessageReading; pin_type: PinType | null; skipped_since_last_read: number }

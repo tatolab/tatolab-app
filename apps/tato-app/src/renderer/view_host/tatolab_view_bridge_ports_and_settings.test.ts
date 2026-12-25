@@ -229,7 +229,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     bridge.start();
     for (const listener of listenersOfThePort) listener(new MessageEvent("message", { data: { kind: "watch", watch_id: 1, subject: { kind: "input", input: "deck_a" } } }));
     const pixels = new Uint8Array(16);
-    host.portViewersOpened[0]?.onEvent({ kind: "image_pixels", width: 2, height: 2, format_wire_name: "bgra32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 8, pixels, skipped_since_last_read: 0 });
+    host.portViewersOpened[0]?.onEvent({ kind: "image_pixels", width: 2, height: 2, format_wire_name: "bgra32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 8, pixels, timestamp_microseconds: 0, skipped_since_last_read: 0 });
 
     const picturesPosted = postedToTheView.filter((posted) => posted.transfer.length > 0);
     expect(picturesPosted).toHaveLength(1);
@@ -249,7 +249,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
 
     for (const opened of portViewersOpened) {
       opened.onEvent({ kind: "message", reading: { message: "bytes", byte_length: 8 }, pin_type: null, skipped_since_last_read: 0 });
-      opened.onEvent({ kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), skipped_since_last_read: 0 });
+      opened.onEvent({ kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), timestamp_microseconds: 0, skipped_since_last_read: 0 });
     }
     await messagesDelivered();
 
@@ -264,7 +264,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     connection.watchInput("deck_a", () => undefined);
     await messagesDelivered();
     const sendAPicture = (portViewer: number) =>
-      portViewersOpened[portViewer]?.onEvent({ kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), skipped_since_last_read: 0 });
+      portViewersOpened[portViewer]?.onEvent({ kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), timestamp_microseconds: 0, skipped_since_last_read: 0 });
 
     sendAPicture(0);
     bridge.rewireInputs({ deck_a: { kind: "wired", target: { ...DECK_A_TARGET, port: "depth" }, wired_from_words: "camera › depth" } });

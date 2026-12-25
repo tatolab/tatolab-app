@@ -157,7 +157,7 @@ test("the display's refreshes are reported from a port viewer's first picture un
 });
 
 test("the app is told a picture's pixels were taken once its reader read them, at once when no reader is there yet, and not after a close", async () => {
-  const picturePixels: PortViewerEvent = { port_viewer: "port-viewer-1", kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), skipped_since_last_read: 0 };
+  const picturePixels: PortViewerEvent = { port_viewer: "port-viewer-1", kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), timestamp_microseconds: 0, skipped_since_last_read: 0 };
   const fake = fakePortViewerBackend();
   const portViewerConnection = new PortViewerConnections(fake.backend, fake.display).watchPortViewer(CAMERA_VIDEO, () => undefined);
   fake.sendAnEvent(picturePixels);

@@ -16,6 +16,7 @@ import {
   type RuntimeViewerChannelReaderOfTheAddon,
   type RuntimeViewerMessageRead,
   type SharedTextureImportOfARuntimeViewerFrame,
+  videoFrameTimestampOf,
 } from "./runtime_viewer_image_frame_import.js";
 import type { TatolabAppLog } from "./tatolab_app_log.js";
 
@@ -161,6 +162,7 @@ export class RuntimePortViewerReads {
           picture,
           bytes_per_row: imageFrame.bytesPerRow,
           pixels: new Uint8Array(cpuReadBytes),
+          timestamp_microseconds: videoFrameTimestampOf(messageRead.timestampNs),
           skipped_since_last_read: messageRead.skippedSinceLastRead,
         });
       }

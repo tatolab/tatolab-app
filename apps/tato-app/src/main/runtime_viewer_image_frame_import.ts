@@ -164,6 +164,9 @@ export function portViewerPictureDescriptionOf(imageFrame: RuntimeViewerImageFra
   return { color_space: colorSpace, holds_8_bit_channels: imageFrame.holds8BitChannels, shown_through: shownThroughOf(imageFrame, displayView) };
 }
 
+/** `timestampNs` in microseconds, the unit a `VideoFrame` states its time in. */
+export const videoFrameTimestampOf = (timestampNs: number): number => Math.round(timestampNs / 1000);
+
 /** The shared-texture import of `imageFrame` stamped `timestampNs`, or why it has none: a format Electron cannot import, or memory that crossed only as CPU-readable bytes. */
 export function sharedTextureImportOfARuntimeViewerFrame(imageFrame: RuntimeViewerImageFrame, timestampNs: number): Result<SharedTextureImportOfARuntimeViewerFrame, string> {
   const pixelFormat = electronSharedTexturePixelFormatNamed(imageFrame.electronPixelFormat);
@@ -171,7 +174,7 @@ export function sharedTextureImportOfARuntimeViewerFrame(imageFrame: RuntimeView
   const shared = {
     pixelFormat,
     codedSize: { width: imageFrame.width, height: imageFrame.height },
-    timestamp: Math.round(timestampNs / 1000),
+    timestamp: videoFrameTimestampOf(timestampNs),
     ...(isShownThroughTheSrgbDisplayEncoding(imageFrame) ? { colorSpace: ELECTRON_LINEAR_REC709_COLOR_SPACE } : {}),
   };
   if (imageFrame.ioSurface !== null) return succeeded({ ...shared, handle: { ioSurface: imageFrame.ioSurface } });

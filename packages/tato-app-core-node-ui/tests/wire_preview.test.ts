@@ -121,7 +121,7 @@ describe("the preview of a Texture input", () => {
     expect(words.textContent).toBe("Nothing is wired into video_in.");
     wire.send({ kind: "ended", because: "camera stopped", recovery: "shows_once_the_node_runs" });
     expect(words.textContent).toBe("camera stopped");
-    wire.send({ kind: "image_pixels", width: 2, height: 2, format_wire_name: "nv12", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 2, pixels: new Uint8Array(6), skipped_since_last_read: 0 });
+    wire.send({ kind: "image_pixels", width: 2, height: 2, format_wire_name: "nv12", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 2, pixels: new Uint8Array(6), timestamp_microseconds: 0, skipped_since_last_read: 0 });
     display.runTheAnimationFrames();
     expect(words.textContent).toBe("A picture in nv12 is not drawn here.");
     expect(partOf<HTMLCanvasElement>(control, ".wire-picture").hidden).toBe(true);
