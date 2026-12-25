@@ -171,6 +171,15 @@ describe("the app on macOS", () => {
     );
   });
 
+  test("a second copy that asks the running app to quit has it stop its runtime, then exit", async () => {
+    await theFirstPublishedStatus(tatolabRunningApp);
+    fakeShell.forgetTheRecords();
+    fakeShell.launchASecondCopyThatAsksTheAppToQuit();
+    expect(fakeShell.records).toEqual([]);
+    fakeShell.carriedRuntimeStarts.exitEveryRuntimeAskedToStop();
+    await vi.waitFor(() => expect(fakeShell.records).toEqual([{ asked: "exit", exitCode: 0 }]));
+  });
+
   test("a second copy older than the handoff hands over nothing and shows the running app's window", async () => {
     await theFirstPublishedStatus(tatolabRunningApp);
     fakeShell.requestTheWindowClose();
@@ -294,6 +303,13 @@ describe("starting the app", () => {
     expect(tatolabPlatformItemsFor("win32", "x64")?.appUserModelIdOfTheBuild("com.tatolab.tatolab.proof")).toBe("com.tatolab.tatolab.proof");
     expect(MACOS_PLATFORM_ITEMS?.appUserModelIdOfTheBuild("com.tatolab.tatolab")).toBeNull();
     expect(LINUX_PLATFORM_ITEMS?.appUserModelIdOfTheBuild("com.tatolab.tatolab")).toBeNull();
+  });
+
+  test("a copy opened to quit the running app opens nothing when no app is running", async () => {
+    const fakeShell = fakeShellQuitAfterTheTest();
+    fakeShell.wasOpenedToQuitTheRunningApp = true;
+    expect(await startTatolabApp(fakeShell.tatolabElectronAppShell, LINUX_PLATFORM_ITEMS, fakeShell.tatolabAppLog)).toBeNull();
+    expect(fakeShell.records).toEqual([{ asked: "exit", exitCode: 0 }]);
   });
 
   test("a second launch hands itself to the running app and exits without a window or a tray icon", async () => {

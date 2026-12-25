@@ -499,7 +499,7 @@ function NodeGraphFlow({
                     <IconButton
                       icon={Workflow}
                       label={tidiesTheSelection ? "Tidy up the selected nodes" : "Tidy up the graph"}
-                      tooltip={tidiesTheSelection ? "Tidy up the selected nodes (⇧T)" : "Tidy up the graph (⇧T)"}
+                      tooltip={tidiesTheSelection ? `Tidy up the selected nodes (${GRAPH_SHORTCUT_KEY_CAPS.tidyUp})` : `Tidy up the graph (${GRAPH_SHORTCUT_KEY_CAPS.tidyUp})`}
                       disabledReason={tidyUpDisabledReason}
                       onPressed={tidyUp}
                       data-node-graph-tool="tidy_up"

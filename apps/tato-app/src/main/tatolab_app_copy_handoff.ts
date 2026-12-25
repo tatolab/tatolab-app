@@ -4,6 +4,14 @@
 import { readFile } from "node:fs/promises";
 import type { TatolabAppBuild } from "../shared/tatolab_backend_contract.js";
 
+/** The argument a copy is opened with to have the running one quit, its runtime with it, as the Windows installer does before it replaces them; the copy itself opens nothing. */
+const QUIT_THE_RUNNING_APP_ARGUMENT = "--quit-the-running-app";
+
+/** Whether a copy opened with `launchArguments` was opened only to have the running one quit. */
+export function asksTheRunningAppToQuit(launchArguments: readonly string[]): boolean {
+  return launchArguments.includes(QUIT_THE_RUNNING_APP_ARGUMENT);
+}
+
 /** One copy of Tatolab on disk: which build it is and the executable that opens it. */
 export interface TatolabAppCopy {
   readonly executableThatOpensTheCopy: string;

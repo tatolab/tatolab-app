@@ -6,12 +6,15 @@
 # lib\tatolab\extension-sdk\ holds the extension SDK kit this app's SDK build wrote.
 # The viewer addon is compiled from the streamlib commit the unit was built from, so it reads the
 # frames of the runtime the app carries; that takes Rust's MSVC toolchain and libclang.
-# Prints the folder, whose "Tato Studio.exe" opens the app, as its last line.
+# Prints the folder, whose "Tato Studio.exe" opens the app, as its last line; with --unsigned-installer,
+# the installer it made of that folder, build\windows\Tato-Studio-<version>-x64-setup.exe, whose feed
+# manifest latest.yml is beside it.
 #
-# Usage: build-tatolab-windows-app.sh --runtime-unit DIR [--app-version X.Y.Z] [--local-proof-test-root]
+# Usage: build-tatolab-windows-app.sh --runtime-unit DIR [--app-version X.Y.Z] [--unsigned-installer] [--local-proof-test-root]
 #   --runtime-unit DIR       the runtime unit to carry; its streamlib-commit names the commit it was
 #                            built from
 #   --app-version X.Y.Z      the app's version, in place of the carried tatolabd's
+#   --unsigned-installer     make the installer too, unsigned: Windows warns whoever opens it
 #   --local-proof-test-root  read the runtime under TATOLAB_TEST_MACHINE_ROOT, whose unit was built
 #                            with --machine-directories-under-a-test-root; never shipped
 set -euo pipefail
@@ -21,18 +24,24 @@ tato_app_root="$(cd "$(dirname "$0")/.." && pwd)"
 scripts_directory="$tato_app_root/scripts"
 runtime_unit_directory=""
 requested_app_version=""
+makes_the_installer=false
 build_arguments=()
 build_features_read_arguments=(--shipping)
 while [ $# -gt 0 ]; do
   case "$1" in
     --runtime-unit) [ $# -ge 2 ] || usage; runtime_unit_directory="$2"; shift ;;
     --app-version) [ $# -ge 2 ] || usage; requested_app_version="${2#v}"; shift ;;
+    --unsigned-installer) makes_the_installer=true ;;
     --local-proof-test-root) build_arguments=(--local-proof-test-root); build_features_read_arguments=() ;;
     *) usage ;;
   esac
   shift
 done
 [ -n "$runtime_unit_directory" ] || usage
+if [ "$makes_the_installer" = true ] && [ ${#build_arguments[@]} -gt 0 ]; then
+  echo "a local-proof build gets no installer: it would replace the installed Tato Studio" >&2
+  exit 2
+fi
 
 case "$(uname -s)-$(uname -m)" in
   MINGW*-x86_64|MSYS*-x86_64) ;;
@@ -75,4 +84,12 @@ cp -R "$runtime_unit_directory/bin" "$runtime_unit_directory/lib" "$runtime_unit
 # Beside the lend, where the carried tatolabd finds it first to check a project's views and controls.
 "$scripts_directory/place-the-extension-sdk-kit.sh" "$tato_app_root/../../packages/tato-app-view-sdk/dist/kit" \
   "$carried_runtime_unit/lib/tatolab/extension-sdk"
-cygpath -w "$packaged_app_directory"
+if [ "$makes_the_installer" = false ]; then
+  cygpath -w "$packaged_app_directory"
+  exit 0
+fi
+
+echo "==> the installer"
+installer="$(node scripts/make_tatolab_windows_installer.mjs "$(cygpath -w "$packaged_app_directory")" "$app_version" build/windows --unsigned | tail -1)"
+node scripts/write_tatolab_app_update_manifest.mjs build/windows/latest.yml "$app_version" "$installer"
+printf '%s\n' "$installer"

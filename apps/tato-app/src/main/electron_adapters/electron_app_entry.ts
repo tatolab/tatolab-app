@@ -14,6 +14,7 @@ import {
   streamlibCommitTheAppCarries,
   tatolabAppCopyHandedOverOnTheSingleInstanceLock,
   tatolabAppCopyOnTheSingleInstanceLock,
+  asksTheRunningAppToQuit,
 } from "../tatolab_app_copy_handoff.js";
 import { tatolabAppIdentifierOfTheBuild } from "../platform/tatolab_app_identifier.js";
 import { tatolabPlatformItemsForThisBuild } from "../platform/tatolab_platform_items.js";
@@ -150,13 +151,21 @@ const tatolabElectronAppShell: TatolabElectronAppShell = {
   }),
   notificationThatLaunchedTheApp: () => notificationIdentifierThatLaunchedTheApp,
   requestTheSingleInstanceLock: (thisCopy) => app.requestSingleInstanceLock(tatolabAppCopyOnTheSingleInstanceLock(thisCopy)),
+  wasOpenedToQuitTheRunningApp: () => asksTheRunningAppToQuit(process.argv),
   whenReady: async () => {
     await app.whenReady();
     await serveTheWindowPageScheme(windowDevServerUrl === null ? { kind: "built_window", builtWindowDirectory } : { kind: "dev_server", windowDevServerUrl }, tatolabAppLog);
   },
   onTheAppOpenedAgain: (listener) => {
-    app.on("second-instance", (_event, _argv, _workingDirectory, additionalData) => listener(tatolabAppCopyHandedOverOnTheSingleInstanceLock(additionalData)));
+    app.on("second-instance", (_event, argv, _workingDirectory, additionalData) => {
+      if (!asksTheRunningAppToQuit(argv)) listener(tatolabAppCopyHandedOverOnTheSingleInstanceLock(additionalData));
+    });
     app.on("activate", () => listener(null));
+  },
+  onTheAppAskedToQuit: (listener) => {
+    app.on("second-instance", (_event, argv) => {
+      if (asksTheRunningAppToQuit(argv)) listener();
+    });
   },
   // The copy opens as this one did, without Chromium's sandbox where this one runs without it.
   openAnotherCopyOnceThisOneExits: (executable) => app.relaunch({ execPath: executable, args: app.commandLine.hasSwitch("no-sandbox") ? ["--no-sandbox"] : [] }),

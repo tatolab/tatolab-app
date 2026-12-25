@@ -72,12 +72,16 @@ export interface TatolabElectronAppShell {
   readThisCopyOfTatolab(): Promise<TatolabAppCopy>;
   /** Whether this is the one running app; a second launch gets false and hands `thisCopy` to the first. */
   requestTheSingleInstanceLock(thisCopy: TatolabAppCopy): boolean;
+  /** Whether this copy was opened only to have the running one quit. */
+  wasOpenedToQuitTheRunningApp(): boolean;
   whenReady(): Promise<void>;
   /**
    * Calls `listener` when the user opens the running app again: a second launch, with the copy it handed over, or macOS
    * reopening it from the Dock or Finder, with `null`.
    */
   onTheAppOpenedAgain(listener: (openedCopy: TatolabAppCopy | null) => void): void;
+  /** Calls `listener` when a second launch asks the running app to quit. */
+  onTheAppAskedToQuit(listener: () => void): void;
   /** Open `executable` once this process exits. */
   openAnotherCopyOnceThisOneExits(executable: string): void;
   /** Calls `listener` as the app begins to quit, from the tray, the window or the system. */
@@ -173,10 +177,15 @@ export async function startTatolabApp(
   }
   const thisCopyOfTatolab = await tatolabElectronAppShell.readThisCopyOfTatolab();
   if (!tatolabElectronAppShell.requestTheSingleInstanceLock(thisCopyOfTatolab)) {
-    tatolabAppLog.info("Tatolab is already running; this copy hands it its build", {
+    tatolabAppLog.info(tatolabElectronAppShell.wasOpenedToQuitTheRunningApp() ? "Tatolab is running; this copy asked it to quit" : "Tatolab is already running; this copy hands it its build", {
       app_version: thisCopyOfTatolab.appVersion,
       executable: thisCopyOfTatolab.executableThatOpensTheCopy,
     });
+    tatolabElectronAppShell.exitTheApp(0);
+    return null;
+  }
+  if (tatolabElectronAppShell.wasOpenedToQuitTheRunningApp()) {
+    tatolabAppLog.info("no Tato Studio is running to quit; this copy exits");
     tatolabElectronAppShell.exitTheApp(0);
     return null;
   }
@@ -235,6 +244,14 @@ export async function startTatolabApp(
   systemMenuBar.showTheDefaultMenuBar();
   tatolabElectronAppShell.onAWindowFocused((windowContentsId) => systemMenuBar.noticeTheWindowFocused(windowContentsId));
   tatolabElectronAppShell.onAWindowClosed((windowContentsId) => systemMenuBar.forgetTheWindow(windowContentsId));
+  const quitTheApp = () =>
+    quitTheTatolabApp(
+      tatolabAppWindows,
+      () => sharedStateOnceBuilt?.controller.stopTheRuntimeAsTheAppQuits() ?? Promise.resolve(),
+      (exitCode) => tatolabElectronAppShell.exitTheApp(exitCode),
+      tatolabAppLog,
+    );
+  tatolabElectronAppShell.onTheAppAskedToQuit(() => void quitTheApp());
   tatolabElectronAppShell.onTheAppOpenedAgain((openedCopy) => {
     if (openedCopy !== null && isAnotherBuildOfTatolab(thisCopyOfTatolab, openedCopy)) {
       tatolabAppLog.info("another build of Tatolab was opened; this copy quits and opens it", {
@@ -243,12 +260,7 @@ export async function startTatolabApp(
         opened_executable: openedCopy.executableThatOpensTheCopy,
       });
       tatolabElectronAppShell.openAnotherCopyOnceThisOneExits(openedCopy.executableThatOpensTheCopy);
-      quitTheTatolabApp(
-        tatolabAppWindows,
-        () => sharedStateOnceBuilt?.controller.stopTheRuntimeAsTheAppQuits() ?? Promise.resolve(),
-        (exitCode) => tatolabElectronAppShell.exitTheApp(exitCode),
-        tatolabAppLog,
-      );
+      void quitTheApp();
       return;
     }
     tatolabAppWindows.showTheProjectsWindow();
@@ -410,13 +422,6 @@ export async function startTatolabApp(
   tatolabElectronAppShell.onTheAppQuitting(() => tatolabAppWindows.stopWatchingEveryProject());
   tatolabElectronAppShell.onTheAppQuitting(() => sharedState.pythonLanguageServers.stopEveryLanguageServer());
   tatolabElectronAppShell.onTheAppQuitting(() => sharedState.runtimePortViewers.closeEveryPortViewer());
-  const quitTheApp = () =>
-    quitTheTatolabApp(
-      tatolabAppWindows,
-      () => controller.stopTheRuntimeAsTheAppQuits(),
-      (exitCode) => tatolabElectronAppShell.exitTheApp(exitCode),
-      tatolabAppLog,
-    );
   const showTheWindowWithTheLastStatus = () => {
     tatolabAppWindows.showTheProjectsWindow();
     statusPublisher.sendTheLastPublishedStatusToTheWindow();

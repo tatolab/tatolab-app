@@ -109,7 +109,7 @@ test("a deletion still running past the longest wait is refused saying so, and o
   expect(await openProject.deleteRecentProject("/etc")).toEqual(failedWith("/etc is not one of the recent projects."));
   expect(deletionsQueued).toEqual([]);
 
-  expect(await openProject.deleteRecentProject(studioFolder)).toEqual(failedWith(`The runtime is still deleting ${studioFolder}. Its card stays here, and reads as gone from disk once the folder is gone.`));
+  expect(await openProject.deleteRecentProject(studioFolder)).toEqual(failedWith(`The runtime is still deleting ${studioFolder}. Its card stays here, and reads as gone from disk once the deletion finishes.`));
   expect(waitsMs.reduce((waitedMs, waitMs) => waitedMs + waitMs, 0)).toBe(PROJECT_REMOVAL_LONGEST_WAIT_MS + PROJECT_REMOVAL_FOLLOW_INTERVAL_MS);
   expect(describedDeletions()).toBe(PROJECT_REMOVAL_LONGEST_WAIT_MS / PROJECT_REMOVAL_FOLLOW_INTERVAL_MS + 1);
   expect(recentFolders()).toEqual([studioFolder]);

@@ -3,6 +3,7 @@ import { createContext, useEffect, useRef } from "react";
 import { IconButton } from "./icon_button";
 import { SearchField } from "./search_field";
 import { whereTheSearchMatches } from "./matched_words";
+import { GRAPH_SHORTCUT_KEY_CAPS } from "./support/shortcut_key_caps";
 
 /** The nodes a find over the graph highlights, and the one it is on, which reads more strongly; nothing outside a find. */
 export interface NodeGraphNodesFound {
@@ -79,7 +80,7 @@ export function NodeGraphFindBar({
       <span role="status" className="min-w-16 px-1 text-center text-xs whitespace-nowrap text-fg-3" data-node-graph-find-progress="">
         {hasWords ? nodeGraphFindProgressWords(currentIndex, matchCount) : ""}
       </span>
-      <IconButton icon={ChevronUp} label="Previous match" tooltip="Previous match (⇧↵)" size="compact" disabledReason={matchCount === 0 ? "Nothing matches" : null} onPressed={() => onStepped(-1)} data-node-graph-find-step="previous" />
+      <IconButton icon={ChevronUp} label="Previous match" tooltip={`Previous match (${GRAPH_SHORTCUT_KEY_CAPS.previousMatch})`} size="compact" disabledReason={matchCount === 0 ? "Nothing matches" : null} onPressed={() => onStepped(-1)} data-node-graph-find-step="previous" />
       <IconButton icon={ChevronDown} label="Next match" tooltip="Next match (↵)" size="compact" disabledReason={matchCount === 0 ? "Nothing matches" : null} onPressed={() => onStepped(1)} data-node-graph-find-step="next" />
       <IconButton icon={X} label="Close find" tooltip="Close (Esc)" size="compact" onPressed={onClosed} data-node-graph-find-close="" />
     </div>
