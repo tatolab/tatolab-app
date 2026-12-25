@@ -123,6 +123,7 @@ export class FakeTatolabElectronAppShell {
   readonly appConfigDirectory = path.join(os.tmpdir(), `tl-app-config-${randomUUID()}`);
   private tatolabWindowCommandHandlers: TatolabWindowCommandHandlers | null = null;
   private readonly appOpenedAgainListeners: ((openedCopy: TatolabAppCopy | null) => void)[] = [];
+  private readonly appAskedToQuitListeners: (() => void)[] = [];
   private readonly appQuittingListeners: (() => void)[] = [];
   private readonly quitHoldingWork: (() => Promise<void> | null)[] = [];
   /** What the last quit the system asked for is held on; `null` before one, or when nothing held it. */
@@ -137,6 +138,9 @@ export class FakeTatolabElectronAppShell {
   /** The notification whose click in Notification Center launched this fake app; `null` unless the test says. */
   notificationThatLaunchedTheApp: string | null = null;
 
+  /** Whether this fake copy was opened only to have the running one quit. */
+  wasOpenedToQuitTheRunningApp = false;
+
   /** The shell `startTatolabApp` takes. */
   readonly tatolabElectronAppShell: TatolabElectronAppShell = {
     notificationThatLaunchedTheApp: () => this.notificationThatLaunchedTheApp,
@@ -145,6 +149,8 @@ export class FakeTatolabElectronAppShell {
       this.singleInstanceLockAdditionalData.push(structuredClone(tatolabAppCopyOnTheSingleInstanceLock(thisCopy)));
       return this.holdsTheSingleInstanceLock;
     },
+    wasOpenedToQuitTheRunningApp: () => this.wasOpenedToQuitTheRunningApp,
+    onTheAppAskedToQuit: (listener) => this.appAskedToQuitListeners.push(listener),
     whenReady: async () => {},
     onTheAppOpenedAgain: (listener) => this.appOpenedAgainListeners.push(listener),
     onTheAppQuitting: (listener) => this.appQuittingListeners.push(listener),
@@ -303,6 +309,11 @@ export class FakeTatolabElectronAppShell {
   launchASecondCopy(additionalDataOnTheLock: unknown): void {
     const openedCopy = tatolabAppCopyHandedOverOnTheSingleInstanceLock(structuredClone(additionalDataOnTheLock));
     for (const appOpenedAgainListener of this.appOpenedAgainListeners) appOpenedAgainListener(openedCopy);
+  }
+
+  /** Launch a second copy that asks the running app to quit, as the Windows installer does. */
+  launchASecondCopyThatAsksTheAppToQuit(): void {
+    for (const appAskedToQuitListener of this.appAskedToQuitListeners) appAskedToQuitListener();
   }
 
   /** How many holds the app put on a quit: Electron runs each as its own before-quit listener, so a second one fires the quit again. */

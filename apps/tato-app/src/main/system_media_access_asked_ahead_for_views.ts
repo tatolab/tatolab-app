@@ -15,9 +15,9 @@ export function mediaAccessRefusedNotificationTitle(device: SystemMediaDevice): 
   return `Tato Studio can't use ${DEVICE_WORDS[device]}`;
 }
 
-/** The body of that notification, naming the view that declared `device`. */
-export function mediaAccessRefusedNotificationBody(viewTitle: string): string {
-  return `${viewTitle} needs it. Click to allow Tato Studio in System Settings.`;
+/** The body of that notification, naming the view that declared the device and the settings app that allows it. */
+export function mediaAccessRefusedNotificationBody(viewTitle: string, settingsAppName: string): string {
+  return `${viewTitle} needs it. Click to allow Tato Studio in ${settingsAppName}.`;
 }
 
 /** The prefix of a media-access refusal notification's identifier, which the device's name follows. */
@@ -70,7 +70,7 @@ export class SystemMediaAccessAskedAheadForViews {
       if (answer.kind === "refused") {
         this.systemNotifications.showNotification(
           mediaAccessRefusedNotificationTitle(device),
-          mediaAccessRefusedNotificationBody(viewTitle),
+          mediaAccessRefusedNotificationBody(viewTitle, answer.settingsAppName),
           answer.openWhereThePersonAllowsIt,
           mediaAccessRefusedNotificationIdentifier(device),
         );

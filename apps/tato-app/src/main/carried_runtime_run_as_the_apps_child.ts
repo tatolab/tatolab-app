@@ -1,5 +1,5 @@
 // The runtime as the app's own child, like a language server: started when no runtime answers,
-// started again with a growing wait when it exits, stopped with SIGTERM as the app quits. A runtime
+// started again with a growing wait when it exits, asked to stop as the app quits. A runtime
 // that already answers, one the CLI started, is used as it is and never started over.
 
 import type { HowTheRunningRuntimeRuns } from "./runtime_contract_age.js";

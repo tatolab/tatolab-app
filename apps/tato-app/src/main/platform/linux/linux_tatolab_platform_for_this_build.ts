@@ -15,8 +15,7 @@ import { tatolabAppOpenedAtLoginOnLinux } from "./tatolab_app_opened_at_login_on
 import { MEDIA_DEVICES_ASKED_BY_NO_SYSTEM_ON_LINUX } from "./media_devices_asked_by_no_system_on_linux.js";
 import { tatolabAppUpdatePackagingOnLinux } from "./tatolab_app_update_packaging_on_linux.js";
 import {
-  carriedCommandLineToolInTheAppResources,
-  carriedRuntimeExecutableInTheAppResources,
+  runtimeUnitTheLinuxPackageCarries,
   tatolabMachinePathsOnLinuxForThisBuild,
 } from "./tatolab_machine_paths.js";
 import { viewerImageFrameReadingOfTheLinuxSession } from "./viewer_image_frame_reading_on_linux.js";
@@ -31,7 +30,8 @@ export async function linuxTatolabPlatformForThisBuild(
   { appIsPackaged, appExecutable, appResourcesDirectory, homeDirectory }: TatolabPlatformHostServices,
 ): Promise<TatolabPlatformForThisBuild> {
   const machinePaths = tatolabMachinePathsOnLinuxForThisBuild(currentProcessUid());
-  const carriedCommandLineTool = appIsPackaged ? carriedCommandLineToolInTheAppResources(appResourcesDirectory) : null;
+  const carriedRuntimeUnit = appIsPackaged ? runtimeUnitTheLinuxPackageCarries(appResourcesDirectory) : null;
+  const carriedCommandLineTool = carriedRuntimeUnit?.commandLineTool ?? null;
   tatolabAppLog.info("Tatolab app paths", {
     local_api_socket: machinePaths.localApiSocket,
     carried_runtime_in: appIsPackaged ? appResourcesDirectory : null,
@@ -49,11 +49,12 @@ export async function linuxTatolabPlatformForThisBuild(
   const viewerImageFrameReading = viewerImageFrameReadingOfTheLinuxSession({ xdgSessionType: process.env["XDG_SESSION_TYPE"], waylandDisplay: process.env["WAYLAND_DISPLAY"] });
   tatolabAppLog.info("viewer frame reading", { viewer_image_frame_reading: viewerImageFrameReading, xdg_session_type: process.env["XDG_SESSION_TYPE"] ?? null });
   return {
-    carriedRuntime: appIsPackaged
+    carriedRuntime: carriedRuntimeUnit !== null
       ? {
-          runtimeExecutable: carriedRuntimeExecutableInTheAppResources(appResourcesDirectory),
+          runtimeExecutable: carriedRuntimeUnit.runtimeExecutable,
+          runtimeIsRunBy: "a_posix_shell",
           runtimeEnvironment: runtimeEnvironmentWithTheLoginShellPath(
-            machinePaths.localProofTestMachine === null ? {} : localProofRuntimeEnvironment(machinePaths.localProofTestMachine),
+            localProofRuntimeEnvironment(machinePaths.localProofTestMachine),
             tatolabAppLog,
           ),
         }
@@ -65,7 +66,8 @@ export async function linuxTatolabPlatformForThisBuild(
     tatolabCommandLineTool: tatolabCommandLineToolAt(carriedCommandLineTool),
     tatolabAppOpenedAtLogin: tatolabAppOpenedAtLoginOnLinux(appUpdatePackaging, appExecutable, process.env["XDG_CONFIG_HOME"], os.homedir(), tatolabAppLog),
     systemMediaAccess: MEDIA_DEVICES_ASKED_BY_NO_SYSTEM_ON_LINUX,
-    viewerImageFrameReading,
+    howTheWindowReadsFramesNow: () => ({ viewedFrameReadBy: viewerImageFrameReading, windowGraphicsCardUuid: null }),
+    aWaylandSessionWouldShowFramesFaster: viewerImageFrameReading === "cpu_read",
   };
 }
 

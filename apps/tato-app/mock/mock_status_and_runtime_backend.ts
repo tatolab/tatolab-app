@@ -1,3 +1,4 @@
+import { pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import { mockPicturePlayedBy } from "./mock_scene_render_stand_in";
 import { isAnOutputOfAValueSource, mockMessageOnTheOutputOfAValueSource } from "./mock_value_sources";
 import { mockGraphNodeIdOf } from "./mock_comp_fixtures";
@@ -31,7 +32,7 @@ const MOCK_PROJECT_CLOSE_REFUSED_AFTER_MILLISECONDS = 2500;
 const MOCK_PROJECT_CLOSE_REFUSAL = "Runtime error: the project's removal is queued ahead of this close.";
 
 /** The mock backend's status and runtime methods over `simulation`. */
-export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "getTatolabStatus" | "linkCommandLineTool" | "quitTatolabApp" | "readProjectLogRecords" | "followProjectLogRecords" | "stopFollowingProjectLogRecords" | "onProjectLogRecordsWritten" | "describeCompGraph" | "followCompGraphChanges" | "stopFollowingCompGraphChanges" | "onCompGraphChanged" | "describeRuntime" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "restartRuntime" | "openRuntimeLogFolder" | "onCompPageRequested" | "onProjectClosing" | "showTheProjectsWindow" | "showTheMenusInTheSystemMenuBar" | "onSystemMenuBarEntryChosen" | "popOutView" | "readPoppedOutView" | "pathOfADroppedFile" | "onTatolabStatusChanged" | "startPythonLanguageServer" | "sendToPythonLanguageServer" | "stopPythonLanguageServer" | "onPythonLanguageServerEvent" | "openPortViewer" | "closePortViewer" | "reportPortViewerPresentation" | "onPortViewerEvent" | "onPortViewerImageFrame"> {
+export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation): Pick<TatolabBackend, "getTatolabStatus" | "linkCommandLineTool" | "quitTatolabApp" | "readProjectLogRecords" | "followProjectLogRecords" | "stopFollowingProjectLogRecords" | "onProjectLogRecordsWritten" | "describeCompGraph" | "followCompGraphChanges" | "stopFollowingCompGraphChanges" | "onCompGraphChanged" | "describeRuntime" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "restartRuntime" | "openRuntimeLogFolder" | "onCompPageRequested" | "onProjectClosing" | "showTheProjectsWindow" | "showTheMenusInTheSystemMenuBar" | "onSystemMenuBarEntryChosen" | "popOutView" | "readPoppedOutView" | "pathOfADroppedFile" | "onTatolabStatusChanged" | "startPythonLanguageServer" | "sendToPythonLanguageServer" | "stopPythonLanguageServer" | "onPythonLanguageServerEvent" | "openPortViewer" | "closePortViewer" | "tellTheAppPicturePixelsWereTaken" | "reportPortViewerPresentation" | "onPortViewerEvent" | "onPortViewerImageFrame"> {
   const { fixtures, statusListeners, openProjectListeners, menusKeptForTheSystemMenuBar, chooseTheSystemMenuBarEntryOnceOffered, mockProjectFiles, languageServerEventListeners, mockLanguageServersBySession, mockPortViewers, refuseWithoutAnOpenProject, compsWhoseGraphsAreFollowed, compGraphChangedListeners, projectsWhoseLogsAreFollowed, projectLogRecordsWrittenListeners, publishStatus, listComps, takeRuntimeDown, startRuntime, noRuntimeAnswersRefusal, loadedProjectOfTheId, readMockProjectLog, graphOfTheComp, doesTheRuntimeKeepNoOwnLog, isTheRuntimeRestartRefused, compPageRequestedByANotification, mockTatolabOptions } = simulation;
   return {
     getTatolabStatus: async () => {
@@ -149,7 +150,7 @@ export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation)
       window.open(mockPoppedOutViewPageUrl(window.location.href, target), "_blank");
     },
     readPoppedOutView: async () => structuredClone(mockTatolabOptions.poppedOutView),
-    pathOfADroppedFile: (droppedFile) => `${fixtures.machine.homeDirectory}/projects/${droppedFile.name}`,
+    pathOfADroppedFile: (droppedFile) => pathInsideTheFolder(fixtures.machine.homeDirectory, `projects/${droppedFile.name}`),
     onTatolabStatusChanged: async (statusListener) => {
       statusListeners.add(statusListener);
       return () => statusListeners.delete(statusListener);
@@ -199,6 +200,7 @@ export function mockStatusAndRuntimeBackendOf(simulation: MockTatolabSimulation)
     closePortViewer: async (portViewer) => {
       mockPortViewers.close(portViewer);
     },
+    tellTheAppPicturePixelsWereTaken: async () => undefined,
     reportPortViewerPresentation: async () => "not_driven_by_presenters",
     onPortViewerEvent: (listener) => mockPortViewers.onEvent(listener),
     onPortViewerImageFrame: (listener) => mockPortViewers.onImageFrame(listener),

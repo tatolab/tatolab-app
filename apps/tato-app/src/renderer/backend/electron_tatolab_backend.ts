@@ -217,6 +217,9 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     closePortViewer: async (portViewer) => {
       await invokeTatolabCommand("close_port_viewer", { port_viewer: portViewer });
     },
+    tellTheAppPicturePixelsWereTaken: async (portViewer) => {
+      await invokeTatolabCommand("port_viewer_picture_pixels_taken", { port_viewer: portViewer });
+    },
     reportPortViewerPresentation: async (presentation) => (await invokeTatolabCommand("report_port_viewer_presentation", presentation)).beat,
     onPortViewerEvent: (listener) => tatolabElectronBridge.onPortViewerEvent(listener),
     onPortViewerImageFrame: (listener) =>

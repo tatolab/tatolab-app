@@ -229,12 +229,51 @@ describe("a view's connection to Studio, through the one bridge every view is se
     bridge.start();
     for (const listener of listenersOfThePort) listener(new MessageEvent("message", { data: { kind: "watch", watch_id: 1, subject: { kind: "input", input: "deck_a" } } }));
     const pixels = new Uint8Array(16);
-    host.portViewersOpened[0]?.onEvent({ kind: "image_pixels", width: 2, height: 2, format_wire_name: "bgra32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 8, pixels, skipped_since_last_read: 0 });
+    host.portViewersOpened[0]?.onEvent({ kind: "image_pixels", width: 2, height: 2, format_wire_name: "bgra32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 8, pixels, timestamp_microseconds: 0, skipped_since_last_read: 0 });
 
     const picturesPosted = postedToTheView.filter((posted) => posted.transfer.length > 0);
     expect(picturesPosted).toHaveLength(1);
     expect(picturesPosted[0]?.transfer[0]).toBe(pixels.buffer);
     expect(picturesPosted[0]?.message).toMatchObject({ kind: "watched", watch_id: 1, watched: { subject: "input", reading: { kind: "image_pixels", format_wire_name: "bgra32" } } });
+  });
+
+  it("tells the port viewer a watch or an input reads that the view took its picture's pixels, once for each picture", async () => {
+    const { connection, portViewersOpened } = await connectedView(
+      { ...DJ_DECK_MANIFEST, inputs: [{ name: "deck_a", family: "image", pin_type: { type: "texture" } }] },
+      { deck_a: { kind: "wired", target: DECK_A_TARGET, wired_from_words: "camera › video" } },
+    );
+    connection.watchInput("deck_a", () => undefined);
+    connection.watchPortViewer(DECK_A_TARGET, () => undefined);
+    await messagesDelivered();
+    expect(portViewersOpened).toHaveLength(2);
+
+    for (const opened of portViewersOpened) {
+      opened.onEvent({ kind: "message", reading: { message: "bytes", byte_length: 8 }, pin_type: null, skipped_since_last_read: 0 });
+      opened.onEvent({ kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), timestamp_microseconds: 0, skipped_since_last_read: 0 });
+    }
+    await messagesDelivered();
+
+    expect(portViewersOpened.map((opened) => opened.picturePixelsTaken)).toEqual([1, 1]);
+  });
+
+  it("counts a picture taken after its input is rewired for the port viewer that sent it, not the one wired in since", async () => {
+    const { connection, bridge, portViewersOpened } = await connectedView(
+      { ...DJ_DECK_MANIFEST, inputs: [{ name: "deck_a", family: "image", pin_type: { type: "texture" } }] },
+      { deck_a: { kind: "wired", target: DECK_A_TARGET, wired_from_words: "camera › video" } },
+    );
+    connection.watchInput("deck_a", () => undefined);
+    await messagesDelivered();
+    const sendAPicture = (portViewer: number) =>
+      portViewersOpened[portViewer]?.onEvent({ kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), timestamp_microseconds: 0, skipped_since_last_read: 0 });
+
+    sendAPicture(0);
+    bridge.rewireInputs({ deck_a: { kind: "wired", target: { ...DECK_A_TARGET, port: "depth" }, wired_from_words: "camera › depth" } });
+    await messagesDelivered();
+    expect(portViewersOpened.map((opened) => opened.picturePixelsTaken)).toEqual([1, 0]);
+
+    sendAPicture(1);
+    await messagesDelivered();
+    expect(portViewersOpened.map((opened) => opened.picturePixelsTaken)).toEqual([1, 1]);
   });
 
   it("hands the view its area's settings checked against what it declares, keeps ones that fit, and refuses ones that do not, naming the setting", async () => {

@@ -2,6 +2,7 @@
 // UUIDs its projects are listed with, beside the media, scene and data files imported into it, as the
 // mock's own imports, renames, moves and deletes left them, and the preview pictures its media show.
 
+import { pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import type { AssetPreviewPicture, ProjectAsset, ProjectAssetListing, ProjectAssetsImported } from "../src/shared/tatolab_backend_contract";
 import { PULSE_STAGE_FOLDER_NAME, PULSE_STAGE_PROJECT, PULSE_STAGE_PROJECT_NAME } from "./mock_pulse_stage_sample";
 import { mockCompLocationOf } from "./mock_comp_fixtures";
@@ -122,7 +123,7 @@ export function mockDeleteTheAsset(projectDirectory: string, compsFolder: string
 
 /** The mock runtime's `list_assets` for `projectDirectory` in `compsFolder`, as `assetsChangedWhileTheMockRuns` left it, or `null` for a folder it holds no project in. */
 export function mockProjectAssetListing(projectDirectory: string, compsFolder: string, assetsChangedWhileTheMockRuns: MockProjectAssetsChangedWhileTheMockRuns): ProjectAssetListing | null {
-  if (projectDirectory !== `${compsFolder}/${PULSE_STAGE_FOLDER_NAME}`) return null;
+  if (projectDirectory !== pathInsideTheFolder(compsFolder, PULSE_STAGE_FOLDER_NAME)) return null;
   const graphDocuments = ["main", "recorder", "rehearsal", "title_card"].map(
     (compName): ProjectAsset => ({
       asset: mockCompLocationOf({ project_directory: projectDirectory, comp_name: compName }).comp_asset,

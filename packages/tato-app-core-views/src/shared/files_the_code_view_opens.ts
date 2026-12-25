@@ -1,6 +1,7 @@
 // The files Code opens, by the extensions its `tatolab_view.json` accepts, so the Files view and
 // Code's own file menu offer the same files and neither keeps a list of its own.
 
+import { lastNameOfThePath } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import { readTatolabViewManifest } from "@tatolab/tato-app-view-sdk/studio_host";
 import codeManifestText from "../code/tatolab_view.json?raw";
 
@@ -21,6 +22,6 @@ export function extensionsTheCodeViewOpens(): readonly string[] {
 
 /** Whether Code opens `file`, a path or a name, by its extension in any case. */
 export function isAFileTheCodeViewOpens(file: string): boolean {
-  const lowerCaseName = (file.split("/").at(-1) ?? file).toLowerCase();
+  const lowerCaseName = lastNameOfThePath(file).toLowerCase();
   return EXTENSIONS_CODE_ACCEPTS.some((extension) => lowerCaseName.endsWith(extension) && lowerCaseName.length > extension.length);
 }

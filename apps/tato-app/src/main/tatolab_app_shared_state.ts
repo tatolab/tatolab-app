@@ -127,7 +127,7 @@ export function runTatolabAppUpdateWorkInTheBackground(sharedState: TatolabAppSh
   });
 }
 
-/** How long a quit waits for the app's runtime to exit after SIGTERM: past `tatolabd`'s own graceful-then-forced shutdown, which takes up to 5s. */
+/** How long a quit waits for the app's runtime to exit once asked to stop: past `tatolabd`'s own graceful-then-forced shutdown, which takes up to 5s. */
 export const RUNTIME_EXIT_WAIT_LIMIT_AS_THE_APP_QUITS_MS = 15_000;
 
 /** Stop the app's runtime as it quits, answering once it has exited or the wait limit has passed, whichever is first. */

@@ -25,6 +25,10 @@ done
   || { echo "not a streamlib checkout with the frame import client: $streamlib_checkout" >&2; exit 1; }
 app_root="$(cd "$(dirname "$0")/.." && pwd)"
 addon_crate="$app_root/native/tatolab-runtime-viewer-frame-import"
+# Cargo is a Windows program there, which reads C:/ paths and not Git bash's own /c/ ones.
+case "$(uname -s)" in
+  MINGW*|MSYS*) streamlib_checkout="$(cygpath -m "$streamlib_checkout")"; addon_crate="$(cygpath -m "$addon_crate")" ;;
+esac
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$addon_crate/target}"
 
 # Each streamlib crate the addon takes, by its folder in the checkout.
@@ -39,13 +43,15 @@ patch_from_the_checkout=()
 for streamlib_crate_folder in "${streamlib_crate_folders[@]}"; do
   patch_from_the_checkout+=(--config "patch.\"https://github.com/tatolab/streamlib\".${streamlib_crate_folder##*/}.path=\"$streamlib_checkout/$streamlib_crate_folder\"")
 done
+# The checkout's iceoryx2 platform layer carries its fixes for Windows.
+patch_from_the_checkout+=(--config "patch.crates-io.iceoryx2-pal-posix.path=\"$streamlib_checkout/vendor/iceoryx2-pal-posix\"")
 # A patched build rewrites the crate's lockfile to the checkout's paths; the committed one, which
 # pins the git sources, is put back however the build ends.
 cp "$addon_crate/Cargo.lock" "$addon_crate/Cargo.lock.pinned-to-git"
 # Cargo keeps a locked git entry over a path patch of another version, and only warns that the
 # patch "was not used", so the checkout's crates are moved into the lockfile first and an unused
 # patch fails the build: an addon built from the pinned crates misreads a newer runtime's frames.
-patched_crate_arguments=()
+patched_crate_arguments=(-p iceoryx2-pal-posix)
 for streamlib_crate_folder in "${streamlib_crate_folders[@]}"; do
   patched_crate_arguments+=(-p "${streamlib_crate_folder##*/}")
 done
@@ -58,6 +64,7 @@ trap 'mv -f "$addon_crate/Cargo.lock.pinned-to-git" "$addon_crate/Cargo.lock"; r
 
 case "$(uname -s)" in
   Darwin) built_library="$CARGO_TARGET_DIR/$cargo_profile_directory/libtatolab_runtime_viewer_frame_import.dylib" ;;
+  MINGW*|MSYS*) built_library="$CARGO_TARGET_DIR/$cargo_profile_directory/tatolab_runtime_viewer_frame_import.dll" ;;
   *) built_library="$CARGO_TARGET_DIR/$cargo_profile_directory/libtatolab_runtime_viewer_frame_import.so" ;;
 esac
 [ -f "$built_library" ] || { echo "the addon build left no $built_library" >&2; exit 1; }

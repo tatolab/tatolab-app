@@ -1,4 +1,4 @@
-// Writes the update feed's manifest for one platform, `latest-mac.yml` or `latest-linux.yml`, as
+// Writes the update feed's manifest for one platform, `latest-mac.yml`, `latest-linux.yml` or Windows' `latest.yml`, as
 // electron-updater reads it: the version, and each file's URL, sha512 and size. The URLs are
 // relative to the feed's `app/` directory, `releases/<version>/<file>` (get.tatolab.com's
 // `app/releases/`, beside streamlib's own `releases/`), so one manifest serves

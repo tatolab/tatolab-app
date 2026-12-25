@@ -171,6 +171,15 @@ describe("the app on macOS", () => {
     );
   });
 
+  test("a second copy that asks the running app to quit has it stop its runtime, then exit", async () => {
+    await theFirstPublishedStatus(tatolabRunningApp);
+    fakeShell.forgetTheRecords();
+    fakeShell.launchASecondCopyThatAsksTheAppToQuit();
+    expect(fakeShell.records).toEqual([]);
+    fakeShell.carriedRuntimeStarts.exitEveryRuntimeAskedToStop();
+    await vi.waitFor(() => expect(fakeShell.records).toEqual([{ asked: "exit", exitCode: 0 }]));
+  });
+
   test("a second copy older than the handoff hands over nothing and shows the running app's window", async () => {
     await theFirstPublishedStatus(tatolabRunningApp);
     fakeShell.requestTheWindowClose();
@@ -278,10 +287,29 @@ describe("the app on Linux", () => {
 });
 
 describe("starting the app", () => {
-  test("only macOS and Linux have platform items, with macOS's template tray mark and Linux's colored one", () => {
+  test("macOS, Linux and Windows alone have platform items, with macOS's template tray mark and the colored one elsewhere", () => {
     expect(MACOS_PLATFORM_ITEMS).toMatchObject({ platform: "macos", trayIconImage: { pngFileName: "tray-template.png", isATemplate: true } });
     expect(LINUX_PLATFORM_ITEMS).toMatchObject({ platform: "linux", trayIconImage: { pngFileName: "tray-colored.png", isATemplate: false } });
-    expect(tatolabPlatformItemsFor("win32", "x64")).toBeNull();
+    expect(tatolabPlatformItemsFor("win32", "x64")).toMatchObject({
+      platform: "windows",
+      machineModulesInstallOn: { sys_platform: "win32", platform_machine: "AMD64" },
+      trayIconImage: { pngFileName: "tray-colored.png", isATemplate: false, aLeftClick: "opens_the_app" },
+      applicationMenu: "none",
+    });
+    expect(tatolabPlatformItemsFor("freebsd", "x64")).toBeNull();
+  });
+
+  test("Windows alone groups the app under an AppUserModelID, a local-proof build's apart from the installed app's", () => {
+    expect(tatolabPlatformItemsFor("win32", "x64")?.appUserModelIdOfTheBuild("com.tatolab.tatolab.proof")).toBe("com.tatolab.tatolab.proof");
+    expect(MACOS_PLATFORM_ITEMS?.appUserModelIdOfTheBuild("com.tatolab.tatolab")).toBeNull();
+    expect(LINUX_PLATFORM_ITEMS?.appUserModelIdOfTheBuild("com.tatolab.tatolab")).toBeNull();
+  });
+
+  test("a copy opened to quit the running app opens nothing when no app is running", async () => {
+    const fakeShell = fakeShellQuitAfterTheTest();
+    fakeShell.wasOpenedToQuitTheRunningApp = true;
+    expect(await startTatolabApp(fakeShell.tatolabElectronAppShell, LINUX_PLATFORM_ITEMS, fakeShell.tatolabAppLog)).toBeNull();
+    expect(fakeShell.records).toEqual([{ asked: "exit", exitCode: 0 }]);
   });
 
   test("a second launch hands itself to the running app and exits without a window or a tray icon", async () => {
@@ -305,7 +333,7 @@ describe("starting the app", () => {
     const fakeShell = fakeShellQuitAfterTheTest();
     expect(await startTatolabApp(fakeShell.tatolabElectronAppShell, null, fakeShell.tatolabAppLog)).toBeNull();
     expect(fakeShell.records).toEqual([{ asked: "exit", exitCode: 1 }]);
-    expect(fakeShell.writtenLogLines[0]).toContain("Tato Studio runs on macOS and Linux only");
+    expect(fakeShell.writtenLogLines[0]).toContain("Tato Studio runs on macOS, Linux and Windows only");
   });
 
   test("a window that cannot be created is logged, the Dock icon goes again, and the tray still serves", async () => {

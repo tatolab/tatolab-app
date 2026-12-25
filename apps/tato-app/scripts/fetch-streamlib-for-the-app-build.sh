@@ -69,6 +69,8 @@ else
   mkdir -p "$destination"
   git -C "$destination" init -q
   git -C "$destination" config --local "$fetched_checkout_marker_key" true
+  # On Windows, git refuses a path past 260 characters without it; elsewhere it changes nothing.
+  git -C "$destination" config --local core.longpaths true
 fi
 git -C "$destination" fetch -q --depth 1 "$streamlib_repository_url" "$streamlib_commit" \
   || { echo "could not fetch streamlib $streamlib_commit ($streamlib_ref) from $streamlib_repository_url" >&2; exit 1; }

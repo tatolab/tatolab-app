@@ -2,9 +2,12 @@
 //! latest-message read moves past recycled frames.
 
 use crate::{
-    AfterACpuReadInPlaceOfADisplayHold, AfterADisplayHold, after_a_cpu_read_in_place_of_a_display_hold, after_a_display_hold,
-    descriptor_reading_of, electron_pixel_format_of, message_layout_of, records_json_of,
+    chromium_adapter_luid_of, descriptor_reading_of, electron_pixel_format_of, message_layout_of, records_json_of,
     GpuPoolFrameHoldRefusal, LatestMessageRead, MessageNotRead, the_latest_message_read_past_recycled_frames,
+};
+use crate::memory_the_window_reads_a_frame_in::{
+    AfterACpuReadInPlaceOfADisplayHold, AfterADisplayHold, DISPLAY_REFUSALS_IN_A_ROW_THAT_END_DISPLAY_IMPORTS,
+    after_a_cpu_read_in_place_of_a_display_hold, after_a_display_hold, why_the_window_cannot_import_the_texture,
 };
 use std::collections::VecDeque;
 use streamlib_ipc_types::{
@@ -53,6 +56,14 @@ fn a_pool_slots_texture_format_imports_as_the_electron_format_of_its_byte_order(
     assert_eq!(electron_pixel_format_of("rgba32_float"), None);
 }
 
+/// Chromium's `--use-adapter-luid` is `<high part>,<low part>`, its high part signed and its low part
+/// unsigned.
+#[test]
+fn a_graphics_cards_adapter_luid_reads_as_chromium_takes_it() {
+    assert_eq!(chromium_adapter_luid_of([0x9e, 0xd4, 0, 0xf0, 1, 0, 0, 0]), "1,4026586270");
+    assert_eq!(chromium_adapter_luid_of([7, 0, 0, 0, 0xff, 0xff, 0xff, 0xff]), "-1,7");
+}
+
 #[test]
 fn a_display_hold_in_a_format_electron_imports_is_handed_over_and_any_other_asks_for_a_cpu_read() {
     assert_eq!(after_a_display_hold(Some("bgra8_unorm")), AfterADisplayHold::HandItOver);
@@ -63,9 +74,28 @@ fn a_display_hold_in_a_format_electron_imports_is_handed_over_and_any_other_asks
 #[test]
 fn only_a_frame_electron_cannot_import_moves_a_display_import_viewer_to_cpu_reads() {
     use AfterACpuReadInPlaceOfADisplayHold::{HandItOverAndReadByTheCpuFromNowOn, TheDisplayRefusalStands};
-    assert_eq!(after_a_cpu_read_in_place_of_a_display_hold(false, "rg16_float"), HandItOverAndReadByTheCpuFromNowOn);
-    assert_eq!(after_a_cpu_read_in_place_of_a_display_hold(true, "r32_float"), HandItOverAndReadByTheCpuFromNowOn);
-    assert_eq!(after_a_cpu_read_in_place_of_a_display_hold(true, "rgba32"), TheDisplayRefusalStands);
+    assert_eq!(after_a_cpu_read_in_place_of_a_display_hold(false, "rg16_float", None), HandItOverAndReadByTheCpuFromNowOn);
+    assert_eq!(after_a_cpu_read_in_place_of_a_display_hold(true, "r32_float", None), HandItOverAndReadByTheCpuFromNowOn);
+    assert_eq!(after_a_cpu_read_in_place_of_a_display_hold(true, "rgba32", None), TheDisplayRefusalStands);
+}
+
+#[test]
+fn a_viewer_copying_the_frames_the_runtime_refuses_keeps_asking_to_import_until_too_many_are_refused_in_a_row() {
+    use AfterACpuReadInPlaceOfADisplayHold::{HandItOverAndReadByTheCpuFromNowOn, HandItOverThisTime};
+    let after = |refusals_in_a_row| after_a_cpu_read_in_place_of_a_display_hold(true, "rgba32", Some(refusals_in_a_row));
+    assert_eq!(after(1), HandItOverThisTime);
+    assert_eq!(after(DISPLAY_REFUSALS_IN_A_ROW_THAT_END_DISPLAY_IMPORTS - 1), HandItOverThisTime);
+    assert_eq!(after(DISPLAY_REFUSALS_IN_A_ROW_THAT_END_DISPLAY_IMPORTS), HandItOverAndReadByTheCpuFromNowOn);
+}
+
+#[test]
+fn a_window_imports_a_texture_only_of_the_graphics_card_it_is_drawn_on() {
+    let cannot = why_the_window_cannot_import_the_texture;
+    assert_eq!(cannot(Some("94aa"), Some("94aa")), None);
+    let on_another_card = cannot(Some("94aa"), Some("10bb")).unwrap();
+    assert!(on_another_card.contains("94aa") && on_another_card.contains("10bb"), "{on_another_card}");
+    assert!(cannot(Some("94aa"), None).is_some());
+    assert!(cannot(None, Some("94aa")).is_some());
 }
 
 #[test]

@@ -1,3 +1,5 @@
+import { lastNameOfThePath, pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
+import { MOCK_MACHINES, type MockMachine } from "./mock_machines";
 import { mapEachMockMainGraph, type MockMainGraph } from "./mock_main_graphs";
 import { PULSE_STAGE_FOLDER_NAME, PULSE_STAGE_PROJECT, PULSE_STAGE_COMP_ASSETS } from "./mock_pulse_stage_sample";
 import { mockFamilyOfThePort } from "./mock_port_families";
@@ -38,9 +40,9 @@ export interface MockCompAddress {
   comp_name: string;
 }
 
-/** `projectDirectory` with the person's home folder written `~`, so a mock project has the same ids on both platforms. */
+/** `projectDirectory` with the person's home folder written `~`, so a mock project has the same ids on every platform. */
 function projectDirectoryUnderHomeOf(projectDirectory: string): string {
-  return projectDirectory.replace(/^\/(Users|home)\/[^/]+/, "~");
+  return projectDirectory.replaceAll("\\", "/").replace(/^(?:C:)?\/(Users|home)\/[^/]+/, "~");
 }
 
 /** A stand-in UUID, the same for the same `text`. */
@@ -55,7 +57,7 @@ export function mockUuidOf(text: string): string {
  */
 export function mockCompLocationOf(address: MockCompAddress): CompLocation {
   const projectDirectoryUnderHome = projectDirectoryUnderHomeOf(address.project_directory);
-  const isPulseStage = address.project_directory.split("/").at(-1) === PULSE_STAGE_FOLDER_NAME;
+  const isPulseStage = lastNameOfThePath(address.project_directory) === PULSE_STAGE_FOLDER_NAME;
   return {
     project_directory: address.project_directory,
     project: isPulseStage ? PULSE_STAGE_PROJECT : mockUuidOf(`project\n${projectDirectoryUnderHome}`),
@@ -68,7 +70,7 @@ export function mockCompLocationOf(address: MockCompAddress): CompLocation {
  * named by its folder as a created project is, with a stand-in hash over its two UUIDs.
  */
 export function mockCompIdOf(address: MockCompAddress): string {
-  const projectName = castAsACompIdPart(address.project_directory.split("/").filter((segment) => segment !== "").at(-1) ?? "");
+  const projectName = castAsACompIdPart(lastNameOfThePath(address.project_directory));
   const compName = castAsACompIdPart(address.comp_name);
   const location = mockCompLocationOf(address);
   const hash = fnv1aHashOf(`${location.project}\n${location.comp_asset}`).toString(16).padStart(8, "0").slice(0, 6);
@@ -240,52 +242,6 @@ export interface MockCompFixture {
   /** How long it has been loaded when the window opens. */
   loadedForMillisecondsAtOpen: number;
 }
-
-/** The machine the mock runtime runs on: its name and home, and the lines only its platform logs. */
-export interface MockMachine {
-  /** A hostname cast as the runtime casts one. */
-  name: string;
-  homeDirectory: string;
-  commandLineToolLinkedAt: string;
-  /** Where the mock runtime serves its local API. */
-  localApiSocket: string;
-  /** The folder the mock runtime writes its own log to, under its state directory. */
-  runtimeLogDirectory: string;
-  vulkanLoaderLibrary: string;
-  vulkanDeviceSelectedMessage: string;
-  cameraOpenedAttrs: Record<string, string>;
-  microphoneDevice: string;
-  cameraFailure: string;
-}
-
-const MOCK_MACHINES: Record<TatolabPlatform, MockMachine> = {
-  macos: {
-    name: "jonathanf-macbook",
-    homeDirectory: "/Users/jonathanf",
-    commandLineToolLinkedAt: "/Users/jonathanf/.local/bin/tatolab",
-    localApiSocket: "/tmp/streamlib-501/local-api.sock",
-    runtimeLogDirectory: "/Users/jonathanf/Library/Application Support/Tatolab/logs",
-    vulkanLoaderLibrary: "/Applications/Tato Studio.app/Contents/Frameworks/tatolab-runtime/_vulkan_driver/libvulkan.1.dylib",
-    vulkanDeviceSelectedMessage: "Selected Vulkan device: Apple M1 Max (type: Integrated GPU)",
-    cameraOpenedAttrs: { device: "FaceTime HD Camera", format: "1920x1080 nv12" },
-    microphoneDevice: "MacBook Pro Microphone",
-    cameraFailure:
-      "the project's CameraSource could not open camera 0x1420000: camera access is denied for Tatolab — allow it in System Settings › Privacy & Security › Camera",
-  },
-  linux: {
-    name: "jonathanf-workstation",
-    homeDirectory: "/home/jonathanf",
-    commandLineToolLinkedAt: "/home/jonathanf/.local/bin/tatolab",
-    localApiSocket: "/run/user/1000/streamlib/local-api.sock",
-    runtimeLogDirectory: "/home/jonathanf/.local/state/tatolab/logs",
-    vulkanLoaderLibrary: "/usr/lib/x86_64-linux-gnu/libvulkan.so.1",
-    vulkanDeviceSelectedMessage: "Selected Vulkan device: NVIDIA GeForce RTX 4090 (type: Discrete GPU)",
-    cameraOpenedAttrs: { device: "/dev/video0", format: "1920x1080 yuyv" },
-    microphoneDevice: "alsa_input.usb-Blue_Yeti",
-    cameraFailure:
-      "the project's CameraSource could not open camera /dev/video0: permission denied — add your user to the video group, then log in again",
-  },
-};
 
 const PYTHON_HELPER_TARGET = "streamlib::polyglot::python";
 const LOADED_PROJECT_TARGET = "streamlib_engine::core::runtime::loaded_project";
@@ -681,7 +637,7 @@ function createPulseStageComp(
 
 /** A camera and a microphone, each watched and metered, loaded with `tatolab run --name camera`. */
 function createCameraComp(machine: MockMachine): MockCompFixture {
-  const projectDirectory = `${machine.homeDirectory}/projects/camera`;
+  const projectDirectory = pathInsideTheFolder(machine.homeDirectory, "projects/camera");
   const listing = runningListing({ project_directory: projectDirectory, comp_name: "main" }, "camera", 4);
   return {
     listing,
@@ -797,12 +753,12 @@ function createCameraComp(machine: MockMachine): MockCompFixture {
 
 /** The folder Pulse Stage runs from. */
 function pulseStageProjectDirectory(machine: MockMachine): string {
-  return `${machine.homeDirectory}/projects/pulse-stage`;
+  return pathInsideTheFolder(machine.homeDirectory, "projects/pulse-stage");
 }
 
 /** A project that could not load at the runtime's start. */
 function failedLobbyRecorderListing(machine: MockMachine): ListedComp {
-  const address = { project_directory: `${machine.homeDirectory}/projects/lobby-recorder`, comp_name: "main" };
+  const address = { project_directory: pathInsideTheFolder(machine.homeDirectory, "projects/lobby-recorder"), comp_name: "main" };
   return { comp: mockCompIdOf(address), project_id: mockCompIdOf(address), display_name: "lobby-recorder", location: mockCompLocationOf(address), state: "failed", node_count: null, failed_because: machine.cameraFailure, capture_devices_whose_access_was_never_asked_for: [], time_held: false, condition: null, action: null, step: null };
 }
 

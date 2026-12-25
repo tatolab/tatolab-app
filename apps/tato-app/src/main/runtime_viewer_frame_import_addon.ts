@@ -3,14 +3,14 @@
 
 import { createRequire } from "node:module";
 import type { OpenedRuntimeViewer, RuntimeViewerReads } from "./runtime_viewer_control_connection.js";
-import type { ViewerImageFrameReading } from "./platform/viewer_image_frame_reading.js";
+import type { GraphicsCardOfThisMachine, HowTheWindowReadsFrames } from "./platform/viewer_image_frame_reading.js";
 import { describeCaughtFailure, failedWith, succeeded, type Result } from "./result.js";
 import type { RuntimeViewerChannelReaderOfTheAddon } from "./runtime_viewer_image_frame_import.js";
 
 /** The addon's file name under `out/native/`, as `scripts/build-tatolab-runtime-viewer-frame-import.sh` writes it. */
 export const RUNTIME_VIEWER_FRAME_IMPORT_ADDON_FILE_NAME = "tatolab_runtime_viewer_frame_import.node";
 
-/** What the addon exports: its napi-rs class, whose constructor refuses by throwing in the addon's words. */
+/** What the addon exports: its napi-rs class and function, which refuse by throwing in the addon's words. */
 interface RuntimeViewerFrameImportAddon {
   RuntimeViewerChannelReader: new (
     iceoryx2DomainRoot: string,
@@ -19,8 +19,9 @@ interface RuntimeViewerFrameImportAddon {
     viewerReads: RuntimeViewerReads,
     surfaceShareAddress: string | null,
     viewerNodeName: string,
-    viewedFrameReadBy: ViewerImageFrameReading,
+    howTheWindowReadsFrames: HowTheWindowReadsFrames,
   ) => RuntimeViewerChannelReaderOfTheAddon;
+  graphicsCardsInTheOrderARuntimeTriesThem(): GraphicsCardOfThisMachine[];
 }
 
 function isTheRuntimeViewerFrameImportAddon(loadedModule: unknown): loadedModule is RuntimeViewerFrameImportAddon {
@@ -37,10 +38,21 @@ function loadTheRuntimeViewerFrameImportAddon(addonPath: string): Result<Runtime
   }
 }
 
-/** What opens a channel reader on the addon at `addonPath` that reads each Image frame by `viewerImageFrameReading`, loading the addon on the first open; a refusal, or an addon that did not load, is answered in words. */
+/** The graphics card a runtime on this machine renders on, as the addon at `addonPath` finds it: the first a runtime tries. `null` where the machine has none, and a failure in words where the addon could not say. */
+export function graphicsCardARuntimeRendersOn(addonPath: string): Result<GraphicsCardOfThisMachine | null, string> {
+  const loadedAddon = loadTheRuntimeViewerFrameImportAddon(addonPath);
+  if (!loadedAddon.ok) return loadedAddon;
+  try {
+    return succeeded(loadedAddon.value.graphicsCardsInTheOrderARuntimeTriesThem()[0] ?? null);
+  } catch (refusal) {
+    return failedWith(describeCaughtFailure(refusal));
+  }
+}
+
+/** What opens a channel reader on the addon at `addonPath` that reads each Image frame as `howTheWindowReadsFramesNow` says when it opens, loading the addon on the first open; a refusal, or an addon that did not load, is answered in words. */
 export function runtimeViewerChannelReaderOpenerOver(
   addonPath: string,
-  viewerImageFrameReading: ViewerImageFrameReading,
+  howTheWindowReadsFramesNow: () => HowTheWindowReadsFrames,
 ): (openedViewer: OpenedRuntimeViewer, viewerNodeName: string) => Result<RuntimeViewerChannelReaderOfTheAddon, string> {
   let loadedAddon: Result<RuntimeViewerFrameImportAddon, string> | null = null;
   return (openedViewer, viewerNodeName) => {
@@ -55,7 +67,7 @@ export function runtimeViewerChannelReaderOpenerOver(
           openedViewer.viewer_reads,
           openedViewer.surface_share_address,
           viewerNodeName,
-          viewerImageFrameReading,
+          howTheWindowReadsFramesNow(),
         ),
       );
     } catch (openFailure) {

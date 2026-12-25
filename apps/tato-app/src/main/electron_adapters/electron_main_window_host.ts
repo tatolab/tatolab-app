@@ -112,20 +112,20 @@ export function createElectronMainWindowHostFactory(
           };
           if (windowContents.isDestroyed()) {
             noticeEveryReferenceReleased();
-            return failedWith("the window has closed");
+            return failedWith({ kind: "the_window_did_not_take_it", words: "the window has closed" });
           }
           let importedSharedTexture: SharedTextureImported;
           try {
             importedSharedTexture = sharedTexture.importSharedTexture({ textureInfo: sharedTextureImport, allReferencesReleased: noticeEveryReferenceReleased });
           } catch (importFailure) {
             noticeEveryReferenceReleased();
-            return failedWith(describeCaughtFailure(importFailure));
+            return failedWith({ kind: "electron_did_not_import_it", words: describeCaughtFailure(importFailure) });
           }
           try {
             await sharedTexture.sendSharedTexture({ frame: windowContents.mainFrame, importedSharedTexture }, frameFacts);
             return succeeded(undefined);
           } catch (sendFailure) {
-            return failedWith(describeCaughtFailure(sendFailure));
+            return failedWith({ kind: "the_window_did_not_take_it", words: describeCaughtFailure(sendFailure) });
           } finally {
             importedSharedTexture.release();
           }

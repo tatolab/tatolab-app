@@ -2,12 +2,12 @@
 // for one platform with @electron/packager: it stages exactly what the main process, the preload
 // and the window load, with the production dependencies the lockfile installed, packs it into the
 // asar, and flips Electron's fuses. Prints the packaged app's path (Tato Studio.app on macOS, the
-// app's directory on Linux) as its last line.
+// app's directory on Linux and Windows) as its last line.
 //
 // The app keeps the build features `npm run build` wrote; a local-proof build passes its flags
 // there.
 //
-// Usage: node scripts/package_tatolab_electron_app.mjs <darwin|linux> <app version> <output dir>
+// Usage: node scripts/package_tatolab_electron_app.mjs <darwin|linux|win32> <app version> <output dir>
 import { FuseV1Options, FuseVersion, flipFuses } from "@electron/fuses";
 import { packager } from "@electron/packager";
 import { execFileSync } from "node:child_process";
@@ -21,9 +21,13 @@ const tatoAppRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 const monorepoRoot = path.resolve(tatoAppRoot, "..", "..");
 const [targetPlatform, appVersion, outputDirectoryArgument, ...remainingArguments] = process.argv.slice(2);
 const argumentsAreValid =
-  ["darwin", "linux"].includes(targetPlatform) && /^[0-9]+\.[0-9]+\.[0-9]+$/.test(appVersion ?? "") && outputDirectoryArgument !== undefined && remainingArguments.length === 0;
+  ["darwin", "linux", "win32"].includes(targetPlatform) && /^[0-9]+\.[0-9]+\.[0-9]+$/.test(appVersion ?? "") && outputDirectoryArgument !== undefined && remainingArguments.length === 0;
 if (!argumentsAreValid) {
-  process.stderr.write("usage: package_tatolab_electron_app.mjs <darwin|linux> <X.Y.Z> <output dir>\n");
+  process.stderr.write("usage: package_tatolab_electron_app.mjs <darwin|linux|win32> <X.Y.Z> <output dir>\n");
+  process.exit(2);
+}
+if (targetPlatform === "win32" && process.platform !== "win32") {
+  process.stderr.write("package_tatolab_electron_app.mjs: the Windows app carries the viewer addon, which is built on Windows alone; run this there\n");
   process.exit(2);
 }
 const outputDirectory = path.resolve(outputDirectoryArgument);
@@ -48,8 +52,9 @@ for (const builtWindowFileName of await readdir(path.join(tatoAppRoot, "out", "r
   }
 }
 // macOS carries the viewer addon in Contents/Frameworks/, where build-tatolab-app.sh places it, since
-// code signing reads Mach-O there; Linux carries it beside the asar.
-const builtDirectoriesTheAppCarries = targetPlatform === "darwin" ? ["main", "preload", "renderer"] : ["main", "preload", "renderer", "native"];
+// code signing reads Mach-O there; Linux and Windows carry it beside the asar.
+const carriesTheViewerAddonBesideTheAsar = targetPlatform !== "darwin";
+const builtDirectoriesTheAppCarries = ["main", "preload", "renderer", ...(carriesTheViewerAddonBesideTheAsar ? ["native"] : [])];
 for (const builtProcessDirectory of builtDirectoriesTheAppCarries) {
   await cp(path.join(tatoAppRoot, "out", builtProcessDirectory), path.join(stagedAppDirectory, "out", builtProcessDirectory), { recursive: true });
 }
@@ -61,8 +66,13 @@ for (const trayIconFileName of ["tray-template.png", "tray-template@2x.png", "tr
 // node_modules npm put it in, the monorepo root's or the app's own. A workspace's link there is
 // the workspace's own source, never a dependency the app carries.
 const nodeModulesDirectoriesNpmInstallsInto = [path.join(tatoAppRoot, "node_modules"), path.join(monorepoRoot, "node_modules")];
-const productionPackageDirectories = execFileSync("npm", ["ls", "--omit=dev", "--all", "--parseable", "--workspace", tatoAppPackageJson.name], { cwd: monorepoRoot, encoding: "utf8" })
-  .split("\n")
+const productionPackageDirectories = execFileSync("npm", ["ls", "--omit=dev", "--all", "--parseable", "--workspace", tatoAppPackageJson.name], {
+  cwd: monorepoRoot,
+  encoding: "utf8",
+  // npm is a .cmd file on Windows, which only a shell runs.
+  shell: process.platform === "win32",
+})
+  .split(/\r?\n/)
   .filter((packageDirectory) => packageDirectory !== "" && !lstatSync(packageDirectory).isSymbolicLink());
 for (const productionPackageDirectory of productionPackageDirectories) {
   const nodeModulesDirectoryHoldingThePackage = nodeModulesDirectoriesNpmInstallsInto.find((nodeModulesDirectory) => productionPackageDirectory.startsWith(nodeModulesDirectory + path.sep));
@@ -80,7 +90,7 @@ await writeFile(appUpdateConfigFile, "updaterCacheDirName: tatolab-app-updater\n
 
 // Linux keeps the executable name earlier builds installed, /usr/lib/tatolab/Tatolab, which the
 // person's autostart entry and /usr/bin/Tatolab name.
-const packagedExecutableName = targetPlatform === "darwin" ? "Tato Studio" : "Tatolab";
+const packagedExecutableName = targetPlatform === "linux" ? "Tatolab" : "Tato Studio";
 
 const [packagedDirectory] = await packager({
   dir: stagedAppDirectory,
@@ -97,10 +107,13 @@ const [packagedDirectory] = await packager({
   appCategoryType: "public.app-category.developer-tools",
   appCopyright: `Copyright (c) ${new Date().getFullYear()} Tatolab LLC`,
   extendInfo: path.join(tatoAppRoot, "packaging", "macos", "Info.plist"),
-  icon: path.join(tatoAppRoot, "packaging", "icons", "icon.icns"),
+  // Without an extension the packager takes each platform's own: icon.icns or icon.ico.
+  icon: path.join(tatoAppRoot, "packaging", "icons", "icon"),
+  // What Windows shows for the app in Task Manager, its startup apps and the file's properties.
+  win32metadata: { CompanyName: "Tatolab LLC", FileDescription: "Tato Studio", ProductName: "Tato Studio" },
   // The code pane's Pyright runs from its files on disk beside the asar, where electron_app_entry
-  // names it, so its worker threads and bundled typeshed stubs are read as plain files; on Linux the
-  // viewer addon too, since a native module loads only from a plain file.
+  // names it, so its worker threads and bundled typeshed stubs are read as plain files; on Linux and
+  // Windows the viewer addon too, since a native module loads only from a plain file.
   asar: { unpack: "{**/node_modules/pyright/**,**/out/native/**}" },
   prune: false,
   extraResource: [appUpdateConfigFile],
@@ -109,8 +122,9 @@ const packagedApp = targetPlatform === "darwin" ? path.join(packagedDirectory, "
 
 // Any process could otherwise run the signed app as plain Node (ELECTRON_RUN_AS_NODE,
 // NODE_OPTIONS, --inspect) and inherit its camera and microphone grants.
-// flipFuses takes the bundle on macOS and the executable on Linux.
-await flipFuses(targetPlatform === "darwin" ? packagedApp : path.join(packagedApp, packagedExecutableName), {
+// flipFuses takes the bundle on macOS and the executable on Linux and Windows.
+const packagedExecutableFileName = targetPlatform === "win32" ? `${packagedExecutableName}.exe` : packagedExecutableName;
+await flipFuses(targetPlatform === "darwin" ? packagedApp : path.join(packagedApp, packagedExecutableFileName), {
   version: FuseVersion.V1,
   [FuseV1Options.RunAsNode]: false,
   [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,

@@ -7,6 +7,7 @@ import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_bu
 import {
   LatestPortViewerPictureDrawnEachAnimationFrame,
   type PortPictureThroughTheDisplayView,
+  type PortViewerPicture as PictureOfAPortViewer,
   type PortViewerEvent,
   type StopWatching,
   type TatoAppViewConnection,
@@ -47,7 +48,7 @@ import {
 /** What a port's visualizer shows besides its picture: waiting for the first message, the picture with what the runtime states of its color and, drawn through the display view, what the port carries, the latest message of a port carrying no picture, read by its kind, a format it cannot draw, or why it is reopening or has ended. */
 type PortViewerShown =
   | { kind: "waiting" }
-  | { kind: "picture"; format_wire_name: string; picture: PortViewerPictureDescription; through_the_display_view: PortPictureThroughTheDisplayView | null }
+  | { kind: "picture"; format_wire_name: string; picture: PortViewerPictureDescription; is_copied_through_the_cpu: boolean; through_the_display_view: PortPictureThroughTheDisplayView | null }
   | { kind: "messages"; reading: PortViewerMessageReading; pin_type: PinType | null; packets_units_seen: readonly PacketsUnitSeen[]; messages_read: number }
   | { kind: "undrawable"; format_wire_name: string }
   | { kind: "reopening"; because: string }
@@ -105,11 +106,12 @@ export function PortViewerPicture({
     };
     let pictureShownKey = "";
     // A port's pictures keep one color space frame after frame, so the caption is drawn again only when what it says changes.
-    const showThePicture = (formatWireName: string, picture: PortViewerPictureDescription, throughTheDisplayView: PortPictureThroughTheDisplayView | null) => {
-      const shownKey = JSON.stringify([formatWireName, picture, throughTheDisplayView]);
+    const showThePicture = ({ format_wire_name: formatWireName, picture, kind }: PictureOfAPortViewer, throughTheDisplayView: PortPictureThroughTheDisplayView | null) => {
+      const isCopiedThroughTheCpu = kind === "image_pixels";
+      const shownKey = JSON.stringify([formatWireName, picture, isCopiedThroughTheCpu, throughTheDisplayView]);
       if (shownKind === "picture" && shownKey === pictureShownKey) return;
       pictureShownKey = shownKey;
-      show({ kind: "picture", format_wire_name: formatWireName, picture, through_the_display_view: throughTheDisplayView });
+      show({ kind: "picture", format_wire_name: formatWireName, picture, is_copied_through_the_cpu: isCopiedThroughTheCpu, through_the_display_view: throughTheDisplayView });
     };
     // The drawer draws the latest picture handed to it, so what the latest said of the display view is the drawn one's.
     let latestThroughTheDisplayView: PortPictureThroughTheDisplayView | null = null;
@@ -122,7 +124,7 @@ export function PortViewerPicture({
         pictureAspect = drawnAspect;
         canvas.style.setProperty("--port-preview-picture-aspect", drawnAspect);
       }
-      if (isDrawn) showThePicture(picture.format_wire_name, picture.picture, latestThroughTheDisplayView);
+      if (isDrawn) showThePicture(picture, latestThroughTheDisplayView);
       else if (shownKind !== "undrawable") show({ kind: "undrawable", format_wire_name: picture.format_wire_name });
     });
     const handleTheEvent = (event: PortViewerEvent, throughTheDisplayView: PortPictureThroughTheDisplayView | null) => {
@@ -167,7 +169,7 @@ export function PortViewerPicture({
       <div className={isAPicture ? "port-preview-picture-area" : "hidden"}>
         <canvas ref={canvasRef} aria-label={`Live picture of ${portWords}`} className="port-preview-picture block" data-viewer-picture="" />
       </div>
-      {shown.kind === "picture" && !isCoveredWhole && <PictureCaptions picture={shown.picture} throughTheDisplayView={shown.through_the_display_view} streamFactsWords={streamFactsWords} />}
+      {shown.kind === "picture" && !isCoveredWhole && <PictureCaptions picture={shown.picture} isCopiedThroughTheCpu={shown.is_copied_through_the_cpu} throughTheDisplayView={shown.through_the_display_view} streamFactsWords={streamFactsWords} />}
       {shown.kind === "waiting" && (
         <PortPlaceholder
           title={portWords}

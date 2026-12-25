@@ -14,7 +14,7 @@ const DRAWN_THROUGH_THE_VIEW: PortViewerPictureDescription = { ...SRGB_DISPLAY, 
 const NAMING_NONE: PortViewerPictureDescription = { color_space: { names: "no_color_space" }, holds_8_bit_channels: false, shown_through: "stored_values" };
 
 function pixelsOf(formatWireName: string, picture: PortViewerPictureDescription): PortViewerEvent {
-  return { kind: "image_pixels", width: 1, height: 1, format_wire_name: formatWireName, picture, bytes_per_row: 8, pixels: new Uint8Array(8), skipped_since_last_read: 0 };
+  return { kind: "image_pixels", width: 1, height: 1, format_wire_name: formatWireName, picture, bytes_per_row: 8, pixels: new Uint8Array(8), timestamp_microseconds: 0, skipped_since_last_read: 0 };
 }
 
 /** A connection whose port viewers are each kept, open or stopped, with what they asked for. */

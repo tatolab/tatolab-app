@@ -204,7 +204,7 @@ export function ProjectsView({
   };
   const pendingWordsOf = (card: RecentProjectCardPresentation) => {
     const changeRunning = changesRunningByFolder.get(card.folder);
-    return changeRunning === undefined ? null : presentRecentProjectChangePendingWords(changeRunning);
+    return changeRunning === undefined ? null : presentRecentProjectChangePendingWords(platform, changeRunning);
   };
   const moreActionsOf = (card: RecentProjectCardPresentation) => (
     <>
@@ -443,7 +443,7 @@ export function ProjectsView({
         isOpen={isTheDeletionQuestionOpen}
         onOpenChange={setIsTheDeletionQuestionOpen}
         onClosedCompletely={() => setProjectToDelete(null)}
-        question={projectToDelete === null ? null : presentProjectDeletionQuestion(projectToDelete.name)}
+        question={projectToDelete === null ? null : presentProjectDeletionQuestion(platform, projectToDelete.name)}
         isDestructive
         onConfirmed={() => {
           setIsTheDeletionQuestionOpen(false);
@@ -462,7 +462,7 @@ export function ProjectsView({
           setProjectToUpdate(null);
           setUpdateFailureReason(null);
         }}
-        question={projectToUpdate === null || projectToUpdate.updateOnOpen === null ? null : presentProjectUpdateQuestion(projectToUpdate.name, projectToUpdate.updateOnOpen)}
+        question={projectToUpdate === null || projectToUpdate.updateOnOpen === null ? null : presentProjectUpdateQuestion(platform, projectToUpdate.name, projectToUpdate.updateOnOpen)}
         onConfirmed={() => projectToUpdate !== null && updateAndOpenTheProject(projectToUpdate)}
         pendingWords={isUpdatingTheProject ? PROJECT_UPDATE_WORDS.pending : null}
         refusal={updateFailureReason === null ? null : { lead: PROJECT_UPDATE_WORDS.refusalLead, words: updateFailureReason }}

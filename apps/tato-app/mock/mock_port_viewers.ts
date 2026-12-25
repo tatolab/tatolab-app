@@ -213,6 +213,7 @@ export class MockPortViewers {
         picture: isFloat ? MOCK_LINEAR_RENDER_PICTURE : displayedPicture,
         bytes_per_row: MOCK_IMAGE_FRAME_WIDTH * (isFloat ? 8 : 4),
         pixels: isFloat ? mockLinearRenderPixels(MOCK_IMAGE_FRAME_WIDTH, MOCK_IMAGE_FRAME_HEIGHT, framesDrawn) : mockDisplayedRenderPixels(MOCK_IMAGE_FRAME_WIDTH, MOCK_IMAGE_FRAME_HEIGHT, framesDrawn),
+        timestamp_microseconds: framesDrawn * MOCK_IMAGE_FRAME_EVERY_MILLISECONDS * 1000,
         skipped_since_last_read: 0,
       };
       for (const listener of this.eventListeners) listener(event);

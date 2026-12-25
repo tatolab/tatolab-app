@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { failedWith, succeeded, type Result } from "../../result.js";
-import { LoginItemOfTheAppBundle, tatolabAppOpenAtLoginFrom, type AppLoginItemReading, type AppLoginItemSettings } from "./login_item_of_the_app_bundle.js";
+import type { AppLoginItemReading, AppLoginItemSettings } from "../tatolab_app_opened_at_login.js";
+import { LoginItemOfTheAppBundle, tatolabAppOpenAtLoginFrom } from "./login_item_of_the_app_bundle.js";
 
 /** Login-item settings whose status after each set the test decides, recording each set. */
 function fakeAppLoginItemSettings(statusAfterSet: (openAtLogin: boolean) => string, refusal: string | null = null) {

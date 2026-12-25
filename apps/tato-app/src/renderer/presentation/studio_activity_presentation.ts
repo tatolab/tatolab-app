@@ -4,6 +4,7 @@
 
 import type { ProgressMeterPart } from "@tatolab/tato-app-view-sdk/design_system/progress_meter";
 import { preparingStepWords } from "@tatolab/tato-app-core-views/shared/comp_preparing_words";
+import { lastNameOfThePath } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import type { CompGraph, CompGraphNode, ListedComp } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { moduleUpdateNoticesButtonWordsOf, type ModuleUpdateNotice } from "./module_update_notices_presentation";
 import { PROJECT_ACTION_STEP_MAKING_THE_VENV, type FailedProjectAction, type ProjectVenvSyncOfAProjectAction, type ProjectActionVenvSync, type ProjectActionVenvSyncPackage, type TatolabAppUpdateState } from "../../shared/tatolab_backend_contract";
@@ -70,10 +71,6 @@ export interface StudioActivitySources {
   projectActionFailures: readonly FailedProjectAction[];
   backgroundWork: readonly BackgroundWorkOfANode[];
   appUpdate: TatolabAppUpdateState;
-}
-
-function projectNameOfTheFolder(projectDirectory: string): string {
-  return projectDirectory.split("/").filter((folderName) => folderName !== "").at(-1) ?? projectDirectory;
 }
 
 const PREPARING_PROJECT_ACTIVITY_PREFIX = "preparing_project:";
@@ -157,7 +154,7 @@ function pythonPackagesActivitiesOf(listedComps: readonly ListedComp[] | null, p
     const { detail, progress } = venvSync === null ? { detail: "Downloading and installing…", progress: { kind: "share_unknown" } as const } : detailAndProgressOfTheSync(venvSync);
     return {
       activity_id: `${PYTHON_PACKAGES_ACTIVITY_PREFIX}${projectFolder}`,
-      title: `${projectNameOfTheFolder(projectFolder)}'s Python packages`,
+      title: `${lastNameOfThePath(projectFolder)}'s Python packages`,
       kind: "in_progress",
       detail,
       progress,
@@ -183,7 +180,7 @@ function preparingProjectActivitiesOf(listedComps: readonly ListedComp[] | null)
       : [
           {
             activity_id: `${PREPARING_PROJECT_ACTIVITY_PREFIX}${projectFolder}`,
-            title: `Preparing ${projectNameOfTheFolder(projectFolder)}`,
+            title: `Preparing ${lastNameOfThePath(projectFolder)}`,
             kind: "in_progress",
             detail: preparingStepWords(step),
             progress: { kind: "share_unknown" },
@@ -274,7 +271,7 @@ function syncsThatEndedUnseenOf(sources: StudioActivitySources, previouslyInProg
   return sources.projectVenvSyncsJustEnded.flatMap((syncJustEnded) => {
     const activityId = `${PYTHON_PACKAGES_ACTIVITY_PREFIX}${syncJustEnded.project_directory}`;
     if (previouslyInProgressIds.has(activityId) || stillInProgressIds.has(activityId)) return [];
-    const unseenActivity: StudioActivity = { activity_id: activityId, title: `${projectNameOfTheFolder(syncJustEnded.project_directory)}'s Python packages`, kind: "done", detail: "", package_lines: [] };
+    const unseenActivity: StudioActivity = { activity_id: activityId, title: `${lastNameOfThePath(syncJustEnded.project_directory)}'s Python packages`, kind: "done", detail: "", package_lines: [] };
     return [endOfThePythonPackagesActivity(unseenActivity, syncJustEnded.project_directory, sources)];
   });
 }

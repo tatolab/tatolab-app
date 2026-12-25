@@ -100,7 +100,7 @@ test("pixels_shorter_than_their_last_row_reaches_are_not_drawn_so_no_row_of_the_
 });
 
 function picturePixels(formatWireName: string, skippedSinceLastRead: number): PortViewerPicture {
-  return { kind: "image_pixels", width: 1, height: 1, format_wire_name: formatWireName, picture: AN_8_BIT_PICTURE_NAMING_NONE, bytes_per_row: 4, pixels: new Uint8Array(4), skipped_since_last_read: skippedSinceLastRead };
+  return { kind: "image_pixels", width: 1, height: 1, format_wire_name: formatWireName, picture: AN_8_BIT_PICTURE_NAMING_NONE, bytes_per_row: 4, pixels: new Uint8Array(4), timestamp_microseconds: 0, skipped_since_last_read: skippedSinceLastRead };
 }
 
 test("only_the_latest_picture_is_drawn_once_the_display_draws_counting_each_one_passed_over_as_skipped", () => {
@@ -263,6 +263,7 @@ test("a_drawn_frame_of_pixels_is_shown_through_what_its_picture_description_says
     picture: linearPicture,
     bytes_per_row: 16,
     pixels: new Uint8Array(TWO_LINEAR_PIXELS_AS_HALF_FLOATS.buffer),
+    timestamp_microseconds: 0,
     skipped_since_last_read: 0,
   });
   runTheAnimationFrames();

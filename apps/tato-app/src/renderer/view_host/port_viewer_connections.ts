@@ -7,7 +7,7 @@ import { describeBackendRejection, type TatolabBackend } from "../backend/tatola
 import { PicturesShownReportedAsPresentations, type RefreshesOfTheWindowsDisplay } from "./pictures_shown_reported_as_presentations";
 import type { PortViewerConnection, PortViewerConnectionEvent } from "./studio_view_contract";
 
-type PortViewerBackend = Pick<TatolabBackend, "openPortViewer" | "closePortViewer" | "reportPortViewerPresentation" | "onPortViewerEvent" | "onPortViewerImageFrame">;
+type PortViewerBackend = Pick<TatolabBackend, "openPortViewer" | "closePortViewer" | "tellTheAppPicturePixelsWereTaken" | "reportPortViewerPresentation" | "onPortViewerEvent" | "onPortViewerImageFrame">;
 
 /** Every port viewer connection the host holds, routed through `backend`. */
 export class PortViewerConnections {
@@ -51,6 +51,9 @@ export class PortViewerConnections {
       (rejection: unknown) => endWith(describeBackendRejection(rejection), "open_the_port_again"),
     );
     return {
+      picturePixelsTaken: () => {
+        if (!isClosed && portViewer !== null) this.tellTheAppPicturePixelsWereTaken(portViewer);
+      },
       close: () => {
         if (isClosed) return;
         isClosed = true;
@@ -68,9 +71,17 @@ export class PortViewerConnections {
     this.picturesShown.noPictureIsShown(portViewer, opened.comp);
   }
 
+  private tellTheAppPicturePixelsWereTaken(portViewer: string): void {
+    void this.backend.tellTheAppPicturePixelsWereTaken(portViewer).catch(() => undefined);
+  }
+
   private routeTheEvent(event: PortViewerEvent): void {
     const opened = this.openedByPortViewer.get(event.port_viewer);
-    if (opened === undefined) return;
+    if (opened === undefined) {
+      // A picture can arrive before the answer that names its port viewer; no reader takes it, and the next one waits on it.
+      if (event.kind === "image_pixels") this.tellTheAppPicturePixelsWereTaken(event.port_viewer);
+      return;
+    }
     const { comp, listener } = opened;
     if (event.kind === "image_pixels") this.picturesShown.aPictureCame(event.port_viewer, comp);
     else this.picturesShown.noPictureIsShown(event.port_viewer, comp);

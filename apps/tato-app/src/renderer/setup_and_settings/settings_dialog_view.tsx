@@ -123,7 +123,7 @@ function GeneralSection() {
   const openAtLoginSwitch = useSwitchSetThroughTheBackend(
     openAtLogin.isSwitchedOn ?? false,
     (isOn) => backend.setOpenTatolabAtLogin(isOn),
-    (isOn) => `Couldn't ${isOn ? "add Tato Studio to" : "remove Tato Studio from"} your login items:`,
+    (isOn) => `Couldn't turn opening at login ${isOn ? "on" : "off"}:`,
   );
   const projectFailureNotifications = presentProjectFailureNotifications(status.project_failure_notifications);
   const notificationsSwitch = useSwitchSetThroughTheBackend(

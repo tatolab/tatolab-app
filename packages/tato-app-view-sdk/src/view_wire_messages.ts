@@ -62,6 +62,8 @@ export type PortViewerEvent =
       picture: PortViewerPictureDescription;
       bytes_per_row: number;
       pixels: Uint8Array;
+      /** When the frame was made on the project's clock, as an `image_frame`'s `video_frame` states it in its `timestamp`. */
+      timestamp_microseconds: number;
       /** Messages the viewer skipped before this one, because a viewer reads only the latest. */
       skipped_since_last_read: number;
     }
@@ -205,6 +207,8 @@ export type ViewAsk =
 export type MessageFromTheView =
   | { kind: "watch"; watch_id: number; subject: ViewWatchedSubject }
   | { kind: "stop_watching"; watch_id: number }
+  /** The view has read the `image_pixels` picture `watch_id` last delivered; the next one waits for this. */
+  | { kind: "picture_pixels_taken"; watch_id: number }
   /** `payload`, beside a `send_output` ask: a `VideoFrame` for Image, which Studio then owns, or JSON. */
   | { kind: "ask"; ask_id: number; ask: ViewAsk; payload?: unknown };
 

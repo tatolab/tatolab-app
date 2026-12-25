@@ -1,6 +1,6 @@
 import { failedWith, type Result } from "../../result.js";
 import type { TerminalOpenedInAFolder } from "../terminal_opened_in_a_folder.js";
-import { startADetachedProgramOnThePath, type DetachedProgramStart } from "./start_a_detached_program.js";
+import { startADetachedProgram, type DetachedProgramStart } from "../start_a_detached_program.js";
 
 /** The Debian alternative naming the desktop's terminal, which Ubuntu installs with every terminal. */
 export const X_TERMINAL_EMULATOR_PROGRAM = "x-terminal-emulator";
@@ -11,7 +11,7 @@ export const NO_X_TERMINAL_EMULATOR_REFUSAL =
 
 /** The desktop's terminal, `x-terminal-emulator` started in the folder: the terminals Ubuntu ships open their shell where they were started. */
 export class XTerminalEmulatorOnThePath implements TerminalOpenedInAFolder {
-  constructor(private readonly startDetachedProgram: DetachedProgramStart = startADetachedProgramOnThePath) {}
+  constructor(private readonly startDetachedProgram: DetachedProgramStart = startADetachedProgram) {}
 
   async openTerminalIn(folder: string): Promise<Result<void, string>> {
     const started = await this.startDetachedProgram(X_TERMINAL_EMULATOR_PROGRAM, folder);

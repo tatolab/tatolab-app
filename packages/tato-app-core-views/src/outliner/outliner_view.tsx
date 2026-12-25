@@ -42,6 +42,7 @@ import {
   type OutlinerRowExpansionChoices,
   type OutlinerCompGraphReadings,
 } from "./outliner_tree_of_the_project";
+import { GRAPH_SHORTCUT_KEY_CAPS } from "@tatolab/tato-app-view-sdk/design_system/support/shortcut_key_caps";
 
 const NO_COMPS_LISTED: readonly string[] = [];
 
@@ -229,12 +230,12 @@ function OutlinerBody({ connection }: { connection: TatoAppViewConnection }) {
         )}
         {isOneNode && <RightClickMenuSeparator />}
         {editChoice({ kind: "group" }, { icon: Frame, words: "Group", shortcutHint: "F", dataName: "group" })}
-        {editChoice({ kind: "collapse" }, { icon: Combine, words: "Collapse", shortcutHint: "⇧⌘G", dataName: "collapse" })}
+        {editChoice({ kind: "collapse" }, { icon: Combine, words: "Collapse", shortcutHint: GRAPH_SHORTCUT_KEY_CAPS.collapseIntoASubgraph, dataName: "collapse" })}
         {hidesThePins
           ? editChoice({ kind: "show_pins" }, { icon: ChevronDown, words: "Show pins", dataName: "show_pins" })
           : editChoice({ kind: "hide_pins" }, { icon: ChevronRight, words: "Hide pins", dataName: "hide_pins" })}
         <RightClickMenuSeparator />
-        {editChoice({ kind: "delete" }, { icon: Trash2, words: "Delete", shortcutHint: "⌫", isDestructive: true, dataName: "delete" })}
+        {editChoice({ kind: "delete" }, { icon: Trash2, words: "Delete", shortcutHint: GRAPH_SHORTCUT_KEY_CAPS.deleteTheSelection, isDestructive: true, dataName: "delete" })}
       </>
     );
   };

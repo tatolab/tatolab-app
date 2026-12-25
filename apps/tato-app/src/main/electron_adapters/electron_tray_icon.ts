@@ -11,6 +11,7 @@ export function createElectronTrayIconHostFactory(trayIconDirectory: string): Tr
       trayIconNativeImage.setTemplateImage(trayIconImage.isATemplate);
       const tray = new Tray(trayIconNativeImage);
       tray.setToolTip(tooltip);
+      if (trayIconImage.aLeftClick === "opens_the_app") tray.on("click", () => onMenuItemClicked("open_tatolab"));
       return {
         tray,
         showMenu(trayMenuItems: readonly TrayMenuItemDescription[]) {

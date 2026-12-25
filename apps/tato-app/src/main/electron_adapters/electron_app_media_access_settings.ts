@@ -1,8 +1,8 @@
 import { shell, systemPreferences } from "electron";
-import type { AppMediaAccessSettings } from "../platform/macos/media_access_of_the_app_bundle.js";
+import type { AppMediaAccessSettings } from "../platform/system_media_access.js";
 import { describeCaughtFailure, failedWith, succeeded } from "../result.js";
 
-/** The app bundle's camera and microphone access through Electron's `systemPreferences`, which exists on macOS only. */
+/** The app's camera and microphone access through Electron's `systemPreferences`, which reads it on macOS and Windows and asks for it on macOS alone. */
 export const ELECTRON_APP_MEDIA_ACCESS_SETTINGS: AppMediaAccessSettings = {
   readMediaAccessStatus: (device) => systemPreferences.getMediaAccessStatus(device),
   askForMediaAccess: async (device) => {

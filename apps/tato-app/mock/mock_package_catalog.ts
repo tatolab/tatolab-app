@@ -19,10 +19,18 @@ function mockDownloadOf(name: string): PackageCatalogDownload {
 
 const MOCK_MACOS_ARM64: PackageCatalogMachine = { sys_platform: "darwin", platform_machine: "arm64" };
 const MOCK_LINUX_X86_64: PackageCatalogMachine = { sys_platform: "linux", platform_machine: "x86_64" };
+const MOCK_WINDOWS_X86_64: PackageCatalogMachine = { sys_platform: "win32", platform_machine: "AMD64" };
 
 /** The machine the mock's `?platform=` stands for, as the catalog names one. */
 export function mockMachineModulesInstallOn(platform: TatolabPlatform): PackageCatalogMachine {
-  return platform === "linux" ? MOCK_LINUX_X86_64 : MOCK_MACOS_ARM64;
+  switch (platform) {
+    case "macos":
+      return MOCK_MACOS_ARM64;
+    case "linux":
+      return MOCK_LINUX_X86_64;
+    case "windows":
+      return MOCK_WINDOWS_X86_64;
+  }
 }
 
 function mockPackage(name: string, title: string, summary: string, nodes: [string, string, string][], platforms: PackageCatalogMachine[] = [MOCK_MACOS_ARM64, MOCK_LINUX_X86_64]): PackageCatalogEntry {

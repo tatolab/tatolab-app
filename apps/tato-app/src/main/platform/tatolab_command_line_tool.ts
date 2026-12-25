@@ -1,4 +1,4 @@
-/** The `tatolab` CLI at `path`: the one in the app's bundle on macOS, the installer's link on Linux; `not_offered` with why in a build that carries none. */
+/** The `tatolab` CLI at `path`: the one in the app's bundle on macOS, in the package's resources on Linux and Windows; `not_offered` with why in a build that carries none. */
 export type TatolabCommandLineTool = { kind: "at"; path: string } | { kind: "not_offered"; reason: string };
 
 /** Why a build without a `tatolab` CLI has no version of it to read. */

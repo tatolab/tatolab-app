@@ -60,7 +60,7 @@ export function runProgramToCompletion(
     // spawn failure outside the few it reports through the callback.
     try {
       const environment = { ...environmentWithout(programRunOptions.environmentVariablesLeftOut), ...programRunOptions.environmentVariablesAdded };
-      execFile(programPath, programArguments, { encoding: "utf8", env: environment }, (executionFailure, standardOutput, standardError) => {
+      execFile(programPath, programArguments, { encoding: "utf8", env: environment, windowsHide: true }, (executionFailure, standardOutput, standardError) => {
         if (executionFailure === null) {
           settle(succeeded({ exitStatus: 0, endingSignal: null, standardOutput, standardError }));
           return;

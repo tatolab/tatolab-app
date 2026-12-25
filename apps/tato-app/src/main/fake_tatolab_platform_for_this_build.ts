@@ -10,12 +10,12 @@ import type { TatolabCommandLineTool } from "./platform/tatolab_command_line_too
 import type { TatolabPlatformForThisBuild } from "./platform/tatolab_platform_for_this_build.js";
 import type { TerminalOpenedInAFolder } from "./platform/terminal_opened_in_a_folder.js";
 import type { SystemMediaAccess, SystemMediaAccessAnswer, SystemMediaDevice } from "./platform/system_media_access.js";
-import type { ViewerImageFrameReading } from "./platform/viewer_image_frame_reading.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 
 /** The carried runtime a fake platform names. */
 export const FAKE_CARRIED_RUNTIME: CarriedRuntime = {
   runtimeExecutable: "/Applications/Tato Studio.app/Contents/Helpers/Tatolab Runtime.app/Contents/MacOS/tatolabd",
+  runtimeIsRunBy: "a_posix_shell",
   runtimeEnvironment: Promise.resolve({}),
 };
 
@@ -124,7 +124,7 @@ export class FakeSystemMediaAccess implements SystemMediaAccess {
   async askAheadFor(device: SystemMediaDevice): Promise<SystemMediaAccessAnswer> {
     this.devicesAsked.push(device);
     const answerKind = this.answerByDevice[device] ?? "allowed";
-    if (answerKind === "refused") return { kind: "refused", openWhereThePersonAllowsIt: () => this.privacyPanesOpened.push(device) };
+    if (answerKind === "refused") return { kind: "refused", settingsAppName: "System Settings", openWhereThePersonAllowsIt: () => this.privacyPanesOpened.push(device) };
     return { kind: answerKind };
   }
 
@@ -147,7 +147,6 @@ export interface FakeTatolabPlatformParts {
   tatolabCommandLineTool?: TatolabCommandLineTool;
   tatolabAppOpenedAtLogin?: TatolabAppOpenedAtLogin;
   systemMediaAccess?: SystemMediaAccess;
-  viewerImageFrameReading?: ViewerImageFrameReading;
 }
 
 /** A platform of these fakes, serving its local API at `localApiSocket` and carrying `FAKE_CARRIED_RUNTIME` unless told otherwise. */
@@ -161,6 +160,7 @@ export function fakeTatolabPlatformForThisBuild(parts: FakeTatolabPlatformParts)
     tatolabCommandLineTool: parts.tatolabCommandLineTool ?? { kind: "not_offered", reason: "this fake platform has no tatolab command" },
     tatolabAppOpenedAtLogin: parts.tatolabAppOpenedAtLogin ?? new FakeTatolabAppOpenedAtLogin(),
     systemMediaAccess: parts.systemMediaAccess ?? new FakeSystemMediaAccess(),
-    viewerImageFrameReading: parts.viewerImageFrameReading ?? "display_import",
+    howTheWindowReadsFramesNow: () => ({ viewedFrameReadBy: "display_import", windowGraphicsCardUuid: null }),
+    aWaylandSessionWouldShowFramesFaster: false,
   };
 }

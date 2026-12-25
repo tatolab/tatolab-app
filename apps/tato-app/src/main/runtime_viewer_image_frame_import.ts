@@ -26,14 +26,18 @@ export interface RuntimeViewerImageFrame {
   /** Electron's `pixelFormat` for it, or `null` when Electron cannot import it. */
   electronPixelFormat: string | null;
   bytesPerRow: number;
-  /** Linux: each plane's DMA-BUF; `null` when the memory crossed as OPAQUE_FD. */
+  /** Linux: each plane's DMA-BUF; `null` when the memory crossed as an opaque handle. */
   dmaBufPlanes: RuntimeViewerDmaBufPlane[] | null;
   /** Linux: Electron's `nativePixmap.modifier` for the planes: the DRM format modifier the runtime states for them, in decimal. */
   dmaBufModifier: string | null;
-  /** The first plane's rows, copied: on Linux for memory that crossed as OPAQUE_FD, and on either platform for a format Electron cannot import. */
+  /** The first plane's rows, copied: on Linux and Windows for memory that crossed as an opaque handle, and on every platform for a format Electron cannot import. */
   cpuReadBytes: Buffer | null;
+  /** Linux and Windows: why a viewer opened to import its frames was handed this one as rows; `null` for a frame it imports, and for every frame of a viewer opened to read by the CPU. */
+  readByTheCpuBecause: string | null;
   /** macOS: the frame's `IOSurfaceRef` pointer bytes. */
   ioSurface: Buffer | null;
+  /** Windows: the frame's shared Direct3D 11 texture, as its handle's bytes, valid until the frame is released. */
+  ntHandle: Buffer | null;
   /** The id of the color space the frame names, from the runtime's table of color space names; 0 for a frame that names none. */
   colorSpaceId: number;
   /** That color space's name, as OCIO's ACES studio config spells it; `null` for none, or an id the addon's table lacks. */
@@ -120,7 +124,7 @@ export interface SharedTextureImportOfARuntimeViewerFrame {
   colorSpace?: ElectronLinearRec709ColorSpace;
   /** Microseconds, which Electron reflects into the `VideoFrame`. */
   timestamp: number;
-  handle: { nativePixmap: { planes: RuntimeViewerDmaBufPlane[]; modifier: string; supportsZeroCopyWebGpuImport: boolean } } | { ioSurface: Buffer };
+  handle: { nativePixmap: { planes: RuntimeViewerDmaBufPlane[]; modifier: string; supportsZeroCopyWebGpuImport: boolean } } | { ioSurface: Buffer } | { ntHandle: Buffer };
 }
 
 const ELECTRON_SHARED_TEXTURE_PIXEL_FORMATS: readonly ElectronSharedTexturePixelFormat[] = ["bgra", "rgba", "rgbaf16", "nv12", "nv16", "p010le"];
@@ -160,6 +164,9 @@ export function portViewerPictureDescriptionOf(imageFrame: RuntimeViewerImageFra
   return { color_space: colorSpace, holds_8_bit_channels: imageFrame.holds8BitChannels, shown_through: shownThroughOf(imageFrame, displayView) };
 }
 
+/** `timestampNs` in microseconds, the unit a `VideoFrame` states its time in. */
+export const videoFrameTimestampOf = (timestampNs: number): number => Math.round(timestampNs / 1000);
+
 /** The shared-texture import of `imageFrame` stamped `timestampNs`, or why it has none: a format Electron cannot import, or memory that crossed only as CPU-readable bytes. */
 export function sharedTextureImportOfARuntimeViewerFrame(imageFrame: RuntimeViewerImageFrame, timestampNs: number): Result<SharedTextureImportOfARuntimeViewerFrame, string> {
   const pixelFormat = electronSharedTexturePixelFormatNamed(imageFrame.electronPixelFormat);
@@ -167,10 +174,11 @@ export function sharedTextureImportOfARuntimeViewerFrame(imageFrame: RuntimeView
   const shared = {
     pixelFormat,
     codedSize: { width: imageFrame.width, height: imageFrame.height },
-    timestamp: Math.round(timestampNs / 1000),
+    timestamp: videoFrameTimestampOf(timestampNs),
     ...(isShownThroughTheSrgbDisplayEncoding(imageFrame) ? { colorSpace: ELECTRON_LINEAR_REC709_COLOR_SPACE } : {}),
   };
   if (imageFrame.ioSurface !== null) return succeeded({ ...shared, handle: { ioSurface: imageFrame.ioSurface } });
+  if (imageFrame.ntHandle !== null) return succeeded({ ...shared, handle: { ntHandle: imageFrame.ntHandle } });
   if (imageFrame.dmaBufPlanes !== null && imageFrame.dmaBufPlanes.length > 0 && imageFrame.dmaBufModifier !== null) {
     return succeeded({
       ...shared,

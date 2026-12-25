@@ -16,14 +16,21 @@ import {
   type RuntimeViewerChannelReaderOfTheAddon,
   type RuntimeViewerMessageRead,
   type SharedTextureImportOfARuntimeViewerFrame,
+  videoFrameTimestampOf,
 } from "./runtime_viewer_image_frame_import.js";
 import type { TatolabAppLog } from "./tatolab_app_log.js";
 
-/** A studio window or a view popped out of one: where its port viewers' events and Image frames go. */
+/** Why a frame did not reach a window: Electron could not import it, so no window can show it, or that window took none. */
+export type ImageFrameNotHandedOver = { kind: "electron_did_not_import_it" | "the_window_did_not_take_it"; words: string };
+
+/** How long Electron may refuse every frame of a port before its viewers are told: a GPU process that ended takes a moment to start again. */
+export const FRAMES_ELECTRON_REFUSES_FOR_THIS_LONG_END_THE_READS_MS = 2_000;
+
+/** Where port viewers' events and Image frames go: a studio window or a view popped out of one, or one port viewer's delivery to it. */
 export interface WindowShowingPortViewers {
   sendTheWindowAPortViewerEvent(event: PortViewerEvent): void;
   /** Hand the window `imageFrame` as a shared texture; `whenTheWindowLetsGo` is called once the window, and Electron, hold no reference to it, whether the hand-over succeeded or not. */
-  sendTheWindowAnImageFrame(imageFrame: SharedTextureImportOfARuntimeViewerFrame, frameFacts: PortViewerImageFrameFacts, whenTheWindowLetsGo: () => void): Promise<Result<void, string>>;
+  sendTheWindowAnImageFrame(imageFrame: SharedTextureImportOfARuntimeViewerFrame, frameFacts: PortViewerImageFrameFacts, whenTheWindowLetsGo: () => void): Promise<Result<void, ImageFrameNotHandedOver>>;
 }
 
 /** Why a viewer's reads ended, as the port viewers recover from it: the node stopped writing, so it shows again once the node runs; or its frames cannot reach a window, which opening the port again tries anew. */
@@ -33,10 +40,12 @@ export type RuntimePortViewerReadsEnded = { kind: "the_node_stopped_writing"; wo
 export interface RuntimePortViewerReadsSources {
   openedViewer: OpenedRuntimeViewer;
   channelReader: RuntimeViewerChannelReaderOfTheAddon;
-  /** Each port viewer showing the port now, by its id, and the window it shows in. */
+  /** Each port viewer showing the port now, by its id, and its delivery to the window it shows in. */
   windowsShowingThePort(): readonly (readonly [string, WindowShowingPortViewers])[];
   /** Called once, when the reads end on their own; never after `stop`. */
   whenTheReadsEnd(ended: RuntimePortViewerReadsEnded): void;
+  /** The time now, in milliseconds of a clock that never goes back. */
+  monotonicNowMs(): number;
   tatolabAppLog: TatolabAppLog;
 }
 
@@ -45,6 +54,9 @@ export class RuntimePortViewerReads {
   private aReadIsUnderWay = false;
   private aWriteCameDuringTheRead = false;
   private isStopped = false;
+  /** When Electron refused the first frame since the last it imported; `null` while it imports them. */
+  private electronRefusesFramesSinceMs: number | null = null;
+  private lastReasonAFrameWasCopied: string | null = null;
 
   constructor(private readonly sources: RuntimePortViewerReadsSources) {}
 
@@ -103,6 +115,21 @@ export class RuntimePortViewerReads {
     );
   }
 
+  private noticeAFrameNotHandedOver(portViewer: string, notHandedOver: ImageFrameNotHandedOver): void {
+    this.sources.tatolabAppLog.debug("a port viewer's frame did not reach its window", { port_viewer: portViewer, failure: notHandedOver.words });
+    if (notHandedOver.kind !== "electron_did_not_import_it") return;
+    this.electronRefusesFramesSinceMs ??= this.sources.monotonicNowMs();
+    if (this.sources.monotonicNowMs() - this.electronRefusesFramesSinceMs < FRAMES_ELECTRON_REFUSES_FOR_THIS_LONG_END_THE_READS_MS) return;
+    this.endBecause({ kind: "the_frames_cannot_reach_a_window", words: `Tato Studio could not open the pictures of ${this.sources.openedViewer.node_name} › ${this.sources.openedViewer.port}: ${notHandedOver.words}` });
+  }
+
+  /** Log why a viewer opened to import its frames copies them, once for each reason in a row. */
+  private noticeWhyAFrameWasCopied(why: string | null): void {
+    if (why === this.lastReasonAFrameWasCopied) return;
+    this.lastReasonAFrameWasCopied = why;
+    if (why !== null) this.sources.tatolabAppLog.info("a port viewer's frames are copied through the CPU", { node: this.sources.openedViewer.node_name, port: this.sources.openedViewer.port, because: why });
+  }
+
   private handTheMessageToItsWindows(messageRead: RuntimeViewerMessageRead): void {
     const windowsShowingThePort = this.sources.windowsShowingThePort();
     const { imageFrame } = messageRead;
@@ -114,6 +141,7 @@ export class RuntimePortViewerReads {
       }
       return;
     }
+    this.noticeWhyAFrameWasCopied(imageFrame.readByTheCpuBecause);
     const releaseTheFrame = () => this.sources.channelReader.releaseHeldImageFrame(imageFrame.heldFrameId);
     const picture = portViewerPictureDescriptionOf(imageFrame, this.sources.openedViewer.display_view);
     const sharedTextureImport = sharedTextureImportOfARuntimeViewerFrame(imageFrame, messageRead.timestampNs);
@@ -134,6 +162,7 @@ export class RuntimePortViewerReads {
           picture,
           bytes_per_row: imageFrame.bytesPerRow,
           pixels: new Uint8Array(cpuReadBytes),
+          timestamp_microseconds: videoFrameTimestampOf(messageRead.timestampNs),
           skipped_since_last_read: messageRead.skippedSinceLastRead,
         });
       }
@@ -151,7 +180,8 @@ export class RuntimePortViewerReads {
     for (const [portViewer, window] of windowsShowingThePort) {
       const frameFacts: PortViewerImageFrameFacts = { port_viewer: portViewer, format_wire_name: imageFrame.formatWireName, picture, skipped_since_last_read: messageRead.skippedSinceLastRead };
       void window.sendTheWindowAnImageFrame(sharedTextureImport.value, frameFacts, oneWindowLetGo).then((handedOver) => {
-        if (!handedOver.ok) this.sources.tatolabAppLog.debug("a port viewer's frame did not reach its window", { port_viewer: portViewer, failure: handedOver.failure });
+        if (handedOver.ok) this.electronRefusesFramesSinceMs = null;
+        else this.noticeAFrameNotHandedOver(portViewer, handedOver.failure);
       });
     }
   }

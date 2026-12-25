@@ -58,9 +58,9 @@ async function rightClickWhenShown(selector: string): Promise<boolean> {
   return true;
 }
 
-/** Presses the studio's shortcut for `key`, held with ⌘ on macOS and Ctrl on Linux. */
+/** Presses the studio's shortcut for `key`, held with ⌘ on macOS and Ctrl on Linux and Windows. */
 function pressTheStudioShortcut(key: string, platform: TatolabPlatform): void {
-  document.dispatchEvent(new KeyboardEvent("keydown", { key, metaKey: platform === "macos", ctrlKey: platform === "linux", bubbles: true }));
+  document.dispatchEvent(new KeyboardEvent("keydown", { key, metaKey: platform === "macos", ctrlKey: platform !== "macos", bubbles: true }));
 }
 
 /** Types `text` into the input `selector` matches as a person would, so React sees the change. */

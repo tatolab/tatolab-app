@@ -214,6 +214,15 @@ test("an_acescg_picture_whose_display_view_the_runtime_refused_is_shown_as_store
   expect(shownThrough?.getAttribute("title")).toContain("open_viewer failed: the setup has no view `Filmic`");
 });
 
+test("a_picture_that_came_as_its_pixels_says_it_was_copied_through_the_cpu_and_one_the_gpu_shared_does_not", () => {
+  const viewer = theViewerMountedOnAnImagePort();
+  act(() => runTheAnimationFrames());
+  expect(document.querySelector("[data-viewer-picture-copied-through-the-cpu]")).toBeNull();
+  viewer.send({ kind: "image_pixels", width: 1, height: 1, bytes_per_row: 4, pixels: new Uint8Array(4), format_wire_name: "bgra32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, timestamp_microseconds: 0, skipped_since_last_read: 0 });
+  act(() => runTheAnimationFrames());
+  expect(document.querySelector("[data-viewer-picture-copied-through-the-cpu]")?.textContent).toMatch(/^Copied through the CPU\. /);
+});
+
 /** The Viewer of a port that is no Image port, its pin type absent, mounted on a connection that hands its port viewer's watch to the test. */
 function theViewerMountedOnAPortWithNoFamily() {
   let onEvent: ((event: PortViewerEvent) => void) | null = null;

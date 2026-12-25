@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./studio_readings": "./src/studio_readings.ts",
     "./marketplace_modules": "./src/marketplace_modules.ts",
+    "./paths_on_this_computer": "./src/paths_on_this_computer.ts",
     "./port_families": "./src/port_families.ts",
     "./comp_graph_builders": "./src/comp_graph_builders.ts",
     "./suggested_graph_edit_of_a_refusal": "./src/suggested_graph_edit_of_a_refusal.ts",

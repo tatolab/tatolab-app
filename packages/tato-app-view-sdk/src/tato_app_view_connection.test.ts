@@ -52,11 +52,44 @@ describe("connectToTatoAppOverPort", () => {
     const { connection, viewsEnd } = await connectionToAStandInStudio(() => []);
     const events: unknown[] = [];
     connection.watchPortViewer({ comp: "s", node_id: "camera", port: "video" }, (event) => events.push(event));
-    const frame: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array([1, 2, 3, 4]), skipped_since_last_read: 0 };
+    const frame: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array([1, 2, 3, 4]), timestamp_microseconds: 0, skipped_since_last_read: 0 };
     const arrived: MessageFromStudio = { kind: "watched", watch_id: 1, watched: { subject: "port_viewer", reading: frame } };
     viewsEnd.dispatchEvent(new MessageEvent("message", { data: arrived }));
     expect(events).toHaveLength(1);
     expect(events[0]).toBe(frame);
+  });
+
+  it("tells Studio it took a frame's pixels once its listener has read them", async () => {
+    const { connection, messagesFromTheView, viewsEnd } = await connectionToAStandInStudio(() => []);
+    const messagesSentAsTheListenerReads: number[] = [];
+    connection.watchPortViewer({ comp: "s", node_id: "camera", port: "video" }, () => messagesSentAsTheListenerReads.push(messagesFromTheView.length));
+    await vi.waitFor(() => expect(messagesFromTheView).toHaveLength(1));
+    const frame: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array([1, 2, 3, 4]), timestamp_microseconds: 0, skipped_since_last_read: 0 };
+    viewsEnd.dispatchEvent(new MessageEvent("message", { data: { kind: "watched", watch_id: 1, watched: { subject: "port_viewer", reading: frame } } satisfies MessageFromStudio }));
+    await vi.waitFor(() => expect(messagesFromTheView.at(-1)).toEqual({ kind: "picture_pixels_taken", watch_id: 1 }));
+    expect(messagesSentAsTheListenerReads).toEqual([1]);
+  });
+
+  it("tells Studio it took a frame's pixels even where its listener throws, so the next frame still comes", async () => {
+    const channel = new MessageChannel();
+    channelsOpened.push(channel);
+    const messagesSent: unknown[] = [];
+    vi.spyOn(channel.port2, "postMessage").mockImplementation((message: unknown) => messagesSent.push(message));
+    const readsWhatStudioSends: ((message: MessageEvent) => void)[] = [];
+    vi.spyOn(channel.port2, "addEventListener").mockImplementation((_type: string, listener: unknown) => {
+      if (typeof listener === "function") readsWhatStudioSends.push((message) => Reflect.apply(listener, channel.port2, [message]));
+    });
+    const connecting = connectToTatoAppOverPort(channel.port2);
+    const studioSends = (message: MessageFromStudio) => readsWhatStudioSends.forEach((read) => read(new MessageEvent("message", { data: message })));
+    studioSends({ kind: "hello", grant: GRANT });
+    const connection = await connecting;
+    connection.watchPortViewer({ comp: "s", node_id: "camera", port: "video" }, () => {
+      throw new Error("the view could not read it");
+    });
+    const frame: PortViewerEvent = { kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array([1, 2, 3, 4]), timestamp_microseconds: 0, skipped_since_last_read: 0 };
+
+    expect(() => studioSends({ kind: "watched", watch_id: 1, watched: { subject: "port_viewer", reading: frame } })).toThrow("the view could not read it");
+    expect(messagesSent.at(-1)).toEqual({ kind: "picture_pixels_taken", watch_id: 1 });
   });
 
   it("records the contract: MessageFromStudio admits no shape outside it", () => {

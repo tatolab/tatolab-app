@@ -4,6 +4,7 @@
 // here: its configuration with the project's `.venv` interpreter, everything else with null.
 
 import type { JsonValue } from "@tatolab/tato-app-view-sdk";
+import { fileOfUri, fileUriOf, lastNameOfThePath, projectVenvPythonOf } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import type { CodeEditorCompletion, CodeEditorCompletionKind, CodeEditorDiagnostic, CodeEditorDiagnosticSeverity } from "@tatolab/tato-app-view-sdk/design_system/support/code_text_editor_types";
 
 type JsonObject = { [key: string]: JsonValue };
@@ -22,26 +23,6 @@ function textOf(value: JsonValue | undefined): string | null {
 
 function numberOf(value: JsonValue | undefined): number | null {
   return typeof value === "number" ? value : null;
-}
-
-/** `file`, an absolute POSIX path, as the `file:` URI the server names it by. */
-export function fileUriOf(file: string): string {
-  return `file://${file.split("/").map(encodeURIComponent).join("/")}`;
-}
-
-/** The absolute path a `file:` URI names; `null` for any other URI. */
-export function fileOfUri(uri: string): string | null {
-  if (!uri.startsWith("file://")) return null;
-  try {
-    return decodeURIComponent(uri.slice("file://".length));
-  } catch {
-    return null;
-  }
-}
-
-/** The interpreter of a project's venv, the one `open_project` makes, which Pyright resolves the project's imports with. */
-export function projectVenvPythonOf(projectFolder: string): string {
-  return `${projectFolder}/.venv/bin/python`;
 }
 
 const DIAGNOSTIC_SEVERITY_BY_LSP_NUMBER: Record<number, CodeEditorDiagnosticSeverity> = { 1: "error", 2: "warning", 3: "information", 4: "hint" };
@@ -166,7 +147,7 @@ export class PythonLanguageClient {
         processId: null,
         clientInfo: { name: "Tato Studio" },
         rootUri: projectUri,
-        workspaceFolders: [{ uri: projectUri, name: this.projectFolder.split("/").at(-1) ?? this.projectFolder }],
+        workspaceFolders: [{ uri: projectUri, name: lastNameOfThePath(this.projectFolder) }],
         capabilities: {
           workspace: { configuration: true, workspaceFolders: true },
           textDocument: {

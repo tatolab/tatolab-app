@@ -151,7 +151,7 @@ function ComparedInputPicture({
   displayView: PortViewerDisplayView | null;
 }) {
   const { node_id, port } = source;
-  const [described, setDescribed] = useState<{ picture: PortViewerPictureDescription; through_the_display_view: PortPictureThroughTheDisplayView | null } | null>(null);
+  const [described, setDescribed] = useState<{ picture: PortViewerPictureDescription; is_copied_through_the_cpu: boolean; through_the_display_view: PortPictureThroughTheDisplayView | null } | null>(null);
   const watchThePort = useWatchingThroughTheDisplayView(displayView);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -169,10 +169,10 @@ function ComparedInputPicture({
         canvas.style.setProperty("--port-preview-picture-aspect", drawnAspect);
       }
       // A port's pictures keep one color space frame after frame, so what is said of them changes only when that does.
-      const shownKey = isDrawn ? JSON.stringify([picture.picture, latestThroughTheDisplayView]) : "";
+      const shownKey = isDrawn ? JSON.stringify([picture.picture, picture.kind, latestThroughTheDisplayView]) : "";
       if (shownKey !== describedKey) {
         describedKey = shownKey;
-        setDescribed(isDrawn ? { picture: picture.picture, through_the_display_view: latestThroughTheDisplayView } : null);
+        setDescribed(isDrawn ? { picture: picture.picture, is_copied_through_the_cpu: picture.kind === "image_pixels", through_the_display_view: latestThroughTheDisplayView } : null);
       }
       onIsDrawnChanged(isDrawn);
     });
@@ -200,7 +200,7 @@ function ComparedInputPicture({
   return (
     <div className={isShown ? "port-preview-picture-area pointer-events-none absolute inset-0" : "hidden"} data-viewer-compared-picture={`${source.node_name}/${port}`}>
       <canvas ref={canvasRef} aria-label={`Live picture of ${sourceWords}`} className="port-preview-picture block" style={{ clipPath: `inset(0 ${percentOf(1 - wipeAt)} 0 0)` }} />
-      {isShownWhole && described !== null && <PictureCaptions picture={described.picture} throughTheDisplayView={described.through_the_display_view} />}
+      {isShownWhole && described !== null && <PictureCaptions picture={described.picture} isCopiedThroughTheCpu={described.is_copied_through_the_cpu} throughTheDisplayView={described.through_the_display_view} />}
     </div>
   );
 }

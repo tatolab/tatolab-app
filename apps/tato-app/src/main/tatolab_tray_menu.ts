@@ -1,5 +1,5 @@
-// The tray item, in macOS's menu bar or a Linux panel: the Tatolab mark in this platform's tray
-// image, and a native menu on either click — each open project, which brings its window forward,
+// The tray item, in macOS's menu bar, a Linux panel or Windows' notification area: the Tatolab mark in this platform's tray
+// image, and a native menu on either click, or on a right click alone on Windows, where a left click opens the app — each open project, which brings its window forward,
 // with how it runs on a disabled line under it, or one disabled line for the runtime while none is
 // open, then "Open Tato Studio", the updates
 // item in a packaged app (Check for Updates…, then Restart to Update once a newer version is staged),

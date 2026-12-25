@@ -3,6 +3,7 @@
 // every-pin-kind sample while `?main_graph=` shows one of its graphs. With `?wire_controls=named` each described
 // Texture input names the Studio's `preview` control, as a node type annotating it would.
 
+import { pathInsideTheFolder } from "@tatolab/tato-app-view-sdk/paths_on_this_computer";
 import type { NodeFileStartingPoint } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { PULSE_STAGE_FOLDER_NAME } from "./mock_pulse_stage_sample";
 import type { MockRecordedNodeTypes } from "./mock_recordings";
@@ -188,7 +189,7 @@ export class MockNodeTypesTheProjectGains {
 
 /** The project folder the recordings answer for, under `compsFolder`: the mock's open project, Pulse Stage. */
 function projectFolderTheRecordingsAnswerFor(compsFolder: string): string {
-  return `${compsFolder}/${PULSE_STAGE_FOLDER_NAME}`;
+  return pathInsideTheFolder(compsFolder, PULSE_STAGE_FOLDER_NAME);
 }
 
 /** `listed`, under the group the project files it in when it files it, served with `category_from` as the runtime serves it. */

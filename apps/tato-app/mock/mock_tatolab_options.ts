@@ -2,7 +2,7 @@ import { jsonValueSchema } from "@tatolab/tato-app-view-sdk/studio_host";
 import { Result, Schema } from "effect";
 import { mockWorkspaceDependenciesScenarioNamed, type MockWorkspaceDependenciesScenario } from "./mock_workspace_dependencies";
 import { mockMainGraphNamed, type MockMainGraph } from "./mock_main_graphs";
-import type { MockMachine } from "./mock_comp_fixtures";
+import type { MockMachine } from "./mock_machines";
 import { mockReplayedRefusalNamed, type MockReplayedRefusal } from "./mock_replayed_refusals";
 import { mockOpenProjectScenarioNamed, type MockOpenProjectScenario } from "./mock_open_project";
 import { mockProjectHistoryScenarioNamed, type MockProjectHistoryScenario } from "./mock_project_transactions";
@@ -10,6 +10,7 @@ import type { MockAssetImportScenario } from "./mock_project_assets";
 import type { MockPackageCatalogScenario } from "./mock_package_catalog";
 import { isModulesShown, type ModuleManagerSectionAsked } from "../src/shared/tatolab_electron_bridge_contract";
 import type {
+  CommandLineToolLink,
   PoppedOutView,
   TatolabAppBuild,
   TatolabAppOpenAtLogin,
@@ -291,11 +292,12 @@ function mockCommandLineToolVersion(commandLineToolVersionInTheQuery: string | n
 }
 
 /**
- * `?platform=` (`macos` unless it names `linux`), the scenario `?state=` names (`running` when it names none this
+ * `?platform=` (`macos` unless it names `linux` or `windows`), the scenario `?state=` names (`running` when it names none this
  * mock knows), and `?update=` (`up-to-date` when it names none this mock knows).
  */
 export function readMockTatolabOptions(pageQuery: URLSearchParams): MockTatolabOptions {
-  const platform: TatolabPlatform = pageQuery.get("platform") === "linux" ? "linux" : "macos";
+  const requestedPlatform = pageQuery.get("platform");
+  const platform: TatolabPlatform = requestedPlatform === "linux" || requestedPlatform === "windows" ? requestedPlatform : "macos";
   const requestedScenario = pageQuery.get("state");
   const scenario = MOCK_TATOLAB_SCENARIOS.find((knownScenario) => knownScenario === requestedScenario);
   const requestedAppUpdateScenario = pageQuery.get("update");
@@ -414,6 +416,19 @@ function initialMockAppUpdateAnnouncement(appUpdateScenario: MockTatolabAppUpdat
   return null;
 }
 
+function mockCommandLineToolLink(machine: MockMachine, scenario: MockTatolabOptions["commandLineToolLinkScenario"]): CommandLineToolLink {
+  if ("notOfferedBecause" in machine.commandLineToolLink) return { kind: "not_offered", reason: machine.commandLineToolLink.notOfferedBecause };
+  const { path } = machine.commandLineToolLink;
+  switch (scenario) {
+    case "linked":
+      return { kind: "linked", path };
+    case "taken":
+      return { kind: "taken_by_something_else", path };
+    case "not_linked":
+      return { kind: "not_linked", path };
+  }
+}
+
 /** The status the mock window opens on, for the scenario and the options the page's query picked. */
 export function initialMockStatus(
   scenario: MockTatolabScenario,
@@ -445,12 +460,7 @@ export function initialMockStatus(
     project_venv_syncs_just_ended: [],
     project_action_failures: [],
     projects_not_listed_because: scenario === "not-listed" ? MOCK_COMPS_NOT_LISTED_BECAUSE : null,
-    command_line_tool_link:
-      commandLineToolLinkScenario === "linked"
-        ? { kind: "linked", path: machine.commandLineToolLinkedAt }
-        : commandLineToolLinkScenario === "taken"
-          ? { kind: "taken_by_something_else", path: machine.commandLineToolLinkedAt }
-          : { kind: "not_linked", path: machine.commandLineToolLinkedAt },
+    command_line_tool_link: mockCommandLineToolLink(machine, commandLineToolLinkScenario),
     app_update: initialMockAppUpdateState(appUpdateScenario),
     app_update_channel: appUpdateChannel,
     app_update_announcement: initialMockAppUpdateAnnouncement(appUpdateScenario, MOCK_APP_VERSION),

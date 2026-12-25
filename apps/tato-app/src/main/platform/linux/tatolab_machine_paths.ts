@@ -14,14 +14,11 @@ import {
   localProofTestMachineFromTheAppEnvironment,
   perUserStreamlibRuntimeDirectoryUnderTmp,
 } from "../tatolab_machine_paths.js";
-import { RUNTIME_VIEWER_FRAME_IMPORT_ADDON_FILE_NAME } from "../../runtime_viewer_frame_import_addon.js";
+import { runtimeUnitInTheAppResources, type RuntimeUnitInTheAppResources } from "../runtime_unit_in_the_app_resources.js";
 import { TATOLAB_APP_BUILD_FEATURES } from "../../tatolab_app_build_features.js";
 
 /** The folder the runtime keeps inside `$XDG_RUNTIME_DIR`. */
 const STREAMLIB_FOLDER_INSIDE_XDG_RUNTIME_DIR = "streamlib";
-
-/** The runtime unit the package carries in its resources: the release tarball's `bin/`, `lib/` and `streamlib-commit`. */
-const CARRIED_RUNTIME_UNIT_FOLDER_NAME = "tatolab-runtime";
 
 /** Every path this build of the app reads or links on Linux. */
 export interface TatolabMachinePathsOnLinux {
@@ -69,22 +66,7 @@ export function tatolabMachinePathsOnLinuxUnderALocalProofTestRoot(localProofTes
   };
 }
 
-/** `tatolabd` in the runtime unit the package carries in `appResourcesDirectory`. */
-export function carriedRuntimeExecutableInTheAppResources(appResourcesDirectory: string): string {
-  return path.join(appResourcesDirectory, CARRIED_RUNTIME_UNIT_FOLDER_NAME, "bin", "tatolabd");
-}
-
-/** The `tatolab` CLI in the runtime unit the package carries in `appResourcesDirectory`. */
-export function carriedCommandLineToolInTheAppResources(appResourcesDirectory: string): string {
-  return path.join(appResourcesDirectory, CARRIED_RUNTIME_UNIT_FOLDER_NAME, "bin", "tatolab");
-}
-
-/** The viewer addon the package carries beside its asar, since a native module loads only from a plain file. */
-export function viewerAddonThePackagedAppCarriesBesideItsAsar(appResourcesDirectory: string): string {
-  return path.join(appResourcesDirectory, "app.asar.unpacked", "out", "native", RUNTIME_VIEWER_FRAME_IMPORT_ADDON_FILE_NAME);
-}
-
-/** The streamlib commit file of the runtime unit the package carries in `appResourcesDirectory`. */
-export function streamlibCommitFileTheAppCarriesInTheResources(appResourcesDirectory: string): string {
-  return path.join(appResourcesDirectory, CARRIED_RUNTIME_UNIT_FOLDER_NAME, "streamlib-commit");
+/** The runtime unit and viewer addon the package carries in `appResourcesDirectory`. */
+export function runtimeUnitTheLinuxPackageCarries(appResourcesDirectory: string): RuntimeUnitInTheAppResources {
+  return runtimeUnitInTheAppResources(path, appResourcesDirectory, "");
 }

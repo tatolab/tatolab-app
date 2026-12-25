@@ -1,4 +1,4 @@
-// The machine paths both platforms lay out as StreamLib does: the per-user runtime directory the
+// The machine paths macOS and Linux both lay out as StreamLib does: the per-user runtime directory the
 // local API socket sits in, and the test root a local-proof build keeps every machine directory under.
 // They are macOS and Linux paths, spelled the same whichever OS runs the tests.
 
@@ -59,8 +59,9 @@ export function localProofTestMachineFromTheAppEnvironment(appEnvironment: NodeJ
   };
 }
 
-/** What a runtime on `localProofTestMachine` is run with: its test root, and the test port of its loopback HTTP. */
-export function localProofRuntimeEnvironment(localProofTestMachine: LocalProofTestMachine): Readonly<Record<string, string>> {
+/** What a runtime on `localProofTestMachine` is run with: its test root, and the test port of its loopback HTTP; nothing for a real build, which has none. */
+export function localProofRuntimeEnvironment(localProofTestMachine: LocalProofTestMachine | null): Readonly<Record<string, string>> {
+  if (localProofTestMachine === null) return {};
   return {
     TATOLAB_TEST_MACHINE_ROOT: localProofTestMachine.testMachineRoot,
     TATOLAB_TEST_LOOPBACK_HTTP_PORT: String(localProofTestMachine.runtimeLoopbackHttpPort),

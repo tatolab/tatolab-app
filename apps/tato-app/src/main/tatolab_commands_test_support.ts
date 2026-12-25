@@ -283,7 +283,7 @@ export async function sharedStateOverFakes(
     tatolabAppOpenedAtLogin,
   });
   const studioWarnings = new StudioWarningsOfThisRun(
-    platform === "linux" ? "cpu_read" : "display_import",
+    platform === "linux",
     await HeldRememberedSetting.load(RememberedSettingFile.x11WarningDialogShownInAppConfigDirectory(appConfigDirectory, quietTatolabAppLog)),
   );
   const controller = TatolabAppController.create({
@@ -386,7 +386,8 @@ export async function sharedStateOverFakes(
       waitBeforeReopening: Effect.never,
       projectStateTheRuntimeListsNow: () => "running",
       projectIdTheRuntimeListsNow: () => null,
-      tatolabAppLog: quietTatolabAppLog,
+      monotonicNowMs: () => 0,
+    tatolabAppLog: quietTatolabAppLog,
     }),
     systemMenuBar: new SystemMenuBarOfTheFocusedWindow({
       applicationMenu: platform === "macos" ? "macos_menu_bar" : "none",

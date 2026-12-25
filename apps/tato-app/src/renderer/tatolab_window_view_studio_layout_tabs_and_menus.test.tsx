@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ProjectTransaction } from "../shared/tatolab_backend_contract";
 import { mockCompIdOf } from "../../mock/mock_comp_fixtures";
 import { mountedWindowOverTheMock, textOf, pressAsAPointerDoes, systemMenuBarOverTheMock, chooseFromTheMenuBar, chooseFromTheMenuBarSubmenu, PULSE_STAGE_FOLDER, CAMERA_PROJECT, PULSE_STAGE_MAIN_COMP, coreViewPage, inTheCoreView, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, AREAS_OF_THE_EDIT_LAYOUT, areaIdsShown, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests } from "./tatolab_window_view_test_support";
+import { GRAPH_SHORTCUT_KEY_CAPS } from "@tatolab/tato-app-view-sdk/design_system/support/shortcut_key_caps";
 
 // Monaco left in the page listens on the document's body and rejects on events of every later test, so
 // Code's editor here says Monaco didn't load; the code pane's text and saves are tested beside it.
@@ -124,7 +125,7 @@ describe("the studio", () => {
     fireEvent.contextMenu(outlinerRow(mainNodeRowId("kaleidoscope")));
     await waitFor(() => expect(outlinerRow(mainNodeRowId("kaleidoscope")).getAttribute("aria-selected")).toBe("true"));
     await waitFor(() => expect(choicesOffered()).toEqual(["edit_code", "rename", "group", "collapse", "hide_pins", "delete"]));
-    expect(choice("delete")?.textContent).toContain("⌫");
+    expect(choice("delete")?.textContent).toContain(GRAPH_SHORTCUT_KEY_CAPS.deleteTheSelection);
     expect(choice("rename")?.textContent).toContain("F2");
     await closeTheMenu();
 

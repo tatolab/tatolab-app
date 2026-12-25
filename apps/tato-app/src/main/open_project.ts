@@ -7,7 +7,7 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { Clock, Effect, Result } from "effect";
-import { newProjectFolderNameRefusal, projectNameNumbered, UNTITLED_PROJECT_NAME } from "../shared/new_project_folder_name.js";
+import { newProjectFolderNameRefusal, newProjectFolderNameSuggestedBy, projectNameNumbered, UNTITLED_PROJECT_NAME } from "../shared/new_project_folder_name.js";
 import { projectAsListed, compsOfTheProjectIn } from "../shared/project_as_listed.js";
 import type {
   CompOfAnImportedProject,
@@ -160,8 +160,7 @@ function firstNumberedNameNothingHoldsIn(location: string, name: string, extensi
 
 /** The name a project imported from `archive` suggests: the `.zip`'s file name without its extension, or `Imported project` for a name that is only the extension. */
 function projectNameOfTheArchive(archive: string): string {
-  const archiveName = path.basename(archive).replace(/\.zip$/i, "").trim();
-  return newProjectFolderNameRefusal(archiveName) !== null ? IMPORTED_PROJECT_NAME : archiveName;
+  return newProjectFolderNameSuggestedBy(path.basename(archive).replace(/\.zip$/i, "")) ?? IMPORTED_PROJECT_NAME;
 }
 
 /** Each import the runtime lists, its copy under `imports/` named by the runtime, with the comps it brings. */
@@ -312,7 +311,7 @@ export const importProjectArchive = Effect.fn("importProjectArchive")(function* 
 /** A new project made from the `.zip` `archive` in `<Documents>/Tato Studio`, under the first of `name`, `name 2`, … that nothing there holds, and opened, as `importProjectArchive` does. */
 export const makeAProjectOfItsOwnFromTheArchive = Effect.fn("makeAProjectOfItsOwnFromTheArchive")(function* (archive: string, name: string) {
   const location = yield* defaultNewProjectLocation;
-  return yield* importProjectArchive(archive, yield* firstNumberedNameNothingHoldsIn(location, name), location);
+  return yield* importProjectArchive(archive, yield* firstNumberedNameNothingHoldsIn(location, newProjectFolderNameSuggestedBy(name) ?? IMPORTED_PROJECT_NAME), location);
 });
 
 /** The project in `folder`, one of the recent projects, named `name` through the runtime; its folder keeps its name. Refused for a blank name or any other folder, and in the runtime's own words. */
@@ -442,9 +441,9 @@ export const deleteRecentProject = Effect.fn("deleteRecentProject")(function* (f
   yield* followTheProjectActionToItsEnd(action, {
     failed: `The runtime could not delete ${folder}.`,
     canceled: `Deleting ${folder} was canceled; the project is where it was.`,
-    stillRunning: `The runtime is still deleting ${folder}. Its card stays here, and reads as gone from disk once the folder is in the Trash.`,
+    stillRunning: `The runtime is still deleting ${folder}. Its card stays here, and reads as gone from disk once the deletion finishes.`,
   });
-  yield* closeAndForgetTheProject(folder, "The project is in the Trash");
+  yield* closeAndForgetTheProject(folder, "The runtime deleted the project");
 });
 
 /**
