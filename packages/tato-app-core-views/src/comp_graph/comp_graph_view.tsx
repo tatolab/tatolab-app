@@ -51,6 +51,7 @@ import {
   cardLetGoOverALinkEdits,
   cardsMovedEdits,
   generatorSubgraphPlacedEdits,
+  importedCompPlacedEdits,
   deletedEdits,
   doesTheGraphShowTheStudioSentAhead,
   editedCompGraphOf,
@@ -73,7 +74,7 @@ import {
 import { nodesTheSelectionHoldsInTheComp, selectionOfTheNodes } from "../shared/nodes_of_the_selection";
 import { levelOfTheSubgraphsSteppedThrough, selectionOfTheSubgraphSteppedOutOf, compGraphLevelReached, theSubgraphKeepingTheLevelReadOnly, whyTheInsideOfTheSubgraphIsReadOnly } from "../shared/comp_graph_levels";
 import { linkCandidatesRequestOf, portsALooseWireFits, wireFitsOfTheAnswer } from "./comp_graph_wire_fits";
-import { graphGeneratorOfTheSearchItem, graphGeneratorSearchItems, nodeTypeSearchItems, nodeTypeSearchNarrowing, nodeTypeSearchPreviewCard, nodeTypesTheSearchOffers } from "./comp_graph_node_type_search";
+import { graphGeneratorOfTheSearchItem, graphGeneratorSearchItems, importedCompOfTheSearchItem, importedCompSearchItems, nodeTypeSearchItems, nodeTypeSearchNarrowing, nodeTypeSearchPreviewCard, nodeTypesTheSearchOffers } from "./comp_graph_node_type_search";
 import { doesChoosingThePackageAddIt, marketplaceChoiceOfTheSearchItem, marketplaceSearchItems } from "./comp_graph_marketplace_search";
 import { useMarketplaceOfTheNodeSearch } from "./use_marketplace_of_the_node_search";
 import { NODE_TYPE_CATEGORIES_WORDS, NODE_TYPES_SERVED_WITH_NO_CATEGORY_WORDS } from "../shared/node_type_category_path";
@@ -435,6 +436,7 @@ function CompGraphOfTheTab({
     () => [
       ...nodeTypeSearchItems(nodeTypesOffered, portsTheWireOfTheSearchFits, openProjectOfTheComp),
       ...(subgraphDepth === 0 ? graphGeneratorSearchItems(nodeTypesOfTheProject?.listing ?? null, looseWireOfTheSearch, openProjectOfTheComp) : []),
+      ...(subgraphDepth === 0 ? importedCompSearchItems(looseWireOfTheSearch, openProjectOfTheComp) : []),
       // A node of a module not yet added declares no port the runtime could judge a wire against, so the search over a loose wire offers none.
       ...(looseWireOfTheSearch === null && openProjectOfTheComp !== null ? marketplaceSearchItems(marketplace, openProjectOfTheComp, nodeTypeSourcesOfTheProject, addsByEntryName) : []),
     ],
@@ -496,17 +498,20 @@ function CompGraphOfTheTab({
       if (takeTheMarketplaceChoice(searchItemId)) return;
       if (nodeTypeSearchAsked === null || editedGraph === null || "because" in editedGraph) return;
       const chosenGenerator = graphGeneratorOfTheSearchItem(searchItemId);
+      const chosenImportedComp = importedCompOfTheSearchItem(searchItemId, openProjectOfTheComp);
       const chosenNodeType = nodeTypesOffered.find((offered) => offered.listed.node_type === searchItemId);
       const placedEdits =
         chosenGenerator !== null
           ? generatorSubgraphPlacedEdits(editedGraph, chosenGenerator, nodeTypeSearchAsked.at.on_the_canvas)
-          : chosenNodeType === undefined
-            ? null
-            : nodePlacedEdits(editedGraph, chosenNodeType.listed.node_type, nodeTypeSearchAsked.at.on_the_canvas, wiredToTheLooseWire(nodeTypeSearchAsked, chosenNodeType.listed.node_type));
+          : chosenImportedComp !== null
+            ? importedCompPlacedEdits(editedGraph, chosenImportedComp, nodeTypeSearchAsked.at.on_the_canvas)
+            : chosenNodeType === undefined
+              ? null
+              : nodePlacedEdits(editedGraph, chosenNodeType.listed.node_type, nodeTypeSearchAsked.at.on_the_canvas, wiredToTheLooseWire(nodeTypeSearchAsked, chosenNodeType.listed.node_type));
       if (placedEdits === null) return;
       void sendTheGestureAtTheLevelShown(placedEdits);
-      // A second generator placed before the graph shows the first would take the first's name, which refreshes it.
-      if (!staysOpen || chosenGenerator !== null) {
+      // A second one placed before the graph shows the first would take the first's name, which refreshes a generator's subgraph and refuses a comp's.
+      if (!staysOpen || chosenGenerator !== null || chosenImportedComp !== null) {
         setNodeTypeSearchAsked(null);
         return;
       }
@@ -523,7 +528,7 @@ function CompGraphOfTheTab({
         portsTheWireFits: null,
       });
     },
-    [takeTheMarketplaceChoice, nodeTypesOffered, nodeTypeSearchAsked, editedGraph, sendTheGestureAtTheLevelShown],
+    [takeTheMarketplaceChoice, nodeTypesOffered, openProjectOfTheComp, nodeTypeSearchAsked, editedGraph, sendTheGestureAtTheLevelShown],
   );
   const onNodesSelected = useCallback(
     (nodeNames: readonly string[]) => {

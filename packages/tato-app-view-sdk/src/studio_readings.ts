@@ -557,6 +557,15 @@ export type ProjectTheRuntimeNames = {
 /** An imported project's copy under `imports/`, named by the runtime or with the runtime's words for why it could not be. */
 export type ImportedProjectSource = { kind: "folder"; project: ProjectTheRuntimeNames } | { kind: "folder_unreadable"; folder: string; refusal: string };
 
+/** One comp an imported project brings, which a comp of the open project places as one node. */
+export type CompOfAnImportedProject = {
+  /** The UUID of the comp's asset, which `use_dependency_comp` takes. */
+  comp_asset: string;
+  /** Its file name without `.comp.json`, which its node is named after. */
+  name: string;
+  display_name: string;
+};
+
 /** One project the open project imports, as the runtime's `list_dependencies` lists it, which Studio shows as an import. */
 export type ImportedProject = {
   /** The UUID `list_dependencies` lists it by. */
@@ -568,6 +577,8 @@ export type ImportedProject = {
   /** The folder or `.zip` the runtime copied it from, as `list_dependencies` lists it; a Marketplace download's names its catalog entry. */
   copied_from: string;
   source: ImportedProjectSource;
+  /** The comps it brings that read, in the runtime's order; none where the runtime could not list them. */
+  comps: CompOfAnImportedProject[];
 };
 
 /** The open project: its folder's own project, and the projects it imports in the runtime's order, or why the runtime did not list them. */

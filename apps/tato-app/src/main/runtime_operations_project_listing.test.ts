@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "vitest";
 import type { CompLocation } from "../shared/tatolab_backend_contract.js";
 import { controlOperationResponseOfTheRecordedToolResponse } from "./fake_local_api_server.js";
-import { listedCompsOfTheProject, listedProjectsFromTheListOpenProjectsToolResult, theProjectListedAsItsOwnEntry, type ListedProject } from "./listed_comps_on_the_wire.js";
+import { compsOfAnImportFromTheListCompsToolResult, listedCompsOfTheProject, listedProjectsFromTheListOpenProjectsToolResult, theProjectListedAsItsOwnEntry, type ListedProject } from "./listed_comps_on_the_wire.js";
 import { answerOf, cleanUpWhatTheTestStarted, controlOperationCallsReceivedBy, failureOf, fakeLocalApiServerAnswering, listedComp, recordedResponseBody } from "./runtime_operations_test_support.js";
 import { listComps } from "./runtime_operations.js";
 
@@ -135,6 +135,15 @@ test("each_comp_a_list_comps_result_lists_takes_its_display_name_or_else_its_nam
   ]);
   expect(failureOf(listedCompsOfTheProject(listedProject, { comps: [{ name: "main" }] }))).toBe("missing field `asset`");
   expect(failureOf(listedCompsOfTheProject(listedProject, { comps: "main" }))).toBe("the runtime's list_comps result could not be read: `comps` is not an array");
+});
+
+test("the_comps_an_import_brings_are_those_its_list_comps_result_lists_that_read", () => {
+  const comps = [
+    { asset: "7da81bde-6d44-4dd8-8e63-2d4ab670eb84", name: "finished_scene", display_name: "Finished scene", path: "comps/finished_scene.comp.json", top_level: true, does_not_read_because: null },
+    { asset: "38766917-e6ed-443f-bad5-6d70eff6efac", name: "broken", display_name: "Broken", path: "comps/broken.comp.json", top_level: true, does_not_read_because: "it is not JSON" },
+  ];
+  expect(answerOf(compsOfAnImportFromTheListCompsToolResult({ comps }))).toEqual([{ comp_asset: "7da81bde-6d44-4dd8-8e63-2d4ab670eb84", name: "finished_scene", display_name: "Finished scene" }]);
+  expect(failureOf(compsOfAnImportFromTheListCompsToolResult({ comps: [{ name: "main" }] }))).toBe("missing field `asset`");
 });
 
 test("a_project_waiting_in_its_queue_is_listed_with_its_action_and_no_step", () => {

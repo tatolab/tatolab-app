@@ -34,6 +34,13 @@ export interface CompGraphCanvasPosition {
 /** The `as` an added node goes by in the rest of its transaction, before its UUID is known. */
 export const NODE_PLACED_IN_THIS_TRANSACTION = "placed";
 
+/** A comp of an import to place: the import's project UUID, and the comp's asset UUID and name. */
+export interface ImportedCompPlaced {
+  readonly project: string;
+  readonly comp_asset: string;
+  readonly name: string;
+}
+
 /** The size a note is placed at. */
 export const PLACED_NOTE_SIZE: [number, number] = [220, 110];
 
@@ -346,10 +353,7 @@ export function noteChangedEdits(
 
 /** What a collapsed selection's subgraph is named: `subgraph`, or the first of `subgraph-2`, `subgraph-3` … no node of the graph has. */
 export function nameOfTheNewSubgraph(graph: Pick<CompGraph, "nodes">): string {
-  const takenNames = new Set(graph.nodes.map((node) => node.name));
-  let name = "subgraph";
-  for (let suffix = 2; takenNames.has(name); suffix += 1) name = `subgraph-${suffix}`;
-  return name;
+  return firstNameNoNodeHolds(graph, "subgraph");
 }
 
 /** The selected cards collapsed into one new subgraph named `subgraphName`, which the runtime saves as a project of the project and places where they were, wired as they were. */
@@ -369,17 +373,30 @@ export function subgraphUnlockedEdits(edited: EditedCompGraph, subgraphName: str
 
 /** The name a newly placed generator's subgraph takes: the generator function's name as the runtime casts it, with the next free `-2`, `-3` … so it never refreshes a subgraph the graph holds already. */
 export function nameOfTheNewGeneratorSubgraph(graph: Pick<CompGraph, "nodes">, generator: string): string {
+  return firstNameNoNodeHolds(graph, castAsTheRuntimeNamesAnUnnamedNode(nodeTypeClassName(generator)));
+}
+
+/** `name`, or the first of `<name>-2`, `<name>-3` … no node of the graph has. */
+function firstNameNoNodeHolds(graph: Pick<CompGraph, "nodes">, name: string): string {
   const takenNames = new Set(graph.nodes.map((node) => node.name));
-  const functionName = castAsTheRuntimeNamesAnUnnamedNode(nodeTypeClassName(generator));
-  let name = functionName;
-  for (let suffix = 2; takenNames.has(name); suffix += 1) name = `${functionName}-${suffix}`;
-  return name;
+  let freeName = name;
+  for (let suffix = 2; takenNames.has(freeName); suffix += 1) freeName = `${name}-${suffix}`;
+  return freeName;
 }
 
 /** A graph generator run and its subgraph placed with its card at `position`, under a name no node holds. */
 export function generatorSubgraphPlacedEdits(edited: EditedCompGraph, generator: string, position: CompGraphCanvasPosition): CompGraphAction[] {
   return [
     { operation: "import_graph_generator", comp: edited.compAsset, generator, name: nameOfTheNewGeneratorSubgraph(edited.graph, generator), as: NODE_PLACED_IN_THIS_TRANSACTION },
+    { operation: "set_studio_fields", comp: edited.compAsset, node: NODE_PLACED_IN_THIS_TRANSACTION, studio: { position: toTheCanvasPixel(position) } },
+  ];
+}
+
+/** A comp of an import placed as one node with its card at `position`, under the comp's own name or the next free one. */
+export function importedCompPlacedEdits(edited: EditedCompGraph, importedComp: ImportedCompPlaced, position: CompGraphCanvasPosition): CompGraphAction[] {
+  const name = firstNameNoNodeHolds(edited.graph, castAsTheRuntimeNamesAnUnnamedNode(importedComp.name));
+  return [
+    { operation: "use_dependency_comp", comp: edited.compAsset, project: importedComp.project, dependency_comp: importedComp.comp_asset, name, as: NODE_PLACED_IN_THIS_TRANSACTION },
     { operation: "set_studio_fields", comp: edited.compAsset, node: NODE_PLACED_IN_THIS_TRANSACTION, studio: { position: toTheCanvasPixel(position) } },
   ];
 }

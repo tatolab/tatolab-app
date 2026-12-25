@@ -289,6 +289,7 @@ test("listing the open project's views asks the system ahead for the camera and 
     {
       nameTheProject: async () => succeeded({ folder: nightShow, project: "a06ae4a5-e1ae-48f7-a660-7380b0815e71", name: "night-show" }),
       listTheDependencies: async () => succeeded([]),
+      listTheCompsOfAnImport: async () => succeeded([]),
     },
   );
   sharedState.systemMediaAccess.answerByDevice = { microphone: "refused" };
@@ -327,6 +328,7 @@ test("the open project's views are the runtime's list_project_views of its folde
     {
       nameTheProject: async () => succeeded({ folder: nightShow, project: "000719ff-93e9-43d1-ba64-975cf13f9a6a", name: "night-show" }),
       listTheDependencies: async () => succeeded([]),
+      listTheCompsOfAnImport: async () => succeeded([]),
     },
   );
   const projectFolder = await mkdtemp(path.join(os.tmpdir(), "night-show-"));

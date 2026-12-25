@@ -1,9 +1,9 @@
 // What the runtime's `list_open_projects` answers: every open project it holds, with where it came
 // from, its state, its condition, the action and step it is in, and whether its time is held; and
 // what its `list_comps` answers of each project: the comps Studio opens a tab of, each listed as the
-// project that runs it is.
+// project that runs it is, and the comps an import brings.
 
-import type { ListedComp } from "../shared/tatolab_backend_contract.js";
+import type { CompOfAnImportedProject, ListedComp } from "../shared/tatolab_backend_contract.js";
 import { arrayOrEmpty, everyOneRead, jsonObject, type JsonObjectOnTheWire, optionalObject, optionalText, optionalUnsignedInteger, requiredText, trueOrFalseOrDefault } from "./json_on_the_wire.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import { projectConditionOnTheWire } from "./project_condition_on_the_wire.js";
@@ -46,21 +46,44 @@ export function theProjectListedAsItsOwnEntry(listedProject: ListedProject): Lis
 export function listedCompsOfTheProject(listedProject: ListedProject, operationResult: unknown): Result<ListedComp[], string> {
   const location = listedProject.location;
   if (location === null) return succeeded([theProjectListedAsItsOwnEntry(listedProject)]);
+  const comps = compsOnTheWire(operationResult);
+  if (!comps.ok) return comps;
+  return everyOneRead(comps.value, (compValue): Result<ListedComp, string> => {
+    const comp = compOnTheWire(compValue);
+    if (!comp.ok) return comp;
+    const { comp_asset: compAsset, display_name: displayName } = comp.value;
+    return succeeded({ comp: compAsset, ...listedProject, display_name: displayName, location: { ...location, comp_asset: compAsset } });
+  });
+}
+
+/** Each comp an imported project brings that a `list_comps` tool result of its copy lists; one whose document does not read is left out, as nothing can place it. */
+export function compsOfAnImportFromTheListCompsToolResult(operationResult: unknown): Result<CompOfAnImportedProject[], string> {
+  const comps = compsOnTheWire(operationResult);
+  if (!comps.ok) return comps;
+  const compsRead = everyOneRead(comps.value, compOnTheWire);
+  if (!compsRead.ok) return compsRead;
+  return succeeded(compsRead.value.filter((comp) => comp.does_not_read_because === null).map(({ comp_asset, name, display_name }) => ({ comp_asset, name, display_name })));
+}
+
+function compsOnTheWire(operationResult: unknown): Result<unknown[], string> {
   const toolResult = jsonObject(operationResult, "the list_comps result");
   if (!toolResult.ok) return failedWith(`the runtime's list_comps result could not be read: ${toolResult.failure}`);
   const comps = toolResult.value["comps"];
-  if (!Array.isArray(comps)) return failedWith("the runtime's list_comps result could not be read: `comps` is not an array");
-  return everyOneRead(comps, (compOnTheWire): Result<ListedComp, string> => {
-    const comp = jsonObject(compOnTheWire, "a comp");
-    if (!comp.ok) return comp;
-    const asset = requiredText(comp.value, "asset");
-    if (!asset.ok) return asset;
-    const name = requiredText(comp.value, "name");
-    if (!name.ok) return name;
-    const displayName = optionalText(comp.value, "display_name");
-    if (!displayName.ok) return displayName;
-    return succeeded({ comp: asset.value, ...listedProject, display_name: displayName.value ?? name.value, location: { ...location, comp_asset: asset.value } });
-  });
+  return Array.isArray(comps) ? succeeded(comps) : failedWith("the runtime's list_comps result could not be read: `comps` is not an array");
+}
+
+function compOnTheWire(compValue: unknown): Result<CompOfAnImportedProject & { does_not_read_because: string | null }, string> {
+  const comp = jsonObject(compValue, "a comp");
+  if (!comp.ok) return comp;
+  const asset = requiredText(comp.value, "asset");
+  if (!asset.ok) return asset;
+  const name = requiredText(comp.value, "name");
+  if (!name.ok) return name;
+  const displayName = optionalText(comp.value, "display_name");
+  if (!displayName.ok) return displayName;
+  const doesNotReadBecause = optionalText(comp.value, "does_not_read_because");
+  if (!doesNotReadBecause.ok) return doesNotReadBecause;
+  return succeeded({ comp_asset: asset.value, name: name.value, display_name: displayName.value ?? name.value, does_not_read_because: doesNotReadBecause.value });
 }
 
 function listedProjectOnTheWire(listedProjectOnTheWire: unknown): Result<ListedProject, string> {
