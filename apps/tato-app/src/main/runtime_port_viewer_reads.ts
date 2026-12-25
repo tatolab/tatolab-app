@@ -25,7 +25,7 @@ export type ImageFrameNotHandedOver = { kind: "electron_did_not_import_it" | "th
 /** How long Electron may refuse every frame of a port before its viewers are told: a GPU process that ended takes a moment to start again. */
 export const FRAMES_ELECTRON_REFUSES_FOR_THIS_LONG_END_THE_READS_MS = 2_000;
 
-/** A studio window or a view popped out of one: where its port viewers' events and Image frames go. */
+/** Where port viewers' events and Image frames go: a studio window or a view popped out of one, or one port viewer's delivery to it. */
 export interface WindowShowingPortViewers {
   sendTheWindowAPortViewerEvent(event: PortViewerEvent): void;
   /** Hand the window `imageFrame` as a shared texture; `whenTheWindowLetsGo` is called once the window, and Electron, hold no reference to it, whether the hand-over succeeded or not. */
@@ -39,7 +39,7 @@ export type RuntimePortViewerReadsEnded = { kind: "the_node_stopped_writing"; wo
 export interface RuntimePortViewerReadsSources {
   openedViewer: OpenedRuntimeViewer;
   channelReader: RuntimeViewerChannelReaderOfTheAddon;
-  /** Each port viewer showing the port now, by its id, and the window it shows in. */
+  /** Each port viewer showing the port now, by its id, and its delivery to the window it shows in. */
   windowsShowingThePort(): readonly (readonly [string, WindowShowingPortViewers])[];
   /** Called once, when the reads end on their own; never after `stop`. */
   whenTheReadsEnd(ended: RuntimePortViewerReadsEnded): void;

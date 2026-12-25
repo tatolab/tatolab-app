@@ -256,6 +256,26 @@ describe("a view's connection to Studio, through the one bridge every view is se
     expect(portViewersOpened.map((opened) => opened.picturePixelsTaken)).toEqual([1, 1]);
   });
 
+  it("counts a picture taken after its input is rewired for the port viewer that sent it, not the one wired in since", async () => {
+    const { connection, bridge, portViewersOpened } = await connectedView(
+      { ...DJ_DECK_MANIFEST, inputs: [{ name: "deck_a", family: "image", pin_type: { type: "texture" } }] },
+      { deck_a: { kind: "wired", target: DECK_A_TARGET, wired_from_words: "camera › video" } },
+    );
+    connection.watchInput("deck_a", () => undefined);
+    await messagesDelivered();
+    const sendAPicture = (portViewer: number) =>
+      portViewersOpened[portViewer]?.onEvent({ kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, bytes_per_row: 4, pixels: new Uint8Array(4), skipped_since_last_read: 0 });
+
+    sendAPicture(0);
+    bridge.rewireInputs({ deck_a: { kind: "wired", target: { ...DECK_A_TARGET, port: "depth" }, wired_from_words: "camera › depth" } });
+    await messagesDelivered();
+    expect(portViewersOpened.map((opened) => opened.picturePixelsTaken)).toEqual([1, 0]);
+
+    sendAPicture(1);
+    await messagesDelivered();
+    expect(portViewersOpened.map((opened) => opened.picturePixelsTaken)).toEqual([1, 1]);
+  });
+
   it("hands the view its area's settings checked against what it declares, keeps ones that fit, and refuses ones that do not, naming the setting", async () => {
     const { connection, saved } = await connectedView(DECK_SETTINGS_MANIFEST, {}, { zoom: 3, show_waveform: "yes" });
     const settingsSeen: ViewSettings[] = [];

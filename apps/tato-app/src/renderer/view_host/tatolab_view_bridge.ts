@@ -84,7 +84,8 @@ const decodeJsonValue = Schema.decodeUnknownResult(jsonValueSchema);
 export class TatolabViewBridge {
   private readonly stopWatchingByWatchId = new Map<number, StopWatching>();
   private readonly inputWatchesByWatchId = new Map<number, InputWatch>();
-  private readonly watchedPortViewerConnectionsByWatchId = new Map<number, PortViewerConnection>();
+  /** The port viewers whose pictures' pixels each watch has still to say it took, oldest first: rewiring an input changes the port viewer under its watch while the view holds the last one's picture. */
+  private readonly portViewersWhosePixelsAreUntakenByWatchId = new Map<number, PortViewerConnection[]>();
   private readonly pythonLanguageServersByWatchId = new Map<number, PythonLanguageServerConnection>();
   private isClosed = false;
   /** Each setting a `node` view last set on its node, kept until its node is read holding that value, so a set made before then is judged against it. */
@@ -104,7 +105,7 @@ export class TatolabViewBridge {
     const message = decoded.success;
     if (message.kind === "watch") this.startWatching(message.watch_id, message.subject);
     else if (message.kind === "stop_watching") this.stopWatching(message.watch_id);
-    else if (message.kind === "picture_pixels_taken") this.portViewerConnectionOf(message.watch_id)?.picturePixelsTaken();
+    else if (message.kind === "picture_pixels_taken") this.portViewersWhosePixelsAreUntakenByWatchId.get(message.watch_id)?.shift()?.picturePixelsTaken();
     else void this.answerTheAsk(message.ask, sentPayload).then((answer) => this.send({ kind: "answered", ask_id: message.ask_id, answer }));
   };
 
@@ -282,12 +283,8 @@ export class TatolabViewBridge {
         keep(this.hostServices.watchProjectTransactions(subject.project_folder, (reading) => sendReading({ subject: "project_transactions", reading })));
         return;
       case "port_viewer": {
-        const portViewerConnection = this.readThePortViewer(subject.target, (reading, transfer) => sendReading({ subject: "port_viewer", reading }, transfer));
-        this.watchedPortViewerConnectionsByWatchId.set(watchId, portViewerConnection);
-        keep(() => {
-          this.watchedPortViewerConnectionsByWatchId.delete(watchId);
-          portViewerConnection.close();
-        });
+        const portViewerConnection = this.readThePortViewer(watchId, subject.target, (reading, transfer) => sendReading({ subject: "port_viewer", reading }, transfer));
+        keep(() => portViewerConnection.close());
         return;
       }
       case "input":
@@ -337,14 +334,17 @@ export class TatolabViewBridge {
     }
   }
 
-  /** Reads `target`'s output port, each event going to `sendEvent`, an Image frame's `VideoFrame` or its pixels' buffer transferred. */
+  /** Reads `target`'s output port for the watch `watchId`, each event going to `sendEvent`, an Image frame's `VideoFrame` or its pixels' buffer transferred. */
   private readThePortViewer(
+    watchId: number,
     target: PortViewerTargetThroughADisplayView,
     sendEvent: (event: Extract<ViewWatchedReading, { subject: "port_viewer" }>["reading"], transfer: Transferable[]) => void,
   ): PortViewerConnection {
     let isWatched = true;
     const watchedConnection = this.hostServices.watchPortViewer(target, (portViewerEvent) => {
       if (portViewerEvent.kind === "image_pixels") {
+        const untakenByTheWatch = this.portViewersWhosePixelsAreUntakenByWatchId.get(watchId) ?? [];
+        this.portViewersWhosePixelsAreUntakenByWatchId.set(watchId, [...untakenByTheWatch, watchedConnection]);
         sendEvent(portViewerEvent, [portViewerEvent.pixels.buffer]);
         return;
       }
@@ -364,11 +364,6 @@ export class TatolabViewBridge {
     };
   }
 
-  /** The port viewer the watch `watchId` reads, a port's own or the one wired into an input. */
-  private portViewerConnectionOf(watchId: number): PortViewerConnection | null {
-    return this.watchedPortViewerConnectionsByWatchId.get(watchId) ?? this.inputWatchesByWatchId.get(watchId)?.portViewerConnection ?? null;
-  }
-
   private readTheInput(watchId: number, input: string): InputWatch {
     const wiring = this.wiringOfTheInput(input);
     const wiringAsJson = JSON.stringify(wiring);
@@ -376,7 +371,7 @@ export class TatolabViewBridge {
       this.send({ kind: "watched", watch_id: watchId, watched: { subject: "input", reading: wiring } });
       return { input, wiringAsJson, portViewerConnection: null };
     }
-    const portViewerConnection = this.readThePortViewer(wiring.target, (reading, transfer) =>
+    const portViewerConnection = this.readThePortViewer(watchId, wiring.target, (reading, transfer) =>
       this.send({ kind: "watched", watch_id: watchId, watched: { subject: "input", reading } }, transfer),
     );
     return { input, wiringAsJson, portViewerConnection };
@@ -387,6 +382,7 @@ export class TatolabViewBridge {
     this.stopWatchingByWatchId.delete(watchId);
     this.inputWatchesByWatchId.get(watchId)?.portViewerConnection?.close();
     this.inputWatchesByWatchId.delete(watchId);
+    this.portViewersWhosePixelsAreUntakenByWatchId.delete(watchId);
     this.pythonLanguageServersByWatchId.get(watchId)?.close();
     this.pythonLanguageServersByWatchId.delete(watchId);
   }

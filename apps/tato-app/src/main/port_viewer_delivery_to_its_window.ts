@@ -18,7 +18,7 @@ export class PortViewerDeliveryToItsWindow implements WindowShowingPortViewers {
 
   sendTheWindowAPortViewerEvent(event: PortViewerEvent): void {
     if (event.kind !== "image_pixels") {
-      // Whatever follows a waiting picture replaces it on screen, so the picture must not arrive after it.
+      // Whatever follows a waiting picture replaces it on screen, so the picture must not arrive after it; its count of skipped messages goes with it.
       this.picturePixelsWaiting = null;
       this.window.sendTheWindowAPortViewerEvent(event);
       return;
