@@ -43,13 +43,15 @@ patch_from_the_checkout=()
 for streamlib_crate_folder in "${streamlib_crate_folders[@]}"; do
   patch_from_the_checkout+=(--config "patch.\"https://github.com/tatolab/streamlib\".${streamlib_crate_folder##*/}.path=\"$streamlib_checkout/$streamlib_crate_folder\"")
 done
+# The checkout's iceoryx2 platform layer carries its fixes for Windows.
+patch_from_the_checkout+=(--config "patch.crates-io.iceoryx2-pal-posix.path=\"$streamlib_checkout/vendor/iceoryx2-pal-posix\"")
 # A patched build rewrites the crate's lockfile to the checkout's paths; the committed one, which
 # pins the git sources, is put back however the build ends.
 cp "$addon_crate/Cargo.lock" "$addon_crate/Cargo.lock.pinned-to-git"
 # Cargo keeps a locked git entry over a path patch of another version, and only warns that the
 # patch "was not used", so the checkout's crates are moved into the lockfile first and an unused
 # patch fails the build: an addon built from the pinned crates misreads a newer runtime's frames.
-patched_crate_arguments=()
+patched_crate_arguments=(-p iceoryx2-pal-posix)
 for streamlib_crate_folder in "${streamlib_crate_folders[@]}"; do
   patched_crate_arguments+=(-p "${streamlib_crate_folder##*/}")
 done
