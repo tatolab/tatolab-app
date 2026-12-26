@@ -13,7 +13,7 @@ export const EDITOR_VIEW_OUTPUT = "editor_view";
 /** The input a scene runs in by, on a node drawing an editor view and on each node along the chain. */
 const SCENE_INPUT = "scene";
 /** The inputs of a Model: the shape it adds, and the part of the scene it drives in its place. */
-export const MODEL_INPUTS = { shape: "shape", part: "part" } as const;
+export const MODEL_INPUTS = { shape: "shape", part: "part", place_at: "place_at" } as const;
 /** The prim the objects that Models add are placed under, each named for its Model. */
 export const ADDED_PRIM = "/Added";
 
