@@ -79,6 +79,9 @@ interface RuntimeViewerHeldOpen {
  */
 const PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT: ReadonlySet<string> = new Set(["preparing", "closed"]);
 
+/** Why a port waits when the runtime refuses it only because its project is not open yet. */
+export const THE_PROJECT_IS_NOT_OPEN_YET_WORDS = "The project is opening, so its nodes do not run yet.";
+
 /** The listed states of a project a load or a close is working on: its nodes, and the channels a runtime viewer held open on them, are being replaced. */
 const COMP_STATES_WHILE_ITS_NODES_ARE_REPLACED: ReadonlySet<string> = new Set(["preparing", "closing"]);
 
@@ -286,6 +289,10 @@ export class RuntimePortViewers {
     if (!refusal.theRuntimeRefusedIt) return false;
     const listedState = this.sources.projectStateTheRuntimeListsNow(target.comp);
     return listedState === null ? !this.sources.theRuntimeHasListedItsProjects() : PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT.has(listedState);
+  }
+
+  private whyThePortWaits(target: PortViewerTargetThroughADisplayView, failure: PortViewerConnectionNotOpened | PortViewerOpenRefused): string {
+    return failure._tag === "PortViewerOpenRefused" && this.isTheProjectNotYetRunning(target, failure) ? THE_PROJECT_IS_NOT_OPEN_YET_WORDS : failure.words;
   }
 
   /** Whether a port viewer shows the port `targetKey` names, or waits for its runtime viewer to open. */
@@ -497,7 +504,7 @@ export class RuntimePortViewers {
           }),
         ),
         Effect.catchTag("PortViewerPortNotRead", (notRead) => this.everyPortViewerOfThePortEnded(targetKey, notRead.words, "open_the_port_again").pipe(Effect.as(true))),
-        Effect.catch((failure) => Effect.sync(() => this.tellEveryPortViewerOf(targetKey, { kind: "reopening", because: failure.words })).pipe(Effect.as(false))),
+        Effect.catch((failure) => Effect.sync(() => this.tellEveryPortViewerOf(targetKey, { kind: "reopening", because: this.whyThePortWaits(target, failure) })).pipe(Effect.as(false))),
         Effect.catchDefect((defect) => {
           const words = `reopening the port broke: ${describeCaughtFailure(defect)}`;
           this.sources.tatolabAppLog.error("a port viewer's reopening broke", { failure: words });

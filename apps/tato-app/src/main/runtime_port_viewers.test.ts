@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { failedWith, succeeded } from "./result.js";
-import { PORT_VIEWER_REOPEN_AFTER_MS } from "./runtime_port_viewers.js";
+import { PORT_VIEWER_REOPEN_AFTER_MS, THE_PROJECT_IS_NOT_OPEN_YET_WORDS } from "./runtime_port_viewers.js";
 import { CAMERA_VIDEO, DMA_BUF_FRAME, DMA_BUF_FRAME_PICTURE, FakeWindowShowingPortViewers, NO_DESCRIPTOR_READING, imageMessage, listedStudioComp, runtimePortViewersHarness, settle } from "./fake_runtime_behind_the_port_viewers.js";
 
 test("a_port_viewer_opens_a_runtime_viewer_as_the_main_process_reads_its_latest_message_and_follows_its_writes", async () => {
@@ -391,7 +391,7 @@ test.each(["preparing", "closed", null])("a_port_viewer_opened_while_the_runtime
   expect(waits.map((wait) => wait.afterMs)).toEqual([PORT_VIEWER_REOPEN_AFTER_MS]);
   waits[0]?.then();
   await settle();
-  expect(windowShowingPortViewers.portViewerEvents).toEqual([{ port_viewer: "port-viewer-2", kind: "reopening", because: notRunningYet }]);
+  expect(windowShowingPortViewers.portViewerEvents).toEqual([{ port_viewer: "port-viewer-2", kind: "reopening", because: THE_PROJECT_IS_NOT_OPEN_YET_WORDS }]);
   expect(waits).toHaveLength(2);
 
   listing.hasBeenMade = true;
@@ -442,7 +442,7 @@ test.each(["failed", "running"])("a_port_viewer_opened_while_no_runtime_answers_
   await settle();
 
   expect(windowShowingPortViewers.portViewerEvents).toEqual([
-    { port_viewer: "port-viewer-1", kind: "reopening", because: "open_viewer refused" },
+    { port_viewer: "port-viewer-1", kind: "reopening", because: THE_PROJECT_IS_NOT_OPEN_YET_WORDS },
     { port_viewer: "port-viewer-1", kind: "ended", because: "open_viewer refused", recovery: "open_the_port_again" },
   ]);
   expect(waits).toHaveLength(2);
@@ -509,8 +509,8 @@ test("two_windows_waiting_for_one_ports_comp_share_one_wait", async () => {
   waits[0]?.then();
   await settle();
 
-  expect(firstWindow.portViewerEvents).toEqual([{ port_viewer: "port-viewer-2", kind: "reopening", because: "node `camera-id` is not running" }]);
-  expect(secondWindow.portViewerEvents).toEqual([{ port_viewer: "port-viewer-3", kind: "reopening", because: "node `camera-id` is not running" }]);
+  expect(firstWindow.portViewerEvents).toEqual([{ port_viewer: "port-viewer-2", kind: "reopening", because: THE_PROJECT_IS_NOT_OPEN_YET_WORDS }]);
+  expect(secondWindow.portViewerEvents).toEqual([{ port_viewer: "port-viewer-3", kind: "reopening", because: THE_PROJECT_IS_NOT_OPEN_YET_WORDS }]);
   expect(waits).toHaveLength(2);
 });
 
