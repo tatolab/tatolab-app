@@ -1,7 +1,7 @@
 import { aGraphLink, aGraphNode, aGraphPort } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
 import type { CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { describe, expect, it } from "vitest";
-import { controlJsonOfThePrimProperty, controlledInputOfThePrimProperty, controlOfThePrimProperty, editedValueOfTheControlJson, primKindWords, primNameOf, primPropertiesListed, primPropertyEdit, primPropertyValueWords } from "./prim_properties_listed";
+import { controlJsonOfThePrimProperty, controlledInputOfThePrimProperty, controlOfThePrimProperty, defaultToGoBackTo, editedValueOfTheControlJson, primKindWords, primNameOf, primPropertiesBySection, primPropertiesListed, primPropertyEdit, primPropertyValueWords } from "./prim_properties_listed";
 
 const CONTENTS: CompGraphNode["components"]["contents"] = [
   { path: "/World", kind: "Xform", properties: {} },
@@ -67,7 +67,7 @@ const pose = aGraphNode("Pose", { id: "id-pose", type: "tatolab.ops:Pose", kind:
 describe("a prim's properties", () => {
   it("lists its pose as Position, Rotation and Scale first, then the rest in the order its node reports them", () => {
     const listed = primPropertiesListed({ nodes: [scene, lfo], links: WIRED }, scene, "/World/Talent");
-    expect(listed.map(({ name, words, section, value }) => [name, words, section, value])).toEqual([
+    expect(listed.map(({ name, words, section, value }) => [name, words, section.of, value])).toEqual([
       ["translate", "Position", "transform", { kind: "vector", numbers: [-2.6, 0, -0.35] }],
       ["rotate", "Rotation", "transform", { kind: "vector", numbers: [0, 75.7, 0] }],
       ["scale", "Scale", "transform", { kind: "vector", numbers: [1.5, 1.5, 1.5] }],
@@ -126,10 +126,10 @@ describe("a prim's properties", () => {
     const position = { kind: "vector", numbers: [1, 2, 3] } as const;
     const color = { kind: "color", numbers: [0.5, 0.25, 1] } as const;
     const roughness = { kind: "number", number: 0.4 } as const;
-    expect(controlOfThePrimProperty("rotate", position)).toEqual({ pin_type: { type: "vector", component_count: "three" }, annotations: { unit: "°", step: null } });
-    expect(controlOfThePrimProperty("diffuseColor", color)?.pin_type).toEqual({ type: "color" });
-    expect(controlOfThePrimProperty("roughness", roughness)?.pin_type).toEqual({ type: "float" });
-    expect(controlOfThePrimProperty("emissiveColor", { kind: "texture", file: "glow.png" })).toBeNull();
+    expect(controlOfThePrimProperty("rotate", position, null)).toEqual({ pin_type: { type: "vector", component_count: "three" }, annotations: { unit: "°", step: null } });
+    expect(controlOfThePrimProperty("diffuseColor", color, null)?.pin_type).toEqual({ type: "color" });
+    expect(controlOfThePrimProperty("roughness", roughness, null)?.pin_type).toEqual({ type: "float" });
+    expect(controlOfThePrimProperty("emissiveColor", { kind: "texture", file: "glow.png" }, null)).toBeNull();
     expect(controlJsonOfThePrimProperty(position)).toEqual({ x: 1, y: 2, z: 3 });
     expect(controlJsonOfThePrimProperty(color)).toEqual({ red: 0.5, green: 0.25, blue: 1, alpha: 1 });
     expect(editedValueOfTheControlJson(position, { x: 4, y: 5, z: 6 })).toEqual([4, 5, 6]);
@@ -160,5 +160,84 @@ describe("a prim's properties", () => {
   it("heads its panel with its name and what it is in the node holding it", () => {
     expect([primNameOf("/World/Talent"), primNameOf("/")]).toEqual(["Talent", "/"]);
     expect([primKindWords("Mesh", "Room"), primKindWords("", "Room")]).toEqual(["Mesh in Room", "In Room"]);
+  });
+});
+
+/** A floor drawn with a material whose MaterialX document's inputs its row describes. */
+const FLOOR = aGraphNode("Hall", {
+  id: "id-hall",
+  type: "tatolab.scene:Scene",
+  kind: "process",
+  inputs: primInputsElement(0, "/World/Looks/Parquet", "inputs:surface:metalness"),
+  components: {
+    state: "Running",
+    contents: [
+      { path: "/World/Floor", kind: "Mesh", properties: { translate: [0, 0, 0] }, also_shows: "/World/Looks/Parquet" },
+      {
+        path: "/World/Looks/Parquet",
+        kind: "Material",
+        properties: {
+          "surface:metalness": 0.3,
+          "surface:coat_color": [1, 0.5, 0.25],
+          "surface:thin_walled": false,
+          "scratches:amount": 2,
+          "scratches:tiling": [4, 4],
+          "scratches:tint": [1, 1, 1, 0.5],
+          "color:file": { texture: "maps/parquet_diff.png" },
+        },
+        wired: { "surface:metalness": { input: "prim_inputs", element: 0 } },
+        described: {
+          "surface:metalness": { label: "Metalness", kind: "number", group: "Base", default: 0, minimum: 0, maximum: 1 },
+          "surface:coat_color": { label: "Coat Color", kind: "color", group: "Coat", default: [1, 1, 1] },
+          "surface:thin_walled": { label: "Thin Walled", kind: "toggle", default: false },
+          "scratches:amount": { label: "Amount", kind: "integer", group: "scratches/Shape", default: 1, minimum: 0, maximum: 8 },
+          "scratches:tiling": { label: "Tiling", kind: "vector", group: "scratches/Shape", default: [4, 4] },
+          "scratches:tint": { label: "Tint", kind: "color", group: "scratches/Shape", default: [1, 1, 1, 1] },
+          "color:file": { label: "File", kind: "image", group: "color", default: { texture: "maps/parquet_diff.png" } },
+        },
+      },
+    ],
+  },
+});
+
+describe("what a node describes of a prim's properties", () => {
+  const listed = primPropertiesListed({ nodes: [FLOOR], links: [] }, FLOOR, "/World/Floor");
+  const named = (name: string) => {
+    const property = listed.find((each) => each.name === name);
+    if (property === undefined) throw new Error(`the floor lists no ${name}`);
+    return property;
+  };
+
+  it("lists the material an object is drawn with after its own, in the groups and words its node describes", () => {
+    expect(primPropertiesBySection(listed).map(({ title, properties }) => [title, properties.map(({ words }) => words)])).toEqual([
+      ["Transform", ["Position"]],
+      ["Material", ["Thin Walled"]],
+      ["Base", ["Metalness"]],
+      ["Coat", ["Coat Color"]],
+      ["Scratches · Shape", ["Amount", "Tiling", "Tint"]],
+      ["Color", ["File"]],
+    ]);
+  });
+
+  it("is edited at the row that reports it, and marked with the wire that row names", () => {
+    expect([named("translate").path, named("surface:metalness").path]).toEqual(["/World/Floor", "/World/Looks/Parquet"]);
+    expect(named("surface:metalness").wire?.input).toBe("prim_inputs_0_value");
+  });
+
+  it("goes to the control its kind takes, over the range it names, and back in the shape it was reported in", () => {
+    const controls = Object.fromEntries(listed.map(({ name, value, described }) => [name, controlOfThePrimProperty(name, value, described)]));
+    expect(controls["surface:metalness"]).toEqual({ pin_type: { type: "float" }, annotations: { range: { minimum: 0, maximum: 1 } } });
+    expect(controls["scratches:amount"]).toEqual({ pin_type: { type: "integer" }, annotations: { range: { minimum: 0, maximum: 8 } } });
+    expect(controls["surface:thin_walled"]?.pin_type).toEqual({ type: "boolean" });
+    expect(controls["scratches:tiling"]?.pin_type).toEqual({ type: "vector", component_count: "two" });
+    expect(controls["color:file"]).toBeNull();
+    for (const { name, value } of listed.filter((property) => property.name !== "color:file")) {
+      const json = controlJsonOfThePrimProperty(value);
+      expect([name, editedValueOfTheControlJson(value, json)]).toEqual([name, FLOOR.components.contents?.flatMap((row) => (name in (row.properties ?? {}) ? [row.properties?.[name]] : []))[0]]);
+    }
+  });
+
+  it("goes back to the value its node describes as its default, where it holds another", () => {
+    expect(["surface:metalness", "surface:coat_color", "surface:thin_walled", "scratches:tint", "color:file", "translate"].map((name) => defaultToGoBackTo(named(name)))).toEqual([0, [1, 1, 1], null, [1, 1, 1, 1], null, null]);
   });
 });
