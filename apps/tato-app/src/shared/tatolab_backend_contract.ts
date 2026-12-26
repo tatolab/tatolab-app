@@ -695,7 +695,7 @@ export type BeatAsAPresenterFindsIt = "driven_by_this_presenter" | "driven_by_an
 /**
  * What `tatolab-port-viewer-event` carries about one port viewer: Image frames a shared texture cannot carry, as their pixels (a GPU
  * whose memory crosses only as CPU-readable bytes); any other message, read by its kind, with the port's pin type as `open_viewer`
- * answers it, `null` for a port with none; the viewer reopening after its connection to the runtime closed; or its end, with why in
+ * answers it, `null` for a port with none; the viewer reopening after its connection to the runtime closed or did not open; or its end, with why in
  * the runtime's words.
  */
 export type PortViewerEvent =

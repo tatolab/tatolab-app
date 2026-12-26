@@ -3,7 +3,7 @@ import path from "node:path";
 import { Effect, Layer } from "effect";
 import { afterEach, expect, test } from "vitest";
 import { controlOperationResponseOfTheRecordedToolResponse, FakeLocalApiServer } from "./fake_local_api_server.js";
-import { OpenProjectOfAStudioWindow, openTheProjectFromDiskOnTheRuntime, PROJECT_REMOVAL_FOLLOW_INTERVAL_MS, readTheProjectIn } from "./open_project.js";
+import { OpenProjectOfAStudioWindow, openTheProjectFromDiskOnTheRuntime, openTheProjectOnTheRuntimeThatStarted, PROJECT_REMOVAL_FOLLOW_INTERVAL_MS, readTheProjectIn } from "./open_project.js";
 import {
   aProjectActionIn,
   aFakeRuntime,
@@ -477,6 +477,26 @@ test("a project is opened on the runtime when the runtime, asked then, lists non
     ["reload_project", { project_directory: RECORDED_PATTERN_PROJECT }],
     ["open_project", { project_directory: RECORDED_UNLISTED_PROJECT_THE_RUNTIME_HOLDS_OPEN }],
   ]);
+});
+
+test("a window's project is opened on the runtime that started when it holds it closed, and left as it is when it runs or was closed for crashing the runtime", async () => {
+  const listingFixture = "local-api-list-open-projects-tool-result-of-a-running-a-failed-and-a-closed-project.json";
+  const listedComps = await recordedListingAnswers(listingFixture);
+  const keepsCrashing = { load: "not_loaded", health: "failed", diagnostics: [{ kind: "keeps_crashing_the_runtime", place: { on: "project" }, words: "it crashed the runtime twice", recovery: "retry_the_load" }] };
+  const lobbyKeepsCrashing = await recordedListingAnswers(listingFixture, new Map([[RECORDED_LOBBY_PROJECT, { condition: keepsCrashing, state: "failed" }]]));
+  const localApi = await FakeLocalApiServer.answering([
+    ...listedComps,
+    controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-open-project-answer-for-the-closed-project-lobby.json")),
+    ...listedComps,
+    ...lobbyKeepsCrashing,
+  ]);
+  closeAfterTheTest(localApi);
+  const openOnTheRuntimeThatStarted = (folder: string) => localApi.run(openTheProjectOnTheRuntimeThatStarted(folder).pipe(Effect.provide(Layer.mock(StatusRounds, { requestARound: Effect.void }))));
+
+  expect(await openOnTheRuntimeThatStarted(RECORDED_LOBBY_PROJECT)).toEqual(succeeded(true));
+  expect(await openOnTheRuntimeThatStarted(RECORDED_HALLWAYS_PROJECT)).toEqual(succeeded(true));
+  expect(await openOnTheRuntimeThatStarted(RECORDED_LOBBY_PROJECT)).toEqual(succeeded(false));
+  expect(controlOperationCallsReceivedBy(localApi).filter(([method]) => method === "open_project" || method === "reload_project")).toEqual([["open_project", { project_directory: RECORDED_LOBBY_PROJECT }]]);
 });
 
 test("a recent project says what opening it would update: the runtime that last updated it when another answers, with the import folders its file does not record, which alone ask for no update", async () => {

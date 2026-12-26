@@ -44,6 +44,11 @@ export function theRuntimeHoldsTheProjectLoaded(listedComp: ListedComp): boolean
   return load === undefined ? listedComp.state === "running" : load === "loaded";
 }
 
+/** Whether the runtime failed the project of `listedComp` for crashing it too often in a row. */
+export function theProjectKeepsCrashingTheRuntime(listedComp: ListedComp): boolean {
+  return listedComp.condition?.diagnostics.some((diagnostic) => diagnostic.kind === "keeps_crashing_the_runtime") ?? false;
+}
+
 /** The comps of `compsOfTheProject` whose time is not as `held` says, among those the runtime holds loaded: the ones holding or releasing their project's time changes. */
 export function loadedProjectsWhoseTimeIsNot(compsOfTheProject: readonly ListedComp[], held: boolean): ListedComp[] {
   return compsOfTheProject.filter((listedComp) => theRuntimeHoldsTheProjectLoaded(listedComp) && listedComp.time_held !== held);

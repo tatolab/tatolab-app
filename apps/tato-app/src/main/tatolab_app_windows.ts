@@ -14,7 +14,7 @@ import { ProjectTransactionsFeedOfAStudioWindow, type ProjectTransactionsFeedOfA
 import type { DockIconHost } from "./platform/main_window_chrome.js";
 import type { TatolabPlatformItems } from "./platform/tatolab_platform_items.js";
 import type { LanguageServerOfAWindow } from "./python_language_servers.js";
-import type { Result } from "./result.js";
+import { succeeded, type Result } from "./result.js";
 import type { TatolabAppLog } from "./tatolab_app_log.js";
 import { TatolabMainWindow, type MainWindowHostFactory } from "./tatolab_main_window.js";
 
@@ -62,6 +62,8 @@ export interface TatolabAppWindowsSources {
   runAfter: (delayMs: number, work: () => void) => () => void;
   /** Close the project in `projectFolder` on the runtime as its window closes, which ends and unloads its projects, answering once it has; refused in the runtime's own words. */
   closeTheProjectAsItsWindowCloses: (projectFolder: string) => Promise<Result<void, string>>;
+  /** Open the project in `projectFolder` on a runtime that just started answering, answering whether it is open or opening then: one failed for crashing the runtime is left closed. Refused in the runtime's own words. */
+  openTheProjectOnTheRuntimeThatStarted: (projectFolder: string) => Promise<Result<boolean, string>>;
   /** A studio window or a popped-out view closed: stop the language servers its page started. */
   whenAWindowStartingLanguageServersClosed: (languageServerOfTheWindow: LanguageServerOfAWindow) => void;
   /** A studio window or a popped-out view closed: close the port viewers its page opened. */
@@ -77,6 +79,8 @@ export class TatolabAppWindows {
   private readonly moduleManagerWindowsByStudioWindow = new Map<StudioWindowOfAProject, ModuleManagerWindowOfAStudioWindow>();
   private lastStatusSent: TatolabStatus | null = null;
   private readonly studioWindowsClosingTheirProject = new Set<StudioWindowOfAProject>();
+  /** The projects asked to open on the runtime that started, by folder, until a status lists each open; each answers whether the runtime holds it open or was asked to. */
+  private readonly projectsOpeningOnTheRuntimeThatStarted = new Map<string, Promise<boolean>>();
   private isTheAppQuitting = false;
 
   constructor(private readonly sources: TatolabAppWindowsSources) {
@@ -289,13 +293,38 @@ export class TatolabAppWindows {
   sendEveryWindowTheStatus(status: TatolabStatus): void {
     const theRuntimeStartedAnswering = status.runtime_state === "running" && this.lastStatusSent?.runtime_state !== "running";
     this.lastStatusSent = status;
+    this.forgetTheProjectsNoLongerOpeningOnTheRuntimeThatStarted(status);
     if (theRuntimeStartedAnswering) {
       for (const studioWindow of this.studioWindowsByProjectFolder.values()) {
         void studioWindow.openProject.readAgain();
         studioWindow.projectTransactionsFeed.followAgain();
       }
+      this.openEveryStudioWindowsProjectOnTheRuntimeThatStarted(status);
     }
     for (const tatolabMainWindow of this.everyWindow()) tatolabMainWindow.sendTheWindowTheStatus(status);
+  }
+
+  /** Open the project of each studio window, open or opening, on the runtime that just started answering, but for one `status` lists open and one whose window is closing it. */
+  private openEveryStudioWindowsProjectOnTheRuntimeThatStarted(status: TatolabStatus): void {
+    if (this.isTheAppQuitting) return;
+    for (const projectFolder of new Set([...this.studioWindowsByProjectFolder.keys(), ...this.studioWindowsOpening.keys()])) {
+      const studioWindow = this.studioWindowsByProjectFolder.get(projectFolder);
+      if (studioWindow !== undefined && this.studioWindowsClosingTheirProject.has(studioWindow)) continue;
+      if (projectAsListed(status.projects ?? [], projectFolder).running !== "closed") continue;
+      const opening = this.sources.openTheProjectOnTheRuntimeThatStarted(projectFolder).then((opened) => {
+        if (!opened.ok) this.sources.tatolabAppLog.warn("a window's project was not opened on the runtime that started", { project_folder: projectFolder, refusal: opened.failure });
+        const isOpen = opened.ok && opened.value;
+        if (!isOpen && this.projectsOpeningOnTheRuntimeThatStarted.get(projectFolder) === opening) this.projectsOpeningOnTheRuntimeThatStarted.delete(projectFolder);
+        return isOpen;
+      });
+      this.projectsOpeningOnTheRuntimeThatStarted.set(projectFolder, opening);
+    }
+  }
+
+  private forgetTheProjectsNoLongerOpeningOnTheRuntimeThatStarted(status: TatolabStatus): void {
+    for (const projectFolder of [...this.projectsOpeningOnTheRuntimeThatStarted.keys()]) {
+      if (status.runtime_state !== "running" || projectAsListed(status.projects ?? [], projectFolder).running !== "closed") this.projectsOpeningOnTheRuntimeThatStarted.delete(projectFolder);
+    }
   }
 
   /** Close the studio window of the project in `projectFolder`, without asking, as the runtime has closed, removed or deleted the project, whichever client asked; nothing when none is open. */
@@ -397,10 +426,10 @@ export class TatolabAppWindows {
     projectTransactionsFeed.follow();
   }
 
-  /** Close a studio window whose project the runtime holds closed; for one it holds open, keep it open until its project has closed. */
+  /** Close a studio window whose project the runtime holds closed; for one it holds open, or was asked to open as it started, keep it open until its project has closed. */
   private answerTheCloseRequestOfTheStudioWindow(studioWindow: StudioWindowOfAProject): "let_it_close" | "keep_it_open" {
     const projectFolder = studioWindow.openProject.projectFolder;
-    if (projectAsListed(this.lastStatusSent?.projects ?? [], projectFolder).running === "closed") return "let_it_close";
+    if (this.runtimeListsClosed(projectFolder) && !this.projectsOpeningOnTheRuntimeThatStarted.has(projectFolder)) return "let_it_close";
     if (!this.studioWindowsClosingTheirProject.has(studioWindow)) {
       this.studioWindowsClosingTheirProject.add(studioWindow);
       void this.closeTheProjectThenItsWindow(studioWindow).finally(() => this.studioWindowsClosingTheirProject.delete(studioWindow));
@@ -408,12 +437,21 @@ export class TatolabAppWindows {
     return "keep_it_open";
   }
 
+  /** Whether the last status sent lists the project in `projectFolder` closed. */
+  private runtimeListsClosed(projectFolder: string): boolean {
+    return projectAsListed(this.lastStatusSent?.projects ?? [], projectFolder).running === "closed";
+  }
+
   /** The window's project closed, the window showing the close under way, then the window; when the runtime refuses, the window stays open and shows why. */
   private async closeTheProjectThenItsWindow(studioWindow: StudioWindowOfAProject): Promise<void> {
     const projectFolder = studioWindow.openProject.projectFolder;
     studioWindow.tatolabMainWindow.tellTheWindowItsProjectIsClosing({ kind: "closing" });
-    const closed = await this.sources.closeTheProjectAsItsWindowCloses(projectFolder);
-    if (closed.ok) {
+    const opening = this.projectsOpeningOnTheRuntimeThatStarted.get(projectFolder);
+    const isOpen = await (opening ?? true);
+    const closed = isOpen ? await this.sources.closeTheProjectAsItsWindowCloses(projectFolder) : succeeded(undefined);
+    // A project asked to open as its runtime started, still listed closed, whose close is refused never opened, so no close is left to wait for.
+    const itNeverOpened = opening !== undefined && this.runtimeListsClosed(projectFolder);
+    if (closed.ok || itNeverOpened) {
       studioWindow.tatolabMainWindow.close();
       return;
     }
@@ -425,6 +463,7 @@ export class TatolabAppWindows {
     const projectFolder = studioWindow.openProject.projectFolder;
     if (this.studioWindowsByProjectFolder.get(projectFolder) !== studioWindow) return;
     this.studioWindowsByProjectFolder.delete(projectFolder);
+    this.projectsOpeningOnTheRuntimeThatStarted.delete(projectFolder);
     studioWindow.openProject.stopWatching();
     studioWindow.projectTransactionsFeed.stopFollowing();
     for (const poppedOutView of [...studioWindow.poppedOutViews.values()]) poppedOutView.tatolabMainWindow.close();

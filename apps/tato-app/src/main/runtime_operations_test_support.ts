@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect } from "vitest";
 import type { ListedComp, CompLocation } from "../shared/tatolab_backend_contract.js";
-import { controlOperationResponseOfTheRecordedToolResponse, FakeLocalApiServer, httpResponse, operationResultOfTheRecordedToolResponse } from "./fake_local_api_server.js";
+import { controlOperationResultResponse, controlOperationResponseOfTheRecordedToolResponse, FakeLocalApiServer, httpResponse, operationResultOfTheRecordedToolResponse } from "./fake_local_api_server.js";
 import type { Result } from "./result.js";
 
 export const cleanUps: (() => Promise<void>)[] = [];
@@ -91,9 +91,9 @@ const RECORDED_COMPS_OF_EACH_PROJECT_FOLDER: ReadonlyMap<string, string> = new M
 
 /**
  * The answers a listing of the runtime reads, in order: the recorded `list_open_projects` answer `listingFixture`, then the
- * recorded `list_comps` answer of each project folder it lists.
+ * recorded `list_comps` answer of each project folder it lists, each project in a folder of `listedInstead` listing those fields instead.
  */
-export async function recordedListingAnswers(listingFixture: string): Promise<Buffer[]> {
+export async function recordedListingAnswers(listingFixture: string, listedInstead: ReadonlyMap<string, object> = new Map()): Promise<Buffer[]> {
   const listingBody = await recordedResponseBody(listingFixture);
   const listing = operationResultOfTheRecordedToolResponse(listingBody);
   const projects = typeof listing === "object" && listing !== null && "projects" in listing && Array.isArray(listing.projects) ? listing.projects : [];
@@ -105,5 +105,7 @@ export async function recordedListingAnswers(listingFixture: string): Promise<Bu
       return compsFixture === undefined ? [] : [recordedResponseBody(compsFixture)];
     }),
   );
-  return [listingBody, ...compsAnswers].map(controlOperationResponseOfTheRecordedToolResponse);
+  const projectsListed = projects.map((project: { location?: { project_directory?: string } }) => ({ ...project, ...listedInstead.get(project.location?.project_directory ?? "") }));
+  const listingAnswer = listedInstead.size === 0 ? controlOperationResponseOfTheRecordedToolResponse(listingBody) : controlOperationResultResponse(Object.assign({}, listing, { projects: projectsListed }));
+  return [listingAnswer, ...compsAnswers.map(controlOperationResponseOfTheRecordedToolResponse)];
 }

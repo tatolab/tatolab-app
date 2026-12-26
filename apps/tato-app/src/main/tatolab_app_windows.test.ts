@@ -61,12 +61,17 @@ function aCompOf(projectFolder: string, state: string): ListedComp {
 }
 
 /** The windows over a fake shell with the project `night-show` open in its studio window, closing a project as `closeTheProject` answers. */
-async function windowsWithNightShowOpen(closeTheProject: (projectFolder: string) => Promise<Result<void, string>>, whenAWindowStartingLanguageServersClosed: (languageServerOfTheWindow: LanguageServerOfAWindow) => void = () => {}) {
+async function windowsWithNightShowOpen(
+  closeTheProject: (projectFolder: string) => Promise<Result<void, string>>,
+  whenAWindowStartingLanguageServersClosed: (languageServerOfTheWindow: LanguageServerOfAWindow) => void = () => {},
+  openTheProjectOnTheRuntimeThatStarted: () => Promise<Result<boolean, string>> = async () => succeeded(false),
+) {
   const projectFolder = await mkdtemp(path.join(os.tmpdir(), "night-show-"));
   foldersToRemove.push(projectFolder);
   await writeFile(path.join(projectFolder, "pyproject.toml"), '[project]\nname = "night-show"\n');
   const fakeShell = new FakeTatolabElectronAppShell();
   const projectsClosed: string[] = [];
+  const projectsOpenedOnTheRuntimeThatStarted: string[] = [];
   const appWindows = new TatolabAppWindows({
     mainWindowHostFactory: fakeShell.tatolabElectronAppShell.mainWindowHostFactory,
     platformItems: { mainWindowChrome: { titleBarStyle: "default" }, setDockIconVisible: () => {} },
@@ -80,13 +85,17 @@ async function windowsWithNightShowOpen(closeTheProject: (projectFolder: string)
       projectsClosed.push(folder);
       return closeTheProject(folder);
     },
+    openTheProjectOnTheRuntimeThatStarted: (folder) => {
+      projectsOpenedOnTheRuntimeThatStarted.push(folder);
+      return openTheProjectOnTheRuntimeThatStarted();
+    },
     whenAWindowStartingLanguageServersClosed,
     whenAWindowShowingPortViewersClosed: () => {},
     tatolabAppLog: createTatolabAppLog("error", () => {}),
   });
   appWindows.showTheProjectsWindow();
   await appWindows.openTheProjectInItsStudioWindow(projectFolder);
-  return { fakeShell, appWindows, projectFolder, projectsClosed };
+  return { fakeShell, appWindows, projectFolder, projectsClosed, projectsOpenedOnTheRuntimeThatStarted };
 }
 
 /** Let the project's close, and what follows the runtime's answer, run. */
@@ -143,6 +152,7 @@ test("the window stays open, showing the close under way, until the runtime has 
 test("a studio window whose project the runtime holds closed closes at once and closes nothing", async () => {
   const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(async () => succeeded(undefined));
   appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "closed")]));
+  await letTheCloseRun();
 
   expect(fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID)).toBe("let_it_close");
   await letTheCloseRun();
@@ -202,9 +212,88 @@ test("a second close while the project is closing closes it once", async () => {
   expect(projectClosingToldTheStudioWindow(fakeShell)).toEqual([{ kind: "closing" }]);
 });
 
+test("a project whose window is open is opened on each runtime that starts answering, and not again while that one answers", async () => {
+  const { appWindows, projectFolder, projectsOpenedOnTheRuntimeThatStarted } = await windowsWithNightShowOpen(async () => succeeded(undefined));
+
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "closed")]));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "running")]));
+  expect(projectsOpenedOnTheRuntimeThatStarted).toEqual([projectFolder]);
+
+  appWindows.sendEveryWindowTheStatus({ ...aStatusListing([]), runtime_state: "starting", projects: null });
+  expect(projectsOpenedOnTheRuntimeThatStarted).toEqual([projectFolder]);
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "closed")]));
+  expect(projectsOpenedOnTheRuntimeThatStarted).toEqual([projectFolder, projectFolder]);
+});
+
+test("a project whose window is closing it is not opened on the runtime that starts answering, nor any as the app quits", async () => {
+  const { fakeShell, appWindows, projectFolder, projectsOpenedOnTheRuntimeThatStarted } = await windowsWithNightShowOpen(() => new Promise(() => {}));
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "running")]));
+  projectsOpenedOnTheRuntimeThatStarted.splice(0);
+  fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID);
+  await letTheCloseRun();
+  appWindows.sendEveryWindowTheStatus({ ...aStatusListing([]), runtime_state: "starting", projects: null });
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "closed")]));
+  expect(projectsOpenedOnTheRuntimeThatStarted).toEqual([]);
+
+  const quitting = await windowsWithNightShowOpen(async () => succeeded(undefined));
+  quitting.appWindows.letEveryWindowCloseAsTheAppQuits();
+  quitting.appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(quitting.projectFolder, "closed")]));
+  expect(quitting.projectsOpenedOnTheRuntimeThatStarted).toEqual([]);
+});
+
+test("a project whose window is still opening as a runtime starts answering is opened on it", async () => {
+  const { appWindows, projectFolder, projectsOpenedOnTheRuntimeThatStarted } = await windowsWithNightShowOpen(async () => succeeded(undefined));
+  const folderOpening = await mkdtemp(path.join(os.tmpdir(), "matinee-"));
+  foldersToRemove.push(folderOpening);
+
+  const opening = appWindows.openTheProjectInItsStudioWindow(folderOpening);
+  appWindows.sendEveryWindowTheStatus(aStatusListing([]));
+  await opening;
+
+  expect(projectsOpenedOnTheRuntimeThatStarted).toEqual([projectFolder, folderOpening]);
+});
+
+test.each([
+  { howItAnswered: "opened it", answered: succeeded(true), closes: 1 },
+  { howItAnswered: "left it closed", answered: succeeded(false), closes: 0 },
+  { howItAnswered: "refused", answered: failedWith("no runtime answers"), closes: 0 },
+])("a window closed while its project opens on the runtime that started waits for the runtime, which $howItAnswered, before it closes", async ({ answered, closes }) => {
+  let answerTheOpen: (opened: Result<boolean, string>) => void = () => {};
+  const { fakeShell, appWindows, projectFolder, projectsClosed } = await windowsWithNightShowOpen(
+    async () => succeeded(undefined),
+    () => {},
+    () => new Promise((answer) => (answerTheOpen = answer)),
+  );
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "closed")]));
+
+  expect(fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID)).toBe("keep_it_open");
+  await letTheCloseRun();
+  expect(projectsClosed).toEqual([]);
+
+  answerTheOpen(answered);
+  await letTheCloseRun();
+  expect(projectsClosed).toHaveLength(closes);
+  expect(fakeShell.studioWindowsOpen()).toEqual([]);
+});
+
+test("a window whose project was asked to open on the runtime that started, and never did, closes though the runtime refuses to close the project", async () => {
+  const { fakeShell, appWindows, projectFolder } = await windowsWithNightShowOpen(
+    async () => failedWith("the project is not open, so there is none to close"),
+    () => {},
+    async () => succeeded(true),
+  );
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "closed")]));
+
+  fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID);
+  await letTheCloseRun();
+
+  expect(fakeShell.studioWindowsOpen()).toEqual([]);
+});
+
 test("closing the last project's window brings back the Projects window, and closing one as the app quits does not", async () => {
   const { fakeShell, projectFolder, appWindows } = await windowsWithNightShowOpen(async () => succeeded(undefined));
   appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "closed")]));
+  await letTheCloseRun();
   fakeShell.requestTheCloseOfTheWindow(PROJECTS_WINDOW_CONTENTS_ID);
   expect(fakeShell.mainWindowShowing).toBe(false);
 
@@ -252,6 +341,7 @@ test("the update dialog leaves the window on screen as it is, and shows the Proj
   expect(fakeShell.records).toEqual([]);
 
   appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "closed")]));
+  await letTheCloseRun();
   fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID);
   fakeShell.requestTheCloseOfTheWindow(PROJECTS_WINDOW_CONTENTS_ID);
   expect(fakeShell.mainWindowShowing).toBe(false);
