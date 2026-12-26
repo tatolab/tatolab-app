@@ -50,6 +50,9 @@ function mockWaveformOfATone(frequencyHz: number, amplitude: number, firstSample
   return { column_minimums: columnMinimums, column_maximums: columnMaximums, peak: amplitude, rms: Math.sqrt(sumOfSquares / MOCK_CHANNELS_SAMPLES_PER_BLOCK) };
 }
 
+/** How many texts a List port of a stand-in sends. */
+const MOCK_LIST_ITEMS = 478;
+
 /** How long the stand-in Scene's animation is, in seconds. */
 const MOCK_ANIMATION_LENGTH_SECONDS = 3.42;
 
@@ -75,6 +78,7 @@ export function mockPortViewerMessageReading(portFamily: PortFamily | null, mess
       channel_samples: [Float32Array.of(mockNumberOfAPort(pinType, messagesRead, portName))],
     };
   }
+  if (pinType?.type === "list_of") return { message: "records_message", record: { value: Array.from({ length: MOCK_LIST_ITEMS }, (_, item) => `visitor ${item + 1}`) } };
   if (portFamily === "channels") {
     const startSample = messagesRead * MOCK_CHANNELS_SAMPLES_PER_BLOCK;
     return {

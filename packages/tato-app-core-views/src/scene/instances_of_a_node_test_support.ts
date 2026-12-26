@@ -31,7 +31,7 @@ export function aCompDrawingTheDots(dots: CompGraphNode, { wired = [], picked }:
   return aCompGraph([source, dots, draw], [...wired.map((input) => aGraphLink(input, ["source", "out"], ["Dots", input])), aGraphLink("stage-in", ["Dots", "stage"], ["draw", "scene"])]);
 }
 
-/** The pick of the copy `index`, at `position` and sized 1 by 2 by 1, as the Scene Render node reports it. */
-export function aPickOfTheCopy(index: number, position: readonly [number, number, number]): Record<string, JsonValue> {
-  return { request: 1, path: "/Added/Dots/Mesh", pivot: null, axes: null, copy: index, copy_position: [...position], copy_size: [1, 2, 1], copy_label: "" };
+/** The pick of the copy `index`, at `position` and sized 1 by 2 by 1 with `label` beside it, as the Scene Render node reports it. */
+export function aPickOfTheCopy(index: number, position: readonly [number, number, number], label = ""): Record<string, JsonValue> {
+  return { request: 1, path: "/Added/Dots/Mesh", pivot: null, axes: null, copy: index, copy_position: [...position], copy_size: [1, 2, 1], copy_label: label };
 }

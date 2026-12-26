@@ -25,6 +25,8 @@ export interface CopyReported {
   readonly position: Vector;
   /** Its size along each axis. */
   readonly size: Vector;
+  /** The text drawn beside it, from what is wired into its node's Labels; empty for none. */
+  readonly label: string;
 }
 
 /** The prim `view_prim` names, with its pivot and where its X, Y and Z go in the world, each as long as it is scaled along it; `null` for a path naming no mesh. */
@@ -74,7 +76,7 @@ function copyOf(picked: object): CopyReported | "left" | null {
   if (picked.copy === null) return "left";
   const position = "copy_position" in picked ? vectorOfTheJson(picked.copy_position) : null;
   const size = "copy_size" in picked ? vectorOfTheJson(picked.copy_size) : null;
-  return isAFiniteNumber(picked.copy) && position !== null && size !== null ? { index: picked.copy, position, size } : null;
+  return isAFiniteNumber(picked.copy) && position !== null && size !== null ? { index: picked.copy, position, size, label: "copy_label" in picked && typeof picked.copy_label === "string" ? picked.copy_label : "" } : null;
 }
 
 function pickOf(value: unknown): PickReported | null {

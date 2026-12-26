@@ -39,6 +39,7 @@ export function InstancePickedLabel({ node, reported }: { node: CompGraphNode; r
       data-scene-instance-picked={picked.index}
     >
       <span className="truncate tabular-nums">{`${nodeTitle(node.name, node.type)} · ${copyPickedWords(node, picked)}`}</span>
+      {picked.label !== "" && <span className="truncate" data-scene-instance-picked-label="">{picked.label}</span>}
       <span className="truncate font-mono text-fg-2 tabular-nums">{`at ${copyPlaceWords(picked)} · size ${copySizeWords(picked)}`}</span>
     </div>
   );

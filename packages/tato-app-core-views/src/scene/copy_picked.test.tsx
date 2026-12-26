@@ -68,6 +68,13 @@ test("shows the count with its rule in Properties, and the copy picked there and
   expect([label?.style.left, label?.style.top], "at the middle of the view, which looks at the copy").toEqual(["50%", "50%"]);
 });
 
+test("shows the label of the copy picked beside its place and size", () => {
+  const { properties, label } = shownWith(aPickOfTheCopy(3, [0, 0, 0], "car 0.97"));
+  expect(properties).toContain("Its labelcar 0.97");
+  expect(label?.textContent).toBe("Dots · instance 4 of 478car 0.97at 0, 0, 0 · size 1, 2, 1");
+  expect(shownWith(aPickOfTheCopy(3, [0, 0, 0])).properties).not.toContain("Its label");
+});
+
 test("says a picked copy has left once it has, and labels none out of view", () => {
   const left = shownWith({ request: 1, path: "/Added/Dots/Mesh", copy: null });
   expect(left.properties).toContain("The instance picked has left.");
