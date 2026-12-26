@@ -51,6 +51,15 @@ export const NodeGraphInputValuesContext = createContext<InputValues | null>(nul
 /** What a card draws of its node's live output, by the card's node id, while the pointer rests on it or it is the one card selected; `null` draws none. */
 export const NodeGraphCardLiveOutputContext = createContext<((nodeId: string) => ReactNode) | null>(null);
 
+/** The pictures a card draws all the time it is on the canvas, rather than only while it is pointed at or selected; `null` draws none. */
+export interface NodeGraphCardStandingPictures {
+  /** Whether the card of the node `nodeId` draws its live output at rest too. */
+  drawsItsLiveOutputAtRest(nodeId: string): boolean;
+  /** What the row of the input `inputName` of the node `nodeId` draws of the wire into it, in its field's place; `null` for nothing. */
+  wiredInto(nodeId: string, inputName: string): ReactNode;
+}
+export const NodeGraphCardStandingPicturesContext = createContext<NodeGraphCardStandingPictures | null>(null);
+
 /** What an agent changed in the graph that waits to be accepted or undone; `null` marks nothing. */
 export const NodeGraphChangeMarksContext = createContext<NodeGraphChangeMarks | null>(null);
 

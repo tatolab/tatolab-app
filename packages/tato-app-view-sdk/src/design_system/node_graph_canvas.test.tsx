@@ -1,3 +1,4 @@
+import { cloneElement } from "react";
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { Position, ReactFlow, ReactFlowProvider } from "@xyflow/react";
@@ -962,6 +963,13 @@ describe("a card's live output", () => {
 
     rerender(canvasWithLiveOutput(["pattern", "blur"]));
     await vi.waitFor(() => expect(container.querySelector("[data-live-output-of]")).toBeNull());
+  });
+
+  it("is drawn at rest on a card with a standing picture, and on no other", async () => {
+    const standingPictures = { drawsItsLiveOutputAtRest: (nodeId: string) => nodeId === "blur", wiredInto: () => null };
+    const { container } = render(cloneElement(canvasWithLiveOutput([]), { standingPictures }));
+    await vi.waitFor(() => expect(container.querySelector('[data-node-graph-card="blur"] [data-live-output-of="blur"]')).not.toBeNull());
+    expect(container.querySelector('[data-live-output-of="pattern"]')).toBeNull();
   });
 
   it("is drawn on a card the pointer has rested on, kept while the pointer comes back soon, and taken off soon after it leaves", async () => {

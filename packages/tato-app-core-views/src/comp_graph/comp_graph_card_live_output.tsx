@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { valueWords } from "@tatolab/tato-app-view-sdk/pin_model/value_words";
 import type { CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
+import { setNodeInputValueAction } from "@tatolab/tato-app-view-sdk/pin_model/input_value_actions";
+import { isAMaterialNode, MATERIAL_INPUTS } from "../shared/material_node";
 import { nodeTitle } from "../shared/node_words";
 import { liveOutputOfTheCard, NumberLineValues, numberTheMessageCarries, pointsOfTheNumberLine, type CompGraphCardLiveOutput } from "./comp_graph_card_live_output_port";
 
@@ -12,16 +15,17 @@ const NUMBER_LINE_BOX = { width: 238, height: 32 } as const;
 const LIVE_OUTPUT_PANEL_CLASS_NAME = "node-graph-card-live-output-panel";
 
 /**
- * What a card draws live of its node while the pointer rests on it or it is the one card selected: the latest picture on its
+ * What a card draws live of its node while the pointer rests on it or it is the one card selected, or all the time for a Material's lit ball: the latest picture on its
  * output, or a line of a number output's latest values. It reads the output only while it is drawn, and shows nothing until
  * the output has something to show, so a node that sends nothing leaves its card as it was.
  */
-export function CompGraphCardLiveOutputShown({ connection, comp: compId, node }: { connection: TatoAppViewConnection; comp: string; node: CompGraphNode }) {
+export function CompGraphCardLiveOutputShown({ connection, comp: compId, graphAddress = null, node }: { connection: TatoAppViewConnection; comp: string; graphAddress?: GraphAddress | null; node: CompGraphNode }) {
   const liveOutput = liveOutputOfTheCard(node);
   if (liveOutput === null) return null;
   const outputWords = `${nodeTitle(node.name, node.type)} › ${liveOutput.port}`;
   // A read the runtime ended stays ended, so the card opens a new one each time its node's state changes, as when the project runs again.
   const readKey = node.components.state ?? "";
+  if (isAMaterialNode(node)) return <CompGraphCardLitBall key={readKey} connection={connection} comp={compId} graphAddress={graphAddress} node={node} liveOutput={liveOutput} outputWords={outputWords} />;
   return liveOutput.draws === "picture" ? (
     <CompGraphCardPicture key={readKey} connection={connection} comp={compId} nodeId={node.id} liveOutput={liveOutput} outputWords={outputWords} />
   ) : (
@@ -30,6 +34,38 @@ export function CompGraphCardLiveOutputShown({ connection, comp: compId, node }:
 }
 
 type LiveOutputProps = { connection: TatoAppViewConnection; comp: string; nodeId: string; liveOutput: CompGraphCardLiveOutput; outputWords: string };
+
+/**
+ * A Material's card: its material on a lit ball, which the node draws only while its `preview` is on. So the card turns it on, live,
+ * while it is drawn, and Studio puts it back once the view closes; a `preview` turned on by hand or by a wire is left alone.
+ */
+function CompGraphCardLitBall({ graphAddress, node, ...picture }: Omit<LiveOutputProps, "nodeId"> & { graphAddress: GraphAddress | null; node: CompGraphNode }) {
+  const { connection } = picture;
+  const isDrawn = node.ports.inputs.find((port) => port.name === MATERIAL_INPUTS.preview)?.value === true;
+  const isRunning = (node.components.state ?? null) === "Running";
+  const hasTurnedItOn = useRef(false);
+  const sendThePreview = useCallback(
+    (isOn: true | null) => {
+      if (graphAddress === null) return;
+      const setting = setNodeInputValueAction({ graph: graphAddress, node_id: node.id, input: MATERIAL_INPUTS.preview, member: null }, isOn);
+      void connection.transactInTheProject(graphAddress.project_folder, [setting], { mode: "live", idempotencyKey: null, endsWithTheView: true });
+    },
+    [connection, graphAddress, node.id],
+  );
+  useEffect(() => {
+    if (isDrawn || !isRunning) return;
+    hasTurnedItOn.current = true;
+    sendThePreview(true);
+  }, [isDrawn, isRunning, sendThePreview]);
+  useEffect(
+    () => () => {
+      if (hasTurnedItOn.current) sendThePreview(null);
+      hasTurnedItOn.current = false;
+    },
+    [sendThePreview],
+  );
+  return <CompGraphCardPicture {...picture} nodeId={node.id} />;
+}
 
 function CompGraphCardPicture({ connection, comp: compId, nodeId, liveOutput, outputWords }: LiveOutputProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
