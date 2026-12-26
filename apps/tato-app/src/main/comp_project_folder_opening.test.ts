@@ -32,6 +32,7 @@ function openingOverFakes(existingFolders: readonly string[], terminalRefusal: s
       aCompIsListedFrom: () => true,
       theProjectIsListedOpen: () => true,
       listedComp: (compId) => LISTED_COMPS.find((listedComp) => listedComp.comp === compId) ?? null,
+      nameTheRuntimeTakes: (compId) => compId,
       compsOfTheProject: () => LISTED_COMPS,
     }),
     Layer.succeed(FileManager, { showAnExistingFolder: (folder, refusalWhenMissing) => openedWhenAnExistingFolder(folder, refusalWhenMissing, foldersShownInTheFileManager) }),
@@ -42,7 +43,7 @@ function openingOverFakes(existingFolders: readonly string[], terminalRefusal: s
   );
   const open = (comp: string, opening: CompProjectFolderOpening): Promise<Result<void, string>> =>
     Effect.runPromise(
-      openTheCompsProjectFolder(comp, opening).pipe(
+      openTheCompsProjectFolder(comp, null, opening).pipe(
         Effect.match({ onSuccess: () => succeeded(undefined), onFailure: (refused) => failedWith(refused.words) }),
         Effect.provide(servicesOfTheOpening),
       ),

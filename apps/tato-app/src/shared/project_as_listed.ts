@@ -1,4 +1,4 @@
-import type { ListedComp } from "./tatolab_backend_contract.js";
+import type { ListedComp, TatolabStatus } from "./tatolab_backend_contract.js";
 
 /** The state the runtime lists each project of a closed project in: unloaded until `open_project`. */
 const PROJECT_STATE_OF_A_CLOSED_PROJECT = "closed";
@@ -26,6 +26,13 @@ export interface ProjectAsListed {
 /** The projects of `listedComps` whose project lives in `projectDirectory`. */
 export function compsOfTheProjectIn(listedComps: readonly ListedComp[], projectDirectory: string): ListedComp[] {
   return listedComps.filter((listedComp) => listedComp.location?.project_directory === projectDirectory);
+}
+
+/** `status` with the comps of the project in `projectDirectory` listed first, so a window looking a comp up finds its own project's before that of an open copy, which holds the same comps. */
+export function statusListingTheProjectFirst(status: TatolabStatus, projectDirectory: string | null): TatolabStatus {
+  if (status.projects === null || projectDirectory === null) return status;
+  const isOfTheProject = (listedComp: ListedComp) => listedComp.location?.project_directory === projectDirectory;
+  return { ...status, projects: [...status.projects.filter(isOfTheProject), ...status.projects.filter((listedComp) => !isOfTheProject(listedComp))] };
 }
 
 /**

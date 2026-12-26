@@ -4,7 +4,7 @@
 // says what happened in plain sentences; the runtime's own reason is on the project's page, which
 // clicking it opens.
 
-import type { ProjectFailureNotificationsState, TatolabStatus } from "../shared/tatolab_backend_contract.js";
+import type { ListedComp, ProjectFailureNotificationsState, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import type { Result } from "./result.js";
 import { HeldRememberedSetting, type RememberedSettingFile } from "./remembered_setting_file.js";
 import type { SystemNotifications } from "./system_notifications.js";
@@ -16,6 +16,11 @@ const FAILED_PROJECT_STATE = "failed";
 
 /** A failed project's notification title. */
 export const PROJECT_FAILURE_NOTIFICATION_TITLE = "A project couldn't start";
+
+/** What tells `listedComp` from every other listed: its project with it, as two copies of a project hold the same comps. */
+function keyOfTheListedComp(listedComp: ListedComp): string {
+  return JSON.stringify([listedComp.project_id, listedComp.comp]);
+}
 
 /** What a failed project's notification says under its title, naming the project by its display name. */
 export function projectFailureNotificationBody(compDisplayName: string): string {
@@ -30,15 +35,15 @@ export class ProjectFailureNotifications {
   private constructor(
     private readonly notifyWhenACompFails: HeldRememberedSetting<boolean>,
     private readonly systemNotifications: SystemNotifications,
-    private readonly showTheCompsPage: (compId: string) => void,
+    private readonly showTheCompsPage: (failedProject: ListedComp) => void,
     private readonly tatolabAppLog: TatolabAppLog,
   ) {}
 
-  /** The notifications as remembered in `rememberedSwitch`, shown through `systemNotifications`; clicking one calls `showTheCompsPage` with its project's id. */
+  /** The notifications as remembered in `rememberedSwitch`, shown through `systemNotifications`; clicking one calls `showTheCompsPage` with its project as listed. */
   static async load(
     rememberedSwitch: RememberedSettingFile<boolean>,
     systemNotifications: SystemNotifications,
-    showTheCompsPage: (compId: string) => void,
+    showTheCompsPage: (failedProject: ListedComp) => void,
     tatolabAppLog: TatolabAppLog,
   ): Promise<ProjectFailureNotifications> {
     return new ProjectFailureNotifications(await HeldRememberedSetting.load(rememberedSwitch), systemNotifications, showTheCompsPage, tatolabAppLog);
@@ -59,12 +64,12 @@ export class ProjectFailureNotifications {
     if (status.projects === null) return;
     const failedProjects = status.projects.filter((listedComp) => listedComp.state === FAILED_PROJECT_STATE && !isInTheFolderOfProjectsBeforeAChange(listedComp.location?.project_directory ?? ""));
     const failedProjectsBefore = this.failedProjectsInTheLastListing;
-    this.failedProjectsInTheLastListing = new Set(failedProjects.map((failedProject) => failedProject.comp));
+    this.failedProjectsInTheLastListing = new Set(failedProjects.map(keyOfTheListedComp));
     if (failedProjectsBefore === null || !this.notifyWhenACompFails.valueNow()) return;
-    for (const newlyFailedProject of failedProjects.filter((failedProject) => !failedProjectsBefore.has(failedProject.comp))) {
+    for (const newlyFailedProject of failedProjects.filter((failedProject) => !failedProjectsBefore.has(keyOfTheListedComp(failedProject)))) {
       this.tatolabAppLog.info("a project failed; notifying", { comp: newlyFailedProject.comp });
       this.systemNotifications.showNotification(PROJECT_FAILURE_NOTIFICATION_TITLE, projectFailureNotificationBody(newlyFailedProject.display_name), () =>
-        this.showTheCompsPage(newlyFailedProject.comp),
+        this.showTheCompsPage(newlyFailedProject),
       );
     }
   }

@@ -38,6 +38,7 @@ import { TatolabAppWindows } from "./tatolab_app_windows.js";
 import { TatolabAppUpdater, tatolabAppUpdateNotifierOver, type RepeatingTimer, type TatolabAppUpdateFeedForThisBuild } from "./tatolab_app_updater.js";
 import { announceWhenAnUpdateLanded, LastOpenedAppVersionFile, TatolabAppUpdateAnnouncements } from "./tatolab_app_update_announcements.js";
 import { HeldRememberedSetting, RememberedSettingFile } from "./remembered_setting_file.js";
+import { theCompListedIn } from "./comp_of_one_project.js";
 import { ProjectFailureNotifications } from "./project_failure_notifications.js";
 import { TatolabCommandLineToolVersionReadOncePerLaunch } from "./tatolab_command_line_tool_version.js";
 import type { SystemNotifications } from "./system_notifications.js";
@@ -296,10 +297,9 @@ export async function startTatolabApp(
   const projectFailureNotifications = await ProjectFailureNotifications.load(
     RememberedSettingFile.projectFailureNotificationsInAppConfigDirectory(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog),
     tatolabElectronAppShell.systemNotifications,
-    (compId) => {
-      const listedComp = statusPublisherOnceBuilt?.lastPublishedStatusNow()?.projects?.find((listing) => listing.comp === compId);
+    ({ comp: compId, location }) => {
       tatolabAppWindows
-        .showTheCompsPageInItsProjectsWindow(compId, listedComp?.location?.project_directory ?? null)
+        .showTheCompsPageInItsProjectsWindow(compId, location?.project_directory ?? null)
         .then(() => statusPublisherOnceBuilt?.sendTheLastPublishedStatusToTheWindow())
         .catch((unexpectedFailure: unknown) =>
           tatolabAppLog.error("showing a failed project's page ended without finishing", { comp: compId, failure: describeCaughtFailure(unexpectedFailure) }),
@@ -370,8 +370,8 @@ export async function startTatolabApp(
     viewerProcessId: tatolabElectronAppShell.mainProcessId,
     waitBeforeReopening: Effect.sleep(Duration.millis(PORT_VIEWER_REOPEN_AFTER_MS)),
     theRuntimeHasListedItsProjects: () => (statusPublisher.lastPublishedStatusNow()?.projects ?? null) !== null,
-    projectStateTheRuntimeListsNow: (compId) => statusPublisher.lastPublishedStatusNow()?.projects?.find((listedComp) => listedComp.comp === compId)?.state ?? null,
-    projectIdTheRuntimeListsNow: (compId) => statusPublisher.lastPublishedStatusNow()?.projects?.find((listedComp) => listedComp.comp === compId)?.project_id ?? null,
+    projectStateTheRuntimeListsNow: (compId, projectFolder) => theCompListedIn(statusPublisher.lastPublishedStatusNow()?.projects ?? [], compId, projectFolder)?.state ?? null,
+    projectIdTheRuntimeListsNow: (compId, projectFolder) => theCompListedIn(statusPublisher.lastPublishedStatusNow()?.projects ?? [], compId, projectFolder)?.project_id ?? null,
     monotonicNowMs: () => performance.now(),
     tatolabAppLog,
   });

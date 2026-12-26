@@ -25,6 +25,7 @@ import {
   type SystemMenuBarEntryChosen,
   type TatolabCompPageRequest,
 } from "../shared/tatolab_electron_bridge_contract.js";
+import { statusListingTheProjectFirst } from "../shared/project_as_listed.js";
 import { failedWith, type Result } from "./result.js";
 import type { ImageFrameNotHandedOver, WindowShowingPortViewers } from "./runtime_port_viewer_reads.js";
 import type { SharedTextureImportOfARuntimeViewerFrame } from "./runtime_viewer_image_frame_import.js";
@@ -114,6 +115,8 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
     private readonly windowTitle: string,
     private readonly listeners: TatolabMainWindowListeners,
     private readonly tatolabAppLog: TatolabAppLog,
+    /** The folder of the project the window shows, whose comps its status lists first; `null` for the Projects window. */
+    private readonly projectFolderItShows: () => string | null = () => null,
   ) {}
 
   /** Show the window, creating it the first time, and bring it forward. */
@@ -159,9 +162,9 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
     return this.mainWindowHost?.windowContentsId === windowContentsId;
   }
 
-  /** Send the window `status` as `tatolab-status-changed`; nothing, before the window is first shown. */
+  /** Send the window `status`, its own project's comps first, as `tatolab-status-changed`; nothing, before the window is first shown. */
   sendTheWindowTheStatus(status: TatolabStatus): void {
-    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_STATUS_CHANGED_EVENT, status);
+    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_STATUS_CHANGED_EVENT, statusListingTheProjectFirst(status, this.projectFolderItShows()));
   }
 
   /** Send the window `reading` as `tatolab-open-project-changed`; nothing, before the window is first shown, which reads its project when it opens. */

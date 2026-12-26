@@ -1,9 +1,10 @@
 import { Effect, Schema, type ManagedRuntime } from "effect";
 import { STUDIO_WARNING_KINDS, TATOLAB_APP_UPDATE_CHANNELS, type TatolabAppUpdateAnnouncementAnswer, type TatolabAppUpdateAnnouncementKind } from "../shared/tatolab_backend_contract.js";
+import { statusListingTheProjectFirst } from "../shared/project_as_listed.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import { openTheRuntimesLogFolder } from "./runtime_log_folder_opening.js";
 import { describeRuntime } from "./runtime_operations.js";
-import { CarriedTools, StatusRounds, StudioSettings, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
+import { CarriedTools, StatusRounds, StudioSettings, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
 import { runTatolabAppUpdateWorkInTheBackground, type TatolabAppSharedState } from "./tatolab_app_shared_state.js";
 import { systemMenuBarMenusFrom } from "./system_menu_bar_of_the_focused_window.js";
 import { oneTextArgumentFrom, type TatolabWindowCommandHandlers } from "./tatolab_command_answers.js";
@@ -71,7 +72,12 @@ export function statusRuntimeAndSettingsCommandHandlersOf(
   quitTheApp: () => void,
 ): Pick<TatolabWindowCommandHandlers, StatusRuntimeAndSettingsCommandName> {
   return {
-    get_tatolab_status: windowCommand(studioRuntime, "get_tatolab_status", Schema.Undefined, () => tatolabStatusAsOfTheLastRound),
+    get_tatolab_status: windowCommand(studioRuntime, "get_tatolab_status", Schema.Undefined, (_none, commandFromWindow) =>
+      Effect.gen(function* () {
+        const projectFolder = (yield* StudioWindows).projectFolderServingTheWindow(commandFromWindow);
+        return statusListingTheProjectFirst(yield* tatolabStatusAsOfTheLastRound, projectFolder);
+      }),
+    ),
     link_command_line_tool: windowCommand(studioRuntime, "link_command_line_tool", Schema.Undefined, () =>
       answeredWithNothingThenAStatusRound(CarriedTools.use((carriedTools) => carriedTools.linkTheCommandLineTool)),
     ),

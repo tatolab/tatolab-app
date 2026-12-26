@@ -39,8 +39,8 @@ export interface ControlPushesFollowed<WindowFollowing> {
   readonly follow: (subject: string, windowFollowing: WindowFollowing) => Effect.Effect<void>;
   /** Stop telling `windowFollowing` of `subject`; the connection closes once no window follows any subject. */
   readonly stopFollowing: (subject: string, windowFollowing: WindowFollowing) => Effect.Effect<void>;
-  /** Stop telling `windowFollowing` of any subject, as it closes. */
-  readonly stopFollowingEverySubjectOf: (windowFollowing: WindowFollowing) => Effect.Effect<void>;
+  /** Stop telling `windowFollowing` of any subject, as it closes, or of each one `isOneToStop` picks. */
+  readonly stopFollowingEverySubjectOf: (windowFollowing: WindowFollowing, isOneToStop?: (subject: string) => boolean) => Effect.Effect<void>;
 }
 
 /**
@@ -131,8 +131,8 @@ export function controlPushesFollowedForTheWindows<WindowFollowing, Pushed>(
           return theSubjectsFollowedChanged;
         }),
       stopFollowing,
-      stopFollowingEverySubjectOf: (windowFollowing) =>
-        Effect.forEach([...windowsFollowingBySubject.keys()], (subject) => stopFollowing(subject, windowFollowing), { discard: true }),
+      stopFollowingEverySubjectOf: (windowFollowing, isOneToStop = () => true) =>
+        Effect.forEach([...windowsFollowingBySubject.keys()].filter(isOneToStop), (subject) => stopFollowing(subject, windowFollowing), { discard: true }),
     } satisfies ControlPushesFollowed<WindowFollowing>;
   });
 }

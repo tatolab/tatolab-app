@@ -5,7 +5,7 @@ import type { CompGraphInputValueChange } from "../shared/tatolab_backend_contra
 import { fakeRuntimeOfConnections, pushesFollowedOverALiveRuntime, refusedByTheOperation, runOnATestClock, settle } from "./control_connection_test_support.js";
 import { CONTROL_PUSHES_SUBSCRIBED_AGAIN_AFTER, controlPushesFollowedForTheWindows } from "./control_pushes_followed_for_the_windows.js";
 import { isAJsonObject } from "./json_on_the_wire.js";
-import { compGraphChangesFeed, NO_COMPS_LISTED, tellTheWindowTheCompGraphChanged, type WindowFollowingCompGraphs } from "./comp_graph_changes_followed_for_the_windows.js";
+import { compGraphChangesFeed, compGraphSubjectOf, isTheCompFollowedUnder, NO_COMPS_LISTED, tellTheWindowTheCompGraphChanged, type WindowFollowingCompGraphs } from "./comp_graph_changes_followed_for_the_windows.js";
 import { CompGraphsFollowed } from "./studio_runtime.js";
 import { readControlContractValue, RuntimeControl, type ControlNotifications } from "./tatolab_runtime_control_operation_call.js";
 import { TestClock } from "effect/testing";
@@ -37,14 +37,14 @@ test.skipIf(liveLocalApiSocket === "" || liveLoadedProject === "")("a_real_runti
 });
 
 /** A runtime whose connections answer both subscriptions for each comp, or refuse `refused` in the runtime's words, and the comp graphs followed over it. */
-function compGraphsFollowedOverAFakeRuntime(refused: "subscribe_graph_changes" | "subscribe_input_value_changes" | null = null) {
+function compGraphsFollowedOverAFakeRuntime(refused: "subscribe_graph_changes" | "subscribe_input_value_changes" | null = null, compsOfTheOpenProjects = NO_COMPS_LISTED) {
   const subscribed = (method: "subscribe_graph_changes" | "subscribe_input_value_changes", projects: readonly string[]) =>
     method === refused ? Effect.fail(refusedByTheOperation(method, `${method} failed: no open project with the id \`${projects.join(", ")}\``)) : Effect.succeed({ projects: [...projects] });
   const runtime = fakeRuntimeOfConnections({
     subscribe_graph_changes: ({ projects }) => subscribed("subscribe_graph_changes", projects),
     subscribe_input_value_changes: ({ projects }) => subscribed("subscribe_input_value_changes", projects),
   });
-  return { ...runtime, followed: controlPushesFollowedForTheWindows(compGraphChangesFeed(NO_COMPS_LISTED), tellTheWindowTheCompGraphChanged) };
+  return { ...runtime, followed: controlPushesFollowedForTheWindows(compGraphChangesFeed(compsOfTheOpenProjects), tellTheWindowTheCompGraphChanged) };
 }
 
 /** The notifications of a drag on Mix's gain and a color set on the lobby wall, then a link fed into the gain, and a label that reads nothing, as `input_value_changed` carries them. */
@@ -138,6 +138,41 @@ test("each_recorded_value_change_reaches_only_the_windows_following_its_comp_as_
     ["lobby-wall-3a91f0", null],
     ["lobby-wall-3a91f0", { node: "1d0b6a55-2f48-4e7c-8b19-7c3e9d04f612", input: "color", member: null, value_read: { value: { r: 1, g: 0.5, b: 0, a: 1 }, comes_from: "live" } }],
   ]);
+});
+
+test("two windows on two open copies of a project each follow the one comp in their own copy, and stop by the comp alone", async () => {
+  const COMP = "ab38b36d-ea2a-4948-bc01-f231ca4fa043";
+  const inTheProject = { comp: COMP, projectFolder: "/projects/hallways" };
+  const inTheCopy = { comp: COMP, projectFolder: "/projects/hallways copy" };
+  const { followed, connectionsOpened, layer } = compGraphsFollowedOverAFakeRuntime(null, {
+    projectIdOfTheComp: ({ projectFolder }) => (projectFolder === inTheCopy.projectFolder ? "copy-1" : "hallways-1"),
+  });
+  const projectWindow = windowRecordingWhatItIsSent();
+  const copyWindow = windowRecordingWhatItIsSent();
+  const aValueSet = { ...firstOf(await recordedInputValueChanges()), project_id: "copy-1" };
+
+  await runOnATestClock(
+    Effect.gen(function* () {
+      const compGraphs = yield* followed;
+      yield* compGraphs.follow(compGraphSubjectOf(inTheProject), projectWindow);
+      yield* compGraphs.follow(compGraphSubjectOf(inTheCopy), copyWindow);
+      yield* settle;
+      connectionsOpened[0]?.push("input_value_changed", aValueSet);
+      connectionsOpened[0]?.push("graph_changed", { project_id: "hallways-1", change: "missed" });
+      yield* settle;
+      yield* compGraphs.stopFollowingEverySubjectOf(copyWindow, isTheCompFollowedUnder("another"));
+      connectionsOpened[0]?.push("graph_changed", { project_id: "copy-1", change: "missed" });
+      yield* settle;
+      yield* compGraphs.stopFollowingEverySubjectOf(copyWindow, isTheCompFollowedUnder(COMP));
+      connectionsOpened[0]?.push("graph_changed", { project_id: "copy-1", change: "missed" });
+      yield* settle;
+    }),
+    layer,
+  );
+
+  expect(new Set(connectionsOpened[0]?.callsMade.map(([, params]) => JSON.stringify(params)))).toEqual(new Set(['{"projects":["hallways-1"]}', '{"projects":["copy-1"]}']));
+  expect(projectWindow.sent).toEqual([[COMP, null], [COMP, null]]);
+  expect(copyWindow.sent).toEqual([[COMP, null], [COMP, expect.objectContaining({ input: aValueSet.input })], [COMP, null]]);
 });
 
 /**
