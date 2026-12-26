@@ -41,6 +41,8 @@ export interface RuntimePortViewersSources {
   viewerProcessId: number;
   /** The wait before a port opens again: `PORT_VIEWER_REOPEN_AFTER_MS`. */
   waitBeforeReopening: Effect.Effect<void>;
+  /** Whether a runtime answers and has listed its projects. */
+  theRuntimeHasListedItsProjects(): boolean;
   /** The state the runtime's last listing gives the comp `comp`, or `null` when it lists no such comp. */
   projectStateTheRuntimeListsNow(comp: string): string | null;
   /** The id of the open project that runs the comp `project` as the runtime last listed it, or `null` when it lists no such comp. */
@@ -50,7 +52,7 @@ export interface RuntimePortViewersSources {
   tatolabAppLog: TatolabAppLog;
 }
 
-/** How long a port viewer waits, after its connection to the runtime closed or its project was not yet running, before it opens the port again. */
+/** How long a port viewer waits, after its connection to the runtime closed or did not open, or its project was not yet running, before it opens the port again. */
 export const PORT_VIEWER_REOPEN_AFTER_MS = 1_000;
 
 /** One window's port viewer. */
@@ -72,10 +74,10 @@ interface RuntimeViewerHeldOpen {
 }
 
 /**
- * The listed states of a project whose nodes run once its load is done, so `open_viewer`'s refusal on it is waited out, `null` for one not listed. A window shows
+ * The listed states of a project whose nodes run once its load is done, so `open_viewer`'s refusal on it is waited out. A window shows
  * a project the runtime holds closed only until it is opened, as after the runtime starts, since its window closes with it.
  */
-const PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT: ReadonlySet<string | null> = new Set(["preparing", "closed", null]);
+const PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT: ReadonlySet<string> = new Set(["preparing", "closed"]);
 
 /** The listed states of a project a load or a close is working on: its nodes, and the channels a runtime viewer held open on them, are being replaced. */
 const COMP_STATES_WHILE_ITS_NODES_ARE_REPLACED: ReadonlySet<string> = new Set(["preparing", "closing"]);
@@ -93,6 +95,9 @@ const RECOVERY_ONCE_THE_READS_ENDED: Record<RuntimePortViewerReadsEnded["kind"],
 function aProjectActionReplacesTheNodesOf(listedComp: ListedComp): boolean {
   return listedComp.action !== null || COMP_STATES_WHILE_ITS_NODES_ARE_REPLACED.has(listedComp.state);
 }
+
+/** What a port viewer waits for before its first open is tried again: a runtime that answers, or its project, which `open_viewer` was refused on. */
+type WhatAFirstOpenWaitsFor = "a_runtime_that_answers" | "its_project";
 
 /** A port viewer event every port viewer of one port is told, without the id each gets it under. */
 type EventToEveryPortViewerOfAPort = Extract<PortViewerEvent, { kind: "reopening" | "ended" }> extends infer Event ? (Event extends unknown ? Omit<Event, "port_viewer"> : never) : never;
@@ -145,6 +150,8 @@ export class RuntimePortViewers {
   private readonly targetKeysOfEachDisplayView = new Map<string, Set<string>>();
   /** The connections the runtime viewers are opened on, by `viewerConnectionKey`: the one as written held while the app runs, each display view's while a viewer through it is. */
   private readonly viewerConnections = new Map<string, RuntimeViewerConnection>();
+  /** How many times each window's port viewers were closed with it, so one still opening as its window closes is let go once it opens. */
+  private readonly closingsOfEachWindow = new WeakMap<WindowShowingPortViewers, number>();
   private hasQuit = false;
   private portViewersOpened = 0;
 
@@ -193,6 +200,7 @@ export class RuntimePortViewers {
 
   /** Close every port viewer `windowShowingPortViewers` opened, as it closes. */
   closeThePortViewersOf(windowShowingPortViewers: WindowShowingPortViewers): void {
+    this.closingsOfEachWindow.set(windowShowingPortViewers, (this.closingsOfEachWindow.get(windowShowingPortViewers) ?? 0) + 1);
     const portViewersOfTheWindow = [...this.subscriptionsByPortViewer].filter(([, subscription]) => subscription.windowShowingPortViewers === windowShowingPortViewers);
     Effect.runFork(Effect.forEach(portViewersOfTheWindow, ([portViewer]) => this.portViewerClosed(portViewer), { discard: true }));
   }
@@ -226,23 +234,26 @@ export class RuntimePortViewers {
     return Effect.suspend(() => {
       const targetKey = portViewerTargetKey(target);
       const connectionKey = viewerConnectionKey(target);
+      const closingsAsItOpened = this.closingsOfEachWindow.get(windowShowingPortViewers);
+      const itsWindowClosed = () => this.closingsOfEachWindow.get(windowShowingPortViewers) !== closingsAsItOpened;
       if (connectionKey !== AS_WRITTEN_CONNECTION_KEY) {
         const targetKeysAskedFor = this.targetKeysOfEachDisplayView.get(connectionKey) ?? new Set<string>();
         this.targetKeysOfEachDisplayView.set(connectionKey, targetKeysAskedFor.add(targetKey));
       }
       this.portViewersWaitingByTargetKey.set(targetKey, (this.portViewersWaitingByTargetKey.get(targetKey) ?? 0) + 1);
       return this.runtimeViewerOf(target).pipe(
-        Effect.as(true),
+        Effect.as<WhatAFirstOpenWaitsFor | null>(null),
         Effect.catchTags({
-          PortViewerOpenRefused: (refusal) => (this.isTheProjectNotYetRunning(target, refusal) ? Effect.succeed(false) : Effect.fail(refusal)),
-          PortViewerConnectionNotOpened: (notOpened) => (this.hasQuit ? Effect.fail(notOpened) : Effect.succeed(false)),
+          PortViewerOpenRefused: (refusal) => (this.isTheProjectNotYetRunning(target, refusal) ? Effect.succeed<WhatAFirstOpenWaitsFor>("its_project") : Effect.fail(refusal)),
+          PortViewerConnectionNotOpened: (notOpened) => (this.hasQuit ? Effect.fail(notOpened) : Effect.succeed<WhatAFirstOpenWaitsFor>("a_runtime_that_answers")),
         }),
-        Effect.flatMap((isHeldOpen) =>
+        Effect.flatMap((waitsFor) =>
           Effect.suspend(() => {
             this.portViewersOpened += 1;
             const portViewer = `port-viewer-${this.portViewersOpened}`;
+            if (itsWindowClosed()) return Effect.succeed({ port_viewer: portViewer });
             this.subscriptionsByPortViewer.set(portViewer, { target, windowShowingPortViewers, deliveryToItsWindow: new PortViewerDeliveryToItsWindow(windowShowingPortViewers) });
-            return (isHeldOpen ? Effect.void : this.reopenAfterAWait(targetKey, connectionKey)).pipe(Effect.as({ port_viewer: portViewer }));
+            return (waitsFor === null ? Effect.void : this.reopenAfterAWait(targetKey, connectionKey, waitsFor)).pipe(Effect.as({ port_viewer: portViewer }));
           }),
         ),
         Effect.ensuring(
@@ -250,7 +261,10 @@ export class RuntimePortViewers {
             const stillWaiting = (this.portViewersWaitingByTargetKey.get(targetKey) ?? 1) - 1;
             if (stillWaiting === 0) this.portViewersWaitingByTargetKey.delete(targetKey);
             else this.portViewersWaitingByTargetKey.set(targetKey, stillWaiting);
-          }).pipe(Effect.andThen(this.idleDisplayViewConnectionClosed(connectionKey))),
+          }).pipe(
+            Effect.andThen(Effect.suspend(() => (itsWindowClosed() && !this.isThePortShown(targetKey) ? this.runtimeViewerClosed(targetKey) : Effect.void))),
+            Effect.andThen(this.idleDisplayViewConnectionClosed(connectionKey)),
+          ),
         ),
       );
     });
@@ -269,7 +283,9 @@ export class RuntimePortViewers {
   }
 
   private isTheProjectNotYetRunning(target: PortViewerTargetThroughADisplayView, refusal: PortViewerOpenRefused): boolean {
-    return refusal.theRuntimeRefusedIt && PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT.has(this.sources.projectStateTheRuntimeListsNow(target.comp));
+    if (!refusal.theRuntimeRefusedIt) return false;
+    const listedState = this.sources.projectStateTheRuntimeListsNow(target.comp);
+    return listedState === null ? !this.sources.theRuntimeHasListedItsProjects() : PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT.has(listedState);
   }
 
   /** Whether a port viewer shows the port `targetKey` names, or waits for its runtime viewer to open. */
@@ -441,8 +457,11 @@ export class RuntimePortViewers {
     });
   }
 
-  /** Open the port `targetKey` names again after a wait, and again after each wait that follows a failure the port viewers wait out, while a window shows it; one reopening per port. */
-  private reopenAfterAWait(targetKey: string, connectionKey: string): Effect.Effect<void> {
+  /**
+   * Open the port `targetKey` names again after a wait, and again after each wait that follows a failure the port viewers wait out, while a window shows it; one reopening per port. A first open that waited for a
+   * runtime ends its port viewers when the runtime that answers refuses it as a first open is refused.
+   */
+  private reopenAfterAWait(targetKey: string, connectionKey: string, waitsFor: WhatAFirstOpenWaitsFor = "its_project"): Effect.Effect<void> {
     return Effect.suspend(() => {
       if (this.reopeningsByTargetKey.has(targetKey)) return Effect.void;
       // Once done, ended or stopped, the port's display view's connection is let go when nothing else holds it.
@@ -452,7 +471,7 @@ export class RuntimePortViewers {
         }),
       ).pipe(Effect.andThen(this.idleDisplayViewConnectionClosed(connectionKey)));
       // Started at once, so it is waiting by the time the port viewer that asked for it opens; one done already is not kept.
-      return Effect.forkDetach(this.reopenedAfterEachWait(targetKey).pipe(Effect.ensuring(forgottenOnceDone)), { startImmediately: true }).pipe(
+      return Effect.forkDetach(this.reopenedAfterEachWait(targetKey, waitsFor).pipe(Effect.ensuring(forgottenOnceDone)), { startImmediately: true }).pipe(
         Effect.map((reopening) => {
           if (reopening.pollUnsafe() === undefined) this.reopeningsByTargetKey.set(targetKey, reopening);
         }),
@@ -460,13 +479,23 @@ export class RuntimePortViewers {
     });
   }
 
-  private reopenedAfterEachWait(targetKey: string): Effect.Effect<void> {
+  private reopenedAfterEachWait(targetKey: string, waitsFor: WhatAFirstOpenWaitsFor): Effect.Effect<void> {
+    let waitsForARuntime = waitsFor === "a_runtime_that_answers";
     const reopenedOnce: Effect.Effect<boolean> = Effect.gen({ self: this }, function* () {
       yield* this.sources.waitBeforeReopening;
       const [firstSubscription] = this.subscriptionsOf(targetKey);
       if (firstSubscription === undefined || this.runtimeViewersByTargetKey.has(targetKey)) return true;
-      return yield* this.runtimeViewerOf(firstSubscription[1].target).pipe(
+      const { target } = firstSubscription[1];
+      return yield* this.runtimeViewerOf(target).pipe(
         Effect.as(true),
+        Effect.tapErrorTag("PortViewerOpenRefused", (refusal) =>
+          Effect.suspend(() => {
+            if (!waitsForARuntime || !refusal.theRuntimeRefusedIt) return Effect.void;
+            if (!this.isTheProjectNotYetRunning(target, refusal)) return Effect.fail(new PortViewerPortNotRead({ words: refusal.words }));
+            if (this.sources.theRuntimeHasListedItsProjects()) waitsForARuntime = false;
+            return Effect.void;
+          }),
+        ),
         Effect.catchTag("PortViewerPortNotRead", (notRead) => this.everyPortViewerOfThePortEnded(targetKey, notRead.words, "open_the_port_again").pipe(Effect.as(true))),
         Effect.catch((failure) => Effect.sync(() => this.tellEveryPortViewerOf(targetKey, { kind: "reopening", because: failure.words })).pipe(Effect.as(false))),
         Effect.catchDefect((defect) => {

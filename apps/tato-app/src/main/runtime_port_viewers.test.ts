@@ -373,12 +373,13 @@ test("the_runtimes_refusal_to_open_a_viewer_is_answered_in_its_own_words", async
 });
 
 test.each(["preparing", "closed", null])("a_port_viewer_opened_while_the_runtime_lists_its_project_%s_waits_saying_why_and_opens_once_the_project_runs", async (stateListed) => {
-  const { runtimePortViewers, connections, channelReaders, waits, projectStatesTheRuntimeLists } = runtimePortViewersHarness();
+  const { runtimePortViewers, connections, channelReaders, waits, projectStatesTheRuntimeLists, listing } = runtimePortViewersHarness();
   const windowShowingPortViewers = new FakeWindowShowingPortViewers();
   await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers);
   runtimePortViewers.closeThePortViewersOf(windowShowingPortViewers);
   const connection = connections[0];
   if (connection === undefined) throw new Error("the connection was not opened");
+  listing.hasBeenMade = stateListed !== null;
   if (stateListed === null) projectStatesTheRuntimeLists.delete(CAMERA_VIDEO.comp);
   else projectStatesTheRuntimeLists.set(CAMERA_VIDEO.comp, stateListed);
   const notRunningYet = "Link error: node `camera-id` (camera) of the comp `studio` is not running, so its port `video` writes nothing yet";
@@ -393,6 +394,7 @@ test.each(["preparing", "closed", null])("a_port_viewer_opened_while_the_runtime
   expect(windowShowingPortViewers.portViewerEvents).toEqual([{ port_viewer: "port-viewer-2", kind: "reopening", because: notRunningYet }]);
   expect(waits).toHaveLength(2);
 
+  listing.hasBeenMade = true;
   projectStatesTheRuntimeLists.set(CAMERA_VIDEO.comp, "running");
   connection.openRefusal = null;
   waits[1]?.then();
@@ -420,6 +422,58 @@ test("a_port_viewer_opened_while_no_runtime_answers_waits_saying_why_and_opens_o
   expect(connections).toHaveLength(1);
   expect(channelReaders).toHaveLength(1);
   expect(waits).toHaveLength(2);
+});
+
+test.each(["failed", "running"])("a_port_viewer_opened_while_no_runtime_answers_ends_when_the_one_that_does_refuses_it_and_lists_its_project_%s", async (stateListed) => {
+  const { runtimePortViewers, waits, refuseConnections, refuseOpensOnNewConnections, projectStatesTheRuntimeLists, listing } = runtimePortViewersHarness();
+  const windowShowingPortViewers = new FakeWindowShowingPortViewers();
+  refuseConnections("the runtime is not answering");
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers);
+
+  refuseConnections(null);
+  refuseOpensOnNewConnections("open_viewer refused");
+  listing.hasBeenMade = false;
+  projectStatesTheRuntimeLists.delete(CAMERA_VIDEO.comp);
+  waits[0]?.then();
+  await settle();
+  listing.hasBeenMade = true;
+  projectStatesTheRuntimeLists.set(CAMERA_VIDEO.comp, stateListed);
+  waits[1]?.then();
+  await settle();
+
+  expect(windowShowingPortViewers.portViewerEvents).toEqual([
+    { port_viewer: "port-viewer-1", kind: "reopening", because: "open_viewer refused" },
+    { port_viewer: "port-viewer-1", kind: "ended", because: "open_viewer refused", recovery: "open_the_port_again" },
+  ]);
+  expect(waits).toHaveLength(2);
+});
+
+test.each(["fails", "opens"])("a_window_closed_while_its_port_viewers_connection_is_opening_leaves_nothing_open_nor_waiting_once_it_%s", async (howTheConnectionEnds) => {
+  const { runtimePortViewers, connections, channelReaders, waits, holdConnectionOpenings, releaseHeldConnectionOpenings, refuseConnections } = runtimePortViewersHarness();
+  const windowShowingPortViewers = new FakeWindowShowingPortViewers();
+  holdConnectionOpenings();
+  if (howTheConnectionEnds === "fails") refuseConnections("the runtime is not answering");
+  const opening = runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowShowingPortViewers);
+  await settle();
+
+  runtimePortViewers.closeThePortViewersOf(windowShowingPortViewers);
+  releaseHeldConnectionOpenings();
+  await opening;
+  await settle();
+
+  expect(waits).toEqual([]);
+  expect(channelReaders.every((channelReader) => channelReader.closed)).toBe(true);
+  expect(connections.map((connection) => connection.closedViewers.length)).toEqual(connections.map((connection) => connection.openedTargets.length));
+  expect(connections).toHaveLength(howTheConnectionEnds === "opens" ? 1 : 0);
+});
+
+test("a_viewer_on_a_comp_the_runtime_no_longer_lists_is_refused_in_its_words", async () => {
+  const { runtimePortViewers, waits, refuseOpensOnNewConnections, projectStatesTheRuntimeLists } = runtimePortViewersHarness();
+  projectStatesTheRuntimeLists.delete(CAMERA_VIDEO.comp);
+  refuseOpensOnNewConnections("no comp `studio`");
+
+  expect(await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, new FakeWindowShowingPortViewers())).toEqual({ ok: false, failure: "no comp `studio`" });
+  expect(waits).toEqual([]);
 });
 
 test("a_viewer_on_a_failed_or_closing_project_is_refused_in_the_runtimes_words_rather_than_waited_out", async () => {

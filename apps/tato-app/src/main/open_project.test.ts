@@ -493,9 +493,9 @@ test("a window's project is opened on the runtime that started when it holds it 
   closeAfterTheTest(localApi);
   const openOnTheRuntimeThatStarted = (folder: string) => localApi.run(openTheProjectOnTheRuntimeThatStarted(folder).pipe(Effect.provide(Layer.mock(StatusRounds, { requestARound: Effect.void }))));
 
-  expect(await openOnTheRuntimeThatStarted(RECORDED_LOBBY_PROJECT)).toEqual(succeeded(undefined));
-  expect(await openOnTheRuntimeThatStarted(RECORDED_HALLWAYS_PROJECT)).toEqual(succeeded(undefined));
-  expect(await openOnTheRuntimeThatStarted(RECORDED_LOBBY_PROJECT)).toEqual(succeeded(undefined));
+  expect(await openOnTheRuntimeThatStarted(RECORDED_LOBBY_PROJECT)).toEqual(succeeded(true));
+  expect(await openOnTheRuntimeThatStarted(RECORDED_HALLWAYS_PROJECT)).toEqual(succeeded(true));
+  expect(await openOnTheRuntimeThatStarted(RECORDED_LOBBY_PROJECT)).toEqual(succeeded(false));
   expect(controlOperationCallsReceivedBy(localApi).filter(([method]) => method === "open_project" || method === "reload_project")).toEqual([["open_project", { project_directory: RECORDED_LOBBY_PROJECT }]]);
 });
 

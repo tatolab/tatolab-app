@@ -8,7 +8,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { Clock, Effect, Result } from "effect";
 import { newProjectFolderNameRefusal, newProjectFolderNameSuggestedBy, projectNameNumbered, UNTITLED_PROJECT_NAME } from "../shared/new_project_folder_name.js";
-import { projectAsListed, compsOfTheProjectIn } from "../shared/project_as_listed.js";
+import { projectAsListed, compsOfTheProjectIn, theProjectKeepsCrashingTheRuntime } from "../shared/project_as_listed.js";
 import type {
   CompOfAnImportedProject,
   ChosenProjectFolder,
@@ -249,12 +249,14 @@ export const openTheProjectFromDiskOnTheRuntime = Effect.fn("openTheProjectFromD
 /**
  * The project in `folder`, which a window shows, opened on a runtime that just started and holds it closed, as the app's runtime does every project at its start,
  * then a status round. One the runtime holds open is left as it runs, and one failed for crashing the runtime is left closed, so it cannot crash each runtime that starts.
+ * Answers whether the runtime holds it open now, or was asked to open it.
  */
 export const openTheProjectOnTheRuntimeThatStarted = Effect.fn("openTheProjectOnTheRuntimeThatStarted")(function* (folder: string) {
   const listedComps = yield* listComps();
-  if (projectAsListed(listedComps, folder).running !== "closed") return;
-  const keepsCrashingTheRuntime = compsOfTheProjectIn(listedComps, folder).some((listedComp) => listedComp.condition?.diagnostics.some((diagnostic) => diagnostic.kind === "keeps_crashing_the_runtime") ?? false);
-  if (!keepsCrashingTheRuntime) yield* thenAStatusRound(openProject(folder));
+  if (projectAsListed(listedComps, folder).running !== "closed") return true;
+  if (compsOfTheProjectIn(listedComps, folder).some(theProjectKeepsCrashingTheRuntime)) return false;
+  yield* thenAStatusRound(openProject(folder));
+  return true;
 });
 
 /**

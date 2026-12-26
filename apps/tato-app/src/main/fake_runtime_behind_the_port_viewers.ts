@@ -230,6 +230,7 @@ export function runtimePortViewersHarness() {
   let openRefusalOfEachNewConnection: string | null = null;
   const clock = { nowMs: 0 };
   const projectStatesTheRuntimeLists = new Map([[CAMERA_VIDEO.comp, "running"]]);
+  const listing = { hasBeenMade: true };
   const runtimePortViewers = new RuntimePortViewers({
     openTheViewerConnection: Effect.callback<void>((resume) => {
       if (heldConnectionOpenings === null) resume(Effect.void);
@@ -256,6 +257,7 @@ export function runtimePortViewersHarness() {
     waitBeforeReopening: Effect.callback<void>((resume) => {
       waits.push({ afterMs: PORT_VIEWER_REOPEN_AFTER_MS, then: () => resume(Effect.void) });
     }),
+    theRuntimeHasListedItsProjects: () => listing.hasBeenMade,
     projectStateTheRuntimeListsNow: (comp) => projectStatesTheRuntimeLists.get(comp) ?? null,
     projectIdTheRuntimeListsNow: (comp) => comp,
     monotonicNowMs: () => clock.nowMs,
@@ -296,5 +298,7 @@ export function runtimePortViewersHarness() {
       followRefusal = refusal;
     },
     projectStatesTheRuntimeLists,
+    /** Whether a runtime answers and has listed its projects. */
+    listing,
   };
 }

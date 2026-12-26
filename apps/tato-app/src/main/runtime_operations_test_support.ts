@@ -106,6 +106,6 @@ export async function recordedListingAnswers(listingFixture: string, listedInste
     }),
   );
   const projectsListed = projects.map((project: { location?: { project_directory?: string } }) => ({ ...project, ...listedInstead.get(project.location?.project_directory ?? "") }));
-  const listingAnswer = listedInstead.size === 0 ? controlOperationResponseOfTheRecordedToolResponse(listingBody) : controlOperationResultResponse({ projects: projectsListed });
+  const listingAnswer = listedInstead.size === 0 ? controlOperationResponseOfTheRecordedToolResponse(listingBody) : controlOperationResultResponse(Object.assign({}, listing, { projects: projectsListed }));
   return [listingAnswer, ...compsAnswers.map(controlOperationResponseOfTheRecordedToolResponse)];
 }
