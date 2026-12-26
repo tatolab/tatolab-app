@@ -4,6 +4,7 @@ import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button
 import { X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CompGraphEditRefusal, SuggestedGraphEditToSend } from "../shared/comp_graph_edit_sending";
+import { toTheCanvasPixel } from "../shared/comp_graph_edits";
 import { nameInWords, nodeTypeClassName } from "../shared/node_words";
 import { useTakingTheSuggestedEdit } from "../shared/taking_the_suggested_edit";
 
@@ -30,7 +31,7 @@ function wordsThatTakeTheSuggestedEdit(suggested: SuggestedGraphEditToSend): str
 /** `suggested` with the one node it places set down halfway along the wire refused, under the same key; every operation else, and a place the runtime gave, as it named them. */
 export function suggestedEditPlacedOnTheWire(suggested: SuggestedGraphEditToSend, halfwayAlongTheWire: NodeGraphWireLetGo["halfway_along_the_wire"]): SuggestedGraphEditToSend {
   if (nodeTypeTheSuggestedEditPlaces(suggested) === null) return suggested;
-  const position = { x: Math.round(halfwayAlongTheWire.x - HALF_OF_A_PLACED_CARD.x), y: Math.round(halfwayAlongTheWire.y - HALF_OF_A_PLACED_CARD.y) };
+  const position = toTheCanvasPixel({ x: halfwayAlongTheWire.x - HALF_OF_A_PLACED_CARD.x, y: halfwayAlongTheWire.y - HALF_OF_A_PLACED_CARD.y });
   return {
     ...suggested,
     edit: {
@@ -97,7 +98,7 @@ export function CompGraphRefusedWireCard({
     >
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1 break-words whitespace-pre-line text-fg select-text">
-          <span className="block font-medium text-danger-text">{refusal.lead}</span>
+          <span className="block font-medium text-danger-text">{refusal.lead.replace(/:$/, "")}</span>
           {refusal.words}
         </div>
         <IconButton icon={X} label="Dismiss" size="compact" onPressed={onPutAway} data-comp-graph-refused-wire-action="dismiss" />

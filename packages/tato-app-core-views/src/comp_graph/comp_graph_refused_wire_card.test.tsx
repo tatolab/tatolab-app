@@ -71,7 +71,7 @@ test("a refused wire's card opens where it was let go, says why in the runtime's
   expect(graph.insertButton()?.textContent).toBe("Insert Face Points To 3D");
 
   await act(async () => graph.insertButton()?.click());
-  expect(graph.asked).toEqual([[FACE_INTO_COPIES], [{ ...INSERTED, studio: { position: { x: 205, y: 100 } } }, WIRED_IN, WIRED_OUT]]);
+  expect(graph.asked).toEqual([[FACE_INTO_COPIES], [{ ...INSERTED, studio: { position: [205, 100] } }, WIRED_IN, WIRED_OUT]]);
   expect(graph.card()).toBeNull();
 });
 

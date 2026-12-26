@@ -51,7 +51,7 @@ export const PLACED_NOTE_TEXT = "Note";
 export const PLACED_FRAME_TITLE = "Frame";
 
 /** The canvas's rounding of a position, so a drag writes whole canvas pixels. */
-const toTheCanvasPixel = (position: CompGraphCanvasPosition): [number, number] => [Math.round(position.x), Math.round(position.y)];
+export const toTheCanvasPixel = (position: CompGraphCanvasPosition): [number, number] => [Math.round(position.x), Math.round(position.y)];
 
 /** One project's graph as the edits read it: its comp asset, each node's UUID by its name, and the studio fields sent for a node that the graph doesn't show yet, by node UUID. */
 export interface EditedCompGraph {
