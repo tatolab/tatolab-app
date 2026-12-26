@@ -54,6 +54,7 @@ export function AuthoredChangeRow({
   isChoosable,
   onChosen,
   dataAttribute,
+  actions = null,
 }: {
   change: AuthoredChange;
   /** False while a choice is being carried out, or for a change nothing can reverse. */
@@ -61,10 +62,12 @@ export function AuthoredChangeRow({
   onChosen: (changeId: string) => void;
   /** Set on the row's button to the change's id, as `data-history-row="5b0e…"`. */
   dataAttribute: ControlDataAttributeName;
+  /** What can be done about the change itself, under its words and apart from choosing it. */
+  actions?: ReactNode;
 }) {
   const { sentence } = change;
   return (
-    <li>
+    <li className={cn("rounded-md", change.author_kind === "agent" && !change.is_undone ? "bg-studio-agent-row" : change.is_the_current_change && "bg-studio-current-change-row")}>
       <button
         type="button"
         disabled={!isChoosable}
@@ -76,7 +79,6 @@ export function AuthoredChangeRow({
         className={cn(
           "grid w-full grid-cols-[28px_minmax(0,1fr)] gap-2.5 rounded-md px-3 py-2.5 text-left outline-none enabled:hover:bg-hover disabled:cursor-default",
           FULL_STRENGTH_FOCUS_RING_CLASS_NAMES,
-          change.author_kind === "agent" && !change.is_undone ? "bg-studio-agent-row" : change.is_the_current_change && "bg-studio-current-change-row",
         )}
       >
         <span className={cn(change.is_undone && "opacity-50")}>
@@ -100,6 +102,7 @@ export function AuthoredChangeRow({
           )}
         </span>
       </button>
+      {actions !== null && <div className="flex flex-wrap gap-1.5 pr-3 pb-2.5 pl-[50px]">{actions}</div>}
     </li>
   );
 }

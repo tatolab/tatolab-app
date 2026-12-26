@@ -186,7 +186,7 @@ describe("the feed as one list", () => {
   it("keeps a refused row's id when the runtime drops its oldest refusal, and tells identical twins apart", () => {
     const twin = refusedActionWith({ refused_at: "2026-11-09T18:44:00Z" });
     const oldest = refusedActionWith({ refused_at: "2026-11-09T18:30:00Z" });
-    const feedOf = (refusedActions: RefusedProjectAction[]) => transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [], refused_actions: refusedActions }, compWordsOf).map((row) => row.row_id);
+    const feedOf = (refusedActions: RefusedProjectAction[]) => transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [], refused_actions: refusedActions, pending_changes: [] }, compWordsOf).map((row) => row.row_id);
     const before = feedOf([twin, twin, oldest]);
     expect(new Set(before).size).toBe(3);
     expect(feedOf([twin, twin])).toEqual(before.slice(0, 2));

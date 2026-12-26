@@ -12,13 +12,13 @@ import { StudioViewToolbarTools } from "./studio_area_frame";
 import { NodeGraphFindBar, NodeGraphNodesFoundContext } from "./node_graph_find_bar";
 import { isPartOfTheGraphOutsideTheView } from "./support/node_graph_map_visibility";
 import { frameACardIsLetGoIn, frameRectangleAroundCards, linkUnderACard, placeClearBelowTheCards, type NodeGraphLinkMidpoint } from "./support/node_graph_editing";
-import { type NodeGraphCanvasNode, type NodeGraphCanvasFrame, NODE_GRAPH_FRAME_COLORS, type NodeGraphCanvasNote, type NodeGraphCanvasLink, type NodeGraphCanvasPoint, type NodeGraphCanvasViewport, type NodeGraphCanvasCardMove, type NodeGraphCanvasEditing, type NodeGraphCanvasNodeAskedFromOutside, type NodeGraphCardCode } from "./support/node_graph_canvas_contract";
+import { type NodeGraphCanvasNode, type NodeGraphCanvasFrame, NODE_GRAPH_FRAME_COLORS, type NodeGraphCanvasNote, type NodeGraphCanvasLink, type NodeGraphCanvasPoint, type NodeGraphCanvasViewport, type NodeGraphCanvasCardMove, type NodeGraphCanvasEditing, type NodeGraphCanvasNodeAskedFromOutside, type NodeGraphCardCode, type NodeGraphChangeMarks } from "./support/node_graph_canvas_contract";
 import { theDragCarriesANodeType, theNodeTypeTheDragCarries } from "./support/node_type_drag";
 import { theDragCarriesASceneObject, theSceneObjectHeldOver, theSceneObjectTheDragCarries } from "./support/scene_object_drag";
 import { NodeGraphCardView } from "./node_graph/node_card";
 import { pinTypeKeyOfTheLink } from "./support/node_graph_link_color";
 import { rowKeyOfTheLinkEnd } from "../pin_model/node_pins";
-import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColorsUsedContext, NodeGraphFrameColorPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphLinkLiveWordsContext, NodeGraphTheOneCardSelectedContext, createNodeGraphTheOneCardSelected, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
+import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColorsUsedContext, NodeGraphFrameColorPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphLinkLiveWordsContext, NodeGraphChangeMarksContext, NodeGraphTheOneCardSelectedContext, createNodeGraphTheOneCardSelected, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
 import type { InputValues } from "../pin_services/input_values";
 import { type NodeGraphRightClicked, NodeGraphRightClickChoices } from "./node_graph_right_click_choices";
 import { NodeGraphFrameView } from "./node_graph_frame_view";
@@ -727,6 +727,7 @@ export function NodeGraphCanvas({
   inputValues = null,
   liveOutputOfTheCard = null,
   liveWordsOfTheLink = null,
+  changeMarks = null,
   nodeAskedFromOutside = null,
   overlay,
   ...controlDataAttributes
@@ -756,6 +757,8 @@ export function NodeGraphCanvas({
   liveOutputOfTheCard?: ((nodeId: string) => ReactNode) | null;
   /** What the link `linkId` draws above its middle of what it carries live while the pointer rests on it; `null` draws nothing. */
   liveWordsOfTheLink?: ((linkId: string) => ReactNode) | null;
+  /** What an agent changed that waits to be accepted or undone, marked in its color; `null` marks nothing. */
+  changeMarks?: NodeGraphChangeMarks | null;
   /** An ask from outside the canvas for a node at its placing point, as Tab asks, asked once `editing` is given; `null` asks none. */
   nodeAskedFromOutside?: NodeGraphCanvasNodeAskedFromOutside | null;
   overlay?: ReactNode;
@@ -765,6 +768,7 @@ export function NodeGraphCanvas({
       <NodeGraphInputValuesContext value={inputValues}>
       <NodeGraphCardLiveOutputContext value={liveOutputOfTheCard}>
       <NodeGraphLinkLiveWordsContext value={liveWordsOfTheLink}>
+      <NodeGraphChangeMarksContext value={changeMarks}>
       <ReactFlowProvider>
         <NodeGraphFlow
           label={label}
@@ -783,6 +787,7 @@ export function NodeGraphCanvas({
           overlay={overlay}
         />
       </ReactFlowProvider>
+      </NodeGraphChangeMarksContext>
       </NodeGraphLinkLiveWordsContext>
       </NodeGraphCardLiveOutputContext>
       </NodeGraphInputValuesContext>

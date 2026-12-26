@@ -2,7 +2,7 @@
 // or a redo is no row of its own. Each edit stands as the runtime's `undo_state` says: applied, undone and
 // dimmed while its author can still redo it, and gone from History once they can't.
 
-import { TATO_STUDIO_MCP_CLIENT_NAME, type JsonValue, type ProjectTransaction, type ProjectTransactionAuthor } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { TATO_STUDIO_MCP_CLIENT_NAME, type JsonValue, type PendingChange, type ProjectTransaction, type ProjectTransactionAuthor } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { whatAnEditChanged, type NodeNamesById } from "./what_an_edit_changed";
 
 /** Who made an edit, as a row shows them. */
@@ -30,6 +30,9 @@ export interface HistoryRow {
   /** Undone by its author, who can still redo it. */
   readonly is_undone: boolean;
 }
+
+/** What History lists: one edit by itself, or every edit an agent made for one request that nobody has settled yet, as one entry. */
+export type HistoryEntry = { readonly kind: "edit"; readonly row: HistoryRow } | { readonly kind: "pending_change"; readonly change: PendingChange; readonly newest_row: HistoryRow };
 
 /** One undo or redo, by `author`, that must reverse or reapply `transaction` for History to reach the chosen row. */
 export interface HistoryStep {
@@ -71,12 +74,30 @@ export function nodeNamesTheFeedGives(transactionsNewestFirst: readonly ProjectT
   return nodeNames;
 }
 
-/** The feed's edits as History shows them, newest first, each node named as `nodeNames` names it now. */
+/** What undoing an agent's whole change did: it names how many edits it took back, since its own operations are only their inverses. */
+function whatTheUndoOfAWholeChangeDid({ takes_back: takesBack }: ProjectTransaction): Pick<HistoryRow, "what" | "operation_lines"> {
+  return { what: { lead: "Undid an agent's change", subject: null, rest: takesBack.length === 1 ? "" : `of ${takesBack.length} edits` }, operation_lines: [] };
+}
+
+/** What History lists of `rowsNewestFirst`: each pending change's edits as one entry where the newest of them stands, every other edit as its own. */
+export function historyEntriesOf(rowsNewestFirst: readonly HistoryRow[], pendingChanges: readonly PendingChange[]): HistoryEntry[] {
+  const changeOfTheTransaction = new Map(pendingChanges.flatMap((change) => change.transactions.map((transaction) => [transaction, change] as const)));
+  const changesListed = new Set<string>();
+  return rowsNewestFirst.flatMap((row): HistoryEntry[] => {
+    const change = row.is_undone ? undefined : changeOfTheTransaction.get(row.transaction);
+    if (change === undefined) return [{ kind: "edit", row }];
+    if (changesListed.has(change.change)) return [];
+    changesListed.add(change.change);
+    return [{ kind: "pending_change", change, newest_row: row }];
+  });
+}
+
+/** The feed's edits, newest first, each node named as `nodeNames` names it now. An undo, a redo and an acceptance of an agent's change are none; the undo of a whole change is one, which its author can undo in turn. */
 export function historyRowsOfTheFeed(transactionsNewestFirst: readonly ProjectTransaction[], nodeNames: NodeNamesById): HistoryRow[] {
   return transactionsNewestFirst
-    .filter((transaction) => transaction.undoes === null && transaction.redoes === null && transaction.undo_state !== "undone_not_redoable")
+    .filter((transaction) => transaction.accepts_change === null && transaction.undoes === null && transaction.redoes === null && transaction.undo_state !== "undone_not_redoable")
     .map((edit) => {
-      const whatChanged = whatAnEditChanged(edit.operations, nodeNames);
+      const whatChanged = edit.takes_back.length > 0 ? whatTheUndoOfAWholeChangeDid(edit) : whatAnEditChanged(edit.operations, nodeNames);
       const madeInTatoStudio = isAnEditMadeInTatoStudio(edit.author_kind, edit.author_name);
       return {
         transaction: edit.transaction,

@@ -283,14 +283,16 @@ export class MockProjectTransactions {
   private undoStateOfEachEditAndRedo(): Map<string, string> {
     const editOfTheTransaction = new Map<string, string>();
     for (const transaction of this.transactionsOldestFirst) {
-      if (transaction.undoes !== null) continue;
+      if (transaction.undoes !== null || transaction.accepts_change !== null) continue;
       editOfTheTransaction.set(transaction.transaction, transaction.redoes === null ? transaction.transaction : (editOfTheTransaction.get(transaction.redoes) ?? transaction.redoes));
     }
     const undoStateOfTheEdit = new Map<string, string>();
+    const undone = new Set(this.transactionsOldestFirst.flatMap((transaction) => transaction.undoes ?? []));
+    const takenBack = new Set(this.transactionsOldestFirst.flatMap((transaction) => (undone.has(transaction.transaction) ? [] : transaction.takes_back)));
     const authors = new Map(this.transactionsOldestFirst.map((transaction) => [`${transaction.author_kind}\u0000${transaction.author_name}`, { kind: transaction.author_kind, name: transaction.author_name }]));
     for (const author of authors.values()) {
       const { undoable, redoable } = this.whatTheAuthorCanUndoAndRedo(author);
-      for (const transaction of undoable) undoStateOfTheEdit.set(editOfTheTransaction.get(transaction.transaction) ?? transaction.transaction, "applied");
+      for (const transaction of undoable) if (!takenBack.has(transaction.transaction)) undoStateOfTheEdit.set(editOfTheTransaction.get(transaction.transaction) ?? transaction.transaction, "applied");
       for (const transaction of redoable) undoStateOfTheEdit.set(editOfTheTransaction.get(transaction.transaction) ?? transaction.transaction, "undone_redoable");
     }
     return new Map(
@@ -302,7 +304,7 @@ export class MockProjectTransactions {
     const undoable: ProjectTransaction[] = [];
     const redoable: ProjectTransaction[] = [];
     for (const transaction of this.transactionsOldestFirst) {
-      if (!isTheAuthor(transaction, author)) continue;
+      if (!isTheAuthor(transaction, author) || transaction.accepts_change !== null) continue;
       if (transaction.undoes !== null) {
         const position = lastPositionOf(undoable, transaction.undoes);
         if (position !== -1) redoable.push(...undoable.splice(position, 1));
