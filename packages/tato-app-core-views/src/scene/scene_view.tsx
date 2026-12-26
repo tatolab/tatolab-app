@@ -556,7 +556,7 @@ function SceneBeforeAChange({
   if (reading.kind === "not_shown") return <PortPlaceholder title="The scene before the change can't be shown" explanation="The project itself is as it was. After shows its scene." details={reading.because} data-scene-state="before_not_shown" />;
   if (compBefore === null) return <PortPlaceholder title={`${compTab.display_name} is new`} explanation="The change made this comp, so there is no scene from before it." data-scene-state="no_comp_before" />;
   const subject = graphReading?.kind === "read" ? sceneViewSubjectOf(graphReading.graph, chosenRenderer) : null;
-  if (subject?.kind === "no_editor_view") return <PortPlaceholder title="No scene before the change" explanation="The change added the Scene Render that draws this scene." data-scene-state="no_scene_before" />;
+  if (subject?.kind === "no_editor_view") return <PortPlaceholder title="No scene before the change" explanation={`Without the change, ${compTab.display_name} has no Scene Render drawing a scene.`} data-scene-state="no_scene_before" />;
   return (
     <SceneOfTheTab key={compBefore} connection={connection} compTab={{ comp: compBefore, display_name: `${compTab.display_name} before the change` }} graphReading={graphReading} subject={subject} projectFolder={projectFolder} seen={{ ...seen, isOnlyLookedAt: true }} />
   );
