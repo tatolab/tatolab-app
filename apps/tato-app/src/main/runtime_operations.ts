@@ -22,6 +22,7 @@ import type {
   ProjectLogRecordsPage,
   ProjectActionQueued,
   ProjectTransaction,
+  PendingChangeSettling,
   ProjectTransactionAuthor,
   RuntimeDescription,
   ProjectActionCancelAnswer,
@@ -61,7 +62,7 @@ import {
 } from "./project_files_on_the_wire.js";
 import { projectLogRecordsPageFromTheLogsToolResult } from "./project_log_records_page.js";
 import { projectSummaryFromTheListAssetsToolResult, projectTheRuntimeNamesFromTheListAssetsToolResult, type ProjectSummaryTheRuntimeServes } from "./project_the_runtime_names.js";
-import { projectTransactionFromTheUndoOrRedoToolResult } from "./project_transactions_on_the_wire.js";
+import { projectTransactionFromAToolResult } from "./project_transactions_on_the_wire.js";
 import { projectViewsFromTheListProjectViewsToolResult, type ProjectViewTheRuntimeListed } from "./project_views_on_the_wire.js";
 import { ContractMismatch, type RuntimeControlFailure } from "./runtime_control_failures.js";
 import {
@@ -276,8 +277,21 @@ export function removeDependency(projectDirectory: string, project: string): Eff
 /** `author`'s latest transaction in the project in `projectDirectory` not undone yet, undone through the runtime's `undo`, or what `author`'s latest undo reversed, redone through its `redo`: the transaction it applied. */
 export function undoOrRedo(undoOrRedoTool: "undo" | "redo", projectDirectory: string, author: ProjectTransactionAuthor): Effect.Effect<ProjectTransaction, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith(undoOrRedoTool, { project_directory: projectDirectory, author: authorOnTheWire(author) }, (answered) =>
-    projectTransactionFromTheUndoOrRedoToolResult(undoOrRedoTool, answered),
+    projectTransactionFromAToolResult(undoOrRedoTool, answered),
   );
+}
+
+/** The pending change `change` of the project in `projectDirectory` settled by `author` through the runtime's `accept_change`, `undo_change` or `put_back_change_values`: the transaction it applied. */
+export function settleThePendingChange(projectDirectory: string, change: string, settling: PendingChangeSettling, author: ProjectTransactionAuthor): Effect.Effect<ProjectTransaction, RuntimeControlFailure, RuntimeControl> {
+  const named = { project_directory: projectDirectory, change, author: authorOnTheWire(author) };
+  switch (settling.kind) {
+    case "accept":
+      return controlOperationReadWith("accept_change", named, (answered) => projectTransactionFromAToolResult("accept_change", answered));
+    case "undo":
+      return controlOperationReadWith("undo_change", named, (answered) => projectTransactionFromAToolResult("undo_change", answered));
+    case "put_values_back":
+      return controlOperationReadWith("put_back_change_values", { ...named, values: settling.values }, (answered) => projectTransactionFromAToolResult("put_back_change_values", answered));
+  }
 }
 
 /** The asset `asset` of the project in `projectDirectory` put at `toPath`, renamed, moved to another folder or both, through the runtime's `relocate_asset`, one transaction recorded under `author`: the asset at its new path. */

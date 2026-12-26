@@ -29,6 +29,7 @@ import type {
   CompAssetCreated,
   OpenProjectReading,
   ProjectTransaction,
+  PendingChangeSettling,
   ProjectTransactionAuthor,
   GraphEditMode,
   ProjectGraphTransactionTheRuntimeAnswered,
@@ -266,6 +267,8 @@ export interface TatolabBackend {
   onProjectNodeTypesChanged(listener: () => void): () => void;
   /** The runtime's `undo` by `author` on the open project, resolving with the undo it applied and rejecting in the runtime's own words. */
   undoInTheOpenProject(author: ProjectTransactionAuthor): Promise<ProjectTransaction>;
+  /** The pending change `change` of the open project accepted, undone or with values of it put back, by the person editing in Studio, resolving with the transaction the runtime applied and rejecting in its own words. */
+  settleThePendingChangeOfTheOpenProject(change: string, settling: PendingChangeSettling): Promise<ProjectTransaction>;
   /** The runtime's `transact` of `operations` on the graphs of the open project's comps as one transaction recorded as Studio's own, resolving with what it applied or the runtime's structured refusal, and rejecting in words for any other refusal. */
   transactInTheOpenProject(operations: readonly CompGraphAction[], mode: GraphEditMode, idempotencyKey: string | null): Promise<ProjectGraphTransactionTheRuntimeAnswered>;
   /** The runtime's `check_link_candidates` of `request` on a project of the open project, which changes nothing, resolving with its answer unchanged and rejecting in the runtime's or Studio's words. */

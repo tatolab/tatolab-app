@@ -48,6 +48,8 @@ function transactionWith(fields: Partial<ProjectTransaction>): ProjectTransactio
     inverse_operations: [],
     undoes: null,
     redoes: null,
+    takes_back: [],
+    accepts_change: null,
     idempotency_key: null,
     undo_state: "applied",
     applied_at: "2026-11-09T18:42:31.204Z",
@@ -135,7 +137,7 @@ describe("a Transactions row", () => {
 describe("a refused action's row", () => {
   it("reads refused, names who asked and what, has no commit, and carries the runtime's own words", () => {
     const refusedAction = refusedActionWith({});
-    const row = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [], refused_actions: [refusedAction] }, compWordsOf, "UTC")[0];
+    const row = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [], refused_actions: [refusedAction], pending_changes: [] }, compWordsOf, "UTC")[0];
     expect(row).toMatchObject({
       result: "refused",
       author_words: "agent · claude-code",
@@ -150,7 +152,7 @@ describe("a refused action's row", () => {
   });
 
   it("is found by a search for the runtime's words", () => {
-    const rows = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [transactionWith({ transaction: "t1" })], refused_actions: [refusedActionWith({})] }, compWordsOf);
+    const rows = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [transactionWith({ transaction: "t1" })], refused_actions: [refusedActionWith({})], pending_changes: [] }, compWordsOf);
     expect(transactionsViewRowsShownBy(rows, { ...NO_TRANSACTIONS_FILTER, search_words: "MAXIMUM" }).map((row) => row.result)).toEqual(["refused"]);
     expect(transactionsViewRowsShownBy(rows, { ...NO_TRANSACTIONS_FILTER, result: "refused" }).map((row) => row.result)).toEqual(["refused"]);
     expect(transactionsFilterChoicesOf(rows).results).toEqual(["refused", "applied"]);
@@ -168,7 +170,7 @@ describe("the feed as one list", () => {
           transactionWith({ transaction: "t-same-second", applied_at: "2026-11-09T18:44:00.900Z" }),
           transactionWith({ transaction: "t-oldest", applied_at: "2026-11-09T18:40:00.000Z" }),
         ],
-        refused_actions: [refusedActionWith({ refused_at: "2026-11-09T18:44:00Z" }), refusedActionWith({ refused_at: "2026-11-09T18:42:00Z" })],
+        refused_actions: [refusedActionWith({ refused_at: "2026-11-09T18:44:00Z" }), refusedActionWith({ refused_at: "2026-11-09T18:42:00Z" })], pending_changes: [],
       },
       compWordsOf,
     );
@@ -192,7 +194,7 @@ describe("the feed as one list", () => {
 
   it("names a refused undo or redo, which asks for no operations, by its action", () => {
     const refusedRedo = refusedActionWith({ operations: [], refusal: { refusal_code: "refused", action: "redo", refused_operation_index: null, refused_node: null, refused_link: null, refused_input: null, refused_params_pointer: null, refused_file: null, suggested_call: null, runtime_words: "nothing left to redo" } });
-    const row = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [], refused_actions: [refusedRedo] }, compWordsOf)[0];
+    const row = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [], refused_actions: [refusedRedo], pending_changes: [] }, compWordsOf)[0];
     expect(row).toMatchObject({ operations_words: "redo", operation_verbs: [], comp_cell_words: "project" });
   });
 });
@@ -258,13 +260,13 @@ describe("the log menu's rows", () => {
   it("copies the rows shown as one JSON array, each entry exactly as the runtime sent it", () => {
     const transaction = transactionWith({ transaction: "t1" });
     const refusedAction = refusedActionWith({ mode: "live" });
-    const rows = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [transaction], refused_actions: [refusedAction] }, compWordsOf);
+    const rows = transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: [transaction], refused_actions: [refusedAction], pending_changes: [] }, compWordsOf);
     expect(rows.find((row) => row.result === "refused")).toMatchObject({ mode_words: "live", mode_chip_tone: "caution", result_chip_tone: "danger" });
     expect(JSON.parse(transactionsViewRowsAsJson(rows))).toEqual(rows.map((row) => (row.sent.kind === "applied" ? transaction : refusedAction)));
   });
 
   const feedOf = (transactionIds: string[]) =>
-    transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: transactionIds.map((transaction) => transactionWith({ transaction })), refused_actions: [] }, compWordsOf);
+    transactionsViewRowsOf({ project: "p", project_directory: "/p", transactions: transactionIds.map((transaction) => transactionWith({ transaction })), refused_actions: [], pending_changes: [] }, compWordsOf);
   const idsOf = (rows: readonly { row_id: string }[]) => rows.map((row) => row.row_id);
 
   it("freezes the rows while paused and follows the feed again once resumed", () => {
@@ -289,7 +291,7 @@ describe("the log menu's rows", () => {
 
 describe("the downloaded transaction log", () => {
   it("holds every applied transaction and refused action of the feed, whatever the view shows", () => {
-    const feed = { project: "p", project_directory: "/p", transactions: [transactionWith({ transaction: "t1" })], refused_actions: [refusedActionWith({})] };
+    const feed = { project: "p", project_directory: "/p", transactions: [transactionWith({ transaction: "t1" })], refused_actions: [refusedActionWith({})], pending_changes: [] };
     expect(JSON.parse(transactionsLogAsJson(feed))).toEqual(feed);
   });
 

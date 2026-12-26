@@ -12,7 +12,8 @@
 
 import { Duration, Effect, Fiber, FiberSet, Latch, Result as EffectResult, Stream } from "effect";
 import type { ProjectTransactionsReading } from "../shared/tatolab_backend_contract.js";
-import { projectTransactionsFromTheChangeFeed } from "./project_transactions_on_the_wire.js";
+import { pendingChangesFromTheToolResult, projectTransactionsFromTheChangeFeed } from "./project_transactions_on_the_wire.js";
+import { succeeded } from "./result.js";
 import { followedUntilTheConnectionEnds, runsOneAtATime, type AfterTheRun } from "./runtime_connection_following.js";
 import { controlOperationOnTheConnectionReadWith, RuntimeControl, type ControlConnection } from "./tatolab_runtime_control_operation_call.js";
 
@@ -90,7 +91,11 @@ export class ProjectTransactionsFeedOfAStudioWindow {
     /** The feed followed over `connection` until it ends: why. */
     const followedOver = (connection: ControlConnection) =>
       Effect.gen(function* () {
-        const readTheFeed = controlOperationOnTheConnectionReadWith(connection, "read_project_changes", { project_directory: projectFolder }, projectTransactionsFromTheChangeFeed);
+        const readTheFeed = controlOperationOnTheConnectionReadWith(connection, "list_pending_changes", { project_directory: projectFolder }, (answered) => succeeded(pendingChangesFromTheToolResult(answered))).pipe(
+          Effect.flatMap((pendingChanges) =>
+            controlOperationOnTheConnectionReadWith(connection, "read_project_changes", { project_directory: projectFolder }, (changeFeed) => projectTransactionsFromTheChangeFeed(changeFeed, pendingChanges)),
+          ),
+        );
         const firstRead = yield* readTheFeed;
         const project = firstRead.project;
         const reading = yield* FiberSet.make<void, never>();

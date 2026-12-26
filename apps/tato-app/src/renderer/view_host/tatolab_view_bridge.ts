@@ -508,6 +508,10 @@ export class TatolabViewBridge {
           ask.kind === "undo_in_the_project" ? await this.hostServices.undoInTheProject(ask.project_folder, ask.author) : await this.hostServices.redoInTheProject(ask.project_folder, ask.author);
         return applying.kind === "applied" ? { kind: "project_transaction_applied", transaction: applying.transaction } : { kind: "refused", because: applying.because };
       }
+      case "settle_the_pending_change": {
+        const applying = await this.hostServices.settleThePendingChange(ask.project_folder, ask.change, ask.settling);
+        return applying.kind === "applied" ? { kind: "project_transaction_applied", transaction: applying.transaction } : { kind: "refused", because: applying.because };
+      }
       case "transact_in_the_project": {
         const applying = await this.hostServices.transactInTheProject(ask.project_folder, ask.operations, ask.mode, ask.idempotency_key);
         if (applying.kind === "applied" && ask.mode === "live" && ask.ends_with_the_view) this.noteTheLiveInputValuesEndingWithTheView(ask.project_folder, ask.operations);

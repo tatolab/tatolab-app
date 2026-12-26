@@ -40,6 +40,7 @@ import type {
   ProjectTransaction,
   ProjectGraphTransactionTheRuntimeAnswered,
   LinkCandidatesCheckResult,
+  PendingChangeSettling,
   ProjectTransactionAuthor,
   ProjectTransactionsReading,
   RuntimeDescription,
@@ -168,6 +169,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "check_link_candidates_in_the_open_project",
   "read_the_person_editing_in_studio",
   "redo_in_the_open_project",
+  "settle_the_pending_change_of_the_open_project",
   "start_python_language_server",
   "send_to_python_language_server",
   "stop_python_language_server",
@@ -583,6 +585,7 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   /** The person editing in Studio, whose graph edits the runtime records under them. */
   read_the_person_editing_in_studio: { commandArguments: undefined; answer: ProjectTransactionAuthor };
   /** The runtime's `redo` by `author` on the asking studio window's project, answering the redo it applied; refused in the runtime's own words. */
+  settle_the_pending_change_of_the_open_project: { commandArguments: { change: string; settling: PendingChangeSettling }; answer: ProjectTransaction };
   redo_in_the_open_project: { commandArguments: { author: ProjectTransactionAuthor }; answer: ProjectTransaction };
   /** Starts Pyright's language server in `project_folder`, the folder of the open project or of one of its imports; its messages arrive on `tatolab-python-language-server-event` under the session answered. */
   start_python_language_server: { commandArguments: { project_folder: string }; answer: { session: string } };

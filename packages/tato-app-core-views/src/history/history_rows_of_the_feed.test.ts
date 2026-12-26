@@ -30,6 +30,8 @@ function transaction(
     inverse_operations: [],
     undoes: lineage.undoes ?? null,
     redoes: lineage.redoes ?? null,
+    takes_back: [],
+    accepts_change: null,
     idempotency_key: null,
     undo_state: lineage.undoes === undefined ? (lineage.undo_state ?? "applied") : null,
     applied_at: `2026-11-10T18:${String(transactionsMade % 60).padStart(2, "0")}:00Z`,

@@ -7,6 +7,7 @@ import type {
   CheckLinkCandidatesRequest,
   GraphEditMode,
   LinkCandidatesChecking,
+  PendingChangeSettling,
   ProjectGraphTransactionApplying,
   ProjectTransaction,
   ProjectTransactionApplying,
@@ -33,7 +34,7 @@ export class ProjectTransactionsReadings {
   private undoOrRedoUnanswered: Promise<ProjectTransactionApplying> | null = null;
 
   constructor(
-    private readonly backend: Pick<TatolabBackend, "readOpenProjectTransactions" | "onProjectTransactionsChanged" | "undoInTheOpenProject" | "redoInTheOpenProject" | "transactInTheOpenProject" | "checkLinkCandidatesInTheOpenProject" | "readThePersonEditingInStudio">,
+    private readonly backend: Pick<TatolabBackend, "readOpenProjectTransactions" | "onProjectTransactionsChanged" | "undoInTheOpenProject" | "redoInTheOpenProject" | "settleThePendingChangeOfTheOpenProject" | "transactInTheOpenProject" | "checkLinkCandidatesInTheOpenProject" | "readThePersonEditingInStudio">,
     private readonly readTheOpenProjectFolder: () => string | null,
   ) {}
 
@@ -60,6 +61,10 @@ export class ProjectTransactionsReadings {
   /** The runtime's `redo` by `author` on the open project. */
   readonly redoInTheProject = (projectFolder: string, author: ProjectTransactionAuthor): Promise<ProjectTransactionApplying> =>
     this.undoOrRedo(projectFolder, () => this.backend.redoInTheOpenProject(author));
+
+  /** The pending change `change` of the open project settled as the person editing in Studio, in order with their undos and edits. */
+  readonly settleThePendingChange = (projectFolder: string, change: string, settling: PendingChangeSettling): Promise<ProjectTransactionApplying> =>
+    this.undoOrRedo(projectFolder, () => this.backend.settleThePendingChangeOfTheOpenProject(change, settling));
 
   /** The runtime's `transact` of `operations` on the open project's comps. */
   readonly transactInTheProject = async (

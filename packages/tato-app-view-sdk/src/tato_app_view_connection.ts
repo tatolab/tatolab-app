@@ -30,6 +30,7 @@ import type {
   ProjectTransactionApplying,
   ProjectCompsRecovery,
   ProjectTransactionAuthor,
+  PendingChangeSettling,
   ProjectTransactionsReading,
   StudioViewsReading,
   PythonLanguageServerConnectionEvent,
@@ -171,6 +172,8 @@ export interface TatoAppViewConnection {
   undoInTheProject(projectFolder: string, author: ProjectTransactionAuthor): Promise<ProjectTransactionApplying>;
   /** Redo what `author`'s latest undo in the project reversed, answering the redo the runtime applied. */
   redoInTheProject(projectFolder: string, author: ProjectTransactionAuthor): Promise<ProjectTransactionApplying>;
+  /** Settle the pending change `change` of the project as the person editing in Studio: accept it, undo all of it, or put single values back, answering the transaction the runtime applied. */
+  settleThePendingChange(projectFolder: string, change: string, settling: PendingChangeSettling): Promise<ProjectTransactionApplying>;
   /** The layout's areas for the view type `viewTypeId`, at once and again as the layout or the view types change. */
   watchAreasForTheViewType(viewTypeId: string, listener: (reading: AreasForAViewTypeReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** Show the view type `viewTypeId` in area `areaId` of the layout, in place of what it shows. */
@@ -378,6 +381,7 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
         }),
       undoInTheProject: (projectFolder, author) => ask({ kind: "undo_in_the_project", project_folder: projectFolder, author }).then(transactionApplyingOf),
       redoInTheProject: (projectFolder, author) => ask({ kind: "redo_in_the_project", project_folder: projectFolder, author }).then(transactionApplyingOf),
+      settleThePendingChange: (projectFolder, change, settling) => ask({ kind: "settle_the_pending_change", project_folder: projectFolder, change, settling }).then(transactionApplyingOf),
       transactInTheProject: (projectFolder, operations, sending) =>
         ask({ kind: "transact_in_the_project", project_folder: projectFolder, operations: [...operations], mode: sending.mode, idempotency_key: sending.idempotencyKey, ends_with_the_view: sending.endsWithTheView ?? false }).then(graphTransactionApplyingOf),
       checkLinkCandidates: (projectFolder, request) =>

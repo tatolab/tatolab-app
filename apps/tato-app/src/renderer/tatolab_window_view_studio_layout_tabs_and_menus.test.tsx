@@ -577,6 +577,8 @@ describe("the studio", () => {
       inverse_operations: [],
       undoes: undoOrRedo === "undo" ? "t1" : null,
       redoes: undoOrRedo === "redo" ? "t1" : null,
+      takes_back: [],
+      accepts_change: null,
       idempotency_key: null,
       undo_state: null,
       applied_at: "2026-11-10T12:00:00Z",

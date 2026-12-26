@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect";
 import type { MessageFromTheView, ModulesAndMarketplaceSection, ProjectAssetPick, ViewAsk, ViewOpeningTarget, ViewWatchedSubject } from "../view_wire_messages.js";
 import { contractValue } from "./contract_value.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
-import { jsonValueSchema, nodeFileStartingPointSchema, portViewerTargetSchema, portViewerTargetThroughADisplayViewSchema, projectCompsRecoverySchema, projectTransactionAuthorSchema, compTabAddressSchema, studioSelectionSchema } from "./studio_reading_schemas.js";
+import { jsonValueSchema, nodeFileStartingPointSchema, pendingChangeSettlingSchema, portViewerTargetSchema, portViewerTargetThroughADisplayViewSchema, projectCompsRecoverySchema, projectTransactionAuthorSchema, compTabAddressSchema, studioSelectionSchema } from "./studio_reading_schemas.js";
 
 const watchOrAskIdSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
@@ -72,6 +72,7 @@ export const viewAskSchema = schemaOfThePublicType<ViewAsk>()(
     Schema.Struct({ kind: Schema.Literal("send_output"), output: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("undo_in_the_project"), project_folder: Schema.String, author: projectTransactionAuthorSchema }),
     Schema.Struct({ kind: Schema.Literal("redo_in_the_project"), project_folder: Schema.String, author: projectTransactionAuthorSchema }),
+    Schema.Struct({ kind: Schema.Literal("settle_the_pending_change"), project_folder: Schema.String, change: Schema.String, settling: pendingChangeSettlingSchema }),
     Schema.Struct({
       kind: Schema.Literal("transact_in_the_project"),
       project_folder: Schema.String,

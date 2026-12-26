@@ -18,6 +18,7 @@ import type {
   ColorSpacesReading,
   ProjectAssetsReading,
   ProjectTransactionApplying,
+  PendingChangeSettling,
   ProjectTransactionAuthor,
   ProjectTransactionsReading,
   StudioViewsReading,
@@ -61,6 +62,7 @@ export type {
   ProjectAssetsReading,
   ProjectTransaction,
   ProjectTransactionApplying,
+  PendingChangeSettling,
   ProjectTransactionAuthor,
   StudioViewsReading,
   ProjectTransactionsReading,
@@ -196,6 +198,8 @@ export interface StudioViewHostServices {
   undoInTheProject(projectFolder: string, author: ProjectTransactionAuthor): Promise<ProjectTransactionApplying>;
   /** The runtime's `redo` by `author` on the open project, answering the redo it applied or its refusal. */
   redoInTheProject(projectFolder: string, author: ProjectTransactionAuthor): Promise<ProjectTransactionApplying>;
+  /** The pending change `change` of the open project settled as the person editing in Studio, answering the transaction the runtime applied or its refusal. */
+  settleThePendingChange(projectFolder: string, change: string, settling: PendingChangeSettling): Promise<ProjectTransactionApplying>;
   /** The runtime's `transact` of `operations` on the open project's comps as one transaction, answering what it applied, its structured refusal, or why it was never sent. */
   transactInTheProject(projectFolder: string, operations: readonly CompGraphAction[], mode: GraphEditMode, idempotencyKey: string | null): Promise<ProjectGraphTransactionApplying>;
   /** The input values the window's open views set live to end with them, set back as the last view holding each closes and as the window goes. */

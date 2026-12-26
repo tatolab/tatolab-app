@@ -784,6 +784,10 @@ export type ProjectTransaction = {
   undoes: string | null;
   /** The transaction this one redoes, when it is a redo. */
   redoes: string | null;
+  /** The transactions of the pending change this one undoes at once, latest first, when it undoes one; empty for any other. */
+  takes_back: string[];
+  /** The pending change this one accepts, by its request's id, when it accepts one, holding no operation itself. */
+  accepts_change: string | null;
   /** The key its caller sent it under, `null` when it sent none. */
   idempotency_key: string | null;
   /** Where an edit or a redo stands with its author's undo and redo now, the same for an edit and every redo of it: `applied`, `undone_redoable` or `undone_not_redoable`, or a state newer than this app; `null` for an undo. */
@@ -842,13 +846,51 @@ export type RefusedProjectAction = {
   refused_at: string;
 };
 
-/** A project's change feed: its UUID, its directory, its newest transactions, and the actions the runtime refused lately, each newest first. */
+/** One node a pending change added or removed, in the comp whose asset `comp` names. */
+export type PendingChangeNode = { comp: string; node: string; name: string; type: string };
+
+/** One end of a link a pending change made or took out: a node by UUID, its port, and the member of a bundle it names, `null` for the whole port. */
+export type PendingChangeLinkEnd = { node: string; port: string; member: string | null };
+
+/** One link a pending change made or took out, in the comp whose asset `comp` names. */
+export type PendingChangeLink = { comp: string; source: PendingChangeLinkEnd; target: PendingChangeLinkEnd };
+
+/** One input a pending change's value is on: a node by UUID, its input, and the member of a bundle input, `null` for the whole input. */
+export type PendingChangeValueAddress = { comp: string; node: string; input: string; member: string | null };
+
+/** One input value a pending change changed: before it, as it left it, and now; `null` where the input held none. */
+export type PendingChangeValue = PendingChangeValueAddress & { old_value: JsonValue; new_value: JsonValue; value_now: JsonValue };
+
+/** Every edit made for one request, neither accepted nor undone yet, as the runtime's `list_pending_changes` sums them up: what a later edit of it took back is left out. */
+export type PendingChange = {
+  /** The request's id, which names the change. */
+  change: string;
+  /** The request, in the words its first edit carried. */
+  request_text: string;
+  author_kind: string;
+  author_name: string;
+  /** The UUID of each transaction it holds, oldest first. */
+  transactions: string[];
+  nodes_added: PendingChangeNode[];
+  nodes_removed: PendingChangeNode[];
+  links_added: PendingChangeLink[];
+  links_removed: PendingChangeLink[];
+  values_changed: PendingChangeValue[];
+  /** Everything else it did, in order, as history records it. */
+  other_operations: JsonValue[];
+};
+
+/** What the person settles about a pending change: accept it as it stands, undo all of it at once, or put single values back while the rest stays pending. */
+export type PendingChangeSettling = { kind: "accept" } | { kind: "undo" } | { kind: "put_values_back"; values: PendingChangeValueAddress[] };
+
+/** A project's change feed: its UUID, its directory, its newest transactions, the actions the runtime refused lately, each newest first, and its pending changes, oldest first. */
 export type ProjectTransactions = {
   project: string;
   project_directory: string;
   transactions: ProjectTransaction[];
   /** The runtime keeps the latest 100 it refused, in memory, so a restart forgets them. */
   refused_actions: RefusedProjectAction[];
+  pending_changes: PendingChange[];
 };
 
 /** A project's change feed as last read, or why the runtime gives none now, in its own words. */

@@ -333,7 +333,7 @@ describe("the studio", () => {
     }
     expect(downloadedFiles.map((file) => file.fileName)).toEqual(["Pulse Stage transactions.json"]);
     const downloadedLog: unknown = JSON.parse(await (downloadedFiles[0]?.blob ?? expect.unreachable("nothing downloaded")).text());
-    expect(downloadedLog).toMatchObject({ transactions: expect.arrayContaining([expect.objectContaining({ author_name: "claude-code" })]), refused_actions: [expect.objectContaining({ author_name: "claude-code" })] });
+    expect(downloadedLog).toMatchObject({ transactions: expect.arrayContaining([expect.objectContaining({ author_name: "claude-code" })]), refused_actions: [expect.objectContaining({ author_name: "claude-code" })], pending_changes: [] });
   });
 
   it("offers no transaction log to download while the project's transactions aren't read", async () => {

@@ -192,6 +192,7 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     onProjectTransactionsChanged: (listener) => tatolabElectronBridge.onProjectTransactionsChanged(listener),
     onProjectFilesChanged: (listener) => tatolabElectronBridge.onProjectFilesChanged(listener),
     onProjectNodeTypesChanged: (listener) => tatolabElectronBridge.onProjectNodeTypesChanged(listener),
+    settleThePendingChangeOfTheOpenProject: (change, settling) => invokeTatolabCommand("settle_the_pending_change_of_the_open_project", { change, settling }),
     undoInTheOpenProject: (author) => invokeTatolabCommand("undo_in_the_open_project", { author }),
     transactInTheOpenProject: (operations, mode, idempotencyKey) => invokeTatolabCommand("transact_in_the_open_project", { operations, mode, idempotency_key: idempotencyKey }),
     checkLinkCandidatesInTheOpenProject: (request) => invokeTatolabCommand("check_link_candidates_in_the_open_project", request),

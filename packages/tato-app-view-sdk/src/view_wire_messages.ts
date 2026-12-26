@@ -33,6 +33,7 @@ import type {
   ProjectNodeTypesDescribedReading,
   ProjectCompsRecovery,
   ProjectTransaction,
+  PendingChangeSettling,
   ProjectTransactionAuthor,
   ProjectTransactionsReading,
   PythonLanguageServerConnectionEvent,
@@ -164,6 +165,8 @@ export type ViewAsk =
   | { kind: "undo_in_the_project"; project_folder: string; author: ProjectTransactionAuthor }
   /** Redo what `author`'s latest undo in the project reversed, through the runtime's `redo`. */
   | { kind: "redo_in_the_project"; project_folder: string; author: ProjectTransactionAuthor }
+  /** Settle the pending change `change` of the project as `settling` says, as the person editing in Studio, through the runtime's `accept_change`, `undo_change` or `put_back_change_values`. */
+  | { kind: "settle_the_pending_change"; project_folder: string; change: string; settling: PendingChangeSettling }
   /** Apply `operations`, at least one, on the graphs of the project's comps as one transaction through the runtime's `transact`; `idempotency_key` is minted once per gesture, so a retry answers the first transaction. */
   | { kind: "transact_in_the_project"; project_folder: string; operations: CompGraphAction[]; mode: GraphEditMode; idempotency_key: string | null; ends_with_the_view: boolean }
   /** What the runtime's `check_link_candidates` answers for `request`, on a comp of the project: how a link from its placed pin to each candidate would connect, or why it would not. */

@@ -8,7 +8,7 @@
 // every other key a newer runtime adds is ignored. A refusal is read against the contract's own
 // refusal through the generated client, so a refusal code this app does not know reads as `refused`.
 
-import type { JsonValue, ProjectActionRefusal, ProjectTransaction, ProjectTransactions, RefusedProjectAction } from "../shared/tatolab_backend_contract.js";
+import type { JsonValue, PendingChange, ProjectActionRefusal, ProjectTransaction, ProjectTransactions, RefusedProjectAction } from "../shared/tatolab_backend_contract.js";
 import {
   everyOneRead,
   isAJsonValue,
@@ -36,6 +36,13 @@ function jsonValuesAt(fields: JsonObjectOnTheWire, key: string): Result<JsonValu
   return values.ok ? jsonValuesOf(values.value, key) : values;
 }
 
+/** The texts `fields` holds under `key`, none when the runtime left the key out. */
+function textsAt(fields: JsonObjectOnTheWire, key: string): Result<string[], string> {
+  if (fields[key] === undefined || fields[key] === null) return succeeded([]);
+  const texts = requiredArray(fields, key);
+  return texts.ok ? everyOneRead(texts.value, (text) => (typeof text === "string" ? succeeded(text) : failedWith(`an entry of ${key} is not text`))) : texts;
+}
+
 function projectTransactionFromItsFields(fields: JsonObjectOnTheWire): Result<ProjectTransaction, string> {
   const formatVersion = requiredUnsignedInteger(fields, "format_version");
   if (!formatVersion.ok) return formatVersion;
@@ -57,6 +64,10 @@ function projectTransactionFromItsFields(fields: JsonObjectOnTheWire): Result<Pr
   if (!undoes.ok) return undoes;
   const redoes = optionalText(fields, "redoes");
   if (!redoes.ok) return redoes;
+  const takesBack = textsAt(fields, "takes_back");
+  if (!takesBack.ok) return takesBack;
+  const acceptsChange = optionalText(fields, "accepts_change");
+  if (!acceptsChange.ok) return acceptsChange;
   const idempotencyKey = optionalText(fields, "idempotency_key");
   if (!idempotencyKey.ok) return idempotencyKey;
   const undoState = optionalText(fields, "undo_state");
@@ -74,6 +85,8 @@ function projectTransactionFromItsFields(fields: JsonObjectOnTheWire): Result<Pr
     inverse_operations: inverseOperations.value,
     undoes: undoes.value,
     redoes: redoes.value,
+    takes_back: takesBack.value,
+    accepts_change: acceptsChange.value,
     idempotency_key: idempotencyKey.value,
     undo_state: undoState.value,
     applied_at: appliedAt.value,
@@ -160,8 +173,46 @@ function changeFeedEntryOnTheWire(value: unknown): Result<ChangeFeedEntry, strin
   return succeeded({ status: "newer_than_this_app" });
 }
 
-/** The change feed `read_project_changes` answers, or why it could not be read. */
-export function projectTransactionsFromTheChangeFeed(changeFeed: unknown): Result<ProjectTransactions, string> {
+/** `value` as Studio keeps it; a value the client read past what JSON holds, as an integer past `Number.MAX_SAFE_INTEGER`, as its text. */
+function valueOfAPendingChange(value: unknown): JsonValue {
+  if (value === undefined) return null;
+  return isAJsonValue(value) ? value : String(value);
+}
+
+/** The pending changes `list_pending_changes` answers, in Studio's shape, each field assigned from the contract's own type. */
+export function pendingChangesFromTheToolResult({ changes }: ControlOperationResult<"list_pending_changes">): PendingChange[] {
+  const nodesOf = (nodes: (typeof changes)[number]["nodes_added"]) => nodes.map(({ comp, node, name, type }) => ({ comp, node, name, type }));
+  const linksOf = (links: (typeof changes)[number]["links_added"]) =>
+    links.map((link) => ({
+      comp: link.comp,
+      source: { node: link.source_node, port: link.source_port, member: link.source_member ?? null },
+      target: { node: link.target_node, port: link.target_port, member: link.target_member ?? null },
+    }));
+  return changes.map((change) => ({
+    change: change.change,
+    request_text: change.request_text,
+    author_kind: change.author_kind,
+    author_name: change.author_name,
+    transactions: [...change.transactions],
+    nodes_added: nodesOf(change.nodes_added),
+    nodes_removed: nodesOf(change.nodes_removed),
+    links_added: linksOf(change.links_added),
+    links_removed: linksOf(change.links_removed),
+    values_changed: change.values_changed.map((value) => ({
+      comp: value.comp,
+      node: value.node,
+      input: value.input,
+      member: value.member ?? null,
+      old_value: valueOfAPendingChange(value.old_value),
+      new_value: valueOfAPendingChange(value.new_value),
+      value_now: valueOfAPendingChange(value.value_now),
+    })),
+    other_operations: change.other_operations.map(valueOfAPendingChange),
+  }));
+}
+
+/** The change feed `read_project_changes` answers, with the project's `pendingChanges`, or why it could not be read. */
+export function projectTransactionsFromTheChangeFeed(changeFeed: unknown, pendingChanges: PendingChange[] = []): Result<ProjectTransactions, string> {
   const fields = jsonObject(changeFeed, "the change feed");
   if (!fields.ok) return failedWith(`the project's change feed could not be read: ${fields.failure}`);
   const project = requiredText(fields.value, "project");
@@ -178,11 +229,14 @@ export function projectTransactionsFromTheChangeFeed(changeFeed: unknown): Resul
     project_directory: projectDirectory.value,
     transactions: readEntries.value.flatMap((entry) => (entry.status === "applied" ? [entry.transaction] : [])),
     refused_actions: readEntries.value.flatMap((entry) => (entry.status === "refused" ? [entry.refused_action] : [])),
+    pending_changes: pendingChanges,
   });
 }
 
-/** The transaction an `undo` or `redo` tool answered with `operationResult`, or why it could not be read. */
-export function projectTransactionFromTheUndoOrRedoToolResult(toolName: "undo" | "redo", operationResult: ControlOperationResult<"undo" | "redo">): Result<ProjectTransaction, string> {
+type OperationAnsweringATransaction = "undo" | "redo" | "accept_change" | "undo_change" | "put_back_change_values";
+
+/** The transaction the tool `toolName` answered with `operationResult`, or why it could not be read. */
+export function projectTransactionFromAToolResult(toolName: OperationAnsweringATransaction, operationResult: ControlOperationResult<OperationAnsweringATransaction>): Result<ProjectTransaction, string> {
   const fields = jsonObject(operationResult, `the ${toolName} result`);
   const transaction = fields.ok ? projectTransactionFromItsFields(fields.value) : fields;
   return transaction.ok ? transaction : failedWith(`the runtime's ${toolName} result could not be read: ${transaction.failure}`);

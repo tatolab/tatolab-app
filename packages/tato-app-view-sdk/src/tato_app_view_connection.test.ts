@@ -150,6 +150,8 @@ describe("connectToTatoAppOverPort", () => {
       inverse_operations: [{ operation: "add_node" }],
       undoes: "t-add",
       redoes: null,
+      takes_back: [],
+      accepts_change: null,
       idempotency_key: null,
       undo_state: null,
       applied_at: "2026-11-10T18:17:14Z",

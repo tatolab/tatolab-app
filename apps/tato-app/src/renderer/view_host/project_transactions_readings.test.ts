@@ -30,6 +30,8 @@ function readingsOverAFakeBackend(openProject: string | null | (() => string | n
           inverse_operations: [],
           undoes: "t1",
           redoes: null,
+          takes_back: [],
+          accepts_change: null,
           idempotency_key: null,
           undo_state: null,
           applied_at: "2026-11-10T18:17:12Z",
@@ -37,6 +39,7 @@ function readingsOverAFakeBackend(openProject: string | null | (() => string | n
         return undone;
       },
       redoInTheOpenProject: async () => Promise.reject(new Error("redo failed: Sam has undone nothing that is left to redo")),
+      settleThePendingChangeOfTheOpenProject: async (change) => Promise.reject(new Error(`accept_change failed: no pending change ${change}`)),
       transactInTheOpenProject: async (operations, mode, idempotencyKey) => {
         transactionsAsked.push({ operations, mode, idempotencyKey });
         await transactionsAnswered;
