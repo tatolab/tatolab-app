@@ -16,8 +16,8 @@ export function InstancesSection({ graph, node }: { graph: CompGraph; node: Comp
       <PropertyRow label="Drawn" data-properties-instances-drawn={reported.count}>
         {() => (
           <span className="flex min-w-0 flex-col gap-0.5 py-1 text-xs">
-            <span className="tabular-nums">{instancesCountWords(reported)}</span>
-            <span className="text-fg-3" data-properties-instances-count-rule="">{instancesCountRuleWords(graph, node)}</span>
+            <span className="tabular-nums">{instancesCountWords(graph, node, reported)}</span>
+            <span className="text-fg-3" data-properties-instances-count-rule="">{instancesCountRuleWords(graph, node, reported)}</span>
           </span>
         )}
       </PropertyRow>

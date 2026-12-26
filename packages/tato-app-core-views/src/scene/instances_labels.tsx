@@ -1,7 +1,19 @@
-import type { CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { CompGraph, CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { instancesCountWords, instancesReportedBy } from "../shared/instances_node";
 import { nodeTitle } from "../shared/node_words";
 import { copyPickedInTheView, copyPickedWords, copyPlaceWords, copySizeWords } from "./copy_picked";
 import { isOnTheView, pointInTheView, type EditorViewReported } from "./editor_view_report";
+
+/** In the view's top left corner, the Instances node selected and how many copies it draws now: "Lanterns · 37 alive"; nothing before it reports them. */
+export function InstancesSelectedLabel({ graph, node }: { graph: Pick<CompGraph, "nodes" | "links">; node: CompGraphNode }) {
+  const reported = instancesReportedBy(node);
+  if (reported === null) return null;
+  return (
+    <div className="pointer-events-none absolute top-2 left-2 max-w-[60%] truncate rounded-md border border-line bg-raised px-2 py-1 text-xs text-fg tabular-nums shadow-md" data-scene-instances-selected={node.name}>
+      {`${nodeTitle(node.name, node.type)} · ${instancesCountWords(graph, node, reported)}`}
+    </div>
+  );
+}
 
 /**
  * Beside the copy of the Instances node `node` last picked, where the editor view `reported` draws it, a label naming the node, which copy

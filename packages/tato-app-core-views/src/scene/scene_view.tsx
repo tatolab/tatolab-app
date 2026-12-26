@@ -25,7 +25,7 @@ import {
   type EditorViewReported,
   type PointInTheView,
 } from "./editor_view_report";
-import { InstancePickedLabel } from "./instance_picked_label";
+import { InstancePickedLabel, InstancesSelectedLabel } from "./instances_labels";
 import { FIRST_ORBIT_CAMERA, framedOn, orbitCameraTransform, orbited, panned, zoomed, type OrbitCamera } from "./orbit_camera";
 import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, hasTheDragChangedThePose, poseEditOfTheDrag, primPoseOf, type GizmoAxis, type GizmoDrag, type GizmoHandleDrawn, type GizmoPlacement, type GizmoTool, type PrimPose, type SceneTool } from "./scene_gizmo";
 import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, nodeOfThePrim, sceneChainInto, sceneViewSubjectOf, selectedPathOf, type ObjectOfANode, type SceneViewSubject } from "./scene_view_subject";
@@ -167,6 +167,7 @@ function GizmoHandles({ handles, tool, onPressed }: { handles: readonly GizmoHan
 function SceneSurface({
   connection,
   comp: compId,
+  graph,
   graphAddress,
   renderer,
   scene,
@@ -180,6 +181,7 @@ function SceneSurface({
 }: {
   connection: TatoAppViewConnection;
   comp: string;
+  graph: Pick<CompGraph, "nodes" | "links">;
   graphAddress: GraphAddress;
   renderer: CompGraphNode;
   scene: CompGraphNode;
@@ -376,6 +378,7 @@ function SceneSurface({
             ))}
           </ul>
         )}
+        {instancesSelected !== undefined && <InstancesSelectedLabel graph={graph} node={instancesSelected.node} />}
         {reported !== null && instancesSelected !== undefined && <InstancePickedLabel node={instancesSelected.node} reported={reported} />}
         {reported !== null && gizmoTool !== null && handles.length > 0 && (
           <svg className="absolute inset-0 size-full" viewBox={`0 0 ${reported.width} ${reported.height}`} preserveAspectRatio="xMidYMid meet" pointerEvents="none" aria-hidden="true">
@@ -494,6 +497,7 @@ function SceneOfTheGraph({
       key={`${subject.renderer.id}/${subject.scene.id}`}
       connection={connection}
       comp={compTab.comp}
+      graph={graph}
       graphAddress={graphAddress}
       renderer={subject.renderer}
       scene={subject.scene}

@@ -4,7 +4,7 @@ import { afterEach, expect, test } from "vitest";
 import { InstancesSection } from "../properties/instances_section";
 import { copyPickedOfTheNode, copyPickedWords, copyPlaceWords, copySizeWords } from "./copy_picked";
 import { editorViewReportedBy } from "./editor_view_report";
-import { InstancePickedLabel } from "./instance_picked_label";
+import { InstancePickedLabel, InstancesSelectedLabel } from "./instances_labels";
 import { aCompDrawingTheDots, aPickOfTheCopy, theDots } from "./instances_of_a_node_test_support";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -74,4 +74,14 @@ test("says a picked copy has left once it has, and labels none out of view", () 
   expect(left.label).toBeNull();
   expect(shownWith(aPickOfTheCopy(1, [0, 0, 20])).label, "behind the camera").toBeNull();
   expect(shownWith(aPickOfTheCopy(1, [50, 0, 0])).label, "off to the side").toBeNull();
+});
+
+test("names the node selected with how many copies are alive in the Scene view's corner", () => {
+  const lanterns = theDots({ values: { lifetime: 4 }, reported: { count: 37, last_spawned_at_seconds: 2 } });
+  const holder = document.createElement("div");
+  document.body.append(holder);
+  const root = createRoot(holder);
+  mountedRoots.push(root);
+  act(() => root.render(<InstancesSelectedLabel graph={aCompDrawingTheDots(lanterns, { wired: ["spawn"] })} node={lanterns} />));
+  expect(holder.textContent).toBe("Dots · 37 alive");
 });
