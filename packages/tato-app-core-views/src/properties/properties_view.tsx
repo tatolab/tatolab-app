@@ -62,6 +62,7 @@ import { portsInTheirArrays, type PortOrArrayListed } from "./ports_in_their_arr
 import { linkDrivingTheInputTakenOut, linkedEndsOfThePort } from "./properties_graph_edits";
 import { PropertiesOfTheSelectedPrim } from "./prim_properties_view";
 import { NodeTimingsSection } from "./node_timings_section";
+import { AnimationSection } from "./animation_section";
 import { InstancesSection } from "./instances_section";
 import { SpawnLastHit } from "./spawn_last_hit";
 import { INSTANCES_INPUTS, instancesReportedBy } from "../shared/instances_node";
@@ -533,6 +534,7 @@ function PropertiesOfTheSelectedNode({
           </p>
         )}
         {!matching.is_searching && <ViewNodeShownInAreasRow connection={connection} viewTypeId={node.type} />}
+        {!matching.is_searching && valuesAt !== null && <AnimationSection key={`animation:${node.id}`} connection={connection} comp={compId} graph={graph} node={node} valuesAt={valuesAt} inputValues={inputValues} />}
         {!matching.is_searching && <InstancesSection graph={graph} node={node} />}
         {!matching.is_searching && <NodeTimingsSection node={node} />}
         {(!matching.is_searching || matching.inputs_listed.size > 0) && (

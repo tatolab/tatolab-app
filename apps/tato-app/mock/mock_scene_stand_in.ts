@@ -84,6 +84,11 @@ function scenePort(name: string): MockGraphPort {
   return { name, family: null, stream_facts: null, values_checked: null, pin: null, value_read: null, takes_a_wire: true };
 }
 
+/** An input or output of the stand-in Scene's animation, of `type`, an input holding `value`. */
+function animationPort(name: string, type: "boolean" | "float", value?: MockGraphPort["value_read"]): MockGraphPort {
+  return { ...scenePort(name), pin: { pin_type: { type }, flow: "value" }, value_read: value ?? null };
+}
+
 /** The stand-in Scene Render drawing the room, one picture fed into the image its floor's color is read from. */
 function standInRoomRender(): MockGraphNode {
   const element = (pin: string, port: Partial<Pick<MockGraphPort, "family" | "pin" | "value_read">>): MockGraphPort => ({
@@ -118,12 +123,16 @@ function standInScene(): MockGraphNode {
     state: "Running",
     config: {},
     input_ports: [
+      animationPort("play", "boolean", { value: true, comes_from: "saved" }),
+      animationPort("speed", "float", { value: 1, comes_from: "default" }),
+      animationPort("loop", "boolean", { value: true, comes_from: "default" }),
+      animationPort("time", "float", { value: null, comes_from: "default" }),
       ...primInputsElement(0, "/World/Lamp", "xformOp:rotateXYZ"),
       ...primInputsElement(1, "/World/Looks/SofaSurface", "inputs:roughness"),
       ...primInputsElement(2, "/World/Sofa", "metallic"),
       ...primInputsElement(3, "/World/Looks/Parquet", "inputs:surface:coat"),
     ],
-    output_ports: [scenePort("stage")],
+    output_ports: [scenePort("stage"), animationPort("animation_time", "float"), animationPort("animation_length", "float")],
     contents: ROOM_PRIMS,
   };
 }
