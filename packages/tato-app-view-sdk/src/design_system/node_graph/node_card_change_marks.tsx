@@ -17,7 +17,7 @@ export function NodeGraphCardChangedValues({ changedValues, canPutBack }: { chan
     <ul className="node-graph-card-changed-values nodrag" aria-label="Values an agent changed" data-node-graph-changed-values="">
       {changedValues.map(({ value_key: valueKey, input_words: inputWords, change_words: changeWords, onPutBack }) => (
         <li key={valueKey} className="flex min-w-0 items-center gap-1.5 text-2xs text-studio-agent-text" data-node-graph-changed-value={valueKey}>
-          <span className="min-w-0 truncate" title={`${inputWords} ${changeWords}`}>
+          <span className="min-w-0 break-words">
             <b className="font-semibold">{inputWords}</b> {changeWords}
           </span>
           <ActionButton appearance="quiet" size="small" className="ml-auto h-5 shrink-0 px-1.5 text-2xs text-studio-agent-text" label={`Put back ${inputWords}`} isDisabled={!canPutBack} onPressed={onPutBack} data-node-graph-put-back={valueKey}>
