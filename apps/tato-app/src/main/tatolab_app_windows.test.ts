@@ -276,6 +276,20 @@ test.each([
   expect(fakeShell.studioWindowsOpen()).toEqual([]);
 });
 
+test("a window whose project was asked to open on the runtime that started, and never did, closes though the runtime refuses to close the project", async () => {
+  const { fakeShell, appWindows, projectFolder } = await windowsWithNightShowOpen(
+    async () => failedWith("the project is not open, so there is none to close"),
+    () => {},
+    async () => succeeded(true),
+  );
+  appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "closed")]));
+
+  fakeShell.requestTheCloseOfTheWindow(STUDIO_WINDOW_CONTENTS_ID);
+  await letTheCloseRun();
+
+  expect(fakeShell.studioWindowsOpen()).toEqual([]);
+});
+
 test("closing the last project's window brings back the Projects window, and closing one as the app quits does not", async () => {
   const { fakeShell, projectFolder, appWindows } = await windowsWithNightShowOpen(async () => succeeded(undefined));
   appWindows.sendEveryWindowTheStatus(aStatusListing([aCompOf(projectFolder, "closed")]));

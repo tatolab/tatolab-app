@@ -429,7 +429,7 @@ export class TatolabAppWindows {
   /** Close a studio window whose project the runtime holds closed; for one it holds open, or was asked to open as it started, keep it open until its project has closed. */
   private answerTheCloseRequestOfTheStudioWindow(studioWindow: StudioWindowOfAProject): "let_it_close" | "keep_it_open" {
     const projectFolder = studioWindow.openProject.projectFolder;
-    if (projectAsListed(this.lastStatusSent?.projects ?? [], projectFolder).running === "closed" && !this.projectsOpeningOnTheRuntimeThatStarted.has(projectFolder)) return "let_it_close";
+    if (this.runtimeListsClosed(projectFolder) && !this.projectsOpeningOnTheRuntimeThatStarted.has(projectFolder)) return "let_it_close";
     if (!this.studioWindowsClosingTheirProject.has(studioWindow)) {
       this.studioWindowsClosingTheirProject.add(studioWindow);
       void this.closeTheProjectThenItsWindow(studioWindow).finally(() => this.studioWindowsClosingTheirProject.delete(studioWindow));
@@ -437,13 +437,21 @@ export class TatolabAppWindows {
     return "keep_it_open";
   }
 
+  /** Whether the last status sent lists the project in `projectFolder` closed. */
+  private runtimeListsClosed(projectFolder: string): boolean {
+    return projectAsListed(this.lastStatusSent?.projects ?? [], projectFolder).running === "closed";
+  }
+
   /** The window's project closed, the window showing the close under way, then the window; when the runtime refuses, the window stays open and shows why. */
   private async closeTheProjectThenItsWindow(studioWindow: StudioWindowOfAProject): Promise<void> {
     const projectFolder = studioWindow.openProject.projectFolder;
     studioWindow.tatolabMainWindow.tellTheWindowItsProjectIsClosing({ kind: "closing" });
-    const isOpen = await (this.projectsOpeningOnTheRuntimeThatStarted.get(projectFolder) ?? true);
+    const opening = this.projectsOpeningOnTheRuntimeThatStarted.get(projectFolder);
+    const isOpen = await (opening ?? true);
     const closed = isOpen ? await this.sources.closeTheProjectAsItsWindowCloses(projectFolder) : succeeded(undefined);
-    if (closed.ok) {
+    // A project asked to open as its runtime started, still listed closed, whose close is refused never opened, so no close is left to wait for.
+    const itNeverOpened = opening !== undefined && this.runtimeListsClosed(projectFolder);
+    if (closed.ok || itNeverOpened) {
       studioWindow.tatolabMainWindow.close();
       return;
     }
