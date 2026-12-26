@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ListedComp, TatolabStatus } from "./tatolab_backend_contract.js";
+import type { ListedComp } from "./tatolab_backend_contract.js";
 import { loadedProjectsWhoseTimeIsNot, projectAsListed, compsOfTheProjectIn, statusListingTheProjectFirst, theCompsListTheProjectOpen } from "./project_as_listed.js";
 
 const PROJECT_FOLDER = "/Users/someone/Tato Studio/camera_to_screen";
@@ -83,7 +83,7 @@ describe("a project as the runtime lists its comps", () => {
 describe("the status a window of one project is sent", () => {
   it("lists that project's comps first and every other after them in the runtime's order, and changes nothing for a window of no project", () => {
     const [aCopy, own, another, ownToo] = [listedCompOf("/copy", "running"), listedCompOf(PROJECT_FOLDER, "closed"), listedCompOf("/another", "running"), listedCompOf(PROJECT_FOLDER, "closed", "lobby")];
-    const statusListing = (projects: ListedComp[] | null) => ({ projects }) as TatolabStatus;
+    const statusListing = (projects: ListedComp[] | null) => ({ projects });
     expect(statusListingTheProjectFirst(statusListing([aCopy, own, another, ownToo]), PROJECT_FOLDER).projects).toEqual([own, ownToo, aCopy, another]);
     expect(statusListingTheProjectFirst(statusListing([aCopy, own]), null).projects).toEqual([aCopy, own]);
     expect(statusListingTheProjectFirst(statusListing(null), PROJECT_FOLDER).projects).toBeNull();

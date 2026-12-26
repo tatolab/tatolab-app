@@ -29,7 +29,7 @@ export function compsOfTheProjectIn(listedComps: readonly ListedComp[], projectD
 }
 
 /** `status` with the comps of the project in `projectDirectory` listed first, so a window looking a comp up finds its own project's before that of an open copy, which holds the same comps. */
-export function statusListingTheProjectFirst(status: TatolabStatus, projectDirectory: string | null): TatolabStatus {
+export function statusListingTheProjectFirst<Status extends Pick<TatolabStatus, "projects">>(status: Status, projectDirectory: string | null): Status {
   if (status.projects === null || projectDirectory === null) return status;
   const isOfTheProject = (listedComp: ListedComp) => listedComp.location?.project_directory === projectDirectory;
   return { ...status, projects: [...status.projects.filter(isOfTheProject), ...status.projects.filter((listedComp) => !isOfTheProject(listedComp))] };
