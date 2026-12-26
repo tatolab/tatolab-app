@@ -320,8 +320,9 @@ export function createInputControlBinder(sources: InputControlBinderSources): In
       const studio = studioOfTheProject(this.#input.address.graph.project_folder, this.#watchWhatIsWiredInto);
       const pin: ControlledPin<BuiltInPinTypeName> = { declaration: this.#input.declaration, surface: this.#place.surface, studio };
       const state = stateOf(this.#input, this.#place);
-      element.pin = pin;
+      // Before its pin, by which some controls lay themselves out as the surface has room for.
       element.setAttribute("data-surface", this.#place.surface);
+      element.pin = pin;
       element.setAttribute("data-state", state);
       element.state = state;
       this.#element = element;

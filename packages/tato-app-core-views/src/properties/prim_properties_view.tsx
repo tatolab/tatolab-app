@@ -18,28 +18,24 @@ import {
   contentsRowOfTheNode,
   controlJsonOfThePrimProperty,
   controlledInputOfThePrimProperty,
+  defaultToGoBackTo,
   editedValueOfTheControlJson,
   primKindWords,
   primNameOf,
+  primPropertiesBySection,
   primPropertiesListed,
   primPropertyEdit,
   primPropertyValueWords,
+  rowListedWith,
   type PrimPropertyListed,
-  type PrimPropertySection,
   type WhereThePrimIsEdited,
 } from "./prim_properties_listed";
-import { PrimPropertyValueSource } from "./prim_property_value_source";
+import { PrimPropertyValueSource, type PrimPropertyEditSending } from "./prim_property_value_source";
 
 /** The place a property of the prim at `path` shows the refusal of its edit under. */
 function placeOfThePrimProperty(path: string, name: string): PlaceOfAnEdit {
   return `contents:${path} ${name}`;
 }
-
-/** Each section's title, in the order the panel lists them. */
-const SECTION_TITLES: readonly { readonly section: PrimPropertySection; readonly title: string }[] = [
-  { section: "transform", title: "Transform" },
-  { section: "material", title: "Material" },
-];
 
 /** What every property row of the prim reads and edits through. */
 interface PropertyRowsOfThePrim {
@@ -47,8 +43,7 @@ interface PropertyRowsOfThePrim {
   readonly comp: string;
   readonly graph: CompGraph;
   readonly node: CompGraphNode;
-  readonly path: string;
-  /** Where its edits go; `null` while no project is open or where the runtime names no comp asset, so nothing is edited. */
+  /** Where the prim's edits go, each property's at its own row; `null` while no project is open or where the runtime names no comp asset, so nothing is edited. */
   readonly editedAt: WhereThePrimIsEdited | null;
   readonly graphEdits: GraphEditsOfTheNode;
   readonly searchWords: string;
@@ -56,16 +51,16 @@ interface PropertyRowsOfThePrim {
 
 /**
  * The ▲▼ fields, color swatch or other control the table draws for one property, reading and sending through the property's
- * own value source, which lasts as long as the control and is told each value the node reports; each release commits one edit
- * of the node's contents.
+ * own value source, which lasts as long as the control and is told each value the node reports; each value a gesture moves
+ * through is applied live, and its release commits one edit of the node's contents.
  */
-function PrimPropertyControl({ listed, input, commit, fallback }: { listed: PrimPropertyListed; input: ControlledInput; commit: (value: JsonValue) => Promise<boolean>; fallback: ReactNode }) {
+function PrimPropertyControl({ listed, input, sending, fallback }: { listed: PrimPropertyListed; input: ControlledInput; sending: PrimPropertyEditSending; fallback: ReactNode }) {
   const reported = controlJsonOfThePrimProperty(listed.value);
-  const latest = useRef({ reported, commit });
+  const latest = useRef({ reported, sending });
   useLayoutEffect(() => {
-    latest.current = { reported, commit };
+    latest.current = { reported, sending };
   });
-  const [valueSource] = useState(() => new PrimPropertyValueSource(reported, (json) => latest.current.commit(json)));
+  const [valueSource] = useState(() => new PrimPropertyValueSource(reported, { commit: (json) => latest.current.sending.commit(json), applyLive: (json) => latest.current.sending.applyLive(json) }));
   const reportedText = JSON.stringify(reported);
   useEffect(() => {
     valueSource.takeTheReportedValue(latest.current.reported);
@@ -80,7 +75,9 @@ function PrimPropertyControl({ listed, input, commit, fallback }: { listed: Prim
  * would sit under the value driven; or, for a value no control edits, as a texture's file, its words.
  */
 function PrimPropertyRow({ listed, rows }: { listed: PrimPropertyListed; rows: PropertyRowsOfThePrim }) {
-  const { connection, comp: compId, node, path, editedAt, graphEdits, searchWords } = rows;
+  const { connection, comp: compId, node, graphEdits, searchWords } = rows;
+  const { path } = listed;
+  const editedAt = rows.editedAt === null ? null : { ...rows.editedAt, path };
   const place = placeOfThePrimProperty(path, listed.name);
   const input = editedAt === null ? null : controlledInputOfThePrimProperty(listed, editedAt);
   const valueWords = primPropertyValueWords(listed.value);
@@ -89,10 +86,21 @@ function PrimPropertyRow({ listed, rows }: { listed: PrimPropertyListed; rows: P
       {valueWords}
     </span>
   );
-  const commit = (json: JsonValue): Promise<boolean> => {
+  const editSetting = (json: JsonValue) => {
     const edited = editedValueOfTheControlJson(listed.value, json);
-    return editedAt === null || edited === null ? Promise.resolve(false) : graphEdits.commit(place, [primPropertyEdit(editedAt, listed.name, edited)]);
+    return editedAt === null || edited === null ? null : primPropertyEdit(editedAt, listed.name, edited);
   };
+  const sending: PrimPropertyEditSending = {
+    commit: (json) => {
+      const edit = editSetting(json);
+      return edit === null ? Promise.resolve(false) : graphEdits.commit(place, [edit]);
+    },
+    applyLive: (json) => {
+      const edit = editSetting(json);
+      return edit === null ? Promise.resolve(false) : graphEdits.applyLive([edit]);
+    },
+  };
+  const byDefault = editedAt === null || listed.wire !== null ? null : defaultToGoBackTo(listed);
   const wire = listed.wire;
   return (
     <PropertyPortRow
@@ -120,6 +128,11 @@ function PrimPropertyRow({ listed, rows }: { listed: PrimPropertyListed; rows: P
               };
             })
       }
+      reset={
+        editedAt === null || byDefault === null
+          ? undefined
+          : { label: `Reset ${listed.words} to default`, onReset: () => void graphEdits.commit(place, [primPropertyEdit(editedAt, listed.name, byDefault)]) }
+      }
       wireCarries={words}
       unlinkedValue={
         wire !== null ? (
@@ -129,7 +142,7 @@ function PrimPropertyRow({ listed, rows }: { listed: PrimPropertyListed; rows: P
         ) : input === null ? (
           words
         ) : (
-          <PrimPropertyControl listed={listed} input={input} commit={commit} fallback={words} />
+          <PrimPropertyControl listed={listed} input={input} sending={sending} fallback={words} />
         )
       }
     />
@@ -139,7 +152,8 @@ function PrimPropertyRow({ listed, rows }: { listed: PrimPropertyListed; rows: P
 /**
  * The selected prim of a node of a project's own level, such as a prim of a Scene: its name, what kind of prim it is and the node
  * holding it, then its pose as Position, Rotation and Scale under Transform and the rest of what the node reports of it, its
- * material's inputs, under Material, each edited by an edit of the node's contents. A search keeps the properties whose name
+ * material's inputs, under Material or the groups the node lists them among, those of the material it is drawn with after its
+ * own, each edited by an edit of the node's contents. A search keeps the properties whose name
  * matches, as it does a node's.
  */
 export function PropertiesOfTheSelectedPrim({
@@ -179,7 +193,7 @@ export function PropertiesOfTheSelectedPrim({
   const graph = graphReading.graph;
   const compAsset = graph.asset ?? null;
   const editedAt = projectFolder === null || compAsset === null ? null : { project_folder: projectFolder, comp_asset: compAsset, node_id: node.id, path };
-  const rows: PropertyRowsOfThePrim = { connection, comp: compId, graph, node, path, editedAt, graphEdits, searchWords };
+  const rows: PropertyRowsOfThePrim = { connection, comp: compId, graph, node, editedAt, graphEdits, searchWords };
   const listed = primPropertiesListed(graph, node, path);
   const matching = propertiesMatchingTheSearch(
     listed.map((property) => ({ name: property.name, label: property.words })),
@@ -187,6 +201,7 @@ export function PropertiesOfTheSelectedPrim({
     searchWords,
   );
   const holder = nodeTitle(node.name, node.type);
+  const material = rowListedWith(node, contentsRow);
   const drivingModel = modelDrivingTheRow(graph, node, path);
   const selectionOfTheDrivingModel = drivingModel === undefined ? null : selectionOfTheNodes(compId, [drivingModel.name]);
   return (
@@ -219,6 +234,21 @@ export function PropertiesOfTheSelectedPrim({
             </span>
           </p>
         )}
+        {material !== undefined && (
+          <p className="border-b px-3 py-1.5 text-xs text-fg-2" data-properties-prim-listed-with={material.path}>
+            Drawn with{" "}
+            <button
+              type="button"
+              className="rounded-[3px] font-medium text-fg underline decoration-fg-3 underline-offset-2 outline-none hover:decoration-fg focus-visible:ring-2 focus-visible:ring-ring"
+              title={material.path}
+              onClick={() => void connection.select({ kind: "node_contents_row", comp: compId, node: node.name, path: material.path })}
+              data-properties-prim-listed-with-jump=""
+            >
+              {primNameOf(material.path)}
+            </button>
+            . An edit of it shows on every object drawn with it.
+          </p>
+        )}
         {node.components.not_ready_because !== null && <RefusalLine lead={`${holder} isn't ready:`} words={node.components.not_ready_because} tone="warning" layout="bar" />}
         {compAsset === null && <p className="border-b px-3 py-1.5 text-xs text-fg-3">This runtime names no comp asset for this project, so its prims can't be edited from here.</p>}
         {matching.is_searching && (
@@ -227,17 +257,13 @@ export function PropertiesOfTheSelectedPrim({
           </p>
         )}
         {listed.length === 0 && <p className="border-b px-3 py-2.5 text-xs text-fg-3">{holder} reports no pose or material of {primName}.</p>}
-        {SECTION_TITLES.map(({ section, title }) => {
-          const ofTheSection = listed.filter((property) => property.section === section && matching.inputs_listed.has(property.name));
-          if (ofTheSection.length === 0) return null;
-          return (
-            <PropertySection key={section} title={title} aside={ofTheSection.length} hasColumnRules data-properties-section={section}>
-              {ofTheSection.map((property) => (
-                <PrimPropertyRow key={`${node.id}:${path}:${property.name}`} listed={property} rows={rows} />
-              ))}
-            </PropertySection>
-          );
-        })}
+        {primPropertiesBySection(listed.filter(({ name }) => matching.inputs_listed.has(name))).map(({ key, title, properties }) => (
+          <PropertySection key={key} title={title} aside={properties.length} hasColumnRules data-properties-section={key}>
+            {properties.map((property) => (
+              <PrimPropertyRow key={`${node.id}:${property.path}:${property.name}`} listed={property} rows={rows} />
+            ))}
+          </PropertySection>
+        ))}
       </div>
     </div>
   );

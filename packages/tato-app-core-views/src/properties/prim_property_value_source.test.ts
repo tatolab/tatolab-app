@@ -3,26 +3,62 @@ import type { JsonValue } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HELD_AFTER_THE_COMMIT_MS, PrimPropertyValueSource } from "./prim_property_value_source";
 
-/** A source whose commits wait until answered, with every value it showed. */
+/** A source whose commits, and the values it applies live, wait until answered, with every value it showed. */
 function aSource(reported: JsonValue | null) {
   const commits: { value: JsonValue; answer: (applied: boolean) => void }[] = [];
-  const source = new PrimPropertyValueSource(reported, (value) => new Promise((resolve) => commits.push({ value, answer: resolve })));
+  const appliedLive: { value: JsonValue; answer: (applied: boolean) => void }[] = [];
+  const waitingIn = (sent: typeof commits) => (value: JsonValue) => new Promise<boolean>((resolve) => sent.push({ value, answer: resolve }));
+  const source = new PrimPropertyValueSource(reported, { commit: waitingIn(commits), applyLive: waitingIn(appliedLive) });
   const shown: (JsonValue | null)[] = [];
   source.watchValue((each: ShownValue) => shown.push(each.value));
-  return { source, commits, shown };
+  return { source, commits, appliedLive, shown };
 }
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("the value source of a prim's property", () => {
-  it("shows a pull as it moves and commits once on release", () => {
-    const { source, commits, shown } = aSource(1);
+  it("applies a pull live as it moves, the newest value in place of one still waiting, and commits once on release", async () => {
+    const { source, commits, appliedLive, shown } = aSource(1);
     const gesture = source.beginGesture();
     gesture.move(2);
     gesture.move(3);
-    gesture.release(3);
-    expect(commits.map(({ value }) => value)).toEqual([3]);
-    expect(shown).toEqual([1, 2, 3, 3]);
+    gesture.move(4);
+    appliedLive[0]?.answer(true);
+    await settled();
+    gesture.move(5);
+    gesture.release(6);
+    expect(commits).toEqual([]);
+    appliedLive[1]?.answer(true);
+    await settled();
+    expect(appliedLive.map(({ value }) => value)).toEqual([2, 4]);
+    expect(commits.map(({ value }) => value)).toEqual([6]);
+    expect(shown).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("holds the released value over a late report of one its pull went through", async () => {
+    const { source, commits, appliedLive } = aSource(1);
+    const gesture = source.beginGesture();
+    gesture.move(2);
+    gesture.release(5);
+    appliedLive[0]?.answer(true);
+    await settled();
+    commits[0]?.answer(true);
+    await settled();
+    source.takeTheReportedValue(2);
+    expect(source.shownValue().value).toBe(5);
+    source.takeTheReportedValue(5);
+    expect(source.shownValue().value).toBe(5);
+  });
+
+  it("applies the value it began at again once a pull is canceled, and records nothing", async () => {
+    const { source, commits, appliedLive } = aSource(1);
+    const gesture = source.beginGesture();
+    gesture.move(7);
+    gesture.cancel();
+    appliedLive[0]?.answer(true);
+    await settled();
+    expect(appliedLive.map(({ value }) => value)).toEqual([7, 1]);
+    expect(commits).toEqual([]);
   });
 
   it("holds the released value over a report from before the edit, until the node reports it", async () => {
