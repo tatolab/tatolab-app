@@ -46,7 +46,7 @@ import { TatolabTrayMenu, type TrayIconHostFactory, type TrayMenuChoice } from "
 import type { Result } from "./result.js";
 import { isAnExistingFolderOnThisMachine } from "./file_system_entries_on_this_machine.js";
 import type { ProjectFolderToAddDialog } from "./comp_project_adding.js";
-import { closeTheProjectToItsEnd, type FolderEntriesWatch, type OcioFileDialog, type ProjectArchiveDialog, type ProjectCoverImageDialog, type ProjectFolderDialog, type ProjectReadingsOfTheRuntime } from "./open_project.js";
+import { closeTheProjectToItsEnd, openTheProjectOnTheRuntimeThatStarted, type FolderEntriesWatch, type OcioFileDialog, type ProjectArchiveDialog, type ProjectCoverImageDialog, type ProjectFolderDialog, type ProjectReadingsOfTheRuntime } from "./open_project.js";
 import type { DependencySourceDialog } from "./workspace_dependencies.js";
 import type { ProjectAssetFilesDialog } from "./project_assets_imported_from_chosen_files.js";
 import { PythonLanguageServers, type StartANodeLanguageServer } from "./python_language_servers.js";
@@ -221,6 +221,7 @@ export async function startTatolabApp(
       return () => clearTimeout(timer);
     },
     closeTheProjectAsItsWindowCloses: (projectFolder) => answerInWordsOnTheStudioRuntime("closing the project as its window closes", closeTheProjectToItsEnd(projectFolder)),
+    openTheProjectOnTheRuntimeThatStarted: (projectFolder) => answerInWordsOnTheStudioRuntime("opening a window's project on the runtime that started", openTheProjectOnTheRuntimeThatStarted(projectFolder)),
     whenAWindowStartingLanguageServersClosed: (languageServerOfTheWindow) => pythonLanguageServersOnceBuilt?.stopTheLanguageServersOf(languageServerOfTheWindow),
     whenAWindowShowingPortViewersClosed: (tatolabMainWindow) => {
       runtimePortViewersOnceBuilt?.closeThePortViewersOf(tatolabMainWindow);

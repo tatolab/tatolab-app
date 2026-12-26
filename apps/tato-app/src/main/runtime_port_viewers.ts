@@ -71,8 +71,11 @@ interface RuntimeViewerHeldOpen {
   connectionKey: string;
 }
 
-/** The listed state of a project whose nodes run once its load is done, so `open_viewer`'s refusal on it is waited out. A closing project's nodes do not come back until its project is opened again. */
-const PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT: ReadonlySet<string> = new Set(["preparing"]);
+/**
+ * The listed states of a project whose nodes run once its load is done, so `open_viewer`'s refusal on it is waited out, `null` for one not listed. A window shows
+ * a project the runtime holds closed only until it is opened, as after the runtime starts, since its window closes with it.
+ */
+const PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT: ReadonlySet<string | null> = new Set(["preparing", "closed", null]);
 
 /** The listed states of a project a load or a close is working on: its nodes, and the channels a runtime viewer held open on them, are being replaced. */
 const COMP_STATES_WHILE_ITS_NODES_ARE_REPLACED: ReadonlySet<string> = new Set(["preparing", "closing"]);
@@ -230,7 +233,10 @@ export class RuntimePortViewers {
       this.portViewersWaitingByTargetKey.set(targetKey, (this.portViewersWaitingByTargetKey.get(targetKey) ?? 0) + 1);
       return this.runtimeViewerOf(target).pipe(
         Effect.as(true),
-        Effect.catchTag("PortViewerOpenRefused", (refusal) => (this.isTheProjectNotYetRunning(target, refusal) ? Effect.succeed(false) : Effect.fail(refusal))),
+        Effect.catchTags({
+          PortViewerOpenRefused: (refusal) => (this.isTheProjectNotYetRunning(target, refusal) ? Effect.succeed(false) : Effect.fail(refusal)),
+          PortViewerConnectionNotOpened: (notOpened) => (this.hasQuit ? Effect.fail(notOpened) : Effect.succeed(false)),
+        }),
         Effect.flatMap((isHeldOpen) =>
           Effect.suspend(() => {
             this.portViewersOpened += 1;
@@ -263,8 +269,7 @@ export class RuntimePortViewers {
   }
 
   private isTheProjectNotYetRunning(target: PortViewerTargetThroughADisplayView, refusal: PortViewerOpenRefused): boolean {
-    const listedState = this.sources.projectStateTheRuntimeListsNow(target.comp);
-    return refusal.theRuntimeRefusedIt && listedState !== null && PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT.has(listedState);
+    return refusal.theRuntimeRefusedIt && PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT.has(this.sources.projectStateTheRuntimeListsNow(target.comp));
   }
 
   /** Whether a port viewer shows the port `targetKey` names, or waits for its runtime viewer to open. */

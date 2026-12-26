@@ -247,6 +247,17 @@ export const openTheProjectFromDiskOnTheRuntime = Effect.fn("openTheProjectFromD
 });
 
 /**
+ * The project in `folder`, which a window shows, opened on a runtime that just started and holds it closed, as the app's runtime does every project at its start,
+ * then a status round. One the runtime holds open is left as it runs, and one failed for crashing the runtime is left closed, so it cannot crash each runtime that starts.
+ */
+export const openTheProjectOnTheRuntimeThatStarted = Effect.fn("openTheProjectOnTheRuntimeThatStarted")(function* (folder: string) {
+  const listedComps = yield* listComps();
+  if (projectAsListed(listedComps, folder).running !== "closed") return;
+  const keepsCrashingTheRuntime = compsOfTheProjectIn(listedComps, folder).some((listedComp) => listedComp.condition?.diagnostics.some((diagnostic) => diagnostic.kind === "keeps_crashing_the_runtime") ?? false);
+  if (!keepsCrashingTheRuntime) yield* thenAStatusRound(openProject(folder));
+});
+
+/**
  * `folder` opened in its studio window and remembered among the recent projects; a project no studio window holds is first brought up on the runtime from disk
  * as `openTheProjectFromDiskOnTheRuntime` does, whose status round, asked for as the open is queued, lists it loading by the time its new window has read it, and one whose window is open or opening is
  * left as the person left it. Refused, once its window shows it, saying what did not happen.

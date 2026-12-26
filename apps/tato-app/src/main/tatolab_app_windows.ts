@@ -62,6 +62,8 @@ export interface TatolabAppWindowsSources {
   runAfter: (delayMs: number, work: () => void) => () => void;
   /** Close the project in `projectFolder` on the runtime as its window closes, which ends and unloads its projects, answering once it has; refused in the runtime's own words. */
   closeTheProjectAsItsWindowCloses: (projectFolder: string) => Promise<Result<void, string>>;
+  /** Open the project in `projectFolder` on a runtime that just started answering, which holds it closed; refused in the runtime's own words. */
+  openTheProjectOnTheRuntimeThatStarted: (projectFolder: string) => Promise<Result<void, string>>;
   /** A studio window or a popped-out view closed: stop the language servers its page started. */
   whenAWindowStartingLanguageServersClosed: (languageServerOfTheWindow: LanguageServerOfAWindow) => void;
   /** A studio window or a popped-out view closed: close the port viewers its page opened. */
@@ -294,8 +296,21 @@ export class TatolabAppWindows {
         void studioWindow.openProject.readAgain();
         studioWindow.projectTransactionsFeed.followAgain();
       }
+      this.openEveryStudioWindowsProjectOnTheRuntimeThatStarted();
     }
     for (const tatolabMainWindow of this.everyWindow()) tatolabMainWindow.sendTheWindowTheStatus(status);
+  }
+
+  /** Open the project of each studio window, open or opening, on the runtime that just started answering, but for one whose window is closing it. */
+  private openEveryStudioWindowsProjectOnTheRuntimeThatStarted(): void {
+    if (this.isTheAppQuitting) return;
+    for (const projectFolder of new Set([...this.studioWindowsByProjectFolder.keys(), ...this.studioWindowsOpening.keys()])) {
+      const studioWindow = this.studioWindowsByProjectFolder.get(projectFolder);
+      if (studioWindow !== undefined && this.studioWindowsClosingTheirProject.has(studioWindow)) continue;
+      void this.sources.openTheProjectOnTheRuntimeThatStarted(projectFolder).then((opened) => {
+        if (!opened.ok) this.sources.tatolabAppLog.warn("a window's project was not opened on the runtime that started", { project_folder: projectFolder, refusal: opened.failure });
+      });
+    }
   }
 
   /** Close the studio window of the project in `projectFolder`, without asking, as the runtime has closed, removed or deleted the project, whichever client asked; nothing when none is open. */

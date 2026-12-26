@@ -339,6 +339,7 @@ export async function sharedStateOverFakes(
     extensionFolderChecksKept: new ExtensionFolderChecksKept(),
     runAfter: () => () => {},
     closeTheProjectAsItsWindowCloses: async () => succeeded(undefined),
+    openTheProjectOnTheRuntimeThatStarted: async () => succeeded(undefined),
     whenAWindowStartingLanguageServersClosed: () => {},
     whenAWindowShowingPortViewersClosed: () => {},
     tatolabAppLog: quietTatolabAppLog,
