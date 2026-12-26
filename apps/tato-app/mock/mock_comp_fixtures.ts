@@ -182,6 +182,8 @@ export interface MockGraphNode {
   fragment?: MockGraphFragment;
   /** What it holds, as a Scene node reports its prims, parents before their children; absent on a node that reports none. */
   contents?: CompGraphNode["components"]["contents"];
+  /** What the properties of each contents row held before the live edits made over them, by its path, which the commit that ends them goes back to when undone. */
+  contents_saved_under_live_values?: { readonly [path: string]: { readonly [name: string]: JsonValue } };
   /** Whether the runtime serves it as a value source, as it serves a view node: each output carries what its input of the same name is set to. */
   is_a_value_source?: true;
 }

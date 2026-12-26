@@ -507,8 +507,15 @@ export function applyMockGraphTransaction(
         const rowProperties: { [key: string]: unknown } = row.properties ?? {};
         const missing = Object.keys(to).find((name) => !(name in rowProperties));
         if (missing !== undefined) throw new MockGraphEditNotApplicable(`${path} has no property ${missing} to set`);
-        const from = Object.fromEntries(Object.keys(to).map((name) => [name, jsonTheActionCarries(rowProperties[name] ?? null, name)]));
+        const savedBeforeLive = node.contents_saved_under_live_values?.[path] ?? {};
+        const from = Object.fromEntries(Object.keys(to).map((name) => [name, savedBeforeLive[name] ?? jsonTheActionCarries(rowProperties[name] ?? null, name)]));
         row.properties = { ...rowProperties, ...to };
+        if (applying === "a_live_transaction") {
+          node.contents_saved_under_live_values = { ...node.contents_saved_under_live_values, [path]: { ...from, ...savedBeforeLive } };
+          break;
+        }
+        // A commit takes the place of every live value of the node's contents, as it does of the input they are kept in.
+        delete node.contents_saved_under_live_values;
         const nodeId = nodeIdOf(node);
         recordInHistory({ operation: "edit_node_contents", node: nodeId, to: { path, properties: to } }, { operation: "edit_node_contents", node: nodeId, to: { path, properties: from } });
         break;
