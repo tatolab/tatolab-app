@@ -9,6 +9,8 @@ test("a_node_type_names_its_class_after_its_module", () => {
 test("a_class_name_or_a_key_reads_as_capitalized_words", () => {
   expect(nameInWords("TestPatternSource")).toBe("Test Pattern Source");
   expect(nameInWords("H264Encoder")).toBe("H264 Encoder");
+  expect(nameInWords("FacePointsTo3D")).toBe("Face Points To 3D");
+  expect(nameInWords("Model3DLoader")).toBe("Model 3D Loader");
   expect(nameInWords("device_id")).toBe("Device ID");
   expect(nameInWords("vsync")).toBe("Vsync");
 });

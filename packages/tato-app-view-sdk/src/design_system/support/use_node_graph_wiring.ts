@@ -45,12 +45,13 @@ export function useNodeGraphWiring(editing: NodeGraphCanvasEditing | null, canva
     },
     [wireFits],
   );
-  const wireThePins = useCallback(
+  const wireThePinsClicked = useCallback(
     (connection: Connection) => {
       const source = pinOfAHandleId(connection.sourceHandle);
       const target = pinOfAHandleId(connection.targetHandle);
-      if (editing === null || source === null || target === null) return;
-      editing.onPinsWired({ node_id: connection.source, pin: source.pin, member: source.member }, { node_id: connection.target, pin: target.pin, member: target.member });
+      // A wire dragged is sent where it is let go, by `followTheWireLetGo`, so its refusal shows there.
+      if (editing === null || source === null || target === null || pinDraggedOff.current !== null) return;
+      editing.onPinsWired({ node_id: connection.source, pin: source.pin, member: source.member }, { node_id: connection.target, pin: target.pin, member: target.member }, null);
     },
     [editing],
   );
@@ -58,17 +59,27 @@ export function useNodeGraphWiring(editing: NodeGraphCanvasEditing | null, canva
     (event: MouseEvent | TouchEvent, connectionState: FinalConnectionState) => {
       pinDraggedOff.current = null;
       setWireFits(null);
-      if (editing === null || connectionState.isValid === true || connectionState.toNode !== null || connectionState.fromHandle === null) return;
+      if (editing === null || connectionState.fromHandle === null) return;
       const pin = pinOfAHandleId(connectionState.fromHandle.id);
       if (pin === null) return;
       const clientPoint = "changedTouches" in event ? event.changedTouches[0] : event;
       if (clientPoint === undefined) return;
-      editing.onWireLetGoOverTheCanvas(
-        { node_id: connectionState.fromHandle.nodeId, ...pin },
-        canvasPointOf({ x: clientPoint.clientX, y: clientPoint.clientY }),
-      );
+      const at = canvasPointOf({ x: clientPoint.clientX, y: clientPoint.clientY });
+      const { fromHandle, toHandle, toNode } = connectionState;
+      const pinLetGoOn = pinOfAHandleId(toHandle?.id);
+      if (toHandle !== null && pinLetGoOn !== null) {
+        if (pinLetGoOn.side === pin.side) return;
+        const draggedOff = { node_id: fromHandle.nodeId, pin: pin.pin, member: pin.member };
+        const letGoOn = { node_id: toHandle.nodeId, pin: pinLetGoOn.pin, member: pinLetGoOn.member };
+        const from = connectionState.from ?? at.on_the_canvas;
+        const letGo = { at, halfway_along_the_wire: { x: (from.x + at.on_the_canvas.x) / 2, y: (from.y + at.on_the_canvas.y) / 2 } };
+        if (pin.side === "output") editing.onPinsWired(draggedOff, letGoOn, letGo);
+        else editing.onPinsWired(letGoOn, draggedOff, letGo);
+        return;
+      }
+      if (toNode === null) editing.onWireLetGoOverTheCanvas({ node_id: fromHandle.nodeId, ...pin }, at);
     },
     [editing, canvasPointOf],
   );
-  return { wireFits, askHowTheWireFits, canTheConnectionBeWired, wireThePins, followTheWireLetGo };
+  return { wireFits, askHowTheWireFits, canTheConnectionBeWired, wireThePinsClicked, followTheWireLetGo };
 }

@@ -11,10 +11,11 @@ export function nodeTypeClassName(nodeType: string): string {
   return nodeType.slice(Math.max(nodeType.lastIndexOf(":"), nodeType.lastIndexOf(".")) + 1);
 }
 
-/** A class name or a snake-case key in words, each capitalized: `TestPatternSource` → `Test Pattern Source`, `device_id` → `Device ID`. */
+/** A class name or a snake-case key in words, each capitalized: `TestPatternSource` → `Test Pattern Source`, `FacePointsTo3D` → `Face Points To 3D`, `device_id` → `Device ID`. */
 export function nameInWords(name: string): string {
   const words = name
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([a-z])(\d+[A-Z](?![a-z]))/g, "$1 $2")
+    .replace(/([a-z])([A-Z])|(\d)([A-Z][a-z])/g, "$1$3 $2$4")
     .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
     .split(/[\s_\-.]+/)
     .filter((word) => word !== "");

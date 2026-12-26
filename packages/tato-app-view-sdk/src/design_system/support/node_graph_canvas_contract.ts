@@ -133,7 +133,7 @@ export type NodeGraphWireFitOutcome = "connects" | "connects_with_free_conversio
 
 /**
  * How a wire dragged off a pin fits one pin of a card, and what a pointer resting on that pin's socket reads of it, such as the runtime's refusal in its words; `null` for nothing more.
- * A refused pin says whether it takes the wire all the same, as where its refusal suggests an edit that fixes it, so the link is sent and its refusal offers that edit.
+ * A refused pin says whether it shows as taking the wire all the same, as where its refusal suggests an edit that fixes it.
  */
 export type NodeGraphPinWireFit =
   | { outcome: Exclude<NodeGraphWireFitOutcome, "refused">; words: string | null }
@@ -159,6 +159,12 @@ export interface NodeGraphCanvasNodeAskedFromOutside {
   onAsked: (ask: string) => void;
 }
 
+/** Where a drawn wire was let go of on a pin, and the canvas point halfway between that and the pin it was dragged off, where a card placed between the two sits. */
+export interface NodeGraphWireLetGo {
+  at: NodeGraphCanvasPoint;
+  halfway_along_the_wire: NodeGraphPosition;
+}
+
 /** The canvas's pan and zoom, as React Flow keeps its viewport. */
 export interface NodeGraphCanvasViewport {
   x: number;
@@ -182,8 +188,8 @@ export interface NodeGraphCanvasEditing {
   onCardsMoved(moves: readonly NodeGraphCanvasCardMove[], cardLetGoOverALink: { node_id: string; link_id: string } | null): Promise<NodeGraphCanvasEditAnswer>;
   /** A wire dragged off `from`, asking once how it fits every other pin; the canvas judges nothing until the answer arrives, and drops an answer that arrives after the wire is let go. */
   fitsOfAWireFrom(from: NodeGraphCanvasDraggedPin): Promise<NodeGraphWireFits>;
-  /** A wire drawn from an output pin to an input pin that the answer to `fitsOfAWireFrom` did not refuse. */
-  onPinsWired(source: NodeGraphCanvasPinEnd, target: NodeGraphCanvasPinEnd): void;
+  /** A wire drawn from an output pin to an input pin, one the answer to `fitsOfAWireFrom` refused included, so why it is refused shows where it was let go; `letGo` is `null` for two pins clicked one after the other. */
+  onPinsWired(source: NodeGraphCanvasPinEnd, target: NodeGraphCanvasPinEnd, letGo: NodeGraphWireLetGo | null): void;
   /** A wire dragged off a pin and let go of over empty canvas, to place a node there that it feeds or reads. */
   onWireLetGoOverTheCanvas(looseWire: NodeGraphCanvasDraggedPin, at: NodeGraphCanvasPoint): void;
   /** Tab pressed over the canvas, to place a node where the pointer rests, or Add node pressed, to place one in the middle of the view. */

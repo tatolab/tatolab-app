@@ -351,7 +351,7 @@ function NodeGraphFlow({
 
   const { tidyUp, tidiesTheSelection, isGliding, tidyUpDisabledReason } = useNodeGraphTidyUp({ editing, nodes, links, notes, nodeById, selectedIds, positionOfTheCard, frameOfTheCard, sizeOfTheCard, positionOfTheNote, sizeOfTheNote, holdTheCardMoves, releaseTheHeldCards, holdTheNoteMoves, releaseTheHeldNotePositions });
 
-  const { wireFits, askHowTheWireFits, canTheConnectionBeWired, wireThePins, followTheWireLetGo } = useNodeGraphWiring(editing, canvasPointOf);
+  const { wireFits, askHowTheWireFits, canTheConnectionBeWired, wireThePinsClicked, followTheWireLetGo } = useNodeGraphWiring(editing, canvasPointOf);
 
   const { takeAKeyTypedWhileTheFrameIsMade, frameTheSelection, frameWordsEditing, setFrameIdWhoseColorIsPicked, frameWhoseColorIsPicked, frameColorsUsed, cardAndFrameEditing } = useNodeGraphFrameEditing(editing, frames, selectedIds);
 
@@ -632,7 +632,7 @@ function NodeGraphFlow({
                     if (flowNode.type === "node_graph_card" && (nodeById.get(flowNode.id)?.subgraph ?? null) !== null) onSubgraphOpened?.(flowNode.id);
                   }}
                   onConnectStart={askHowTheWireFits}
-                  onConnect={wireThePins}
+                  onConnect={wireThePinsClicked}
                   onConnectEnd={followTheWireLetGo}
                   isValidConnection={canTheConnectionBeWired}
                   onPaneClick={isTheHandInUse ? undefined : selectNothing}
