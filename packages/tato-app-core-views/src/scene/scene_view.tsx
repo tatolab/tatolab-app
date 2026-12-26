@@ -27,7 +27,7 @@ import {
 } from "./editor_view_report";
 import { FIRST_ORBIT_CAMERA, framedOn, orbitCameraTransform, orbited, panned, zoomed, type OrbitCamera } from "./orbit_camera";
 import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, hasTheDragChangedThePose, poseEditOfTheDrag, primPoseOf, type GizmoAxis, type GizmoDrag, type GizmoHandleDrawn, type GizmoPlacement, type GizmoTool, type PrimPose, type SceneTool } from "./scene_gizmo";
-import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, modelOfThePrim, sceneChainInto, sceneViewSubjectOf, selectedPathOf, type ObjectOfAModel, type SceneViewSubject } from "./scene_view_subject";
+import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, nodeOfThePrim, sceneChainInto, sceneViewSubjectOf, selectedPathOf, type ObjectOfANode, type SceneViewSubject } from "./scene_view_subject";
 import { holdsAModelWhosePartMayBeMissing, missingObjectOfTheModel, type MissingObjectOfAModel } from "./missing_object_of_a_model";
 import { useAssetsOfTheProject } from "../shared/use_assets_of_the_project";
 
@@ -174,10 +174,10 @@ function SceneSurface({
   graphAddress: GraphAddress;
   renderer: CompGraphNode;
   scene: CompGraphNode;
-  /** The objects the Models along the chain add or drive, a pick on one selecting its Model. */
-  objects: readonly ObjectOfAModel[];
+  /** The objects the nodes along the chain add or drive, a pick on one selecting its node. */
+  objects: readonly ObjectOfANode[];
   tool: SceneTool;
-  /** The path of the prim selected, of `scene` or of an object a Model adds, `null` while none is. */
+  /** The path of the prim selected, of `scene` or of an object a node adds, `null` while none is. */
   selectedPath: string | null;
   /** The parts Models along the chain drive that the scene no longer holds, each noted as not being driven. */
   objectsMissing: readonly MissingObjectOfAModel[];
@@ -225,8 +225,8 @@ function SceneSurface({
       void connection.select({ kind: "nothing" });
       return;
     }
-    const model = modelOfThePrim(objects, picked.path);
-    void connection.select(model === undefined ? { kind: "node_contents_row", comp: compId, node: scene.name, path: picked.path } : { kind: "node", comp: compId, node: model.name });
+    const owner = nodeOfThePrim(objects, picked.path);
+    void connection.select(owner === undefined ? { kind: "node_contents_row", comp: compId, node: scene.name, path: picked.path } : { kind: "node", comp: compId, node: owner.name });
   }, [connection, compId, scene.name, objects, pickAwaited, picked]);
 
   const [released, setReleased] = useState<ReleasedDrag | null>(null);
@@ -487,7 +487,7 @@ const watchNoGraph = (): StopWatching => () => undefined;
 /**
  * The Scene view: the scene running into the open project's Scene Render, or the one the person chose where it has several,
  * drawn by the runtime from a camera the view orbits, pans and zooms, with one gizmo on the prim a press picks, for the tool
- * the toolbar or its key, Q, W, E or R, has chosen; a press on an object a Model adds selects the Model.
+ * the toolbar or its key, Q, W, E or R, has chosen; a press on an object a node adds selects the node.
  */
 export function SceneView({ connection }: { connection: TatoAppViewConnection }) {
   const activeCompTab = useViewReadingSoFar(connection.watchActiveCompTab);

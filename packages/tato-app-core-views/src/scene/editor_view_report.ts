@@ -3,7 +3,7 @@
 // each, row by row, multiplying a column, as Vulkan's clip space takes them, with y down; the view's size in
 // pixels; the prim its `pick_at` last picked, by the number the pick was sent with; and the prim its
 // `view_prim` names, with that prim's pivot and where its X, Y and Z go in the world, as the node finds them
-// each frame.
+// each frame; and `nodes`, the prims the nodes along the scene's chain add or drive, each with its node's name.
 
 import type { CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { EDITOR_VIEW_ROW_KIND, EDITOR_VIEW_ROW_PATH } from "../shared/editor_view_row";
@@ -22,6 +22,16 @@ export interface PrimShown {
   readonly axes: readonly [Vector, Vector, Vector];
 }
 
+/** What a prim is of the node named beside it: an object it adds, one it draws many copies of, a light it adds, or a part of the scene it drives. */
+export type PrimIsItsNodes = "object" | "copies" | "light" | "part";
+
+/** A prim a node along the scene's chain adds or drives, with that node's name. */
+export interface PrimOfANode {
+  readonly path: string;
+  readonly node: string;
+  readonly is_its: PrimIsItsNodes;
+}
+
 export interface EditorViewReported {
   readonly view: readonly number[];
   readonly projection: readonly number[];
@@ -29,6 +39,8 @@ export interface EditorViewReported {
   readonly height: number;
   readonly picked: PickReported | null;
   readonly shown: PrimShown | null;
+  /** In the order the chain adds them, the lights last. */
+  readonly nodes: readonly PrimOfANode[];
 }
 
 /** A point of the editor view in its pixels, from its top left. */
@@ -57,6 +69,17 @@ function primShownOf(value: unknown): PrimShown | null {
   return pivot !== null && x != null && y != null && z != null ? { path: value.path, pivot, axes: [x, y, z] } : null;
 }
 
+const PRIM_IS_ITS_NODES: Readonly<Record<string, PrimIsItsNodes>> = { object: "object", copies: "copies", light: "light", part: "part" };
+
+function primsOfTheNodesOf(value: unknown): PrimOfANode[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((each: unknown): PrimOfANode[] => {
+    if (typeof each !== "object" || each === null || !("path" in each) || typeof each.path !== "string" || !("node" in each) || typeof each.node !== "string") return [];
+    const isIts = "is_its" in each && typeof each.is_its === "string" ? PRIM_IS_ITS_NODES[each.is_its] : undefined;
+    return isIts === undefined ? [] : [{ path: each.path, node: each.node, is_its: isIts }];
+  });
+}
+
 /** What `node` reports of its editor view; `null` while it reports none, as before its first frame from a view camera, or one of another form. */
 export function editorViewReportedBy(node: CompGraphNode): EditorViewReported | null {
   const row = node.components.contents?.find((each) => each.path === EDITOR_VIEW_ROW_PATH && each.kind === EDITOR_VIEW_ROW_KIND);
@@ -67,7 +90,7 @@ export function editorViewReportedBy(node: CompGraphNode): EditorViewReported | 
   const width = properties["width"];
   const height = properties["height"];
   if (view === null || projection === null || !isAFiniteNumber(width) || !isAFiniteNumber(height) || width <= 0 || height <= 0) return null;
-  return { view, projection, width, height, picked: pickOf(properties["picked"]), shown: primShownOf(properties["shown"]) };
+  return { view, projection, width, height, picked: pickOf(properties["picked"]), shown: primShownOf(properties["shown"]), nodes: primsOfTheNodesOf(properties["nodes"]) };
 }
 
 /** `matrix` times the column `(point, w)`. */
