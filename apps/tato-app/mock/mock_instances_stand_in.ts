@@ -1,9 +1,10 @@
 // A stand-in Instances node on the every-pin-kind sample's graph, `dots`, drawing 478 copies of a shape over the stand-in
 // Scene's room, each placed and colored by the tensors the stand-in `crowd` sends, and what a stand-in Scene Render reports of its
-// editor view with one of those copies picked, the 212th. A second, `lanterns`, spawns a copy at each of `crowd`'s arrivals. The view is 1280 by 720 pixels, from ten units along Z, and doesn't move.
+// editor view with one of those copies picked, the 212th, and the lights it draws with. A second, `lanterns`, spawns a copy at each of `crowd`'s arrivals. The view is 1280 by 720 pixels, from ten units along Z, and doesn't move.
 
 import type { CompGraphNode, PinType } from "../src/shared/tatolab_backend_contract";
 import type { MockGraphLink, MockGraphNode, MockGraphPort } from "./mock_comp_fixtures";
+import { MOCK_LIGHTS_OF_THE_NODES, MOCK_LIGHTS_SEEN } from "./mock_lights_stand_in";
 
 const TENSOR: PinType = { type: "tensor" };
 const TEXTS: PinType = { type: "list_of", element_type: { type: "string" } };
@@ -72,7 +73,9 @@ export const MOCK_EDITOR_VIEW_OF_THE_DOTS: NonNullable<CompGraphNode["components
       nodes: [
         { path: "/Added/dots", node: "dots", is_its: "copies" },
         { path: "/Added/lanterns", node: "lanterns", is_its: "copies" },
+        ...MOCK_LIGHTS_OF_THE_NODES,
       ],
+      lights: MOCK_LIGHTS_SEEN,
       picked: { request: 1, path: "/Added/dots/Mesh", pivot: null, axes: null, copy: 211, copy_position: [1.24, 0.6, -0.35], copy_size: [0.4, 0.4, 0.4], copy_label: "visitor 212" },
     },
   },

@@ -2,9 +2,10 @@
 // an `EditorView` row among its contents holding the view's `view` and `projection` matrices, 16 numbers
 // each, row by row, multiplying a column, as Vulkan's clip space takes them, with y down; the view's size in
 // pixels; the prim its `pick_at` last picked, by the number the pick was sent with, and which copy of it where
-// it is an Instances node's; and the prim its
+// it is an Instances node's; the prim its
 // `view_prim` names, with that prim's pivot and where its X, Y and Z go in the world, as the node finds them
-// each frame; and `nodes`, the prims the nodes along the scene's chain add or drive, each with its node's name.
+// each frame; `lights`, each light of the scene drawn, which has no surface of its own to see; and `nodes`, the prims
+// the nodes along the scene's chain add or drive, each with its node's name.
 
 import type { CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { EDITOR_VIEW_ROW_KIND, EDITOR_VIEW_ROW_PATH } from "../shared/editor_view_row";
@@ -36,6 +37,14 @@ export interface PrimShown {
   readonly axes: readonly [Vector, Vector, Vector];
 }
 
+/** What a light of the scene is, by the shape it shines from. */
+export type LightKind = "distant" | "sphere" | "spot" | "rect" | "disk" | "dome";
+
+/** A light of the scene drawn, from the scene's file or added by a node, where it is in the world, facing along its own −Z. */
+export interface LightSeen extends PrimShown {
+  readonly kind: LightKind;
+}
+
 /** What a prim is of the node named beside it: an object it adds, one it draws many copies of, a light it adds, or a part of the scene it drives. */
 export type PrimIsItsNodes = "object" | "copies" | "light" | "part";
 
@@ -53,6 +62,8 @@ export interface EditorViewReported {
   readonly height: number;
   readonly picked: PickReported | null;
   readonly shown: PrimShown | null;
+  /** The lights of the scene drawn; none from a node that reports none. */
+  readonly lights: readonly LightSeen[];
   /** In the order the chain adds them, the lights last. */
   readonly nodes: readonly PrimOfANode[];
 }
@@ -92,6 +103,18 @@ function primShownOf(value: unknown): PrimShown | null {
   return pivot !== null && x != null && y != null && z != null ? { path: value.path, pivot, axes: [x, y, z] } : null;
 }
 
+const LIGHT_KINDS: Readonly<Record<string, LightKind>> = { distant: "distant", sphere: "sphere", spot: "spot", rect: "rect", disk: "disk", dome: "dome" };
+
+function lightsSeenOf(value: unknown): LightSeen[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((each: unknown): LightSeen[] => {
+    const placed = primShownOf(each);
+    if (placed === null || typeof each !== "object" || each === null || !("kind" in each) || typeof each.kind !== "string") return [];
+    const kind = LIGHT_KINDS[each.kind];
+    return kind === undefined ? [] : [{ ...placed, kind }];
+  });
+}
+
 const PRIM_IS_ITS_NODES: Readonly<Record<string, PrimIsItsNodes>> = { object: "object", copies: "copies", light: "light", part: "part" };
 
 function primsOfTheNodesOf(value: unknown): PrimOfANode[] {
@@ -113,7 +136,7 @@ export function editorViewReportedBy(node: CompGraphNode): EditorViewReported | 
   const width = properties["width"];
   const height = properties["height"];
   if (view === null || projection === null || !isAFiniteNumber(width) || !isAFiniteNumber(height) || width <= 0 || height <= 0) return null;
-  return { view, projection, width, height, picked: pickOf(properties["picked"]), shown: primShownOf(properties["shown"]), nodes: primsOfTheNodesOf(properties["nodes"]) };
+  return { view, projection, width, height, picked: pickOf(properties["picked"]), shown: primShownOf(properties["shown"]), lights: lightsSeenOf(properties["lights"]), nodes: primsOfTheNodesOf(properties["nodes"]) };
 }
 
 /** `matrix` times the column `(point, w)`. */
