@@ -403,7 +403,7 @@ interface ProjectActionEndWords {
  * The removal, deletion or update `action` of a project, asked about until it ends: done, or refused with why it failed, was canceled, is no longer held, or is
  * still running past `longestWaitMs`, as `words` tell each when the runtime gives no words of its own.
  */
-const followTheProjectActionToItsEnd = Effect.fn("followTheProjectActionToItsEnd")(function* (action: string, words: ProjectActionEndWords, longestWaitMs: number = PROJECT_REMOVAL_LONGEST_WAIT_MS) {
+export const followTheProjectActionToItsEnd = Effect.fn("followTheProjectActionToItsEnd")(function* (action: string, words: ProjectActionEndWords, longestWaitMs: number = PROJECT_REMOVAL_LONGEST_WAIT_MS) {
   const followedSinceNanos = yield* Clock.monotonicTimeNanos;
   const longestWaitNanos = BigInt(longestWaitMs) * 1_000_000n;
   while ((yield* Clock.monotonicTimeNanos) - followedSinceNanos <= longestWaitNanos) {

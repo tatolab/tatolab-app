@@ -33,6 +33,7 @@ export const viewWatchedSubjectSchema = schemaOfThePublicType<ViewWatchedSubject
     Schema.Struct({ kind: Schema.Literal("node_types"), project_folder: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("project_assets"), project_folder: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("project_transactions"), project_folder: Schema.String }),
+    Schema.Struct({ kind: Schema.Literal("project_before_a_change"), project_folder: Schema.String, change: Schema.String }),
     subjectOfKind("studio_views"),
     subjectOfKind("node_ui_elements"),
     Schema.Struct({ kind: Schema.Literal("port_viewer"), target: portViewerTargetThroughADisplayViewSchema }),

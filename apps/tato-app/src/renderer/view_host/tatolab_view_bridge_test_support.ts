@@ -291,6 +291,7 @@ export function recordingHostServices() {
       return { kind: "applied", transaction: UNDO_APPLIED };
     },
     redoInTheProject: async () => ({ kind: "not_applied", because: "redo failed: claude-code has nothing to redo" }),
+    watchTheProjectBeforeAChange: () => () => undefined,
     settleThePendingChange: async (projectFolder, change, settling) => {
       if (settling.kind === "undo") return { kind: "not_applied", because: `undo_change failed: ${projectFolder} holds no pending change ${change}` };
       return { kind: "applied", transaction: UNDO_APPLIED };

@@ -332,6 +332,11 @@ export function listComps(): Effect.Effect<ListedComp[], RuntimeControlFailure, 
   );
 }
 
+/** The comp asset kept in each graph document of the project in `projectDirectory`, by the document's path in it, from the runtime's `list_comps`. */
+export function compAssetsByDocumentPath(projectDirectory: string): Effect.Effect<ReadonlyMap<string, string>, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_comps", { project_directory: projectDirectory })).pipe(Effect.map(({ comps }) => new Map(comps.map((comp) => [comp.path, comp.asset]))));
+}
+
 /** The comps the imported project copied into `importFolder` brings, from the runtime's `list_comps`. */
 export function listTheCompsOfAnImport(importFolder: string): Effect.Effect<CompOfAnImportedProject[], RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith("list_comps", { project_directory: importFolder }, compsOfAnImportFromTheListCompsToolResult);
@@ -403,6 +408,11 @@ export function importAsset(projectDirectory: string, source: string, assetPath:
 /** The project in `projectDirectory` copied with its history into `into`, a folder that does not exist yet, as a project of its own, through the runtime's `duplicate_project`: the duplicate. */
 export function duplicateProject(projectDirectory: string, into: string): Effect.Effect<ProjectTheRuntimeNames, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith("duplicate_project", { project_directory: projectDirectory, into }, duplicateFromTheDuplicateProjectToolResult);
+}
+
+/** The project in `projectDirectory` copied into `into`, a folder that does not exist yet, with its pending change `change` undone by `author` in the copy and each comp under an asset of its own, through the runtime's `duplicate_project_before_change`. */
+export function duplicateProjectBeforeAChange(projectDirectory: string, change: string, into: string, author: ProjectTransactionAuthor): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("duplicate_project_before_change", { project_directory: projectDirectory, change, into, author: authorOnTheWire(author) })).pipe(Effect.asVoid);
 }
 
 /** A project made in `projectDirectory`, a folder that does not exist yet, from `source`, an absolute `.zip` of one, through the runtime's `import_project`, which runs nothing: the project it made. */

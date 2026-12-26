@@ -15,6 +15,7 @@ import { ListedComps, PersonEditingInStudio, StudioWindows, thenAStatusRound, ty
 import { CommandRefused, windowCommand } from "./window_command.js";
 import { fromResult } from "./result_as_effect.js";
 import { type TatolabCommandFromWindow, NO_PROJECT_IN_THE_PROJECTS_WINDOW_REFUSAL, studioWindowTheCommandCameFrom, oneTextArgumentFrom, type TatolabWindowCommandHandlers, commandAnswerFrom, commandAnswerOfNothingFrom } from "./tatolab_command_answers.js";
+import { showTheProjectBeforeAChange, stopShowingTheProjectBeforeAChange } from "./projects_before_a_change.js";
 
 /** The asking window's project's folder handed to `ofTheFolder`; refused in the Projects window. */
 function ofTheWindowsProject<Answer, Failure, Services>(
@@ -44,6 +45,9 @@ const UndoOrRedoArguments = Schema.Struct({ author: projectTransactionAuthorSche
 
 /** The arguments of `settle_the_pending_change_of_the_open_project`: the change by its request's id, and what the person settles about it. */
 const SettleThePendingChangeArguments = Schema.Struct({ change: Schema.String, settling: pendingChangeSettlingSchema });
+
+/** The arguments of `show_the_open_project_before_a_change` and of the command that stops showing it: the change by its request's id. */
+const PendingChangeArguments = Schema.Struct({ change: Schema.String });
 
 /** The arguments of `relocate_asset_in_the_open_project`: the UUID of an asset of the open project and its new path in the project. */
 const RelocateAssetArguments = Schema.Struct({ asset: Schema.String, to_path: Schema.String });
@@ -185,6 +189,8 @@ type OpenProjectCommandName =
   | "read_the_person_editing_in_studio"
   | "redo_in_the_open_project"
   | "settle_the_pending_change_of_the_open_project"
+  | "show_the_open_project_before_a_change"
+  | "stop_showing_the_open_project_before_a_change"
   | "start_python_language_server"
   | "send_to_python_language_server"
   | "stop_python_language_server"
@@ -264,6 +270,12 @@ export function openProjectCommandHandlersOf(
     redo_in_the_open_project: undoOrRedoCommand(studioRuntime, "redo"),
     settle_the_pending_change_of_the_open_project: windowCommand(studioRuntime, "settle_the_pending_change_of_the_open_project", SettleThePendingChangeArguments, ({ change, settling }, commandFromWindow) =>
       ofTheWindowsProject(commandFromWindow, (projectFolder) => PersonEditingInStudio.use(({ author }) => settleThePendingChange(projectFolder, change, settling, author))),
+    ),
+    show_the_open_project_before_a_change: windowCommand(studioRuntime, "show_the_open_project_before_a_change", PendingChangeArguments, ({ change }, commandFromWindow) =>
+      ofTheWindowsProject(commandFromWindow, (projectFolder) => showTheProjectBeforeAChange(projectFolder, change, commandFromWindow.windowContentsId)),
+    ),
+    stop_showing_the_open_project_before_a_change: windowCommand(studioRuntime, "stop_showing_the_open_project_before_a_change", PendingChangeArguments, ({ change }, commandFromWindow) =>
+      ofTheWindowsProject(commandFromWindow, (projectFolder) => stopShowingTheProjectBeforeAChange(projectFolder, change, commandFromWindow.windowContentsId)).pipe(Effect.as(null)),
     ),
     start_python_language_server: async (commandArguments, commandFromWindow) => {
       const projectFolder = oneTextArgumentFrom("start_python_language_server", commandArguments, "project_folder", "the folder of the open project or of one of its imports");

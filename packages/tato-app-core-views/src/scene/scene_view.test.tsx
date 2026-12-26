@@ -1,6 +1,6 @@
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { aGraphLink, aGraphNode, aGraphPort, aCompGraph } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
-import type { CompGraph, CompGraphAction, CompGraphReading, CompInputValuesReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { CompGraph, CompGraphAction, CompGraphReading, CompInputValuesReading, PendingChange, ProjectBeforeAChangeReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -79,18 +79,36 @@ function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTrans
 }
 
 /** The Scene view mounted on a connection the test drives: the graph it reads, the selection, and what it sends. */
-function theSceneViewMounted(graph: CompGraph, selection: StudioSelection = { kind: "nothing" }, { areCommitsHeld = false } = {}) {
+function theSceneViewMounted(graph: CompGraph, selection: StudioSelection = { kind: "nothing" }, { areCommitsHeld = false, pendingChanges = [] }: { areCommitsHeld?: boolean; pendingChanges?: readonly PendingChange[] } = {}) {
   const commitsHeld: (() => void)[] = [];
   const transactions: { operations: readonly CompGraphAction[]; mode: string; ends_with_the_view: boolean }[] = [];
   const selected: StudioSelection[] = [];
   let showTheGraph: (reading: CompGraphReading) => void = () => undefined;
   let showTheSelection: (selection: StudioSelection) => void = () => undefined;
   let showTheInputValues: (reading: CompInputValuesReading) => void = () => undefined;
+  let showTheTransactions: (changes: readonly PendingChange[]) => void = () => undefined;
+  let showTheProjectBefore: (reading: ProjectBeforeAChangeReading) => void = () => undefined;
+  const beforeWatched: string[] = [];
+  const portViewerTargets: unknown[] = [];
   const portViewerOpenings: ((event: { kind: "ended"; because: string; recovery: "shows_once_the_node_runs" }) => void)[] = [];
   const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
     watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ comp: "main", project_name: "room", display_name: "Main" }), () => undefined),
     watchOpenProject: (listener: (reading: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: PROJECT_FOLDER } } }), () => undefined),
-    watchCompGraph: (_comp: string, listener: (reading: CompGraphReading) => void) => {
+    watchProjectTransactions: (_folder: string, listener: (reading: unknown) => void) => {
+      showTheTransactions = (changes) => listener({ kind: "read", project_transactions: { pending_changes: changes } });
+      showTheTransactions(pendingChanges);
+      return () => undefined;
+    },
+    watchTheProjectBeforeAChange: (_folder: string, change: string, listener: (reading: ProjectBeforeAChangeReading) => void) => {
+      beforeWatched.push(`watch ${change}`);
+      showTheProjectBefore = listener;
+      return () => void beforeWatched.push(`stop ${change}`);
+    },
+    watchCompGraph: (comp: string, listener: (reading: CompGraphReading) => void) => {
+      if (comp === "main-before") {
+        listener({ kind: "read", graph: { ...graph, asset: "main-before" } });
+        return () => undefined;
+      }
       showTheGraph = listener;
       listener({ kind: "read", graph });
       return () => undefined;
@@ -106,7 +124,8 @@ function theSceneViewMounted(graph: CompGraph, selection: StudioSelection = { ki
       if (areCommitsHeld && sending.mode === "commit") return new Promise((resolve) => commitsHeld.push(() => resolve(applied)));
       return Promise.resolve(applied);
     },
-    watchPortViewer: (_target: unknown, onEvent: (event: { kind: "ended"; because: string; recovery: "shows_once_the_node_runs" }) => void) => {
+    watchPortViewer: (target: unknown, onEvent: (event: { kind: "ended"; because: string; recovery: "shows_once_the_node_runs" }) => void) => {
+      portViewerTargets.push(target);
       portViewerOpenings.push(onEvent);
       return () => undefined;
     },
@@ -142,6 +161,11 @@ function theSceneViewMounted(graph: CompGraph, selection: StudioSelection = { ki
     showTheGraph: (next: CompGraph) => act(() => showTheGraph({ kind: "read", graph: next })),
     showTheSelection: (next: StudioSelection) => act(() => showTheSelection(next)),
     portViewerOpenings,
+    portViewerTargets,
+    beforeWatched,
+    showTheTransactions: (changes: readonly PendingChange[]) => act(() => showTheTransactions(changes)),
+    showTheProjectBefore: (reading: ProjectBeforeAChangeReading) => act(() => showTheProjectBefore(reading)),
+    choose: (which: "before" | "after") => act(() => document.querySelector<HTMLElement>(`[data-scene-before-or-after="${which}"]`)?.click()),
     showTheInputValues: (next: CompInputValuesReading) => act(async () => (showTheInputValues(next), await Promise.resolve())),
     press: (key: string) => act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key }))),
     settle: () => act(async () => await Promise.resolve()),
@@ -378,4 +402,73 @@ test("keeps its frame and toolbar in place while the comp's graph is read again 
   view.showTheGraph(theGraph());
   expect(document.querySelector("[data-scene-renderer-menu]")).toBeNull();
   expect(document.querySelector("[data-scene-tool-button='select']")).toBe(selectButton);
+});
+
+const aChangeOfTheRoom = (change: string): PendingChange => ({
+  change,
+  request_text: "Warm up the room",
+  author_kind: "agent",
+  author_name: "claude-code",
+  transactions: ["t1"],
+  nodes_added: [{ comp: COMP_ASSET, node: "logo-id", name: "Logo", type: "tatolab.scene.model:Model" }],
+  nodes_removed: [],
+  links_added: [],
+  links_removed: [],
+  values_changed: [],
+  other_operations: [],
+});
+
+const PROJECT_BEFORE: ProjectBeforeAChangeReading = { kind: "shown", before: { comps: [{ comp: "main", before: "main-before" }] } };
+
+test("offers Before and After only while a change of the comp waits, and asks for the project before it once Before is chosen", async () => {
+  const view = theSceneViewMounted(theGraph(), undefined, { pendingChanges: [{ ...aChangeOfTheRoom("elsewhere"), nodes_added: [] }] });
+  await view.settle();
+  expect(document.querySelector("[data-scene-before-or-after]")).toBeNull();
+  view.showTheTransactions([aChangeOfTheRoom("first"), aChangeOfTheRoom("newest")]);
+  expect(view.beforeWatched).toEqual([]);
+  view.choose("before");
+  expect(view.beforeWatched).toEqual(["watch newest"]);
+  expect(document.querySelector('[data-scene-state="preparing_before"]')).not.toBeNull();
+  view.showTheProjectBefore(PROJECT_BEFORE);
+  expect(view.portViewerTargets.at(-1)).toMatchObject({ comp: "main-before", node_id: "draw-id" });
+  view.choose("after");
+  view.choose("before");
+  expect(view.beforeWatched).toEqual(["watch newest"]);
+  // Accepted, the change waits no more: the view shows the project as it is, and lets go of the one before.
+  view.showTheTransactions([]);
+  expect(view.beforeWatched).toEqual(["watch newest", "stop newest"]);
+  expect(view.portViewerTargets.at(-1)).toMatchObject({ comp: "main" });
+});
+
+test("shows the scene before a change from the camera the scene after it is seen from, and edits nothing there", async () => {
+  const view = theSceneViewMounted(theGraph({ shown: CUBE_SHOWN }), { kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" }, { pendingChanges: [aChangeOfTheRoom("newest")] });
+  await view.settle();
+  view.press("w");
+  expect(document.querySelector("[data-scene-gizmo]")).not.toBeNull();
+  await view.pointer(view.surface(), "pointerdown", 200, 150);
+  await view.pointer(view.surface(), "pointermove", 260, 150);
+  await view.pointer(view.surface(), "pointerup", 260, 150);
+  await view.settle();
+  const cameraAfter = liveSets(view.transactions).filter(([input, value]) => input === "view_camera" && value !== null).at(-1);
+  view.choose("before");
+  view.showTheProjectBefore(PROJECT_BEFORE);
+  await view.settle();
+  const toTheProjectBefore = view.transactions.filter((each) => each.operations.some((operation) => operation.comp === "main-before"));
+  expect(liveSets(toTheProjectBefore).find(([input]) => input === "view_camera")).toEqual(cameraAfter);
+  expect(document.querySelector("[data-scene-gizmo]")).toBeNull();
+  await view.pointer(view.surface(), "pointerdown", 100, 100);
+  await view.pointer(view.surface(), "pointerup", 100, 100);
+  await view.settle();
+  expect(liveSets(view.transactions).some(([input, value]) => input === "pick_at" && value !== null)).toBe(false);
+  expect(view.transactions.every((each) => each.mode === "live")).toBe(true);
+});
+
+test("says why the scene before a change can't be shown, and that the change made the comp or its Scene Render", async () => {
+  const view = theSceneViewMounted(theGraph(), undefined, { pendingChanges: [aChangeOfTheRoom("newest")] });
+  await view.settle();
+  view.choose("before");
+  view.showTheProjectBefore({ kind: "not_shown", because: "a node it added was removed since" });
+  expect(document.querySelector('[data-scene-state="before_not_shown"]')?.textContent).toContain("a node it added was removed since");
+  view.showTheProjectBefore({ kind: "shown", before: { comps: [] } });
+  expect(document.querySelector('[data-scene-state="no_comp_before"]')?.textContent).toContain("Main is new");
 });

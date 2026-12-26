@@ -30,6 +30,7 @@ import type {
   OpenProjectReading,
   ProjectTransaction,
   PendingChangeSettling,
+  ProjectBeforeAChange,
   ProjectTransactionAuthor,
   GraphEditMode,
   ProjectGraphTransactionTheRuntimeAnswered,
@@ -269,6 +270,10 @@ export interface TatolabBackend {
   undoInTheOpenProject(author: ProjectTransactionAuthor): Promise<ProjectTransaction>;
   /** The pending change `change` of the open project accepted, undone or with values of it put back, by the person editing in Studio, resolving with the transaction the runtime applied and rejecting in its own words. */
   settleThePendingChangeOfTheOpenProject(change: string, settling: PendingChangeSettling): Promise<ProjectTransaction>;
+  /** The open project as it was before its pending change `change`, duplicated and opened on the runtime for one more view, resolving with the comps the two share and rejecting in the runtime's own words. */
+  showTheOpenProjectBeforeAChange(change: string): Promise<ProjectBeforeAChange>;
+  /** One view fewer showing the open project before `change`, which is let go of once none does. */
+  stopShowingTheOpenProjectBeforeAChange(change: string): Promise<void>;
   /** The runtime's `transact` of `operations` on the graphs of the open project's comps as one transaction recorded as Studio's own, resolving with what it applied or the runtime's structured refusal, and rejecting in words for any other refusal. */
   transactInTheOpenProject(operations: readonly CompGraphAction[], mode: GraphEditMode, idempotencyKey: string | null): Promise<ProjectGraphTransactionTheRuntimeAnswered>;
   /** The runtime's `check_link_candidates` of `request` on a project of the open project, which changes nothing, resolving with its answer unchanged and rejecting in the runtime's or Studio's words. */

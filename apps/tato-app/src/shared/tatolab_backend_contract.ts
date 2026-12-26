@@ -66,6 +66,7 @@ export type {
   ProjectTransactionsReading,
   PendingChange,
   PendingChangeSettling,
+  ProjectBeforeAChange,
   PendingChangeValue,
   PendingChangeValueAddress,
   ProjectTransactionAuthor,

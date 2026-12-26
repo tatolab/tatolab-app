@@ -41,6 +41,7 @@ import type {
   ProjectGraphTransactionTheRuntimeAnswered,
   LinkCandidatesCheckResult,
   PendingChangeSettling,
+  ProjectBeforeAChange,
   ProjectTransactionAuthor,
   ProjectTransactionsReading,
   RuntimeDescription,
@@ -170,6 +171,8 @@ export const TATOLAB_COMMAND_NAMES = [
   "read_the_person_editing_in_studio",
   "redo_in_the_open_project",
   "settle_the_pending_change_of_the_open_project",
+  "show_the_open_project_before_a_change",
+  "stop_showing_the_open_project_before_a_change",
   "start_python_language_server",
   "send_to_python_language_server",
   "stop_python_language_server",
@@ -584,8 +587,13 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   set_ocio_of_the_open_project: { commandArguments: { ocio: string | null }; answer: null };
   /** The person editing in Studio, whose graph edits the runtime records under them. */
   read_the_person_editing_in_studio: { commandArguments: undefined; answer: ProjectTransactionAuthor };
-  /** The runtime's `redo` by `author` on the asking studio window's project, answering the redo it applied; refused in the runtime's own words. */
+  /** The pending change `change` of the asking studio window's project settled by the person editing in Studio, answering the transaction the runtime applied; refused in its own words. */
   settle_the_pending_change_of_the_open_project: { commandArguments: { change: string; settling: PendingChangeSettling }; answer: ProjectTransaction };
+  /** The asking studio window's project as it was before its pending change `change`, duplicated and opened for one more view of the window, answering once it is asked to open; refused in the runtime's own words. */
+  show_the_open_project_before_a_change: { commandArguments: { change: string }; answer: ProjectBeforeAChange };
+  /** One view of the asking studio window fewer showing its project before `change`; the duplicate is closed and its folder removed once none does. */
+  stop_showing_the_open_project_before_a_change: { commandArguments: { change: string }; answer: null };
+  /** The runtime's `redo` by `author` on the asking studio window's project, answering the redo it applied; refused in the runtime's own words. */
   redo_in_the_open_project: { commandArguments: { author: ProjectTransactionAuthor }; answer: ProjectTransaction };
   /** Starts Pyright's language server in `project_folder`, the folder of the open project or of one of its imports; its messages arrive on `tatolab-python-language-server-event` under the session answered. */
   start_python_language_server: { commandArguments: { project_folder: string }; answer: { session: string } };

@@ -20,6 +20,7 @@ import type {
   ProjectTransactionApplying,
   PendingChangeSettling,
   ProjectTransactionAuthor,
+  ProjectBeforeAChangeReading,
   ProjectTransactionsReading,
   StudioViewsReading,
   PythonLanguageServerConnectionEvent,
@@ -65,6 +66,7 @@ export type {
   PendingChangeSettling,
   ProjectTransactionAuthor,
   StudioViewsReading,
+  ProjectBeforeAChangeReading,
   ProjectTransactionsReading,
   PythonLanguageServerConnectionEvent,
   CompGraphReading,
@@ -200,6 +202,8 @@ export interface StudioViewHostServices {
   redoInTheProject(projectFolder: string, author: ProjectTransactionAuthor): Promise<ProjectTransactionApplying>;
   /** The pending change `change` of the open project settled as the person editing in Studio, answering the transaction the runtime applied or its refusal. */
   settleThePendingChange(projectFolder: string, change: string, settling: PendingChangeSettling): Promise<ProjectTransactionApplying>;
+  /** The open project as it was before its pending change `change`, made and opened for the watch and let go of once none watches it. */
+  watchTheProjectBeforeAChange(projectFolder: string, change: string, listener: (reading: ProjectBeforeAChangeReading) => void): StopWatching;
   /** The runtime's `transact` of `operations` on the open project's comps as one transaction, answering what it applied, its structured refusal, or why it was never sent. */
   transactInTheProject(projectFolder: string, operations: readonly CompGraphAction[], mode: GraphEditMode, idempotencyKey: string | null): Promise<ProjectGraphTransactionApplying>;
   /** The input values the window's open views set live to end with them, set back as the last view holding each closes and as the window goes. */

@@ -59,6 +59,7 @@ export class TatolabStatusPublisher {
   private tatolabTrayMenu: TatolabStatusShownInTheTray | null = null;
   private projectFailureNotifications: Pick<ProjectFailureNotifications, "noticeStatus"> | null = null;
   private runtimePortViewers: Pick<RuntimePortViewers, "noticeStatus"> | null = null;
+  private workForTheFirstListing: (() => void) | null = null;
   private readonly refreshRequests = new TatolabStatusRefreshRequests();
   private polling = false;
 
@@ -85,6 +86,11 @@ export class TatolabStatusPublisher {
     this.projectFailureNotifications = projectFailureNotifications;
   }
 
+  /** Run `work` once, at the first status whose runtime listed its projects. */
+  onceTheProjectsAreListed(work: () => void): void {
+    this.workForTheFirstListing = work;
+  }
+
   /** Hand the port viewers every later change, so they open again the viewers of a comp a load replaced. */
   attachRuntimePortViewers(runtimePortViewers: Pick<RuntimePortViewers, "noticeStatus">): void {
     this.runtimePortViewers = runtimePortViewers;
@@ -106,6 +112,9 @@ export class TatolabStatusPublisher {
     this.tatolabTrayMenu?.showStatus(status);
     this.projectFailureNotifications?.noticeStatus(status);
     this.runtimePortViewers?.noticeStatus(status);
+    if (status.projects === null) return;
+    this.workForTheFirstListing?.();
+    this.workForTheFirstListing = null;
   }
 
   /** Remember `status` when it differs from the last one published, waking whoever waits for the first; whether it did. */

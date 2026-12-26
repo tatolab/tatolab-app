@@ -22,6 +22,7 @@ import { MarketplaceDownloadStopped, MarketplaceImports, marketplaceImportsTelli
 import { downloadTheCatalogEntrysZip, type MarketplaceDownloadFollowing } from "./marketplace_module_download.js";
 import type { ProjectFolderDialogPurpose, RecentProjectFolderOpened } from "./open_project.js";
 import type { ProjectAssetFileFilter } from "./project_asset_file_filters.js";
+import { ProjectsBeforeAChange } from "./projects_before_a_change_shown.js";
 import type { ProjectViewTheRuntimeListed } from "./project_views_on_the_wire.js";
 import type { ExtensionFolderChecksSources, ExtensionFolderPassed } from "./extension_check_gate.js";
 import type { ExtensionFoldersListed } from "./extension_files_served_with_types_removed.js";
@@ -385,6 +386,7 @@ export type StudioServices =
   | StudioWindows
   | ModuleManagerWindows
   | MarketplaceImports
+  | ProjectsBeforeAChange
   | PackageCatalog
   | ThisMachinesFolders
   | ProjectDialogs
@@ -500,6 +502,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
       MarketplaceImports,
       marketplaceImportsTelling((windowContentsId, progressed) => sharedState.appWindows.windowWithContents(windowContentsId)?.tellTheWindowTheMarketplaceImportProgressed(progressed), sharedState.readMonotonicClockMs),
     ),
+    Layer.succeed(ProjectsBeforeAChange, sharedState.projectsBeforeAChangeShown),
     Layer.succeed(ModuleManagerWindows, {
       workspaceFolderOfTheWindow: (commandFromWindow) => {
         const studioWindow = sharedState.appWindows.studioWindowOfTheModuleManagerWindowWithContents(commandFromWindow.windowContentsId);

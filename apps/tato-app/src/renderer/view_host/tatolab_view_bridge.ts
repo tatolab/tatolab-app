@@ -273,6 +273,9 @@ export class TatolabViewBridge {
       case "project_assets":
         keep(this.hostServices.watchProjectAssets(subject.project_folder, (reading) => sendReading({ subject: "project_assets", reading })));
         return;
+      case "project_before_a_change":
+        keep(this.hostServices.watchTheProjectBeforeAChange(subject.project_folder, subject.change, (reading) => sendReading({ subject: "project_before_a_change", reading })));
+        return;
       case "studio_views":
         keep(this.hostServices.watchStudioViews((reading) => sendReading({ subject: "studio_views", reading })));
         return;

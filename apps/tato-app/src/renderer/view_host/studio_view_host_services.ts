@@ -276,6 +276,7 @@ export function studioViewHostServicesOf(
     undoInTheProject: projectServices.projectTransactionsReadings.undoInTheProject,
     redoInTheProject: projectServices.projectTransactionsReadings.redoInTheProject,
     settleThePendingChange: projectServices.projectTransactionsReadings.settleThePendingChange,
+    watchTheProjectBeforeAChange: projectServices.projectTransactionsReadings.watchTheProjectBeforeAChange,
     transactInTheProject: projectServices.projectTransactionsReadings.transactInTheProject,
     liveInputValuesEndingWithViews: projectServices.liveInputValuesEndingWithViews,
     checkLinkCandidates: projectServices.projectTransactionsReadings.checkLinkCandidates,

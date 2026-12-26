@@ -39,3 +39,9 @@ export type PendingChange = {
 
 /** What the person settles about a pending change: accept it as it stands, undo all of it at once, or put single values back while the rest stays pending. */
 export type PendingChangeSettling = { kind: "accept" } | { kind: "undo" } | { kind: "put_values_back"; values: PendingChangeValueAddress[] };
+
+/** A project as it was before one of its pending changes, open on the runtime as a duplicate beside it: each comp the two share, by its asset in the project and in the duplicate. Its nodes keep their ids. */
+export type ProjectBeforeAChange = { comps: { comp: string; before: string }[] };
+
+/** The project before a pending change once the runtime has made and opened it, or why it is not shown. */
+export type ProjectBeforeAChangeReading = { kind: "shown"; before: ProjectBeforeAChange } | { kind: "not_shown"; because: string };

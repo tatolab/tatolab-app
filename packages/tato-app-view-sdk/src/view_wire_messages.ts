@@ -45,6 +45,7 @@ import type {
   StudioViewsReading,
   ViewHeaderRow,
   ViewOpenedOn,
+  ProjectBeforeAChangeReading,
 } from "./studio_readings.js";
 import type { NodeUiElementsReading } from "./node_ui/node_ui_elements_listing.js";
 import type { PinType } from "./pin_types.js";
@@ -117,6 +118,8 @@ export type ViewWatchedSubject =
   | { kind: "project_assets"; project_folder: string }
   /** The project's change feed, read again each time the runtime applies a transaction to it. */
   | { kind: "project_transactions"; project_folder: string }
+  /** The project as it was before its pending change `change`, made and opened for the watch and let go of once none watches it. */
+  | { kind: "project_before_a_change"; project_folder: string; change: string }
   /** The views Studio ships with and those the open project and its imports bring, listed again with the project's. */
   | { kind: "studio_views" }
   /** The node UI elements the Studio and the open project bring, each panel's control table read from them. */
@@ -230,6 +233,7 @@ export type ViewWatchedReading =
   | { subject: "node_types"; reading: ProjectNodeTypesDescribedReading }
   | { subject: "project_assets"; reading: ProjectAssetsReading }
   | { subject: "project_transactions"; reading: ProjectTransactionsReading }
+  | { subject: "project_before_a_change"; reading: ProjectBeforeAChangeReading }
   | { subject: "studio_views"; reading: StudioViewsReading }
   | { subject: "node_ui_elements"; reading: NodeUiElementsReading }
   | { subject: "port_viewer"; reading: PortViewerEvent }

@@ -42,6 +42,7 @@ import type {
   ThePersonEditingReading,
   ViewHeaderRow,
   ViewOpenedOn,
+  ProjectBeforeAChangeReading,
 } from "./studio_readings.js";
 import type { NodeUiElementsReading } from "./node_ui/node_ui_elements_listing.js";
 import type { ViewSettings } from "./view_settings.js";
@@ -127,6 +128,11 @@ export interface TatoAppViewConnection {
   watchNodeUiElements(listener: (reading: NodeUiElementsReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The history of the project in `projectFolder`; the first reading arrives once read, and another each time the runtime applies a transaction to the project. */
   watchProjectTransactions(projectFolder: string, listener: (reading: ProjectTransactionsReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
+  /**
+   * The project as it was before its pending change `change`: the runtime makes a duplicate with the change undone and runs it beside the project until the watch
+   * stops. A comp of it is watched, and its editor views steered live, as the project's own are, by the asset the reading names.
+   */
+  watchTheProjectBeforeAChange(projectFolder: string, change: string, listener: (reading: ProjectBeforeAChangeReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** Each frame or message of `target`'s output port, its pictures through `target.display_view` where it names one; an Image frame arrives as a `VideoFrame` the view closes once drawn. */
   watchPortViewer(target: PortViewerTargetThroughADisplayView, onEvent: (event: PortViewerEvent) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** What the output wired into the `node` view's input `input` carries; an Image frame arrives as a `VideoFrame` the view closes once drawn. */
@@ -341,6 +347,8 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
         watchFor({ kind: "node_ui_elements" }, (watched) => watched.subject === "node_ui_elements" && listener(watched.reading), whenRefused),
       watchProjectTransactions: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "project_transactions", project_folder: projectFolder }, (watched) => watched.subject === "project_transactions" && listener(watched.reading), whenRefused),
+      watchTheProjectBeforeAChange: (projectFolder, change, listener, whenRefused = IGNORE_THE_REFUSAL) =>
+        watchFor({ kind: "project_before_a_change", project_folder: projectFolder, change }, (watched) => watched.subject === "project_before_a_change" && listener(watched.reading), whenRefused),
       watchPortViewer: (target, onEvent, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "port_viewer", target }, (watched) => watched.subject === "port_viewer" && onEvent(watched.reading), whenRefused),
       watchInput: (input, onEvent, whenRefused = IGNORE_THE_REFUSAL) =>

@@ -1,17 +1,18 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { onlyTheOpenProjectsFeedRefusal, ProjectTransactionsReadings } from "./project_transactions_readings";
 import type { ProjectTransaction, ProjectTransactionsReading } from "./studio_view_contract";
 
 const OPEN_PROJECT_FOLDER = "/home/sam/projects/pattern";
 
 /** Readings over a backend that has undone nothing yet, recording each undo it is asked for; each transaction is answered once `transactionsAnswered` settles. */
-function readingsOverAFakeBackend(openProject: string | null | (() => string | null), transactionsAnswered: Promise<void> = Promise.resolve()) {
+function readingsOverAFakeBackend(openProject: string | null | (() => string | null), transactionsAnswered: Promise<void> = Promise.resolve(), beforeAnswered: Promise<void> = Promise.resolve()) {
   const readTheOpenProjectFolder = typeof openProject === "function" ? openProject : () => openProject;
   const undosAsked: string[] = [];
   const transactionsAnsweredBeforeEachUndo: number[] = [];
   let transactionsAnsweredSoFar = 0;
   const transactionsAsked: unknown[] = [];
   const checksAsked: unknown[] = [];
+  const beforeAsked: string[] = [];
   const readings = new ProjectTransactionsReadings(
     {
       readOpenProjectTransactions: () => new Promise<ProjectTransactionsReading>(() => undefined),
@@ -40,6 +41,11 @@ function readingsOverAFakeBackend(openProject: string | null | (() => string | n
       },
       redoInTheOpenProject: async () => Promise.reject(new Error("redo failed: Sam has undone nothing that is left to redo")),
       settleThePendingChangeOfTheOpenProject: async (change) => Promise.reject(new Error(`accept_change failed: no pending change ${change}`)),
+      showTheOpenProjectBeforeAChange: (change) => {
+        beforeAsked.push(`show ${change}`);
+        return change === "gone" ? Promise.reject(new Error("duplicate_project_before_change failed: no pending change gone")) : beforeAnswered.then(() => ({ comps: [{ comp: "c", before: "c-before" }] }));
+      },
+      stopShowingTheOpenProjectBeforeAChange: async (change) => void beforeAsked.push(`stop ${change}`),
       transactInTheOpenProject: async (operations, mode, idempotencyKey) => {
         transactionsAsked.push({ operations, mode, idempotencyKey });
         await transactionsAnswered;
@@ -58,7 +64,7 @@ function readingsOverAFakeBackend(openProject: string | null | (() => string | n
     },
     readTheOpenProjectFolder,
   );
-  return { readings, undosAsked, transactionsAsked, checksAsked, transactionsAnsweredBeforeEachUndo };
+  return { readings, undosAsked, transactionsAsked, checksAsked, beforeAsked, transactionsAnsweredBeforeEachUndo };
 }
 
 test("undo and redo reach the backend only for the window's open project, before any feed is read, and a refusal comes back in its own words", async () => {
@@ -167,4 +173,28 @@ test("link candidates are checked only for the window's open project, the runtim
 test("the person editing is read from the main process, or why it was not", async () => {
   expect(await readingsOverAFakeBackend(OPEN_PROJECT_FOLDER).readings.readThePersonEditing()).toEqual({ kind: "read", author: { kind: "person", name: "sam" } });
   expect(await readingsOverAFakeBackend(null).readings.readThePersonEditing()).toEqual({ kind: "not_read", because: "No project is open in this window." });
+});
+
+test("the project before a change is let go of once, after it is made, and one that was refused or never asked for is not", async () => {
+  let answerIt: () => void = () => undefined;
+  const answered = new Promise<void>((resolve) => (answerIt = resolve));
+  const { readings, beforeAsked } = readingsOverAFakeBackend(OPEN_PROJECT_FOLDER, Promise.resolve(), answered);
+  const heard: unknown[] = [];
+  const stopWatching = readings.watchTheProjectBeforeAChange(OPEN_PROJECT_FOLDER, "warmer", (reading) => heard.push(reading));
+  stopWatching();
+  stopWatching();
+  await Promise.resolve();
+  expect(beforeAsked).toEqual(["show warmer"]);
+  answerIt();
+  await vi.waitFor(() => expect(beforeAsked).toEqual(["show warmer", "stop warmer"]));
+  expect(heard).toEqual([]);
+
+  readings.watchTheProjectBeforeAChange(OPEN_PROJECT_FOLDER, "warmer", (reading) => heard.push(reading));
+  await vi.waitFor(() => expect(heard).toEqual([{ kind: "shown", before: { comps: [{ comp: "c", before: "c-before" }] } }]));
+
+  readings.watchTheProjectBeforeAChange(OPEN_PROJECT_FOLDER, "gone", (reading) => heard.push(reading));
+  await vi.waitFor(() => expect(heard.at(-1)).toEqual({ kind: "not_shown", because: "duplicate_project_before_change failed: no pending change gone" }));
+  readings.watchTheProjectBeforeAChange("/elsewhere", "warmer", (reading) => heard.push(reading))();
+  expect(heard.at(-1)).toEqual({ kind: "not_shown", because: onlyTheOpenProjectsFeedRefusal("/elsewhere") });
+  expect(beforeAsked).toEqual(["show warmer", "stop warmer", "show warmer", "show gone"]);
 });

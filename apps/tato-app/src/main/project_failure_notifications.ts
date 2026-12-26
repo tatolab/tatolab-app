@@ -9,6 +9,7 @@ import type { Result } from "./result.js";
 import { HeldRememberedSetting, type RememberedSettingFile } from "./remembered_setting_file.js";
 import type { SystemNotifications } from "./system_notifications.js";
 import type { TatolabAppLog } from "./tatolab_app_log.js";
+import { isInTheFolderOfProjectsBeforeAChange } from "./projects_before_a_change_shown.js";
 
 /** The state the runtime lists a project in once it has failed. */
 const FAILED_PROJECT_STATE = "failed";
@@ -53,10 +54,10 @@ export class ProjectFailureNotifications {
     return this.notifyWhenACompFails.setAndRemember(notifyWhenACompFails);
   }
 
-  /** Notify each project that `status` lists as newly failed, when the switch is on; a status listing no projects changes nothing. */
+  /** Notify each project of the person's that `status` lists as newly failed, when the switch is on; a status listing no projects changes nothing. */
   noticeStatus(status: TatolabStatus): void {
     if (status.projects === null) return;
-    const failedProjects = status.projects.filter((listedComp) => listedComp.state === FAILED_PROJECT_STATE);
+    const failedProjects = status.projects.filter((listedComp) => listedComp.state === FAILED_PROJECT_STATE && !isInTheFolderOfProjectsBeforeAChange(listedComp.location?.project_directory ?? ""));
     const failedProjectsBefore = this.failedProjectsInTheLastListing;
     this.failedProjectsInTheLastListing = new Set(failedProjects.map((failedProject) => failedProject.comp));
     if (failedProjectsBefore === null || !this.notifyWhenACompFails.valueNow()) return;

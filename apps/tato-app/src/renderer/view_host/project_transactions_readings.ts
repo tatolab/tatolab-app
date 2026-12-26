@@ -12,6 +12,7 @@ import type {
   ProjectTransaction,
   ProjectTransactionApplying,
   ProjectTransactionAuthor,
+  ProjectBeforeAChangeReading,
   ProjectTransactionsReading,
   StopWatching,
   CompGraphAction,
@@ -34,7 +35,7 @@ export class ProjectTransactionsReadings {
   private undoOrRedoUnanswered: Promise<ProjectTransactionApplying> | null = null;
 
   constructor(
-    private readonly backend: Pick<TatolabBackend, "readOpenProjectTransactions" | "onProjectTransactionsChanged" | "undoInTheOpenProject" | "redoInTheOpenProject" | "settleThePendingChangeOfTheOpenProject" | "transactInTheOpenProject" | "checkLinkCandidatesInTheOpenProject" | "readThePersonEditingInStudio">,
+    private readonly backend: Pick<TatolabBackend, "readOpenProjectTransactions" | "onProjectTransactionsChanged" | "undoInTheOpenProject" | "redoInTheOpenProject" | "settleThePendingChangeOfTheOpenProject" | "showTheOpenProjectBeforeAChange" | "stopShowingTheOpenProjectBeforeAChange" | "transactInTheOpenProject" | "checkLinkCandidatesInTheOpenProject" | "readThePersonEditingInStudio">,
     private readonly readTheOpenProjectFolder: () => string | null,
   ) {}
 
@@ -65,6 +66,28 @@ export class ProjectTransactionsReadings {
   /** The pending change `change` of the open project settled as the person editing in Studio, in order with their undos and edits. */
   readonly settleThePendingChange = (projectFolder: string, change: string, settling: PendingChangeSettling): Promise<ProjectTransactionApplying> =>
     this.undoOrRedo(projectFolder, () => this.backend.settleThePendingChangeOfTheOpenProject(change, settling));
+
+  /** The open project as it was before its pending change `change`, asked for once by each watch and let go of as the watch stops. */
+  readonly watchTheProjectBeforeAChange = (projectFolder: string, change: string, listener: (reading: ProjectBeforeAChangeReading) => void): StopWatching => {
+    if (this.readTheOpenProjectFolder() !== projectFolder) {
+      listener({ kind: "not_shown", because: onlyTheOpenProjectsFeedRefusal(projectFolder) });
+      return () => undefined;
+    }
+    let isWatched = true;
+    const asked = this.backend.showTheOpenProjectBeforeAChange(change).then(
+      (before): ProjectBeforeAChangeReading => ({ kind: "shown", before }),
+      (rejection: unknown): ProjectBeforeAChangeReading => ({ kind: "not_shown", because: describeBackendRejection(rejection) }),
+    );
+    void asked.then((reading) => {
+      if (isWatched) listener(reading);
+    });
+    return () => {
+      if (!isWatched) return;
+      isWatched = false;
+      // One that was refused was never made, so there is nothing to let go of; one still being made is let go of once it is.
+      void asked.then((reading) => (reading.kind === "shown" ? this.backend.stopShowingTheOpenProjectBeforeAChange(change).catch(() => undefined) : undefined));
+    };
+  };
 
   /** The runtime's `transact` of `operations` on the open project's comps. */
   readonly transactInTheProject = async (
