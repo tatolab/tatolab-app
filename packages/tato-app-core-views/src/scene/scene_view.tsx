@@ -174,6 +174,7 @@ function SceneSurface({
   objects,
   tool,
   selectedPath,
+  selectedCopy,
   objectsMissing,
   camera,
   setCamera,
@@ -190,6 +191,8 @@ function SceneSurface({
   tool: SceneTool;
   /** The path of the prim selected, of `scene` or of an object a node adds, `null` while none is. */
   selectedPath: string | null;
+  /** Which copy of the object at `selectedPath` is selected, by its place among them, `null` while none is. */
+  selectedCopy: number | null;
   /** The parts Models along the chain drive that the scene no longer holds, each noted as not being driven. */
   objectsMissing: readonly MissingObjectOfAModel[];
   /** Where the view looks from, held outside it so the scene before a change and after it are seen from the same place. */
@@ -230,7 +233,8 @@ function SceneSurface({
     if (size === null || sender === null) return;
     sender.set({ [EDITOR_VIEW_INPUTS.camera]: orbitCameraTransform(camera), [EDITOR_VIEW_INPUTS.width]: size.width, [EDITOR_VIEW_INPUTS.height]: size.height });
   }, [sender, camera, size]);
-  useEffect(() => sender?.set({ [EDITOR_VIEW_INPUTS.prim]: selectedPath }), [sender, selectedPath]);
+  const canPickACopy = renderer.ports.inputs.some((port) => port.name === EDITOR_VIEW_INPUTS.copy);
+  useEffect(() => sender?.set({ [EDITOR_VIEW_INPUTS.prim]: selectedPath, ...(canPickACopy ? { [EDITOR_VIEW_INPUTS.copy]: selectedCopy } : {}) }), [sender, selectedPath, selectedCopy, canPickACopy]);
 
   const picked = reported?.picked ?? null;
   useEffect(() => {
@@ -504,6 +508,7 @@ function SceneOfTheGraph({
       objects={subject.objects}
       tool={isOnlyLookedAt ? "select" : seen.tool}
       selectedPath={isOnlyLookedAt ? null : selectedPathOf(subject, selection, compTab.comp)}
+      selectedCopy={isOnlyLookedAt || selection?.kind !== "node" ? null : (selection.instance ?? null)}
       objectsMissing={sceneChainInto(graph, subject.renderer).flatMap((model) => missingObjectOfTheModel(graph, model, assets) ?? [])}
       camera={cameraOf(subject.renderer.id)}
       setCamera={setCamera}

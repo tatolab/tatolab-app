@@ -16,7 +16,7 @@ export const studioSelectionSchema = schemaOfThePublicType<StudioSelection>()(
     Schema.Struct({ kind: Schema.Literal("nothing") }),
     Schema.Struct({ kind: Schema.Literal("project"), project_name: Schema.String, project_folder: Schema.NullOr(Schema.String) }),
     Schema.Struct({ kind: Schema.Literal("comp"), comp: Schema.String, project_folder: Schema.String }),
-    Schema.Struct({ kind: Schema.Literal("node"), comp: Schema.String, node: Schema.String, level: levelSchema }),
+    Schema.Struct({ kind: Schema.Literal("node"), comp: Schema.String, node: Schema.String, level: levelSchema, instance: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))) }),
     Schema.Struct({ kind: Schema.Literal("nodes"), comp: Schema.String, nodes: Schema.mutable(Schema.Array(Schema.String)).check(Schema.isMinLength(2)), level: levelSchema }),
     Schema.Struct({ kind: Schema.Literal("node_contents_row"), comp: Schema.String, node: Schema.String, path: Schema.String }),
   ]),

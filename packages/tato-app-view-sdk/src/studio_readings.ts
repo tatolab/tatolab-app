@@ -649,13 +649,17 @@ export type PortViewerChannelWaveform = {
   rms: number;
 };
 
-/** One attribute of an Array frame: its name, element type and shape, where its data lives, and, for numeric data in the payload, its statistics. */
+/**
+ * One attribute of an Array frame: its name, element type and shape, where its data lives, and, for numeric data in the payload, its
+ * statistics, with `row_numbers`, its numbers row after row, where it is a list or a table of at most 100,000 rows and 16 columns.
+ */
 export type PortViewerArrayAttributeReading = {
   name: string;
   dtype: string;
   shape: number[];
   residency: "cpu" | "gpu";
   statistics: { element_count: number; minimum: number; maximum: number; mean: number } | null;
+  row_numbers?: Float32Array | null;
 };
 
 /** How a port viewer that ended recovers: it shows again once the port's node runs, or the port is opened again, by the view or the person. */
@@ -708,7 +712,7 @@ export type StudioSelection =
   | { kind: "project"; project_name: string; project_folder: string | null }
   | { kind: "comp"; comp: string; project_folder: string }
   /** One node of a project, by name, at `level`: the path of subgraph node UUIDs from the comp's own level inward, its own level when absent. */
-  | { kind: "node"; comp: string; node: string; level?: string[] | undefined }
+  | { kind: "node"; comp: string; node: string; level?: string[] | undefined; /** The one instance picked of the many an Instances node draws, by its place among them from 0. */ instance?: number | undefined }
   /** Two or more nodes of one level of a project selected together, by name, the one picked last at the end. */
   | { kind: "nodes"; comp: string; nodes: string[]; level?: string[] | undefined }
   /** One row of what a node of a comp's own level holds, by the node's name and the row's `/`-separated path, such as a prim of a Scene at `/World/Chair`. */

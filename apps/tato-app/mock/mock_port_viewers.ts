@@ -53,6 +53,24 @@ function mockWaveformOfATone(frequencyHz: number, amplitude: number, firstSample
 /** How many texts a List port of a stand-in sends. */
 const MOCK_LIST_ITEMS = 478;
 
+/** Where each of the stand-in crowd stands, in a spiral on the floor turning slowly, as x, y and z after another. */
+function mockPlacesOfTheCrowd(messagesRead: number): Float32Array {
+  return Float32Array.from({ length: MOCK_LIST_ITEMS * 3 }, (_, index) => {
+    const visitor = Math.floor(index / 3);
+    const angle = visitor * 2.4 + messagesRead / 200;
+    const away = 0.25 * Math.sqrt(visitor);
+    return [away * Math.cos(angle), 0.2, away * Math.sin(angle)][index % 3] ?? 0;
+  });
+}
+
+/** The color of each of the stand-in crowd, from warm in the middle to cool at the edge. */
+function mockColorsOfTheCrowd(): Float32Array {
+  return Float32Array.from({ length: MOCK_LIST_ITEMS * 3 }, (_, index) => {
+    const share = Math.floor(index / 3) / MOCK_LIST_ITEMS;
+    return [1 - 0.7 * share, 0.6, 0.2 + 0.8 * share][index % 3] ?? 0;
+  });
+}
+
 /** How long the stand-in Scene's animation is, in seconds. */
 const MOCK_ANIMATION_LENGTH_SECONDS = 3.42;
 
@@ -79,6 +97,10 @@ export function mockPortViewerMessageReading(portFamily: PortFamily | null, mess
     };
   }
   if (pinType?.type === "list_of") return { message: "records_message", record: { value: Array.from({ length: MOCK_LIST_ITEMS }, (_, item) => `visitor ${item + 1}`) } };
+  if (pinType?.type === "tensor" && (portName === "positions" || portName === "colors")) {
+    const rowNumbers = portName === "positions" ? mockPlacesOfTheCrowd(messagesRead) : mockColorsOfTheCrowd();
+    return { message: "array_frame", attributes: [{ name: "values", dtype: "float32", shape: [MOCK_LIST_ITEMS, 3], residency: "cpu", statistics: null, row_numbers: rowNumbers }] };
+  }
   if (portFamily === "channels") {
     const startSample = messagesRead * MOCK_CHANNELS_SAMPLES_PER_BLOCK;
     return {

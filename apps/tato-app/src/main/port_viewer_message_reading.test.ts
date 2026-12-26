@@ -79,11 +79,23 @@ test("an_array_frames_cpu_attributes_read_with_their_statistics_and_a_gpu_attrib
   expect(reading).toEqual({
     message: "array_frame",
     attributes: [
-      { name: "P", dtype: "float32", shape: [2, 2], residency: "cpu", statistics: { element_count: 4, minimum: 1, maximum: 6, mean: 3 } },
-      { name: "N", dtype: "float32", shape: [2, 2], residency: "gpu", statistics: null },
-      { name: "labels", dtype: "bool", shape: [4], residency: "cpu", statistics: null },
+      { name: "P", dtype: "float32", shape: [2, 2], residency: "cpu", statistics: { element_count: 4, minimum: 1, maximum: 6, mean: 3 }, row_numbers: new Float32Array([1, 2, 3, 6]) },
+      { name: "N", dtype: "float32", shape: [2, 2], residency: "gpu", statistics: null, row_numbers: null },
+      { name: "labels", dtype: "bool", shape: [4], residency: "cpu", statistics: null, row_numbers: null },
     ],
   });
+});
+
+test("a_picture_sent_as_an_array_and_a_table_too_wide_read_without_their_rows", () => {
+  const payload = bytesOfFloat32s(Array.from({ length: 34 }, (_, index) => index));
+  const rowNumbersOfTheShape = (shape: number[]) => {
+    const reading = portViewerMessageReadingOf(messageOf("array_frame", payload, { arrayAttributes: [{ name: "values", dtype: "float32", shape, residency: "cpu", payloadByteOffset: 0, byteLen: payload.byteLength }] }));
+    return reading.message === "array_frame" ? reading.attributes[0]?.row_numbers?.length : undefined;
+  };
+  expect(rowNumbersOfTheShape([34])).toBe(34);
+  expect(rowNumbersOfTheShape([17, 2])).toBe(34);
+  expect(rowNumbersOfTheShape([2, 17])).toBeUndefined();
+  expect(rowNumbersOfTheShape([1, 17, 2])).toBeUndefined();
 });
 
 test("a_packets_unit_reads_as_its_codec_size_keyframe_flag_and_stamp", () => {

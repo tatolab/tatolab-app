@@ -57,7 +57,7 @@ function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTrans
   const renderer = (name: string) =>
     aGraphNode(name, {
       id: `${name}-id`,
-      inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("view_width"), aGraphPort("view_height"), aGraphPort("pick_at")],
+      inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("view_width"), aGraphPort("view_height"), aGraphPort("pick_at"), aGraphPort("view_copy")],
       outputs: [aGraphPort("editor_view")],
       components: { state: "Running", contents: [editorViewRow] },
     });
@@ -318,6 +318,20 @@ test("asks the node to show the prim selected anywhere, and draws its gizmo once
 test("says what to add while the comp has no node drawing an editor view", () => {
   theSceneViewMounted(aCompGraph([aGraphNode("room", { outputs: [aGraphPort("stage")] })], [], { asset: COMP_ASSET }));
   expect(document.querySelector("[data-scene-state]")?.getAttribute("data-scene-state")).toBe("no_editor_view");
+});
+
+test("an instance selected elsewhere is the copy the node picks, until another node is selected", async () => {
+  const view = theSceneViewMounted(theGraph({ withALogoModel: true }));
+  await view.settle();
+  const copiesAsked = () => liveSets(view.transactions).filter(([input]) => input === "view_copy").map(([, copy]) => copy);
+  view.showTheSelection({ kind: "node", comp: "main", node: "Logo" });
+  await view.settle();
+  expect(copiesAsked()).toEqual([]);
+  view.showTheSelection({ kind: "node", comp: "main", node: "Logo", instance: 3 });
+  await view.settle();
+  view.showTheSelection({ kind: "node", comp: "main", node: "Logo" });
+  await view.settle();
+  expect(copiesAsked()).toEqual([3, null]);
 });
 
 test("a press on an object a Model added selects the Model, and the Model selected anywhere is the prim the node shows", async () => {
