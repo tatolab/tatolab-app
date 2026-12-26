@@ -25,6 +25,7 @@ import {
   type EditorViewReported,
   type PointInTheView,
 } from "./editor_view_report";
+import { InstancePickedLabel } from "./instance_picked_label";
 import { FIRST_ORBIT_CAMERA, framedOn, orbitCameraTransform, orbited, panned, zoomed, type OrbitCamera } from "./orbit_camera";
 import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, hasTheDragChangedThePose, poseEditOfTheDrag, primPoseOf, type GizmoAxis, type GizmoDrag, type GizmoHandleDrawn, type GizmoPlacement, type GizmoTool, type PrimPose, type SceneTool } from "./scene_gizmo";
 import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, nodeOfThePrim, sceneChainInto, sceneViewSubjectOf, selectedPathOf, type ObjectOfANode, type SceneViewSubject } from "./scene_view_subject";
@@ -247,6 +248,7 @@ function SceneSurface({
     const letGoOfTheRelease = setTimeout(() => setReleased(null), HELD_AFTER_THE_COMMIT_MS);
     return () => clearTimeout(letGoOfTheRelease);
   }, [released]);
+  const instancesSelected = objects.find((object) => object.is_its === "copies" && object.path === selectedPath);
   const shown = reported?.shown ?? null;
   const reportedPlacement: GizmoPlacement | null = shown !== null && shown.path === selectedPath ? { pivot: shown.pivot, axes: shown.axes } : null;
   const reportedPose = selectedPath === null ? null : primPoseOf(scene, selectedPath);
@@ -374,6 +376,7 @@ function SceneSurface({
             ))}
           </ul>
         )}
+        {reported !== null && instancesSelected !== undefined && <InstancePickedLabel node={instancesSelected.node} reported={reported} />}
         {reported !== null && gizmoTool !== null && handles.length > 0 && (
           <svg className="absolute inset-0 size-full" viewBox={`0 0 ${reported.width} ${reported.height}`} preserveAspectRatio="xMidYMid meet" pointerEvents="none" aria-hidden="true">
             <g pointerEvents="auto">

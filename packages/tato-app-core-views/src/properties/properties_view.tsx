@@ -62,6 +62,7 @@ import { portsInTheirArrays, type PortOrArrayListed } from "./ports_in_their_arr
 import { linkDrivingTheInputTakenOut, linkedEndsOfThePort } from "./properties_graph_edits";
 import { PropertiesOfTheSelectedPrim } from "./prim_properties_view";
 import { NodeTimingsSection } from "./node_timings_section";
+import { InstancesSection } from "./instances_section";
 import { MissingPartChoices, type PartPickAwaited } from "./missing_part_choices";
 import { holdsAModelWhosePartMayBeMissing, missingObjectOfTheModel } from "../scene/missing_object_of_a_model";
 import { MODEL_INPUTS } from "../scene/scene_view_subject";
@@ -513,6 +514,7 @@ function PropertiesOfTheSelectedNode({
           </p>
         )}
         {!matching.is_searching && <ViewNodeShownInAreasRow connection={connection} viewTypeId={node.type} />}
+        {!matching.is_searching && <InstancesSection graph={graph} node={node} />}
         {!matching.is_searching && <NodeTimingsSection node={node} />}
         {(!matching.is_searching || matching.inputs_listed.size > 0) && (
           <PropertySection title="Inputs" aside={inputPins.length > 0 ? portsInTheirArrays(inputPins.map((pin) => ({ pin }))).length : undefined} hasColumnRules data-properties-section="inputs">
