@@ -489,7 +489,7 @@ export interface PropertyPortLinkedEnd {
  * The link mark in a linked port's button column: a chain link, naming each `Node › port` at the wire's other end in its
  * tooltip, so the row spends no room on them. A click goes to the node at the other end when there is one; a right-click
  * opens a menu with a way to each node and a way to take each link out, never a button on the row, so a click meant for the
- * row can't take a link out. Links are made on the canvas.
+ * row can't take a link out.
  */
 function PropertyPortLinkMark({ portName, linkedEnds }: { portName: string; linkedEnds: readonly PropertyPortLinkedEnd[] }) {
   const endWords = (linkedEnd: PropertyPortLinkedEnd) => `${linkedEnd.nodeTitle} › ${linkedEnd.port}`;
@@ -591,6 +591,7 @@ export function PropertyPortRow({
   wireReading,
   reset,
   besideTheReset,
+  linking,
   refusal = null,
   searchWords = "",
 }: {
@@ -625,6 +626,8 @@ export function PropertyPortRow({
   reset?: { label: string; onReset: () => void };
   /** What takes the reset column while the row shows no reset, as the menu of the array element the row stands for. */
   besideTheReset?: ReactNode;
+  /** What takes the link mark's column while nothing is linked, as the menu that wires a picture into the row; absent where its links are made on the canvas alone. */
+  linking?: ReactNode;
   refusal?: string | null;
 }) {
   const isLinked = linkedEnds.length > 0;
@@ -679,7 +682,7 @@ export function PropertyPortRow({
           {reset !== undefined ? <IconButton icon={RotateCcw} label={reset.label} size="compact" onPressed={reset.onReset} data-properties-input-reset /> : besideTheReset}
         </span>
         <span className="flex h-[26px] items-center justify-center" data-property-link-column>
-          {isLinked && <PropertyPortLinkMark portName={portName} linkedEnds={linkedEnds} />}
+          {isLinked ? <PropertyPortLinkMark portName={portName} linkedEnds={linkedEnds} /> : linking}
         </span>
       </div>
       {/* The row hides while its control's slot shows `no_control`, matched by its start since an underscore in a class names a space. */}
