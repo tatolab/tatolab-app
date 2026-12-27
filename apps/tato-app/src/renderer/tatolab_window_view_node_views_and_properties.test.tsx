@@ -12,7 +12,7 @@ import { studioLayoutStorageKey } from "./studio_shell/studio_layout";
 import { chooseFromTheMenuBar, mountedWindowOverTheMock, systemMenuBarOverTheMock, textOf, pressAsAPointerDoes, PULSE_STAGE_FOLDER, PULSE_STAGE_MAIN_COMP, coreViewPage, inTheCoreView, libraryRow, showTheLibraryInTheViewerArea, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests, tagOfTheStudiosControl, nodeTypesListingImageFile } from "./tatolab_window_view_test_support";
 import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState, type NodeUiElementHost } from "@tatolab/tato-app-view-sdk/node_ui";
 import type { AssetPinValue } from "@tatolab/tato-app-view-sdk/pin_types";
-import { MOCK_STUDIO_VIEW_TYPE_ID } from "../../mock/mock_studio_view/mock_studio_view_listing";
+import { MOCK_STUDIO_VIEW_TYPE_ID, mockStudioViewListing } from "../../mock/mock_studio_view/mock_studio_view_listing";
 
 // Monaco left in the page listens on the document's body and rejects on events of every later test, so
 // Code's editor here says Monaco didn't load; the code pane's text and saves are tested beside it.
@@ -813,6 +813,48 @@ describe("the studio", () => {
 
     await waitFor(() => expect(previewArea.querySelector('[data-comp-preview-state="no_view_node"]')?.textContent).toContain("main has no view node to preview"));
     expect(previewArea.querySelector("iframe")).toBeNull();
+  });
+
+  const whatThePreviewSays = (previewState: string) =>
+    waitFor(() => document.querySelector(`[data-studio-area="preview"] [data-comp-preview-state="${previewState}"]`) ?? expect.unreachable(`the preview is not at ${previewState}`));
+
+  it("says in the top area which view of the comp's graph doesn't open and why, in place of that it has no view node", async () => {
+    await mountedWindowOverTheMock("state=running&studio_views=fixture&studio_views_listing=fixture_does_not_open", {}, undefined, true);
+
+    const notOpened = await whatThePreviewSays("view_not_opened");
+    expect(notOpened.textContent).toContain("Picture and fader doesn't open");
+    expect(notOpened.textContent).toContain("its folder's path is 184 characters, and Windows leaves 170 for it");
+    expect(notOpened.querySelector("[data-tatolab-view-add-node]"), "no Audio Video Preview to add").toBeNull();
+  });
+
+  it("offers an Audio Video Preview beside why the graph's own view doesn't open, where Core Nodes brings one", async () => {
+    const mock = createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams("state=running&studio_views=fixture&studio_views_listing=fixture_does_not_open")));
+    const audioVideoPreview = { ...mockStudioViewListing(), view_type_id: "3c8e1f47-9a2d-4b65-8e07-d14f6a2b9c58", project: "ba5fc2b1-df25-4e86-bec3-aba1564d6233", project_name: "Core Nodes", view_folder: "audio_video_preview" };
+    await mountedWindowOverTheMock(
+      "state=running&studio_views=fixture",
+      {
+        listStudioViewsOfTheOpenProject: async () => [...(await mock.listStudioViewsOfTheOpenProject()), audioVideoPreview],
+        describeCompGraph: async (comp) => {
+          const graph = await mock.describeCompGraph(comp);
+          return { ...graph, nodes: graph.nodes.filter((node) => node.type !== audioVideoPreview.view_type_id) };
+        },
+      },
+      undefined,
+      true,
+    );
+
+    const notOpened = await whatThePreviewSays("view_not_opened");
+    expect(notOpened.querySelector("[data-tatolab-view-add-node]")?.getAttribute("data-tatolab-view-add-node")).toBe(audioVideoPreview.view_type_id);
+  });
+
+  it("says in the top area why the open project's views couldn't be listed", async () => {
+    await mountedWindowOverTheMock("state=running&studio_views=fixture&studio_views_listing=refused", {}, undefined, true);
+    expect((await whatThePreviewSays("views_not_listed")).textContent).toContain("the project's folder could not be read");
+  });
+
+  it("waits in the top area for the open project's views until they are listed", async () => {
+    await mountedWindowOverTheMock("state=running&studio_views=fixture&studio_views_listing=never_ends", {}, undefined, true);
+    expect((await whatThePreviewSays("waiting_for_project_views")).textContent).toContain("Waiting for the project's views");
   });
 
   it("sets what a node view's panel sends on its output, live, on its node's input of that name in the open project's comp", async () => {
