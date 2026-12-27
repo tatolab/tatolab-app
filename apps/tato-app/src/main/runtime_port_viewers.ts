@@ -80,7 +80,7 @@ interface RuntimeViewerHeldOpen {
 const PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT: ReadonlySet<string> = new Set(["preparing", "closed"]);
 
 /** Why a port waits when the runtime refuses it only because its project is not open yet. */
-export const THE_PROJECT_IS_NOT_OPEN_YET_WORDS = "The project is opening, so its nodes do not run yet.";
+export const THE_PROJECT_IS_NOT_OPEN_YET_WORDS = "The project is not open yet, so its nodes do not run.";
 
 /** The listed states of a project a load or a close is working on: its nodes, and the channels a runtime viewer held open on them, are being replaced. */
 const COMP_STATES_WHILE_ITS_NODES_ARE_REPLACED: ReadonlySet<string> = new Set(["preparing", "closing"]);

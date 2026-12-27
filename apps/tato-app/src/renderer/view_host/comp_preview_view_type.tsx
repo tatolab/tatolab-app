@@ -10,7 +10,7 @@ import { nodeTitle } from "@tatolab/tato-app-core-views/shared/node_words";
 import { Fragment, useCallback } from "react";
 import type { StopWatching, CompGraph, CompGraphNode, CompGraphReading, CompTabAddress, StudioViewHostServices } from "./studio_view_contract";
 import { nodeShownByTheArea } from "./studio_view_node_wiring";
-import { projectViewIdOf, type RegisteredStudioViewType, type StudioAreaOfTheView, type StudioViewTypeRegistry } from "./studio_view_type_registry";
+import { projectViewIdOf, type ProjectStudioViewsReading, type RegisteredStudioViewType, type StudioAreaOfTheView, type StudioViewNotOpened, type StudioViewTypeRegistry } from "./studio_view_type_registry";
 import { useWatchedStudioValue } from "./watched_studio_value";
 import { AddTheViewNode, TatolabViewWaiting, TheTabsGraphNotRead } from "./tatolab_frame_view_type";
 
@@ -24,7 +24,7 @@ const CORE_NODES_PROJECT = "ba5fc2b1-df25-4e86-bec3-aba1564d6233";
 export const AUDIO_VIDEO_PREVIEW_VIEW_TYPE = projectViewIdOf(CORE_NODES_PROJECT, "audio_video_preview");
 
 /** The view types the Preview finds each view node's type among, followed as the open project's views are listed again. */
-export type StudioViewTypesForThePreview = Pick<StudioViewTypeRegistry, "viewTypeWithId" | "viewTypeIdOf" | "projectStudioViews">;
+export type StudioViewTypesForThePreview = Pick<StudioViewTypeRegistry, "viewTypeWithId" | "viewTypeIdOf" | "projectStudioViews" | "projectViewTypesNotOpened">;
 
 /** A node of a comp's graph that a `node` view shows, with that view's type. */
 export interface CompViewNode {
@@ -40,6 +40,14 @@ export function compViewNodesOf(graph: CompGraph, viewTypes: Pick<StudioViewType
     return viewType !== null && viewType.view_type_id === node.type && viewType.declared.placement === "node" ? [{ node, view_type: viewType }] : [];
   });
   return [...viewNodes.filter(({ view_type }) => view_type.view_type_id === audioVideoPreviewId), ...viewNodes.filter(({ view_type }) => view_type.view_type_id !== audioVideoPreviewId)];
+}
+
+/** The view a node of `graph` is that does not open, the Audio Video Preview first, then the first in the graph's order; `null` when each opens or the graph holds none. */
+export function viewNotOpenedInTheGraph(graph: CompGraph, viewTypes: Pick<StudioViewTypesForThePreview, "viewTypeIdOf" | "projectViewTypesNotOpened">): StudioViewNotOpened | null {
+  const audioVideoPreviewId = viewTypes.viewTypeIdOf(AUDIO_VIDEO_PREVIEW_VIEW_TYPE);
+  const viewTypesNotOpened = viewTypes.projectViewTypesNotOpened();
+  const notOpenedInTheGraph = graph.nodes.flatMap((node) => viewTypesNotOpened.filter((notOpened) => notOpened.view_type_id === node.type));
+  return notOpenedInTheGraph.find((notOpened) => notOpened.view_type_id === audioVideoPreviewId) ?? notOpenedInTheGraph[0] ?? null;
 }
 
 /** The view node of `viewNodes` the area keeps showing, by `shownNodeId`, or the first; `null` when there are none. */
@@ -64,11 +72,38 @@ interface PreviewOfAnArea {
   viewTypes: StudioViewTypesForThePreview;
 }
 
-/** What the Preview shows while `compTab`'s graph holds no view node: why, and an Audio Video Preview node to add where Core Nodes brings one. */
-function NothingToPreview({ compTab, graph, hostServices, viewTypes }: Omit<PreviewOfAnArea, "area"> & { compTab: CompTabAddress; graph: CompGraph }) {
+/** What the Preview shows while no view of `compTab`'s graph opens: the view that does not and why, why the project's views are not listed, or that the graph holds no view node, with an Audio Video Preview node to add where Core Nodes brings one. */
+function NothingToPreview({ compTab, graph, projectStudioViews, hostServices, viewTypes }: Omit<PreviewOfAnArea, "area"> & { compTab: CompTabAddress; graph: CompGraph; projectStudioViews: ProjectStudioViewsReading }) {
   const openProject = useViewReading(hostServices.watchOpenProject);
   const projectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
+  const viewNotOpened = viewNotOpenedInTheGraph(graph, viewTypes);
   const audioVideoPreview = viewTypes.viewTypeWithId(AUDIO_VIDEO_PREVIEW_VIEW_TYPE);
+  const addAnAudioVideoPreview = projectFolder !== null && audioVideoPreview !== null && (
+    <AddTheViewNode projectFolder={projectFolder} graph={graph} viewTypeId={audioVideoPreview.view_type_id} viewTitle={audioVideoPreview.title} hostServices={hostServices} />
+  );
+  if (viewNotOpened !== null) {
+    return (
+      <TatolabViewWaiting>
+        <WaitingState isFailure title={`${viewNotOpened.title} doesn't open`} explanation={viewNotOpened.because} data-comp-preview-state="view_not_opened">
+          {addAnAudioVideoPreview}
+        </WaitingState>
+      </TatolabViewWaiting>
+    );
+  }
+  if (projectStudioViews.kind === "not_listed") {
+    return (
+      <TatolabViewWaiting>
+        <WaitingState isFailure title="The project's views couldn't be listed" explanation={projectStudioViews.because} data-comp-preview-state="views_not_listed" />
+      </TatolabViewWaiting>
+    );
+  }
+  if (projectStudioViews.kind === "none_open") {
+    return (
+      <TatolabViewWaiting>
+        <WaitingState title="Waiting for the project's views" data-comp-preview-state="waiting_for_project_views" />
+      </TatolabViewWaiting>
+    );
+  }
   return (
     <TatolabViewWaiting>
       <WaitingState
@@ -76,9 +111,7 @@ function NothingToPreview({ compTab, graph, hostServices, viewTypes }: Omit<Prev
         explanation="Preview shows the comp through a view node in its graph: an Audio Video Preview, or a view its project brings. Add one, then wire the comp's picture into it."
         data-comp-preview-state="no_view_node"
       >
-        {projectFolder !== null && audioVideoPreview !== null && (
-          <AddTheViewNode projectFolder={projectFolder} graph={graph} viewTypeId={audioVideoPreview.view_type_id} viewTitle={audioVideoPreview.title} hostServices={hostServices} />
-        )}
+        {addAnAudioVideoPreview}
       </WaitingState>
     </TatolabViewWaiting>
   );
@@ -86,7 +119,7 @@ function NothingToPreview({ compTab, graph, hostServices, viewTypes }: Omit<Prev
 
 /** The view of the view node of `compTab`'s graph the area shows, or why it shows none. */
 function PreviewOfTheTab({ compTab, area, hostServices, viewTypes }: PreviewOfAnArea & { compTab: CompTabAddress }) {
-  useWatchedStudioValue(viewTypes.projectStudioViews);
+  const projectStudioViews = useWatchedStudioValue(viewTypes.projectStudioViews);
   const graphReading = useGraphOfTheTab(compTab, hostServices);
   if (graphReading === null) {
     return (
@@ -97,7 +130,7 @@ function PreviewOfTheTab({ compTab, area, hostServices, viewTypes }: PreviewOfAn
   }
   if (graphReading.kind === "not_read") return <TheTabsGraphNotRead compTab={compTab} because={graphReading.because} hostServices={hostServices} viewStateAttribute="data-comp-preview-state" />;
   const shown = compViewNodeShown(compViewNodesOf(graphReading.graph, viewTypes), area.node_shown.node_id);
-  if (shown === null) return <NothingToPreview compTab={compTab} graph={graphReading.graph} hostServices={hostServices} viewTypes={viewTypes} />;
+  if (shown === null) return <NothingToPreview compTab={compTab} graph={graphReading.graph} projectStudioViews={projectStudioViews} hostServices={hostServices} viewTypes={viewTypes} />;
   return (
     <Fragment key={`${shown.view_type.view_type_id}:${shown.node.id}`}>
       {shown.view_type.renderInAnArea({ ...area, node_shown: { ...area.node_shown, node_id: shown.node.id } }, hostServices)}
