@@ -160,6 +160,16 @@ function parentMatrixOf(placement: GizmoPlacement, pose: PrimPose): Matrix | nul
   return localInverse === null ? null : matrixTimes(matrixOfTheColumns(placement.axes), localInverse);
 }
 
+/** `pose` changed so the prim standing at `placement` stands at `to` instead, moved and turned at once and its scale kept. */
+export function poseMovedTo(pose: PrimPose, placement: GizmoPlacement, to: GizmoPlacement): PrimPose {
+  const parent = parentMatrixOf(placement, pose);
+  const parentInverse = parent === null ? null : inverseOf(parent);
+  if (parentInverse === null) return pose;
+  const [x, y, z] = columnsOf(matrixTimes(parentInverse, matrixOfTheColumns(to.axes)));
+  const step = times(parentInverse, added(to.pivot, scaledBy(placement.pivot, -1)));
+  return { ...pose, translate: added(pose.translate, step), rotate: eulerAnglesNearest(matrixOfTheColumns([normalized(x), normalized(y), normalized(z)]), pose.rotate) };
+}
+
 function moved(reported: EditorViewReported, drag: GizmoDrag, pointer: PointInTheView): GizmoDrag {
   const { pose, placement } = drag.began_at;
   const direction = handleDirection("move", placement, drag.axis);

@@ -5,6 +5,7 @@
 import type { CompGraphNode, PinType } from "../src/shared/tatolab_backend_contract";
 import type { MockGraphLink, MockGraphNode, MockGraphPort } from "./mock_comp_fixtures";
 import { MOCK_MATERIAL_TYPE } from "./mock_material_stand_in";
+import { MOCK_CAMERA_OF_THE_NODE, MOCK_CAMERAS_SEEN } from "./mock_cameras_stand_in";
 import { MOCK_LIGHTS_OF_THE_NODES, MOCK_LIGHTS_SEEN } from "./mock_lights_stand_in";
 
 const TENSOR: PinType = { type: "tensor" };
@@ -77,7 +78,9 @@ export const MOCK_EDITOR_VIEW_OF_THE_DOTS: NonNullable<CompGraphNode["components
         { path: "/Added/dots", node: "dots", is_its: "copies" },
         { path: "/Added/lanterns", node: "lanterns", is_its: "copies" },
         ...MOCK_LIGHTS_OF_THE_NODES,
+        MOCK_CAMERA_OF_THE_NODE,
       ],
+      cameras: MOCK_CAMERAS_SEEN,
       lights: MOCK_LIGHTS_SEEN,
       picked: { request: 1, path: "/Added/dots/Mesh", pivot: null, axes: null, copy: 211, copy_position: [1.24, 0.6, -0.35], copy_size: [0.4, 0.4, 0.4], copy_label: "visitor 212" },
     },

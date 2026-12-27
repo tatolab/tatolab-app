@@ -5,7 +5,7 @@ import { PortPlaceholder } from "@tatolab/tato-app-view-sdk/design_system/port_p
 import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggle_icon_button";
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
-import type { ProjectGraphTransactionApplying, CompGraph, CompGraphNode, CompGraphReading, CompTabAddress, ProjectBeforeAChangeReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ProjectGraphTransactionApplying, CompGraph, CompGraphAction, CompGraphNode, CompGraphReading, CompTabAddress, ProjectBeforeAChangeReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Move3d, MousePointer2, Rotate3d, Scale3d, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { HELD_AFTER_THE_COMMIT_MS } from "../properties/prim_property_value_source";
@@ -13,6 +13,8 @@ import { CoreViewFrame } from "../shared/core_view_page";
 import { nodeTitle } from "../shared/node_words";
 import { RefusalOfTheLatestAskBar, useRefusalOfTheLatestAsk } from "../shared/refusal_of_the_latest_ask";
 import { isTypingIn } from "../shared/is_typing";
+import { setNodeInputValueAction } from "@tatolab/tato-app-view-sdk/pin_model/input_value_actions";
+import { linkedEndsOfThePort } from "../properties/properties_graph_edits";
 import { compPreparingWords } from "../shared/comp_preparing_words";
 import { EditorViewInputsSender } from "./editor_view_inputs_sender";
 import {
@@ -21,18 +23,27 @@ import {
   isOnTheView,
   pointUnderThePointer,
   sizeOfThePrimShown,
+  type CameraSeen,
   type EditorViewReported,
   type LightSeen,
+  type PrimShown,
   type PointInTheView,
 } from "./editor_view_report";
 import { InstancePickedLabel, InstancesSelectedLabel } from "./instances_labels";
+import { AxisWidget } from "./axis_widget";
+import { cameraAddedEdits } from "./camera_added_where_the_view_looks";
+import { CameraGizmos, PictureEdges } from "./camera_gizmos";
+import { useTheCameraLookedThrough } from "./camera_looked_through";
+import { CameraMenu } from "./camera_menu";
+import { fieldOfViewLookingThrough } from "./camera_outline";
 import { DrivenByLabel } from "./driven_by_label";
 import { LightGizmos } from "./light_gizmos";
-import { isReportedWhereItWasLeft, placementEditedOf, sendingOfADrag, type DragSending } from "./placement_edited";
-import { FIRST_ORBIT_CAMERA, framedOn, orbitCameraTransform, orbited, panned, zoomed, type OrbitCamera } from "./orbit_camera";
+import { isReportedWhereItWasLeft, placementEditedOf, sendingOfADrag, transformOfThePlacement, type DragSending } from "./placement_edited";
+import { cameraPlacementOf, facingTheSide, FIRST_ORBIT_CAMERA, framedOn, orbitCameraAt, orbitCameraTransform, orbited, panned, zoomed, type OrbitCamera, type ViewSide } from "./orbit_camera";
 import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, hasTheDragChangedThePose, type GizmoAxis, type GizmoDrag, type GizmoHandleDrawn, type GizmoPlacement, type GizmoTool, type PrimPose, type SceneTool } from "./scene_gizmo";
-import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, nodeOfThePrim, sceneChainInto, sceneViewSubjectOf, selectedPathOf, type ObjectOfANode, type SceneViewSubject } from "./scene_view_subject";
+import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, LOOKED_THROUGH_INPUT, nodeOfThePrim, sceneChainInto, sceneViewSubjectOf, selectedPathOf, type ObjectOfANode, type SceneViewSubject } from "./scene_view_subject";
 import { holdsAModelWhosePartMayBeMissing, missingObjectOfTheModel, type MissingObjectOfAModel } from "./missing_object_of_a_model";
+import { normalized } from "./vectors";
 import { useAssetsOfTheProject } from "../shared/use_assets_of_the_project";
 import { useTheProjectBeforeTheNewestChange, type BeforeOrAfter } from "./project_before_the_newest_change";
 import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
@@ -173,6 +184,8 @@ function SceneSurface({
   objectsMissing,
   camera,
   setCamera,
+  throughCamera,
+  onCameraLeft,
   isOnlyLookedAt = false,
 }: {
   connection: TatoAppViewConnection;
@@ -193,6 +206,10 @@ function SceneSurface({
   /** Where the view looks from, held outside it so the scene before a change and after it are seen from the same place. */
   camera: OrbitCamera;
   setCamera: MoveTheCamera;
+  /** The path of the scene's camera the view looks through, `null` while it looks freely. */
+  throughCamera: string | null;
+  /** The view no longer looks through a camera, and looks from `seenFrom`. */
+  onCameraLeft: (seenFrom: OrbitCamera) => void;
   /** Whether a press picks nothing, as on the scene before a change, which is looked at and never edited. */
   isOnlyLookedAt?: boolean;
 }) {
@@ -224,10 +241,25 @@ function SceneSurface({
       steering.letGo();
     };
   }, [connection, compId, graphAddress, projectFolder, renderer.id]);
+  const cameraThrough = reported?.cameras.find((each) => each.path === throughCamera && !each.orthographic) ?? null;
+  const through = useTheCameraLookedThrough({
+    camera: cameraThrough,
+    target: camera.target,
+    editedOf: (seen) => (isOnlyLookedAt ? null : placementEditedOf(graph, graphAddress, scene, objects, seen.path, { pivot: seen.pivot, axes: seen.axes })),
+    send: (edit, how) => connection.transactInTheProject(projectFolder, [edit], how).then(viewAskDoneOf),
+    leaveTo: onCameraLeft,
+    showTheRefusalOf,
+  });
+  const seenFrom = through.placement ?? cameraPlacementOf(camera);
+  // Each frame reports where the camera stands anew, so the view's inputs follow the numbers rather than the report holding them.
+  const viewCamera = JSON.stringify(through.placement === null ? orbitCameraTransform(camera) : transformOfThePlacement({ pivot: seenFrom.pivot, axes: [normalized(seenFrom.axes[0]), normalized(seenFrom.axes[1]), normalized(seenFrom.axes[2])] }));
+  const fieldOfView = cameraThrough === null || size === null ? null : fieldOfViewLookingThrough(cameraThrough.sees, size.width, size.height);
   useEffect(() => {
     if (size === null || sender === null) return;
-    sender.set({ [EDITOR_VIEW_INPUTS.camera]: orbitCameraTransform(camera), [EDITOR_VIEW_INPUTS.width]: size.width, [EDITOR_VIEW_INPUTS.height]: size.height });
-  }, [sender, camera, size]);
+    sender.set({ [EDITOR_VIEW_INPUTS.camera]: JSON.parse(viewCamera), [EDITOR_VIEW_INPUTS.field_of_view]: fieldOfView, [EDITOR_VIEW_INPUTS.width]: size.width, [EDITOR_VIEW_INPUTS.height]: size.height });
+  }, [sender, viewCamera, fieldOfView, size]);
+  /** Moves the view: the camera it looks through, or where it looks from freely. */
+  const moveTheView = (moved: (before: OrbitCamera) => OrbitCamera) => (cameraThrough === null ? setCamera(moved) : through.move(moved));
   const canPickACopy = renderer.ports.inputs.some((port) => port.name === EDITOR_VIEW_INPUTS.copy);
   useEffect(() => sender?.set({ [EDITOR_VIEW_INPUTS.prim]: selectedPath, ...(canPickACopy ? { [EDITOR_VIEW_INPUTS.copy]: selectedCopy } : {}) }), [sender, selectedPath, selectedCopy, canPickACopy]);
 
@@ -257,8 +289,9 @@ function SceneSurface({
   }, [released]);
   const instancesSelected = objects.find((object) => object.is_its === "copies" && object.path === selectedPath);
   const shown = reported?.shown ?? null;
-  // A light has no surface, so the node reports it among its lights rather than as the prim shown.
-  const placed = selectedPath === null ? null : (reported?.lights.find((light) => light.path === selectedPath) ?? (shown?.path === selectedPath ? shown : null));
+  // A light or a camera has no surface, so the node reports it among its lights or cameras rather than as the prim shown.
+  const cameraSelected = reported?.cameras.find((each) => each.path === selectedPath);
+  const placed: PrimShown | null = selectedPath === null ? null : (reported?.lights.find((light) => light.path === selectedPath) ?? cameraSelected ?? (shown?.path === selectedPath ? shown : null));
   const edited = selectedPath === null || placed === null ? null : placementEditedOf(graph, graphAddress, scene, objects, selectedPath, { pivot: placed.pivot, axes: placed.axes });
   const isReleaseReported = released !== null && (released.path !== selectedPath || (edited !== null && isReportedWhereItWasLeft(edited, released.pose, released.placement)));
   useEffect(() => {
@@ -268,10 +301,13 @@ function SceneSurface({
   const pose = edited === null ? null : (held?.pose ?? edited.pose);
   const placement = edited === null ? null : (held?.placement ?? edited.placement);
   const shownPlacement = press?.kind === "gizmo" ? press.drag.placement : placement;
-  const gizmoTool = tool === "select" ? null : tool;
+  // What a camera sees doesn't change with its size, so it has no handles to scale it by.
+  const gizmoTool = tool === "select" || (tool === "scale" && cameraSelected !== undefined) ? null : tool;
   const drivenBy = gizmoTool === null ? null : (edited?.drivenBy(gizmoTool) ?? null);
   const handles = reported !== null && gizmoTool !== null && drivenBy === null && shownPlacement !== null ? gizmoHandlesDrawn(reported, shownPlacement, gizmoTool) : [];
   const lights = isOnlyLookedAt ? [] : (reported?.lights ?? []).map((light): LightSeen => (light.path === selectedPath && shownPlacement !== null ? { ...light, ...shownPlacement } : light));
+
+  const cameras = isOnlyLookedAt ? [] : (reported?.cameras ?? []).filter((each) => each !== cameraThrough).map((each): CameraSeen => (each.path === selectedPath && shownPlacement !== null ? { ...each, ...shownPlacement } : each));
 
   useEffect(() => {
     const frameThePickedPrim = (event: KeyboardEvent) => {
@@ -296,12 +332,12 @@ function SceneSurface({
     setPress({ kind: "gizmo", pointer_id: event.pointerId, drag: gizmoDragBegun(reported, gizmoTool, axis, pose, placement, pointer), sending });
   };
 
-  const pressALight = (light: LightSeen, event: ReactPointerEvent<SVGElement>) => {
-    // A middle or Shift press pans from on a light too.
+  const pressAPrimWithoutASurface = (prim: PrimShown, event: ReactPointerEvent<SVGElement>) => {
+    // A middle or Shift press pans from on a light or a camera too.
     if (press !== null || event.button !== 0 || event.shiftKey) return;
     event.stopPropagation();
     surface?.focus({ preventScroll: true });
-    selectThePrim(light.path);
+    selectThePrim(prim.path);
   };
 
   const pressThePicture = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -330,12 +366,12 @@ function SceneSurface({
     if (press.kind === "pan") {
       const viewHeight = size?.height ?? 1;
       const pixelsPerPoint = viewHeight / Math.max(1, surface?.getBoundingClientRect().height ?? 1);
-      setCamera((before) => panned(before, (at.x - press.last.x) * pixelsPerPoint, (at.y - press.last.y) * pixelsPerPoint, viewHeight, reported === null ? 45 : fieldOfViewDegreesOf(reported)));
+      moveTheView((before) => panned(before, (at.x - press.last.x) * pixelsPerPoint, (at.y - press.last.y) * pixelsPerPoint, viewHeight, reported === null ? 45 : fieldOfViewDegreesOf(reported)));
       setPress({ ...press, last: at });
       return;
     }
     const hasOrbited = press.has_orbited || Math.hypot(at.x - press.began.x, at.y - press.began.y) > PICK_SLOP_PIXELS;
-    if (hasOrbited) setCamera((before) => orbited(before, at.x - press.last.x, at.y - press.last.y));
+    if (hasOrbited) moveTheView((before) => orbited(before, at.x - press.last.x, at.y - press.last.y));
     setPress({ ...press, last: hasOrbited ? at : press.last, has_orbited: hasOrbited });
   };
 
@@ -356,6 +392,7 @@ function SceneSurface({
       });
       return;
     }
+    through.release();
     if (press.kind === "orbit_or_pick" && !press.has_orbited && reported !== null && !isOnlyLookedAt) {
       const pointer = pointInTheView(event, reported);
       if (pointer === null || !isOnTheView(pointer, reported.width, reported.height)) return;
@@ -365,7 +402,13 @@ function SceneSurface({
     }
   };
 
-  const zoomTheCamera = (event: React.WheelEvent<HTMLDivElement>) => setCamera((before) => zoomed(before, event.deltaY));
+  const zoomTheView = (event: React.WheelEvent<HTMLDivElement>) => {
+    const scrolled = event.deltaY;
+    if (cameraThrough === null) setCamera((before) => zoomed(before, scrolled));
+    else through.moveByTheWheel((before) => zoomed(before, scrolled));
+  };
+  // A side is looked from freely: turning the camera looked through to it would take the camera from its place.
+  const lookFromTheSide = (side: ViewSide) => (through.placement === null ? setCamera((before) => facingTheSide(before, side)) : onCameraLeft(facingTheSide(orbitCameraAt(through.placement, camera.target), side)));
 
   return (
     <>
@@ -382,9 +425,10 @@ function SceneSurface({
         onPointerUp={releaseThePointer}
         onPointerCancel={() => {
           if (press?.kind === "gizmo") press.sending.cancel(press.drag);
+          else through.cancel();
           setPress(null);
         }}
-        onWheel={zoomTheCamera}
+        onWheel={zoomTheView}
         onContextMenu={(event) => event.preventDefault()}
       >
         <canvas ref={canvasRef} role="img" aria-label={`The scene of ${nodeTitle(scene.name, scene.type)}`} className={hasAPicture ? "absolute inset-0 size-full object-contain" : "hidden"} data-scene-picture="" />
@@ -409,21 +453,24 @@ function SceneSurface({
         {instancesSelected !== undefined && <InstancesSelectedLabel graph={graph} node={instancesSelected.node} />}
         {reported !== null && instancesSelected !== undefined && <InstancePickedLabel node={instancesSelected.node} reported={reported} />}
         {reported !== null && drivenBy !== null && placement !== null && <DrivenByLabel reported={reported} pivot={placement.pivot} words={drivenBy} />}
-        {reported !== null && (handles.length > 0 || lights.length > 0) && (
+        {reported !== null && (handles.length > 0 || lights.length > 0 || cameras.length > 0 || cameraThrough !== null) && (
           <svg className="absolute inset-0 size-full" viewBox={`0 0 ${reported.width} ${reported.height}`} preserveAspectRatio="xMidYMid meet" pointerEvents="none" aria-hidden="true">
+            {cameraThrough !== null && <PictureEdges reported={reported} camera={cameraThrough} />}
             <g pointerEvents="auto">
-              <LightGizmos reported={reported} lights={lights} selectedPath={selectedPath} onPressed={pressALight} />
+              <LightGizmos reported={reported} lights={lights} selectedPath={selectedPath} onPressed={pressAPrimWithoutASurface} />
+              <CameraGizmos reported={reported} cameras={cameras} selectedPath={selectedPath} onPressed={pressAPrimWithoutASurface} />
               {gizmoTool !== null && <GizmoHandles handles={handles} tool={gizmoTool} onPressed={pressTheGizmo} />}
             </g>
           </svg>
         )}
+        {hasAPicture && <AxisWidget seenFrom={seenFrom} onChosen={lookFromTheSide} />}
       </div>
     </>
   );
 }
 
-/** The Scene view's frame: the view's name in its header, and its toolbar holding the tools, one chosen, then Before and After where a change waits, and the menu of Scene Renders where there is one. */
-function SceneFrame({ connection, tool, onToolChosen, beforeOrAfter, rendererMenu, children }: { connection: TatoAppViewConnection; tool: SceneTool; onToolChosen: (tool: SceneTool) => void; beforeOrAfter: ReactNode; rendererMenu: ReactNode; children: ReactNode }) {
+/** The Scene view's frame: the view's name in its header, and its toolbar holding the tools, one chosen, then Before and After where a change waits, the menu of Scene Renders where there is one, and the scene's cameras. */
+function SceneFrame({ connection, tool, onToolChosen, beforeOrAfter, rendererMenu, cameraMenu, children }: { connection: TatoAppViewConnection; tool: SceneTool; onToolChosen: (tool: SceneTool) => void; beforeOrAfter: ReactNode; rendererMenu: ReactNode; cameraMenu: ReactNode; children: ReactNode }) {
   return (
     <CoreViewFrame
       connection={connection}
@@ -444,6 +491,7 @@ function SceneFrame({ connection, tool, onToolChosen, beforeOrAfter, rendererMen
           ))}
           {beforeOrAfter}
           {rendererMenu}
+          {cameraMenu}
         </>
       }
     >
@@ -468,6 +516,59 @@ function RendererMenu({ renderers, shown, onChosen }: { renderers: readonly Comp
   );
 }
 
+/** The menu of the cameras of `subject`'s scene; nothing where its Scene Render reports none and takes none, as one from before cameras could be chosen. */
+function CamerasOfTheScene({
+  connection,
+  comp: compId,
+  graph,
+  projectFolder,
+  subject,
+  seen,
+  showTheRefusalOf,
+}: {
+  connection: TatoAppViewConnection;
+  comp: string;
+  graph: CompGraph;
+  projectFolder: string;
+  subject: Extract<SceneViewSubject, { kind: "scene" }>;
+  seen: HowTheSceneIsSeen;
+  showTheRefusalOf: (lead: string, asked: Promise<ViewAskDone>) => void;
+}) {
+  const { renderer } = subject;
+  const reported = editorViewReportedBy(renderer);
+  const compAsset = graph.asset ?? null;
+  if (reported === null || compAsset === null || !renderer.ports.inputs.some((port) => port.name === LOOKED_THROUGH_INPUT)) return null;
+  const commit = (operations: readonly CompGraphAction[]) => connection.transactInTheProject(projectFolder, operations, { mode: "commit", idempotencyKey: newGestureIdempotencyKey() }).then(viewAskDoneOf);
+  const through = seen.throughCameraOf(renderer.id);
+  const lookedThrough = reported.cameras.find((camera) => camera.path === through) ?? null;
+  const driver = linkedEndsOfThePort(graph, renderer, "input", LOOKED_THROUGH_INPUT)[0];
+  const chooseItsCamera = (path: string) => {
+    const address = { graph: { project_folder: projectFolder, comp_asset: compAsset, level: [] }, node_id: renderer.id, input: LOOKED_THROUGH_INPUT, member: null };
+    showTheRefusalOf("Didn't choose the camera:", commit([setNodeInputValueAction(address, path)]));
+  };
+  const addACamera = () => {
+    const placement = lookedThrough === null ? cameraPlacementOf(seen.cameraOf(renderer.id)) : { pivot: lookedThrough.pivot, axes: lookedThrough.axes };
+    const camera = cameraAddedEdits(graph, renderer, placement, fieldOfViewDegreesOf(reported));
+    if (camera === null) return;
+    const adding = commit(camera.edits);
+    showTheRefusalOf("Didn't add a camera:", adding);
+    void adding.then((answer) => {
+      if (answer.kind === "done") void connection.select({ kind: "node", comp: compId, node: camera.name });
+    });
+  };
+  return (
+    <CameraMenu
+      cameras={reported.cameras}
+      lookedThrough={lookedThrough?.path ?? null}
+      onLookThrough={(path) => seen.lookThroughACamera(renderer.id, path)}
+      rendererTitle={nodeTitle(renderer.name, renderer.type)}
+      whatChoosesItsCamera={driver === undefined ? null : `Set by ${nodeTitle(driver.node.name, driver.node.type)} › ${driver.port}`}
+      onItsCameraChosen={chooseItsCamera}
+      onCameraAdded={addACamera}
+    />
+  );
+}
+
 /** Why a node in `state` draws no editor view yet, and when it will. */
 function nodeNotRunningWords(state: string): string {
   if (state === "Error") return "This node failed. The scene shows here once it runs again.";
@@ -479,6 +580,9 @@ interface HowTheSceneIsSeen {
   readonly tool: SceneTool;
   readonly cameraOf: (rendererId: string) => OrbitCamera;
   readonly moveTheCameraOf: (rendererId: string, moved: (before: OrbitCamera) => OrbitCamera) => void;
+  /** The path of the scene's camera a Scene Render is looked at through, `null` while it is looked at freely. */
+  readonly throughCameraOf: (rendererId: string) => string | null;
+  readonly lookThroughACamera: (rendererId: string, path: string | null) => void;
   readonly isOnlyLookedAt?: boolean;
 }
 
@@ -502,8 +606,13 @@ function SceneOfTheGraph({
   const compAsset = graph.asset ?? null;
   const graphAddress = useMemo((): GraphAddress | null => (projectFolder === null || compAsset === null ? null : { project_folder: projectFolder, comp_asset: compAsset, level: [] }), [projectFolder, compAsset]);
   const rendererId = subject.kind === "scene" ? subject.renderer.id : null;
-  const { cameraOf, moveTheCameraOf, isOnlyLookedAt = false } = seen;
+  const { cameraOf, moveTheCameraOf, throughCameraOf, lookThroughACamera, isOnlyLookedAt = false } = seen;
   const setCamera = useCallback<MoveTheCamera>((moved) => rendererId !== null && moveTheCameraOf(rendererId, moved), [moveTheCameraOf, rendererId]);
+  const leaveTheCamera = (seenFrom: OrbitCamera) => {
+    if (rendererId === null) return;
+    moveTheCameraOf(rendererId, () => seenFrom);
+    lookThroughACamera(rendererId, null);
+  };
   if (subject.kind === "no_editor_view") {
     return <PortPlaceholder title="No scene to show" explanation="Add a Scene Render node and link a Scene node's stage, or a Model's, into it to see the scene here." data-scene-state="no_editor_view" />;
   }
@@ -538,6 +647,8 @@ function SceneOfTheGraph({
       objectsMissing={sceneChainInto(graph, subject.renderer).flatMap((model) => missingObjectOfTheModel(graph, model, assets) ?? [])}
       camera={cameraOf(subject.renderer.id)}
       setCamera={setCamera}
+      throughCamera={throughCameraOf(subject.renderer.id)}
+      onCameraLeft={leaveTheCamera}
       isOnlyLookedAt={isOnlyLookedAt}
     />
   );
@@ -646,11 +757,19 @@ export function SceneView({ connection }: { connection: TatoAppViewConnection })
     (rendererId: string, moved: (before: OrbitCamera) => OrbitCamera) => setCameras((held) => ({ ...held, [rendererId]: moved(held[rendererId] ?? FIRST_ORBIT_CAMERA) })),
     [],
   );
-  const seen: HowTheSceneIsSeen = { tool, cameraOf, moveTheCameraOf };
+  const [throughCameras, setThroughCameras] = useState<Readonly<Record<string, string | null>>>({});
+  const throughCameraOf = useCallback((rendererId: string) => throughCameras[rendererId] ?? null, [throughCameras]);
+  const lookThroughACamera = useCallback((rendererId: string, path: string | null) => setThroughCameras((held) => ({ ...held, [rendererId]: path })), []);
+  const seen: HowTheSceneIsSeen = { tool, cameraOf, moveTheCameraOf, throughCameraOf, lookThroughACamera };
   const subject = compId === null || graphReading?.kind !== "read" ? null : sceneViewSubjectOf(graphReading.graph, chosenRenderers[compId] ?? null);
   const rendererMenu =
     compId !== null && subject !== null && subject.kind !== "no_editor_view" && subject.renderers.length > 1 ? (
       <RendererMenu renderers={subject.renderers} shown={subject.renderer} onChosen={(rendererId) => setChosenRenderers((before) => ({ ...before, [compId]: rendererId }))} />
+    ) : null;
+  const [cameraRefusal, showTheCameraRefusalOf] = useRefusalOfTheLatestAsk();
+  const cameraMenu =
+    compId !== null && subject?.kind === "scene" && graphReading?.kind === "read" && projectFolder !== null && beforeOrAfter !== "before" ? (
+      <CamerasOfTheScene connection={connection} comp={compId} graph={graphReading.graph} projectFolder={projectFolder} subject={subject} seen={seen} showTheRefusalOf={showTheCameraRefusalOf} />
     ) : null;
   const body =
     activeCompTab.kind === "not_read_yet" ? null : compTab === null ? (
@@ -665,7 +784,8 @@ export function SceneView({ connection }: { connection: TatoAppViewConnection })
       <SegmentedChoiceControl label={`Before or after: ${change.request_text}`} choices={BEFORE_AND_AFTER} chosen={beforeOrAfter} onChosen={chooseBeforeOrAfter} dataAttributeOfEachSegment="data-scene-before-or-after" />
     );
   return (
-    <SceneFrame connection={connection} tool={tool} onToolChosen={setTool} beforeOrAfter={beforeAndAfter} rendererMenu={rendererMenu}>
+    <SceneFrame connection={connection} tool={tool} onToolChosen={setTool} beforeOrAfter={beforeAndAfter} rendererMenu={rendererMenu} cameraMenu={cameraMenu}>
+      <RefusalOfTheLatestAskBar refusal={cameraRefusal} />
       {body}
     </SceneFrame>
   );

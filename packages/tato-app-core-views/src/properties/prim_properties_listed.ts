@@ -314,7 +314,12 @@ export interface WhereThePrimIsEdited {
 
 /** The edit setting the property `name` of the prim to `value`, as the value its control sends reads for the edit. */
 export function primPropertyEdit(where: WhereThePrimIsEdited, name: string, value: JsonValue): CompGraphAction {
-  return { operation: "edit_node_contents", comp: where.comp_asset, node: where.node_id, edit: { path: where.path, properties: { [name]: value } } };
+  return primPropertiesEdit(where, { [name]: value });
+}
+
+/** The edit setting each property `properties` names of the prim `where` says, as one. */
+export function primPropertiesEdit(where: WhereThePrimIsEdited, properties: Readonly<Record<string, JsonValue>>): CompGraphAction {
+  return { operation: "edit_node_contents", comp: where.comp_asset, node: where.node_id, edit: { path: where.path, properties: { ...properties } } };
 }
 
 /**
