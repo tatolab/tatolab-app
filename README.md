@@ -377,5 +377,12 @@ tests. Each platform's files are kept in tatolab/release's Actions cache under t
 commit, so a re-run takes them instead of building again; the macOS runtime unit, which streamlib
 does not publish, is kept per streamlib release.
 
-A pull request runs only `.github/workflows/ci.yml`: types, lint and the unit tests, on
-Linux and on Windows, and the typed build on Windows.
+The Windows installer is built after the release is out, so a slow or failed Windows build never holds
+one up: once a version's Windows runtime is on get.tatolab.com, tatolab/release calls
+`.github/workflows/build-windows-app.yml` for the same commit and version. On a `windows-2025` runner
+`apps/tato-app/scripts/build-tatolab-windows-app.sh --runtime-unit DIR --app-version X.Y.Z --unsigned-installer`
+builds it around that runtime, and the job installs and uninstalls it once before handing it back.
+
+A pull request runs `.github/workflows/ci.yml`: types, lint and the unit tests, on
+Linux and on Windows, and the typed build on Windows. One that changes how the Windows app is packaged
+also builds its installer, around the Windows runtime the dev channel serves.

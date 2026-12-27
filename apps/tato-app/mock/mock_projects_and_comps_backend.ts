@@ -450,6 +450,8 @@ export function mockProjectsAndCompsBackendOf(simulation: MockTatolabSimulation)
     listStudioViewsOfTheOpenProject: async () => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       if (simulation.openProjectReading.kind !== "read") throw "No project is open in this window.";
+      if (mockTatolabOptions.studioViewsListing === "refused") throw "the runtime refused list_project_views: the project's folder could not be read";
+      if (mockTatolabOptions.studioViewsListing === "never_ends") return new Promise(() => undefined);
       return mockStudioViewsListedInTheProject();
     },
   };
