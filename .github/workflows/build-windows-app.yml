@@ -24,10 +24,19 @@ on:
   pull_request:
     paths:
       - .github/workflows/build-windows-app.yml
+      - apps/tato-app/native/tatolab-runtime-viewer-frame-import/**
+      - apps/tato-app/packaging/icons/icon.ico
       - apps/tato-app/packaging/windows/**
+      - apps/tato-app/scripts/build-tatolab-runtime-viewer-frame-import.sh
       - apps/tato-app/scripts/build-tatolab-windows-app.sh
+      - apps/tato-app/scripts/fetch-streamlib-for-the-app-build.sh
       - apps/tato-app/scripts/make_tatolab_windows_installer.mjs
       - apps/tato-app/scripts/package_tatolab_electron_app.mjs
+      - apps/tato-app/scripts/place-the-extension-sdk-kit.sh
+      - apps/tato-app/scripts/place_tatolab_runtime_client.mjs
+      - apps/tato-app/scripts/tatolab_app_build_features.mjs
+      - apps/tato-app/scripts/verify-packaged-electron-fuses.sh
+      - apps/tato-app/scripts/write_tatolab_app_update_manifest.mjs
 
 concurrency:
   group: build-windows-app-${{ inputs.version || github.event.pull_request.number }}
@@ -112,10 +121,13 @@ jobs:
         run: |
           $installer = "apps\tato-app\build\windows\Tato-Studio-$env:VERSION-x64-setup.exe"
           $installFolder = Join-Path $env:LOCALAPPDATA 'Programs\tato-studio'
-          $command = Join-Path $env:LOCALAPPDATA 'tato-studio\bin\tatolab.exe'
+          $commandFolder = Join-Path $env:LOCALAPPDATA 'tato-studio\bin'
+          $command = "$commandFolder\tatolab.exe"
+          function Test-CommandOnPath { [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' -contains $commandFolder }
           $install = Start-Process $installer -ArgumentList '/S' -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "the installer ended with $($install.ExitCode)" }
           if (-not (Test-Path "$installFolder\Tato Studio.exe")) { throw "nothing is installed in $installFolder" }
+          if (-not (Test-CommandOnPath)) { throw "the person's Path does not list $commandFolder" }
           $commandVersion = "$(& $command --version)"
           if ($commandVersion -notmatch [regex]::Escape("tatolab $env:VERSION")) { throw "the installed command says: $commandVersion" }
           $runtimeVersion = "$(& "$installFolder\resources\tatolab-runtime\bin\tatolabd.exe" --version)"
@@ -123,8 +135,11 @@ jobs:
           # The uninstaller goes on in a copy of itself, so its own exit says nothing.
           Start-Process "$installFolder\Uninstall Tato Studio.exe" -ArgumentList '/S' -Wait
           $waitUntil = (Get-Date).AddMinutes(2)
-          while (((Test-Path "$installFolder\Tato Studio.exe") -or (Test-Path $command)) -and (Get-Date) -lt $waitUntil) { Start-Sleep 1 }
-          if ((Test-Path "$installFolder\Tato Studio.exe") -or (Test-Path $command)) { throw 'the uninstaller left the app or its command' }
+          while (((Test-Path $installFolder) -or (Test-Path $commandFolder) -or (Test-CommandOnPath)) -and (Get-Date) -lt $waitUntil) { Start-Sleep 1 }
+          foreach ($folder in $installFolder, $commandFolder) {
+            if (Test-Path $folder) { throw "the uninstaller left $folder holding: $((Get-ChildItem $folder -Recurse -Name | Select-Object -First 20) -join ', ')" }
+          }
+          if (Test-CommandOnPath) { throw "the uninstaller left $commandFolder on the person's Path" }
 
       - uses: actions/upload-artifact@v7
         with:
