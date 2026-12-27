@@ -1,0 +1,150 @@
+name: Build the Windows app
+
+# Builds Tato Studio's Windows installer for one release, at one commit, around the Tatolab runtime
+# of the same version. tatolab/release calls this once that version's Windows runtime is on
+# get.tatolab.com, then publishes what it hands back, the run artifact tato-studio-windows (the
+# installer and latest.yml). It is apart from build-app.yml, so a slow or failed Windows build never
+# holds up a release. The installer is unsigned: Windows warns whoever opens it, and the app installs
+# no update by itself. Nothing in this repository publishes. The checkout names this repository and the
+# commit, since a called workflow's checkout defaults to the caller's.
+#
+# A pull request that changes how the Windows app is packaged builds it too, around the Windows
+# runtime the dev channel serves.
+on:
+  workflow_call:
+    inputs:
+      app_commit:
+        description: "The tatolab-app commit to build"
+        type: string
+        required: true
+      version:
+        description: "X.Y.Z: the app's version and the streamlib release, vX.Y.Z, it carries"
+        type: string
+        required: true
+  pull_request:
+    paths:
+      - .github/workflows/build-windows-app.yml
+      - apps/tato-app/native/tatolab-runtime-viewer-frame-import/**
+      - apps/tato-app/packaging/icons/icon.ico
+      - apps/tato-app/packaging/windows/**
+      - apps/tato-app/scripts/build-tatolab-runtime-viewer-frame-import.sh
+      - apps/tato-app/scripts/build-tatolab-windows-app.sh
+      - apps/tato-app/scripts/fetch-streamlib-for-the-app-build.sh
+      - apps/tato-app/scripts/make_tatolab_windows_installer.mjs
+      - apps/tato-app/scripts/package_tatolab_electron_app.mjs
+      - apps/tato-app/scripts/place-the-extension-sdk-kit.sh
+      - apps/tato-app/scripts/place_tatolab_runtime_client.mjs
+      - apps/tato-app/scripts/tatolab_app_build_features.mjs
+      - apps/tato-app/scripts/verify-packaged-electron-fuses.sh
+      - apps/tato-app/scripts/write_tatolab_app_update_manifest.mjs
+
+concurrency:
+  group: build-windows-app-${{ inputs.version || github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build the installer for Windows
+    # Pinned: the image decides the compiler and the Windows SDK the addon links against.
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      GET_TATOLAB_COM_URL: https://get.tatolab.com
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: tatolab/tatolab-app
+          ref: ${{ inputs.app_commit }}
+          persist-credentials: false
+
+      - name: The version to build
+        id: version
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          version="${RELEASE_VERSION:-$(curl -fsSL "$GET_TATOLAB_COM_URL/dev-windows")}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not an X.Y.Z version: $version"; exit 1; }
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: tato-studio-release-windows
+          workspaces: apps/tato-app/native/tatolab-runtime-viewer-frame-import -> target
+
+      # The runner's TEMP is a shortened path (C:\Users\RUNNER~1\…), which is not the path Windows
+      # answers for the folders in it.
+      - name: Use the runner's own temporary folder
+        run: |
+          echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      - name: Take the release's Windows runtime unit
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          archive_name="tatolab-runtime-$VERSION-x86_64-windows.tar.gz"
+          download_directory="$(cygpath -u "$RUNNER_TEMP")/windows-runtime-archive"
+          unit_directory="$(cygpath -u "$RUNNER_TEMP")/windows-runtime-unit"
+          mkdir -p "$download_directory" "$unit_directory"
+          for file in "$archive_name" "$archive_name.sha256"; do
+            curl -fsSL --retry 3 -o "$download_directory/$file" "$GET_TATOLAB_COM_URL/releases/$VERSION/$file"
+          done
+          (cd "$download_directory" && sha256sum --check "$archive_name.sha256")
+          tar -C "$unit_directory" -xzf "$download_directory/$archive_name"
+
+      - name: Build the installer
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: >-
+          apps/tato-app/scripts/build-tatolab-windows-app.sh
+          --runtime-unit "$(cygpath -u "$RUNNER_TEMP")/windows-runtime-unit"
+          --app-version "$VERSION" --unsigned-installer
+
+      # What a person gets: the installer run as it is opened, but with no window to answer.
+      - name: The installer installs, and its uninstaller takes everything away
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        shell: pwsh
+        run: |
+          $installer = "apps\tato-app\build\windows\Tato-Studio-$env:VERSION-x64-setup.exe"
+          $installFolder = Join-Path $env:LOCALAPPDATA 'Programs\tato-studio'
+          $commandFolder = Join-Path $env:LOCALAPPDATA 'tato-studio\bin'
+          $command = "$commandFolder\tatolab.exe"
+          function Test-CommandOnPath { [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' -contains $commandFolder }
+          $install = Start-Process $installer -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "the installer ended with $($install.ExitCode)" }
+          if (-not (Test-Path "$installFolder\Tato Studio.exe")) { throw "nothing is installed in $installFolder" }
+          if (-not (Test-CommandOnPath)) { throw "the person's Path does not list $commandFolder" }
+          $commandVersion = "$(& $command --version)"
+          if ($commandVersion -notmatch [regex]::Escape("tatolab $env:VERSION")) { throw "the installed command says: $commandVersion" }
+          $runtimeVersion = "$(& "$installFolder\resources\tatolab-runtime\bin\tatolabd.exe" --version)"
+          if ($runtimeVersion -ne "tatolabd $env:VERSION") { throw "the installed runtime says: $runtimeVersion" }
+          # The uninstaller goes on in a copy of itself, so its own exit says nothing.
+          Start-Process "$installFolder\Uninstall Tato Studio.exe" -ArgumentList '/S' -Wait
+          $waitUntil = (Get-Date).AddMinutes(2)
+          while (((Test-Path $installFolder) -or (Test-Path $commandFolder) -or (Test-CommandOnPath)) -and (Get-Date) -lt $waitUntil) { Start-Sleep 1 }
+          foreach ($folder in $installFolder, $commandFolder) {
+            if (Test-Path $folder) { throw "the uninstaller left $folder holding: $((Get-ChildItem $folder -Recurse -Name | Select-Object -First 20) -join ', ')" }
+          }
+          if (Test-CommandOnPath) { throw "the uninstaller left $commandFolder on the person's Path" }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tato-studio-windows
+          if-no-files-found: error
+          path: |
+            apps/tato-app/build/windows/Tato-Studio-${{ steps.version.outputs.version }}-x64-setup.exe
+            apps/tato-app/build/windows/latest.yml
