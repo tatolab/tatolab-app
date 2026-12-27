@@ -3,7 +3,7 @@ import { aGraphNode, aCompGraph } from "@tatolab/tato-app-view-sdk/comp_graph_bu
 import { describe, expect, it } from "vitest";
 import type { ListedStudioView } from "../../shared/tatolab_backend_contract";
 import type { JsonValue } from "./studio_view_contract";
-import { AUDIO_VIDEO_PREVIEW_VIEW_TYPE, compViewNodesOf } from "./comp_preview_view_type";
+import { AUDIO_VIDEO_PREVIEW_VIEW_TYPE, compViewNodesOf, viewNotOpenedInTheGraph } from "./comp_preview_view_type";
 import { StudioViewTypeRegistry, type RegisteredStudioViewType } from "./studio_view_type_registry";
 import { tatolabFrameViewType } from "./tatolab_frame_view_type";
 
@@ -61,6 +61,24 @@ describe("the nodes the Preview shows a comp through", () => {
     expect(compViewNodesOf(graph, paintPulseRegistry())).toEqual([]);
     const unlisted = new StudioViewTypeRegistry([outlinerViewType()]);
     expect(compViewNodesOf(aCompGraph([node("stage", STAGE)], [], { project_id: "main" }), unlisted)).toEqual([]);
+  });
+
+  it("name the view a node is that does not open, the Audio Video Preview first, and none for a view the graph holds no node of", () => {
+    const registry = paintPulseRegistry();
+    const doesNotOpen = (view: ListedStudioView, because: string): ListedStudioView => ({ ...view, opens: false, not_opened_because: because });
+    registry.projectStudioViews.publish({
+      kind: "listed",
+      studio_views: [
+        doesNotOpen(listedView(STAGE, PAINT_PULSE, "Paint Pulse", "stage", "Paint Pulse stage", "node"), "its folder's path is too long"),
+        doesNotOpen(listedView(AUDIO_VIDEO_PREVIEW, CORE_NODES, "Core Nodes", "audio_video_preview", "Audio Video Preview", "node"), "no extension SDK was found"),
+      ],
+    });
+    const both = aCompGraph([node("stage", STAGE), node("program", AUDIO_VIDEO_PREVIEW)], [], { project_id: "main" });
+    expect(compViewNodesOf(both, registry)).toEqual([]);
+    expect(viewNotOpenedInTheGraph(both, registry)).toMatchObject({ title: "Audio Video Preview", because: "no extension SDK was found" });
+    expect(viewNotOpenedInTheGraph(aCompGraph([node("stage", STAGE)], [], { project_id: "main" }), registry)).toMatchObject({ title: "Paint Pulse stage", because: "its folder's path is too long" });
+    expect(viewNotOpenedInTheGraph(aCompGraph([node("clock", "core_nodes.animation:Timer")], [], { project_id: "main" }), registry)).toBeNull();
+    expect(viewNotOpenedInTheGraph(both, paintPulseRegistry())).toBeNull();
   });
 
   it("finds the Audio Video Preview by Core Nodes' UUID and its folder, whatever type the runtime lists it as", () => {
