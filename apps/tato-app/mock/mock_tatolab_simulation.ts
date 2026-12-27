@@ -19,7 +19,7 @@ import { mockFoldersInDocumentsTatoStudio, mockOpenProjectReading, mockRecentPro
 import { MockPythonLanguageServer } from "./mock_python_language_server";
 import { nodeTypesDescribedWhileMainHolds, recordedNodeTypesOfTheMainGraph } from "./mock_main_graphs";
 import { MockPortViewers } from "./mock_port_viewers";
-import { mockStudioViewListing, mockStudioViewListingThatDoesNotOpen } from "./mock_studio_view/mock_studio_view_listing";
+import { mockFixtureViewListingThatDoesNotOpen, mockStudioViewListing, mockStudioViewListingThatDoesNotOpen } from "./mock_studio_view/mock_studio_view_listing";
 import { MockProjectFiles } from "./mock_project_files";
 import { MockProjectTransactions } from "./mock_project_transactions";
 import { mockProjectAssetsUnchanged } from "./mock_project_assets";
@@ -111,7 +111,7 @@ export function createMockTatolabSimulation(mockTatolabOptions: MockTatolabOptio
     window.setTimeout(() => chooseTheEntry(entryToChoose), 0);
   };
   let openProjectReading = mockOpenProjectReading(openProjectScenario, fixtures.machine.homeDirectory);
-  const mockStudioViewsListedInTheProject = () => (mockTatolabOptions.isTheFixtureViewListed ? [mockStudioViewListing(), mockStudioViewListingThatDoesNotOpen()] : []);
+  const mockStudioViewsListedInTheProject = () => (mockTatolabOptions.isTheFixtureViewListed ? [mockTatolabOptions.studioViewsListing === "fixture_does_not_open" ? mockFixtureViewListingThatDoesNotOpen() : mockStudioViewListing(), mockStudioViewListingThatDoesNotOpen()] : []);
   const workspaceDependencies = new MockWorkspaceDependencies(
     openProjectReading.kind === "read" ? openProjectReading.open_project.project.folder : fixtures.pulseStageProjectDirectory,
     mockTatolabOptions.moduleManagerWorkspaceDependencies ?? mockTatolabOptions.studioWorkspaceDependencies,
