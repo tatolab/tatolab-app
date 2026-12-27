@@ -114,6 +114,13 @@ export function mockNodeUiElementsListingOf(asked: string | null): MockNodeUiEle
   return asked === "unserved" || asked === "refused" ? asked : "served";
 }
 
+/** How the mock answers the listing of the open project's views. */
+export type MockStudioViewsListing = "answers" | "fixture_does_not_open" | "refused" | "never_ends";
+
+function mockStudioViewsListingOf(named: string | null): MockStudioViewsListing {
+  return named === "fixture_does_not_open" || named === "refused" || named === "never_ends" ? named : "answers";
+}
+
 /** What the page's query asks of the mock. */
 export interface MockTatolabOptions {
   scenario: MockTatolabScenario;
@@ -197,6 +204,8 @@ export interface MockTatolabOptions {
   isADisplayViewRefused: boolean;
   /** `?studio_views=fixture`: the open project brings the fixture view, and `main` holds its node; its import brings one that does not open. */
   isTheFixtureViewListed: boolean;
+  /** `?studio_views_listing=fixture_does_not_open`: the fixture view `?studio_views=fixture` lists does not open; `?studio_views_listing=refused`: listing the open project's views is refused; `?studio_views_listing=never_ends`: the listing never answers. It answers with the views opening by default. */
+  studioViewsListing: MockStudioViewsListing;
   /** `?node_ui=unserved`: the Studio's own controls are listed with scripts nothing serves, so each ends at the read-only line with why; `?node_ui=refused`: listing them is refused, so each input shows its value in words. They are listed and served by default. */
   nodeUiElementsListing: MockNodeUiElementsListing;
   /** `?node_bodies=served`: the mock project brings Pulse Stage's body for its kaleidoscope, a drawing of its wedges and a fader for its spin, one for each stage of `?main_graph=large`, which the canvas measurements mount, and the default control of `nodes.sweep:Sweep`, which `?main_graph=every_pin_kind` draws on `sweep_position`; `?node_bodies=blocked`: it lists them with a finding of their folder's check, so each card draws its rows alone. None by default. */
@@ -343,6 +352,7 @@ export function readMockTatolabOptions(pageQuery: URLSearchParams): MockTatolabO
     isRemovingAModuleRefused: pageQuery.get("module_remove") === "refused",
     isADisplayViewRefused: pageQuery.get("display_view") === "refused",
     isTheFixtureViewListed: pageQuery.get("studio_views") === "fixture",
+    studioViewsListing: mockStudioViewsListingOf(pageQuery.get("studio_views_listing")),
     isTheCompositorInMain: pageQuery.get("compositor") === "layered",
     nodeUiElementsListing: mockNodeUiElementsListingOf(pageQuery.get("node_ui")),
     projectNodeBodies: mockProjectNodeBodiesOf(pageQuery.get("node_bodies")),
