@@ -34,6 +34,11 @@ export function mockStudioViewListing(): ListedStudioView {
   };
 }
 
+/** The fixture view listed as not opening, its folder's path too long for the check Windows runs on it. */
+export function mockFixtureViewListingThatDoesNotOpen(): ListedStudioView {
+  return { ...mockStudioViewListing(), opens: false, not_opened_because: "Tato Studio could not check this view's code: its folder's path is 184 characters, and Windows leaves 170 for it. Nothing unchecked is loaded.", folder_url: "" };
+}
+
 /** A view the mock project's import `lobby-wall` brings that does not open, as the runtime lists one built for a view contract it does not read. */
 export function mockStudioViewListingThatDoesNotOpen(): ListedStudioView {
   return {
