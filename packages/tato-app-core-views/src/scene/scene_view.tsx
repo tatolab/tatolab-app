@@ -450,9 +450,6 @@ function SceneSurface({
             ))}
           </ul>
         )}
-        {instancesSelected !== undefined && <InstancesSelectedLabel graph={graph} node={instancesSelected.node} />}
-        {reported !== null && instancesSelected !== undefined && <InstancePickedLabel node={instancesSelected.node} reported={reported} />}
-        {reported !== null && drivenBy !== null && placement !== null && <DrivenByLabel reported={reported} pivot={placement.pivot} words={drivenBy} />}
         {reported !== null && (handles.length > 0 || lights.length > 0 || cameras.length > 0 || cameraThrough !== null) && (
           <svg className="absolute inset-0 size-full" viewBox={`0 0 ${reported.width} ${reported.height}`} preserveAspectRatio="xMidYMid meet" pointerEvents="none" aria-hidden="true">
             {cameraThrough !== null && <PictureEdges reported={reported} camera={cameraThrough} />}
@@ -463,6 +460,10 @@ function SceneSurface({
             </g>
           </svg>
         )}
+        {/* Over the lights' and cameras' lines, which would strike through the words. */}
+        {instancesSelected !== undefined && <InstancesSelectedLabel graph={graph} node={instancesSelected.node} />}
+        {reported !== null && instancesSelected !== undefined && <InstancePickedLabel node={instancesSelected.node} reported={reported} />}
+        {reported !== null && drivenBy !== null && placement !== null && <DrivenByLabel reported={reported} pivot={placement.pivot} words={drivenBy} />}
         {hasAPicture && <AxisWidget seenFrom={seenFrom} onChosen={lookFromTheSide} />}
       </div>
     </>
