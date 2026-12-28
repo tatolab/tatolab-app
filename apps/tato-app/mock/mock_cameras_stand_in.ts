@@ -7,6 +7,7 @@ const SIDE_CAMERA_PLACE = [0.5, -0.224, 0.837, 2.9, 0, 0.966, 0.259, -0.6, -0.86
 
 export const MOCK_SCENE_CAMERA: MockGraphNode = {
   name: "side_camera",
+  id_kept_through_renames: "side_camera-id",
   type: "tatolab.scene.scene_camera:SceneCamera",
   kind: "process",
   state: "Running",
