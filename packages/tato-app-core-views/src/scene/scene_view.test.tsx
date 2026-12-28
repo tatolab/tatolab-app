@@ -323,8 +323,8 @@ test("draws a gizmo for each light, and a press on one selects its Light node, o
   const light = (path: string) => document.querySelector(`[data-scene-light="${path}"]`);
   expect([light(KEY_LIGHT.path), light(BULB.path)].map((each) => each?.getAttribute("data-scene-light-kind"))).toEqual(["spot", "sphere"]);
   // Only its lines take a press: what is seen between them stays pressable.
-  expect([...light(KEY_LIGHT.path)!.querySelectorAll("circle, polygon, polyline")].map((each) => each.getAttribute("pointer-events")).filter((each) => each !== "none").every((each) => each === "stroke")).toBe(true);
-  expect(light(KEY_LIGHT.path)!.querySelectorAll("[data-scene-gizmo-pressed-line]").length).toBeGreaterThan(0);
+  expect([...(light(KEY_LIGHT.path)?.querySelectorAll("circle, polygon, polyline") ?? [])].map((each) => each.getAttribute("pointer-events")).filter((each) => each !== "none").every((each) => each === "stroke")).toBe(true);
+  expect(light(KEY_LIGHT.path)?.querySelectorAll("[data-scene-gizmo-pressed-line]").length).toBeGreaterThan(0);
   await view.pointer(light(KEY_LIGHT.path), "pointerdown", 200, 150);
   await view.pointer(light(BULB.path), "pointerdown", 200, 120);
   expect(view.selected).toEqual([KEY_SELECTED, { kind: "node_contents_row", comp: "main", node: "room", path: "/World/Lamp/Bulb" }]);
