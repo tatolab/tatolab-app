@@ -113,7 +113,7 @@ type WiredProperty = NonNullable<ContentsRow["wired"]>[string];
 /**
  * The input of `node` that drives the property `wired` names, with the links feeding it: of that element of the pin group, its
  * transform where one is linked or holds a value, as the Scene drives a matrix attribute with it over the number, else its
- * number; `null` where the node holds no such element.
+ * number; `null` where the node holds no such element, or one of a Material with a value typed on it alone.
  */
 function inputDrivingTheProperty(graph: Pick<CompGraph, "nodes" | "links">, node: CompGraphNode, wired: WiredProperty): PrimPropertyListed["wire"] {
   const pinOfTheElement = (pin: string) => node.ports.inputs.find(({ pin_group_slot: slot }) => slot?.group === wired.input && slot.slot === wired.element && slot.pin === pin);
@@ -121,7 +121,11 @@ function inputDrivingTheProperty(graph: Pick<CompGraph, "nodes" | "links">, node
   const number = pinOfTheElement("value");
   const transformDrivenBy = transform === undefined ? [] : linkedEndsOfThePort(graph, node, "input", transform.name);
   if (transform !== undefined && (transformDrivenBy.length > 0 || transform.value_comes_from === "wire" || transform.value != null)) return { input: transform.name, driven_by: transformDrivenBy };
-  if (number === undefined) return null;
+  if (number === undefined) {
+    // An element with a pin for each kind of value, as a Material's, is driven through whichever is linked.
+    const linked = node.ports.inputs.filter(({ pin_group_slot: slot }) => slot?.group === wired.input && slot.slot === wired.element).map((pin) => ({ input: pin.name, driven_by: linkedEndsOfThePort(graph, node, "input", pin.name) }));
+    return linked.find((pin) => pin.driven_by.length > 0) ?? null;
+  }
   return { input: number.name, driven_by: linkedEndsOfThePort(graph, node, "input", number.name) };
 }
 

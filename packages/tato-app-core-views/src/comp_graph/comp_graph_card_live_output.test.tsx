@@ -124,3 +124,52 @@ describe("a card's live output", () => {
     expect(watches.slice(0, 2).every((watch) => watch.isStopped)).toBe(true);
   });
 });
+
+describe("a Material's card", () => {
+  const PAPER = (preview: boolean, state: CompGraphNode["components"]["state"] = "Running") =>
+    aGraphNode("Paper", {
+      id: "paper-id",
+      inputs: [aGraphPort("preview", { pin_type: { type: "boolean" }, flow: "value", value: preview })],
+      outputs: [aGraphPort("material"), aGraphPort("lit_ball", { pin_type: { type: "texture" }, flow: "stream" })],
+      components: { state },
+    });
+  const ADDRESS = { project_folder: "/w/room", comp_asset: "comp-asset", level: [] };
+
+  function drawnWith(node: CompGraphNode) {
+    const { connection: watching, watches } = aConnectionHoldingItsWatches();
+    const sent: { value: unknown; mode: string; ends_with_the_view: boolean }[] = [];
+    const transactInTheProject = (_folder: string, operations: { value: unknown }[], sending: { mode: string; endsWithTheView?: boolean }) => {
+      sent.push(...operations.map(({ value }) => ({ value, mode: sending.mode, ends_with_the_view: sending.endsWithTheView ?? false })));
+      return Promise.resolve({ kind: "applied", transaction: {} });
+    };
+    const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => (property === "transactInTheProject" ? transactInTheProject : Reflect.get(watching, property)) });
+    const holder = document.createElement("div");
+    document.body.append(holder);
+    const root = createRoot(holder);
+    mountedRoots.push(root);
+    const show = (shown: CompGraphNode | null) => act(() => root.render(shown === null ? null : <CompGraphCardLiveOutputShown connection={connection} comp="gulf-stream" graphAddress={ADDRESS} node={shown} />));
+    show(node);
+    return { sent, watches, show };
+  }
+
+  it("turns the lit ball on live while it is drawn, on again if another view takes it off, and off once it isn't", () => {
+    const { sent, watches, show } = drawnWith(PAPER(false));
+    const on = { value: true, mode: "live", ends_with_the_view: true };
+    expect(watches[0]?.target).toMatchObject({ node_id: "paper-id", port: "lit_ball" });
+    expect(document.querySelector("canvas")?.className, "the whole ball within the band the card keeps for it").toContain("h-full");
+    expect(sent).toEqual([on]);
+    show(PAPER(true));
+    expect(sent).toHaveLength(1);
+    show(PAPER(false));
+    expect(sent).toEqual([on, on]);
+    show(null);
+    expect(sent.at(-1)).toEqual({ ...on, value: null });
+  });
+
+  it("leaves a lit ball turned on by hand alone, and asks nothing of a node that isn't running", () => {
+    const { sent, show } = drawnWith(PAPER(true));
+    show(null);
+    expect(sent).toEqual([]);
+    expect(drawnWith(PAPER(false, "Stopped")).sent).toEqual([]);
+  });
+});

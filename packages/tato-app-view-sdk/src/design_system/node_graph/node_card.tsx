@@ -10,7 +10,7 @@ import { arrayElementMenuItems, type NodeGraphArrayEdit } from "../../pin_model/
 import { IconButtonMenu, MenuItem } from "../menus";
 import { valueWords, wordsOfAValueOfNoType } from "../../pin_model/value_words";
 import type { PinFlow, PinType } from "../../pin_type_readings";
-import { pinTypeKey, pinTypeWords, pinWords, type PinTypeKey } from "../../pin_model/pin_type_words";
+import { pinTypeKey, pinTypeKeyOfTheType, pinTypeWords, pinWords, type PinTypeKey } from "../../pin_model/pin_type_words";
 import { jsonTextOf, type StreamGraphPortPin } from "../../studio_readings";
 import { InputControlMount } from "../input_control_mount";
 import { WithCardTooltip } from "../control_tooltip";
@@ -21,7 +21,7 @@ import { nodeGraphPinKey, type NodeGraphCardCondition, type NodeGraphCardKind, t
 import { NodeGraphCardAddedTag, NodeGraphCardChangedValues } from "./node_card_change_marks";
 import { NodeGraphTag } from "./node_graph_tag";
 import { NodeGraphCardKindMark, NodeGraphCardLanguageTag } from "./node_card_kind_mark";
-import { type NodeGraphCardFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, connectionLookupKeyOfTheHandle, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphCardAndFrameEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphChangeMarksContext, NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE } from "../support/node_graph_flow_elements";
+import { type NodeGraphCardFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, connectionLookupKeyOfTheHandle, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphCardAndFrameEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphCardStandingPicturesContext, NodeGraphChangeMarksContext, NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE } from "../support/node_graph_flow_elements";
 import { useNodeGraphCardLiveOutputShown } from "../support/use_node_graph_card_live_output";
 import { NODE_GRAPH_CARD_CONDITION_WORDS_HEIGHT, NODE_GRAPH_CARD_HEADER_HEIGHT, NODE_GRAPH_CARD_PIN_ROWS_PADDING, NODE_GRAPH_PIN_ROW_HEIGHT } from "../support/node_graph_layout";
 import { isAPinSocketOfTheCardUnmeasured } from "../support/node_graph_pin_socket_measurement";
@@ -180,7 +180,7 @@ function NodeGraphInputValueOfTheRow({ pin }: { pin: NodePin }) {
   const controlled = takesAControl(pin);
   if (controlled !== null && controlled.driven_by !== null) {
     const pinType = controlled.declaration.pin_type;
-    const noControl = pinType.type === "named" ? <NodeGraphNamedTypeWords pinType={pinType} /> : null;
+    const noControl = pinTypeKeyOfTheType(pinType) === "named" ? <NodeGraphNamedTypeWords pinType={pinType} /> : null;
     return <InputControlMount input={controlled} surface="node" readOnly={!isEditable} fallback={null} noControl={noControl} className={INLINE_CONTROL_CLASS_NAMES} hostAttributes={INLINE_CONTROL_HOST_ATTRIBUTES} />;
   }
   if (pin.value_address === null) return null;
@@ -325,6 +325,7 @@ function NodeGraphCardHeaderAndPinRows({
   afterAnArraysName = () => null,
   anElementsMenu = () => null,
   arePinCardsShut = false,
+  pictureWiredInto = () => null,
 }: {
   graphNode: NodeGraphCardFaceNode;
   /** What leads the header, as the canvas's button that collapses the card. */
@@ -343,6 +344,8 @@ function NodeGraphCardHeaderAndPinRows({
   anElementsMenu?: (group: string, slot: number, elementCount: number) => ReactNode;
   /** True while no pin's card opens: in a preview outside the canvas, and while a wire is dragged on it, so a socket's words on how the wire fits are what shows. */
   arePinCardsShut?: boolean;
+  /** What an input's row draws of the wire into it, before its field, as the live picture wired in. */
+  pictureWiredInto?: (inputName: string) => ReactNode;
 }) {
   const rows = nodePinRows(nodePinsShown(graphNode.inputs), nodePinsShown(graphNode.outputs));
   const [foldedKeys, setFoldedKeys] = useState<ReadonlySet<string>>(() => new Set());
@@ -402,6 +405,7 @@ function NodeGraphCardHeaderAndPinRows({
             className="col-start-2 flex min-w-0 items-center justify-end gap-1 empty:hidden has-[[data-stacks-under-its-name]]:col-span-full"
             data-node-graph-input-field-cell
           >
+            {pictureWiredInto(pin.name)}
             <NodeGraphInputValueOfTheRow pin={pin} />
             {asTheElement?.menu}
           </span>
@@ -590,6 +594,8 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
   const isAddedByAnAgent = changeMarks?.added_node_ids.has(graphNode.node_id) === true;
   const changedValues = changeMarks?.changed_values_by_node_id.get(graphNode.node_id) ?? [];
   const liveOutputShown = useNodeGraphCardLiveOutputShown(graphNode.node_id);
+  const standingPictures = useContext(NodeGraphCardStandingPicturesContext);
+  const drawsItsLiveOutputAtRest = standingPictures?.drawsItsLiveOutputAtRest(graphNode.node_id) === true;
   const isAWireDragged = useStore((state) => state.connection.inProgress);
   const arrayEditing = cardAndFrameEditing === null || !isEditable ? null : (group: string, edit: NodeGraphArrayEdit) => cardAndFrameEditing.onArrayEdited(graphNode.node_id, group, edit);
   return (
@@ -612,6 +618,7 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
       <NodeGraphCardHeaderAndPinRows
         graphNode={graphNode}
         arePinCardsShut={isAWireDragged}
+        pictureWiredInto={(inputName) => standingPictures?.wiredInto(graphNode.node_id, inputName)}
         besideTheTitle={isAddedByAnAgent && <NodeGraphCardAddedTag />}
         beforeTheTitle={
           cardAndFrameEditing !== null && (
@@ -633,8 +640,8 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
         afterAnArraysName={(group, elementCount) => arrayEditing !== null && <NodeGraphPinGroupAddButton group={group} elementCount={elementCount} onEdited={(edit) => arrayEditing(group, edit)} />}
         anElementsMenu={(group, slot, elementCount) => arrayEditing !== null && <NodeGraphPinGroupElementMenu group={group} slot={slot} elementCount={elementCount} onEdited={(edit) => arrayEditing(group, edit)} />}
       />
-      {liveOutputOfTheCard !== null && liveOutputShown.isShown && !graphNode.is_collapsed && (
-        <div className="node-graph-card-live-output nodrag" data-node-graph-card-live-output={graphNode.node_id}>
+      {liveOutputOfTheCard !== null && (liveOutputShown.isShown || drawsItsLiveOutputAtRest) && !graphNode.is_collapsed && (
+        <div className={cn("nodrag", drawsItsLiveOutputAtRest ? "node-graph-card-live-output-at-rest" : "node-graph-card-live-output")} data-node-graph-card-live-output={graphNode.node_id}>
           {liveOutputOfTheCard(graphNode.node_id)}
         </div>
       )}

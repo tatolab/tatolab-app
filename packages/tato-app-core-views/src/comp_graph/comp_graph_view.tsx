@@ -7,6 +7,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { NODE_GRAPH_CARD_PREVIEW_NARROWEST_WIDTH_PX, NodeGraphCardPreview } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card";
 import { NodeGraphCanvas } from "@tatolab/tato-app-view-sdk/design_system/node_graph_canvas";
+import type { NodeGraphCardStandingPictures } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_flow_elements";
+import { linkedEndsOfThePort } from "../properties/properties_graph_edits";
+import { ValueTheWireCarries } from "../properties/value_the_wire_carries";
+import { isAMaterialNode, isAPictureOfTheMaterial } from "../shared/material_node";
 import { CompGraphRefusedWireCard } from "./comp_graph_refused_wire_card";
 import { changeMarksOf, CompGraphPendingChangeBars, pendingChangesInTheComp } from "./comp_graph_pending_changes";
 import { useSettlingAPendingChange } from "../shared/settling_a_pending_change";
@@ -308,6 +312,7 @@ function CompGraphOfTheTab({
     },
     [levelShown, nodeTypesReading, importsOfTheCompsProject, connection, showTheRefusalOfOpeningTheCode],
   );
+  const addressOfTheCompsOwnLevel = useMemo((): GraphAddress | null => (projectFolder === null || compAsset === null ? null : { project_folder: projectFolder, comp_asset: compAsset, level: [] }), [projectFolder, compAsset]);
   const liveOutputOfTheCard = useMemo(() => {
     // The runtime reads the outputs of a comp's own level only, so a card inside a subgraph draws none.
     if (levelShown === null || subgraphNamesReached.length > 0) return null;
@@ -315,7 +320,21 @@ function CompGraphOfTheTab({
     const compId = compTab.comp;
     return (nodeId: string) => {
       const node = graph.nodes.find((graphNode) => graphNode.name === nodeId);
-      return node === undefined ? null : <CompGraphCardLiveOutputShown connection={connection} comp={compId} node={node} />;
+      return node === undefined ? null : <CompGraphCardLiveOutputShown connection={connection} comp={compId} graphAddress={addressOfTheCompsOwnLevel} node={node} />;
+    };
+  }, [levelShown, subgraphNamesReached, compTab.comp, connection, addressOfTheCompsOwnLevel]);
+  const standingPictures = useMemo((): NodeGraphCardStandingPictures | null => {
+    if (levelShown === null || subgraphNamesReached.length > 0) return null;
+    const graph = levelShown.graph;
+    const compId = compTab.comp;
+    const materialNamed = (nodeId: string) => graph.nodes.find((node) => node.name === nodeId && isAMaterialNode(node));
+    return {
+      drawsItsLiveOutputAtRest: (nodeId) => materialNamed(nodeId) !== undefined,
+      wiredInto: (nodeId, inputName) => {
+        const material = materialNamed(nodeId);
+        const driver = material === undefined || !isAPictureOfTheMaterial(material, inputName) ? undefined : linkedEndsOfThePort(graph, material, "input", inputName)[0];
+        return driver === undefined ? null : <ValueTheWireCarries connection={connection} source={{ comp: compId, node_id: driver.node.id, port: driver.port }} pinType={{ type: "texture" }} portName={inputName} />;
+      },
     };
   }, [levelShown, subgraphNamesReached, compTab.comp, connection]);
   const liveWordsOfTheLink = useMemo(
@@ -629,6 +648,7 @@ function CompGraphOfTheTab({
           codeOfTheCard={codeOfTheCard}
           inputValues={inputValues}
           liveOutputOfTheCard={liveOutputOfTheCard}
+          standingPictures={standingPictures}
           liveWordsOfTheLink={liveWordsOfTheLink}
           changeMarks={changeMarks}
           nodeAskedFromOutside={nodeAskedFromOutside}

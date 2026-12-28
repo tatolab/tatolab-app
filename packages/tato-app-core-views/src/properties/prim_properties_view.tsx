@@ -1,3 +1,4 @@
+import { MakeAMaterialNode } from "./material_section";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { InputControlMount } from "@tatolab/tato-app-view-sdk/design_system/input_control_mount";
@@ -308,6 +309,7 @@ export function PropertiesOfTheSelectedPrim({
             . An edit of it shows on every object drawn with it.
           </p>
         )}
+        <MakeAMaterialNode connection={connection} comp={compId} graph={graph} holder={node} path={path} graphEdits={graphEdits} />
         {node.components.not_ready_because !== null && <RefusalLine lead={`${holder} isn't ready:`} words={node.components.not_ready_because} tone="warning" layout="bar" />}
         {compAsset === null && <p className="border-b px-3 py-1.5 text-xs text-fg-3">This runtime names no comp asset for this project, so its prims can't be edited from here.</p>}
         {matching.is_searching && (

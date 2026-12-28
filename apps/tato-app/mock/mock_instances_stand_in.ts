@@ -4,6 +4,7 @@
 
 import type { CompGraphNode, PinType } from "../src/shared/tatolab_backend_contract";
 import type { MockGraphLink, MockGraphNode, MockGraphPort } from "./mock_comp_fixtures";
+import { MOCK_MATERIAL_TYPE } from "./mock_material_stand_in";
 import { MOCK_LIGHTS_OF_THE_NODES, MOCK_LIGHTS_SEEN } from "./mock_lights_stand_in";
 
 const TENSOR: PinType = { type: "tensor" };
@@ -39,6 +40,7 @@ function instances(name: string, lifetime: number | null, properties: Record<str
       port("sizes", TENSOR, "stream"),
       port("colors", TENSOR, "stream"),
       port("labels", TEXTS),
+      port("material", MOCK_MATERIAL_TYPE),
       port("count", { type: "integer" }, "value", { value: null, comes_from: "default" }),
       port("spawn", { type: "trigger" }, "trigger"),
       port("lifetime", { type: "float" }, "value", { value: lifetime, comes_from: lifetime === null ? "default" : "saved" }),

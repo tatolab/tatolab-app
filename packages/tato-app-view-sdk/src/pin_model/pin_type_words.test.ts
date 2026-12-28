@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import type { PinType } from "../pin_type_readings.js";
 import { expect, test } from "vitest";
 import { exactPinOfTheDeclaredPort, nodePinRows, type NodePin } from "./node_pins.js";
-import { membersOfAnOfferedPinTypeInWords, PIN_TYPE_KEYS, SCENE_PIN_TYPE, pinTypeKey, pinTypeWords, pinWords, wordsOfAnOfferedPinType, wordsOfTheBundleMembers } from "./pin_type_words.js";
+import { membersOfAnOfferedPinTypeInWords, MATERIAL_PIN_TYPE, PIN_TYPE_KEYS, SCENE_PIN_TYPE, pinTypeKey, pinTypeWords, pinWords, wordsOfAnOfferedPinType, wordsOfTheBundleMembers } from "./pin_type_words.js";
 
 test("a_pin_with_no_exact_type_takes_the_untyped_key_and_names_no_family", () => {
   expect(pinTypeKey(null)).toBe("untyped");
@@ -20,6 +20,8 @@ test("the_scene_wires_named_type_takes_the_scene_key_and_reads_as_scene_while_an
   expect(pinTypeKey({ pin_type: { type: "named", named_pin_type: SCENE_PIN_TYPE }, flow: "value" })).toBe("scene");
   expect(pinTypeKey({ pin_type: { type: "named", named_pin_type: "nodes.face:FaceLandmarks" }, flow: "value" })).toBe("named");
   expect(pinTypeWords({ type: "named", named_pin_type: SCENE_PIN_TYPE })).toBe("Scene");
+  expect(pinTypeKey({ pin_type: { type: "named", named_pin_type: MATERIAL_PIN_TYPE }, flow: "value" })).toBe("material");
+  expect(pinTypeWords({ type: "named", named_pin_type: MATERIAL_PIN_TYPE })).toBe("Material");
 });
 
 test("a_pin_type_reads_in_plain_words", () => {

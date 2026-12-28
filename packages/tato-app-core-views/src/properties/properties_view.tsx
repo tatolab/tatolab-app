@@ -64,6 +64,7 @@ import { PropertiesOfTheSelectedPrim } from "./prim_properties_view";
 import { NodeTimingsSection } from "./node_timings_section";
 import { AnimationSection } from "./animation_section";
 import { InstancesSection } from "./instances_section";
+import { MaterialSection } from "./material_section";
 import { SpawnLastHit } from "./spawn_last_hit";
 import { INSTANCES_INPUTS, instancesReportedBy } from "../shared/instances_node";
 import { MissingPartChoices, type PartPickAwaited } from "./missing_part_choices";
@@ -536,6 +537,7 @@ function PropertiesOfTheSelectedNode({
         {!matching.is_searching && <ViewNodeShownInAreasRow connection={connection} viewTypeId={node.type} />}
         {!matching.is_searching && valuesAt !== null && <AnimationSection key={`animation:${node.id}`} connection={connection} comp={compId} graph={graph} node={node} valuesAt={valuesAt} inputValues={inputValues} />}
         {!matching.is_searching && <InstancesSection graph={graph} node={node} />}
+        {!matching.is_searching && level.length === 0 && <MaterialSection connection={connection} comp={compId} graph={graph} node={node} graphEdits={graphEdits} />}
         {!matching.is_searching && <NodeTimingsSection node={node} />}
         {(!matching.is_searching || matching.inputs_listed.size > 0) && (
           <PropertySection title="Inputs" aside={inputPins.length > 0 ? portsInTheirArrays(inputPins.map((pin) => ({ pin }))).length : undefined} hasColumnRules data-properties-section="inputs">

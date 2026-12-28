@@ -18,7 +18,7 @@ import { theDragCarriesASceneObject, theSceneObjectHeldOver, theSceneObjectTheDr
 import { NodeGraphCardView } from "./node_graph/node_card";
 import { pinTypeKeyOfTheLink } from "./support/node_graph_link_color";
 import { rowKeyOfTheLinkEnd } from "../pin_model/node_pins";
-import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColorsUsedContext, NodeGraphFrameColorPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphLinkLiveWordsContext, NodeGraphChangeMarksContext, NodeGraphTheOneCardSelectedContext, createNodeGraphTheOneCardSelected, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
+import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColorsUsedContext, NodeGraphFrameColorPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphCardStandingPicturesContext, type NodeGraphCardStandingPictures, NodeGraphLinkLiveWordsContext, NodeGraphChangeMarksContext, NodeGraphTheOneCardSelectedContext, createNodeGraphTheOneCardSelected, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
 import type { InputValues } from "../pin_services/input_values";
 import { type NodeGraphRightClicked, NodeGraphRightClickChoices } from "./node_graph_right_click_choices";
 import { NodeGraphFrameView } from "./node_graph_frame_view";
@@ -726,6 +726,7 @@ export function NodeGraphCanvas({
   codeOfTheCard = null,
   inputValues = null,
   liveOutputOfTheCard = null,
+  standingPictures = null,
   liveWordsOfTheLink = null,
   changeMarks = null,
   nodeAskedFromOutside = null,
@@ -755,6 +756,8 @@ export function NodeGraphCanvas({
   inputValues?: InputValues | null;
   /** What the card `nodeId` draws of its node's live output while the pointer rests on it or it is the one card selected; `null` draws none. */
   liveOutputOfTheCard?: ((nodeId: string) => ReactNode) | null;
+  /** The pictures cards draw all the time they are on the canvas. */
+  standingPictures?: NodeGraphCardStandingPictures | null;
   /** What the link `linkId` draws above its middle of what it carries live while the pointer rests on it; `null` draws nothing. */
   liveWordsOfTheLink?: ((linkId: string) => ReactNode) | null;
   /** What an agent changed that waits to be accepted or undone, marked in its color; `null` marks nothing. */
@@ -766,6 +769,7 @@ export function NodeGraphCanvas({
   return (
     <div className="relative min-h-0 flex-1" {...controlDataAttributes}>
       <NodeGraphInputValuesContext value={inputValues}>
+      <NodeGraphCardStandingPicturesContext value={standingPictures}>
       <NodeGraphCardLiveOutputContext value={liveOutputOfTheCard}>
       <NodeGraphLinkLiveWordsContext value={liveWordsOfTheLink}>
       <NodeGraphChangeMarksContext value={changeMarks}>
@@ -790,6 +794,7 @@ export function NodeGraphCanvas({
       </NodeGraphChangeMarksContext>
       </NodeGraphLinkLiveWordsContext>
       </NodeGraphCardLiveOutputContext>
+      </NodeGraphCardStandingPicturesContext>
       </NodeGraphInputValuesContext>
     </div>
   );
