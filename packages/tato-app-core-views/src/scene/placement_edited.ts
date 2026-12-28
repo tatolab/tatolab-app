@@ -9,10 +9,10 @@ import { createInputValueSender } from "@tatolab/tato-app-view-sdk/pin_services/
 import type { CompGraph, CompGraphAction, CompGraphNode, JsonValue } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { GraphTransactionSending, ViewAskDone } from "@tatolab/tato-app-view-sdk";
 import { linkedEndsOfThePort, type LinkedEndOfAPort } from "../properties/properties_graph_edits";
-import { primPropertiesListed, primPropertyEdit } from "../properties/prim_properties_listed";
+import { primPropertyEdit } from "../properties/prim_properties_listed";
 import { nodeTitle } from "../shared/node_words";
 import { poseEditOfTheDrag, primPoseOf, type GizmoDrag, type GizmoPlacement, type GizmoTool, type PrimPose } from "./scene_gizmo";
-import type { ObjectOfANode } from "./scene_view_subject";
+import { MODEL_INPUTS, modelDrivingTheRow, type ObjectOfANode } from "./scene_view_subject";
 import { columnsOf, eulerAnglesOfTheRotation, lengthOf, matrixOfTheColumns, normalized, type Vector } from "./vectors";
 
 /** The input of a Light node that places its light in the world. */
@@ -58,6 +58,16 @@ export function transformOfThePlacement({ pivot, axes }: GizmoPlacement): number
   return [...x, pivot[0], ...y, pivot[1], ...z, pivot[2], 0, 0, 0, 1].map((number) => Number(number.toFixed(DECIMALS_SENT)) + 0);
 }
 
+/** What places the prim `path` of `scene` over its own pose, in words: the wire into the Place at of the Model driving it, or the place set there; `null` where it keeps its own. */
+function whatPlacesThePart(graph: Pick<CompGraph, "nodes" | "links">, scene: CompGraphNode, path: string): string | null {
+  const model = modelDrivingTheRow(graph, scene, path);
+  const placeAt = model?.ports.inputs.find((port) => port.name === MODEL_INPUTS.place_at);
+  if (model === undefined || placeAt === undefined) return null;
+  const driver = linkedEndsOfThePort(graph, model, "input", placeAt.name)[0];
+  if (driver !== undefined) return driverWords(driver);
+  return placeAt.value == null && placeAt.value_comes_from !== "wire" ? null : `Driven by ${nodeTitle(model.name, model.type)} › ${placeAt.name}`;
+}
+
 /** What a gizmo at `placement`, as the drawing node reports it, edits of the prim `path`; `null` for a prim no gizmo moves, as an object a node adds. */
 export function placementEditedOf(graph: Pick<CompGraph, "nodes" | "links">, graphAddress: GraphAddress, scene: CompGraphNode, objects: readonly ObjectOfANode[], path: string, placement: GizmoPlacement): PlacementEdited | null {
   const light = objects.find((object) => object.is_its === "light" && object.path === path)?.node;
@@ -81,18 +91,13 @@ export function placementEditedOf(graph: Pick<CompGraph, "nodes" | "links">, gra
   const pose = primPoseOf(scene, path);
   if (pose === null) return null;
   const where = { project_folder: graphAddress.project_folder, comp_asset: graphAddress.comp_asset, node_id: scene.id, path };
-  const listed = primPropertiesListed(graph, scene, path).filter((each) => each.path === path);
+  const placedBy = whatPlacesThePart(graph, scene, path);
   return {
     path,
     pose,
     placement,
     is_pose_the_placement: false,
-    drivenBy: (tool) => {
-      const wire = listed.find((each) => each.name === POSE_PART_OF_THE_TOOL[tool])?.wire ?? null;
-      if (wire === null) return null;
-      const driver = wire.driven_by[0];
-      return driver === undefined ? `Driven by ${nodeTitle(scene.name, scene.type)} › ${wire.input}` : driverWords(driver);
-    },
+    drivenBy: () => placedBy,
     valueOf: (drag) => poseEditOfTheDrag(drag).value,
     valueBefore: (drag) => [...drag.began_at.pose[POSE_PART_OF_THE_TOOL[drag.tool]]],
     editTo: (tool, value) => primPropertyEdit(where, POSE_PART_OF_THE_TOOL[tool], value),

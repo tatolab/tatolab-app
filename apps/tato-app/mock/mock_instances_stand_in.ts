@@ -74,6 +74,7 @@ export const MOCK_EDITOR_VIEW_OF_THE_DOTS: NonNullable<CompGraphNode["components
       width: 1280,
       height: 720,
       nodes: [
+        { path: "/World/Lamp", node_id: "lamp-id", is_its: "part" },
         { path: "/Added/dots", node_id: "dots-id", is_its: "copies" },
         { path: "/Added/lanterns", node_id: "lanterns-id", is_its: "copies" },
         ...MOCK_LIGHTS_OF_THE_NODES,
