@@ -114,6 +114,7 @@ function standInScene(): MockGraphNode {
 /** The stand-in Model driving the room's lamp. */
 const LAMP: MockGraphNode = {
   name: "lamp",
+  id_kept_through_renames: "lamp-id",
   type: "tatolab.scene.model:Model",
   kind: "process",
   state: "Running",
