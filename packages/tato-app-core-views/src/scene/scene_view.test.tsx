@@ -4,7 +4,7 @@ import type { CompGraph, CompGraphAction, CompGraphReading, CompInputValuesReadi
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { PickReported, PrimShown } from "./editor_view_report";
+import type { LightSeen, PickReported, PrimShown } from "./editor_view_report";
 import { anEditorViewFrom } from "./editor_view_test_support";
 import { FIRST_ORBIT_CAMERA, orbitCameraTransform } from "./orbit_camera";
 import { SceneView } from "./scene_view";
@@ -41,19 +41,20 @@ afterEach(() => {
 
 const CUBE_SHOWN: PrimShown = { path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
 
-function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[]; withALogoModel?: boolean; withASecondRenderer?: boolean; withACubeModel?: boolean; drivingALidGoneFromTheFile?: boolean } = {}): CompGraph {
-  const { picked, shown, cubeTranslate = [0, 0, 0], withALogoModel = false, withASecondRenderer = false, withACubeModel = false, drivingALidGoneFromTheFile = false } = reports;
+function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[]; withALogoModel?: boolean; withASecondRenderer?: boolean; withACubeModel?: boolean; drivingALidGoneFromTheFile?: boolean; lights?: readonly LightSeen[]; isTheKeyWired?: boolean } = {}): CompGraph {
+  const { picked, shown, cubeTranslate = [0, 0, 0], withALogoModel = false, withASecondRenderer = false, withACubeModel = false, drivingALidGoneFromTheFile = false, lights, isTheKeyWired = false } = reports;
   const reported = anEditorViewFrom({ target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 }, SURFACE.width, SURFACE.height, 90);
   const nodes = [
+    ...(lights === undefined ? [] : [{ path: "/AddedLights/Key", node_id: "key-id", is_its: "light" }]),
     ...(withALogoModel ? [{ path: "/Added/Logo", node_id: "logo-id", is_its: "object" }] : []),
     ...(withACubeModel && !drivingALidGoneFromTheFile ? [{ path: "/World/Cube", node_id: "cube-id", is_its: "part" }] : []),
   ];
   const editorViewRow = {
     path: "/EditorView",
     kind: "EditorView",
-    properties: { view: reported.view, projection: reported.projection, width: reported.width, height: reported.height, nodes, ...(picked === undefined ? {} : { picked }), ...(shown === undefined ? {} : { shown }) },
+    properties: { view: reported.view, projection: reported.projection, width: reported.width, height: reported.height, nodes, ...(lights === undefined ? {} : { lights }), ...(picked === undefined ? {} : { picked }), ...(shown === undefined ? {} : { shown }) },
   };
-  const sceneRows = [{ path: "/World/Cube", kind: "Mesh", properties: { translate: cubeTranslate, rotate: [0, 0, 0], scale: [1, 1, 1] } }];
+  const sceneRows = [{ path: "/World/Cube", kind: "Mesh", properties: { translate: cubeTranslate, rotate: [0, 0, 0], scale: [1, 1, 1] } }, ...(lights === undefined ? [] : [{ path: "/World/Lamp/Bulb", kind: "SphereLight", properties: { translate: [0, 2, 0] } }])];
   const renderer = (name: string) =>
     aGraphNode(name, {
       id: `${name}-id`,
@@ -63,12 +64,16 @@ function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTrans
     });
   const logo = aGraphNode("Logo", { id: "logo-id", inputs: [aGraphPort("scene"), aGraphPort("shape", { value: { asset: "logo.glb" } }), aGraphPort("part", { value: "" })], outputs: [aGraphPort("stage")], components: { state: "Running" } });
   const cube = aGraphNode("cube", { id: "cube-id", inputs: [aGraphPort("scene"), aGraphPort("shape"), aGraphPort("part", { value: drivingALidGoneFromTheFile ? "/World/Lid" : "/World/Cube" })], outputs: [aGraphPort("stage")], components: { state: "Running", not_ready_because: drivingALidGoneFromTheFile ? "Model passes the scene on unchanged: /World/Lid is not in the scene." : null } });
+  const key = aGraphNode("Key", { id: "key-id", inputs: [aGraphPort("scene"), aGraphPort("place_at")], outputs: [aGraphPort("stage")], components: { state: "Running" } });
+  const beat = aGraphNode("beat", { id: "beat-id", outputs: [aGraphPort("place")], components: { state: "Running" } });
+  const throughTheKey = [aGraphLink("room-key", ["room", "stage"], ["Key", "scene"]), aGraphLink("key-draw", ["Key", "stage"], ["draw", "scene"]), ...(isTheKeyWired ? [aGraphLink("beat-key", ["beat", "place"], ["Key", "place_at"])] : [])];
   const throughTheCube = [aGraphLink("room-cube", ["room", "stage"], ["cube", "scene"]), aGraphLink("cube-draw", ["cube", "stage"], ["draw", "scene"])];
-  const intoTheRenderer = withACubeModel ? throughTheCube : withALogoModel ? [aGraphLink("room-logo", ["room", "stage"], ["Logo", "scene"]), aGraphLink("logo-draw", ["Logo", "stage"], ["draw", "scene"])] : [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])];
+  const intoTheRenderer = lights !== undefined ? throughTheKey : withACubeModel ? throughTheCube : withALogoModel ? [aGraphLink("room-logo", ["room", "stage"], ["Logo", "scene"]), aGraphLink("logo-draw", ["Logo", "stage"], ["draw", "scene"])] : [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])];
   return aCompGraph(
     [
       aGraphNode("room", { id: "room-id", outputs: [aGraphPort("stage")], components: { state: "Running", contents: sceneRows } }),
       ...(withALogoModel ? [logo] : []),
+      ...(lights === undefined ? [] : [key, beat]),
       ...(withACubeModel ? [cube] : []),
       renderer("draw"),
       ...(withASecondRenderer ? [renderer("draw two")] : []),
@@ -299,6 +304,73 @@ test("holds a released drag for as long as its commit takes to apply, and only a
   } finally {
     vi.useRealTimers();
   }
+});
+
+const KEY_LIGHT: LightSeen = { path: "/AddedLights/Key", kind: "spot", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
+const BULB: LightSeen = { path: "/World/Lamp/Bulb", kind: "sphere", pivot: [0, 2, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
+const KEY_SELECTED: StudioSelection = { kind: "node", comp: "main", node: "Key" };
+/** The Place at two units along X from the origin, turned nowhere. */
+const TWO_UNITS_ALONG_X = [1, 0, 0, 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+
+test("draws a gizmo for each light, and a press on one selects its Light node, or its prim where the scene's file holds it", async () => {
+  const view = theSceneViewMounted(theGraph({ lights: [KEY_LIGHT, BULB] }));
+  await view.settle();
+  const light = (path: string) => document.querySelector(`[data-scene-light="${path}"]`);
+  expect([light(KEY_LIGHT.path), light(BULB.path)].map((each) => each?.getAttribute("data-scene-light-kind"))).toEqual(["spot", "sphere"]);
+  // Only its lines take a press: what is seen between them stays pressable.
+  expect([...(light(KEY_LIGHT.path)?.querySelectorAll("circle, polygon, polyline") ?? [])].map((each) => each.getAttribute("pointer-events")).filter((each) => each !== "none").every((each) => each === "stroke")).toBe(true);
+  expect(light(KEY_LIGHT.path)?.querySelectorAll("[data-scene-gizmo-pressed-line]").length).toBeGreaterThan(0);
+  await view.pointer(light(KEY_LIGHT.path), "pointerdown", 200, 150);
+  await view.pointer(light(BULB.path), "pointerdown", 200, 120);
+  expect(view.selected).toEqual([KEY_SELECTED, { kind: "node_contents_row", comp: "main", node: "room", path: "/World/Lamp/Bulb" }]);
+  view.showTheSelection(KEY_SELECTED);
+  expect([...document.querySelectorAll("[data-scene-light-selected]")].map((each) => each.getAttribute("data-scene-light"))).toEqual([KEY_LIGHT.path]);
+});
+
+test("moves a Light node's light live through its Place at, and sends where the drag ends as one commit", async () => {
+  const view = theSceneViewMounted(theGraph({ lights: [KEY_LIGHT] }), KEY_SELECTED);
+  await view.settle();
+  view.press("w");
+  await view.pointer(document.querySelector("[data-scene-gizmo-handle='X'] polyline"), "pointerdown", 260, 150);
+  await view.pointer(view.surface(), "pointermove", 275, 150);
+  await view.pointer(view.surface(), "pointermove", 290, 150);
+  await view.pointer(view.surface(), "pointerup", 290, 150);
+  await view.settle();
+  const placed = view.transactions.flatMap(({ operations, mode }) => operations.flatMap((each) => (each.operation === "set_node_input_value" && each.input === "place_at" ? [{ mode, node: each.node, value: each.value }] : [])));
+  expect(placed.map(({ mode, node }) => [mode, node])).toEqual([["live", "key-id"], ["live", "key-id"], ["commit", "key-id"]]);
+  expect(placed.at(-1)?.value).toEqual(TWO_UNITS_ALONG_X);
+  const arrowEndX = () => Number(document.querySelector("[data-scene-gizmo-handle='X'] circle")?.getAttribute("cx"));
+  expect(arrowEndX()).toBeCloseTo(200 + 30 + 90, 6);
+  // A report from partway through the drag doesn't move it back.
+  view.showTheGraph(theGraph({ lights: [{ ...KEY_LIGHT, pivot: [1, 0, 0] }] }));
+  expect(arrowEndX()).toBeCloseTo(200 + 30 + 90, 6);
+  view.showTheGraph(theGraph({ lights: [{ ...KEY_LIGHT, pivot: [2, 0, 0] }] }));
+  view.showTheGraph(theGraph({ lights: [KEY_LIGHT] }));
+  expect(arrowEndX(), "once reported, an undo is followed").toBeCloseTo(200 + 90, 6);
+});
+
+test("moves a light of the scene's file as an edit of its prim, and puts it back where the drag began when the drag is taken away", async () => {
+  const view = theSceneViewMounted(theGraph({ lights: [BULB] }), { kind: "node_contents_row", comp: "main", node: "room", path: BULB.path });
+  await view.settle();
+  view.press("w");
+  await view.pointer(document.querySelector("[data-scene-gizmo-handle='X'] polyline"), "pointerdown", 260, 120);
+  await view.pointer(view.surface(), "pointermove", 275, 120);
+  await view.pointer(view.surface(), "pointercancel", 275, 120);
+  await view.settle();
+  const edits = view.transactions.flatMap(({ operations, mode }) => operations.flatMap((each) => (each.operation === "edit_node_contents" ? [{ mode, edit: each.edit }] : [])));
+  expect(edits).toEqual([
+    { mode: "live", edit: { path: BULB.path, properties: { translate: [expect.closeTo(1, 6), expect.closeTo(2, 6), expect.closeTo(0, 6)] } } },
+    { mode: "live", edit: { path: BULB.path, properties: { translate: [0, 2, 0] } } },
+  ]);
+});
+
+test("says what drives a light whose Place at is wired, with no gizmo to drag", async () => {
+  const view = theSceneViewMounted(theGraph({ lights: [KEY_LIGHT], isTheKeyWired: true }), KEY_SELECTED);
+  await view.settle();
+  expect(document.querySelector("[data-scene-driven-by]")).toBeNull();
+  view.press("w");
+  expect(document.querySelector("[data-scene-driven-by]")?.textContent).toMatch(/^Driven by beat.* › place$/);
+  expect(document.querySelector("[data-scene-gizmo-handle]")).toBeNull();
 });
 
 test("asks the node to show the prim selected anywhere, and draws its gizmo once the node reports where it is", async () => {

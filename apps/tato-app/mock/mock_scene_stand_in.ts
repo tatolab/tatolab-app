@@ -11,6 +11,7 @@
 import type { CompGraphNode } from "../src/shared/tatolab_backend_contract";
 import type { MockGraphLink, MockGraphNode, MockGraphPort, MockCompGraph } from "./mock_comp_fixtures";
 import { MOCK_CROWD, MOCK_CROWD_PLACES_THE_DOTS, MOCK_DOTS, MOCK_EDITOR_VIEW_OF_THE_DOTS, MOCK_LANTERNS } from "./mock_instances_stand_in";
+import { MOCK_BEAT_PLACES_THE_LIGHT, MOCK_KEY_LIGHT, MOCK_SWEEP_LIGHT } from "./mock_lights_stand_in";
 import { mockRecordedGraphOfTheEveryPinKindSample } from "./mock_recordings";
 
 /** The prims the stand-in Scene node reports. */
@@ -149,13 +150,16 @@ const GLOW_DRIVES_THE_ROOM: MockGraphLink[] = [
 const ROOM_RENDERED: MockGraphLink[] = [
   { id: "room-dots-scene-link", source_node: "room", source_port: "stage", target_node: "dots", target_port: "scene", state: "wired" },
   { id: "dots-lanterns-scene-link", source_node: "dots", source_port: "stage", target_node: "lanterns", target_port: "scene", state: "wired" },
-  { id: "room-render-scene-link", source_node: "lanterns", source_port: "stage", target_node: "room_render", target_port: "scene", state: "wired" },
+  { id: "lanterns-key-light-scene-link", source_node: "lanterns", source_port: "stage", target_node: "key_light", target_port: "scene", state: "wired" },
+  { id: "key-light-sweep-light-scene-link", source_node: "key_light", source_port: "stage", target_node: "sweep_light", target_port: "scene", state: "wired" },
+  MOCK_BEAT_PLACES_THE_LIGHT,
+  { id: "room-render-scene-link", source_node: "sweep_light", source_port: "stage", target_node: "room_render", target_port: "scene", state: "wired" },
   ...MOCK_CROWD_PLACES_THE_DOTS,
   { id: "room-floor-color-link", source_node: "testpattern", source_port: "video", target_node: "room_render", target_port: "material_pictures.0.picture", state: "wired" },
 ];
 
-/** The every-pin-kind sample's graph with the stand-in Scene node `room`, the copies `dots` and `lanterns` add to it, and the stand-in Scene Render drawing them. */
+/** The every-pin-kind sample's graph with the stand-in Scene node `room`, the copies `dots` and `lanterns` add to it, its two Light nodes, and the stand-in Scene Render drawing them. */
 export function mockEveryPinKindGraphWithAStandInScene(): MockCompGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
-  return { ...graph, nodes: [...graph.nodes, standInScene(), MOCK_CROWD, MOCK_DOTS, MOCK_LANTERNS, standInRoomRender()], links: [...graph.links, ...GLOW_DRIVES_THE_ROOM, ...ROOM_RENDERED] };
+  return { ...graph, nodes: [...graph.nodes, standInScene(), MOCK_CROWD, MOCK_DOTS, MOCK_LANTERNS, MOCK_KEY_LIGHT, MOCK_SWEEP_LIGHT, standInRoomRender()], links: [...graph.links, ...GLOW_DRIVES_THE_ROOM, ...ROOM_RENDERED] };
 }

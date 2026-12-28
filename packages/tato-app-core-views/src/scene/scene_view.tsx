@@ -8,7 +8,6 @@ import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inp
 import type { ProjectGraphTransactionApplying, CompGraph, CompGraphNode, CompGraphReading, CompTabAddress, ProjectBeforeAChangeReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Move3d, MousePointer2, Rotate3d, Scale3d, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { primPropertyEdit } from "../properties/prim_properties_listed";
 import { HELD_AFTER_THE_COMMIT_MS } from "../properties/prim_property_value_source";
 import { CoreViewFrame } from "../shared/core_view_page";
 import { nodeTitle } from "../shared/node_words";
@@ -23,11 +22,15 @@ import {
   pointUnderThePointer,
   sizeOfThePrimShown,
   type EditorViewReported,
+  type LightSeen,
   type PointInTheView,
 } from "./editor_view_report";
 import { InstancePickedLabel, InstancesSelectedLabel } from "./instances_labels";
+import { DrivenByLabel } from "./driven_by_label";
+import { LightGizmos } from "./light_gizmos";
+import { isReportedWhereItWasLeft, placementEditedOf, sendingOfADrag, type DragSending } from "./placement_edited";
 import { FIRST_ORBIT_CAMERA, framedOn, orbitCameraTransform, orbited, panned, zoomed, type OrbitCamera } from "./orbit_camera";
-import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, hasTheDragChangedThePose, poseEditOfTheDrag, primPoseOf, type GizmoAxis, type GizmoDrag, type GizmoHandleDrawn, type GizmoPlacement, type GizmoTool, type PrimPose, type SceneTool } from "./scene_gizmo";
+import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, hasTheDragChangedThePose, type GizmoAxis, type GizmoDrag, type GizmoHandleDrawn, type GizmoPlacement, type GizmoTool, type PrimPose, type SceneTool } from "./scene_gizmo";
 import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, nodeOfThePrim, sceneChainInto, sceneViewSubjectOf, selectedPathOf, type ObjectOfANode, type SceneViewSubject } from "./scene_view_subject";
 import { holdsAModelWhosePartMayBeMissing, missingObjectOfTheModel, type MissingObjectOfAModel } from "./missing_object_of_a_model";
 import { useAssetsOfTheProject } from "../shared/use_assets_of_the_project";
@@ -51,21 +54,12 @@ const LARGEST_VIEW_SIDE = 4096;
 const AXIS_COLORS: readonly string[] = ["var(--axis-x)", "var(--axis-y)", "var(--axis-z)"];
 const AXIS_NAMES: readonly string[] = ["X", "Y", "Z"];
 
-/**
- * A drag released whose commit the Scene node has yet to report: the prim it moved, where the drag left it, what the nodes
- * reported of it before, and whether the commit has been applied yet.
- */
+/** A drag released whose commit the nodes have yet to report: the prim it moved, where the drag left it, and whether the commit has been applied yet. */
 interface ReleasedDrag {
   readonly path: string;
   readonly is_applied: boolean;
   readonly pose: PrimPose;
   readonly placement: GizmoPlacement;
-  readonly pose_before: PrimPose;
-  readonly placement_before: GizmoPlacement;
-}
-
-function isTheSameJson(before: unknown, after: unknown): boolean {
-  return JSON.stringify(before) === JSON.stringify(after);
 }
 
 /** Moves the camera a view looks from, given where it was. */
@@ -75,7 +69,7 @@ type MoveTheCamera = (moved: (before: OrbitCamera) => OrbitCamera) => void;
 type PressUnderWay =
   | { readonly kind: "orbit_or_pick"; readonly pointer_id: number; readonly began: { readonly x: number; readonly y: number }; readonly last: { readonly x: number; readonly y: number }; readonly has_orbited: boolean }
   | { readonly kind: "pan"; readonly pointer_id: number; readonly last: { readonly x: number; readonly y: number } }
-  | { readonly kind: "gizmo"; readonly pointer_id: number; readonly drag: GizmoDrag };
+  | { readonly kind: "gizmo"; readonly pointer_id: number; readonly drag: GizmoDrag; readonly sending: DragSending };
 
 function sendingWordsOf(applying: ProjectGraphTransactionApplying): string | null {
   if (applying.kind === "applied") return null;
@@ -161,8 +155,9 @@ function GizmoHandles({ handles, tool, onPressed }: { handles: readonly GizmoHan
 /**
  * The editor view of the node `renderer` with the selected prim's gizmo over it: the view steered live while it is shown, a press
  * picking the prim under it, a drag orbiting, a middle or Shift drag panning, the wheel zooming, and a drag on the gizmo editing
- * the prim's pose, sent as one commit when released, so one drag is one undo step. A released drag stays shown until the nodes
- * report the edit, or a moment after the commit is applied at the latest, so the gizmo doesn't jump back to the pose from before it.
+ * the prim's pose, or where a Light node places its light: live as it goes, so the picture follows it, then as one commit when
+ * released, so one drag is one undo step. Each light has a gizmo of its own to press. A released drag stays shown until the nodes
+ * report it where it was left, or a moment after the commit is applied at the latest, so the gizmo doesn't jump back to where it was.
  */
 function SceneSurface({
   connection,
@@ -236,6 +231,13 @@ function SceneSurface({
   const canPickACopy = renderer.ports.inputs.some((port) => port.name === EDITOR_VIEW_INPUTS.copy);
   useEffect(() => sender?.set({ [EDITOR_VIEW_INPUTS.prim]: selectedPath, ...(canPickACopy ? { [EDITOR_VIEW_INPUTS.copy]: selectedCopy } : {}) }), [sender, selectedPath, selectedCopy, canPickACopy]);
 
+  const selectThePrim = useCallback(
+    (path: string) => {
+      const owner = nodeOfThePrim(objects, path);
+      void connection.select(owner === undefined ? { kind: "node_contents_row", comp: compId, node: scene.name, path } : { kind: "node", comp: compId, node: owner.name });
+    },
+    [connection, compId, scene.name, objects],
+  );
   const picked = reported?.picked ?? null;
   useEffect(() => {
     if (pickAwaited === null || picked === null || picked.request !== pickAwaited) return;
@@ -244,9 +246,8 @@ function SceneSurface({
       void connection.select({ kind: "nothing" });
       return;
     }
-    const owner = nodeOfThePrim(objects, picked.path);
-    void connection.select(owner === undefined ? { kind: "node_contents_row", comp: compId, node: scene.name, path: picked.path } : { kind: "node", comp: compId, node: owner.name });
-  }, [connection, compId, scene.name, objects, pickAwaited, picked]);
+    selectThePrim(picked.path);
+  }, [connection, selectThePrim, pickAwaited, picked]);
 
   const [released, setReleased] = useState<ReleasedDrag | null>(null);
   useEffect(() => {
@@ -256,35 +257,51 @@ function SceneSurface({
   }, [released]);
   const instancesSelected = objects.find((object) => object.is_its === "copies" && object.path === selectedPath);
   const shown = reported?.shown ?? null;
-  const reportedPlacement: GizmoPlacement | null = shown !== null && shown.path === selectedPath ? { pivot: shown.pivot, axes: shown.axes } : null;
-  const reportedPose = selectedPath === null ? null : primPoseOf(scene, selectedPath);
-  const isTheReleaseShown = released !== null && released.path === selectedPath;
-  const pose = isTheReleaseShown && isTheSameJson(reportedPose, released.pose_before) ? released.pose : reportedPose;
-  const placement = isTheReleaseShown && isTheSameJson(reportedPlacement, released.placement_before) ? released.placement : reportedPlacement;
+  // A light has no surface, so the node reports it among its lights rather than as the prim shown.
+  const placed = selectedPath === null ? null : (reported?.lights.find((light) => light.path === selectedPath) ?? (shown?.path === selectedPath ? shown : null));
+  const edited = selectedPath === null || placed === null ? null : placementEditedOf(graph, graphAddress, scene, objects, selectedPath, { pivot: placed.pivot, axes: placed.axes });
+  const isReleaseReported = released !== null && (released.path !== selectedPath || (edited !== null && isReportedWhereItWasLeft(edited, released.pose, released.placement)));
+  useEffect(() => {
+    if (isReleaseReported) setReleased(null);
+  }, [isReleaseReported]);
+  const held = isReleaseReported ? null : released;
+  const pose = edited === null ? null : (held?.pose ?? edited.pose);
+  const placement = edited === null ? null : (held?.placement ?? edited.placement);
   const shownPlacement = press?.kind === "gizmo" ? press.drag.placement : placement;
   const gizmoTool = tool === "select" ? null : tool;
-  const handles = reported !== null && gizmoTool !== null && shownPlacement !== null && pose !== null ? gizmoHandlesDrawn(reported, shownPlacement, gizmoTool) : [];
+  const drivenBy = gizmoTool === null ? null : (edited?.drivenBy(gizmoTool) ?? null);
+  const handles = reported !== null && gizmoTool !== null && drivenBy === null && shownPlacement !== null ? gizmoHandlesDrawn(reported, shownPlacement, gizmoTool) : [];
+  const lights = isOnlyLookedAt ? [] : (reported?.lights ?? []).map((light): LightSeen => (light.path === selectedPath && shownPlacement !== null ? { ...light, ...shownPlacement } : light));
 
   useEffect(() => {
     const frameThePickedPrim = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== FRAME_KEY || isTypingIn(event) || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (shown !== null && shown.path === selectedPath) setCamera((before) => framedOn(before, shown.pivot, sizeOfThePrimShown(shown)));
+      if (placed !== null) setCamera((before) => framedOn(before, placed.pivot, sizeOfThePrimShown(placed)));
     };
     window.addEventListener("keydown", frameThePickedPrim);
     return () => window.removeEventListener("keydown", frameThePickedPrim);
-  }, [shown, selectedPath, setCamera]);
+  }, [placed, setCamera]);
 
   const pointInTheView = (event: { clientX: number; clientY: number }, viewReported: EditorViewReported): PointInTheView | null =>
     surface === null ? null : pointUnderThePointer(surface.getBoundingClientRect(), viewReported.width, viewReported.height, event.clientX, event.clientY);
 
   const pressTheGizmo = (axis: GizmoAxis, event: ReactPointerEvent<SVGElement>) => {
-    if (event.button !== 0 || reported === null || gizmoTool === null || placement === null || pose === null) return;
+    if (event.button !== 0 || reported === null || gizmoTool === null || edited === null || placement === null || pose === null) return;
     const pointer = pointInTheView(event, reported);
     if (pointer === null) return;
     event.stopPropagation();
     surface?.focus({ preventScroll: true });
     surface?.setPointerCapture(event.pointerId);
-    setPress({ kind: "gizmo", pointer_id: event.pointerId, drag: gizmoDragBegun(reported, gizmoTool, axis, pose, placement, pointer) });
+    const sending = sendingOfADrag(edited, gizmoTool, newGestureIdempotencyKey(), (edit, how) => connection.transactInTheProject(projectFolder, [edit], how).then(viewAskDoneOf));
+    setPress({ kind: "gizmo", pointer_id: event.pointerId, drag: gizmoDragBegun(reported, gizmoTool, axis, pose, placement, pointer), sending });
+  };
+
+  const pressALight = (light: LightSeen, event: ReactPointerEvent<SVGElement>) => {
+    // A middle or Shift press pans from on a light too.
+    if (press !== null || event.button !== 0 || event.shiftKey) return;
+    event.stopPropagation();
+    surface?.focus({ preventScroll: true });
+    selectThePrim(light.path);
   };
 
   const pressThePicture = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -304,7 +321,10 @@ function SceneSurface({
     const at = { x: event.clientX, y: event.clientY };
     if (press.kind === "gizmo") {
       const pointer = reported === null ? null : pointInTheView(event, reported);
-      if (reported !== null && pointer !== null) setPress({ ...press, drag: gizmoDragMovedTo(reported, press.drag, pointer) });
+      if (reported === null || pointer === null) return;
+      const drag = gizmoDragMovedTo(reported, press.drag, pointer);
+      if (hasTheDragChangedThePose(drag)) press.sending.move(drag);
+      setPress({ ...press, drag });
       return;
     }
     if (press.kind === "pan") {
@@ -323,15 +343,16 @@ function SceneSurface({
     if (press === null || event.pointerId !== press.pointer_id) return;
     setPress(null);
     if (press.kind === "gizmo") {
-      if (selectedPath === null || !hasTheDragChangedThePose(press.drag) || reportedPose === null || reportedPlacement === null) return;
-      const edit = poseEditOfTheDrag(press.drag);
-      const where = { project_folder: projectFolder, comp_asset: graphAddress.comp_asset, node_id: scene.id, path: selectedPath };
-      const release: ReleasedDrag = { path: selectedPath, is_applied: false, pose: press.drag.pose, placement: press.drag.placement, pose_before: reportedPose, placement_before: reportedPlacement };
+      if (selectedPath === null || !hasTheDragChangedThePose(press.drag)) {
+        press.sending.cancel(press.drag);
+        return;
+      }
+      const release: ReleasedDrag = { path: selectedPath, is_applied: false, pose: press.drag.pose, placement: press.drag.placement };
       setReleased(release);
-      const committing = connection.transactInTheProject(projectFolder, [primPropertyEdit(where, edit.name, edit.value)], { mode: "commit", idempotencyKey: newGestureIdempotencyKey() }).then(viewAskDoneOf);
+      const committing = press.sending.release(press.drag);
       showTheRefusalOf("Didn't edit:", committing);
       void committing.then((answer) => {
-        setReleased((held) => (held !== release ? held : answer.kind === "refused" ? null : { ...held, is_applied: true }));
+        setReleased((latest) => (latest !== release ? latest : answer.kind === "refused" ? null : { ...latest, is_applied: true }));
       });
       return;
     }
@@ -359,7 +380,10 @@ function SceneSurface({
         onPointerDown={pressThePicture}
         onPointerMove={moveThePointer}
         onPointerUp={releaseThePointer}
-        onPointerCancel={() => setPress(null)}
+        onPointerCancel={() => {
+          if (press?.kind === "gizmo") press.sending.cancel(press.drag);
+          setPress(null);
+        }}
         onWheel={zoomTheCamera}
         onContextMenu={(event) => event.preventDefault()}
       >
@@ -384,10 +408,12 @@ function SceneSurface({
         )}
         {instancesSelected !== undefined && <InstancesSelectedLabel graph={graph} node={instancesSelected.node} />}
         {reported !== null && instancesSelected !== undefined && <InstancePickedLabel node={instancesSelected.node} reported={reported} />}
-        {reported !== null && gizmoTool !== null && handles.length > 0 && (
+        {reported !== null && drivenBy !== null && placement !== null && <DrivenByLabel reported={reported} pivot={placement.pivot} words={drivenBy} />}
+        {reported !== null && (handles.length > 0 || lights.length > 0) && (
           <svg className="absolute inset-0 size-full" viewBox={`0 0 ${reported.width} ${reported.height}`} preserveAspectRatio="xMidYMid meet" pointerEvents="none" aria-hidden="true">
             <g pointerEvents="auto">
-              <GizmoHandles handles={handles} tool={gizmoTool} onPressed={pressTheGizmo} />
+              <LightGizmos reported={reported} lights={lights} selectedPath={selectedPath} onPressed={pressALight} />
+              {gizmoTool !== null && <GizmoHandles handles={handles} tool={gizmoTool} onPressed={pressTheGizmo} />}
             </g>
           </svg>
         )}
