@@ -6,14 +6,14 @@ import { countWords, instancesReportedBy } from "../shared/instances_node";
 import { editorViewReportedBy, type CopyReported, type EditorViewReported } from "./editor_view_report";
 
 /** The copy of `node` picked in the editor view `reported`; "left" once the copy picked is gone, and `null` while the latest pick is on something else. */
-export function copyPickedInTheView({ picked, nodes }: EditorViewReported, node: Pick<CompGraphNode, "name">): CopyReported | "left" | null {
+export function copyPickedInTheView({ picked, nodes }: EditorViewReported, node: Pick<CompGraphNode, "id">): CopyReported | "left" | null {
   const path = picked?.path ?? null;
   if (path === null || picked?.copy === undefined) return null;
-  return nodes.some((prim) => prim.is_its === "copies" && prim.node === node.name && (path === prim.path || path.startsWith(`${prim.path}/`))) ? picked.copy : null;
+  return nodes.some((prim) => prim.is_its === "copies" && prim.node_id === node.id && (path === prim.path || path.startsWith(`${prim.path}/`))) ? picked.copy : null;
 }
 
 /** The copy of `node` picked in a Scene view of any Scene Render of `graph`, as `copyPickedInTheView` finds it. */
-export function copyPickedOfTheNode(graph: Pick<CompGraph, "nodes">, node: Pick<CompGraphNode, "name">): CopyReported | "left" | null {
+export function copyPickedOfTheNode(graph: Pick<CompGraph, "nodes">, node: Pick<CompGraphNode, "id">): CopyReported | "left" | null {
   for (const renderer of graph.nodes) {
     const reported = editorViewReportedBy(renderer);
     const picked = reported === null ? null : copyPickedInTheView(reported, node);
