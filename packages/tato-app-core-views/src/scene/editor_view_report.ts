@@ -198,6 +198,12 @@ export function sizeOfThePrimShown(shown: PrimShown): number {
   return Math.max(0.1, ...shown.axes.map(lengthOf));
 }
 
+/** How large an editor view is, in its own pixels. */
+export interface ViewSize {
+  readonly width: number;
+  readonly height: number;
+}
+
 /** The box a picture is drawn in on screen, as `getBoundingClientRect` gives it. */
 export interface BoxOnScreen {
   readonly left: number;
@@ -216,6 +222,15 @@ export function pointUnderThePointer(box: BoxOnScreen, width: number, height: nu
   const x = (clientX - box.left - (box.width - width * fit) / 2) / fit;
   const y = (clientY - box.top - (box.height - height * fit) / 2) / fit;
   return { x, y };
+}
+
+/**
+ * Where what a picture `drawn` in size shows at `point` stands in the view once it is `asked` in size: the view sees as far up
+ * and down at any size, so both are measured from the middle, in heights.
+ */
+export function pointAtTheSizeAskedFor(point: PointInTheView, drawn: ViewSize, asked: ViewSize): PointInTheView {
+  const scale = asked.height / drawn.height;
+  return { x: asked.width / 2 + (point.x - drawn.width / 2) * scale, y: point.y * scale };
 }
 
 /** Whether `point` lies on the view `width` by `height` pixels. */

@@ -1,6 +1,6 @@
 import { aGraphNode } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
 import { expect, test } from "vitest";
-import { editorViewReportedBy, fieldOfViewDegreesOf, isOnTheView, pointInTheView, pointsTowardTheCamera, pointUnderThePointer, worldLengthOfAPixelAt } from "./editor_view_report";
+import { editorViewReportedBy, fieldOfViewDegreesOf, isOnTheView, pointAtTheSizeAskedFor, pointInTheView, pointsTowardTheCamera, pointUnderThePointer, worldLengthOfAPixelAt } from "./editor_view_report";
 import { anEditorViewFrom } from "./editor_view_test_support";
 
 const LOOKING_DOWN_MINUS_Z = { target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 } as const;
@@ -91,4 +91,9 @@ test("finds the view's pixel under the pointer, the picture fitted whole and cen
   expect(above).toEqual({ x: 400, y: -100 });
   expect(above !== null && isOnTheView(above, 800, 400)).toBe(false);
   expect(pointUnderThePointer({ ...box, width: 0 }, 800, 400, 0, 0)).toBeNull();
+});
+
+test("finds where a point of a picture still drawn at the size before stands at the size asked for", () => {
+  expect(pointAtTheSizeAskedFor({ x: 500, y: 300 }, { width: 800, height: 400 }, { width: 600, height: 200 })).toEqual({ x: 350, y: 150 });
+  expect(pointAtTheSizeAskedFor({ x: 500, y: 300 }, { width: 800, height: 400 }, { width: 800, height: 400 })).toEqual({ x: 500, y: 300 });
 });

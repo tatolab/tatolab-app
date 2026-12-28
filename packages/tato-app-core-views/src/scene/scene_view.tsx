@@ -21,6 +21,7 @@ import {
   editorViewReportedBy,
   fieldOfViewDegreesOf,
   isOnTheView,
+  pointAtTheSizeAskedFor,
   pointUnderThePointer,
   sizeOfThePrimShown,
   type CameraSeen,
@@ -393,9 +394,12 @@ function SceneSurface({
       return;
     }
     through.release();
-    if (press.kind === "orbit_or_pick" && !press.has_orbited && reported !== null && !isOnlyLookedAt) {
-      const pointer = pointInTheView(event, reported);
-      if (pointer === null || !isOnTheView(pointer, reported.width, reported.height)) return;
+    if (press.kind === "orbit_or_pick" && !press.has_orbited && reported !== null && size !== null && surface !== null && !isOnlyLookedAt) {
+      // The node picks at the size asked for last. Its report, and for a moment its picture, may still be of the size before a resize.
+      const drawn = hasAPicture && canvasRef.current !== null ? canvasRef.current : size;
+      const pressed = pointUnderThePointer(surface.getBoundingClientRect(), drawn.width, drawn.height, event.clientX, event.clientY);
+      if (pressed === null || !isOnTheView(pressed, drawn.width, drawn.height)) return;
+      const pointer = pointAtTheSizeAskedFor(pressed, drawn, size);
       pickRequests.current += 1;
       setPickAwaited(pickRequests.current);
       sender?.set({ [EDITOR_VIEW_INPUTS.pick]: { x: pointer.x, y: pointer.y, z: pickRequests.current } });
