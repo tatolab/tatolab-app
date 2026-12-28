@@ -123,6 +123,12 @@ jobs:
           $installFolder = Join-Path $env:LOCALAPPDATA 'Programs\tato-studio'
           $commandFolder = Join-Path $env:LOCALAPPDATA 'tato-studio\bin'
           $command = "$commandFolder\tatolab.exe"
+          $commandHome = Join-Path $env:LOCALAPPDATA 'tato-studio'
+          $cameraFolder = Join-Path $env:LOCALAPPDATA 'Tatolab\virtual-camera'
+          # The camera and DirectShow's list of cameras, as 64-bit and as 32-bit programs read them.
+          $camera = '{C429903D-443B-4828-8C0A-21F63F469EAE}'
+          $classLists = '', 'Wow6432Node\' | ForEach-Object { "HKCU:\Software\Classes\$($_)CLSID" }
+          $cameraKeys = $classLists | ForEach-Object { "$_\$camera"; "$_\{860BB310-5D01-11D0-BD3B-00A0C911CE86}\Instance\$camera" }
           function Test-CommandOnPath { [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' -contains $commandFolder }
           $install = Start-Process $installer -ArgumentList '/S' -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "the installer ended with $($install.ExitCode)" }
@@ -132,12 +138,22 @@ jobs:
           if ($commandVersion -notmatch [regex]::Escape("tatolab $env:VERSION")) { throw "the installed command says: $commandVersion" }
           $runtimeVersion = "$(& "$installFolder\resources\tatolab-runtime\bin\tatolabd.exe" --version)"
           if ($runtimeVersion -ne "tatolabd $env:VERSION") { throw "the installed runtime says: $runtimeVersion" }
+          foreach ($key in $cameraKeys) {
+            if (-not (Test-Path $key)) { throw "Tato Studio Camera is not registered at $key" }
+          }
+          foreach ($classes in $classLists) {
+            $dll = (Get-Item "$classes\$camera\InprocServer32").GetValue('')
+            if (-not (Test-Path $dll)) { throw "Tato Studio Camera is registered at $dll, which does not exist" }
+          }
           # The uninstaller goes on in a copy of itself, so its own exit says nothing.
           Start-Process "$installFolder\Uninstall Tato Studio.exe" -ArgumentList '/S' -Wait
           $waitUntil = (Get-Date).AddMinutes(2)
-          while (((Test-Path $installFolder) -or (Test-Path $commandFolder) -or (Test-CommandOnPath)) -and (Get-Date) -lt $waitUntil) { Start-Sleep 1 }
-          foreach ($folder in $installFolder, $commandFolder) {
+          while (((Test-Path $installFolder) -or (Test-Path $commandHome) -or (Test-CommandOnPath)) -and (Get-Date) -lt $waitUntil) { Start-Sleep 1 }
+          foreach ($folder in $installFolder, $commandHome, $cameraFolder) {
             if (Test-Path $folder) { throw "the uninstaller left $folder holding: $((Get-ChildItem $folder -Recurse -Name | Select-Object -First 20) -join ', ')" }
+          }
+          foreach ($key in $cameraKeys) {
+            if (Test-Path $key) { throw "the uninstaller left Tato Studio Camera registered at $key" }
           }
           if (Test-CommandOnPath) { throw "the uninstaller left $commandFolder on the person's Path" }
 

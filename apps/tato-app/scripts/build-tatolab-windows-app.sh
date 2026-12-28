@@ -48,7 +48,7 @@ case "$(uname -s)-$(uname -m)" in
   *) echo "this builds the Windows app in Git's bash on x86_64 Windows, not $(uname -s) $(uname -m)" >&2; exit 1 ;;
 esac
 runtime_unit_directory="$(cd "$runtime_unit_directory" && pwd)"
-for required in bin/tatolabd.exe bin/tatolab.exe bin/uv.exe lib/tatolab/lend lib/tatolab/runtime-client/package.json streamlib-commit; do
+for required in bin/tatolabd.exe bin/tatolab.exe bin/uv.exe lib/tatolab/lend lib/tatolab/runtime-client/package.json lib/tatolab/virtual-camera/x64/tato_studio_camera.dll lib/tatolab/virtual-camera/x86/tato_studio_camera.dll streamlib-commit; do
   [ -e "$runtime_unit_directory/$required" ] || { echo "runtime unit $runtime_unit_directory is missing $required" >&2; exit 1; }
 done
 tatolabd_version_output="$("$runtime_unit_directory/bin/tatolabd.exe" --version | tr -d '\r')"
