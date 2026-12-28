@@ -30,6 +30,7 @@ export const MOCK_CROWD: MockGraphNode = {
 function instances(name: string, lifetime: number | null, properties: Record<string, number>): MockGraphNode {
   return {
     name,
+    id_kept_through_renames: `${name}-id`,
     type: "tatolab.scene.instances:Instances",
     kind: "process",
     state: "Running",
