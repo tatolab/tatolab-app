@@ -101,7 +101,6 @@
 /* One a card draws at rest too is a band of the card itself, its height kept while it has nothing to show, so it covers no other card. */
 .node-graph-card-live-output-at-rest { height: 104px; border-top: 1px solid var(--studio-graph-card-line); }
 .node-graph-card-live-output-at-rest > .node-graph-card-live-output-panel { height: 100%; border: 0; border-radius: 0 0 var(--radius-lg) var(--radius-lg); box-shadow: none; }
-.node-graph-card-live-output-at-rest canvas { height: 100%; }
 .node-graph-canvas .react-flow__node:has(.node-graph-card-live-output > .node-graph-card-live-output-panel:not([hidden])) { z-index: 1000 !important; }
 .node-graph-card-selected {
   border-color: var(--studio-graph-card-selected);

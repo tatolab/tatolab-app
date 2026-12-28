@@ -64,10 +64,11 @@ function CompGraphCardLitBall({ graphAddress, node, ...picture }: Omit<LiveOutpu
     },
     [sendThePreview],
   );
-  return <CompGraphCardPicture {...picture} nodeId={node.id} />;
+  return <CompGraphCardPicture {...picture} nodeId={node.id} fillsItsBand />;
 }
 
-function CompGraphCardPicture({ connection, comp: compId, nodeId, liveOutput, outputWords }: LiveOutputProps) {
+/** The latest picture on the output, as wide as the card and as high as it comes, or whole within the band a card keeps for it where it `fillsItsBand`. */
+function CompGraphCardPicture({ connection, comp: compId, nodeId, liveOutput, outputWords, fillsItsBand = false }: LiveOutputProps & { fillsItsBand?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawn, setIsDrawn] = useState(false);
   const [refusedBecause, setRefusedBecause] = useState<string | null>(null);
@@ -101,7 +102,7 @@ function CompGraphCardPicture({ connection, comp: compId, nodeId, liveOutput, ou
   return (
     <>
       <div className={`${LIVE_OUTPUT_PANEL_CLASS_NAME} port-preview-surface`} hidden={!isDrawn} data-node-graph-card-live-picture={liveOutput.port}>
-        <canvas ref={canvasRef} aria-label={`Live picture of ${outputWords}`} className="block h-auto max-h-48 w-full object-contain" />
+        <canvas ref={canvasRef} aria-label={`Live picture of ${outputWords}`} className={`block w-full object-contain ${fillsItsBand ? "h-full" : "h-auto max-h-48"}`} />
       </div>
       {!isDrawn && refusedBecause !== null && <CompGraphCardLiveOutputRefusal because={refusedBecause} />}
     </>
