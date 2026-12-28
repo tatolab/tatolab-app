@@ -89,15 +89,17 @@ describe("the preview of a Texture input", () => {
     expect(words.hidden).toBe(true);
   });
 
-  it("keeps only the latest picture while the display has not drawn: each one passed over is closed at once, and the one kept once drawn", () => {
+  it("keeps only the two latest pictures while the display has not drawn: each one passed over is closed at once, and those kept once drawn", () => {
     const display = animationFramesHeldByTheTest();
     const wire = studioReadingTheWire();
     mountedPreview(wire.studio);
     const framesArriving = [aVideoFrameThatCountsItsCloses(), aVideoFrameThatCountsItsCloses(), aVideoFrameThatCountsItsCloses()];
     for (const frame of framesArriving) wire.send({ kind: "image_frame", video_frame: frame.videoFrame, format_wire_name: "rgba32", picture: { color_space: { names: "no_color_space" }, holds_8_bit_channels: true, shown_through: "stored_values" }, skipped_since_last_read: 0 });
 
-    expect(framesArriving.map((frame) => frame.closes())).toEqual([1, 1, 0]);
+    expect(framesArriving.map((frame) => frame.closes())).toEqual([1, 0, 0]);
     expect(display.animationFramesAskedFor()).toBe(1);
+    display.runTheAnimationFrames();
+    expect(framesArriving.map((frame) => frame.closes())).toEqual([1, 1, 0]);
     display.runTheAnimationFrames();
     expect(framesArriving.map((frame) => frame.closes())).toEqual([1, 1, 1]);
   });

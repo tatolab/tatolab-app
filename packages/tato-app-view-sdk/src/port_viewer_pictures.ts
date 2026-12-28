@@ -308,14 +308,18 @@ function closeTheFrameOf(picture: PortViewerPicture): void {
   if (picture.kind === "image_frame") picture.video_frame.close();
 }
 
+/** How many delivered pictures wait to be drawn: at a port's rate near the display's, two may arrive between two of its draws and none before the next. */
+const MOST_PICTURES_WAITING = 2;
+
 /**
- * Draws onto `canvas` the latest picture a port viewer delivered, once the display next draws: a port writes faster than a
- * window can draw, so a picture passed over before then is dropped, its `VideoFrame` closed, rather than queued behind the others.
+ * Draws onto `canvas` the latest pictures a port viewer delivered, in order, one each time the display draws. The two latest
+ * wait, so none is lost where two arrive between two draws; a port that writes faster than the window draws passes over the
+ * older of them, whose `VideoFrame` is closed, rather than queueing behind the others.
  */
 export class LatestPortViewerPictureDrawnEachAnimationFrame {
   readonly #canvas: HTMLCanvasElement;
   readonly #whenDrawn: (picture: PortViewerPicture, isDrawn: boolean) => void;
-  #pictureWaitingToBeDrawn: PortViewerPicture | null = null;
+  #picturesWaitingToBeDrawn: readonly PortViewerPicture[] = [];
   #animationFrameRequested: number | null = null;
 
   /** `whenDrawn` hears each picture drawn, and whether its format could be. */
@@ -324,28 +328,34 @@ export class LatestPortViewerPictureDrawnEachAnimationFrame {
     this.#whenDrawn = whenDrawn;
   }
 
-  /** Draw `picture` once the display next draws, in place of any picture still waiting; this owns its `VideoFrame` from now on. */
+  /** Draw `picture` once the display next draws, or the time after where another waits before it; this owns its `VideoFrame` from now on. */
   drawOnTheNextAnimationFrame(picture: PortViewerPicture): void {
-    const passedOver = this.#pictureWaitingToBeDrawn;
-    if (passedOver !== null) closeTheFrameOf(passedOver);
-    const skippedSinceLastDrawn = picture.skipped_since_last_read + (passedOver === null ? 0 : passedOver.skipped_since_last_read + 1);
-    this.#pictureWaitingToBeDrawn = { ...picture, skipped_since_last_read: skippedSinceLastDrawn };
-    this.#animationFrameRequested ??= requestAnimationFrame(() => this.#drawTheWaitingPicture());
+    const [oldest, next, ...later] = [...this.#picturesWaitingToBeDrawn, picture];
+    if (oldest !== undefined && next !== undefined && later.length + 2 > MOST_PICTURES_WAITING) {
+      closeTheFrameOf(oldest);
+      this.#picturesWaitingToBeDrawn = [{ ...next, skipped_since_last_read: next.skipped_since_last_read + oldest.skipped_since_last_read + 1 }, ...later];
+    } else this.#picturesWaitingToBeDrawn = [...this.#picturesWaitingToBeDrawn, picture];
+    this.#askForAnAnimationFrame();
   }
 
-  /** Drop the picture waiting to be drawn, closing its `VideoFrame`. */
+  /** Drop every picture waiting to be drawn, closing its `VideoFrame`. */
   dropTheWaitingPicture(): void {
     if (this.#animationFrameRequested !== null) cancelAnimationFrame(this.#animationFrameRequested);
     this.#animationFrameRequested = null;
-    if (this.#pictureWaitingToBeDrawn !== null) closeTheFrameOf(this.#pictureWaitingToBeDrawn);
-    this.#pictureWaitingToBeDrawn = null;
+    for (const picture of this.#picturesWaitingToBeDrawn) closeTheFrameOf(picture);
+    this.#picturesWaitingToBeDrawn = [];
+  }
+
+  #askForAnAnimationFrame(): void {
+    this.#animationFrameRequested ??= requestAnimationFrame(() => this.#drawTheWaitingPicture());
   }
 
   #drawTheWaitingPicture(): void {
     this.#animationFrameRequested = null;
-    const picture = this.#pictureWaitingToBeDrawn;
-    this.#pictureWaitingToBeDrawn = null;
-    if (picture === null) return;
+    const [picture, ...later] = this.#picturesWaitingToBeDrawn;
+    this.#picturesWaitingToBeDrawn = later;
+    if (picture === undefined) return;
+    if (later.length > 0) this.#askForAnAnimationFrame();
     if (picture.kind === "image_frame") {
       drawThePortViewerFrame(this.#canvas, picture.video_frame);
       picture.video_frame.close();

@@ -11,12 +11,15 @@ Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 let animationFramesWaiting = new Map<number, FrameRequestCallback>();
 const mountedRoots: Root[] = [];
 
+/** The display draws until nothing waits on it. */
 function runTheAnimationFrames(): void {
-  const running = animationFramesWaiting;
-  animationFramesWaiting = new Map();
-  act(() => {
-    for (const callback of running.values()) callback(performance.now());
-  });
+  while (animationFramesWaiting.size > 0) {
+    const running = animationFramesWaiting;
+    animationFramesWaiting = new Map();
+    act(() => {
+      for (const callback of running.values()) callback(performance.now());
+    });
+  }
 }
 
 beforeEach(() => {
