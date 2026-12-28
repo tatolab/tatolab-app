@@ -5,6 +5,7 @@
 import { studioFieldsOfTheNode, type CompGraph, type CompGraphAction, type CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { contentsRowOfTheNode, primNameOf } from "../properties/prim_properties_listed";
 import { linkedEndsOfThePort } from "../properties/properties_graph_edits";
+import { placeClearOfTheCards } from "../shared/place_clear_of_the_cards";
 import { NODE_PLACED_IN_THIS_TRANSACTION, toTheCanvasPixel, type CompGraphCanvasPosition, type EditedCompGraph } from "../shared/comp_graph_edits";
 import { MATERIAL_INPUTS, MATERIAL_NODE_TYPE, MATERIAL_OUTPUTS, MATERIAL_READ_BY } from "../shared/material_node";
 import { modelForTheSceneObjectEdits, nameOfTheModelFor } from "./model_for_a_scene_object";
@@ -14,9 +15,12 @@ const STAGE_OUTPUT = "stage";
 const MATERIAL_ROW_KIND = "Material";
 /** The `as` the Material goes by in the transaction, beside the Model's. */
 const MATERIAL_PLACED = "placed_material";
-/** Where the nodes made stand from the one they are made from, in canvas pixels, clear of its card. */
+/** Where the nodes made stand from the one they are made from, in canvas pixels, or below that where another card is. */
 const MODEL_FROM_THE_SCENE: CompGraphCanvasPosition = { x: 420, y: 340 };
 const MATERIAL_FROM_THE_MODEL: CompGraphCanvasPosition = { x: -400, y: 60 };
+/** The pins of each of the two, which its card draws a row for. */
+const PINS_OF_A_MODEL = 15;
+const PINS_OF_A_MATERIAL = 9;
 
 /** An object of a scene whose own material a Material node can be made from. */
 export interface ObjectWithAMaterial {
@@ -56,7 +60,9 @@ export function materialFromTheObjectEdits(edited: EditedCompGraph, compId: stri
   const { holder, path } = object;
   const drivenAlready = modelDrivingTheRow(graph, holder, path);
   const objectName = primNameOf(path);
-  const modelPlace = drivenAlready === undefined ? placeOf(holder, MODEL_FROM_THE_SCENE) : placeOf(drivenAlready, { x: 0, y: 0 });
+  const wantedForTheModel = placeOf(drivenAlready ?? holder, drivenAlready === undefined ? MODEL_FROM_THE_SCENE : { x: 0, y: 0 });
+  const modelPlace = wantedForTheModel === null || drivenAlready !== undefined ? wantedForTheModel : placeClearOfTheCards(graph.nodes, wantedForTheModel, PINS_OF_A_MODEL);
+  const materialPlace = modelPlace === null ? null : placeClearOfTheCards(graph.nodes, { x: modelPlace.x + MATERIAL_FROM_THE_MODEL.x, y: modelPlace.y + MATERIAL_FROM_THE_MODEL.y }, PINS_OF_A_MATERIAL);
   const modelMade = drivenAlready === undefined ? modelForTheSceneObjectEdits(edited, compId, [], { comp: compId, node: holder.name, path, name: objectName }, modelPlace) : [];
   if (drivenAlready === undefined && modelMade.length === 0) return null;
   const model = drivenAlready?.id ?? NODE_PLACED_IN_THIS_TRANSACTION;
@@ -70,7 +76,7 @@ export function materialFromTheObjectEdits(edited: EditedCompGraph, compId: stri
         comp: compAsset,
         type: MATERIAL_NODE_TYPE,
         name,
-        ...(modelPlace === null ? {} : { studio: { position: toTheCanvasPixel({ x: modelPlace.x + MATERIAL_FROM_THE_MODEL.x, y: modelPlace.y + MATERIAL_FROM_THE_MODEL.y }) } }),
+        ...(materialPlace === null ? {} : { studio: { position: toTheCanvasPixel(materialPlace) } }),
         as: MATERIAL_PLACED,
       },
       { operation: "set_node_input_value", comp: compAsset, node: MATERIAL_PLACED, input: MATERIAL_INPUTS.taken_from, value: path },

@@ -156,6 +156,7 @@ describe("a Material's card", () => {
     const { sent, watches, show } = drawnWith(PAPER(false));
     const on = { value: true, mode: "live", ends_with_the_view: true };
     expect(watches[0]?.target).toMatchObject({ node_id: "paper-id", port: "lit_ball" });
+    expect(document.querySelector("canvas")?.className, "the whole ball within the band the card keeps for it").toContain("h-full");
     expect(sent).toEqual([on]);
     show(PAPER(true));
     expect(sent).toHaveLength(1);
