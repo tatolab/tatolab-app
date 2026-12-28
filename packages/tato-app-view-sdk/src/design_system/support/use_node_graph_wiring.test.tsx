@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, renderHook } from "@testing-library/react";
-import type { Connection, FinalConnectionState } from "@xyflow/react";
+import { Position, type Connection, type FinalConnectionState } from "@xyflow/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { nodeGraphPinKey, type NodeGraphCanvasEditing, type NodeGraphWireFits } from "./node_graph_canvas_contract";
 import { useNodeGraphWiring } from "./use_node_graph_wiring";
@@ -10,6 +10,15 @@ afterEach(cleanup);
 /** A wire let go as React Flow reports one it holds no connection for, so nothing is placed for it. */
 const LET_GO: FinalConnectionState = { isValid: null, from: null, fromHandle: null, fromPosition: null, fromNode: null, to: null, toHandle: null, toPosition: null, toNode: null, pointer: null };
 const MOUSE_UP = new MouseEvent("mouseup");
+const LET_GO_AT_90_40 = new MouseEvent("mouseup", { clientX: 90, clientY: 40 });
+const LET_GO_HALFWAY_FROM_10_20 = { at: { on_the_canvas: { x: 90, y: 40 }, in_the_element: { x: 90, y: 40 } }, halfway_along_the_wire: { x: 50, y: 30 } };
+
+/** A wire dragged off the handle `from`, at 10, 20 on the canvas, and let go on the handle `to`, each by its card and handle id, as React Flow reports it. */
+function letGoOn(from: [string, string], to: [string, string]): FinalConnectionState {
+  const handle = ([nodeId, id]: [string, string]) => ({ id, nodeId, x: 0, y: 0, width: 10, height: 10, position: Position.Left, type: id.startsWith("output:") ? ("source" as const) : ("target" as const) });
+  const node = { id: from[0], position: { x: 0, y: 0 }, data: {}, measured: {}, internals: { positionAbsolute: { x: 0, y: 0 }, z: 0, userNode: { id: from[0], position: { x: 0, y: 0 }, data: {} } } };
+  return { isValid: true, from: { x: 10, y: 20 }, fromHandle: handle(from), fromPosition: Position.Right, fromNode: node, to: { x: 90, y: 40 }, toHandle: handle(to), toPosition: Position.Left, toNode: { ...node, id: to[0] }, pointer: { x: 90, y: 40 } };
+}
 
 /** The wiring over an editing whose `fitsOfAWireFrom` answers only when the test says, each answer resolving the drag it was asked for. */
 function wiringAnsweredByTheTest() {
@@ -102,8 +111,8 @@ test("a wire dragged off a member's socket asks from the member, is judged at th
 
   expect(result.current.canTheConnectionBeWired(connection(["meter", "levels/left"], ["mix", "levels/right"]))).toBe(false);
   expect(result.current.canTheConnectionBeWired(connection(["meter", "levels/left"], ["mix", "levels/left"]))).toBe(true);
-  act(() => result.current.wireThePins(connection(["meter", "levels/left"], ["mix", "levels/left"])));
-  expect(onPinsWired).toHaveBeenCalledWith({ node_id: "meter", pin: "levels", member: "left" }, { node_id: "mix", pin: "levels", member: "left" });
+  act(() => result.current.followTheWireLetGo(LET_GO_AT_90_40, letGoOn(["meter", "output:levels/left"], ["mix", "input:levels/left"])));
+  expect(onPinsWired).toHaveBeenCalledWith({ node_id: "meter", pin: "levels", member: "left" }, { node_id: "mix", pin: "levels", member: "left" }, LET_GO_HALFWAY_FROM_10_20);
 });
 
 test("a refused pin whose refusal suggests an edit that fixes it takes the wire, so the link is sent and its refusal offers the fix", async () => {
@@ -121,4 +130,25 @@ test("a refused pin whose refusal suggests an edit that fixes it takes the wire,
 
   expect(result.current.canTheConnectionBeWired(connection(["sweep", "result"], ["beat", "beats_per_minute"]))).toBe(true);
   expect(result.current.canTheConnectionBeWired(connection(["sweep", "result"], ["glow", "image"]))).toBe(false);
+});
+
+test("a wire let go on a pin the runtime refuses is sent with where it was let go, so its refusal shows there, and onConnect of the same drag sends nothing more", async () => {
+  const { result, answers, onPinsWired } = wiringAnsweredByTheTest();
+
+  act(() => result.current.askHowTheWireFits(MOUSE_UP, { nodeId: "blur", handleId: "input:gain", handleType: "target" }));
+  await act(async () => answers[0]?.(new Map([[nodeGraphPinKey("pattern", "output", "video", null), { outcome: "refused", words: "no node type converts between them", takes_the_wire_though_refused: false }]])));
+  act(() => result.current.wireThePinsClicked(connection(["pattern", "video"], ["blur", "gain"])));
+  expect(onPinsWired).not.toHaveBeenCalled();
+  act(() => result.current.followTheWireLetGo(LET_GO_AT_90_40, letGoOn(["blur", "input:gain"], ["pattern", "output:video"])));
+  expect(onPinsWired).toHaveBeenCalledExactlyOnceWith({ node_id: "pattern", pin: "video", member: null }, { node_id: "blur", pin: "gain", member: null }, LET_GO_HALFWAY_FROM_10_20);
+});
+
+test("a wire let go on a pin of its own side links nothing, and two pins clicked one after the other are wired with no place let go", () => {
+  const { result, onPinsWired } = wiringAnsweredByTheTest();
+
+  act(() => result.current.askHowTheWireFits(MOUSE_UP, { nodeId: "pattern", handleId: "output:video", handleType: "source" }));
+  act(() => result.current.followTheWireLetGo(LET_GO_AT_90_40, letGoOn(["pattern", "output:video"], ["tally", "output:tally"])));
+  expect(onPinsWired).not.toHaveBeenCalled();
+  act(() => result.current.wireThePinsClicked(connection(["pattern", "video"], ["blur", "video_in"])));
+  expect(onPinsWired).toHaveBeenCalledExactlyOnceWith({ node_id: "pattern", pin: "video", member: null }, { node_id: "blur", pin: "video_in", member: null }, null);
 });

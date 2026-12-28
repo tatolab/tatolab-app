@@ -2,7 +2,7 @@
 // or Studio said refusing the latest one, with the edit the runtime suggested, which is sent as the runtime named it.
 
 import { newGestureIdempotencyKey, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { NodeGraphCanvasEditAnswer } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
+import type { NodeGraphCanvasEditAnswer, NodeGraphWireLetGo } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
 import type { GraphEditMode, JsonValue, ProjectGraphTransactionApplying, CompGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { suggestedGraphEditOf, type SuggestedGraphEdit } from "@tatolab/tato-app-view-sdk/suggested_graph_edit_of_a_refusal";
 import { useCallback, useRef, useState } from "react";
@@ -14,11 +14,12 @@ export interface SuggestedGraphEditToSend {
   idempotencyKey: string;
 }
 
-/** Why the latest edit did not apply: the window's lead, then the refusal's own words, and the edit the runtime suggested, `null` when it suggested none. */
+/** Why the latest edit did not apply: the window's lead, then the refusal's own words, the edit the runtime suggested, `null` when it suggested none, and where the wire it drew was let go of on a pin, `null` for any other edit. */
 export interface CompGraphEditRefusal {
   lead: string;
   words: string;
   suggestedEdit: SuggestedGraphEditToSend | null;
+  wireLetGo: NodeGraphWireLetGo | null;
 }
 
 /** Why an edit did not apply, as `applying` says it, the runtime's words unchanged, and the edit its refusal suggests; `null` when it applied. */
@@ -63,14 +64,17 @@ export function useCompGraphEditsSentToTheRuntime(
   projectFolder: string | null,
 ): {
   /** `whenApplied` hears the operations the runtime applied, as it cast them, once it applies the gesture. */
-  sendTheGesture: (operations: readonly CompGraphAction[], level?: readonly string[], whenApplied?: (appliedOperations: readonly JsonValue[]) => void) => Promise<NodeGraphCanvasEditAnswer>;
-  sendTheSuggestedEdit: (suggested: SuggestedGraphEditToSend) => Promise<NodeGraphCanvasEditAnswer>;
+  sendTheGesture: (operations: readonly CompGraphAction[], level?: readonly string[], whenApplied?: (appliedOperations: readonly JsonValue[]) => void, wireLetGo?: NodeGraphWireLetGo | null) => Promise<NodeGraphCanvasEditAnswer>;
+  /** `wireLetGo` keeps a refused wire's place for what is said when the suggested edit does not apply either. */
+  sendTheSuggestedEdit: (suggested: SuggestedGraphEditToSend, wireLetGo?: NodeGraphWireLetGo | null) => Promise<NodeGraphCanvasEditAnswer>;
+  /** Puts away the refusal shown, once the person is done reading it. */
+  putAwayTheRefusal: () => void;
   refusalOfTheLatestEdit: CompGraphEditRefusal | null;
 } {
   const [refusalOfTheLatestEdit, setRefusalOfTheLatestEdit] = useState<CompGraphEditRefusal | null>(null);
   const latestGestureNumber = useRef(0);
   const sendAndKeepTheRefusal = useCallback(
-    async (sending: () => Promise<ProjectGraphTransactionApplying>, suggestedEditSent: SuggestedGraphEditToSend | null, whenApplied?: (appliedOperations: readonly JsonValue[]) => void): Promise<NodeGraphCanvasEditAnswer> => {
+    async (sending: () => Promise<ProjectGraphTransactionApplying>, suggestedEditSent: SuggestedGraphEditToSend | null, wireLetGo: NodeGraphWireLetGo | null, whenApplied?: (appliedOperations: readonly JsonValue[]) => void): Promise<NodeGraphCanvasEditAnswer> => {
       latestGestureNumber.current += 1;
       const gestureNumber = latestGestureNumber.current;
       const applying = await sending();
@@ -82,7 +86,7 @@ export function useCompGraphEditsSentToTheRuntime(
             : refusal?.suggestedEdit
               ? { edit: refusal.suggestedEdit, idempotencyKey: newGestureIdempotencyKey() }
               : null;
-        setRefusalOfTheLatestEdit(refusal === null ? null : { lead: refusal.lead, words: refusal.words, suggestedEdit });
+        setRefusalOfTheLatestEdit(refusal === null ? null : { lead: refusal.lead, words: refusal.words, suggestedEdit, wireLetGo });
       }
       if (applying.kind === "applied") whenApplied?.(applying.transaction.operations);
       return refusal === null ? "applied" : "refused";
@@ -90,24 +94,26 @@ export function useCompGraphEditsSentToTheRuntime(
     [],
   );
   const sendTheGesture = useCallback(
-    async (operations: readonly CompGraphAction[], level: readonly string[] = [], whenApplied?: (appliedOperations: readonly JsonValue[]) => void): Promise<NodeGraphCanvasEditAnswer> => {
+    async (operations: readonly CompGraphAction[], level: readonly string[] = [], whenApplied?: (appliedOperations: readonly JsonValue[]) => void, wireLetGo: NodeGraphWireLetGo | null = null): Promise<NodeGraphCanvasEditAnswer> => {
       if (operations.length === 0) return "applied";
       return sendAndKeepTheRefusal(
         () => compGraphGestureSent((folder, operationsSent, mode, idempotencyKey) => connection.transactInTheProject(folder, operationsSent, { mode, idempotencyKey }), projectFolder, operations, level),
         null,
+        wireLetGo,
         whenApplied,
       );
     },
     [connection, projectFolder, sendAndKeepTheRefusal],
   );
   const sendTheSuggestedEdit = useCallback(
-    async (suggested: SuggestedGraphEditToSend): Promise<NodeGraphCanvasEditAnswer> => {
+    async (suggested: SuggestedGraphEditToSend, wireLetGo: NodeGraphWireLetGo | null = null): Promise<NodeGraphCanvasEditAnswer> => {
       return sendAndKeepTheRefusal(async (): Promise<ProjectGraphTransactionApplying> => {
         if (projectFolder === null) return { kind: "not_sent", because: NO_PROJECT_TO_EDIT_IN };
         return connection.transactInTheProject(projectFolder, suggested.edit.operations, { mode: suggested.edit.mode, idempotencyKey: suggested.idempotencyKey });
-      }, suggested);
+      }, suggested, wireLetGo);
     },
     [connection, projectFolder, sendAndKeepTheRefusal],
   );
-  return { sendTheGesture, sendTheSuggestedEdit, refusalOfTheLatestEdit };
+  const putAwayTheRefusal = useCallback(() => setRefusalOfTheLatestEdit(null), []);
+  return { sendTheGesture, sendTheSuggestedEdit, putAwayTheRefusal, refusalOfTheLatestEdit };
 }

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { NODE_GRAPH_CARD_PREVIEW_NARROWEST_WIDTH_PX, NodeGraphCardPreview } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card";
 import { NodeGraphCanvas } from "@tatolab/tato-app-view-sdk/design_system/node_graph_canvas";
+import { CompGraphRefusedWireCard } from "./comp_graph_refused_wire_card";
 import { CompGraphCardLiveOutputShown } from "./comp_graph_card_live_output";
 import { liveWordsOfTheLinksOf } from "./comp_graph_wire_picture";
 import type { NodeGraphCanvasEditing, NodeGraphCanvasNodeAskedFromOutside, NodeGraphCanvasPoint, NodeGraphCanvasViewport, NodeGraphCardCode } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
@@ -260,7 +261,7 @@ function CompGraphOfTheTab({
     if (selectedNodeLeft === null || !isNothingElseSelected || !canvasContents.nodes.some((node) => node.node_id === selectedNodeLeft)) return;
     select({ kind: "node", comp: compTab.comp, node: selectedNodeLeft });
   }, [areaSettingsRead, selection, select, compTab.comp, canvasContents]);
-  const { sendTheGesture, sendTheSuggestedEdit, refusalOfTheLatestEdit } = useCompGraphEditsSentToTheRuntime(connection, projectFolder);
+  const { sendTheGesture, sendTheSuggestedEdit, putAwayTheRefusal, refusalOfTheLatestEdit } = useCompGraphEditsSentToTheRuntime(connection, projectFolder);
   const [studioSentAheadByNodeId, setStudioSentAheadByNodeId] = useState<ReadonlyMap<string, CompGraphNodeStudioFields>>(new Map());
   useEffect(() => {
     if (graphReading?.kind !== "read") return;
@@ -334,7 +335,7 @@ function CompGraphOfTheTab({
         if (request === null || projectFolder === null) return new Map();
         return wireFitsOfTheAnswer(editedGraph, draggedOff, await connection.checkLinkCandidates(projectFolder, request));
       },
-      onPinsWired: (source, target) => void sendTheGestureAtTheLevelShown(pinsWiredEdits(editedGraph, source, target)),
+      onPinsWired: (source, target, letGo) => void sendTheGesture(pinsWiredEdits(editedGraph, source, target), levelOfTheEdits, undefined, letGo),
       onWireLetGoOverTheCanvas: (looseWire, at) => {
         const asked: NodeTypeSearchAsked = { at, looseWire, portsTheWireFits: null };
         setNodeTypeSearchAsked(asked);
@@ -368,7 +369,7 @@ function CompGraphOfTheTab({
       onBundleOpened: (nodeId, side, pin, open) => void sendTheStudioGesture(bundleOpenedEdits(editedGraph, nodeId, side, pin, open)),
       onArrayEdited: (nodeId, group, edit) => void sendTheGestureAtTheLevelShown(arrayEditedEdits(editedGraph, nodeId, group, edit)),
     };
-  }, [importedProjectName, editedGraph, describedByType, sendTheGestureAtTheLevelShown, sendTheStudioGesture, select, compTab.comp, keepWhereTheCompWasLeft, levelOfTheEdits, connection, projectFolder]);
+  }, [importedProjectName, editedGraph, describedByType, sendTheGesture, sendTheGestureAtTheLevelShown, sendTheStudioGesture, select, compTab.comp, keepWhereTheCompWasLeft, levelOfTheEdits, connection, projectFolder]);
   const editingOfTheLevelShown = subgraphKeepingTheLevelReadOnly === null ? editing : null;
   const nodeAskedFromOutside = useMemo((): NodeGraphCanvasNodeAskedFromOutside | null => (nodeTypeSearchAsk === null ? null : { ask: nodeTypeSearchAsk, onAsked: answerTheNodeTypeSearchAsk }), [nodeTypeSearchAsk, answerTheNodeTypeSearchAsk]);
   const [nodeTypeSearchAskRefusal, showTheRefusalOfTheNodeTypeSearchAsk] = useRefusalOfTheLatestAsk();
@@ -562,6 +563,7 @@ function CompGraphOfTheTab({
       <RefusalOfTheLatestAskBar refusal={nodeTypeSearchAskRefusal} />
     </ProjectConditionBarsHolder>
   );
+  const wireRefusedWhereItWasLetGo = refusalOfTheLatestEdit?.wireLetGo ?? null;
   const graphOfTheLevelShown = (): ReactNode => {
     if (graphReading === null) return null;
     if (graphReading.kind === "not_read") {
@@ -583,7 +585,7 @@ function CompGraphOfTheTab({
         {editedGraph !== null && "because" in editedGraph && importedProjectName === null && (
           <RefusalLine layout="bar" tone="warning" lead="Read only:" words={editedGraph.because} />
         )}
-        <CompGraphEditRefusalBar refusal={refusalOfTheLatestEdit} sendTheSuggestedEdit={sendTheSuggestedEdit} />
+        <CompGraphEditRefusalBar refusal={wireRefusedWhereItWasLetGo === null ? refusalOfTheLatestEdit : null} sendTheSuggestedEdit={sendTheSuggestedEdit} />
         <RefusalOfTheLatestAskBar refusal={modulesAndMarketplaceRefusal} />
         <RefusalOfTheLatestAskBar refusal={marketplaceAddRefusal} />
         <RefusalOfTheLatestAskBar refusal={codeOpeningRefusal} />
@@ -640,6 +642,14 @@ function CompGraphOfTheTab({
                   previewOfTheItem={previewOfTheNodeTypeSearched}
                   previewNarrowestWidthPx={NODE_GRAPH_CARD_PREVIEW_NARROWEST_WIDTH_PX}
                   data-comp-graph-node-type-search={compTab.comp}
+                />
+              )}
+              {refusalOfTheLatestEdit !== null && wireRefusedWhereItWasLetGo !== null && (
+                <CompGraphRefusedWireCard
+                  refusal={refusalOfTheLatestEdit}
+                  wireLetGo={wireRefusedWhereItWasLetGo}
+                  sendTheSuggestedEdit={(suggested) => sendTheSuggestedEdit(suggested, wireRefusedWhereItWasLetGo)}
+                  onPutAway={putAwayTheRefusal}
                 />
               )}
               {openProjectOfTheComp !== null && (
