@@ -463,6 +463,17 @@ test("shows the scene before a change from the camera the scene after it is seen
   expect(view.transactions.every((each) => each.mode === "live")).toBe(true);
 });
 
+test.each([
+  { kind: null, state: "preparing_before" },
+  { kind: "process" as const, state: "no_scene_before" },
+])("says the copy before a change is still being prepared while its node types load, and only then that it draws no scene: $state", async ({ kind, state }) => {
+  const view = theSceneViewMounted(aCompGraph([aGraphNode("draw", { kind })], [], { asset: COMP_ASSET }), undefined, { pendingChanges: [aChangeOfTheRoom("newest")] });
+  await view.settle();
+  view.choose("before");
+  view.showTheProjectBefore(PROJECT_BEFORE);
+  expect(document.querySelector("[data-scene-state]")?.getAttribute("data-scene-state")).toBe(state);
+});
+
 test("says why the scene before a change can't be shown, and that the change made the comp or its Scene Render", async () => {
   const view = theSceneViewMounted(theGraph(), undefined, { pendingChanges: [aChangeOfTheRoom("newest")] });
   await view.settle();
