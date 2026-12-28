@@ -583,8 +583,8 @@ test("draws the outline of each camera, the one the node's picture is seen throu
   const camera = (path: string) => document.querySelector(`[data-scene-camera="${path}"]`);
   expect([...document.querySelectorAll("[data-scene-camera-looked-through]")].map((each) => each.getAttribute("data-scene-camera"))).toEqual([WIDE.path]);
   // Only its lines take a press: what is seen between them stays pressable.
-  expect([...camera(SHOT.path)!.querySelectorAll("circle, polygon, polyline")].map((each) => each.getAttribute("pointer-events")).filter((each) => each !== "none").every((each) => each === "stroke")).toBe(true);
-  expect(camera(SHOT.path)!.querySelectorAll("[data-scene-gizmo-pressed-line]").length).toBeGreaterThan(0);
+  expect([...(camera(SHOT.path)?.querySelectorAll("circle, polygon, polyline") ?? [])].map((each) => each.getAttribute("pointer-events")).filter((each) => each !== "none").every((each) => each === "stroke")).toBe(true);
+  expect(camera(SHOT.path)?.querySelectorAll("[data-scene-gizmo-pressed-line]").length).toBeGreaterThan(0);
   await view.pointer(camera(SHOT.path), "pointerdown", 140, 150);
   await view.pointer(camera(WIDE.path), "pointerdown", 260, 150);
   expect(view.selected).toEqual([{ kind: "node", comp: "main", node: "Shot" }, { kind: "node_contents_row", comp: "main", node: "room", path: WIDE.path }]);
