@@ -21,7 +21,7 @@ export function theDots({ values = {}, reported = { count: 478 } }: { values?: R
 /** A comp whose `source` drives each of `wired` of the node `dots`, drawn by a Scene Render whose editor view, 800 by 600 pixels, reports `picked`. */
 export function aCompDrawingTheDots(dots: CompGraphNode, { wired = [], picked }: { wired?: readonly string[]; picked?: Readonly<Record<string, JsonValue>> } = {}): CompGraph {
   const { view, projection, width, height } = anEditorViewFrom(LOOKING_DOWN_MINUS_Z, 800, 600, 90);
-  const properties = { view: [...view], projection: [...projection], width, height, nodes: [{ path: "/Added/Dots", node: "Dots", is_its: "copies" }], ...(picked === undefined ? {} : { picked: { ...picked } }) };
+  const properties = { view: [...view], projection: [...projection], width, height, nodes: [{ path: "/Added/Dots", node_id: "Dots-id", is_its: "copies" }], ...(picked === undefined ? {} : { picked: { ...picked } }) };
   const draw = aGraphNode("draw", {
     inputs: ["scene", "view_camera", "pick_at"].map((name) => aGraphPort(name)),
     outputs: [aGraphPort("editor_view")],

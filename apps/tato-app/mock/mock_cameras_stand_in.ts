@@ -24,4 +24,4 @@ export const MOCK_CAMERAS_SEEN = [
   { path: "/AddedCameras/side_camera", pivot: [2.9, -0.6, 1.4], axes: [[0.5, 0, -0.866], [-0.224, 0.966, -0.129], [0.837, 0.259, 0.483]], sees: [0.647, 0.364], orthographic: false, looked_through: false },
 ];
 
-export const MOCK_CAMERA_OF_THE_NODE = { path: "/AddedCameras/side_camera", node: "side_camera", is_its: "camera" };
+export const MOCK_CAMERA_OF_THE_NODE = { path: "/AddedCameras/side_camera", node_id: "side_camera-id", is_its: "camera" };
