@@ -45,8 +45,8 @@ function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTrans
   const { picked, shown, cubeTranslate = [0, 0, 0], withALogoModel = false, withASecondRenderer = false, withACubeModel = false, drivingALidGoneFromTheFile = false } = reports;
   const reported = anEditorViewFrom({ target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 }, SURFACE.width, SURFACE.height, 90);
   const nodes = [
-    ...(withALogoModel ? [{ path: "/Added/Logo", node: "Logo", is_its: "object" }] : []),
-    ...(withACubeModel && !drivingALidGoneFromTheFile ? [{ path: "/World/Cube", node: "cube", is_its: "part" }] : []),
+    ...(withALogoModel ? [{ path: "/Added/Logo", node_id: "logo-id", is_its: "object" }] : []),
+    ...(withACubeModel && !drivingALidGoneFromTheFile ? [{ path: "/World/Cube", node_id: "cube-id", is_its: "part" }] : []),
   ];
   const editorViewRow = {
     path: "/EditorView",

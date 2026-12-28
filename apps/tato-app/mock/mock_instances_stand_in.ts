@@ -67,8 +67,8 @@ export const MOCK_EDITOR_VIEW_OF_THE_DOTS: NonNullable<CompGraphNode["components
       width: 1280,
       height: 720,
       nodes: [
-        { path: "/Added/dots", node: "dots", is_its: "copies" },
-        { path: "/Added/lanterns", node: "lanterns", is_its: "copies" },
+        { path: "/Added/dots", node_id: "dots-id", is_its: "copies" },
+        { path: "/Added/lanterns", node_id: "lanterns-id", is_its: "copies" },
       ],
       picked: { request: 1, path: "/Added/dots/Mesh", pivot: null, axes: null, copy: 211, copy_position: [1.24, 0.6, -0.35], copy_size: [0.4, 0.4, 0.4], copy_label: "" },
     },
