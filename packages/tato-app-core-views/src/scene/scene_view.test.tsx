@@ -375,8 +375,7 @@ test("says what drives a light whose Place at is wired, with no gizmo to drag", 
   expect(document.querySelector("[data-scene-driven-by]")).toBeNull();
   view.press("w");
   expect(document.querySelector("[data-scene-driven-by]")?.textContent).toMatch(/^Driven by beat.* › place$/);
-  const lines = document.querySelector("[data-scene-lights]");
-  expect(document.querySelector("[data-scene-driven-by]")?.compareDocumentPosition(lines as Node), "its words lie over the lights' lines").toBe(Node.DOCUMENT_POSITION_PRECEDING);
+  expect(document.querySelector("svg:has([data-scene-lights]) ~ [data-scene-driven-by]"), "its words lie over the lights' lines").not.toBeNull();
   expect(document.querySelector("[data-scene-gizmo-handle]")).toBeNull();
 });
 
