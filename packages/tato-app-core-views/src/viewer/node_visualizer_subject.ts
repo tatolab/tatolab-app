@@ -1,4 +1,6 @@
 import { mayCarryAPicture, type CompGraph, type CompGraphNode, type CompGraphPort, type StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { linkedEndsOfThePort } from "../properties/properties_graph_edits";
+import { INSTANCES_PER_COPY_INPUTS, instancesReportedBy } from "../shared/instances_node";
 import { nodeTitle } from "../shared/node_words";
 
 /** One output port of a project's graph: its node's id as `graph` lists it, that node's name, and the port's own name. */
@@ -7,13 +9,18 @@ export type NodeVisualizerPortAddress = { node_id: string; node_name: string; po
 /** One input of the played node that a picture reaches: the input's name, and the output port wired into it. */
 export type NodeVisualizerComparedInput = { input: string; source: NodeVisualizerPortAddress };
 
+/** One wire carrying something of every instance: the input of the Instances node it feeds, and the output it starts at. */
+export type NodeVisualizerInstancesWire = { input: string; source: NodeVisualizerPortAddress };
+
 /**
- * What the Node visualizer shows for the selection: nothing selected in this comp, a selected node with no output, or the
+ * What the Node visualizer shows for the selection: nothing selected in this comp, a selected node with no output, the wires carrying
+ * something of every instance `instances_node` draws, where the selected node is that node or sends them, or the
  * selected node's port it plays, with each of the node's inputs a picture reaches, which it compares the played picture with.
  */
 export type NodeVisualizerSubject =
   | { kind: "nothing_selected" }
   | { kind: "node_without_output"; node: CompGraphNode }
+  | { kind: "instances"; instances_node: CompGraphNode; wires: readonly NodeVisualizerInstancesWire[] }
   | { kind: "port"; port: NodeVisualizerPortAddress; compared_inputs: readonly NodeVisualizerComparedInput[] };
 
 /** Whether `graph` is what Studio lists as `listed`: the comp it renders, by its asset, or the project it renders whole, listed as itself by its project id. */
@@ -26,10 +33,34 @@ export function nodeVisualizerSubjectOf(graph: CompGraph, selection: StudioSelec
   if (selection?.kind !== "node" || !isTheGraphOf(graph, selection.comp) || (selection.level ?? []).length > 0) return { kind: "nothing_selected" };
   const selectedNode = graph.nodes.find((node) => node.name === selection.node);
   if (selectedNode === undefined) return { kind: "nothing_selected" };
+  const instances = instancesWiresOf(graph, selectedNode);
+  if (instances !== null) return instances;
   const played = outputPortCarryingAPictureOf(selectedNode) ?? selectedNode.ports.outputs[0];
   if (played === undefined) return { kind: "node_without_output", node: selectedNode };
   const comparedInputs = mayCarryAPicture(played.pin_type) ? inputsAPictureReachesOf(graph, selectedNode) : [];
   return { kind: "port", port: { node_id: selectedNode.id, node_name: selectedNode.name, port: played.name }, compared_inputs: comparedInputs };
+}
+
+/**
+ * The wires carrying something of every instance, which the Node visualizer lists side by side: those into `node`, an Instances node,
+ * or those `node` sends to the first one it feeds; `null` where there are none, and for a node with a picture to play.
+ */
+function instancesWiresOf(graph: CompGraph, node: CompGraphNode): Extract<NodeVisualizerSubject, { kind: "instances" }> | null {
+  const isAnInstancesNode = instancesReportedBy(node) !== null;
+  if (!isAnInstancesNode && node.ports.outputs.some((port) => port.pin_type?.type === "texture")) return null;
+  const instancesNode = isAnInstancesNode ? node : graph.nodes.find((candidate) => instancesReportedBy(candidate) !== null && wiresPerInstanceInto(graph, candidate, node).length > 0);
+  if (instancesNode === undefined) return null;
+  const wires = wiresPerInstanceInto(graph, instancesNode, isAnInstancesNode ? null : node);
+  return wires.length === 0 ? null : { kind: "instances", instances_node: instancesNode, wires };
+}
+
+/** The wires into `instancesNode` carrying something of every instance, in the order a person reads them; only those from `source`, unless `null`. */
+function wiresPerInstanceInto(graph: CompGraph, instancesNode: CompGraphNode, source: CompGraphNode | null): NodeVisualizerInstancesWire[] {
+  return INSTANCES_PER_COPY_INPUTS.flatMap((input) => {
+    const wiredFrom = linkedEndsOfThePort(graph, instancesNode, "input", input)[0];
+    if (wiredFrom === undefined || (source !== null && wiredFrom.node.id !== source.id)) return [];
+    return [{ input, source: { node_id: wiredFrom.node.id, node_name: wiredFrom.node.name, port: wiredFrom.port } }];
+  });
 }
 
 /**

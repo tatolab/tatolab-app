@@ -77,13 +77,28 @@ function channelsReadingOf(block: RuntimeViewerChannelsBlock, payload: Uint8Arra
   };
 }
 
-function statisticsOf(attribute: RuntimeViewerArrayAttribute, alignedPayload: ArrayBuffer): PortViewerArrayAttributeReading["statistics"] {
+/** The numbers `attribute` holds in the payload, in order; `null` for a dtype no reader reads, and for data elsewhere, out of line or empty. */
+function elementsOf(attribute: RuntimeViewerArrayAttribute, alignedPayload: ArrayBuffer): ArrayLike<number> | null {
   const dtypeReader = ARRAY_DTYPE_READERS[attribute.dtype];
   if (dtypeReader === undefined || attribute.payloadByteOffset === null || attribute.byteLen === null) return null;
   if (attribute.payloadByteOffset % dtypeReader.elementByteLength !== 0) return null;
   const elementCount = Math.floor(attribute.byteLen / dtypeReader.elementByteLength);
-  if (elementCount === 0) return null;
-  const elements = dtypeReader.elementsOver(alignedPayload, attribute.payloadByteOffset, elementCount);
+  return elementCount === 0 ? null : dtypeReader.elementsOver(alignedPayload, attribute.payloadByteOffset, elementCount);
+}
+
+/** The most rows and columns of an attribute whose numbers a reading carries, so a picture or a volume sent as an Array carries only its statistics. */
+export const ROW_NUMBERS_MOST_ROWS = 100_000;
+export const ROW_NUMBERS_MOST_COLUMNS = 16;
+
+/** `elements` as the reading carries them row by row, where `shape` is a list or a table small enough; `null` for any other. */
+function rowNumbersOf(shape: readonly number[], elements: ArrayLike<number>): Float32Array | null {
+  const [rows, columns = 1] = shape;
+  if (rows === undefined || shape.length > 2 || rows > ROW_NUMBERS_MOST_ROWS || columns > ROW_NUMBERS_MOST_COLUMNS || rows * columns !== elements.length) return null;
+  return Float32Array.from(elements);
+}
+
+function statisticsOf(elements: ArrayLike<number>): NonNullable<PortViewerArrayAttributeReading["statistics"]> {
+  const elementCount = elements.length;
   let minimum = Number.POSITIVE_INFINITY;
   let maximum = Number.NEGATIVE_INFINITY;
   let sum = 0;
@@ -100,13 +115,17 @@ function arrayReadingOf(attributes: RuntimeViewerArrayAttribute[], payload: Uint
   const alignedPayload = alignedCopyOf(payload);
   return {
     message: "array_frame",
-    attributes: attributes.map((attribute) => ({
-      name: attribute.name,
-      dtype: attribute.dtype,
-      shape: attribute.shape,
-      residency: attribute.residency === "gpu" ? "gpu" : "cpu",
-      statistics: attribute.residency === "gpu" ? null : statisticsOf(attribute, alignedPayload),
-    })),
+    attributes: attributes.map((attribute) => {
+      const elements = attribute.residency === "gpu" ? null : elementsOf(attribute, alignedPayload);
+      return {
+        name: attribute.name,
+        dtype: attribute.dtype,
+        shape: attribute.shape,
+        residency: attribute.residency === "gpu" ? "gpu" : "cpu",
+        statistics: elements === null ? null : statisticsOf(elements),
+        row_numbers: elements === null ? null : rowNumbersOf(attribute.shape, elements),
+      };
+    }),
   };
 }
 

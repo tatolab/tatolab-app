@@ -8,6 +8,9 @@ export const INSTANCES_ROW_KIND = "Instances";
 /** The inputs of an Instances node that say how many copies it draws. */
 export const INSTANCES_INPUTS = { positions: "positions", count: "count", spawn: "spawn", lifetime: "lifetime" } as const;
 
+/** The inputs of an Instances node a wire carries something of every copy into, in the order they are listed side by side. */
+export const INSTANCES_PER_COPY_INPUTS = ["labels", INSTANCES_INPUTS.positions, "sizes", "colors"] as const;
+
 /** What an Instances node reports of its copies. */
 export interface InstancesReported {
   /** How many copies it draws now. */

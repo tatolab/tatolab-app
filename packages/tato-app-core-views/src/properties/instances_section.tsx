@@ -31,6 +31,11 @@ export function InstancesSection({ graph, node }: { graph: CompGraph; node: Comp
           <PropertyRow label="Picked" data-properties-instance-picked={picked.index}>
             {() => <span className="text-xs tabular-nums">{copyPickedWords(node, picked)}</span>}
           </PropertyRow>
+          {picked.label !== "" && (
+            <PropertyRow label="Its label" data-properties-instance-label="">
+              {() => <span className="min-w-0 truncate text-xs" title={picked.label}>{picked.label}</span>}
+            </PropertyRow>
+          )}
           <PropertyRow label="Its place" data-properties-instance-place="">
             {() => <span className="font-mono text-xs tabular-nums">{copyPlaceWords(picked)}</span>}
           </PropertyRow>

@@ -169,7 +169,7 @@ function InputRowOfTheNode({
       }
       wireCarries={
         lastHit ?? (theDriver === undefined ? undefined : (
-          <ValueTheWireCarries connection={connection} source={{ comp: compId, node_id: theDriver.node.id, port: theDriver.port }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} />
+          <ValueTheWireCarries connection={connection} source={{ comp: compId, node_id: theDriver.node.id, port: theDriver.port }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} drivenByWords={`Driven by ${nodeTitle(theDriver.node.name, theDriver.node.type)} › ${theDriver.port}`} />
         ))
       }
       wireReading={wireDriven === null ? undefined : <InputControlMount input={wireDriven} surface="properties" readOnly={compAsset === null} fallback={null} className="w-full" />}

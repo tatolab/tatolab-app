@@ -33,6 +33,7 @@ import { nodeTitle } from "../shared/node_words";
 import { portStreamFactsWords } from "../shared/port_stream_facts_words";
 import { projectFolderOfTheComp } from "../shared/project_folder_of_the_comp";
 import { useTheDisplayViewOfTheProject, useWatchingThroughTheDisplayView } from "./display_view_of_the_project";
+import { InstancesTable } from "./instances_table";
 import { NodeVisualizerComparison } from "./node_visualizer_comparison";
 import { PictureCaptions } from "./picture_captions";
 import { PortViewerMessageReadingShown, packetsUnitsSeenWith, type PacketsUnitSeen } from "./port_viewer_message_readings";
@@ -237,12 +238,15 @@ function ViewerOfTheGraph({
   compTab,
   graph,
   subject,
+  instanceSelected,
   displayView,
 }: {
   connection: TatoAppViewConnection;
   compTab: CompTabAddress;
   graph: CompGraph;
   subject: NodeVisualizerSubject;
+  /** The one instance the selection picks of the many the selected node draws, by its place among them; `null` for none. */
+  instanceSelected: number | null;
   displayView: PortViewerDisplayView | null;
 }) {
   if (subject.kind === "nothing_selected") {
@@ -254,6 +258,19 @@ function ViewerOfTheGraph({
         title={nodeTitle(subject.node.name, subject.node.type)}
         explanation="This node has no output to visualize."
         data-viewer-state="node_without_output"
+      />
+    );
+  }
+  if (subject.kind === "instances") {
+    return (
+      <InstancesTable
+        key={subject.wires.map((wire) => nodeVisualizerPortKey(wire.source)).join()}
+        connection={connection}
+        comp={compTab.comp}
+        graph={graph}
+        instancesNode={subject.instances_node}
+        wires={subject.wires}
+        instanceSelected={instanceSelected}
       />
     );
   }
@@ -353,7 +370,7 @@ function ViewerOfTheTab({ connection, compTab }: { connection: TatoAppViewConnec
   }
   return (
     <NodeVisualizerFrame connection={connection}>
-      <ViewerOfTheGraph connection={connection} compTab={compTab} graph={graphReading.graph} subject={nodeVisualizerSubjectOf(graphReading.graph, selection)} displayView={displayView} />
+      <ViewerOfTheGraph connection={connection} compTab={compTab} graph={graphReading.graph} subject={nodeVisualizerSubjectOf(graphReading.graph, selection)} instanceSelected={selection?.kind === "node" ? (selection.instance ?? null) : null} displayView={displayView} />
     </NodeVisualizerFrame>
   );
 }

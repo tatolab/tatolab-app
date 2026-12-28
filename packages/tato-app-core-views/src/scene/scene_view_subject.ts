@@ -8,7 +8,7 @@ import { linkedEndsOfThePort } from "../properties/properties_graph_edits";
 import { editorViewReportedBy, type PrimIsItsNodes } from "./editor_view_report";
 
 /** The inputs a node that draws an editor view takes, and the output it draws it on. */
-export const EDITOR_VIEW_INPUTS = { camera: "view_camera", width: "view_width", height: "view_height", pick: "pick_at", prim: "view_prim" } as const;
+export const EDITOR_VIEW_INPUTS = { camera: "view_camera", width: "view_width", height: "view_height", pick: "pick_at", prim: "view_prim", copy: "view_copy" } as const;
 export const EDITOR_VIEW_OUTPUT = "editor_view";
 /** The input a scene runs in by, on a node drawing an editor view and on each node along the chain. */
 const SCENE_INPUT = "scene";
