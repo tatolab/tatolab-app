@@ -20,7 +20,7 @@ export function placeClearOfTheCards(nodes: readonly CompGraphNode[], wanted: Co
       if (position === null || Math.abs(position[0] - wanted.x) >= CARD_WIDTH + GAP_BETWEEN_CARDS) return [];
       return [{ top: position[1], bottom: position[1] + heightOfACard(node.ports.inputs.length + node.ports.outputs.length) }];
     })
-    .toSorted((one, other) => one.top - other.top);
+    .sort((one, other) => one.top - other.top);
   let top = wanted.y;
   for (const card of inTheColumn) if (card.top < top + heightOfACard(pins) + GAP_BETWEEN_CARDS && card.bottom + GAP_BETWEEN_CARDS > top) top = card.bottom + GAP_BETWEEN_CARDS;
   return { x: wanted.x, y: top };
