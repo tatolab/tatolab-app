@@ -1,6 +1,6 @@
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { aGraphLink, aGraphNode, aGraphPort, aCompGraph } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
-import type { CompGraph, CompGraphReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { CompGraph, CompGraphNode, CompGraphReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
@@ -20,9 +20,10 @@ afterEach(() => {
 function theGraph(): CompGraph {
   const glasses = aGraphNode("glasses", { id: "glasses-id", type: "tatolab.scene:Scene", outputs: [aGraphPort("stage")] });
   const lens = aGraphNode("lens", { id: "lens-id", type: "tatolab.scene.model:Model", inputs: [aGraphPort("scene"), aGraphPort("shape"), aGraphPort("part", { value: "/World/Face/Lens" })], outputs: [aGraphPort("stage")] });
-  const contents = [
+  const contents: CompGraphNode["components"]["contents"] = [
     { path: "/World/Face", kind: "Xform", properties: {} },
-    { path: "/World/Face/Lens", kind: "Mesh", properties: {} },
+    { path: "/World/Face/Lens", kind: "Mesh", properties: {}, also_shows: "/World/Looks/Glass" },
+    { path: "/World/Looks/Glass", kind: "Material", properties: { "surface:coat": 0.5 }, described: { "surface:coat": { label: "Coat", kind: "number", group: "Coat", default: 0 } } },
   ];
   return aCompGraph([{ ...glasses, components: { ...glasses.components, contents } }, lens], [aGraphLink("glasses-lens", ["glasses", "stage"], ["lens", "scene"])], { project_id: STREAM, asset: "comp-asset" });
 }
@@ -64,4 +65,12 @@ test("a prim no Model drives says nothing of one", () => {
   thePropertiesOfThePrim("/World/Face");
   expect(document.querySelector("[data-properties-of-prim]")).not.toBeNull();
   expect(document.querySelector("[data-properties-prim-driven-by-a-model]")).toBeNull();
+});
+
+test("a prim lists the inputs of the material it is drawn with by group, and the material's name selects it", () => {
+  const properties = thePropertiesOfThePrim("/World/Face/Lens");
+  expect(document.querySelector("[data-properties-prim-listed-with]")?.textContent).toBe("Drawn with Glass. An edit of it shows on every object drawn with it.");
+  expect(document.querySelector("[data-properties-section='group:Coat'] [data-properties-port='surface:coat'] [data-properties-port-name]")?.textContent).toBe("Coat");
+  act(() => document.querySelector<HTMLButtonElement>("[data-properties-prim-listed-with-jump]")?.click());
+  expect(properties.selected).toEqual([{ kind: "node_contents_row", comp: STREAM, node: "glasses", path: "/World/Looks/Glass" }]);
 });

@@ -59,8 +59,9 @@ export class NumberParts {
 
   /** Takes the step, range and unit `annotations` state for every part, and names each part's field after the input's `label`. */
   takeTheDeclaration(annotations: PinAnnotations, label: string): void {
-    // More parts than two do not fit beside the input's name in a Properties row, so they go under it.
-    this.#control.toggleAttribute("data-stacks-under-its-name", this.#parts.length > 2);
+    // More parts than two do not fit beside the input's name on a node's card, so they go under it. In Properties any of them take the
+    // pill's whole width, which their fields are laid out by.
+    this.#control.toggleAttribute("data-stacks-under-its-name", this.#parts.length > 2 || this.#control.getAttribute("data-surface") === "properties");
     this.#parts.forEach((part, index) => this.#fields[index]?.takeTheDeclaration(part.annotations_of_the_part?.(annotations) ?? annotations, `${label} ${part.spoken_name}`));
   }
 

@@ -134,6 +134,18 @@ test("an edit of a node's contents sets the properties it names on the row of it
   expect(() => apply(graph, [{ operation: "edit_node_contents", comp: COMP_ASSET, node: CANVAS, edit: { path: "/World/Sofa", properties: { metallic: 1 } } }])).toThrow(MockGraphEditNotApplicable);
 });
 
+test("a live edit of a node's contents is recorded nowhere, and the commit that ends it goes back to the value from before it", () => {
+  const graph = aCanvasAlone();
+  const canvas = graph.nodes[0];
+  if (canvas === undefined) throw new Error("the graph holds no canvas");
+  canvas.contents = [{ path: "/World/Sofa", kind: "Mesh", properties: { roughness: 0.5 } }];
+  const setting = (roughness: number): CompGraphAction => ({ operation: "edit_node_contents", comp: COMP_ASSET, node: CANVAS, edit: { path: "/World/Sofa", properties: { roughness } } });
+  expect([0.6, 0.7].map((roughness) => apply(graph, [setting(roughness)], "a_live_transaction").history_operations)).toEqual([[], []]);
+  expect(graph.nodes[0]?.contents?.[0]?.properties).toEqual({ roughness: 0.7 });
+  expect(apply(graph, [setting(0.8)]).inverse_operations.map(graphActionApplyingTheHistoryOperation)).toEqual([setting(0.5)]);
+  expect(apply(graph, [setting(0.9)]).inverse_operations.map(graphActionApplyingTheHistoryOperation)).toEqual([setting(0.8)]);
+});
+
 test("an operation history records is turned back into the graph action that applies it, so an undo or a redo changes the mock graph", () => {
   const graph = aCanvasAlone();
   const removed = apply(graph, [{ operation: "remove_node", comp: COMP_ASSET, node: CANVAS }]);

@@ -65,6 +65,16 @@ afterEach(() => {
 });
 
 describe("the Vector, Rectangle and Transform controls", () => {
+  it("takes the pill's whole width in Properties however few its fields are, and on a node's card only where they don't fit beside its name", () => {
+    const stacksOn = (surface: "properties" | "node", componentCount: VectorComponentCount): boolean => {
+      const control = new VectorFields();
+      control.setAttribute("data-surface", surface);
+      control.pin = { declaration: { input_name: "tiling", label: "tiling", pin_type: { type: "vector", component_count: componentCount }, annotations: {}, may_be_unset: false }, surface, studio: NO_STUDIO_CALLS };
+      return control.hasAttribute("data-stacks-under-its-name");
+    };
+    expect([stacksOn("properties", "two"), stacksOn("node", "two"), stacksOn("node", "three")]).toEqual([true, false, true]);
+  });
+
   it("are the classes the Studio defines for each type's input", () => {
     expectTypeOf(VectorFields).toExtend<InputControlElementClass<"vector">>();
     expectTypeOf(RectangleFields).toExtend<InputControlElementClass<"rectangle">>();

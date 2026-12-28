@@ -18,6 +18,8 @@ interface GraphEditSent {
 export interface GraphEditsOfTheNode {
   refusalsByPlace: ReadonlyMap<PlaceOfAnEdit, string>;
   commit: (place: PlaceOfAnEdit, operations: CompGraphAction[], idempotencyKey?: string) => Promise<boolean>;
+  /** Applies `operations` to the running project alone, recorded nowhere, as a gesture's value on its way to the commit that ends it; whether they were applied, a refusal being left for the commit to show. */
+  applyLive: (operations: CompGraphAction[]) => Promise<boolean>;
   keepTheRefusal: (place: PlaceOfAnEdit, refusal: string | null) => void;
 }
 
@@ -73,6 +75,15 @@ export function useGraphEditsInTheOpenProject(connection: Pick<TatoAppViewConnec
     },
     [sendNow],
   );
+  const applyLive = useCallback(
+    (operations: CompGraphAction[]): Promise<boolean> => {
+      if (projectFolder === null) return Promise.resolve(false);
+      const applying = editsInOrder.current.then(() => connection.transactInTheProject(projectFolder, operations, { mode: "live", idempotencyKey: null }));
+      editsInOrder.current = applying.then(() => undefined);
+      return applying.then(({ kind }) => kind === "applied");
+    },
+    [connection, projectFolder],
+  );
   const ofTheNode = useCallback(
     (nodeId: string, level: readonly string[] = []): GraphEditsOfTheNode => ({
       refusalsByPlace: refusalsByNode.get(nodeId) ?? NO_REFUSALS,
@@ -84,9 +95,13 @@ export function useGraphEditsInTheOpenProject(connection: Pick<TatoAppViewConnec
         }
         return commit(nodeId, place, operationsAtTheLevel, idempotencyKey);
       },
+      applyLive: (operations) => {
+        const operationsAtTheLevel = compGraphActionsAtTheLevel(operations, level);
+        return Array.isArray(operationsAtTheLevel) ? applyLive(operationsAtTheLevel) : Promise.resolve(false);
+      },
       keepTheRefusal: (place, refusal) => keepTheRefusal(nodeId, place, refusal),
     }),
-    [refusalsByNode, commit, keepTheRefusal],
+    [refusalsByNode, commit, applyLive, keepTheRefusal],
   );
   return useMemo(() => ({ ofTheNode }), [ofTheNode]);
 }
