@@ -4,8 +4,9 @@ import type { CompGraph, CompGraphAction, CompGraphReading, CompInputValuesReadi
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { LightSeen, PickReported, PrimShown } from "./editor_view_report";
+import type { CameraSeen, LightSeen, PickReported, PrimShown } from "./editor_view_report";
 import { anEditorViewFrom } from "./editor_view_test_support";
+import { WHEEL_ENDS_AFTER_MS } from "./camera_looked_through";
 import { FIRST_ORBIT_CAMERA, orbitCameraTransform } from "./orbit_camera";
 import { SceneView } from "./scene_view";
 import { HELD_AFTER_THE_COMMIT_MS } from "../properties/prim_property_value_source";
@@ -41,39 +42,43 @@ afterEach(() => {
 
 const CUBE_SHOWN: PrimShown = { path: "/World/Cube", pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
 
-function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[]; withALogoModel?: boolean; withASecondRenderer?: boolean; withACubeModel?: boolean; drivingALidGoneFromTheFile?: boolean; lights?: readonly LightSeen[]; isTheKeyWired?: boolean } = {}): CompGraph {
-  const { picked, shown, cubeTranslate = [0, 0, 0], withALogoModel = false, withASecondRenderer = false, withACubeModel = false, drivingALidGoneFromTheFile = false, lights, isTheKeyWired = false } = reports;
+function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[]; withALogoModel?: boolean; withASecondRenderer?: boolean; withACubeModel?: boolean; drivingALidGoneFromTheFile?: boolean; lights?: readonly LightSeen[]; isTheKeyWired?: boolean; cameras?: readonly CameraSeen[]; isTheShotWired?: boolean } = {}): CompGraph {
+  const { picked, shown, cubeTranslate = [0, 0, 0], withALogoModel = false, withASecondRenderer = false, withACubeModel = false, drivingALidGoneFromTheFile = false, lights, isTheKeyWired = false, cameras, isTheShotWired = false } = reports;
   const reported = anEditorViewFrom({ target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 }, SURFACE.width, SURFACE.height, 90);
   const nodes = [
     ...(lights === undefined ? [] : [{ path: "/AddedLights/Key", node_id: "key-id", is_its: "light" }]),
+    ...(cameras === undefined ? [] : [{ path: "/AddedCameras/Shot", node_id: "shot-id", is_its: "camera" }]),
     ...(withALogoModel ? [{ path: "/Added/Logo", node_id: "logo-id", is_its: "object" }] : []),
     ...(withACubeModel && !drivingALidGoneFromTheFile ? [{ path: "/World/Cube", node_id: "cube-id", is_its: "part" }] : []),
   ];
   const editorViewRow = {
     path: "/EditorView",
     kind: "EditorView",
-    properties: { view: reported.view, projection: reported.projection, width: reported.width, height: reported.height, nodes, ...(lights === undefined ? {} : { lights }), ...(picked === undefined ? {} : { picked }), ...(shown === undefined ? {} : { shown }) },
+    properties: { view: reported.view, projection: reported.projection, width: reported.width, height: reported.height, nodes, ...(lights === undefined ? {} : { lights }), ...(cameras === undefined ? {} : { cameras }), ...(picked === undefined ? {} : { picked }), ...(shown === undefined ? {} : { shown }) },
   };
-  const sceneRows = [{ path: "/World/Cube", kind: "Mesh", properties: { translate: cubeTranslate, rotate: [0, 0, 0], scale: [1, 1, 1] } }, ...(lights === undefined ? [] : [{ path: "/World/Lamp/Bulb", kind: "SphereLight", properties: { translate: [0, 2, 0] } }])];
+  const sceneRows = [{ path: "/World/Cube", kind: "Mesh", properties: { translate: cubeTranslate, rotate: [0, 0, 0], scale: [1, 1, 1] } }, ...(lights === undefined ? [] : [{ path: "/World/Lamp/Bulb", kind: "SphereLight", properties: { translate: [0, 2, 0] } }]), ...(cameras === undefined ? [] : [{ path: "/World/Wide", kind: "Camera", properties: { translate: [0, 0, 6] } }])];
   const renderer = (name: string) =>
     aGraphNode(name, {
       id: `${name}-id`,
-      inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("view_width"), aGraphPort("view_height"), aGraphPort("pick_at"), aGraphPort("view_copy")],
+      inputs: [aGraphPort("scene"), aGraphPort("view_camera"), aGraphPort("view_width"), aGraphPort("view_height"), aGraphPort("pick_at"), aGraphPort("view_copy"), ...(cameras === undefined ? [] : [aGraphPort("camera"), aGraphPort("view_field_of_view")])],
       outputs: [aGraphPort("editor_view")],
       components: { state: "Running", contents: [editorViewRow] },
     });
   const logo = aGraphNode("Logo", { id: "logo-id", inputs: [aGraphPort("scene"), aGraphPort("shape", { value: { asset: "logo.glb" } }), aGraphPort("part", { value: "" })], outputs: [aGraphPort("stage")], components: { state: "Running" } });
   const cube = aGraphNode("cube", { id: "cube-id", inputs: [aGraphPort("scene"), aGraphPort("shape"), aGraphPort("part", { value: drivingALidGoneFromTheFile ? "/World/Lid" : "/World/Cube" })], outputs: [aGraphPort("stage")], components: { state: "Running", not_ready_because: drivingALidGoneFromTheFile ? "Model passes the scene on unchanged: /World/Lid is not in the scene." : null } });
   const key = aGraphNode("Key", { id: "key-id", inputs: [aGraphPort("scene"), aGraphPort("place_at")], outputs: [aGraphPort("stage")], components: { state: "Running" } });
+  const shot = aGraphNode("Shot", { id: "shot-id", inputs: [aGraphPort("scene"), aGraphPort("place_at")], outputs: [aGraphPort("stage")], components: { state: "Running" } });
+  const throughTheShot = [aGraphLink("room-shot", ["room", "stage"], ["Shot", "scene"]), aGraphLink("shot-draw", ["Shot", "stage"], ["draw", "scene"]), ...(isTheShotWired ? [aGraphLink("beat-shot", ["beat", "place"], ["Shot", "place_at"])] : [])];
   const beat = aGraphNode("beat", { id: "beat-id", outputs: [aGraphPort("place")], components: { state: "Running" } });
   const throughTheKey = [aGraphLink("room-key", ["room", "stage"], ["Key", "scene"]), aGraphLink("key-draw", ["Key", "stage"], ["draw", "scene"]), ...(isTheKeyWired ? [aGraphLink("beat-key", ["beat", "place"], ["Key", "place_at"])] : [])];
   const throughTheCube = [aGraphLink("room-cube", ["room", "stage"], ["cube", "scene"]), aGraphLink("cube-draw", ["cube", "stage"], ["draw", "scene"])];
-  const intoTheRenderer = lights !== undefined ? throughTheKey : withACubeModel ? throughTheCube : withALogoModel ? [aGraphLink("room-logo", ["room", "stage"], ["Logo", "scene"]), aGraphLink("logo-draw", ["Logo", "stage"], ["draw", "scene"])] : [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])];
+  const intoTheRenderer = cameras !== undefined ? throughTheShot : lights !== undefined ? throughTheKey : withACubeModel ? throughTheCube : withALogoModel ? [aGraphLink("room-logo", ["room", "stage"], ["Logo", "scene"]), aGraphLink("logo-draw", ["Logo", "stage"], ["draw", "scene"])] : [aGraphLink("stage-in", ["room", "stage"], ["draw", "scene"])];
   return aCompGraph(
     [
       aGraphNode("room", { id: "room-id", outputs: [aGraphPort("stage")], components: { state: "Running", contents: sceneRows } }),
       ...(withALogoModel ? [logo] : []),
       ...(lights === undefined ? [] : [key, beat]),
+      ...(cameras === undefined ? [] : [shot, beat]),
       ...(withACubeModel ? [cube] : []),
       renderer("draw"),
       ...(withASecondRenderer ? [renderer("draw two")] : []),
@@ -370,6 +375,7 @@ test("says what drives a light whose Place at is wired, with no gizmo to drag", 
   expect(document.querySelector("[data-scene-driven-by]")).toBeNull();
   view.press("w");
   expect(document.querySelector("[data-scene-driven-by]")?.textContent).toMatch(/^Driven by beat.* › place$/);
+  expect(document.querySelector("svg:has([data-scene-lights]) ~ [data-scene-driven-by]"), "its words lie over the lights' lines").not.toBeNull();
   expect(document.querySelector("[data-scene-gizmo-handle]")).toBeNull();
 });
 
@@ -568,4 +574,105 @@ test("says why the scene before a change can't be shown, and that the change mad
   expect(document.querySelector('[data-scene-state="before_not_shown"]')?.textContent).toContain("a node it added was removed since");
   view.showTheProjectBefore({ kind: "shown", before: { comps: [] } });
   expect(document.querySelector('[data-scene-state="no_comp_before"]')?.textContent).toContain("Main is new");
+});
+
+const ASIS: CameraSeen["axes"] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+const SHOT: CameraSeen = { path: "/AddedCameras/Shot", pivot: [-2, 0, 4], axes: ASIS, sees: [0.4, 0.3], orthographic: false, looked_through: false };
+const WIDE: CameraSeen = { path: "/World/Wide", pivot: [2, 0, 6], axes: ASIS, sees: [0.8, 0.45], orthographic: false, looked_through: true };
+const CAMERAS = [SHOT, WIDE];
+
+/** Chooses `choice`, a choice's data attribute, in the menu of cameras. */
+async function chooseOfTheCameras(choice: string) {
+  await act(async () => (document.querySelector<HTMLElement>("[data-scene-camera-menu]")?.click(), await Promise.resolve()));
+  await act(async () => (document.querySelector<HTMLElement>(choice)?.click(), await Promise.resolve()));
+}
+
+const lastLive = (view: ReturnType<typeof theSceneViewMounted>, wanted: string) => liveSets(view.transactions).filter(([input]) => input === wanted).at(-1)?.[1];
+
+test("draws the outline of each camera, the one the node's picture is seen through marked, and a press on one selects its node or its prim", async () => {
+  const view = theSceneViewMounted(theGraph({ cameras: CAMERAS }));
+  await view.settle();
+  const camera = (path: string) => document.querySelector(`[data-scene-camera="${path}"]`);
+  expect([...document.querySelectorAll("[data-scene-camera-looked-through]")].map((each) => each.getAttribute("data-scene-camera"))).toEqual([WIDE.path]);
+  // Only its lines take a press: what is seen between them stays pressable.
+  expect([...(camera(SHOT.path)?.querySelectorAll("circle, polygon, polyline") ?? [])].map((each) => each.getAttribute("pointer-events")).filter((each) => each !== "none").every((each) => each === "stroke")).toBe(true);
+  expect(camera(SHOT.path)?.querySelectorAll("[data-scene-gizmo-pressed-line]").length).toBeGreaterThan(0);
+  await view.pointer(camera(SHOT.path), "pointerdown", 140, 150);
+  await view.pointer(camera(WIDE.path), "pointerdown", 260, 150);
+  expect(view.selected).toEqual([{ kind: "node", comp: "main", node: "Shot" }, { kind: "node_contents_row", comp: "main", node: "room", path: WIDE.path }]);
+  view.showTheSelection({ kind: "node", comp: "main", node: "Shot" });
+  view.press("w");
+  expect(document.querySelectorAll("[data-scene-gizmo-handle]").length).toBeGreaterThan(0);
+  view.press("r");
+  expect(document.querySelectorAll("[data-scene-gizmo-handle]")).toHaveLength(0);
+});
+
+test("looking through a camera a node adds, a drag moves that camera live and is one commit, and the wheel is another once it rests", async () => {
+  vi.useFakeTimers();
+  const view = theSceneViewMounted(theGraph({ cameras: CAMERAS }));
+  await view.settle();
+  await chooseOfTheCameras(`[data-scene-look-through="${SHOT.path}"]`);
+  await view.settle();
+  expect(lastLive(view, "view_camera")).toEqual([1, 0, 0, -2, 0, 1, 0, 0, 0, 0, 1, 4, 0, 0, 0, 1]);
+  expect(lastLive(view, "view_field_of_view")).toBeCloseTo((2 * Math.atan(0.3 / 0.9) * 180) / Math.PI, 6);
+  expect(document.querySelector(`[data-scene-picture-edges="${SHOT.path}"]`)).not.toBeNull();
+  expect(document.querySelector(`[data-scene-camera="${SHOT.path}"]`)).toBeNull();
+  await view.pointer(view.surface(), "pointerdown", 200, 150);
+  await view.pointer(view.surface(), "pointermove", 260, 150);
+  await view.settle();
+  expect(view.transactions.at(-1)?.mode).toBe("live");
+  await view.pointer(view.surface(), "pointerup", 260, 150);
+  await view.settle();
+  const commits = () => view.transactions.filter((each) => each.mode === "commit");
+  expect(commits()).toHaveLength(1);
+  const committed = commits()[0]?.operations[0];
+  expect(committed).toMatchObject({ operation: "set_node_input_value", node: "shot-id", input: "place_at" });
+  expect(lastLive(view, "view_camera")).toEqual(committed?.operation === "set_node_input_value" ? committed.value : null);
+  for (let turn = 0; turn < 3; turn += 1) act(() => void view.surface()?.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 100 })));
+  expect(commits()).toHaveLength(1);
+  await act(async () => await vi.advanceTimersByTimeAsync(WHEEL_ENDS_AFTER_MS));
+  expect(commits()).toHaveLength(2);
+  vi.useRealTimers();
+});
+
+test("moves a camera of the scene's file as one edit of its place and turn, and leaves one a wire places to look on from there", async () => {
+  const view = theSceneViewMounted(theGraph({ cameras: CAMERAS, isTheShotWired: true }));
+  await view.settle();
+  const drag = async () => {
+    await view.pointer(view.surface(), "pointerdown", 200, 150);
+    await view.pointer(view.surface(), "pointermove", 220, 150);
+    await view.pointer(view.surface(), "pointerup", 220, 150);
+    await view.settle();
+  };
+  await chooseOfTheCameras(`[data-scene-look-through="${WIDE.path}"]`);
+  await drag();
+  const commits = () => view.transactions.filter((each) => each.mode === "commit");
+  expect(commits()).toHaveLength(1);
+  expect(commits()[0]?.operations).toMatchObject([{ operation: "edit_node_contents", node: "room-id", edit: { path: WIDE.path, properties: { rotate: [0, -8, 0] } } }]);
+  await chooseOfTheCameras(`[data-scene-look-through="${SHOT.path}"]`);
+  await drag();
+  expect(commits()).toHaveLength(1);
+  expect(document.querySelector("[data-scene-picture-edges]")).toBeNull();
+  expect(lastLive(view, "view_field_of_view")).toBeNull();
+  expect(lastLive(view, "view_camera")).not.toEqual([1, 0, 0, -2, 0, 1, 0, 0, 0, 0, 1, 4, 0, 0, 0, 1]);
+});
+
+test("chooses the camera the Scene Render's own picture is seen through, and adds one where the view looks from, right before it", async () => {
+  const view = theSceneViewMounted(theGraph({ cameras: CAMERAS }));
+  await view.settle();
+  await chooseOfTheCameras(`[data-scene-renderer-camera="${SHOT.path}"]`);
+  await chooseOfTheCameras("[data-scene-add-camera]");
+  await view.settle();
+  const [chosen, added] = view.transactions.filter((each) => each.mode === "commit");
+  expect(chosen?.operations).toMatchObject([{ operation: "set_node_input_value", node: "draw-id", input: "camera", value: SHOT.path }]);
+  const through = { node: "placed", port: "stage" };
+  expect(added?.operations).toMatchObject([
+    { operation: "add_node", type: "tatolab.scene.scene_camera:SceneCamera", name: "camera", as: "placed" },
+    { operation: "set_node_input_value", node: "placed", input: "place_at" },
+    { operation: "set_node_input_value", node: "placed", input: "field_of_view", value: 90 },
+    { operation: "disconnect", source: { node: "shot-id", port: "stage" }, target: { node: "draw-id", port: "scene" } },
+    { operation: "connect", source: through, target: { node: "draw-id", port: "scene" } },
+    { operation: "connect", source: { node: "shot-id", port: "stage" }, target: { node: "placed", port: "scene" } },
+  ]);
+  expect(view.selected.at(-1)).toEqual({ kind: "node", comp: "main", node: "camera" });
 });

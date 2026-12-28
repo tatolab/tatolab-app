@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { FIRST_ORBIT_CAMERA, framedOn, orbitCameraTransform, orbited, panned, zoomed, type OrbitCamera } from "./orbit_camera";
+import { cameraPlacementOf, facingTheSide, FIRST_ORBIT_CAMERA, framedOn, orbitCameraAt, orbitCameraTransform, orbited, panned, placementMovedAsTheView, VIEW_SIDES, zoomed, type OrbitCamera } from "./orbit_camera";
+import { dot, type Vector } from "./vectors";
 
 const CAMERA: OrbitCamera = { target: [1, 2, 3], distance: 10, turn_degrees: 30, tilt_degrees: 20 };
 
@@ -43,4 +44,34 @@ test("zooms nearer with the wheel scrolled up and farther with it scrolled down,
 
 test("frames a prim by looking at its pivot from a few times its size off, turned as before", () => {
   expect(framedOn(FIRST_ORBIT_CAMERA, [4, 5, 6], 2)).toEqual({ ...FIRST_ORBIT_CAMERA, target: [4, 5, 6], distance: 8 });
+});
+
+const near = (actual: Vector, wanted: Vector) => actual.forEach((each, axis) => expect(each).toBeCloseTo(wanted[axis] ?? 0, 6));
+
+test("looks at the scene from each side squarely, straight down and up among them", () => {
+  for (const side of VIEW_SIDES) {
+    const { pivot, axes } = cameraPlacementOf(facingTheSide({ ...CAMERA, target: [0, 0, 0] }, side));
+    near(pivot, [side.direction[0] * 10, side.direction[1] * 10, side.direction[2] * 10]);
+    expect(dot(axes[0], axes[0])).toBeCloseTo(1, 9);
+  }
+});
+
+test("a camera moved as the view goes where the view goes, about the point as far ahead of it as the target, and keeps its lean", () => {
+  const upright = cameraPlacementOf(CAMERA);
+  const orbiting = (before: OrbitCamera) => orbited(before, 30, -20);
+  near(placementMovedAsTheView(upright, CAMERA.target, orbiting).pivot, cameraPlacementOf(orbiting(CAMERA)).pivot);
+  // Leaning a quarter turn: its X is where its Y was.
+  const [x, y, z] = upright.axes;
+  const leaning = { pivot: upright.pivot, axes: [y, [-x[0], -x[1], -x[2]], z] } as const;
+  const moved = placementMovedAsTheView(leaning, CAMERA.target, orbiting);
+  near(moved.axes[0], cameraPlacementOf(orbiting(CAMERA)).axes[1]);
+  near(placementMovedAsTheView(leaning, CAMERA.target, (before) => before).axes[0], y);
+});
+
+test("the view leaving a camera orbits what the camera looks at, and one behind the camera from as far off", () => {
+  const { pivot, axes } = cameraPlacementOf(CAMERA);
+  const seenFrom = orbitCameraAt({ pivot, axes }, CAMERA.target);
+  near(seenFrom.target, CAMERA.target);
+  expect([seenFrom.distance, seenFrom.turn_degrees, seenFrom.tilt_degrees].map((each) => Math.round(each * 1e6) / 1e6)).toEqual([10, 30, 20]);
+  expect(orbitCameraAt({ pivot: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }, [0, 0, 4])).toMatchObject({ target: [0, 0, -4], distance: 4 });
 });

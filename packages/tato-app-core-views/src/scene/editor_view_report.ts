@@ -4,8 +4,8 @@
 // pixels; the prim its `pick_at` last picked, by the number the pick was sent with, and which copy of it where
 // it is an Instances node's; the prim its
 // `view_prim` names, with that prim's pivot and where its X, Y and Z go in the world, as the node finds them
-// each frame; `lights`, each light of the scene drawn, which has no surface of its own to see; and `nodes`, the prims
-// the nodes along the scene's chain add or drive, each with its node's name.
+// each frame; `lights` and `cameras`, each light and camera of the scene drawn, which have no surface of their own to
+// see; and `nodes`, the prims the nodes along the scene's chain add or drive, each with its node's name.
 
 import type { CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { EDITOR_VIEW_ROW_KIND, EDITOR_VIEW_ROW_PATH } from "../shared/editor_view_row";
@@ -45,8 +45,17 @@ export interface LightSeen extends PrimShown {
   readonly kind: LightKind;
 }
 
-/** What a prim is of the node named beside it: an object it adds, one it draws many copies of, a light it adds, or a part of the scene it drives. */
-export type PrimIsItsNodes = "object" | "copies" | "light" | "part";
+/** A camera of the scene drawn, from the scene's file or added by a node, where it is in the world, looking along its own −Z with its +Y up. */
+export interface CameraSeen extends PrimShown {
+  /** Half of how much its picture shows across and up: at a distance of 1 for a camera seeing in perspective, at any distance for an orthographic one. */
+  readonly sees: readonly [number, number];
+  readonly orthographic: boolean;
+  /** Whether the node's own picture is seen through it. */
+  readonly looked_through: boolean;
+}
+
+/** What a prim is of the node named beside it: an object it adds, one it draws many copies of, a light or a camera it adds, or a part of the scene it drives. */
+export type PrimIsItsNodes = "object" | "copies" | "light" | "camera" | "part";
 
 /** A prim a node along the scene's chain adds or drives, with that node's id in its graph. */
 export interface PrimOfANode {
@@ -64,7 +73,9 @@ export interface EditorViewReported {
   readonly shown: PrimShown | null;
   /** The lights of the scene drawn; none from a node that reports none. */
   readonly lights: readonly LightSeen[];
-  /** In the order the chain adds them, the lights last. */
+  /** The cameras of the scene drawn; none from a node that reports none. */
+  readonly cameras: readonly CameraSeen[];
+  /** In the order the chain adds them, the lights and cameras last. */
   readonly nodes: readonly PrimOfANode[];
 }
 
@@ -115,7 +126,18 @@ function lightsSeenOf(value: unknown): LightSeen[] {
   });
 }
 
-const PRIM_IS_ITS_NODES: Readonly<Record<string, PrimIsItsNodes>> = { object: "object", copies: "copies", light: "light", part: "part" };
+function camerasSeenOf(value: unknown): CameraSeen[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((each: unknown): CameraSeen[] => {
+    const placed = primShownOf(each);
+    if (placed === null || typeof each !== "object" || each === null || !("sees" in each) || !Array.isArray(each.sees)) return [];
+    const [across, up]: unknown[] = each.sees;
+    if (!isAFiniteNumber(across) || !isAFiniteNumber(up) || across <= 0 || up <= 0) return [];
+    return [{ ...placed, sees: [across, up], orthographic: "orthographic" in each && each.orthographic === true, looked_through: "looked_through" in each && each.looked_through === true }];
+  });
+}
+
+const PRIM_IS_ITS_NODES: Readonly<Record<string, PrimIsItsNodes>> = { object: "object", copies: "copies", light: "light", camera: "camera", part: "part" };
 
 function primsOfTheNodesOf(value: unknown): PrimOfANode[] {
   if (!Array.isArray(value)) return [];
@@ -136,7 +158,7 @@ export function editorViewReportedBy(node: CompGraphNode): EditorViewReported | 
   const width = properties["width"];
   const height = properties["height"];
   if (view === null || projection === null || !isAFiniteNumber(width) || !isAFiniteNumber(height) || width <= 0 || height <= 0) return null;
-  return { view, projection, width, height, picked: pickOf(properties["picked"]), shown: primShownOf(properties["shown"]), lights: lightsSeenOf(properties["lights"]), nodes: primsOfTheNodesOf(properties["nodes"]) };
+  return { view, projection, width, height, picked: pickOf(properties["picked"]), shown: primShownOf(properties["shown"]), lights: lightsSeenOf(properties["lights"]), cameras: camerasSeenOf(properties["cameras"]), nodes: primsOfTheNodesOf(properties["nodes"]) };
 }
 
 /** `matrix` times the column `(point, w)`. */

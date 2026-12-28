@@ -22,6 +22,7 @@ test("reads the EditorView row a Scene Render node reports, with the prim its la
     picked: { request: 3, path: "/World/Cube" },
     shown: { path: "/World/Lamp", pivot: [0, 1, 0], axes: [[2, 0, 0], [0, 2, 0], [0, 0, 2]] },
     lights: [],
+    cameras: [],
     nodes: [],
   });
 });
@@ -41,6 +42,14 @@ test("reads each light with its kind and where it is, passing over one of anothe
   const lights = [key, { ...key, kind: "laser" }, { ...key, pivot: null }, null];
   const node = aGraphNode("render", { components: { contents: [{ path: "/EditorView", kind: "EditorView", properties: { view, projection: view, width: 4, height: 4, lights } }] } });
   expect(editorViewReportedBy(node)?.lights).toEqual([key]);
+});
+
+test("reads each camera with what it sees, passing over one of another form or that sees nothing", () => {
+  const view = Array.from({ length: 16 }, () => 0);
+  const shot = { path: "/World/Shot", pivot: [1, 2, 3], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], sees: [0.6, 0.4], orthographic: false, looked_through: true };
+  const cameras = [shot, { ...shot, sees: [0, 0.4] }, { ...shot, sees: null }, { ...shot, pivot: null }, null];
+  const node = aGraphNode("render", { components: { contents: [{ path: "/EditorView", kind: "EditorView", properties: { view, projection: view, width: 4, height: 4, cameras } }] } });
+  expect(editorViewReportedBy(node)?.cameras).toEqual([shot]);
 });
 
 test("reads a pick that found nothing, a shown path naming no mesh as none, and no report from a node reporting none or one of another form", () => {

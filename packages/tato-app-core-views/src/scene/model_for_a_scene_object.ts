@@ -2,7 +2,7 @@
 // drag is let go, driving the object by its path, and wired into the chain of scene nodes the object's scene runs along,
 // after the last Model passing that scene on and before whatever that Model's scene ran into.
 
-import type { CompGraph, CompGraphAction, CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { CompGraph, CompGraphAction, CompGraphNode, JsonValue } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { SceneObjectOnTheDrag } from "@tatolab/tato-app-view-sdk/design_system/support/scene_object_drag";
 import { linkedEndsOfThePort } from "../properties/properties_graph_edits";
 import { castAsTheRuntimeNamesAnUnnamedNode } from "../shared/node_words";
@@ -54,31 +54,37 @@ export function modelForTheSceneObjectEdits(edited: EditedCompGraph, compId: str
   if (holder === undefined || !holder.ports.outputs.some((port) => port.name === STAGE_OUTPUT)) return [];
   if (modelDrivingTheRow(edited.graph, holder, object.path) !== undefined) return [];
   const end = endOfTheChainFrom(edited.graph, holder);
-  const endId = edited.nodeIdByName.get(end.name);
-  if (endId === undefined) return [];
-  const compAsset = edited.compAsset;
+  const studioPosition = position === null ? null : toTheCanvasPixel(position);
+  return nodeAddedToTheChainEdits(edited.graph, edited.compAsset, { node: end, port: STAGE_OUTPUT }, MODEL_NODE_TYPE, nameOfTheModelFor(edited.graph, object.name), studioPosition, { [MODEL_INPUTS.part]: object.path });
+}
+
+/**
+ * The edits adding a node of `type`, taking a scene in and handing it on, right after `before`, the output the scene comes by,
+ * its inputs `values` set: whatever that output's scene ran into now runs from the node, but for a Material node.
+ */
+export function nodeAddedToTheChainEdits(
+  graph: Pick<CompGraph, "nodes" | "links">,
+  compAsset: string,
+  before: { readonly node: CompGraphNode; readonly port: string },
+  type: string,
+  name: string,
+  position: [number, number] | null,
+  values: Readonly<Record<string, JsonValue>>,
+): CompGraphAction[] {
   const placed = NODE_PLACED_IN_THIS_TRANSACTION;
-  const endStage = { node: endId, port: STAGE_OUTPUT };
-  const rewired = linkedEndsOfThePort(edited.graph, end, "output", STAGE_OUTPUT).flatMap((linked): CompGraphAction[] => {
-    const linkedId = edited.nodeIdByName.get(linked.node.name);
-    if (linkedId === undefined || isAMaterialNode(linked.node)) return [];
-    const target = { node: linkedId, port: linked.port };
+  const source = { node: before.node.id, port: before.port };
+  const rewired = linkedEndsOfThePort(graph, before.node, "output", before.port).flatMap((linked): CompGraphAction[] => {
+    if (isAMaterialNode(linked.node)) return [];
+    const target = { node: linked.node.id, port: linked.port };
     return [
-      { operation: "disconnect", comp: compAsset, source: endStage, target },
+      { operation: "disconnect", comp: compAsset, source, target },
       { operation: "connect", comp: compAsset, source: { node: placed, port: STAGE_OUTPUT }, target },
     ];
   });
   return [
-    {
-      operation: "add_node",
-      comp: compAsset,
-      type: MODEL_NODE_TYPE,
-      name: nameOfTheModelFor(edited.graph, object.name),
-      ...(position === null ? {} : { studio: { position: toTheCanvasPixel(position) } }),
-      as: placed,
-    },
-    { operation: "set_node_input_value", comp: compAsset, node: placed, input: MODEL_INPUTS.part, value: object.path },
+    { operation: "add_node", comp: compAsset, type, name, ...(position === null ? {} : { studio: { position } }), as: placed },
+    ...Object.entries(values).map(([input, value]): CompGraphAction => ({ operation: "set_node_input_value", comp: compAsset, node: placed, input, value })),
     ...rewired,
-    { operation: "connect", comp: compAsset, source: endStage, target: { node: placed, port: SCENE_INPUT } },
+    { operation: "connect", comp: compAsset, source, target: { node: placed, port: SCENE_INPUT } },
   ];
 }
