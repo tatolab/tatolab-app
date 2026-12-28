@@ -39,10 +39,12 @@ import type {
   CompGraphActionLinkEnd,
   GraphOnTheWire,
 } from "@tatolab/runtime-client/contract";
+import type { PendingChange } from "./pending_change_readings.js";
 import type { PinFlow, PinType } from "./pin_type_readings.js";
 import type { PortFamily } from "./port_families.js";
 import type { PortViewerDisplayView } from "./port_viewer_picture_description.js";
 
+export * from "./pending_change_readings.js";
 export * from "./port_viewer_picture_description.js";
 
 export { jsonTextOf } from "./json_text.js";
@@ -784,6 +786,10 @@ export type ProjectTransaction = {
   undoes: string | null;
   /** The transaction this one redoes, when it is a redo. */
   redoes: string | null;
+  /** The transactions of the pending change this one undoes at once, latest first, when it undoes one; empty for any other. */
+  takes_back: string[];
+  /** The pending change this one accepts, by its request's id, when it accepts one, holding no operation itself. */
+  accepts_change: string | null;
   /** The key its caller sent it under, `null` when it sent none. */
   idempotency_key: string | null;
   /** Where an edit or a redo stands with its author's undo and redo now, the same for an edit and every redo of it: `applied`, `undone_redoable` or `undone_not_redoable`, or a state newer than this app; `null` for an undo. */
@@ -842,13 +848,14 @@ export type RefusedProjectAction = {
   refused_at: string;
 };
 
-/** A project's change feed: its UUID, its directory, its newest transactions, and the actions the runtime refused lately, each newest first. */
+/** A project's change feed: its UUID, its directory, its newest transactions, the actions the runtime refused lately, each newest first, and its pending changes, oldest first. */
 export type ProjectTransactions = {
   project: string;
   project_directory: string;
   transactions: ProjectTransaction[];
   /** The runtime keeps the latest 100 it refused, in memory, so a restart forgets them. */
   refused_actions: RefusedProjectAction[];
+  pending_changes: PendingChange[];
 };
 
 /** A project's change feed as last read, or why the runtime gives none now, in its own words. */

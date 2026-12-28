@@ -1,6 +1,6 @@
-import type { JsonValue, ProjectTransaction } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { JsonValue, PendingChange, ProjectTransaction } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { expect, test } from "vitest";
-import { historyRowsOfTheFeed, historyStepsToTheRow, nodeNamesTheFeedGives, theStepReachedItsEdit, type HistoryRow } from "./history_rows_of_the_feed";
+import { historyEntriesOf, historyRowsOfTheFeed, historyStepsToTheRow, nodeNamesTheFeedGives, theStepReachedItsEdit, type HistoryRow } from "./history_rows_of_the_feed";
 
 const STREAM = "30c076a8-91cc-4340-9e15-9b89ca6c0b45";
 const KALEIDOSCOPE = "7d1f0c2a-1111-4c1d-8e55-000000000001";
@@ -30,6 +30,8 @@ function transaction(
     inverse_operations: [],
     undoes: lineage.undoes ?? null,
     redoes: lineage.redoes ?? null,
+    takes_back: [],
+    accepts_change: null,
     idempotency_key: null,
     undo_state: lineage.undoes === undefined ? (lineage.undo_state ?? "applied") : null,
     applied_at: `2026-11-10T18:${String(transactionsMade % 60).padStart(2, "0")}:00Z`,
@@ -148,4 +150,22 @@ test("a step reached its edit when the answer reverses it, or a redo of it, and 
 
   expect(theStepReachedItsEdit(undoTheRename, transaction(SAM, [], { undoes: renamedRedone.transaction }), feed)).toBe(true);
   expect(theStepReachedItsEdit(undoTheRename, transaction(SAM, [], { undoes: quieter.transaction }), feed)).toBe(false);
+});
+
+test("an agent's edits for one request are one entry where the newest of them stands, until the change is settled", () => {
+  const { renamed, added, quieter } = anEditedProject();
+  const faster = transaction(CLAUDE, [{ comp: STREAM, operation: "set_node_input_value", node: CLICK, input: "volume", from: 0.4, to: 0.6 }]);
+  const change: PendingChange = { change: "r1", request_text: "Make it glow", author_kind: "agent", author_name: "claude-code", transactions: [added.transaction, faster.transaction], nodes_added: [], nodes_removed: [], links_added: [], links_removed: [], values_changed: [], other_operations: [] };
+  const rows = historyRowsOfTheFeed(newestFirst(renamed, added, quieter, faster), new Map());
+  expect(historyEntriesOf(rows, [change]).map((entry) => (entry.kind === "edit" ? entry.row.transaction : [entry.change.change, entry.newest_row.transaction]))).toEqual([["r1", faster.transaction], quieter.transaction, renamed.transaction]);
+  expect(historyEntriesOf(rows, []).map((entry) => entry.kind)).toEqual(["edit", "edit", "edit", "edit"]);
+});
+
+test("accepting a change is no row, and undoing a whole change is one that says how many edits it took back", () => {
+  const { renamed, added } = anEditedProject();
+  const accepted = { ...transaction(SAM, []), accepts_change: "r1", undo_state: null };
+  const tookBack = { ...transaction(SAM, added.inverse_operations), takes_back: ["t8", added.transaction] };
+  const rows = historyRowsOfTheFeed(newestFirst(renamed, accepted, tookBack), new Map());
+  expect(rows.map((row) => row.transaction)).toEqual([tookBack.transaction, renamed.transaction]);
+  expect(rows[0]?.what).toEqual({ lead: "Undid an agent's change", subject: null, rest: "of 2 edits" });
 });

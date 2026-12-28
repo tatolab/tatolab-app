@@ -15,6 +15,7 @@ import { HeldRememberedSetting, RememberedSettingFile } from "./remembered_setti
 import { StudioWarningsOfThisRun } from "./studio_warnings.js";
 import type { ProjectReadingsOfTheRuntime } from "./open_project.js";
 import { PythonLanguageServers } from "./python_language_servers.js";
+import { ProjectsBeforeAChange, ProjectsBeforeAChangeShown } from "./projects_before_a_change_shown.js";
 import { TatolabAppWindows } from "./tatolab_app_windows.js";
 import { FakeTatolabElectronAppShell, PROJECTS_WINDOW_CONTENTS_ID } from "./fake_tatolab_electron_app_shell.js";
 import { recentProjectFoldersFileIn } from "./recent_project_folders_file.js";
@@ -130,6 +131,8 @@ export interface StudioServicesOfATest {
   /** The projects the runtime lists of a folder's project; none at the default. */
   readonly compsOfTheProject?: (projectFolder: string) => readonly ListedComp[];
   readonly author?: ProjectTransactionAuthor;
+  /** The projects from before a change the windows show; none at the default. */
+  readonly projectsBeforeAChangeShown?: ProjectsBeforeAChangeShown;
   /** What the studio window reads its open project as; none open at the default. */
   readonly openProjectReading?: OpenProjectReading;
   /** Each idempotency key minted, in order; `a-key-<n>` at the default. */
@@ -174,6 +177,7 @@ export function studioServicesLayerForTest(overrides: StudioServicesOfATest = {}
       stepTheProjectsWindowAsideFor: () => Effect.void,
       windowFollowingTheRuntimeOf: (commandFromWindow) => (commandFromWindow.windowContentsId === studioWindow.windowContentsId ? (overrides.windowFollowingTheRuntime ?? null) : null),
     }),
+    Layer.succeed(ProjectsBeforeAChange, overrides.projectsBeforeAChangeShown ?? new ProjectsBeforeAChangeShown("/nowhere/projects-before-a-change")),
     Layer.succeed(ModuleManagerWindows, {
       workspaceFolderOfTheWindow: () => Effect.fail(new CommandRefused({ words: "Only a Module manager window imports into a project." })),
       projectFolderOfAWindowOfTheProject: (commandFromWindow) =>
@@ -405,6 +409,7 @@ export async function sharedStateOverFakes(
     projectAssetFilesDialog: async () => succeeded(assetFilesTheDialogAnswers.files),
     assetFilesTheDialogAnswers,
     thePersonEditingInStudio: { kind: "person", name: "sam" },
+    projectsBeforeAChangeShown: new ProjectsBeforeAChangeShown("/nowhere/projects-before-a-change"),
     projectViewsListed: new ProjectViewsListedToTheWindows(),
     extensionFolderChecks: { kitFolderOfThisCheckout: null, checksKept: new ExtensionFolderChecksKept() },
     systemMediaAccessAskedAheadForViews: new SystemMediaAccessAskedAheadForViews(systemMediaAccess, systemNotifications),

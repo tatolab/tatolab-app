@@ -5,12 +5,17 @@
 // repository): an author's edits are undone newest first, an undo can be redone until that author's
 // next edit, and every undo and redo is a transaction of its own; each edit and redo carries the
 // `undo_state` that rule gives it, and an undo or redo refused is kept as the runtime keeps it.
-// `?history=empty` opens a project with no transactions.
+// `?history=empty` opens a project with no transactions, and `?history=pending_change` one an agent edited for one
+// request, held as one pending change until it is accepted or undone, its values put back one by one.
 
 import { mockGraphNodeIdOf, mockCompIdOf, mockCompLocationOf } from "./mock_comp_fixtures";
 import { mockRecordedGraphOfThePulseStageSample } from "./mock_recordings";
 import type {
   JsonValue,
+  PendingChange,
+  PendingChangeSettling,
+  PendingChangeValue,
+  PendingChangeValueAddress,
   ProjectActionRefusal,
   ProjectTransaction,
   ProjectTransactionAuthor,
@@ -20,19 +25,22 @@ import type {
 } from "../src/shared/tatolab_backend_contract";
 
 /** What `?history=` names. */
-export type MockProjectHistoryScenario = "edited" | "empty";
+export type MockProjectHistoryScenario = "edited" | "empty" | "pending_change";
 
-/** The scenario `?history=` names: `edited` unless it names `empty`. */
+/** The scenario `?history=` names: `edited` unless it names another. */
 export function mockProjectHistoryScenarioNamed(historyInTheQuery: string | null): MockProjectHistoryScenario {
-  return historyInTheQuery === "empty" ? "empty" : "edited";
+  return historyInTheQuery === "empty" || historyInTheQuery === "pending_change" ? historyInTheQuery : "edited";
 }
+
+/** The transaction one undoes or redoes, or the pending change one takes back or accepts. */
+type MockTransactionLineage = { undoes?: string; redoes?: string; takes_back?: string[]; accepts_change?: string };
 
 function mockTransaction(
   number: number,
   author: { kind: string; name: string },
   operations: JsonValue[],
   inverseOperations: JsonValue[],
-  lineage: { undoes?: string; redoes?: string } = {},
+  lineage: MockTransactionLineage = {},
 ): ProjectTransaction {
   const hex = number.toString(16).padStart(4, "0");
   return {
@@ -46,6 +54,8 @@ function mockTransaction(
     inverse_operations: inverseOperations,
     undoes: lineage.undoes ?? null,
     redoes: lineage.redoes ?? null,
+    takes_back: lineage.takes_back ?? [],
+    accepts_change: lineage.accepts_change ?? null,
     idempotency_key: null,
     undo_state: lineage.undoes === undefined ? "applied" : null,
     applied_at: mockAppliedAt(number),
@@ -87,7 +97,7 @@ const CLAUDE = { kind: "agent", name: "claude-code" } as const;
 const THE_RUNTIME = { kind: "runtime", name: "tatolab" };
 
 /** The mock project's transactions, oldest first, each operation in the shape the runtime records it (`ProjectOperation`): a graph one names its project by its asset's UUID and its nodes by UUID. */
-function mockTransactionsOldestFirst(projectDirectory: string): ProjectTransaction[] {
+function mockTransactionsOldestFirst(projectDirectory: string, scenario: MockProjectHistoryScenario): { transactions: ProjectTransaction[]; pendingChanges: PendingChange[] } {
   const mainCompAddress = { project_directory: projectDirectory, comp_name: "main" };
   const mainComp = mockCompLocationOf(mainCompAddress).comp_asset;
   const mainCompId = mockCompIdOf(mainCompAddress);
@@ -116,6 +126,29 @@ function mockTransactionsOldestFirst(projectDirectory: string): ProjectTransacti
   const glow = { id: nodeOf("glow"), name: "glow", type: "nodes.looks:glow_look", config: { passes: 3, strength: 0.9 } };
   const glowLinks = [{ source: { node: nodeOf("kaleidoscope"), port: "result" }, target: { node: glow.id, port: "video_in" } }];
   const added = mockTransaction(4, CLAUDE, [{ comp: mainComp, operation: "add_node", node: glow, links: glowLinks }], [{ comp: mainComp, operation: "remove_node", node: glow.id, links: glowLinks }]);
+  if (scenario === "pending_change") {
+    const [beat, title] = [nodeOf("beat"), nodeOf("title")];
+    const glowWired = [...glowLinks, { source: { node: glow.id, port: "video_out" }, target: { node: title, port: "video_in" } }];
+    const beatSet = (from: number, to: number) => ({ comp: mainComp, operation: "set_node_input_value", node: beat, input: "beats_per_minute", from, to });
+    const followSet = (from: number, to: number) => ({ comp: mainComp, operation: "set_node_input_value", node: nodeOf("follow"), input: "rate", from, to });
+    const glowAdded = mockTransaction(4, CLAUDE, [{ comp: mainComp, operation: "add_node", node: glow, links: glowWired }], [{ comp: mainComp, operation: "remove_node", node: glow.id, links: glowWired }]);
+    const valuesSet = mockTransaction(5, CLAUDE, [beatSet(96, 120), followSet(0.6, 0.35)], [followSet(0.35, 0.6), beatSet(120, 96)]);
+    const valueOf = (node: string, input: string, before: number, after: number) => ({ comp: mainComp, node, input, member: null, old_value: before, new_value: after, value_now: after });
+    const pending: PendingChange = {
+      change: "glow-and-tempo",
+      request_text: "Add a glow over the kaleidoscope and make the beat faster",
+      author_kind: CLAUDE.kind,
+      author_name: CLAUDE.name,
+      transactions: [glowAdded.transaction, valuesSet.transaction],
+      nodes_added: [{ comp: mainComp, node: glow.id, name: glow.name, type: glow.type }],
+      nodes_removed: [],
+      links_added: glowWired.map(({ source, target }) => ({ comp: mainComp, source: { ...source, member: null }, target: { ...target, member: null } })),
+      links_removed: [],
+      values_changed: [valueOf(beat, "beats_per_minute", 96, 120), valueOf(nodeOf("follow"), "rate", 0.6, 0.35)],
+      other_operations: [],
+    };
+    return { transactions: [imported, refreshed, renamed, glowAdded, valuesSet], pendingChanges: [pending] };
+  }
   // An edit from before contract version 4: its history still serves it as `set_node_config`.
   const fitted = mockTransaction(
     5,
@@ -124,7 +157,7 @@ function mockTransactionsOldestFirst(projectDirectory: string): ProjectTransacti
     [{ comp: mainComp, operation: "set_node_config", node: nodeOf("click"), from: { volume: 0.4 }, to: { volume: 0.8 } }],
   );
   const fittedUndone = mockTransaction(6, YOU, fitted.inverse_operations, fitted.operations, { undoes: fitted.transaction });
-  return [imported, refreshed, renamed, added, fitted, fittedUndone];
+  return { transactions: [imported, refreshed, renamed, added, fitted, fittedUndone], pendingChanges: [] };
 }
 
 /** The redo claude-code asked for after its edit, refused in the runtime's recorded words. */
@@ -144,6 +177,7 @@ function isTheAuthor(transaction: ProjectTransaction, author: { kind: string; na
 /** The mock project's change feed, and its undo and redo. */
 export class MockProjectTransactions {
   private readonly transactionsOldestFirst: ProjectTransaction[];
+  private pendingChanges: PendingChange[];
   private readonly refusedActionsNewestFirst: RefusedProjectAction[];
   private readonly listeners = new Set<(reading: ProjectTransactionsReading) => void>();
 
@@ -152,7 +186,9 @@ export class MockProjectTransactions {
     private readonly projectDirectory: string,
     scenario: MockProjectHistoryScenario,
   ) {
-    this.transactionsOldestFirst = scenario === "empty" ? [] : mockTransactionsOldestFirst(projectDirectory);
+    const history = scenario === "empty" ? { transactions: [], pendingChanges: [] } : mockTransactionsOldestFirst(projectDirectory, scenario);
+    this.transactionsOldestFirst = history.transactions;
+    this.pendingChanges = history.pendingChanges;
     this.refusedActionsNewestFirst = scenario === "empty" ? [] : mockRefusedActionsNewestFirst();
   }
 
@@ -164,6 +200,7 @@ export class MockProjectTransactions {
       project_directory: this.projectDirectory,
       transactions: [...this.transactionsOldestFirst].reverse().map((transaction) => ({ ...transaction, undo_state: undoStates.get(transaction.transaction) ?? null })),
       refused_actions: this.refusedActionsNewestFirst,
+      pending_changes: this.pendingChanges,
     };
     return { kind: "read", project_transactions: structuredClone(projectTransactions) };
   }
@@ -190,6 +227,30 @@ export class MockProjectTransactions {
     return this.apply(author, redone.operations, redone.inverse_operations, { redoes: redone.transaction });
   }
 
+  /** Settle the pending change `change` as `author`: accepted by a transaction holding no operation, undone by the inverse of each of its edits, or the values named put back while the rest stays pending. */
+  settleThePendingChange(author: ProjectTransactionAuthor, change: string, settling: PendingChangeSettling): ProjectTransaction {
+    const pending = this.pendingChanges.find((waiting) => waiting.change === change);
+    if (pending === undefined) throw `the project holds no pending change ${change}`;
+    if (settling.kind === "put_values_back") {
+      const isPutBack = (value: PendingChangeValueAddress) => settling.values.some((named) => named.comp === value.comp && named.node === value.node && named.input === value.input && named.member === value.member);
+      const putBack = pending.values_changed.filter(isPutBack);
+      const setTo = (value: PendingChangeValue, from: JsonValue, to: JsonValue) => ({ comp: value.comp, operation: "set_node_input_value", node: value.node, input: value.input, from, to });
+      this.pendingChanges = this.pendingChanges.map((waiting) =>
+        waiting === pending ? { ...pending, values_changed: pending.values_changed.map((value) => (isPutBack(value) ? { ...value, value_now: value.old_value } : value)) } : waiting,
+      );
+      return this.apply(author, putBack.map((value) => setTo(value, value.value_now, value.old_value)), putBack.map((value) => setTo(value, value.old_value, value.value_now)), {});
+    }
+    this.pendingChanges = this.pendingChanges.filter((waiting) => waiting !== pending);
+    if (settling.kind === "accept") return this.apply(author, [], [], { accepts_change: change });
+    const editsOldestFirst = this.transactionsOldestFirst.filter((transaction) => pending.transactions.includes(transaction.transaction));
+    return this.apply(
+      author,
+      [...editsOldestFirst].reverse().flatMap((edit) => edit.inverse_operations),
+      editsOldestFirst.flatMap((edit) => edit.operations),
+      { takes_back: [...editsOldestFirst].reverse().map((edit) => edit.transaction) },
+    );
+  }
+
   /** Keeps the refusal as the runtime keeps it, tells each listener, and answers the tool's words. */
   private refuse(author: ProjectTransactionAuthor, undoOrRedo: "undo" | "redo", runtimeWords: string): string {
     const latestAppliedAt = this.transactionsOldestFirst.at(-1)?.applied_at ?? mockAppliedAt(0);
@@ -210,7 +271,7 @@ export class MockProjectTransactions {
     return this.apply(author, operations, inverseOperations, {});
   }
 
-  private apply(author: ProjectTransactionAuthor, operations: JsonValue[], inverseOperations: JsonValue[], lineage: { undoes?: string; redoes?: string }): ProjectTransaction {
+  private apply(author: ProjectTransactionAuthor, operations: JsonValue[], inverseOperations: JsonValue[], lineage: MockTransactionLineage): ProjectTransaction {
     const applied = mockTransaction(this.transactionsOldestFirst.length + 1, author, operations, inverseOperations, lineage);
     this.transactionsOldestFirst.push(applied);
     const reading = this.tellTheListeners();
@@ -222,14 +283,16 @@ export class MockProjectTransactions {
   private undoStateOfEachEditAndRedo(): Map<string, string> {
     const editOfTheTransaction = new Map<string, string>();
     for (const transaction of this.transactionsOldestFirst) {
-      if (transaction.undoes !== null) continue;
+      if (transaction.undoes !== null || transaction.accepts_change !== null) continue;
       editOfTheTransaction.set(transaction.transaction, transaction.redoes === null ? transaction.transaction : (editOfTheTransaction.get(transaction.redoes) ?? transaction.redoes));
     }
     const undoStateOfTheEdit = new Map<string, string>();
+    const undone = new Set(this.transactionsOldestFirst.flatMap((transaction) => transaction.undoes ?? []));
+    const takenBack = new Set(this.transactionsOldestFirst.flatMap((transaction) => (undone.has(transaction.transaction) ? [] : transaction.takes_back)));
     const authors = new Map(this.transactionsOldestFirst.map((transaction) => [`${transaction.author_kind}\u0000${transaction.author_name}`, { kind: transaction.author_kind, name: transaction.author_name }]));
     for (const author of authors.values()) {
       const { undoable, redoable } = this.whatTheAuthorCanUndoAndRedo(author);
-      for (const transaction of undoable) undoStateOfTheEdit.set(editOfTheTransaction.get(transaction.transaction) ?? transaction.transaction, "applied");
+      for (const transaction of undoable) if (!takenBack.has(transaction.transaction)) undoStateOfTheEdit.set(editOfTheTransaction.get(transaction.transaction) ?? transaction.transaction, "applied");
       for (const transaction of redoable) undoStateOfTheEdit.set(editOfTheTransaction.get(transaction.transaction) ?? transaction.transaction, "undone_redoable");
     }
     return new Map(
@@ -241,7 +304,7 @@ export class MockProjectTransactions {
     const undoable: ProjectTransaction[] = [];
     const redoable: ProjectTransaction[] = [];
     for (const transaction of this.transactionsOldestFirst) {
-      if (!isTheAuthor(transaction, author)) continue;
+      if (!isTheAuthor(transaction, author) || transaction.accepts_change !== null) continue;
       if (transaction.undoes !== null) {
         const position = lastPositionOf(undoable, transaction.undoes);
         if (position !== -1) redoable.push(...undoable.splice(position, 1));

@@ -103,6 +103,21 @@
   border-color: var(--studio-graph-card-selected);
   box-shadow: 0 0 0 1px var(--studio-graph-card-selected), 0 8px 20px rgba(0, 0, 0, 0.5);
 }
+/* What an agent changed and nobody has accepted or undone yet: the cards and wires it added outlined in the agent's color, and
+   the values it set on lines hung above their card, so the card keeps its size and its sockets their places. */
+.node-graph-card[data-added-by-an-agent] { outline: 2px solid var(--studio-agent-outline); outline-offset: 2px; }
+.node-graph-card[data-values-changed-by-an-agent] { border-color: var(--studio-agent-outline); }
+.node-graph-card-changed-values {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  left: 0;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--studio-agent-outline);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--studio-agent-avatar) 55%, var(--studio-graph-card));
+}
+.node-graph-link-added-outline { fill: none; stroke: var(--studio-agent-outline); stroke-width: 7; stroke-opacity: 0.45; stroke-linecap: round; }
 /* A find's matches: each ringed in the brand's soft color, the one the find is on ringed in the brand's own. */
 .node-graph-card[data-found="found"] { border-color: var(--brand-text); box-shadow: 0 0 0 3px var(--brand-soft), var(--studio-graph-card-shadow); }
 .node-graph-card[data-found="current"] { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand), 0 0 0 6px var(--brand-soft), var(--studio-graph-card-shadow); }

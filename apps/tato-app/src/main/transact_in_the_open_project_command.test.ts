@@ -9,12 +9,16 @@ import { PROJECTS_WINDOW_CONTENTS_ID } from "./fake_tatolab_electron_app_shell.j
 import { controlOperationCallsReceivedBy } from "./runtime_operations_test_support.js";
 import { createTatolabAppLog } from "./tatolab_app_log.js";
 import { cleanUpTheFakesTheLastTestMade, cleanUps, commandHandlersOver, FROM_THE_PROJECTS_WINDOW, recordedResponseBody, sharedStateOverFakes, studioServicesLayerForTest } from "./tatolab_commands_test_support.js";
+import { ProjectsBeforeAChangeShown } from "./projects_before_a_change_shown.js";
 import { transactInTheOpenProject, transactInTheOpenProjectCommand } from "./transact_in_the_open_project_command.js";
 
 afterEach(cleanUpTheFakesTheLastTestMade);
 
 const HALLWAYS = "/home/sam/projects/hallways";
 const COMP_ASSET = "ab38b36d-ea2a-4948-bc01-f231ca4fa043";
+/** Hallways as it was before a pending change, and its one comp. */
+const HALLWAYS_BEFORE = "/app/projects-before-a-change/hallways";
+const COMP_BEFORE = "6f5c1a53-0a77-4b0e-8d35-3c5a6de2a7f1";
 /** The comp id the runtime lists hallways' `main` under, which a suggested edit names it by. */
 const HALLWAYS_MAIN = "hallways-main-3990b7";
 const TEST_PATTERN = "ea646832-0f5f-45f4-bd5c-6b5b50a0b70a";
@@ -35,7 +39,7 @@ async function transactCommandOver(server: FakeLocalApiServer, timeLimitMs = 2_0
 }
 
 /** The window's `transact_in_the_open_project` on the live `RuntimeControl` over the local API at `localApiSocketPath`, as `transactCommandOver`, hallways listing `compAsset`. */
-async function transactCommandAt(localApiSocketPath: string, compAsset: string, timeLimitMs: number) {
+async function transactCommandAt(localApiSocketPath: string, compAsset: string, timeLimitMs: number, projectsBeforeAChangeShown = new ProjectsBeforeAChangeShown("/nowhere")) {
   const loggedLines: string[] = [];
   const studioRuntime = ManagedRuntime.make(
     studioServicesLayerForTest({
@@ -43,7 +47,8 @@ async function transactCommandAt(localApiSocketPath: string, compAsset: string, 
       localApiTimeLimitMs: timeLimitMs,
       studioWindow: { windowContentsId: FROM_HALLWAYS_STUDIO_WINDOW.windowContentsId, projectFolder: HALLWAYS },
       compAssetsOfTheProject: (projectFolder) => new Set(projectFolder === HALLWAYS ? [compAsset] : []),
-      namesACompOfTheProject: (projectFolder, comp) => projectFolder === HALLWAYS && (comp === compAsset || comp === HALLWAYS_MAIN),
+      namesACompOfTheProject: (projectFolder, comp) => (projectFolder === HALLWAYS && (comp === compAsset || comp === HALLWAYS_MAIN)) || (projectFolder === HALLWAYS_BEFORE && comp === COMP_BEFORE),
+      projectsBeforeAChangeShown,
       author: SAM_EDITING_IN_STUDIO,
       tatolabAppLog: createTatolabAppLog("debug", (logLine) => loggedLines.push(logLine)),
     }),
@@ -409,4 +414,18 @@ test.skipIf(liveLocalApiSocket === "" || liveLoadedCompAsset === "")("a real run
       },
     },
   });
+});
+
+test("a window steers the project from before a change it shows live, and commits nothing to it", async () => {
+  const server = await FakeLocalApiServer.answeringEachControlOperation(async () => controlOperationFailedResponse("the runtime was asked"));
+  cleanUps.push(() => server.close());
+  const shown = new ProjectsBeforeAChangeShown("/app/projects-before-a-change");
+  const { transact } = await transactCommandAt(server.localApiSocketPath, COMP_ASSET, 2_000, shown);
+  const steering = { operations: [{ operation: "set_node_input_value", comp: COMP_BEFORE, node: TEST_PATTERN, input: "view_width", value: 400 }], idempotency_key: null };
+  const asForeign = { ok: false, refusal: `The comp ${COMP_BEFORE} is not one of the comps the runtime lists in ${HALLWAYS}, by its asset or its project id.` };
+  expect(await transact({ ...steering, mode: "live" }, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual(asForeign);
+
+  shown.shownToAView(HALLWAYS, "warmer", FROM_HALLWAYS_STUDIO_WINDOW.windowContentsId, HALLWAYS_BEFORE);
+  expect(await transact({ ...steering, mode: "live" }, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual({ ok: false, refusal: "the runtime was asked" });
+  expect(await transact({ ...steering, mode: "commit" }, FROM_HALLWAYS_STUDIO_WINDOW)).toEqual(asForeign);
 });

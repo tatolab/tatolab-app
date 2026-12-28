@@ -15,6 +15,21 @@ const PROJECT_FOLDER = "/home/sam/projects/pattern";
 const PROJECT = "2c4b1f0e-9a77-4c1d-8e55-3d0f6a2b7c90";
 const ANOTHER_PROJECT = "7d1e0c55-3b2a-4f6e-9c1d-0a8b2e4f6c13";
 
+/** An agent's change nobody has settled yet, as the runtime's `list_pending_changes` answers one: a wire whose ends name no member, and a value set where none was. */
+const CHANGE_WAITING: ControlOperationResult<"list_pending_changes">["changes"][number] = {
+  change: "r1",
+  request_text: "Make it glow",
+  author_kind: "agent",
+  author_name: "claude-code",
+  transactions: ["t1"],
+  nodes_added: [{ comp: "s", node: "g", name: "glow", type: "nodes.looks:Glow" }],
+  nodes_removed: [],
+  links_added: [{ comp: "s", source_node: "n", source_port: "result", target_node: "g", target_port: "image" }],
+  links_removed: [],
+  values_changed: [{ comp: "s", node: "n", input: "rate", old_value: null, new_value: 0.8, value_now: 0.8 }],
+  other_operations: [],
+};
+
 const disposals: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
@@ -72,6 +87,7 @@ function feedOverAFakeRuntime(transactionIds: string[]) {
   /** What the test has the runtime do before it answers a read or the subscribe: nothing at the default. */
   const answering: { beforeARead: () => Effect.Effect<void>; beforeTheSubscribe: () => void } = { beforeARead: () => Effect.void, beforeTheSubscribe: () => {} };
   const runtime = fakeRuntimeOfConnections({
+    list_pending_changes: () => Effect.succeed({ changes: [CHANGE_WAITING] }),
     read_project_changes: () => Effect.suspend(() => answering.beforeARead()).pipe(Effect.as(changeFeedHolding(transactionIds))),
     subscribe_project_changes: ({ projects }) =>
       Effect.suspend(() => {
@@ -125,13 +141,24 @@ test("reads_the_feed_subscribes_its_project_and_reads_it_again_on_each_change_of
   await settled();
 
   expect(callsOn(connectionsOpened[0])).toEqual([
+    `list_pending_changes ${PROJECT_FOLDER}`,
     `read_project_changes ${PROJECT_FOLDER}`,
     `subscribe_project_changes ${PROJECT}`,
+    `list_pending_changes ${PROJECT_FOLDER}`,
     `read_project_changes ${PROJECT_FOLDER}`,
+    `list_pending_changes ${PROJECT_FOLDER}`,
     `read_project_changes ${PROJECT_FOLDER}`,
   ]);
   expect(readingsSent.map(transactionIdsOf)).toEqual([["t1"], ["t2", "t1"]]);
   expect(transactionIdsOf(feed.readProjectTransactions())).toEqual(["t2", "t1"]);
+  const [firstReading] = readingsSent;
+  expect(firstReading?.kind === "read" ? firstReading.project_transactions.pending_changes : null).toEqual([
+    {
+      ...CHANGE_WAITING,
+      links_added: [{ comp: "s", source: { node: "n", port: "result", member: null }, target: { node: "g", port: "image", member: null } }],
+      values_changed: [{ comp: "s", node: "n", input: "rate", member: null, old_value: null, new_value: 0.8, value_now: 0.8 }],
+    },
+  ]);
 });
 
 test("a_file_changed_in_the_folder_is_noticed_by_name_and_tells_the_window_without_reading_the_feed_and_missed_does_both", async () => {
@@ -150,9 +177,12 @@ test("a_file_changed_in_the_folder_is_noticed_by_name_and_tells_the_window_witho
   expect(toldOnceSubscribed).toBe(1);
   expect(windowToldTheFilesChanged.times).toBe(3);
   expect(callsOn(connectionsOpened[0])).toEqual([
+    `list_pending_changes ${PROJECT_FOLDER}`,
     `read_project_changes ${PROJECT_FOLDER}`,
     `subscribe_project_changes ${PROJECT}`,
+    `list_pending_changes ${PROJECT_FOLDER}`,
     `read_project_changes ${PROJECT_FOLDER}`,
+    `list_pending_changes ${PROJECT_FOLDER}`,
     `read_project_changes ${PROJECT_FOLDER}`,
   ]);
 });
@@ -179,10 +209,14 @@ test("each_node_type_change_of_its_project_tells_the_window_its_node_types_chang
   expect(windowToldTheNodeTypesChanged.times).toBe(5);
   expect(windowToldTheFilesChanged.times).toBe(3);
   expect(callsOn(connectionsOpened[0])).toEqual([
+    `list_pending_changes ${PROJECT_FOLDER}`,
     `read_project_changes ${PROJECT_FOLDER}`,
     `subscribe_project_changes ${PROJECT}`,
+    `list_pending_changes ${PROJECT_FOLDER}`,
     `read_project_changes ${PROJECT_FOLDER}`,
+    `list_pending_changes ${PROJECT_FOLDER}`,
     `read_project_changes ${PROJECT_FOLDER}`,
+    `list_pending_changes ${PROJECT_FOLDER}`,
     `read_project_changes ${PROJECT_FOLDER}`,
   ]);
 });
@@ -197,7 +231,7 @@ test("a_connection_that_closes_is_followed_again_at_once_keeping_the_last_readin
 
   expect(connectionsOpened).toHaveLength(2);
   expect(connectionsOpened[0]?.closedByTheApp).toBe(true);
-  expect(callsOn(connectionsOpened[1]).slice(0, 2)).toEqual([`read_project_changes ${PROJECT_FOLDER}`, `subscribe_project_changes ${PROJECT}`]);
+  expect(callsOn(connectionsOpened[1]).slice(0, 3)).toEqual([`list_pending_changes ${PROJECT_FOLDER}`, `read_project_changes ${PROJECT_FOLDER}`, `subscribe_project_changes ${PROJECT}`]);
   expect(readingsSent.map(transactionIdsOf)).toEqual([["t1"]]);
 });
 
@@ -348,6 +382,7 @@ test("changes_while_a_read_is_under_way_are_read_once_after_it_and_the_latest_re
 
 test("a_feed_followed_in_the_studio_runtimes_scope_closes_its_connection_as_the_studio_runtime_is_disposed", async () => {
   const runtime = fakeRuntimeOfConnections({
+    list_pending_changes: () => Effect.succeed({ changes: [] }),
     read_project_changes: () => Effect.succeed(changeFeedHolding(["t1"])),
     subscribe_project_changes: ({ projects }) => Effect.succeed({ projects }),
   });

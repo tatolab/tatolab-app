@@ -22,6 +22,7 @@ import type { RuntimePortViewers } from "./runtime_port_viewers.js";
 import type { FetchBytesOverHttps, FetchTextOverHttps } from "./package_catalog.js";
 import type { DependencySourceDialog } from "./workspace_dependencies.js";
 import type { ProjectAssetFilesDialog } from "./project_assets_imported_from_chosen_files.js";
+import type { ProjectsBeforeAChangeShown } from "./projects_before_a_change_shown.js";
 import type { SystemMenuBarOfTheFocusedWindow } from "./system_menu_bar_of_the_focused_window.js";
 import type { PackageCatalogMachine, ProjectTransactionAuthor } from "../shared/tatolab_backend_contract.js";
 import type { SystemMediaAccessAskedAheadForViews } from "./system_media_access_asked_ahead_for_views.js";
@@ -91,6 +92,8 @@ export interface TatolabAppSharedState {
   projectAssetFilesDialog: ProjectAssetFilesDialog;
   /** The person signed in to this computer, the author Studio's graph edits are recorded under. */
   thePersonEditingInStudio: ProjectTransactionAuthor;
+  /** The projects from before a pending change the windows show. */
+  projectsBeforeAChangeShown: ProjectsBeforeAChangeShown;
   /** The views each studio window listed as ones that open, the only ones whose files are served. */
   projectViewsListed: ProjectViewsListedToTheWindows;
   /** What the extension check gate keeps of each folder it checked, and the kit it names to whoever starts a runtime by hand. */

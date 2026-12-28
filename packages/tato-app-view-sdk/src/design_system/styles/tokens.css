@@ -48,6 +48,7 @@
   --color-studio-person-avatar: var(--studio-person-avatar);
   --color-studio-agent-avatar: var(--studio-agent-avatar);
   --color-studio-agent-text: var(--studio-agent-text);
+  --color-studio-agent-outline: var(--studio-agent-outline);
   --color-studio-agent-row: var(--studio-agent-row);
   --color-studio-current-change-row: var(--studio-current-change-row);
   --color-chrome: var(--chrome);
@@ -175,6 +176,7 @@
   --studio-person-avatar: #2a3a6a;
   --studio-agent-avatar: #4a3d78;
   --studio-agent-text: #e6dcff;
+  --studio-agent-outline: #b79cff;
   --studio-agent-row: rgba(183, 156, 255, 0.08);
   --studio-current-change-row: #232327;
   --studio-read-only-banner: rgba(40, 33, 18, 0.95);

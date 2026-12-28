@@ -36,15 +36,15 @@ test.skipIf(liveLocalApiSocket === "" || liveLoadedProject === "")("a_real_runti
   }
 });
 
-/** A runtime whose connections answer both subscriptions for each comp, or refuse `refused` in the runtime's words, and the comp graphs followed over it. */
-function compGraphsFollowedOverAFakeRuntime(refused: "subscribe_graph_changes" | "subscribe_input_value_changes" | null = null) {
+/** A runtime whose connections answer both subscriptions for each comp, or refuse `refused` and every project not among `onlyOpenProjects` in the runtime's words, and the comp graphs followed over it. */
+function compGraphsFollowedOverAFakeRuntime(refused: "subscribe_graph_changes" | "subscribe_input_value_changes" | null = null, compsOfTheOpenProjects = NO_COMPS_LISTED, onlyOpenProjects: readonly string[] | null = null) {
   const subscribed = (method: "subscribe_graph_changes" | "subscribe_input_value_changes", projects: readonly string[]) =>
-    method === refused ? Effect.fail(refusedByTheOperation(method, `${method} failed: no open project with the id \`${projects.join(", ")}\``)) : Effect.succeed({ projects: [...projects] });
+    method === refused || projects.some((project) => onlyOpenProjects?.includes(project) === false) ? Effect.fail(refusedByTheOperation(method, `${method} failed: no open project with the id \`${projects.join(", ")}\``)) : Effect.succeed({ projects: [...projects] });
   const runtime = fakeRuntimeOfConnections({
     subscribe_graph_changes: ({ projects }) => subscribed("subscribe_graph_changes", projects),
     subscribe_input_value_changes: ({ projects }) => subscribed("subscribe_input_value_changes", projects),
   });
-  return { ...runtime, followed: controlPushesFollowedForTheWindows(compGraphChangesFeed(NO_COMPS_LISTED), tellTheWindowTheCompGraphChanged) };
+  return { ...runtime, followed: controlPushesFollowedForTheWindows(compGraphChangesFeed(compsOfTheOpenProjects), tellTheWindowTheCompGraphChanged) };
 }
 
 /** The notifications of a drag on Mix's gain and a color set on the lobby wall, then a link fed into the gain, and a label that reads nothing, as `input_value_changed` carries them. */
@@ -101,6 +101,27 @@ test("a_project_whose_input_values_the_runtime_will_not_subscribe_is_not_counted
 
   expect(studioWindow.sent).toEqual([]);
   expect(connectionsOpened[0]?.callsMade).toHaveLength(4);
+});
+
+test("a_comp_not_listed_yet_at_the_first_try_is_followed_as_its_projects_once_the_runtime_lists_it", async () => {
+  const listed: { projectId: string | null } = { projectId: null };
+  const { followed, connectionsOpened, layer } = compGraphsFollowedOverAFakeRuntime(null, { ...NO_COMPS_LISTED, projectIdOfTheComp: () => listed.projectId }, ["copy-1"]);
+  const studioWindow = windowRecordingWhatItIsSent();
+
+  await runOnATestClock(
+    Effect.gen(function* () {
+      yield* (yield* followed).follow("lobby-asset", studioWindow);
+      yield* settle;
+      expect(studioWindow.sent).toEqual([]);
+      listed.projectId = "copy-1";
+      yield* TestClock.adjust(CONTROL_PUSHES_SUBSCRIBED_AGAIN_AFTER);
+      yield* settle;
+    }),
+    layer,
+  );
+
+  expect(studioWindow.sent).toEqual([["lobby-asset", null]]);
+  expect(connectionsOpened).toHaveLength(1);
 });
 
 test("each_recorded_value_change_reaches_only_the_windows_following_its_comp_as_what_the_input_or_its_member_reads_and_a_graph_change_asks_for_a_read", async () => {

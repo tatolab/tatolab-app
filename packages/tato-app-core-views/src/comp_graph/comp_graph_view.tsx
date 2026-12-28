@@ -8,6 +8,8 @@ import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_bu
 import { NODE_GRAPH_CARD_PREVIEW_NARROWEST_WIDTH_PX, NodeGraphCardPreview } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card";
 import { NodeGraphCanvas } from "@tatolab/tato-app-view-sdk/design_system/node_graph_canvas";
 import { CompGraphRefusedWireCard } from "./comp_graph_refused_wire_card";
+import { changeMarksOf, CompGraphPendingChangeBars, pendingChangesInTheComp } from "./comp_graph_pending_changes";
+import { useSettlingAPendingChange } from "../shared/settling_a_pending_change";
 import { CompGraphCardLiveOutputShown } from "./comp_graph_card_live_output";
 import { liveWordsOfTheLinksOf } from "./comp_graph_wire_picture";
 import type { NodeGraphCanvasEditing, NodeGraphCanvasNodeAskedFromOutside, NodeGraphCanvasPoint, NodeGraphCanvasViewport, NodeGraphCardCode } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
@@ -26,6 +28,7 @@ import {
   nodeTypeDescriptionsByType,
   type ListedCompsReading,
   type OpenProjectReading,
+  type ProjectTransactionsReading,
   type CompGraphAction,
   type CompGraphNode,
   type CompGraphNodeStudioFields,
@@ -81,6 +84,8 @@ import { useMarketplaceOfTheNodeSearch } from "./use_marketplace_of_the_node_sea
 import { NODE_TYPE_CATEGORIES_WORDS, NODE_TYPES_SERVED_WITH_NO_CATEGORY_WORDS } from "../shared/node_type_category_path";
 import { CompGraphSubgraphReadOnlyBanner, CompGraphSubgraphTrail } from "./comp_graph_subgraph_strip";
 import { isTheSamePlaceLeft, settingsWithTheCompLeft, whereTheCompWasLeft, type WhereACompWasLeft } from "./comp_graph_where_left";
+
+const NOTHING_TO_WATCH: StopWatching = () => undefined;
 
 /** How far each node placed with ⇧↵ lands from the one before, so a run of them can be told apart. */
 const NEXT_PLACED_NODE_OFFSET = 36;
@@ -317,6 +322,12 @@ function CompGraphOfTheTab({
     () => liveWordsOfTheLinksOf(levelShown?.graph ?? null, subgraphNamesReached.length > 0, compTab.comp, connection),
     [levelShown, subgraphNamesReached, compTab.comp, connection],
   );
+  const projectTransactions = useViewReading(
+    useCallback((listener: (reading: ProjectTransactionsReading) => void): StopWatching => (projectFolder === null ? NOTHING_TO_WATCH : connection.watchProjectTransactions(projectFolder, listener)), [connection, projectFolder]),
+  );
+  const pendingChanges = useMemo(() => (projectTransactions?.kind === "read" ? pendingChangesInTheComp(projectTransactions.project_transactions.pending_changes, compAsset) : []), [projectTransactions, compAsset]);
+  const { isSettling, settle, settlingRefusal } = useSettlingAPendingChange(connection, projectFolder);
+  const changeMarks = useMemo(() => (levelShown === null ? null : changeMarksOf(levelShown.graph, pendingChanges, { canPutBack: !isSettling, settle })), [levelShown, pendingChanges, isSettling, settle]);
   const closeTheNodeTypeSearch = useCallback(() => setNodeTypeSearchAsked(null), []);
   useEffect(() => {
     setNodeTypeSearchAsked(null);
@@ -589,6 +600,7 @@ function CompGraphOfTheTab({
         <RefusalOfTheLatestAskBar refusal={modulesAndMarketplaceRefusal} />
         <RefusalOfTheLatestAskBar refusal={marketplaceAddRefusal} />
         <RefusalOfTheLatestAskBar refusal={codeOpeningRefusal} />
+        <RefusalOfTheLatestAskBar refusal={settlingRefusal} />
         {innermostSubgraph !== null && (
           <CompGraphSubgraphTrail
             compDisplayName={compTab.display_name}
@@ -618,9 +630,11 @@ function CompGraphOfTheTab({
           inputValues={inputValues}
           liveOutputOfTheCard={liveOutputOfTheCard}
           liveWordsOfTheLink={liveWordsOfTheLink}
+          changeMarks={changeMarks}
           nodeAskedFromOutside={nodeAskedFromOutside}
           overlay={
             <>
+              <CompGraphPendingChangeBars pendingChanges={pendingChanges} isSettling={isSettling} settle={settle} />
               {canvasContents.nodes.length === 0 && nodeTypeSearchAsked === null && innermostSubgraph === null && (
                 <p className="pointer-events-none absolute inset-x-0 top-1/3 z-10 text-center text-xs text-fg-3" data-comp-graph-state="empty">
                   {compTab.display_name} has no nodes yet. Click the graph and press Tab to add one.

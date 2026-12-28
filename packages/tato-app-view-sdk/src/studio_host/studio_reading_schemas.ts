@@ -2,7 +2,7 @@
 // what a layout pin an earlier run kept, or a view's ask, names.
 
 import { Schema } from "effect";
-import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
+import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
 
 /** A value as JSON carries it. */
@@ -40,4 +40,15 @@ export const nodeFileStartingPointSchema = schemaOfThePublicType<NodeFileStartin
 export const projectCompsRecoverySchema = schemaOfThePublicType<ProjectCompsRecovery>()(Schema.Literals(["reload_the_project", "restart_the_runtime"]));
 
 /** Whose change an undo or a redo reverses. */
+export const pendingChangeSettlingSchema = schemaOfThePublicType<PendingChangeSettling>()(
+  Schema.Union([
+    Schema.Struct({ kind: Schema.Literal("accept") }),
+    Schema.Struct({ kind: Schema.Literal("undo") }),
+    Schema.Struct({
+      kind: Schema.Literal("put_values_back"),
+      values: Schema.mutable(Schema.Array(Schema.Struct({ comp: Schema.String, node: Schema.String, input: Schema.String, member: Schema.NullOr(Schema.String) }))),
+    }),
+  ]),
+);
+
 export const projectTransactionAuthorSchema = schemaOfThePublicType<ProjectTransactionAuthor>()(Schema.Struct({ kind: Schema.Literals(["person", "agent"]), name: Schema.String }));

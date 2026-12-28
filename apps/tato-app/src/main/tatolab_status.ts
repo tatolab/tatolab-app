@@ -4,6 +4,7 @@
 import path from "node:path";
 import type { ListedComp, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import { projectAsListed, theRuntimeHoldsTheProjectOpen, type ProjectRunning } from "../shared/project_as_listed.js";
+import { isInTheFolderOfProjectsBeforeAChange } from "./projects_before_a_change_shown.js";
 
 /** The tray's line while the runtime holds no project open. */
 export const NO_PROJECT_OPEN_TRAY_LINE = "No project open";
@@ -20,10 +21,10 @@ export type TrayStatus = { kind: "open_projects"; openProjects: readonly OpenPro
 
 const PROJECT_RUNNING_WORDS: Readonly<Record<Exclude<ProjectRunning, "closed">, string>> = { loading: "Loading", running: "Running" };
 
-/** The project folders `listedComps` hold open, in the order the runtime lists them. */
+/** The project folders `listedComps` hold open, in the order the runtime lists them, without those the app opened to show a project before a change. */
 function projectFoldersHeldOpen(listedComps: readonly ListedComp[]): string[] {
   const folders = listedComps.filter(theRuntimeHoldsTheProjectOpen).flatMap((listedComp) => listedComp.location?.project_directory ?? []);
-  return [...new Set(folders)];
+  return [...new Set(folders)].filter((folder) => !isInTheFolderOfProjectsBeforeAChange(folder));
 }
 
 /**

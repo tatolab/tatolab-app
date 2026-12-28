@@ -5,7 +5,7 @@ import { PortPlaceholder } from "@tatolab/tato-app-view-sdk/design_system/port_p
 import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggle_icon_button";
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
-import type { ProjectGraphTransactionApplying, CompGraph, CompGraphNode, CompGraphReading, CompTabAddress } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ProjectGraphTransactionApplying, CompGraph, CompGraphNode, CompGraphReading, CompTabAddress, ProjectBeforeAChangeReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Move3d, MousePointer2, Rotate3d, Scale3d, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { primPropertyEdit } from "../properties/prim_properties_listed";
@@ -30,6 +30,8 @@ import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, hasTheDragChangedT
 import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, nodeOfThePrim, sceneChainInto, sceneViewSubjectOf, selectedPathOf, type ObjectOfANode, type SceneViewSubject } from "./scene_view_subject";
 import { holdsAModelWhosePartMayBeMissing, missingObjectOfTheModel, type MissingObjectOfAModel } from "./missing_object_of_a_model";
 import { useAssetsOfTheProject } from "../shared/use_assets_of_the_project";
+import { useTheProjectBeforeTheNewestChange, type BeforeOrAfter } from "./project_before_the_newest_change";
+import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 
 /** Each tool of the toolbar, in its order, with its icon and the key that chooses it. */
 const SCENE_TOOLS: readonly { readonly tool: SceneTool; readonly label: string; readonly key: string; readonly icon: LucideIcon }[] = [
@@ -64,6 +66,9 @@ interface ReleasedDrag {
 function isTheSameJson(before: unknown, after: unknown): boolean {
   return JSON.stringify(before) === JSON.stringify(after);
 }
+
+/** Moves the camera a view looks from, given where it was. */
+type MoveTheCamera = (moved: (before: OrbitCamera) => OrbitCamera) => void;
 
 /** What a press on the picture is doing until it is released. */
 type PressUnderWay =
@@ -168,6 +173,9 @@ function SceneSurface({
   tool,
   selectedPath,
   objectsMissing,
+  camera,
+  setCamera,
+  isOnlyLookedAt = false,
 }: {
   connection: TatoAppViewConnection;
   comp: string;
@@ -181,10 +189,14 @@ function SceneSurface({
   selectedPath: string | null;
   /** The parts Models along the chain drive that the scene no longer holds, each noted as not being driven. */
   objectsMissing: readonly MissingObjectOfAModel[];
+  /** Where the view looks from, held outside it so the scene before a change and after it are seen from the same place. */
+  camera: OrbitCamera;
+  setCamera: MoveTheCamera;
+  /** Whether a press picks nothing, as on the scene before a change, which is looked at and never edited. */
+  isOnlyLookedAt?: boolean;
 }) {
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const size = useTheSurfaceSize(surface);
-  const [camera, setCamera] = useState<OrbitCamera>(FIRST_ORBIT_CAMERA);
   const [press, setPress] = useState<PressUnderWay | null>(null);
   const [sendingRefusal, setSendingRefusal] = useState<string | null>(null);
   const [editRefusal, showTheRefusalOf] = useRefusalOfTheLatestAsk();
@@ -252,7 +264,7 @@ function SceneSurface({
     };
     window.addEventListener("keydown", frameThePickedPrim);
     return () => window.removeEventListener("keydown", frameThePickedPrim);
-  }, [shown, selectedPath]);
+  }, [shown, selectedPath, setCamera]);
 
   const pointInTheView = (event: { clientX: number; clientY: number }, viewReported: EditorViewReported): PointInTheView | null =>
     surface === null ? null : pointUnderThePointer(surface.getBoundingClientRect(), viewReported.width, viewReported.height, event.clientX, event.clientY);
@@ -315,7 +327,7 @@ function SceneSurface({
       });
       return;
     }
-    if (press.kind === "orbit_or_pick" && !press.has_orbited && reported !== null) {
+    if (press.kind === "orbit_or_pick" && !press.has_orbited && reported !== null && !isOnlyLookedAt) {
       const pointer = pointInTheView(event, reported);
       if (pointer === null || !isOnTheView(pointer, reported.width, reported.height)) return;
       pickRequests.current += 1;
@@ -374,8 +386,8 @@ function SceneSurface({
   );
 }
 
-/** The Scene view's frame: the view's name in its header, and its toolbar holding the tools, one chosen, then the menu of Scene Renders where there is one. */
-function SceneFrame({ connection, tool, onToolChosen, rendererMenu, children }: { connection: TatoAppViewConnection; tool: SceneTool; onToolChosen: (tool: SceneTool) => void; rendererMenu: ReactNode; children: ReactNode }) {
+/** The Scene view's frame: the view's name in its header, and its toolbar holding the tools, one chosen, then Before and After where a change waits, and the menu of Scene Renders where there is one. */
+function SceneFrame({ connection, tool, onToolChosen, beforeOrAfter, rendererMenu, children }: { connection: TatoAppViewConnection; tool: SceneTool; onToolChosen: (tool: SceneTool) => void; beforeOrAfter: ReactNode; rendererMenu: ReactNode; children: ReactNode }) {
   return (
     <CoreViewFrame
       connection={connection}
@@ -394,6 +406,7 @@ function SceneFrame({ connection, tool, onToolChosen, rendererMenu, children }: 
               data-scene-tool-button={each.tool}
             />
           ))}
+          {beforeOrAfter}
           {rendererMenu}
         </>
       }
@@ -425,11 +438,36 @@ function nodeNotRunningWords(state: string): string {
   return "Loading. The scene shows here once the node runs.";
 }
 
-function SceneOfTheGraph({ connection, compTab, graph, subject, projectFolder, tool }: { connection: TatoAppViewConnection; compTab: CompTabAddress; graph: CompGraph; subject: SceneViewSubject; projectFolder: string | null; tool: SceneTool }) {
+/** What the scene of a graph is shown with, whichever of a project's two graphs, before a change or after it, it is. */
+interface HowTheSceneIsSeen {
+  readonly tool: SceneTool;
+  readonly cameraOf: (rendererId: string) => OrbitCamera;
+  readonly moveTheCameraOf: (rendererId: string, moved: (before: OrbitCamera) => OrbitCamera) => void;
+  readonly isOnlyLookedAt?: boolean;
+}
+
+function SceneOfTheGraph({
+  connection,
+  compTab,
+  graph,
+  subject,
+  projectFolder,
+  seen,
+}: {
+  connection: TatoAppViewConnection;
+  compTab: Pick<CompTabAddress, "comp">;
+  graph: CompGraph;
+  subject: SceneViewSubject;
+  projectFolder: string | null;
+  seen: HowTheSceneIsSeen;
+}) {
   const selection = useViewReading(connection.watchSelection);
   const assets = useAssetsOfTheProject(connection, projectFolder, holdsAModelWhosePartMayBeMissing(graph));
   const compAsset = graph.asset ?? null;
   const graphAddress = useMemo((): GraphAddress | null => (projectFolder === null || compAsset === null ? null : { project_folder: projectFolder, comp_asset: compAsset, level: [] }), [projectFolder, compAsset]);
+  const rendererId = subject.kind === "scene" ? subject.renderer.id : null;
+  const { cameraOf, moveTheCameraOf, isOnlyLookedAt = false } = seen;
+  const setCamera = useCallback<MoveTheCamera>((moved) => rendererId !== null && moveTheCameraOf(rendererId, moved), [moveTheCameraOf, rendererId]);
   if (subject.kind === "no_editor_view") {
     return <PortPlaceholder title="No scene to show" explanation="Add a Scene Render node and link a Scene node's stage, or a Model's, into it to see the scene here." data-scene-state="no_editor_view" />;
   }
@@ -457,17 +495,32 @@ function SceneOfTheGraph({ connection, compTab, graph, subject, projectFolder, t
       renderer={subject.renderer}
       scene={subject.scene}
       objects={subject.objects}
-      tool={tool}
-      selectedPath={selectedPathOf(subject, selection, compTab.comp)}
+      tool={isOnlyLookedAt ? "select" : seen.tool}
+      selectedPath={isOnlyLookedAt ? null : selectedPathOf(subject, selection, compTab.comp)}
       objectsMissing={sceneChainInto(graph, subject.renderer).flatMap((model) => missingObjectOfTheModel(graph, model, assets) ?? [])}
+      camera={cameraOf(subject.renderer.id)}
+      setCamera={setCamera}
+      isOnlyLookedAt={isOnlyLookedAt}
     />
   );
 }
 
-function SceneOfTheTab({ connection, compTab, graphReading, subject, tool }: { connection: TatoAppViewConnection; compTab: CompTabAddress; graphReading: CompGraphReading | null; subject: SceneViewSubject | null; tool: SceneTool }) {
+function SceneOfTheTab({
+  connection,
+  compTab,
+  graphReading,
+  subject,
+  projectFolder,
+  seen,
+}: {
+  connection: TatoAppViewConnection;
+  compTab: Pick<CompTabAddress, "comp" | "display_name">;
+  graphReading: CompGraphReading | null;
+  subject: SceneViewSubject | null;
+  projectFolder: string | null;
+  seen: HowTheSceneIsSeen;
+}) {
   const listedComps = useViewReading(connection.watchListedComps);
-  const openProject = useViewReading(connection.watchOpenProject);
-  const projectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
   if (graphReading === null) return null;
   if (graphReading.kind === "not_read" || subject === null) {
     const because = graphReading.kind === "not_read" ? graphReading.because : undefined;
@@ -478,16 +531,58 @@ function SceneOfTheTab({ connection, compTab, graphReading, subject, tool }: { c
       <PortPlaceholder title={`Nothing of ${compTab.display_name} to show yet`} explanation="Its scene shows here once the runtime serves the comp's graph." details={because} data-scene-state="not_read" />
     );
   }
-  return <SceneOfTheGraph connection={connection} compTab={compTab} graph={graphReading.graph} subject={subject} projectFolder={projectFolder} tool={tool} />;
+  return <SceneOfTheGraph connection={connection} compTab={compTab} graph={graphReading.graph} subject={subject} projectFolder={projectFolder} seen={seen} />;
 }
+
+/** The scene of the tab's comp as it was before a pending change: the runtime's duplicate of the project with the change undone, drawn from the same camera, looked at and never edited. */
+function SceneBeforeAChange({
+  connection,
+  compTab,
+  reading,
+  chosenRenderer,
+  projectFolder,
+  seen,
+}: {
+  connection: TatoAppViewConnection;
+  compTab: CompTabAddress;
+  reading: ProjectBeforeAChangeReading | null;
+  chosenRenderer: string | null;
+  projectFolder: string | null;
+  seen: HowTheSceneIsSeen;
+}) {
+  const compBefore = reading?.kind === "shown" ? (reading.before.comps.find((each) => each.comp === compTab.comp)?.before ?? null) : null;
+  const graphReading = useViewReading(useGraphOfTheComp(connection, compBefore));
+  const preparing = <PortPlaceholder title="Preparing the scene before the change" explanation="The runtime is making a copy of the project without the change." data-scene-state="preparing_before" />;
+  if (reading === null) return preparing;
+  if (reading.kind === "not_shown") return <PortPlaceholder title="The scene before the change can't be shown" explanation="The project itself is as it was. After shows its scene." details={reading.because} data-scene-state="before_not_shown" />;
+  if (compBefore === null) return <PortPlaceholder title={`${compTab.display_name} is new`} explanation="The change made this comp, so there is no scene from before it." data-scene-state="no_comp_before" />;
+  const subject = graphReading?.kind === "read" ? sceneViewSubjectOf(graphReading.graph, chosenRenderer) : null;
+  // Until the copy's node types are loaded its nodes have no pins, and none of them can be told to draw a scene.
+  if (subject?.kind === "no_editor_view" && graphReading?.kind === "read" && graphReading.graph.nodes.some((node) => (node.kind ?? null) === null)) return preparing;
+  if (subject?.kind === "no_editor_view") return <PortPlaceholder title="No scene before the change" explanation={`Without the change, ${compTab.display_name} has no Scene Render drawing a scene.`} data-scene-state="no_scene_before" />;
+  return (
+    <SceneOfTheTab key={compBefore} connection={connection} compTab={{ comp: compBefore, display_name: `${compTab.display_name} before the change` }} graphReading={graphReading} subject={subject} projectFolder={projectFolder} seen={{ ...seen, isOnlyLookedAt: true }} />
+  );
+}
+
+const BEFORE_AND_AFTER = [
+  { choice: "before", label: "Before" },
+  { choice: "after", label: "After" },
+] as const satisfies readonly { choice: BeforeOrAfter; label: string }[];
 
 /** Watches nothing, for the Scene view while no project is open. */
 const watchNoGraph = (): StopWatching => () => undefined;
 
+/** What watches the graph of the comp `compId`, or nothing for `null`. */
+function useGraphOfTheComp(connection: TatoAppViewConnection, compId: string | null): (listener: (reading: CompGraphReading) => void) => StopWatching {
+  return useCallback((listener: (reading: CompGraphReading) => void): StopWatching => (compId === null ? watchNoGraph() : connection.watchCompGraph(compId, listener)), [connection, compId]);
+}
+
 /**
  * The Scene view: the scene running into the open project's Scene Render, or the one the person chose where it has several,
  * drawn by the runtime from a camera the view orbits, pans and zooms, with one gizmo on the prim a press picks, for the tool
- * the toolbar or its key, Q, W, E or R, has chosen; a press on an object a node adds selects the node.
+ * the toolbar or its key, Q, W, E or R, has chosen; a press on an object a node adds selects the node. While an agent's
+ * change waits to be accepted or undone, Before shows the same scene, from the same camera, without the newest such change.
  */
 export function SceneView({ connection }: { connection: TatoAppViewConnection }) {
   const activeCompTab = useViewReadingSoFar(connection.watchActiveCompTab);
@@ -505,8 +600,18 @@ export function SceneView({ connection }: { connection: TatoAppViewConnection })
   }, []);
   const compTab = activeCompTab.kind === "read" ? activeCompTab.reading : null;
   const compId = compTab?.comp ?? null;
-  const watchTheTabsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => (compId === null ? watchNoGraph() : connection.watchCompGraph(compId, listener)), [connection, compId]);
-  const graphReading = useViewReading(watchTheTabsGraph);
+  const graphReading = useViewReading(useGraphOfTheComp(connection, compId));
+  const openProject = useViewReading(connection.watchOpenProject);
+  const projectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
+  const { change, beforeOrAfter, chooseBeforeOrAfter, before } = useTheProjectBeforeTheNewestChange(connection, projectFolder, graphReading?.kind === "read" ? (graphReading.graph.asset ?? null) : null);
+  // Where each Scene Render is looked at from, kept as the view goes between before a change and after it.
+  const [cameras, setCameras] = useState<Readonly<Record<string, OrbitCamera>>>({});
+  const cameraOf = useCallback((rendererId: string) => cameras[rendererId] ?? FIRST_ORBIT_CAMERA, [cameras]);
+  const moveTheCameraOf = useCallback(
+    (rendererId: string, moved: (before: OrbitCamera) => OrbitCamera) => setCameras((held) => ({ ...held, [rendererId]: moved(held[rendererId] ?? FIRST_ORBIT_CAMERA) })),
+    [],
+  );
+  const seen: HowTheSceneIsSeen = { tool, cameraOf, moveTheCameraOf };
   const subject = compId === null || graphReading?.kind !== "read" ? null : sceneViewSubjectOf(graphReading.graph, chosenRenderers[compId] ?? null);
   const rendererMenu =
     compId !== null && subject !== null && subject.kind !== "no_editor_view" && subject.renderers.length > 1 ? (
@@ -515,11 +620,17 @@ export function SceneView({ connection }: { connection: TatoAppViewConnection })
   const body =
     activeCompTab.kind === "not_read_yet" ? null : compTab === null ? (
       <PortPlaceholder title="No comp is open" explanation="Double-click a comp in the outliner to see its scene here." data-scene-state="no_tab" />
+    ) : beforeOrAfter === "before" ? (
+      <SceneBeforeAChange connection={connection} compTab={compTab} reading={before} chosenRenderer={subject !== null && subject.kind !== "no_editor_view" ? subject.renderer.id : null} projectFolder={projectFolder} seen={seen} />
     ) : (
-      <SceneOfTheTab key={compTab.comp} connection={connection} compTab={compTab} graphReading={graphReading} subject={subject} tool={tool} />
+      <SceneOfTheTab key={compTab.comp} connection={connection} compTab={compTab} graphReading={graphReading} subject={subject} projectFolder={projectFolder} seen={seen} />
+    );
+  const beforeAndAfter =
+    change === null ? null : (
+      <SegmentedChoiceControl label={`Before or after: ${change.request_text}`} choices={BEFORE_AND_AFTER} chosen={beforeOrAfter} onChosen={chooseBeforeOrAfter} dataAttributeOfEachSegment="data-scene-before-or-after" />
     );
   return (
-    <SceneFrame connection={connection} tool={tool} onToolChosen={setTool} rendererMenu={rendererMenu}>
+    <SceneFrame connection={connection} tool={tool} onToolChosen={setTool} beforeOrAfter={beforeAndAfter} rendererMenu={rendererMenu}>
       {body}
     </SceneFrame>
   );

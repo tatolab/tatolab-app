@@ -3,13 +3,17 @@ import { AuthoredChangeList, AuthoredChangeRow, AuthoredChangeSectionHeading, ty
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
-import type { ProjectTransaction, ProjectTransactionsReading, CompGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PendingChange, ProjectTransaction, ProjectTransactionsReading, CompGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CoreViewFrame } from "../shared/core_view_page";
-import { historyRowsOfTheFeed, historyStepsToTheRow, nodeNamesTheFeedGives, theStepReachedItsEdit, whoMadeTheEdit, type HistoryRow } from "./history_rows_of_the_feed";
+import { RefusalOfTheLatestAskBar } from "../shared/refusal_of_the_latest_ask";
+import { pendingChangeSummaryWords } from "../shared/pending_change_words";
+import { PendingChangeButtons, useSettlingAPendingChange } from "../shared/settling_a_pending_change";
+import { historyEntriesOf, historyRowsOfTheFeed, historyStepsToTheRow, nodeNamesTheFeedGives, theStepReachedItsEdit, whoMadeTheEdit, type HistoryEntry, type HistoryRow } from "./history_rows_of_the_feed";
 import { dayTheEditWasApplied, howLongAgoTheEditWasApplied } from "./when_an_edit_was_applied";
 
 const NOTHING_TO_WATCH: StopWatching = () => undefined;
+const NO_PENDING_CHANGES: readonly PendingChange[] = [];
 const BYLINE_REFRESH_EVERY_MS = 30_000;
 
 /** What History is doing with the row last chosen. */
@@ -44,6 +48,16 @@ function authoredChangeOf(row: HistoryRow, nowMs: number, isTheLatestApplied: bo
   };
 }
 
+/** An agent's pending change as one row: its request, who made it and when, and what it did, under its newest edit's transaction. */
+function authoredChangeOfAPendingChange(change: PendingChange, newestRow: HistoryRow, nowMs: number, isTheLatestApplied: boolean): AuthoredChange {
+  return {
+    ...authoredChangeOf(newestRow, nowMs, isTheLatestApplied),
+    sentence: { lead: change.request_text, subject: null, rest: "" },
+    byline: `${newestRow.who} · ${howLongAgoTheEditWasApplied(newestRow.applied_at, nowMs)} · ${pendingChangeSummaryWords(change)}`,
+    operation_lines: [],
+  };
+}
+
 /** The open project's history: each edit as a row, newest first, chosen to undo back to it or redo forward to it. */
 function HistoryBody({ connection, projectFolder }: { connection: TatoAppViewConnection; projectFolder: string }) {
   const projectTransactions = useViewReading(
@@ -65,6 +79,10 @@ function HistoryBody({ connection, projectFolder }: { connection: TatoAppViewCon
     if (activeCompGraph?.kind === "read") for (const node of activeCompGraph.graph.nodes) nodeNames.set(node.id, node.name);
     return historyRowsOfTheFeed(transactionsNewestFirst, nodeNames);
   }, [transactionsNewestFirst, activeCompGraph]);
+
+  const pendingChanges = projectTransactions?.kind === "read" ? projectTransactions.project_transactions.pending_changes : NO_PENDING_CHANGES;
+  const historyEntries = useMemo(() => historyEntriesOf(historyRows, pendingChanges), [historyRows, pendingChanges]);
+  const { isSettling, settle, settlingRefusal } = useSettlingAPendingChange(connection, projectFolder);
 
   const goToTheRow = async (chosenTransaction: string) => {
     const stepsToTheRow = historyStepsToTheRow(historyRows, chosenTransaction);
@@ -99,26 +117,33 @@ function HistoryBody({ connection, projectFolder }: { connection: TatoAppViewCon
   if (projectTransactions === null) return null;
   if (projectTransactions.kind === "not_read") return <WaitingState isFailure title="The project's history can't be read" explanation={projectTransactions.because} />;
   if (historyRows.length === 0) return <WaitingState title="No edits yet" explanation="Each edit to the project, by you, an agent or the runtime, shows here as it lands." />;
-  const dayHeadings = historyRows.map((row) => dayTheEditWasApplied(row.applied_at, nowMs));
+  const rowOf = (entry: HistoryEntry) => (entry.kind === "edit" ? entry.row : entry.newest_row);
+  const dayHeadings = historyEntries.map(rowOf).map((row) => dayTheEditWasApplied(row.applied_at, nowMs));
   return (
     <>
       {historyChoice.kind === "refused" && <RefusalLine layout="bar" lead={historyChoice.lead} words={historyChoice.because} />}
+      <RefusalOfTheLatestAskBar refusal={settlingRefusal} />
       <div ref={historyRowsScroller} className="scrollbar-thin min-h-0 flex-1 overflow-auto" data-history="">
         <AuthoredChangeList label="History">
-          {historyRows.map((row, position) => (
-            <Fragment key={row.transaction}>
-              {dayHeadings[position] !== dayHeadings[position - 1] && <AuthoredChangeSectionHeading>{dayHeadings[position]}</AuthoredChangeSectionHeading>}
-              <AuthoredChangeRow
-                change={authoredChangeOf(row, nowMs, row.transaction === latestAppliedTransaction)}
-                isChoosable={historyChoice.kind !== "carrying_out" && row.transaction !== latestAppliedTransaction}
-                onChosen={(transaction) => void goToTheRow(transaction)}
-                dataAttribute="data-history-row"
-              />
-            </Fragment>
-          ))}
+          {historyEntries.map((entry, position) => {
+            const row = rowOf(entry);
+            const isTheLatestApplied = row.transaction === latestAppliedTransaction;
+            return (
+              <Fragment key={row.transaction}>
+                {dayHeadings[position] !== dayHeadings[position - 1] && <AuthoredChangeSectionHeading>{dayHeadings[position]}</AuthoredChangeSectionHeading>}
+                <AuthoredChangeRow
+                  change={entry.kind === "edit" ? authoredChangeOf(row, nowMs, isTheLatestApplied) : authoredChangeOfAPendingChange(entry.change, row, nowMs, isTheLatestApplied)}
+                  isChoosable={historyChoice.kind !== "carrying_out" && !isSettling && !isTheLatestApplied}
+                  onChosen={(transaction) => void goToTheRow(transaction)}
+                  dataAttribute="data-history-row"
+                  actions={entry.kind === "edit" ? null : <PendingChangeButtons change={entry.change} isDisabled={isSettling || historyChoice.kind === "carrying_out"} settle={settle} />}
+                />
+              </Fragment>
+            );
+          })}
         </AuthoredChangeList>
         <p className="border-t border-studio-area-header-line px-3 py-2.5 text-2xs text-fg-3">
-          Each row is one transaction from the project's change feed: who, what and when. Choose an earlier row to undo back to it, or a dimmed one to redo up to it; each edit is undone or redone by its own author.
+          Each row is one transaction from the project's change feed: who, what and when. Choose an earlier row to undo back to it, or a dimmed one to redo up to it; each edit is undone or redone by its own author. What an agent did for one request is one row until you accept or undo it.
         </p>
       </div>
     </>

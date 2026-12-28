@@ -61,6 +61,8 @@ import { StudioWarningsOfThisRun } from "./studio_warnings.js";
 import { recentProjectFoldersFileIn } from "./recent_project_folders_file.js";
 import { runProgramToCompletion } from "./platform/run_program_to_completion.js";
 import { isAnotherBuildOfTatolab, type TatolabAppCopy } from "./tatolab_app_copy_handoff.js";
+import { PROJECTS_BEFORE_A_CHANGE_FOLDER, ProjectsBeforeAChangeShown } from "./projects_before_a_change_shown.js";
+import { letGoOfTheDuplicatesLeftBehind, stopShowingTheWindowProjectsBeforeAChange } from "./projects_before_a_change.js";
 
 const TATOLAB_HAS_NOT_REACHED_THE_RUNTIME_YET = "Tato Studio has not reached the runtime yet.";
 
@@ -375,6 +377,7 @@ export async function startTatolabApp(
   });
   runtimePortViewersOnceBuilt = runtimePortViewers;
   statusPublisher.attachRuntimePortViewers(runtimePortViewers);
+  const projectsBeforeAChangeShown = new ProjectsBeforeAChangeShown(path.join(tatolabElectronAppShell.appConfigDirectory, PROJECTS_BEFORE_A_CHANGE_FOLDER));
   const sharedState: TatolabAppSharedState = {
     controller,
     statusPublisher,
@@ -410,6 +413,7 @@ export async function startTatolabApp(
     dependencySourceDialog: tatolabElectronAppShell.askThePersonForADependencySource,
     projectAssetFilesDialog: tatolabElectronAppShell.askThePersonForFilesToImportAsAssets,
     thePersonEditingInStudio: tatolabElectronAppShell.thePersonSignedInToThisComputer,
+    projectsBeforeAChangeShown,
     projectViewsListed,
     extensionFolderChecks: { kitFolderOfThisCheckout: tatolabElectronAppShell.extensionSdkKitOfThisCheckout, checksKept: extensionFolderChecksKept },
     systemMediaAccessAskedAheadForViews: new SystemMediaAccessAskedAheadForViews(platformForThisBuild.systemMediaAccess, tatolabElectronAppShell.systemNotifications),
@@ -431,6 +435,8 @@ export async function startTatolabApp(
   };
   const studioRuntime = ManagedRuntime.make(studioRuntimeLayer(sharedState, platformForThisBuild.localApiSocket, thisCopyOfTatolab.appVersion));
   studioRuntimeOnceBuilt = studioRuntime;
+  tatolabElectronAppShell.onAWindowClosed((windowContentsId) => studioRuntime.runFork(stopShowingTheWindowProjectsBeforeAChange(windowContentsId)));
+  statusPublisher.onceTheProjectsAreListed(() => studioRuntime.runFork(letGoOfTheDuplicatesLeftBehind));
   tatolabElectronAppShell.answerTheWindowsCommands(tatolabWindowCommandHandlers(sharedState, studioRuntime, quitTheApp));
   // Both answer on the studio runtime, and both are in place before the first window shows below.
   tatolabElectronAppShell.answerProjectViewFileRequestsWith(projectViewFileRequestsAnsweredOn(studioRuntime, tatolabAppLog));

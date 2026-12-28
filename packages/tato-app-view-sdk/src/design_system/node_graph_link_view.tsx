@@ -1,7 +1,7 @@
 import { BaseEdge, EdgeLabelRenderer, getBezierPath, useStore, type EdgeProps } from "@xyflow/react";
 import { cn } from "cn";
 import { useContext, type ReactNode } from "react";
-import { NodeGraphLinkLiveWordsContext, NodeGraphWireRoutesContext, type NodeGraphLinkFlowEdge } from "./support/node_graph_flow_elements";
+import { NodeGraphChangeMarksContext, NodeGraphLinkLiveWordsContext, NodeGraphWireRoutesContext, type NodeGraphLinkFlowEdge } from "./support/node_graph_flow_elements";
 import { useNodeGraphPointerRestedOn } from "./support/use_node_graph_pointer_rested_on";
 import { nodeGraphWireMarkPoint, nodeGraphWirePath, type NodeGraphWireRoute } from "./support/node_graph_wire_routing";
 
@@ -62,6 +62,7 @@ export function NodeGraphLinkView({
 }: EdgeProps<NodeGraphLinkFlowEdge>) {
   const route = useContext(NodeGraphWireRoutesContext).get(id);
   const liveWordsOfTheLink = useContext(NodeGraphLinkLiveWordsContext);
+  const isAddedByAnAgent = useContext(NodeGraphChangeMarksContext)?.added_link_ids.has(id) === true;
   const pointerRestedOn = useNodeGraphPointerRestedOn();
   if (data === undefined) return null;
   const isRouted = route !== undefined && runsBetween(route, sourceX, sourceY, targetX, targetY);
@@ -78,11 +79,13 @@ export function NodeGraphLinkView({
       data-pin-type={data.pin_type_key}
       data-routed={isRouted || undefined}
       data-selected={selected || undefined}
+      data-added-by-an-agent={isAddedByAnAgent || undefined}
       data-warned={warningWords.length > 0 || undefined}
       onPointerEnter={liveWordsOfTheLink === null ? undefined : pointerRestedOn.onPointerEnter}
       onPointerLeave={liveWordsOfTheLink === null ? undefined : pointerRestedOn.onPointerLeave}
     >
-      <title>{description}</title>
+      <title>{isAddedByAnAgent ? `${description}\nAdded by an agent, not accepted yet` : description}</title>
+      {isAddedByAnAgent && <path d={linkPath} className="node-graph-link-added-outline" aria-hidden />}
       <BaseEdge
         id={id}
         path={linkPath}

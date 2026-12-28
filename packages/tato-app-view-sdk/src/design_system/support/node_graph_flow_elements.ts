@@ -4,7 +4,7 @@ import type { NodeGraphPosition } from "./node_graph_layout";
 import type { NodeGraphWireRoute } from "./node_graph_wire_routing";
 import type { PinTypeKey } from "../../pin_model/pin_type_words";
 import type { InputValues } from "../../pin_services/input_values";
-import type { NodeGraphCanvasNode, NodeGraphCanvasFrame, NodeGraphCanvasNote, NodeGraphCanvasLink, NodeGraphCanvasEditing, NodeGraphWireFits } from "./node_graph_canvas_contract";
+import type { NodeGraphCanvasNode, NodeGraphCanvasFrame, NodeGraphCanvasNote, NodeGraphCanvasLink, NodeGraphCanvasEditing, NodeGraphChangeMarks, NodeGraphWireFits } from "./node_graph_canvas_contract";
 
 /** A card as React Flow holds it. */
 export type NodeGraphCardFlowNode = Node<
@@ -50,6 +50,9 @@ export const NodeGraphInputValuesContext = createContext<InputValues | null>(nul
 
 /** What a card draws of its node's live output, by the card's node id, while the pointer rests on it or it is the one card selected; `null` draws none. */
 export const NodeGraphCardLiveOutputContext = createContext<((nodeId: string) => ReactNode) | null>(null);
+
+/** What an agent changed in the graph that waits to be accepted or undone; `null` marks nothing. */
+export const NodeGraphChangeMarksContext = createContext<NodeGraphChangeMarks | null>(null);
 
 /** What a link draws live of what it carries, by its link id, while the pointer rests on it; `null` draws nothing. */
 export const NodeGraphLinkLiveWordsContext = createContext<((linkId: string) => ReactNode) | null>(null);

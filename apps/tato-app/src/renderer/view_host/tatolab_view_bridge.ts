@@ -273,6 +273,9 @@ export class TatolabViewBridge {
       case "project_assets":
         keep(this.hostServices.watchProjectAssets(subject.project_folder, (reading) => sendReading({ subject: "project_assets", reading })));
         return;
+      case "project_before_a_change":
+        keep(this.hostServices.watchTheProjectBeforeAChange(subject.project_folder, subject.change, (reading) => sendReading({ subject: "project_before_a_change", reading })));
+        return;
       case "studio_views":
         keep(this.hostServices.watchStudioViews((reading) => sendReading({ subject: "studio_views", reading })));
         return;
@@ -506,6 +509,10 @@ export class TatolabViewBridge {
       case "redo_in_the_project": {
         const applying =
           ask.kind === "undo_in_the_project" ? await this.hostServices.undoInTheProject(ask.project_folder, ask.author) : await this.hostServices.redoInTheProject(ask.project_folder, ask.author);
+        return applying.kind === "applied" ? { kind: "project_transaction_applied", transaction: applying.transaction } : { kind: "refused", because: applying.because };
+      }
+      case "settle_the_pending_change": {
+        const applying = await this.hostServices.settleThePendingChange(ask.project_folder, ask.change, ask.settling);
         return applying.kind === "applied" ? { kind: "project_transaction_applied", transaction: applying.transaction } : { kind: "refused", because: applying.because };
       }
       case "transact_in_the_project": {

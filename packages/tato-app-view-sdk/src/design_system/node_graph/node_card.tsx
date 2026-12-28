@@ -1,7 +1,7 @@
 import { Handle, Position, useStore, useStoreApi, type NodeProps } from "@xyflow/react";
 import { cn } from "cn";
 import { ChevronDown, ChevronRight, Ellipsis, Plus, SquareX, TriangleAlert, type LucideIcon } from "lucide-react";
-import { Fragment, memo, useContext, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactElement, type ReactNode, type RefObject } from "react";
+import { Fragment, memo, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode, type RefObject } from "react";
 import { inputAddressKey, type InputAddress } from "../../pin_model/node_inputs";
 import { nodeOfABody, takesAControl } from "../../pin_model/controlled_inputs";
 import { freeConversionWords } from "../../pin_model/node_input_link";
@@ -18,8 +18,10 @@ import { NodeBodyMount } from "../node_body_mount";
 import { NodeGraphNodesFoundContext } from "../node_graph_find_bar";
 import { FULL_STRENGTH_FOCUS_RING_CLASS_NAMES } from "../support/full_strength_focus_ring";
 import { nodeGraphPinKey, type NodeGraphCardCondition, type NodeGraphCardKind, type NodeGraphCanvasNode } from "../support/node_graph_canvas_contract";
+import { NodeGraphCardAddedTag, NodeGraphCardChangedValues } from "./node_card_change_marks";
+import { NodeGraphTag } from "./node_graph_tag";
 import { NodeGraphCardKindMark, NodeGraphCardLanguageTag } from "./node_card_kind_mark";
-import { type NodeGraphCardFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, connectionLookupKeyOfTheHandle, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphCardAndFrameEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE } from "../support/node_graph_flow_elements";
+import { type NodeGraphCardFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, connectionLookupKeyOfTheHandle, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphCardAndFrameEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphChangeMarksContext, NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE } from "../support/node_graph_flow_elements";
 import { useNodeGraphCardLiveOutputShown } from "../support/use_node_graph_card_live_output";
 import { NODE_GRAPH_CARD_CONDITION_WORDS_HEIGHT, NODE_GRAPH_CARD_HEADER_HEIGHT, NODE_GRAPH_CARD_PIN_ROWS_PADDING, NODE_GRAPH_PIN_ROW_HEIGHT } from "../support/node_graph_layout";
 import { isAPinSocketOfTheCardUnmeasured } from "../support/node_graph_pin_socket_measurement";
@@ -71,15 +73,6 @@ const NODE_GRAPH_PIN_CARD_OFFSET_PX = 12;
  */
 function NodeGraphPinCard({ side, pin, isShut, target }: { side: "input" | "output"; pin: NodePin; isShut: boolean; target: ReactElement }) {
   return <WithCardTooltip card={<NodeGraphPinCardWords pin={pin} />} control={target} side={side === "input" ? "left" : "right"} sideOffset={NODE_GRAPH_PIN_CARD_OFFSET_PX} isShut={isShut} />;
-}
-
-/** A small tag of words on a card or a pin's card, as a condition or a fact of a pin's comp; `className` gives its colors. */
-function NodeGraphTag({ className, children, ...attributes }: { className: string; children: ReactNode } & Omit<HTMLAttributes<HTMLSpanElement>, "className" | "children">) {
-  return (
-    <span className={cn("rounded-sm px-1.5 text-[10px] leading-4", className)} {...attributes}>
-      {children}
-    </span>
-  );
 }
 
 /** The attributes a socket's shape and color are picked by: its flow (round while it has none) and its type's key. */
@@ -325,6 +318,7 @@ type NodeGraphCardFaceNode = Pick<NodeGraphCanvasNode, "title" | "type_name" | "
 function NodeGraphCardHeaderAndPinRows({
   graphNode,
   beforeTheTitle = null,
+  besideTheTitle = null,
   aboveTheRows = null,
   socketOfThePin,
   beforeABundlesName = () => null,
@@ -335,6 +329,8 @@ function NodeGraphCardHeaderAndPinRows({
   graphNode: NodeGraphCardFaceNode;
   /** What leads the header, as the canvas's button that collapses the card. */
   beforeTheTitle?: ReactNode;
+  /** A tag in the header beside the one of its condition, as the canvas's on a card an agent added. */
+  besideTheTitle?: ReactNode;
   /** What an open card draws between its header and its rows, as its node body. */
   aboveTheRows?: ReactNode;
   /** `takesNewWires` is false on a collapsed card, whose pins all meet at its header's edge. */
@@ -434,6 +430,7 @@ function NodeGraphCardHeaderAndPinRows({
           </span>
         )}
         <NodeGraphCardLanguageTag kind={graphNode.kind} />
+        {besideTheTitle}
         <NodeGraphCardConditionTag condition={graphNode.condition} />
         {graphNode.is_collapsed && rows.filter((row) => takesASocket(row.node_pin)).map((row) => <Fragment key={`${row.side}:${nodePinRowKey(row.node_pin)}`}>{socketOfThePin(row.side, row.node_pin, false, true)}</Fragment>)}
       </div>
@@ -589,6 +586,9 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
   const isEditable = useContext(NodeGraphEditableContext);
   const bodysNode = useMemo(() => (graphNode.node_type === null ? null : nodeOfABody(graphNode.node_type, graphNode.inputs)), [graphNode.node_type, graphNode.inputs]);
   const liveOutputOfTheCard = useContext(NodeGraphCardLiveOutputContext);
+  const changeMarks = useContext(NodeGraphChangeMarksContext);
+  const isAddedByAnAgent = changeMarks?.added_node_ids.has(graphNode.node_id) === true;
+  const changedValues = changeMarks?.changed_values_by_node_id.get(graphNode.node_id) ?? [];
   const liveOutputShown = useNodeGraphCardLiveOutputShown(graphNode.node_id);
   const isAWireDragged = useStore((state) => state.connection.inProgress);
   const arrayEditing = cardAndFrameEditing === null || !isEditable ? null : (group: string, edit: NodeGraphArrayEdit) => cardAndFrameEditing.onArrayEdited(graphNode.node_id, group, edit);
@@ -605,10 +605,14 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
       data-condition={graphNode.condition.look}
       data-collapsed={graphNode.is_collapsed || undefined}
       data-subgraph={graphNode.subgraph ?? undefined}
+      data-added-by-an-agent={isAddedByAnAgent || undefined}
+      data-values-changed-by-an-agent={changedValues.length > 0 || undefined}
     >
+      {changedValues.length > 0 && <NodeGraphCardChangedValues changedValues={changedValues} canPutBack={changeMarks?.can_put_back === true} />}
       <NodeGraphCardHeaderAndPinRows
         graphNode={graphNode}
         arePinCardsShut={isAWireDragged}
+        besideTheTitle={isAddedByAnAgent && <NodeGraphCardAddedTag />}
         beforeTheTitle={
           cardAndFrameEditing !== null && (
             <button

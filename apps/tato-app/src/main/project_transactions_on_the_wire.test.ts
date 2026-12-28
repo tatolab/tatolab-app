@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
-import { projectActionRefusalAt, projectTransactionFromTheUndoOrRedoToolResult, projectTransactionsFromTheChangeFeed } from "./project_transactions_on_the_wire.js";
+import { projectActionRefusalAt, projectTransactionFromAToolResult, projectTransactionsFromTheChangeFeed } from "./project_transactions_on_the_wire.js";
 import { A_REFUSAL_NAMING_NOTHING_MORE } from "./fake_local_api_server.js";
 import { recordedResponseBody } from "./runtime_operations_test_support.js";
 import type { Result } from "./result.js";
@@ -165,8 +165,8 @@ test("an edit whose author edited again after undoing it reads as no longer redo
 });
 
 test("the transaction a recorded undo and redo answer is read with its lineage", async () => {
-  const undone = answerOf(projectTransactionFromTheUndoOrRedoToolResult("undo", JSON.parse(await recordedAnswerText("local-api-undo-tool-result-of-sam-undoing-their-import-into-lobby.json"))));
-  const redone = answerOf(projectTransactionFromTheUndoOrRedoToolResult("redo", JSON.parse(await recordedAnswerText("local-api-redo-tool-result-of-sam-redoing-their-import-into-lobby.json"))));
+  const undone = answerOf(projectTransactionFromAToolResult("undo", JSON.parse(await recordedAnswerText("local-api-undo-tool-result-of-sam-undoing-their-import-into-lobby.json"))));
+  const redone = answerOf(projectTransactionFromAToolResult("redo", JSON.parse(await recordedAnswerText("local-api-redo-tool-result-of-sam-redoing-their-import-into-lobby.json"))));
 
   expect(undone).toMatchObject({ author_kind: "person", author_name: "Sam", undoes: SAMS_IMPORT, redoes: null, undo_state: null });
   expect(redone).toMatchObject({ redoes: SAMS_IMPORT, undoes: null, undo_state: "applied", operations: [{ operation: "import_asset" }] });
@@ -207,7 +207,7 @@ test("an entry or an undo state newer than this app leaves the rest of the feed 
 
 test("a change feed or undo result missing what it must carry is not read", () => {
   expect(projectTransactionsFromTheChangeFeed({ project: "p", project_directory: "/d" })).toEqual({ ok: false, failure: expect.stringMatching(/^the project's change feed could not be read: .*transactions/) });
-  expect(projectTransactionFromTheUndoOrRedoToolResult("redo", JSON.parse('{"format_version":2,"transaction":"t"}'))).toEqual({ ok: false, failure: expect.stringMatching(/^the runtime's redo result could not be read: .*commit/) });
+  expect(projectTransactionFromAToolResult("redo", JSON.parse('{"format_version":2,"transaction":"t"}'))).toEqual({ ok: false, failure: expect.stringMatching(/^the runtime's redo result could not be read: .*commit/) });
   expect(projectTransactionsFromTheChangeFeed({ project: "p", project_directory: "/d", transactions: [{ transaction: "t" }] })).toEqual({ ok: false, failure: expect.stringMatching(/`status`/) });
 
 });

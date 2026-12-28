@@ -98,6 +98,8 @@ export const UNDO_APPLIED: ProjectTransaction = {
   inverse_operations: [{ operation: "add_node" }],
   undoes: "t-add",
   redoes: null,
+  takes_back: [],
+  accepts_change: null,
   idempotency_key: null,
   undo_state: null,
   applied_at: "2026-11-09T18:42:00Z",
@@ -289,6 +291,11 @@ export function recordingHostServices() {
       return { kind: "applied", transaction: UNDO_APPLIED };
     },
     redoInTheProject: async () => ({ kind: "not_applied", because: "redo failed: claude-code has nothing to redo" }),
+    watchTheProjectBeforeAChange: () => () => undefined,
+    settleThePendingChange: async (projectFolder, change, settling) => {
+      if (settling.kind === "undo") return { kind: "not_applied", because: `undo_change failed: ${projectFolder} holds no pending change ${change}` };
+      return { kind: "applied", transaction: UNDO_APPLIED };
+    },
     transactInTheProject: async (projectFolder, operations, mode, idempotencyKey) => {
       graphTransactionsAsked.push({ projectFolder, operations, mode, idempotencyKey });
       if (operations[0]?.operation === "rename_node") return { kind: "refused", refusal: GRAPH_TRANSACTION_REFUSAL };

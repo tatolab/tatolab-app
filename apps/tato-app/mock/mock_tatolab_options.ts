@@ -178,7 +178,7 @@ export interface MockTatolabOptions {
   isTheOpenProjectsOpenRefused: boolean;
   /** `?project=none|unreadable`: no project open, or one the runtime names no project in; Pulse Stage by default. */
   openProjectScenario: MockOpenProjectScenario;
-  /** `?history=empty`: the open project has no transactions yet; a few by the person, an agent and the runtime by default. */
+  /** `?history=empty`: the open project has no transactions yet; `?history=pending_change`: an agent made edits for one request that nobody has accepted or undone yet; a few by the person, an agent and the runtime by default. */
   projectHistoryScenario: MockProjectHistoryScenario;
   /** `?recent=none`: no project opened before, as on first run; six recent ones by default. */
   recentProjectsInTheQuery: string | null;

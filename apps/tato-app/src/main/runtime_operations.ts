@@ -22,6 +22,7 @@ import type {
   ProjectLogRecordsPage,
   ProjectActionQueued,
   ProjectTransaction,
+  PendingChangeSettling,
   ProjectTransactionAuthor,
   RuntimeDescription,
   ProjectActionCancelAnswer,
@@ -61,7 +62,7 @@ import {
 } from "./project_files_on_the_wire.js";
 import { projectLogRecordsPageFromTheLogsToolResult } from "./project_log_records_page.js";
 import { projectSummaryFromTheListAssetsToolResult, projectTheRuntimeNamesFromTheListAssetsToolResult, type ProjectSummaryTheRuntimeServes } from "./project_the_runtime_names.js";
-import { projectTransactionFromTheUndoOrRedoToolResult } from "./project_transactions_on_the_wire.js";
+import { projectTransactionFromAToolResult } from "./project_transactions_on_the_wire.js";
 import { projectViewsFromTheListProjectViewsToolResult, type ProjectViewTheRuntimeListed } from "./project_views_on_the_wire.js";
 import { ContractMismatch, type RuntimeControlFailure } from "./runtime_control_failures.js";
 import {
@@ -276,8 +277,21 @@ export function removeDependency(projectDirectory: string, project: string): Eff
 /** `author`'s latest transaction in the project in `projectDirectory` not undone yet, undone through the runtime's `undo`, or what `author`'s latest undo reversed, redone through its `redo`: the transaction it applied. */
 export function undoOrRedo(undoOrRedoTool: "undo" | "redo", projectDirectory: string, author: ProjectTransactionAuthor): Effect.Effect<ProjectTransaction, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith(undoOrRedoTool, { project_directory: projectDirectory, author: authorOnTheWire(author) }, (answered) =>
-    projectTransactionFromTheUndoOrRedoToolResult(undoOrRedoTool, answered),
+    projectTransactionFromAToolResult(undoOrRedoTool, answered),
   );
+}
+
+/** The pending change `change` of the project in `projectDirectory` settled by `author` through the runtime's `accept_change`, `undo_change` or `put_back_change_values`: the transaction it applied. */
+export function settleThePendingChange(projectDirectory: string, change: string, settling: PendingChangeSettling, author: ProjectTransactionAuthor): Effect.Effect<ProjectTransaction, RuntimeControlFailure, RuntimeControl> {
+  const named = { project_directory: projectDirectory, change, author: authorOnTheWire(author) };
+  switch (settling.kind) {
+    case "accept":
+      return controlOperationReadWith("accept_change", named, (answered) => projectTransactionFromAToolResult("accept_change", answered));
+    case "undo":
+      return controlOperationReadWith("undo_change", named, (answered) => projectTransactionFromAToolResult("undo_change", answered));
+    case "put_values_back":
+      return controlOperationReadWith("put_back_change_values", { ...named, values: settling.values }, (answered) => projectTransactionFromAToolResult("put_back_change_values", answered));
+  }
 }
 
 /** The asset `asset` of the project in `projectDirectory` put at `toPath`, renamed, moved to another folder or both, through the runtime's `relocate_asset`, one transaction recorded under `author`: the asset at its new path. */
@@ -316,6 +330,11 @@ export function listComps(): Effect.Effect<ListedComp[], RuntimeControlFailure, 
     ),
     Effect.map((listedCompsOfEachProject) => listedCompsOfEachProject.flat()),
   );
+}
+
+/** The comp asset kept in each graph document of the project in `projectDirectory`, by the document's path in it, from the runtime's `list_comps`. */
+export function compAssetsByDocumentPath(projectDirectory: string): Effect.Effect<ReadonlyMap<string, string>, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_comps", { project_directory: projectDirectory })).pipe(Effect.map(({ comps }) => new Map(comps.map((comp) => [comp.path, comp.asset]))));
 }
 
 /** The comps the imported project copied into `importFolder` brings, from the runtime's `list_comps`. */
@@ -389,6 +408,11 @@ export function importAsset(projectDirectory: string, source: string, assetPath:
 /** The project in `projectDirectory` copied with its history into `into`, a folder that does not exist yet, as a project of its own, through the runtime's `duplicate_project`: the duplicate. */
 export function duplicateProject(projectDirectory: string, into: string): Effect.Effect<ProjectTheRuntimeNames, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith("duplicate_project", { project_directory: projectDirectory, into }, duplicateFromTheDuplicateProjectToolResult);
+}
+
+/** The project in `projectDirectory` copied into `into`, a folder that does not exist yet, with its pending change `change` undone by `author` in the copy and each comp under an asset of its own, through the runtime's `duplicate_project_before_change`. */
+export function duplicateProjectBeforeAChange(projectDirectory: string, change: string, into: string, author: ProjectTransactionAuthor): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("duplicate_project_before_change", { project_directory: projectDirectory, change, into, author: authorOnTheWire(author) })).pipe(Effect.asVoid);
 }
 
 /** A project made in `projectDirectory`, a folder that does not exist yet, from `source`, an absolute `.zip` of one, through the runtime's `import_project`, which runs nothing: the project it made. */

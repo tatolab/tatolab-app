@@ -514,13 +514,15 @@ test("a control's watch of the color spaces lists its input's project's OCIO set
     inverse_operations: [],
     undoes: null,
     redoes: null,
+    takes_back: [],
+    accepts_change: null,
     idempotency_key: null,
     undo_state: null,
     applied_at: "2026-12-10T18:00:00Z",
   });
   const historyOf = (...transactions: ProjectTransaction[]): ProjectTransactionsReading => ({
     kind: "read",
-    project_transactions: { project: "p-uuid", project_directory: PROJECT, transactions, refused_actions: [] },
+    project_transactions: { project: "p-uuid", project_directory: PROJECT, transactions, refused_actions: [], pending_changes: [] },
   });
   const binder = createInputControlBinder({
     watchNodeUiElements: (listener) => (listener({ elements: [listedElementOf("studio", { kind: "control", type: "trigger", control: null }, { script: "trigger_button.ts" })] }), () => undefined),

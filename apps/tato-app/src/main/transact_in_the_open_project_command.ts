@@ -7,6 +7,7 @@ import type { ProjectGraphTransaction, ProjectGraphTransactionTheRuntimeAnswered
 import type { TatolabCommandAnswerTo } from "../shared/tatolab_electron_bridge_contract.js";
 import { isAJsonValue } from "./json_on_the_wire.js";
 import { projectActionRefusalOfTheContract } from "./project_transactions_on_the_wire.js";
+import { ProjectsBeforeAChange } from "./projects_before_a_change_shown.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import { fromResult } from "./result_as_effect.js";
 import { ListedComps, PersonEditingInStudio, StudioWindows, type StudioServices } from "./studio_runtime.js";
@@ -44,7 +45,7 @@ function transactionTheWindowReads(answered: GraphTransactionToolResult): Result
 /**
  * The runtime's `transact` of the window's graph actions by the person editing in Studio, answering what it applied or its
  * structured refusal, whatever JSON-RPC code carried it; a comp, named by its asset or its project id, that is not one of
- * the window's project's is refused in Studio's words, and a refusal the runtime gave no structure for in the runtime's own.
+ * the window's project's, nor, set live, one of that project from before a change the window shows, is refused in Studio's words, and a refusal the runtime gave no structure for in the runtime's own.
  */
 export const transactInTheOpenProject = Effect.fn("transact_in_the_open_project")(function* (
   transacting: ProjectGraphTransactionSentByTheWindow,
@@ -53,7 +54,9 @@ export const transactInTheOpenProject = Effect.fn("transact_in_the_open_project"
   const studioWindows = yield* StudioWindows;
   const projectFolder = yield* studioWindows.projectFolderOfTheWindow(commandFromWindow);
   const listedComps = yield* ListedComps;
-  const foreignOperation = transacting.operations.find((operation) => !listedComps.namesACompOfTheProject(projectFolder, operation.comp));
+  // The window steers the editor view of its project from before a change, and edits nothing there.
+  const foldersItSteersLive = transacting.mode === "live" ? (yield* ProjectsBeforeAChange).foldersShownTo(commandFromWindow.windowContentsId) : [];
+  const foreignOperation = transacting.operations.find((operation) => ![projectFolder, ...foldersItSteersLive].some((folder) => listedComps.namesACompOfTheProject(folder, operation.comp)));
   if (foreignOperation !== undefined) {
     return yield* new CommandRefused({ words: `The comp ${foreignOperation.comp} is not one of the comps the runtime lists in ${projectFolder}, by its asset or its project id.` });
   }

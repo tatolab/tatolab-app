@@ -150,6 +150,8 @@ describe("connectToTatoAppOverPort", () => {
       inverse_operations: [{ operation: "add_node" }],
       undoes: "t-add",
       redoes: null,
+      takes_back: [],
+      accepts_change: null,
       idempotency_key: null,
       undo_state: null,
       applied_at: "2026-11-10T18:17:14Z",
@@ -159,6 +161,7 @@ describe("connectToTatoAppOverPort", () => {
         return [{ kind: "watched", watch_id: message.watch_id, watched: { subject: "project_transactions", reading: { kind: "not_read", because: "No runtime answers." } } }];
       }
       if (message.kind === "ask" && message.ask.kind === "undo_in_the_project") return [{ kind: "answered", ask_id: message.ask_id, answer: { kind: "project_transaction_applied", transaction: undo } }];
+      if (message.kind === "ask" && message.ask.kind === "settle_the_pending_change") return [{ kind: "answered", ask_id: message.ask_id, answer: { kind: "project_transaction_applied", transaction: undo } }];
       if (message.kind === "ask" && message.ask.kind === "redo_in_the_project") return [{ kind: "answered", ask_id: message.ask_id, answer: { kind: "refused", because: "redo failed: claude-code has nothing to redo" } }];
       return [];
     });
@@ -168,6 +171,8 @@ describe("connectToTatoAppOverPort", () => {
     const author = { kind: "agent", name: "claude-code" } as const;
     expect(await connection.undoInTheProject("/p", author)).toEqual({ kind: "applied", transaction: undo });
     expect(messagesFromTheView.at(-1)).toMatchObject({ kind: "ask", ask: { kind: "undo_in_the_project", project_folder: "/p", author } });
+    expect(await connection.settleThePendingChange("/p", "r1", { kind: "accept" })).toEqual({ kind: "applied", transaction: undo });
+    expect(messagesFromTheView.at(-1)).toMatchObject({ kind: "ask", ask: { kind: "settle_the_pending_change", project_folder: "/p", change: "r1", settling: { kind: "accept" } } });
     expect(await connection.redoInTheProject("/p", author)).toEqual({ kind: "not_applied", because: "redo failed: claude-code has nothing to redo" });
   });
 

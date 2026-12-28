@@ -115,6 +115,29 @@ export interface NodeGraphCanvasLink {
   warning_words: readonly string[];
 }
 
+/** One input value on a card that an agent's waiting change set: which input, what it was and is in words, and what puts it back. */
+export interface NodeGraphCardChangedValue {
+  /** Tells it apart from the card's others. */
+  value_key: string;
+  /** The input as its row names it. */
+  input_words: string;
+  /** "was 96 → 120". */
+  change_words: string;
+  onPutBack: () => void;
+}
+
+/** What an agent changed in the graph that nobody has accepted or undone yet, which the canvas marks in the agent's color. */
+export interface NodeGraphChangeMarks {
+  /** The cards of the nodes it added, by `node_id`. */
+  added_node_ids: ReadonlySet<string>;
+  /** The links it added, by `link_id`. */
+  added_link_ids: ReadonlySet<string>;
+  /** The values it changed, by the `node_id` of the card they are on. */
+  changed_values_by_node_id: ReadonlyMap<string, readonly NodeGraphCardChangedValue[]>;
+  /** False while a value is being put back, or while nothing can be. */
+  can_put_back: boolean;
+}
+
 /** One end of a wire a person drew: a card's pin, or one member of a bundle pin. */
 export interface NodeGraphCanvasPinEnd {
   node_id: string;
