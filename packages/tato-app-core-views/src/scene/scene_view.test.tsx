@@ -16,6 +16,8 @@ Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 const PROJECT_FOLDER = "/projects/room";
 const COMP_ASSET = "comps/main.comp.json";
 const SURFACE = { left: 0, top: 0, width: 400, height: 300 };
+/** What each resize observer mounted calls once its element changes size. */
+const sizesMeasuredAgain: (() => void)[] = [];
 const mountedRoots: Root[] = [];
 
 beforeEach(() => {
@@ -24,6 +26,9 @@ beforeEach(() => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
+      constructor(measureAgain: () => void) {
+        sizesMeasuredAgain.push(measureAgain);
+      }
       observe(): void {}
       disconnect(): void {}
     },
@@ -34,6 +39,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  sizesMeasuredAgain.length = 0;
   for (const root of mountedRoots.splice(0)) act(() => root.unmount());
   document.body.replaceChildren();
   vi.unstubAllGlobals();
@@ -246,6 +252,20 @@ test("picks the prim under a press and selects it in the Scene node once the nod
   expect(view.selected).toEqual([]);
   view.showTheGraph(theGraph({ picked: { request, path: "/World/Cube" } }));
   expect(view.selected).toEqual([{ kind: "node_contents_row", comp: "main", node: "room", path: "/World/Cube" }]);
+});
+
+test("picks at the view's new size while the node still reports the one before a resize", async () => {
+  const view = theSceneViewMounted(theGraph());
+  await view.settle();
+  const resized = { ...SURFACE, width: 800 };
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ ...resized, x: 0, y: 0, right: resized.width, bottom: resized.height, toJSON: () => resized });
+  act(() => sizesMeasuredAgain.forEach((measureAgain) => measureAgain()));
+  await view.settle();
+  await view.pointer(view.surface(), "pointerdown", 700, 80);
+  await view.pointer(view.surface(), "pointerup", 700, 80);
+  await view.settle();
+  const sent = Object.fromEntries(liveSets(view.transactions));
+  expect(sent).toMatchObject({ view_width: 800, pick_at: { x: 700, y: 80 } });
 });
 
 test("orbits rather than picks when a press is dragged", async () => {
