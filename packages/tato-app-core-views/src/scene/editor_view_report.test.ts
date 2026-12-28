@@ -21,7 +21,17 @@ test("reads the EditorView row a Scene Render node reports, with the prim its la
     height: 360,
     picked: { request: 3, path: "/World/Cube" },
     shown: { path: "/World/Lamp", pivot: [0, 1, 0], axes: [[2, 0, 0], [0, 2, 0], [0, 0, 2]] },
+    nodes: [],
   });
+});
+
+test("reads the prims the scene's nodes add or drive, passing over one of another form or a kind not known here", () => {
+  const view = Array.from({ length: 16 }, () => 0);
+  const logo = { path: "/Added/Logo", node_id: "Logo-id", is_its: "object" };
+  const key = { path: "/AddedLights/Key", node_id: "Key-id", is_its: "light" };
+  const nodes = [logo, { path: "/Added/Fog", node_id: "Fog-id", is_its: "volume" }, { path: "/Added/Nameless" }, null, key];
+  const node = aGraphNode("render", { components: { contents: [{ path: "/EditorView", kind: "EditorView", properties: { view, projection: view, width: 4, height: 4, nodes } }] } });
+  expect(editorViewReportedBy(node)?.nodes).toEqual([logo, key]);
 });
 
 test("reads a pick that found nothing, a shown path naming no mesh as none, and no report from a node reporting none or one of another form", () => {

@@ -44,10 +44,14 @@ const CUBE_SHOWN: PrimShown = { path: "/World/Cube", pivot: [0, 0, 0], axes: [[1
 function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTranslate?: number[]; withALogoModel?: boolean; withASecondRenderer?: boolean; withACubeModel?: boolean; drivingALidGoneFromTheFile?: boolean } = {}): CompGraph {
   const { picked, shown, cubeTranslate = [0, 0, 0], withALogoModel = false, withASecondRenderer = false, withACubeModel = false, drivingALidGoneFromTheFile = false } = reports;
   const reported = anEditorViewFrom({ target: [0, 0, 0], distance: 10, turn_degrees: 0, tilt_degrees: 0 }, SURFACE.width, SURFACE.height, 90);
+  const nodes = [
+    ...(withALogoModel ? [{ path: "/Added/Logo", node_id: "logo-id", is_its: "object" }] : []),
+    ...(withACubeModel && !drivingALidGoneFromTheFile ? [{ path: "/World/Cube", node_id: "cube-id", is_its: "part" }] : []),
+  ];
   const editorViewRow = {
     path: "/EditorView",
     kind: "EditorView",
-    properties: { view: reported.view, projection: reported.projection, width: reported.width, height: reported.height, ...(picked === undefined ? {} : { picked }), ...(shown === undefined ? {} : { shown }) },
+    properties: { view: reported.view, projection: reported.projection, width: reported.width, height: reported.height, nodes, ...(picked === undefined ? {} : { picked }), ...(shown === undefined ? {} : { shown }) },
   };
   const sceneRows = [{ path: "/World/Cube", kind: "Mesh", properties: { translate: cubeTranslate, rotate: [0, 0, 0], scale: [1, 1, 1] } }];
   const renderer = (name: string) =>
