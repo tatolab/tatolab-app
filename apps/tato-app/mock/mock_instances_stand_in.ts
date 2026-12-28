@@ -24,6 +24,7 @@ export const MOCK_CROWD: MockGraphNode = {
 
 export const MOCK_DOTS: MockGraphNode = {
   name: "dots",
+  id_kept_through_renames: "dots-id",
   type: "tatolab.scene.instances:Instances",
   kind: "process",
   state: "Running",
