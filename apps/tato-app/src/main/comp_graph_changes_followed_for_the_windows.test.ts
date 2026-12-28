@@ -5,7 +5,7 @@ import type { CompGraphInputValueChange } from "../shared/tatolab_backend_contra
 import { fakeRuntimeOfConnections, pushesFollowedOverALiveRuntime, refusedByTheOperation, runOnATestClock, settle } from "./control_connection_test_support.js";
 import { CONTROL_PUSHES_SUBSCRIBED_AGAIN_AFTER, controlPushesFollowedForTheWindows } from "./control_pushes_followed_for_the_windows.js";
 import { isAJsonObject } from "./json_on_the_wire.js";
-import { compGraphChangesFeed, compGraphSubjectOf, isTheCompFollowedUnder, NO_COMPS_LISTED, tellTheWindowTheCompGraphChanged, type WindowFollowingCompGraphs } from "./comp_graph_changes_followed_for_the_windows.js";
+import { compGraphChangesFeed, compGraphSubjectOf, isTheCompFollowedUnder, EACH_COMP_ITS_OWN_PROJECT, tellTheWindowTheCompGraphChanged, type WindowFollowingCompGraphs } from "./comp_graph_changes_followed_for_the_windows.js";
 import { CompGraphsFollowed } from "./studio_runtime.js";
 import { readControlContractValue, RuntimeControl, type ControlNotifications } from "./tatolab_runtime_control_operation_call.js";
 import { TestClock } from "effect/testing";
@@ -36,10 +36,10 @@ test.skipIf(liveLocalApiSocket === "" || liveLoadedProject === "")("a_real_runti
   }
 });
 
-/** A runtime whose connections answer both subscriptions for each comp, or refuse `refused` and every project not among `onlyOpenProjects` in the runtime's words, and the comp graphs followed over it. */
-function compGraphsFollowedOverAFakeRuntime(refused: "subscribe_graph_changes" | "subscribe_input_value_changes" | null = null, compsOfTheOpenProjects = NO_COMPS_LISTED, onlyOpenProjects: readonly string[] | null = null) {
+/** A runtime whose connections answer both subscriptions for each comp, or refuse `refused` in the runtime's words, and the comp graphs followed over it. */
+function compGraphsFollowedOverAFakeRuntime(refused: "subscribe_graph_changes" | "subscribe_input_value_changes" | null = null, compsOfTheOpenProjects = EACH_COMP_ITS_OWN_PROJECT) {
   const subscribed = (method: "subscribe_graph_changes" | "subscribe_input_value_changes", projects: readonly string[]) =>
-    method === refused || projects.some((project) => onlyOpenProjects?.includes(project) === false) ? Effect.fail(refusedByTheOperation(method, `${method} failed: no open project with the id \`${projects.join(", ")}\``)) : Effect.succeed({ projects: [...projects] });
+    method === refused ? Effect.fail(refusedByTheOperation(method, `${method} failed: no open project with the id \`${projects.join(", ")}\``)) : Effect.succeed({ projects: [...projects] });
   const runtime = fakeRuntimeOfConnections({
     subscribe_graph_changes: ({ projects }) => subscribed("subscribe_graph_changes", projects),
     subscribe_input_value_changes: ({ projects }) => subscribed("subscribe_input_value_changes", projects),
@@ -103,25 +103,33 @@ test("a_project_whose_input_values_the_runtime_will_not_subscribe_is_not_counted
   expect(connectionsOpened[0]?.callsMade).toHaveLength(4);
 });
 
-test("a_comp_not_listed_yet_at_the_first_try_is_followed_as_its_projects_once_the_runtime_lists_it", async () => {
+test("a_comp_its_project_does_not_list_while_it_loads_is_followed_once_it_does_and_each_change_after_reaches_its_window", async () => {
   const listed: { projectId: string | null } = { projectId: null };
-  const { followed, connectionsOpened, layer } = compGraphsFollowedOverAFakeRuntime(null, { projectIdOfTheComp: () => listed.projectId }, ["copy-1"]);
+  const { followed, connectionsOpened, layer } = compGraphsFollowedOverAFakeRuntime(null, { projectIdOfTheComp: () => listed.projectId });
   const studioWindow = windowRecordingWhatItIsSent();
 
   await runOnATestClock(
     Effect.gen(function* () {
-      yield* (yield* followed).follow("lobby-asset", studioWindow);
+      yield* (yield* followed).follow(compGraphSubjectOf({ comp: "lobby-asset", projectFolder: "/projects/lobby" }), studioWindow);
       yield* settle;
       expect(studioWindow.sent).toEqual([]);
-      listed.projectId = "copy-1";
+      listed.projectId = "lobby-1";
       yield* TestClock.adjust(CONTROL_PUSHES_SUBSCRIBED_AGAIN_AFTER);
+      yield* settle;
+      connectionsOpened[0]?.push("graph_changed", { project_id: "lobby-1", change: "missed" });
       yield* settle;
     }),
     layer,
   );
 
-  expect(studioWindow.sent).toEqual([["lobby-asset", null]]);
-  expect(connectionsOpened).toHaveLength(1);
+  expect(connectionsOpened[0]?.callsMade).toEqual([
+    ["subscribe_graph_changes", { projects: ["lobby-1"] }],
+    ["subscribe_input_value_changes", { projects: ["lobby-1"] }],
+  ]);
+  expect(studioWindow.sent).toEqual([
+    ["lobby-asset", null],
+    ["lobby-asset", null],
+  ]);
 });
 
 test("each_recorded_value_change_reaches_only_the_windows_following_its_comp_as_what_the_input_or_its_member_reads_and_a_graph_change_asks_for_a_read", async () => {

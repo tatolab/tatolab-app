@@ -31,7 +31,7 @@ import { readThePackageCatalog } from "./package_catalog.js";
 import { controlPushesFollowedForTheWindows } from "./control_pushes_followed_for_the_windows.js";
 import { PROJECT_LOG_RECORDS_WRITTEN, tellTheWindowTheProjectLogRecordsWritten, type ProjectLogRecordsFollowedForTheWindows, type WindowFollowingProjectLogs } from "./project_log_records_followed_for_the_windows.js";
 import { projectActionsFollowedForTheStatus, type ProjectActionsFollowedForTheStatus, type ProjectActionsNoticed } from "./project_action_changes_followed_for_the_status.js";
-import { compGraphChangesFeed, NO_COMPS_LISTED, tellTheWindowTheCompGraphChanged, type CompsOfTheOpenProjects, type CompGraphChangesFollowedForTheWindows, type WindowFollowingCompGraphs } from "./comp_graph_changes_followed_for_the_windows.js";
+import { compGraphChangesFeed, EACH_COMP_ITS_OWN_PROJECT, tellTheWindowTheCompGraphChanged, type CompsOfTheOpenProjects, type CompGraphChangesFollowedForTheWindows, type WindowFollowingCompGraphs } from "./comp_graph_changes_followed_for_the_windows.js";
 import { failedWith, type Result } from "./result.js";
 import { fromResult } from "./result_as_effect.js";
 import type { TatolabAppLog, TatolabAppLogFields, TatolabAppLogLevel } from "./tatolab_app_log.js";
@@ -300,7 +300,7 @@ function projectFolderOrRefusal(studioWindow: StudioWindowOfAProject | null, wor
 export function runtimePushesFollowedLayerOver(
   runtimeControl: Layer.Layer<RuntimeControl>,
   tatolabAppLog: TatolabAppLog,
-  compsOfTheOpenProjects: CompsOfTheOpenProjects = NO_COMPS_LISTED,
+  compsOfTheOpenProjects: CompsOfTheOpenProjects = EACH_COMP_ITS_OWN_PROJECT,
 ): Layer.Layer<CompGraphsFollowed | ProjectLogsFollowed> {
   return Layer.mergeAll(
     Layer.effect(CompGraphsFollowed, controlPushesFollowedForTheWindows(compGraphChangesFeed(compsOfTheOpenProjects), tellTheWindowTheCompGraphChanged)),
@@ -477,7 +477,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
   return Layer.mergeAll(
     runtimeControlLayer(localApiSocketPath, LOCAL_API_REQUEST_TIMEOUT_MS),
     runtimePushesFollowedLayerOver(runtimeControlLayer(localApiSocketPath, CONTROL_PUSHES_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog, {
-      projectIdOfTheComp: ({ comp, projectFolder }) => theCompListedIn(compsLastListed(), comp, projectFolder)?.project_id ?? null,
+      projectIdOfTheComp: ({ comp, projectFolder }) => theCompListedIn(compsLastListed(), comp, projectFolder)?.project_id ?? compsLastListed().find((listedComp) => listedComp.project_id === comp)?.project_id ?? null,
     }),
     projectFeedsFollowedLayerOver(runtimeControlLayer(localApiSocketPath, PROJECT_FEEDS_CONNECTION_REQUEST_TIMEOUT_MS)),
     runtimeConnectionsForPortViewersLayerOver(runtimeControlLayer(localApiSocketPath, PORT_VIEWER_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog),
