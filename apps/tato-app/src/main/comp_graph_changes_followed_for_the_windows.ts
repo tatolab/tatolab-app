@@ -55,10 +55,12 @@ interface ProjectPushed {
 export function compGraphChangesFeed(compsOfTheOpenProjects: CompsOfTheOpenProjects): ControlPushesFeed<CompGraphPushed> {
   return {
     subjectAsTheLogNamesIt: "comp graph",
-    subscribe: (connection, comp) => {
-      const projects = [compsOfTheOpenProjects.projectIdOfTheComp(comp) ?? comp];
-      return connection.call("subscribe_graph_changes", { projects }).pipe(Effect.andThen(connection.call("subscribe_input_value_changes", { projects })), Effect.asVoid);
-    },
+    // Looked up at each try: a comp the runtime did not list yet at the first is listed by the next.
+    subscribe: (connection, comp) =>
+      Effect.suspend(() => {
+        const projects = [compsOfTheOpenProjects.projectIdOfTheComp(comp) ?? comp];
+        return connection.call("subscribe_graph_changes", { projects }).pipe(Effect.andThen(connection.call("subscribe_input_value_changes", { projects })), Effect.asVoid);
+      }),
     pushes: (connection) =>
       Stream.merge(
         connection.notifications("graph_changed").pipe(Stream.map((change): ProjectPushed => ({ projectId: change.project_id, pushed: null }))),
