@@ -49,7 +49,7 @@ test("names the copy picked by its number from 1 among those drawn, with its pla
 
 test("finds no copy where the pick is on something else, and none of another node's", () => {
   expect(copyPickedOfTheNode(aCompDrawingTheDots(DOTS, { picked: { request: 1, path: "/World/Cube" } }), DOTS)).toBeNull();
-  expect(copyPickedOfTheNode(aCompDrawingTheDots(DOTS, { picked: aPickOfTheCopy(3, [0, 0, 0]) }), { name: "Lanterns" })).toBeNull();
+  expect(copyPickedOfTheNode(aCompDrawingTheDots(DOTS, { picked: aPickOfTheCopy(3, [0, 0, 0]) }), { id: "lanterns-id" })).toBeNull();
   expect(copyPickedOfTheNode(aCompDrawingTheDots(DOTS), DOTS)).toBeNull();
 });
 
