@@ -8,6 +8,7 @@
 import { Effect, Stream } from "effect";
 import { inputValueReadOfThePort, type CompGraphInputValueChange } from "../shared/tatolab_backend_contract.js";
 import type { ControlPushesFeed, ControlPushesFollowed, SubjectPushed } from "./control_pushes_followed_for_the_windows.js";
+import { RuntimeRefused } from "./runtime_control_failures.js";
 import type { ControlNotifications } from "./tatolab_runtime_control_operation_call.js";
 
 /** A window that follows comp graphs: where each change of one it follows goes, a value change, or `null` to read the graph again. */
@@ -51,8 +52,8 @@ function compFollowedUnder(subject: string): CompOfAProjectFollowed {
   return at === -1 ? { comp: subject, projectFolder: null } : { comp: subject.slice(at + COMP_AFTER_ITS_PROJECT_FOLDER.length), projectFolder: subject.slice(0, at) };
 }
 
-/** No comp listed: each subject is taken for the open project it names. */
-export const NO_COMPS_LISTED: CompsOfTheOpenProjects = { projectIdOfTheComp: () => null };
+/** Each comp followed taken for the open project of that id. */
+export const EACH_COMP_ITS_OWN_PROJECT: CompsOfTheOpenProjects = { projectIdOfTheComp: ({ comp }) => comp };
 
 /** Whether a subject is the comp `comp`, of whichever project: a window follows a comp of one project at a time. */
 export function isTheCompFollowedUnder(comp: string): (subject: string) => boolean {
@@ -73,11 +74,15 @@ export function compGraphChangesFeed(compsOfTheOpenProjects: CompsOfTheOpenProje
   const projectSubscribedForEachSubject = new Map<string, string>();
   return {
     subjectAsTheLogNamesIt: "comp graph",
-    // Looked up at each try: a comp the runtime did not list yet at the first is listed by the next.
+    // Looked up at each try, as a project still loading does not list its comps yet. The runtime would take the comp's own id by then, but it pushes every change under the project's.
     subscribe: (connection, subject) =>
       Effect.suspend(() => {
         const followed = compFollowedUnder(subject);
-        const projectId = compsOfTheOpenProjects.projectIdOfTheComp(followed) ?? followed.comp;
+        const listedProjectId = compsOfTheOpenProjects.projectIdOfTheComp(followed);
+        if (listedProjectId === null && followed.projectFolder !== null) {
+          return Effect.fail(new RuntimeRefused({ operation: "subscribe_graph_changes", words: `The runtime lists no comp ${followed.comp} yet.`, byTheOperation: false, refusal: undefined }));
+        }
+        const projectId = listedProjectId ?? followed.comp;
         projectSubscribedForEachSubject.set(subject, projectId);
         const projects = [projectId];
         return connection.call("subscribe_graph_changes", { projects }).pipe(Effect.andThen(connection.call("subscribe_input_value_changes", { projects })), Effect.asVoid);
