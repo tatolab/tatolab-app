@@ -33,10 +33,10 @@ test("follows a chain of nodes back to the Scene node at its start, with the pri
   const glasses = aModel("glasses", { part: "/World/Face" });
   const key = aGraphNode("a b", { id: "key-id", inputs: [aGraphPort("scene")], outputs: [aGraphPort("stage")] });
   const renderer = theRendererReporting(
-    { path: "/Added/a_b", node: "a-b", is_its: "object" },
-    { path: "/World/Face", node: "glasses", is_its: "part" },
-    { path: "/Added/gone", node: "deleted since", is_its: "object" },
-    { path: "/AddedLights/a_b", node: "a b", is_its: "light" },
+    { path: "/Added/a_b", node_id: "a-b-id", is_its: "object" },
+    { path: "/World/Face", node_id: "glasses-id", is_its: "part" },
+    { path: "/Added/gone", node_id: "deleted since-id", is_its: "object" },
+    { path: "/AddedLights/a_b", node_id: "key-id", is_its: "light" },
   );
   const graph = aCompGraph(
     [renderer, key, glasses, logo, SCENE],
@@ -59,7 +59,7 @@ test("a chain starting at a Model with nothing linked in starts its scene there,
   const logo = aModel("Logo");
   const links = [aGraphLink("logo-draw", ["Logo", "stage"], ["draw", "scene"])];
   expect(sceneViewSubjectOf(aCompGraph([logo, RENDERER], links))).toMatchObject({ kind: "scene", scene: logo, objects: [] });
-  const reporting = theRendererReporting({ path: "/Added/Logo", node: "Logo", is_its: "object" });
+  const reporting = theRendererReporting({ path: "/Added/Logo", node_id: "Logo-id", is_its: "object" });
   expect(sceneViewSubjectOf(aCompGraph([logo, reporting], links))).toMatchObject({ kind: "scene", scene: logo, objects: [{ path: "/Added/Logo", node: logo, is_its: "object" }] });
 });
 
@@ -114,7 +114,7 @@ test("a row of the Scene node is driven by the Model at work whose part it is, a
 test("the prim selected is a row of the Scene node, or the object a node selected adds or drives, and nothing of another comp or kind", () => {
   const logo = aModel("Logo");
   const lens = aModel("lens", { part: "/World/Face/Lens" });
-  const renderer = theRendererReporting({ path: "/Added/Logo", node: "Logo", is_its: "object" }, { path: "/World/Face/Lens", node: "lens", is_its: "part" });
+  const renderer = theRendererReporting({ path: "/Added/Logo", node_id: "Logo-id", is_its: "object" }, { path: "/World/Face/Lens", node_id: "lens-id", is_its: "part" });
   const subject = sceneViewSubjectOf(
     aCompGraph([SCENE, logo, lens, renderer], [aGraphLink("1", ["room", "stage"], ["Logo", "scene"]), aGraphLink("2", ["Logo", "stage"], ["lens", "scene"]), aGraphLink("3", ["lens", "stage"], ["draw", "scene"])]),
   );

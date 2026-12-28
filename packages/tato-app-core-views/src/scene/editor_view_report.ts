@@ -25,10 +25,10 @@ export interface PrimShown {
 /** What a prim is of the node named beside it: an object it adds, one it draws many copies of, a light it adds, or a part of the scene it drives. */
 export type PrimIsItsNodes = "object" | "copies" | "light" | "part";
 
-/** A prim a node along the scene's chain adds or drives, with that node's name. */
+/** A prim a node along the scene's chain adds or drives, with that node's id in its graph. */
 export interface PrimOfANode {
   readonly path: string;
-  readonly node: string;
+  readonly node_id: string;
   readonly is_its: PrimIsItsNodes;
 }
 
@@ -74,9 +74,9 @@ const PRIM_IS_ITS_NODES: Readonly<Record<string, PrimIsItsNodes>> = { object: "o
 function primsOfTheNodesOf(value: unknown): PrimOfANode[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((each: unknown): PrimOfANode[] => {
-    if (typeof each !== "object" || each === null || !("path" in each) || typeof each.path !== "string" || !("node" in each) || typeof each.node !== "string") return [];
+    if (typeof each !== "object" || each === null || !("path" in each) || typeof each.path !== "string" || !("node_id" in each) || typeof each.node_id !== "string") return [];
     const isIts = "is_its" in each && typeof each.is_its === "string" ? PRIM_IS_ITS_NODES[each.is_its] : undefined;
-    return isIts === undefined ? [] : [{ path: each.path, node: each.node, is_its: isIts }];
+    return isIts === undefined ? [] : [{ path: each.path, node_id: each.node_id, is_its: isIts }];
   });
 }
 
