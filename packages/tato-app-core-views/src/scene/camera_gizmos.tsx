@@ -1,8 +1,7 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { cameraOutlineDrawn, pictureInTheView } from "./camera_outline";
-import type { CameraSeen, EditorViewReported, PointInTheView } from "./editor_view_report";
-
-const pointsText = (line: readonly PointInTheView[]) => line.map((point) => `${point.x},${point.y}`).join(" ");
+import type { CameraSeen, EditorViewReported } from "./editor_view_report";
+import { LinesPressed, pointsText } from "./pressed_lines";
 
 /** Every camera of the scene drawn, each as the outline of what it sees, the mark over its top filled for the one the node's own picture is seen through, the one at `selectedPath` marked; a press on one is told to `onPressed`. */
 export function CameraGizmos({ reported, cameras, selectedPath, onPressed }: { reported: EditorViewReported; cameras: readonly CameraSeen[]; selectedPath: string | null; onPressed: (camera: CameraSeen, event: ReactPointerEvent<SVGElement>) => void }) {
@@ -22,8 +21,7 @@ export function CameraGizmos({ reported, cameras, selectedPath, onPressed }: { r
             className={`cursor-pointer ${isSelected ? "fill-brand stroke-brand" : "fill-fg stroke-fg"}`}
             onPointerDown={(event) => onPressed(camera, event)}
           >
-            <polygon points={pointsText(outline.picture)} fillOpacity={0} strokeOpacity={0} strokeWidth={14} vectorEffect="non-scaling-stroke" pointerEvents="all" />
-            <circle cx={outline.at.x} cy={outline.at.y} r={12} fillOpacity={0} stroke="none" pointerEvents="all" />
+            <LinesPressed lines={drawn} />
             {drawn.map((line, index) => (
               <polyline key={`halo-${index}`} points={pointsText(line)} fill="none" stroke="var(--studio-viewer)" strokeOpacity={0.7} strokeWidth={isSelected ? 5 : 4} vectorEffect="non-scaling-stroke" pointerEvents="none" />
             ))}
