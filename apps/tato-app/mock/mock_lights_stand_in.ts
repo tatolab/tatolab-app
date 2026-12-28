@@ -36,6 +36,6 @@ export const MOCK_LIGHTS_SEEN = [
 
 /** Which node each of them added is. */
 export const MOCK_LIGHTS_OF_THE_NODES = [
-  { path: "/AddedLights/key_light", node: "key_light", is_its: "light" },
-  { path: "/AddedLights/sweep_light", node: "sweep_light", is_its: "light" },
+  { path: "/AddedLights/key_light", node_id: "key_light-id", is_its: "light" },
+  { path: "/AddedLights/sweep_light", node_id: "sweep_light-id", is_its: "light" },
 ];
