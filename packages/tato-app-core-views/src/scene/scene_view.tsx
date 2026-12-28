@@ -555,10 +555,13 @@ function SceneBeforeAChange({
 }) {
   const compBefore = reading?.kind === "shown" ? (reading.before.comps.find((each) => each.comp === compTab.comp)?.before ?? null) : null;
   const graphReading = useViewReading(useGraphOfTheComp(connection, compBefore));
-  if (reading === null) return <PortPlaceholder title="Preparing the scene before the change" explanation="The runtime is making a copy of the project without the change." data-scene-state="preparing_before" />;
+  const preparing = <PortPlaceholder title="Preparing the scene before the change" explanation="The runtime is making a copy of the project without the change." data-scene-state="preparing_before" />;
+  if (reading === null) return preparing;
   if (reading.kind === "not_shown") return <PortPlaceholder title="The scene before the change can't be shown" explanation="The project itself is as it was. After shows its scene." details={reading.because} data-scene-state="before_not_shown" />;
   if (compBefore === null) return <PortPlaceholder title={`${compTab.display_name} is new`} explanation="The change made this comp, so there is no scene from before it." data-scene-state="no_comp_before" />;
   const subject = graphReading?.kind === "read" ? sceneViewSubjectOf(graphReading.graph, chosenRenderer) : null;
+  // Until the copy's node types are loaded its nodes have no pins, and none of them can be told to draw a scene.
+  if (subject?.kind === "no_editor_view" && graphReading?.kind === "read" && graphReading.graph.nodes.some((node) => (node.kind ?? null) === null)) return preparing;
   if (subject?.kind === "no_editor_view") return <PortPlaceholder title="No scene before the change" explanation={`Without the change, ${compTab.display_name} has no Scene Render drawing a scene.`} data-scene-state="no_scene_before" />;
   return (
     <SceneOfTheTab key={compBefore} connection={connection} compTab={{ comp: compBefore, display_name: `${compTab.display_name} before the change` }} graphReading={graphReading} subject={subject} projectFolder={projectFolder} seen={{ ...seen, isOnlyLookedAt: true }} />
