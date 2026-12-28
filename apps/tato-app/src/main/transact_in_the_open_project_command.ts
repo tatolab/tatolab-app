@@ -5,6 +5,7 @@
 import { Data, Effect, type ManagedRuntime } from "effect";
 import type { ProjectGraphTransaction, ProjectGraphTransactionTheRuntimeAnswered } from "../shared/tatolab_backend_contract.js";
 import type { TatolabCommandAnswerTo } from "../shared/tatolab_electron_bridge_contract.js";
+import { theNameTheRuntimeTakesForTheCompAWindowNames } from "./comp_of_one_project.js";
 import { isAJsonValue } from "./json_on_the_wire.js";
 import { projectActionRefusalOfTheContract } from "./project_transactions_on_the_wire.js";
 import { ProjectsBeforeAChange } from "./projects_before_a_change_shown.js";
@@ -60,11 +61,14 @@ export const transactInTheOpenProject = Effect.fn("transact_in_the_open_project"
   if (foreignOperation !== undefined) {
     return yield* new CommandRefused({ words: `The comp ${foreignOperation.comp} is not one of the comps the runtime lists in ${projectFolder}, by its asset or its project id.` });
   }
+  const operations = yield* Effect.forEach(transacting.operations, (operation) =>
+    theNameTheRuntimeTakesForTheCompAWindowNames(operation.comp, commandFromWindow).pipe(Effect.map((comp) => ({ ...operation, comp }))),
+  );
   const { author } = yield* PersonEditingInStudio;
   const runtimeControl = yield* RuntimeControl;
   return yield* runtimeControl
     .call("transact", {
-      operations: [...transacting.operations],
+      operations,
       mode: transacting.mode,
       author: authorOnTheWire(author),
       ...(transacting.idempotency_key === null ? {} : { idempotency_key: transacting.idempotency_key }),

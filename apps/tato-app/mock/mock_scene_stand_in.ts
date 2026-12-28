@@ -6,10 +6,11 @@
 // and one driving the floor's coat.
 // Each row marks under `wired` what an element drives, as a Scene does. The floor is drawn with a material of a MaterialX
 // document, whose inputs its material's row describes as the Scene reads them from the document. A stand-in Scene Render,
-// `room_render`, draws the room, and its `material_pictures` feed the sample's test pattern into the floor's color.
+// `room_render`, draws the room with the copies the stand-in Instances node adds to it, and its `material_pictures` feed the sample's test pattern into the floor's color.
 
 import type { CompGraphNode } from "../src/shared/tatolab_backend_contract";
 import type { MockGraphLink, MockGraphNode, MockGraphPort, MockCompGraph } from "./mock_comp_fixtures";
+import { MOCK_CROWD, MOCK_CROWD_PLACES_THE_DOTS, MOCK_DOTS, MOCK_EDITOR_VIEW_OF_THE_DOTS, MOCK_LANTERNS } from "./mock_instances_stand_in";
 import { mockRecordedGraphOfTheEveryPinKindSample } from "./mock_recordings";
 
 /** The prims the stand-in Scene node reports. */
@@ -83,6 +84,11 @@ function scenePort(name: string): MockGraphPort {
   return { name, family: null, stream_facts: null, values_checked: null, pin: null, value_read: null, takes_a_wire: true };
 }
 
+/** An input or output of the stand-in Scene's animation, of `type`, an input holding `value`. */
+function animationPort(name: string, type: "boolean" | "float", value?: MockGraphPort["value_read"]): MockGraphPort {
+  return { ...scenePort(name), pin: { pin_type: { type }, flow: "value" }, value_read: value ?? null };
+}
+
 /** The stand-in Scene Render drawing the room, one picture fed into the image its floor's color is read from. */
 function standInRoomRender(): MockGraphNode {
   const element = (pin: string, port: Partial<Pick<MockGraphPort, "family" | "pin" | "value_read">>): MockGraphPort => ({
@@ -99,11 +105,13 @@ function standInRoomRender(): MockGraphNode {
     config: {},
     input_ports: [
       scenePort("scene"),
+      ...["view_camera", "view_width", "view_height", "pick_at", "view_prim"].map((name): MockGraphPort => ({ ...scenePort(name), value_read: { value: null, comes_from: "default" } })),
       element("picture", { family: "image", pin: { pin_type: { type: "texture" }, flow: "stream" } }),
       element("material", text("/World/Looks/Parquet")),
       element("input", text("color:file")),
     ],
-    output_ports: [],
+    output_ports: [{ ...scenePort("editor_view"), family: "image", pin: { pin_type: { type: "texture" }, flow: "stream" } }],
+    contents: MOCK_EDITOR_VIEW_OF_THE_DOTS,
   };
 }
 
@@ -115,12 +123,16 @@ function standInScene(): MockGraphNode {
     state: "Running",
     config: {},
     input_ports: [
+      animationPort("play", "boolean", { value: true, comes_from: "saved" }),
+      animationPort("speed", "float", { value: 1, comes_from: "default" }),
+      animationPort("loop", "boolean", { value: true, comes_from: "default" }),
+      animationPort("time", "float", { value: null, comes_from: "default" }),
       ...primInputsElement(0, "/World/Lamp", "xformOp:rotateXYZ"),
       ...primInputsElement(1, "/World/Looks/SofaSurface", "inputs:roughness"),
       ...primInputsElement(2, "/World/Sofa", "metallic"),
       ...primInputsElement(3, "/World/Looks/Parquet", "inputs:surface:coat"),
     ],
-    output_ports: [scenePort("stage")],
+    output_ports: [scenePort("stage"), animationPort("animation_time", "float"), animationPort("animation_length", "float")],
     contents: ROOM_PRIMS,
   };
 }
@@ -133,14 +145,17 @@ const GLOW_DRIVES_THE_ROOM: MockGraphLink[] = [
   { id: "room-floor-coat-link", source_node: "beat", source_port: "glow", target_node: "room", target_port: "prim_inputs_3_value", state: "wired" },
 ];
 
-/** The room into the stand-in Scene Render, and the sample's test pattern into the picture its floor's color reads. */
+/** The room through the stand-in Instances node into the stand-in Scene Render, and the sample's test pattern into the picture its floor's color reads. */
 const ROOM_RENDERED: MockGraphLink[] = [
-  { id: "room-render-scene-link", source_node: "room", source_port: "stage", target_node: "room_render", target_port: "scene", state: "wired" },
+  { id: "room-dots-scene-link", source_node: "room", source_port: "stage", target_node: "dots", target_port: "scene", state: "wired" },
+  { id: "dots-lanterns-scene-link", source_node: "dots", source_port: "stage", target_node: "lanterns", target_port: "scene", state: "wired" },
+  { id: "room-render-scene-link", source_node: "lanterns", source_port: "stage", target_node: "room_render", target_port: "scene", state: "wired" },
+  ...MOCK_CROWD_PLACES_THE_DOTS,
   { id: "room-floor-color-link", source_node: "testpattern", source_port: "video", target_node: "room_render", target_port: "material_pictures.0.picture", state: "wired" },
 ];
 
-/** The every-pin-kind sample's graph with the stand-in Scene node `room` and the stand-in Scene Render drawing it. */
+/** The every-pin-kind sample's graph with the stand-in Scene node `room`, the copies `dots` and `lanterns` add to it, and the stand-in Scene Render drawing them. */
 export function mockEveryPinKindGraphWithAStandInScene(): MockCompGraph {
   const graph = mockRecordedGraphOfTheEveryPinKindSample();
-  return { ...graph, nodes: [...graph.nodes, standInScene(), standInRoomRender()], links: [...graph.links, ...GLOW_DRIVES_THE_ROOM, ...ROOM_RENDERED] };
+  return { ...graph, nodes: [...graph.nodes, standInScene(), MOCK_CROWD, MOCK_DOTS, MOCK_LANTERNS, standInRoomRender()], links: [...graph.links, ...GLOW_DRIVES_THE_ROOM, ...ROOM_RENDERED] };
 }

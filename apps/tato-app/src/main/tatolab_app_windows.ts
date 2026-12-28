@@ -205,6 +205,7 @@ export class TatolabAppWindows {
         },
       },
       this.sources.tatolabAppLog,
+      () => studioWindow.projectTransactionsFeed.projectFolder,
     );
     const poppedOutView: PoppedOutViewWindow = {
       tatolabMainWindow,
@@ -244,6 +245,7 @@ export class TatolabAppWindows {
         },
       },
       this.sources.tatolabAppLog,
+      () => studioWindow.projectTransactionsFeed.projectFolder,
     );
     moduleManagerWindowOnceMade = moduleManagerWindow;
     this.moduleManagerWindowsByStudioWindow.set(studioWindow, { tatolabMainWindow: moduleManagerWindow, sectionLastAsked: asked });
@@ -388,6 +390,7 @@ export class TatolabAppWindows {
         },
       },
       this.sources.tatolabAppLog,
+      () => studioWindowOnceMade?.projectTransactionsFeed.projectFolder ?? projectFolder,
     );
     windowOfTheProject = tatolabMainWindow;
     const openedProject = openProject.readOpenProject();

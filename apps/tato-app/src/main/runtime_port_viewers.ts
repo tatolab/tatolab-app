@@ -43,10 +43,10 @@ export interface RuntimePortViewersSources {
   waitBeforeReopening: Effect.Effect<void>;
   /** Whether a runtime answers and has listed its projects. */
   theRuntimeHasListedItsProjects(): boolean;
-  /** The state the runtime's last listing gives the comp `comp`, or `null` when it lists no such comp. */
-  projectStateTheRuntimeListsNow(comp: string): string | null;
-  /** The id of the open project that runs the comp `project` as the runtime last listed it, or `null` when it lists no such comp. */
-  projectIdTheRuntimeListsNow(comp: string): string | null;
+  /** The state the runtime's last listing gives the comp `comp` of the project in `projectFolder`, or `null` when it lists no such comp. */
+  projectStateTheRuntimeListsNow(comp: string, projectFolder: string | null): string | null;
+  /** The id of the open project in `projectFolder` that runs the comp `comp` as the runtime last listed it, or `null` when it lists no such comp. */
+  projectIdTheRuntimeListsNow(comp: string, projectFolder: string | null): string | null;
   /** The time now, in milliseconds of a clock that never goes back. */
   monotonicNowMs(): number;
   tatolabAppLog: TatolabAppLog;
@@ -55,9 +55,12 @@ export interface RuntimePortViewersSources {
 /** How long a port viewer waits, after its connection to the runtime closed or did not open, or its project was not yet running, before it opens the port again. */
 export const PORT_VIEWER_REOPEN_AFTER_MS = 1_000;
 
+/** A port a viewer shows, and the folder of the project whose node it is on: two open copies of a project hold nodes of the same ids. `null` when the window that asked names no project. */
+type PortViewerTargetOfAProject = PortViewerTargetThroughADisplayView & { readonly project_folder: string | null };
+
 /** One window's port viewer. */
 interface PortViewerSubscription {
-  target: PortViewerTargetThroughADisplayView;
+  target: PortViewerTargetOfAProject;
   windowShowingPortViewers: WindowShowingPortViewers;
   /** What the port viewer's events and frames go through on their way to its window. */
   deliveryToItsWindow: PortViewerDeliveryToItsWindow;
@@ -127,15 +130,15 @@ function sharedWhileInFlight<K, A, E>(inFlight: Map<K, Deferred.Deferred<A, E>>,
   });
 }
 
-function portViewerTargetKey(target: PortViewerTargetThroughADisplayView): string {
-  return JSON.stringify([target.comp, target.node_id, target.port, viewerConnectionKey(target)]);
+function portViewerTargetKey(target: PortViewerTargetOfAProject): string {
+  return JSON.stringify([target.project_folder, target.comp, target.node_id, target.port, viewerConnectionKey(target)]);
 }
 
 /** The key of the connection every viewer of a port's frames as written is opened on, held while the app runs. */
 const AS_WRITTEN_CONNECTION_KEY = "as_written";
 
 /** The connection a viewer of `target` is opened on: one for the port's frames as written, one for each display view. */
-function viewerConnectionKey(target: PortViewerTargetThroughADisplayView): string {
+function viewerConnectionKey(target: PortViewerTargetOfAProject): string {
   return target.display_view === undefined ? AS_WRITTEN_CONNECTION_KEY : JSON.stringify([target.display_view.display, target.display_view.view]);
 }
 
@@ -160,9 +163,9 @@ export class RuntimePortViewers {
 
   constructor(private readonly sources: RuntimePortViewersSources) {}
 
-  /** Open a port viewer of `target` for `windowShowingPortViewers`, answering the id its events arrive under; refused in the runtime's or the addon's words. */
-  openAPortViewer(target: PortViewerTargetThroughADisplayView, windowShowingPortViewers: WindowShowingPortViewers): Promise<Result<{ port_viewer: string }, string>> {
-    return Effect.runPromise(resultInWordsOf(this.portViewerOpened(target, windowShowingPortViewers)));
+  /** Open a port viewer of `target`, a node of the project in `projectFolder`, for `windowShowingPortViewers`, answering the id its events arrive under; refused in the runtime's or the addon's words. */
+  openAPortViewer(target: PortViewerTargetThroughADisplayView, windowShowingPortViewers: WindowShowingPortViewers, projectFolder: string | null = null): Promise<Result<{ port_viewer: string }, string>> {
+    return Effect.runPromise(resultInWordsOf(this.portViewerOpened({ ...target, project_folder: projectFolder }, windowShowingPortViewers)));
   }
 
   /** Close the port viewer `portViewer` that `windowShowingPortViewers` opened, and its runtime viewer once no window shows that port; one already closed, or another window's, is left as it is. */
@@ -233,7 +236,7 @@ export class RuntimePortViewers {
     }
   }
 
-  private portViewerOpened(target: PortViewerTargetThroughADisplayView, windowShowingPortViewers: WindowShowingPortViewers): Effect.Effect<{ port_viewer: string }, PortViewerOpenFailure> {
+  private portViewerOpened(target: PortViewerTargetOfAProject, windowShowingPortViewers: WindowShowingPortViewers): Effect.Effect<{ port_viewer: string }, PortViewerOpenFailure> {
     return Effect.suspend(() => {
       const targetKey = portViewerTargetKey(target);
       const connectionKey = viewerConnectionKey(target);
@@ -285,13 +288,13 @@ export class RuntimePortViewers {
     });
   }
 
-  private isTheProjectNotYetRunning(target: PortViewerTargetThroughADisplayView, refusal: PortViewerOpenRefused): boolean {
+  private isTheProjectNotYetRunning(target: PortViewerTargetOfAProject, refusal: PortViewerOpenRefused): boolean {
     if (!refusal.theRuntimeRefusedIt) return false;
-    const listedState = this.sources.projectStateTheRuntimeListsNow(target.comp);
+    const listedState = this.sources.projectStateTheRuntimeListsNow(target.comp, target.project_folder);
     return listedState === null ? !this.sources.theRuntimeHasListedItsProjects() : PROJECT_STATES_A_PORT_VIEWER_WAITS_OUT.has(listedState);
   }
 
-  private whyThePortWaits(target: PortViewerTargetThroughADisplayView, failure: PortViewerConnectionNotOpened | PortViewerOpenRefused): string {
+  private whyThePortWaits(target: PortViewerTargetOfAProject, failure: PortViewerConnectionNotOpened | PortViewerOpenRefused): string {
     return failure._tag === "PortViewerOpenRefused" && this.isTheProjectNotYetRunning(target, failure) ? THE_PROJECT_IS_NOT_OPEN_YET_WORDS : failure.words;
   }
 
@@ -328,7 +331,7 @@ export class RuntimePortViewers {
   }
 
   /** The runtime viewer of `target`'s port, held open already, being opened, or opened now; one that opened once no port viewer shows the port any more is closed again. */
-  private runtimeViewerOf(target: PortViewerTargetThroughADisplayView): Effect.Effect<RuntimeViewerHeldOpen, PortViewerOpenFailure> {
+  private runtimeViewerOf(target: PortViewerTargetOfAProject): Effect.Effect<RuntimeViewerHeldOpen, PortViewerOpenFailure> {
     return Effect.suspend(() => {
       const targetKey = portViewerTargetKey(target);
       const heldOpen = this.runtimeViewersByTargetKey.get(targetKey);
@@ -344,12 +347,13 @@ export class RuntimePortViewers {
   }
 
   /** A runtime viewer of `target`'s port opened, its channel read and its writes followed; whatever opened before a step that failed is closed again. */
-  private runtimeViewerOpened(target: PortViewerTargetThroughADisplayView, targetKey: string): Effect.Effect<RuntimeViewerHeldOpen, PortViewerOpenFailure> {
+  private runtimeViewerOpened(target: PortViewerTargetOfAProject, targetKey: string): Effect.Effect<RuntimeViewerHeldOpen, PortViewerOpenFailure> {
     const { sources } = this;
     return Effect.gen({ self: this }, function* () {
       const connection = yield* this.theViewerConnection(viewerConnectionKey(target));
+      const { project_folder: projectFolder, ...portShown } = target;
       const openedViewer = yield* connection
-        .openViewer({ ...target, project_id: sources.projectIdTheRuntimeListsNow(target.comp) ?? target.comp, viewer_process_id: sources.viewerProcessId })
+        .openViewer({ ...portShown, project_id: sources.projectIdTheRuntimeListsNow(target.comp, projectFolder) ?? target.comp, viewer_process_id: sources.viewerProcessId })
         .pipe(Effect.mapError((failure) => new PortViewerOpenRefused({ words: failure.words, theRuntimeRefusedIt: failure.theRuntimeRefusedIt })));
       const closeTheViewer = this.viewerClosedOn(connection, openedViewer.viewer);
       const runForkHere = Effect.runForkWith(yield* Effect.context<never>());

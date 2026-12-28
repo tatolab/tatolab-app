@@ -62,6 +62,10 @@ import { portsInTheirArrays, type PortOrArrayListed } from "./ports_in_their_arr
 import { linkDrivingTheInputTakenOut, linkedEndsOfThePort } from "./properties_graph_edits";
 import { PropertiesOfTheSelectedPrim } from "./prim_properties_view";
 import { NodeTimingsSection } from "./node_timings_section";
+import { AnimationSection } from "./animation_section";
+import { InstancesSection } from "./instances_section";
+import { SpawnLastHit } from "./spawn_last_hit";
+import { INSTANCES_INPUTS, instancesReportedBy } from "../shared/instances_node";
 import { MissingPartChoices, type PartPickAwaited } from "./missing_part_choices";
 import { holdsAModelWhosePartMayBeMissing, missingObjectOfTheModel } from "../scene/missing_object_of_a_model";
 import { MODEL_INPUTS } from "../scene/scene_view_subject";
@@ -91,6 +95,8 @@ interface PortRowsOfTheNode {
   compAsset: string | null;
   graphEdits: GraphEditsOfTheNode;
   searchWords: string;
+  /** Whether the project's time is held, which every time counted from it stands still with. */
+  isTimeHeld: boolean;
 }
 
 /** Where the runtime reads an input's value from: as its port states, or for an input the graph lists among no port, as the node's graph document holds it. */
@@ -119,7 +125,7 @@ function InputRowOfTheNode({
   rows: PortRowsOfTheNode;
   asTheElement?: ElementOfOnePort;
 }) {
-  const { connection, comp: compId, level, graph, node, compAsset, graphEdits, searchWords } = rows;
+  const { connection, comp: compId, level, graph, node, compAsset, graphEdits, searchWords, isTimeHeld } = rows;
   const place = placeOfTheInput(pin.name);
   const state = inputRowStateOf({ input: pin, value_comes_from: whereTheInputReadsFrom(node, port, describedInput)?.comes_from ?? null, driven_by: linkedEndsOfThePort(graph, node, "input", pin.name), is_editable: compAsset !== null });
   const valueSource = useWhereTheInputsValueComesFrom(state.kind === "holds_a_value" ? state.address : null, "commit");
@@ -127,6 +133,8 @@ function InputRowOfTheNode({
   const wireDriven = pin.pin?.pin_type.type === "named" ? takesAControl(pin) : null;
   // The one output a wired input reads, whose value its row shows live; an input fed by several shows only where they come from.
   const theDriver = state.kind === "wired" && state.driven_by.length === 1 ? state.driven_by[0] : undefined;
+  const lastSpawnedAtSeconds = pin.name === INSTANCES_INPUTS.spawn ? (instancesReportedBy(node)?.last_spawned_at_seconds ?? null) : null;
+  const lastHit = lastSpawnedAtSeconds === null ? null : <SpawnLastHit key={node.id} lastSpawnedAtSeconds={lastSpawnedAtSeconds} isTimeHeld={isTimeHeld} />;
   return (
     <PropertyPortRow
       direction="input"
@@ -160,14 +168,16 @@ function InputRowOfTheNode({
             })
       }
       wireCarries={
-        theDriver === undefined ? undefined : (
+        lastHit ?? (theDriver === undefined ? undefined : (
           <ValueTheWireCarries connection={connection} source={{ comp: compId, node_id: theDriver.node.id, port: theDriver.port }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} />
-        )
+        ))
       }
       wireReading={wireDriven === null ? undefined : <InputControlMount input={wireDriven} surface="properties" readOnly={compAsset === null} fallback={null} className="w-full" />}
       unlinkedValue={
         state.kind === "holds_a_value" ? (
-          <ValueOfTheUnwiredInput fieldId={pinValueFieldId(node.id, pin.name)} nodePin={pin} address={state.address} />
+          <WithTheLastHit lastHit={lastHit}>
+            <ValueOfTheUnwiredInput fieldId={pinValueFieldId(node.id, pin.name)} nodePin={pin} address={state.address} />
+          </WithTheLastHit>
         ) : state.kind === "wired_from_outside_the_level" ? (
           <span className="text-fg-3" data-properties-input-wired-from-outside-the-level>
             Wired
@@ -175,6 +185,17 @@ function InputRowOfTheNode({
         ) : undefined
       }
     />
+  );
+}
+
+/** `children`, the control of an unwired input, with `lastHit` before it where the input is a Spawn that has fired. */
+function WithTheLastHit({ lastHit, children }: { lastHit: ReactNode; children: ReactNode }) {
+  if (lastHit === null) return children;
+  return (
+    <div className="flex h-full w-full min-w-0 items-center gap-2 pl-2">
+      <span className="shrink-0">{lastHit}</span>
+      {children}
+    </div>
   );
 }
 
@@ -424,7 +445,7 @@ function PropertiesOfTheSelectedNode({
     const port = node.ports.outputs.find((candidate) => candidate.name === pin.name);
     return port !== undefined && matching.outputs_listed.has(pin.name) ? [{ port, pin }] : [];
   });
-  const portRows: PortRowsOfTheNode = { connection, comp: compId, level, graph, node, compAsset, graphEdits, searchWords };
+  const portRows: PortRowsOfTheNode = { connection, comp: compId, level, graph, node, compAsset, graphEdits, searchWords, isTimeHeld: listedComp?.time_held === true };
   // A group's edits sit on its count input's place, the input named after it, and on its array among the inputs where it has one.
   const editingOfTheArray = (group: string) => (compAsset === null ? null : (edit: NodeGraphArrayEdit) => void graphEdits.commit(`input:${group}`, [{ operation: "edit_pin_group", comp: compAsset, node: node.id, group, edit }]));
   const groupsAmongTheInputs = new Set(inputPins.flatMap((pin) => (pin.slot === null ? [] : [pin.slot.group])));
@@ -513,6 +534,8 @@ function PropertiesOfTheSelectedNode({
           </p>
         )}
         {!matching.is_searching && <ViewNodeShownInAreasRow connection={connection} viewTypeId={node.type} />}
+        {!matching.is_searching && valuesAt !== null && <AnimationSection key={`animation:${node.id}`} connection={connection} comp={compId} graph={graph} node={node} valuesAt={valuesAt} inputValues={inputValues} />}
+        {!matching.is_searching && <InstancesSection graph={graph} node={node} />}
         {!matching.is_searching && <NodeTimingsSection node={node} />}
         {(!matching.is_searching || matching.inputs_listed.size > 0) && (
           <PropertySection title="Inputs" aside={inputPins.length > 0 ? portsInTheirArrays(inputPins.map((pin) => ({ pin }))).length : undefined} hasColumnRules data-properties-section="inputs">

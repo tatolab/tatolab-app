@@ -1,3 +1,4 @@
+import { theCompListedIn, theNameTheRuntimeTakes } from "./comp_of_one_project.js";
 import { mkdtemp, rm } from "node:fs/promises";
 import { ExtensionFolderChecksKept } from "./extension_check_gate.js";
 import { ProjectViewsListedToTheWindows } from "./extension_files_served_with_types_removed.js";
@@ -128,6 +129,8 @@ export interface StudioServicesOfATest {
   readonly requestARound?: Effect.Effect<void>;
   /** The project the runtime lists with an id; none at the default. */
   readonly listedComp?: (comp: string) => ListedComp | null;
+  /** Every comp the runtime lists, of every project, which `listedComp` and the name a call to the runtime takes are read from; none at the default. */
+  readonly everyCompListed?: readonly ListedComp[];
   /** The projects the runtime lists of a folder's project; none at the default. */
   readonly compsOfTheProject?: (projectFolder: string) => readonly ListedComp[];
   readonly author?: ProjectTransactionAuthor;
@@ -168,6 +171,7 @@ export function studioServicesLayerForTest(overrides: StudioServicesOfATest = {}
         commandFromWindow.windowContentsId === studioWindow.windowContentsId
           ? Effect.succeed(overrides.openProjectReading ?? { kind: "none_open" as const })
           : Effect.fail(new CommandRefused({ words: "No project is open in this window." })),
+      projectFolderServingTheWindow: (commandFromWindow) => (commandFromWindow.windowContentsId === studioWindow.windowContentsId ? studioWindow.projectFolder : null),
       aStudioWindowHoldsTheProjectIn: (projectFolder) => projectFolder === studioWindow.projectFolder,
       folderOfTheWindowsOpenProject: (commandFromWindow, folder) => (commandFromWindow.windowContentsId === studioWindow.windowContentsId && folder === studioWindow.projectFolder ? folder : null),
       openedFolderOfTheStudioWindow: (commandFromWindow) => (commandFromWindow.windowContentsId === studioWindow.windowContentsId ? studioWindow.projectFolder : null),
@@ -211,7 +215,8 @@ export function studioServicesLayerForTest(overrides: StudioServicesOfATest = {}
       namesACompOfTheProject: overrides.namesACompOfTheProject ?? ((projectFolder, comp) => overrides.compAssetsOfTheProject?.(projectFolder).has(comp) ?? false),
       aCompIsListedFrom: overrides.aCompIsListedFrom ?? ((projectFolder) => (overrides.compAssetsOfTheProject?.(projectFolder).size ?? 0) > 0),
       theProjectIsListedOpen: overrides.theProjectIsListedOpen ?? (() => false),
-      listedComp: overrides.listedComp ?? (() => null),
+      listedComp: overrides.listedComp ?? ((comp, projectFolder) => theCompListedIn(overrides.everyCompListed ?? [], comp, projectFolder)),
+      nameTheRuntimeTakes: (comp, projectFolder) => theNameTheRuntimeTakes(overrides.everyCompListed ?? [], comp, projectFolder),
       compsOfTheProject: overrides.compsOfTheProject ?? (() => []),
     }),
     Layer.succeed(SystemMediaAccessAhead, { askForTheDevicesTheViewsDeclare: () => Effect.void }),

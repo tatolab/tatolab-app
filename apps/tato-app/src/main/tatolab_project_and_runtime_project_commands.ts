@@ -1,3 +1,5 @@
+import { compGraphSubjectOf, isTheCompFollowedUnder } from "./comp_graph_changes_followed_for_the_windows.js";
+import { projectFolderOfTheCompAWindowNames, theNameTheRuntimeTakesForTheCompAWindowNames } from "./comp_of_one_project.js";
 import { chooseACompProjectFolder, createACompProject, openACompProject } from "./comp_project_adding.js";
 import { openTheCompsProjectFolder, type CompProjectFolderOpening } from "./comp_project_folder_opening.js";
 import { newCompDocumentPathNoFileHolds, PROJECT_COMPS_FOLDER } from "./new_comp_document_path.js";
@@ -26,9 +28,9 @@ import type { TatolabCommandFromWindow, TatolabWindowCommandHandlers } from "./t
 /** What Tato Studio calls each project edit in a refusal, as it asks and once done. */
 const COMP_EDIT_WORDS = { rename: "renamed", delete: "deleted" } as const;
 
-/** Where the runtime last listed the comp with the id `project`, its project folder and comp asset; refused naming why Tato Studio cannot `edit` it. */
-const projectLocationTheRuntimeLastListedFor = Effect.fn("projectLocationTheRuntimeLastListedFor")(function* (compId: string, edit: keyof typeof COMP_EDIT_WORDS) {
-  const listedComp = (yield* ListedComps).listedComp(compId);
+/** Where the runtime last listed the comp the window a command came from means by `compId`, its project folder and comp asset; refused naming why Tato Studio cannot `edit` it. */
+const projectLocationTheRuntimeLastListedFor = Effect.fn("projectLocationTheRuntimeLastListedFor")(function* (compId: string, edit: keyof typeof COMP_EDIT_WORDS, commandFromWindow: TatolabCommandFromWindow) {
+  const listedComp = (yield* ListedComps).listedComp(compId, yield* projectFolderOfTheCompAWindowNames(compId, commandFromWindow));
   if (listedComp === null) return yield* new CommandRefused({ words: `The runtime does not list ${compId}, so Tato Studio has no comp to ${edit}.` });
   if (listedComp.location === null) return yield* new CommandRefused({ words: `The runtime lists no project for ${listedComp.display_name}, so it cannot be ${COMP_EDIT_WORDS[edit]}.` });
   return listedComp.location;
@@ -117,7 +119,12 @@ function compProjectFolderCommand(
   commandName: "open_comp_project_folder" | "open_terminal_at_comp_project" | "open_project_log_folder",
   opening: CompProjectFolderOpening,
 ) {
-  return windowCommand(studioRuntime, commandName, CompArguments, ({ comp: compId }) => openTheCompsProjectFolder(compId, opening).pipe(Effect.as(null)));
+  return windowCommand(studioRuntime, commandName, CompArguments, ({ comp: compId }, commandFromWindow) =>
+    projectFolderOfTheCompAWindowNames(compId, commandFromWindow).pipe(
+      Effect.flatMap((projectFolder) => openTheCompsProjectFolder(compId, projectFolder, opening)),
+      Effect.as(null),
+    ),
+  );
 }
 
 type CompAndRuntimeProjectCommandName =
@@ -156,7 +163,9 @@ export function projectAndRuntimeProjectCommandHandlersOf(
         Effect.flatMap((projectFolder) => readProjectLogRecords(projectFolder, { project_id: reading.project_id, action: reading.action }, reading.after, reading.until)),
       ),
     ),
-    describe_comp_graph: windowCommand(studioRuntime, "describe_comp_graph", CompArguments, ({ comp: compId }) => describeCompGraph(compId)),
+    describe_comp_graph: windowCommand(studioRuntime, "describe_comp_graph", CompArguments, ({ comp: compId }, commandFromWindow) =>
+      theNameTheRuntimeTakesForTheCompAWindowNames(compId, commandFromWindow).pipe(Effect.flatMap(describeCompGraph)),
+    ),
     list_node_types: windowCommand(studioRuntime, "list_node_types", ProjectDirectoryArguments, ({ project_directory }, commandFromWindow) =>
       projectFolderTheWindowMayAskTheRuntimeAbout(project_directory, commandFromWindow).pipe(Effect.flatMap(listNodeTypes)),
     ),
@@ -172,17 +181,17 @@ export function projectAndRuntimeProjectCommandHandlersOf(
     remove_project: windowCommand(studioRuntime, "remove_project", ProjectDirectoryArguments, ({ project_directory }) =>
       projectFolderTheRuntimeLastListed(project_directory).pipe(Effect.flatMap((projectFolder) => thenAStatusRound(removeProject(projectFolder))), Effect.as(null)),
     ),
-    rename_comp: windowCommand(studioRuntime, "rename_comp", RenameCompArguments, ({ comp: compId, display_name }) =>
+    rename_comp: windowCommand(studioRuntime, "rename_comp", RenameCompArguments, ({ comp: compId, display_name }, commandFromWindow) =>
       Effect.gen(function* () {
-        const location = yield* projectLocationTheRuntimeLastListedFor(compId, "rename");
+        const location = yield* projectLocationTheRuntimeLastListedFor(compId, "rename", commandFromWindow);
         const { author } = yield* PersonEditingInStudio;
         yield* thenAStatusRound(setCompDisplayName(location.project_directory, location.comp_asset, display_name, author));
         return null;
       }),
     ),
-    delete_comp: windowCommand(studioRuntime, "delete_comp", CompArguments, ({ comp: compId }) =>
+    delete_comp: windowCommand(studioRuntime, "delete_comp", CompArguments, ({ comp: compId }, commandFromWindow) =>
       Effect.gen(function* () {
-        const location = yield* projectLocationTheRuntimeLastListedFor(compId, "delete");
+        const location = yield* projectLocationTheRuntimeLastListedFor(compId, "delete", commandFromWindow);
         const { author } = yield* PersonEditingInStudio;
         yield* thenAStatusRound(deleteComp(location.project_directory, location.comp_asset, author));
         return null;
@@ -214,12 +223,17 @@ export function projectAndRuntimeProjectCommandHandlersOf(
     open_comp_project: windowCommand(studioRuntime, "open_comp_project", OpenCompProjectArguments, ({ folder }) => openACompProject(folder)),
     follow_comp_graph_changes: windowCommand(studioRuntime, "follow_comp_graph_changes", CompArguments, ({ comp: compId }, commandFromWindow) =>
       windowFollowingTheRuntime(commandFromWindow, "Only a studio window or a popped-out view follows a comp's graph.").pipe(
-        Effect.flatMap((windowFollowing) => CompGraphsFollowed.use((followed) => followed.follow(compId, windowFollowing))),
+        Effect.flatMap((windowFollowing) =>
+          Effect.gen(function* () {
+            const projectFolder = yield* projectFolderOfTheCompAWindowNames(compId, commandFromWindow);
+            yield* (yield* CompGraphsFollowed).follow(compGraphSubjectOf({ comp: compId, projectFolder }), windowFollowing);
+          }),
+        ),
         Effect.as(null),
       ),
     ),
     stop_following_comp_graph_changes: windowCommand(studioRuntime, "stop_following_comp_graph_changes", CompArguments, ({ comp: compId }, commandFromWindow) =>
-      whenAWindowFollowsTheRuntime(commandFromWindow, (windowFollowing) => CompGraphsFollowed.use((followed) => followed.stopFollowing(compId, windowFollowing))),
+      whenAWindowFollowsTheRuntime(commandFromWindow, (windowFollowing) => CompGraphsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(windowFollowing, isTheCompFollowedUnder(compId)))),
     ),
     follow_project_log_records: windowCommand(studioRuntime, "follow_project_log_records", ProjectDirectoryArguments, ({ project_directory }, commandFromWindow) =>
       projectFolderTheWindowMayAskTheRuntimeAbout(project_directory, commandFromWindow).pipe(

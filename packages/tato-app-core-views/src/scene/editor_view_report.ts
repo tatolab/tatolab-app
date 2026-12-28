@@ -1,7 +1,8 @@
 // What a Scene Render node reports of the editor view it draws while a Scene view steers its `view_camera`:
 // an `EditorView` row among its contents holding the view's `view` and `projection` matrices, 16 numbers
 // each, row by row, multiplying a column, as Vulkan's clip space takes them, with y down; the view's size in
-// pixels; the prim its `pick_at` last picked, by the number the pick was sent with; and the prim its
+// pixels; the prim its `pick_at` last picked, by the number the pick was sent with, and which copy of it where
+// it is an Instances node's; and the prim its
 // `view_prim` names, with that prim's pivot and where its X, Y and Z go in the world, as the node finds them
 // each frame; and `nodes`, the prims the nodes along the scene's chain add or drive, each with its node's name.
 
@@ -13,6 +14,17 @@ import { lengthOf, vectorOfTheJson, type Vector } from "./vectors";
 export interface PickReported {
   readonly request: number;
   readonly path: string | null;
+  /** The copy of an Instances node's shape picked, "left" once it is gone; absent where the pick hit no copy. */
+  readonly copy?: CopyReported | "left";
+}
+
+/** A copy of an Instances node's shape, as the newest frame drew it. */
+export interface CopyReported {
+  /** Its place among the node's copies, from 0. */
+  readonly index: number;
+  readonly position: Vector;
+  /** Its size along each axis. */
+  readonly size: Vector;
 }
 
 /** The prim `view_prim` names, with its pivot and where its X, Y and Z go in the world, each as long as it is scaled along it; `null` for a path naming no mesh. */
@@ -57,9 +69,18 @@ function matrixNumbersOf(value: unknown): number[] | null {
   return Array.isArray(value) && value.length === 16 && value.every(isAFiniteNumber) ? [...value] : null;
 }
 
+function copyOf(picked: object): CopyReported | "left" | null {
+  if (!("copy" in picked)) return null;
+  if (picked.copy === null) return "left";
+  const position = "copy_position" in picked ? vectorOfTheJson(picked.copy_position) : null;
+  const size = "copy_size" in picked ? vectorOfTheJson(picked.copy_size) : null;
+  return isAFiniteNumber(picked.copy) && position !== null && size !== null ? { index: picked.copy, position, size } : null;
+}
+
 function pickOf(value: unknown): PickReported | null {
   if (typeof value !== "object" || value === null || !("request" in value) || !isAFiniteNumber(value.request)) return null;
-  return { request: value.request, path: "path" in value && typeof value.path === "string" ? value.path : null };
+  const copy = copyOf(value);
+  return { request: value.request, path: "path" in value && typeof value.path === "string" ? value.path : null, ...(copy === null ? {} : { copy }) };
 }
 
 function primShownOf(value: unknown): PrimShown | null {

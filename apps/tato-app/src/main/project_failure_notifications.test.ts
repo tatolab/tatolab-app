@@ -64,7 +64,7 @@ async function notificationsOverFakes() {
   const projectFailureNotifications = await ProjectFailureNotifications.load(
     rememberedSwitch,
     systemNotifications,
-    (compId) => compPagesShown.push(compId),
+    (failedProject) => compPagesShown.push(failedProject.comp),
     quietTatolabAppLog,
   );
   return { projectFailureNotifications, systemNotifications, compPagesShown, appConfigDirectory, rememberedSwitch };

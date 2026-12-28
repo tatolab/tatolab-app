@@ -19,10 +19,14 @@ import {
 import { closedStudioTreeRowIdsAbove, shownStudioTreeRows, studioTreeNodesMatching, type StudioTreeNode } from "../shared/node_type_listing_tree";
 import { nodeTitle } from "../shared/node_words";
 import { EDITOR_VIEW_ROW_KIND } from "../shared/editor_view_row";
+import { INSTANCES_ROW_KIND } from "../shared/instances_node";
 import { modelDrivingTheRow } from "../scene/scene_view_subject";
 import { cardKindOf } from "../shared/node_card_kind";
 import { cardCollapsedEdits, deletedEdits, editedCompGraphOf, nameOfTheNewSubgraph, selectionCollapsedEdits, selectionFramedEdits } from "../shared/comp_graph_edits";
 import { nodesTheSelectionHolds, nodesTheSelectionHoldsInTheComp, selectionOfTheNodes } from "../shared/nodes_of_the_selection";
+
+/** The kinds of contents row that say something of their node rather than name a thing it holds. */
+const ROW_KINDS_LEFT_OUT: ReadonlySet<string> = new Set([EDITOR_VIEW_ROW_KIND, INSTANCES_ROW_KIND]);
 
 /** What a row stands for, so choosing it selects or opens the right thing. */
 export type OutlinerRowMeaning =
@@ -212,15 +216,15 @@ function pathWithoutOuterSeparators(path: string): string {
  * The rows of what `node` holds, as it last reported it, in its own hierarchy: each row named by the last part of its path, under
  * the row whose path is its own less that part, every one closed until the person opens it. A row whose parent the node did not
  * report sits at the top, so nothing it holds is lost; a row of no name, or a second row of one path, is left out, as is the row
- * of the editor view a node draws for a Scene view, which it holds only while the view is open. A row a Model node of
- * `graph` drives says so.
+ * of the editor view a node draws for a Scene view, which it holds only while the view is open, and the row an Instances node
+ * counts its copies in, so the node is one row however many it draws. A row a Model node of `graph` drives says so.
  */
 function nodeContentsRows(compId: string, graph: Pick<CompGraph, "nodes" | "links">, node: CompGraphNode): OutlinerTreeNode[] {
   const roots: OutlinerTreeNode[] = [];
   const rowsByPath = new Map<string, OutlinerTreeNode>();
   for (const contentsRow of node.components.contents ?? []) {
     const path = pathWithoutOuterSeparators(contentsRow.path);
-    if (path === "" || rowsByPath.has(path) || contentsRow.kind === EDITOR_VIEW_ROW_KIND) continue;
+    if (path === "" || rowsByPath.has(path) || ROW_KINDS_LEFT_OUT.has(contentsRow.kind)) continue;
     const lastSeparator = path.lastIndexOf("/");
     const drivingModel = modelDrivingTheRow(graph, node, `/${path}`);
     const treeNode: OutlinerTreeNode = {

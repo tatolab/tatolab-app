@@ -22,6 +22,7 @@ import { MarketplaceDownloadStopped, MarketplaceImports, marketplaceImportsTelli
 import { downloadTheCatalogEntrysZip, type MarketplaceDownloadFollowing } from "./marketplace_module_download.js";
 import type { ProjectFolderDialogPurpose, RecentProjectFolderOpened } from "./open_project.js";
 import type { ProjectAssetFileFilter } from "./project_asset_file_filters.js";
+import { theCompListedIn, theNameTheRuntimeTakes } from "./comp_of_one_project.js";
 import { ProjectsBeforeAChange } from "./projects_before_a_change_shown.js";
 import type { ProjectViewTheRuntimeListed } from "./project_views_on_the_wire.js";
 import type { ExtensionFolderChecksSources, ExtensionFolderPassed } from "./extension_check_gate.js";
@@ -30,7 +31,7 @@ import { readThePackageCatalog } from "./package_catalog.js";
 import { controlPushesFollowedForTheWindows } from "./control_pushes_followed_for_the_windows.js";
 import { PROJECT_LOG_RECORDS_WRITTEN, tellTheWindowTheProjectLogRecordsWritten, type ProjectLogRecordsFollowedForTheWindows, type WindowFollowingProjectLogs } from "./project_log_records_followed_for_the_windows.js";
 import { projectActionsFollowedForTheStatus, type ProjectActionsFollowedForTheStatus, type ProjectActionsNoticed } from "./project_action_changes_followed_for_the_status.js";
-import { compGraphChangesFeed, NO_COMPS_LISTED, tellTheWindowTheCompGraphChanged, type CompsOfTheOpenProjects, type CompGraphChangesFollowedForTheWindows, type WindowFollowingCompGraphs } from "./comp_graph_changes_followed_for_the_windows.js";
+import { compGraphChangesFeed, EACH_COMP_ITS_OWN_PROJECT, tellTheWindowTheCompGraphChanged, type CompsOfTheOpenProjects, type CompGraphChangesFollowedForTheWindows, type WindowFollowingCompGraphs } from "./comp_graph_changes_followed_for_the_windows.js";
 import { failedWith, type Result } from "./result.js";
 import { fromResult } from "./result_as_effect.js";
 import type { TatolabAppLog, TatolabAppLogFields, TatolabAppLogLevel } from "./tatolab_app_log.js";
@@ -51,6 +52,8 @@ export class StudioWindows extends Context.Service<
     readonly projectFolderOfTheWindow: (commandFromWindow: TatolabCommandFromWindow) => Effect.Effect<string, CommandRefused>;
     /** The project the window a command came from holds open as the window last read it, its own page or a view popped out of it; refused in the Projects window. */
     readonly openProjectReadingOfTheWindow: (commandFromWindow: TatolabCommandFromWindow) => Effect.Effect<OpenProjectReading, CommandRefused>;
+    /** The folder of the project the window a command came from shows, a studio window's or that of a view popped out of it; `null` in any other window. */
+    readonly projectFolderServingTheWindow: (commandFromWindow: TatolabCommandFromWindow) => string | null;
     /** Whether a studio window holds the project in `projectFolder` open. */
     readonly aStudioWindowHoldsTheProjectIn: (projectFolder: string) => boolean;
     /** `folder`, resolved, when it is the folder of the project the window a command came from holds open or of one of its imports; `null` otherwise, and in the Projects window. */
@@ -140,8 +143,10 @@ export class ListedComps extends Context.Service<
     readonly aCompIsListedFrom: (projectFolder: string) => boolean;
     /** Whether the runtime last listed the project in `projectFolder` open: any of its projects in a state other than `closed`. */
     readonly theProjectIsListedOpen: (projectFolder: string) => boolean;
-    /** The project with the id `project` as the runtime last listed it; `null` when it did not list it. */
-    readonly listedComp: (comp: string) => ListedComp | null;
+    /** The comp `comp` of the project in `projectFolder` as the runtime last listed it, or of the first project listing it when that one does not or the folder is `null`; `null` when none does. */
+    readonly listedComp: (comp: string, projectFolder: string | null) => ListedComp | null;
+    /** What a call to the runtime names the comp `comp` of the project in `projectFolder`: with its project's id while two projects hold it. */
+    readonly nameTheRuntimeTakes: (comp: string, projectFolder: string | null) => string;
     /** Every project of the project in `projectFolder` as the runtime last listed it. */
     readonly compsOfTheProject: (projectFolder: string) => readonly ListedComp[];
   }
@@ -295,7 +300,7 @@ function projectFolderOrRefusal(studioWindow: StudioWindowOfAProject | null, wor
 export function runtimePushesFollowedLayerOver(
   runtimeControl: Layer.Layer<RuntimeControl>,
   tatolabAppLog: TatolabAppLog,
-  compsOfTheOpenProjects: CompsOfTheOpenProjects = NO_COMPS_LISTED,
+  compsOfTheOpenProjects: CompsOfTheOpenProjects = EACH_COMP_ITS_OWN_PROJECT,
 ): Layer.Layer<CompGraphsFollowed | ProjectLogsFollowed> {
   return Layer.mergeAll(
     Layer.effect(CompGraphsFollowed, controlPushesFollowedForTheWindows(compGraphChangesFeed(compsOfTheOpenProjects), tellTheWindowTheCompGraphChanged)),
@@ -472,8 +477,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
   return Layer.mergeAll(
     runtimeControlLayer(localApiSocketPath, LOCAL_API_REQUEST_TIMEOUT_MS),
     runtimePushesFollowedLayerOver(runtimeControlLayer(localApiSocketPath, CONTROL_PUSHES_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog, {
-      projectIdOfTheComp: (comp) => compsLastListed().find((listedComp) => listedComp.comp === comp)?.project_id ?? null,
-      compsOfTheProject: (projectId) => compsLastListed().flatMap((listedComp) => (listedComp.project_id === projectId ? [listedComp.comp] : [])),
+      projectIdOfTheComp: ({ comp, projectFolder }) => theCompListedIn(compsLastListed(), comp, projectFolder)?.project_id ?? compsLastListed().find((listedComp) => listedComp.project_id === comp)?.project_id ?? null,
     }),
     projectFeedsFollowedLayerOver(runtimeControlLayer(localApiSocketPath, PROJECT_FEEDS_CONNECTION_REQUEST_TIMEOUT_MS)),
     runtimeConnectionsForPortViewersLayerOver(runtimeControlLayer(localApiSocketPath, PORT_VIEWER_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog),
@@ -483,6 +487,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
     Layer.succeed(StudioWindows, {
       projectFolderOfTheWindow: (commandFromWindow) => studioWindowOf(commandFromWindow).pipe(Effect.map((studioWindow) => studioWindow.projectTransactionsFeed.projectFolder)),
       openProjectReadingOfTheWindow: (commandFromWindow) => studioWindowOf(commandFromWindow).pipe(Effect.map((studioWindow) => studioWindow.openProject.readOpenProject())),
+      projectFolderServingTheWindow: (commandFromWindow) => sharedState.appWindows.studioWindowServingTheContents(commandFromWindow.windowContentsId)?.projectTransactionsFeed.projectFolder ?? null,
       aStudioWindowHoldsTheProjectIn: (projectFolder) => sharedState.appWindows.aStudioWindowHoldsTheProjectIn(projectFolder),
       openedFolderOfTheStudioWindow: (commandFromWindow) => sharedState.appWindows.studioWindowWithContents(commandFromWindow.windowContentsId)?.openProject.projectFolder ?? null,
       aStudioWindowIsOpenOrOpeningFor: (folder) => sharedState.appWindows.aStudioWindowIsOpenOrOpeningFor(folder),
@@ -558,7 +563,8 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
         compsLastListedFrom(projectFolder).some((listedComp) => listedComp.location?.comp_asset === compId || listedComp.comp === compId || listedComp.project_id === compId),
       aCompIsListedFrom: (projectFolder) => compsLastListedFrom(projectFolder).length > 0,
       theProjectIsListedOpen: (projectFolder) => theCompsListTheProjectOpen(compsLastListedFrom(projectFolder)),
-      listedComp: (compId) => compsLastListed().find((listedComp) => listedComp.comp === compId) ?? null,
+      listedComp: (compId, projectFolder) => theCompListedIn(compsLastListed(), compId, projectFolder),
+      nameTheRuntimeTakes: (compId, projectFolder) => theNameTheRuntimeTakes(compsLastListed(), compId, projectFolder),
       compsOfTheProject: compsLastListedFrom,
     }),
     Layer.succeed(SystemMediaAccessAhead, {

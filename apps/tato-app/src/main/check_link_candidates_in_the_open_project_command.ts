@@ -26,7 +26,7 @@ export const checkLinkCandidatesInTheOpenProject = Effect.fn("check_link_candida
     return yield* new CommandRefused({ words: `The comp ${asking.comp} is not one of the comps the runtime lists in ${projectFolder}.` });
   }
   const runtimeControl = yield* RuntimeControl;
-  return yield* runtimeControl.call("check_link_candidates", asking);
+  return yield* runtimeControl.call("check_link_candidates", { ...asking, comp: listedComps.nameTheRuntimeTakes(asking.comp, projectFolder) });
 });
 
 /** The window's `check_link_candidates_in_the_open_project` on `studioRuntime`. */

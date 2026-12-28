@@ -11,6 +11,7 @@ import { importTheFilesThePersonChooses } from "./project_assets_imported_from_c
 import { deleteAsset, listColorSpaces, readAssetPreview, relocateAsset, reloadProject, setNodeTypeGroup, setProjectOcio, setProjectTimeHeld, settleThePendingChange, undoOrRedo } from "./runtime_operations.js";
 import { chooseOcioFileOfTheProject } from "./project_ocio_file.js";
 import { aProjectOfTheProjectIsLoaded, loadedProjectsWhoseTimeIsNot } from "../shared/project_as_listed.js";
+import { projectFolderOfTheCompAWindowNames } from "./comp_of_one_project.js";
 import { ListedComps, PersonEditingInStudio, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
 import { CommandRefused, windowCommand } from "./window_command.js";
 import { fromResult } from "./result_as_effect.js";
@@ -296,10 +297,11 @@ export function openProjectCommandHandlersOf(
       return { ok: true, value: null };
     },
     open_port_viewer: windowCommand(studioRuntime, "open_port_viewer", portViewerTargetThroughADisplayViewSchema, (target, commandFromWindow) =>
-      Effect.suspend((): Effect.Effect<{ port_viewer: string }, CommandRefused | PortViewerNotOpened> => {
+      Effect.suspend((): Effect.Effect<{ port_viewer: string }, CommandRefused | PortViewerNotOpened, StudioServices> => {
         const windowShowingPortViewers = sharedState.appWindows.windowShowingPortViewersWithContents(commandFromWindow.windowContentsId);
         if (windowShowingPortViewers === null) return Effect.fail(new CommandRefused({ words: "Only a studio window or a popped-out view shows a port." }));
-        return Effect.promise(() => sharedState.runtimePortViewers.openAPortViewer(target, windowShowingPortViewers)).pipe(
+        return projectFolderOfTheCompAWindowNames(target.comp, commandFromWindow).pipe(
+          Effect.flatMap((projectFolder) => Effect.promise(() => sharedState.runtimePortViewers.openAPortViewer(target, windowShowingPortViewers, projectFolder))),
           Effect.flatMap((opened) => fromResult(opened, (words) => new PortViewerNotOpened({ words }))),
         );
       }),

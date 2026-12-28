@@ -545,6 +545,7 @@ export async function anOpenProject(options: {
       aStudioWindowHoldsTheProjectIn: (folder) => projectOpenedLast?.projectFolder === folder,
       folderOfTheWindowsOpenProject: () => null,
       openedFolderOfTheStudioWindow: () => projectOpenedLast?.projectFolder ?? null,
+      projectFolderServingTheWindow: () => projectOpenedLast?.projectFolder ?? null,
       windowFollowingTheRuntimeOf: () => null,
       closeTheStudioWindowOf: (folder) =>
         Effect.sync(() => {

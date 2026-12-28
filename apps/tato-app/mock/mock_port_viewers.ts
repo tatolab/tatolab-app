@@ -50,14 +50,19 @@ function mockWaveformOfATone(frequencyHz: number, amplitude: number, firstSample
   return { column_minimums: columnMinimums, column_maximums: columnMaximums, peak: amplitude, rms: Math.sqrt(sumOfSquares / MOCK_CHANNELS_SAMPLES_PER_BLOCK) };
 }
 
-/** The number the mock's `messagesRead`th message of a Float or Integer port carries: a slow swing between 0 and 1, or between 2 and 8 in whole steps. */
-function mockNumberOfAPort(pinType: PinType, messagesRead: number): number {
+/** How long the stand-in Scene's animation is, in seconds. */
+const MOCK_ANIMATION_LENGTH_SECONDS = 3.42;
+
+/** The number the mock's `messagesRead`th message of the Float or Integer port `portName` carries: how long an animation is or how far along it plays over and over, on the ports a Scene says them on, else a slow swing between 0 and 1, or between 2 and 8 in whole steps. */
+function mockNumberOfAPort(pinType: PinType, messagesRead: number, portName: string): number {
+  if (portName === "animation_length") return MOCK_ANIMATION_LENGTH_SECONDS;
+  if (portName === "animation_time") return ((messagesRead * MOCK_MESSAGE_EVERY_MILLISECONDS) / 1000) % MOCK_ANIMATION_LENGTH_SECONDS;
   const swing = 0.5 + 0.5 * Math.sin(messagesRead / 30);
   return pinType.type === "integer" ? Math.round(2 + 6 * swing) : Math.round(swing * 100) / 100;
 }
 
 /** The mock's `messagesRead`th message of a port carrying `portFamily` whose type is `pinType`. */
-export function mockPortViewerMessageReading(portFamily: PortFamily | null, messagesRead: number, pinType: PinType | null = null): PortViewerMessageReading {
+export function mockPortViewerMessageReading(portFamily: PortFamily | null, messagesRead: number, pinType: PinType | null = null, portName = ""): PortViewerMessageReading {
   if (pinType?.type === "float" || pinType?.type === "integer") {
     return {
       message: "channels_block",
@@ -67,7 +72,7 @@ export function mockPortViewerMessageReading(portFamily: PortFamily | null, mess
       samples_per_channel: 1,
       sample_type: "f32",
       channel_waveforms: [],
-      channel_samples: [Float32Array.of(mockNumberOfAPort(pinType, messagesRead))],
+      channel_samples: [Float32Array.of(mockNumberOfAPort(pinType, messagesRead, portName))],
     };
   }
   if (portFamily === "channels") {
@@ -126,7 +131,7 @@ export class MockPortViewers {
     const portViewer = `port-viewer-${this.portViewersOpened}`;
     const playing =
       portFamily !== "image"
-        ? this.reportMessages(portViewer, portFamily, pinType)
+        ? this.reportMessages(portViewer, portFamily, pinType, target.port)
         : picturePlayed === "test_pattern"
           ? this.playATestPattern(portViewer, `${nodeName} › ${target.port}`, isTheNodeNotReady)
           : this.playTheStandInRender(portViewer, picturePlayed, target.display_view !== undefined);
@@ -221,10 +226,10 @@ export class MockPortViewers {
     return () => window.clearInterval(timer);
   }
 
-  private reportMessages(portViewer: string, portFamily: PortFamily | null, pinType: PinType | null): () => void {
+  private reportMessages(portViewer: string, portFamily: PortFamily | null, pinType: PinType | null, portName: string): () => void {
     let messagesRead = 0;
     const timer = window.setInterval(() => {
-      const event: PortViewerEvent = { port_viewer: portViewer, kind: "message", reading: mockPortViewerMessageReading(portFamily, messagesRead, pinType), pin_type: pinType, skipped_since_last_read: 0 };
+      const event: PortViewerEvent = { port_viewer: portViewer, kind: "message", reading: mockPortViewerMessageReading(portFamily, messagesRead, pinType, portName), pin_type: pinType, skipped_since_last_read: 0 };
       messagesRead += 1;
       for (const listener of this.eventListeners) listener(event);
     }, MOCK_MESSAGE_EVERY_MILLISECONDS);

@@ -142,6 +142,7 @@ describe("what a node holds, under its row", () => {
     ).toEqual(["lobby_wall expanded", "  Room · process expanded", "    World leaf"]);
     expect(tree(listedComps, scene(undefined), "lobby_wall-id")).toEqual(["lobby_wall expanded", "  Room · process leaf"]);
     expect(tree(listedComps, scene([{ path: "/EditorView", kind: "EditorView", properties: { width: 640 } }]), "lobby_wall-id")).toEqual(["lobby_wall expanded", "  Room · process leaf"]);
+    expect(tree(listedComps, scene([{ path: "/ObjectCopies", kind: "Instances", properties: { count: 478 } }]), "lobby_wall-id"), "an Instances node is one row however many copies it draws").toEqual(["lobby_wall expanded", "  Room · process leaf"]);
     expect(tree(listedComps, scene([]), "lobby_wall-id")).toEqual(["lobby_wall expanded", "  Room · process leaf"]);
   });
 

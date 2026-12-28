@@ -62,7 +62,8 @@ function PictureTheWireCarries({ connection, source, portName }: WireProps) {
   );
 }
 
-function NumberTheWireCarries({ connection, source, pinType, portName }: WireProps & { pinType: PinType | null }) {
+/** The latest number the output `source` sent since it was first watched, at most once an animation frame; `null` until it sends one, and once it ends. */
+export function useLatestNumberSentBy(connection: TatoAppViewConnection, source: PortViewerTarget): number | null {
   const [latest, setLatest] = useState<number | null>(null);
   const { comp: compId, node_id: nodeId, port } = source;
   useEffect(() => {
@@ -98,6 +99,11 @@ function NumberTheWireCarries({ connection, source, pinType, portName }: WirePro
       stopDrawing();
     };
   }, [connection, compId, nodeId, port]);
+  return latest;
+}
+
+function NumberTheWireCarries({ connection, source, pinType, portName }: WireProps & { pinType: PinType | null }) {
+  const latest = useLatestNumberSentBy(connection, source);
   if (latest === null) return null;
   const words = valueWords(pinType, latest) ?? String(latest);
   return (
