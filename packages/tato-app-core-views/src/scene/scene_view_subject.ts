@@ -82,10 +82,10 @@ function drivesAPart(node: CompGraphNode): boolean {
   return isAModelAtWork(node) && partTheModelDrives(node) !== null;
 }
 
-/** The objects the nodes of `chain` add or drive, as `renderer` reports each beside its node's name. */
+/** The objects the nodes of `chain` add or drive, as `renderer` reports each beside its node's id. */
 function objectsOfTheChain(chain: readonly CompGraphNode[], renderer: CompGraphNode): ObjectOfANode[] {
   return (editorViewReportedBy(renderer)?.nodes ?? []).flatMap((prim): ObjectOfANode[] => {
-    const node = chain.find((each) => each.name === prim.node);
+    const node = chain.find((each) => each.id === prim.node_id);
     return node === undefined ? [] : [{ path: prim.path, node, is_its: prim.is_its }];
   });
 }
