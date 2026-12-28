@@ -73,13 +73,15 @@ export function compGraphChangesFeed(compsOfTheOpenProjects: CompsOfTheOpenProje
   const projectSubscribedForEachSubject = new Map<string, string>();
   return {
     subjectAsTheLogNamesIt: "comp graph",
-    subscribe: (connection, subject) => {
-      const followed = compFollowedUnder(subject);
-      const projectId = compsOfTheOpenProjects.projectIdOfTheComp(followed) ?? followed.comp;
-      projectSubscribedForEachSubject.set(subject, projectId);
-      const projects = [projectId];
-      return connection.call("subscribe_graph_changes", { projects }).pipe(Effect.andThen(connection.call("subscribe_input_value_changes", { projects })), Effect.asVoid);
-    },
+    // Looked up at each try: a comp the runtime did not list yet at the first is listed by the next.
+    subscribe: (connection, subject) =>
+      Effect.suspend(() => {
+        const followed = compFollowedUnder(subject);
+        const projectId = compsOfTheOpenProjects.projectIdOfTheComp(followed) ?? followed.comp;
+        projectSubscribedForEachSubject.set(subject, projectId);
+        const projects = [projectId];
+        return connection.call("subscribe_graph_changes", { projects }).pipe(Effect.andThen(connection.call("subscribe_input_value_changes", { projects })), Effect.asVoid);
+      }),
     pushes: (connection) =>
       Stream.merge(
         connection.notifications("graph_changed").pipe(Stream.map((change): ProjectPushed => ({ projectId: change.project_id, pushed: null }))),
