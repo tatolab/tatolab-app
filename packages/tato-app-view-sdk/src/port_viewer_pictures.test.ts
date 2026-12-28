@@ -103,24 +103,45 @@ function picturePixels(formatWireName: string, skippedSinceLastRead: number): Po
   return { kind: "image_pixels", width: 1, height: 1, format_wire_name: formatWireName, picture: AN_8_BIT_PICTURE_NAMING_NONE, bytes_per_row: 4, pixels: new Uint8Array(4), timestamp_microseconds: 0, skipped_since_last_read: skippedSinceLastRead };
 }
 
-test("only_the_latest_picture_is_drawn_once_the_display_draws_counting_each_one_passed_over_as_skipped", () => {
+test("two_pictures_that_arrive_between_two_draws_are_each_drawn_in_order_one_a_draw", () => {
+  const { canvas, picturesPut } = aCanvasCountingItsResizes();
+  const pictureDrawn = new LatestPortViewerPictureDrawnEachAnimationFrame(canvas, () => undefined);
+  const pictureOf = (value: number): PortViewerPicture => ({ kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: AN_8_BIT_PICTURE_NAMING_NONE, bytes_per_row: 4, pixels: new Uint8Array(4).fill(value), timestamp_microseconds: 0, skipped_since_last_read: 0 });
+
+  pictureDrawn.drawOnTheNextAnimationFrame(pictureOf(1));
+  pictureDrawn.drawOnTheNextAnimationFrame(pictureOf(2));
+  expect(animationFramesWaiting.size).toBe(1);
+  runTheAnimationFrames();
+  expect(picturesPut.map((picture) => picture[0])).toEqual([1]);
+  runTheAnimationFrames();
+  expect(picturesPut.map((picture) => picture[0])).toEqual([1, 2]);
+  expect(animationFramesWaiting.size).toBe(0);
+});
+
+test("a_port_faster_than_the_display_has_its_older_pictures_passed_over_each_counted_as_skipped", () => {
   const { canvas, picturesPut } = aCanvasCountingItsResizes();
   const drawn: [number, boolean][] = [];
   const pictureDrawn = new LatestPortViewerPictureDrawnEachAnimationFrame(canvas, (picture, isDrawn) => drawn.push([picture.skipped_since_last_read, isDrawn]));
 
   pictureDrawn.drawOnTheNextAnimationFrame(picturePixels("bgra32", 0));
   pictureDrawn.drawOnTheNextAnimationFrame(picturePixels("bgra32", 2));
-  pictureDrawn.drawOnTheNextAnimationFrame(picturePixels("nv12", 0));
+  pictureDrawn.drawOnTheNextAnimationFrame(picturePixels("nv12", 1));
+  pictureDrawn.drawOnTheNextAnimationFrame(picturePixels("bgra32", 0));
   expect(animationFramesWaiting.size).toBe(1);
   runTheAnimationFrames();
+  runTheAnimationFrames();
 
-  expect(drawn).toEqual([[4, false]]);
-  expect(picturesPut).toEqual([]);
+  expect(drawn).toEqual([
+    [5, false],
+    [0, true],
+  ]);
+  expect(picturesPut).toHaveLength(1);
 });
 
 test("a_dropped_picture_is_never_drawn", () => {
   const { canvas, picturesPut } = aCanvasCountingItsResizes();
   const pictureDrawn = new LatestPortViewerPictureDrawnEachAnimationFrame(canvas, () => undefined);
+  pictureDrawn.drawOnTheNextAnimationFrame(picturePixels("rgba32", 0));
   pictureDrawn.drawOnTheNextAnimationFrame(picturePixels("rgba32", 0));
   pictureDrawn.dropTheWaitingPicture();
   runTheAnimationFrames();
