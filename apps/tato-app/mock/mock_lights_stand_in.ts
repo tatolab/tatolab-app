@@ -12,6 +12,7 @@ function port(name: string, pinType: PinType | null, value: JsonValue = null): M
 function light(name: string, kind: string, placeAt: number[] | null): MockGraphNode {
   return {
     name,
+    id_kept_through_renames: `${name}-id`,
     type: "tatolab.scene.light:Light",
     kind: "process",
     state: "Running",
