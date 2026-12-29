@@ -1,6 +1,7 @@
 ; What the installer and its uninstaller do beside electron-builder's own steps: close a running Tato
-; Studio with its runtime, and put the `tatolab` command on the person's Path.
+; Studio with its runtime, and put the `tatolab` command on the person's Path and Tato Studio Camera among their cameras.
 
+!include "FileFunc.nsh"
 !include "LogicLib.nsh"
 
 ; Outside the install folder: an update ends every program running from that folder, and an agent's
@@ -108,6 +109,15 @@
     MessageBox MB_OK|MB_ICONEXCLAMATION "Tato Studio is installed, but the tatolab command could not be put in ${COMMAND_LINE_TOOL_FOLDER}." /SD IDOK
   ${Else}
     Delete "${COMMAND_LINE_TOOL_FOLDER}\tatolab-replaced-$R4.exe"
+    ; Tato Studio Camera, laid beside the command as in the runtime it carries, for the command to register.
+    RMDir /r "$LOCALAPPDATA\tato-studio\lib"
+    CreateDirectory "$LOCALAPPDATA\tato-studio\lib\tatolab"
+    CopyFiles /SILENT "$INSTDIR\resources\tatolab-runtime\lib\tatolab\virtual-camera" "$LOCALAPPDATA\tato-studio\lib\tatolab"
+    nsExec::Exec '"${COMMAND_LINE_TOOL_FOLDER}\tatolab.exe" enable-virtual-camera'
+    Pop $R4
+    ${If} $R4 != 0
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Tato Studio is installed, but Tato Studio Camera could not be. To try again, run this in a terminal: tatolab enable-virtual-camera" /SD IDOK
+    ${EndIf}
     ; Left where the person has it when it is listed already.
     !insertmacro ChangeThePersonsPath "$$changed = $$path; if ($$all.Count -eq $$folders.Count) { $$changed = ($$path.TrimEnd(';') + ';' + $$command).TrimStart(';') }" $R4
     ${If} $R4 != 0
@@ -117,8 +127,36 @@
   ClearErrors
 !macroend
 
+; Takes Tato Studio Camera off the person's cameras. A program that has it open keeps its files in use, so the person
+; is asked to close it, unless the uninstaller was started with /S: electron-builder runs every uninstall silently.
+!macro RemoveTatoStudioCamera
+  ${Do}
+    nsExec::Exec '"${COMMAND_LINE_TOOL_FOLDER}\tatolab.exe" enable-virtual-camera --remove'
+    Pop $R4
+    ${If} $R4 == 0
+    ${AndIfNot} ${FileExists} "$LOCALAPPDATA\Tatolab\virtual-camera\*.*"
+      ${ExitDo}
+    ${EndIf}
+    ${GetParameters} $R9
+    ClearErrors
+    ${GetOptions} $R9 "/S" $R8
+    ${IfNot} ${Errors}
+      ${ExitDo}
+    ${EndIf}
+    ${If} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Tato Studio Camera could not be removed completely. Close every program that has used a camera, such as your browser or a call, then choose Retry. Cancel leaves it and uninstalls the rest." IDCANCEL`
+      ${ExitDo}
+    ${EndIf}
+  ${Loop}
+!macroend
+
 !macro customUnInstall
   ${IfNot} ${isUpdated}
+    ; The one camera serves the runtime installed without Tato Studio as well, which keeps it where it can remove it.
+    ${IfNot} ${FileExists} "$LOCALAPPDATA\Programs\Tatolab\current\lib\tatolab\virtual-camera\x64\*.dll"
+    ${AndIf} ${FileExists} "${COMMAND_LINE_TOOL_FOLDER}\tatolab.exe"
+      !insertmacro RemoveTatoStudioCamera
+    ${EndIf}
+    RMDir /r "$LOCALAPPDATA\tato-studio\lib"
     Delete "${COMMAND_LINE_TOOL_FOLDER}\tatolab-replaced-*.exe"
     Delete "${COMMAND_LINE_TOOL_FOLDER}\tatolab.exe"
     ; One an agent is still running cannot be deleted, but it can be moved out of the way.
