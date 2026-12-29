@@ -16,23 +16,18 @@ import { CommandRefused } from "./window_command.js";
 /** A catalog entry needs a newer runtime than the one its catalog was judged against, so it is not added, or no Update takes it. */
 export class ModuleNeedsANewerRuntime extends Data.TaggedError("ModuleNeedsANewerRuntime")<{ readonly words: string }> {}
 
-/** The catalog read afresh, each entry judged against the release of the runtime answering, or the one a runtime of another contract names as it refuses, or none when no runtime names its release. */
+/** The catalog of the runtime's own release read afresh, each entry judged against that release: the one the runtime answering names, or the one a runtime of another contract names as it refuses, or none when no runtime names its release. */
 export const catalogForTheRuntime = Effect.fn("catalogForTheRuntime")(function* () {
-  const [catalog, runtimeVersion] = yield* Effect.all(
-    [
-      PackageCatalog.use((packageCatalog) => packageCatalog.readTheCatalog),
-      describeRuntime().pipe(
-        Effect.map((runtimeDescription): string | null => runtimeDescription.version),
-        Effect.catch((failure) =>
-          Effect.logDebug("judged the package catalog against the release the runtime's refusal names, or none").pipe(
-            Effect.annotateLogs({ because: failure.words }),
-            Effect.as(failure._tag === "RuntimeOfAnotherContract" ? failure.mismatch.runtime_version : null),
-          ),
-        ),
+  const runtimeVersion = yield* describeRuntime().pipe(
+    Effect.map((runtimeDescription): string | null => runtimeDescription.version),
+    Effect.catch((failure) =>
+      Effect.logDebug("read the package catalog for the release the runtime's refusal names, or the newest").pipe(
+        Effect.annotateLogs({ because: failure.words }),
+        Effect.as(failure._tag === "RuntimeOfAnotherContract" ? failure.mismatch.runtime_version : null),
       ),
-    ],
-    { concurrency: "unbounded" },
+    ),
   );
+  const catalog = yield* PackageCatalog.use((packageCatalog) => packageCatalog.readTheCatalogFor(runtimeVersion));
   return packageCatalogForTheRuntime(catalog, runtimeVersion);
 });
 

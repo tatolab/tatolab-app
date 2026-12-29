@@ -1,4 +1,4 @@
-// The files a code area has open, their edits not saved kept across the frame loading again: each one's text as
+// The files a code area has open, their edits not saved kept across the frame loading again and the app opening again: each one's text as
 // read from disk and as edited, the version a save is checked against, what Pyright says of it, what
 // the runtime's check found in it after its last save, and how that save went. One Pyright session serves each project with a Python file open, and ends
 // when the project's last one closes.
@@ -19,7 +19,7 @@ export interface CodeEditsNotSaved {
   based_on_version: string;
 }
 
-/** Where a code area keeps each file's edits not saved, so a frame loaded again takes them back. */
+/** Where a code area keeps each file's edits not saved, so a frame loaded again, or the app opened again, takes them back. */
 export interface CodeEditsNotSavedStore {
   editsOf(file: string): CodeEditsNotSaved | null;
   keep(file: string, edits: CodeEditsNotSaved): void;
@@ -98,6 +98,8 @@ export class OpenCodeDocuments {
   private readonly documentsByFile = new Map<string, OpenCodeDocument>();
   private readonly languageSessionsByProjectFolder = new Map<string, ProjectLanguageSession>();
   private readonly listeners = new Set<() => void>();
+  /** The files whose edits these documents keep: another code area may keep edits of a file these show as it is on disk. */
+  private readonly filesWithEditsKept = new Set<string>();
   private snapshotCount = 0;
 
   constructor(
@@ -181,6 +183,7 @@ export class OpenCodeDocuments {
     if (document === undefined) return;
     this.documentsByFile.delete(file);
     this.forgetTheEditorsCopy(file);
+    this.filesWithEditsKept.delete(file);
     this.editsNotSaved.forget(file);
     if (document.kind === "read") {
       const session = this.languageSessionsByProjectFolder.get(document.project_folder);
@@ -311,8 +314,12 @@ export class OpenCodeDocuments {
   private publish(): void {
     for (const document of this.documentsByFile.values()) {
       if (document.kind !== "read") continue;
-      if (hasEditsNotSaved(document)) this.editsNotSaved.keep(document.file, { text: document.text, based_on_version: document.version_on_disk });
-      else this.editsNotSaved.forget(document.file);
+      if (hasEditsNotSaved(document)) {
+        this.filesWithEditsKept.add(document.file);
+        this.editsNotSaved.keep(document.file, { text: document.text, based_on_version: document.version_on_disk });
+      } else if (this.filesWithEditsKept.delete(document.file)) {
+        this.editsNotSaved.forget(document.file);
+      }
     }
     this.snapshotCount += 1;
     for (const listener of [...this.listeners]) listener();

@@ -44,12 +44,12 @@ function isCodeEditsNotSaved(value: unknown): value is CodeEditsNotSaved {
   return typeof value === "object" && value !== null && "text" in value && typeof value.text === "string" && "based_on_version" in value && typeof value.based_on_version === "string";
 }
 
-// Session storage is shared by the frames of one window that come from the core views' origin, and outlives a frame loaded again; a
-// private window or blocked site data can refuse it, and then edits are kept only while the frame stays.
-const EDITS_NOT_SAVED_IN_SESSION_STORAGE: CodeEditsNotSavedStore = {
+// Local storage is shared by every window's frames that come from the core views' origin, and outlives the app; a private window or
+// blocked site data can refuse it, and then edits are kept only while the frame stays.
+const EDITS_NOT_SAVED_IN_LOCAL_STORAGE: CodeEditsNotSavedStore = {
   editsOf: (file) => {
     try {
-      const kept = sessionStorage.getItem(EDITS_NOT_SAVED_KEY_PREFIX + file);
+      const kept = localStorage.getItem(EDITS_NOT_SAVED_KEY_PREFIX + file);
       const parsed: unknown = kept === null ? null : JSON.parse(kept);
       return isCodeEditsNotSaved(parsed) ? parsed : null;
     } catch {
@@ -58,14 +58,14 @@ const EDITS_NOT_SAVED_IN_SESSION_STORAGE: CodeEditsNotSavedStore = {
   },
   keep: (file, edits) => {
     try {
-      sessionStorage.setItem(EDITS_NOT_SAVED_KEY_PREFIX + file, JSON.stringify(edits));
+      localStorage.setItem(EDITS_NOT_SAVED_KEY_PREFIX + file, JSON.stringify(edits));
     } catch {
       return;
     }
   },
   forget: (file) => {
     try {
-      sessionStorage.removeItem(EDITS_NOT_SAVED_KEY_PREFIX + file);
+      localStorage.removeItem(EDITS_NOT_SAVED_KEY_PREFIX + file);
     } catch {
       return;
     }
@@ -73,7 +73,7 @@ const EDITS_NOT_SAVED_IN_SESSION_STORAGE: CodeEditsNotSavedStore = {
 };
 
 function useOpenCodeDocuments(connection: TatoAppViewConnection): OpenCodeDocuments {
-  const [documents] = useState(() => new OpenCodeDocuments(connection, forgetCodeEditorDocument, EDITS_NOT_SAVED_IN_SESSION_STORAGE));
+  const [documents] = useState(() => new OpenCodeDocuments(connection, forgetCodeEditorDocument, EDITS_NOT_SAVED_IN_LOCAL_STORAGE));
   useSyncExternalStore(documents.subscribe, documents.snapshot);
   return documents;
 }

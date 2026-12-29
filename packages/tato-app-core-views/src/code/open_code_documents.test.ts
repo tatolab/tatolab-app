@@ -152,6 +152,21 @@ describe("the code pane's open documents", () => {
     expect(editsNotSaved.kept.size).toBe(0);
   });
 
+  it("leaves the edits another code area keeps of a file it shows as it is on disk", async () => {
+    const { host } = fakeHost();
+    const editsNotSaved = editsNotSavedInMemory();
+    const documentsOfAnotherArea = new OpenCodeDocuments(host, () => undefined, editsNotSaved);
+    documentsOfAnotherArea.open(COMP_PY);
+    const documentsEdited = new OpenCodeDocuments(host, () => undefined, editsNotSaved);
+    documentsEdited.open(COMP_PY);
+    await settled();
+    documentsEdited.editText(COMP_PY, "a = 2\n");
+
+    documentsOfAnotherArea.open(PYPROJECT);
+    await settled();
+    expect(editsNotSaved.kept.get(COMP_PY)).toEqual({ text: "a = 2\n", based_on_version: "1" });
+  });
+
   it("keeps an import's file read-only", async () => {
     const { host, disk } = fakeHost();
     const documents = new OpenCodeDocuments(host, () => undefined, editsNotSavedInMemory());

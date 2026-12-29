@@ -101,7 +101,7 @@ describe("Module manager", () => {
     expect(await fakeShell.invokeTheCommand("read_module_manager_section_last_asked", undefined, 3)).toEqual({ ok: true, value: null });
   });
 
-  test("reads the catalog from get.tatolab.com, and says why where it is not served", async () => {
+  test("reads the catalog of the runtime's release from get.tatolab.com, and says why where it is not served", async () => {
     const { fakeShell } = await aStudioWindowOfNightShowImportingLobbyWall();
 
     expect(await fakeShell.invokeTheCommand("read_package_catalog", undefined, 3)).toEqual({
@@ -110,7 +110,8 @@ describe("Module manager", () => {
     });
     fakeShell.packageCatalogTextServed = JSON.stringify({ catalog_version: 1, entries: [] });
     expect(await fakeShell.invokeTheCommand("read_package_catalog", undefined, 3)).toEqual({ ok: true, value: { kind: "read", entries: [], unreadable_entry_count: 0 } });
-    expect(fakeShell.urlsFetched).toEqual(["https://get.tatolab.com/catalog/v1.json", "https://get.tatolab.com/catalog/v1.json"]);
+    const catalogUrlOfTheRuntimesRelease = "https://get.tatolab.com/catalog/releases/0.69.37.json";
+    expect(fakeShell.urlsFetched).toEqual([catalogUrlOfTheRuntimesRelease, "https://get.tatolab.com/catalog/v1.json", catalogUrlOfTheRuntimesRelease]);
   });
 
   test("lists the project's imports as the runtime lists them, each named from its copy with the views its folder brings, to its Module manager window and its studio window alike", async () => {

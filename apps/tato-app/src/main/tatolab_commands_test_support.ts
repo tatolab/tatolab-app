@@ -195,7 +195,7 @@ export function studioServicesLayerForTest(overrides: StudioServicesOfATest = {}
       chooseDependencySource: () => Effect.succeed(null),
     }),
     Layer.succeed(PackageCatalog, {
-      readTheCatalog: Effect.succeed({ kind: "read" as const, entries: [], unreadable_entry_count: 0 }),
+      readTheCatalogFor: () => Effect.succeed({ kind: "read" as const, entries: [], unreadable_entry_count: 0 }),
       downloadTheZipOf: (entry) => Effect.fail(new CommandRefused({ words: `${entry.title} was not downloaded.` })),
     }),
     Layer.succeed(MarketplaceImports, marketplaceImportsTelling(() => {}, () => 0)),

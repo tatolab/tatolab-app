@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isAnOlderRelease, packageCatalogForTheRuntime, packageCatalogReadingFromTheCatalogText, PACKAGE_CATALOG_URL, readThePackageCatalog } from "./package_catalog.js";
+import { isAnOlderRelease, packageCatalogForTheRuntime, packageCatalogReadingFromTheCatalogText, PACKAGE_CATALOG_URL, packageCatalogUrlOfTheRuntimeRelease, readThePackageCatalog } from "./package_catalog.js";
 import { failedWith, succeeded } from "./result.js";
 
 const CAMERA_ENTRY_ON_THE_WIRE = {
@@ -32,7 +32,7 @@ describe("the package catalog", () => {
         { ...CAMERA_ENTRY_WITHOUT_ITS_DOWNLOAD, name: "camera-halftone", kind: "sample", nodes: undefined, homepage_url: "https://tatolab.com" },
       ],
     });
-    expect(packageCatalogReadingFromTheCatalogText(catalogText, A_MAC_ON_APPLE_SILICON)).toEqual({
+    expect(packageCatalogReadingFromTheCatalogText(catalogText, PACKAGE_CATALOG_URL, A_MAC_ON_APPLE_SILICON)).toEqual({
       kind: "read",
       entries: [CAMERA_ENTRY, { ...CAMERA_ENTRY_WITHOUT_ITS_DOWNLOAD, download: null, name: "camera-halftone", kind: "sample", nodes: [], homepage_url: "https://tatolab.com", platforms: null, runs_on_this_machine: true, lowest_runtime_version: null, newer_runtime_it_needs: null }],
       unreadable_entry_count: 3,
@@ -49,7 +49,7 @@ describe("the package catalog", () => {
         { ...CAMERA_ENTRY_ON_THE_WIRE, name: "tatolab-misnamed", platforms: [{ sys_platform: "linux" }] },
       ],
     });
-    expect(packageCatalogReadingFromTheCatalogText(catalogText, A_MAC_ON_APPLE_SILICON)).toEqual({
+    expect(packageCatalogReadingFromTheCatalogText(catalogText, PACKAGE_CATALOG_URL, A_MAC_ON_APPLE_SILICON)).toEqual({
       kind: "read",
       entries: [
         { ...CAMERA_ENTRY, platforms: [A_MAC_ON_APPLE_SILICON, linuxX8664], runs_on_this_machine: true },
@@ -57,16 +57,16 @@ describe("the package catalog", () => {
       ],
       unreadable_entry_count: 1,
     });
-    const readOnLinux = packageCatalogReadingFromTheCatalogText(catalogText, linuxX8664);
+    const readOnLinux = packageCatalogReadingFromTheCatalogText(catalogText, PACKAGE_CATALOG_URL, linuxX8664);
     expect(readOnLinux.kind === "read" && readOnLinux.entries.map((entry) => entry.runs_on_this_machine)).toEqual([true, true]);
   });
 
   test("refuses a catalog of another version, or one that is not JSON, in words", () => {
-    expect(packageCatalogReadingFromTheCatalogText(JSON.stringify({ catalog_version: 2, entries: [] }), A_MAC_ON_APPLE_SILICON)).toEqual({
+    expect(packageCatalogReadingFromTheCatalogText(JSON.stringify({ catalog_version: 2, entries: [] }), PACKAGE_CATALOG_URL, A_MAC_ON_APPLE_SILICON)).toEqual({
       kind: "not_read",
       because: `The catalog at ${PACKAGE_CATALOG_URL} is version 2; this Tato Studio reads version 1. A newer Tato Studio may read it.`,
     });
-    expect(packageCatalogReadingFromTheCatalogText("<html>", A_MAC_ON_APPLE_SILICON)).toMatchObject({ kind: "not_read", because: expect.stringContaining("is not JSON") });
+    expect(packageCatalogReadingFromTheCatalogText("<html>", PACKAGE_CATALOG_URL, A_MAC_ON_APPLE_SILICON)).toMatchObject({ kind: "not_read", because: expect.stringContaining("is not JSON") });
   });
 
   test("is fetched from get.tatolab.com, and a failed fetch is said in its own words", async () => {
@@ -75,13 +75,34 @@ describe("the package catalog", () => {
       await readThePackageCatalog(async (url) => {
         urlsFetched.push(url);
         return succeeded(JSON.stringify({ catalog_version: 1, entries: [CAMERA_ENTRY_ON_THE_WIRE] }));
-      }, A_MAC_ON_APPLE_SILICON),
+      }, null, A_MAC_ON_APPLE_SILICON),
     ).toEqual({ kind: "read", entries: [CAMERA_ENTRY], unreadable_entry_count: 0 });
     expect(urlsFetched).toEqual(["https://get.tatolab.com/catalog/v1.json"]);
-    expect(await readThePackageCatalog(async () => failedWith("HTTP 404 Not Found"), A_MAC_ON_APPLE_SILICON)).toEqual({
+    expect(await readThePackageCatalog(async () => failedWith("HTTP 404 Not Found"), null, A_MAC_ON_APPLE_SILICON)).toEqual({
       kind: "not_read",
       because: `The catalog at ${PACKAGE_CATALOG_URL} could not be fetched: HTTP 404 Not Found`,
     });
+  });
+
+  test("is the one released with the runtime, and the newest where that release has none or the runtime names no release", async () => {
+    const newestCatalogText = JSON.stringify({ catalog_version: 1, entries: [{ ...CAMERA_ENTRY_ON_THE_WIRE, version: "0.80.0" }] });
+    const catalogsServed: Record<string, string> = {
+      [packageCatalogUrlOfTheRuntimeRelease("0.73.118")]: JSON.stringify({ catalog_version: 1, entries: [CAMERA_ENTRY_ON_THE_WIRE] }),
+      [PACKAGE_CATALOG_URL]: newestCatalogText,
+    };
+    const versionsReadFor = async (runtimeVersion: string | null) => {
+      const urlsFetched: string[] = [];
+      const reading = await readThePackageCatalog(async (url) => {
+        urlsFetched.push(url);
+        const catalogText = catalogsServed[url];
+        return catalogText === undefined ? failedWith("HTTP 404 Not Found") : succeeded(catalogText);
+      }, runtimeVersion, A_MAC_ON_APPLE_SILICON);
+      return { versions: reading.kind === "read" ? reading.entries.map(({ version }) => version) : [], urlsFetched };
+    };
+
+    expect(await versionsReadFor("0.73.118")).toEqual({ versions: [CAMERA_ENTRY.version], urlsFetched: ["https://get.tatolab.com/catalog/releases/0.73.118.json"] });
+    expect(await versionsReadFor("0.73.1")).toEqual({ versions: ["0.80.0"], urlsFetched: ["https://get.tatolab.com/catalog/releases/0.73.1.json", PACKAGE_CATALOG_URL] });
+    expect(await versionsReadFor("0.73.118/../../x")).toEqual({ versions: ["0.80.0"], urlsFetched: [PACKAGE_CATALOG_URL] });
   });
 
   test("reads the lowest runtime an entry runs on, and judges it against the release of the runtime answering", () => {
@@ -94,7 +115,7 @@ describe("the package catalog", () => {
         { ...CAMERA_ENTRY_ON_THE_WIRE, name: "tatolab-moq", lowest_runtime_version: 69 },
       ],
     });
-    const read = packageCatalogReadingFromTheCatalogText(catalogText, A_MAC_ON_APPLE_SILICON);
+    const read = packageCatalogReadingFromTheCatalogText(catalogText, PACKAGE_CATALOG_URL, A_MAC_ON_APPLE_SILICON);
     const runtimeVersionsNamed = (catalog: typeof read) => (catalog.kind === "read" ? catalog.entries.map(({ name, lowest_runtime_version, newer_runtime_it_needs }) => [name, lowest_runtime_version, newer_runtime_it_needs]) : []);
 
     expect(read.kind === "read" && read.unreadable_entry_count).toBe(1);
