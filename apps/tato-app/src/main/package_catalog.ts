@@ -1,5 +1,5 @@
-// The package and sample catalog the module manager's Marketplace lists, one JSON file on get.tatolab.com that each of streamlib's
-// releases writes. An entry the app cannot read is left out and counted, so one bad entry never
+// The package and sample catalog the module manager's Marketplace lists, one JSON file for each
+// of streamlib's releases on get.tatolab.com, and one for the newest. An entry the app cannot read is left out and counted, so one bad entry never
 // hides the rest; a catalog of another version is refused whole.
 
 import type { PackageCatalogDownload, PackageCatalogEntry, PackageCatalogMachine, PackageCatalogMember, PackageCatalogReading } from "../shared/tatolab_backend_contract.js";
@@ -184,8 +184,8 @@ export function packageCatalogReadingFromTheCatalogText(catalogText: string, cat
 }
 
 /**
- * The catalog get.tatolab.com serves for the runtime of release `runtimeVersion`, or the newest release's where it serves none for that release or
- * no runtime names one (`null`), fetched afresh each time it is asked for and read on `thisMachine`, or why it was not read.
+ * The catalog get.tatolab.com serves for the runtime of release `runtimeVersion`, or the newest release's where that one can't be fetched, as
+ * for a release that has none, or no runtime names a release (`null`), fetched afresh each time it is asked for and read on `thisMachine`, or why it was not read.
  */
 export async function readThePackageCatalog(fetchTextOverHttps: FetchTextOverHttps, runtimeVersion: string | null, thisMachine: PackageCatalogMachine): Promise<PackageCatalogReading> {
   if (runtimeVersion !== null && releaseNumbersOf(runtimeVersion) !== null) {

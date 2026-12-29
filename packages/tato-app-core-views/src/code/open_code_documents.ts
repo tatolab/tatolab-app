@@ -42,6 +42,7 @@ export type OpenCodeDocument =
       text: string;
       /** The text as last read from or written to disk. */
       text_on_disk: string;
+      /** The version the text as edited was made over: an earlier one than the disk's where the file changed under the edits. */
       version_on_disk: string;
       /** Whether the file on disk changed while it held edits not saved, so neither is taken over the other unasked. */
       is_changed_on_disk: boolean;
@@ -183,8 +184,7 @@ export class OpenCodeDocuments {
     if (document === undefined) return;
     this.documentsByFile.delete(file);
     this.forgetTheEditorsCopy(file);
-    this.filesWithEditsKept.delete(file);
-    this.editsNotSaved.forget(file);
+    if (this.filesWithEditsKept.delete(file)) this.editsNotSaved.forget(file);
     if (document.kind === "read") {
       const session = this.languageSessionsByProjectFolder.get(document.project_folder);
       if (session !== undefined && session.files.delete(file)) {
@@ -213,7 +213,7 @@ export class OpenCodeDocuments {
     if (before.kind === "read") {
       if (why === "check") {
         if (fileRead.version === before.version_on_disk) return;
-        const hasEdits = before.text !== before.text_on_disk;
+        const hasEdits = before.text !== before.text_on_disk && before.text !== fileRead.text;
         this.documentsByFile.set(
           file,
           hasEdits ? { ...before, is_changed_on_disk: true } : { ...before, text: fileRead.text, text_on_disk: fileRead.text, version_on_disk: fileRead.version, is_changed_on_disk: false },
@@ -228,6 +228,8 @@ export class OpenCodeDocuments {
     }
     const session = isAPythonFile(file) ? this.languageSessionOf(fileRead.project_folder) : null;
     const keptEdits = fileRead.is_editable ? this.editsNotSaved.editsOf(file) : null;
+    if (keptEdits !== null) this.filesWithEditsKept.add(file);
+    const isChangedUnderTheEdits = keptEdits !== null && keptEdits.text !== fileRead.text && keptEdits.based_on_version !== fileRead.version;
     const text = keptEdits?.text ?? fileRead.text;
     this.documentsByFile.set(file, {
       kind: "read",
@@ -236,8 +238,8 @@ export class OpenCodeDocuments {
       is_editable: fileRead.is_editable,
       text,
       text_on_disk: fileRead.text,
-      version_on_disk: fileRead.version,
-      is_changed_on_disk: keptEdits !== null && keptEdits.based_on_version !== fileRead.version,
+      version_on_disk: isChangedUnderTheEdits ? keptEdits.based_on_version : fileRead.version,
+      is_changed_on_disk: isChangedUnderTheEdits,
       diagnostics: [],
       runtime_check_marks: [],
       save: { kind: "none" },

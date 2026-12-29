@@ -39,6 +39,12 @@ test("a Marketplace download of an older version than the catalog lists has an u
   expect(checkedAgainstTheMarketplace(listedFrom(`${DOWNLOADS}/tatolab-camera-0.69.44.zip`), CATALOG)).toMatchObject({ newer_version_exists: false, check_refused_because: null, marketplace_release_to_update_to: null });
 });
 
+test("a Marketplace download of a later release than the catalog lists has no update, so no older one is copied over it", () => {
+  const fromALaterRelease = `${DOWNLOADS}/tatolab-camera-0.69.100.zip`;
+  expect(checkedAgainstTheMarketplace(listedFrom(fromALaterRelease), CATALOG)).toMatchObject({ newer_version_exists: false, check_refused_because: null, marketplace_release_to_update_to: null });
+  expect(marketplacePackageToUpdateTo(CATALOG, fromALaterRelease)).toBeNull();
+});
+
 test("an import from a folder or a local .zip keeps the runtime's own check", () => {
   const fromAFolder = { ...listedFrom("/home/sam/shows/lobby-wall"), newer_version_exists: true };
   expect(checkedAgainstTheMarketplace(fromAFolder, CATALOG)).toBe(fromAFolder);
