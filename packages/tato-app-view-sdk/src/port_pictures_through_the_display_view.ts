@@ -2,13 +2,17 @@
 // as ACEScg, Linear Rec.709 (sRGB) or S-Log3, drawn by the runtime through the project's display and view, as an Output
 // transform on the port draws it; every other picture as the node writes it. Only a picture says its color space, so the
 // port is read as written first; once a picture needs the view, a second port viewer asks the runtime for the port through
-// it, and the first closes once the second draws, so the picture never stops. A picture the view hands on unchanged, one
+// it, and the first closes once the second draws, so the picture never stops. The first picture of a watch is held back while
+// the view opens, so a port is not seen as written for a moment before it is seen through the view. A picture the view hands on unchanged, one
 // naming display color or none, takes the port back to as written the same way.
 
 import { isAFourChannelFloatFormat, type PortViewerPicture } from "./port_viewer_pictures.js";
 import { displayViewRefusedWords, pictureDescriptionWords, pictureShownThroughWords, type ListColorSpacesToolResult, type PortViewerDisplayView, type PortViewerPictureDescription, type PortViewerTarget } from "./studio_readings.js";
 import type { StopWatching, TatoAppViewConnection, WhenStudioRefuses } from "./tato_app_view_connection.js";
 import type { PortViewerEvent } from "./view_wire_messages.js";
+
+/** The display view a project's pictures are shown through: `null` where there is none, as for no project, and `not_listed_yet` until the runtime answers which it is. */
+export type DisplayViewOfTheProject = PortViewerDisplayView | "not_listed_yet" | null;
 
 /** The encodings, as OCIO spells them, of a scene's light rather than a display's color, which a display shows only through a view. */
 const ENCODINGS_SHOWN_THROUGH_THE_DISPLAY_VIEW: ReadonlySet<string> = new Set(["scene-linear", "log"]);
@@ -52,6 +56,9 @@ export function pictureCaptionWords(
   return { pictureWords: pictureDescriptionWords(picture), shownThrough: pictureShownThroughWords(picture) };
 }
 
+/** How long a watch's first picture waits for the display view to draw before it is shown as written, a few times what opening the view takes. */
+const LONGEST_WAIT_FOR_THE_DISPLAY_VIEW_MS = 3000;
+
 /** One port viewer of the port: as written, or through `display_view`. */
 interface PortViewerWatch {
   display_view: PortViewerDisplayView | null;
@@ -60,8 +67,8 @@ interface PortViewerWatch {
 
 /** A watch of a port's pictures through the project's display view, which follows the display view as it changes. */
 export interface PortPicturesWatchedThroughTheDisplayView {
-  /** Show the port's pictures that need it through `displayView` from now on, `null` reading every picture as written. */
-  changeTheDisplayView(displayView: PortViewerDisplayView | null): void;
+  /** Show the port's pictures that need it through `displayView` from now on, `null` reading every picture as written; `not_listed_yet` keeps the one named before. */
+  changeTheDisplayView(displayView: DisplayViewOfTheProject): void;
   stop: StopWatching;
 }
 
@@ -73,20 +80,25 @@ function closeTheFrameOf(event: PortViewerEvent): void {
   if (event.kind === "image_frame") event.video_frame.close();
 }
 
-function isTheSameDisplayView(first: PortViewerDisplayView | null, second: PortViewerDisplayView | null): boolean {
-  return first === second || (first !== null && second !== null && first.display === second.display && first.view === second.view);
+function isListed(displayView: DisplayViewOfTheProject): displayView is PortViewerDisplayView {
+  return displayView !== null && displayView !== "not_listed_yet";
+}
+
+function isTheSameDisplayView(first: DisplayViewOfTheProject, second: DisplayViewOfTheProject): boolean {
+  return first === second || (isListed(first) && isListed(second) && first.display === second.display && first.view === second.view);
 }
 
 /**
  * Each frame or message of `target`'s output port, as `watchPortViewer` hands them, a picture that needs it drawn through
- * `displayView`, `null` reading every picture as written. Each picture that needs the view arrives with what it says of it. A
+ * `displayView`, `null` reading every picture as written. The first one that needs it waits for the view to be
+ * listed and to draw, and is handed on as written once there is no view, or it is refused, ends or takes too long. Each picture that needs the view arrives with what it says of it. A
  * port viewer through the view that ends, or is refused, for a reason a reopening does not wait out, as for a view the setup
  * does not hold, leaves the port as written, saying why, until the display view changes.
  */
 export function watchThePortThroughTheDisplayView(
   connection: Pick<TatoAppViewConnection, "watchPortViewer">,
   target: PortViewerTarget,
-  displayView: PortViewerDisplayView | null,
+  displayView: DisplayViewOfTheProject,
   onEvent: (event: PortViewerEvent, throughTheDisplayView: PortPictureThroughTheDisplayView | null) => void,
   whenRefused?: WhenStudioRefuses,
 ): PortPicturesWatchedThroughTheDisplayView {
@@ -100,6 +112,44 @@ export function watchThePortThroughTheDisplayView(
   const handedOnUnchanged = new Set<string>();
   let shown: PortViewerWatch = { display_view: null, stop: () => undefined };
   let coming: PortViewerWatch | null = null;
+  let hasHandedAPictureOn = false;
+  /** The newest picture read as written, while the watch has shown none and the display view it needs is opening. */
+  let heldBack: PortViewerPicture | null = null;
+  let waitForTheView: ReturnType<typeof setTimeout> | null = null;
+
+  const dropThePictureHeldBack = (): void => {
+    if (waitForTheView !== null) clearTimeout(waitForTheView);
+    waitForTheView = null;
+    if (heldBack !== null) closeTheFrameOf(heldBack);
+    heldBack = null;
+  };
+
+  const handThePictureOn = (picture: PortViewerPicture, throughTheDisplayView: PortPictureThroughTheDisplayView | null): void => {
+    hasHandedAPictureOn = true;
+    dropThePictureHeldBack();
+    onEvent(picture, throughTheDisplayView);
+  };
+
+  /** Hand `picture`, read as written, on, saying why the display view it needs does not draw it where the runtime refused it. */
+  const handThePictureOnAsWritten = (picture: PortViewerPicture): void => {
+    const refusedTheView: PortPictureThroughTheDisplayView | null =
+      portPictureNeedingTheView !== null && isListed(displayViewNow) && displayViewRefusedBecause !== null
+        ? { shown: "as_written", display_view: displayViewNow, display_view_refused_because: displayViewRefusedBecause }
+        : null;
+    handThePictureOn(picture, refusedTheView);
+  };
+
+  const showThePictureHeldBack = (): void => {
+    const picture = heldBack;
+    heldBack = null;
+    if (picture !== null) handThePictureOnAsWritten(picture);
+  };
+
+  const holdThePictureBack = (picture: PortViewerPicture): void => {
+    if (heldBack !== null) closeTheFrameOf(heldBack);
+    heldBack = picture;
+    waitForTheView ??= setTimeout(showThePictureHeldBack, LONGEST_WAIT_FOR_THE_DISPLAY_VIEW_MS);
+  };
 
   const needsTheDisplayView = (picture: PortViewerPicture): boolean =>
     isShownThroughTheDisplayView(picture.format_wire_name, picture.picture) &&
@@ -134,6 +184,7 @@ export function watchThePortThroughTheDisplayView(
     if (watch === coming) {
       coming.stop();
       coming = null;
+      showThePictureHeldBack();
       return;
     }
     // The shown port viewer through the view has ended, so one as written takes its place at once: the one opening already, if any, and a port viewer through the display view named now stays opening.
@@ -172,6 +223,7 @@ export function watchThePortThroughTheDisplayView(
         if (event.kind === "ended") {
           coming.stop();
           coming = null;
+          showThePictureHeldBack();
         }
         return;
       }
@@ -183,27 +235,26 @@ export function watchThePortThroughTheDisplayView(
       return;
     }
     if (!isAPicture(event)) {
+      if (event.kind !== "message") dropThePictureHeldBack();
       onEvent(event, null);
       return;
     }
     if (watch.display_view === null) {
       portPictureNeedingTheView = needsTheDisplayView(event) ? event.picture : null;
       if (portPictureNeedingTheView === null) switchTo(null);
-      else if (displayViewNow !== null && displayViewRefusedBecause === null) switchTo(displayViewNow);
-      const refusedTheView: PortPictureThroughTheDisplayView | null =
-        portPictureNeedingTheView !== null && displayViewNow !== null && displayViewRefusedBecause !== null
-          ? { shown: "as_written", display_view: displayViewNow, display_view_refused_because: displayViewRefusedBecause }
-          : null;
-      onEvent(event, refusedTheView);
+      else if (isListed(displayViewNow) && displayViewRefusedBecause === null) switchTo(displayViewNow);
+      const waitsForTheView = displayViewNow === "not_listed_yet" ? portPictureNeedingTheView !== null : coming !== null && coming.display_view !== null;
+      if (!hasHandedAPictureOn && waitsForTheView) holdThePictureBack(event);
+      else handThePictureOnAsWritten(event);
       return;
     }
     if (event.picture.shown_through === "display_view" && portPictureNeedingTheView !== null) {
-      onEvent(event, { shown: "through_the_display_view", port_picture: portPictureNeedingTheView, display_view: watch.display_view });
+      handThePictureOn(event, { shown: "through_the_display_view", port_picture: portPictureNeedingTheView, display_view: watch.display_view });
       return;
     }
     if (event.picture.color_space.names === "a_color_space") handedOnUnchanged.add(event.picture.color_space.name);
     switchTo(null);
-    onEvent(event, null);
+    handThePictureOn(event, null);
   };
 
   watchThePort(null, (watch) => {
@@ -212,15 +263,19 @@ export function watchThePortThroughTheDisplayView(
   return {
     changeTheDisplayView: (changedDisplayView) => {
       if (!isWatching || isTheSameDisplayView(displayViewNow, changedDisplayView)) return;
+      if (changedDisplayView === "not_listed_yet" && displayViewNow !== null) return;
       displayViewNow = changedDisplayView;
       displayViewRefusedBecause = null;
       handedOnUnchanged.clear();
       const readsThroughTheView = shown.display_view !== null || (coming !== null && coming.display_view !== null);
-      if (changedDisplayView === null) switchTo(null);
-      else if (readsThroughTheView || portPictureNeedingTheView !== null) switchTo(changedDisplayView);
+      if (!isListed(changedDisplayView)) {
+        switchTo(null);
+        if (changedDisplayView === null) showThePictureHeldBack();
+      } else if (readsThroughTheView || portPictureNeedingTheView !== null) switchTo(changedDisplayView);
     },
     stop: () => {
       isWatching = false;
+      dropThePictureHeldBack();
       shown.stop();
       coming?.stop();
       coming = null;

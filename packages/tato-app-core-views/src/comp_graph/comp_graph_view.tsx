@@ -1,6 +1,7 @@
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { modelForTheSceneObjectEdits } from "../scene/model_for_a_scene_object";
 import { holdsAModelWhosePartMayBeMissing } from "../scene/missing_object_of_a_model";
+import { useTheDisplayViewOfTheProject } from "../shared/display_view_of_the_project";
 import { projectFolderOfTheComp } from "../shared/project_folder_of_the_comp";
 import { useAssetsOfTheProject } from "../shared/use_assets_of_the_project";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -170,6 +171,7 @@ function CompGraphOfTheTab({
   const projectFolder = listedComp?.location?.project_directory ?? null;
   const projectCondition = listedComp?.condition ?? null;
   const nodeTypesReading = useNodeTypesOfTheProject(connection, projectFolder);
+  const displayView = useTheDisplayViewOfTheProject(connection, projectFolder);
   const nodeTypesOfTheProject = nodeTypesReading?.kind === "listed" ? nodeTypesReading.node_types : null;
   const describedByType = useMemo(() => nodeTypeDescriptionsByType(nodeTypesOfTheProject?.described ?? []), [nodeTypesOfTheProject]);
   const valuesNotAmongThePorts = useMemo(() => (graphReading?.kind === "read" ? valuesOfTheInputsNotAmongThePorts(graphReading.graph, describedByType) : []), [graphReading, describedByType]);
@@ -320,9 +322,9 @@ function CompGraphOfTheTab({
     const compId = compTab.comp;
     return (nodeId: string) => {
       const node = graph.nodes.find((graphNode) => graphNode.name === nodeId);
-      return node === undefined ? null : <CompGraphCardLiveOutputShown connection={connection} comp={compId} graphAddress={addressOfTheCompsOwnLevel} node={node} />;
+      return node === undefined ? null : <CompGraphCardLiveOutputShown connection={connection} comp={compId} graphAddress={addressOfTheCompsOwnLevel} displayView={displayView} node={node} />;
     };
-  }, [levelShown, subgraphNamesReached, compTab.comp, connection, addressOfTheCompsOwnLevel]);
+  }, [levelShown, subgraphNamesReached, compTab.comp, connection, addressOfTheCompsOwnLevel, displayView]);
   const standingPictures = useMemo((): NodeGraphCardStandingPictures | null => {
     if (levelShown === null || subgraphNamesReached.length > 0) return null;
     const graph = levelShown.graph;
@@ -333,10 +335,10 @@ function CompGraphOfTheTab({
       wiredInto: (nodeId, inputName) => {
         const material = materialNamed(nodeId);
         const driver = material === undefined || !isAPictureOfTheMaterial(material, inputName) ? undefined : linkedEndsOfThePort(graph, material, "input", inputName)[0];
-        return driver === undefined ? null : <ValueTheWireCarries connection={connection} source={{ comp: compId, node_id: driver.node.id, port: driver.port }} pinType={{ type: "texture" }} portName={inputName} />;
+        return driver === undefined ? null : <ValueTheWireCarries connection={connection} displayView={displayView} source={{ comp: compId, node_id: driver.node.id, port: driver.port }} pinType={{ type: "texture" }} portName={inputName} />;
       },
     };
-  }, [levelShown, subgraphNamesReached, compTab.comp, connection]);
+  }, [levelShown, subgraphNamesReached, compTab.comp, connection, displayView]);
   const liveWordsOfTheLink = useMemo(
     () => liveWordsOfTheLinksOf(levelShown?.graph ?? null, subgraphNamesReached.length > 0, compTab.comp, connection),
     [levelShown, subgraphNamesReached, compTab.comp, connection],

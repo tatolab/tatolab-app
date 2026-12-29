@@ -44,6 +44,7 @@ function thePropertiesOfThePrim(path: string, graph: CompGraph = theGraph()) {
   const selected: StudioSelection[] = [];
   const edits: (readonly CompGraphAction[])[] = [];
   const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
+    listColorSpacesInTheProject: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
     watchOpenProject: (listener: (reading: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: "/w/glasses", project: "p-uuid", name: "glasses" }, imports: [], imports_not_listed_because: null } }), () => undefined),
     watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ comp: STREAM, project_name: "glasses", display_name: "main" }), () => undefined),
     watchCompGraph: (_comp: string, listener: (reading: CompGraphReading) => void) => (listener({ kind: "read", graph }), () => undefined),
