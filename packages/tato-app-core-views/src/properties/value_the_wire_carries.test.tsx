@@ -36,7 +36,7 @@ test("shows how many items a wired List holds as each arrives, over what drives 
   const root = createRoot(holder);
   mountedRoots.push(root);
   await act(async () =>
-    root.render(<ValueTheWireCarries connection={connection} source={{ comp: "c", node_id: "boxes", port: "labels" }} pinType={TEXTS} portName="labels" drivenByWords="Driven by Boxes › labels" />),
+    root.render(<ValueTheWireCarries connection={connection} displayView={null} source={{ comp: "c", node_id: "boxes", port: "labels" }} pinType={TEXTS} portName="labels" drivenByWords="Driven by Boxes › labels" />),
   );
   expect(holder.textContent).toBe("Driven by Boxes › labels");
   const sends = (reading: PortViewerMessageReading) => act(async () => listener?.({ kind: "message", pin_type: TEXTS, skipped_since_last_read: 0, reading }));

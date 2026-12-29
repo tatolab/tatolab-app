@@ -43,6 +43,7 @@ async function thePropertiesOfTheFox({ saved = {}, isTimeWired = false }: { save
     values: Object.entries(values).map(([input, value]) => ({ level: [], node_id: "fox-id", input, member: null, value_read: { value, comes_from: input in saved ? "saved" : "default" } })),
   };
   const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
+    listColorSpacesInTheProject: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
     watchOpenProject: (listener: (reading: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: "/w/room", project: "p-uuid", name: "room" }, imports: [], imports_not_listed_because: null } }), () => undefined),
     watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ comp: COMP, project_name: "room", display_name: "main" }), () => undefined),
     watchCompGraph: (_comp: string, listener: (reading: CompGraphReading) => void) => (listener({ kind: "read", graph }), () => undefined),

@@ -11,9 +11,9 @@ import {
   type PortViewerEvent,
   type StopWatching,
   type TatoAppViewConnection,
+  type DisplayViewOfTheProject,
 } from "@tatolab/tato-app-view-sdk";
 import {
-  type PortViewerDisplayView,
   type PortViewerMessageReading,
   type PortViewerPictureDescription,
   type PortViewerRecovery,
@@ -32,7 +32,7 @@ import { Maximize2, Minimize2 } from "lucide-react";
 import { nodeTitle } from "../shared/node_words";
 import { portStreamFactsWords } from "../shared/port_stream_facts_words";
 import { projectFolderOfTheComp } from "../shared/project_folder_of_the_comp";
-import { useTheDisplayViewOfTheProject, useWatchingThroughTheDisplayView } from "./display_view_of_the_project";
+import { useTheDisplayViewOfTheProject, useWatchingThroughTheDisplayView } from "../shared/display_view_of_the_project";
 import { InstancesTable } from "./instances_table";
 import { NodeVisualizerComparison } from "./node_visualizer_comparison";
 import { PictureCaptions } from "./picture_captions";
@@ -78,7 +78,7 @@ export function PortViewerPicture({
   connection: TatoAppViewConnection;
   target: PortViewerTarget;
   /** The project's display view, which a scene-linear or log picture is shown through; `null` while it is not listed. */
-  displayView: PortViewerDisplayView | null;
+  displayView: DisplayViewOfTheProject;
   nodeName: string;
   portWords: string;
   /** What the played port states of its comp, with the pin type it carries, `null` for none. */
@@ -247,7 +247,7 @@ function ViewerOfTheGraph({
   subject: NodeVisualizerSubject;
   /** The one instance the selection picks of the many the selected node draws, by its place among them; `null` for none. */
   instanceSelected: number | null;
-  displayView: PortViewerDisplayView | null;
+  displayView: DisplayViewOfTheProject;
 }) {
   if (subject.kind === "nothing_selected") {
     return <PortPlaceholder title="Select a node to visualize it" explanation="Click a node in the comp graph and what it outputs shows here." data-viewer-state="nothing_selected" />;
@@ -349,7 +349,7 @@ function ViewerOfTheTab({ connection, compTab }: { connection: TatoAppViewConnec
   const graphReading = useTheGraphOfTheTab(connection, compTab.comp);
   const listedComps = useViewReading(connection.watchListedComps);
   const selection = useViewReading(connection.watchSelection);
-  const displayView = useTheDisplayViewOfTheProject(connection, projectFolderOfTheComp(listedComps, compTab.comp));
+  const displayView = useTheDisplayViewOfTheProject(connection, listedComps === null ? undefined : projectFolderOfTheComp(listedComps, compTab.comp));
   if (graphReading === null) return <NodeVisualizerFrame connection={connection}>{null}</NodeVisualizerFrame>;
   if (graphReading.kind === "not_read") {
     const preparingWords = compPreparingWords(listedComps?.kind === "listed" ? listedComps.comps.find((listed) => listed.comp === compTab.comp) : undefined, compTab.display_name);

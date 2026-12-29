@@ -1,5 +1,5 @@
-import type { PortViewerEvent, PortViewerTarget, TatoAppViewConnection, WhenStudioRefuses } from "@tatolab/tato-app-view-sdk";
-import type { CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PortViewerEvent, PortViewerTargetThroughADisplayView, TatoAppViewConnection, WhenStudioRefuses } from "@tatolab/tato-app-view-sdk";
+import type { CompGraphNode, PortViewerDisplayView } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { aGraphNode, aGraphPort } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -38,7 +38,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-type WatchHeld = { target: PortViewerTarget; onEvent: (event: PortViewerEvent) => void; whenRefused: WhenStudioRefuses | null; isStopped: boolean };
+type WatchHeld = { target: PortViewerTargetThroughADisplayView; onEvent: (event: PortViewerEvent) => void; whenRefused: WhenStudioRefuses | null; isStopped: boolean };
 
 /** A connection whose port viewer watches the test holds. */
 function aConnectionHoldingItsWatches(): { connection: TatoAppViewConnection; watches: WatchHeld[] } {
@@ -54,6 +54,7 @@ function aConnectionHoldingItsWatches(): { connection: TatoAppViewConnection; wa
   return { connection, watches };
 }
 
+const DISPLAY_VIEW: PortViewerDisplayView = { display: "sRGB - Display", view: "ACES 2.0 - SDR 100 nits (Rec.709)" };
 const FILM_FINISH = aGraphNode("film_finish", { id: "film-finish-id", type: "FilmFinish", kind: "shader", outputs: [aGraphPort("result", { pin_type: { type: "texture" }, flow: "stream" })], components: { state: "Running" } });
 const LEVEL = aGraphNode("level", { id: "level-id", type: "Level", kind: "function", outputs: [aGraphPort("value", { pin_type: { type: "float" } })], components: { state: "Running" } });
 
@@ -62,7 +63,7 @@ function mounted(connection: TatoAppViewConnection, node: CompGraphNode): { hold
   document.body.append(holder);
   const root = createRoot(holder);
   mountedRoots.push(root);
-  const showAgain = (shown: CompGraphNode | null) => act(() => root.render(shown === null ? null : <CompGraphCardLiveOutputShown connection={connection} comp="gulf-stream" node={shown} />));
+  const showAgain = (shown: CompGraphNode | null) => act(() => root.render(shown === null ? null : <CompGraphCardLiveOutputShown connection={connection} comp="gulf-stream" displayView={DISPLAY_VIEW} node={shown} />));
   showAgain(node);
   return { holder, showAgain };
 }
@@ -88,6 +89,16 @@ describe("a card's live output", () => {
 
     showAgain(null);
     expect(watches[0]?.isStopped).toBe(true);
+  });
+
+  it("shows an ACEScg picture through the project's display view, one read at a time, as the Node visualizer does", () => {
+    const { connection, watches } = aConnectionHoldingItsWatches();
+    mounted(connection, FILM_FINISH);
+    act(() => watches[0]?.onEvent({ kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba16_float", picture: { color_space: { names: "a_color_space", name: "ACEScg", encoding: "scene-linear" }, holds_8_bit_channels: false, shown_through: "stored_values" }, bytes_per_row: 8, pixels: new Uint8Array(8), timestamp_microseconds: 0, skipped_since_last_read: 0 }));
+    expect(watches.map((watch) => watch.target.display_view)).toEqual([undefined, DISPLAY_VIEW]);
+
+    act(() => watches[1]?.onEvent({ kind: "image_pixels", width: 1, height: 1, format_wire_name: "rgba32", picture: { color_space: { names: "a_color_space", name: "sRGB - Display", encoding: "sdr-video" }, holds_8_bit_channels: true, shown_through: "display_view" }, bytes_per_row: 4, pixels: new Uint8Array(4), timestamp_microseconds: 0, skipped_since_last_read: 0 }));
+    expect(watches.map((watch) => watch.isStopped)).toEqual([true, false]);
   });
 
   it("draws a line of a number output's values, with the latest as its row writes it", () => {
@@ -147,7 +158,7 @@ describe("a Material's card", () => {
     document.body.append(holder);
     const root = createRoot(holder);
     mountedRoots.push(root);
-    const show = (shown: CompGraphNode | null) => act(() => root.render(shown === null ? null : <CompGraphCardLiveOutputShown connection={connection} comp="gulf-stream" graphAddress={ADDRESS} node={shown} />));
+    const show = (shown: CompGraphNode | null) => act(() => root.render(shown === null ? null : <CompGraphCardLiveOutputShown connection={connection} comp="gulf-stream" displayView={DISPLAY_VIEW} graphAddress={ADDRESS} node={shown} />));
     show(node);
     return { sent, watches, show };
   }
