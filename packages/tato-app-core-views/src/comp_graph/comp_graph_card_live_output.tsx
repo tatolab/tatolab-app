@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { valueWords } from "@tatolab/tato-app-view-sdk/pin_model/value_words";
-import type { CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { CompGraphNode, PortViewerDisplayView } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import { setNodeInputValueAction } from "@tatolab/tato-app-view-sdk/pin_model/input_value_actions";
+import { useWatchingThroughTheDisplayView } from "../shared/display_view_of_the_project";
 import { isAMaterialNode, MATERIAL_INPUTS } from "../shared/material_node";
 import { nodeTitle } from "../shared/node_words";
 import { liveOutputOfTheCard, NumberLineValues, numberTheMessageCarries, pointsOfTheNumberLine, type CompGraphCardLiveOutput } from "./comp_graph_card_live_output_port";
@@ -17,29 +18,31 @@ const LIVE_OUTPUT_PANEL_CLASS_NAME = "node-graph-card-live-output-panel";
 /**
  * What a card draws live of its node while the pointer rests on it or it is the one card selected, or all the time for a Material's lit ball: the latest picture on its
  * output, or a line of a number output's latest values. It reads the output only while it is drawn, and shows nothing until
- * the output has something to show, so a node that sends nothing leaves its card as it was.
+ * the output has something to show, so a node that sends nothing leaves its card as it was. A picture is shown through
+ * `displayView`, as the Node visualizer shows it.
  */
-export function CompGraphCardLiveOutputShown({ connection, comp: compId, graphAddress = null, node }: { connection: TatoAppViewConnection; comp: string; graphAddress?: GraphAddress | null; node: CompGraphNode }) {
+export function CompGraphCardLiveOutputShown({ connection, comp: compId, graphAddress = null, displayView, node }: { connection: TatoAppViewConnection; comp: string; graphAddress?: GraphAddress | null; displayView: PortViewerDisplayView | null; node: CompGraphNode }) {
   const liveOutput = liveOutputOfTheCard(node);
   if (liveOutput === null) return null;
   const outputWords = `${nodeTitle(node.name, node.type)} › ${liveOutput.port}`;
   // A read the runtime ended stays ended, so the card opens a new one each time its node's state changes, as when the project runs again.
   const readKey = node.components.state ?? "";
-  if (isAMaterialNode(node)) return <CompGraphCardLitBall key={readKey} connection={connection} comp={compId} graphAddress={graphAddress} node={node} liveOutput={liveOutput} outputWords={outputWords} />;
+  if (isAMaterialNode(node)) return <CompGraphCardLitBall key={readKey} connection={connection} comp={compId} graphAddress={graphAddress} displayView={displayView} node={node} liveOutput={liveOutput} outputWords={outputWords} />;
   return liveOutput.draws === "picture" ? (
-    <CompGraphCardPicture key={readKey} connection={connection} comp={compId} nodeId={node.id} liveOutput={liveOutput} outputWords={outputWords} />
+    <CompGraphCardPicture key={readKey} connection={connection} comp={compId} displayView={displayView} nodeId={node.id} liveOutput={liveOutput} outputWords={outputWords} />
   ) : (
     <CompGraphCardNumberLine key={readKey} connection={connection} comp={compId} nodeId={node.id} liveOutput={liveOutput} outputWords={outputWords} />
   );
 }
 
 type LiveOutputProps = { connection: TatoAppViewConnection; comp: string; nodeId: string; liveOutput: CompGraphCardLiveOutput; outputWords: string };
+type LivePictureProps = LiveOutputProps & { displayView: PortViewerDisplayView | null };
 
 /**
  * A Material's card: its material on a lit ball, which the node draws only while its `preview` is on. So the card turns it on, live,
  * while it is drawn, and Studio puts it back once the view closes; a `preview` turned on by hand or by a wire is left alone.
  */
-function CompGraphCardLitBall({ graphAddress, node, ...picture }: Omit<LiveOutputProps, "nodeId"> & { graphAddress: GraphAddress | null; node: CompGraphNode }) {
+function CompGraphCardLitBall({ graphAddress, node, ...picture }: Omit<LivePictureProps, "nodeId"> & { graphAddress: GraphAddress | null; node: CompGraphNode }) {
   const { connection } = picture;
   const isDrawn = node.ports.inputs.find((port) => port.name === MATERIAL_INPUTS.preview)?.value === true;
   const isRunning = (node.components.state ?? null) === "Running";
@@ -68,8 +71,9 @@ function CompGraphCardLitBall({ graphAddress, node, ...picture }: Omit<LiveOutpu
 }
 
 /** The latest picture on the output, as wide as the card and as high as it comes, or whole within the band a card keeps for it where it `fillsItsBand`. */
-function CompGraphCardPicture({ connection, comp: compId, nodeId, liveOutput, outputWords, fillsItsBand = false }: LiveOutputProps & { fillsItsBand?: boolean }) {
+function CompGraphCardPicture({ connection, comp: compId, displayView, nodeId, liveOutput, outputWords, fillsItsBand = false }: LivePictureProps & { fillsItsBand?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const watchThePort = useWatchingThroughTheDisplayView(displayView);
   const [isDrawn, setIsDrawn] = useState(false);
   const [refusedBecause, setRefusedBecause] = useState<string | null>(null);
   useEffect(() => {
@@ -84,7 +88,8 @@ function CompGraphCardPicture({ connection, comp: compId, nodeId, liveOutput, ou
       setRefusedBecause(because);
     };
     const target = { comp: compId, node_id: nodeId, port: liveOutput.port };
-    const stopWatching = connection.watchPortViewer(
+    const stopWatching = watchThePort(
+      connection,
       target,
       (event: PortViewerEvent) => {
         if (event.kind === "image_frame" || event.kind === "image_pixels") {
@@ -98,7 +103,7 @@ function CompGraphCardPicture({ connection, comp: compId, nodeId, liveOutput, ou
       stopWatching();
       pictureDrawn.dropTheWaitingPicture();
     };
-  }, [connection, compId, nodeId, liveOutput.port]);
+  }, [connection, watchThePort, compId, nodeId, liveOutput.port]);
   return (
     <>
       <div className={`${LIVE_OUTPUT_PANEL_CLASS_NAME} port-preview-surface`} hidden={!isDrawn} data-node-graph-card-live-picture={liveOutput.port}>

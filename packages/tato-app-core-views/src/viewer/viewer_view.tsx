@@ -32,7 +32,7 @@ import { Maximize2, Minimize2 } from "lucide-react";
 import { nodeTitle } from "../shared/node_words";
 import { portStreamFactsWords } from "../shared/port_stream_facts_words";
 import { projectFolderOfTheComp } from "../shared/project_folder_of_the_comp";
-import { useTheDisplayViewOfTheProject, useWatchingThroughTheDisplayView } from "./display_view_of_the_project";
+import { useTheDisplayViewOfTheProject, useWatchingThroughTheDisplayView } from "../shared/display_view_of_the_project";
 import { InstancesTable } from "./instances_table";
 import { NodeVisualizerComparison } from "./node_visualizer_comparison";
 import { PictureCaptions } from "./picture_captions";

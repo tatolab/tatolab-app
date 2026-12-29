@@ -47,6 +47,7 @@ function thePropertiesOfTheModel() {
     listing: { project_directory: "/w/glasses", project: "p-uuid", project_name: "glasses", assets: [{ asset: GLASSES_ASSET, kind: "scene", path: "assets/glasses.usdz", content_sha256: "", content_byte_len: 1, import_settings: {}, preview: null, media_its_bytes_hold: null }] },
   };
   const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
+    listColorSpacesInTheProject: () => Promise.resolve({ kind: "not_listed", because: "no project in this test" }),
     watchOpenProject: (listener: (reading: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: "/w/glasses", project: "p-uuid", name: "glasses" }, imports: [], imports_not_listed_because: null } }), () => undefined),
     watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ comp: STREAM, project_name: "glasses", display_name: "main" }), () => undefined),
     watchCompGraph: (_comp: string, listener: (reading: CompGraphReading) => void) => (listener({ kind: "read", graph: theGraph() }), () => undefined),

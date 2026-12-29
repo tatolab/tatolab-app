@@ -10,7 +10,7 @@ import {
 import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 import type { PortViewerDisplayView, PortViewerPictureDescription, CompGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { nodeTitle } from "../shared/node_words";
-import { useWatchingThroughTheDisplayView } from "./display_view_of_the_project";
+import { useWatchingThroughTheDisplayView } from "../shared/display_view_of_the_project";
 import { PictureCaptions } from "./picture_captions";
 import { nodeVisualizerPortKey, type NodeVisualizerComparedInput, type NodeVisualizerPortAddress } from "./node_visualizer_subject";
 

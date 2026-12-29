@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
 import { valueWords } from "@tatolab/tato-app-view-sdk/pin_model/value_words";
-import type { PortViewerMessageReading, PortViewerTarget } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PortViewerDisplayView, PortViewerMessageReading, PortViewerTarget } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { numberTheMessageCarries } from "../comp_graph/comp_graph_card_live_output_port";
+import { useWatchingThroughTheDisplayView } from "../shared/display_view_of_the_project";
 import { countWords } from "../shared/instances_node";
 
 /** How a wired input's row shows what its wire carries: a Texture as a small picture, a Float or an Integer as its latest value, a List as how many items it holds; `null` for any other type, whose row shows only where its wire comes from. */
@@ -16,22 +17,23 @@ export function howTheRowShowsTheWire(pinType: PinType | null): "picture" | "num
 
 /**
  * What a wire carries, read off the output `source` at its start, as the row in Properties of either end of it shows it: the
- * latest picture, small, the latest number in words, or how many items the latest list holds with `drivenByWords`, which say where
+ * latest picture, small and through `displayView` as the Node visualizer shows it, the latest number in words, or how many items the latest list holds with `drivenByWords`, which say where
  * they come from, under it. It reads the output only while the row is drawn, and shows nothing until
  * the output sends, so the row of a project that is not running shows only where its wire comes from.
  */
-export function ValueTheWireCarries({ connection, source, pinType, portName, drivenByWords }: { connection: TatoAppViewConnection; source: PortViewerTarget; pinType: PinType | null; portName: string; drivenByWords?: string }) {
+export function ValueTheWireCarries({ connection, displayView, source, pinType, portName, drivenByWords }: { connection: TatoAppViewConnection; displayView: PortViewerDisplayView | null; source: PortViewerTarget; pinType: PinType | null; portName: string; drivenByWords?: string }) {
   const shows = howTheRowShowsTheWire(pinType);
   if (shows === null) return null;
-  if (shows === "picture") return <PictureTheWireCarries connection={connection} source={source} portName={portName} />;
+  if (shows === "picture") return <PictureTheWireCarries connection={connection} displayView={displayView} source={source} portName={portName} />;
   if (shows === "item_count") return <ItemCountTheWireCarries connection={connection} source={source} portName={portName} drivenByWords={drivenByWords} />;
   return <NumberTheWireCarries connection={connection} source={source} pinType={pinType} portName={portName} />;
 }
 
 type WireProps = { connection: TatoAppViewConnection; source: PortViewerTarget; portName: string };
 
-function PictureTheWireCarries({ connection, source, portName }: WireProps) {
+function PictureTheWireCarries({ connection, displayView, source, portName }: WireProps & { displayView: PortViewerDisplayView | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const watchThePort = useWatchingThroughTheDisplayView(displayView);
   const [isDrawn, setIsDrawn] = useState(false);
   const { comp: compId, node_id: nodeId, port } = source;
   useEffect(() => {
@@ -43,7 +45,8 @@ function PictureTheWireCarries({ connection, source, portName }: WireProps) {
       pictureDrawn.dropTheWaitingPicture();
       setIsDrawn(false);
     };
-    const stopWatching = connection.watchPortViewer(
+    const stopWatching = watchThePort(
+      connection,
       { comp: compId, node_id: nodeId, port },
       (event: PortViewerEvent) => {
         if (event.kind === "image_frame" || event.kind === "image_pixels") pictureDrawn.drawOnTheNextAnimationFrame(event);
@@ -55,7 +58,7 @@ function PictureTheWireCarries({ connection, source, portName }: WireProps) {
       stopWatching();
       pictureDrawn.dropTheWaitingPicture();
     };
-  }, [connection, compId, nodeId, port]);
+  }, [connection, watchThePort, compId, nodeId, port]);
   return (
     <span className="port-preview-surface flex h-5 w-[34px] shrink-0 overflow-hidden rounded-[3px]" hidden={!isDrawn} data-properties-input-wire-picture={portName}>
       <canvas ref={canvasRef} aria-label={`What the wire at ${portName} carries`} className="block h-full w-full object-cover" />

@@ -43,12 +43,14 @@ import {
   type CompGraphNode,
   type CompGraphPort,
   type CompGraphReading,
+  type PortViewerDisplayView,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { NodeGraphPinCardWords } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card";
 import { writeTextToClipboard } from "@tatolab/tato-app-view-sdk/design_system/support/clipboard";
 import { useNodeTypesOfTheProject } from "../shared/use_node_types_of_the_project";
 import { CoreViewFrame } from "../shared/core_view_page";
 import { useRefusalOfTheLatestAsk } from "../shared/refusal_of_the_latest_ask";
+import { useTheDisplayViewOfTheProject } from "../shared/display_view_of_the_project";
 import { nodeTitle, nodeTypeClassName, wordsForTheSeveralSelectedNodes } from "../shared/node_words";
 import { propertiesListedWords, propertiesMatchingTheSearch } from "./properties_matching_the_search";
 import { areasToShowTheViewIn, viewShownInAreasWords } from "./view_node_areas";
@@ -88,6 +90,8 @@ function placeOfTheInput(input: string): PlaceOfAnEdit {
 /** What every port row of the selected node reads and sends through. */
 interface PortRowsOfTheNode {
   connection: TatoAppViewConnection;
+  /** The display and view the project's pictures are shown through; `null` while it is not listed. */
+  displayView: PortViewerDisplayView | null;
   comp: string;
   level: readonly string[];
   graph: CompGraph;
@@ -126,7 +130,7 @@ function InputRowOfTheNode({
   rows: PortRowsOfTheNode;
   asTheElement?: ElementOfOnePort;
 }) {
-  const { connection, comp: compId, level, graph, node, compAsset, graphEdits, searchWords, isTimeHeld } = rows;
+  const { connection, displayView, comp: compId, level, graph, node, compAsset, graphEdits, searchWords, isTimeHeld } = rows;
   const place = placeOfTheInput(pin.name);
   const state = inputRowStateOf({ input: pin, value_comes_from: whereTheInputReadsFrom(node, port, describedInput)?.comes_from ?? null, driven_by: linkedEndsOfThePort(graph, node, "input", pin.name), is_editable: compAsset !== null });
   const valueSource = useWhereTheInputsValueComesFrom(state.kind === "holds_a_value" ? state.address : null, "commit");
@@ -170,7 +174,7 @@ function InputRowOfTheNode({
       }
       wireCarries={
         lastHit ?? (theDriver === undefined ? undefined : (
-          <ValueTheWireCarries connection={connection} source={{ comp: compId, node_id: theDriver.node.id, port: theDriver.port }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} drivenByWords={`Driven by ${nodeTitle(theDriver.node.name, theDriver.node.type)} › ${theDriver.port}`} />
+          <ValueTheWireCarries connection={connection} displayView={displayView} source={{ comp: compId, node_id: theDriver.node.id, port: theDriver.port }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} drivenByWords={`Driven by ${nodeTitle(theDriver.node.name, theDriver.node.type)} › ${theDriver.port}`} />
         ))
       }
       wireReading={wireDriven === null ? undefined : <InputControlMount input={wireDriven} surface="properties" readOnly={compAsset === null} fallback={null} className="w-full" />}
@@ -228,7 +232,7 @@ function RefusalOfTheInputsValue({ address }: { address: InputAddress }) {
 
 /** One output of the node: its type, its description, and each input it feeds. */
 function OutputRowOfTheNode({ pin, rows, asTheElement }: { pin: NodePin; rows: PortRowsOfTheNode; asTheElement?: ElementOfOnePort }) {
-  const { connection, comp: compId, level, graph, node, searchWords } = rows;
+  const { connection, displayView, comp: compId, level, graph, node, searchWords } = rows;
   const linkedEnds = linkedEndsOfThePort(graph, node, "output", pin.name);
   return (
     <PropertyPortRow
@@ -251,7 +255,7 @@ function OutputRowOfTheNode({ pin, rows, asTheElement }: { pin: NodePin; rows: P
           jump: selectionOfTheReader === null ? undefined : { label: `Go to ${readerTitle}`, onJumped: () => void connection.select(selectionOfTheReader) },
         };
       })}
-      wireCarries={linkedEnds.length === 0 ? undefined : <ValueTheWireCarries connection={connection} source={{ comp: compId, node_id: node.id, port: pin.name }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} />}
+      wireCarries={linkedEnds.length === 0 ? undefined : <ValueTheWireCarries connection={connection} displayView={displayView} source={{ comp: compId, node_id: node.id, port: pin.name }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} />}
     />
   );
 }
@@ -396,6 +400,7 @@ function PropertiesOfTheSelectedNode({
   const watchTheCompsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => connection.watchCompGraph(compId, listener), [connection, compId]);
   const graphReading = useViewReading(watchTheCompsGraph);
   const nodeTypesReading = useNodeTypesOfTheProject(connection, projectFolder);
+  const displayView = useTheDisplayViewOfTheProject(connection, projectFolder);
   const describedByType = useMemo(() => nodeTypeDescriptionsByType(nodeTypesReading?.kind === "listed" ? nodeTypesReading.node_types.described : []), [nodeTypesReading]);
   const listedComps = useViewReading(connection.watchListedComps);
   const nodeShownWhileItWasSelectedByName = useRef<{ nodeName: string; nodeId: string } | null>(null);
@@ -446,7 +451,7 @@ function PropertiesOfTheSelectedNode({
     const port = node.ports.outputs.find((candidate) => candidate.name === pin.name);
     return port !== undefined && matching.outputs_listed.has(pin.name) ? [{ port, pin }] : [];
   });
-  const portRows: PortRowsOfTheNode = { connection, comp: compId, level, graph, node, compAsset, graphEdits, searchWords, isTimeHeld: listedComp?.time_held === true };
+  const portRows: PortRowsOfTheNode = { connection, displayView, comp: compId, level, graph, node, compAsset, graphEdits, searchWords, isTimeHeld: listedComp?.time_held === true };
   // A group's edits sit on its count input's place, the input named after it, and on its array among the inputs where it has one.
   const editingOfTheArray = (group: string) => (compAsset === null ? null : (edit: NodeGraphArrayEdit) => void graphEdits.commit(`input:${group}`, [{ operation: "edit_pin_group", comp: compAsset, node: node.id, group, edit }]));
   const groupsAmongTheInputs = new Set(inputPins.flatMap((pin) => (pin.slot === null ? [] : [pin.slot.group])));

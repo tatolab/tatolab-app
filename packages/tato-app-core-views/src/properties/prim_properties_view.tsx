@@ -8,8 +8,9 @@ import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_li
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { ControlledInput } from "@tatolab/tato-app-view-sdk/pin_model/controlled_inputs";
 import type { StopWatching, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { JsonValue, CompGraph, CompGraphNode, CompGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { JsonValue, CompGraph, CompGraphNode, CompGraphReading, PortViewerDisplayView } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Link, Plug } from "lucide-react";
+import { useTheDisplayViewOfTheProject } from "../shared/display_view_of_the_project";
 import { nodeTitle } from "../shared/node_words";
 import { modelDrivingTheRow } from "../scene/scene_view_subject";
 import { selectionOfTheNodes } from "../shared/nodes_of_the_selection";
@@ -43,6 +44,8 @@ function placeOfThePrimProperty(path: string, name: string): PlaceOfAnEdit {
 
 /** What every property row of the prim reads and edits through. */
 interface PropertyRowsOfThePrim {
+  /** The display and view the project's pictures are shown through; `null` while it is not listed. */
+  readonly displayView: PortViewerDisplayView | null;
   readonly connection: TatoAppViewConnection;
   readonly comp: string;
   readonly graph: CompGraph;
@@ -82,7 +85,7 @@ function PictureDrivingTheInput({ rows, driver, name }: { rows: PropertyRowsOfTh
   const words = `Driven by ${pictureOutputWords(driver)}`;
   return (
     <span className="flex min-w-0 flex-col items-start gap-1 py-1">
-      <ValueTheWireCarries connection={rows.connection} source={{ comp: rows.comp, node_id: driver.node.id, port: driver.port }} pinType={{ type: "texture" }} portName={name} />
+      <ValueTheWireCarries connection={rows.connection} displayView={rows.displayView} source={{ comp: rows.comp, node_id: driver.node.id, port: driver.port }} pinType={{ type: "texture" }} portName={name} />
       <span className="max-w-full text-xs break-words text-fg-2" data-properties-driven-by-a-picture={name}>
         {words}
       </span>
@@ -233,6 +236,7 @@ export function PropertiesOfTheSelectedPrim({
 }) {
   const watchTheCompsGraph = useCallback((listener: (reading: CompGraphReading) => void): StopWatching => connection.watchCompGraph(compId, listener), [connection, compId]);
   const graphReading = useViewReading(watchTheCompsGraph);
+  const displayView = useTheDisplayViewOfTheProject(connection, projectFolder);
   const primName = primNameOf(path);
   const node = graphReading?.kind === "read" ? graphReading.graph.nodes.find((graphNode) => graphNode.name === nodeName) : undefined;
   const graphEdits = graphEditsInTheProject.ofTheNode(node?.id ?? "");
@@ -253,7 +257,7 @@ export function PropertiesOfTheSelectedPrim({
   const editedAt = projectFolder === null || compAsset === null ? null : { project_folder: projectFolder, comp_asset: compAsset, node_id: node.id, path };
   const pictureReaders = nodesReadingPicturesIntoItsMaterials(graph, node);
   const pictureOutputs = pictureReaders.length === 0 ? [] : pictureOutputsOf(graph, pictureReaders);
-  const rows: PropertyRowsOfThePrim = { connection, comp: compId, graph, node, editedAt, graphEdits, searchWords, pictureReaders, pictureOutputs };
+  const rows: PropertyRowsOfThePrim = { connection, displayView, comp: compId, graph, node, editedAt, graphEdits, searchWords, pictureReaders, pictureOutputs };
   const listed = primPropertiesListed(graph, node, path);
   const matching = propertiesMatchingTheSearch(
     listed.map((property) => ({ name: property.name, label: property.words })),
