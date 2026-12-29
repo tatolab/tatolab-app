@@ -124,6 +124,12 @@ export class OpenCodeDocuments {
     return this.documentsByFile.get(file);
   }
 
+  /** Whether `file` holds edits not yet saved, the kept ones of a file not read here included. */
+  holdsEditsNotSaved(file: string): boolean {
+    const document = this.documentsByFile.get(file);
+    return document?.kind === "read" ? hasEditsNotSaved(document) : this.editsNotSaved.editsOf(file) !== null;
+  }
+
   /** Read `file` from disk the first time it is asked for. */
   open(file: string): void {
     if (this.documentsByFile.has(file)) return;
@@ -178,13 +184,13 @@ export class OpenCodeDocuments {
     await this.readFromDisk(file, "check");
   }
 
-  /** Close `file`: its text, its Pyright document, and the project's session once it serves no other. */
+  /** Close `file`: its edits not saved, its text, its Pyright document, and the project's session once it serves no other. */
   close(file: string): void {
     const document = this.documentsByFile.get(file);
+    if (this.filesWithEditsKept.delete(file) || document?.kind !== "read") this.editsNotSaved.forget(file);
     if (document === undefined) return;
     this.documentsByFile.delete(file);
     this.forgetTheEditorsCopy(file);
-    if (this.filesWithEditsKept.delete(file)) this.editsNotSaved.forget(file);
     if (document.kind === "read") {
       const session = this.languageSessionsByProjectFolder.get(document.project_folder);
       if (session !== undefined && session.files.delete(file)) {

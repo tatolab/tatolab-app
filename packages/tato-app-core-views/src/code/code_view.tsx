@@ -23,7 +23,7 @@ import {
   type CodeViewSettings,
 } from "./code_view_settings";
 import { EDITS_NOT_SAVED_IN_LOCAL_STORAGE } from "./code_edits_not_saved_in_local_storage";
-import { hasEditsNotSaved, OpenCodeDocuments, type OpenCodeDocument } from "./open_code_documents";
+import { OpenCodeDocuments, type OpenCodeDocument } from "./open_code_documents";
 
 /** The line of `file` an opening of the area asked to be brought into view. */
 interface LineOfAFileAskedFor extends CodeTextEditorLineAskedFor {
@@ -82,7 +82,7 @@ function CodeAreaToolbarTools({
   const openableFileGroups = useOpenableFileGroups(connection);
   const tabs = codeFileTabsOf(settings.open_files, (file) => {
     const document = documents.documentOf(file);
-    return { has_edits_not_saved: hasEditsNotSaved(document), is_read_only: document?.kind === "read" && !document.is_editable };
+    return { has_edits_not_saved: documents.holdsEditsNotSaved(file), is_read_only: document?.kind === "read" && !document.is_editable };
   });
   return (
     <CodeFileTabStrip

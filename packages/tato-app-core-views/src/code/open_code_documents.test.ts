@@ -189,6 +189,27 @@ describe("the code pane's open documents", () => {
     expect(editsNotSaved.kept.size).toBe(0);
   });
 
+  it("marks a file whose kept edits it has not read as holding edits, and forgets them once its tab is closed", async () => {
+    const { host } = fakeHost();
+    const editsNotSaved = editsNotSavedInMemory();
+    const documentsBefore = new OpenCodeDocuments(host, () => undefined, editsNotSaved);
+    documentsBefore.open(COMP_PY);
+    documentsBefore.open(PYPROJECT);
+    await settled();
+    documentsBefore.editText(COMP_PY, "a = 2\n");
+    documentsBefore.editText(PYPROJECT, "[tool]\n");
+
+    const documentsAfter = new OpenCodeDocuments(host, () => undefined, editsNotSaved);
+    documentsAfter.open(COMP_PY);
+    await settled();
+    expect([COMP_PY, PYPROJECT, IMPORTED_COMP_PY].map((file) => documentsAfter.holdsEditsNotSaved(file))).toEqual([true, true, false]);
+    documentsAfter.close(PYPROJECT);
+    expect([...editsNotSaved.kept.keys()]).toEqual([COMP_PY]);
+    documentsAfter.open(PYPROJECT);
+    await settled();
+    expect(readDocument(documentsAfter, PYPROJECT)).toMatchObject({ text: "[project]\n" });
+  });
+
   it("leaves the edits another code area keeps of a file it shows as it is on disk", async () => {
     const { host } = fakeHost();
     const editsNotSaved = editsNotSavedInMemory();
