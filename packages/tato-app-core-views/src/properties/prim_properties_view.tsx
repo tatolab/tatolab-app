@@ -7,8 +7,8 @@ import { PropertyHeadingNameField, PropertyPortRow, PropertySection } from "@tat
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { ControlledInput } from "@tatolab/tato-app-view-sdk/pin_model/controlled_inputs";
-import type { StopWatching, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { JsonValue, CompGraph, CompGraphNode, CompGraphReading, PortViewerDisplayView } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { DisplayViewOfTheProject, StopWatching, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import type { JsonValue, CompGraph, CompGraphNode, CompGraphReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Link, Plug } from "lucide-react";
 import { useTheDisplayViewOfTheProject } from "../shared/display_view_of_the_project";
 import { nodeTitle } from "../shared/node_words";
@@ -45,7 +45,7 @@ function placeOfThePrimProperty(path: string, name: string): PlaceOfAnEdit {
 /** What every property row of the prim reads and edits through. */
 interface PropertyRowsOfThePrim {
   /** The display and view the project's pictures are shown through; `null` while it is not listed. */
-  readonly displayView: PortViewerDisplayView | null;
+  readonly displayView: DisplayViewOfTheProject;
   readonly connection: TatoAppViewConnection;
   readonly comp: string;
   readonly graph: CompGraph;

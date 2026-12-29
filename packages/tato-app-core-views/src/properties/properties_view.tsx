@@ -31,7 +31,7 @@ import {
   PropertySection,
 } from "@tatolab/tato-app-view-sdk/design_system/property_fields";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
-import type { AreasForAViewTypeReading, StopWatching, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import type { AreasForAViewTypeReading, DisplayViewOfTheProject, StopWatching, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { FieldMenu, MenuItem, MenuNote, MoreActionsMenu } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import {
   inputValueReadOfThePort,
@@ -43,7 +43,6 @@ import {
   type CompGraphNode,
   type CompGraphPort,
   type CompGraphReading,
-  type PortViewerDisplayView,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { NodeGraphPinCardWords } from "@tatolab/tato-app-view-sdk/design_system/node_graph/node_card";
 import { writeTextToClipboard } from "@tatolab/tato-app-view-sdk/design_system/support/clipboard";
@@ -91,7 +90,7 @@ function placeOfTheInput(input: string): PlaceOfAnEdit {
 interface PortRowsOfTheNode {
   connection: TatoAppViewConnection;
   /** The display and view the project's pictures are shown through; `null` while it is not listed. */
-  displayView: PortViewerDisplayView | null;
+  displayView: DisplayViewOfTheProject;
   comp: string;
   level: readonly string[];
   graph: CompGraph;

@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { displayViewOfTheProjectIn, isShownThroughTheDisplayView, pictureCaptionWords, watchThePortThroughTheDisplayView, type PortPictureThroughTheDisplayView } from "./port_pictures_through_the_display_view.js";
+import { displayViewOfTheProjectIn, isShownThroughTheDisplayView, pictureCaptionWords, watchThePortThroughTheDisplayView, type DisplayViewOfTheProject, type PortPictureThroughTheDisplayView } from "./port_pictures_through_the_display_view.js";
 import type { PortViewerDisplayView, PortViewerPictureDescription, PortViewerTargetThroughADisplayView } from "./studio_readings.js";
 import type { WhenStudioRefuses } from "./tato_app_view_connection.js";
 import type { PortViewerEvent } from "./view_wire_messages.js";
@@ -40,7 +40,7 @@ function aConnectionKeepingItsPortViewers() {
   return { connection, portViewers, open };
 }
 
-function watchedThroughTheView(displayView: PortViewerDisplayView | null) {
+function watchedThroughTheView(displayView: DisplayViewOfTheProject) {
   const { connection, portViewers, open } = aConnectionKeepingItsPortViewers();
   const told: { event: PortViewerEvent; throughTheDisplayView: PortPictureThroughTheDisplayView | null }[] = [];
   const refusals: string[] = [];
@@ -275,4 +275,44 @@ test("a caption names what the port carries and the view a drawn picture is show
   expect(refused.pictureWords).toBe("ACEScg · float");
   expect(refused.shownThrough).toEqual({ words: "Not shown through ACES 2.0 - SDR 100 nits (Rec.709) · sRGB - Display", meaning: expect.stringContaining("as stored since the runtime did not show it through the project's display and view: open_viewer failed: no such view") });
   expect(pictureCaptionWords(SRGB_DISPLAY, null)).toEqual({ pictureWords: "sRGB - Display · 8-bit", shownThrough: null });
+});
+
+test("a first picture that needs the view waits for the view to be listed, then for it to draw", () => {
+  const { portViewers, open, told, watch } = watchedThroughTheView("not_listed_yet");
+  portViewers[0]?.onEvent(pixelsOf("rgba16_float", ACESCG));
+  expect(open()).toHaveLength(1);
+  expect(told).toEqual([]);
+
+  watch.changeTheDisplayView(SDR_VIEW);
+  expect(portViewers[1]?.target).toEqual({ ...TARGET, display_view: SDR_VIEW });
+  expect(told).toEqual([]);
+  portViewers[1]?.onEvent(pixelsOf("rgba8_unorm", DRAWN_THROUGH_THE_VIEW));
+  expect(told).toHaveLength(1);
+  expect(told[0]?.throughTheDisplayView).toMatchObject({ shown: "through_the_display_view" });
+
+  // Asked again, as for another comp, the port stays on the view named before.
+  watch.changeTheDisplayView("not_listed_yet");
+  expect(open()).toEqual([portViewers[1]]);
+});
+
+test("while the view is not listed, a picture that needs none is shown at once, and one that does is shown as written once there is no view or the wait is over", () => {
+  const needingNone = watchedThroughTheView("not_listed_yet");
+  needingNone.portViewers[0]?.onEvent(pixelsOf("rgba8_unorm", SRGB_DISPLAY));
+  expect(needingNone.told).toHaveLength(1);
+
+  const withoutAView = watchedThroughTheView("not_listed_yet");
+  const picture = pixelsOf("rgba16_float", ACESCG);
+  withoutAView.portViewers[0]?.onEvent(picture);
+  withoutAView.watch.changeTheDisplayView(null);
+  expect(withoutAView.told).toEqual([{ event: picture, throughTheDisplayView: null }]);
+
+  vi.useFakeTimers();
+  try {
+    const neverListed = watchedThroughTheView("not_listed_yet");
+    neverListed.portViewers[0]?.onEvent(picture);
+    vi.advanceTimersByTime(3_100);
+    expect(neverListed.told).toEqual([{ event: picture, throughTheDisplayView: null }]);
+  } finally {
+    vi.useRealTimers();
+  }
 });

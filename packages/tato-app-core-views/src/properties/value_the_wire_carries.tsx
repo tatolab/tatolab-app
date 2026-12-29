@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import { LatestPortViewerPictureDrawnEachAnimationFrame, type DisplayViewOfTheProject, type PortViewerEvent, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_types";
 import { valueWords } from "@tatolab/tato-app-view-sdk/pin_model/value_words";
-import type { PortViewerDisplayView, PortViewerMessageReading, PortViewerTarget } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PortViewerMessageReading, PortViewerTarget } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { numberTheMessageCarries } from "../comp_graph/comp_graph_card_live_output_port";
 import { useWatchingThroughTheDisplayView } from "../shared/display_view_of_the_project";
 import { countWords } from "../shared/instances_node";
@@ -21,7 +21,7 @@ export function howTheRowShowsTheWire(pinType: PinType | null): "picture" | "num
  * they come from, under it. It reads the output only while the row is drawn, and shows nothing until
  * the output sends, so the row of a project that is not running shows only where its wire comes from.
  */
-export function ValueTheWireCarries({ connection, displayView, source, pinType, portName, drivenByWords }: { connection: TatoAppViewConnection; displayView: PortViewerDisplayView | null; source: PortViewerTarget; pinType: PinType | null; portName: string; drivenByWords?: string }) {
+export function ValueTheWireCarries({ connection, displayView, source, pinType, portName, drivenByWords }: { connection: TatoAppViewConnection; displayView: DisplayViewOfTheProject; source: PortViewerTarget; pinType: PinType | null; portName: string; drivenByWords?: string }) {
   const shows = howTheRowShowsTheWire(pinType);
   if (shows === null) return null;
   if (shows === "picture") return <PictureTheWireCarries connection={connection} displayView={displayView} source={source} portName={portName} />;
@@ -31,7 +31,7 @@ export function ValueTheWireCarries({ connection, displayView, source, pinType, 
 
 type WireProps = { connection: TatoAppViewConnection; source: PortViewerTarget; portName: string };
 
-function PictureTheWireCarries({ connection, displayView, source, portName }: WireProps & { displayView: PortViewerDisplayView | null }) {
+function PictureTheWireCarries({ connection, displayView, source, portName }: WireProps & { displayView: DisplayViewOfTheProject }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const watchThePort = useWatchingThroughTheDisplayView(displayView);
   const [isDrawn, setIsDrawn] = useState(false);

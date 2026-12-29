@@ -11,6 +11,9 @@ import { displayViewRefusedWords, pictureDescriptionWords, pictureShownThroughWo
 import type { StopWatching, TatoAppViewConnection, WhenStudioRefuses } from "./tato_app_view_connection.js";
 import type { PortViewerEvent } from "./view_wire_messages.js";
 
+/** The display view a project's pictures are shown through: `null` where there is none, as for no project, and `not_listed_yet` until the runtime answers which it is. */
+export type DisplayViewOfTheProject = PortViewerDisplayView | "not_listed_yet" | null;
+
 /** The encodings, as OCIO spells them, of a scene's light rather than a display's color, which a display shows only through a view. */
 const ENCODINGS_SHOWN_THROUGH_THE_DISPLAY_VIEW: ReadonlySet<string> = new Set(["scene-linear", "log"]);
 
@@ -64,8 +67,8 @@ interface PortViewerWatch {
 
 /** A watch of a port's pictures through the project's display view, which follows the display view as it changes. */
 export interface PortPicturesWatchedThroughTheDisplayView {
-  /** Show the port's pictures that need it through `displayView` from now on, `null` reading every picture as written. */
-  changeTheDisplayView(displayView: PortViewerDisplayView | null): void;
+  /** Show the port's pictures that need it through `displayView` from now on, `null` reading every picture as written; `not_listed_yet` keeps the one named before. */
+  changeTheDisplayView(displayView: DisplayViewOfTheProject): void;
   stop: StopWatching;
 }
 
@@ -77,21 +80,25 @@ function closeTheFrameOf(event: PortViewerEvent): void {
   if (event.kind === "image_frame") event.video_frame.close();
 }
 
-function isTheSameDisplayView(first: PortViewerDisplayView | null, second: PortViewerDisplayView | null): boolean {
-  return first === second || (first !== null && second !== null && first.display === second.display && first.view === second.view);
+function isListed(displayView: DisplayViewOfTheProject): displayView is PortViewerDisplayView {
+  return displayView !== null && displayView !== "not_listed_yet";
+}
+
+function isTheSameDisplayView(first: DisplayViewOfTheProject, second: DisplayViewOfTheProject): boolean {
+  return first === second || (isListed(first) && isListed(second) && first.display === second.display && first.view === second.view);
 }
 
 /**
  * Each frame or message of `target`'s output port, as `watchPortViewer` hands them, a picture that needs it drawn through
- * `displayView`, `null` reading every picture as written. The first one that needs it waits for the view to draw, and is handed
- * on as written once the view is refused, ends or takes too long. Each picture that needs the view arrives with what it says of it. A
+ * `displayView`, `null` reading every picture as written. The first one that needs it waits for the view to be
+ * listed and to draw, and is handed on as written once there is no view, or it is refused, ends or takes too long. Each picture that needs the view arrives with what it says of it. A
  * port viewer through the view that ends, or is refused, for a reason a reopening does not wait out, as for a view the setup
  * does not hold, leaves the port as written, saying why, until the display view changes.
  */
 export function watchThePortThroughTheDisplayView(
   connection: Pick<TatoAppViewConnection, "watchPortViewer">,
   target: PortViewerTarget,
-  displayView: PortViewerDisplayView | null,
+  displayView: DisplayViewOfTheProject,
   onEvent: (event: PortViewerEvent, throughTheDisplayView: PortPictureThroughTheDisplayView | null) => void,
   whenRefused?: WhenStudioRefuses,
 ): PortPicturesWatchedThroughTheDisplayView {
@@ -126,7 +133,7 @@ export function watchThePortThroughTheDisplayView(
   /** Hand `picture`, read as written, on, saying why the display view it needs does not draw it where the runtime refused it. */
   const handThePictureOnAsWritten = (picture: PortViewerPicture): void => {
     const refusedTheView: PortPictureThroughTheDisplayView | null =
-      portPictureNeedingTheView !== null && displayViewNow !== null && displayViewRefusedBecause !== null
+      portPictureNeedingTheView !== null && isListed(displayViewNow) && displayViewRefusedBecause !== null
         ? { shown: "as_written", display_view: displayViewNow, display_view_refused_because: displayViewRefusedBecause }
         : null;
     handThePictureOn(picture, refusedTheView);
@@ -235,8 +242,9 @@ export function watchThePortThroughTheDisplayView(
     if (watch.display_view === null) {
       portPictureNeedingTheView = needsTheDisplayView(event) ? event.picture : null;
       if (portPictureNeedingTheView === null) switchTo(null);
-      else if (displayViewNow !== null && displayViewRefusedBecause === null) switchTo(displayViewNow);
-      if (!hasHandedAPictureOn && coming !== null && coming.display_view !== null) holdThePictureBack(event);
+      else if (isListed(displayViewNow) && displayViewRefusedBecause === null) switchTo(displayViewNow);
+      const waitsForTheView = displayViewNow === "not_listed_yet" ? portPictureNeedingTheView !== null : coming !== null && coming.display_view !== null;
+      if (!hasHandedAPictureOn && waitsForTheView) holdThePictureBack(event);
       else handThePictureOnAsWritten(event);
       return;
     }
@@ -255,13 +263,14 @@ export function watchThePortThroughTheDisplayView(
   return {
     changeTheDisplayView: (changedDisplayView) => {
       if (!isWatching || isTheSameDisplayView(displayViewNow, changedDisplayView)) return;
+      if (changedDisplayView === "not_listed_yet" && displayViewNow !== null) return;
       displayViewNow = changedDisplayView;
       displayViewRefusedBecause = null;
       handedOnUnchanged.clear();
       const readsThroughTheView = shown.display_view !== null || (coming !== null && coming.display_view !== null);
-      if (changedDisplayView === null) {
+      if (!isListed(changedDisplayView)) {
         switchTo(null);
-        showThePictureHeldBack();
+        if (changedDisplayView === null) showThePictureHeldBack();
       } else if (readsThroughTheView || portPictureNeedingTheView !== null) switchTo(changedDisplayView);
     },
     stop: () => {

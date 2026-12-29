@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LatestPortViewerPictureDrawnEachAnimationFrame, type PortViewerEvent, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import { LatestPortViewerPictureDrawnEachAnimationFrame, type DisplayViewOfTheProject, type PortViewerEvent, type TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { valueWords } from "@tatolab/tato-app-view-sdk/pin_model/value_words";
-import type { CompGraphNode, PortViewerDisplayView } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { CompGraphNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import { setNodeInputValueAction } from "@tatolab/tato-app-view-sdk/pin_model/input_value_actions";
 import { useWatchingThroughTheDisplayView } from "../shared/display_view_of_the_project";
@@ -21,7 +21,7 @@ const LIVE_OUTPUT_PANEL_CLASS_NAME = "node-graph-card-live-output-panel";
  * the output has something to show, so a node that sends nothing leaves its card as it was. A picture is shown through
  * `displayView`, as the Node visualizer shows it.
  */
-export function CompGraphCardLiveOutputShown({ connection, comp: compId, graphAddress = null, displayView, node }: { connection: TatoAppViewConnection; comp: string; graphAddress?: GraphAddress | null; displayView: PortViewerDisplayView | null; node: CompGraphNode }) {
+export function CompGraphCardLiveOutputShown({ connection, comp: compId, graphAddress = null, displayView, node }: { connection: TatoAppViewConnection; comp: string; graphAddress?: GraphAddress | null; displayView: DisplayViewOfTheProject; node: CompGraphNode }) {
   const liveOutput = liveOutputOfTheCard(node);
   if (liveOutput === null) return null;
   const outputWords = `${nodeTitle(node.name, node.type)} › ${liveOutput.port}`;
@@ -36,7 +36,7 @@ export function CompGraphCardLiveOutputShown({ connection, comp: compId, graphAd
 }
 
 type LiveOutputProps = { connection: TatoAppViewConnection; comp: string; nodeId: string; liveOutput: CompGraphCardLiveOutput; outputWords: string };
-type LivePictureProps = LiveOutputProps & { displayView: PortViewerDisplayView | null };
+type LivePictureProps = LiveOutputProps & { displayView: DisplayViewOfTheProject };
 
 /**
  * A Material's card: its material on a lit ball, which the node draws only while its `preview` is on. So the card turns it on, live,

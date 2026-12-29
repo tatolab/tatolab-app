@@ -6,9 +6,10 @@ import {
   type PortPictureThroughTheDisplayView,
   type PortViewerEvent,
   type TatoAppViewConnection,
+  type DisplayViewOfTheProject,
 } from "@tatolab/tato-app-view-sdk";
 import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
-import type { PortViewerDisplayView, PortViewerPictureDescription, CompGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PortViewerPictureDescription, CompGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { nodeTitle } from "../shared/node_words";
 import { useWatchingThroughTheDisplayView } from "../shared/display_view_of_the_project";
 import { PictureCaptions } from "./picture_captions";
@@ -64,7 +65,7 @@ export function NodeVisualizerComparison({
   played: NodeVisualizerPortAddress;
   comparedInputs: readonly NodeVisualizerComparedInput[];
   /** The project's display view, which a scene-linear or log picture is shown through on either side; `null` while it is not listed. */
-  displayView: PortViewerDisplayView | null;
+  displayView: DisplayViewOfTheProject;
   /** The played port's own view, told each time it starts or stops showing a picture, and whether the picture before the node covers it whole. */
   renderThePlayedPicture: (onIsAPictureChanged: (isAPicture: boolean) => void, isCoveredWhole: boolean) => ReactNode;
 }) {
@@ -148,7 +149,7 @@ function ComparedInputPicture({
   isShownWhole: boolean;
   wipeAt: number;
   onIsDrawnChanged: (isDrawn: boolean) => void;
-  displayView: PortViewerDisplayView | null;
+  displayView: DisplayViewOfTheProject;
 }) {
   const { node_id, port } = source;
   const [described, setDescribed] = useState<{ picture: PortViewerPictureDescription; is_copied_through_the_cpu: boolean; through_the_display_view: PortPictureThroughTheDisplayView | null } | null>(null);
