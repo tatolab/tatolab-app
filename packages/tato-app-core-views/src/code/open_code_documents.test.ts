@@ -60,7 +60,7 @@ function fakeHost() {
   return { host, disk, sessions, changeOnDisk, checkAnswers, filesChecked };
 }
 
-/** Edits not saved kept in memory, as a frame's session storage keeps them. */
+/** Edits not saved kept in memory, as the app's local storage keeps them. */
 function editsNotSavedInMemory(): CodeEditsNotSavedStore & { kept: Map<string, CodeEditsNotSaved> } {
   const kept = new Map<string, CodeEditsNotSaved>();
   return { kept, editsOf: (file) => kept.get(file) ?? null, keep: (file, edits) => kept.set(file, edits), forget: (file) => kept.delete(file) };
@@ -150,6 +150,80 @@ describe("the code pane's open documents", () => {
     expect(editsNotSaved.kept.has(COMP_PY)).toBe(false);
     documentsAfter.close(PYPROJECT);
     expect(editsNotSaved.kept.size).toBe(0);
+  });
+
+  it("says a file changed on disk under its kept edits each time it is opened, until the person chooses", async () => {
+    const { host, disk, changeOnDisk } = fakeHost();
+    const editsNotSaved = editsNotSavedInMemory();
+    const documentsBefore = new OpenCodeDocuments(host, () => undefined, editsNotSaved);
+    documentsBefore.open(COMP_PY);
+    await settled();
+    documentsBefore.editText(COMP_PY, "mine\n");
+    changeOnDisk(COMP_PY, "theirs\n");
+
+    for (let launch = 0; launch < 2; launch += 1) {
+      const documents = new OpenCodeDocuments(host, () => undefined, editsNotSaved);
+      documents.open(COMP_PY);
+      await settled();
+      expect(readDocument(documents, COMP_PY)).toMatchObject({ text: "mine\n", is_changed_on_disk: true });
+      await documents.save(COMP_PY);
+      expect(readDocument(documents, COMP_PY)).toMatchObject({ save: { kind: "refused" } });
+      expect(disk.get(COMP_PY)?.text).toBe("theirs\n");
+    }
+  });
+
+  it("forgets kept edits the file on disk already holds, whether as it opens or as it is checked", async () => {
+    const { host, changeOnDisk } = fakeHost();
+    const editsNotSaved = editsNotSavedInMemory();
+    editsNotSaved.keep(COMP_PY, { text: "a = 1\n", based_on_version: "0" });
+    const documents = new OpenCodeDocuments(host, () => undefined, editsNotSaved);
+    documents.open(COMP_PY);
+    await settled();
+    expect(readDocument(documents, COMP_PY)).toMatchObject({ text: "a = 1\n", is_changed_on_disk: false });
+    expect(editsNotSaved.kept.size).toBe(0);
+
+    documents.editText(COMP_PY, "a = 2\n");
+    changeOnDisk(COMP_PY, "a = 2\n");
+    await documents.checkForChangesOnDisk(COMP_PY);
+    expect(readDocument(documents, COMP_PY)).toMatchObject({ text: "a = 2\n", text_on_disk: "a = 2\n", is_changed_on_disk: false });
+    expect(editsNotSaved.kept.size).toBe(0);
+  });
+
+  it("marks a file whose kept edits it has not read as holding edits, and forgets them once its tab is closed", async () => {
+    const { host } = fakeHost();
+    const editsNotSaved = editsNotSavedInMemory();
+    const documentsBefore = new OpenCodeDocuments(host, () => undefined, editsNotSaved);
+    documentsBefore.open(COMP_PY);
+    documentsBefore.open(PYPROJECT);
+    await settled();
+    documentsBefore.editText(COMP_PY, "a = 2\n");
+    documentsBefore.editText(PYPROJECT, "[tool]\n");
+
+    const documentsAfter = new OpenCodeDocuments(host, () => undefined, editsNotSaved);
+    documentsAfter.open(COMP_PY);
+    await settled();
+    expect([COMP_PY, PYPROJECT, IMPORTED_COMP_PY].map((file) => documentsAfter.holdsEditsNotSaved(file))).toEqual([true, true, false]);
+    documentsAfter.close(PYPROJECT);
+    expect([...editsNotSaved.kept.keys()]).toEqual([COMP_PY]);
+    documentsAfter.open(PYPROJECT);
+    await settled();
+    expect(readDocument(documentsAfter, PYPROJECT)).toMatchObject({ text: "[project]\n" });
+  });
+
+  it("leaves the edits another code area keeps of a file it shows as it is on disk", async () => {
+    const { host } = fakeHost();
+    const editsNotSaved = editsNotSavedInMemory();
+    const documentsOfAnotherArea = new OpenCodeDocuments(host, () => undefined, editsNotSaved);
+    documentsOfAnotherArea.open(COMP_PY);
+    const documentsEdited = new OpenCodeDocuments(host, () => undefined, editsNotSaved);
+    documentsEdited.open(COMP_PY);
+    await settled();
+    documentsEdited.editText(COMP_PY, "a = 2\n");
+
+    documentsOfAnotherArea.open(PYPROJECT);
+    await settled();
+    documentsOfAnotherArea.close(COMP_PY);
+    expect(editsNotSaved.kept.get(COMP_PY)).toEqual({ text: "a = 2\n", based_on_version: "1" });
   });
 
   it("keeps an import's file read-only", async () => {

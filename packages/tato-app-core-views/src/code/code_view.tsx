@@ -22,7 +22,8 @@ import {
   withTheFileShown,
   type CodeViewSettings,
 } from "./code_view_settings";
-import { hasEditsNotSaved, OpenCodeDocuments, type CodeEditsNotSaved, type CodeEditsNotSavedStore, type OpenCodeDocument } from "./open_code_documents";
+import { EDITS_NOT_SAVED_IN_LOCAL_STORAGE } from "./code_edits_not_saved_in_local_storage";
+import { OpenCodeDocuments, type OpenCodeDocument } from "./open_code_documents";
 
 /** The line of `file` an opening of the area asked to be brought into view. */
 interface LineOfAFileAskedFor extends CodeTextEditorLineAskedFor {
@@ -38,42 +39,8 @@ interface LineTheAreaIsOpenedAt {
 /** Keeps with the area the settings `change` makes of the latest ones, showing why when Studio refuses them. */
 type RememberTheCodeSettings = (change: (settings: CodeViewSettings) => CodeViewSettings) => void;
 
-const EDITS_NOT_SAVED_KEY_PREFIX = "tatolab.code.edits_not_saved:";
-
-function isCodeEditsNotSaved(value: unknown): value is CodeEditsNotSaved {
-  return typeof value === "object" && value !== null && "text" in value && typeof value.text === "string" && "based_on_version" in value && typeof value.based_on_version === "string";
-}
-
-// Session storage is shared by the frames of one window that come from the core views' origin, and outlives a frame loaded again; a
-// private window or blocked site data can refuse it, and then edits are kept only while the frame stays.
-const EDITS_NOT_SAVED_IN_SESSION_STORAGE: CodeEditsNotSavedStore = {
-  editsOf: (file) => {
-    try {
-      const kept = sessionStorage.getItem(EDITS_NOT_SAVED_KEY_PREFIX + file);
-      const parsed: unknown = kept === null ? null : JSON.parse(kept);
-      return isCodeEditsNotSaved(parsed) ? parsed : null;
-    } catch {
-      return null;
-    }
-  },
-  keep: (file, edits) => {
-    try {
-      sessionStorage.setItem(EDITS_NOT_SAVED_KEY_PREFIX + file, JSON.stringify(edits));
-    } catch {
-      return;
-    }
-  },
-  forget: (file) => {
-    try {
-      sessionStorage.removeItem(EDITS_NOT_SAVED_KEY_PREFIX + file);
-    } catch {
-      return;
-    }
-  },
-};
-
 function useOpenCodeDocuments(connection: TatoAppViewConnection): OpenCodeDocuments {
-  const [documents] = useState(() => new OpenCodeDocuments(connection, forgetCodeEditorDocument, EDITS_NOT_SAVED_IN_SESSION_STORAGE));
+  const [documents] = useState(() => new OpenCodeDocuments(connection, forgetCodeEditorDocument, EDITS_NOT_SAVED_IN_LOCAL_STORAGE));
   useSyncExternalStore(documents.subscribe, documents.snapshot);
   return documents;
 }
@@ -115,7 +82,7 @@ function CodeAreaToolbarTools({
   const openableFileGroups = useOpenableFileGroups(connection);
   const tabs = codeFileTabsOf(settings.open_files, (file) => {
     const document = documents.documentOf(file);
-    return { has_edits_not_saved: hasEditsNotSaved(document), is_read_only: document?.kind === "read" && !document.is_editable };
+    return { has_edits_not_saved: documents.holdsEditsNotSaved(file), is_read_only: document?.kind === "read" && !document.is_editable };
   });
   return (
     <CodeFileTabStrip

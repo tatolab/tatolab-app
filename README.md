@@ -20,7 +20,8 @@ aside once it opens one, and File › Projects or the tray brings it back. Pop o
 in any area's view-type menu, opens that area's view in a small window of its own, for a second monitor,
 pinned to the stream shown and the selection, on the project of the window it came from; it closes with
 its project's window. File › Marketplace… and File › Modules… open a window with two tabs.
-Marketplace lists the packages and samples in the catalog at `get.tatolab.com/catalog/v1.json` as cards,
+Marketplace lists the packages and samples in the runtime's release's catalog, `get.tatolab.com/catalog/releases/<version>.json`,
+or in the newest, `catalog/v1.json`, where it can't be fetched, as cards,
 and a card opens that module's own page. Add downloads a package's `.zip`, checks its SHA-256, and adds
 it with `add_dependency`; Clone sample downloads a sample the same way and makes it a project of its own
 with `import_project`, leaving the open project as it was. The tab named for the open project lists the

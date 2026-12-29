@@ -171,8 +171,8 @@ export class ModuleManagerWindows extends Context.Service<
 export class PackageCatalog extends Context.Service<
   PackageCatalog,
   {
-    /** The catalog read afresh: its entries for this machine, or why it did not read. */
-    readonly readTheCatalog: Effect.Effect<PackageCatalogReading>;
+    /** The catalog of the modules released with runtime `runtimeVersion`, or the newest where it has none or is `null`, read afresh: its entries for this machine, or why it did not read. */
+    readonly readTheCatalogFor: (runtimeVersion: string | null) => Effect.Effect<PackageCatalogReading>;
     /** The path of `entry`'s `.zip`, downloaded into the app's downloads folder and checked against the catalog, `following` told each stage and able to stop it while it downloads. */
     readonly downloadTheZipOf: (entry: PackageCatalogEntry, following: MarketplaceDownloadFollowing | null) => Effect.Effect<string, CommandRefused | MarketplaceDownloadStopped>;
   }
@@ -526,7 +526,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
       chooseDependencySource: (sourceKind, defaultFolder) => commandAnswerOfPlainCode(() => sharedState.dependencySourceDialog(sourceKind, defaultFolder)),
     }),
     Layer.succeed(PackageCatalog, {
-      readTheCatalog: Effect.promise(() => readThePackageCatalog(sharedState.fetchTextOverHttps, sharedState.machineModulesInstallOn)),
+      readTheCatalogFor: (runtimeVersion) => Effect.promise(() => readThePackageCatalog(sharedState.fetchTextOverHttps, runtimeVersion, sharedState.machineModulesInstallOn)),
       downloadTheZipOf: (entry, following) =>
         Effect.promise(() => downloadTheCatalogEntrysZip(entry, sharedState.fetchBytesOverHttps, sharedState.moduleDownloadsFolder, following)).pipe(
           Effect.flatMap((downloaded) =>

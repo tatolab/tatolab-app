@@ -509,7 +509,7 @@ export async function anOpenProject(options: {
     runtimeControlOnTheLiveClock(options.noRuntimeAnswers === true ? path.join(homeDirectory, "no-runtime-listens-here.sock") : runtime.localApi.localApiSocketPath),
     Layer.succeed(ThisMachinesFolders, { homeDirectory, documentsDirectory }),
     Layer.succeed(PackageCatalog, {
-      readTheCatalog: Effect.succeed({ kind: "not_read" as const, because: "the fake reaches no network" }),
+      readTheCatalogFor: () => Effect.succeed({ kind: "not_read" as const, because: "the fake reaches no network" }),
       downloadTheZipOf: () => Effect.fail(new CommandRefused({ words: "the fake reaches no network" })),
     }),
     Layer.mock(ProjectDialogs, {

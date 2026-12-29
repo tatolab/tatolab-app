@@ -1,5 +1,5 @@
-// The package and sample catalog the module manager's Marketplace lists, one JSON file on get.tatolab.com that streamlib's
-// release writes. An entry the app cannot read is left out and counted, so one bad entry never
+// The package and sample catalog the module manager's Marketplace lists, one JSON file for each
+// of streamlib's releases on get.tatolab.com, and one for the newest. An entry the app cannot read is left out and counted, so one bad entry never
 // hides the rest; a catalog of another version is refused whole.
 
 import type { PackageCatalogDownload, PackageCatalogEntry, PackageCatalogMachine, PackageCatalogMember, PackageCatalogReading } from "../shared/tatolab_backend_contract.js";
@@ -15,8 +15,13 @@ import {
 } from "./json_on_the_wire.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 
-/** Where the catalog is served. */
+/** Where the newest release's catalog is served. */
 export const PACKAGE_CATALOG_URL = "https://get.tatolab.com/catalog/v1.json";
+
+/** Where the catalog of the modules released with runtime `runtimeRelease` is served. */
+export function packageCatalogUrlOfTheRuntimeRelease(runtimeRelease: string): string {
+  return `https://get.tatolab.com/catalog/releases/${runtimeRelease}.json`;
+}
 
 /** The catalog version this app reads. */
 const PACKAGE_CATALOG_VERSION_READ = 1;
@@ -157,17 +162,17 @@ export function packageCatalogForTheRuntime(catalog: PackageCatalogReading, runt
   };
 }
 
-/** The catalog `catalogText` holds, read on `thisMachine`, each entry that does not read left out and counted, or why the catalog as a whole does not read. */
-export function packageCatalogReadingFromTheCatalogText(catalogText: string, thisMachine: PackageCatalogMachine): PackageCatalogReading {
+/** The catalog `catalogText`, served at `catalogUrl`, holds, read on `thisMachine`, each entry that does not read left out and counted, or why the catalog as a whole does not read. */
+export function packageCatalogReadingFromTheCatalogText(catalogText: string, catalogUrl: string, thisMachine: PackageCatalogMachine): PackageCatalogReading {
   const parsed = parseJsonOnTheWire(catalogText);
-  if (!parsed.ok) return { kind: "not_read", because: `The catalog at ${PACKAGE_CATALOG_URL} is not JSON: ${parsed.failure}` };
-  if (!isAJsonObject(parsed.value)) return { kind: "not_read", because: `The catalog at ${PACKAGE_CATALOG_URL} is not a JSON object.` };
+  if (!parsed.ok) return { kind: "not_read", because: `The catalog at ${catalogUrl} is not JSON: ${parsed.failure}` };
+  if (!isAJsonObject(parsed.value)) return { kind: "not_read", because: `The catalog at ${catalogUrl} is not a JSON object.` };
   const catalogVersion = parsed.value["catalog_version"];
   if (catalogVersion !== PACKAGE_CATALOG_VERSION_READ) {
-    return { kind: "not_read", because: `The catalog at ${PACKAGE_CATALOG_URL} is version ${JSON.stringify(catalogVersion) ?? "none"}; this Tato Studio reads version ${PACKAGE_CATALOG_VERSION_READ}. A newer Tato Studio may read it.` };
+    return { kind: "not_read", because: `The catalog at ${catalogUrl} is version ${JSON.stringify(catalogVersion) ?? "none"}; this Tato Studio reads version ${PACKAGE_CATALOG_VERSION_READ}. A newer Tato Studio may read it.` };
   }
   const entries = arrayOrEmpty(parsed.value, "entries");
-  if (!entries.ok) return { kind: "not_read", because: `The catalog at ${PACKAGE_CATALOG_URL} does not read: ${entries.failure}` };
+  if (!entries.ok) return { kind: "not_read", because: `The catalog at ${catalogUrl} does not read: ${entries.failure}` };
   const readEntries: PackageCatalogEntry[] = [];
   let unreadableEntryCount = 0;
   for (const entryValue of entries.value) {
@@ -178,9 +183,17 @@ export function packageCatalogReadingFromTheCatalogText(catalogText: string, thi
   return { kind: "read", entries: readEntries, unreadable_entry_count: unreadableEntryCount };
 }
 
-/** The catalog as get.tatolab.com serves it now, fetched afresh each time it is asked for and read on `thisMachine`, or why it was not read. */
-export async function readThePackageCatalog(fetchTextOverHttps: FetchTextOverHttps, thisMachine: PackageCatalogMachine): Promise<PackageCatalogReading> {
+/**
+ * The catalog get.tatolab.com serves for the runtime of release `runtimeVersion`, or the newest release's where that one can't be fetched, as
+ * for a release that has none, or no runtime names a release (`null`), fetched afresh each time it is asked for and read on `thisMachine`, or why it was not read.
+ */
+export async function readThePackageCatalog(fetchTextOverHttps: FetchTextOverHttps, runtimeVersion: string | null, thisMachine: PackageCatalogMachine): Promise<PackageCatalogReading> {
+  if (runtimeVersion !== null && releaseNumbersOf(runtimeVersion) !== null) {
+    const catalogUrlOfTheRelease = packageCatalogUrlOfTheRuntimeRelease(runtimeVersion);
+    const catalogTextOfTheRelease = await fetchTextOverHttps(catalogUrlOfTheRelease);
+    if (catalogTextOfTheRelease.ok) return packageCatalogReadingFromTheCatalogText(catalogTextOfTheRelease.value, catalogUrlOfTheRelease, thisMachine);
+  }
   const catalogText = await fetchTextOverHttps(PACKAGE_CATALOG_URL);
   if (!catalogText.ok) return { kind: "not_read", because: `The catalog at ${PACKAGE_CATALOG_URL} could not be fetched: ${catalogText.failure}` };
-  return packageCatalogReadingFromTheCatalogText(catalogText.value, thisMachine);
+  return packageCatalogReadingFromTheCatalogText(catalogText.value, PACKAGE_CATALOG_URL, thisMachine);
 }
