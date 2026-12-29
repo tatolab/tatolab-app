@@ -2,11 +2,11 @@ name: Build the Windows app
 
 # Builds Tato Studio's Windows installer for one release, at one commit, around the Tatolab runtime
 # of the same version. tatolab/release calls this once that version's Windows runtime is on
-# get.tatolab.com, then publishes what it hands back, the run artifact tato-studio-windows (the
-# installer and latest.yml). It is apart from build-app.yml, so a slow or failed Windows build never
-# holds up a release. The installer is unsigned: Windows warns whoever opens it, and the app installs
-# no update by itself. Nothing in this repository publishes. The checkout names this repository and the
-# commit, since a called workflow's checkout defaults to the caller's.
+# get.tatolab.com, then publishes the installer of what it hands back, the run artifact
+# tato-studio-windows, and writes the update feed for the one it serves. It is apart from build-app.yml, so a slow or failed Windows build never
+# holds up a release. The installer is unsigned: Windows warns whoever opens it. Nothing in this
+# repository publishes. The checkout names this repository and the commit, since a called workflow's
+# checkout defaults to the caller's.
 #
 # A pull request that changes how the Windows app is packaged builds it too, around the Windows
 # runtime the dev channel serves.

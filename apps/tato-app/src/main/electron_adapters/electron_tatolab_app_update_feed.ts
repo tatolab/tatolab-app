@@ -1,8 +1,8 @@
 // The update feed through electron-updater: `MacUpdater` downloads the signed `.zip`, and hands it to
 // Squirrel.Mac only when the person chooses to install it, which then replaces the bundle and
 // reopens; `AppImageUpdater` downloads the AppImage and replaces its file as it reopens; `NsisUpdater`
-// downloads the Windows installer, refuses one another publisher signed, and runs it as the app quits; `DebUpdater`
-// only reads the feed, and the `.deb`'s download opens in the browser. Nothing downloads but when the
+// downloads the Windows installer, which is unsigned, so only the manifest's SHA-512 checks it, and
+// runs it as the app quits; `DebUpdater` only reads the feed, and the `.deb`'s download opens in the browser. Nothing downloads but when the
 // updater asks, and quitting never installs. Each release channel is its own manifest beside the
 // others: stable's is electron-updater's `latest`, the name every app before channels reads.
 

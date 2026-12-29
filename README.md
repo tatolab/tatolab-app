@@ -59,15 +59,17 @@ the stream, in Finder or the file manager, and in Terminal.app or `x-terminal-em
 A packaged app checks the feed at `https://get.tatolab.com/app/` at launch and once a day, through
 [electron-updater](https://github.com/electron-userland/electron-builder/tree/master/packages/electron-updater)'s
 generic provider; "Check for Updates…", right after About Tato Studio (in the Tato Studio menu of
-macOS's menu bar, in Help on Linux), in the tray, or in Settings checks at once. A newer version that installs in place downloads in the background, and a
+macOS's menu bar, in Help on Linux and Windows), in the tray, or in Settings checks at once. A newer version that installs in place downloads in the background, and a
 dialog in the window says it is ready, once per version each time the app runs, with Install Update and Cancel; the same item then reads
 "Restart to Update". Either installs it and reopens the app; quitting never installs it. The first time
 the app opens after an update, a dialog in the window names the new version and links its release notes on GitHub
 Releases. On macOS Squirrel.Mac takes the signed `.zip` when the person chooses to install it and replaces the bundle, which stops the old
-runtime with the old app and starts the new bundle's; the AppImage replaces its own file; a `.deb`
+runtime with the old app and starts the new bundle's; the AppImage replaces its own file; on
+Windows the newer version's installer runs, unsigned, so the SHA-512 the feed names is what checks it, and an app that no installer
+installed offers no update; a `.deb`
 only finds the newer version, and opens its download in the browser when the person chooses it,
 since apt alone replaces it. The feed's manifests are
-`app/latest-mac.yml` and `app/latest-linux.yml`, which point at `app/releases/<version>/`.
+`app/latest-mac.yml`, `app/latest-linux.yml` and, for Windows, `app/latest.yml`, which point at `app/releases/<version>/`.
 
 The runtime and the `tatolab` CLI come from [tatolab/streamlib](https://github.com/tatolab/streamlib).
 Contributors sign the [Tatolab Contributor License Agreement](https://github.com/tatolab/tatolab-cla/blob/main/CLA.md)
@@ -383,6 +385,8 @@ one up: once a version's Windows runtime is on get.tatolab.com, tatolab/release 
 `.github/workflows/build-windows-app.yml` for the same commit and version. On a `windows-2025` runner
 `apps/tato-app/scripts/build-tatolab-windows-app.sh --runtime-unit DIR --app-version X.Y.Z --unsigned-installer`
 builds it around that runtime, and the job installs and uninstalls it once before handing it back.
+tatolab/release puts the installer under `app/releases/<version>/` with an update feed naming it, and
+then has each channel that serves the version offer it.
 
 A pull request runs `.github/workflows/ci.yml`: types, lint and the unit tests, on
 Linux and on Windows, and the typed build on Windows. One that changes how the Windows app is packaged
