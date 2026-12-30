@@ -36,7 +36,7 @@ export interface StudioWindowValuesServedToViews {
 
 /** What the host reads and writes of the open project and its imports for its views: their files through the backend, their logs, node types, assets and history, their language servers, and the port viewers of their running nodes. */
 export interface StudioViewHostProjectServices {
-  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording">;
+  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording">;
   projectLogReadings: ProjectLogReadings;
   performanceRecordingsReadings: PerformanceRecordingsReadings;
   projectNodeTypesDescribedReadings: ProjectNodeTypesDescribedReadings;
@@ -258,6 +258,11 @@ export function studioViewHostServicesOf(
       ),
     readThePicturesOfAPerformanceRecording: (recording, row) =>
       backend.readThePicturesOfAPerformanceRecording(recording, row).then(
+        (read) => ({ kind: "read", read }),
+        (rejection: unknown) => ({ kind: "not_read", because: describeBackendRejection(rejection) }),
+      ),
+    readABlockOfAPerformanceRecording: (recording, block) =>
+      backend.readABlockOfAPerformanceRecording(recording, block).then(
         (read) => ({ kind: "read", read }),
         (rejection: unknown) => ({ kind: "not_read", because: describeBackendRejection(rejection) }),
       ),

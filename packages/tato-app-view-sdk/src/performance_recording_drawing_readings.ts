@@ -1,9 +1,9 @@
 // What a performance recording holds, as a view draws it: arrays of numbers, one place in each for a
 // block, a stretch of a line, a picture or a tick. Times are nanoseconds after the recording began.
 
-import type { KindOfARecordedRow, RowOfARecording } from "@tatolab/runtime-client/contract";
+import type { KindOfARecordedRow, RowOfARecording, WhatARecordedTickCountsOnTheWire } from "@tatolab/runtime-client/contract";
 
-export type { KindOfARecordedRow, RowOfARecording };
+export type { KindOfARecordedRow, RowOfARecording, WhatARecordedTickCountsOnTheWire };
 
 /** Set in a block's `marks` when it ended by raising. */
 export const MARK_OF_A_BLOCK_THAT_RAISED = 1;
@@ -75,6 +75,38 @@ export type PerformanceRecordingPictures = {
   tick_count: number;
   tick_began_after_ns: Float64Array;
   tick: Float64Array;
+};
+
+/** Which block of a performance recording a view asks of: the longest on `row`, inside of `depth` others, that began from `from_ns` to `to_ns`, both the same for one known alone. */
+export type PerformanceRecordingBlockAsked = { row: number; depth: number; from_ns: number; to_ns: number };
+
+/** The blocks of one row of a performance recording that ran while another block did: how long together and how many, and the one that did for the longest. */
+export type RanAtTheSameTime = {
+  /** The index of their row in the stretch's `rows`. */
+  row: number;
+  overlap_ns: number;
+  block_count: number;
+  name: string;
+  began_after_ns: number;
+  lasted_ns: number;
+};
+
+/** One block of a performance recording beside every other of its name on its row, and what ran while it did, as the runtime's `read_recorded_block` answers it. */
+export type PerformanceRecordingBlock = {
+  name: string;
+  began_after_ns: number;
+  lasted_ns: number;
+  /** The tick it was on and what that counts; `null` for a block on none. */
+  tick: { index: number; counts: WhatARecordedTickCountsOnTheWire } | null;
+  /** How long after the first run on its tick it began; `null` when that is not known. */
+  began_after_its_tick_ns: number | null;
+  /** The processor time its thread spent in it; `null` where that was not measured. */
+  processor_time_ns: number | null;
+  median_lasted_ns: number;
+  /** Every block of its name on its row, itself too, by when it began. */
+  of_its_name: { count: number; began_after_ns: Float64Array; lasted_ns: Float64Array; depth: Uint16Array };
+  /** What ran while it did, by row, the row that did for the longest first. */
+  running_at_the_same_time: RanAtTheSameTime[];
 };
 
 /** What was read of a performance recording, or why not, in Studio's or the runtime's words. */

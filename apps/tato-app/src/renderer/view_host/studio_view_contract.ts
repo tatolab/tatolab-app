@@ -18,6 +18,8 @@ import type {
   ColorSpacesReading,
   PerformanceRecordingChange,
   PerformanceRecordingExporting,
+  PerformanceRecordingBlock,
+  PerformanceRecordingBlockAsked,
   PerformanceRecordingPictures,
   PerformanceRecordingReading,
   PerformanceRecordingStretch,
@@ -180,6 +182,8 @@ export interface StudioViewHostServices {
   readAStretchOfAPerformanceRecording(recording: string, stretch: PerformanceRecordingStretchAsked): Promise<PerformanceRecordingReading<PerformanceRecordingStretch>>;
   /** When the node of `row` in the performance recording `recording` finished each picture, the node that finishes last for `null`. */
   readThePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingReading<PerformanceRecordingPictures>>;
+  /** One block of the performance recording `recording`, by its id, beside every other of its name on its row, and what ran while it did. */
+  readABlockOfAPerformanceRecording(recording: string, block: PerformanceRecordingBlockAsked): Promise<PerformanceRecordingReading<PerformanceRecordingBlock>>;
   /** The node types `projectFolder` offers, each described, listed and described while any view watches them and the window is shown, and again as they change or a project of the project loads; the first reading arrives once described. */
   watchNodeTypes(projectFolder: string, listener: (reading: ProjectNodeTypesDescribedReading) => void): StopWatching;
   /** `projectFolder`'s assets, listed while any view watches it and the window is shown; the first reading arrives once listed. */

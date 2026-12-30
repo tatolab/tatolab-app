@@ -24,6 +24,8 @@ import type {
   ListRecordingsToolResult,
   PerformanceRecordingChange,
   PerformanceRecordingExported,
+  PerformanceRecordingBlock,
+  PerformanceRecordingBlockAsked,
   PerformanceRecordingPictures,
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
@@ -129,6 +131,8 @@ export interface TatolabBackend {
   readAStretchOfAPerformanceRecording(recording: string, stretch: PerformanceRecordingStretchAsked): Promise<PerformanceRecordingStretch>;
   /** When the node of `row` in the performance recording `recording` finished each picture, the node that finishes last for `null`; rejects in the runtime's own words. */
   readThePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingPictures>;
+  /** One block of the performance recording `recording`, by its id, beside every other of its name on its row, and what ran while it did; rejects in the runtime's own words. */
+  readABlockOfAPerformanceRecording(recording: string, block: PerformanceRecordingBlockAsked): Promise<PerformanceRecordingBlock>;
   /** Follow the performance recordings, each change of them arriving through `onPerformanceRecordingsChanged`. */
   followPerformanceRecordings(): Promise<void>;
   stopFollowingPerformanceRecordings(): Promise<void>;

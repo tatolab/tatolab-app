@@ -5,9 +5,12 @@
 import {
   MARK_OF_A_POINT,
   type KindOfARecordedRow,
+  type PerformanceRecordingBlock,
+  type PerformanceRecordingBlockAsked,
   type PerformanceRecordingPictures,
   type PerformanceRecordingStretch,
   type PerformanceRecordingStretchAsked,
+  type RanAtTheSameTime,
   type RowOfARecording,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 
@@ -34,6 +37,7 @@ interface MockBlock {
 export interface MockPerformanceRecordingContents {
   stretchOf(asked: PerformanceRecordingStretchAsked): PerformanceRecordingStretch;
   picturesOf(row: number | null): PerformanceRecordingPictures;
+  blockOf(asked: PerformanceRecordingBlockAsked): PerformanceRecordingBlock;
 }
 
 /** The recording as it is made up: its rows, then the blocks and numbers on them. */
@@ -48,7 +52,7 @@ class MockRecordingMadeUp {
   }
 
   addBlock(row: number, name: string, from: number, lasted: number, tick: number | null, more: Partial<MockBlock> = {}): void {
-    this.blocks.push({ row, depth: 0, name, from, lasted, tick, messages: 0, marks: 0, ...more });
+    this.blocks.push({ row, depth: 0, name, from: Math.round(from), lasted: Math.round(lasted), tick, messages: 0, marks: 0, ...more });
   }
 }
 
@@ -155,6 +159,50 @@ function blocksDrawn(blocks: readonly MockBlock[], from: number, to: number, pix
   return drawn;
 }
 
+const KINDS_THAT_RUN: readonly KindOfARecordedRow[] = ["node", "graphics_passes"];
+
+/** The node whose row `row` is, or is under. */
+function nodeOf(rows: readonly RowOfARecording[], row: number): number {
+  let node = row;
+  while (node !== 0 && rows[node]?.kind !== "node") node = rows[node]?.under ?? 0;
+  return node;
+}
+
+/** What ran on each other row while `block` did, the row that did for the longest first. */
+function whatRanDuring({ rows, blocks }: MockRecordingMadeUp, block: MockBlock): RanAtTheSameTime[] {
+  const overlapWith = (other: MockBlock) => Math.min(other.from + other.lasted, block.from + block.lasted) - Math.max(other.from, block.from);
+  return rows
+    .flatMap(({ kind }, row): RanAtTheSameTime[] => {
+      if (!KINDS_THAT_RUN.includes(kind) || row === block.row || row === nodeOf(rows, block.row)) return [];
+      const during = blocks.filter((other) => other.row === row && other.depth === 0 && overlapWith(other) > 0).sort((one, other) => overlapWith(other) - overlapWith(one));
+      const [longest] = during;
+      if (longest === undefined) return [];
+      return [{ row, overlap_ns: during.reduce((sum, other) => sum + overlapWith(other), 0), block_count: during.length, name: longest.name, began_after_ns: longest.from, lasted_ns: longest.lasted }];
+    })
+    .sort((one, other) => other.overlap_ns - one.overlap_ns);
+}
+
+/** The block `asked` of the recording, beside every other of its name on its row. */
+function blockOfTheRecording(recording: MockRecordingMadeUp, asked: PerformanceRecordingBlockAsked): PerformanceRecordingBlock {
+  const onItsRow = recording.blocks.filter((block) => block.row === asked.row);
+  const [block] = onItsRow.filter((held) => held.depth === asked.depth && held.from >= asked.from_ns && held.from <= asked.to_ns).sort((one, other) => other.lasted - one.lasted);
+  if (block === undefined) throw `no block of row ${asked.row} began then`;
+  const ofItsName = onItsRow.filter((other) => other.name === block.name).sort((one, other) => one.from - other.from);
+  const times = ofItsName.map((other) => other.lasted).sort((one, other) => one - other);
+  const isOnTheCard = recording.rows[block.row]?.kind === "graphics_passes";
+  return {
+    name: block.name,
+    began_after_ns: block.from,
+    lasted_ns: block.lasted,
+    tick: block.tick === null ? null : { index: block.tick, counts: "beat" },
+    began_after_its_tick_ns: block.tick === null ? null : Math.max(block.from - Math.round((block.tick - FIRST_TICK) * TICK_NS), 0),
+    processor_time_ns: isOnTheCard || block.lasted === 0 ? null : block.name === "take_up" ? Math.min(block.lasted, 0.1 * MILLISECOND) : block.lasted * 0.9,
+    median_lasted_ns: times[Math.floor((times.length - 1) / 2)] ?? 0,
+    of_its_name: { count: ofItsName.length, began_after_ns: Float64Array.from(ofItsName, (other) => other.from), lasted_ns: Float64Array.from(ofItsName, (other) => other.lasted), depth: Uint16Array.from(ofItsName, (other) => other.depth) },
+    running_at_the_same_time: whatRanDuring(recording, block),
+  };
+}
+
 /** The contents of a mock recording `recordedForMs` long, with `eventsLost` lost in one stretch of it. */
 export function mockPerformanceRecordingContentsOf(recordedForMs: number, eventsLost: number): MockPerformanceRecordingContents {
   const lastedNs = recordedForMs * MILLISECOND;
@@ -201,6 +249,7 @@ export function mockPerformanceRecordingContentsOf(recordedForMs: number, events
         },
       };
     },
+    blockOf: (asked) => blockOfTheRecording(recording, asked),
     picturesOf: (row) => {
       const node = row ?? compositor;
       const passes = recording.rows.findIndex((held) => held.under === node && held.kind === "graphics_passes");

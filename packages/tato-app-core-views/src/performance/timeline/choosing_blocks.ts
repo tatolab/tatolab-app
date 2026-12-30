@@ -9,7 +9,7 @@ import type { StretchInView } from "./stretch_in_view";
 import { PIXELS_OF_THE_WHOLE_RECORDING } from "./stretch_reading";
 import type { ChosenBlock } from "./timeline_painting";
 import type { LaneOfTheTimeline } from "./timeline_rows";
-import type { PerformanceRecordingStretch, PerformanceRecordingStretchAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { MARK_OF_A_POINT, type PerformanceRecordingBlockAsked, type PerformanceRecordingStretch, type PerformanceRecordingStretchAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** A block found: its lane, its place in the lane's arrays, and what those were drawn from. */
 export interface FoundBlock {
@@ -22,7 +22,16 @@ export interface FoundBlock {
 /** `found` as a timeline names the block chosen. */
 export function chosenAs(found: FoundBlock, tickNs: number | null): ChosenBlock {
   const { lane, drawn, place } = found;
-  return { rowKey: lane.row.key, depth: lane.depth, began_after_ns: beganOf(found), words: wordsOfTheBlock(drawn, lane.row, place, tickNs) };
+  return { rowKey: lane.row.key, depth: lane.depth, began_after_ns: beganOf(found), words: wordsOfTheBlock(drawn, lane.row, place, tickNs), asked: whatIsAskedOf(found) };
+}
+
+/** What the runtime is asked of `found`: of several drawn as one, the longest. */
+function whatIsAskedOf(found: FoundBlock): PerformanceRecordingBlockAsked | null {
+  const { row, depth } = found.lane;
+  const { stands_for: standsFor, marks } = found.drawn.held.stretch.blocks;
+  if (row.recordedRow === null || row.look === "events_lost" || ((marks[found.place] ?? 0) & MARK_OF_A_POINT) !== 0) return null;
+  const from = beganOf(found);
+  return { row: row.recordedRow, depth, from_ns: from, to_ns: (standsFor[found.place] ?? 1) > 1 ? endOf(found) : from };
 }
 
 function beganOf({ blocks, place }: FoundBlock): number {

@@ -16,6 +16,7 @@ import type {
   ListRecordingsToolResult,
   PerformanceRecordingChange,
   PerformanceRecordingExported,
+  PerformanceRecordingBlockAsked,
   PerformanceRecordingStretchAsked,
   ProjectCreationQueued,
   ProjectDependency,
@@ -76,7 +77,7 @@ import {
   projectActionDescriptionFromTheDescribeProjectActionToolResult,
 } from "./project_action_description.js";
 import { queuedProjectActionFromTheToolResult, compAssetChangeFromTheToolResult, type CompAssetChange } from "./comp_changes_on_the_wire.js";
-import { authorOnTheWire, controlOperationReadWith, RuntimeControl, type ReadRecordingPicturesToolResult, type ReadRecordingStretchToolResult } from "./tatolab_runtime_control_operation_call.js";
+import { authorOnTheWire, controlOperationReadWith, RuntimeControl, type ReadRecordedBlockToolResult, type ReadRecordingPicturesToolResult, type ReadRecordingStretchToolResult } from "./tatolab_runtime_control_operation_call.js";
 
 /**
  * `GET requestTarget`'s body, from a `200`, read with `readTheBody`; any other status refused in the runtime's own words, and a body
@@ -172,6 +173,11 @@ export function readAStretchOfAPerformanceRecording(recording: string, stretch: 
 /** When the node of `row` in the performance recording `recording` finished each picture, the runtime's `read_recording_pictures` answer passed on as the contract types it. */
 export function readThePicturesOfAPerformanceRecording(recording: string, row: number | null): Effect.Effect<ReadRecordingPicturesToolResult, RuntimeControlFailure, RuntimeControl> {
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("read_recording_pictures", { recording_id: recording, row }));
+}
+
+/** One block of the performance recording `recording`, the runtime's `read_recorded_block` answer passed on as the contract types it. */
+export function readABlockOfAPerformanceRecording(recording: string, { row, depth, from_ns, to_ns }: PerformanceRecordingBlockAsked): Effect.Effect<ReadRecordedBlockToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("read_recorded_block", { recording_id: recording, row, depth, from_ns, to_ns }));
 }
 
 /** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectDirectory` takes its color from, the runtime's `list_color_spaces` answer passed on as the contract types it. */

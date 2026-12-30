@@ -1,7 +1,7 @@
 // Paints the part of a recording's timeline that shows: the ruler's lines, the blocks, the stepped
 // lines of numbers, the newest picture, and hatching where events were lost.
 
-import { MARK_OF_A_BLOCK_THAT_RAISED, MARK_OF_A_BLOCK_WHOSE_PROCESS_DIED, MARK_OF_A_POINT } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { MARK_OF_A_BLOCK_THAT_RAISED, MARK_OF_A_BLOCK_WHOSE_PROCESS_DIED, MARK_OF_A_POINT, type PerformanceRecordingBlockAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { isLate, ticksToWrite } from "./beat_ticks";
 import type { CanvasToPaint } from "./canvas_painting";
 import { endOfTheBlock, firstBlockEndingFrom, firstPlaceWhere, laneDrawn, type WhatIsDrawn } from "./recorded_lanes";
@@ -31,6 +31,8 @@ export interface ChosenBlock {
   rowKey: string;
   depth: number;
   began_after_ns: number;
+  /** What the runtime is asked of it; `null` for what is no block of the recording: a picture, a point, or lost events. */
+  asked: PerformanceRecordingBlockAsked | null;
 }
 
 export interface TimelineToPaint {

@@ -4,8 +4,9 @@ import { FieldMenu, MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/des
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import type { PerformanceRecordingPictures, PerformanceRecordingStretchAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { ChevronDown, ChevronRight, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type UIEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type UIEvent } from "react";
 import { flushSync } from "react-dom";
+import { BlockPanel, type BlockOfTheRecording } from "./block_panel";
 import { momentsToWrite, ticksToWrite, tickUnderWayAt, timeBetweenTicks } from "./beat_ticks";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "./canvas_painting";
 import { blockTheKeyChooses, chosenAs, findTheChosen, findUnderThePointer, keyThatChooses, type FoundBlock, type KeyThatChooses } from "./choosing_blocks";
@@ -15,7 +16,7 @@ import { countWords, durationWords, momentWords, rangeWords, wordsOfTheBlock, ty
 import { centeredOn, lengthOfTheStretch, movedBy, movedToShow, wholeRecordingInView, zoomedAround, zoomedTo, type StretchInView } from "./stretch_in_view";
 import { useStretchToDraw } from "./stretch_reading";
 import { paintTheTimeline, type ChosenBlock } from "./timeline_painting";
-import { LANE_HEIGHT, lanesOf, placedOneBelowAnother, timelineRowsOf, type TimelineRow } from "./timeline_rows";
+import { groupOfTheRow, keyOfTheRow, LANE_HEIGHT, lanesOf, nodeOfTheRow, placedOneBelowAnother, timelineRowsOf, type TimelineRow } from "./timeline_rows";
 
 /** How much one press of zoom, and one point of the wheel, zoom by. */
 const ZOOM_OF_A_PRESS = 1.6;
@@ -31,6 +32,8 @@ const RULER_WORDS_APART = 76;
 
 /** The column the rows' names are in, beside what is drawn of them. */
 const LABEL_COLUMN_CLASS_NAMES = "w-32 shrink-0 border-r border-studio-area-header-line @lg/recording-timeline:w-48";
+
+const MILLISECOND_NS = 1_000_000;
 
 const NO_GROUPS: ReadonlySet<string> = new Set();
 
@@ -182,6 +185,15 @@ export function RecordingTimeline({
   // What opened the recording is gone, and the keys are the timeline's from here.
   useEffect(() => timelineRef.current?.focus({ preventScroll: true }), []);
 
+  const topOfTheChosen = chosen === null ? undefined : lanes.find(({ row, depth }) => row.key === chosen.rowKey && depth === chosen.depth)?.top;
+  // After the panel has opened under it, which leaves the rows less room.
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (scroller === null || topOfTheChosen === undefined) return;
+    if (topOfTheChosen < scroller.scrollTop) scroller.scrollTop = topOfTheChosen - LANE_HEIGHT;
+    else if (topOfTheChosen + LANE_HEIGHT > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = topOfTheChosen + 2 * LANE_HEIGHT - scroller.clientHeight;
+  }, [chosen, topOfTheChosen]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) return;
@@ -232,10 +244,17 @@ export function RecordingTimeline({
     const began = block.blocks.began_after_ns[block.place] ?? 0;
     setChosen(chosenAs(block, tickNs));
     setInView((before) => movedToShow(before, began, endOfTheBlock(block.blocks, block.place), lastedNs));
-    const scroller = scrollerRef.current;
-    if (scroller === null) return;
-    if (block.lane.top < scroller.scrollTop) scroller.scrollTop = block.lane.top - LANE_HEIGHT;
-    else if (block.lane.top + LANE_HEIGHT > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = block.lane.top + 2 * LANE_HEIGHT - scroller.clientHeight;
+  };
+  const chooseABlockOfTheRecording = ({ row, depth, name, began_after_ns: began, lasted_ns: lasted }: BlockOfTheRecording) => {
+    setFoldedGroups((folded) => new Set([...folded].filter((key) => key !== groupOfTheRow(whole.stretch.rows, row))));
+    setChosen({
+      rowKey: keyOfTheRow(row),
+      depth,
+      began_after_ns: began,
+      words: { name, facts: [durationWords(lasted), ...[nodeOfTheRow(whole.stretch.rows, row)].filter((node) => node !== null), `at ${momentWords(began, MILLISECOND_NS)}`] },
+      asked: { row, depth, from_ns: began, to_ns: began },
+    });
+    setInView((before) => movedToShow(before, began, began + lasted, lastedNs));
   };
   const chooseByTheKey = async (key: KeyThatChooses) => {
     if (isChoosing.current) return;
@@ -366,6 +385,7 @@ export function RecordingTimeline({
           <IconButton icon={Maximize2} label="Whole recording" size="compact" disabledReason={isTheWhole ? "The whole recording is shown" : null} onPressed={() => setInView(wholeRecordingInView(lastedNs))} data-recording-zoom="whole" />
         </div>
       </div>
+      {chosen !== null && chosen.asked !== null && <BlockPanel connection={connection} recording={recording} asked={chosen.asked} whole={whole} onChosen={chooseABlockOfTheRecording} />}
       {pointedAt !== null && (
         <div
           aria-hidden

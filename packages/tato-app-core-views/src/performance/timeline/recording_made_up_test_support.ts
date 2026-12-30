@@ -1,7 +1,7 @@
 // A small recording made up for the timeline's tests: one node, its steps, a step inside of one, its
 // pictures on a beat of 10 ms, a value it reported, a marker, and a stretch where events were lost.
 
-import type { PerformanceRecordingPictures, PerformanceRecordingStretch, RowOfARecording } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingBlock, PerformanceRecordingBlockAsked, PerformanceRecordingPictures, PerformanceRecordingStretch, RowOfARecording } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { MARK_OF_A_BLOCK_THAT_RAISED, MARK_OF_A_POINT } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 export const MS = 1_000_000;
@@ -78,5 +78,23 @@ export function picturesMadeUp(): PerformanceRecordingPictures {
     tick_count: ticks.length,
     tick_began_after_ns: Float64Array.from(ticks, (tick) => tick * 10 * MS),
     tick: Float64Array.from(ticks, (tick) => tick + 500),
+  };
+}
+
+/** What is read of the block `asked` of: the render node's `render` of tick 503, which took five times its usual, while its passes ran. */
+export function blockMadeUp({ from_ns }: PerformanceRecordingBlockAsked): PerformanceRecordingBlock {
+  return {
+    name: "render",
+    began_after_ns: from_ns,
+    lasted_ns: 10 * MS,
+    tick: { index: 503, counts: "beat" },
+    began_after_its_tick_ns: MS,
+    processor_time_ns: 0.5 * MS,
+    median_lasted_ns: 2 * MS,
+    of_its_name: { count: 3, began_after_ns: Float64Array.of(1 * MS, 21 * MS, from_ns), lasted_ns: Float64Array.of(2 * MS, 2 * MS, 10 * MS), depth: Uint16Array.of(0, 1, 0) },
+    running_at_the_same_time: [
+      { row: 1, overlap_ns: 8 * MS, block_count: 2, name: "Scene Render", began_after_ns: 40 * MS, lasted_ns: 4 * MS },
+      { row: 2, overlap_ns: 3 * MS, block_count: 5, name: "Bloom", began_after_ns: 33 * MS, lasted_ns: 1 * MS },
+    ],
   };
 }

@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { PerformanceRecordingStretchAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingBlockAsked, PerformanceRecordingStretchAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { LASTED_NS, MS, picturesMadeUp, recordingMadeUp } from "./recording_made_up_test_support";
+import { blockMadeUp, LASTED_NS, MS, picturesMadeUp, recordingMadeUp } from "./recording_made_up_test_support";
 import { SavedRecording } from "./saved_recording";
 import { PIXELS_OF_THE_WHOLE_RECORDING } from "./stretch_reading";
 
@@ -30,7 +30,8 @@ afterEach(() => {
 });
 
 /** The recording made up, opened, with the stretches and the rows of pictures it was read for. */
-async function opened(refusalOfAStretch: string | null = null) {
+async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: string | null = null) {
+  const blocksAsked: PerformanceRecordingBlockAsked[] = [];
   const stretches: PerformanceRecordingStretchAsked[] = [];
   const picturesOf: (number | null)[] = [];
   const answers: Record<string, unknown> = {
@@ -40,10 +41,11 @@ async function opened(refusalOfAStretch: string | null = null) {
       return { kind: "read", read: recordingMadeUp(stretch.from_ns, stretch.to_ns ?? LASTED_NS) };
     },
     readThePicturesOfAPerformanceRecording: async (_recording: string, row: number | null) => (picturesOf.push(row), { kind: "read", read: picturesMadeUp() }),
+    readABlockOfAPerformanceRecording: async (_recording: string, block: PerformanceRecordingBlockAsked) => (blocksAsked.push(block), refusalOfABlock === null ? { kind: "read", read: blockMadeUp(block) } : { kind: "not_read", because: refusalOfABlock }),
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) });
   await act(async () => render(<SavedRecording connection={connection} recording="r1" />));
-  return { stretches, picturesOf };
+  return { stretches, picturesOf, blocksAsked };
 }
 
 const press = (key: string) => act(async () => fireEvent.keyDown(screen.getByRole("application", { name: "Timeline" }), { key }));
@@ -115,4 +117,55 @@ test("a stretch the runtime refuses says why over what is still drawn, and is as
   await press("0");
   expect(screen.queryByRole("alert")).toBeNull();
   expect(rowsShown()).toContain("Runs");
+});
+
+const chooseTheSlowStep = async () => {
+  for (const key of ["ArrowRight", "ArrowDown", "ArrowDown", "ArrowRight"]) await press(key);
+};
+const panel = () => document.querySelector("[data-recording-block-panel]");
+
+test("choosing a step shows its time beside its median, and a row of what ran then chooses that", async () => {
+  const { blocksAsked } = await opened();
+  await press("ArrowRight");
+  expect(panel()).toBeNull();
+  await press("Escape");
+  await chooseTheSlowStep();
+  expect(blocksAsked.at(-1)).toEqual({ row: 3, depth: 0, from_ns: 31 * MS, to_ns: 31 * MS });
+  expect(document.querySelector("[data-recording-block-facts]")?.textContent).toBe("NodeScene RenderTick503Start1 ms after its tickTime10 msProcessor0.5 msMedian time2 ms, of 3");
+  const ran = () => [...document.querySelectorAll("[data-recording-ran-at-the-same-time]")];
+  expect(ran().map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent))).toEqual([
+    ["2 runs", "Scene Render", "8 ms"],
+    ["Bloom and 4 more", "Scene Render", "3 ms"],
+  ]);
+  fireEvent.click(screen.getByRole("button", { name: "Scene Render", expanded: true }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "2 runs" })));
+  expect(blocksAsked.at(-1)).toEqual({ row: 1, depth: 0, from_ns: 40 * MS, to_ns: 40 * MS });
+  expect(chosen()).toBe("Scene Render 4 ms, Scene Render, runs, tick 504, at 0.04000 s");
+  expect(rowsShown()).toContain("Runs");
+});
+
+test("pressing a spike chooses that block, on the lane it is on", async () => {
+  const { blocksAsked } = await opened();
+  await chooseTheSlowStep();
+  const askedFor = blocksAsked.length;
+  const spikes = screen.getByRole("img", { name: "The time each render took, the whole recording" });
+  vi.spyOn(spikes, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, CANVAS_WIDTH, 80));
+  await act(async () => fireEvent.click(spikes, { clientX: 0.6 * CANVAS_WIDTH }));
+  expect(blocksAsked).toHaveLength(askedFor);
+  await act(async () => fireEvent.click(spikes, { clientX: 0.21 * CANVAS_WIDTH + 2 }));
+  expect(blocksAsked.at(-1)).toEqual({ row: 3, depth: 1, from_ns: 21 * MS, to_ns: 21 * MS });
+});
+
+test("a block the runtime refuses says why, and a point and lost events are asked nothing of", async () => {
+  const { blocksAsked } = await opened(null, "the recording was deleted");
+  await chooseTheSlowStep();
+  expect(panel()?.textContent).toBe("This block wasn't read: the recording was deleted");
+  const askedFor = blocksAsked.length;
+  await press("ArrowDown");
+  await press("ArrowDown");
+  expect(chosen()).toContain("Before the cue");
+  await press("ArrowDown");
+  expect(chosen()).toContain("events lost");
+  expect(panel()).toBeNull();
+  expect(blocksAsked).toHaveLength(askedFor + 1);
 });

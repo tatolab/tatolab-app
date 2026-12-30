@@ -12,6 +12,8 @@ import type {
   ListRecordingsToolResult,
   PerformanceRecordingChange,
   PerformanceRecordingExported,
+  PerformanceRecordingBlock,
+  PerformanceRecordingBlockAsked,
   PerformanceRecordingPictures,
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
@@ -100,6 +102,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "export_a_performance_recording",
   "read_a_stretch_of_a_performance_recording",
   "read_the_pictures_of_a_performance_recording",
+  "read_a_block_of_a_performance_recording",
   "follow_performance_recordings",
   "stop_following_performance_recordings",
   "describe_node_types",
@@ -459,6 +462,8 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   read_a_stretch_of_a_performance_recording: { commandArguments: { recording: string; stretch: PerformanceRecordingStretchAsked }; answer: PerformanceRecordingStretch };
   /** `recording` a recording's id; when the node of `row` finished each picture, the runtime's `read_recording_pictures` answer with its numbers as arrays, refused in the runtime's own words. */
   read_the_pictures_of_a_performance_recording: { commandArguments: { recording: string; row: number | null }; answer: PerformanceRecordingPictures };
+  /** `recording` a recording's id; one block of it beside the others of its name, and what ran while it did, the runtime's `read_recorded_block` answer with its numbers as arrays, refused in the runtime's own words. */
+  read_a_block_of_a_performance_recording: { commandArguments: { recording: string; block: PerformanceRecordingBlockAsked }; answer: PerformanceRecordingBlock };
   /** Send the window `tatolab-performance-recordings-changed` each time a recording begins, changes or ends, until it stops following. */
   follow_performance_recordings: { commandArguments: undefined; answer: null };
   stop_following_performance_recordings: { commandArguments: undefined; answer: null };

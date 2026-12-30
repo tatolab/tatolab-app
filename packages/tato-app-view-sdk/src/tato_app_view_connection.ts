@@ -28,6 +28,8 @@ import type {
   ColorSpacesReading,
   PerformanceRecordingChange,
   PerformanceRecordingExporting,
+  PerformanceRecordingBlock,
+  PerformanceRecordingBlockAsked,
   PerformanceRecordingPictures,
   PerformanceRecordingReading,
   PerformanceRecordingStretch,
@@ -223,6 +225,8 @@ export interface TatoAppViewConnection {
   readAStretchOfAPerformanceRecording(recording: string, stretch: PerformanceRecordingStretchAsked): Promise<PerformanceRecordingReading<PerformanceRecordingStretch>>;
   /** When the node of `row` in the performance recording `recording` finished each picture, the node that finishes last for `null`, and when each tick began; refused as a stretch is. */
   readThePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingReading<PerformanceRecordingPictures>>;
+  /** One block of the performance recording `recording`, by its id, beside every other of its name on its row, and what ran while it did; refused as a stretch is, and when no block began then. */
+  readABlockOfAPerformanceRecording(recording: string, block: PerformanceRecordingBlockAsked): Promise<PerformanceRecordingReading<PerformanceRecordingBlock>>;
   /** File the node type `nodeType`, as the project lists it, under `group`, a `/`-separated path such as `Effects/Stylize`, a group no node type is filed under made by filing it there, by the person editing, one edit Undo takes back; `null` puts it back where an import or its author files it. Refused in the runtime's own words, as for a group with a blank name in it. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ViewAskDone>;
   /** Recover the project's comps with `recovery`: the project read again from disk, or the runtime restarted, which loads each open project again; answered once asked, refused in Studio's or the runtime's own words. */
@@ -464,6 +468,11 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
       readThePicturesOfAPerformanceRecording: (recording, row) =>
         ask({ kind: "read_the_pictures_of_a_performance_recording", recording, row }).then((answer): PerformanceRecordingReading<PerformanceRecordingPictures> => {
           if (answer.kind === "performance_recording_pictures_read") return { kind: "read", read: answer.pictures };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readABlockOfAPerformanceRecording: (recording, block) =>
+        ask({ kind: "read_a_block_of_a_performance_recording", recording, block }).then((answer): PerformanceRecordingReading<PerformanceRecordingBlock> => {
+          if (answer.kind === "performance_recording_block_read") return { kind: "read", read: answer.block };
           return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
       setNodeTypeGroupInTheProject: (projectFolder, nodeType, group) =>

@@ -111,7 +111,7 @@ function base64Of(...arrays: (Float64Array | Uint32Array | Uint16Array | Uint8Ar
   return Buffer.concat(arrays.map((array) => Buffer.from(array.buffer))).toString("base64");
 }
 
-test("a stretch and the pictures of a recording are read into arrays, and one laid out another way is refused", async () => {
+test("a stretch, the pictures and a block of a recording are read into arrays, and one laid out another way is refused", async () => {
   const callsMade: [string, unknown][] = [];
   let blocksBase64 = base64Of(
     Float64Array.of(10, 40), Float64Array.of(5, 0), Float64Array.of(8_412, Number.NaN),
@@ -124,6 +124,13 @@ test("a stretch and the pictures of a recording are read into arrays, and one la
       return controlOperationResultResponse({
         row: 1, picture_count: 1, pictures_base64: base64Of(Float64Array.of(15), Float64Array.of(8_412), Uint32Array.of(2), Uint8Array.of(1)),
         tick_count: 2, ticks_base64: base64Of(Float64Array.of(0, 16), Float64Array.of(8_411, 8_412), Uint32Array.of(2, 2)),
+      });
+    }
+    if (method === "read_recorded_block") {
+      return controlOperationResultResponse({
+        name: "render", began_after_ns: 40, lasted_ns: 9, tick: 8_412, tick_counts: "beat", beat_epoch: 2, median_lasted_ns: 5, of_its_name_count: 2,
+        of_its_name_base64: base64Of(Float64Array.of(10, 40), Float64Array.of(5, 9), Float64Array.of(8_411, 8_412), Uint32Array.of(2, 2), Uint16Array.of(0, 1)),
+        running_at_the_same_time: [{ row: 3, overlap_ns: 4, block_count: 1, name: "find people", began_after_ns: 41, lasted_ns: 9 }],
       });
     }
     return controlOperationResultResponse({
@@ -144,6 +151,10 @@ test("a stretch and the pictures of a recording are read into arrays, and one la
   const pictures = await commands.read_the_pictures_of_a_performance_recording({ recording: "r1", row: null }, FROM_A_STUDIO_WINDOW);
   if (!pictures.ok) throw new Error(pictures.refusal);
   expect(pictures.value).toMatchObject({ row: 1, finished_after_ns: Float64Array.of(15), picture_tick_counts: Uint8Array.of(1), tick: Float64Array.of(8_411, 8_412) });
+
+  const block = await commands.read_a_block_of_a_performance_recording({ recording: "r1", block: { row: 1, depth: 0, from_ns: 40, to_ns: 40 } }, FROM_A_STUDIO_WINDOW);
+  expect(callsMade.at(-1)).toEqual(["read_recorded_block", { recording_id: "r1", row: 1, depth: 0, from_ns: 40, to_ns: 40 }]);
+  expect(block).toMatchObject({ ok: true, value: { tick: { index: 8_412, counts: "beat" }, began_after_its_tick_ns: null, processor_time_ns: null, of_its_name: { count: 2, lasted_ns: Float64Array.of(5, 9), depth: Uint16Array.of(0, 1) }, running_at_the_same_time: [{ row: 3, overlap_ns: 4 }] } });
 
   blocksBase64 = base64Of(Float64Array.of(10));
   expect(await commands.read_a_stretch_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({

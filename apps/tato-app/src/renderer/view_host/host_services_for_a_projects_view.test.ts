@@ -9,4 +9,5 @@ test("a_view_a_project_brings_records_its_project_but_changes_and_exports_no_rec
   expect((await served.exportAPerformanceRecording("r1", "Before the bloom")).kind).toBe("not_exported");
   expect((await served.readAStretchOfAPerformanceRecording("r1", { from_ns: 0, to_ns: null, pixels: 800 })).kind).toBe("not_read");
   expect((await served.readThePicturesOfAPerformanceRecording("r1", null)).kind).toBe("not_read");
+  expect((await served.readABlockOfAPerformanceRecording("r1", { row: 1, depth: 0, from_ns: 0, to_ns: 0 })).kind).toBe("not_read");
 });

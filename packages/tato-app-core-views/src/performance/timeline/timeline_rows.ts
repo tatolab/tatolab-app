@@ -78,12 +78,28 @@ function headingOfTheGroupOf(rows: readonly RowOfARecording[], row: number): num
   return heading;
 }
 
+/** The name of the node the row `row` is of; `null` for one of no node. */
+export function nodeOfTheRow(rows: readonly RowOfARecording[], row: number): string | null {
+  const heading = rows[headingOfTheGroupOf(rows, row)];
+  return heading?.kind === "node" ? heading.name : null;
+}
+
+/** The key of the group that holds the row `row` of the recording. */
+export function groupOfTheRow(rows: readonly RowOfARecording[], row: number): string {
+  return `group ${headingOfTheGroupOf(rows, row)}`;
+}
+
+/** The key of the row drawn for the row `row` of the recording. */
+export function keyOfTheRow(row: number): string {
+  return `row ${row}`;
+}
+
 /** The row drawn for the recording's row `recordedRow`; `null` for one that holds nothing, or that this version of Studio does not know. */
 function rowDrawnFor(wholeRecording: StretchByLane, recordedRow: number, group: string): TimelineRow | null {
   const { rows, lines } = wholeRecording.stretch;
   const recorded = rows[recordedRow];
   if (recorded === undefined) return null;
-  const key = `row ${recordedRow}`;
+  const key = keyOfTheRow(recordedRow);
   const numbers = wholeRecording.numbersOfEachRow.get(recordedRow);
   if (numbers !== undefined) {
     let [lowest, highest] = [0, 0];

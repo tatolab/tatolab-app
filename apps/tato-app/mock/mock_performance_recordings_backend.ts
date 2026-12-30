@@ -60,6 +60,7 @@ type PerformanceRecordingCommands = Pick<
   | "exportAPerformanceRecording"
   | "readAStretchOfAPerformanceRecording"
   | "readThePicturesOfAPerformanceRecording"
+  | "readABlockOfAPerformanceRecording"
   | "followPerformanceRecordings"
   | "stopFollowingPerformanceRecordings"
   | "onPerformanceRecordingsChanged"
@@ -150,6 +151,11 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseUnlessTheRuntimeRecords();
       return contentsOf(recording).picturesOf(row);
+    },
+    readABlockOfAPerformanceRecording: async (recording, block) => {
+      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
+      refuseUnlessTheRuntimeRecords();
+      return contentsOf(recording).blockOf(block);
     },
     followPerformanceRecordings: async () => undefined,
     stopFollowingPerformanceRecordings: async () => undefined,

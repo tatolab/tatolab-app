@@ -1,6 +1,6 @@
 // What a test's host answers of a performance recording.
 
-import type { PerformanceRecordingPictures, PerformanceRecordingStretch } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingBlock, PerformanceRecordingPictures, PerformanceRecordingStretch } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** A stretch from `fromNs` of a recording with nothing on it but its project's row. */
 export function anEmptyStretchFrom(fromNs: number): PerformanceRecordingStretch {
@@ -31,4 +31,19 @@ export function anEmptyStretchFrom(fromNs: number): PerformanceRecordingStretch 
 /** One picture the node of `row` finished, on one tick. */
 export function aPictureOfTheRow(row: number | null): PerformanceRecordingPictures {
   return { row, picture_count: 1, finished_after_ns: Float64Array.of(16), picture_tick: Float64Array.of(7), picture_tick_counts: Uint8Array.of(1), tick_count: 1, tick_began_after_ns: Float64Array.of(2), tick: Float64Array.of(7) };
+}
+
+/** The one block of its name, which began at `beganAfterNs`. */
+export function aBlockBeginningAt(beganAfterNs: number): PerformanceRecordingBlock {
+  return {
+    name: "render",
+    began_after_ns: beganAfterNs,
+    lasted_ns: 5,
+    tick: { index: 7, counts: "beat" },
+    began_after_its_tick_ns: 2,
+    processor_time_ns: null,
+    median_lasted_ns: 5,
+    of_its_name: { count: 1, began_after_ns: Float64Array.of(beganAfterNs), lasted_ns: Float64Array.of(5), depth: Uint16Array.of(0) },
+    running_at_the_same_time: [{ row: 3, overlap_ns: 4, block_count: 1, name: "find people", began_after_ns: 41, lasted_ns: 9 }],
+  };
 }

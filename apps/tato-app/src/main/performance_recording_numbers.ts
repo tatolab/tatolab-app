@@ -1,9 +1,9 @@
 // The numbers of a performance recording as the runtime's answers carry them, base64 of one
 // little-endian array after another, read into the typed arrays a view draws from.
 
-import type { PerformanceRecordingPictures, PerformanceRecordingStretch } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingBlock, PerformanceRecordingPictures, PerformanceRecordingStretch } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Effect } from "effect";
-import type { ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult } from "./tatolab_runtime_control_operation_call.js";
+import type { ReadRecordedBlockToolResult, ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult } from "./tatolab_runtime_control_operation_call.js";
 import { CommandRefused } from "./window_command.js";
 
 type TypedArrayOver<Numbers> = { new (buffer: ArrayBuffer): Numbers; readonly BYTES_PER_ELEMENT: number };
@@ -93,4 +93,37 @@ export function picturesOfARecordingFrom(answer: ReadRecordingPicturesToolResult
   // And by each tick.
   ticks.next(Uint32Array);
   return pictures.wereAllRead && ticks.wereAllRead ? Effect.succeed(read) : Effect.fail(NOT_AS_LAID_OUT);
+}
+
+function numberOrNull(answered: number | bigint | null | undefined): number | null {
+  return answered == null ? null : Number(answered);
+}
+
+/** The block the runtime's `read_recorded_block` answered, its numbers as arrays; refused when they are not laid out as its contract says. */
+export function blockOfARecordingFrom(answer: ReadRecordedBlockToolResult): Effect.Effect<PerformanceRecordingBlock, CommandRefused> {
+  const ofItsName = new ArraysOfAnAnswer(answer.of_its_name_base64, answer.of_its_name_count);
+  const [namedBegan, namedLasted] = [ofItsName.next(Float64Array), ofItsName.next(Float64Array)];
+  // The tick of each, and how many times the beat had changed by it, which no view draws.
+  ofItsName.next(Float64Array);
+  ofItsName.next(Uint32Array);
+  const { tick, tick_counts: counts } = answer;
+  const read: PerformanceRecordingBlock = {
+    name: answer.name,
+    began_after_ns: Number(answer.began_after_ns),
+    lasted_ns: Number(answer.lasted_ns),
+    tick: tick == null || counts == null ? null : { index: Number(tick), counts },
+    began_after_its_tick_ns: numberOrNull(answer.began_after_its_tick_ns),
+    processor_time_ns: numberOrNull(answer.processor_time_ns),
+    median_lasted_ns: Number(answer.median_lasted_ns),
+    of_its_name: { count: ofItsName.count, began_after_ns: namedBegan, lasted_ns: namedLasted, depth: ofItsName.next(Uint16Array) },
+    running_at_the_same_time: answer.running_at_the_same_time.map(({ row, overlap_ns, block_count, name, began_after_ns, lasted_ns }) => ({
+      row,
+      overlap_ns: Number(overlap_ns),
+      block_count,
+      name,
+      began_after_ns: Number(began_after_ns),
+      lasted_ns: Number(lasted_ns),
+    })),
+  };
+  return ofItsName.wereAllRead ? Effect.succeed(read) : Effect.fail(NOT_AS_LAID_OUT);
 }

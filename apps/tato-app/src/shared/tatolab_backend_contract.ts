@@ -51,6 +51,8 @@ export type {
   PerformanceRecordingChange,
   PerformanceRecordingExported,
   PerformanceRecordingExporting,
+  PerformanceRecordingBlock,
+  PerformanceRecordingBlockAsked,
   PerformanceRecordingPictures,
   PerformanceRecordingReading,
   PerformanceRecordingStretch,
