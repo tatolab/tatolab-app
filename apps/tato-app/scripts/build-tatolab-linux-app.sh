@@ -313,12 +313,13 @@ APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$appimage_tools_directory/appimagetool" 
   --runtime-file "$appimage_tools_directory/runtime-x86_64" "$app_directory" "$output_appimage"
 chmod 0755 "$output_appimage"
 
-# The compiler and the linter the carried tatolabd checks a project's views and controls with, run
-# from the AppImage's own tree, unpacked without FUSE, with an empty environment: the compiler checks
+# The compiler and the linter the carried tatolabd checks a project's views and controls with, and
+# Perfetto's trace processor it answers questions of a performance recording with, run from the
+# AppImage's own tree, unpacked without FUSE, with an empty environment: the compiler checks
 # a file against its library files, and refuses it under a library that lacks what it uses. A unit
-# built before streamlib carried them holds neither.
+# built before streamlib carried the compiler and the linter, or the trace processor, lacks them.
 if [ -e "$runtime_unit_directory/bin/typescript/tsc" ] || [ -e "$runtime_unit_directory/bin/oxlint" ]; then
-  echo "==> the AppImage's TypeScript compiler and linter"
+  echo "==> the AppImage's TypeScript compiler and linter, and its trace processor where it carries one"
   appimage_extraction_directory="$linux_build_directory/appimage-extracted"
   rm -rf "$appimage_extraction_directory"
   mkdir -p "$appimage_extraction_directory"
@@ -332,6 +333,10 @@ if [ -e "$runtime_unit_directory/bin/typescript/tsc" ] || [ -e "$runtime_unit_di
   env -i "$appimage_carried_runtime_unit/bin/oxlint" --version \
     || { echo "the AppImage's bin/oxlint does not run" >&2; exit 1; }
   echo "    bin/typescript $(du -sh "$appimage_carried_runtime_unit/bin/typescript" | cut -f1), bin/oxlint $(du -sh "$appimage_carried_runtime_unit/bin/oxlint" | cut -f1)"
+  if [ -e "$runtime_unit_directory/bin/trace_processor_shell" ]; then
+    env -i "$appimage_carried_runtime_unit/bin/trace_processor_shell" --version \
+      || { echo "the AppImage's bin/trace_processor_shell does not run" >&2; exit 1; }
+  fi
   rm -rf "$appimage_extraction_directory" "$linux_build_directory/checked.ts"
 fi
 
