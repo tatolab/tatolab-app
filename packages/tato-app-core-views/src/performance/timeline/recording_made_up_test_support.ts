@@ -74,6 +74,7 @@ export function picturesMadeUp(): PerformanceRecordingPictures {
     picture_count: finishing.length,
     finished_after_ns: Float64Array.from(finishing, (tick) => (tick * 10 + 6) * MS),
     picture_tick: Float64Array.from(finishing, (tick) => tick + 500),
+    picture_tick_counts: Uint8Array.from(finishing, () => 1),
     tick_count: ticks.length,
     tick_began_after_ns: Float64Array.from(ticks, (tick) => tick * 10 * MS),
     tick: Float64Array.from(ticks, (tick) => tick + 500),

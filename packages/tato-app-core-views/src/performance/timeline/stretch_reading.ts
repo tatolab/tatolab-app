@@ -32,8 +32,25 @@ function stretchToRead(inView: StretchInView, width: number, lastedNs: number): 
   return { from_ns: from, to_ns: to, pixels: Math.max(Math.round(((to - from) / lengthOfTheStretch(inView)) * width), 1) };
 }
 
-/** The stretch of `recording` to draw for `inView`, `width` points wide: the finest held that has all of it. Until a finer one is read, `whole` is drawn; `refusal` says why one was not. */
-export function useStretchToDraw(connection: TatoAppViewConnection, recording: string, whole: StretchByLane, inView: StretchInView, width: number): { drawn: StretchByLane; refusal: string | null } {
+/** `inView` with half of it more on each side, within a recording `lastedNs` long: what is read before it is needed. */
+function withItsSides(inView: StretchInView, lastedNs: number): StretchInView {
+  const side = lengthOfTheStretch(inView) / 2;
+  return { from_ns: Math.max(inView.from_ns - side, 0), to_ns: Math.min(inView.to_ns + side, lastedNs) };
+}
+
+/** The stretch a timeline draws. */
+export interface StretchToDraw {
+  drawn: StretchByLane;
+  /** Whether it is as fine as the window shows; until it is, blocks that are apart may be drawn as one. */
+  isFineEnough: boolean;
+  /** How much of the recording a pixel of the window is. */
+  nsOfAPixel: number;
+  /** Why a finer one was not read. */
+  refusal: string | null;
+}
+
+/** The stretch of `recording` to draw for `inView`, `width` points wide: the finest held that has all of it, `whole` until a finer one is read. */
+export function useStretchToDraw(connection: TatoAppViewConnection, recording: string, whole: StretchByLane, inView: StretchInView, width: number): StretchToDraw {
   const [detail, setDetail] = useState<StretchHeld | null>(null);
   const [refused, setRefused] = useState<{ inView: StretchInView; because: string } | null>(null);
   const isReading = useRef(false);
@@ -41,9 +58,10 @@ export function useStretchToDraw(connection: TatoAppViewConnection, recording: s
   const wholeHeld: StretchHeld = { byLane: whole, nsOfAPixel: lastedNs / PIXELS_OF_THE_WHOLE_RECORDING };
   const pixels = width * (window.devicePixelRatio || 1);
   const nsOfAPixel = pixels === 0 ? Number.POSITIVE_INFINITY : lengthOfTheStretch(inView) / pixels;
-  const isFineEnough = shows(wholeHeld, inView, nsOfAPixel) || (detail !== null && shows(detail, inView, nsOfAPixel));
+  const isTheWholeFineEnough = shows(wholeHeld, inView, nsOfAPixel);
+  const isNoneNeeded = isTheWholeFineEnough || (detail !== null && shows(detail, withItsSides(inView, lastedNs), nsOfAPixel));
   useEffect(() => {
-    if (isFineEnough || isReading.current || refused?.inView === inView) return;
+    if (isNoneNeeded || isReading.current || refused?.inView === inView) return;
     const asked = stretchToRead(inView, pixels, lastedNs);
     isReading.current = true;
     void connection.readAStretchOfAPerformanceRecording(recording, asked).then((reading) => {
@@ -55,8 +73,9 @@ export function useStretchToDraw(connection: TatoAppViewConnection, recording: s
       setRefused(null);
       setDetail({ byLane: stretchByLane(reading.read), nsOfAPixel: (asked.to_ns - asked.from_ns) / asked.pixels });
     });
-  }, [connection, recording, isFineEnough, refused, detail, inView, pixels, lastedNs]);
+  }, [connection, recording, isNoneNeeded, refused, detail, inView, pixels, lastedNs]);
   const hasAllOfIt = detail !== null && shows(detail, inView, Number.POSITIVE_INFINITY);
   const isTheFiner = detail !== null && detail.nsOfAPixel < wholeHeld.nsOfAPixel;
-  return { drawn: hasAllOfIt && isTheFiner ? detail.byLane : whole, refusal: refused?.because ?? null };
+  const isFineEnough = isTheWholeFineEnough || (detail !== null && shows(detail, inView, nsOfAPixel));
+  return { drawn: hasAllOfIt && isTheFiner ? detail.byLane : whole, isFineEnough, nsOfAPixel, refusal: isFineEnough ? null : (refused?.because ?? null) };
 }

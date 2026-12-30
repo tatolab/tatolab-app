@@ -48,6 +48,7 @@ export type {
   PinFlow,
   SuggestedOperationCall,
 } from "@tatolab/runtime-client";
+export type { ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult } from "@tatolab/runtime-client/contract";
 export { readControlContractValue } from "@tatolab/runtime-client";
 
 /** The params `method` takes, as the control contract declares them. */

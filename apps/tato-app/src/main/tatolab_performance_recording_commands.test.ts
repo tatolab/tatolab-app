@@ -122,7 +122,7 @@ test("a stretch and the pictures of a recording are read into arrays, and one la
     callsMade.push([method, params]);
     if (method === "read_recording_pictures") {
       return controlOperationResultResponse({
-        row: 1, picture_count: 1, pictures_base64: base64Of(Float64Array.of(15), Float64Array.of(8_412)),
+        row: 1, picture_count: 1, pictures_base64: base64Of(Float64Array.of(15), Float64Array.of(8_412), Uint32Array.of(2), Uint8Array.of(1)),
         tick_count: 2, ticks_base64: base64Of(Float64Array.of(0, 16), Float64Array.of(8_411, 8_412), Uint32Array.of(2, 2)),
       });
     }
@@ -143,7 +143,7 @@ test("a stretch and the pictures of a recording are read into arrays, and one la
   expect(read.value.lines).toMatchObject({ highest: Float64Array.of(4), last: Float64Array.of(2), stands_for: Uint32Array.of(6) });
   const pictures = await commands.read_the_pictures_of_a_performance_recording({ recording: "r1", row: null }, FROM_A_STUDIO_WINDOW);
   if (!pictures.ok) throw new Error(pictures.refusal);
-  expect(pictures.value).toMatchObject({ row: 1, finished_after_ns: Float64Array.of(15), tick: Float64Array.of(8_411, 8_412) });
+  expect(pictures.value).toMatchObject({ row: 1, finished_after_ns: Float64Array.of(15), picture_tick_counts: Uint8Array.of(1), tick: Float64Array.of(8_411, 8_412) });
 
   blocksBase64 = base64Of(Float64Array.of(10));
   expect(await commands.read_a_stretch_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({

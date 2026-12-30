@@ -2,7 +2,7 @@ import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { PerformanceRecordingPictures } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { stretchByLane, type StretchByLane } from "./recorded_lanes";
 import { RecordingTimeline } from "./recording_timeline";
 import { PIXELS_OF_THE_WHOLE_RECORDING } from "./stretch_reading";
@@ -13,6 +13,7 @@ type SavedRecordingRead = { kind: "reading" } | { kind: "not_read"; because: str
 /** A saved recording: its timeline once it is read, or why it cannot be. */
 export function SavedRecording({ connection, recording }: { connection: TatoAppViewConnection; recording: string }) {
   const [read, setRead] = useState<SavedRecordingRead>({ kind: "reading" });
+  const picturesLastAskedOf = useRef<number | null>(null);
   const [picturesRefusal, setPicturesRefusal] = useState<string | null>(null);
   useEffect(() => {
     let isStillAsked = true;
@@ -33,7 +34,9 @@ export function SavedRecording({ connection, recording }: { connection: TatoAppV
   if (read.kind === "reading") return <WaitingState title="Reading the recording" data-recording-state="reading" />;
   if (read.kind === "not_read") return <WaitingState isFailure title="The recording can't be read" explanation={read.because} data-recording-state="not_read" />;
   const readThePicturesOf = async (row: number) => {
+    picturesLastAskedOf.current = row;
     const pictures = await connection.readThePicturesOfAPerformanceRecording(recording, row);
+    if (picturesLastAskedOf.current !== row) return;
     setPicturesRefusal(pictures.kind === "not_read" ? pictures.because : null);
     if (pictures.kind === "read") setRead({ ...read, pictures: pictures.read });
   };

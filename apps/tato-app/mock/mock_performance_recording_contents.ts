@@ -215,6 +215,7 @@ export function mockPerformanceRecordingContentsOf(recordedForMs: number, events
         picture_count: pictures.length,
         finished_after_ns: Float64Array.from(pictures, ([, finishedAt]) => finishedAt),
         picture_tick: Float64Array.from(pictures, ([tick]) => tick),
+        picture_tick_counts: new Uint8Array(pictures.length).fill(1),
         tick_count: ticks.length,
         tick_began_after_ns: Float64Array.from(ticks, (index) => index * TICK_NS),
         tick: Float64Array.from(ticks, (index) => FIRST_TICK + index),

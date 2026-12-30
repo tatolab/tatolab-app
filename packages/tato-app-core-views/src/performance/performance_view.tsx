@@ -12,7 +12,7 @@ import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_re
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { ListedCompsReading, ListRecordingsToolResult, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { ChevronLeft, Pin, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { byteLengthInWords } from "../shared/byte_length_words";
 import { CoreViewFrame } from "../shared/core_view_page";
 import {
@@ -110,13 +110,18 @@ function NameCell({ recording, onOpened }: { recording: SavedRecordingOnTheWire;
   );
 }
 
-/** The recordings, the latest first, each with its menu, over how much room they take. */
-function RecordingsList({ listing, onOpened, onRenamed, onKept, onExported, onDeleted }: { listing: ListRecordingsToolResult } & Record<"onOpened" | "onRenamed" | "onKept" | "onExported" | "onDeleted", (recording: SavedRecordingOnTheWire) => void>) {
+/** The recordings, the latest first, each with its menu, over how much room they take; `openedLast` is the one that was open until now. */
+function RecordingsList({ listing, openedLast, onOpened, onRenamed, onKept, onExported, onDeleted }: { listing: ListRecordingsToolResult; openedLast: string | null } & Record<"onOpened" | "onRenamed" | "onKept" | "onExported" | "onDeleted", (recording: SavedRecordingOnTheWire) => void>) {
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const nowMs = Date.now();
+  const listRef = useRef<HTMLDivElement>(null);
+  // The keyboard comes back to the recording it left the list by.
+  useEffect(() => {
+    if (openedLast !== null) listRef.current?.querySelector<HTMLElement>(`[data-performance-open="${CSS.escape(openedLast)}"]`)?.focus();
+  }, [openedLast]);
   return (
     <>
-      <div className="scrollbar-thin min-h-0 flex-1 overflow-auto" data-performance-recordings="">
+      <div ref={listRef} className="scrollbar-thin min-h-0 flex-1 overflow-auto" data-performance-recordings="">
         <RecordTable
           label="Performance recordings"
           columns={RECORDINGS_COLUMNS}
@@ -165,8 +170,8 @@ function RecordingsList({ listing, onOpened, onRenamed, onKept, onExported, onDe
   );
 }
 
-/** What the toolbar shows of the recording that is open: the way back to the list, its name and facts, and Export. */
-function OpenRecordingTools({ recording, onClosed, onExported }: { recording: SavedRecordingOnTheWire; onClosed: () => void; onExported: () => void }) {
+/** What the toolbar shows of the recording that is open: the way back to the list, its name and facts, `children`, and Export. */
+function OpenRecordingTools({ recording, onClosed, onExported, children }: { recording: SavedRecordingOnTheWire; onClosed: () => void; onExported: () => void; children: ReactNode }) {
   const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLostWords(eventsLostOf(recording) ?? 0)];
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2" data-performance-open-recording={recording.recording_id}>
@@ -176,7 +181,8 @@ function OpenRecordingTools({ recording, onClosed, onExported }: { recording: Sa
       </ActionButton>
       <h2 className="truncate text-xs font-medium text-fg">{recording.name}</h2>
       <span className="truncate text-2xs text-fg-3 tabular-nums">{facts.join(", ")}</span>
-      <span className="ml-auto shrink-0">
+      <span className="ml-auto flex shrink-0 items-center gap-1.5">
+        {children}
         <ActionButton size="small" onPressed={onExported} data-performance-export-open="">
           Export for Perfetto…
         </ActionButton>
@@ -227,6 +233,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const [notice, setNotice] = useState<PerformanceNotice | null>(null);
   const [isStarting, setIsStarting] = useState(false);
   const [openRecordingId, setOpenRecordingId] = useState<string | null>(null);
+  const [recordingOpenedLast, setRecordingOpenedLast] = useState<string | null>(null);
   const [recordingRenamed, setRecordingRenamed] = useState<SavedRecordingOnTheWire | null>(null);
   const [recordingToDelete, setRecordingToDelete] = useState<SavedRecordingOnTheWire | null>(null);
   const [isAskingToDelete, setIsAskingToDelete] = useState(false);
@@ -265,6 +272,13 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
 
   const recordings = listing === null ? [] : listing.recordings;
   const recordingsUnderWay = recordings.filter(isUnderWay);
+  const stripsUnderWay = recordingsUnderWay.map((recording) => (
+    <RecordingUnderWayStrip
+      key={recording.recording_id}
+      recording={recording}
+      onStopped={() => void tellWhenRefused("Recording didn't stop:", connection.changeAPerformanceRecording(recording.recording_id, { kind: "stop" }))}
+    />
+  ));
   const isTheOpenProjectRecorded = recordingsUnderWay.some((recording) => isOfTheProjectIn(openProjectFolder, listedComps, recording));
   // A recording deleted while it is open, from here or by an agent, leaves the list to go back to.
   const openRecording = recordings.find((recording) => recording.recording_id === openRecordingId) ?? null;
@@ -281,8 +295,10 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
     ) : (
       <RecordingsList
         listing={listing}
+        openedLast={recordingOpenedLast}
         onOpened={(recording) => {
           setNotice(null);
+          setRecordingOpenedLast(recording.recording_id);
           setOpenRecordingId(recording.recording_id);
         }}
         onRenamed={setRecordingRenamed}
@@ -305,16 +321,12 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
       toolbarLabel="Performance tools"
       toolbarTools={
         listing === null ? null : openRecording !== null ? (
-          <OpenRecordingTools recording={openRecording} onClosed={() => setOpenRecordingId(null)} onExported={() => void exportForPerfetto(openRecording)} />
+          <OpenRecordingTools recording={openRecording} onClosed={() => setOpenRecordingId(null)} onExported={() => void exportForPerfetto(openRecording)}>
+            {stripsUnderWay}
+          </OpenRecordingTools>
         ) : (
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5" data-performance-tools="">
-            {recordingsUnderWay.map((recording) => (
-              <RecordingUnderWayStrip
-                key={recording.recording_id}
-                recording={recording}
-                onStopped={() => void tellWhenRefused("Recording didn't stop:", connection.changeAPerformanceRecording(recording.recording_id, { kind: "stop" }))}
-              />
-            ))}
+            {stripsUnderWay}
             {!isTheOpenProjectRecorded && listing.recordings.length > 0 && recordButton}
           </div>
         )

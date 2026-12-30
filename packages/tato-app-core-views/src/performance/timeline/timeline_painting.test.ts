@@ -11,6 +11,7 @@ const COLORS = {
   steps: "steps",
   graphics: "graphics",
   notes: "notes",
+  eventsLost: "eventsLost",
   picture: "picture",
   numbers: "numbers",
   onTime: "onTime",

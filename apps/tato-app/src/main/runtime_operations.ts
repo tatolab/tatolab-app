@@ -3,7 +3,6 @@
 // keeps, or the answer passed on as the contract types it. Every one fails with a
 // `RuntimeControlFailure`, an answer its reader cannot read as not the contract's type.
 
-import type { ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult } from "@tatolab/runtime-client/contract";
 import type { NodeFileStartingPoint } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Effect } from "effect";
 import type {
@@ -77,7 +76,7 @@ import {
   projectActionDescriptionFromTheDescribeProjectActionToolResult,
 } from "./project_action_description.js";
 import { queuedProjectActionFromTheToolResult, compAssetChangeFromTheToolResult, type CompAssetChange } from "./comp_changes_on_the_wire.js";
-import { authorOnTheWire, controlOperationReadWith, RuntimeControl } from "./tatolab_runtime_control_operation_call.js";
+import { authorOnTheWire, controlOperationReadWith, RuntimeControl, type ReadRecordingPicturesToolResult, type ReadRecordingStretchToolResult } from "./tatolab_runtime_control_operation_call.js";
 
 /**
  * `GET requestTarget`'s body, from a `200`, read with `readTheBody`; any other status refused in the runtime's own words, and a body

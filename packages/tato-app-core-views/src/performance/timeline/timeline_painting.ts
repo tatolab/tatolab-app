@@ -5,7 +5,7 @@ import { MARK_OF_A_BLOCK_THAT_RAISED, MARK_OF_A_BLOCK_WHOSE_PROCESS_DIED, MARK_O
 import { isLate, ticksToWrite } from "./beat_ticks";
 import type { CanvasToPaint } from "./canvas_painting";
 import { endOfTheBlock, firstBlockEndingFrom, firstPlaceWhere, laneDrawn, type WhatIsDrawn } from "./recorded_lanes";
-import { countWords } from "./recorded_words";
+import { countWords, type WordsOfABlock } from "./recorded_words";
 import { lengthOfTheStretch, type StretchInView } from "./stretch_in_view";
 import { topOfTheLane, type BlocksRow, type LookOfARowsBlocks, type NumbersRow, type PlacedTimelineRow, type TimelineRow } from "./timeline_rows";
 
@@ -26,6 +26,8 @@ const HATCHING_APART = 7;
 
 /** The block chosen, named by its lane and when it began, since each stretch read has arrays of its own. */
 export interface ChosenBlock {
+  /** What it said when it was chosen. */
+  words: WordsOfABlock;
   rowKey: string;
   depth: number;
   began_after_ns: number;
@@ -121,7 +123,7 @@ class TimelinePainting {
   }
 
   private colorOf(look: LookOfARowsBlocks): string {
-    return look === "events_lost" ? this.canvas.colors.wrong : this.canvas.colors[look];
+    return look === "events_lost" ? this.canvas.colors.eventsLost : this.canvas.colors[look];
   }
 
   /** Paints a block from `left`, `width` wide, with `words` in it when they fit. */
@@ -168,10 +170,11 @@ class TimelinePainting {
     return Number.isNaN(tick) ? "" : countWords(tick);
   }
 
-  /** A block that raised, one whose process died in it, and a picture that stood too long have a red foot. */
+  /** A block that raised, one whose process died in it, and a picture that stood too long have a red foot, kept apart by a line of the ground. */
   private markWrong(left: number, top: number, width: number): void {
     const color = this.drawing.fillStyle;
     this.drawing.fillStyle = this.canvas.colors.wrong;
+    this.drawing.clearRect(left, top + BLOCK_HEIGHT - 4, Math.max(width, NARROWEST_BLOCK), 1);
     this.drawing.fillRect(left, top + BLOCK_HEIGHT - 3, Math.max(width - 1, NARROWEST_BLOCK), 3);
     this.drawing.fillStyle = color;
   }

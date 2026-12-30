@@ -239,8 +239,9 @@
   --studio-code-current-line: rgba(255, 255, 255, 0.035);
   /* What a recording's timeline draws: blue for a node's runs and steps, pink for work on the graphics card, gray for the rest. */
   --studio-recording-runs: #375ae2;
-  --studio-recording-steps: #4468f2;
-  --studio-recording-graphics: #b0478a;
+  --studio-recording-steps: #3c60e8;
+  --studio-recording-graphics: #ac4586;
+  --studio-recording-events-lost: #b8372f;
   --studio-recording-notes: #6a6c7a;
   --studio-recording-picture: #4b4d5a;
   --studio-recording-numbers: #5f6070;

@@ -62,7 +62,7 @@ export type PerformanceRecordingStretch = {
   lines: RecordedLines;
 };
 
-/** When one node of a performance recording finished each picture, and when each tick of the project's beat began, as the runtime's `read_recording_pictures` answers it. */
+/** When one node of a performance recording finished each picture, and when each tick of the project's beat, or step of it, began, as the runtime's `read_recording_pictures` answers it. */
 export type PerformanceRecordingPictures = {
   /** The index of the node's row in a stretch's `rows`; `null` when no node ran. */
   row: number | null;
@@ -70,6 +70,8 @@ export type PerformanceRecordingPictures = {
   finished_after_ns: Float64Array;
   /** Not a number for a picture on no tick. */
   picture_tick: Float64Array;
+  /** What `picture_tick` counts, as a block's `tick_counts` does. */
+  picture_tick_counts: Uint8Array;
   tick_count: number;
   tick_began_after_ns: Float64Array;
   tick: Float64Array;

@@ -43,8 +43,9 @@ export interface WordsOfABlock {
 function wordsOfThePicture({ newestPicture, pictures }: WhatIsDrawn, place: number, group: string, tickNs: number | null): WordsOfABlock {
   const tick = pictures.picture_tick[place] ?? Number.NaN;
   const lasted = newestPicture.lasted_ns[place] ?? 0;
+  const ticksAreOf = WHAT_TICKS_ARE_OF[pictures.picture_tick_counts[place] ?? 0];
   const ticksLong = tickNs === null ? "" : `, ${(lasted / tickNs).toFixed(1)} ticks`;
-  return { name: Number.isNaN(tick) ? "Picture" : `Picture of tick ${countWords(tick)}`, facts: [`newest for ${durationWords(lasted)}${ticksLong}`, group, `at ${momentWords(newestPicture.began_after_ns[place] ?? 0, MILLISECOND_NS)}`] };
+  return { name: Number.isNaN(tick) || ticksAreOf === undefined ? "Picture" : `Picture of ${ticksAreOf} ${countWords(tick)}`, facts: [`newest for ${durationWords(lasted)}${ticksLong}`, group, `at ${momentWords(newestPicture.began_after_ns[place] ?? 0, MILLISECOND_NS)}`] };
 }
 
 /** The facts of the block at `place` of the arrays of `row`'s lane, ticks being `tickNs` apart. */

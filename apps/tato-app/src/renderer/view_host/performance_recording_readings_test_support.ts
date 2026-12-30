@@ -30,5 +30,5 @@ export function anEmptyStretchFrom(fromNs: number): PerformanceRecordingStretch 
 
 /** One picture the node of `row` finished, on one tick. */
 export function aPictureOfTheRow(row: number | null): PerformanceRecordingPictures {
-  return { row, picture_count: 1, finished_after_ns: Float64Array.of(16), picture_tick: Float64Array.of(7), tick_count: 1, tick_began_after_ns: Float64Array.of(2), tick: Float64Array.of(7) };
+  return { row, picture_count: 1, finished_after_ns: Float64Array.of(16), picture_tick: Float64Array.of(7), picture_tick_counts: Uint8Array.of(1), tick_count: 1, tick_began_after_ns: Float64Array.of(2), tick: Float64Array.of(7) };
 }

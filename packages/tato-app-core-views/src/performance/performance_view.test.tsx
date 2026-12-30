@@ -125,17 +125,20 @@ test("a runtime that lists no recordings, as one too old to record, says why and
 test("a recording opens from its name, goes back to the list, and leaves it once it is deleted", async () => {
   const { publish } = performanceDrawn(listed(SAVED));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: SAVED.name })));
-  expect(screen.getByRole("application", { name: "Timeline" })).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByRole("application", { name: "Timeline" }));
   expect(document.querySelector("[data-performance-open-recording]")?.textContent).toContain("0 events lost");
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Recordings" })));
   expect(screen.getByRole("grid", { name: "Performance recordings" })).toBeTruthy();
+  expect(document.activeElement?.textContent).toBe(SAVED.name);
 
   await act(async () => fireEvent.click(screen.getByRole("button", { name: SAVED.name })));
   publish(listed({ ...SAVED, recording_id: "r3", name: "Another" }));
   expect(screen.getByRole("grid", { name: "Performance recordings" })).toBeTruthy();
 });
 
-test("a recording under way does not open", () => {
-  performanceDrawn(listed(UNDER_WAY));
+test("a recording under way does not open, and can be stopped while another is open", async () => {
+  performanceDrawn(listed(UNDER_WAY, SAVED));
   expect(screen.queryByRole("button", { name: UNDER_WAY.name })).toBeNull();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: SAVED.name })));
+  expect(screen.getByRole("button", { name: `Stop recording ${UNDER_WAY.name}` })).toBeTruthy();
 });

@@ -112,5 +112,7 @@ test("a stretch the runtime refuses says why over what is still drawn, and is as
   const askedFor = stretches.length;
   await act(async () => undefined);
   expect(stretches).toHaveLength(askedFor);
+  await press("0");
+  expect(screen.queryByRole("alert")).toBeNull();
   expect(rowsShown()).toContain("Runs");
 });
