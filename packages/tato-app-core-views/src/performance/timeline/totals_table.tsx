@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import type { PerformanceRecordingTotals, TotalOfRecordedBlocks } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { ArrowDown } from "lucide-react";
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { countWords, durationWords } from "./recorded_words";
 import { labelOfTheKind } from "./timeline_rows";
 
@@ -22,8 +22,13 @@ const FIGURES_COLUMNS: readonly FiguresColumn[] = [
   { heading: "Longest", explanation: "The time the longest took", figure: (total) => total.longest_lasted_ns, words: durationWords },
 ];
 
+/** Says that more ran than the `count` totals the runtime answered. */
+export function OnlyTheLongestAreShown({ count }: { count: number }) {
+  return <p className="px-3 py-1.5 text-2xs text-fg-3">The {countWords(count)} that took the longest are shown.</p>;
+}
+
 /** Each step, run and pass: how many there were and how long they took, the most of one figure first, the total's until another heading is pressed. */
-export function TotalsTable({ totals: { totals, more } }: { totals: PerformanceRecordingTotals }) {
+export const TotalsTable = memo(function TotalsTable({ totals: { totals, more } }: { totals: PerformanceRecordingTotals }) {
   const [sortedBy, setSortedBy] = useState(TOTAL_COLUMN);
   const sorted = useMemo(() => totals.map((total, place) => ({ total, place })).sort((one, other) => sortedBy.figure(other.total) - sortedBy.figure(one.total)), [totals, sortedBy]);
   if (totals.length === 0) return <p className="px-3 py-2.5 text-2xs text-fg-3">Nothing ran.</p>;
@@ -58,10 +63,13 @@ export function TotalsTable({ totals: { totals, more } }: { totals: PerformanceR
           {sorted.map(({ total, place }) => {
             const name = total.kind === "node" ? "run" : total.name;
             const node = total.kind === "node" ? total.name : (total.node ?? "");
+            const around = total.inside_of === null ? undefined : totals[total.inside_of];
+            const insideOf = around === undefined || around.kind === "node" ? "" : `in ${around.name}`;
             return (
               <tr key={place} className="border-t border-line text-fg-2 hover:bg-hover" data-recording-total={total.name}>
-                <td className="truncate py-1 pr-2 pl-3 text-fg" title={total.node === null ? name : `${name}, ${node}`}>
-                  {name}
+                <td className="truncate py-1 pr-2 pl-3 text-fg" title={[name, insideOf, node].filter((words) => words !== "").join(", ")}>
+                  {name} {insideOf !== "" && <span className="text-fg-3">{insideOf} </span>}
+                  <span className="text-fg-3 @lg/recording-timeline:hidden">{node}</span>
                 </td>
                 <td className="hidden truncate py-1 pr-2 @lg/recording-timeline:table-cell" title={node}>
                   {node}
@@ -77,7 +85,7 @@ export function TotalsTable({ totals: { totals, more } }: { totals: PerformanceR
           })}
         </tbody>
       </table>
-      {more && <p className="px-3 py-1.5 text-2xs text-fg-3">The {countWords(totals.length)} that took the longest are shown.</p>}
+      {more && <OnlyTheLongestAreShown count={totals.length} />}
     </>
   );
-}
+});

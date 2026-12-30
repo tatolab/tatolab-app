@@ -193,16 +193,34 @@ test("a block the runtime refuses says why, and a point and lost events are aske
 const chooseTheTab = (name: string) => act(async () => fireEvent.click(screen.getByRole("tab", { name })));
 const partShown = () => document.querySelector("[data-recording-stretch-chosen]")?.textContent;
 
-/** Drag across the timeline between two shares of its width. */
-async function dragAcross(from: number, to: number, keys: { shiftKey?: boolean } = {}) {
+/** Drag across the timeline from one share of its width through others to the last, pressing `keyOnTheWay` before letting go. */
+async function dragAcross(from: number, through: number | number[], keys: { shiftKey?: boolean } = {}, keyOnTheWay?: string) {
+  const shares = [through].flat();
   const canvas = screen.getByRole("application", { name: "Timeline" }).querySelector("canvas");
   if (canvas === null) throw new Error("the timeline has no canvas");
   canvas.setPointerCapture = () => undefined;
   vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, CANVAS_WIDTH, 300));
   await act(async () => fireEvent.pointerDown(canvas, { button: 0, clientX: from * CANVAS_WIDTH, ...keys }));
-  await act(async () => fireEvent.pointerMove(canvas, { clientX: to * CANVAS_WIDTH }));
-  await act(async () => fireEvent.pointerUp(canvas, { clientX: to * CANVAS_WIDTH }));
+  for (const share of shares) await act(async () => fireEvent.pointerMove(canvas, { clientX: share * CANVAS_WIDTH }));
+  if (keyOnTheWay !== undefined) await press(keyOnTheWay);
+  await act(async () => fireEvent.pointerUp(canvas, { clientX: (shares.at(-1) ?? from) * CANVAS_WIDTH }));
 }
+
+test("a drag that comes back to where it began, or is escaped, leaves the stretch chosen before", async () => {
+  const { partsTotaled } = await opened();
+  await dragAcross(0.2, 0.5);
+  await dragAcross(0.6, [0.8, 0.6]);
+  await dragAcross(0.6, 0.8, {}, "Escape");
+  expect(partShown()).toBe("30 ms from 0.0200 s");
+  expect(partsTotaled).toHaveLength(1);
+});
+
+test("a timeline zoomed during a drag chooses what is under the pointer when it is let go", async () => {
+  const { partsTotaled } = await opened();
+  await dragAcross(0.5, 0.9, {}, "+");
+  // Zoomed by 1.6 around its middle, 62.5 ms are shown from 18.75 ms.
+  expect(partsTotaled).toEqual([{ from_ns: 50 * MS, to_ns: 75 * MS }]);
+});
 
 test("dragging across the timeline chooses a stretch and totals it, either way, and Escape goes back to the whole recording", async () => {
   const { partsTotaled } = await opened();
@@ -241,13 +259,13 @@ test("the totals state each step's own time apart from the steps inside of it, b
   await chooseTheTab("Totals");
   const rows = () => [...document.querySelectorAll("[data-recording-total]")].map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent));
   expect(rows()).toEqual([
-    ["run", "Scene Render", "Runs", "10", "40 ms", "30 ms", "4 ms", "4 ms"],
-    ["Bloom", "Scene Render", "Graphics passes", "5", "12 ms", "12 ms", "2 ms", "6 ms"],
-    ["render", "Scene Render", "Steps", "2", "10 ms", "8 ms", "2 ms", "8 ms"],
-    ["upload", "Scene Render", "Steps", "1", "2 ms", "2 ms", "2 ms", "2 ms"],
+    ["run Scene Render", "Scene Render", "Runs", "10", "40 ms", "30 ms", "4 ms", "4 ms"],
+    ["Bloom Scene Render", "Scene Render", "Graphics passes", "5", "12 ms", "12 ms", "2 ms", "6 ms"],
+    ["render Scene Render", "Scene Render", "Steps", "2", "10 ms", "8 ms", "2 ms", "8 ms"],
+    ["upload in render Scene Render", "Scene Render", "Steps", "1", "2 ms", "2 ms", "2 ms", "2 ms"],
   ]);
   fireEvent.click(screen.getByRole("button", { name: "Longest" }));
-  expect(rows().map(([name]) => name)).toEqual(["render", "Bloom", "run", "upload"]);
+  expect(rows().map(([name]) => name?.split(" ")[0])).toEqual(["render", "Bloom", "run", "upload"]);
   expect(screen.getByRole("columnheader", { name: "Longest" }).getAttribute("aria-sort")).toBe("descending");
 });
 
@@ -279,5 +297,8 @@ test("choosing a log line moves the timeline to it and opens its group", async (
   const [, length = "0", from = "0"] = /^([\d.]+) ms from ([\d.]+) s$/.exec(shown) ?? [];
   expect(Number(from) * 1_000).toBeLessThanOrEqual(70);
   expect(Number(from) * 1_000 + Number(length)).toBeGreaterThanOrEqual(70);
-  expect(document.querySelector('[data-recording-log-line="1"]')?.getAttribute("aria-selected")).toBe("true");
+  const line = screen.getByRole("button", { name: "late by 3 ms", current: true });
+  fireEvent.keyDown(line, { key: "ArrowUp" });
+  expect(document.activeElement?.textContent).toBe("Before the cue");
+  expect(line.tabIndex).toBe(-1);
 });

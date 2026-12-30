@@ -138,6 +138,8 @@ function BlockWords({ words }: { words: WordsOfABlock }) {
 interface Drag {
   inView: StretchInView;
   across: number;
+  /** The moment it went down at. */
+  fromNs: number;
   does: "choose_a_stretch" | "move_the_timeline";
   hasMoved: boolean;
 }
@@ -233,11 +235,14 @@ export function RecordingTimeline({
     const nsOfAPoint = lengthOfTheStretch(inView) / box.width;
     return findUnderThePointer(drawn, lanes, LANE_HEIGHT, pointerEvent.clientY - box.top + scrolledDown, inView.from_ns + (pointerEvent.clientX - box.left) * nsOfAPoint, POINTER_REACH * nsOfAPoint);
   };
-  /** The stretch from where `drag` began to the pointer, no further than what is in view. */
-  const stretchDraggedOver = ({ inView: shown, across }: Drag, { currentTarget, clientX }: PointerEvent<HTMLCanvasElement>): StretchInView => {
+  /** The moment under the pointer, no further than what is in view. */
+  const momentUnder = ({ currentTarget, clientX }: PointerEvent<HTMLCanvasElement>): number => {
     const box = currentTarget.getBoundingClientRect();
-    const momentAt = (at: number): number => shown.from_ns + (Math.min(Math.max(at - box.left, 0), box.width) / box.width) * lengthOfTheStretch(shown);
-    return stretchBetween(momentAt(across), momentAt(clientX), lastedNs);
+    return inView.from_ns + (Math.min(Math.max(clientX - box.left, 0), box.width) / box.width) * lengthOfTheStretch(inView);
+  };
+  const letGoOfTheTimeline = () => {
+    dragRef.current = null;
+    setStretchBeingDragged(null);
   };
   const answerThePointerMoving = (pointerEvent: PointerEvent<HTMLCanvasElement>) => {
     const drag = dragRef.current;
@@ -250,7 +255,7 @@ export function RecordingTimeline({
     if (Math.abs(byPoints) > POINTS_BEFORE_A_DRAG) drag.hasMoved = true;
     if (!drag.hasMoved) return;
     setPointedAt(null);
-    if (drag.does === "choose_a_stretch") setStretchBeingDragged(stretchDraggedOver(drag, pointerEvent));
+    if (drag.does === "choose_a_stretch") setStretchBeingDragged(stretchBetween(drag.fromNs, momentUnder(pointerEvent), lastedNs));
     else setInView(movedBy(drag.inView, (-byPoints * lengthOfTheStretch(drag.inView)) / pointerEvent.currentTarget.clientWidth, lastedNs));
   };
   const chooseTheStretch = (chosenStretch: StretchInView) => {
@@ -280,22 +285,28 @@ export function RecordingTimeline({
     asked: askedByItself({ row, depth, from_ns: began, to_ns: began }, began),
     is_known_by_itself: true,
   });
-  const chooseOnTheRow = (row: number, block: ChosenBlock) => {
-    setFoldedGroups((folded) => new Set([...folded].filter((key) => key !== groupOfTheRow(whole.stretch.rows, row))));
-    setChosen(block);
-    setInView((before) => movedToShow(before, block.began_after_ns, block.ended_after_ns, lastedNs));
-  };
+  const chooseOnTheRow = useCallback(
+    (row: number, block: ChosenBlock) => {
+      setFoldedGroups((folded) => new Set([...folded].filter((key) => key !== groupOfTheRow(whole.stretch.rows, row))));
+      setChosen(block);
+      setInView((before) => movedToShow(before, block.began_after_ns, block.ended_after_ns, lastedNs));
+    },
+    [whole, lastedNs],
+  );
   const chooseABlockOfTheRecording = (block: BlockOfTheRecording) => chooseOnTheRow(block.row, chosenByItself(block));
-  const chooseALogLine = ({ row, written_after_ns: written, level, words, node }: RecordedLogLine) =>
-    chooseOnTheRow(row, {
-      rowKey: keyOfTheRow(row),
-      depth: 0,
-      began_after_ns: written,
-      ended_after_ns: written,
-      words: { name: words, facts: [level, node, `at ${momentWords(written, MILLISECOND_NS)}`].filter((fact) => fact !== null) },
-      asked: null,
-      is_known_by_itself: true,
-    });
+  const chooseALogLine = useCallback(
+    ({ row, written_after_ns: written, level, words, node }: RecordedLogLine) =>
+      chooseOnTheRow(row, {
+        rowKey: keyOfTheRow(row),
+        depth: 0,
+        began_after_ns: written,
+        ended_after_ns: written,
+        words: { name: words, facts: [level, node, `at ${momentWords(written, MILLISECOND_NS)}`].filter((fact) => fact !== null) },
+        asked: null,
+        is_known_by_itself: true,
+      }),
+    [chooseOnTheRow],
+  );
   const blockRead = useBlockRead(connection, recording, chosen?.asked ?? null, (asked, { name, began_after_ns, lasted_ns }) =>
     setChosen((now) => (now?.asked === asked ? chosenByItself({ row: asked.row, depth: asked.depth, name, began_after_ns, lasted_ns }) : now)),
   );
@@ -314,6 +325,7 @@ export function RecordingTimeline({
     if (key === "+" || key === "=") zoomBy(1 / ZOOM_OF_A_PRESS);
     else if (key === "-") zoomBy(ZOOM_OF_A_PRESS);
     else if (key === "0") setInView(wholeRecordingInView(lastedNs));
+    else if (key === "Escape" && dragRef.current !== null) letGoOfTheTimeline();
     else if (key === "Escape" && chosen !== null) setChosen(null);
     else if (key === "Escape" && stretch !== null) setStretch(null);
     else if (key === "s") chooseTheStretch(chosen !== null && chosen.ended_after_ns > chosen.began_after_ns ? stretchBetween(chosen.began_after_ns, chosen.ended_after_ns, lastedNs) : stretchBetween(inView.from_ns, inView.to_ns, lastedNs));
@@ -402,25 +414,22 @@ export function RecordingTimeline({
             onPointerDown={(pointerEvent) => {
               if (pointerEvent.button !== 0) return;
               pointerEvent.currentTarget.setPointerCapture(pointerEvent.pointerId);
-              dragRef.current = { inView, across: pointerEvent.clientX, does: pointerEvent.shiftKey ? "move_the_timeline" : "choose_a_stretch", hasMoved: false };
+              dragRef.current = { inView, across: pointerEvent.clientX, fromNs: momentUnder(pointerEvent), does: pointerEvent.shiftKey ? "move_the_timeline" : "choose_a_stretch", hasMoved: false };
             }}
             onPointerMove={answerThePointerMoving}
             onPointerUp={(pointerEvent) => {
               const drag = dragRef.current;
-              dragRef.current = null;
-              setStretchBeingDragged(null);
+              letGoOfTheTimeline();
               if (drag === null) return;
               if (drag.hasMoved) {
-                if (drag.does === "choose_a_stretch") chooseTheStretch(stretchDraggedOver(drag, pointerEvent));
+                // Back where it began, it chooses nothing.
+                if (drag.does === "choose_a_stretch" && Math.abs(pointerEvent.clientX - drag.across) > POINTS_BEFORE_A_DRAG) chooseTheStretch(stretchBetween(drag.fromNs, momentUnder(pointerEvent), lastedNs));
                 return;
               }
               const block = underThePointer(pointerEvent);
               setChosen(block === null ? null : chosenAs(block, tickNs));
             }}
-            onPointerCancel={() => {
-              dragRef.current = null;
-              setStretchBeingDragged(null);
-            }}
+            onPointerCancel={letGoOfTheTimeline}
             onPointerLeave={() => setPointedAt(null)}
           />
         </div>
@@ -460,7 +469,7 @@ export function RecordingTimeline({
             />
           )
         }
-        isTheChosenLogLine={({ row, written_after_ns: written, words }) => chosen !== null && chosen.rowKey === keyOfTheRow(row) && chosen.began_after_ns === written && chosen.words.name === words}
+        chosen={chosen}
         onTabChosen={setPanelTab}
         onWholeRecordingChosen={() => setStretch(null)}
         onLogLineChosen={chooseALogLine}

@@ -2,14 +2,15 @@ import { cn } from "cn";
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
-import type { PerformanceRecordingPart, RecordedLogLine } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingPart, PerformanceRecordingReading, RecordedLogLine } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { X } from "lucide-react";
 import { useCallback, useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { FlameGraph } from "./flame_graph";
 import { LogLinesTable } from "./log_lines_table";
-import { usePartRead, type PartReadSoFar } from "./part_reading";
+import { usePartRead } from "./part_reading";
 import { durationWords, momentWords } from "./recorded_words";
 import { lengthOfTheStretch } from "./stretch_in_view";
+import type { ChosenBlock } from "./timeline_painting";
 import { TotalsTable } from "./totals_table";
 
 /** What the panel under a timeline shows: the block chosen, or what a stretch of the recording holds. */
@@ -57,10 +58,10 @@ function TabStrip({ shown, panelId, onChosen }: { shown: RecordingPanelTab; pane
   );
 }
 
-/** What was read of a part, or why it was not. */
-function PartHeld<What>({ read: { reading, isOfThePart }, whatItIs, children }: { read: PartReadSoFar<What>; whatItIs: string; children: (read: What) => ReactNode }) {
+/** What was read of the part shown, or why it was not; nothing until it is. */
+function PartHeld<What>({ reading, whatItIs, children }: { reading: PerformanceRecordingReading<What> | null; whatItIs: string; children: (read: What) => ReactNode }) {
   return (
-    <div aria-busy={!isOfThePart} className="h-52 min-h-24 scrollbar-thin overflow-y-auto border-t border-studio-area-header-line">
+    <div aria-busy={reading === null} className="h-52 min-h-0 scrollbar-thin overflow-y-auto border-t border-studio-area-header-line">
       {reading?.kind === "not_read" && <RefusalLine layout="bar" tone="failure" lead={`${whatItIs} weren't read:`} words={reading.because} data-recording-part-refusal="" />}
       {reading?.kind === "read" && children(reading.read)}
     </div>
@@ -75,7 +76,7 @@ export function RecordingPanel({
   stretch,
   tab,
   blockPanel,
-  isTheChosenLogLine,
+  chosen,
   onTabChosen,
   onWholeRecordingChosen,
   onLogLineChosen,
@@ -88,7 +89,7 @@ export function RecordingPanel({
   tab: RecordingPanelTab;
   /** The block chosen; `null` while none is, or one there is nothing more to say of. */
   blockPanel: ReactNode;
-  isTheChosenLogLine: (line: RecordedLogLine) => boolean;
+  chosen: ChosenBlock | null;
   onTabChosen: (tab: RecordingPanelTab) => void;
   onWholeRecordingChosen: () => void;
   onLogLineChosen: (line: RecordedLogLine) => void;
@@ -115,22 +116,21 @@ export function RecordingPanel({
           {stretch !== null && <IconButton icon={X} label="Whole recording" size="compact" onPressed={onWholeRecordingChosen} data-recording-stretch-cleared="" />}
         </div>
       </div>
-      <div id={panelId} role="tabpanel" aria-label={TABS.find((each) => each.tab === tab)?.label} className="flex min-h-min flex-col">
+      <div id={panelId} role="tabpanel" aria-label={TABS.find((each) => each.tab === tab)?.label} className={cn("flex flex-col", tab === "block" && blockPanel === null ? "min-h-0" : "min-h-24")}>
         {tab === "block" && blockPanel}
         {tab === "totals" && (
-          <PartHeld read={totals} whatItIs="These totals">
+          <PartHeld reading={totals} whatItIs="These totals">
             {(read) => <TotalsTable totals={read} />}
           </PartHeld>
         )}
         {tab === "flame_graph" && (
-          <PartHeld read={totals} whatItIs="These totals">
-            {/* A bar pressed is one of these totals, not of the next ones. */}
-            {(read) => <FlameGraph key={`${part.from_ns} ${part.to_ns}`} totals={read} />}
+          <PartHeld reading={totals} whatItIs="These totals">
+            {(read) => <FlameGraph totals={read} />}
           </PartHeld>
         )}
         {tab === "log_lines" && (
-          <PartHeld read={logLines} whatItIs="These log lines">
-            {(read) => <LogLinesTable lines={read} isChosen={isTheChosenLogLine} onChosen={onLogLineChosen} />}
+          <PartHeld reading={logLines} whatItIs="These log lines">
+            {(read) => <LogLinesTable lines={read} chosen={chosen} onChosen={onLogLineChosen} />}
           </PartHeld>
         )}
       </div>

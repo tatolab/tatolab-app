@@ -9,16 +9,10 @@ interface PartRead<What> {
   reading: PerformanceRecordingReading<What>;
 }
 
-export interface PartReadSoFar<What> {
-  /** What was last read, which may still be of the part shown before; `null` until the first is. */
-  reading: PerformanceRecordingReading<What> | null;
-  isOfThePart: boolean;
-}
-
-/** What `read` answers for `part`, asked while `isShown`; read once for as long as the part stays the same. */
-export function usePartRead<What>(read: (part: PerformanceRecordingPart) => Promise<PerformanceRecordingReading<What>>, part: PerformanceRecordingPart, isShown: boolean): PartReadSoFar<What> {
+/** What `read` answers for `part`, `null` until it has; asked while `isShown`, and once for as long as the part stays the same. */
+export function usePartRead<What>(read: (part: PerformanceRecordingPart) => Promise<PerformanceRecordingReading<What>>, part: PerformanceRecordingPart, isShown: boolean): PerformanceRecordingReading<What> | null {
   const [last, setLast] = useState<PartRead<What> | null>(null);
-  const isOfThePart = last?.part === part;
+  const isOfThePart = last !== null && last.part === part;
   useEffect(() => {
     if (!isShown || isOfThePart) return;
     let isStillAsked = true;
@@ -27,5 +21,5 @@ export function usePartRead<What>(read: (part: PerformanceRecordingPart) => Prom
       isStillAsked = false;
     };
   }, [read, part, isShown, isOfThePart]);
-  return { reading: last?.reading ?? null, isOfThePart };
+  return isOfThePart ? last.reading : null;
 }

@@ -174,7 +174,7 @@ export function BlockPanel({
   const { row, depth } = read?.asked ?? asked;
   const isOfTheChosen = block !== null && row === asked.row && depth === asked.depth && block.began_after_ns >= asked.from_ns && block.began_after_ns <= asked.to_ns;
   return (
-    <div aria-busy={!isOfTheChosen && reading?.kind !== "not_read"} className="h-52 min-h-24 overflow-y-auto border-t border-studio-area-header-line" data-recording-block-panel="">
+    <div aria-busy={!isOfTheChosen && reading?.kind !== "not_read"} className="h-52 min-h-0 overflow-y-auto border-t border-studio-area-header-line" data-recording-block-panel="">
       {reading?.kind === "not_read" && <RefusalLine layout="bar" tone="failure" lead="This block wasn't read:" words={reading.because} data-recording-block-refusal="" />}
       {block !== null && (
         <div className="grid divide-studio-area-header-line max-@2xl/recording-timeline:divide-y @2xl/recording-timeline:h-full @2xl/recording-timeline:grid-cols-[minmax(0,3fr)_minmax(0,4fr)_minmax(0,4fr)] @2xl/recording-timeline:divide-x">

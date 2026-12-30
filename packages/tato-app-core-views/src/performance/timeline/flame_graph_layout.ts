@@ -12,9 +12,6 @@ export interface FlameGraphBar {
   width: number;
 }
 
-/** The narrowest bar that is drawn, as a share of the graph's width. */
-const NARROWEST_BAR = 0.001;
-
 /** The totals that `place` is inside of, the outermost first. */
 export function totalsAround(totals: readonly TotalOfRecordedBlocks[], place: number): number[] {
   const around: number[] = [];
@@ -43,7 +40,7 @@ export function flameGraphBarsOf(totals: readonly TotalOfRecordedBlocks[], fille
     let at = from;
     for (const place of inside) {
       const itsWidth = time === 0 ? 0 : (timeOf(place) / time) * width;
-      if (itsWidth >= NARROWEST_BAR) add(place, depth, at, itsWidth);
+      if (itsWidth > 0) add(place, depth, at, itsWidth);
       at += itsWidth;
     }
   };
