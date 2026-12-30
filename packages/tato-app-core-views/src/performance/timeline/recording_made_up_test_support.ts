@@ -1,7 +1,7 @@
 // A small recording made up for the timeline's tests: one node, its steps, a step inside of one, its
 // pictures on a beat of 10 ms, a value it reported, a marker, and a stretch where events were lost.
 
-import type { PerformanceRecordingBlock, PerformanceRecordingBlockAsked, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingStretch, PerformanceRecordingTotals, RowOfARecording, TotalOfRecordedBlocks } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingBlockAsked, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingSearch, PerformanceRecordingStretch, PerformanceRecordingTotals, RowOfARecording, TotalOfRecordedBlocks } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { MARK_OF_A_BLOCK_THAT_RAISED, MARK_OF_A_POINT } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 export const MS = 1_000_000;
@@ -97,6 +97,8 @@ export function blockMadeUp({ from_ns: fromNs, to_ns: toNs }: PerformanceRecordi
       { row: 1, overlap_ns: 8 * MS, block_count: 2, name: "Scene Render", began_after_ns: 40 * MS, lasted_ns: 4 * MS },
       { row: 2, overlap_ns: 3 * MS, block_count: 5, name: "Bloom", began_after_ns: 33 * MS, lasted_ns: 1 * MS },
     ],
+    read_messages_of: [{ row: 1, depth: 0, name: "Scene Render", began_after_ns: 20 * MS, lasted_ns: 4 * MS, message_count: 2 }],
+    sent_messages_to: [{ row: 3, depth: 1, name: "upload", began_after_ns: 31.5 * MS, lasted_ns: 1 * MS, message_count: 1 }],
   };
 }
 
@@ -126,4 +128,14 @@ export function logLinesMadeUp(): PerformanceRecordingLogLines {
     ],
     more: true,
   };
+}
+
+/** What a search of the recording made up finds, as the runtime does. */
+export function foundInTheOneMadeUp({ words, number, from_ns }: PerformanceRecordingSearch): FoundInAPerformanceRecording {
+  const found = BLOCKS.map(({ row, depth = 0, name, began, lasted }) => ({ row, depth, name: NAMES[name] ?? "", began_after_ns: began * MS, lasted_ns: lasted * MS }))
+    .filter(({ name }) => name.toLowerCase().includes(words.toLowerCase()))
+    .sort((one, other) => one.began_after_ns - other.began_after_ns);
+  const place = number === null ? Math.max(found.findIndex((block) => block.began_after_ns >= from_ns), 0) : number - 1;
+  const block = found[place];
+  return { block_count: found.length, block: block === undefined ? null : { ...block, number: place + 1 } };
 }

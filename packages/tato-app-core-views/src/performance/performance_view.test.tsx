@@ -74,7 +74,7 @@ test("an empty list offers Record, which starts recording the open project, and 
 
 test("a recording under way shows its time, size and events lost beside Stop, and Record is back once it has ended", async () => {
   const { asked, publish } = performanceDrawn(listed(UNDER_WAY, SAVED));
-  expect(document.querySelector("[data-performance-recording-under-way]")?.textContent).toBe("0:0713 MB, 0 events lostStop");
+  expect(document.querySelector("[data-performance-recording-under-way]")?.textContent).toBe("0:0713 MB, 0 events lostMarkerStop");
   expect(screen.queryByRole("button", { name: "Record" })).toBeNull();
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Stop recording Virtual set, 16:20" })));
   expect(asked).toEqual([["change", "r2", { kind: "stop" }]]);
@@ -83,6 +83,18 @@ test("a recording under way shows its time, size and events lost beside Stop, an
   expect(screen.getByRole("button", { name: "Record" })).toBeTruthy();
   expect(document.querySelector("[data-performance-notice]")).toBeNull();
   expect(document.querySelector("[data-record-table-row]")?.getAttribute("data-record-table-row")).toBe("r2");
+});
+
+test("each press of Marker adds one, numbered, to the recording under way", async () => {
+  const { asked } = performanceDrawn(listed(UNDER_WAY, SAVED));
+  const addAMarker = () => act(async () => fireEvent.click(screen.getByRole("button", { name: `Add a marker to ${UNDER_WAY.name}` })));
+  await addAMarker();
+  await addAMarker();
+  expect(asked).toEqual([
+    ["change", "r2", { kind: "add_marker", name: "Marker 1" }],
+    ["change", "r2", { kind: "add_marker", name: "Marker 2" }],
+  ]);
+  expect(document.querySelector("[data-performance-recording-under-way]")?.textContent).toContain("0 events lost, 2 markers");
 });
 
 test("another project's recording under way leaves Record for the open project", () => {

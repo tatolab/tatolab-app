@@ -85,6 +85,14 @@ export function findUnderThePointer(drawn: WhatIsDrawn, lanes: readonly LaneOfTh
   return lane === undefined ? null : found(drawn, lane, (blocks) => blockAt(blocks, atNs, reachNs));
 }
 
+/** Where the block `found` begins or ends, whichever is nearer to `atNs`; `atNs` itself when neither is within `reachNs`, or nothing was found. */
+export function edgeNear(found: FoundBlock | null, atNs: number, reachNs: number): number {
+  if (found === null) return atNs;
+  const [began, ended] = [beganOf(found), endOf(found)];
+  const nearer = Math.abs(began - atNs) <= Math.abs(ended - atNs) ? began : ended;
+  return Math.abs(nearer - atNs) <= reachNs ? nearer : atNs;
+}
+
 /** The keys that choose a block. */
 const KEYS_THAT_CHOOSE = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"] as const;
 export type KeyThatChooses = (typeof KEYS_THAT_CHOOSE)[number];

@@ -54,6 +54,7 @@ function painted(fromNs: number, toNs: number, stretch: StretchInView | null = n
       inView: { from_ns: fromNs, to_ns: toNs },
       chosen: null,
       stretch,
+      arrows: [],
     },
   );
   return { of: (color: string) => filled.filter((rect) => rect.color === color), words, clippedTo };
