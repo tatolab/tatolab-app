@@ -65,15 +65,15 @@ function RecordButton({ disabledReason, onPressed }: { disabledReason: string | 
   );
 }
 
-/** A recording under way: how long it has recorded, how large it is, what it lost and the markers added here so far, then a button that adds one at that moment, and Stop. */
-function RecordingUnderWayStrip({ recording, markersAdded, onMarkerAdded, onStopped }: { recording: SavedRecordingOnTheWire; markersAdded: number; onMarkerAdded: () => void; onStopped: () => void }) {
+/** A recording under way: how long it has recorded, how large it is, what it lost so far and the last marker added here, then a button that adds one at that moment, and Stop. */
+function RecordingUnderWayStrip({ recording, lastMarker, onMarkerAdded, onStopped }: { recording: SavedRecordingOnTheWire; lastMarker: string | null; onMarkerAdded: () => void; onStopped: () => void }) {
   return (
     <div className="flex min-w-0 items-center gap-2 rounded-md bg-status-danger-ground py-0.5 pr-0.5 pl-2 text-xs text-status-danger-text" data-performance-recording-under-way={recording.recording_id}>
       <RecordingDot />
       <span className="font-medium text-fg tabular-nums">{elapsedWords(recordedForMsOf(recording) ?? 0)}</span>
       <span className="truncate tabular-nums">
         {byteLengthInWords(Number(recording.bytes))}, {eventsLostWords(eventsLostOf(recording) ?? 0)}
-        {markersAdded > 0 && `, ${markersAdded === 1 ? "1 marker" : `${markersAdded} markers`}`}
+        {lastMarker !== null && `, ${lastMarker.toLowerCase()}`}
       </span>
       <ActionButton size="small" label={`Add a marker to ${recording.name}`} onPressed={onMarkerAdded} data-performance-marker={recording.recording_id}>
         <Flag className="size-3.5" strokeWidth={1.75} aria-hidden />
@@ -242,8 +242,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const [recordingRenamed, setRecordingRenamed] = useState<SavedRecordingOnTheWire | null>(null);
   const [recordingToDelete, setRecordingToDelete] = useState<SavedRecordingOnTheWire | null>(null);
   const [isAskingToDelete, setIsAskingToDelete] = useState(false);
-  const [markersAdded, setMarkersAdded] = useState<ReadonlyMap<string, number>>(new Map());
-  const markersAsked = useRef(new Map<string, number>());
+  const [lastMarkers, setLastMarkers] = useState<ReadonlyMap<string, string>>(new Map());
   const [idsUnderWayBefore, setIdsUnderWayBefore] = useState<readonly string[]>([]);
 
   const listing = recordingsReading?.kind === "listed" ? recordingsReading.listing : null;
@@ -270,13 +269,13 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
     await tellWhenRefused("Recording didn't start:", connection.startAPerformanceRecordingOfTheProject(openProjectFolder));
     setIsStarting(false);
   };
-  const addAMarker = async (recording: string) => {
-    const number = (markersAsked.current.get(recording) ?? 0) + 1;
-    markersAsked.current.set(recording, number);
+  const addAMarker = async (recording: SavedRecordingOnTheWire) => {
+    const { recording_id: id } = recording;
+    const name = `Marker at ${elapsedWords(recordedForMsOf(recording) ?? 0)}`;
     setNotice(null);
-    const answer = await connection.changeAPerformanceRecording(recording, { kind: "add_marker", name: `Marker ${number}` });
+    const answer = await connection.changeAPerformanceRecording(id, { kind: "add_marker", name });
     if (answer.kind === "refused") setNotice({ tone: "failure", lead: "The marker wasn't added:", words: answer.because });
-    else setMarkersAdded((before) => new Map(before).set(recording, (before.get(recording) ?? 0) + 1));
+    else setLastMarkers((before) => new Map(before).set(id, name));
   };
   const exportForPerfetto = async (recording: SavedRecordingOnTheWire) => {
     setNotice(null);
@@ -291,8 +290,8 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
     <RecordingUnderWayStrip
       key={recording.recording_id}
       recording={recording}
-      markersAdded={markersAdded.get(recording.recording_id) ?? 0}
-      onMarkerAdded={() => void addAMarker(recording.recording_id)}
+      lastMarker={lastMarkers.get(recording.recording_id) ?? null}
+      onMarkerAdded={() => void addAMarker(recording)}
       onStopped={() => void tellWhenRefused("Recording didn't stop:", connection.changeAPerformanceRecording(recording.recording_id, { kind: "stop" }))}
     />
   ));

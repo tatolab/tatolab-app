@@ -9,7 +9,7 @@ import type { StretchInView } from "./stretch_in_view";
 import { PIXELS_OF_THE_WHOLE_RECORDING } from "./stretch_reading";
 import type { ChosenBlock } from "./timeline_painting";
 import type { LaneOfTheTimeline } from "./timeline_rows";
-import { MARK_OF_A_POINT, type PerformanceRecordingBlockAsked, type PerformanceRecordingStretch, type PerformanceRecordingStretchAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { KindOfARecordedRow, PerformanceRecordingBlockAsked, PerformanceRecordingStretch, PerformanceRecordingStretchAsked, RowOfARecording } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** A block found: its lane, its place in the lane's arrays, and what those were drawn from. */
 export interface FoundBlock {
@@ -34,13 +34,21 @@ export function chosenAs(found: FoundBlock, tickNs: number | null): ChosenBlock 
   };
 }
 
+const KINDS_OF_BLOCKS_WITH_NOTHING_MORE_TO_READ: readonly KindOfARecordedRow[] = ["markers", "edits", "log_lines", "events_lost"];
+
+/** Whether the runtime has more to say of the blocks of the row `row` of `rows` than the timeline shows. */
+export function hasMoreToRead(rows: readonly RowOfARecording[], row: number): boolean {
+  const kind = rows[row]?.kind;
+  return kind !== undefined && !KINDS_OF_BLOCKS_WITH_NOTHING_MORE_TO_READ.includes(kind);
+}
+
 /** What the runtime is asked of `found`: of several drawn as one, the longest, and not one that begins where they end. */
 function whatIsAskedOf(found: FoundBlock): PerformanceRecordingBlockAsked | null {
   const { row, depth } = found.lane;
-  const { stands_for: standsFor, marks } = found.drawn.held.stretch.blocks;
-  if (row.recordedRow === null || row.look === "events_lost" || ((marks[found.place] ?? 0) & MARK_OF_A_POINT) !== 0) return null;
+  const { rows, blocks } = found.drawn.held.stretch;
+  if (row.recordedRow === null || !hasMoreToRead(rows, row.recordedRow)) return null;
   const from = beganOf(found);
-  return { row: row.recordedRow, depth, from_ns: from, to_ns: (standsFor[found.place] ?? 1) > 1 ? Math.max(endOf(found) - 1, from) : from };
+  return { row: row.recordedRow, depth, from_ns: from, to_ns: (blocks.stands_for[found.place] ?? 1) > 1 ? Math.max(endOf(found) - 1, from) : from };
 }
 
 function beganOf({ blocks, place }: FoundBlock): number {

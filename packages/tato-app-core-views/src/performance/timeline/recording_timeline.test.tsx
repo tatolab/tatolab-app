@@ -47,7 +47,7 @@ async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: 
     readABlockOfAPerformanceRecording: async (_recording: string, block: PerformanceRecordingBlockAsked) => (blocksAsked.push(block), refusalOfABlock === null ? { kind: "read", read: blockMadeUp(block) } : { kind: "not_read", because: refusalOfABlock }),
     readTheTotalsOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsTotaled.push(part), { kind: "read", read: totalsMadeUp() }),
     readTheLogLinesOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsWhoseLogWasRead.push(part), { kind: "read", read: logLinesMadeUp() }),
-    findABlockOfAPerformanceRecording: async (_recording: string, search: PerformanceRecordingSearch) => (searches.push(search), search.words === "refuse" ? { kind: "not_read", because: "the recording was deleted" } : { kind: "read", read: foundInTheOneMadeUp(search) }),
+    findABlockOfAPerformanceRecording: async (_recording: string, search: PerformanceRecordingSearch) => (searches.push(search), search.words === "refuse" || search.number === 11 ? { kind: "not_read", because: "the recording was deleted" } : { kind: "read", read: foundInTheOneMadeUp(search) }),
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) });
   await act(async () => render(<SavedRecording connection={connection} recording="r1" />));
@@ -333,6 +333,9 @@ test("a search counts the blocks its words are in, steps through them round to t
   expect(chosen()).toContain("tick 509");
   await pressInTheFindBar("ArrowDown");
   expect(findProgress()).toBe("1 of 12");
+  screen.getByRole("application", { name: "Timeline" }).focus();
+  await press("/");
+  expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Find in the recording" }));
   await pressInTheFindBar("Escape");
   expect(document.querySelector("[data-recording-find-bar]")).toBeNull();
   expect(document.activeElement).toBe(screen.getByRole("application", { name: "Timeline" }));
@@ -352,6 +355,19 @@ test("two steps pressed before the first is answered go two on, and the first fo
     fireEvent.keyDown(field, { key: "Enter" });
   });
   expect(findProgress()).toBe("3 of 12");
+});
+
+test("a step refused says why and can be pressed again", async () => {
+  await opened();
+  await press("/");
+  await find("render");
+  await pressInTheFindBar("ArrowUp");
+  await pressInTheFindBar("ArrowUp");
+  expect(screen.getByRole("alert").textContent).toContain("the recording was deleted");
+  expect(findProgress()).toBe("12 of 12");
+  await pressInTheFindBar("ArrowDown");
+  expect(findProgress()).toBe("1 of 12");
+  expect(screen.queryByRole("alert")).toBeNull();
 });
 
 test("a marker found is one there is nothing more to read of, words in no name say so, and a refusal says why", async () => {
@@ -386,6 +402,12 @@ test("a stretch dragged from near one block's end to near another's beginning me
   expect(partShown()).toBe("36 ms from 0.0140 s");
 });
 
+test("a drag that ends by the same edge it began at measures from it to the pointer", async () => {
+  const { partsTotaled } = await opened();
+  await dragAcross(0.137, 0.1425, {}, undefined, 26 + 26 + 26 + 10);
+  expect(partsTotaled).toEqual([{ from_ns: 14 * MS, to_ns: 14.25 * MS }]);
+});
+
 test("pressing a marker along the top chooses it and opens its group", async () => {
   await opened();
   fireEvent.click(screen.getByRole("button", { name: "Project", expanded: true }));
@@ -396,4 +418,5 @@ test("pressing a marker along the top chooses it and opens its group", async () 
   await act(async () => fireEvent.click(strip, { clientX: 0.45 * CANVAS_WIDTH + 3 }));
   expect(chosen()).toBe("Before the cue Project, markers, at 0.04500 s");
   expect(rowsShown()).toContain("Markers");
+  expect(document.activeElement).toBe(screen.getByRole("application", { name: "Timeline" }));
 });

@@ -15,6 +15,7 @@ interface SearchUnderWay {
   words: string;
   found: FoundInAPerformanceRecording | null;
   refusal: string | null;
+  timesOpened: number;
 }
 
 export interface RecordingSearch {
@@ -23,6 +24,8 @@ export interface RecordingSearch {
   progressWords: string;
   hasMatches: boolean;
   refusal: string | null;
+  /** How many times it was asked for since it was closed last. */
+  timesOpened: number;
   open: () => void;
   close: () => void;
   /** Searches for `words`, finding the first that began at `fromNs` or later. */
@@ -46,32 +49,37 @@ export function useRecordingSearch(connection: TatoAppViewConnection, recording:
   }, []);
   useEffect(() => forgetWhatWasAsked, [forgetWhatWasAsked]);
 
+  const found = search?.found ?? null;
+  const placeShown = (found?.block?.number ?? 1) - 1;
   const ask = async (words: string, number: number | null, fromNs: number) => {
     timesAsked.current += 1;
     const asked = timesAsked.current;
     const reading = await connection.findABlockOfAPerformanceRecording(recording, { words, number, from_ns: fromNs });
     if (timesAsked.current !== asked) return;
-    if (reading.kind === "not_read") return setSearch({ words, found: null, refusal: reading.because });
-    setSearch({ words, found: reading.read, refusal: null });
+    if (reading.kind === "not_read") {
+      placeAskedFor.current = placeShown;
+      return setSearch((before) => before && { ...before, refusal: reading.because });
+    }
+    setSearch((before) => before && { ...before, found: reading.read, refusal: null });
     const { block } = reading.read;
     if (block === null) return;
     placeAskedFor.current = block.number - 1;
     tellFound.current(block);
   };
-  const found = search?.found ?? null;
   return {
     words: search?.words ?? null,
-    progressWords: found === null ? "" : findProgressWords((found.block?.number ?? 1) - 1, found.block_count),
+    progressWords: found === null ? "" : findProgressWords(placeShown, found.block_count),
     hasMatches: found !== null && found.block_count > 0,
     refusal: search?.refusal ?? null,
-    open: () => setSearch((before) => before ?? { words: "", found: null, refusal: null }),
+    timesOpened: search?.timesOpened ?? 0,
+    open: () => setSearch((before) => ({ words: "", found: null, refusal: null, ...before, timesOpened: (before?.timesOpened ?? 0) + 1 })),
     close: () => {
       forgetWhatWasAsked();
       setSearch(null);
     },
     changeWords: (words, fromNs) => {
       forgetWhatWasAsked();
-      setSearch({ words, found: null, refusal: null });
+      setSearch((before) => before && { ...before, words, found: null, refusal: null });
       if (words.trim() !== "") pause.current = setTimeout(() => void ask(words, null, Math.floor(fromNs)), PAUSE_BEFORE_A_SEARCH_MS);
     },
     step: (step) => {

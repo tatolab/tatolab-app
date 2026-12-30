@@ -11,7 +11,7 @@ import { BlockPanel, type BlockOfTheRecording } from "./block_panel";
 import { askedByItself, blockReadFor, useBlockRead } from "./block_reading";
 import { momentsToWrite, ticksToWrite, tickUnderWayAt, timeBetweenTicks } from "./beat_ticks";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "./canvas_painting";
-import { blockTheKeyChooses, chosenAs, edgeNear, findTheChosen, findUnderThePointer, keyThatChooses, type FoundBlock, type KeyThatChooses } from "./choosing_blocks";
+import { blockTheKeyChooses, chosenAs, edgeNear, findTheChosen, hasMoreToRead, findUnderThePointer, keyThatChooses, type FoundBlock, type KeyThatChooses } from "./choosing_blocks";
 import { arrowsOfTheMessagesOf } from "./message_arrows";
 import { lanesOfTheMoments, MomentsStrip } from "./moments_strip";
 import { paintTheOverview } from "./overview_painting";
@@ -254,16 +254,17 @@ export function RecordingTimeline({
     return () => canvas.removeEventListener("wheel", answerTheWheel);
   }, [lastedNs]);
 
-  const underThePointer = (pointerEvent: PointerEvent<HTMLCanvasElement>): FoundBlock | null => {
+  const underThePointer = (pointerEvent: PointerEvent<HTMLCanvasElement>, reach = POINTER_REACH): FoundBlock | null => {
     const box = pointerEvent.currentTarget.getBoundingClientRect();
     const nsOfAPoint = lengthOfTheStretch(inView) / box.width;
-    return findUnderThePointer(drawn, lanes, LANE_HEIGHT, pointerEvent.clientY - box.top + scrolledDown, inView.from_ns + (pointerEvent.clientX - box.left) * nsOfAPoint, POINTER_REACH * nsOfAPoint);
+    return findUnderThePointer(drawn, lanes, LANE_HEIGHT, pointerEvent.clientY - box.top + scrolledDown, inView.from_ns + (pointerEvent.clientX - box.left) * nsOfAPoint, reach * nsOfAPoint);
   };
-  /** The moment under the pointer, no further than what is in view: where a block it is near begins or ends, so two are measured between exactly. */
-  const momentUnder = (pointerEvent: PointerEvent<HTMLCanvasElement>): number => {
+  /** The moment under the pointer, no further than what is in view: where a block it is near begins or ends, so two are measured between exactly, but for the moment `otherThan`, which would leave nothing to measure. */
+  const momentUnder = (pointerEvent: PointerEvent<HTMLCanvasElement>, otherThan: number | null = null): number => {
     const box = pointerEvent.currentTarget.getBoundingClientRect();
     const atNs = inView.from_ns + (Math.min(Math.max(pointerEvent.clientX - box.left, 0), box.width) / box.width) * lengthOfTheStretch(inView);
-    return edgeNear(underThePointer(pointerEvent), atNs, (EDGE_REACH * lengthOfTheStretch(inView)) / box.width);
+    const edge = edgeNear(underThePointer(pointerEvent, EDGE_REACH), atNs, (EDGE_REACH * lengthOfTheStretch(inView)) / box.width);
+    return edge === otherThan ? atNs : edge;
   };
   const letGoOfTheTimeline = () => {
     dragRef.current = null;
@@ -280,7 +281,7 @@ export function RecordingTimeline({
     if (Math.abs(byPoints) > POINTS_BEFORE_A_DRAG) drag.hasMoved = true;
     if (!drag.hasMoved) return;
     setPointedAt(null);
-    if (drag.does === "choose_a_stretch") setStretchBeingDragged(stretchBetween(drag.fromNs, momentUnder(pointerEvent), lastedNs));
+    if (drag.does === "choose_a_stretch") setStretchBeingDragged(stretchBetween(drag.fromNs, momentUnder(pointerEvent, drag.fromNs), lastedNs));
     else setInView(movedBy(drag.inView, (-byPoints * lengthOfTheStretch(drag.inView)) / pointerEvent.currentTarget.clientWidth, lastedNs));
   };
   const chooseTheStretch = (chosenStretch: StretchInView) => {
@@ -307,8 +308,7 @@ export function RecordingTimeline({
     began_after_ns: began,
     ended_after_ns: began + lasted,
     words: { name, facts: [lasted === 0 ? null : durationWords(lasted), nodeOfTheRow(whole.stretch.rows, row), `at ${momentWords(began, MILLISECOND_NS)}`].filter((fact) => fact !== null) },
-    // There is nothing more to say of a point.
-    asked: lasted === 0 ? null : askedByItself({ row, depth, from_ns: began, to_ns: began }, began),
+    asked: !hasMoreToRead(whole.stretch.rows, row) ? null : askedByItself({ row, depth, from_ns: began, to_ns: began }, began),
     is_known_by_itself: true,
   });
   const chooseOnTheRow = useCallback(
@@ -416,14 +416,17 @@ export function RecordingTimeline({
             lanes={lanesOfMoments}
             inView={inView}
             onPointedAt={(moment, across, down) => setPointedAt(moment === null ? null : { words: wordsOfTheBlock(drawn, moment.lane.row, moment.place, tickNs), across, down })}
-            onChosen={(moment) => chooseOnTheRow(moment.lane.row.recordedRow ?? 0, chosenAs(moment, tickNs))}
+            onChosen={(moment) => {
+              chooseOnTheRow(moment.lane.row.recordedRow ?? 0, chosenAs(moment, tickNs));
+              timelineRef.current?.focus({ preventScroll: true });
+            }}
           />
         </div>
       )}
       {refusal !== null && <RefusalLine layout="bar" tone="failure" lead="This stretch wasn't read:" words={refusal} data-recording-stretch-refusal="" />}
       {search.refusal !== null && <RefusalLine layout="bar" tone="failure" lead="The recording wasn't searched:" words={search.refusal} data-recording-search-refusal="" />}
-      <div className="relative flex min-h-20 flex-1 flex-col">
-        {search.words !== null && (
+      {search.words !== null && (
+        <div className="flex shrink-0 justify-end border-b border-studio-area-header-line p-1">
           <FindBar
             label="Find in the recording"
             findWords={search.words}
@@ -435,78 +438,79 @@ export function RecordingTimeline({
               search.close();
               timelineRef.current?.focus({ preventScroll: true });
             }}
+            timesOpened={search.timesOpened}
             data-recording-find-bar=""
           />
-        )}
-        <div
-          ref={scrollerRef}
-          className="scrollbar-thin flex min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
-          // Drawn before the next picture, so the rows' names and what is drawn beside them move as one.
-          onScroll={(scrollEvent: UIEvent<HTMLDivElement>) => {
-            const { scrollTop } = scrollEvent.currentTarget;
-            flushSync(() => {
-              setPointedAt(null);
-              setScrolledDown(scrollTop);
-            });
-          }}
-        >
-          <div className={LABEL_COLUMN_CLASS_NAMES} style={{ height: rowsHeight }}>
-            {rows.map(({ row }) => (
-              <RowLabel
-                key={row.key}
-                row={row}
-                onFolded={(key) => {
-                  const next = new Set(foldedGroups);
-                  if (!next.delete(key)) next.add(key);
-                  setFoldedGroups(next);
-                }}
-              />
-            ))}
-          </div>
-          <p id={keysId} className="sr-only">
-            Arrow keys choose a block, Enter zooms to it, plus and minus zoom, 0 shows the whole recording, S makes the block chosen, or what is shown, the stretch that is totaled, slash finds a block by its name, Escape chooses none.
-          </p>
-          <div
-            ref={timelineRef}
-            role="application"
-            aria-describedby={keysId}
-            aria-label="Timeline"
-            aria-roledescription="timeline"
-            tabIndex={0}
-            onKeyDown={(keyboardEvent: KeyboardEvent<HTMLDivElement>) => {
-              if (keyboardEvent.ctrlKey || keyboardEvent.metaKey || keyboardEvent.altKey || !answerTheKey(keyboardEvent.key)) return;
-              keyboardEvent.preventDefault();
-              setPointedAt(null);
-            }}
-            className="sticky top-0 h-full min-w-0 flex-1 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
-            data-recording-blocks=""
-          >
-            <canvas
-              ref={canvasRef}
-              aria-hidden
-              className="size-full cursor-default touch-none"
-              onPointerDown={(pointerEvent) => {
-                if (pointerEvent.button !== 0) return;
-                pointerEvent.currentTarget.setPointerCapture(pointerEvent.pointerId);
-                dragRef.current = { inView, across: pointerEvent.clientX, fromNs: momentUnder(pointerEvent), does: pointerEvent.shiftKey ? "move_the_timeline" : "choose_a_stretch", hasMoved: false };
+        </div>
+      )}
+      <div
+        ref={scrollerRef}
+        className="scrollbar-thin flex min-h-20 flex-1 overflow-x-hidden overflow-y-auto"
+        // Drawn before the next picture, so the rows' names and what is drawn beside them move as one.
+        onScroll={(scrollEvent: UIEvent<HTMLDivElement>) => {
+          const { scrollTop } = scrollEvent.currentTarget;
+          flushSync(() => {
+            setPointedAt(null);
+            setScrolledDown(scrollTop);
+          });
+        }}
+      >
+        <div className={LABEL_COLUMN_CLASS_NAMES} style={{ height: rowsHeight }}>
+          {rows.map(({ row }) => (
+            <RowLabel
+              key={row.key}
+              row={row}
+              onFolded={(key) => {
+                const next = new Set(foldedGroups);
+                if (!next.delete(key)) next.add(key);
+                setFoldedGroups(next);
               }}
-              onPointerMove={answerThePointerMoving}
-              onPointerUp={(pointerEvent) => {
-                const drag = dragRef.current;
-                letGoOfTheTimeline();
-                if (drag === null) return;
-                if (drag.hasMoved) {
-                  // Back where it began, it chooses nothing.
-                  if (drag.does === "choose_a_stretch" && Math.abs(pointerEvent.clientX - drag.across) > POINTS_BEFORE_A_DRAG) chooseTheStretch(stretchBetween(drag.fromNs, momentUnder(pointerEvent), lastedNs));
-                  return;
-                }
-                const block = underThePointer(pointerEvent);
-                setChosen(block === null ? null : chosenAs(block, tickNs));
-              }}
-              onPointerCancel={letGoOfTheTimeline}
-              onPointerLeave={() => setPointedAt(null)}
             />
-          </div>
+          ))}
+        </div>
+        <p id={keysId} className="sr-only">
+          Arrow keys choose a block, Enter zooms to it, plus and minus zoom, 0 shows the whole recording, S makes the block chosen, or what is shown, the stretch that is totaled, slash finds a block by its name, Escape chooses none.
+        </p>
+        <div
+          ref={timelineRef}
+          role="application"
+          aria-describedby={keysId}
+          aria-label="Timeline"
+          aria-roledescription="timeline"
+          tabIndex={0}
+          onKeyDown={(keyboardEvent: KeyboardEvent<HTMLDivElement>) => {
+            if (keyboardEvent.ctrlKey || keyboardEvent.metaKey || keyboardEvent.altKey || !answerTheKey(keyboardEvent.key)) return;
+            keyboardEvent.preventDefault();
+            setPointedAt(null);
+          }}
+          className="sticky top-0 h-full min-w-0 flex-1 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+          data-recording-blocks=""
+        >
+          <canvas
+            ref={canvasRef}
+            aria-hidden
+            className="size-full cursor-default touch-none"
+            onPointerDown={(pointerEvent) => {
+              if (pointerEvent.button !== 0) return;
+              pointerEvent.currentTarget.setPointerCapture(pointerEvent.pointerId);
+              dragRef.current = { inView, across: pointerEvent.clientX, fromNs: momentUnder(pointerEvent), does: pointerEvent.shiftKey ? "move_the_timeline" : "choose_a_stretch", hasMoved: false };
+            }}
+            onPointerMove={answerThePointerMoving}
+            onPointerUp={(pointerEvent) => {
+              const drag = dragRef.current;
+              letGoOfTheTimeline();
+              if (drag === null) return;
+              if (drag.hasMoved) {
+                // Back where it began, it chooses nothing.
+                if (drag.does === "choose_a_stretch" && Math.abs(pointerEvent.clientX - drag.across) > POINTS_BEFORE_A_DRAG) chooseTheStretch(stretchBetween(drag.fromNs, momentUnder(pointerEvent, drag.fromNs), lastedNs));
+                return;
+              }
+              const block = underThePointer(pointerEvent);
+              setChosen(block === null ? null : chosenAs(block, tickNs));
+            }}
+            onPointerCancel={letGoOfTheTimeline}
+            onPointerLeave={() => setPointedAt(null)}
+          />
         </div>
       </div>
       <div className="flex min-h-7.5 shrink-0 items-center gap-2 border-t border-studio-area-header-line px-2.5 py-0.5 text-2xs text-fg-2">

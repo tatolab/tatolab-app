@@ -47,7 +47,7 @@ export function NodeGraphFindBar({
       hasMatches={matchCount > 0}
       onStepped={onStepped}
       onClosed={onClosed}
-      className="nodrag nopan"
+      className="nodrag nopan absolute top-2 right-2 z-10 shadow-lg"
       data-node-graph-find-bar=""
     />
   );

@@ -41,9 +41,10 @@ function PanelColumn({ title, aside, children }: { title: string; aside?: string
 /** The facts of `block`; one that was not measured, or that it has not, is left out. */
 function factsOf(block: PerformanceRecordingBlock, node: string | null): KeyValueRow[] {
   const { tick, began_after_its_tick_ns: afterItsTick, processor_time_ns: processorTime } = block;
+  const isAPoint = block.lasted_ns === 0;
   const facts: (KeyValueRow | null)[] = [
-    ["Time", durationWords(block.lasted_ns)],
-    ["Median time", `${durationWords(block.median_lasted_ns)}, of ${countWords(block.of_its_name.count)}`],
+    isAPoint ? null : ["Time", durationWords(block.lasted_ns)],
+    isAPoint ? null : ["Median time", `${durationWords(block.median_lasted_ns)}, of ${countWords(block.of_its_name.count)}`],
     node === null ? null : ["Node", node],
     tick === null ? null : [TICK_LABELS[tick.counts], countWords(tick.index)],
     ["Start", afterItsTick === null ? momentWords(block.began_after_ns, 1_000_000) : `${durationWords(afterItsTick)} after its tick`],

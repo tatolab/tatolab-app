@@ -171,7 +171,7 @@ test("a stretch, the pictures and a block of a recording are read into arrays, a
         name: "render", began_after_ns: 40, lasted_ns: 9, tick: 8_412, tick_counts: "beat", beat_epoch: 2, median_lasted_ns: 5, of_its_name_count: 2,
         of_its_name_base64: base64Of(Float64Array.of(10, 40), Float64Array.of(5, 9), Float64Array.of(8_411, 8_412), Uint32Array.of(2, 2), Uint16Array.of(0, 1)),
         running_at_the_same_time: [{ row: 3, overlap_ns: 4, block_count: 1, name: "find people", began_after_ns: 41, lasted_ns: 9 }],
-        read_messages_of: [{ row: 1, depth: 0, name: "Camera", began_after_ns: 30n, lasted_ns: 5, message_count: 2 }],
+        read_messages_of: [{ row: 1, depth: 0, name: "Camera", began_after_ns: 30, lasted_ns: 5, message_count: 2 }],
         sent_messages_to: [],
       });
     }

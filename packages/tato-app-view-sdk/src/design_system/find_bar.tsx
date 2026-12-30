@@ -20,8 +20,8 @@ export function findProgressWords(currentIndex: number, matchCount: number): str
 }
 
 /**
- * A find bar over the top right of what is searched: the words, how far through the matches it is, the previous and next
- * match, and ×. ↵ and ⇧↵ or the arrows move between matches, and Esc closes it.
+ * A find bar: the words, how far through the matches it is, the previous and next match, and ×. ↵ and ⇧↵ or the arrows
+ * in the words move between matches, and Esc closes it.
  */
 export function FindBar({
   label,
@@ -31,6 +31,7 @@ export function FindBar({
   hasMatches,
   onStepped,
   onClosed,
+  timesOpened = 1,
   className,
   ...controlDataAttributes
 }: {
@@ -43,23 +44,29 @@ export function FindBar({
   hasMatches: boolean;
   onStepped: (step: 1 | -1) => void;
   onClosed: () => void;
-  /** Classes for what the bar lies over. */
+  /** How many times it was asked for: each takes the keyboard to the words, open or not. */
+  timesOpened?: number;
+  /** Classes that place it. */
   className?: string;
 } & ControlDataAttributes) {
   const findField = useRef<HTMLInputElement>(null);
-  useEffect(() => findField.current?.focus(), []);
+  useEffect(() => {
+    findField.current?.focus();
+    findField.current?.select();
+  }, [timesOpened]);
   const whyNoStep = hasMatches ? null : "Nothing matches";
   return (
     <div
       role="search"
       aria-label={label}
-      className={cn("absolute top-2 right-2 z-10 flex items-center gap-1 rounded-md border border-line bg-studio-graph-tools p-1 shadow-lg", className)}
+      className={cn("flex items-center gap-1 rounded-md border border-line bg-studio-graph-tools p-1", className)}
       onKeyDownCapture={(keyboardEvent) => {
         if (keyboardEvent.key === "Escape") {
           keyboardEvent.preventDefault();
           keyboardEvent.stopPropagation();
           onClosed();
-        } else if (keyboardEvent.key === "Enter" || keyboardEvent.key === "ArrowDown" || keyboardEvent.key === "ArrowUp") {
+        } else if (keyboardEvent.target !== findField.current) return;
+        else if (keyboardEvent.key === "Enter" || keyboardEvent.key === "ArrowDown" || keyboardEvent.key === "ArrowUp") {
           keyboardEvent.preventDefault();
           keyboardEvent.stopPropagation();
           onStepped(keyboardEvent.key === "ArrowUp" || (keyboardEvent.key === "Enter" && keyboardEvent.shiftKey) ? -1 : 1);

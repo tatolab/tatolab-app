@@ -33,7 +33,7 @@ export interface ChosenBlock {
   depth: number;
   began_after_ns: number;
   ended_after_ns: number;
-  /** What the runtime is asked of it; `null` for what is no block of the recording: a picture, a point, or lost events. */
+  /** What the runtime is asked of it; `null` for a picture, a marker, an edit, a log line, or lost events. */
   asked: PerformanceRecordingBlockAsked | null;
   /** Whether `words` are of one block, whatever it is drawn as one with. */
   is_known_by_itself: boolean;
