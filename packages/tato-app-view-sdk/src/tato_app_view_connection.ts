@@ -30,10 +30,13 @@ import type {
   PerformanceRecordingExporting,
   PerformanceRecordingBlock,
   PerformanceRecordingBlockAsked,
+  PerformanceRecordingLogLines,
+  PerformanceRecordingPart,
   PerformanceRecordingPictures,
   PerformanceRecordingReading,
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
+  PerformanceRecordingTotals,
   PerformanceRecordingsReading,
   ProjectAssetsReading,
   ProjectTransactionApplying,
@@ -227,6 +230,10 @@ export interface TatoAppViewConnection {
   readThePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingReading<PerformanceRecordingPictures>>;
   /** One block of the performance recording `recording`, by its id, beside every other of its name on its row, and what ran while it did; refused as a stretch is, and when no block began then. */
   readABlockOfAPerformanceRecording(recording: string, block: PerformanceRecordingBlockAsked): Promise<PerformanceRecordingReading<PerformanceRecordingBlock>>;
+  /** What the time of the part `part` of the performance recording `recording`, by its id, went to: each node's runs, the steps inside of them, its passes on the graphics card and its waits; refused as a stretch is. */
+  readTheTotalsOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingReading<PerformanceRecordingTotals>>;
+  /** The lines of the project's log written on the part `part` of the performance recording `recording`, by its id; refused as a stretch is. */
+  readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingReading<PerformanceRecordingLogLines>>;
   /** File the node type `nodeType`, as the project lists it, under `group`, a `/`-separated path such as `Effects/Stylize`, a group no node type is filed under made by filing it there, by the person editing, one edit Undo takes back; `null` puts it back where an import or its author files it. Refused in the runtime's own words, as for a group with a blank name in it. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ViewAskDone>;
   /** Recover the project's comps with `recovery`: the project read again from disk, or the runtime restarted, which loads each open project again; answered once asked, refused in Studio's or the runtime's own words. */
@@ -473,6 +480,16 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
       readABlockOfAPerformanceRecording: (recording, block) =>
         ask({ kind: "read_a_block_of_a_performance_recording", recording, block }).then((answer): PerformanceRecordingReading<PerformanceRecordingBlock> => {
           if (answer.kind === "performance_recording_block_read") return { kind: "read", read: answer.block };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readTheTotalsOfAPerformanceRecording: (recording, part) =>
+        ask({ kind: "read_the_totals_of_a_performance_recording", recording, part }).then((answer): PerformanceRecordingReading<PerformanceRecordingTotals> => {
+          if (answer.kind === "performance_recording_totals_read") return { kind: "read", read: answer.totals };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readTheLogLinesOfAPerformanceRecording: (recording, part) =>
+        ask({ kind: "read_the_log_lines_of_a_performance_recording", recording, part }).then((answer): PerformanceRecordingReading<PerformanceRecordingLogLines> => {
+          if (answer.kind === "performance_recording_log_lines_read") return { kind: "read", read: answer.log_lines };
           return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
       setNodeTypeGroupInTheProject: (projectFolder, nodeType, group) =>

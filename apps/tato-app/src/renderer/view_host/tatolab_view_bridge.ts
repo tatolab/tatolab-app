@@ -489,6 +489,14 @@ export class TatolabViewBridge {
         const reading = await this.hostServices.readABlockOfAPerformanceRecording(ask.recording, ask.block);
         return reading.kind === "read" ? { kind: "performance_recording_block_read", block: reading.read } : { kind: "refused", because: reading.because };
       }
+      case "read_the_totals_of_a_performance_recording": {
+        const reading = await this.hostServices.readTheTotalsOfAPerformanceRecording(ask.recording, ask.part);
+        return reading.kind === "read" ? { kind: "performance_recording_totals_read", totals: reading.read } : { kind: "refused", because: reading.because };
+      }
+      case "read_the_log_lines_of_a_performance_recording": {
+        const reading = await this.hostServices.readTheLogLinesOfAPerformanceRecording(ask.recording, ask.part);
+        return reading.kind === "read" ? { kind: "performance_recording_log_lines_read", log_lines: reading.read } : { kind: "refused", because: reading.because };
+      }
       case "read_the_pictures_of_a_performance_recording": {
         const reading = await this.hostServices.readThePicturesOfAPerformanceRecording(ask.recording, ask.row);
         return reading.kind === "read" ? { kind: "performance_recording_pictures_read", pictures: reading.read } : { kind: "refused", because: reading.because };

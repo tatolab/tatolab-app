@@ -14,5 +14,7 @@ export function hostServicesForAProjectsView(hostServices: StudioViewHostService
     readAStretchOfAPerformanceRecording: async () => ({ kind: "not_read", because: ONLY_STUDIOS_OWN_VIEWS }),
     readThePicturesOfAPerformanceRecording: async () => ({ kind: "not_read", because: ONLY_STUDIOS_OWN_VIEWS }),
     readABlockOfAPerformanceRecording: async () => ({ kind: "not_read", because: ONLY_STUDIOS_OWN_VIEWS }),
+    readTheTotalsOfAPerformanceRecording: async () => ({ kind: "not_read", because: ONLY_STUDIOS_OWN_VIEWS }),
+    readTheLogLinesOfAPerformanceRecording: async () => ({ kind: "not_read", because: ONLY_STUDIOS_OWN_VIEWS }),
   };
 }
