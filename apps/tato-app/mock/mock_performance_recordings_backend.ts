@@ -14,7 +14,7 @@ const MOCK_BYTES_A_SECOND = 1_880_000;
 const MOCK_EVENTS_A_SECOND = 3_000;
 const MOCK_LIMITS = { most_bytes_in_all: 10_000_000_000, longest_seconds: 300, least_free_bytes: 1_000_000_000 };
 /** How long the recording that reaches its limit has left when the window opens. */
-const LEFT_BEFORE_THE_LIMIT_MS = 4_000;
+const LEFT_BEFORE_THE_LIMIT_MS = 15_000;
 
 type MockRecording = SavedRecordingOnTheWire & { ended?: NonNullable<SavedRecordingOnTheWire["ended"]> };
 
@@ -68,13 +68,18 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
   let recordings = scenario === "none" ? [] : savedRecordings(Date.now());
   let recordingsStarted = 0;
 
-  const start = (projectName: string, beganAtMs: number): void => {
+  const start = (beganAtMs: number): void => {
+    const openProject = simulation.openProjectReading;
+    if (openProject.kind !== "read") throw "No project is open in this window.";
+    const { folder, name: projectName } = openProject.open_project.project;
+    const projectId = simulation.mockStatus.projects?.find((listed) => listed.location?.project_directory === folder)?.project_id;
     recordingsStarted += 1;
     const time = new Date(beganAtMs).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-    recordings = [mockRecordingOf(`started-${recordingsStarted}`, `${projectName}, ${time}`, projectName, beganAtMs), ...recordings];
+    const recording = mockRecordingOf(`started-${recordingsStarted}`, `${projectName}, ${time}`, projectName, beganAtMs);
+    recordings = [{ ...recording, project_id: projectId ?? recording.project_id }, ...recordings];
   };
-  if (scenario === "under_way") start("Virtual set", Date.now() - 7_000);
-  if (scenario === "reaches_its_limit") start("Virtual set", Date.now() + LEFT_BEFORE_THE_LIMIT_MS - MOCK_LIMITS.longest_seconds * 1000);
+  if (scenario === "under_way") start(Date.now() - 7_000);
+  if (scenario === "reaches_its_limit") start(Date.now() + LEFT_BEFORE_THE_LIMIT_MS - MOCK_LIMITS.longest_seconds * 1000);
 
   const recordedForSeconds = (recording: MockRecording): number => Math.min(MOCK_LIMITS.longest_seconds, (Date.now() - Number(recording.began_at_unix_ms)) / 1000);
   const asListedNow = (recording: MockRecording): SavedRecordingOnTheWire => {
@@ -107,10 +112,8 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
     startAPerformanceRecordingOfTheOpenProject: async () => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseUnlessTheRuntimeRecords();
-      const openProject = simulation.openProjectReading;
-      if (openProject.kind !== "read") throw "No project is open in this window.";
       if (scenario === "disk_nearly_full") throw "nothing is recorded: the disk holding /home/sam/.tatolab/recordings has 640 MB free, and recordings leave 1 GB free; delete some recordings or change the limit";
-      start(openProject.open_project.project.project, Date.now());
+      start(Date.now());
       for (const listener of listeners) listener();
     },
     changeAPerformanceRecording: async (recording: string, changing: PerformanceRecordingChange) => {

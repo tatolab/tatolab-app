@@ -23,13 +23,14 @@ import {
   lengthWords,
   recordedForMsOf,
   roomTheRecordingsTakeWords,
+  whatBecomesOfTheRecordingsWords,
   whatElseTheRowSays,
   whenItBeganWords,
 } from "./performance_recording_words";
 
 const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
   { column_id: "name", heading: "Name", takesTheRoomLeft: true },
-  { column_id: "when", heading: "When" },
+  { column_id: "when", heading: "When", showsFrom: "small_width" },
   { column_id: "length", heading: "Length", isFigures: true, showsFrom: "medium_width" },
   { column_id: "size", heading: "Size", isFigures: true, showsFrom: "medium_width" },
   { column_id: "kept", heading: "Kept", showsFrom: "full_width" },
@@ -144,6 +145,7 @@ function RecordingsList({ listing, onRenamed, onKept, onExported, onDeleted }: {
       </div>
       <p className="shrink-0 border-t border-studio-area-header-line px-3 py-2 text-2xs text-fg-3" data-performance-room="">
         {roomTheRecordingsTakeWords(listing)}
+        <span className="max-[448px]:hidden"> {whatBecomesOfTheRecordingsWords(listing)}</span>
       </p>
     </>
   );

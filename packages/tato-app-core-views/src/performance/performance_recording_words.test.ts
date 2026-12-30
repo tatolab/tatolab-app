@@ -1,6 +1,6 @@
 import type { SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { expect, test } from "vitest";
-import { elapsedWords, howARecordingEndedByItselfWords, isUnderWay, lengthWords, roomTheRecordingsTakeWords, whatElseTheRowSays, whenItBeganWords } from "./performance_recording_words";
+import { elapsedWords, howARecordingEndedByItselfWords, isUnderWay, lengthWords, roomTheRecordingsTakeWords, whatBecomesOfTheRecordingsWords, whatElseTheRowSays, whenItBeganWords } from "./performance_recording_words";
 
 const RECORDING: SavedRecordingOnTheWire = {
   recording_id: "r1",
@@ -47,7 +47,7 @@ test("a recording that ended by itself says at what length, why and what it is s
 });
 
 test("the list ends with the room the recordings take of what they may", () => {
-  expect(roomTheRecordingsTakeWords({ recordings: [RECORDING], limits: { most_bytes_in_all: 10_000_000_000, longest_seconds: 300, least_free_bytes: 1 } })).toBe(
-    "1 recording, 565 MB of 10 GB. Past 10 GB the oldest ones not kept are deleted. Stored on this computer, outside your projects.",
-  );
+  const listing = { recordings: [RECORDING], limits: { most_bytes_in_all: 10_000_000_000, longest_seconds: 300, least_free_bytes: 1 } };
+  expect(roomTheRecordingsTakeWords(listing)).toBe("1 recording, 565 MB of 10 GB.");
+  expect(whatBecomesOfTheRecordingsWords(listing)).toBe("Past 10 GB the oldest ones not kept are deleted. Stored on this computer, outside your projects.");
 });

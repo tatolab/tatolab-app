@@ -2,11 +2,12 @@ import { cn } from "cn";
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 
-/** How wide the table is before a column shows: always there, from 448 px, or from 576 px. */
-export type RecordTableColumnShowsFrom = "any_width" | "medium_width" | "full_width";
+/** How wide the table is before a column shows: always there, from 320 px, from 448 px, or from 576 px. */
+export type RecordTableColumnShowsFrom = "any_width" | "small_width" | "medium_width" | "full_width";
 
 const COLUMN_SHOWS_FROM_CLASS_NAMES: Record<RecordTableColumnShowsFrom, string> = {
   any_width: "",
+  small_width: "@max-xs/record-table:hidden",
   medium_width: "@max-md/record-table:hidden",
   full_width: "@max-xl/record-table:hidden",
 };

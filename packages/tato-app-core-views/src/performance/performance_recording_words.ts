@@ -87,10 +87,14 @@ export function howARecordingEndedByItselfWords(recording: SavedRecordingOnTheWi
   return { lead: `Recording stopped${at}${WHY_A_RECORDING_ENDED_BY_ITSELF[because]}.`, words: `It is saved as “${recording.name}”, ${byteLengthInWords(Number(recording.bytes))}.` };
 }
 
-/** What the list ends with: how many recordings there are, the room they take of what they may, what happens past it, and where they are. */
+/** What the list ends with: how many recordings there are, and the room they take of what they may. */
 export function roomTheRecordingsTakeWords({ recordings, limits }: ListRecordingsToolResult): string {
   const bytesInAll = recordings.reduce((bytes, recording) => bytes + Number(recording.bytes), 0);
-  const most = byteLengthInWords(Number(limits.most_bytes_in_all));
   const count = `${recordings.length} ${recordings.length === 1 ? "recording" : "recordings"}`;
-  return `${count}, ${byteLengthInWords(bytesInAll)} of ${most}. Past ${most} the oldest ones not kept are deleted. Stored on this computer, outside your projects.`;
+  return `${count}, ${byteLengthInWords(bytesInAll)} of ${byteLengthInWords(Number(limits.most_bytes_in_all))}.`;
+}
+
+/** What happens to the recordings past the room they may take, and where they are. */
+export function whatBecomesOfTheRecordingsWords({ limits }: ListRecordingsToolResult): string {
+  return `Past ${byteLengthInWords(Number(limits.most_bytes_in_all))} the oldest ones not kept are deleted. Stored on this computer, outside your projects.`;
 }
