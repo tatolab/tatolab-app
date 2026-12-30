@@ -176,6 +176,8 @@ export interface MockGraphNode {
   output_ports: MockGraphPort[];
   /** The parts of its work it times, as a node reports each part's average over the last second; none when absent. */
   timings?: NonNullable<CompGraphNode["components"]["metrics"]>["timings"];
+  /** How long the graphics card took over what it submitted; none measured when absent. */
+  graphicsTime?: NonNullable<CompGraphNode["components"]["metrics"]>["graphics_time"];
   /** Its studio fields; none set when absent. */
   studio?: CompGraphNodeStudioFields;
   /** What it holds when it is a subgraph; absent on every other node. */
@@ -393,6 +395,11 @@ function valueInputReadingNothing(name: string, pinType: PinType): MockGraphPort
 /** The parts of its frame the kaleidoscope reports timing, in the order Scene Render reports its own: each part as it ends, then its whole frame, over the 60 fps budget. */
 const KALEIDOSCOPE_TIMINGS = [8.1, 8.2, 1.4, 19.0].map((average_ms, index) => ({ name: ["color draw", "depth draw", "depth copy", "whole frame"][index] ?? "", average_ms }));
 
+const steadily = (average_ms: number) => ({ average_ms, median_ms: average_ms, ninety_ninth_percentile_ms: average_ms * 1.2 });
+
+/** How long the graphics card took over the kaleidoscope's frame and its two passes. */
+const KALEIDOSCOPE_GRAPHICS_TIME = { each_frame: steadily(6.4), passes: [{ name: "fold", times: steadily(4.8) }, { name: "tint", times: steadily(1.6) }] };
+
 /** A Core Nodes `ImageFile` naming no asset, so it reports itself not ready and keeps running, holding a stand-in `device_id` input a test lists it with; the graph lists both among its input ports, each reading nothing while its config holds no value. */
 const IMAGE_FILE_NOT_READY_NODE: MockGraphNode = {
   name: "posterimage",
@@ -542,7 +549,7 @@ function createPulseStageComp(
       options.withTheSpeakerInError && node.name === "speaker"
         ? { ...node, state: "Error", failed_because: SPEAKER_FAILED_BECAUSE }
         : options.withTheKaleidoscopeTimed && node.name === "kaleidoscope"
-          ? { ...node, timings: KALEIDOSCOPE_TIMINGS }
+          ? { ...node, timings: KALEIDOSCOPE_TIMINGS, graphicsTime: KALEIDOSCOPE_GRAPHICS_TIME }
           : node,
     ),
     ...(recordsTheComp === null ? [] : [RECORDER_OF_MAIN_NODE]),

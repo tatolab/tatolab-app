@@ -35,6 +35,7 @@ import type {
   ListNodeTypesToolResult,
   NodeTypeDescribedOrWhyNot,
   NodeTypeDescription,
+  NodeGraphicsTimeOnTheWire,
   NodeTimingOnTheWire,
   PinLinkWarningOnTheWire,
   CompGraphAction,
@@ -448,9 +449,14 @@ export function timingsTheNodeReports(node: Pick<GraphNodeOnTheWire, "components
   return node.components.metrics?.timings ?? [];
 }
 
-/** Whether any node of `graph`, at any level, reports a timing: what makes a running graph worth reading again each second. */
-export function doesAnyNodeReportATiming(graph: Pick<GraphFragmentOnTheWire, "nodes">): boolean {
-  return graph.nodes.some((node) => timingsTheNodeReports(node).length > 0 || (node.fragment !== undefined && node.fragment !== null && doesAnyNodeReportATiming(node.fragment)));
+/** How long the graphics card took over each frame of `node` and each of its passes, as the runtime measures it whatever the node reports; `null` where it measured none lately. */
+export function graphicsTimeOfTheNode(node: Pick<GraphNodeOnTheWire, "components">): NodeGraphicsTimeOnTheWire | null {
+  return node.components.metrics?.graphics_time ?? null;
+}
+
+/** Whether any node of `graph`, at any level, reports a timing or has its graphics time measured: what makes a running graph worth reading again each second. */
+export function isAnyNodeTimed(graph: Pick<GraphFragmentOnTheWire, "nodes">): boolean {
+  return graph.nodes.some((node) => timingsTheNodeReports(node).length > 0 || graphicsTimeOfTheNode(node) !== null || (node.fragment !== undefined && node.fragment !== null && isAnyNodeTimed(node.fragment)));
 }
 
 /** Each open JSON object already read, by the object the graph serves. */

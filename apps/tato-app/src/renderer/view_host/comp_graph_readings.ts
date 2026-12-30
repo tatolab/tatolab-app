@@ -10,7 +10,7 @@ import { describeBackendRejection, type TatolabBackend } from "../backend/tatola
 import { CompInputValuesReadings } from "./comp_input_values_readings";
 import type { ListedComp } from "../../shared/tatolab_backend_contract";
 import type { StopWatching, CompGraphReading, CompInputValuesReading } from "./studio_view_contract";
-import { doesAnyNodeReportATiming, jsonTextOf } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { isAnyNodeTimed, jsonTextOf } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** How often a loaded graph whose nodes report timings is read again: the second the runtime averages each timing over. */
 export const NODE_TIMINGS_READ_AGAIN_AFTER_MS = 1000;
@@ -113,7 +113,7 @@ class OneCompsReadings {
       const graph = await this.backend.describeCompGraph(this.comp);
       this.inputValues.readLanded(graph);
       this.graph.publish({ kind: "read", graph });
-      if (this.isLoadedByTheRuntime && doesAnyNodeReportATiming(graph)) this.readTheTimingsAgainInASecond();
+      if (this.isLoadedByTheRuntime && isAnyNodeTimed(graph)) this.readTheTimingsAgainInASecond();
     } catch (rejection) {
       this.inputValues.readLanded(null);
       this.graph.publish({ kind: "not_read", because: describeBackendRejection(rejection) });

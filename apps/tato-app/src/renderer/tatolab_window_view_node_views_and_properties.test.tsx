@@ -149,7 +149,7 @@ describe("the studio", () => {
     await waitFor(() => expect(coreViewPage("properties").querySelector("[data-properties-not-ready-because]")).toBeNull());
   });
 
-  it("shows the timings a node reports in Properties, marking one over the 60 fps frame budget, and no Timings for a node reporting none", async () => {
+  it("shows the timings a node reports in Properties, marking one over the 60 fps frame budget, with its measured graphics time under them, and neither for a node with none", async () => {
     await mountedWindowOverTheMock("state=node-timings&outliner=open");
     await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
     fireEvent.doubleClick(outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
@@ -165,9 +165,12 @@ describe("the studio", () => {
     expect(colorDraw.hasAttribute("data-properties-timing-over-the-frame-budget")).toBe(false);
     expect([...timings.querySelectorAll<HTMLElement>("[data-properties-timing]")].map((row) => row.dataset.propertiesTiming)).toEqual(["color draw", "depth draw", "depth copy", "whole frame"]);
     expect(colorDraw.querySelector<HTMLElement>("[data-properties-timing-share]")?.style.width).toBe("42.6%");
+    const graphicsTime = coreViewPage("properties").querySelector<HTMLElement>('[data-properties-section="graphics-time"]') ?? expect.unreachable("no Graphics time in Properties");
+    expect([...graphicsTime.querySelectorAll<HTMLElement>("[data-properties-timing]")].map((row) => row.textContent)).toEqual(["whole frame6.40 ms", "fold4.80 ms", "tint1.60 ms"]);
 
     fireEvent.click(outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/speaker`));
     await waitFor(() => expect(coreViewPage("properties").querySelector('[data-properties-section="timings"]')).toBeNull());
+    expect(coreViewPage("properties").querySelector('[data-properties-section="graphics-time"]')).toBeNull();
   });
 
   it("shows a node that does not run yet as a loading placeholder in the Node visualizer, never as stopped, opening no read of it", async () => {

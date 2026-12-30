@@ -30,7 +30,7 @@ import { TATOLAB_APP_UPDATE_CHANNELS } from "../src/shared/tatolab_backend_contr
  * Browser-only stand-ins for the app backend, picked with `?state=`: `starting` is the app's runtime coming up, `not-running`
  * one that exited, `refused-at-start` the runtime holding `main` failed, its nodes stopped, after it refused to start a link,
  * `build-failed` `main` running with a computed value whose build failed, one building its first value and a link that no longer fits,
- * `node-timings` `main` running with its kaleidoscope reporting the timings of its frame, its whole frame over the 60 fps budget.
+ * `node-timings` `main` running with its kaleidoscope reporting the timings of its frame, its whole frame over the 60 fps budget, and its graphics time measured.
  */
 export type MockTatolabScenario =
   | "running"
