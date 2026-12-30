@@ -1,0 +1,116 @@
+// @vitest-environment happy-dom
+import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import type { PerformanceRecordingStretchAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { LASTED_NS, MS, picturesMadeUp, recordingMadeUp } from "./recording_made_up_test_support";
+import { SavedRecording } from "./saved_recording";
+import { PIXELS_OF_THE_WHOLE_RECORDING } from "./stretch_reading";
+
+const CANVAS_WIDTH = 800;
+
+beforeEach(() => {
+  // The page has no layout here, so each canvas is measured as one of this size as soon as it is watched.
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(CANVAS_WIDTH);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly measure: () => void) {}
+      observe(): void {
+        this.measure();
+      }
+      disconnect(): void {}
+    },
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+/** The recording made up, opened, with the stretches and the rows of pictures it was read for. */
+async function opened(refusalOfAStretch: string | null = null) {
+  const stretches: PerformanceRecordingStretchAsked[] = [];
+  const picturesOf: (number | null)[] = [];
+  const answers: Record<string, unknown> = {
+    readAStretchOfAPerformanceRecording: async (_recording: string, stretch: PerformanceRecordingStretchAsked) => {
+      stretches.push(stretch);
+      if (refusalOfAStretch !== null && stretch.to_ns !== null) return { kind: "not_read", because: refusalOfAStretch };
+      return { kind: "read", read: recordingMadeUp(stretch.from_ns, stretch.to_ns ?? LASTED_NS) };
+    },
+    readThePicturesOfAPerformanceRecording: async (_recording: string, row: number | null) => (picturesOf.push(row), { kind: "read", read: picturesMadeUp() }),
+  };
+  const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) });
+  await act(async () => render(<SavedRecording connection={connection} recording="r1" />));
+  return { stretches, picturesOf };
+}
+
+const press = (key: string) => act(async () => fireEvent.keyDown(screen.getByRole("application", { name: "Timeline" }), { key }));
+const chosen = () => screen.getByRole("status").textContent;
+const rowsShown = () => [...document.querySelectorAll("[data-recording-row], [data-recording-group]")].map((row) => row.getAttribute("data-recording-row") ?? row.getAttribute("data-recording-group"));
+
+test("the rows are grouped by node, the newest picture first, and one that holds nothing is left out", async () => {
+  await opened();
+  expect(rowsShown()).toEqual(["Scene Render, picture", "Newest picture", "Scene Render", "Runs", "Steps", "instances", "Project", "Markers", "Events lost"]);
+  expect(document.querySelector('[data-recording-row="instances"]')?.textContent).toBe("instances0 to 7");
+});
+
+test("a group folds and unfolds", async () => {
+  await opened();
+  fireEvent.click(screen.getByRole("button", { name: "Scene Render", expanded: true }));
+  expect(rowsShown()).toEqual(["Scene Render, picture", "Newest picture", "Scene Render", "Project", "Markers", "Events lost"]);
+  fireEvent.click(screen.getByRole("button", { name: "Scene Render", expanded: false }));
+  expect(rowsShown()).toContain("Steps");
+});
+
+test("the arrow keys reach every kind of block and read it out", async () => {
+  await opened();
+  await press("ArrowRight");
+  expect(chosen()).toBe("Picture of tick 500 newest for 10 ms, 1.0 ticks, Scene Render, at 0.00600 s");
+  await press("ArrowRight");
+  await press("ArrowRight");
+  expect(chosen()).toBe("Picture of tick 502 newest for 20 ms, 2.0 ticks, Scene Render, at 0.02600 s");
+  await press("ArrowDown");
+  expect(chosen()).toBe("Scene Render 4 ms, Scene Render, runs, tick 502, at 0.02000 s");
+  await press("ArrowRight");
+  await press("ArrowDown");
+  expect(chosen()).toBe("render 2 ms, Scene Render, steps, tick 503, at 0.03100 s, raised");
+  await press("ArrowDown");
+  expect(chosen()).toBe("upload 1 ms, Scene Render, steps, tick 503, at 0.03150 s");
+  await press("ArrowDown");
+  expect(chosen()).toBe("Before the cue Project, markers, at 0.04500 s");
+  await press("ArrowDown");
+  expect(chosen()).toBe("events lost 10 ms, Project, events lost, 1,200 lost, at 0.06000 s");
+  await press("Escape");
+  expect(chosen()).toBe("");
+});
+
+test("zooming to a block reads the stretch around it once, as fine as it is shown, and moving within it reads nothing", async () => {
+  const { stretches } = await opened();
+  expect(stretches).toEqual([{ from_ns: 0, to_ns: null, pixels: PIXELS_OF_THE_WHOLE_RECORDING }]);
+  for (const key of ["ArrowRight", "ArrowDown", "End", "Home", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "Enter"]) await press(key);
+  expect(chosen()).toContain("tick 505");
+  // 4 ms fills six tenths of what is shown, and as much is read on both sides.
+  expect(stretches).toHaveLength(2);
+  const read = stretches[1];
+  expect(read?.from_ns).toBeCloseTo(52 * MS - 10 * MS, -2);
+  expect(read?.to_ns).toBeCloseTo(52 * MS + 10 * MS, -2);
+  expect(read?.pixels).toBe(CANVAS_WIDTH * 3);
+  await press("ArrowLeft");
+  await press("ArrowRight");
+  expect(chosen()).toContain("tick 505");
+  expect(stretches.length).toBeLessThanOrEqual(4);
+});
+
+test("a stretch the runtime refuses says why over what is still drawn, and is asked for once", async () => {
+  const { stretches } = await opened("the recording was deleted");
+  await press("+");
+  await press("+");
+  await press("+");
+  expect(screen.getByRole("alert").textContent).toContain("This stretch wasn't read: the recording was deleted");
+  const askedFor = stretches.length;
+  await act(async () => undefined);
+  expect(stretches).toHaveLength(askedFor);
+  expect(rowsShown()).toContain("Runs");
+});

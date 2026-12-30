@@ -41,16 +41,22 @@ export interface TimelineToPaint {
   chosen: ChosenBlock | null;
 }
 
-/** Writes as much of `words` as fits `room`, once it is wide enough for some. */
+/** What a block says: a name, cut where the block ends, or a number, left out where it does not fit, since part of one reads as another. */
+interface WordsOnABlock {
+  words: string;
+  isANumber: boolean;
+}
+
+/** Writes words in blocks, measuring each only once. */
 class WordsInBlocks {
   private readonly widthOfEach = new Map<string, number>();
 
   constructor(private readonly drawing: CanvasRenderingContext2D) {}
 
-  write(words: string, left: number, middle: number, room: number): void {
+  write({ words, isANumber }: WordsOnABlock, left: number, middle: number, room: number): void {
     const width = this.widthOfEach.get(words) ?? this.drawing.measureText(words).width;
     this.widthOfEach.set(words, width);
-    const shown = width <= room ? words : words.slice(0, Math.floor((words.length * room) / width));
+    const shown = width <= room ? words : isANumber ? "" : words.slice(0, Math.floor((words.length * room) / width));
     if (shown !== "") this.drawing.fillText(shown, left, middle);
   }
 }
@@ -119,7 +125,7 @@ class TimelinePainting {
   }
 
   /** Paints a block from `left`, `width` wide, with `words` in it when they fit. */
-  private paintABlock(left: number, top: number, width: number, words: string): void {
+  private paintABlock(left: number, top: number, width: number, words: WordsOnABlock): void {
     const shownFrom = Math.max(left, -1);
     const shownTo = Math.min(left + width, this.canvas.width + 1);
     this.drawing.fillRect(shownFrom, top, Math.max(shownTo - shownFrom - (width > WIDE_ENOUGH_FOR_A_GAP ? 1 : 0), NARROWEST_BLOCK), BLOCK_HEIGHT);
@@ -150,7 +156,7 @@ class TimelinePainting {
       if (began === chosenBegan) chosenPlace = place;
       // Where several end within one point across, only the first is painted, and any that went wrong.
       if (left + width <= paintedUpTo && !isWrong) continue;
-      this.paintABlock(left, top, width, isThePicture ? this.tickOfThePicture(place) : (names[blocks.name[place] ?? 0] ?? ""));
+      this.paintABlock(left, top, width, isThePicture ? { words: this.tickOfThePicture(place), isANumber: true } : { words: names[blocks.name[place] ?? 0] ?? "", isANumber: false });
       if (isWrong) this.markWrong(left, top, width);
       paintedUpTo = Math.ceil(left + width);
     }

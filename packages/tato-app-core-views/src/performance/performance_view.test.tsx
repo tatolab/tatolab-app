@@ -4,6 +4,7 @@ import type { OpenProjectReading, PerformanceRecordingsReading, SavedRecordingOn
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { PerformanceView } from "./performance_view";
+import { picturesMadeUp, recordingMadeUp } from "./timeline/recording_made_up_test_support";
 
 afterEach(cleanup);
 
@@ -47,6 +48,8 @@ function performanceDrawn(firstReading: PerformanceRecordingsReading, answer: un
     startAPerformanceRecordingOfTheProject: recordingTheAsk("start"),
     changeAPerformanceRecording: recordingTheAsk("change"),
     exportAPerformanceRecording: recordingTheAsk("export"),
+    readAStretchOfAPerformanceRecording: async () => ({ kind: "read", read: recordingMadeUp() }),
+    readThePicturesOfAPerformanceRecording: async () => ({ kind: "read", read: picturesMadeUp() }),
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) ?? (() => () => undefined) });
   render(<PerformanceView connection={connection} />);
@@ -117,4 +120,22 @@ test("a runtime that lists no recordings, as one too old to record, says why and
   performanceDrawn({ kind: "not_listed", because: "The Tatolab runtime that is running is too old to record performance." });
   expect(wordsShown()).toContain("too old to record performance");
   expect(screen.queryByRole("button", { name: "Record" })).toBeNull();
+});
+
+test("a recording opens from its name, goes back to the list, and leaves it once it is deleted", async () => {
+  const { publish } = performanceDrawn(listed(SAVED));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: SAVED.name })));
+  expect(screen.getByRole("application", { name: "Timeline" })).toBeTruthy();
+  expect(document.querySelector("[data-performance-open-recording]")?.textContent).toContain("0 events lost");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Recordings" })));
+  expect(screen.getByRole("grid", { name: "Performance recordings" })).toBeTruthy();
+
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: SAVED.name })));
+  publish(listed({ ...SAVED, recording_id: "r3", name: "Another" }));
+  expect(screen.getByRole("grid", { name: "Performance recordings" })).toBeTruthy();
+});
+
+test("a recording under way does not open", () => {
+  performanceDrawn(listed(UNDER_WAY));
+  expect(screen.queryByRole("button", { name: UNDER_WAY.name })).toBeNull();
 });

@@ -47,6 +47,12 @@ export function ticksToWrite(pictures: PerformanceRecordingPictures, tickNs: num
   return written;
 }
 
+/** The tick under way at `atNs`; `null` before the first. */
+export function tickUnderWayAt(pictures: PerformanceRecordingPictures, atNs: number): number | null {
+  const next = firstPlaceWhere({ first: 0, end: pictures.tick_count }, (place) => (pictures.tick_began_after_ns[place] ?? 0) > atNs);
+  return next === 0 ? null : (pictures.tick[next - 1] ?? null);
+}
+
 /** The moments a ruler writes for a recording on no beat: round ones between `fromNs` and `toNs`, at least `apartNs` apart. */
 export function momentsToWrite(fromNs: number, toNs: number, apartNs: number): number[] {
   const step = roundStepOfAtLeast(apartNs);

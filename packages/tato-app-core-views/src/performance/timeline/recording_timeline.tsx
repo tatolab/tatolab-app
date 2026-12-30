@@ -6,7 +6,7 @@ import type { PerformanceRecordingPictures } from "@tatolab/tato-app-view-sdk/st
 import { ChevronDown, ChevronRight, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type UIEvent } from "react";
 import { flushSync } from "react-dom";
-import { momentsToWrite, ticksToWrite, timeBetweenTicks } from "./beat_ticks";
+import { momentsToWrite, ticksToWrite, tickUnderWayAt, timeBetweenTicks } from "./beat_ticks";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "./canvas_painting";
 import { blockTheKeyChooses, chosenAs, findTheChosen, findUnderThePointer, keyThatChooses, type FoundBlock } from "./choosing_blocks";
 import { paintTheOverview } from "./overview_painting";
@@ -73,6 +73,11 @@ function Ruler({ pictures, tickNs, inView }: { pictures: PerformanceRecordingPic
           : ticksToWrite(pictures, tickNs, inView.from_ns, inView.to_ns, apart).map((tick) => ({ at: tick.began_after_ns, words: countWords(tick.tick) }));
       drawing.font = `11px ${fontFamily}`;
       drawing.textBaseline = "middle";
+      const underWay = tickNs === null || written.length > 0 ? null : tickUnderWayAt(pictures, inView.from_ns);
+      if (underWay !== null) {
+        drawing.fillStyle = colors.quietWords;
+        drawing.fillText(countWords(underWay), 4, height / 2);
+      }
       for (const { at, words } of written) {
         const across = Math.round(((at - inView.from_ns) / length) * width) + 0.5;
         drawing.fillStyle = colors.tickLine;
