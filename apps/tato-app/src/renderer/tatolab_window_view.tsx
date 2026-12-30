@@ -35,6 +35,7 @@ import { watchTheStudioViewsOfTheRegistry } from "./view_host/studio_views_liste
 import { NodeUiElementsListedForViews } from "./view_host/node_ui_elements_listed_for_views";
 import { liveInputValuesOfTheWindow } from "./view_host/live_input_values_ending_with_views";
 import { listForEachOpenProject } from "./view_host/list_for_each_open_project";
+import { PerformanceRecordingsReadings } from "./view_host/performance_recordings_readings";
 import { ProjectLogReadings } from "./view_host/project_log_readings";
 import { ProjectTransactionsReadings } from "./view_host/project_transactions_readings";
 import { ProjectListingReadingsWhileWatched } from "./view_host/project_listing_readings_while_watched";
@@ -82,6 +83,7 @@ function studioViewTypeRegistry(): StudioViewTypeRegistry {
       ...coreViewTypeIn("code"),
       ...coreViewTypeIn("files"),
       ...coreViewTypeIn("controls"),
+      ...coreViewTypeIn("performance"),
     ],
     (listed, manifest) => tatolabFrameViewType(listed, manifest, { kind: "project", project_name: listed.project_name }),
     coreViewTypes.not_opened,
@@ -171,6 +173,9 @@ export function mountTatolabWindow(
   const projectLogReadings = new ProjectLogReadings(backend);
   projectLogReadings.setReadingAllowed(isTatolabWindowVisible());
   onTatolabWindowVisibilityChanged((isVisible) => projectLogReadings.setReadingAllowed(isVisible));
+  const performanceRecordingsReadings = new PerformanceRecordingsReadings(backend);
+  performanceRecordingsReadings.setReadingAllowed(isTatolabWindowVisible());
+  onTatolabWindowVisibilityChanged((isVisible) => performanceRecordingsReadings.setReadingAllowed(isVisible));
   const projectNodeTypesDescribedReadings = new ProjectNodeTypesDescribedReadings(backend);
   projectNodeTypesDescribedReadings.setReadingAllowed(isTatolabWindowVisible());
   onTatolabWindowVisibilityChanged((isVisible) => projectNodeTypesDescribedReadings.setReadingAllowed(isVisible));
@@ -300,6 +305,7 @@ export function mountTatolabWindow(
     viewHostServices: studioViewHostServicesOf(studioWindowModel.viewHostSources(studioViewTypeTitlesOf(viewTypeRegistry)), compGraphReadings, {
       backend,
       projectLogReadings,
+      performanceRecordingsReadings,
       projectNodeTypesDescribedReadings,
       projectAssetReadings,
       projectTransactionsReadings,

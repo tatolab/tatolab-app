@@ -1,0 +1,296 @@
+import type { TatoAppViewConnection, ViewAskDone } from "@tatolab/tato-app-view-sdk";
+import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
+import { ConfirmationDialog } from "@tatolab/tato-app-view-sdk/design_system/confirmation_dialog";
+import { EmptyState } from "@tatolab/tato-app-view-sdk/design_system/empty_state";
+import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button";
+import { MenuItem, MenuSeparator, MoreActionsMenu } from "@tatolab/tato-app-view-sdk/design_system/menus";
+import { NamingDialog } from "@tatolab/tato-app-view-sdk/design_system/naming_dialog";
+import { RecordTable, type RecordTableColumn } from "@tatolab/tato-app-view-sdk/design_system/record_table";
+import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
+import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
+import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
+import type { ListRecordingsToolResult, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { Pin, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { byteLengthInWords } from "../shared/byte_length_words";
+import { CoreViewFrame } from "../shared/core_view_page";
+import {
+  elapsedWords,
+  eventsLostOf,
+  eventsLostWords,
+  howARecordingEndedByItselfWords,
+  isUnderWay,
+  lengthWords,
+  recordedForMsOf,
+  roomTheRecordingsTakeWords,
+  whatElseTheRowSays,
+  whenItBeganWords,
+} from "./performance_recording_words";
+
+const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
+  { column_id: "name", heading: "Name" },
+  { column_id: "when", heading: "When" },
+  { column_id: "length", heading: "Length", isFigures: true, showsFrom: "medium_width" },
+  { column_id: "size", heading: "Size", isFigures: true, showsFrom: "medium_width" },
+  { column_id: "kept", heading: "Kept", showsFrom: "full_width" },
+];
+
+/** What the view last has to tell the person: a refusal, a recording that ended by itself, or where one was exported to. */
+type PerformanceNotice = { tone: "failure" | "warning"; lead: string; words: string };
+
+/** The ids of the recordings of `listing` that are under way. */
+function idsUnderWay(listing: ListRecordingsToolResult): readonly string[] {
+  return listing.recordings.filter(isUnderWay).map((recording) => recording.recording_id);
+}
+
+/** The red dot that means recording. */
+function RecordingDot() {
+  return <span aria-hidden className="size-2 shrink-0 rounded-full bg-danger" />;
+}
+
+function RecordButton({ disabledReason, onPressed }: { disabledReason: string | null; onPressed: () => void }) {
+  return (
+    <ActionButton size="small" disabledReason={disabledReason} onPressed={onPressed} data-performance-record="">
+      <RecordingDot />
+      Record
+    </ActionButton>
+  );
+}
+
+/** A recording under way: how long it has recorded, how large it is and what it lost so far, and Stop. */
+function RecordingUnderWayStrip({ recording, onStopped }: { recording: SavedRecordingOnTheWire; onStopped: () => void }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2 rounded-md bg-status-danger-ground py-0.5 pr-0.5 pl-2 text-xs text-status-danger-text" data-performance-recording-under-way={recording.recording_id}>
+      <RecordingDot />
+      <span className="font-medium text-fg tabular-nums">{elapsedWords(recordedForMsOf(recording) ?? 0)}</span>
+      <span className="truncate tabular-nums">
+        {byteLengthInWords(Number(recording.bytes))}, {eventsLostWords(eventsLostOf(recording) ?? 0)}
+      </span>
+      <ActionButton size="small" label={`Stop recording ${recording.name}`} onPressed={onStopped} data-performance-stop={recording.recording_id}>
+        Stop
+      </ActionButton>
+    </div>
+  );
+}
+
+function KeptCell({ isKept }: { isKept: boolean }) {
+  if (!isKept) return null;
+  return (
+    <>
+      <Pin className="size-3.5 text-fg-2" strokeWidth={1.75} aria-hidden />
+      <span className="sr-only">Kept</span>
+    </>
+  );
+}
+
+function NameCell({ recording }: { recording: SavedRecordingOnTheWire }) {
+  const whatElse = whatElseTheRowSays(recording);
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="truncate text-fg">{recording.name}</span>
+      {whatElse !== "" && <span className="shrink-0 text-2xs text-fg-3">{whatElse}</span>}
+    </span>
+  );
+}
+
+/** The recordings, the latest first, each with its menu, over how much room they take. */
+function RecordingsList({ listing, onRenamed, onKept, onExported, onDeleted }: { listing: ListRecordingsToolResult } & Record<"onRenamed" | "onKept" | "onExported" | "onDeleted", (recording: SavedRecordingOnTheWire) => void>) {
+  const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
+  const nowMs = Date.now();
+  return (
+    <>
+      <div className="scrollbar-thin min-h-0 flex-1 overflow-auto" data-performance-recordings="">
+        <RecordTable
+          label="Performance recordings"
+          columns={RECORDINGS_COLUMNS}
+          selectedRowId={selectedRowId}
+          onRowSelected={setSelectedRowId}
+          rows={listing.recordings.map((recording) => {
+            const recordedForMs = recordedForMsOf(recording);
+            return {
+              row_id: recording.recording_id,
+              cells: [
+                <NameCell key="name" recording={recording} />,
+                whenItBeganWords(Number(recording.began_at_unix_ms), nowMs),
+                recordedForMs === null ? "" : lengthWords(recordedForMs),
+                byteLengthInWords(Number(recording.bytes)),
+                <KeptCell key="kept" isKept={recording.is_kept} />,
+              ],
+              trailing: (
+                <MoreActionsMenu label={`More for ${recording.name}`} data-performance-recording-menu={recording.recording_id}>
+                  <MenuItem onChosen={() => onRenamed(recording)} data-performance-rename="">
+                    Rename…
+                  </MenuItem>
+                  <MenuItem onChosen={() => onKept(recording)} data-performance-keep="">
+                    {recording.is_kept ? "Stop keeping" : "Keep"}
+                  </MenuItem>
+                  <MenuItem isDisabled={isUnderWay(recording)} onChosen={() => onExported(recording)} data-performance-export="">
+                    Export for Perfetto…
+                  </MenuItem>
+                  <MenuSeparator />
+                  <MenuItem isDestructive isDisabled={isUnderWay(recording)} onChosen={() => onDeleted(recording)} data-performance-delete="">
+                    Delete…
+                  </MenuItem>
+                </MoreActionsMenu>
+              ),
+            };
+          })}
+        />
+      </div>
+      <p className="shrink-0 border-t border-studio-area-header-line px-3 py-2 text-2xs text-fg-3" data-performance-room="">
+        {roomTheRecordingsTakeWords(listing)}
+      </p>
+    </>
+  );
+}
+
+/** Asks for a recording's new name, and stays open with the runtime's words when it is refused. */
+function RenamingDialog({ recording, onClosed, rename }: { recording: SavedRecordingOnTheWire; onClosed: () => void; rename: (name: string) => Promise<ViewAskDone> }) {
+  const [name, setName] = useState(recording.name);
+  const [isAsking, setIsAsking] = useState(false);
+  const [refusalWords, setRefusalWords] = useState<string | null>(null);
+  const sendTheName = async () => {
+    setIsAsking(true);
+    const renamed = await rename(name.trim());
+    setIsAsking(false);
+    if (renamed.kind === "refused") setRefusalWords(renamed.because);
+    else onClosed();
+  };
+  return (
+    <NamingDialog
+      isOpen
+      onOpenChange={(isOpen) => !isOpen && onClosed()}
+      title="Rename the recording"
+      explanation="The name shows in this list, and names the file it is exported to."
+      name={name}
+      onNameChanged={(typedName) => {
+        setName(typedName);
+        setRefusalWords(null);
+      }}
+      nameRefusal={name.trim() === "" ? "A recording needs a name." : null}
+      confirmWords="Rename"
+      pendingWords="Renaming…"
+      isAsking={isAsking}
+      refusal={refusalWords === null ? null : { lead: "It wasn't renamed:", words: refusalWords }}
+      onConfirmed={() => void sendTheName()}
+      data-performance-renaming=""
+    />
+  );
+}
+
+/** The Performance view's whole frame: Record or the recording under way in its toolbar, over the recordings the runtime holds. */
+export function PerformanceView({ connection }: { connection: TatoAppViewConnection }) {
+  const openProject = useViewReading(connection.watchOpenProject);
+  const recordingsReading = useViewReading(connection.watchPerformanceRecordings);
+  const [notice, setNotice] = useState<PerformanceNotice | null>(null);
+  const [isStarting, setIsStarting] = useState(false);
+  const [recordingRenamed, setRecordingRenamed] = useState<SavedRecordingOnTheWire | null>(null);
+  const [recordingToDelete, setRecordingToDelete] = useState<SavedRecordingOnTheWire | null>(null);
+  const [idsUnderWayBefore, setIdsUnderWayBefore] = useState<readonly string[]>([]);
+
+  const listing = recordingsReading?.kind === "listed" ? recordingsReading.listing : null;
+  const idsUnderWayNow = listing === null ? idsUnderWayBefore : idsUnderWay(listing);
+  if (listing !== null && idsUnderWayNow.join() !== idsUnderWayBefore.join()) {
+    setIdsUnderWayBefore(idsUnderWayNow);
+    for (const recording of listing.recordings) {
+      if (!idsUnderWayBefore.includes(recording.recording_id)) continue;
+      const howItEnded = howARecordingEndedByItselfWords(recording);
+      if (howItEnded !== null) setNotice({ tone: "warning", ...howItEnded });
+    }
+  }
+
+  const openProjectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
+  const whyRecordCannotBePressed = isStarting ? "Starting…" : openProjectFolder === null ? "Open a project to record it" : null;
+  const tellWhenRefused = async (lead: string, asked: Promise<ViewAskDone>): Promise<void> => {
+    setNotice(null);
+    const answer = await asked;
+    if (answer.kind === "refused") setNotice({ tone: "failure", lead, words: answer.because });
+  };
+  const record = async () => {
+    if (openProjectFolder === null) return;
+    setIsStarting(true);
+    await tellWhenRefused("Recording didn't start:", connection.startAPerformanceRecordingOfTheProject(openProjectFolder));
+    setIsStarting(false);
+  };
+  const exportForPerfetto = async (recording: SavedRecordingOnTheWire) => {
+    setNotice(null);
+    const exporting = await connection.exportAPerformanceRecording(recording.recording_id, recording.name);
+    if (exporting.kind === "not_exported") setNotice({ tone: "failure", lead: "It wasn't exported:", words: exporting.because });
+    if (exporting.kind === "exported") setNotice({ tone: "warning", lead: `Exported to ${exporting.exported.path}.`, words: exporting.exported.notice });
+  };
+
+  const recordingsUnderWay = listing === null ? [] : listing.recordings.filter(isUnderWay);
+  const recordButton = <RecordButton disabledReason={whyRecordCannotBePressed} onPressed={() => void record()} />;
+  const body: ReactNode =
+    recordingsReading === null ? null : listing === null ? (
+      <WaitingState title="Recordings can't be listed" explanation={recordingsReading.kind === "not_listed" ? recordingsReading.because : undefined} data-performance-state="not_listed" />
+    ) : listing.recordings.length === 0 ? (
+      <EmptyState title="No recordings yet" explanation="Record a few seconds, then find them here." data-performance-state="none_yet">
+        {recordButton}
+      </EmptyState>
+    ) : (
+      <RecordingsList
+        listing={listing}
+        onRenamed={setRecordingRenamed}
+        onKept={(recording) =>
+          void tellWhenRefused(
+            recording.is_kept ? "It is still kept:" : "It wasn't kept:",
+            connection.changeAPerformanceRecording(recording.recording_id, { kind: "keep", is_kept: !recording.is_kept }),
+          )
+        }
+        onExported={(recording) => void exportForPerfetto(recording)}
+        onDeleted={setRecordingToDelete}
+      />
+    );
+  return (
+    <CoreViewFrame
+      connection={connection}
+      toolbarLabel="Performance tools"
+      toolbarTools={
+        listing === null ? null : (
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5" data-performance-tools="">
+            {recordingsUnderWay.map((recording) => (
+              <RecordingUnderWayStrip
+                key={recording.recording_id}
+                recording={recording}
+                onStopped={() => void tellWhenRefused("Recording didn't stop:", connection.changeAPerformanceRecording(recording.recording_id, { kind: "stop" }))}
+              />
+            ))}
+            {recordingsUnderWay.length === 0 && listing.recordings.length > 0 && recordButton}
+          </div>
+        )
+      }
+    >
+      {notice !== null && (
+        <RefusalLine
+          layout="bar"
+          tone={notice.tone}
+          lead={notice.lead}
+          words={notice.words}
+          action={<IconButton icon={X} label="Dismiss" size="compact" onPressed={() => setNotice(null)} />}
+          data-performance-notice={notice.tone}
+        />
+      )}
+      {body}
+      {recordingRenamed !== null && (
+        <RenamingDialog
+          recording={recordingRenamed}
+          onClosed={() => setRecordingRenamed(null)}
+          rename={(name) => connection.changeAPerformanceRecording(recordingRenamed.recording_id, { kind: "rename", name })}
+        />
+      )}
+      <ConfirmationDialog
+        isOpen={recordingToDelete !== null}
+        onOpenChange={(isOpen) => !isOpen && setRecordingToDelete(null)}
+        question={recordingToDelete === null ? null : { title: `Delete “${recordingToDelete.name}”?`, explanation: "Its file is deleted from this computer. This can't be undone.", confirmWords: "Delete" }}
+        isDestructive
+        onConfirmed={() => {
+          if (recordingToDelete === null) return;
+          setRecordingToDelete(null);
+          void tellWhenRefused("It wasn't deleted:", connection.changeAPerformanceRecording(recordingToDelete.recording_id, { kind: "delete" }));
+        }}
+        data-performance-deleting=""
+      />
+    </CoreViewFrame>
+  );
+}

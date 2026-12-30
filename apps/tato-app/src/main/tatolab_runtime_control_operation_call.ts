@@ -101,7 +101,8 @@ export const LOCAL_API_REQUEST_TIMEOUT_MS = 3_000;
  * interpreter over its source, which the runtime bounds at 60 seconds and refuses soon after, and `describe_node_types`
  * reads that source again for each project node type no loaded project has described; a dependency tool locks the
  * project's Python requirements with uv, which may resolve them over the network, and a check for newer versions reads
- * every source; a tool that copies files copies a whole project or asset, or unpacks a `.zip`.
+ * every source; a tool that copies files copies a whole project, asset
+ * or performance recording, or unpacks a `.zip`.
  */
 const CONTROL_OPERATION_TIME_LIMITS_MS: Partial<Readonly<Record<ControlOperationMethodName, number>>> = {
   list_node_types: 65_000,
@@ -113,6 +114,7 @@ const CONTROL_OPERATION_TIME_LIMITS_MS: Partial<Readonly<Record<ControlOperation
   import_asset: 120_000,
   duplicate_project: 120_000,
   import_project: 120_000,
+  export_recording: 120_000,
   // Two programs over a folder, each bounded at 120 s by the runtime, and the declarations at 60 s.
   check_project_code: 330_000,
 };

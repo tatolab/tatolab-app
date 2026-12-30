@@ -41,6 +41,7 @@ export class FakeControlConnection implements ControlConnection {
     input_value_changed: new Set(),
     project_action_changed: new Set(),
     project_log_records_written: new Set(),
+    recordings_changed: new Set(),
   };
   private readonly closed = Deferred.makeUnsafe<string>();
 

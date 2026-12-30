@@ -16,6 +16,7 @@ import type { TerminalOpenedInAFolder } from "./platform/terminal_opened_in_a_fo
 import type { ProjectFolderToAddDialog } from "./comp_project_adding.js";
 import type { ProjectFailureNotifications } from "./project_failure_notifications.js";
 import type { HeldRememberedSetting } from "./remembered_setting_file.js";
+import type { PerformanceRecordingExportDialog } from "./performance_recording_exporting.js";
 import type { OcioFileDialog, ProjectArchiveDialog, ProjectCoverImageDialog, ProjectFolderDialog, RecentProjectFolders } from "./open_project.js";
 import type { PythonLanguageServers } from "./python_language_servers.js";
 import type { RuntimePortViewers } from "./runtime_port_viewers.js";
@@ -66,6 +67,7 @@ export interface TatolabAppSharedState {
   projectCoverImageDialog: ProjectCoverImageDialog;
   /** The desktop's dialog for an OpenColorIO setup file a project takes its color from. */
   ocioFileDialog: OcioFileDialog;
+  performanceRecordingExportDialog: PerformanceRecordingExportDialog;
   /** The projects opened before, remembered between launches. */
   recentProjectFolders: RecentProjectFolders;
   /** The Projects window and each project's studio window, each with its project and that project's files. */

@@ -529,6 +529,7 @@ export async function anOpenProject(options: {
           return options.coverImageDialogAnswers ?? null;
         }),
       chooseAssetFilesToImport: () => Effect.succeed(null),
+      chooseAPerformanceRecordingExportFile: () => Effect.succeed(null),
     }),
     Layer.succeed(RecentProjects, {
       readRecentFolders: Effect.sync(() => recentFolders),

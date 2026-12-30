@@ -227,6 +227,20 @@ describe("a view's connection to Studio, through the one bridge every view is se
     expect(await connection.listColorSpacesInTheProject("/elsewhere")).toEqual({ kind: "not_listed", because: "Tato Studio lists the color spaces of this window's project only, not /elsewhere." });
   });
 
+  it("starts, changes and exports a performance recording as asked, a refusal in Studio's or the runtime's words", async () => {
+    const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
+    expect(await connection.startAPerformanceRecordingOfTheProject("/set")).toEqual({ kind: "done" });
+    expect(await connection.startAPerformanceRecordingOfTheProject("/elsewhere")).toEqual({ kind: "refused", because: "Tato Studio records this window's project only, not /elsewhere." });
+    expect(await connection.changeAPerformanceRecording("r1", { kind: "rename", name: "Before the bloom" })).toEqual({ kind: "done" });
+    expect(await connection.changeAPerformanceRecording("r9", { kind: "delete" })).toEqual({ kind: "refused", because: "no recording is named r9" });
+    expect(await connection.exportAPerformanceRecording("r1", "Before the bloom")).toEqual({
+      kind: "exported",
+      exported: { path: "/home/sam/Documents/Before the bloom.pftrace", notice: "It names the project's nodes." },
+    });
+    expect(await connection.exportAPerformanceRecording("not-chosen", "Before the bloom")).toEqual({ kind: "nothing_chosen" });
+    expect(await connection.exportAPerformanceRecording("r9", "Before the bloom")).toEqual({ kind: "not_exported", because: "no recording is named r9" });
+  });
+
   it("reads an asset's preview picture, a refusal in the runtime's words", async () => {
     const { connection, assetChangesAsked } = await connectedView(DJ_DECK_MANIFEST, {});
     expect(await connection.readAssetPreviewInTheProject("/set", "a-uuid")).toEqual({

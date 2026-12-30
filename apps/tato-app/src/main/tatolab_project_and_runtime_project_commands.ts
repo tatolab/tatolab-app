@@ -21,7 +21,8 @@ import {
   removeProject,
   setCompDisplayName,
 } from "./runtime_operations.js";
-import { ListedComps, PersonEditingInStudio, ProjectLogsFollowed, CompGraphsFollowed, StudioWindows, thenAStatusRound, type StudioServices, type WindowFollowingTheRuntime } from "./studio_runtime.js";
+import { ListedComps, PersonEditingInStudio, ProjectLogsFollowed, CompGraphsFollowed, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
+import { whenAWindowFollowsTheRuntime, windowFollowingTheRuntime } from "./window_following_the_runtime.js";
 import { CommandRefused, windowCommand } from "./window_command.js";
 import type { TatolabCommandFromWindow, TatolabWindowCommandHandlers } from "./tatolab_command_answers.js";
 
@@ -83,26 +84,6 @@ const projectFolderTheWindowMayAskTheRuntimeAbout = Effect.fn("projectFolderTheW
   if (folderOfTheWindowsOpenProject !== null) return folderOfTheWindowsOpenProject;
   return yield* projectFolderTheRuntimeLastListed(projectDirectory);
 });
-
-/** The window a command came from when it follows the runtime's pushes, a studio window or a view popped out of one; `null` for any other. */
-function windowFollowingTheRuntimeOf(commandFromWindow: TatolabCommandFromWindow) {
-  return StudioWindows.use((studioWindows) => Effect.succeed(studioWindows.windowFollowingTheRuntimeOf(commandFromWindow)));
-}
-
-/** The window a command came from as one that follows the runtime's pushes; refused with `refusal` from any other. */
-function windowFollowingTheRuntime(commandFromWindow: TatolabCommandFromWindow, refusal: string) {
-  return windowFollowingTheRuntimeOf(commandFromWindow).pipe(
-    Effect.flatMap((windowFollowing) => (windowFollowing === null ? Effect.fail(new CommandRefused({ words: refusal })) : Effect.succeed(windowFollowing))),
-  );
-}
-
-/** `stop` of the window a command came from, when it is one that follows the runtime's pushes; nothing from any other. */
-function whenAWindowFollowsTheRuntime<Services>(commandFromWindow: TatolabCommandFromWindow, stop: (windowFollowing: WindowFollowingTheRuntime) => Effect.Effect<void, never, Services>) {
-  return windowFollowingTheRuntimeOf(commandFromWindow).pipe(
-    Effect.flatMap((windowFollowing) => (windowFollowing === null ? Effect.void : stop(windowFollowing))),
-    Effect.as(null),
-  );
-}
 
 /** The arguments of `choose_comp_project_folder`: what the folder is chosen for. */
 const ChooseCompProjectFolderArguments = Schema.Struct({ chosen_for: Schema.Literals(["project_to_open", "new_project_directory"]) });

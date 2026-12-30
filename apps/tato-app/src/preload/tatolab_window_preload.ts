@@ -13,6 +13,7 @@ import {
   TATOLAB_PYTHON_LANGUAGE_SERVER_EVENT,
   TATOLAB_STATUS_CHANGED_EVENT,
   TATOLAB_COMP_GRAPH_CHANGED_EVENT,
+  TATOLAB_PERFORMANCE_RECORDINGS_CHANGED_EVENT,
   TATOLAB_PROJECT_LOG_RECORDS_WRITTEN_EVENT,
   TATOLAB_COMP_PAGE_REQUESTED_EVENT,
   TATOLAB_SYSTEM_MENU_BAR_ENTRY_CHOSEN_EVENT,
@@ -94,6 +95,13 @@ const tatolabElectronBridge: TatolabElectronBridge = {
     ipcRenderer.on(TATOLAB_PROJECT_LOG_RECORDS_WRITTEN_EVENT, projectLogRecordsWrittenListener);
     return () => {
       ipcRenderer.removeListener(TATOLAB_PROJECT_LOG_RECORDS_WRITTEN_EVENT, projectLogRecordsWrittenListener);
+    };
+  },
+  onPerformanceRecordingsChanged: (listener) => {
+    const performanceRecordingsChangedListener = () => listener();
+    ipcRenderer.on(TATOLAB_PERFORMANCE_RECORDINGS_CHANGED_EVENT, performanceRecordingsChangedListener);
+    return () => {
+      ipcRenderer.removeListener(TATOLAB_PERFORMANCE_RECORDINGS_CHANGED_EVENT, performanceRecordingsChangedListener);
     };
   },
   onOpenProjectChanged: (listener) => {

@@ -1,4 +1,5 @@
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
+import type { PerformanceRecordingsReadings } from "./performance_recordings_readings";
 import type { ProjectLogReadings } from "./project_log_readings";
 import type { ProjectListingReadingsWhileWatched } from "./project_listing_readings_while_watched";
 import type { AssetPreviewPicture, AssetPreviewReading, AudioCaptureDevicesReading, ColorSpacesReading, ListColorSpacesToolResult, PackageCatalogReading, ProjectAssetListing, VideoCaptureDevicesReading } from "../../shared/tatolab_backend_contract";
@@ -7,7 +8,7 @@ import type { PythonLanguageServerConnections } from "./python_language_server_c
 import type { PortViewerConnections } from "./port_viewer_connections";
 import type { LiveInputValuesEndingWithViews } from "./live_input_values_ending_with_views";
 import type { ProjectCompsRecovery, MarketplaceModuleAdding, MarketplaceReading } from "@tatolab/tato-app-view-sdk/studio_readings";
-import type { AreasForAViewTypeInTheWindow, ListedCompsReading, OpenProjectReading, StopWatching, ProjectChanging, ProjectCompsRecovering, ProjectAssetsImporting, CompTabAddress, StudioSelection, StudioViewHostServices, StudioViewsReading, ViewOpenedOnAsked, ViewOpening, ViewOpeningTarget } from "./studio_view_contract";
+import type { AreasForAViewTypeInTheWindow, ListedCompsReading, OpenProjectReading, StopWatching, ProjectChanging, PerformanceRecordingChanging, ProjectCompsRecovering, ProjectAssetsImporting, CompTabAddress, StudioSelection, StudioViewHostServices, StudioViewsReading, ViewOpenedOnAsked, ViewOpening, ViewOpeningTarget } from "./studio_view_contract";
 import type { CompGraphReadings } from "./comp_graph_readings";
 import type { ProjectNodeTypesDescribedReadings } from "./project_node_types_described_readings";
 import type { WatchedStudioValue } from "./watched_studio_value";
@@ -37,6 +38,7 @@ export interface StudioWindowValuesServedToViews {
 export interface StudioViewHostProjectServices {
   backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime">;
   projectLogReadings: ProjectLogReadings;
+  performanceRecordingsReadings: PerformanceRecordingsReadings;
   projectNodeTypesDescribedReadings: ProjectNodeTypesDescribedReadings;
   projectAssetReadings: ProjectListingReadingsWhileWatched<ProjectAssetListing>;
   projectTransactionsReadings: ProjectTransactionsReadings;
@@ -159,6 +161,19 @@ export function listTheColorSpacesOfTheOpenProjectForAView(projectFolder: string
   );
 }
 
+/** The performance of the window's project recorded from now on for a view, when `projectFolder` names it; refused for any other folder, or in the runtime's own words. */
+export function startAPerformanceRecordingOfTheOpenProjectForAView(
+  projectFolder: string,
+  readTheOpenProject: () => OpenProjectReading,
+  performanceRecordingsReadings: Pick<PerformanceRecordingsReadings, "startARecordingOfTheOpenProject">,
+): Promise<PerformanceRecordingChanging> {
+  const openProject = readTheOpenProject();
+  if (openProject.kind !== "read" || openProject.open_project.project.folder !== projectFolder) {
+    return Promise.resolve({ kind: "not_changed", because: `Tato Studio records this window's project only, not ${projectFolder}.` });
+  }
+  return performanceRecordingsReadings.startARecordingOfTheOpenProject();
+}
+
 /** What every view's bridge answers its frame from, read from `sources`, for a project's graph and input values from `compReadings`, and for the open project and its imports from `projectServices`. */
 export function studioViewHostServicesOf(
   sources: StudioWindowValuesServedToViews,
@@ -232,6 +247,10 @@ export function studioViewHostServicesOf(
         (rejection: unknown) => ({ kind: "not_listed", because: describeBackendRejection(rejection) }),
       ),
     watchProjectLog: projectServices.projectLogReadings.watchProjectLog,
+    watchPerformanceRecordings: projectServices.performanceRecordingsReadings.watchPerformanceRecordings,
+    startAPerformanceRecordingOfTheProject: (projectFolder) => startAPerformanceRecordingOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, projectServices.performanceRecordingsReadings),
+    changeAPerformanceRecording: projectServices.performanceRecordingsReadings.changeARecording,
+    exportAPerformanceRecording: projectServices.performanceRecordingsReadings.exportARecording,
     watchNodeTypes: projectServices.projectNodeTypesDescribedReadings.watchTheProject,
     watchProjectAssets: projectServices.projectAssetReadings.watchTheProject,
     importAssetsIntoTheProject: (projectFolder, media) =>

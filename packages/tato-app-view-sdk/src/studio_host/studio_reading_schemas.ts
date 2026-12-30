@@ -2,7 +2,7 @@
 // what a layout pin an earlier run kept, or a view's ask, names.
 
 import { Schema } from "effect";
-import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
+import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingChange, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
 
 /** A value as JSON carries it. */
@@ -48,6 +48,15 @@ export const pendingChangeSettlingSchema = schemaOfThePublicType<PendingChangeSe
       kind: Schema.Literal("put_values_back"),
       values: Schema.mutable(Schema.Array(Schema.Struct({ comp: Schema.String, node: Schema.String, input: Schema.String, member: Schema.NullOr(Schema.String) }))),
     }),
+  ]),
+);
+
+export const performanceRecordingChangeSchema = schemaOfThePublicType<PerformanceRecordingChange>()(
+  Schema.Union([
+    Schema.Struct({ kind: Schema.Literal("stop") }),
+    Schema.Struct({ kind: Schema.Literal("rename"), name: Schema.String }),
+    Schema.Struct({ kind: Schema.Literal("keep"), is_kept: Schema.Boolean }),
+    Schema.Struct({ kind: Schema.Literal("delete") }),
   ]),
 );
 

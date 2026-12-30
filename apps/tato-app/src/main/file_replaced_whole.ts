@@ -23,6 +23,12 @@ async function failureOfRenamingOver(fromPath: string, toPath: string): Promise<
   }
 }
 
+/** Put the file at `fromPath` in place of the one at `toPath`, or say why it could not be. */
+export async function putTheFileInPlaceOf(fromPath: string, toPath: string): Promise<Result<void, string>> {
+  const renameFailure = await failureOfRenamingOver(fromPath, toPath);
+  return renameFailure === null ? succeeded(undefined) : failedWith(describeCaughtFailure(renameFailure));
+}
+
 /** Write `contents` to `filePath` whole, creating its folder: written beside it under a name of this write's own, then renamed over it, so a crash never leaves half a file and two writes at once never share a partial file. */
 export async function replaceFileWhole(filePath: string, contents: string | Uint8Array): Promise<Result<void, string>> {
   const partiallyWrittenPath = `${filePath}.${randomUUID()}.partial`;

@@ -204,6 +204,14 @@ export function recordingHostServices() {
     checkProjectFile: async () => ({ kind: "not_checked", because: "no files in this test" }),
     listProjectFiles: async () => ({ kind: "not_listed", because: "no files in this test" }),
     watchProjectLog: () => () => undefined,
+    watchPerformanceRecordings: () => () => undefined,
+    startAPerformanceRecordingOfTheProject: async (projectFolder) => (projectFolder === "/set" ? { kind: "changed" } : { kind: "not_changed", because: `Tato Studio records this window's project only, not ${projectFolder}.` }),
+    changeAPerformanceRecording: async (recording, change) =>
+      recording === "r1" && change.kind === "rename" && change.name === "Before the bloom" ? { kind: "changed" } : { kind: "not_changed", because: `no recording is named ${recording}` },
+    exportAPerformanceRecording: async (recording, suggestedName) => {
+      if (recording === "not-chosen") return { kind: "nothing_chosen" };
+      return recording === "r1" ? { kind: "exported", exported: { path: `/home/sam/Documents/${suggestedName}.pftrace`, notice: "It names the project's nodes." } } : { kind: "not_exported", because: `no recording is named ${recording}` };
+    },
     watchProjectAssets: (projectFolder, listener) => {
       listener({ kind: "not_listed", because: `list_assets failed: ${projectFolder} holds no project: it has no tatolab-project.json` });
       return () => undefined;

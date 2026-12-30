@@ -1,0 +1,89 @@
+// A performance recording as the Performance view words it: how long, how large, when, and how it ended.
+
+import type { ListRecordingsToolResult, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { byteLengthInWords } from "../shared/byte_length_words";
+import { calendarDaysBefore } from "../shared/calendar_days";
+
+type WhyARecordingEnded = NonNullable<SavedRecordingOnTheWire["ended"]>["because"];
+
+/** Whether `recording` is under way: it has not ended. */
+export function isUnderWay(recording: SavedRecordingOnTheWire): boolean {
+  return (recording.ended ?? null) === null;
+}
+
+/** How long `recording` recorded for, so far for one under way, or `null` where the runtime does not say. */
+export function recordedForMsOf(recording: SavedRecordingOnTheWire): number | null {
+  const recordedForMs = (recording.ended ?? recording.so_far)?.recorded_for_ms;
+  return recordedForMs === undefined ? null : Number(recordedForMs);
+}
+
+/** How many events `recording` lost, so far for one under way, or `null` where the runtime does not say. */
+export function eventsLostOf(recording: SavedRecordingOnTheWire): number | null {
+  const eventsLost = (recording.ended ?? recording.so_far)?.events?.lost;
+  return eventsLost === undefined ? null : Number(eventsLost);
+}
+
+/** `count` events lost, as "0 events lost" or "1,204 events lost". */
+export function eventsLostWords(count: number): string {
+  return `${count.toLocaleString("en-US")} ${count === 1 ? "event" : "events"} lost`;
+}
+
+/** The time a recording under way has run, as "0:07" or "12:40". */
+export function elapsedWords(milliseconds: number): string {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** A length of time in the table's words, as "0.4 s", "10 s", "1 min 20 s" or "5 min". */
+export function lengthWords(milliseconds: number): string {
+  if (milliseconds < 950) return `${(Math.max(0, milliseconds) / 1000).toFixed(1)} s`;
+  const seconds = Math.round(milliseconds / 1000);
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = `${Math.floor(seconds / 60)} min`;
+  return seconds % 60 === 0 ? minutes : `${minutes} ${seconds % 60} s`;
+}
+
+/** When a recording began, as "Today, 15:31", "Yesterday, 9:02" or "Dec 28, 15:31", the time as this computer writes it. */
+export function whenItBeganWords(beganAtMs: number, nowMs: number): string {
+  const began = new Date(beganAtMs);
+  const time = began.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const daysAgo = calendarDaysBefore(beganAtMs, nowMs);
+  if (daysAgo <= 0) return `Today, ${time}`;
+  if (daysAgo === 1) return `Yesterday, ${time}`;
+  const isThisYear = began.getFullYear() === new Date(nowMs).getFullYear();
+  return `${began.toLocaleDateString(undefined, { month: "short", day: "numeric", ...(isThisYear ? {} : { year: "numeric" }) })}, ${time}`;
+}
+
+const HOW_A_RECORDING_THAT_WAS_NOT_STOPPED_ENDED: Record<Exclude<WhyARecordingEnded, "stopped">, string> = {
+  reached_its_limit: "stopped at its limit",
+  disk_nearly_full: "stopped, disk nearly full",
+  runtime_shut_down: "stopped as the runtime shut down",
+  interrupted: "cut short",
+  other: "ended by itself",
+};
+
+/** What a recording's row says after its name: that it is under way, how it ended when nobody stopped it, and the events it lost; nothing for one that was stopped and lost none. */
+export function whatElseTheRowSays(recording: SavedRecordingOnTheWire): string {
+  const because = recording.ended?.because;
+  const howItEnded = because === undefined ? "recording" : because === "stopped" ? null : HOW_A_RECORDING_THAT_WAS_NOT_STOPPED_ENDED[because];
+  const eventsLost = eventsLostOf(recording);
+  return [howItEnded, eventsLost === null || eventsLost === 0 ? null : eventsLostWords(eventsLost)].filter((words) => words !== null).join(", ");
+}
+
+/** The notice over the list when a recording ended while it was watched and nobody stopped it: what ended it, and what it is saved as; `null` for one that was stopped. */
+export function howARecordingEndedByItselfWords(recording: SavedRecordingOnTheWire): { lead: string; words: string } | null {
+  const because = recording.ended?.because;
+  if (because === undefined || because === "stopped") return null;
+  const recordedForMs = recordedForMsOf(recording);
+  const at = recordedForMs === null ? "" : ` at ${lengthWords(recordedForMs)}`;
+  const whyItEnded = because === "disk_nearly_full" ? ", because the disk is nearly full" : because === "runtime_shut_down" ? ", because the runtime shut down" : "";
+  return { lead: `Recording stopped${at}${whyItEnded}.`, words: `It is saved as “${recording.name}”, ${byteLengthInWords(Number(recording.bytes))}.` };
+}
+
+/** What the list ends with: how many recordings there are, the room they take of what they may, what happens past it, and where they are. */
+export function roomTheRecordingsTakeWords({ recordings, limits }: ListRecordingsToolResult): string {
+  const bytesInAll = recordings.reduce((bytes, recording) => bytes + Number(recording.bytes), 0);
+  const most = byteLengthInWords(Number(limits.most_bytes_in_all));
+  const count = `${recordings.length} ${recordings.length === 1 ? "recording" : "recordings"}`;
+  return `${count}, ${byteLengthInWords(bytesInAll)} of ${most}. Past ${most} the oldest ones not kept are deleted. Stored on this computer, outside your projects.`;
+}

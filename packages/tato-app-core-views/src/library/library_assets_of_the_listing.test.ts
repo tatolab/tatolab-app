@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProjectAsset, ProjectAssetListing } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { assetFileName, assetFileNameRefusal, assetFolderOf, assetFolderRefusal, assetPathMoved, assetPathRenamed, assetFolderIdShownOf, importRefusalsOf, assetKindAndSizeWords, noAssetShownWords, assetFormatWords, assetPictureToneOf, assetsShownInTheFolder, assetsTheLibraryLists, byteLengthInWords, EVERY_ASSET_FOLDER_ID, libraryAssetFoldersOf } from "./library_assets_of_the_listing";
+import { assetFileName, assetFileNameRefusal, assetFolderOf, assetFolderRefusal, assetPathMoved, assetPathRenamed, assetFolderIdShownOf, importRefusalsOf, assetKindAndSizeWords, noAssetShownWords, assetFormatWords, assetPictureToneOf, assetsShownInTheFolder, assetsTheLibraryLists, EVERY_ASSET_FOLDER_ID, libraryAssetFoldersOf } from "./library_assets_of_the_listing";
 
 const assetAt = (path: string, kind: string, contentByteLen = 1): ProjectAsset => ({ asset: `uuid-of-${path}`, kind, path, content_sha256: "0".repeat(64), content_byte_len: contentByteLen, import_settings: {}, preview: null, media_its_bytes_hold: null });
 
@@ -38,11 +38,10 @@ describe("the Library's assets", () => {
     expect(assetsShownInTheFolder(assets, "folder:luts", "poster")).toEqual([]);
   });
 
-  it("names a file, its format, its size and its card's tint in words", () => {
+  it("names a file, its format and its card's tint in words", () => {
     expect(assetFileName("media/lobby-intro.mp4")).toBe("lobby-intro.mp4");
     expect(assetFormatWords(assetAt("media/lobby-intro.mp4", "media"))).toBe("MP4");
     expect(assetFormatWords(assetAt("models/weights", "data"))).toBe("data");
-    expect([1, 75, 11_194, 39_845_888, 2_621_440_000].map(byteLengthInWords)).toEqual(["1 byte", "75 bytes", "11 KB", "40 MB", "2.6 GB"]);
     expect(["media", "scene", "data", "tensor"].map((kind) => assetPictureToneOf(assetAt("x", kind)))).toEqual(["media", "scene", "data", "other"]);
   });
 

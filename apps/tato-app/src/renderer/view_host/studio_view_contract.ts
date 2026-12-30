@@ -16,6 +16,9 @@ import type {
   AudioCaptureDevicesReading,
   VideoCaptureDevicesReading,
   ColorSpacesReading,
+  PerformanceRecordingChange,
+  PerformanceRecordingExporting,
+  PerformanceRecordingsReading,
   ProjectAssetsReading,
   ProjectTransactionApplying,
   PendingChangeSettling,
@@ -104,6 +107,9 @@ export type ViewOpening = { kind: "opened" } | { kind: "not_opened"; because: st
 /** A change to the window's project made, as an asset's move or a node type's group, or why not, in Studio's or the runtime's words. */
 export type ProjectChanging = { kind: "changed" } | { kind: "not_changed"; because: string };
 
+/** A performance recording started or changed, or why not, in Studio's or the runtime's words. */
+export type PerformanceRecordingChanging = { kind: "changed" } | { kind: "not_changed"; because: string };
+
 /** Whether a recovery of a project's comps was asked of the runtime, or why not, in Studio's or the runtime's own words. */
 export type ProjectCompsRecovering = { kind: "asked" } | { kind: "not_asked"; because: string };
 
@@ -158,6 +164,14 @@ export interface StudioViewHostServices {
   listProjectFiles(projectFolder: string): Promise<ProjectFilesListing>;
   /** `projectFolder`'s log, read while any view watches it and the window is shown; the first reading arrives once read. */
   watchProjectLog(projectFolder: string, listener: (reading: ProjectLogReading) => void): StopWatching;
+  /** Every performance recording the runtime holds, listed while any view watches them and the window is shown, again as they change and while one is under way; the first reading arrives once listed. */
+  watchPerformanceRecordings(listener: (reading: PerformanceRecordingsReading) => void): StopWatching;
+  /** Start recording the performance of the window's project, when `projectFolder` names it; refused for any other folder, or in the runtime's own words. */
+  startAPerformanceRecordingOfTheProject(projectFolder: string): Promise<PerformanceRecordingChanging>;
+  /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words. */
+  changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Promise<PerformanceRecordingChanging>;
+  /** Copy the performance recording `recording`, by its id, to a file the person chooses, the save dialog opened on `suggestedName`. */
+  exportAPerformanceRecording(recording: string, suggestedName: string): Promise<PerformanceRecordingExporting>;
   /** The node types `projectFolder` offers, each described, listed and described while any view watches them and the window is shown, and again as they change or a project of the project loads; the first reading arrives once described. */
   watchNodeTypes(projectFolder: string, listener: (reading: ProjectNodeTypesDescribedReading) => void): StopWatching;
   /** `projectFolder`'s assets, listed while any view watches it and the window is shown; the first reading arrives once listed. */

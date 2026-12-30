@@ -13,6 +13,9 @@ import type {
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
   ListColorSpacesToolResult,
+  ListRecordingsToolResult,
+  PerformanceRecordingChange,
+  PerformanceRecordingExported,
   ProjectCreationQueued,
   ProjectDependency,
   ProjectTheRuntimeNames,
@@ -127,6 +130,37 @@ export function listAudioCaptureDevices(): Effect.Effect<ListAudioCaptureDevices
 /** The machine's cameras, the one an unset `device_id` opens first, the runtime's `list_video_capture_devices` answer passed on as the contract types it. */
 export function listVideoCaptureDevices(): Effect.Effect<ListVideoCaptureDevicesToolResult, RuntimeControlFailure, RuntimeControl> {
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_video_capture_devices", {}));
+}
+
+/** Every performance recording the runtime holds, the latest first, and what they are held to, the runtime's `list_recordings` answer passed on as the contract types it. */
+export function listPerformanceRecordings(): Effect.Effect<ListRecordingsToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_recordings", {}));
+}
+
+/** The performance of the open project `projectId` recorded from now on, through the runtime's `start_recording`, until it is stopped or reaches the longest a recording records for. */
+export function startAPerformanceRecording(projectId: string): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("start_recording", { project_id: projectId })).pipe(Effect.asVoid);
+}
+
+/** The performance recording `recording` changed as `change` says, through the runtime's `stop_recording`, `change_recording` or `delete_recording`. */
+export function changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl): Effect.Effect<unknown, RuntimeControlFailure> => {
+    switch (change.kind) {
+      case "stop":
+        return runtimeControl.call("stop_recording", { recording_id: recording });
+      case "rename":
+        return runtimeControl.call("change_recording", { recording_id: recording, name: change.name });
+      case "keep":
+        return runtimeControl.call("change_recording", { recording_id: recording, is_kept: change.is_kept });
+      case "delete":
+        return runtimeControl.call("delete_recording", { recording_id: recording });
+    }
+  }).pipe(Effect.asVoid);
+}
+
+/** The performance recording `recording` copied to the new file `toFile`, through the runtime's `export_recording`. */
+export function exportAPerformanceRecording(recording: string, toFile: string): Effect.Effect<PerformanceRecordingExported, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("export_recording", { recording_id: recording, to: toFile })).pipe(Effect.map(({ path, notice }) => ({ path, notice })));
 }
 
 /** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectDirectory` takes its color from, the runtime's `list_color_spaces` answer passed on as the contract types it. */

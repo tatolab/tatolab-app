@@ -12,6 +12,7 @@ import historyManifestText from "./history/tatolab_view.json?raw";
 import codeManifestText from "./code/tatolab_view.json?raw";
 import filesManifestText from "./files/tatolab_view.json?raw";
 import controlsManifestText from "./controls/tatolab_view.json?raw";
+import performanceManifestText from "./performance/tatolab_view.json?raw";
 import transactionsManifestText from "./transactions/tatolab_view.json?raw";
 
 /** One core view: its folder, which names it, and its `tatolab_view.json` as written, for Studio to read like any view's. */
@@ -32,5 +33,6 @@ export const CORE_VIEWS: readonly CoreView[] = [
   { folder: "code", manifest_text: codeManifestText },
   { folder: "files", manifest_text: filesManifestText },
   { folder: "controls", manifest_text: controlsManifestText },
+  { folder: "performance", manifest_text: performanceManifestText },
   { folder: "transactions", manifest_text: transactionsManifestText },
 ];

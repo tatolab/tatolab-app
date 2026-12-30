@@ -32,7 +32,7 @@ import { tatolabWindowCommandHandlers } from "./tatolab_commands.js";
 import { listDependencies, listTheCompsOfAnImport, nameTheProject } from "./runtime_operations.js";
 import { fromResult, resultInWordsOf } from "./result_as_effect.js";
 import { answerOnTheStudioRuntime } from "./window_command.js";
-import { RuntimeConnectionsForPortViewers, ProjectFeedsFollowed, ProjectLogsFollowed, ProjectActionsFollowed, CompGraphsFollowed, studioRuntimeLayer, type StudioServices } from "./studio_runtime.js";
+import { RuntimeConnectionsForPortViewers, ProjectFeedsFollowed, ProjectLogsFollowed, PerformanceRecordingsFollowed, ProjectActionsFollowed, CompGraphsFollowed, studioRuntimeLayer, type StudioServices } from "./studio_runtime.js";
 import type { MainWindowHostFactory } from "./tatolab_main_window.js";
 import { TatolabAppWindows } from "./tatolab_app_windows.js";
 import { TatolabAppUpdater, tatolabAppUpdateNotifierOver, type RepeatingTimer, type TatolabAppUpdateFeedForThisBuild } from "./tatolab_app_updater.js";
@@ -48,6 +48,7 @@ import type { Result } from "./result.js";
 import { isAnExistingFolderOnThisMachine } from "./file_system_entries_on_this_machine.js";
 import type { ProjectFolderToAddDialog } from "./comp_project_adding.js";
 import { closeTheProjectToItsEnd, openTheProjectOnTheRuntimeThatStarted, type FolderEntriesWatch, type OcioFileDialog, type ProjectArchiveDialog, type ProjectCoverImageDialog, type ProjectFolderDialog, type ProjectReadingsOfTheRuntime } from "./open_project.js";
+import type { PerformanceRecordingExportDialog } from "./performance_recording_exporting.js";
 import type { DependencySourceDialog } from "./workspace_dependencies.js";
 import type { ProjectAssetFilesDialog } from "./project_assets_imported_from_chosen_files.js";
 import { PythonLanguageServers, type StartANodeLanguageServer } from "./python_language_servers.js";
@@ -114,6 +115,7 @@ export interface TatolabElectronAppShell {
   askThePersonForAProjectCoverImage: ProjectCoverImageDialog;
   /** The desktop's open dialog over the window, which Settings' Project section chooses an OpenColorIO setup file through. */
   askThePersonForAnOcioFile: OcioFileDialog;
+  askThePersonForAPerformanceRecordingExportFile: PerformanceRecordingExportDialog;
   /** The desktop's open dialog over the window, which Module manager imports a project's folder or `.zip` through. */
   askThePersonForADependencySource: DependencySourceDialog;
   /** The desktop's open dialog over the window, which the Library's Import asset… asks for files through. */
@@ -232,7 +234,7 @@ export async function startTatolabApp(
       void answerOnTheStudioRuntime(
         studioRuntimeOnceBuilt,
         "stopping what the closed window followed",
-        Effect.all([CompGraphsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow)), ProjectLogsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow))], { discard: true }),
+        Effect.all([CompGraphsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow)), ProjectLogsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow)), PerformanceRecordingsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow))], { discard: true }),
         () => undefined,
       );
     },
@@ -400,6 +402,7 @@ export async function startTatolabApp(
     projectArchiveDialog: tatolabElectronAppShell.askThePersonForAProjectArchive,
     projectCoverImageDialog: tatolabElectronAppShell.askThePersonForAProjectCoverImage,
     ocioFileDialog: tatolabElectronAppShell.askThePersonForAnOcioFile,
+    performanceRecordingExportDialog: tatolabElectronAppShell.askThePersonForAPerformanceRecordingExportFile,
     recentProjectFolders: recentProjectFoldersFileIn(tatolabElectronAppShell.appConfigDirectory, tatolabAppLog),
     appWindows: tatolabAppWindows,
     pythonLanguageServers,
