@@ -2,6 +2,7 @@
 // opens a fake connection answering each call as the test says, pushing what the test hands it,
 // and closed by the runtime when the test says. Never imported by shipped code.
 
+import { EventEmitter } from "node:events";
 import { Deferred, Effect, Layer, ManagedRuntime, Queue, type Scope, Stream } from "effect";
 import { TestClock } from "effect/testing";
 import { RuntimeRefused, RuntimeUnreachable, type RuntimeControlFailure } from "./runtime_control_failures.js";
@@ -23,9 +24,6 @@ export type FakeCallAnswers = {
   readonly [Method in ControlOperationMethodName]?: (params: ControlOperationParams<Method>) => Effect.Effect<ControlOperationResult<Method>, RuntimeControlFailure>;
 };
 
-/** Each listener to a notification method, by method. */
-type NotificationListeners = { readonly [Method in ControlNotificationMethodName]: Set<(params: ControlNotifications[Method]) => void> };
-
 /** The runtime's refusal of `method` by the operation itself, in `words`. */
 export function refusedByTheOperation(method: string, words: string): RuntimeRefused {
   return new RuntimeRefused({ operation: method, words, byTheOperation: true, refusal: undefined });
@@ -35,13 +33,7 @@ export function refusedByTheOperation(method: string, words: string): RuntimeRef
 export class FakeControlConnection implements ControlConnection {
   readonly callsMade: [ControlOperationMethodName, unknown][] = [];
   closedByTheApp = false;
-  private readonly listeners: NotificationListeners = {
-    project_changed: new Set(),
-    graph_changed: new Set(),
-    input_value_changed: new Set(),
-    project_action_changed: new Set(),
-    project_log_records_written: new Set(),
-  };
+  private readonly pushesByNotificationMethod = new EventEmitter();
   private readonly closed = Deferred.makeUnsafe<string>();
 
   constructor(private readonly answers: FakeCallAnswers) {}
@@ -59,10 +51,10 @@ export class FakeControlConnection implements ControlConnection {
       Effect.acquireRelease(
         Effect.sync(() => {
           const listener = (params: ControlNotifications[Method]) => void Queue.offerUnsafe(pushed, params);
-          this.listeners[method].add(listener);
+          this.pushesByNotificationMethod.on(method, listener);
           return listener;
         }),
-        (listener) => Effect.sync(() => this.listeners[method].delete(listener)),
+        (listener) => Effect.sync(() => this.pushesByNotificationMethod.off(method, listener)),
       ),
     );
   }
@@ -73,7 +65,7 @@ export class FakeControlConnection implements ControlConnection {
 
   /** Send each listener to `method` the push `params`, as the runtime would. */
   push<Method extends ControlNotificationMethodName>(method: Method, params: ControlNotifications[Method]): void {
-    for (const listener of this.listeners[method]) listener(params);
+    this.pushesByNotificationMethod.emit(method, params);
   }
 
   /** Close the connection from the runtime's end. */
