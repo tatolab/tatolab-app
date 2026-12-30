@@ -26,9 +26,12 @@ import type {
   PerformanceRecordingExported,
   PerformanceRecordingBlock,
   PerformanceRecordingBlockAsked,
+  PerformanceRecordingLogLines,
+  PerformanceRecordingPart,
   PerformanceRecordingPictures,
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
+  PerformanceRecordingTotals,
   ListVideoCaptureDevicesToolResult,
   ListColorSpacesToolResult,
   ProjectAssetListing,
@@ -133,6 +136,10 @@ export interface TatolabBackend {
   readThePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingPictures>;
   /** One block of the performance recording `recording`, by its id, beside every other of its name on its row, and what ran while it did; rejects in the runtime's own words. */
   readABlockOfAPerformanceRecording(recording: string, block: PerformanceRecordingBlockAsked): Promise<PerformanceRecordingBlock>;
+  /** What the time of the part `part` of the performance recording `recording`, by its id, went to: each node's runs, the steps inside of them, its passes on the graphics card and its waits; rejects in the runtime's own words. */
+  readTheTotalsOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingTotals>;
+  /** The lines of the project's log written on the part `part` of the performance recording `recording`, by its id; rejects in the runtime's own words. */
+  readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingLogLines>;
   /** Follow the performance recordings, each change of them arriving through `onPerformanceRecordingsChanged`. */
   followPerformanceRecordings(): Promise<void>;
   stopFollowingPerformanceRecordings(): Promise<void>;

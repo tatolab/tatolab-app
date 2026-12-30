@@ -2,7 +2,7 @@
 // what a layout pin an earlier run kept, or a view's ask, names.
 
 import { Schema } from "effect";
-import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingBlockAsked, PerformanceRecordingChange, PerformanceRecordingStretchAsked, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
+import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingBlockAsked, PerformanceRecordingChange, PerformanceRecordingPart, PerformanceRecordingStretchAsked, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
 
 /** A value as JSON carries it. */
@@ -69,6 +69,8 @@ export const performanceRecordingStretchAskedSchema = schemaOfThePublicType<Perf
 export const performanceRecordingBlockAskedSchema = schemaOfThePublicType<PerformanceRecordingBlockAsked>()(
   Schema.Struct({ row: wholeNumberSchema, depth: wholeNumberSchema, from_ns: wholeNumberSchema, to_ns: wholeNumberSchema }),
 );
+
+export const performanceRecordingPartSchema = schemaOfThePublicType<PerformanceRecordingPart>()(Schema.Struct({ from_ns: wholeNumberSchema, to_ns: wholeNumberSchema }));
 
 /** The index of a node's row in a performance recording, `null` for the node Studio leaves to the runtime. */
 export const performanceRecordingRowSchema = Schema.NullOr(wholeNumberSchema);

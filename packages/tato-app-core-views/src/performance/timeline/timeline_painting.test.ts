@@ -3,6 +3,7 @@ import { timeBetweenTicks } from "./beat_ticks";
 import { longestGapAtEachPoint } from "./overview_painting";
 import { laneOfTheNewestPicture, stretchByLane } from "./recorded_lanes";
 import { LASTED_NS, MS, picturesMadeUp, recordingMadeUp } from "./recording_made_up_test_support";
+import type { StretchInView } from "./stretch_in_view";
 import { paintTheTimeline } from "./timeline_painting";
 import { placedOneBelowAnother, timelineRowsOf } from "./timeline_rows";
 
@@ -25,7 +26,7 @@ const COLORS = {
 };
 
 /** What was painted of the recording made up between two moments, 1,000 points wide. */
-function painted(fromNs: number, toNs: number) {
+function painted(fromNs: number, toNs: number, stretch: StretchInView | null = null) {
   const filled: { color: string; left: number; width: number }[] = [];
   const words: string[] = [];
   const clippedTo: number[][] = [];
@@ -52,6 +53,7 @@ function painted(fromNs: number, toNs: number) {
       tickNs: timeBetweenTicks(pictures),
       inView: { from_ns: fromNs, to_ns: toNs },
       chosen: null,
+      stretch,
     },
   );
   return { of: (color: string) => filled.filter((rect) => rect.color === color), words, clippedTo };
@@ -86,4 +88,18 @@ test("a gap between two pictures shows for as long as it lasted in the overview"
   expect([...gaps.slice(27, 47)].every((gap) => gap === 20 * MS)).toBe(true);
   expect(gaps[47]).toBe(10 * MS);
   expect(gaps[5]).toBe(0);
+});
+
+test("the stretch chosen is tinted as far as it is in view, between lines where it begins and ends", () => {
+  const ofTheStretch = (stretch: StretchInView) => painted(20 * MS, 40 * MS, stretch).of(COLORS.chosen);
+  expect(ofTheStretch({ from_ns: 25 * MS, to_ns: 30 * MS })).toEqual([
+    { color: "chosen", left: 250, width: 250 },
+    { color: "chosen", left: 250, width: 1 },
+    { color: "chosen", left: 499, width: 1 },
+  ]);
+  expect(ofTheStretch({ from_ns: 10 * MS, to_ns: 30 * MS })).toEqual([
+    { color: "chosen", left: 0, width: 500 },
+    { color: "chosen", left: 499, width: 1 },
+  ]);
+  expect(ofTheStretch({ from_ns: 1 * MS, to_ns: 3 * MS })).toEqual([]);
 });

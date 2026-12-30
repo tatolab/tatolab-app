@@ -1,9 +1,9 @@
 // What a performance recording holds, as a view draws it: arrays of numbers, one place in each for a
 // block, a stretch of a line, a picture or a tick. Times are nanoseconds after the recording began.
 
-import type { KindOfARecordedRow, RowOfARecording, WhatARecordedTickCountsOnTheWire } from "@tatolab/runtime-client/contract";
+import type { KindOfARecordedRow, LogLevel, RowOfARecording, WhatARecordedTickCountsOnTheWire } from "@tatolab/runtime-client/contract";
 
-export type { KindOfARecordedRow, RowOfARecording, WhatARecordedTickCountsOnTheWire };
+export type { KindOfARecordedRow, LogLevel, RowOfARecording, WhatARecordedTickCountsOnTheWire };
 
 /** Set in a block's `marks` when it ended by raising. */
 export const MARK_OF_A_BLOCK_THAT_RAISED = 1;
@@ -107,6 +107,57 @@ export type PerformanceRecordingBlock = {
   of_its_name: { count: number; began_after_ns: Float64Array; lasted_ns: Float64Array; depth: Uint16Array };
   /** What ran while it did, by row, the row that did for the longest first. */
   running_at_the_same_time: RanAtTheSameTime[];
+};
+
+/** The part of a performance recording from one moment to a later one. */
+export type PerformanceRecordingPart = { from_ns: number; to_ns: number };
+
+/** The blocks of one name, node and kind of a performance recording, inside of the same others, together. */
+export type TotalOfRecordedBlocks = {
+  /** Their name: the node's own for its runs. */
+  name: string;
+  kind: KindOfARecordedRow;
+  /** The index of the first row any of them is on, in the stretch's `rows`. */
+  row: number;
+  /** The node they are of; `null` for none. */
+  node: string | null;
+  /** The index in `totals` of those they are inside of, which is before them; `null` for none. */
+  inside_of: number | null;
+  block_count: number;
+  /** How long they took in all, the time outside of the part left out. */
+  lasted_ns_in_all: number;
+  /** How much of that no block inside of them was running. */
+  lasted_ns_outside_of_those_inside: number;
+  /** Each of these is of whole blocks. */
+  median_lasted_ns: number;
+  longest_lasted_ns: number;
+};
+
+/** What the time of a part of a performance recording went to, as the runtime's `total_recorded_blocks` answers it. */
+export type PerformanceRecordingTotals = {
+  /** Those that took the longest in all, each after those it is inside of. */
+  totals: TotalOfRecordedBlocks[];
+  /** Whether there are more than the runtime answers at once. */
+  more: boolean;
+};
+
+/** One line of the project's log in a performance recording. */
+export type RecordedLogLine = {
+  written_after_ns: number;
+  /** `null` when the recording does not say. */
+  level: LogLevel | null;
+  words: string;
+  /** The node that wrote it; `null` for none. */
+  node: string | null;
+  /** The index of its row in the stretch's `rows`. */
+  row: number;
+};
+
+/** The first lines of the project's log written on a part of a performance recording, as the runtime's `list_recorded_log_lines` answers them. */
+export type PerformanceRecordingLogLines = {
+  log_lines: RecordedLogLine[];
+  /** Whether there are more than the runtime answers at once. */
+  more: boolean;
 };
 
 /** What was read of a performance recording, or why not, in Studio's or the runtime's words. */

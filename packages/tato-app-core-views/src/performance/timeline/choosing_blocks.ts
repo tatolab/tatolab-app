@@ -22,7 +22,16 @@ export interface FoundBlock {
 /** `found` as a timeline names the block chosen. */
 export function chosenAs(found: FoundBlock, tickNs: number | null): ChosenBlock {
   const { lane, drawn, place } = found;
-  return { rowKey: lane.row.key, depth: lane.depth, began_after_ns: beganOf(found), ended_after_ns: endOf(found), words: wordsOfTheBlock(drawn, lane.row, place, tickNs), asked: whatIsAskedOf(found) };
+  const asked = whatIsAskedOf(found);
+  return {
+    rowKey: lane.row.key,
+    depth: lane.depth,
+    began_after_ns: beganOf(found),
+    ended_after_ns: endOf(found),
+    words: wordsOfTheBlock(drawn, lane.row, place, tickNs),
+    asked,
+    is_known_by_itself: asked !== null && asked.from_ns === asked.to_ns,
+  };
 }
 
 /** What the runtime is asked of `found`: of several drawn as one, the longest, and not one that begins where they end. */

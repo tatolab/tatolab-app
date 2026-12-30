@@ -34,6 +34,8 @@ export interface ChosenBlock {
   ended_after_ns: number;
   /** What the runtime is asked of it; `null` for what is no block of the recording: a picture, a point, or lost events. */
   asked: PerformanceRecordingBlockAsked | null;
+  /** Whether `words` are of one block, whatever it is drawn as one with. */
+  is_known_by_itself: boolean;
 }
 
 export interface TimelineToPaint {
@@ -44,6 +46,8 @@ export interface TimelineToPaint {
   tickNs: number | null;
   inView: StretchInView;
   chosen: ChosenBlock | null;
+  /** The stretch chosen by dragging across it. */
+  stretch: StretchInView | null;
 }
 
 /** What a block says: a name, cut where the block ends, or a number, left out where it does not fit, since part of one reads as another. */
@@ -88,6 +92,7 @@ class TimelinePainting {
     this.paintTickLines(rowsShown);
     for (const { row, top } of rowsShown) this.paintARow(row, top - this.timeline.scrolledDown);
     this.hatchWhereEventsWereLost();
+    if (this.timeline.stretch !== null) paintTheStretch(this.canvas, this.across(this.timeline.stretch.from_ns), this.across(this.timeline.stretch.to_ns));
   }
 
   private across(ns: number): number {
@@ -242,6 +247,20 @@ class TimelinePainting {
       this.drawing.restore();
     }
   }
+}
+
+/** Tints the stretch chosen, from `from` to `to` points across, between two lines. */
+export function paintTheStretch({ drawing, width, height, colors }: CanvasToPaint, from: number, to: number): void {
+  const left = Math.max(from, 0);
+  const right = Math.min(Math.max(to, from + 1), width);
+  if (right <= 0 || left >= width) return;
+  drawing.fillStyle = colors.chosen;
+  drawing.globalAlpha = 0.1;
+  drawing.fillRect(left, 0, right - left, height);
+  drawing.globalAlpha = 0.6;
+  if (from >= 0) drawing.fillRect(Math.round(from), 0, 1, height);
+  if (to <= width) drawing.fillRect(Math.max(Math.round(to) - 1, 0), 0, 1, height);
+  drawing.globalAlpha = 1;
 }
 
 /** Paints `timeline` on `canvas`. */

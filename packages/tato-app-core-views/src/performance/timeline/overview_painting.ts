@@ -5,6 +5,7 @@ import type { PerformanceRecordingPictures } from "@tatolab/tato-app-view-sdk/st
 import { isLate } from "./beat_ticks";
 import type { CanvasToPaint } from "./canvas_painting";
 import type { StretchInView } from "./stretch_in_view";
+import { paintTheStretch } from "./timeline_painting";
 
 /** How many times the time between ticks the overview is tall. */
 const TICKS_TALL = 3;
@@ -16,6 +17,8 @@ export interface OverviewToPaint {
   tickNs: number | null;
   lastedNs: number;
   inView: StretchInView;
+  /** The stretch chosen. */
+  stretch: StretchInView | null;
 }
 
 /** The longest gap between two pictures that ends on each point across, `width` points standing for `lastedNs`. */
@@ -32,7 +35,8 @@ export function longestGapAtEachPoint(pictures: PerformanceRecordingPictures, la
 }
 
 /** Paints `overview` on `canvas`. */
-export function paintTheOverview({ drawing, width, height, colors }: CanvasToPaint, { pictures, tickNs, lastedNs, inView }: OverviewToPaint): void {
+export function paintTheOverview(canvas: CanvasToPaint, { pictures, tickNs, lastedNs, inView, stretch }: OverviewToPaint): void {
+  const { drawing, width, height, colors } = canvas;
   const gaps = longestGapAtEachPoint(pictures, lastedNs, width);
   const tallest = tickNs === null ? Math.max(...gaps, 1) : tickNs * TICKS_TALL;
   gaps.forEach((gap, point) => {
@@ -52,6 +56,7 @@ export function paintTheOverview({ drawing, width, height, colors }: CanvasToPai
     drawing.stroke();
     drawing.setLineDash([]);
   }
+  if (stretch !== null) paintTheStretch(canvas, (stretch.from_ns / lastedNs) * width, (stretch.to_ns / lastedNs) * width);
   const from = (inView.from_ns / lastedNs) * width;
   const boxWidth = Math.max(((inView.to_ns - inView.from_ns) / lastedNs) * width, NARROWEST_BOX);
   const left = Math.min(Math.max(from, 0), width - boxWidth);

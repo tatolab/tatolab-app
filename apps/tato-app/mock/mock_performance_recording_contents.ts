@@ -7,14 +7,19 @@ import {
   type KindOfARecordedRow,
   type PerformanceRecordingBlock,
   type PerformanceRecordingBlockAsked,
+  type PerformanceRecordingLogLines,
+  type PerformanceRecordingPart,
   type PerformanceRecordingPictures,
   type PerformanceRecordingStretch,
   type PerformanceRecordingStretchAsked,
+  type PerformanceRecordingTotals,
   type RanAtTheSameTime,
+  type LogLevel,
   type RowOfARecording,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 const MILLISECOND = 1_000_000;
+const SECOND = 1_000 * MILLISECOND;
 const TICK_NS = 1_000_000_000 / 60;
 const FIRST_TICK = 8_410;
 /** A tick in this many has its render node wait for a picture that is late. */
@@ -38,6 +43,8 @@ export interface MockPerformanceRecordingContents {
   stretchOf(asked: PerformanceRecordingStretchAsked): PerformanceRecordingStretch;
   picturesOf(row: number | null): PerformanceRecordingPictures;
   blockOf(asked: PerformanceRecordingBlockAsked): PerformanceRecordingBlock;
+  totalsOf(part: PerformanceRecordingPart): PerformanceRecordingTotals;
+  logLinesOf(part: PerformanceRecordingPart): PerformanceRecordingLogLines;
 }
 
 /** The recording as it is made up: its rows, then the blocks and numbers on them. */
@@ -79,6 +86,7 @@ function recordingMadeUp(lastedNs: number, eventsLost: number): { recording: Moc
   const segment = recording.addRow("Segment Body Parts", "node", 0);
   const segmentBlocks = recording.addRow("blocks", "blocks", segment);
   const passedOver = recording.addRow("messages", "messages", segment);
+  const segmentLog = recording.addRow("log lines", "log_lines", segment);
   const compositor = recording.addRow("Compositor", "node", 0);
   const compositorPasses = recording.addRow("graphics card", "graphics_passes", compositor);
   const count = recording.addRow("Count People", "node", 0);
@@ -95,6 +103,10 @@ function recordingMadeUp(lastedNs: number, eventsLost: number): { recording: Moc
     recording.addBlock(lost, "events lost", lastedNs * 0.4, LOST_IN_ONE_STRETCH_NS, null, { messages: eventsLost });
   }
   recording.addBlock(markers, "Camera moved", lastedNs * 0.25, 0, null, { marks: MARK_OF_A_POINT });
+
+  for (let at = 0.3 * SECOND, index = 0; at < lastedNs; at += 0.42 * SECOND, index += 1) {
+    recording.addBlock(segmentLog, LOG_WORDS[index % LOG_WORDS.length] ?? "", at, 0, null, { marks: MARK_OF_A_POINT });
+  }
 
   let renderIsFreeAt = 0;
   let segmentIsFreeAt = 0;
@@ -157,6 +169,69 @@ function blocksDrawn(blocks: readonly MockBlock[], from: number, to: number, pix
     pixelOfTheLast = itsPixel;
   }
   return drawn;
+}
+
+const KINDS_TOTALED: readonly KindOfARecordedRow[] = ["node", "blocks", "graphics_passes"];
+
+/** What the time of `part` went to, each node's steps inside of its runs. */
+function totalsOfThePart({ rows, blocks }: MockRecordingMadeUp, part: PerformanceRecordingPart): PerformanceRecordingTotals {
+  interface Together {
+    row: number;
+    name: string;
+    around: Together | null;
+    times: number[];
+    lasted: number;
+    lastedInside: number;
+  }
+  const together = new Map<string, Together>();
+  const lastOfEachDepth = new Map<string, { block: MockBlock; together: Together }>();
+  const inOrder = blocks.filter(({ row }) => KINDS_TOTALED.includes(rows[row]?.kind ?? "project")).sort((one, other) => one.from - other.from || one.depth - other.depth || one.row - other.row);
+  for (const block of inOrder) {
+    const lasted = Math.min(block.from + block.lasted, part.to_ns) - Math.max(block.from, part.from_ns);
+    if (lasted <= 0) continue;
+    const isAStep = rows[block.row]?.kind === "blocks";
+    const outside = block.depth > 0 ? lastOfEachDepth.get(`${block.row} ${block.depth - 1}`) : isAStep ? lastOfEachDepth.get(`${nodeOf(rows, block.row)} 0`) : undefined;
+    const around = outside !== undefined && outside.block.from + outside.block.lasted >= block.from + block.lasted ? outside.together : null;
+    const key = `${block.row} ${block.name} ${around === null ? "" : `${around.row} ${around.name}`}`;
+    const its = together.get(key) ?? { row: block.row, name: block.name, around, times: [], lasted: 0, lastedInside: 0 };
+    together.set(key, its);
+    lastOfEachDepth.set(`${block.row} ${block.depth}`, { block, together: its });
+    its.times.push(block.lasted);
+    its.lasted += lasted;
+    if (around !== null) around.lastedInside += lasted;
+  }
+  const longestFirst = [...together.values()].sort((one, other) => other.lasted - one.lasted);
+  return {
+    totals: longestFirst.map(({ row, name, around, times, lasted, lastedInside }) => {
+      const node = rows[nodeOf(rows, row)];
+      const sorted = times.sort((one, other) => one - other);
+      return {
+        name,
+        kind: rows[row]?.kind ?? "blocks",
+        row,
+        node: node?.kind === "node" ? node.name : null,
+        inside_of: around === null ? null : longestFirst.indexOf(around),
+        block_count: times.length,
+        lasted_ns_in_all: lasted,
+        lasted_ns_outside_of_those_inside: lasted - lastedInside,
+        median_lasted_ns: sorted[Math.floor((sorted.length - 1) / 2)] ?? 0,
+        longest_lasted_ns: sorted.at(-1) ?? 0,
+      };
+    }),
+    more: false,
+  };
+}
+
+const LOG_WORDS = ["found 3 people", "a frame arrived 12 ms after its tick, so the one before it was segmented again in its place", "the model's answer was not read: it holds no mask"] as const;
+const LEVEL_OF_EACH_OF_THE_LOG_WORDS: readonly LogLevel[] = ["info", "warn", "error"];
+
+function logLinesOfThePart({ rows, blocks }: MockRecordingMadeUp, part: PerformanceRecordingPart): PerformanceRecordingLogLines {
+  return {
+    log_lines: blocks
+      .filter(({ row, from }) => rows[row]?.kind === "log_lines" && from >= part.from_ns && from <= part.to_ns)
+      .map(({ row, from, name }) => ({ written_after_ns: from, level: LEVEL_OF_EACH_OF_THE_LOG_WORDS[LOG_WORDS.findIndex((words) => words === name)] ?? null, words: name, node: rows[nodeOf(rows, row)]?.name ?? null, row })),
+    more: false,
+  };
 }
 
 const KINDS_THAT_RUN: readonly KindOfARecordedRow[] = ["node", "graphics_passes"];
@@ -250,6 +325,8 @@ export function mockPerformanceRecordingContentsOf(recordedForMs: number, events
       };
     },
     blockOf: (asked) => blockOfTheRecording(recording, asked),
+    totalsOf: (part) => totalsOfThePart(recording, part),
+    logLinesOf: (part) => logLinesOfThePart(recording, part),
     picturesOf: (row) => {
       const node = row ?? compositor;
       const passes = recording.rows.findIndex((held) => held.under === node && held.kind === "graphics_passes");

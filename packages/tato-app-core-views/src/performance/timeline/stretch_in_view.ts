@@ -46,6 +46,13 @@ export function centeredOn(inView: StretchInView, atNs: number, lastedNs: number
   return withinTheRecording(atNs - length / 2, length, lastedNs);
 }
 
+/** The stretch between two moments, whichever is first, in whole nanoseconds within a recording `lastedNs` long. */
+export function stretchBetween(oneNs: number, otherNs: number, lastedNs: number): StretchInView {
+  const within = (ns: number): number => Math.min(Math.max(Math.round(ns), 0), Math.ceil(lastedNs));
+  const from = within(Math.min(oneNs, otherNs));
+  return { from_ns: from, to_ns: Math.max(within(Math.max(oneNs, otherNs)), from + 1) };
+}
+
 /** The share of the stretch a block fills when it is zoomed to. */
 const SHARE_A_BLOCK_FILLS = 0.6;
 

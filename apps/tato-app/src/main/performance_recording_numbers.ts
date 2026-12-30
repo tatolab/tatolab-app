@@ -1,9 +1,9 @@
 // The numbers of a performance recording as the runtime's answers carry them, base64 of one
 // little-endian array after another, read into the typed arrays a view draws from.
 
-import type { PerformanceRecordingBlock, PerformanceRecordingPictures, PerformanceRecordingStretch } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingBlock, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingStretch, PerformanceRecordingTotals } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Effect } from "effect";
-import type { ReadRecordedBlockToolResult, ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult } from "./tatolab_runtime_control_operation_call.js";
+import type { ListRecordedLogLinesToolResult, ReadRecordedBlockToolResult, ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult, TotalRecordedBlocksToolResult } from "./tatolab_runtime_control_operation_call.js";
 import { CommandRefused } from "./window_command.js";
 
 type TypedArrayOver<Numbers> = { new (buffer: ArrayBuffer): Numbers; readonly BYTES_PER_ELEMENT: number };
@@ -126,4 +126,28 @@ export function blockOfARecordingFrom(answer: ReadRecordedBlockToolResult): Effe
     })),
   };
   return ofItsName.wereAllRead ? Effect.succeed(read) : Effect.fail(NOT_AS_LAID_OUT);
+}
+
+/** The totals the runtime's `total_recorded_blocks` answered. */
+export function totalsOfARecordingFrom({ totals, more }: TotalRecordedBlocksToolResult): PerformanceRecordingTotals {
+  return {
+    totals: totals.map((total) => ({
+      name: total.name,
+      kind: total.kind,
+      row: total.row,
+      node: total.node ?? null,
+      inside_of: total.inside_of ?? null,
+      block_count: total.block_count,
+      lasted_ns_in_all: Number(total.lasted_ns_in_all),
+      lasted_ns_outside_of_those_inside: Number(total.lasted_ns_outside_of_those_inside),
+      median_lasted_ns: Number(total.median_lasted_ns),
+      longest_lasted_ns: Number(total.longest_lasted_ns),
+    })),
+    more,
+  };
+}
+
+/** The log lines the runtime's `list_recorded_log_lines` answered. */
+export function logLinesOfARecordingFrom({ log_lines: lines, more }: ListRecordedLogLinesToolResult): PerformanceRecordingLogLines {
+  return { log_lines: lines.map(({ written_after_ns, level, words, node, row }) => ({ written_after_ns: Number(written_after_ns), level: level ?? null, words, node: node ?? null, row })), more };
 }

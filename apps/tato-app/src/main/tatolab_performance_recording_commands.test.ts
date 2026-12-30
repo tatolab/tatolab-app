@@ -111,6 +111,26 @@ function base64Of(...arrays: (Float64Array | Uint32Array | Uint16Array | Uint8Ar
   return Buffer.concat(arrays.map((array) => Buffer.from(array.buffer))).toString("base64");
 }
 
+const RUNS_TOTALED = { name: "render", kind: "blocks", row: 3, block_count: 2, lasted_ns_in_all: 40, lasted_ns_outside_of_those_inside: 30, median_lasted_ns: 15, longest_lasted_ns: 25 };
+
+test("the totals and the log lines of a part of a recording are read, what the runtime leaves out as null", async () => {
+  const callsMade: [string, unknown][] = [];
+  const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
+    callsMade.push([method, params]);
+    if (method === "total_recorded_blocks") return controlOperationResultResponse({ totals: [RUNS_TOTALED, { ...RUNS_TOTALED, node: "Scene Render", inside_of: 0 }], more: true });
+    return controlOperationResultResponse({ log_lines: [{ written_after_ns: 12, level: "warn", words: "late", row: 4 }, { written_after_ns: 13, words: "back on time", node: "Scene Render", row: 5 }], more: false });
+  });
+  cleanUps.push(() => localApi.close());
+  const commands = commandsOver({ localApiSocketPath: localApi.localApiSocketPath });
+  const asked = { recording: "r1", part: { from_ns: 10, to_ns: 50 } };
+  const totals = await commands.read_the_totals_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW);
+  expect(callsMade.at(-1)).toEqual(["total_recorded_blocks", { recording_id: "r1", from_ns: 10, to_ns: 50, at_most: 1_000 }]);
+  expect(totals).toEqual({ ok: true, value: { totals: [{ ...RUNS_TOTALED, node: null, inside_of: null }, { ...RUNS_TOTALED, node: "Scene Render", inside_of: 0 }], more: true } });
+  const lines = await commands.read_the_log_lines_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW);
+  expect(callsMade.at(-1)).toEqual(["list_recorded_log_lines", { recording_id: "r1", from_ns: 10, to_ns: 50, at_most: 1_000 }]);
+  expect(lines).toEqual({ ok: true, value: { log_lines: [{ written_after_ns: 12, level: "warn", words: "late", node: null, row: 4 }, { written_after_ns: 13, level: null, words: "back on time", node: "Scene Render", row: 5 }], more: false } });
+});
+
 test("a stretch, the pictures and a block of a recording are read into arrays, and one laid out another way is refused", async () => {
   const callsMade: [string, unknown][] = [];
   let blocksBase64 = base64Of(
