@@ -30,8 +30,8 @@ const BLOCKS: BlockMadeUp[] = [
   { row: 7, began: 60, lasted: 10, name: 4, messages: 1_200 },
 ];
 
-/** The recording made up, from `fromNs` to `toNs`, whatever is on it. */
-export function recordingMadeUp(fromNs = 0, toNs = LASTED_NS): PerformanceRecordingStretch {
+/** The recording made up, from `fromNs` to `toNs`, whatever is on it, each of its node's runs being `runsStandFor` drawn as one. */
+export function recordingMadeUp(fromNs = 0, toNs = LASTED_NS, runsStandFor = 1): PerformanceRecordingStretch {
   const numbers = (of: (block: BlockMadeUp) => number): number[] => BLOCKS.map(of);
   return {
     recording_lasted_ns: LASTED_NS,
@@ -46,7 +46,7 @@ export function recordingMadeUp(fromNs = 0, toNs = LASTED_NS): PerformanceRecord
       tick: Float64Array.from(numbers((block) => block.tick ?? Number.NaN)),
       row: Uint32Array.from(numbers((block) => block.row)),
       name: Uint32Array.from(numbers((block) => block.name)),
-      stands_for: Uint32Array.from(numbers(() => 1)),
+      stands_for: Uint32Array.from(numbers((block) => (block.row === 1 ? runsStandFor : 1))),
       messages: Uint32Array.from(numbers((block) => block.messages ?? 0)),
       beat_epoch: Uint32Array.from(numbers(() => 0)),
       depth: Uint16Array.from(numbers((block) => block.depth ?? 0)),
@@ -81,8 +81,9 @@ export function picturesMadeUp(): PerformanceRecordingPictures {
   };
 }
 
-/** What is read of the block `asked` of: the render node's `render` of tick 503, which took five times its usual, while its passes ran. */
-export function blockMadeUp({ from_ns }: PerformanceRecordingBlockAsked): PerformanceRecordingBlock {
+/** What is read of a block asked for: the render node's `render` of tick 503, which took five times its usual, while its passes ran; of several, one beginning 2 ms in. */
+export function blockMadeUp({ from_ns: fromNs, to_ns: toNs }: PerformanceRecordingBlockAsked): PerformanceRecordingBlock {
+  const from_ns = fromNs === toNs ? fromNs : fromNs + 2 * MS;
   return {
     name: "render",
     began_after_ns: from_ns,

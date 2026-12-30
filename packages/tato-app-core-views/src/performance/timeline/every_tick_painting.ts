@@ -48,7 +48,7 @@ export function paintEveryOfItsName({ drawing, width, height, colors }: CanvasTo
   });
   drawing.fillStyle = colors.tickLine;
   drawing.fillRect(0, height - 1, width, 1);
-  drawing.strokeStyle = colors.quietWords;
+  drawing.strokeStyle = colors.words;
   drawing.lineWidth = 1;
   drawing.setLineDash([3, 3]);
   drawing.beginPath();

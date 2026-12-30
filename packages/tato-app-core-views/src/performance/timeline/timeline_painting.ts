@@ -31,6 +31,7 @@ export interface ChosenBlock {
   rowKey: string;
   depth: number;
   began_after_ns: number;
+  ended_after_ns: number;
   /** What the runtime is asked of it; `null` for what is no block of the recording: a picture, a point, or lost events. */
   asked: PerformanceRecordingBlockAsked | null;
 }
@@ -145,10 +146,8 @@ class TimelinePainting {
     const { blocks, names } = drawn.held.stretch;
     const isThePicture = row.recordedRow === null;
     const lane = laneDrawn(drawn, row.recordedRow, depth);
-    const chosenBegan = chosen !== null && chosen.rowKey === row.key && chosen.depth === depth ? chosen.began_after_ns : null;
     this.drawing.fillStyle = this.colorOf(row.look);
     let paintedUpTo = Number.NEGATIVE_INFINITY;
-    let chosenPlace: number | null = null;
     for (let place = firstBlockEndingFrom(lane, inView.from_ns); place < lane.end; place += 1) {
       const began = lane.began_after_ns[place] ?? 0;
       if (began > inView.to_ns) break;
@@ -157,14 +156,14 @@ class TimelinePainting {
       const isWrong = isThePicture ? isLate(lasted, tickNs) && place + 1 < lane.end : (marks & (MARK_OF_A_BLOCK_THAT_RAISED | MARK_OF_A_BLOCK_WHOSE_PROCESS_DIED)) !== 0;
       const left = this.across(began);
       const width = Math.max(lasted * this.pointsPerNs, (marks & MARK_OF_A_POINT) !== 0 ? POINT_WIDTH : NARROWEST_BLOCK);
-      if (began === chosenBegan) chosenPlace = place;
       // Where several end within one point across, only the first is painted, and any that went wrong.
       if (left + width <= paintedUpTo && !isWrong) continue;
       this.paintABlock(left, top, width, isThePicture ? { words: this.tickOfThePicture(place), isANumber: true } : { words: names[blocks.name[place] ?? 0] ?? "", isANumber: false });
       if (isWrong) this.markWrong(left, top, width);
       paintedUpTo = Math.ceil(left + width);
     }
-    if (chosenPlace !== null) this.outline(this.across(lane.began_after_ns[chosenPlace] ?? 0), top, Math.max((lane.lasted_ns[chosenPlace] ?? 0) * this.pointsPerNs, POINT_WIDTH));
+    // By its own time, as it may be drawn as one with its neighbors.
+    if (chosen !== null && chosen.rowKey === row.key && chosen.depth === depth) this.outline(this.across(chosen.began_after_ns), top, Math.max((chosen.ended_after_ns - chosen.began_after_ns) * this.pointsPerNs, POINT_WIDTH));
   }
 
   private tickOfThePicture(place: number): string {

@@ -22,16 +22,16 @@ export interface FoundBlock {
 /** `found` as a timeline names the block chosen. */
 export function chosenAs(found: FoundBlock, tickNs: number | null): ChosenBlock {
   const { lane, drawn, place } = found;
-  return { rowKey: lane.row.key, depth: lane.depth, began_after_ns: beganOf(found), words: wordsOfTheBlock(drawn, lane.row, place, tickNs), asked: whatIsAskedOf(found) };
+  return { rowKey: lane.row.key, depth: lane.depth, began_after_ns: beganOf(found), ended_after_ns: endOf(found), words: wordsOfTheBlock(drawn, lane.row, place, tickNs), asked: whatIsAskedOf(found) };
 }
 
-/** What the runtime is asked of `found`: of several drawn as one, the longest. */
+/** What the runtime is asked of `found`: of several drawn as one, the longest, and not one that begins where they end. */
 function whatIsAskedOf(found: FoundBlock): PerformanceRecordingBlockAsked | null {
   const { row, depth } = found.lane;
   const { stands_for: standsFor, marks } = found.drawn.held.stretch.blocks;
   if (row.recordedRow === null || row.look === "events_lost" || ((marks[found.place] ?? 0) & MARK_OF_A_POINT) !== 0) return null;
   const from = beganOf(found);
-  return { row: row.recordedRow, depth, from_ns: from, to_ns: (standsFor[found.place] ?? 1) > 1 ? endOf(found) : from };
+  return { row: row.recordedRow, depth, from_ns: from, to_ns: (standsFor[found.place] ?? 1) > 1 ? Math.max(endOf(found) - 1, from) : from };
 }
 
 function beganOf({ blocks, place }: FoundBlock): number {

@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight, Maximize2, ZoomIn, ZoomOut } from "lucide-re
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type UIEvent } from "react";
 import { flushSync } from "react-dom";
 import { BlockPanel, type BlockOfTheRecording } from "./block_panel";
+import { askedByItself, useBlockRead } from "./block_reading";
 import { momentsToWrite, ticksToWrite, tickUnderWayAt, timeBetweenTicks } from "./beat_ticks";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "./canvas_painting";
 import { blockTheKeyChooses, chosenAs, findTheChosen, findUnderThePointer, keyThatChooses, type FoundBlock, type KeyThatChooses } from "./choosing_blocks";
@@ -234,7 +235,8 @@ export function RecordingTimeline({
   };
 
   const chosenFound = findTheChosen(drawn, lanes, chosen);
-  const wordsOfTheChosen = chosenFound !== null && isFineEnough ? wordsOfTheBlock(drawn, chosenFound.lane.row, chosenFound.place, tickNs) : (chosen?.words ?? null);
+  const isDrawnAsOneWithOthers = chosenFound !== null && chosen?.asked != null && chosen.asked.from_ns === chosen.asked.to_ns && (held.stretch.blocks.stands_for[chosenFound.place] ?? 1) > 1;
+  const wordsOfTheChosen = chosenFound !== null && isFineEnough && !isDrawnAsOneWithOthers ? wordsOfTheBlock(drawn, chosenFound.lane.row, chosenFound.place, tickNs) : (chosen?.words ?? null);
   const zoomBy = (factor: number) => {
     const middle = (inView.from_ns + inView.to_ns) / 2;
     const chosenInView = chosen !== null && chosen.began_after_ns >= inView.from_ns && chosen.began_after_ns <= inView.to_ns;
@@ -245,17 +247,23 @@ export function RecordingTimeline({
     setChosen(chosenAs(block, tickNs));
     setInView((before) => movedToShow(before, began, endOfTheBlock(block.blocks, block.place), lastedNs));
   };
-  const chooseABlockOfTheRecording = ({ row, depth, name, began_after_ns: began, lasted_ns: lasted }: BlockOfTheRecording) => {
+  const chosenByItself = ({ row, depth, name, began_after_ns: began, lasted_ns: lasted }: BlockOfTheRecording): ChosenBlock => ({
+    rowKey: keyOfTheRow(row),
+    depth,
+    began_after_ns: began,
+    ended_after_ns: began + lasted,
+    words: { name, facts: [durationWords(lasted), ...[nodeOfTheRow(whole.stretch.rows, row)].filter((node) => node !== null), `at ${momentWords(began, MILLISECOND_NS)}`] },
+    asked: askedByItself({ row, depth, from_ns: began, to_ns: began }, began),
+  });
+  const chooseABlockOfTheRecording = (block: BlockOfTheRecording) => {
+    const { row, began_after_ns: began, lasted_ns: lasted } = block;
     setFoldedGroups((folded) => new Set([...folded].filter((key) => key !== groupOfTheRow(whole.stretch.rows, row))));
-    setChosen({
-      rowKey: keyOfTheRow(row),
-      depth,
-      began_after_ns: began,
-      words: { name, facts: [durationWords(lasted), ...[nodeOfTheRow(whole.stretch.rows, row)].filter((node) => node !== null), `at ${momentWords(began, MILLISECOND_NS)}`] },
-      asked: { row, depth, from_ns: began, to_ns: began },
-    });
+    setChosen(chosenByItself(block));
     setInView((before) => movedToShow(before, began, began + lasted, lastedNs));
   };
+  const blockRead = useBlockRead(connection, recording, chosen?.asked ?? null, (asked, { name, began_after_ns, lasted_ns }) =>
+    setChosen((now) => (now?.asked === asked ? chosenByItself({ row: asked.row, depth: asked.depth, name, began_after_ns, lasted_ns }) : now)),
+  );
   const chooseByTheKey = async (key: KeyThatChooses) => {
     if (isChoosing.current) return;
     isChoosing.current = true;
@@ -272,7 +280,7 @@ export function RecordingTimeline({
     else if (key === "-") zoomBy(ZOOM_OF_A_PRESS);
     else if (key === "0") setInView(wholeRecordingInView(lastedNs));
     else if (key === "Escape" && chosen !== null) setChosen(null);
-    else if (key === "Enter" && chosenFound !== null) setInView(zoomedTo(chosenFound.blocks.began_after_ns[chosenFound.place] ?? 0, endOfTheBlock(chosenFound.blocks, chosenFound.place), lastedNs));
+    else if (key === "Enter" && chosen !== null) setInView(zoomedTo(chosen.began_after_ns, chosen.ended_after_ns, lastedNs));
     else {
       const choosing = keyThatChooses(key);
       if (choosing === null) return false;
@@ -309,7 +317,7 @@ export function RecordingTimeline({
       {refusal !== null && <RefusalLine layout="bar" tone="failure" lead="This stretch wasn't read:" words={refusal} data-recording-stretch-refusal="" />}
       <div
         ref={scrollerRef}
-        className="scrollbar-thin flex min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+        className="scrollbar-thin flex min-h-20 flex-1 overflow-x-hidden overflow-y-auto"
         // Drawn before the next picture, so the rows' names and what is drawn beside them move as one.
         onScroll={(scrollEvent: UIEvent<HTMLDivElement>) => {
           const { scrollTop } = scrollEvent.currentTarget;
@@ -385,7 +393,19 @@ export function RecordingTimeline({
           <IconButton icon={Maximize2} label="Whole recording" size="compact" disabledReason={isTheWhole ? "The whole recording is shown" : null} onPressed={() => setInView(wholeRecordingInView(lastedNs))} data-recording-zoom="whole" />
         </div>
       </div>
-      {chosen !== null && chosen.asked !== null && <BlockPanel connection={connection} recording={recording} asked={chosen.asked} whole={whole} onChosen={chooseABlockOfTheRecording} />}
+      {chosen !== null && chosen.asked !== null && (
+        <BlockPanel
+          read={blockRead}
+          asked={chosen.asked}
+          whole={whole}
+          onChosen={chooseABlockOfTheRecording}
+          onChosenToMoveTo={(block) => {
+            chooseABlockOfTheRecording(block);
+            // The row chosen leaves the list, and the focus with it.
+            timelineRef.current?.focus({ preventScroll: true });
+          }}
+        />
+      )}
       {pointedAt !== null && (
         <div
           aria-hidden

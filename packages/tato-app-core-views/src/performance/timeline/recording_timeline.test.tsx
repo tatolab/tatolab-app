@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 /** The recording made up, opened, with the stretches and the rows of pictures it was read for. */
-async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: string | null = null) {
+async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: string | null = null, runsStandFor = 1) {
   const blocksAsked: PerformanceRecordingBlockAsked[] = [];
   const stretches: PerformanceRecordingStretchAsked[] = [];
   const picturesOf: (number | null)[] = [];
@@ -38,7 +38,7 @@ async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: 
     readAStretchOfAPerformanceRecording: async (_recording: string, stretch: PerformanceRecordingStretchAsked) => {
       stretches.push(stretch);
       if (refusalOfAStretch !== null && stretch.to_ns !== null) return { kind: "not_read", because: refusalOfAStretch };
-      return { kind: "read", read: recordingMadeUp(stretch.from_ns, stretch.to_ns ?? LASTED_NS) };
+      return { kind: "read", read: recordingMadeUp(stretch.from_ns, stretch.to_ns ?? LASTED_NS, runsStandFor) };
     },
     readThePicturesOfAPerformanceRecording: async (_recording: string, row: number | null) => (picturesOf.push(row), { kind: "read", read: picturesMadeUp() }),
     readABlockOfAPerformanceRecording: async (_recording: string, block: PerformanceRecordingBlockAsked) => (blocksAsked.push(block), refusalOfABlock === null ? { kind: "read", read: blockMadeUp(block) } : { kind: "not_read", because: refusalOfABlock }),
@@ -131,7 +131,7 @@ test("choosing a step shows its time beside its median, and a row of what ran th
   await press("Escape");
   await chooseTheSlowStep();
   expect(blocksAsked.at(-1)).toEqual({ row: 3, depth: 0, from_ns: 31 * MS, to_ns: 31 * MS });
-  expect(document.querySelector("[data-recording-block-facts]")?.textContent).toBe("NodeScene RenderTick503Start1 ms after its tickTime10 msProcessor0.5 msMedian time2 ms, of 3");
+  expect(document.querySelector("[data-recording-block-facts]")?.textContent).toBe("Time10 msMedian time2 ms, of 3NodeScene RenderTick503Start1 ms after its tickProcessor0.5 ms");
   const ran = () => [...document.querySelectorAll("[data-recording-ran-at-the-same-time]")];
   expect(ran().map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent))).toEqual([
     ["2 runs", "Scene Render", "8 ms"],
@@ -142,18 +142,34 @@ test("choosing a step shows its time beside its median, and a row of what ran th
   expect(blocksAsked.at(-1)).toEqual({ row: 1, depth: 0, from_ns: 40 * MS, to_ns: 40 * MS });
   expect(chosen()).toBe("Scene Render 4 ms, Scene Render, runs, tick 504, at 0.04000 s");
   expect(rowsShown()).toContain("Runs");
+  expect(document.activeElement).toBe(screen.getByRole("application", { name: "Timeline" }));
 });
 
-test("pressing a spike chooses that block, on the lane it is on", async () => {
+test("of several drawn as one the longest is chosen, and stays so however the timeline is zoomed", async () => {
+  const { blocksAsked } = await opened(null, null, 3);
+  await press("ArrowRight");
+  await press("ArrowDown");
+  const askedFor = blocksAsked.length;
+  // Three drawn as one from 0 to 4 ms, the longest of them beginning at 2 ms.
+  expect(blocksAsked.at(-1)).toEqual({ row: 1, depth: 0, from_ns: 0, to_ns: 4 * MS - 1 });
+  expect(chosen()).toBe("render 10 ms, Scene Render, at 0.00200 s");
+  await press("Enter");
+  expect(chosen()).toBe("render 10 ms, Scene Render, at 0.00200 s");
+  expect(blocksAsked).toHaveLength(askedFor);
+});
+
+test("pressing a spike or a key on them chooses that block, on the lane it is on", async () => {
   const { blocksAsked } = await opened();
   await chooseTheSlowStep();
   const askedFor = blocksAsked.length;
-  const spikes = screen.getByRole("img", { name: "The time each render took, the whole recording" });
+  const spikes = screen.getByRole("slider", { name: "The time each render took" });
   vi.spyOn(spikes, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, CANVAS_WIDTH, 80));
   await act(async () => fireEvent.click(spikes, { clientX: 0.6 * CANVAS_WIDTH }));
   expect(blocksAsked).toHaveLength(askedFor);
   await act(async () => fireEvent.click(spikes, { clientX: 0.21 * CANVAS_WIDTH + 2 }));
   expect(blocksAsked.at(-1)).toEqual({ row: 3, depth: 1, from_ns: 21 * MS, to_ns: 21 * MS });
+  await act(async () => fireEvent.keyDown(spikes, { key: "Home" }));
+  expect(blocksAsked.at(-1)).toEqual({ row: 3, depth: 0, from_ns: 1 * MS, to_ns: 1 * MS });
 });
 
 test("a block the runtime refuses says why, and a point and lost events are asked nothing of", async () => {

@@ -1,9 +1,8 @@
-import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { KeyValueRows, type KeyValueRow } from "@tatolab/tato-app-view-sdk/design_system/key_value_rows";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import type { PerformanceRecordingBlock, PerformanceRecordingBlockAsked, RanAtTheSameTime, WhatARecordedTickCountsOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { useCallback, useRef, type ReactNode } from "react";
-import { useBlockRead } from "./block_reading";
+import { useCallback, useRef, type KeyboardEvent, type ReactNode } from "react";
+import type { BlockRead } from "./block_reading";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "./canvas_painting";
 import { longestOfItsName, paintEveryOfItsName, placeOfTheSpikeAt } from "./every_tick_painting";
 import type { StretchByLane } from "./recorded_lanes";
@@ -43,12 +42,12 @@ function PanelColumn({ title, aside, children }: { title: string; aside?: string
 function factsOf(block: PerformanceRecordingBlock, node: string | null): KeyValueRow[] {
   const { tick, began_after_its_tick_ns: afterItsTick, processor_time_ns: processorTime } = block;
   const facts: (KeyValueRow | null)[] = [
+    ["Time", durationWords(block.lasted_ns)],
+    ["Median time", `${durationWords(block.median_lasted_ns)}, of ${countWords(block.of_its_name.count)}`],
     node === null ? null : ["Node", node],
     tick === null ? null : [TICK_LABELS[tick.counts], countWords(tick.index)],
     ["Start", afterItsTick === null ? momentWords(block.began_after_ns, 1_000_000) : `${durationWords(afterItsTick)} after its tick`],
-    ["Time", durationWords(block.lasted_ns)],
     processorTime === null ? null : ["Processor", durationWords(processorTime)],
-    ["Median time", `${durationWords(block.median_lasted_ns)}, of ${countWords(block.of_its_name.count)}`],
   ];
   return facts.filter((fact) => fact !== null);
 }
@@ -60,12 +59,12 @@ function nameOfWhatRan({ name, block_count: count }: RanAtTheSameTime, isANodesR
 }
 
 function RanAtTheSameTimeTable({ ran, whole, onChosen }: { ran: readonly RanAtTheSameTime[]; whole: StretchByLane; onChosen: (ran: RanAtTheSameTime) => void }) {
-  if (ran.length === 0) return <p className="text-2xs text-fg-3">Nothing else ran.</p>;
+  if (ran.length === 0) return <p className="text-2xs text-fg-3">No other node ran, and nothing ran on the graphics card.</p>;
   return (
     <table className="w-full table-fixed border-collapse text-2xs">
       <thead>
         <tr className="text-fg-3">
-          <th scope="col" className="py-1 text-left font-normal">
+          <th scope="col" className="w-2/5 py-1 text-left font-normal">
             Name
           </th>
           <th scope="col" className="py-1 text-left font-normal">
@@ -79,6 +78,7 @@ function RanAtTheSameTimeTable({ ran, whole, onChosen }: { ran: readonly RanAtTh
       <tbody>
         {ran.map((one) => {
           const name = nameOfWhatRan(one, whole.stretch.rows[one.row]?.kind === "node");
+          const node = nodeOfTheRow(whole.stretch.rows, one.row) ?? "";
           return (
             <tr key={one.row} className="cursor-default border-t border-line text-fg-2 hover:bg-hover" onClick={() => onChosen(one)} data-recording-ran-at-the-same-time={one.row}>
               <td className="py-1 pr-2">
@@ -86,7 +86,9 @@ function RanAtTheSameTimeTable({ ran, whole, onChosen }: { ran: readonly RanAtTh
                   {name}
                 </button>
               </td>
-              <td className="truncate py-1 pr-2">{nodeOfTheRow(whole.stretch.rows, one.row)}</td>
+              <td className="truncate py-1 pr-2" title={node}>
+                {node}
+              </td>
               <td className="py-1 text-right tabular-nums">{durationWords(one.overlap_ns)}</td>
             </tr>
           );
@@ -96,21 +98,42 @@ function RanAtTheSameTimeTable({ ran, whole, onChosen }: { ran: readonly RanAtTh
   );
 }
 
-/** How long each block of the name of `block` took; pressing a spike chooses it. */
-function EveryOfItsName({ block, lastedNs, onChosen }: { block: PerformanceRecordingBlock; lastedNs: number; onChosen: (place: number) => void }) {
+/** The place `key` moves to from `place` among `count` blocks; `null` for a key that moves to none. */
+function placeTheKeyMovesTo(key: string, place: number, count: number): number | null {
+  if (key === "ArrowRight" || key === "ArrowUp") return Math.min(place + 1, count - 1);
+  if (key === "ArrowLeft" || key === "ArrowDown") return Math.max(place - 1, 0);
+  if (key === "Home") return 0;
+  return key === "End" ? count - 1 : null;
+}
+
+/** How long each block of the name of `block` took; pressing a spike, or the keys, choose another. */
+function EveryOfItsName({ block, chosenDepth, lastedNs, onChosen }: { block: PerformanceRecordingBlock; chosenDepth: number; lastedNs: number; onChosen: (place: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useCanvasPainting(
     canvasRef,
     useCanvasMeasured(canvasRef),
     useCallback((canvas: CanvasToPaint) => paintEveryOfItsName(canvas, block, lastedNs), [block, lastedNs]),
   );
+  const { count, began_after_ns: began, depth } = block.of_its_name;
+  const chosenPlace = began.findIndex((at, place) => at === block.began_after_ns && depth[place] === chosenDepth);
   return (
     <>
       <canvas
         ref={canvasRef}
-        role="img"
-        aria-label={`The time each ${block.name} took, the whole recording`}
-        className="h-20 min-h-0 w-full cursor-pointer @2xl/recording-timeline:flex-1"
+        role="slider"
+        tabIndex={0}
+        aria-label={`The time each ${block.name} took`}
+        aria-valuemin={1}
+        aria-valuemax={count}
+        aria-valuenow={chosenPlace + 1}
+        aria-valuetext={`${countWords(chosenPlace + 1)} of ${countWords(count)}, ${durationWords(block.lasted_ns)}, median ${durationWords(block.median_lasted_ns)}`}
+        className="h-20 min-h-10 w-full cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring @2xl/recording-timeline:flex-1"
+        onKeyDown={(keyboardEvent: KeyboardEvent<HTMLCanvasElement>) => {
+          const place = keyboardEvent.ctrlKey || keyboardEvent.metaKey || keyboardEvent.altKey ? null : placeTheKeyMovesTo(keyboardEvent.key, chosenPlace, count);
+          if (place === null) return;
+          keyboardEvent.preventDefault();
+          if (place !== chosenPlace) onChosen(place);
+        }}
         onClick={({ currentTarget, clientX }) => {
           const box = currentTarget.getBoundingClientRect();
           const place = placeOfTheSpikeAt(block, lastedNs, box.width, clientX - box.left);
@@ -128,37 +151,43 @@ function EveryOfItsName({ block, lastedNs, onChosen }: { block: PerformanceRecor
 
 /** The facts of the block chosen on a timeline, what ran while it did, and how long every block of its name took. */
 export function BlockPanel({
-  connection,
-  recording,
+  read,
   asked,
   whole,
   onChosen,
+  onChosenToMoveTo,
 }: {
-  connection: TatoAppViewConnection;
-  recording: string;
+  /** What was last read, which may still be the block chosen before. */
+  read: BlockRead | null;
+  /** The block chosen. */
   asked: PerformanceRecordingBlockAsked;
   whole: StretchByLane;
-  /** Another block was chosen here. */
+  /** Another block of the same name was chosen here. */
   onChosen: (block: BlockOfTheRecording) => void;
+  /** One that ran at the same time was. */
+  onChosenToMoveTo: (block: BlockOfTheRecording) => void;
 }) {
-  const reading = useBlockRead(connection, recording, asked);
   const { rows, recording_lasted_ns: lastedNs } = whole.stretch;
+  const reading = read?.reading;
   const block = reading?.kind === "read" ? reading.read : null;
+  // The facts are of the block read, not of the one it is still being read for.
+  const { row, depth } = read?.asked ?? asked;
+  const isOfTheChosen = block !== null && row === asked.row && depth === asked.depth && block.began_after_ns >= asked.from_ns && block.began_after_ns <= asked.to_ns;
   return (
-    <div className="h-52 max-h-2/5 shrink-0 overflow-y-auto border-t border-studio-area-header-line" data-recording-block-panel="">
+    <div aria-busy={!isOfTheChosen && reading?.kind !== "not_read"} className="h-52 min-h-0 overflow-y-auto border-t border-studio-area-header-line" data-recording-block-panel="">
       {reading?.kind === "not_read" && <RefusalLine layout="bar" tone="failure" lead="This block wasn't read:" words={reading.because} data-recording-block-refusal="" />}
       {block !== null && (
         <div className="grid divide-studio-area-header-line max-@2xl/recording-timeline:divide-y @2xl/recording-timeline:h-full @2xl/recording-timeline:grid-cols-[minmax(0,3fr)_minmax(0,4fr)_minmax(0,4fr)] @2xl/recording-timeline:divide-x">
           <PanelColumn title={block.name}>
             <div className="text-2xs tabular-nums">
-              <KeyValueRows rows={factsOf(block, nodeOfTheRow(rows, asked.row))} data-recording-block-facts="" />
+              <KeyValueRows rows={factsOf(block, nodeOfTheRow(rows, row))} data-recording-block-facts="" />
             </div>
           </PanelColumn>
           <PanelColumn title="Running at the same time">
-            <RanAtTheSameTimeTable ran={block.running_at_the_same_time} whole={whole} onChosen={(ran) => onChosen({ row: ran.row, depth: 0, name: ran.name, began_after_ns: ran.began_after_ns, lasted_ns: ran.lasted_ns })} />
+            <RanAtTheSameTimeTable ran={block.running_at_the_same_time} whole={whole} onChosen={(ran) => onChosenToMoveTo({ row: ran.row, depth: 0, name: ran.name, began_after_ns: ran.began_after_ns, lasted_ns: ran.lasted_ns })} />
           </PanelColumn>
-          <PanelColumn title={block.tick === null ? `Every ${block.name}` : `${block.name} in every tick`} aside={`0 to ${durationWords(longestOfItsName(block))}`}>
-            <EveryOfItsName block={block} lastedNs={lastedNs} onChosen={(place) => onChosen(blockOfItsNameAt(block, asked.row, place))} />
+          <PanelColumn title={`Every ${block.name}`} aside={`0 to ${durationWords(longestOfItsName(block))}`}>
+            <EveryOfItsName block={block} chosenDepth={depth} lastedNs={lastedNs} onChosen={(place) => onChosen(blockOfItsNameAt(block, row, place))} />
           </PanelColumn>
         </div>
       )}

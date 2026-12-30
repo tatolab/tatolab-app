@@ -55,7 +55,7 @@ async function runChosenBy(key: KeyThatChooses, from: number | null, inView: Str
   const choices: BlocksToChooseFrom = { drawn, isFineEnough: true, nsOfAPixel: (inView.to_ns - inView.from_ns) / 100, whole, lanes: lanesOf(placed), inView, read: async (stretch) => denseStretch(stretch) };
   const lane = choices.lanes[0];
   if (lane === undefined) throw new Error("the runs have no lane");
-  const chosen: ChosenBlock | null = from === null ? null : { rowKey: lane.row.key, depth: 0, began_after_ns: from * RUN_EVERY_NS, words: { name: "", facts: [] }, asked: null };
+  const chosen: ChosenBlock | null = from === null ? null : { rowKey: lane.row.key, depth: 0, began_after_ns: from * RUN_EVERY_NS, ended_after_ns: from * RUN_EVERY_NS, words: { name: "", facts: [] }, asked: null };
   const next = await blockTheKeyChooses(key, choices, chosen);
   return next === null ? null : chosenAs(next, null).began_after_ns / RUN_EVERY_NS;
 }
