@@ -160,11 +160,11 @@ describe("the studio", () => {
     expect(wholeFrame.textContent).toContain("19.00 ms");
     expect(wholeFrame.textContent).toContain("over 16.7 ms");
     expect(wholeFrame.hasAttribute("data-properties-timing-over-the-frame-budget")).toBe(true);
-    const colorDraw = timings.querySelector<HTMLElement>('[data-properties-timing="color draw"]') ?? expect.unreachable("no color draw row");
-    expect(colorDraw.textContent).toContain("8.10 ms");
-    expect(colorDraw.hasAttribute("data-properties-timing-over-the-frame-budget")).toBe(false);
-    expect([...timings.querySelectorAll<HTMLElement>("[data-properties-timing]")].map((row) => row.dataset.propertiesTiming)).toEqual(["color draw", "depth draw", "depth copy", "whole frame"]);
-    expect(colorDraw.querySelector<HTMLElement>("[data-properties-timing-share]")?.style.width).toBe("42.6%");
+    const cards = timings.querySelector<HTMLElement>('[data-properties-timing="cards"]') ?? expect.unreachable("no cards row");
+    expect(cards.textContent).toContain("8.10 ms");
+    expect(cards.hasAttribute("data-properties-timing-over-the-frame-budget")).toBe(false);
+    expect([...timings.querySelectorAll<HTMLElement>("[data-properties-timing]")].map((row) => row.dataset.propertiesTiming)).toEqual(["cards", "frame passes", "take_up", "whole frame"]);
+    expect(cards.querySelector<HTMLElement>("[data-properties-timing-share]")?.style.width).toBe("42.6%");
     const graphicsTime = coreViewPage("properties").querySelector<HTMLElement>('[data-properties-section="graphics-time"]') ?? expect.unreachable("no Graphics time in Properties");
     expect([...graphicsTime.querySelectorAll<HTMLElement>("[data-properties-timing]")].map((row) => row.textContent)).toEqual(["whole frame6.40 ms", "fold4.80 ms", "tint1.60 ms"]);
 

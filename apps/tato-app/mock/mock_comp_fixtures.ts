@@ -393,7 +393,7 @@ function valueInputReadingNothing(name: string, pinType: PinType): MockGraphPort
 }
 
 /** The parts of its frame the kaleidoscope reports timing, in the order Scene Render reports its own: each part as it ends, then its whole frame, over the 60 fps budget. */
-const KALEIDOSCOPE_TIMINGS = [8.1, 8.2, 1.4, 19.0].map((average_ms, index) => ({ name: ["color draw", "depth draw", "depth copy", "whole frame"][index] ?? "", average_ms }));
+const KALEIDOSCOPE_TIMINGS = [8.1, 8.2, 1.4, 19.0].map((average_ms, index) => ({ name: ["cards", "frame passes", "take_up", "whole frame"][index] ?? "", average_ms }));
 
 const steadily = (average_ms: number) => ({ average_ms, median_ms: average_ms, ninety_ninth_percentile_ms: average_ms * 1.2 });
 
