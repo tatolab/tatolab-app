@@ -1,6 +1,6 @@
 import type { SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { expect, test } from "vitest";
-import { elapsedWords, howARecordingEndedByItselfWords, isUnderWay, lengthWords, roomTheRecordingsTakeWords, whatBecomesOfTheRecordingsWords, whatElseTheRowSays, whenItBeganWords } from "./performance_recording_words";
+import { elapsedWords, graphicsCardWords, howARecordingEndedByItselfWords, isUnderWay, lengthWords, roomTheRecordingsTakeWords, whatBecomesOfTheRecordingsWords, whatElseTheRowSays, whenItBeganWords } from "./performance_recording_words";
 
 const RECORDING: SavedRecordingOnTheWire = {
   recording_id: "r1",
@@ -34,6 +34,14 @@ test("a row says what is not as expected: under way, ended by itself, or events 
   expect(whatElseTheRowSays({ ...RECORDING, so_far: { recorded_for_ms: 10, events: { recorded: 5n, lost: 0n } } })).toBe("recording");
   expect(whatElseTheRowSays({ ...RECORDING, ended: { recorded_for_ms: 10, events: { recorded: 5, lost: 0 }, because: "stopped" } })).toBe("");
   expect(whatElseTheRowSays({ ...RECORDING, ended: { recorded_for_ms: 10, events: { recorded: 5, lost: 1_204 }, because: "interrupted" } })).toBe("cut short, 1,204 events lost");
+});
+
+test("a recording says the clock and temperature its card was at, and only those the card gave", () => {
+  const wordsOf = (graphics_card: NonNullable<SavedRecordingOnTheWire["ended"]>["graphics_card"]) => graphicsCardWords({ ...RECORDING, ended: { recorded_for_ms: 10, because: "stopped", graphics_card } });
+  expect(wordsOf({ clock_mhz: { lowest: 1_695, highest: 1_905 }, temperature_celsius: { lowest: 64, highest: 71 } })).toBe("card at 1,695 to 1,905 MHz, 64 to 71 °C");
+  expect(wordsOf({ temperature_celsius: { lowest: 64, highest: 64 } })).toBe("card at 64 °C");
+  expect(wordsOf(undefined)).toBeNull();
+  expect(graphicsCardWords(RECORDING)).toBeNull();
 });
 
 test("a recording that ended by itself says at what length, why and what it is saved as", () => {

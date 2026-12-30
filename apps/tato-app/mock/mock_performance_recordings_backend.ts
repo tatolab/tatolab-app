@@ -19,6 +19,8 @@ const LEFT_BEFORE_THE_LIMIT_MS = 15_000;
 
 type MockRecording = SavedRecordingOnTheWire & { ended?: NonNullable<SavedRecordingOnTheWire["ended"]> };
 
+const MOCK_CARD = { clock_mhz: { lowest: 1_695, highest: 1_905 }, temperature_celsius: { lowest: 64, highest: 71 } };
+
 type WhyItEnded = NonNullable<SavedRecordingOnTheWire["ended"]>["because"];
 
 function mockRecordingOf(id: string, name: string, projectName: string, beganAtMs: number): MockRecording {
@@ -38,7 +40,7 @@ function mockRecordingOf(id: string, name: string, projectName: string, beganAtM
 }
 
 function ended(recording: MockRecording, seconds: number, because: WhyItEnded = "stopped", lost = 0): MockRecording {
-  return { ...recording, bytes: Math.round(seconds * MOCK_BYTES_A_SECOND), ended: { recorded_for_ms: seconds * 1000, events: { recorded: seconds * MOCK_EVENTS_A_SECOND, lost }, because } };
+  return { ...recording, bytes: Math.round(seconds * MOCK_BYTES_A_SECOND), ended: { recorded_for_ms: seconds * 1000, events: { recorded: seconds * MOCK_EVENTS_A_SECOND, lost }, because, ...(because === "interrupted" ? {} : { graphics_card: MOCK_CARD }) } };
 }
 
 function savedRecordings(nowMs: number): MockRecording[] {

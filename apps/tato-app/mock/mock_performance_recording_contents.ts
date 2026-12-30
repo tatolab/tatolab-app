@@ -77,6 +77,15 @@ class MockRecordingMadeUp {
 
 const RENDER_PASSES = ["Shadow maps", "Depth prepass", "Opaque", "Reflections", "Ambient occlusion", "Lighting", "Transparents", "Bloom", "Tone map"] as const;
 
+const CARD_FIGURES: readonly { name: string; at: (second: number) => number }[] = [
+  { name: "busy, all programs, %", at: (second) => 58 + ((second * 7) % 11) },
+  { name: "clock, MHz", at: (second) => (second < 6 ? 1_905 : 1_695) },
+  { name: "temperature, °C", at: (second) => Math.min(71, 64 + second) },
+  { name: "power, W", at: (second) => 240 + ((second * 13) % 40) },
+  { name: "memory, all programs, GB", at: () => 7.4 },
+  { name: "memory, runtime only, GB", at: () => 4.1 },
+];
+
 /** The passes of one tick of the render node, one after another from `from`; answers when the last finished. */
 function addRenderPasses(recording: MockRecordingMadeUp, row: number, from: number, tick: number): number {
   let at = from;
@@ -111,6 +120,11 @@ function recordingMadeUp(lastedNs: number, eventsLost: number, markersAdded: rea
   const ofTheProject = recording.addRow("of the project", "moments_of_the_project", 0);
   const markers = recording.addRow("markers", "markers", ofTheProject);
   const edits = recording.addRow("edits", "edits", ofTheProject);
+  const card = recording.addRow("graphics card", "graphics_card", 0);
+  const figures = CARD_FIGURES.map(({ name, at }) => ({ row: recording.addRow(name, "figure_of_the_graphics_card", card), at }));
+  for (let second = 0; second * SECOND < lastedNs; second += 1) {
+    for (const { row, at } of figures) recording.numbers.push({ row, at: second * SECOND + MILLISECOND, number: at(second) });
+  }
   recording.wires.push({ sender: render, reader: compositor }, { sender: render, reader: count });
   if (eventsLost > 0) {
     const lost = recording.addRow("events lost", "events_lost", ofTheProject);

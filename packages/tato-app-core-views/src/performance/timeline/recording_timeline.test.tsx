@@ -60,14 +60,14 @@ const rowsShown = () => [...document.querySelectorAll("[data-recording-row], [da
 
 test("the rows are grouped by node, the newest picture first, and one that holds nothing is left out", async () => {
   await opened();
-  expect(rowsShown()).toEqual(["Scene Render, picture", "Newest picture", "Scene Render", "Runs", "Steps", "instances", "Project", "Markers", "Events lost"]);
+  expect(rowsShown()).toEqual(["Scene Render, picture", "Newest picture", "Scene Render", "Runs", "Steps", "instances", "Project", "Markers", "Events lost", "Graphics card", "Clock, MHz"]);
   expect(document.querySelector('[data-recording-row="instances"]')?.textContent).toBe("instances0 to 7");
 });
 
 test("a group folds and unfolds", async () => {
   await opened();
   fireEvent.click(screen.getByRole("button", { name: "Scene Render", expanded: true }));
-  expect(rowsShown()).toEqual(["Scene Render, picture", "Newest picture", "Scene Render", "Project", "Markers", "Events lost"]);
+  expect(rowsShown()).toEqual(["Scene Render, picture", "Newest picture", "Scene Render", "Project", "Markers", "Events lost", "Graphics card", "Clock, MHz"]);
   fireEvent.click(screen.getByRole("button", { name: "Scene Render", expanded: false }));
   expect(rowsShown()).toContain("Steps");
 });

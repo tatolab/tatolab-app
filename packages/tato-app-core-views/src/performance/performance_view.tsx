@@ -19,6 +19,7 @@ import {
   elapsedWords,
   eventsLostOf,
   eventsLostWords,
+  graphicsCardWords,
   howARecordingEndedByItselfWords,
   isUnderWay,
   lengthWords,
@@ -177,7 +178,7 @@ function RecordingsList({ listing, openedLast, onOpened, onRenamed, onKept, onEx
 
 /** What the toolbar shows of the recording that is open: the way back to the list, its name and facts, `children`, and Export. */
 function OpenRecordingTools({ recording, onClosed, onExported, children }: { recording: SavedRecordingOnTheWire; onClosed: () => void; onExported: () => void; children: ReactNode }) {
-  const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLostWords(eventsLostOf(recording) ?? 0)];
+  const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLostWords(eventsLostOf(recording) ?? 0), graphicsCardWords(recording)].filter((words) => words !== null);
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2" data-performance-open-recording={recording.recording_id}>
       <ActionButton size="small" onPressed={onClosed} data-performance-back="">

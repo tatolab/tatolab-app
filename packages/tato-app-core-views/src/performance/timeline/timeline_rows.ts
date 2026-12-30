@@ -69,8 +69,8 @@ export function labelOfTheKind(kind: KindOfARecordedRow): string {
 }
 
 const NEWEST_PICTURE_GROUP = "newest_picture";
-/** What the group of the moments of no node is headed. */
-const PROJECT_GROUP_LABEL = "Project";
+/** What a group of no node is headed. */
+const LABEL_OF_A_GROUP: Partial<Record<KindOfARecordedRow, string>> = { moments_of_the_project: "Project", graphics_card: "Graphics card" };
 
 function heightOfLanes(lanes: number): number {
   return ROOM_ABOVE_THE_LANES + lanes * LANE_HEIGHT + ROOM_BELOW_THE_LANES;
@@ -99,6 +99,11 @@ export function keyOfTheRow(row: number): string {
   return `row ${row}`;
 }
 
+function labelOfNumbers({ kind, name }: RowOfARecording): string {
+  if (kind === "frames_in_flight") return "Frames in flight";
+  return kind === "figure_of_the_graphics_card" ? `${name.slice(0, 1).toUpperCase()}${name.slice(1)}` : name;
+}
+
 /** The row drawn for the recording's row `recordedRow`; `null` for one that holds nothing, or that this version of Studio does not know. */
 function rowDrawnFor(wholeRecording: StretchByLane, recordedRow: number, group: string): TimelineRow | null {
   const { rows, lines } = wholeRecording.stretch;
@@ -112,7 +117,7 @@ function rowDrawnFor(wholeRecording: StretchByLane, recordedRow: number, group: 
       lowest = Math.min(lowest, lines.lowest[place] ?? 0);
       highest = Math.max(highest, lines.highest[place] ?? 0);
     }
-    return { kind: "numbers", key, label: recorded.kind === "frames_in_flight" ? "Frames in flight" : recorded.name, recordedRow, lowest, highest, height: heightOfLanes(1) };
+    return { kind: "numbers", key, label: labelOfNumbers(recorded), recordedRow, lowest, highest, height: heightOfLanes(1) };
   }
   const depths = wholeRecording.blocksOfEachRow.get(recordedRow)?.length ?? 0;
   const drawnAs = ROWS_OF_BLOCKS[recorded.kind];
@@ -135,7 +140,7 @@ export function timelineRowsOf(wholeRecording: StretchByLane, picturesRow: numbe
     if (recordedRow === 0) return;
     const heading = headingOfTheGroupOf(rows, recordedRow);
     const headedBy = rows[heading];
-    const label = headedBy === undefined || headedBy.kind === "moments_of_the_project" ? PROJECT_GROUP_LABEL : headedBy.name;
+    const label = headedBy === undefined ? "" : (LABEL_OF_A_GROUP[headedBy.kind] ?? headedBy.name);
     const group = groupOfEachHeading.get(heading) ?? { key: `group ${heading}`, label, rows: [] };
     if (!groupOfEachHeading.has(heading)) {
       groupOfEachHeading.set(heading, group);
