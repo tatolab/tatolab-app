@@ -358,6 +358,16 @@ test("a unit that carries the TypeScript compiler, its library files and the lin
   expect(await readdir(path.join(plantedAppBundle, "Contents"))).toEqual(["MacOS"]);
 });
 
+test("a unit that carries Perfetto's trace processor is not refused for it", async () => {
+  const runtimeUnitDirectory = await runtimeUnitPlantedWith([...PLACED_RUNTIME_UNIT_BINARIES, "trace_processor_shell"], PLACED_RUNTIME_UNIT_LIBRARY_DIRECTORIES);
+  // The test-root marker makes assemble stop at its next refusal, so the bundle is never built from planted files.
+  await writeFile(path.join(runtimeUnitDirectory, "machine-directories-under-a-test-root"), "");
+  const assembleOutcome = await runTheAssembleScript(plantedAppBundle, runtimeUnitDirectory);
+  expect(assembleOutcome.exitCode).toBe(1);
+  expect(assembleOutcome.stderr).toContain("refusing to ship a test-root runtime unit");
+  expect(assembleOutcome.stderr).not.toContain("trace_processor_shell");
+});
+
 test("a unit that carries one code checker without the other is refused, naming the missing one, and the bundle is untouched", async () => {
   for (const [compilerFolderFiles, plantTheLinter, missingEntry] of [
     [{ "lib.d.ts": "/// lib" }, true, "bin/typescript/tsc"],

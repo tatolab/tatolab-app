@@ -8,9 +8,9 @@
 # commit it was built from, the lend's bytecode for each CPython its Requires-Python admits, the first-party module wheels beside it, every
 # Mach-O inside the carried wheels and Python signed like the bundle's own, the
 # runtime's uv beside the helper's tatolabd and no Python of the app's own, the CEF browser host in the
-# helper's Frameworks, the helper's TypeScript compiler and linter running from inside it, the
-# entitlements of the helper's tatolabd, uv, tatolab-cli, tatolab-video-poster-frame, tatolab-video-codec-host, oxlint and
-# typescript/tsc, the app, Electron's helpers, the browser host and CEF's helpers, Electron's
+# helper's Frameworks, the helper's TypeScript compiler, linter and trace processor running from inside it, the
+# entitlements of the helper's tatolabd, uv, tatolab-cli, tatolab-video-poster-frame, tatolab-video-codec-host, oxlint,
+# typescript/tsc and trace_processor_shell, the app, Electron's helpers, the browser host and CEF's helpers, Electron's
 # fuses, and the build features the app was built with and the tatolab-app commit they name.
 # Reading the fuses and the build features needs this checkout's node_modules (npm ci).
 # A stapled target must also pass Gatekeeper.
@@ -62,6 +62,19 @@ check_the_code_checkers_run_from_inside_the_bundle() {
   env -i "$helper_contents/MacOS/oxlint" --version >/dev/null 2>&1 \
     && pass "Tatolab Runtime.app's MacOS/oxlint runs from inside the bundle" \
     || fail "Tatolab Runtime.app's MacOS/oxlint does not run from inside the bundle"
+}
+
+# Perfetto's trace processor, which the helper's tatolabd answers questions of a performance
+# recording with. A bundle whose runtime unit predates it carries none.
+check_the_trace_processor_runs_from_inside_the_bundle() {
+  local bundled_trace_processor="$helper_contents/MacOS/trace_processor_shell"
+  if [ ! -e "$bundled_trace_processor" ]; then
+    pass "Tatolab Runtime.app carries no trace processor: its runtime unit predates it"
+    return
+  fi
+  env -i "$bundled_trace_processor" --version >/dev/null 2>&1 \
+    && pass "Tatolab Runtime.app's MacOS/trace_processor_shell runs from inside the bundle" \
+    || fail "Tatolab Runtime.app's MacOS/trace_processor_shell does not run from inside the bundle"
 }
 is_mach_o() { [[ "$(file -b "$1")" == Mach-O* ]]; }
 
@@ -214,6 +227,7 @@ verify_app_bundle() {
   [ -x "$helper_contents/MacOS/uv" ] && pass "Tatolab Runtime.app's MacOS/uv, beside its tatolabd, is present" \
     || fail "Tatolab Runtime.app's MacOS/uv is missing: tatolabd makes no project's .venv without it"
   check_the_code_checkers_run_from_inside_the_bundle
+  check_the_trace_processor_runs_from_inside_the_bundle
   [ ! -e "$contents/Resources/install.sh" ] && pass "Resources/install.sh, which the app never runs, is absent" \
     || fail "Resources/install.sh is present: the app runs its runtime as its child and carries no installer"
   local helper_info_plist="$helper_contents/Info.plist"
@@ -428,6 +442,8 @@ verify_app_bundle() {
     "$helper_contents/MacOS/tatolab-video-poster-frame" "$helper_contents/MacOS/tatolab-video-codec-host")
   [ -e "$helper_contents/MacOS/typescript/tsc" ] \
     && unentitled_executables+=("$helper_contents/MacOS/oxlint" "$helper_contents/MacOS/typescript/tsc")
+  [ -e "$helper_contents/MacOS/trace_processor_shell" ] \
+    && unentitled_executables+=("$helper_contents/MacOS/trace_processor_shell")
   for unentitled_executable in "${unentitled_executables[@]}"; do
     signed_code_entitlement_keys="$(entitlement_keys_of "$unentitled_executable")"
     [ -z "$signed_code_entitlement_keys" ] && pass "${unentitled_executable#"$contents/"} carries no entitlements" \

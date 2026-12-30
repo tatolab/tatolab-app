@@ -3,7 +3,7 @@
 # timestamp. The runtime's helper, Contents/Helpers/Tatolab Runtime.app, first: every Mach-O in its
 # Frameworks (the runtime's dylibs), the CEF browser host in its Frameworks inside-out (CEF's
 # libraries, its framework, its helper apps, the host app), its tatolab-cli, uv,
-# tatolab-video-poster-frame, tatolab-video-codec-host, oxlint and typescript/tsc, Tato Studio Camera
+# tatolab-video-poster-frame, tatolab-video-codec-host, oxlint, typescript/tsc and trace_processor_shell, Tato Studio Camera
 # (the Camera Extension in its Library/SystemExtensions, sandboxed, with its own provisioning profile),
 # then the helper itself, whose main executable is tatolabd, with the device, keychain access group and
 # system extension entitlements and the provisioning profile that authorizes the latter two. Then the app: every loose Mach-O
@@ -136,6 +136,10 @@ if [ -e "$helper_contents/MacOS/typescript/tsc" ]; then
   codesign "${codesign_common_arguments[@]}" --identifier com.tatolab.runtime-oxlint "$helper_contents/MacOS/oxlint"
   codesign "${codesign_common_arguments[@]}" --identifier com.tatolab.runtime-tsc "$helper_contents/MacOS/typescript/tsc"
 fi
+# One built before streamlib carried the trace processor holds none.
+if [ -e "$helper_contents/MacOS/trace_processor_shell" ]; then
+  codesign "${codesign_common_arguments[@]}" --identifier com.tatolab.runtime-trace-processor "$helper_contents/MacOS/trace_processor_shell"
+fi
 if [ -d "$camera_extension_bundle" ]; then
   codesign "${codesign_common_arguments[@]}" --entitlements "$camera_extension_entitlements" "$camera_extension_bundle"
 fi
@@ -170,4 +174,4 @@ done < <(find "$contents/Frameworks" -maxdepth 1 -name '*.app' -print0)
 codesign "${codesign_common_arguments[@]}" --entitlements "$app_entitlements" "$app_bundle"
 
 codesign --verify --deep --strict "$app_bundle"
-echo "signed $app_bundle with the Developer ID: Tatolab Runtime.app ($helper_mach_o_count Mach-O in its Frameworks, tatolab-browser-host.app with $browser_host_mach_o_count Mach-O in its Frameworks and $browser_host_helper_app_count CEF helper apps, tatolab-cli, uv, tatolab-video-poster-frame, tatolab-video-codec-host$([ -e "$helper_contents/MacOS/typescript/tsc" ] && echo ", oxlint, typescript/tsc")$([ -d "$camera_extension_bundle" ] && echo ", Tato Studio Camera"), tatolabd, the $runtime_application_identifier provisioning profile), $loose_framework_mach_o_count loose Mach-O in Frameworks, the frameworks, $helper_app_count Electron helper apps, the app"
+echo "signed $app_bundle with the Developer ID: Tatolab Runtime.app ($helper_mach_o_count Mach-O in its Frameworks, tatolab-browser-host.app with $browser_host_mach_o_count Mach-O in its Frameworks and $browser_host_helper_app_count CEF helper apps, tatolab-cli, uv, tatolab-video-poster-frame, tatolab-video-codec-host$([ -e "$helper_contents/MacOS/typescript/tsc" ] && echo ", oxlint, typescript/tsc")$([ -e "$helper_contents/MacOS/trace_processor_shell" ] && echo ", trace_processor_shell")$([ -d "$camera_extension_bundle" ] && echo ", Tato Studio Camera"), tatolabd, the $runtime_application_identifier provisioning profile), $loose_framework_mach_o_count loose Mach-O in Frameworks, the frameworks, $helper_app_count Electron helper apps, the app"

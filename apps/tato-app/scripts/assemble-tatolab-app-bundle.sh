@@ -15,6 +15,9 @@
 #                                                         itself to offer its codec nodes
 #   <helper>/Contents/MacOS/oxlint                        the linter tatolabd checks a project's views
 #                                                         and controls with, from beside itself
+#   <helper>/Contents/MacOS/trace_processor_shell         Perfetto's trace processor, which tatolabd
+#                                                         answers questions of a performance recording
+#                                                         with, from beside itself
 #   <helper>/Contents/MacOS/typescript/tsc                the TypeScript compiler it checks them with,
 #                                                         beside a relative link to each library file
 #                                                         it reads from beside its own real path
@@ -108,7 +111,7 @@ done
 # Anything streamlib adds to the unit would otherwise be left out of the bundle without a word.
 for runtime_unit_entry in "$runtime_unit_directory"/bin/* "$runtime_unit_directory"/lib/tatolab/*; do
   case "${runtime_unit_entry#"$runtime_unit_directory/"}" in
-    bin/tatolabd|bin/tatolab|bin/uv|bin/tatolab-video-poster-frame|bin/tatolab-video-codec-host|bin/oxlint|bin/typescript|lib/tatolab/lend|lib/tatolab/imports|lib/tatolab/samples|lib/tatolab/core-projects|lib/tatolab/carried-wheels|lib/tatolab/python-downloads) ;;
+    bin/tatolabd|bin/tatolab|bin/uv|bin/tatolab-video-poster-frame|bin/tatolab-video-codec-host|bin/oxlint|bin/typescript|bin/trace_processor_shell|lib/tatolab/lend|lib/tatolab/imports|lib/tatolab/samples|lib/tatolab/core-projects|lib/tatolab/carried-wheels|lib/tatolab/python-downloads) ;;
     # The TypeScript control client is what Studio is built against; nothing in the bundle runs it.
     lib/tatolab/runtime-client) ;;
     lib/tatolab/browser-host) ;;
@@ -173,6 +176,9 @@ if [ -e "$runtime_unit_directory/bin/oxlint" ] || [ -e "$typescript_compiler_sou
 else
   unit_carries_the_code_checkers=false
 fi
+# A unit built before streamlib carried the trace processor is placed without it.
+unit_carries_the_trace_processor=false
+[ -f "$runtime_unit_directory/bin/trace_processor_shell" ] && unit_carries_the_trace_processor=true
 # Resources/ is sealed as data, so a sample carrying a Mach-O would ship unsigned code.
 sample_project_count=0
 for sample_project in "$sample_projects_source"/*/; do
@@ -265,6 +271,9 @@ if $unit_carries_the_code_checkers; then
     ln -s "../../Resources/typescript/$typescript_compiler_file_name" "$helper_contents/MacOS/typescript/$typescript_compiler_file_name"
   done
 fi
+if $unit_carries_the_trace_processor; then
+  install -m 0755 "$runtime_unit_directory/bin/trace_processor_shell" "$helper_contents/MacOS/trace_processor_shell"
+fi
 
 ditto "$lend_source" "$helper_contents/Resources/lend"
 ditto "$first_party_modules_source" "$helper_contents/Resources/imports"
@@ -315,4 +324,4 @@ if $local_proof_test_root; then
   cp "$runtime_unit_directory/$marker_file_name" "$helper_contents/Resources/$marker_file_name"
 fi
 
-echo "assembled $app_bundle from streamlib $resolved_streamlib_commit: $runtime_helper_bundle_name with tatolabd, tatolab-cli, uv, tatolab-video-poster-frame, tatolab-video-codec-host, $($unit_carries_the_code_checkers && echo 'oxlint and typescript/tsc with its library files in Resources/typescript, ')$relocated_mach_o_count Mach-O in Frameworks/tatolab-runtime, the lend in Resources/lend (bytecode for CPython ${processor_interpreter_python_versions[*]}) $first_party_module_wheel_count first-party module wheel(s) in Resources/imports, $sample_project_count sample project(s) in Resources/samples, the core projects in Resources/core-projects, and $carried_wheel_count carried wheel(s) and the carried Python in Resources/carried-wheels and Resources/python-downloads, and the extension SDK kit in Resources/extension-sdk ($extension_sdk_kit_placed)$($local_proof_test_root && echo ' (local proof)')"
+echo "assembled $app_bundle from streamlib $resolved_streamlib_commit: $runtime_helper_bundle_name with tatolabd, tatolab-cli, uv, tatolab-video-poster-frame, tatolab-video-codec-host, $($unit_carries_the_code_checkers && echo 'oxlint and typescript/tsc with its library files in Resources/typescript, ')$($unit_carries_the_trace_processor && echo 'trace_processor_shell, ')$relocated_mach_o_count Mach-O in Frameworks/tatolab-runtime, the lend in Resources/lend (bytecode for CPython ${processor_interpreter_python_versions[*]}) $first_party_module_wheel_count first-party module wheel(s) in Resources/imports, $sample_project_count sample project(s) in Resources/samples, the core projects in Resources/core-projects, and $carried_wheel_count carried wheel(s) and the carried Python in Resources/carried-wheels and Resources/python-downloads, and the extension SDK kit in Resources/extension-sdk ($extension_sdk_kit_placed)$($local_proof_test_root && echo ' (local proof)')"
