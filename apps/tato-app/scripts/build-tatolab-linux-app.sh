@@ -317,9 +317,9 @@ chmod 0755 "$output_appimage"
 # Perfetto's trace processor it answers questions of a performance recording with, run from the
 # AppImage's own tree, unpacked without FUSE, with an empty environment: the compiler checks
 # a file against its library files, and refuses it under a library that lacks what it uses. A unit
-# built before streamlib carried the first two, or the last, holds none of them.
+# built before streamlib carried the compiler and the linter, or the trace processor, lacks them.
 if [ -e "$runtime_unit_directory/bin/typescript/tsc" ] || [ -e "$runtime_unit_directory/bin/oxlint" ]; then
-  echo "==> the AppImage's TypeScript compiler, linter and trace processor"
+  echo "==> the AppImage's TypeScript compiler and linter, and its trace processor where it carries one"
   appimage_extraction_directory="$linux_build_directory/appimage-extracted"
   rm -rf "$appimage_extraction_directory"
   mkdir -p "$appimage_extraction_directory"

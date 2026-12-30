@@ -178,7 +178,7 @@ else
 fi
 # A unit built before streamlib carried the trace processor is placed without it.
 unit_carries_the_trace_processor=false
-[ -f "$runtime_unit_directory/bin/trace_processor_shell" ] && unit_carries_the_trace_processor=true
+[ -e "$runtime_unit_directory/bin/trace_processor_shell" ] && unit_carries_the_trace_processor=true
 # Resources/ is sealed as data, so a sample carrying a Mach-O would ship unsigned code.
 sample_project_count=0
 for sample_project in "$sample_projects_source"/*/; do
