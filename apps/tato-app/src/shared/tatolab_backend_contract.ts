@@ -62,6 +62,7 @@ export type {
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
   PerformanceRecordingTotals,
+  PerformanceRecordingsCompared,
   PerformanceRecordingsReading,
   VideoCaptureDeviceOnTheWire,
   VideoCaptureDevicesReading,

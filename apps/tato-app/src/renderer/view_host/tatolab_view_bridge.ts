@@ -19,6 +19,7 @@ import { setNodeInputValueAction } from "@tatolab/tato-app-view-sdk/pin_model/in
 import { jsonValueSchema, messageFromTheViewSchema, readViewSettings, viewSettingsForAnArea } from "@tatolab/tato-app-view-sdk/studio_host";
 import { jsonObjectMembersOf, type CompGraphAction } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Result, Schema } from "effect";
+import type { PerformanceRecordingExporting } from "../../shared/tatolab_backend_contract";
 import type {
   JsonValue,
   PortViewerConnection,
@@ -74,6 +75,11 @@ interface InputWatch {
 const decodeMessageFromTheView = Schema.decodeUnknownResult(messageFromTheViewSchema);
 
 /** The `ask_id` of a message the view sent as an ask that Studio could not read, so the ask is still answered; `null` for any other message. */
+function answerOfAnExport(exporting: PerformanceRecordingExporting): ViewAskAnswer {
+  if (exporting.kind === "exported") return { kind: "performance_recording_exported", exported: exporting.exported };
+  return exporting.kind === "nothing_chosen" ? { kind: "nothing_chosen" } : { kind: "refused", because: exporting.because };
+}
+
 function askIdOfAnUnreadAsk(data: unknown): number | null {
   if (typeof data !== "object" || data === null || !("kind" in data) || data.kind !== "ask" || !("ask_id" in data)) return null;
   return typeof data.ask_id === "number" && Number.isInteger(data.ask_id) ? data.ask_id : null;
@@ -477,9 +483,14 @@ export class TatolabViewBridge {
         return changing.kind === "changed" ? { kind: "done" } : { kind: "refused", because: changing.because };
       }
       case "export_a_performance_recording": {
-        const exporting = await this.hostServices.exportAPerformanceRecording(ask.recording, ask.suggested_name);
-        if (exporting.kind === "exported") return { kind: "performance_recording_exported", exported: exporting.exported };
-        return exporting.kind === "nothing_chosen" ? { kind: "nothing_chosen" } : { kind: "refused", because: exporting.because };
+        return answerOfAnExport(await this.hostServices.exportAPerformanceRecording(ask.recording, ask.suggested_name));
+      }
+      case "export_a_table_comparing_performance_recordings": {
+        return answerOfAnExport(await this.hostServices.exportATableComparingPerformanceRecordings(ask.table, ask.suggested_name));
+      }
+      case "compare_two_performance_recordings": {
+        const reading = await this.hostServices.compareTwoPerformanceRecordings(ask.a, ask.b);
+        return reading.kind === "read" ? { kind: "performance_recordings_compared", compared: reading.read } : { kind: "refused", because: reading.because };
       }
       case "read_a_stretch_of_a_performance_recording": {
         const reading = await this.hostServices.readAStretchOfAPerformanceRecording(ask.recording, ask.stretch);

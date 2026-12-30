@@ -22,6 +22,7 @@ import type {
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
   PerformanceRecordingTotals,
+  PerformanceRecordingsCompared,
   ListVideoCaptureDevicesToolResult,
   ListColorSpacesToolResult,
   ProjectAssetListing,
@@ -111,6 +112,8 @@ export const TATOLAB_COMMAND_NAMES = [
   "read_the_totals_of_a_performance_recording",
   "read_the_log_lines_of_a_performance_recording",
   "find_a_block_of_a_performance_recording",
+  "compare_two_performance_recordings",
+  "export_a_table_comparing_performance_recordings",
   "follow_performance_recordings",
   "stop_following_performance_recordings",
   "describe_node_types",
@@ -478,6 +481,10 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   read_the_log_lines_of_a_performance_recording: { commandArguments: { recording: string; part: PerformanceRecordingPart }; answer: PerformanceRecordingLogLines };
   /** `recording` a recording's id; one block of it by its name, the runtime's `find_recorded_block` answer, refused in the runtime's own words. */
   find_a_block_of_a_performance_recording: { commandArguments: { recording: string; search: PerformanceRecordingSearch }; answer: FoundInAPerformanceRecording };
+  /** `a` and `b` recordings' ids; the two beside each other, the runtime's `compare_recordings` answer, refused in the runtime's own words. */
+  compare_two_performance_recordings: { commandArguments: { a: string; b: string }; answer: PerformanceRecordingsCompared };
+  /** Writes `table`, comma-separated text of what two recordings compared came to, to a file the person chooses in the desktop's save dialog, opened on `suggested_name`, answering `null` when they cancel. */
+  export_a_table_comparing_performance_recordings: { commandArguments: { table: string; suggested_name: string }; answer: PerformanceRecordingExported | null };
   /** Send the window `tatolab-performance-recordings-changed` each time a recording begins, changes or ends, until it stops following. */
   follow_performance_recordings: { commandArguments: undefined; answer: null };
   stop_following_performance_recordings: { commandArguments: undefined; answer: null };

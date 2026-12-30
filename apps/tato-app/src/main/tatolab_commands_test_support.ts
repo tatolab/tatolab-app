@@ -135,7 +135,7 @@ export interface StudioServicesOfATest {
   readonly compsOfTheProject?: (projectFolder: string) => readonly ListedComp[];
   readonly author?: ProjectTransactionAuthor;
   /** The file the export dialog answers for the one it is opened on; the person cancels at the default. */
-  readonly chooseAPerformanceRecordingExportFile?: (suggestedFile: string) => Effect.Effect<string | null>;
+  readonly chooseAPerformanceRecordingExportFile?: (suggestedFile: string, exported: string) => Effect.Effect<string | null>;
   /** The projects from before a change the windows show; none at the default. */
   readonly projectsBeforeAChangeShown?: ProjectsBeforeAChangeShown;
   /** What the studio window reads its open project as; none open at the default. */

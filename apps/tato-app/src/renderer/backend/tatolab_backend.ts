@@ -34,6 +34,7 @@ import type {
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
   PerformanceRecordingTotals,
+  PerformanceRecordingsCompared,
   ListVideoCaptureDevicesToolResult,
   ListColorSpacesToolResult,
   ProjectAssetListing,
@@ -144,6 +145,10 @@ export interface TatolabBackend {
   readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingLogLines>;
   /** The block `search` asks for of those of the performance recording `recording`, by its id, whose name holds its words, and how many there are; rejects in the runtime's own words. */
   findABlockOfAPerformanceRecording(recording: string, search: PerformanceRecordingSearch): Promise<FoundInAPerformanceRecording>;
+  /** The performance recordings `a` and `b` beside each other, by their ids; rejects in the runtime's own words. */
+  compareTwoPerformanceRecordings(a: string, b: string): Promise<PerformanceRecordingsCompared>;
+  /** Write `table`, comma-separated text of what two performance recordings compared came to, to a file the person chooses, the save dialog opened on `suggestedName`; `null` when they cancel. */
+  exportATableComparingPerformanceRecordings(table: string, suggestedName: string): Promise<PerformanceRecordingExported | null>;
   /** Follow the performance recordings, each change of them arriving through `onPerformanceRecordingsChanged`. */
   followPerformanceRecordings(): Promise<void>;
   stopFollowingPerformanceRecordings(): Promise<void>;

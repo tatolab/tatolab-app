@@ -29,6 +29,7 @@ import type {
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
   PerformanceRecordingTotals,
+  PerformanceRecordingsCompared,
   PerformanceRecordingsReading,
   ProjectAssetsReading,
   ProjectTransactionApplying,
@@ -195,6 +196,10 @@ export interface StudioViewHostServices {
   readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingReading<PerformanceRecordingLogLines>>;
   /** The block `search` asks for of those of the performance recording `recording`, by its id, whose name holds its words, and how many there are. */
   findABlockOfAPerformanceRecording(recording: string, search: PerformanceRecordingSearch): Promise<PerformanceRecordingReading<FoundInAPerformanceRecording>>;
+  /** The performance recordings `a` and `b` beside each other, by their ids. */
+  compareTwoPerformanceRecordings(a: string, b: string): Promise<PerformanceRecordingReading<PerformanceRecordingsCompared>>;
+  /** Write `table`, comma-separated text of what two performance recordings compared came to, to a file the person chooses, the save dialog opened on `suggestedName`. */
+  exportATableComparingPerformanceRecordings(table: string, suggestedName: string): Promise<PerformanceRecordingExporting>;
   /** The node types `projectFolder` offers, each described, listed and described while any view watches them and the window is shown, and again as they change or a project of the project loads; the first reading arrives once described. */
   watchNodeTypes(projectFolder: string, listener: (reading: ProjectNodeTypesDescribedReading) => void): StopWatching;
   /** `projectFolder`'s assets, listed while any view watches it and the window is shown; the first reading arrives once listed. */

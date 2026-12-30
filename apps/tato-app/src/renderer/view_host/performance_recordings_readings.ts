@@ -4,7 +4,7 @@
 // lost move on, and every few seconds while it cannot be listed, as before a runtime answers.
 
 import { jsonTextOf } from "@tatolab/tato-app-view-sdk/studio_readings";
-import type { PerformanceRecordingChange, PerformanceRecordingExporting, PerformanceRecordingsReading } from "../../shared/tatolab_backend_contract";
+import type { PerformanceRecordingChange, PerformanceRecordingExported, PerformanceRecordingExporting, PerformanceRecordingsReading } from "../../shared/tatolab_backend_contract";
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
 import type { PerformanceRecordingChanging, StopWatching } from "./studio_view_contract";
 
@@ -15,6 +15,7 @@ type PerformanceRecordingsBackend = Pick<
   | "startAPerformanceRecordingOfTheOpenProject"
   | "changeAPerformanceRecording"
   | "exportAPerformanceRecording"
+  | "exportATableComparingPerformanceRecordings"
   | "followPerformanceRecordings"
   | "stopFollowingPerformanceRecordings"
   | "onPerformanceRecordingsChanged"
@@ -68,11 +69,16 @@ export class PerformanceRecordingsReadings {
 
   readonly changeARecording = (recording: string, change: PerformanceRecordingChange): Promise<PerformanceRecordingChanging> => this.changed(this.backend.changeAPerformanceRecording(recording, change));
 
-  readonly exportARecording = (recording: string, suggestedName: string): Promise<PerformanceRecordingExporting> =>
-    this.backend.exportAPerformanceRecording(recording, suggestedName).then(
+  readonly exportARecording = (recording: string, suggestedName: string): Promise<PerformanceRecordingExporting> => this.exported(this.backend.exportAPerformanceRecording(recording, suggestedName));
+
+  readonly exportATableComparingRecordings = (table: string, suggestedName: string): Promise<PerformanceRecordingExporting> => this.exported(this.backend.exportATableComparingPerformanceRecordings(table, suggestedName));
+
+  private exported(asked: Promise<PerformanceRecordingExported | null>): Promise<PerformanceRecordingExporting> {
+    return asked.then(
       (exported): PerformanceRecordingExporting => (exported === null ? { kind: "nothing_chosen" } : { kind: "exported", exported }),
       (rejection: unknown): PerformanceRecordingExporting => ({ kind: "not_exported", because: describeBackendRejection(rejection) }),
     );
+  }
 
   private changed(change: Promise<void>): Promise<PerformanceRecordingChanging> {
     return change.then(

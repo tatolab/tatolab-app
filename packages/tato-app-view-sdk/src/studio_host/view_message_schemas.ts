@@ -105,6 +105,8 @@ export const viewAskSchema = schemaOfThePublicType<ViewAsk>()(
     Schema.Struct({ kind: Schema.Literal("read_the_totals_of_a_performance_recording"), recording: Schema.String, part: performanceRecordingPartSchema }),
     Schema.Struct({ kind: Schema.Literal("read_the_log_lines_of_a_performance_recording"), recording: Schema.String, part: performanceRecordingPartSchema }),
     Schema.Struct({ kind: Schema.Literal("find_a_block_of_a_performance_recording"), recording: Schema.String, search: performanceRecordingSearchSchema }),
+    Schema.Struct({ kind: Schema.Literal("compare_two_performance_recordings"), a: Schema.String, b: Schema.String }),
+    Schema.Struct({ kind: Schema.Literal("export_a_table_comparing_performance_recordings"), table: Schema.String, suggested_name: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("set_node_type_group_in_the_project"), project_folder: Schema.String, node_type: Schema.String, group: Schema.NullOr(Schema.String) }),
     Schema.Struct({ kind: Schema.Literal("recover_the_projects_comps"), project_folder: Schema.String, recovery: projectCompsRecoverySchema }),
     Schema.Struct({ kind: Schema.Literal("show_view_type_in_area"), view_type_id: Schema.String, area_id: Schema.String }),

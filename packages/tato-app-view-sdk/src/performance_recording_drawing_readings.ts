@@ -157,6 +157,66 @@ export type PerformanceRecordingTotals = {
   more: boolean;
 };
 
+/** How long some blocks of one performance recording took. */
+export type TimesOfRecordedBlocks = {
+  block_count: number;
+  lasted_ns_in_all: number;
+  median_lasted_ns: number;
+  /** The time 99 in 100 of them took no longer than. */
+  ninety_ninth_lasted_ns: number;
+  longest_lasted_ns: number;
+};
+
+/** The blocks of one name, node and kind, inside of the same others, in two performance recordings; a side with none is `null`. */
+export type ComparedTimesOfRecordedBlocks = {
+  /** Their name: the node's own for its runs. */
+  name: string;
+  kind: KindOfARecordedRow;
+  /** The node they are of; `null` for none. */
+  node: string | null;
+  /** The index in `times` of those they are inside of, which is before them; `null` for none. */
+  inside_of: number | null;
+  a: TimesOfRecordedBlocks | null;
+  b: TimesOfRecordedBlocks | null;
+};
+
+/** The pictures one node finished in a performance recording, and the gaps from each to the next. */
+export type PicturesOfANodeTogether = {
+  node: string;
+  /** The index of the node's row in the stretch's `rows`. */
+  row: number;
+  picture_count: number;
+  per_second: number;
+  median_gap_ns: number;
+  /** The gap 99 in 100 of them are no longer than. */
+  ninety_ninth_gap_ns: number;
+  longest_gap_ns: number;
+};
+
+/** An input whose value was one thing as a performance recording began and another as a second did, each as JSON text; `null` for none, or one a wire fed. */
+export type InputValueThatDiffers = { node: string; input: string; a: string | null; b: string | null };
+
+/** The input values two performance recordings began with. */
+export type ComparedInputValues = {
+  that_differ: InputValueThatDiffers[];
+  nodes_only_in_a: string[];
+  nodes_only_in_b: string[];
+  /** Whether any of the three has more than the runtime answers at once. */
+  more: boolean;
+};
+
+/** Two performance recordings beside each other, as the runtime's `compare_recordings` answers them. */
+export type PerformanceRecordingsCompared = {
+  /** The pictures of the same node in each; `null` for a side with fewer than two. */
+  pictures: { a: PicturesOfANodeTogether | null; b: PicturesOfANodeTogether | null };
+  /** Those that took the longest in all in either, each after those it is inside of. */
+  times: ComparedTimesOfRecordedBlocks[];
+  /** Whether there are more times than the runtime answers at once. */
+  more_times: boolean;
+  /** `null` when either recording kept none, as one an earlier runtime made did not. */
+  input_values: ComparedInputValues | null;
+};
+
 /** One line of the project's log in a performance recording. */
 export type RecordedLogLine = {
   written_after_ns: number;

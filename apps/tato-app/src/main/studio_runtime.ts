@@ -28,6 +28,7 @@ import type { ProjectViewTheRuntimeListed } from "./project_views_on_the_wire.js
 import type { ExtensionFolderChecksSources, ExtensionFolderPassed } from "./extension_check_gate.js";
 import type { ExtensionFoldersListed } from "./extension_files_served_with_types_removed.js";
 import { readThePackageCatalog } from "./package_catalog.js";
+import type { ExportOfPerformanceRecordings } from "./performance_recording_exporting.js";
 import { controlPushesFollowedForTheWindows } from "./control_pushes_followed_for_the_windows.js";
 import { PERFORMANCE_RECORDINGS_CHANGED, tellTheWindowThePerformanceRecordingsChanged, type PerformanceRecordingsFollowedForTheWindows, type WindowFollowingPerformanceRecordings } from "./performance_recordings_followed_for_the_windows.js";
 import { PROJECT_LOG_RECORDS_WRITTEN, tellTheWindowTheProjectLogRecordsWritten, type ProjectLogRecordsFollowedForTheWindows, type WindowFollowingProjectLogs } from "./project_log_records_followed_for_the_windows.js";
@@ -99,8 +100,8 @@ export class ProjectDialogs extends Context.Service<
     readonly chooseAnOcioFile: (defaultFolder: string) => Effect.Effect<string | null, CommandRefused>;
     /** The files to import as assets, the dialog opened at `defaultFolder` offering `fileFilters`, the first chosen. */
     readonly chooseAssetFilesToImport: (defaultFolder: string, fileFilters: readonly ProjectAssetFileFilter[]) => Effect.Effect<readonly string[] | null, CommandRefused>;
-    /** A new file to export a performance recording to, the dialog opened on `suggestedFile`. */
-    readonly chooseAPerformanceRecordingExportFile: (suggestedFile: string) => Effect.Effect<string | null, CommandRefused>;
+    /** A new file to export a performance recording, or a table comparing two, to, the dialog opened on `suggestedFile`. */
+    readonly chooseAPerformanceRecordingExportFile: (suggestedFile: string, exported: ExportOfPerformanceRecordings) => Effect.Effect<string | null, CommandRefused>;
     /** A folder from the Projects window's add menu, an existing project to open or a new project's folder as `chosenFor` says, the dialog opened at `defaultFolder`. */
     readonly chooseACompProjectFolder: (chosenFor: CompProjectFolderChosenFor, defaultFolder: string) => Effect.Effect<string | null, CommandRefused>;
   }
@@ -551,7 +552,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
       chooseAProjectCoverImage: (defaultFolder) => commandAnswerOfPlainCode(() => sharedState.projectCoverImageDialog(defaultFolder)),
       chooseAnOcioFile: (defaultFolder) => commandAnswerOfPlainCode(() => sharedState.ocioFileDialog(defaultFolder)),
       chooseAssetFilesToImport: (defaultFolder, fileFilters) => commandAnswerOfPlainCode(() => sharedState.projectAssetFilesDialog(defaultFolder, fileFilters)),
-      chooseAPerformanceRecordingExportFile: (suggestedFile) => commandAnswerOfPlainCode(() => sharedState.performanceRecordingExportDialog(suggestedFile)),
+      chooseAPerformanceRecordingExportFile: (suggestedFile, exported) => commandAnswerOfPlainCode(() => sharedState.performanceRecordingExportDialog(suggestedFile, exported)),
       chooseACompProjectFolder: (chosenFor, defaultFolder) => commandAnswerOfPlainCode(() => sharedState.projectFolderToAddDialog(chosenFor, defaultFolder)),
     }),
     Layer.succeed(RecentProjects, {

@@ -85,8 +85,63 @@ test("an export goes to the file the person chose, in place of one they agreed t
   expect(new Set(suggestedFiles)).toEqual(new Set([path.join("/home/sam/Documents", "Virtual set, 16-10.pftrace")]));
 });
 
+test("a table comparing two recordings is written whole to the file the person chose, in place of one they agreed to replace, and to none when they cancel", async () => {
+  const folder = await mkdtemp(path.join(os.tmpdir(), "tl-app-export-"));
+  cleanUps.push(() => rm(folder, { recursive: true, force: true }));
+  const asked: string[][] = [];
+  let answersOfTheDialog: string[] = [path.join(folder, "bloom"), path.join(folder, "bloom.csv")];
+  const commands = commandsOver({
+    chooseAPerformanceRecordingExportFile: (suggestedFile: string, exported: string) =>
+      Effect.sync(() => {
+        asked.push([suggestedFile, exported]);
+        const [answer = null, ...left] = answersOfTheDialog;
+        answersOfTheDialog = left;
+        return answer;
+      }),
+  });
+  const exporting = (table: string) => commands.export_a_table_comparing_performance_recordings({ table, suggested_name: "Before and after" }, FROM_A_STUDIO_WINDOW);
+  expect(await exporting("Node,A,B")).toMatchObject({ ok: true, value: { path: path.join(folder, "bloom.csv") } });
+  expect(await exporting("Node,A,B\nBloom,1,2")).toMatchObject({ ok: true, value: { path: path.join(folder, "bloom.csv") } });
+  expect(await exporting("Node")).toEqual({ ok: true, value: null });
+  expect([await readFile(path.join(folder, "bloom.csv"), "utf8"), await readdir(folder)]).toEqual(["Node,A,B\nBloom,1,2", ["bloom.csv"]]);
+  expect(asked[0]).toEqual([path.join("/home/sam/Documents", "Before and after.csv"), "table_comparing_two"]);
+});
+
+test("two recordings are compared, a side the runtime leaves out as null", async () => {
+  const callsMade: [string, unknown][] = [];
+  const listed = { recording_id: "r1", name: "Before", is_kept: false, project_id: "p", project_name: "Virtual set", comp_name: "Virtual set", runtime_version: "0.45.0", began_at_unix_ms: 1, path: "/r1.pftrace", bytes: 9 };
+  const pictures = { node: "Scene Render", row: 1, picture_count: 3, per_second: 60, median_gap_ns: 16, ninety_ninth_gap_ns: 17, longest_gap_ns: 18 };
+  const times = { block_count: 2, lasted_ns_in_all: 40, median_lasted_ns: 15, ninety_ninth_lasted_ns: 25, longest_lasted_ns: 25 };
+  const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
+    callsMade.push([method, params]);
+    return controlOperationResultResponse({
+      a: listed,
+      b: { ...listed, recording_id: "r2" },
+      pictures: { a: pictures },
+      times: [{ name: "Scene Render", kind: "node", node: "Scene Render", a: times, b: times, median_lasted_ns_difference: 0, ninety_ninth_lasted_ns_difference: 0 }, { name: "Bloom", kind: "graphics_passes", inside_of: 0, b: times }],
+      more_times: false,
+      input_values: { that_differ: [{ node: "Scene Render", input: "draw_scale", b: "0.67" }], nodes_only_in_a: [], nodes_only_in_b: ["Bloom"], more: false },
+    });
+  });
+  cleanUps.push(() => localApi.close());
+  const compared = await commandsOver({ localApiSocketPath: localApi.localApiSocketPath }).compare_two_performance_recordings({ a: "r1", b: "r2" }, FROM_A_STUDIO_WINDOW);
+  expect(callsMade).toEqual([["compare_recordings", { recording_id_a: "r1", recording_id_b: "r2", at_most: 1_000 }]]);
+  expect(compared).toEqual({
+    ok: true,
+    value: {
+      pictures: { a: pictures, b: null },
+      times: [
+        { name: "Scene Render", kind: "node", node: "Scene Render", inside_of: null, a: times, b: times },
+        { name: "Bloom", kind: "graphics_passes", node: null, inside_of: 0, a: null, b: times },
+      ],
+      more_times: false,
+      input_values: { that_differ: [{ node: "Scene Render", input: "draw_scale", a: null, b: "0.67" }], nodes_only_in_a: [], nodes_only_in_b: ["Bloom"], more: false },
+    },
+  });
+});
+
 test("a recording's name becomes a file name every platform takes", () => {
-  expect(["Virtual set, 16:10", "a/b\\c", " ..", "x".repeat(200)].map(exportedFileNameOf)).toEqual(["Virtual set, 16-10.pftrace", "a-b-c.pftrace", "Recording.pftrace", `${"x".repeat(60)}.pftrace`]);
+  expect(["Virtual set, 16:10", "a/b\\c", " ..", "x".repeat(200)].map((name) => exportedFileNameOf(name, "recording"))).toEqual(["Virtual set, 16-10.pftrace", "a-b-c.pftrace", "Recording.pftrace", `${"x".repeat(60)}.pftrace`]);
 });
 
 test("a studio window following the recordings is told once subscribed and of each change", async () => {

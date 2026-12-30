@@ -1,7 +1,7 @@
 import type { NodeUiElementsReading } from "@tatolab/tato-app-view-sdk/node_ui_host";
 import type { NodeTypeSearchAsk } from "@tatolab/tato-app-view-sdk";
 import { afterEach, describe, expect, it } from "vitest";
-import { aBlockBeginningAt, aPictureOfTheRow, anEmptyStretchFrom, logLinesOfThePart, theBlockFound, totalsOfThePart } from "./performance_recording_readings_test_support";
+import { aBlockBeginningAt, aPictureOfTheRow, anEmptyStretchFrom, logLinesOfThePart, theBlockFound, theTwoCompared, totalsOfThePart } from "./performance_recording_readings_test_support";
 import type { JsonValue, ProjectTransactionsReading, ProjectAssetsReading, StudioViewsReading } from "./studio_view_contract";
 import {
   DJ_DECK_MANIFEST,
@@ -259,6 +259,14 @@ describe("a view's connection to Studio, through the one bridge every view is se
     const search = { words: "render", number: null, from_ns: 40 };
     expect(await connection.findABlockOfAPerformanceRecording("r1", search)).toEqual({ kind: "read", read: theBlockFound(search) });
     expect(await connection.findABlockOfAPerformanceRecording("r9", search)).toEqual({ kind: "not_read", because: "no recording is named r9" });
+  });
+
+  it("compares two performance recordings and exports a table of what they came to, a refusal in the runtime's or Studio's words", async () => {
+    const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
+    expect(await connection.compareTwoPerformanceRecordings("r1", "r2")).toEqual({ kind: "read", read: theTwoCompared("r1", "r2") });
+    expect(await connection.compareTwoPerformanceRecordings("r9", "r2")).toEqual({ kind: "not_read", because: "no recording is named r9" });
+    expect(await connection.exportATableComparingPerformanceRecordings("Node,A,B", "Before and after")).toEqual({ kind: "exported", exported: { path: "/home/sam/Documents/Before and after.csv", notice: "Node,A,B" } });
+    expect(await connection.exportATableComparingPerformanceRecordings("", "Before and after")).toEqual({ kind: "not_exported", because: "the disk is full" });
   });
 
   it("reads an asset's preview picture, a refusal in the runtime's words", async () => {

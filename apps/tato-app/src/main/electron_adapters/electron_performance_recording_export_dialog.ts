@@ -1,14 +1,20 @@
 import { BrowserWindow, dialog, type SaveDialogOptions } from "electron";
-import { PERFORMANCE_RECORDING_FILE_EXTENSION } from "../performance_recording_exporting.js";
+import { EXTENSION_OF_THE_FILE_EXPORTED, type ExportOfPerformanceRecordings } from "../performance_recording_exporting.js";
 import { describeCaughtFailure, failedWith, succeeded, type Result } from "../result.js";
 
-/** The desktop's save dialog, sheeted over the focused window and opened on `suggestedFile`, for the file a performance recording is exported to; `null` when the person cancels. */
-export async function askThePersonForAPerformanceRecordingExportFileThroughElectron(suggestedFile: string): Promise<Result<string | null, string>> {
+const WORDS_FOR_WHAT_IS_EXPORTED: Record<ExportOfPerformanceRecordings, { title: string; fileKind: string }> = {
+  recording: { title: "Export the recording for Perfetto", fileKind: "Perfetto trace" },
+  table_comparing_two: { title: "Export the comparison as a table", fileKind: "Comma-separated values" },
+};
+
+/** The desktop's save dialog, sheeted over the focused window and opened on `suggestedFile`, for the file `exported` goes to; `null` when the person cancels. */
+export async function askThePersonForAPerformanceRecordingExportFileThroughElectron(suggestedFile: string, exported: ExportOfPerformanceRecordings): Promise<Result<string | null, string>> {
+  const { title, fileKind } = WORDS_FOR_WHAT_IS_EXPORTED[exported];
   const saveDialogOptions: SaveDialogOptions = {
-    title: "Export the recording for Perfetto",
+    title,
     buttonLabel: "Export",
     defaultPath: suggestedFile,
-    filters: [{ name: "Perfetto trace", extensions: [PERFORMANCE_RECORDING_FILE_EXTENSION.slice(1)] }],
+    filters: [{ name: fileKind, extensions: [EXTENSION_OF_THE_FILE_EXPORTED[exported].slice(1)] }],
     properties: ["createDirectory", "showOverwriteConfirmation"],
   };
   const parentWindow = BrowserWindow.getFocusedWindow();

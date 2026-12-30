@@ -36,7 +36,7 @@ export interface StudioWindowValuesServedToViews {
 
 /** What the host reads and writes of the open project and its imports for its views: their files through the backend, their logs, node types, assets and history, their language servers, and the port viewers of their running nodes. */
 export interface StudioViewHostProjectServices {
-  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording" | "findABlockOfAPerformanceRecording">;
+  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording" | "findABlockOfAPerformanceRecording" | "compareTwoPerformanceRecordings">;
   projectLogReadings: ProjectLogReadings;
   performanceRecordingsReadings: PerformanceRecordingsReadings;
   projectNodeTypesDescribedReadings: ProjectNodeTypesDescribedReadings;
@@ -251,6 +251,12 @@ export function studioViewHostServicesOf(
     startAPerformanceRecordingOfTheProject: (projectFolder) => startAPerformanceRecordingOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, projectServices.performanceRecordingsReadings),
     changeAPerformanceRecording: projectServices.performanceRecordingsReadings.changeARecording,
     exportAPerformanceRecording: projectServices.performanceRecordingsReadings.exportARecording,
+    exportATableComparingPerformanceRecordings: projectServices.performanceRecordingsReadings.exportATableComparingRecordings,
+    compareTwoPerformanceRecordings: (a, b) =>
+      backend.compareTwoPerformanceRecordings(a, b).then(
+        (read) => ({ kind: "read", read }),
+        (rejection: unknown) => ({ kind: "not_read", because: describeBackendRejection(rejection) }),
+      ),
     readAStretchOfAPerformanceRecording: (recording, stretch) =>
       backend.readAStretchOfAPerformanceRecording(recording, stretch).then(
         (read) => ({ kind: "read", read }),

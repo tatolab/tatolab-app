@@ -1,6 +1,6 @@
 // What a test's host answers of a performance recording.
 
-import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLogLines, PerformanceRecordingPart, PerformanceRecordingPictures, PerformanceRecordingSearch, PerformanceRecordingStretch, PerformanceRecordingTotals } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLogLines, PerformanceRecordingPart, PerformanceRecordingPictures, PerformanceRecordingSearch, PerformanceRecordingStretch, PerformanceRecordingTotals, PerformanceRecordingsCompared } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** A stretch from `fromNs` of a recording with nothing on it but its project's row. */
 export function anEmptyStretchFrom(fromNs: number): PerformanceRecordingStretch {
@@ -54,6 +54,20 @@ export function aBlockBeginningAt(beganAfterNs: number): PerformanceRecordingBlo
 export function totalsOfThePart({ from_ns, to_ns }: PerformanceRecordingPart): PerformanceRecordingTotals {
   const lasted = to_ns - from_ns;
   return { totals: [{ name: "Scene Render", kind: "node", row: 1, node: "Scene Render", inside_of: null, block_count: 1, lasted_ns_in_all: lasted, lasted_ns_outside_of_those_inside: lasted, median_lasted_ns: lasted, longest_lasted_ns: lasted }], more: false };
+}
+
+/** Two recordings compared, in which `a` and `b` name the one step each had alone. */
+export function theTwoCompared(a: string, b: string): PerformanceRecordingsCompared {
+  const times = { block_count: 1, lasted_ns_in_all: 5, median_lasted_ns: 5, ninety_ninth_lasted_ns: 5, longest_lasted_ns: 5 };
+  return {
+    pictures: { a: null, b: null },
+    times: [
+      { name: a, kind: "blocks", node: null, inside_of: null, a: times, b: null },
+      { name: b, kind: "blocks", node: null, inside_of: null, a: null, b: times },
+    ],
+    more_times: false,
+    input_values: null,
+  };
 }
 
 /** The one log line of a part, written as it begins. */
