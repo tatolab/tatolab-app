@@ -53,6 +53,8 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
       await invokeTatolabCommand("change_a_performance_recording", { recording, change });
     },
     exportAPerformanceRecording: (recording, suggestedName) => invokeTatolabCommand("export_a_performance_recording", { recording, suggested_name: suggestedName }),
+    readAStretchOfAPerformanceRecording: (recording, stretch) => invokeTatolabCommand("read_a_stretch_of_a_performance_recording", { recording, stretch }),
+    readThePicturesOfAPerformanceRecording: (recording, row) => invokeTatolabCommand("read_the_pictures_of_a_performance_recording", { recording, row }),
     followPerformanceRecordings: async () => {
       await invokeTatolabCommand("follow_performance_recordings", undefined);
     },

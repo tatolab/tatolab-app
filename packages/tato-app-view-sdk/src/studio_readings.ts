@@ -48,6 +48,7 @@ import type { PortFamily } from "./port_families.js";
 import type { PortViewerDisplayView } from "./port_viewer_picture_description.js";
 
 export * from "./pending_change_readings.js";
+export * from "./performance_recording_drawing_readings.js";
 export * from "./port_viewer_picture_description.js";
 
 export { jsonTextOf } from "./json_text.js";

@@ -5,6 +5,7 @@ import type { SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_
 import type { ListRecordingsToolResult, PerformanceRecordingChange } from "../src/shared/tatolab_backend_contract";
 import type { TatolabBackend } from "../src/renderer/backend/tatolab_backend";
 import type { MockPerformanceRecordingsScenario } from "./mock_performance_recordings_scenarios";
+import { mockPerformanceRecordingContentsOf, type MockPerformanceRecordingContents } from "./mock_performance_recording_contents";
 import { MOCK_COMMAND_LATENCY_MILLISECONDS } from "./mock_tatolab_simulation_constants";
 import { sleep, type MockTatolabSimulation } from "./mock_tatolab_simulation";
 
@@ -57,6 +58,8 @@ type PerformanceRecordingCommands = Pick<
   | "startAPerformanceRecordingOfTheOpenProject"
   | "changeAPerformanceRecording"
   | "exportAPerformanceRecording"
+  | "readAStretchOfAPerformanceRecording"
+  | "readThePicturesOfAPerformanceRecording"
   | "followPerformanceRecordings"
   | "stopFollowingPerformanceRecordings"
   | "onPerformanceRecordingsChanged"
@@ -91,6 +94,14 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
     recordings = recordings.map((recording) =>
       recording.ended === undefined && recordedForSeconds(recording) >= MOCK_LIMITS.longest_seconds ? ended(recording, MOCK_LIMITS.longest_seconds, "reached_its_limit") : recording,
     );
+  };
+  const contentsById = new Map<string, MockPerformanceRecordingContents>();
+  const contentsOf = (id: string): MockPerformanceRecordingContents => {
+    const ended = recordings.find((recording) => recording.recording_id === id)?.ended;
+    if (ended === undefined) throw `no saved recording is named \`${id}\``;
+    const contents = contentsById.get(id) ?? mockPerformanceRecordingContentsOf(Number(ended.recorded_for_ms), Number(ended.events?.lost ?? 0));
+    contentsById.set(id, contents);
+    return contents;
   };
   const change = (id: string, changed: (recording: MockRecording) => MockRecording | null): void => {
     if (!recordings.some((recording) => recording.recording_id === id)) throw `no recording is named \`${id}\``;
@@ -129,6 +140,16 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseUnlessTheRuntimeRecords();
       return { path: `/home/sam/Documents/${suggestedName}.pftrace`, notice: "The copy holds the names of the project's comps, nodes and files, and its log lines." };
+    },
+    readAStretchOfAPerformanceRecording: async (recording, stretch) => {
+      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
+      refuseUnlessTheRuntimeRecords();
+      return contentsOf(recording).stretchOf(stretch);
+    },
+    readThePicturesOfAPerformanceRecording: async (recording, row) => {
+      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
+      refuseUnlessTheRuntimeRecords();
+      return contentsOf(recording).picturesOf(row);
     },
     followPerformanceRecordings: async () => undefined,
     stopFollowingPerformanceRecordings: async () => undefined,

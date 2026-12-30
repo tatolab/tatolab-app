@@ -105,3 +105,49 @@ test("a studio window following the recordings is told once subscribed and of ea
   await commands.stop_following_performance_recordings(undefined, FROM_A_STUDIO_WINDOW);
   await expect.poll(() => runtime.connectionsOpened[0]?.closedByTheApp).toBe(true);
 });
+
+/** `arrays` one after another, as the runtime's answers carry them. */
+function base64Of(...arrays: (Float64Array | Uint32Array | Uint16Array | Uint8Array)[]): string {
+  return Buffer.concat(arrays.map((array) => Buffer.from(array.buffer))).toString("base64");
+}
+
+test("a stretch and the pictures of a recording are read into arrays, and one laid out another way is refused", async () => {
+  const callsMade: [string, unknown][] = [];
+  let blocksBase64 = base64Of(
+    Float64Array.of(10, 40), Float64Array.of(5, 0), Float64Array.of(8_412, Number.NaN),
+    Uint32Array.of(1, 1), Uint32Array.of(0, 1), Uint32Array.of(3, 1), Uint32Array.of(0, 4), Uint32Array.of(2, 0),
+    Uint16Array.of(1, 0), Uint8Array.of(1, 0), Uint8Array.of(0, 4),
+  );
+  const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
+    callsMade.push([method, params]);
+    if (method === "read_recording_pictures") {
+      return controlOperationResultResponse({
+        row: 1, picture_count: 1, pictures_base64: base64Of(Float64Array.of(15), Float64Array.of(8_412)),
+        tick_count: 2, ticks_base64: base64Of(Float64Array.of(0, 16), Float64Array.of(8_411, 8_412), Uint32Array.of(2, 2)),
+      });
+    }
+    return controlOperationResultResponse({
+      recording_lasted_ns: 100, from_ns: 0, to_ns: 50, rows: [{ name: "Virtual set", kind: "project" }, { name: "Scene Render", kind: "node", under: 0 }],
+      names: ["Scene Render", "messages lost"], block_count: 2, blocks_base64: blocksBase64,
+      line_count: 1, lines_base64: base64Of(Float64Array.of(3), Float64Array.of(1), Float64Array.of(4), Float64Array.of(2), Uint32Array.of(1), Uint32Array.of(6)),
+    });
+  });
+  cleanUps.push(() => localApi.close());
+  const commands = commandsOver({ localApiSocketPath: localApi.localApiSocketPath });
+  const asked = { recording: "r1", stretch: { from_ns: 0, to_ns: 50, pixels: 800 } };
+
+  const read = await commands.read_a_stretch_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW);
+  if (!read.ok) throw new Error(read.refusal);
+  expect(callsMade).toEqual([["read_recording_stretch", { recording_id: "r1", from_ns: 0, to_ns: 50, pixels: 800 }]]);
+  expect(read.value.blocks).toMatchObject({ count: 2, began_after_ns: Float64Array.of(10, 40), stands_for: Uint32Array.of(3, 1), depth: Uint16Array.of(1, 0), marks: Uint8Array.of(0, 4) });
+  expect(read.value.lines).toMatchObject({ highest: Float64Array.of(4), last: Float64Array.of(2), stands_for: Uint32Array.of(6) });
+  const pictures = await commands.read_the_pictures_of_a_performance_recording({ recording: "r1", row: null }, FROM_A_STUDIO_WINDOW);
+  if (!pictures.ok) throw new Error(pictures.refusal);
+  expect(pictures.value).toMatchObject({ row: 1, finished_after_ns: Float64Array.of(15), tick: Float64Array.of(8_411, 8_412) });
+
+  blocksBase64 = base64Of(Float64Array.of(10));
+  expect(await commands.read_a_stretch_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({
+    ok: false,
+    refusal: "The runtime answered with a recording this version of Tato Studio can't read.",
+  });
+});

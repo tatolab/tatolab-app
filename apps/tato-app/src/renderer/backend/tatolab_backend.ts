@@ -24,6 +24,9 @@ import type {
   ListRecordingsToolResult,
   PerformanceRecordingChange,
   PerformanceRecordingExported,
+  PerformanceRecordingPictures,
+  PerformanceRecordingStretch,
+  PerformanceRecordingStretchAsked,
   ListVideoCaptureDevicesToolResult,
   ListColorSpacesToolResult,
   ProjectAssetListing,
@@ -122,6 +125,10 @@ export interface TatolabBackend {
   changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Promise<void>;
   /** Copy the performance recording `recording`, by its id, to a file the person chooses, the save dialog opened on `suggestedName`; `null` when they cancel. */
   exportAPerformanceRecording(recording: string, suggestedName: string): Promise<PerformanceRecordingExported | null>;
+  /** What is on a stretch of the performance recording `recording`, by its id, at the detail it is drawn; rejects in the runtime's own words. */
+  readAStretchOfAPerformanceRecording(recording: string, stretch: PerformanceRecordingStretchAsked): Promise<PerformanceRecordingStretch>;
+  /** When the node of `row` in the performance recording `recording` finished each picture, the node that finishes last for `null`; rejects in the runtime's own words. */
+  readThePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingPictures>;
   /** Follow the performance recordings, each change of them arriving through `onPerformanceRecordingsChanged`. */
   followPerformanceRecordings(): Promise<void>;
   stopFollowingPerformanceRecordings(): Promise<void>;

@@ -3,6 +3,7 @@
 // keeps, or the answer passed on as the contract types it. Every one fails with a
 // `RuntimeControlFailure`, an answer its reader cannot read as not the contract's type.
 
+import type { ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult } from "@tatolab/runtime-client/contract";
 import type { NodeFileStartingPoint } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Effect } from "effect";
 import type {
@@ -16,6 +17,7 @@ import type {
   ListRecordingsToolResult,
   PerformanceRecordingChange,
   PerformanceRecordingExported,
+  PerformanceRecordingStretchAsked,
   ProjectCreationQueued,
   ProjectDependency,
   ProjectTheRuntimeNames,
@@ -161,6 +163,16 @@ export function changeAPerformanceRecording(recording: string, change: Performan
 /** The performance recording `recording` copied to the new file `toFile`, through the runtime's `export_recording`. */
 export function exportAPerformanceRecording(recording: string, toFile: string): Effect.Effect<PerformanceRecordingExported, RuntimeControlFailure, RuntimeControl> {
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("export_recording", { recording_id: recording, to: toFile })).pipe(Effect.map(({ path, notice }) => ({ path, notice })));
+}
+
+/** What is on a stretch of the performance recording `recording`, blocks thinner than one of its pixels as one, the runtime's `read_recording_stretch` answer passed on as the contract types it. */
+export function readAStretchOfAPerformanceRecording(recording: string, stretch: PerformanceRecordingStretchAsked): Effect.Effect<ReadRecordingStretchToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("read_recording_stretch", { recording_id: recording, from_ns: stretch.from_ns, to_ns: stretch.to_ns, pixels: stretch.pixels }));
+}
+
+/** When the node of `row` in the performance recording `recording` finished each picture, the runtime's `read_recording_pictures` answer passed on as the contract types it. */
+export function readThePicturesOfAPerformanceRecording(recording: string, row: number | null): Effect.Effect<ReadRecordingPicturesToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("read_recording_pictures", { recording_id: recording, row }));
 }
 
 /** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectDirectory` takes its color from, the runtime's `list_color_spaces` answer passed on as the contract types it. */

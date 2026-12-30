@@ -481,6 +481,14 @@ export class TatolabViewBridge {
         if (exporting.kind === "exported") return { kind: "performance_recording_exported", exported: exporting.exported };
         return exporting.kind === "nothing_chosen" ? { kind: "nothing_chosen" } : { kind: "refused", because: exporting.because };
       }
+      case "read_a_stretch_of_a_performance_recording": {
+        const reading = await this.hostServices.readAStretchOfAPerformanceRecording(ask.recording, ask.stretch);
+        return reading.kind === "read" ? { kind: "performance_recording_stretch_read", stretch: reading.read } : { kind: "refused", because: reading.because };
+      }
+      case "read_the_pictures_of_a_performance_recording": {
+        const reading = await this.hostServices.readThePicturesOfAPerformanceRecording(ask.recording, ask.row);
+        return reading.kind === "read" ? { kind: "performance_recording_pictures_read", pictures: reading.read } : { kind: "refused", because: reading.because };
+      }
       case "delete_asset_from_the_project": {
         const changing = await this.hostServices.deleteAssetFromTheProject(ask.project_folder, ask.asset);
         return changing.kind === "changed" ? { kind: "done" } : { kind: "refused", because: changing.because };

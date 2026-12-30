@@ -1,12 +1,13 @@
 // The window's commands on the runtime's performance recordings: listing them, starting one of the
 // window's project, changing and exporting one, and following their changes.
 
-import { performanceRecordingChangeSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
+import { performanceRecordingChangeSchema, performanceRecordingRowSchema, performanceRecordingStretchAskedSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
 import { Effect, Schema, type ManagedRuntime } from "effect";
 import { exportThePerformanceRecordingWhereThePersonChooses } from "./performance_recording_exporting.js";
+import { picturesOfARecordingFrom, stretchOfARecordingFrom } from "./performance_recording_numbers.js";
 import { EVERY_PERFORMANCE_RECORDING } from "./performance_recordings_followed_for_the_windows.js";
 import type { RuntimeControlFailure } from "./runtime_control_failures.js";
-import { changeAPerformanceRecording, listPerformanceRecordings, startAPerformanceRecording } from "./runtime_operations.js";
+import { changeAPerformanceRecording, listPerformanceRecordings, readAStretchOfAPerformanceRecording, readThePicturesOfAPerformanceRecording, startAPerformanceRecording } from "./runtime_operations.js";
 import { ListedComps, PerformanceRecordingsFollowed, StudioWindows, type StudioServices } from "./studio_runtime.js";
 import type { TatolabWindowCommandHandlers } from "./tatolab_command_answers.js";
 import { whenAWindowFollowsTheRuntime, windowFollowingTheRuntime } from "./window_following_the_runtime.js";
@@ -21,6 +22,12 @@ const ChangeAPerformanceRecordingArguments = Schema.Struct({ recording: Schema.S
 /** The arguments of `export_a_performance_recording`: the recording by its id, and the name its file is suggested under. */
 const ExportAPerformanceRecordingArguments = Schema.Struct({ recording: Schema.String, suggested_name: Schema.String });
 
+/** The arguments of `read_a_stretch_of_a_performance_recording`: the recording by its id, and the stretch, as wide as it is drawn. */
+const ReadAStretchArguments = Schema.Struct({ recording: Schema.String, stretch: performanceRecordingStretchAskedSchema });
+
+/** The arguments of `read_the_pictures_of_a_performance_recording`: the recording by its id, and the row of the node whose pictures they are. */
+const ReadThePicturesArguments = Schema.Struct({ recording: Schema.String, row: performanceRecordingRowSchema });
+
 /** `failure` in words for the person: an operation the runtime does not serve is a runtime from before it recorded; any other keeps its own. */
 function inWordsForThePerson(failure: RuntimeControlFailure): RuntimeControlFailure | CommandRefused {
   return failure._tag === "RuntimeRefused" && failure.refusal?.refusal_code === "operation_not_found" ? new CommandRefused({ words: THE_RUNTIME_IS_TOO_OLD_TO_RECORD }) : failure;
@@ -31,6 +38,8 @@ type PerformanceRecordingCommandName =
   | "start_a_performance_recording_of_the_open_project"
   | "change_a_performance_recording"
   | "export_a_performance_recording"
+  | "read_a_stretch_of_a_performance_recording"
+  | "read_the_pictures_of_a_performance_recording"
   | "follow_performance_recordings"
   | "stop_following_performance_recordings";
 
@@ -52,6 +61,12 @@ export function performanceRecordingCommandHandlersOf(studioRuntime: ManagedRunt
     ),
     export_a_performance_recording: windowCommand(studioRuntime, "export_a_performance_recording", ExportAPerformanceRecordingArguments, ({ recording, suggested_name }) =>
       exportThePerformanceRecordingWhereThePersonChooses(recording, suggested_name),
+    ),
+    read_a_stretch_of_a_performance_recording: windowCommand(studioRuntime, "read_a_stretch_of_a_performance_recording", ReadAStretchArguments, ({ recording, stretch }) =>
+      readAStretchOfAPerformanceRecording(recording, stretch).pipe(Effect.mapError(inWordsForThePerson), Effect.flatMap(stretchOfARecordingFrom)),
+    ),
+    read_the_pictures_of_a_performance_recording: windowCommand(studioRuntime, "read_the_pictures_of_a_performance_recording", ReadThePicturesArguments, ({ recording, row }) =>
+      readThePicturesOfAPerformanceRecording(recording, row).pipe(Effect.mapError(inWordsForThePerson), Effect.flatMap(picturesOfARecordingFrom)),
     ),
     follow_performance_recordings: windowCommand(studioRuntime, "follow_performance_recordings", Schema.Undefined, (_nothing, commandFromWindow) =>
       windowFollowingTheRuntime(commandFromWindow, "Only a studio window or a popped-out view follows the performance recordings.").pipe(

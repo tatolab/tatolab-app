@@ -18,6 +18,10 @@ import type {
   ColorSpacesReading,
   PerformanceRecordingChange,
   PerformanceRecordingExporting,
+  PerformanceRecordingPictures,
+  PerformanceRecordingReading,
+  PerformanceRecordingStretch,
+  PerformanceRecordingStretchAsked,
   PerformanceRecordingsReading,
   ProjectAssetsReading,
   ProjectTransactionApplying,
@@ -172,6 +176,10 @@ export interface StudioViewHostServices {
   changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Promise<PerformanceRecordingChanging>;
   /** Copy the performance recording `recording`, by its id, to a file the person chooses, the save dialog opened on `suggestedName`. */
   exportAPerformanceRecording(recording: string, suggestedName: string): Promise<PerformanceRecordingExporting>;
+  /** What is on a stretch of the performance recording `recording`, by its id, at the detail it is drawn. */
+  readAStretchOfAPerformanceRecording(recording: string, stretch: PerformanceRecordingStretchAsked): Promise<PerformanceRecordingReading<PerformanceRecordingStretch>>;
+  /** When the node of `row` in the performance recording `recording` finished each picture, the node that finishes last for `null`. */
+  readThePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingReading<PerformanceRecordingPictures>>;
   /** The node types `projectFolder` offers, each described, listed and described while any view watches them and the window is shown, and again as they change or a project of the project loads; the first reading arrives once described. */
   watchNodeTypes(projectFolder: string, listener: (reading: ProjectNodeTypesDescribedReading) => void): StopWatching;
   /** `projectFolder`'s assets, listed while any view watches it and the window is shown; the first reading arrives once listed. */

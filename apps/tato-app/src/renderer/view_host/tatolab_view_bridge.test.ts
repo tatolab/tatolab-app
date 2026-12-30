@@ -1,6 +1,7 @@
 import type { NodeUiElementsReading } from "@tatolab/tato-app-view-sdk/node_ui_host";
 import type { NodeTypeSearchAsk } from "@tatolab/tato-app-view-sdk";
 import { afterEach, describe, expect, it } from "vitest";
+import { aPictureOfTheRow, anEmptyStretchFrom } from "./performance_recording_readings_test_support";
 import type { JsonValue, ProjectTransactionsReading, ProjectAssetsReading, StudioViewsReading } from "./studio_view_contract";
 import {
   DJ_DECK_MANIFEST,
@@ -239,6 +240,14 @@ describe("a view's connection to Studio, through the one bridge every view is se
     });
     expect(await connection.exportAPerformanceRecording("not-chosen", "Before the bloom")).toEqual({ kind: "nothing_chosen" });
     expect(await connection.exportAPerformanceRecording("r9", "Before the bloom")).toEqual({ kind: "not_exported", because: "no recording is named r9" });
+  });
+
+  it("reads a stretch and the pictures of a performance recording, a refusal in the runtime's words", async () => {
+    const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
+    expect(await connection.readAStretchOfAPerformanceRecording("r1", { from_ns: 40, to_ns: null, pixels: 800 })).toEqual({ kind: "read", read: anEmptyStretchFrom(40) });
+    expect(await connection.readAStretchOfAPerformanceRecording("r9", { from_ns: 0, to_ns: 10, pixels: 800 })).toEqual({ kind: "not_read", because: "no recording is named r9" });
+    expect(await connection.readThePicturesOfAPerformanceRecording("r1", 3)).toEqual({ kind: "read", read: aPictureOfTheRow(3) });
+    expect(await connection.readThePicturesOfAPerformanceRecording("r9", null)).toEqual({ kind: "not_read", because: "no recording is named r9" });
   });
 
   it("reads an asset's preview picture, a refusal in the runtime's words", async () => {

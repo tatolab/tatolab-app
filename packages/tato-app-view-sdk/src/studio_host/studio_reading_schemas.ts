@@ -2,7 +2,7 @@
 // what a layout pin an earlier run kept, or a view's ask, names.
 
 import { Schema } from "effect";
-import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingChange, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
+import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingChange, PerformanceRecordingStretchAsked, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
 
 /** A value as JSON carries it. */
@@ -59,5 +59,14 @@ export const performanceRecordingChangeSchema = schemaOfThePublicType<Performanc
     Schema.Struct({ kind: Schema.Literal("delete") }),
   ]),
 );
+
+const wholeNumberSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+
+export const performanceRecordingStretchAskedSchema = schemaOfThePublicType<PerformanceRecordingStretchAsked>()(
+  Schema.Struct({ from_ns: wholeNumberSchema, to_ns: Schema.NullOr(wholeNumberSchema), pixels: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)) }),
+);
+
+/** The index of a node's row in a performance recording, `null` for the node Studio leaves to the runtime. */
+export const performanceRecordingRowSchema = Schema.NullOr(wholeNumberSchema);
 
 export const projectTransactionAuthorSchema = schemaOfThePublicType<ProjectTransactionAuthor>()(Schema.Struct({ kind: Schema.Literals(["person", "agent"]), name: Schema.String }));

@@ -1,0 +1,224 @@
+// What the mock's saved performance recordings hold: a virtual set as a real recording of one reads,
+// its render node held up once in a while, its slower model nodes, and a node of the project's own,
+// answered a stretch at a time with blocks thinner than a pixel as one, as the runtime does.
+
+import {
+  MARK_OF_A_POINT,
+  type KindOfARecordedRow,
+  type PerformanceRecordingPictures,
+  type PerformanceRecordingStretch,
+  type PerformanceRecordingStretchAsked,
+  type RowOfARecording,
+} from "@tatolab/tato-app-view-sdk/studio_readings";
+
+const MILLISECOND = 1_000_000;
+const TICK_NS = 1_000_000_000 / 60;
+const FIRST_TICK = 8_410;
+/** A tick in this many has its render node wait for a picture that is late. */
+const TICKS_BETWEEN_TWO_LATE_ONES = 53;
+const LATE_BY_NS = 24 * MILLISECOND;
+const LOST_IN_ONE_STRETCH_NS = 100 * MILLISECOND;
+
+interface MockBlock {
+  row: number;
+  depth: number;
+  name: string;
+  from: number;
+  lasted: number;
+  tick: number | null;
+  messages: number;
+  marks: number;
+}
+
+/** A mock recording's contents, answered as the runtime answers a saved one's. */
+export interface MockPerformanceRecordingContents {
+  stretchOf(asked: PerformanceRecordingStretchAsked): PerformanceRecordingStretch;
+  picturesOf(row: number | null): PerformanceRecordingPictures;
+}
+
+/** The recording as it is made up: its rows, then the blocks and numbers on them. */
+class MockRecordingMadeUp {
+  readonly rows: RowOfARecording[] = [{ name: "Virtual set", kind: "project" }];
+  readonly blocks: MockBlock[] = [];
+  readonly numbers: { row: number; at: number; number: number }[] = [];
+
+  addRow(name: string, kind: KindOfARecordedRow, under: number): number {
+    this.rows.push({ name, kind, under });
+    return this.rows.length - 1;
+  }
+
+  addBlock(row: number, name: string, from: number, lasted: number, tick: number | null, more: Partial<MockBlock> = {}): void {
+    this.blocks.push({ row, depth: 0, name, from, lasted, tick, messages: 0, marks: 0, ...more });
+  }
+}
+
+const RENDER_PASSES = ["Shadow maps", "Depth prepass", "Opaque", "Reflections", "Ambient occlusion", "Lighting", "Transparents", "Bloom", "Tone map"] as const;
+
+/** The passes of one tick of the render node, one after another from `from`; answers when the last finished. */
+function addRenderPasses(recording: MockRecordingMadeUp, row: number, from: number, tick: number): number {
+  let at = from;
+  RENDER_PASSES.forEach((pass, index) => {
+    const lasted = (0.35 + 0.22 * ((index * 7 + tick) % 5)) * MILLISECOND;
+    recording.addBlock(row, pass, at, lasted, tick);
+    at += lasted;
+  });
+  return at;
+}
+
+function recordingMadeUp(lastedNs: number, eventsLost: number): { recording: MockRecordingMadeUp; compositor: number } {
+  const recording = new MockRecordingMadeUp();
+  const render = recording.addRow("Scene Render", "node", 0);
+  const renderPasses = recording.addRow("graphics card", "graphics_passes", render);
+  const renderBlocks = recording.addRow("blocks", "blocks", render);
+  const depth = recording.addRow("Estimate Depth", "node", 0);
+  const depthBlocks = recording.addRow("blocks", "blocks", depth);
+  const segment = recording.addRow("Segment Body Parts", "node", 0);
+  const segmentBlocks = recording.addRow("blocks", "blocks", segment);
+  const passedOver = recording.addRow("messages", "messages", segment);
+  const compositor = recording.addRow("Compositor", "node", 0);
+  const compositorPasses = recording.addRow("graphics card", "graphics_passes", compositor);
+  const count = recording.addRow("Count People", "node", 0);
+  const countBlocks = recording.addRow("blocks", "blocks", count);
+  const countValues = recording.addRow("values", "values", count);
+  const people = recording.addRow("people", "value", countValues);
+  const speaker = recording.addRow("Speaker", "node", 0);
+  const speakerValues = recording.addRow("values", "values", speaker);
+  const soundQueued = recording.addRow("sound queued, ms", "value", speakerValues);
+  const ofTheProject = recording.addRow("of the project", "moments_of_the_project", 0);
+  const markers = recording.addRow("markers", "markers", ofTheProject);
+  if (eventsLost > 0) {
+    const lost = recording.addRow("events lost", "events_lost", ofTheProject);
+    recording.addBlock(lost, "events lost", lastedNs * 0.4, LOST_IN_ONE_STRETCH_NS, null, { messages: eventsLost });
+  }
+  recording.addBlock(markers, "Camera moved", lastedNs * 0.25, 0, null, { marks: MARK_OF_A_POINT });
+
+  let renderIsFreeAt = 0;
+  let segmentIsFreeAt = 0;
+  for (let index = 0; index * TICK_NS < lastedNs; index += 1) {
+    const tick = FIRST_TICK + index;
+    const tickAt = index * TICK_NS;
+    const waited = index % TICKS_BETWEEN_TWO_LATE_ONES === 37 ? LATE_BY_NS : 0.12 * MILLISECOND;
+    const runAt = Math.max(tickAt, renderIsFreeAt);
+    const drewFor = 4.2 * MILLISECOND;
+    recording.addBlock(render, "Scene Render", runAt, waited + drewFor, tick);
+    recording.addBlock(renderBlocks, "take_up", runAt + 0.05 * MILLISECOND, waited, tick);
+    recording.addBlock(renderBlocks, "encode", runAt + waited + 0.1 * MILLISECOND, drewFor - 1.2 * MILLISECOND, tick);
+    recording.addBlock(renderBlocks, "bind", runAt + waited + 0.3 * MILLISECOND, 0.6 * MILLISECOND, tick, { depth: 1 });
+    renderIsFreeAt = runAt + waited + drewFor;
+    const renderedAt = addRenderPasses(recording, renderPasses, renderIsFreeAt, tick);
+    recording.addBlock(compositor, "Compositor", renderIsFreeAt + 0.2 * MILLISECOND, 0.3 * MILLISECOND, tick);
+    recording.addBlock(compositorPasses, "Join", renderedAt + 0.1 * MILLISECOND, 0.4 * MILLISECOND, tick);
+    recording.addBlock(depth, "Estimate Depth", tickAt + 0.8 * MILLISECOND, 3.3 * MILLISECOND, tick);
+    recording.addBlock(depthBlocks, "model", tickAt + 1 * MILLISECOND, 2.8 * MILLISECOND, tick);
+    if (tickAt >= segmentIsFreeAt) {
+      recording.addBlock(segment, "Segment Body Parts", tickAt + 0.4 * MILLISECOND, 45 * MILLISECOND, tick);
+      recording.addBlock(segmentBlocks, "model", tickAt + 1.4 * MILLISECOND, 43 * MILLISECOND, tick);
+      segmentIsFreeAt = tickAt + 45.4 * MILLISECOND;
+    } else {
+      recording.addBlock(passedOver, "messages passed over", tickAt + 5 * MILLISECOND, 0, null, { messages: 1, marks: MARK_OF_A_POINT });
+    }
+    recording.addBlock(count, "Count People", tickAt + 7 * MILLISECOND, 3.9 * MILLISECOND, tick);
+    recording.addBlock(countBlocks, "find people", tickAt + 7.2 * MILLISECOND, 3.3 * MILLISECOND, tick);
+    if (index % 30 === 0) recording.numbers.push({ row: people, at: tickAt + 10 * MILLISECOND, number: 2 + ((index / 30) % 3) });
+  }
+  for (let at = 1 * MILLISECOND, index = 0; at < lastedNs; at += 10.67 * MILLISECOND, index += 1) {
+    recording.addBlock(speaker, "Speaker", at, 0.7 * MILLISECOND, null);
+    recording.numbers.push({ row: soundQueued, at, number: 43 - (index % 4) * 5 });
+  }
+  recording.blocks.sort((one, other) => one.row - other.row || one.depth - other.depth || one.from - other.from);
+  recording.numbers.sort((one, other) => one.row - other.row || one.at - other.at);
+  return { recording, compositor };
+}
+
+interface MockBlockDrawn extends MockBlock {
+  standsFor: number;
+  longest: number;
+}
+
+/** `blocks` on the stretch, those thinner than a pixel that begin in one as one, with the name and tick of the longest. */
+function blocksDrawn(blocks: readonly MockBlock[], from: number, to: number, pixelNs: number): MockBlockDrawn[] {
+  const drawn: MockBlockDrawn[] = [];
+  let pixelOfTheLast: string | null = null;
+  for (const block of blocks) {
+    if (block.from > to || block.from + block.lasted < from) continue;
+    const itsPixel: string | null = block.lasted < pixelNs ? `${block.row} ${block.depth} ${Math.floor(block.from / pixelNs)}` : null;
+    const last = drawn.at(-1);
+    if (last !== undefined && itsPixel !== null && itsPixel === pixelOfTheLast) {
+      if (block.lasted > last.longest) Object.assign(last, { name: block.name, tick: block.tick, longest: block.lasted });
+      last.lasted = Math.max(last.lasted, block.from + block.lasted - last.from);
+      last.messages += block.messages;
+      last.marks |= block.marks;
+      last.standsFor += 1;
+    } else drawn.push({ ...block, standsFor: 1, longest: block.lasted });
+    pixelOfTheLast = itsPixel;
+  }
+  return drawn;
+}
+
+/** The contents of a mock recording `recordedForMs` long, with `eventsLost` lost in one stretch of it. */
+export function mockPerformanceRecordingContentsOf(recordedForMs: number, eventsLost: number): MockPerformanceRecordingContents {
+  const lastedNs = recordedForMs * MILLISECOND;
+  const { recording, compositor } = recordingMadeUp(lastedNs, eventsLost);
+  return {
+    stretchOf: (asked) => {
+      const toNs = asked.to_ns ?? lastedNs;
+      const pixelNs = Math.max(1, Math.ceil((toNs - asked.from_ns) / asked.pixels));
+      const drawn = blocksDrawn(recording.blocks, asked.from_ns, toNs, pixelNs);
+      const names = [...new Set(drawn.map((block) => block.name))];
+      const lines = recording.numbers.filter((held, index) => {
+        const next = recording.numbers[index + 1];
+        const standsUntil = next?.row === held.row ? next.at : lastedNs;
+        return held.at <= toNs && standsUntil >= asked.from_ns;
+      });
+      return {
+        recording_lasted_ns: lastedNs,
+        from_ns: asked.from_ns,
+        to_ns: toNs,
+        rows: recording.rows,
+        names,
+        blocks: {
+          count: drawn.length,
+          began_after_ns: Float64Array.from(drawn, (block) => block.from),
+          lasted_ns: Float64Array.from(drawn, (block) => block.lasted),
+          tick: Float64Array.from(drawn, (block) => block.tick ?? Number.NaN),
+          row: Uint32Array.from(drawn, (block) => block.row),
+          name: Uint32Array.from(drawn, (block) => names.indexOf(block.name)),
+          stands_for: Uint32Array.from(drawn, (block) => block.standsFor),
+          messages: Uint32Array.from(drawn, (block) => block.messages),
+          beat_epoch: new Uint32Array(drawn.length),
+          depth: Uint16Array.from(drawn, (block) => block.depth),
+          tick_counts: Uint8Array.from(drawn, (block) => (block.tick === null ? 0 : 1)),
+          marks: Uint8Array.from(drawn, (block) => block.marks),
+        },
+        lines: {
+          count: lines.length,
+          after_ns: Float64Array.from(lines, (line) => line.at),
+          lowest: Float64Array.from(lines, (line) => line.number),
+          highest: Float64Array.from(lines, (line) => line.number),
+          last: Float64Array.from(lines, (line) => line.number),
+          row: Uint32Array.from(lines, (line) => line.row),
+          stands_for: new Uint32Array(lines.length).fill(1),
+        },
+      };
+    },
+    picturesOf: (row) => {
+      const node = row ?? compositor;
+      const passes = recording.rows.findIndex((held) => held.under === node && held.kind === "graphics_passes");
+      const finishedByTick = new Map<number, number>();
+      for (const block of recording.blocks) {
+        if (block.row === (passes === -1 ? node : passes) && block.tick !== null) finishedByTick.set(block.tick, Math.max(finishedByTick.get(block.tick) ?? 0, block.from + block.lasted));
+      }
+      const pictures = [...finishedByTick].sort(([, one], [, other]) => one - other);
+      const ticks = Array.from({ length: Math.ceil(lastedNs / TICK_NS) }, (_nothing, index) => index);
+      return {
+        row: node,
+        picture_count: pictures.length,
+        finished_after_ns: Float64Array.from(pictures, ([, finishedAt]) => finishedAt),
+        picture_tick: Float64Array.from(pictures, ([tick]) => tick),
+        tick_count: ticks.length,
+        tick_began_after_ns: Float64Array.from(ticks, (index) => index * TICK_NS),
+        tick: Float64Array.from(ticks, (index) => FIRST_TICK + index),
+      };
+    },
+  };
+}

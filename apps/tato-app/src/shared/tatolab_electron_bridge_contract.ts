@@ -12,6 +12,9 @@ import type {
   ListRecordingsToolResult,
   PerformanceRecordingChange,
   PerformanceRecordingExported,
+  PerformanceRecordingPictures,
+  PerformanceRecordingStretch,
+  PerformanceRecordingStretchAsked,
   ListVideoCaptureDevicesToolResult,
   ListColorSpacesToolResult,
   ProjectAssetListing,
@@ -95,6 +98,8 @@ export const TATOLAB_COMMAND_NAMES = [
   "start_a_performance_recording_of_the_open_project",
   "change_a_performance_recording",
   "export_a_performance_recording",
+  "read_a_stretch_of_a_performance_recording",
+  "read_the_pictures_of_a_performance_recording",
   "follow_performance_recordings",
   "stop_following_performance_recordings",
   "describe_node_types",
@@ -450,6 +455,10 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   change_a_performance_recording: { commandArguments: { recording: string; change: PerformanceRecordingChange }; answer: null };
   /** `recording` a recording's id; copies it to a file the person chooses in the desktop's save dialog, opened on `suggested_name`, answering `null` when they cancel. */
   export_a_performance_recording: { commandArguments: { recording: string; suggested_name: string }; answer: PerformanceRecordingExported | null };
+  /** `recording` a recording's id; what is on a stretch of it, the runtime's `read_recording_stretch` answer with its numbers as arrays, refused in the runtime's own words. */
+  read_a_stretch_of_a_performance_recording: { commandArguments: { recording: string; stretch: PerformanceRecordingStretchAsked }; answer: PerformanceRecordingStretch };
+  /** `recording` a recording's id; when the node of `row` finished each picture, the runtime's `read_recording_pictures` answer with its numbers as arrays, refused in the runtime's own words. */
+  read_the_pictures_of_a_performance_recording: { commandArguments: { recording: string; row: number | null }; answer: PerformanceRecordingPictures };
   /** Send the window `tatolab-performance-recordings-changed` each time a recording begins, changes or ends, until it stops following. */
   follow_performance_recordings: { commandArguments: undefined; answer: null };
   stop_following_performance_recordings: { commandArguments: undefined; answer: null };

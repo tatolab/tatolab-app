@@ -13,6 +13,9 @@ import type {
   ListColorSpacesToolResult,
   PerformanceRecordingChange,
   PerformanceRecordingExported,
+  PerformanceRecordingPictures,
+  PerformanceRecordingStretch,
+  PerformanceRecordingStretchAsked,
   PerformanceRecordingsReading,
   GraphEditMode,
   JsonValue,
@@ -201,6 +204,10 @@ export type ViewAsk =
   | { kind: "change_a_performance_recording"; recording: string; change: PerformanceRecordingChange }
   /** Copy the performance recording `recording`, by its id, to a file the person chooses in the desktop's save dialog, opened on `suggested_name`, through the runtime's `export_recording`. */
   | { kind: "export_a_performance_recording"; recording: string; suggested_name: string }
+  /** What is on a stretch of the performance recording `recording`, by its id, through the runtime's `read_recording_stretch`. */
+  | { kind: "read_a_stretch_of_a_performance_recording"; recording: string; stretch: PerformanceRecordingStretchAsked }
+  /** When the node of `row` in the performance recording `recording` finished each picture, the one that finishes last for `null`, through the runtime's `read_recording_pictures`. */
+  | { kind: "read_the_pictures_of_a_performance_recording"; recording: string; row: number | null }
   /** File the node type `node_type` under `group`, a `/`-separated path, in the project through the runtime's `set_node_type_group`, by the person editing; `null` puts it back where an import or its author files it. */
   | { kind: "set_node_type_group_in_the_project"; project_folder: string; node_type: string; group: string | null }
   /** Recover the project's comps with `recovery`: the project read again from disk. */
@@ -286,6 +293,8 @@ export type ViewAskAnswer =
   /** What the runtime's `list_color_spaces` answered, the contract's own answer. */
   | { kind: "color_spaces_listed"; listing: ListColorSpacesToolResult }
   | { kind: "performance_recording_exported"; exported: PerformanceRecordingExported }
+  | { kind: "performance_recording_stretch_read"; stretch: PerformanceRecordingStretch }
+  | { kind: "performance_recording_pictures_read"; pictures: PerformanceRecordingPictures }
   /** The person closed the open or save dialog choosing no file. */
   | { kind: "nothing_chosen" }
   /** The asset the person chose in the asset picker, by its UUID. */

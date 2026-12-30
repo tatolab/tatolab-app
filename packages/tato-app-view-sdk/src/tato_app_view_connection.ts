@@ -28,6 +28,10 @@ import type {
   ColorSpacesReading,
   PerformanceRecordingChange,
   PerformanceRecordingExporting,
+  PerformanceRecordingPictures,
+  PerformanceRecordingReading,
+  PerformanceRecordingStretch,
+  PerformanceRecordingStretchAsked,
   PerformanceRecordingsReading,
   ProjectAssetsReading,
   ProjectTransactionApplying,
@@ -215,6 +219,10 @@ export interface TatoAppViewConnection {
   changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Promise<ViewAskDone>;
   /** Copy the performance recording `recording`, by its id, to a file the person chooses in the desktop's save dialog, opened on `suggestedName`, which Perfetto opens; refused for a view a project brings. */
   exportAPerformanceRecording(recording: string, suggestedName: string): Promise<PerformanceRecordingExporting>;
+  /** What is on a stretch of the performance recording `recording`, by its id, at the detail it is drawn; refused in the runtime's own words, as while it is under way, and for a view a project brings. */
+  readAStretchOfAPerformanceRecording(recording: string, stretch: PerformanceRecordingStretchAsked): Promise<PerformanceRecordingReading<PerformanceRecordingStretch>>;
+  /** When the node of `row` in the performance recording `recording` finished each picture, the node that finishes last for `null`, and when each tick began; refused as a stretch is. */
+  readThePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingReading<PerformanceRecordingPictures>>;
   /** File the node type `nodeType`, as the project lists it, under `group`, a `/`-separated path such as `Effects/Stylize`, a group no node type is filed under made by filing it there, by the person editing, one edit Undo takes back; `null` puts it back where an import or its author files it. Refused in the runtime's own words, as for a group with a blank name in it. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ViewAskDone>;
   /** Recover the project's comps with `recovery`: the project read again from disk, or the runtime restarted, which loads each open project again; answered once asked, refused in Studio's or the runtime's own words. */
@@ -447,6 +455,16 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
           if (answer.kind === "performance_recording_exported") return { kind: "exported", exported: answer.exported };
           if (answer.kind === "nothing_chosen") return answer;
           return { kind: "not_exported", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readAStretchOfAPerformanceRecording: (recording, stretch) =>
+        ask({ kind: "read_a_stretch_of_a_performance_recording", recording, stretch }).then((answer): PerformanceRecordingReading<PerformanceRecordingStretch> => {
+          if (answer.kind === "performance_recording_stretch_read") return { kind: "read", read: answer.stretch };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readThePicturesOfAPerformanceRecording: (recording, row) =>
+        ask({ kind: "read_the_pictures_of_a_performance_recording", recording, row }).then((answer): PerformanceRecordingReading<PerformanceRecordingPictures> => {
+          if (answer.kind === "performance_recording_pictures_read") return { kind: "read", read: answer.pictures };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
       setNodeTypeGroupInTheProject: (projectFolder, nodeType, group) =>
         ask({ kind: "set_node_type_group_in_the_project", project_folder: projectFolder, node_type: nodeType, group }).then(doneOf),
