@@ -8,23 +8,23 @@ const FRAME_BUDGET_WORDS = `over ${FRAME_BUDGET_AT_60_FPS_MS.toFixed(1)} ms`;
 
 /**
  * The timings the selected node reports while its project runs, such as Scene Render's whole frame, and how long the graphics card
- * took over its frame and each pass, as the runtime measures it for every node; each averaged over the last second and read again
- * each second. One longer than a frame at 60 fps is marked, and each draws a bar of its length against its section's longest, so
+ * took over its frame and each pass, as the runtime measures it for every node; each averaged over a second, the last for a timing and the last it ran in for the
+ * graphics card, and read again each second. One longer than a frame at 60 fps is marked, and each draws a bar of its length against its section's longest, so
  * the pass that took a lost frame stands out. Nothing for a node with neither.
  */
 export function NodeTimingsSection({ node }: { node: Pick<CompGraphNode, "name" | "components"> }) {
   return (
     <>
-      <SectionOfTimings title="Timings" timings={nodeTimingsShown(node)} data-properties-section="timings" />
-      <SectionOfTimings title="Graphics time" timings={graphicsTimesShown(node)} data-properties-section="graphics-time" />
+      <SectionOfTimings title="Timings" averagedOver="last second" timings={nodeTimingsShown(node)} data-properties-section="timings" />
+      <SectionOfTimings title="Graphics time" averagedOver="last second it ran" timings={graphicsTimesShown(node)} data-properties-section="graphics-time" />
     </>
   );
 }
 
-function SectionOfTimings({ title, timings, "data-properties-section": section }: { title: string; timings: readonly NodeTimingShown[]; "data-properties-section": string }) {
+function SectionOfTimings({ title, averagedOver, timings, "data-properties-section": section }: { title: string; averagedOver: string; timings: readonly NodeTimingShown[]; "data-properties-section": string }) {
   if (timings.length === 0) return null;
   return (
-    <PropertySection title={title} aside="last second" hasColumnRules data-properties-section={section}>
+    <PropertySection title={title} aside={averagedOver} hasColumnRules data-properties-section={section}>
       {timings.map(({ name, words, isOverTheFrameBudget, shareOfTheLongest }, place) => (
         <PropertyRow key={`${place} ${name}`} label={name} data-properties-timing={name} data-properties-timing-over-the-frame-budget={isOverTheFrameBudget ? "" : undefined}>
           {() => (

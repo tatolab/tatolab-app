@@ -444,7 +444,7 @@ export function bagsRefusedOnTheOutputPort(node: Pick<GraphNodeOnTheWire, "compo
   return Number(node.components.metrics?.refused_bags_by_output_port[port] ?? 0);
 }
 
-/** The timings `node` reports, such as its whole frame and each pass, each averaged over the last second, in the order it first reported each; empty when it reports none. */
+/** The timings `node` reports, such as its whole frame and each part of it on the processor, each averaged over the last second, in the order it first reported each; empty when it reports none. */
 export function timingsTheNodeReports(node: Pick<GraphNodeOnTheWire, "components">): readonly NodeTimingOnTheWire[] {
   return node.components.metrics?.timings ?? [];
 }
