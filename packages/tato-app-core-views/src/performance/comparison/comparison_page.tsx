@@ -14,6 +14,7 @@ import {
   differenceWords,
   figureOfEachSide,
   figuresOfThePictures,
+  theNodeThatDiffersMost,
   whatDiffersBetween,
   whatItIsInsideOf,
   type ComparedFigure,
@@ -139,7 +140,7 @@ const timesOfEachSide = (time: ComparedTimesOfRecordedBlocks | null, figure: Com
 function DifferenceHeadings({ of }: { of: string }) {
   return (
     <>
-      <th scope="col" className="py-1 text-left font-normal">
+      <th scope="col" className="truncate py-1 pl-1.5 text-left font-normal" title={of}>
         {of}
       </th>
       <th scope="col" className={cn(HEADING_CELL, "w-16")}>
@@ -148,7 +149,7 @@ function DifferenceHeadings({ of }: { of: string }) {
       <th scope="col" className={cn(HEADING_CELL, "w-16")}>
         <SideMark side="b" />
       </th>
-      <th scope="col" className={cn(HEADING_CELL, "w-20")}>
+      <th scope="col" className={cn(HEADING_CELL, "w-22 pr-1.5")}>
         B minus A
       </th>
     </>
@@ -160,7 +161,7 @@ function DifferenceCells({ sides }: { sides: FigureOfEachSide }) {
     <>
       <td className={FIGURE_CELL}>{inWords(sides.a, durationWords)}</td>
       <td className={FIGURE_CELL}>{inWords(sides.b, durationWords)}</td>
-      <td className={cn(FIGURE_CELL, "text-fg")}>{differenceInWords(sides.difference, durationWords)}</td>
+      <td className={cn(FIGURE_CELL, "pr-1.5 text-fg")}>{differenceInWords(sides.difference, durationWords)}</td>
     </>
   );
 }
@@ -181,7 +182,7 @@ function NodesTable({ nodes, chosen, figure, onChosen }: { nodes: readonly Compa
           const isChosen = node === chosen;
           return (
             <tr key={nameOfTheNode(node)} onClick={() => onChosen(node)} className={cn("border-t border-line text-fg-2", isChosen ? "bg-studio-tree-selected" : "hover:bg-hover")}>
-              <td className="truncate">
+              <td className="truncate pl-1.5">
                 <button type="button" aria-pressed={isChosen} title={nameOfTheNode(node)} className="block w-full truncate rounded-sm py-1 text-left text-fg outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset" data-compared-node={node.name ?? ""}>
                   {nameOfTheNode(node)}
                 </button>
@@ -221,10 +222,10 @@ function PartsTable({ node, times, figure }: { node: ComparedNode; times: readon
       <tbody>
         {parts.map(({ time, sides }) => {
           const insideOf = whatItIsInsideOf(times, time);
-          const facts = [insideOf === "" ? null : `in ${insideOf}`, labelOfTheKind(time.kind).toLowerCase()].filter((words) => words !== null).join(", ");
+          const facts = [insideOf === "" ? null : `in ${insideOf}`, labelOfTheKind(time.kind)].filter((words) => words !== null).join(", ");
           return (
             <tr key={times.indexOf(time)} className="border-t border-line text-fg-2" data-compared-part={time.name}>
-              <td className="py-1 pr-3">
+              <td className="py-1 pr-3 pl-1.5">
                 <span className="block truncate" title={`${time.name}, ${facts}`}>
                   <span className="text-fg">{time.name}</span> <span className="text-fg-3">{facts}</span>
                 </span>
@@ -276,8 +277,8 @@ function StatedOfBothTable({ stated }: { stated: readonly StatedOfBoth[] }) {
 export function ComparisonPage({ recordings, compared, pictures }: { recordings: OfEachSide<SavedRecordingOnTheWire>; compared: PerformanceRecordingsCompared; pictures: PicturesOfEachSide }) {
   const [figure, setFigure] = useState<ComparedFigure>("median_lasted_ns");
   const nodes = comparedNodesOf(compared.times);
-  const [nameChosen, setNameChosen] = useState<string | null | undefined>(compared.pictures.a?.node ?? compared.pictures.b?.node);
-  const chosen = nodes.find((node) => node.name === nameChosen) ?? nodes[0];
+  const [nameChosen, setNameChosen] = useState<string | null | undefined>(undefined);
+  const chosen = nodes.find((node) => node.name === nameChosen) ?? theNodeThatDiffersMost(nodes);
   const nowMs = Date.now();
   const drawn = [pictures.a, pictures.b].filter((side) => side !== null);
   const acrossNs = Math.max(1, ...[recordings.a, recordings.b].map((recording) => (recordedForMsOf(recording) ?? 0) * 1_000_000), ...drawn.map((side) => side.finished_after_ns.at(-1) ?? 0));
@@ -307,7 +308,7 @@ export function ComparisonPage({ recordings, compared, pictures }: { recordings:
             <SegmentedChoiceControl label="Figure compared" choices={COMPARED_FIGURES.map(({ figure: choice, label }) => ({ choice, label }))} chosen={figure} onChosen={setFigure} />
           </span>
         </div>
-        {chosen === undefined ? (
+        {chosen === null ? (
           <p className="text-2xs text-fg-3">Nothing ran in either.</p>
         ) : (
           <div className="grid gap-x-6 gap-y-3 @2xl/comparison:grid-cols-2">

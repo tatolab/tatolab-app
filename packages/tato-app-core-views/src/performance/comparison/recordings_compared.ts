@@ -47,6 +47,12 @@ export function comparedNodesOf(times: readonly ComparedTimesOfRecordedBlocks[])
   return [...nodes.values()].sort((one, other) => Number(one.name === null) - Number(other.name === null));
 }
 
+/** The node of `nodes` whose runs, or one of whose steps and passes, have the median furthest from the other recording's; `null` for no nodes. */
+export function theNodeThatDiffersMost(nodes: readonly ComparedNode[]): ComparedNode | null {
+  const furthestIn = ({ runs, parts }: ComparedNode): number => Math.max(0, ...[runs, ...parts].map((time) => (time === null || time.a === null || time.b === null ? 0 : Math.abs(time.b.median_lasted_ns - time.a.median_lasted_ns))));
+  return nodes.reduce<ComparedNode | null>((most, node) => (most === null || furthestIn(node) > furthestIn(most) ? node : most), null);
+}
+
 /** `compared` with the second recording first. */
 export function withTheSidesSwapped({ pictures, times, more_times, input_values: values }: PerformanceRecordingsCompared): PerformanceRecordingsCompared {
   return {
@@ -68,9 +74,9 @@ export function figureOfEachSide<What>({ a, b }: OfEachSide<What | null>, figure
   return { a: ofA, b: ofB, difference: ofA === null || ofB === null ? null : ofB - ofA };
 }
 
-/** `difference` with its sign, in `words`, as "+1.2 ms", "−70" or "0 ns". */
+/** `difference` with its sign, in `words`, as "+1.2 ms", "−70" or "0". */
 export function differenceWords(difference: number, words: (figure: number) => string): string {
-  return `${difference > 0 ? "+" : difference < 0 ? "−" : ""}${words(Math.abs(difference))}`;
+  return difference === 0 ? "0" : `${difference > 0 ? "+" : "−"}${words(Math.abs(difference))}`;
 }
 
 const oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
