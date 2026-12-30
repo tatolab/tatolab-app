@@ -237,6 +237,15 @@
   --studio-code-decorator: #d0a2f7;
   --studio-code-selection: rgba(124, 155, 255, 0.24);
   --studio-code-current-line: rgba(255, 255, 255, 0.035);
+  /* What a recording's timeline draws: blue for a node's runs and steps, pink for work on the graphics card, gray for the rest. */
+  --studio-recording-runs: #375ae2;
+  --studio-recording-steps: #3c60e8;
+  --studio-recording-graphics: #ac4586;
+  --studio-recording-events-lost: #b8372f;
+  --studio-recording-notes: #6a6c7a;
+  --studio-recording-picture: #4b4d5a;
+  --studio-recording-numbers: #5f6070;
+  --studio-recording-pictures-on-time: #7c8094;
   --project-cover-1-ground: #10131c;
   --project-cover-1-mark: #8fb0ff;
   --project-cover-2-ground: #2a1b17;

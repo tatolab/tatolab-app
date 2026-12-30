@@ -1,0 +1,53 @@
+import type { SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { expect, test } from "vitest";
+import { elapsedWords, howARecordingEndedByItselfWords, isUnderWay, lengthWords, roomTheRecordingsTakeWords, whatBecomesOfTheRecordingsWords, whatElseTheRowSays, whenItBeganWords } from "./performance_recording_words";
+
+const RECORDING: SavedRecordingOnTheWire = {
+  recording_id: "r1",
+  name: "Virtual set, 16:10",
+  is_kept: false,
+  project_id: "virtual-set",
+  project_name: "Virtual set",
+  comp_name: "Virtual set",
+  runtime_version: "0.45.0",
+  began_at_unix_ms: 1_000,
+  path: "/recordings/r1.pftrace",
+  bytes: 565_000_000n,
+};
+
+test("a length reads in seconds, then in minutes, and a running one as a clock", () => {
+  expect([400, 960, 10_000, 59_700, 80_000, 300_000].map(lengthWords)).toEqual(["0.4 s", "1 s", "10 s", "1 min", "1 min 20 s", "5 min"]);
+  expect([0, 7_900, 60_000, 760_000].map(elapsedWords)).toEqual(["0:00", "0:07", "1:00", "12:40"]);
+});
+
+test("a recording's day is today, yesterday or its date, with the year once it is another", () => {
+  const now = new Date(2026, 11, 30, 16, 0).getTime();
+  const time = (at: Date) => at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const wordsOf = (at: Date) => whenItBeganWords(at.getTime(), now).replace(time(at), "TIME");
+  expect([new Date(2026, 11, 30, 15, 31), new Date(2026, 11, 29, 23, 59)].map(wordsOf)).toEqual(["Today, TIME", "Yesterday, TIME"]);
+  expect(wordsOf(new Date(2026, 11, 20, 9, 5))).not.toContain("2026");
+  expect(wordsOf(new Date(2025, 11, 20, 9, 5))).toContain("2025");
+});
+
+test("a row says what is not as expected: under way, ended by itself, or events lost", () => {
+  expect(isUnderWay(RECORDING)).toBe(true);
+  expect(whatElseTheRowSays({ ...RECORDING, so_far: { recorded_for_ms: 10, events: { recorded: 5n, lost: 0n } } })).toBe("recording");
+  expect(whatElseTheRowSays({ ...RECORDING, ended: { recorded_for_ms: 10, events: { recorded: 5, lost: 0 }, because: "stopped" } })).toBe("");
+  expect(whatElseTheRowSays({ ...RECORDING, ended: { recorded_for_ms: 10, events: { recorded: 5, lost: 1_204 }, because: "interrupted" } })).toBe("cut short, 1,204 events lost");
+});
+
+test("a recording that ended by itself says at what length, why and what it is saved as", () => {
+  expect(howARecordingEndedByItselfWords({ ...RECORDING, ended: { recorded_for_ms: 300_000, because: "reached_its_limit" } })).toEqual({
+    lead: "Recording stopped at 5 min, the longest a recording lasts.",
+    words: "It is saved as “Virtual set, 16:10”, 565 MB.",
+  });
+  expect(howARecordingEndedByItselfWords({ ...RECORDING, ended: { recorded_for_ms: 9_000, because: "disk_nearly_full" } })?.lead).toBe("Recording stopped at 9 s, because the disk is nearly full.");
+  expect(howARecordingEndedByItselfWords({ ...RECORDING, ended: { recorded_for_ms: 9_000, because: "interrupted" } })?.lead).toBe("Recording stopped at 9 s, because the runtime ended unexpectedly.");
+  expect(howARecordingEndedByItselfWords({ ...RECORDING, ended: { recorded_for_ms: 9_000, because: "stopped" } })).toBeNull();
+});
+
+test("the list ends with the room the recordings take of what they may", () => {
+  const listing = { recordings: [RECORDING], limits: { most_bytes_in_all: 10_000_000_000, longest_seconds: 300, least_free_bytes: 1 } };
+  expect(roomTheRecordingsTakeWords(listing)).toBe("1 recording, 565 MB of 10 GB.");
+  expect(whatBecomesOfTheRecordingsWords(listing)).toBe("Past 10 GB the oldest ones not kept are deleted. Stored on this computer, outside your projects.");
+});

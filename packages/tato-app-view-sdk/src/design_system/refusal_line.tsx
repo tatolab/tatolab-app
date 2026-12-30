@@ -4,8 +4,10 @@ import type { ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { FULL_STRENGTH_FOCUS_RING_CLASS_NAMES } from "./support/full_strength_focus_ring";
 
-/** How bad what was said is: a failure (a refusal, red, announced at once) or a warning (amber, announced politely). */
-export type RefusalTone = "failure" | "warning";
+/** How bad what was said is: a failure (a refusal, red, announced at once), a warning (amber, announced politely) or plain news of what was done, with no icon (announced politely). */
+export type RefusalTone = "failure" | "warning" | "plain";
+
+const LEAD_CLASS_NAMES: Record<RefusalTone, string> = { failure: "text-danger-text", warning: "text-warn-text", plain: "text-fg" };
 
 /**
  * What the runtime or the system said when it refused something, shown in its own words after an optional lead naming
@@ -35,7 +37,7 @@ export function RefusalLine({
   /** Whether the refusal's own words wait behind a Details control the person opens, the lead saying what is wrong in plain words. */
   wordsBehindDetails?: boolean;
 } & ControlDataAttributes) {
-  const ToneIcon = tone === "failure" ? SquareX : TriangleAlert;
+  const ToneIcon = tone === "failure" ? SquareX : tone === "warning" ? TriangleAlert : null;
   const Line = wordsBehindDetails ? "div" : "p";
   return (
     <Line
@@ -48,9 +50,9 @@ export function RefusalLine({
       )}
       {...controlDataAttributes}
     >
-      <ToneIcon className={cn("mt-px shrink-0", layout === "under_field" ? "size-3" : "size-3.5", tone === "failure" ? "text-danger" : "text-warn")} strokeWidth={1.75} aria-hidden />
+      {ToneIcon !== null && <ToneIcon className={cn("mt-px shrink-0", layout === "under_field" ? "size-3" : "size-3.5", tone === "failure" ? "text-danger" : "text-warn")} strokeWidth={1.75} aria-hidden />}
       <div className={cn("min-w-0 break-words select-text", layout === "bar" && "whitespace-pre-line")}>
-        {lead !== undefined && <span className={tone === "failure" ? "text-danger-text" : "text-warn-text"}>{lead} </span>}
+        {lead !== undefined && <span className={LEAD_CLASS_NAMES[tone]}>{lead} </span>}
         {!wordsBehindDetails && <span className={layout === "bar" ? "text-fg" : undefined}>{words}</span>}
         {whatRecoversFromIt !== undefined && <span className="block">{whatRecoversFromIt}</span>}
         {wordsBehindDetails && (

@@ -9,6 +9,14 @@ import type {
   DescribeNodeTypesToolResult,
   ListNodeTypesToolResult,
   ListAudioCaptureDevicesToolResult,
+  ListRecordingsToolResult,
+  PerformanceRecordingChange,
+  PerformanceRecordingExported,
+  PerformanceRecordingBlock,
+  PerformanceRecordingBlockAsked,
+  PerformanceRecordingPictures,
+  PerformanceRecordingStretch,
+  PerformanceRecordingStretchAsked,
   ListVideoCaptureDevicesToolResult,
   ListColorSpacesToolResult,
   ProjectAssetListing,
@@ -88,6 +96,15 @@ export const TATOLAB_COMMAND_NAMES = [
   "list_node_types",
   "list_audio_capture_devices",
   "list_video_capture_devices",
+  "list_performance_recordings",
+  "start_a_performance_recording_of_the_open_project",
+  "change_a_performance_recording",
+  "export_a_performance_recording",
+  "read_a_stretch_of_a_performance_recording",
+  "read_the_pictures_of_a_performance_recording",
+  "read_a_block_of_a_performance_recording",
+  "follow_performance_recordings",
+  "stop_following_performance_recordings",
   "describe_node_types",
   "list_project_assets",
   "import_assets_into_the_open_project",
@@ -236,6 +253,9 @@ export const TATOLAB_COMP_GRAPH_CHANGED_EVENT = "tatolab-comp-graph-changed";
 
 /** The event the records the runtime pushes of the log of a project the window follows arrive on, or a nudge to read that log on from its cursor; it carries a `ProjectLogRecordsWritten`. */
 export const TATOLAB_PROJECT_LOG_RECORDS_WRITTEN_EVENT = "tatolab-project-log-records-written";
+
+/** The event a window following the performance recordings is told on that they changed, or may have untold, so it lists them again; it carries nothing. */
+export const TATOLAB_PERFORMANCE_RECORDINGS_CHANGED_EVENT = "tatolab-performance-recordings-changed";
 
 /** The event the system menu bar sends the window an entry the person chose on, from the menus that window last showed there; it carries a `SystemMenuBarEntryChosen`. */
 export const TATOLAB_SYSTEM_MENU_BAR_ENTRY_CHOSEN_EVENT = "tatolab-system-menu-bar-entry-chosen";
@@ -430,6 +450,23 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   list_audio_capture_devices: { commandArguments: undefined; answer: ListAudioCaptureDevicesToolResult };
   /** The machine's cameras, the runtime's `list_video_capture_devices` answer as the contract types it; refused in the runtime's own words. */
   list_video_capture_devices: { commandArguments: undefined; answer: ListVideoCaptureDevicesToolResult };
+  /** Every performance recording the runtime holds, the latest first, the runtime's `list_recordings` answer as the contract types it; refused in Studio's words for a runtime from before it recorded, else in the runtime's own. */
+  list_performance_recordings: { commandArguments: undefined; answer: ListRecordingsToolResult };
+  /** From a studio window or a popped-out view only: starts recording the performance of the window's project; refused in the runtime's own words. */
+  start_a_performance_recording_of_the_open_project: { commandArguments: undefined; answer: null };
+  /** `recording` a recording's id; stops, renames, keeps or deletes it, refused in the runtime's own words. */
+  change_a_performance_recording: { commandArguments: { recording: string; change: PerformanceRecordingChange }; answer: null };
+  /** `recording` a recording's id; copies it to a file the person chooses in the desktop's save dialog, opened on `suggested_name`, answering `null` when they cancel. */
+  export_a_performance_recording: { commandArguments: { recording: string; suggested_name: string }; answer: PerformanceRecordingExported | null };
+  /** `recording` a recording's id; what is on a stretch of it, the runtime's `read_recording_stretch` answer with its numbers as arrays, refused in the runtime's own words. */
+  read_a_stretch_of_a_performance_recording: { commandArguments: { recording: string; stretch: PerformanceRecordingStretchAsked }; answer: PerformanceRecordingStretch };
+  /** `recording` a recording's id; when the node of `row` finished each picture, the runtime's `read_recording_pictures` answer with its numbers as arrays, refused in the runtime's own words. */
+  read_the_pictures_of_a_performance_recording: { commandArguments: { recording: string; row: number | null }; answer: PerformanceRecordingPictures };
+  /** `recording` a recording's id; one block of it beside the others of its name, and what ran while it did, the runtime's `read_recorded_block` answer with its numbers as arrays, refused in the runtime's own words. */
+  read_a_block_of_a_performance_recording: { commandArguments: { recording: string; block: PerformanceRecordingBlockAsked }; answer: PerformanceRecordingBlock };
+  /** Send the window `tatolab-performance-recordings-changed` each time a recording begins, changes or ends, until it stops following. */
+  follow_performance_recordings: { commandArguments: undefined; answer: null };
+  stop_following_performance_recordings: { commandArguments: undefined; answer: null };
   describe_node_types: { commandArguments: { project_directory: string; node_types: readonly string[] }; answer: DescribeNodeTypesToolResult };
   /** `project_directory` the asking window's project, one of its imports, or a project the runtime lists; refused in the runtime's own words. */
   list_project_assets: { commandArguments: { project_directory: string }; answer: ProjectAssetListing };
@@ -659,6 +696,8 @@ export interface TatolabElectronBridge {
   onCompGraphChanged(listener: (comp: string, inputValueChange: CompGraphInputValueChange | null) => void): () => void;
   /** Calls `listener` with the directory of each project the window follows whose log has new records, and the records the runtime pushed, or `null` to read on from the cursor; the returned function stops it. */
   onProjectLogRecordsWritten(listener: (projectDirectory: string, pushed: ProjectLogRecordsPushed | null) => void): () => void;
+  /** Calls `listener` each time the performance recordings the window follows changed; the returned function stops it. */
+  onPerformanceRecordingsChanged(listener: () => void): () => void;
   /** Calls `listener` with the `entry_id` of each entry the person chooses in the system menu bar from this window's menus; the returned function stops it. */
   onSystemMenuBarEntryChosen(listener: (entryId: string) => void): () => void;
   /** Tell the main process the window has drawn its first status, so it can put the window on screen. */

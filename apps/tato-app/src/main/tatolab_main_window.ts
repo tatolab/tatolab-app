@@ -15,6 +15,7 @@ import {
   TATOLAB_PYTHON_LANGUAGE_SERVER_EVENT,
   TATOLAB_STATUS_CHANGED_EVENT,
   TATOLAB_COMP_GRAPH_CHANGED_EVENT,
+  TATOLAB_PERFORMANCE_RECORDINGS_CHANGED_EVENT,
   TATOLAB_PROJECT_LOG_RECORDS_WRITTEN_EVENT,
   TATOLAB_COMP_PAGE_REQUESTED_EVENT,
   TATOLAB_SYSTEM_MENU_BAR_ENTRY_CHOSEN_EVENT,
@@ -220,6 +221,11 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
   /** Send the window `projectDirectory` and the records pushed of its log, or `null` to read on from its cursor, as `tatolab-project-log-records-written`; nothing, before the window is first shown, which reads each log it follows when it opens. */
   sendTheWindowTheProjectLogRecordsWritten(projectDirectory: string, pushed: ProjectLogRecordsPushed | null): void {
     this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_PROJECT_LOG_RECORDS_WRITTEN_EVENT, { project_directory: projectDirectory, pushed } satisfies ProjectLogRecordsWritten);
+  }
+
+  /** Tell the window the performance recordings changed, as `tatolab-performance-recordings-changed`; nothing, before the window is first shown. */
+  sendTheWindowThePerformanceRecordingsChanged(): void {
+    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_PERFORMANCE_RECORDINGS_CHANGED_EVENT, null);
   }
 
   /** Send the window the system menu bar entry `entryId` the person chose from its menus, as `tatolab-system-menu-bar-entry-chosen`. */

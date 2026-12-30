@@ -19,6 +19,7 @@ import type { JsonValue, StopWatching, CompGraph, CompGraphNode, CompGraphReadin
 import type { InputWiring } from "@tatolab/tato-app-view-sdk/pin_model/input_wiring";
 import { inputValuesReadNow, nodeShownByTheArea, nodesOfTheStudioViewType, settingsTheViewNodeHolds, studioViewInputWiring, studioViewNodeAddressOf } from "./studio_view_node_wiring";
 import { type RegisteredStudioViewType, type StudioAreaNodeShown, type StudioAreaOfTheView } from "./studio_view_type_registry";
+import { hostServicesForAProjectsView } from "./host_services_for_a_projects_view";
 import { TatolabViewBridge, type TatolabViewAreaServices } from "./tatolab_view_bridge";
 import { WatchedStudioValue } from "./watched_studio_value";
 
@@ -90,7 +91,8 @@ function TatolabViewFrame({
       expansion: area.expansion,
     };
     const channel = new MessageChannel();
-    const bridge = new TatolabViewBridge(channel.port1, listed.view_type_id, manifest, hostServices, areaServices, inputWiringRef.current, viewNodeRef.current);
+    const servicesOfTheView = listed.project === null ? hostServices : hostServicesForAProjectsView(hostServices);
+    const bridge = new TatolabViewBridge(channel.port1, listed.view_type_id, manifest, servicesOfTheView, areaServices, inputWiringRef.current, viewNodeRef.current);
     bridge.start();
     bridgeRef.current = bridge;
     frameWindow.postMessage({ kind: VIEW_PORT_HANDOVER }, entryUrl.origin, [channel.port2]);

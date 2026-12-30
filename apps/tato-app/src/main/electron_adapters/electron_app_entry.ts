@@ -32,6 +32,7 @@ import {
   askThePersonForAProjectFolderThroughElectron,
   askThePersonForFilesToImportAsAssetsThroughElectron,
 } from "./electron_project_folder_dialog.js";
+import { askThePersonForAPerformanceRecordingExportFileThroughElectron } from "./electron_performance_recording_export_dialog.js";
 import { askThePersonForADependencySourceThroughElectron } from "./electron_dependency_source_dialog.js";
 import { startANodeLanguageServerInAUtilityProcess } from "./electron_node_language_server_in_a_utility_process.js";
 import { fetchBytesOverHttpsThroughElectron, fetchTextOverHttpsThroughElectron } from "./electron_text_over_https.js";
@@ -209,6 +210,7 @@ const tatolabElectronAppShell: TatolabElectronAppShell = {
   askThePersonForAProjectArchive: askThePersonForAProjectArchiveThroughElectron,
   askThePersonForAProjectCoverImage: askThePersonForAProjectCoverImageThroughElectron,
   askThePersonForAnOcioFile: askThePersonForAnOcioFileThroughElectron,
+  askThePersonForAPerformanceRecordingExportFile: askThePersonForAPerformanceRecordingExportFileThroughElectron,
   askThePersonForADependencySource: askThePersonForADependencySourceThroughElectron,
   askThePersonForFilesToImportAsAssets: askThePersonForFilesToImportAsAssetsThroughElectron,
   startANodeLanguageServer: startANodeLanguageServerInAUtilityProcess,

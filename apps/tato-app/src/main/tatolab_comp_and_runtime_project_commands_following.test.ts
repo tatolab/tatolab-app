@@ -19,6 +19,7 @@ function studioWindowFollowingTheRuntime() {
     compGraphsToldChanged,
     sendTheWindowTheCompGraphChanged: (comp: string) => void compGraphsToldChanged.push(comp),
     sendTheWindowTheProjectLogRecordsWritten: () => {},
+    sendTheWindowThePerformanceRecordingsChanged: () => {},
   };
 }
 

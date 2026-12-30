@@ -2,11 +2,28 @@ import { cn } from "cn";
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 
-/** One column of a record table: its id, its heading, and whether its cells are machine words, set in mono. */
+/** How wide the table is before a column shows: always there, from 320 px, from 448 px, or from 576 px. */
+export type RecordTableColumnShowsFrom = "any_width" | "small_width" | "medium_width" | "full_width";
+
+const COLUMN_SHOWS_FROM_CLASS_NAMES: Record<RecordTableColumnShowsFrom, string> = {
+  any_width: "",
+  small_width: "@max-xs/record-table:hidden",
+  medium_width: "@max-md/record-table:hidden",
+  full_width: "@max-xl/record-table:hidden",
+};
+
+/** One column of a record table: its id, its heading, whether its cells are machine words, set in mono, or figures, which line up at their end, whether it takes the room the others leave, cut short where that is too little, and how wide the table is before it shows. */
 export interface RecordTableColumn {
   column_id: string;
   heading: string;
   isMachineWords?: boolean;
+  isFigures?: boolean;
+  takesTheRoomLeft?: boolean;
+  showsFrom?: RecordTableColumnShowsFrom;
+}
+
+function classNamesOfTheColumn(column: RecordTableColumn | undefined): string {
+  return cn(column?.isFigures === true && "text-right tabular-nums", column?.takesTheRoomLeft === true && "w-full max-w-0", COLUMN_SHOWS_FROM_CLASS_NAMES[column?.showsFrom ?? "any_width"]);
 }
 
 /** How a record's row reads: plain, or tinted with the danger color, as for a change the runtime refused. */
@@ -51,45 +68,47 @@ export function RecordTable({
   };
 
   return (
-    <table ref={tableElement} role="grid" aria-label={label} onKeyDown={answerKey} className="w-full border-collapse text-xs" {...controlDataAttributes}>
-      <thead>
-        <tr>
-          {columns.map((column) => (
-            <th key={column.column_id} scope="col" className="sticky top-0 border-b border-studio-area-header-line bg-studio-area-header px-2.5 py-1.5 text-left font-medium whitespace-nowrap text-fg-3">
-              {column.heading}
+    <div className="@container/record-table min-w-0">
+      <table ref={tableElement} role="grid" aria-label={label} onKeyDown={answerKey} className="w-full border-collapse text-xs" {...controlDataAttributes}>
+        <thead>
+          <tr>
+            {columns.map((column) => (
+              <th key={column.column_id} scope="col" className={cn("sticky top-0 border-b border-studio-area-header-line bg-studio-area-header px-2.5 py-1.5 text-left font-medium whitespace-nowrap text-fg-3", classNamesOfTheColumn(column))}>
+                {column.heading}
+              </th>
+            ))}
+            <th scope="col" className="sticky top-0 w-8 border-b border-studio-area-header-line bg-studio-area-header">
+              <span className="sr-only">Actions</span>
             </th>
-          ))}
-          <th scope="col" className="sticky top-0 w-8 border-b border-studio-area-header-line bg-studio-area-header">
-            <span className="sr-only">Actions</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => {
-          const isSelected = row.row_id === selectedRowId;
-          return (
-            <tr
-              key={row.row_id}
-              aria-selected={isSelected}
-              tabIndex={row.row_id === focusableRowId ? 0 : -1}
-              onClick={() => onRowSelected(row.row_id)}
-              data-record-table-row={row.row_id}
-              data-record-table-row-tone={row.tone ?? "plain"}
-              className={cn("cursor-default border-b border-line text-fg-2 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset", isSelected ? "bg-studio-tree-selected text-fg" : "hover:bg-hover", row.tone === "danger" && !isSelected && "bg-danger-soft")}
-            >
-              {row.cells.map((cell, cellIndex) => (
-                <td key={columns[cellIndex]?.column_id ?? cellIndex} className={cn("max-w-80 truncate px-2.5 py-1.5 whitespace-nowrap", columns[cellIndex]?.isMachineWords === true && "font-mono text-2xs")}>
-                  {cell}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const isSelected = row.row_id === selectedRowId;
+            return (
+              <tr
+                key={row.row_id}
+                aria-selected={isSelected}
+                tabIndex={row.row_id === focusableRowId ? 0 : -1}
+                onClick={() => onRowSelected(row.row_id)}
+                data-record-table-row={row.row_id}
+                data-record-table-row-tone={row.tone ?? "plain"}
+                className={cn("cursor-default border-b border-line text-fg-2 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset", isSelected ? "bg-studio-tree-selected text-fg" : "hover:bg-hover", row.tone === "danger" && !isSelected && "bg-danger-soft")}
+              >
+                {row.cells.map((cell, cellIndex) => (
+                  <td key={columns[cellIndex]?.column_id ?? cellIndex} className={cn("max-w-80 truncate px-2.5 py-1.5 whitespace-nowrap", columns[cellIndex]?.isMachineWords === true && "font-mono text-2xs", classNamesOfTheColumn(columns[cellIndex]))}>
+                    {cell}
+                  </td>
+                ))}
+                <td className="w-8 px-1 py-0.5" onClick={(clickEvent) => clickEvent.stopPropagation()}>
+                  {row.trailing}
                 </td>
-              ))}
-              <td className="w-8 px-1 py-0.5" onClick={(clickEvent) => clickEvent.stopPropagation()}>
-                {row.trailing}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

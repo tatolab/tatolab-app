@@ -26,6 +26,9 @@ import type {
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
   ListColorSpacesToolResult,
+  ListRecordingsToolResult,
+  RecordingLimits,
+  SavedRecordingOnTheWire,
   ColorSpaceInAnOcio,
   DisplayInAnOcio,
   LookInAnOcio,
@@ -45,6 +48,7 @@ import type { PortFamily } from "./port_families.js";
 import type { PortViewerDisplayView } from "./port_viewer_picture_description.js";
 
 export * from "./pending_change_readings.js";
+export * from "./performance_recording_drawing_readings.js";
 export * from "./port_viewer_picture_description.js";
 
 export { jsonTextOf } from "./json_text.js";
@@ -543,6 +547,20 @@ export type { ColorSpaceInAnOcio, DisplayInAnOcio, ListColorSpacesToolResult, Lo
 
 /** The color spaces, displays, views and looks of the OpenColorIO setup a project takes its color from, as the runtime's `list_color_spaces` lists them, or why they were not listed, in Studio's or the runtime's words. */
 export type ColorSpacesReading = { kind: "listed"; listing: ListColorSpacesToolResult } | { kind: "not_listed"; because: string };
+
+export type { ListRecordingsToolResult, RecordingLimits, SavedRecordingOnTheWire };
+
+/** Every performance recording the runtime holds, of whichever project, the latest first, and what they are held to, as the runtime's `list_recordings` lists them, or why they were not listed, in Studio's or the runtime's words. */
+export type PerformanceRecordingsReading = { kind: "listed"; listing: ListRecordingsToolResult } | { kind: "not_listed"; because: string };
+
+/** What a person changes about one performance recording: stopped while it is under way, given another name, kept from being deleted to make room or let go, or deleted. */
+export type PerformanceRecordingChange = { kind: "stop" } | { kind: "rename"; name: string } | { kind: "keep"; is_kept: boolean } | { kind: "delete" };
+
+/** A performance recording copied to the file the person chose, with what whoever is handed the copy can read in it. */
+export type PerformanceRecordingExported = { path: string; notice: string };
+
+/** How exporting a performance recording ended: exported, no file chosen, or why not, in Studio's or the runtime's words. */
+export type PerformanceRecordingExporting = { kind: "exported"; exported: PerformanceRecordingExported } | { kind: "nothing_chosen" } | { kind: "not_exported"; because: string };
 
 /** Files the person chose imported into the project, nothing chosen, or why nothing was asked of the runtime. */
 export type ProjectAssetsImporting = { kind: "imported"; assets_imported: ProjectAssetsImported } | { kind: "nothing_chosen" } | { kind: "not_imported"; because: string };

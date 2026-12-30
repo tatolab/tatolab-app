@@ -6,6 +6,7 @@ import { mockProjectsAndCompsBackendOf } from "./mock_projects_and_comps_backend
 import { mockModulesBackendOf } from "./mock_modules_backend";
 import { mockSettingsAndUpdatesBackendOf } from "./mock_settings_and_updates_backend";
 import { mockNodeUiElementsBackendOf } from "./mock_node_ui_elements";
+import { mockPerformanceRecordingsBackendOf } from "./mock_performance_recordings_backend";
 import { mockColorSpacesBackendOf } from "./mock_color_spaces_backend";
 
 /** A backend whose commands change its own state and whose projects log on their own, so the window works in a browser. */
@@ -17,6 +18,7 @@ export function createMockTatolabBackend(mockTatolabOptions: MockTatolabOptions)
     ...mockModulesBackendOf(simulation),
     ...mockSettingsAndUpdatesBackendOf(simulation),
     ...mockColorSpacesBackendOf(simulation),
+    ...mockPerformanceRecordingsBackendOf(simulation, mockTatolabOptions.performanceRecordings),
     ...mockNodeUiElementsBackendOf(mockTatolabOptions.nodeUiElementsListing, mockTatolabOptions.projectNodeBodies),
   } satisfies TatolabBackend;
   if (mockTatolabOptions.valueAShellSetsLive !== null) setTheKaleidoscopesSpinLiveFromAShell(backend, mockTatolabOptions.valueAShellSetsLive);

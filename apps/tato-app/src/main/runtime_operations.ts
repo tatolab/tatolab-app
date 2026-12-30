@@ -13,6 +13,11 @@ import type {
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
   ListColorSpacesToolResult,
+  ListRecordingsToolResult,
+  PerformanceRecordingChange,
+  PerformanceRecordingExported,
+  PerformanceRecordingBlockAsked,
+  PerformanceRecordingStretchAsked,
   ProjectCreationQueued,
   ProjectDependency,
   ProjectTheRuntimeNames,
@@ -72,7 +77,7 @@ import {
   projectActionDescriptionFromTheDescribeProjectActionToolResult,
 } from "./project_action_description.js";
 import { queuedProjectActionFromTheToolResult, compAssetChangeFromTheToolResult, type CompAssetChange } from "./comp_changes_on_the_wire.js";
-import { authorOnTheWire, controlOperationReadWith, RuntimeControl } from "./tatolab_runtime_control_operation_call.js";
+import { authorOnTheWire, controlOperationReadWith, RuntimeControl, type ReadRecordedBlockToolResult, type ReadRecordingPicturesToolResult, type ReadRecordingStretchToolResult } from "./tatolab_runtime_control_operation_call.js";
 
 /**
  * `GET requestTarget`'s body, from a `200`, read with `readTheBody`; any other status refused in the runtime's own words, and a body
@@ -127,6 +132,52 @@ export function listAudioCaptureDevices(): Effect.Effect<ListAudioCaptureDevices
 /** The machine's cameras, the one an unset `device_id` opens first, the runtime's `list_video_capture_devices` answer passed on as the contract types it. */
 export function listVideoCaptureDevices(): Effect.Effect<ListVideoCaptureDevicesToolResult, RuntimeControlFailure, RuntimeControl> {
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_video_capture_devices", {}));
+}
+
+/** Every performance recording the runtime holds, the latest first, and what they are held to, the runtime's `list_recordings` answer passed on as the contract types it. */
+export function listPerformanceRecordings(): Effect.Effect<ListRecordingsToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_recordings", {}));
+}
+
+/** The performance of the open project `projectId` recorded from now on, through the runtime's `start_recording`, until it is stopped or reaches the longest a recording records for. */
+export function startAPerformanceRecording(projectId: string): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("start_recording", { project_id: projectId })).pipe(Effect.asVoid);
+}
+
+/** The performance recording `recording` changed as `change` says, through the runtime's `stop_recording`, `change_recording` or `delete_recording`. */
+export function changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl): Effect.Effect<unknown, RuntimeControlFailure> => {
+    switch (change.kind) {
+      case "stop":
+        return runtimeControl.call("stop_recording", { recording_id: recording });
+      case "rename":
+        return runtimeControl.call("change_recording", { recording_id: recording, name: change.name });
+      case "keep":
+        return runtimeControl.call("change_recording", { recording_id: recording, is_kept: change.is_kept });
+      case "delete":
+        return runtimeControl.call("delete_recording", { recording_id: recording });
+    }
+  }).pipe(Effect.asVoid);
+}
+
+/** The performance recording `recording` copied to the new file `toFile`, through the runtime's `export_recording`. */
+export function exportAPerformanceRecording(recording: string, toFile: string): Effect.Effect<PerformanceRecordingExported, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("export_recording", { recording_id: recording, to: toFile })).pipe(Effect.map(({ path, notice }) => ({ path, notice })));
+}
+
+/** What is on a stretch of the performance recording `recording`, blocks thinner than one of its pixels as one, the runtime's `read_recording_stretch` answer passed on as the contract types it. */
+export function readAStretchOfAPerformanceRecording(recording: string, stretch: PerformanceRecordingStretchAsked): Effect.Effect<ReadRecordingStretchToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("read_recording_stretch", { recording_id: recording, from_ns: stretch.from_ns, to_ns: stretch.to_ns, pixels: stretch.pixels }));
+}
+
+/** When the node of `row` in the performance recording `recording` finished each picture, the runtime's `read_recording_pictures` answer passed on as the contract types it. */
+export function readThePicturesOfAPerformanceRecording(recording: string, row: number | null): Effect.Effect<ReadRecordingPicturesToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("read_recording_pictures", { recording_id: recording, row }));
+}
+
+/** One block of the performance recording `recording`, the runtime's `read_recorded_block` answer passed on as the contract types it. */
+export function readABlockOfAPerformanceRecording(recording: string, { row, depth, from_ns, to_ns }: PerformanceRecordingBlockAsked): Effect.Effect<ReadRecordedBlockToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("read_recorded_block", { recording_id: recording, row, depth, from_ns, to_ns }));
 }
 
 /** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectDirectory` takes its color from, the runtime's `list_color_spaces` answer passed on as the contract types it. */

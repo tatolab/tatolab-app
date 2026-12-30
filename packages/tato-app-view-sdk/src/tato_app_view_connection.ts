@@ -26,6 +26,15 @@ import type {
   AudioCaptureDevicesReading,
   VideoCaptureDevicesReading,
   ColorSpacesReading,
+  PerformanceRecordingChange,
+  PerformanceRecordingExporting,
+  PerformanceRecordingBlock,
+  PerformanceRecordingBlockAsked,
+  PerformanceRecordingPictures,
+  PerformanceRecordingReading,
+  PerformanceRecordingStretch,
+  PerformanceRecordingStretchAsked,
+  PerformanceRecordingsReading,
   ProjectAssetsReading,
   ProjectTransactionApplying,
   ProjectCompsRecovery,
@@ -118,6 +127,8 @@ export interface TatoAppViewConnection {
   watchCompInputValues(comp: string, listener: (reading: CompInputValuesReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The log of the project in `projectFolder`; the first reading arrives once read. */
   watchProjectLog(projectFolder: string, listener: (reading: ProjectLogReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
+  /** Every performance recording the runtime holds, of whichever project, the latest first; the first reading arrives once listed, and another as one begins, changes or ends, and while one is under way. */
+  watchPerformanceRecordings(listener: (reading: PerformanceRecordingsReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The node types the project in `projectFolder` offers, each with its inputs and outputs; the first reading arrives once listed and described, and another whenever they change. */
   watchNodeTypes(projectFolder: string, listener: (reading: ProjectNodeTypesDescribedReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The assets of the project in `projectFolder`; the first reading arrives once listed, and another whenever the listing changes. */
@@ -204,6 +215,18 @@ export interface TatoAppViewConnection {
   listVideoCaptureDevices(): Promise<VideoCaptureDevicesReading>;
   /** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectFolder` takes its color from, each by the name a Color transform takes, or why they were not listed. */
   listColorSpacesInTheProject(projectFolder: string): Promise<ColorSpacesReading>;
+  /** Start recording the performance of the project in `projectFolder`, until it is stopped or reaches the longest a recording records for; refused in the runtime's own words, as with too little free on the disk. */
+  startAPerformanceRecordingOfTheProject(projectFolder: string): Promise<ViewAskDone>;
+  /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words, and for a view a project brings. */
+  changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Promise<ViewAskDone>;
+  /** Copy the performance recording `recording`, by its id, to a file the person chooses in the desktop's save dialog, opened on `suggestedName`, which Perfetto opens; refused for a view a project brings. */
+  exportAPerformanceRecording(recording: string, suggestedName: string): Promise<PerformanceRecordingExporting>;
+  /** What is on a stretch of the performance recording `recording`, by its id, at the detail it is drawn; refused in the runtime's own words, as while it is under way, and for a view a project brings. */
+  readAStretchOfAPerformanceRecording(recording: string, stretch: PerformanceRecordingStretchAsked): Promise<PerformanceRecordingReading<PerformanceRecordingStretch>>;
+  /** When the node of `row` in the performance recording `recording` finished each picture, the node that finishes last for `null`, and when each tick began; refused as a stretch is. */
+  readThePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingReading<PerformanceRecordingPictures>>;
+  /** One block of the performance recording `recording`, by its id, beside every other of its name on its row, and what ran while it did; refused as a stretch is, and when no block began then. */
+  readABlockOfAPerformanceRecording(recording: string, block: PerformanceRecordingBlockAsked): Promise<PerformanceRecordingReading<PerformanceRecordingBlock>>;
   /** File the node type `nodeType`, as the project lists it, under `group`, a `/`-separated path such as `Effects/Stylize`, a group no node type is filed under made by filing it there, by the person editing, one edit Undo takes back; `null` puts it back where an import or its author files it. Refused in the runtime's own words, as for a group with a blank name in it. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ViewAskDone>;
   /** Recover the project's comps with `recovery`: the project read again from disk, or the runtime restarted, which loads each open project again; answered once asked, refused in Studio's or the runtime's own words. */
@@ -338,6 +361,8 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
         watchFor({ kind: "input_values", comp: compId }, (watched) => watched.subject === "input_values" && listener(watched.reading), whenRefused),
       watchProjectLog: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "project_log", project_folder: projectFolder }, (watched) => watched.subject === "project_log" && listener(watched.reading), whenRefused),
+      watchPerformanceRecordings: (listener, whenRefused = IGNORE_THE_REFUSAL) =>
+        watchFor({ kind: "performance_recordings" }, (watched) => watched.subject === "performance_recordings" && listener(watched.reading), whenRefused),
       watchNodeTypes: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "node_types", project_folder: projectFolder }, (watched) => watched.subject === "node_types" && listener(watched.reading), whenRefused),
       watchProjectAssets: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
@@ -426,6 +451,29 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
         ask({ kind: "list_color_spaces_in_the_project", project_folder: projectFolder }).then((answer): ColorSpacesReading => {
           if (answer.kind === "color_spaces_listed") return { kind: "listed", listing: answer.listing };
           return { kind: "not_listed", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      startAPerformanceRecordingOfTheProject: (projectFolder) => ask({ kind: "start_a_performance_recording_of_the_project", project_folder: projectFolder }).then(doneOf),
+      changeAPerformanceRecording: (recording, change) => ask({ kind: "change_a_performance_recording", recording, change }).then(doneOf),
+      exportAPerformanceRecording: (recording, suggestedName) =>
+        ask({ kind: "export_a_performance_recording", recording, suggested_name: suggestedName }).then((answer): PerformanceRecordingExporting => {
+          if (answer.kind === "performance_recording_exported") return { kind: "exported", exported: answer.exported };
+          if (answer.kind === "nothing_chosen") return answer;
+          return { kind: "not_exported", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readAStretchOfAPerformanceRecording: (recording, stretch) =>
+        ask({ kind: "read_a_stretch_of_a_performance_recording", recording, stretch }).then((answer): PerformanceRecordingReading<PerformanceRecordingStretch> => {
+          if (answer.kind === "performance_recording_stretch_read") return { kind: "read", read: answer.stretch };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readThePicturesOfAPerformanceRecording: (recording, row) =>
+        ask({ kind: "read_the_pictures_of_a_performance_recording", recording, row }).then((answer): PerformanceRecordingReading<PerformanceRecordingPictures> => {
+          if (answer.kind === "performance_recording_pictures_read") return { kind: "read", read: answer.pictures };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readABlockOfAPerformanceRecording: (recording, block) =>
+        ask({ kind: "read_a_block_of_a_performance_recording", recording, block }).then((answer): PerformanceRecordingReading<PerformanceRecordingBlock> => {
+          if (answer.kind === "performance_recording_block_read") return { kind: "read", read: answer.block };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
       setNodeTypeGroupInTheProject: (projectFolder, nodeType, group) =>
         ask({ kind: "set_node_type_group_in_the_project", project_folder: projectFolder, node_type: nodeType, group }).then(doneOf),

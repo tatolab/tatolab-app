@@ -45,6 +45,24 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     listProjectAssets: (projectDirectory) => invokeTatolabCommand("list_project_assets", { project_directory: projectDirectory }),
     importAssetsIntoTheOpenProject: (media) => invokeTatolabCommand("import_assets_into_the_open_project", { media }),
     readAssetPreviewOfTheOpenProject: (asset) => invokeTatolabCommand("read_asset_preview_of_the_open_project", { asset }),
+    listPerformanceRecordings: () => invokeTatolabCommand("list_performance_recordings", undefined),
+    startAPerformanceRecordingOfTheOpenProject: async () => {
+      await invokeTatolabCommand("start_a_performance_recording_of_the_open_project", undefined);
+    },
+    changeAPerformanceRecording: async (recording, change) => {
+      await invokeTatolabCommand("change_a_performance_recording", { recording, change });
+    },
+    exportAPerformanceRecording: (recording, suggestedName) => invokeTatolabCommand("export_a_performance_recording", { recording, suggested_name: suggestedName }),
+    readAStretchOfAPerformanceRecording: (recording, stretch) => invokeTatolabCommand("read_a_stretch_of_a_performance_recording", { recording, stretch }),
+    readThePicturesOfAPerformanceRecording: (recording, row) => invokeTatolabCommand("read_the_pictures_of_a_performance_recording", { recording, row }),
+    readABlockOfAPerformanceRecording: (recording, block) => invokeTatolabCommand("read_a_block_of_a_performance_recording", { recording, block }),
+    followPerformanceRecordings: async () => {
+      await invokeTatolabCommand("follow_performance_recordings", undefined);
+    },
+    stopFollowingPerformanceRecordings: async () => {
+      await invokeTatolabCommand("stop_following_performance_recordings", undefined);
+    },
+    onPerformanceRecordingsChanged: (listener) => tatolabElectronBridge.onPerformanceRecordingsChanged(listener),
     listAudioCaptureDevices: () => invokeTatolabCommand("list_audio_capture_devices", undefined),
     listVideoCaptureDevices: () => invokeTatolabCommand("list_video_capture_devices", undefined),
     relocateAssetInTheOpenProject: async (asset, toPath) => {

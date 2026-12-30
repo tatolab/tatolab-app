@@ -1,0 +1,164 @@
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { Effect, ManagedRuntime } from "effect";
+import { afterEach, expect, test } from "vitest";
+import { fakeRuntimeOfConnections } from "./control_connection_test_support.js";
+import { controlOperationResultResponse, FakeLocalApiServer, httpResponse } from "./fake_local_api_server.js";
+import { exportedFileNameOf } from "./performance_recording_exporting.js";
+import { listedCompOfTheProject, recordedResponseBody, STUDIO_WINDOW_UNDER_TEST, studioServicesLayerForTest, type StudioServicesOfATest } from "./tatolab_commands_test_support.js";
+import { performanceRecordingCommandHandlersOf, THE_RUNTIME_IS_TOO_OLD_TO_RECORD } from "./tatolab_performance_recording_commands.js";
+
+const FROM_A_STUDIO_WINDOW = { windowContentsId: STUDIO_WINDOW_UNDER_TEST.windowContentsId };
+
+const cleanUps: (() => Promise<unknown>)[] = [];
+afterEach(async () => {
+  for (const cleanUp of cleanUps.splice(0).reverse()) await cleanUp();
+});
+
+function commandsOver(services: StudioServicesOfATest) {
+  const studioRuntime = ManagedRuntime.make(studioServicesLayerForTest(services));
+  cleanUps.push(() => studioRuntime.dispose());
+  return performanceRecordingCommandHandlersOf(studioRuntime);
+}
+
+/** The recordings' commands over a runtime whose recording is `contents`, exported to a new file only, as the runtime does, with every call it got. */
+async function commandsOverARuntimeExporting(contents: string, services: StudioServicesOfATest) {
+  const callsMade: [string, unknown][] = [];
+  const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
+    callsMade.push([method, params]);
+    if (method !== "export_recording") return controlOperationResultResponse({});
+    const toFile = String(params["to"]);
+    await writeFile(toFile, contents, { flag: "wx" });
+    return controlOperationResultResponse({ recording_id: "r1", bytes: contents.length, path: toFile, notice: "It names the project's nodes." });
+  });
+  cleanUps.push(() => localApi.close());
+  return { callsMade, commands: commandsOver({ ...services, localApiSocketPath: localApi.localApiSocketPath }) };
+}
+
+test("Record records the project the window holds, by the id the runtime lists it with, and is refused while the runtime does not have it open", async () => {
+  const listed = listedCompOfTheProject(STUDIO_WINDOW_UNDER_TEST.projectFolder, "running");
+  const notOpen = commandsOver({ compsOfTheProject: () => [] });
+  expect(await notOpen.start_a_performance_recording_of_the_open_project(undefined, FROM_A_STUDIO_WINDOW)).toEqual({
+    ok: false,
+    refusal: "The runtime does not have this project open, so there is nothing to record.",
+  });
+
+  const { callsMade, commands } = await commandsOverARuntimeExporting("", { compsOfTheProject: (projectFolder) => (projectFolder === STUDIO_WINDOW_UNDER_TEST.projectFolder ? [listed] : []) });
+  await commands.start_a_performance_recording_of_the_open_project(undefined, FROM_A_STUDIO_WINDOW);
+  expect(callsMade).toEqual([["start_recording", { project_id: listed.project_id }]]);
+});
+
+test("a runtime from before it recorded performance is named as too old in plain words", async () => {
+  const refusal = httpResponse("200 OK", "application/json", await recordedResponseBody("local-api-control-refusal-for-an-operation-this-runtime-does-not-serve.json"));
+  const localApi = await FakeLocalApiServer.answering([refusal]);
+  cleanUps.push(() => localApi.close());
+  const commands = commandsOver({ localApiSocketPath: localApi.localApiSocketPath });
+  expect(await commands.list_performance_recordings(undefined, FROM_A_STUDIO_WINDOW)).toEqual({ ok: false, refusal: THE_RUNTIME_IS_TOO_OLD_TO_RECORD });
+});
+
+test("an export goes to the file the person chose, in place of one they agreed to replace, and to none when they cancel", async () => {
+  const folder = await mkdtemp(path.join(os.tmpdir(), "tl-app-export-"));
+  cleanUps.push(() => rm(folder, { recursive: true, force: true }));
+  const chosen = path.join(folder, "bloom.pftrace");
+  const suggestedFiles: string[] = [];
+  let answersOfTheDialog: (string | null)[] = [chosen, chosen, path.join(folder, "bloom"), path.join(folder, "after"), null];
+  const chooseAPerformanceRecordingExportFile = (suggestedFile: string) =>
+    Effect.sync(() => {
+      suggestedFiles.push(suggestedFile);
+      const [answer = null, ...left] = answersOfTheDialog;
+      answersOfTheDialog = left;
+      return answer;
+    });
+  const first = await commandsOverARuntimeExporting("first", { chooseAPerformanceRecordingExportFile });
+  const asked = { recording: "r1", suggested_name: "Virtual set, 16:10" };
+  const exportedTo = (file: string) => ({ ok: true, value: { path: file, notice: "It names the project's nodes." } });
+
+  expect(await first.commands.export_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual(exportedTo(chosen));
+  const second = await commandsOverARuntimeExporting("second", { chooseAPerformanceRecordingExportFile });
+  expect(await second.commands.export_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual(exportedTo(chosen));
+  expect([await readFile(chosen, "utf8"), await readdir(folder)]).toEqual(["second", ["bloom.pftrace"]]);
+
+  expect(await second.commands.export_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({ ok: false, refusal: `${chosen} is there already. Choose another name, or choose that file to replace it.` });
+  expect(await second.commands.export_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual(exportedTo(path.join(folder, "after.pftrace")));
+  expect(await second.commands.export_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: null });
+  expect(new Set(suggestedFiles)).toEqual(new Set([path.join("/home/sam/Documents", "Virtual set, 16-10.pftrace")]));
+});
+
+test("a recording's name becomes a file name every platform takes", () => {
+  expect(["Virtual set, 16:10", "a/b\\c", " ..", "x".repeat(200)].map(exportedFileNameOf)).toEqual(["Virtual set, 16-10.pftrace", "a-b-c.pftrace", "Recording.pftrace", `${"x".repeat(60)}.pftrace`]);
+});
+
+test("a studio window following the recordings is told once subscribed and of each change", async () => {
+  let timesTold = 0;
+  const runtime = fakeRuntimeOfConnections({ subscribe_recording_changes: () => Effect.succeed({}) });
+  const commands = commandsOver({
+    runtimeControlOfThePushes: runtime.layer,
+    windowFollowingTheRuntime: { sendTheWindowTheCompGraphChanged: () => {}, sendTheWindowTheProjectLogRecordsWritten: () => {}, sendTheWindowThePerformanceRecordingsChanged: () => void (timesTold += 1) },
+  });
+  expect(await commands.follow_performance_recordings(undefined, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: null });
+  await expect.poll(() => timesTold).toBe(1);
+
+  runtime.connectionsOpened[0]?.push("recordings_changed", { change: "changed", recording_id: "r1" });
+  await expect.poll(() => timesTold).toBe(2);
+
+  await commands.stop_following_performance_recordings(undefined, FROM_A_STUDIO_WINDOW);
+  await expect.poll(() => runtime.connectionsOpened[0]?.closedByTheApp).toBe(true);
+});
+
+/** `arrays` one after another, as the runtime's answers carry them. */
+function base64Of(...arrays: (Float64Array | Uint32Array | Uint16Array | Uint8Array)[]): string {
+  return Buffer.concat(arrays.map((array) => Buffer.from(array.buffer))).toString("base64");
+}
+
+test("a stretch, the pictures and a block of a recording are read into arrays, and one laid out another way is refused", async () => {
+  const callsMade: [string, unknown][] = [];
+  let blocksBase64 = base64Of(
+    Float64Array.of(10, 40), Float64Array.of(5, 0), Float64Array.of(8_412, Number.NaN),
+    Uint32Array.of(1, 1), Uint32Array.of(0, 1), Uint32Array.of(3, 1), Uint32Array.of(0, 4), Uint32Array.of(2, 0),
+    Uint16Array.of(1, 0), Uint8Array.of(1, 0), Uint8Array.of(0, 4),
+  );
+  const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
+    callsMade.push([method, params]);
+    if (method === "read_recording_pictures") {
+      return controlOperationResultResponse({
+        row: 1, picture_count: 1, pictures_base64: base64Of(Float64Array.of(15), Float64Array.of(8_412), Uint32Array.of(2), Uint8Array.of(1)),
+        tick_count: 2, ticks_base64: base64Of(Float64Array.of(0, 16), Float64Array.of(8_411, 8_412), Uint32Array.of(2, 2)),
+      });
+    }
+    if (method === "read_recorded_block") {
+      return controlOperationResultResponse({
+        name: "render", began_after_ns: 40, lasted_ns: 9, tick: 8_412, tick_counts: "beat", beat_epoch: 2, median_lasted_ns: 5, of_its_name_count: 2,
+        of_its_name_base64: base64Of(Float64Array.of(10, 40), Float64Array.of(5, 9), Float64Array.of(8_411, 8_412), Uint32Array.of(2, 2), Uint16Array.of(0, 1)),
+        running_at_the_same_time: [{ row: 3, overlap_ns: 4, block_count: 1, name: "find people", began_after_ns: 41, lasted_ns: 9 }],
+      });
+    }
+    return controlOperationResultResponse({
+      recording_lasted_ns: 100, from_ns: 0, to_ns: 50, rows: [{ name: "Virtual set", kind: "project" }, { name: "Scene Render", kind: "node", under: 0 }],
+      names: ["Scene Render", "messages lost"], block_count: 2, blocks_base64: blocksBase64,
+      line_count: 1, lines_base64: base64Of(Float64Array.of(3), Float64Array.of(1), Float64Array.of(4), Float64Array.of(2), Uint32Array.of(1), Uint32Array.of(6)),
+    });
+  });
+  cleanUps.push(() => localApi.close());
+  const commands = commandsOver({ localApiSocketPath: localApi.localApiSocketPath });
+  const asked = { recording: "r1", stretch: { from_ns: 0, to_ns: 50, pixels: 800 } };
+
+  const read = await commands.read_a_stretch_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW);
+  if (!read.ok) throw new Error(read.refusal);
+  expect(callsMade).toEqual([["read_recording_stretch", { recording_id: "r1", from_ns: 0, to_ns: 50, pixels: 800 }]]);
+  expect(read.value.blocks).toMatchObject({ count: 2, began_after_ns: Float64Array.of(10, 40), stands_for: Uint32Array.of(3, 1), depth: Uint16Array.of(1, 0), marks: Uint8Array.of(0, 4) });
+  expect(read.value.lines).toMatchObject({ highest: Float64Array.of(4), last: Float64Array.of(2), stands_for: Uint32Array.of(6) });
+  const pictures = await commands.read_the_pictures_of_a_performance_recording({ recording: "r1", row: null }, FROM_A_STUDIO_WINDOW);
+  if (!pictures.ok) throw new Error(pictures.refusal);
+  expect(pictures.value).toMatchObject({ row: 1, finished_after_ns: Float64Array.of(15), picture_tick_counts: Uint8Array.of(1), tick: Float64Array.of(8_411, 8_412) });
+
+  const block = await commands.read_a_block_of_a_performance_recording({ recording: "r1", block: { row: 1, depth: 0, from_ns: 40, to_ns: 40 } }, FROM_A_STUDIO_WINDOW);
+  expect(callsMade.at(-1)).toEqual(["read_recorded_block", { recording_id: "r1", row: 1, depth: 0, from_ns: 40, to_ns: 40 }]);
+  expect(block).toMatchObject({ ok: true, value: { tick: { index: 8_412, counts: "beat" }, began_after_its_tick_ns: null, processor_time_ns: null, of_its_name: { count: 2, lasted_ns: Float64Array.of(5, 9), depth: Uint16Array.of(0, 1) }, running_at_the_same_time: [{ row: 3, overlap_ns: 4 }] } });
+
+  blocksBase64 = base64Of(Float64Array.of(10));
+  expect(await commands.read_a_stretch_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({
+    ok: false,
+    refusal: "The runtime answered with a recording this version of Tato Studio can't read.",
+  });
+});

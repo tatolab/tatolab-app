@@ -2,7 +2,7 @@
 // what a layout pin an earlier run kept, or a view's ask, names.
 
 import { Schema } from "effect";
-import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
+import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingBlockAsked, PerformanceRecordingChange, PerformanceRecordingStretchAsked, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
 
 /** A value as JSON carries it. */
@@ -50,5 +50,27 @@ export const pendingChangeSettlingSchema = schemaOfThePublicType<PendingChangeSe
     }),
   ]),
 );
+
+export const performanceRecordingChangeSchema = schemaOfThePublicType<PerformanceRecordingChange>()(
+  Schema.Union([
+    Schema.Struct({ kind: Schema.Literal("stop") }),
+    Schema.Struct({ kind: Schema.Literal("rename"), name: Schema.String }),
+    Schema.Struct({ kind: Schema.Literal("keep"), is_kept: Schema.Boolean }),
+    Schema.Struct({ kind: Schema.Literal("delete") }),
+  ]),
+);
+
+const wholeNumberSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+
+export const performanceRecordingStretchAskedSchema = schemaOfThePublicType<PerformanceRecordingStretchAsked>()(
+  Schema.Struct({ from_ns: wholeNumberSchema, to_ns: Schema.NullOr(wholeNumberSchema), pixels: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)) }),
+);
+
+export const performanceRecordingBlockAskedSchema = schemaOfThePublicType<PerformanceRecordingBlockAsked>()(
+  Schema.Struct({ row: wholeNumberSchema, depth: wholeNumberSchema, from_ns: wholeNumberSchema, to_ns: wholeNumberSchema }),
+);
+
+/** The index of a node's row in a performance recording, `null` for the node Studio leaves to the runtime. */
+export const performanceRecordingRowSchema = Schema.NullOr(wholeNumberSchema);
 
 export const projectTransactionAuthorSchema = schemaOfThePublicType<ProjectTransactionAuthor>()(Schema.Struct({ kind: Schema.Literals(["person", "agent"]), name: Schema.String }));

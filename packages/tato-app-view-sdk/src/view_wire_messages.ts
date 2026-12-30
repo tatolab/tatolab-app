@@ -11,6 +11,14 @@ import type {
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
   ListColorSpacesToolResult,
+  PerformanceRecordingChange,
+  PerformanceRecordingExported,
+  PerformanceRecordingBlock,
+  PerformanceRecordingBlockAsked,
+  PerformanceRecordingPictures,
+  PerformanceRecordingStretch,
+  PerformanceRecordingStretchAsked,
+  PerformanceRecordingsReading,
   GraphEditMode,
   JsonValue,
   ListedCompsReading,
@@ -112,6 +120,8 @@ export type ViewWatchedSubject =
   /** Every input's value in the project's graph, then each change of one. */
   | { kind: "input_values"; comp: string }
   | { kind: "project_log"; project_folder: string }
+  /** Every performance recording the runtime holds, listed again as one begins, changes or ends, and while one is under way. */
+  | { kind: "performance_recordings" }
   /** The node types the project offers, each described, listed and described again each time the project's node types change or one of its projects loads. */
   | { kind: "node_types"; project_folder: string }
   /** The project's assets, listed again while watched. */
@@ -190,6 +200,18 @@ export type ViewAsk =
   | { kind: "list_video_capture_devices" }
   /** The color spaces, displays, views and looks of the OpenColorIO setup the project takes its color from, through the runtime's `list_color_spaces`. */
   | { kind: "list_color_spaces_in_the_project"; project_folder: string }
+  /** Start recording the performance of the project, until it is stopped or reaches the longest a recording records for, through the runtime's `start_recording`. */
+  | { kind: "start_a_performance_recording_of_the_project"; project_folder: string }
+  /** Change the performance recording `recording`, by its id, as `change` says, through the runtime's `stop_recording`, `change_recording` or `delete_recording`. */
+  | { kind: "change_a_performance_recording"; recording: string; change: PerformanceRecordingChange }
+  /** Copy the performance recording `recording`, by its id, to a file the person chooses in the desktop's save dialog, opened on `suggested_name`, through the runtime's `export_recording`. */
+  | { kind: "export_a_performance_recording"; recording: string; suggested_name: string }
+  /** What is on a stretch of the performance recording `recording`, by its id, through the runtime's `read_recording_stretch`. */
+  | { kind: "read_a_stretch_of_a_performance_recording"; recording: string; stretch: PerformanceRecordingStretchAsked }
+  /** When the node of `row` in the performance recording `recording` finished each picture, the one that finishes last for `null`, through the runtime's `read_recording_pictures`. */
+  | { kind: "read_the_pictures_of_a_performance_recording"; recording: string; row: number | null }
+  /** One block of the performance recording `recording` beside every other of its name, and what ran while it did, through the runtime's `read_recorded_block`. */
+  | { kind: "read_a_block_of_a_performance_recording"; recording: string; block: PerformanceRecordingBlockAsked }
   /** File the node type `node_type` under `group`, a `/`-separated path, in the project through the runtime's `set_node_type_group`, by the person editing; `null` puts it back where an import or its author files it. */
   | { kind: "set_node_type_group_in_the_project"; project_folder: string; node_type: string; group: string | null }
   /** Recover the project's comps with `recovery`: the project read again from disk. */
@@ -230,6 +252,7 @@ export type ViewWatchedReading =
   | { subject: "comp_graph"; reading: CompGraphReading }
   | { subject: "input_values"; reading: CompInputValuesReading }
   | { subject: "project_log"; reading: ProjectLogReading }
+  | { subject: "performance_recordings"; reading: PerformanceRecordingsReading }
   | { subject: "node_types"; reading: ProjectNodeTypesDescribedReading }
   | { subject: "project_assets"; reading: ProjectAssetsReading }
   | { subject: "project_transactions"; reading: ProjectTransactionsReading }
@@ -273,7 +296,11 @@ export type ViewAskAnswer =
   | { kind: "video_capture_devices_listed"; listing: ListVideoCaptureDevicesToolResult }
   /** What the runtime's `list_color_spaces` answered, the contract's own answer. */
   | { kind: "color_spaces_listed"; listing: ListColorSpacesToolResult }
-  /** The person closed the open dialog choosing no file. */
+  | { kind: "performance_recording_exported"; exported: PerformanceRecordingExported }
+  | { kind: "performance_recording_stretch_read"; stretch: PerformanceRecordingStretch }
+  | { kind: "performance_recording_pictures_read"; pictures: PerformanceRecordingPictures }
+  | { kind: "performance_recording_block_read"; block: PerformanceRecordingBlock }
+  /** The person closed the open or save dialog choosing no file. */
   | { kind: "nothing_chosen" }
   /** The asset the person chose in the asset picker, by its UUID. */
   | { kind: "project_asset_chosen"; asset: string }

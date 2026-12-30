@@ -13,6 +13,7 @@ import type {
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { readTatolabViewManifest } from "@tatolab/tato-app-view-sdk/studio_host";
 import { connectToTatoAppOverPort, type NodeTypeSearchAsk, type TatoAppViewConnection, type TatolabViewManifest } from "@tatolab/tato-app-view-sdk";
+import { aBlockBeginningAt, aPictureOfTheRow, anEmptyStretchFrom } from "./performance_recording_readings_test_support";
 import { ProjectAssetPickHeldInTheWindow } from "./project_asset_pick_held_in_the_window";
 import { WatchedStudioValue } from "./watched_studio_value";
 import type {
@@ -204,6 +205,17 @@ export function recordingHostServices() {
     checkProjectFile: async () => ({ kind: "not_checked", because: "no files in this test" }),
     listProjectFiles: async () => ({ kind: "not_listed", because: "no files in this test" }),
     watchProjectLog: () => () => undefined,
+    watchPerformanceRecordings: () => () => undefined,
+    startAPerformanceRecordingOfTheProject: async (projectFolder) => (projectFolder === "/set" ? { kind: "changed" } : { kind: "not_changed", because: `Tato Studio records this window's project only, not ${projectFolder}.` }),
+    changeAPerformanceRecording: async (recording, change) =>
+      recording === "r1" && change.kind === "rename" && change.name === "Before the bloom" ? { kind: "changed" } : { kind: "not_changed", because: `no recording is named ${recording}` },
+    exportAPerformanceRecording: async (recording, suggestedName) => {
+      if (recording === "not-chosen") return { kind: "nothing_chosen" };
+      return recording === "r1" ? { kind: "exported", exported: { path: `/home/sam/Documents/${suggestedName}.pftrace`, notice: "It names the project's nodes." } } : { kind: "not_exported", because: `no recording is named ${recording}` };
+    },
+    readAStretchOfAPerformanceRecording: async (recording, stretch) => (recording === "r1" ? { kind: "read", read: anEmptyStretchFrom(stretch.from_ns) } : { kind: "not_read", because: `no recording is named ${recording}` }),
+    readThePicturesOfAPerformanceRecording: async (recording, row) => (recording === "r1" ? { kind: "read", read: aPictureOfTheRow(row) } : { kind: "not_read", because: `no recording is named ${recording}` }),
+    readABlockOfAPerformanceRecording: async (recording, block) => (recording === "r1" ? { kind: "read", read: aBlockBeginningAt(block.from_ns) } : { kind: "not_read", because: `no recording is named ${recording}` }),
     watchProjectAssets: (projectFolder, listener) => {
       listener({ kind: "not_listed", because: `list_assets failed: ${projectFolder} holds no project: it has no tatolab-project.json` });
       return () => undefined;

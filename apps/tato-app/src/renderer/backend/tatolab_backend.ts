@@ -21,6 +21,14 @@ import type {
   DescribeNodeTypesToolResult,
   ListNodeTypesToolResult,
   ListAudioCaptureDevicesToolResult,
+  ListRecordingsToolResult,
+  PerformanceRecordingChange,
+  PerformanceRecordingExported,
+  PerformanceRecordingBlock,
+  PerformanceRecordingBlockAsked,
+  PerformanceRecordingPictures,
+  PerformanceRecordingStretch,
+  PerformanceRecordingStretchAsked,
   ListVideoCaptureDevicesToolResult,
   ListColorSpacesToolResult,
   ProjectAssetListing,
@@ -111,6 +119,25 @@ export interface TatolabBackend {
   readAssetPreviewOfTheOpenProject(asset: string): Promise<AssetPreviewPicture>;
   /** Stop tracking the asset `asset` of the window's project, its file leaving the project, by the person editing; rejects in Studio's or the runtime's words. */
   deleteAssetFromTheOpenProject(asset: string): Promise<void>;
+  /** Every performance recording the runtime holds, the latest first, as its `list_recordings` lists them; rejects in words for the person. */
+  listPerformanceRecordings(): Promise<ListRecordingsToolResult>;
+  /** Start recording the performance of the window's project; rejects in the runtime's own words. */
+  startAPerformanceRecordingOfTheOpenProject(): Promise<void>;
+  /** Stop, rename, keep or delete the performance recording `recording`, by its id; rejects in the runtime's own words. */
+  changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Promise<void>;
+  /** Copy the performance recording `recording`, by its id, to a file the person chooses, the save dialog opened on `suggestedName`; `null` when they cancel. */
+  exportAPerformanceRecording(recording: string, suggestedName: string): Promise<PerformanceRecordingExported | null>;
+  /** What is on a stretch of the performance recording `recording`, by its id, at the detail it is drawn; rejects in the runtime's own words. */
+  readAStretchOfAPerformanceRecording(recording: string, stretch: PerformanceRecordingStretchAsked): Promise<PerformanceRecordingStretch>;
+  /** When the node of `row` in the performance recording `recording` finished each picture, the node that finishes last for `null`; rejects in the runtime's own words. */
+  readThePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingPictures>;
+  /** One block of the performance recording `recording`, by its id, beside every other of its name on its row, and what ran while it did; rejects in the runtime's own words. */
+  readABlockOfAPerformanceRecording(recording: string, block: PerformanceRecordingBlockAsked): Promise<PerformanceRecordingBlock>;
+  /** Follow the performance recordings, each change of them arriving through `onPerformanceRecordingsChanged`. */
+  followPerformanceRecordings(): Promise<void>;
+  stopFollowingPerformanceRecordings(): Promise<void>;
+  /** Calls `listener` each time the performance recordings the window follows changed; the returned function stops it. */
+  onPerformanceRecordingsChanged(listener: () => void): () => void;
   /** The machine's audio inputs and the monitors of its outputs, the backend's default first, as the runtime's `list_audio_capture_devices` lists them; rejects in the runtime's own words. */
   listAudioCaptureDevices(): Promise<ListAudioCaptureDevicesToolResult>;
   /** The machine's cameras, the one an unset `device_id` opens first, as the runtime's `list_video_capture_devices` lists them; rejects in the runtime's own words. */

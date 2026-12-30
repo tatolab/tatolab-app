@@ -266,6 +266,8 @@ export class TatolabViewBridge {
       case "project_log":
         keep(this.hostServices.watchProjectLog(subject.project_folder, (reading) => sendReading({ subject: "project_log", reading })));
         return;
+      case "performance_recordings":
+        keep(this.hostServices.watchPerformanceRecordings((reading) => sendReading({ subject: "performance_recordings", reading })));
         return;
       case "node_types":
         keep(this.hostServices.watchNodeTypes(subject.project_folder, (reading) => sendReading({ subject: "node_types", reading })));
@@ -465,6 +467,31 @@ export class TatolabViewBridge {
       case "list_color_spaces_in_the_project": {
         const colorSpacesReading = await this.hostServices.listColorSpacesInTheProject(ask.project_folder);
         return colorSpacesReading.kind === "listed" ? { kind: "color_spaces_listed", listing: colorSpacesReading.listing } : { kind: "refused", because: colorSpacesReading.because };
+      }
+      case "start_a_performance_recording_of_the_project": {
+        const starting = await this.hostServices.startAPerformanceRecordingOfTheProject(ask.project_folder);
+        return starting.kind === "changed" ? { kind: "done" } : { kind: "refused", because: starting.because };
+      }
+      case "change_a_performance_recording": {
+        const changing = await this.hostServices.changeAPerformanceRecording(ask.recording, ask.change);
+        return changing.kind === "changed" ? { kind: "done" } : { kind: "refused", because: changing.because };
+      }
+      case "export_a_performance_recording": {
+        const exporting = await this.hostServices.exportAPerformanceRecording(ask.recording, ask.suggested_name);
+        if (exporting.kind === "exported") return { kind: "performance_recording_exported", exported: exporting.exported };
+        return exporting.kind === "nothing_chosen" ? { kind: "nothing_chosen" } : { kind: "refused", because: exporting.because };
+      }
+      case "read_a_stretch_of_a_performance_recording": {
+        const reading = await this.hostServices.readAStretchOfAPerformanceRecording(ask.recording, ask.stretch);
+        return reading.kind === "read" ? { kind: "performance_recording_stretch_read", stretch: reading.read } : { kind: "refused", because: reading.because };
+      }
+      case "read_a_block_of_a_performance_recording": {
+        const reading = await this.hostServices.readABlockOfAPerformanceRecording(ask.recording, ask.block);
+        return reading.kind === "read" ? { kind: "performance_recording_block_read", block: reading.read } : { kind: "refused", because: reading.because };
+      }
+      case "read_the_pictures_of_a_performance_recording": {
+        const reading = await this.hostServices.readThePicturesOfAPerformanceRecording(ask.recording, ask.row);
+        return reading.kind === "read" ? { kind: "performance_recording_pictures_read", pictures: reading.read } : { kind: "refused", because: reading.because };
       }
       case "delete_asset_from_the_project": {
         const changing = await this.hostServices.deleteAssetFromTheProject(ask.project_folder, ask.asset);
