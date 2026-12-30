@@ -3,6 +3,7 @@ import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_bu
 import { ConfirmationDialog } from "@tatolab/tato-app-view-sdk/design_system/confirmation_dialog";
 import { EmptyState } from "@tatolab/tato-app-view-sdk/design_system/empty_state";
 import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button";
+import { InlineLink } from "@tatolab/tato-app-view-sdk/design_system/inline_link";
 import { MenuItem, MenuSeparator, MoreActionsMenu } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import { NamingDialog } from "@tatolab/tato-app-view-sdk/design_system/naming_dialog";
 import { RecordTable, type RecordTableColumn } from "@tatolab/tato-app-view-sdk/design_system/record_table";
@@ -10,7 +11,7 @@ import { RefusalLine, type RefusalTone } from "@tatolab/tato-app-view-sdk/design
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { ListedCompsReading, ListRecordingsToolResult, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { Pin, X } from "lucide-react";
+import { ChevronLeft, Pin, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { byteLengthInWords } from "../shared/byte_length_words";
 import { CoreViewFrame } from "../shared/core_view_page";
@@ -27,6 +28,7 @@ import {
   whatElseTheRowSays,
   whenItBeganWords,
 } from "./performance_recording_words";
+import { SavedRecording } from "./timeline/saved_recording";
 
 const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
   { column_id: "name", heading: "Name", takesTheRoomLeft: true },
@@ -89,18 +91,27 @@ function KeptCell({ isKept }: { isKept: boolean }) {
   );
 }
 
-function NameCell({ recording }: { recording: SavedRecordingOnTheWire }) {
+/** A recording's name, which opens it once it has ended. */
+function NameCell({ recording, onOpened }: { recording: SavedRecordingOnTheWire; onOpened: () => void }) {
   const whatElse = whatElseTheRowSays(recording);
   return (
     <span className="flex min-w-0 flex-col @md/record-table:flex-row @md/record-table:items-center @md/record-table:gap-2">
-      <span className="truncate text-fg">{recording.name}</span>
+      {isUnderWay(recording) ? (
+        <span className="truncate text-fg">{recording.name}</span>
+      ) : (
+        <span className="truncate">
+          <InlineLink destination={{ onPressed: onOpened }} data-performance-open={recording.recording_id}>
+            {recording.name}
+          </InlineLink>
+        </span>
+      )}
       {whatElse !== "" && <span className="truncate text-2xs text-fg-3">{whatElse}</span>}
     </span>
   );
 }
 
 /** The recordings, the latest first, each with its menu, over how much room they take. */
-function RecordingsList({ listing, onRenamed, onKept, onExported, onDeleted }: { listing: ListRecordingsToolResult } & Record<"onRenamed" | "onKept" | "onExported" | "onDeleted", (recording: SavedRecordingOnTheWire) => void>) {
+function RecordingsList({ listing, onOpened, onRenamed, onKept, onExported, onDeleted }: { listing: ListRecordingsToolResult } & Record<"onOpened" | "onRenamed" | "onKept" | "onExported" | "onDeleted", (recording: SavedRecordingOnTheWire) => void>) {
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const nowMs = Date.now();
   return (
@@ -116,7 +127,7 @@ function RecordingsList({ listing, onRenamed, onKept, onExported, onDeleted }: {
             return {
               row_id: recording.recording_id,
               cells: [
-                <NameCell key="name" recording={recording} />,
+                <NameCell key="name" recording={recording} onOpened={() => onOpened(recording)} />,
                 whenItBeganWords(Number(recording.began_at_unix_ms), nowMs),
                 recordedForMs === null ? "" : lengthWords(recordedForMs),
                 byteLengthInWords(Number(recording.bytes)),
@@ -124,6 +135,9 @@ function RecordingsList({ listing, onRenamed, onKept, onExported, onDeleted }: {
               ],
               trailing: (
                 <MoreActionsMenu label={`More for ${recording.name}`} data-performance-recording-menu={recording.recording_id}>
+                  <MenuItem isDisabled={isUnderWay(recording)} onChosen={() => onOpened(recording)} data-performance-open-from-the-menu="">
+                    Open
+                  </MenuItem>
                   <MenuItem onChosen={() => onRenamed(recording)} data-performance-rename="">
                     Rename…
                   </MenuItem>
@@ -148,6 +162,26 @@ function RecordingsList({ listing, onRenamed, onKept, onExported, onDeleted }: {
         <span className="max-[448px]:hidden"> {whatBecomesOfTheRecordingsWords(listing)}</span>
       </p>
     </>
+  );
+}
+
+/** What the toolbar shows of the recording that is open: the way back to the list, its name and facts, and Export. */
+function OpenRecordingTools({ recording, onClosed, onExported }: { recording: SavedRecordingOnTheWire; onClosed: () => void; onExported: () => void }) {
+  const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLostWords(eventsLostOf(recording) ?? 0)];
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-2" data-performance-open-recording={recording.recording_id}>
+      <ActionButton size="small" onPressed={onClosed} data-performance-back="">
+        <ChevronLeft className="size-3.5" strokeWidth={1.75} aria-hidden />
+        Recordings
+      </ActionButton>
+      <h2 className="truncate text-xs font-medium text-fg">{recording.name}</h2>
+      <span className="truncate text-2xs text-fg-3 tabular-nums">{facts.join(", ")}</span>
+      <span className="ml-auto shrink-0">
+        <ActionButton size="small" onPressed={onExported} data-performance-export-open="">
+          Export for Perfetto…
+        </ActionButton>
+      </span>
+    </div>
   );
 }
 
@@ -192,6 +226,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const recordingsReading = useViewReading(connection.watchPerformanceRecordings);
   const [notice, setNotice] = useState<PerformanceNotice | null>(null);
   const [isStarting, setIsStarting] = useState(false);
+  const [openRecordingId, setOpenRecordingId] = useState<string | null>(null);
   const [recordingRenamed, setRecordingRenamed] = useState<SavedRecordingOnTheWire | null>(null);
   const [recordingToDelete, setRecordingToDelete] = useState<SavedRecordingOnTheWire | null>(null);
   const [isAskingToDelete, setIsAskingToDelete] = useState(false);
@@ -228,8 +263,11 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
     if (exporting.kind === "exported") setNotice({ tone: "plain", lead: `Exported to ${exporting.exported.path}.`, words: exporting.exported.notice });
   };
 
-  const recordingsUnderWay = listing === null ? [] : listing.recordings.filter(isUnderWay);
+  const recordings = listing === null ? [] : listing.recordings;
+  const recordingsUnderWay = recordings.filter(isUnderWay);
   const isTheOpenProjectRecorded = recordingsUnderWay.some((recording) => isOfTheProjectIn(openProjectFolder, listedComps, recording));
+  // A recording deleted while it is open, from here or by an agent, leaves the list to go back to.
+  const openRecording = recordings.find((recording) => recording.recording_id === openRecordingId) ?? null;
   const recordButton = <RecordButton disabledReason={whyRecordCannotBePressed} onPressed={() => void record()} />;
   const body: ReactNode =
     recordingsReading === null ? null : listing === null ? (
@@ -238,9 +276,15 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
       <EmptyState title="No recordings yet" explanation="Record a few seconds, then find them here." data-performance-state="none_yet">
         {recordButton}
       </EmptyState>
+    ) : openRecording !== null ? (
+      <SavedRecording key={openRecording.recording_id} connection={connection} recording={openRecording.recording_id} />
     ) : (
       <RecordingsList
         listing={listing}
+        onOpened={(recording) => {
+          setNotice(null);
+          setOpenRecordingId(recording.recording_id);
+        }}
         onRenamed={setRecordingRenamed}
         onKept={(recording) =>
           void tellWhenRefused(
@@ -260,7 +304,9 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
       connection={connection}
       toolbarLabel="Performance tools"
       toolbarTools={
-        listing === null ? null : (
+        listing === null ? null : openRecording !== null ? (
+          <OpenRecordingTools recording={openRecording} onClosed={() => setOpenRecordingId(null)} onExported={() => void exportForPerfetto(openRecording)} />
+        ) : (
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5" data-performance-tools="">
             {recordingsUnderWay.map((recording) => (
               <RecordingUnderWayStrip

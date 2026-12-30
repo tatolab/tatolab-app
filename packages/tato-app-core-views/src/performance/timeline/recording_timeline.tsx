@@ -1,0 +1,348 @@
+import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button";
+import { FieldMenu, MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
+import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
+import type { PerformanceRecordingPictures } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { ChevronDown, ChevronRight, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type UIEvent } from "react";
+import { flushSync } from "react-dom";
+import { momentsToWrite, ticksToWrite, timeBetweenTicks } from "./beat_ticks";
+import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "./canvas_painting";
+import { blockTheKeyChooses, chosenAs, findTheChosen, findUnderThePointer, keyThatChooses, type FoundBlock } from "./choosing_blocks";
+import { paintTheOverview } from "./overview_painting";
+import { endOfTheBlock, laneOfTheNewestPicture, type StretchByLane, type WhatIsDrawn } from "./recorded_lanes";
+import { countWords, durationWords, momentWords, rangeWords, wordsOfTheBlock, type WordsOfABlock } from "./recorded_words";
+import { centeredOn, lengthOfTheStretch, movedBy, movedToShow, wholeRecordingInView, zoomedAround, zoomedTo, type StretchInView } from "./stretch_in_view";
+import { useStretchToDraw } from "./stretch_reading";
+import { paintTheTimeline, type ChosenBlock } from "./timeline_painting";
+import { LANE_HEIGHT, lanesOf, placedOneBelowAnother, timelineRowsOf, type TimelineRow } from "./timeline_rows";
+
+/** How much one press of zoom, and one point of the wheel, zoom by. */
+const ZOOM_OF_A_PRESS = 1.6;
+const ZOOM_OF_A_WHEEL_POINT = 1.01;
+/** How far a pointer moves before it drags the timeline rather than chooses a block. */
+const POINTS_BEFORE_A_DRAG = 3;
+/** How far from a block, in points, a pointer still finds it. */
+const POINTER_REACH = 3;
+/** How far apart the ruler's numbers are, at least. */
+const RULER_WORDS_APART = 76;
+
+/** The column the rows' names are in, beside what is drawn of them. */
+const LABEL_COLUMN_CLASS_NAMES = "w-32 shrink-0 border-r border-studio-area-header-line @lg/recording-timeline:w-48";
+
+const NO_GROUPS: ReadonlySet<string> = new Set();
+
+/** The time between pictures all along the recording; pressing or dragging on it moves the timeline there. */
+function Overview({ pictures, tickNs, lastedNs, inView, onMovedTo }: { pictures: PerformanceRecordingPictures; tickNs: number | null; lastedNs: number; inView: StretchInView; onMovedTo: (atNs: number) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useCanvasPainting(
+    canvasRef,
+    useCanvasMeasured(canvasRef),
+    useCallback((canvas: CanvasToPaint) => paintTheOverview(canvas, { pictures, tickNs, lastedNs, inView }), [pictures, tickNs, lastedNs, inView]),
+  );
+  const moveToThePointer = (pointerEvent: PointerEvent<HTMLCanvasElement>) => {
+    const box = pointerEvent.currentTarget.getBoundingClientRect();
+    onMovedTo(((pointerEvent.clientX - box.left) / box.width) * lastedNs);
+  };
+  return (
+    <canvas
+      ref={canvasRef}
+      role="img"
+      aria-label="Time between pictures, the whole recording"
+      className="h-10 min-w-0 flex-1 cursor-grab touch-none active:cursor-grabbing"
+      onPointerDown={(pointerEvent) => {
+        pointerEvent.currentTarget.setPointerCapture(pointerEvent.pointerId);
+        moveToThePointer(pointerEvent);
+      }}
+      onPointerMove={(pointerEvent) => pointerEvent.buttons !== 0 && moveToThePointer(pointerEvent)}
+      data-recording-overview=""
+    />
+  );
+}
+
+/** The ticks along the top, or, for a recording on no beat, the seconds. */
+function Ruler({ pictures, tickNs, inView }: { pictures: PerformanceRecordingPictures; tickNs: number | null; inView: StretchInView }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const paint = useCallback(
+    ({ drawing, width, height, colors, fontFamily }: CanvasToPaint) => {
+      const length = lengthOfTheStretch(inView);
+      const apart = (RULER_WORDS_APART / width) * length;
+      const written =
+        tickNs === null
+          ? momentsToWrite(inView.from_ns, inView.to_ns, apart).map((moment) => ({ at: moment, words: momentWords(moment, length) }))
+          : ticksToWrite(pictures, tickNs, inView.from_ns, inView.to_ns, apart).map((tick) => ({ at: tick.began_after_ns, words: countWords(tick.tick) }));
+      drawing.font = `11px ${fontFamily}`;
+      drawing.textBaseline = "middle";
+      for (const { at, words } of written) {
+        const across = Math.round(((at - inView.from_ns) / length) * width) + 0.5;
+        drawing.fillStyle = colors.tickLine;
+        drawing.fillRect(across - 0.5, height - 6, 1, 6);
+        drawing.fillStyle = colors.quietWords;
+        drawing.fillText(words, across + 4, height / 2);
+      }
+    },
+    [pictures, tickNs, inView],
+  );
+  useCanvasPainting(canvasRef, useCanvasMeasured(canvasRef), paint);
+  return <canvas ref={canvasRef} aria-hidden className="h-5.5 min-w-0 flex-1" data-recording-ruler="" />;
+}
+
+function RowLabel({ row, onFolded }: { row: TimelineRow; onFolded: (key: string) => void }) {
+  if (row.kind === "group") {
+    const Chevron = row.isFolded ? ChevronRight : ChevronDown;
+    return (
+      <button
+        type="button"
+        aria-expanded={!row.isFolded}
+        onClick={() => onFolded(row.key)}
+        style={{ height: row.height }}
+        className="flex w-full items-center gap-1 border-b border-studio-area-outline bg-studio-tree-section px-1.5 text-left text-xs font-medium text-fg outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+        data-recording-group={row.label}
+      >
+        <Chevron className="size-3.5 shrink-0 text-fg-3" strokeWidth={1.75} aria-hidden />
+        <span className="truncate">{row.label}</span>
+      </button>
+    );
+  }
+  return (
+    <div style={{ height: row.height }} className="flex items-start justify-between gap-2 border-b border-studio-area-outline pt-1 pr-2 pl-6 text-2xs text-fg-2" data-recording-row={row.label}>
+      <span className="truncate" title={row.label}>
+        {row.label}
+      </span>
+      {row.kind === "numbers" && <span className="shrink-0 text-fg-3 tabular-nums max-[640px]:hidden">{rangeWords(row.lowest, row.highest)}</span>}
+    </div>
+  );
+}
+
+function BlockWords({ words }: { words: WordsOfABlock }) {
+  return (
+    <>
+      <span className="font-medium text-fg">{words.name}</span> {words.facts.join(", ")}
+    </>
+  );
+}
+
+/** What the pointer is over, and where on the page. */
+interface PointedAt {
+  words: WordsOfABlock;
+  across: number;
+  down: number;
+}
+
+/** A recording drawn along time: how its pictures were paced on top, then a row for each thing recorded, by node. */
+export function RecordingTimeline({
+  connection,
+  recording,
+  whole,
+  pictures,
+  onPicturesOf,
+}: {
+  connection: TatoAppViewConnection;
+  /** The recording's id. */
+  recording: string;
+  /** All of the recording, read once. */
+  whole: StretchByLane;
+  pictures: PerformanceRecordingPictures;
+  /** Asked for the pictures of the node at another row. */
+  onPicturesOf: (row: number) => void;
+}) {
+  const lastedNs = whole.stretch.recording_lasted_ns;
+  const [inView, setInView] = useState(() => wholeRecordingInView(lastedNs));
+  const [foldedGroups, setFoldedGroups] = useState(NO_GROUPS);
+  const [chosen, setChosen] = useState<ChosenBlock | null>(null);
+  const [pointedAt, setPointedAt] = useState<PointedAt | null>(null);
+  const [scrolledDown, setScrolledDown] = useState(0);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasMeasured = useCanvasMeasured(canvasRef);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ from: StretchInView; across: number; hasMoved: boolean } | null>(null);
+
+  const { drawn: held, refusal } = useStretchToDraw(connection, recording, whole, inView, canvasMeasured?.width ?? 0);
+  const tickNs = useMemo(() => timeBetweenTicks(pictures), [pictures]);
+  const newestPicture = useMemo(() => laneOfTheNewestPicture(pictures, lastedNs), [pictures, lastedNs]);
+  const drawn = useMemo((): WhatIsDrawn => ({ held, newestPicture, pictures }), [held, newestPicture, pictures]);
+  const { placed: rows, height: rowsHeight } = useMemo(() => placedOneBelowAnother(timelineRowsOf(whole, pictures.picture_count === 0 ? null : pictures.row, foldedGroups)), [whole, pictures, foldedGroups]);
+  const lanes = useMemo(() => lanesOf(rows), [rows]);
+  const paint = useCallback(
+    (canvas: CanvasToPaint) => paintTheTimeline(canvas, { rows, scrolledDown, drawn, tickNs, inView, chosen }),
+    [rows, scrolledDown, drawn, tickNs, inView, chosen],
+  );
+  useCanvasPainting(canvasRef, canvasMeasured, paint);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (canvas === null) return;
+    // React listens to the wheel passively, and this keeps the page from zooming or going back.
+    const answerTheWheel = (wheelEvent: WheelEvent) => {
+      const across = wheelEvent.shiftKey && wheelEvent.deltaX === 0 ? wheelEvent.deltaY : wheelEvent.deltaX;
+      const isZoom = wheelEvent.ctrlKey || wheelEvent.metaKey;
+      if (!isZoom && Math.abs(across) < Math.abs(wheelEvent.deltaY) && !wheelEvent.shiftKey) return;
+      wheelEvent.preventDefault();
+      setPointedAt(null);
+      setInView((before) => {
+        const nsOfAPoint = lengthOfTheStretch(before) / canvas.clientWidth;
+        if (!isZoom) return movedBy(before, across * nsOfAPoint, lastedNs);
+        return zoomedAround(before, before.from_ns + wheelEvent.offsetX * nsOfAPoint, ZOOM_OF_A_WHEEL_POINT ** wheelEvent.deltaY, lastedNs);
+      });
+    };
+    canvas.addEventListener("wheel", answerTheWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", answerTheWheel);
+  }, [lastedNs]);
+
+  const underThePointer = (pointerEvent: PointerEvent<HTMLCanvasElement>): FoundBlock | null => {
+    const box = pointerEvent.currentTarget.getBoundingClientRect();
+    const nsOfAPoint = lengthOfTheStretch(inView) / box.width;
+    return findUnderThePointer(drawn, lanes, LANE_HEIGHT, pointerEvent.clientY - box.top + scrolledDown, inView.from_ns + (pointerEvent.clientX - box.left) * nsOfAPoint, POINTER_REACH * nsOfAPoint);
+  };
+  const answerThePointerMoving = (pointerEvent: PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current;
+    if (drag === null) {
+      const block = underThePointer(pointerEvent);
+      setPointedAt(block === null ? null : { words: wordsOfTheBlock(drawn, block.lane.row, block.place, tickNs), across: pointerEvent.clientX, down: pointerEvent.clientY });
+      return;
+    }
+    const byPoints = pointerEvent.clientX - drag.across;
+    if (Math.abs(byPoints) > POINTS_BEFORE_A_DRAG) drag.hasMoved = true;
+    if (!drag.hasMoved) return;
+    setPointedAt(null);
+    setInView(movedBy(drag.from, (-byPoints * lengthOfTheStretch(drag.from)) / pointerEvent.currentTarget.clientWidth, lastedNs));
+  };
+
+  const chosenFound = findTheChosen(drawn, lanes, chosen);
+  const zoomBy = (factor: number) => {
+    const middle = (inView.from_ns + inView.to_ns) / 2;
+    const chosenInView = chosen !== null && chosen.began_after_ns >= inView.from_ns && chosen.began_after_ns <= inView.to_ns;
+    setInView(zoomedAround(inView, chosenInView ? chosen.began_after_ns : middle, factor, lastedNs));
+  };
+  const choose = (block: FoundBlock) => {
+    const began = block.blocks.began_after_ns[block.place] ?? 0;
+    setChosen(chosenAs(block));
+    setInView(movedToShow(inView, began, endOfTheBlock(block.blocks, block.place), lastedNs));
+    const scroller = scrollerRef.current;
+    if (scroller === null) return;
+    if (block.lane.top < scroller.scrollTop) scroller.scrollTop = block.lane.top - LANE_HEIGHT;
+    else if (block.lane.top + LANE_HEIGHT > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = block.lane.top + 2 * LANE_HEIGHT - scroller.clientHeight;
+  };
+  const answerTheKey = (key: string): boolean => {
+    if (key === "+" || key === "=") zoomBy(1 / ZOOM_OF_A_PRESS);
+    else if (key === "-") zoomBy(ZOOM_OF_A_PRESS);
+    else if (key === "0") setInView(wholeRecordingInView(lastedNs));
+    else if (key === "Escape" && chosen !== null) setChosen(null);
+    else if (key === "Enter" && chosenFound !== null) setInView(zoomedTo(chosenFound.blocks.began_after_ns[chosenFound.place] ?? 0, endOfTheBlock(chosenFound.blocks, chosenFound.place), lastedNs));
+    else {
+      const choosing = keyThatChooses(key);
+      if (choosing === null) return false;
+      const next = blockTheKeyChooses(choosing, drawn, { ...drawn, held: whole }, lanes, chosen, inView);
+      if (next !== null) choose(next);
+    }
+    return true;
+  };
+
+  const { rows: recordedRows } = whole.stretch;
+  const picturesOf = pictures.row === null ? null : (recordedRows[pictures.row]?.name ?? null);
+  const isTheWhole = lengthOfTheStretch(inView) >= wholeRecordingInView(lastedNs).to_ns;
+  return (
+    <div className="@container/recording-timeline flex min-h-0 flex-1 flex-col" data-recording-timeline={recording}>
+      <div className="flex shrink-0 border-b border-studio-area-header-line">
+        <div className={`${LABEL_COLUMN_CLASS_NAMES} flex flex-col justify-center gap-0.5 px-1.5`}>
+          <span className="px-1 text-2xs text-fg-3">Between pictures</span>
+          {picturesOf !== null && (
+            <FieldMenu label={`Pictures of: ${picturesOf}`} words={<span className="truncate">{picturesOf}</span>} size="compact" data-recording-pictures-of="">
+              <MenuSingleChoiceGroup
+                choices={recordedRows.flatMap((row, index) => (row.kind === "node" ? [{ choice: String(index), label: row.name }] : []))}
+                chosen={String(pictures.row)}
+                onChosen={(row) => onPicturesOf(Number(row))}
+                closesTheMenuOnChoice
+              />
+            </FieldMenu>
+          )}
+        </div>
+        <Overview pictures={pictures} tickNs={tickNs} lastedNs={lastedNs} inView={inView} onMovedTo={(atNs) => setInView(centeredOn(inView, atNs, lastedNs))} />
+      </div>
+      <div className="flex shrink-0 border-b border-studio-area-header-line bg-studio-area-header">
+        <div className={`${LABEL_COLUMN_CLASS_NAMES} flex items-center truncate px-2.5 text-2xs text-fg-3`}>{tickNs === null ? "Seconds" : `Tick, ${durationWords(tickNs)} apart`}</div>
+        <Ruler pictures={pictures} tickNs={tickNs} inView={inView} />
+      </div>
+      {refusal !== null && <RefusalLine layout="bar" tone="failure" lead="This stretch wasn't read:" words={refusal} data-recording-stretch-refusal="" />}
+      <div
+        ref={scrollerRef}
+        className="scrollbar-thin flex min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+        // Drawn before the next picture, so the rows' names and what is drawn beside them move as one.
+        onScroll={(scrollEvent: UIEvent<HTMLDivElement>) => {
+          const { scrollTop } = scrollEvent.currentTarget;
+          flushSync(() => setScrolledDown(scrollTop));
+        }}
+      >
+        <div className={LABEL_COLUMN_CLASS_NAMES} style={{ height: rowsHeight }}>
+          {rows.map(({ row }) => (
+            <RowLabel
+              key={row.key}
+              row={row}
+              onFolded={(key) => {
+                const next = new Set(foldedGroups);
+                if (!next.delete(key)) next.add(key);
+                setFoldedGroups(next);
+              }}
+            />
+          ))}
+        </div>
+        <div
+          role="application"
+          aria-label="Timeline"
+          aria-roledescription="timeline"
+          tabIndex={0}
+          onKeyDown={(keyboardEvent: KeyboardEvent<HTMLDivElement>) => {
+            if (keyboardEvent.ctrlKey || keyboardEvent.metaKey || keyboardEvent.altKey || !answerTheKey(keyboardEvent.key)) return;
+            keyboardEvent.preventDefault();
+          }}
+          className="sticky top-0 h-full min-w-0 flex-1 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+          data-recording-blocks=""
+        >
+          <canvas
+            ref={canvasRef}
+            aria-hidden
+            className="size-full cursor-grab touch-none active:cursor-grabbing"
+            onPointerDown={(pointerEvent) => {
+              if (pointerEvent.button !== 0) return;
+              pointerEvent.currentTarget.setPointerCapture(pointerEvent.pointerId);
+              dragRef.current = { from: inView, across: pointerEvent.clientX, hasMoved: false };
+            }}
+            onPointerMove={answerThePointerMoving}
+            onPointerUp={(pointerEvent) => {
+              const wasADrag = dragRef.current?.hasMoved !== false;
+              dragRef.current = null;
+              if (wasADrag) return;
+              const block = underThePointer(pointerEvent);
+              setChosen(block === null ? null : chosenAs(block));
+            }}
+            onPointerCancel={() => (dragRef.current = null)}
+            onPointerLeave={() => setPointedAt(null)}
+          />
+        </div>
+      </div>
+      <div className="flex min-h-7.5 shrink-0 items-center gap-2 border-t border-studio-area-header-line px-2.5 py-0.5 text-2xs text-fg-2">
+        <p role="status" className="min-w-0 flex-1 tabular-nums" data-recording-chosen-block="">
+          {chosenFound !== null && <BlockWords words={wordsOfTheBlock(chosenFound.drawn, chosenFound.lane.row, chosenFound.place, tickNs)} />}
+        </p>
+        <span className="shrink-0 text-fg-3 tabular-nums" data-recording-shown="">
+          {durationWords(lengthOfTheStretch(inView))} from {momentWords(inView.from_ns, lengthOfTheStretch(inView))}
+        </span>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <IconButton icon={ZoomOut} label="Zoom out" size="compact" disabledReason={isTheWhole ? "The whole recording is shown" : null} onPressed={() => zoomBy(ZOOM_OF_A_PRESS)} data-recording-zoom="out" />
+          <IconButton icon={ZoomIn} label="Zoom in" size="compact" onPressed={() => zoomBy(1 / ZOOM_OF_A_PRESS)} data-recording-zoom="in" />
+          <IconButton icon={Maximize2} label="Whole recording" size="compact" disabledReason={isTheWhole ? "The whole recording is shown" : null} onPressed={() => setInView(wholeRecordingInView(lastedNs))} data-recording-zoom="whole" />
+        </div>
+      </div>
+      {pointedAt !== null && (
+        <div
+          aria-hidden
+          style={{ left: `min(${pointedAt.across + 12}px, calc(100vw - 17rem))`, top: pointedAt.down + 16 }}
+          className="pointer-events-none fixed z-50 max-w-64 rounded-md border border-line-strong bg-popover px-2 py-1.5 text-2xs text-fg-2 shadow-md"
+          data-recording-pointed-at=""
+        >
+          <BlockWords words={pointedAt.words} />
+        </div>
+      )}
+    </div>
+  );
+}
