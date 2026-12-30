@@ -62,6 +62,7 @@ test("the rows are grouped by node, the newest picture first, and one that holds
   await opened();
   expect(rowsShown()).toEqual(["Scene Render, picture", "Newest picture", "Scene Render", "Runs", "Steps", "instances", "Project", "Markers", "Events lost", "Graphics card", "Clock, MHz"]);
   expect(document.querySelector('[data-recording-row="instances"]')?.textContent).toBe("instances0 to 7");
+  expect(document.querySelector('[data-recording-row="Clock, MHz"]')?.textContent).toBe("Clock, MHz0 to 1,905");
 });
 
 test("a group folds and unfolds", async () => {

@@ -71,9 +71,14 @@ export function wordsOfTheBlock(drawn: WhatIsDrawn, row: BlocksRow, place: numbe
   return { name: names[blocks.name[place] ?? 0] ?? "", facts: facts.filter((fact): fact is string => fact !== false) };
 }
 
-const lineNumber = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 4, notation: "compact" });
+const lineNumber = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 4 });
+const largeLineNumber = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 4, notation: "compact" });
 
-/** The lowest and highest numbers of a row, as "0 to 3.2". */
+function lineNumberWords(number: number): string {
+  return (Math.abs(number) < 10_000 ? lineNumber : largeLineNumber).format(number);
+}
+
+/** The lowest and highest numbers of a row, as "0 to 3.2", "0 to 1,905" or "0 to 2.5M". */
 export function rangeWords(lowest: number, highest: number): string {
-  return `${lineNumber.format(lowest)} to ${lineNumber.format(highest)}`;
+  return `${lineNumberWords(lowest)} to ${lineNumberWords(highest)}`;
 }
