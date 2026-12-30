@@ -227,6 +227,9 @@ class TimelinePainting {
       this.drawing.beginPath();
       this.drawing.rect(left, 0, right - left, height);
       this.drawing.clip();
+      this.drawing.fillStyle = colors.wrong;
+      this.drawing.globalAlpha = 0.15;
+      this.drawing.fillRect(left, 0, right - left, height);
       this.drawing.globalAlpha = 0.45;
       this.drawing.beginPath();
       // Counted from the canvas's corner, so the lines of two stretches meet.
