@@ -5,7 +5,7 @@ import type { SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_
 import type { ListRecordingsToolResult, PerformanceRecordingChange } from "../src/shared/tatolab_backend_contract";
 import type { TatolabBackend } from "../src/renderer/backend/tatolab_backend";
 import type { MockPerformanceRecordingsScenario } from "./mock_performance_recordings_scenarios";
-import { mockPerformanceRecordingContentsOf, type MockPerformanceRecordingContents } from "./mock_performance_recording_contents";
+import { mockPerformanceRecordingContentsOf, type MockMarker, type MockPerformanceRecordingContents } from "./mock_performance_recording_contents";
 import { MOCK_COMMAND_LATENCY_MILLISECONDS } from "./mock_tatolab_simulation_constants";
 import { sleep, type MockTatolabSimulation } from "./mock_tatolab_simulation";
 
@@ -63,6 +63,7 @@ type PerformanceRecordingCommands = Pick<
   | "readABlockOfAPerformanceRecording"
   | "readTheTotalsOfAPerformanceRecording"
   | "readTheLogLinesOfAPerformanceRecording"
+  | "findABlockOfAPerformanceRecording"
   | "followPerformanceRecordings"
   | "stopFollowingPerformanceRecordings"
   | "onPerformanceRecordingsChanged"
@@ -98,11 +99,12 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
       recording.ended === undefined && recordedForSeconds(recording) >= MOCK_LIMITS.longest_seconds ? ended(recording, MOCK_LIMITS.longest_seconds, "reached_its_limit") : recording,
     );
   };
+  const markersAddedById = new Map<string, MockMarker[]>();
   const contentsById = new Map<string, MockPerformanceRecordingContents>();
   const contentsOf = (id: string): MockPerformanceRecordingContents => {
     const ended = recordings.find((recording) => recording.recording_id === id)?.ended;
     if (ended === undefined) throw `no saved recording is named \`${id}\``;
-    const contents = contentsById.get(id) ?? mockPerformanceRecordingContentsOf(Number(ended.recorded_for_ms), Number(ended.events?.lost ?? 0));
+    const contents = contentsById.get(id) ?? mockPerformanceRecordingContentsOf(Number(ended.recorded_for_ms), Number(ended.events?.lost ?? 0), markersAddedById.get(id) ?? []);
     contentsById.set(id, contents);
     return contents;
   };
@@ -134,6 +136,11 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseUnlessTheRuntimeRecords();
       change(recording, (held) => {
+        if (changing.kind === "add_marker") {
+          if (held.ended !== undefined) throw `\`${recording}\` is not under way`;
+          markersAddedById.set(recording, [...(markersAddedById.get(recording) ?? []), { name: changing.name, afterMs: recordedForSeconds(held) * 1000 }]);
+          return held;
+        }
         if (changing.kind === "stop") return held.ended === undefined ? ended(held, recordedForSeconds(held)) : held;
         if (changing.kind === "rename") return { ...held, name: changing.name };
         return changing.kind === "keep" ? { ...held, is_kept: changing.is_kept } : null;
@@ -168,6 +175,11 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseUnlessTheRuntimeRecords();
       return contentsOf(recording).logLinesOf(part);
+    },
+    findABlockOfAPerformanceRecording: async (recording, search) => {
+      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
+      refuseUnlessTheRuntimeRecords();
+      return contentsOf(recording).foundBy(search);
     },
     followPerformanceRecordings: async () => undefined,
     stopFollowingPerformanceRecordings: async () => undefined,

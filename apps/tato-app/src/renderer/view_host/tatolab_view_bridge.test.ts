@@ -1,7 +1,7 @@
 import type { NodeUiElementsReading } from "@tatolab/tato-app-view-sdk/node_ui_host";
 import type { NodeTypeSearchAsk } from "@tatolab/tato-app-view-sdk";
 import { afterEach, describe, expect, it } from "vitest";
-import { aBlockBeginningAt, aPictureOfTheRow, anEmptyStretchFrom, logLinesOfThePart, totalsOfThePart } from "./performance_recording_readings_test_support";
+import { aBlockBeginningAt, aPictureOfTheRow, anEmptyStretchFrom, logLinesOfThePart, theBlockFound, totalsOfThePart } from "./performance_recording_readings_test_support";
 import type { JsonValue, ProjectTransactionsReading, ProjectAssetsReading, StudioViewsReading } from "./studio_view_contract";
 import {
   DJ_DECK_MANIFEST,
@@ -242,7 +242,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
     expect(await connection.exportAPerformanceRecording("r9", "Before the bloom")).toEqual({ kind: "not_exported", because: "no recording is named r9" });
   });
 
-  it("reads a stretch, the pictures, a block, the totals and the log lines of a performance recording, a refusal in the runtime's words", async () => {
+  it("reads a stretch, the pictures, a block, the totals, the log lines and a block by its name of a performance recording, a refusal in the runtime's words", async () => {
     const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
     expect(await connection.readAStretchOfAPerformanceRecording("r1", { from_ns: 40, to_ns: null, pixels: 800 })).toEqual({ kind: "read", read: anEmptyStretchFrom(40) });
     expect(await connection.readAStretchOfAPerformanceRecording("r9", { from_ns: 0, to_ns: 10, pixels: 800 })).toEqual({ kind: "not_read", because: "no recording is named r9" });
@@ -256,6 +256,9 @@ describe("a view's connection to Studio, through the one bridge every view is se
     expect(await connection.readTheTotalsOfAPerformanceRecording("r9", part)).toEqual({ kind: "not_read", because: "no recording is named r9" });
     expect(await connection.readTheLogLinesOfAPerformanceRecording("r1", part)).toEqual({ kind: "read", read: logLinesOfThePart(part) });
     expect(await connection.readTheLogLinesOfAPerformanceRecording("r9", part)).toEqual({ kind: "not_read", because: "no recording is named r9" });
+    const search = { words: "render", number: null, from_ns: 40 };
+    expect(await connection.findABlockOfAPerformanceRecording("r1", search)).toEqual({ kind: "read", read: theBlockFound(search) });
+    expect(await connection.findABlockOfAPerformanceRecording("r9", search)).toEqual({ kind: "not_read", because: "no recording is named r9" });
   });
 
   it("reads an asset's preview picture, a refusal in the runtime's words", async () => {

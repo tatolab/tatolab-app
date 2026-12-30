@@ -91,6 +91,18 @@ export type RanAtTheSameTime = {
   lasted_ns: number;
 };
 
+/** The block at the other end of messages a block of a performance recording read or sent. */
+export type BlockAtTheOtherEndOfMessages = {
+  /** The index of its row in the stretch's `rows`. */
+  row: number;
+  depth: number;
+  name: string;
+  began_after_ns: number;
+  lasted_ns: number;
+  /** How many of the messages it is at the other end of. */
+  message_count: number;
+};
+
 /** One block of a performance recording beside every other of its name on its row, and what ran while it did, as the runtime's `read_recorded_block` answers it. */
 export type PerformanceRecordingBlock = {
   name: string;
@@ -107,6 +119,10 @@ export type PerformanceRecordingBlock = {
   of_its_name: { count: number; began_after_ns: Float64Array; lasted_ns: Float64Array; depth: Uint16Array };
   /** What ran while it did, by row, the row that did for the longest first. */
   running_at_the_same_time: RanAtTheSameTime[];
+  /** What sent the messages it read. */
+  read_messages_of: BlockAtTheOtherEndOfMessages[];
+  /** What read the messages it sent. */
+  sent_messages_to: BlockAtTheOtherEndOfMessages[];
 };
 
 /** The part of a performance recording from one moment to a later one. */
@@ -158,6 +174,17 @@ export type PerformanceRecordingLogLines = {
   log_lines: RecordedLogLine[];
   /** Whether there are more than the runtime answers at once. */
   more: boolean;
+};
+
+/** Which block of a performance recording a view searches for: of those whose name holds `words`, the one `number` says by when they began, the first being 1, or, for `null`, the first that began at `from_ns` or later, else the first of all. */
+export type PerformanceRecordingSearch = { words: string; number: number | null; from_ns: number };
+
+/** What a search of a performance recording found, as the runtime's `find_recorded_block` answers it. */
+export type FoundInAPerformanceRecording = {
+  /** How many blocks have the words in their name. */
+  block_count: number;
+  /** The one asked for, and which of them it is; `null` when there are none. */
+  block: { number: number; row: number; depth: number; name: string; began_after_ns: number; lasted_ns: number } | null;
 };
 
 /** What was read of a performance recording, or why not, in Studio's or the runtime's words. */

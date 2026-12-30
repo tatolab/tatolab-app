@@ -4,12 +4,15 @@
 
 import {
   MARK_OF_A_POINT,
+  type BlockAtTheOtherEndOfMessages,
+  type FoundInAPerformanceRecording,
   type KindOfARecordedRow,
   type PerformanceRecordingBlock,
   type PerformanceRecordingBlockAsked,
   type PerformanceRecordingLogLines,
   type PerformanceRecordingPart,
   type PerformanceRecordingPictures,
+  type PerformanceRecordingSearch,
   type PerformanceRecordingStretch,
   type PerformanceRecordingStretchAsked,
   type PerformanceRecordingTotals,
@@ -45,12 +48,21 @@ export interface MockPerformanceRecordingContents {
   blockOf(asked: PerformanceRecordingBlockAsked): PerformanceRecordingBlock;
   totalsOf(part: PerformanceRecordingPart): PerformanceRecordingTotals;
   logLinesOf(part: PerformanceRecordingPart): PerformanceRecordingLogLines;
+  foundBy(search: PerformanceRecordingSearch): FoundInAPerformanceRecording;
+}
+
+/** A marker put in a mock recording while it was under way, and how long after it began. */
+export interface MockMarker {
+  name: string;
+  afterMs: number;
 }
 
 /** The recording as it is made up: its rows, then the blocks and numbers on them. */
 class MockRecordingMadeUp {
   readonly rows: RowOfARecording[] = [{ name: "Virtual set", kind: "project" }];
   readonly blocks: MockBlock[] = [];
+  /** Rows of nodes, each run of the first sending the run of the second on its tick a message. */
+  readonly wires: { sender: number; reader: number }[] = [];
   readonly numbers: { row: number; at: number; number: number }[] = [];
 
   addRow(name: string, kind: KindOfARecordedRow, under: number): number {
@@ -76,7 +88,7 @@ function addRenderPasses(recording: MockRecordingMadeUp, row: number, from: numb
   return at;
 }
 
-function recordingMadeUp(lastedNs: number, eventsLost: number): { recording: MockRecordingMadeUp; compositor: number } {
+function recordingMadeUp(lastedNs: number, eventsLost: number, markersAdded: readonly MockMarker[]): { recording: MockRecordingMadeUp; compositor: number } {
   const recording = new MockRecordingMadeUp();
   const render = recording.addRow("Scene Render", "node", 0);
   const renderPasses = recording.addRow("graphics card", "graphics_passes", render);
@@ -98,11 +110,15 @@ function recordingMadeUp(lastedNs: number, eventsLost: number): { recording: Moc
   const soundQueued = recording.addRow("sound queued, ms", "value", speakerValues);
   const ofTheProject = recording.addRow("of the project", "moments_of_the_project", 0);
   const markers = recording.addRow("markers", "markers", ofTheProject);
+  const edits = recording.addRow("edits", "edits", ofTheProject);
+  recording.wires.push({ sender: render, reader: compositor }, { sender: render, reader: count });
   if (eventsLost > 0) {
     const lost = recording.addRow("events lost", "events_lost", ofTheProject);
     recording.addBlock(lost, "events lost", lastedNs * 0.4, LOST_IN_ONE_STRETCH_NS, null, { messages: eventsLost });
   }
-  recording.addBlock(markers, "Camera moved", lastedNs * 0.25, 0, null, { marks: MARK_OF_A_POINT });
+  if (markersAdded.length === 0) recording.addBlock(markers, "Camera moved", lastedNs * 0.25, 0, null, { marks: MARK_OF_A_POINT });
+  for (const { name, afterMs } of markersAdded) recording.addBlock(markers, name, afterMs * MILLISECOND, 0, null, { marks: MARK_OF_A_POINT });
+  for (const [index, share] of [0.52, 0.523, 0.61].entries()) recording.addBlock(edits, index === 2 ? "Add Glow" : "Set Bloom of Scene Render", lastedNs * share, 0, null, { marks: MARK_OF_A_POINT });
 
   for (let at = 0.3 * SECOND, index = 0; at < lastedNs; at += 0.42 * SECOND, index += 1) {
     recording.addBlock(segmentLog, LOG_WORDS[index % LOG_WORDS.length] ?? "", at, 0, null, { marks: MARK_OF_A_POINT });
@@ -234,6 +250,13 @@ function logLinesOfThePart({ rows, blocks }: MockRecordingMadeUp, part: Performa
   };
 }
 
+function foundInTheRecording({ blocks }: MockRecordingMadeUp, { words, number, from_ns }: PerformanceRecordingSearch): FoundInAPerformanceRecording {
+  const found = blocks.filter(({ name }) => name.toLowerCase().includes(words.toLowerCase())).sort((one, other) => one.from - other.from);
+  const place = number === null ? Math.max(found.findIndex(({ from }) => from >= from_ns), 0) : number - 1;
+  const block = found[place];
+  return { block_count: found.length, block: block === undefined ? null : { number: place + 1, row: block.row, depth: block.depth, name: block.name, began_after_ns: block.from, lasted_ns: block.lasted } };
+}
+
 const KINDS_THAT_RUN: readonly KindOfARecordedRow[] = ["node", "graphics_passes"];
 
 /** The node whose row `row` is, or is under. */
@@ -257,6 +280,13 @@ function whatRanDuring({ rows, blocks }: MockRecordingMadeUp, block: MockBlock):
     .sort((one, other) => other.overlap_ns - one.overlap_ns);
 }
 
+/** The runs on the tick of `block` that are at the other end of the wires `wiredTo` answers for its row. */
+function atTheOtherEndOfTheWires({ blocks }: MockRecordingMadeUp, block: MockBlock, wiredTo: (row: number) => number[]): BlockAtTheOtherEndOfMessages[] {
+  return wiredTo(block.row).flatMap((row) =>
+    blocks.filter((other) => other.row === row && other.tick === block.tick).map((other) => ({ row, depth: other.depth, name: other.name, began_after_ns: other.from, lasted_ns: other.lasted, message_count: 1 })),
+  );
+}
+
 /** The block `asked` of the recording, beside every other of its name on its row. */
 function blockOfTheRecording(recording: MockRecordingMadeUp, asked: PerformanceRecordingBlockAsked): PerformanceRecordingBlock {
   const onItsRow = recording.blocks.filter((block) => block.row === asked.row);
@@ -275,13 +305,15 @@ function blockOfTheRecording(recording: MockRecordingMadeUp, asked: PerformanceR
     median_lasted_ns: times[Math.floor((times.length - 1) / 2)] ?? 0,
     of_its_name: { count: ofItsName.length, began_after_ns: Float64Array.from(ofItsName, (other) => other.from), lasted_ns: Float64Array.from(ofItsName, (other) => other.lasted), depth: Uint16Array.from(ofItsName, (other) => other.depth) },
     running_at_the_same_time: whatRanDuring(recording, block),
+    read_messages_of: atTheOtherEndOfTheWires(recording, block, (row) => recording.wires.filter(({ reader }) => reader === row).map(({ sender }) => sender)),
+    sent_messages_to: atTheOtherEndOfTheWires(recording, block, (row) => recording.wires.filter(({ sender }) => sender === row).map(({ reader }) => reader)),
   };
 }
 
-/** The contents of a mock recording `recordedForMs` long, with `eventsLost` lost in one stretch of it. */
-export function mockPerformanceRecordingContentsOf(recordedForMs: number, eventsLost: number): MockPerformanceRecordingContents {
+/** The contents of a mock recording `recordedForMs` long, with `eventsLost` lost in one stretch of it and `markersAdded` in it. */
+export function mockPerformanceRecordingContentsOf(recordedForMs: number, eventsLost: number, markersAdded: readonly MockMarker[]): MockPerformanceRecordingContents {
   const lastedNs = recordedForMs * MILLISECOND;
-  const { recording, compositor } = recordingMadeUp(lastedNs, eventsLost);
+  const { recording, compositor } = recordingMadeUp(lastedNs, eventsLost, markersAdded);
   return {
     stretchOf: (asked) => {
       const toNs = asked.to_ns ?? lastedNs;
@@ -327,6 +359,7 @@ export function mockPerformanceRecordingContentsOf(recordedForMs: number, events
     blockOf: (asked) => blockOfTheRecording(recording, asked),
     totalsOf: (part) => totalsOfThePart(recording, part),
     logLinesOf: (part) => logLinesOfThePart(recording, part),
+    foundBy: (search) => foundInTheRecording(recording, search),
     picturesOf: (row) => {
       const node = row ?? compositor;
       const passes = recording.rows.findIndex((held) => held.under === node && held.kind === "graphics_passes");

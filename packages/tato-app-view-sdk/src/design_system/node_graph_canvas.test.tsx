@@ -708,8 +708,8 @@ describe("finding nodes in the graph", () => {
     const { container } = drawnGraphToFindIn(onNodesSelected);
     const findLookOf = (nodeId: string) => container.querySelector(`[data-node-graph-card="${nodeId}"]`)?.getAttribute("data-found") ?? null;
     fireEvent.click(await vi.waitFor(() => container.querySelector<HTMLElement>('[data-node-graph-tool="find"]') ?? expect.unreachable("no Find in the ribbon")));
-    const findWords = container.querySelector<HTMLInputElement>("[data-node-graph-find-words]") ?? expect.unreachable("no find bar");
-    const progress = () => container.querySelector("[data-node-graph-find-progress]")?.textContent;
+    const findWords = container.querySelector<HTMLInputElement>("[data-find-words]") ?? expect.unreachable("no find bar");
+    const progress = () => container.querySelector("[data-find-progress]")?.textContent;
 
     fireEvent.change(findWords, { target: { value: "IN" } });
     expect(progress()).toBe("1 of 2");
@@ -737,7 +737,7 @@ describe("finding nodes in the graph", () => {
     const { container } = drawnGraphToFindIn();
     const canvas = await vi.waitFor(() => container.querySelector<HTMLElement>("[data-node-graph-editable]") ?? expect.unreachable("no canvas"));
     fireEvent.keyDown(canvas, { key: "f", metaKey: true });
-    const findWords = container.querySelector<HTMLInputElement>("[data-node-graph-find-words]") ?? expect.unreachable("⌘F opened no find bar");
+    const findWords = container.querySelector<HTMLInputElement>("[data-find-words]") ?? expect.unreachable("⌘F opened no find bar");
     fireEvent.change(findWords, { target: { value: "orbit" } });
     expect(container.querySelector('[data-node-graph-card="orbits"]')?.getAttribute("data-found")).toBe("current");
     fireEvent.keyDown(findWords, { key: "Escape" });

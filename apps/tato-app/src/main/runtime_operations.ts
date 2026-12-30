@@ -18,6 +18,7 @@ import type {
   PerformanceRecordingExported,
   PerformanceRecordingBlockAsked,
   PerformanceRecordingPart,
+  PerformanceRecordingSearch,
   PerformanceRecordingStretchAsked,
   ProjectCreationQueued,
   ProjectDependency,
@@ -78,7 +79,7 @@ import {
   projectActionDescriptionFromTheDescribeProjectActionToolResult,
 } from "./project_action_description.js";
 import { queuedProjectActionFromTheToolResult, compAssetChangeFromTheToolResult, type CompAssetChange } from "./comp_changes_on_the_wire.js";
-import { authorOnTheWire, controlOperationReadWith, RuntimeControl, type ListRecordedLogLinesToolResult, type ReadRecordedBlockToolResult, type ReadRecordingPicturesToolResult, type ReadRecordingStretchToolResult, type TotalRecordedBlocksToolResult } from "./tatolab_runtime_control_operation_call.js";
+import { authorOnTheWire, controlOperationReadWith, RuntimeControl, type FindRecordedBlockToolResult, type ListRecordedLogLinesToolResult, type ReadRecordedBlockToolResult, type ReadRecordingPicturesToolResult, type ReadRecordingStretchToolResult, type TotalRecordedBlocksToolResult } from "./tatolab_runtime_control_operation_call.js";
 
 /**
  * `GET requestTarget`'s body, from a `200`, read with `readTheBody`; any other status refused in the runtime's own words, and a body
@@ -151,6 +152,8 @@ export function changeAPerformanceRecording(recording: string, change: Performan
     switch (change.kind) {
       case "stop":
         return runtimeControl.call("stop_recording", { recording_id: recording });
+      case "add_marker":
+        return runtimeControl.call("add_recording_marker", { recording_id: recording, name: change.name, author: { kind: "person" } });
       case "rename":
         return runtimeControl.call("change_recording", { recording_id: recording, name: change.name });
       case "keep":
@@ -192,6 +195,11 @@ export function readTheTotalsOfAPerformanceRecording(recording: string, { from_n
 /** The lines of the project's log written on a part of the performance recording `recording`, the runtime's `list_recorded_log_lines` answer passed on as the contract types it. */
 export function readTheLogLinesOfAPerformanceRecording(recording: string, { from_ns, to_ns }: PerformanceRecordingPart): Effect.Effect<ListRecordedLogLinesToolResult, RuntimeControlFailure, RuntimeControl> {
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_recorded_log_lines", { recording_id: recording, from_ns, to_ns, at_most: MOST_ANSWERED_OF_A_RECORDING }));
+}
+
+/** One block of the performance recording `recording` by its name, the runtime's `find_recorded_block` answer passed on as the contract types it. */
+export function findABlockOfAPerformanceRecording(recording: string, { words, number, from_ns }: PerformanceRecordingSearch): Effect.Effect<FindRecordedBlockToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("find_recorded_block", { recording_id: recording, words, ...(number === null ? { from_ns } : { number }) }));
 }
 
 /** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectDirectory` takes its color from, the runtime's `list_color_spaces` answer passed on as the contract types it. */

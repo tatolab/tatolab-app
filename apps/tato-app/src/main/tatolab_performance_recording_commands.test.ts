@@ -111,6 +111,26 @@ function base64Of(...arrays: (Float64Array | Uint32Array | Uint16Array | Uint8Ar
   return Buffer.concat(arrays.map((array) => Buffer.from(array.buffer))).toString("base64");
 }
 
+test("a block is searched for by its number or from a moment, and a marker is added in the person's name", async () => {
+  const callsMade: [string, unknown][] = [];
+  const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
+    callsMade.push([method, params]);
+    if (method === "add_recording_marker") return controlOperationResultResponse({ recording_id: "r1", name: "Marker 1", after_ns: 12 });
+    return controlOperationResultResponse(callsMade.length === 1 ? { block_count: 0 } : { block_count: 3, block: { number: 2, row: 3, kind: "blocks", depth: 1, name: "render", node: "Scene Render", began_after_ns: 12, lasted_ns: 5 } });
+  });
+  cleanUps.push(() => localApi.close());
+  const commands = commandsOver({ localApiSocketPath: localApi.localApiSocketPath });
+  const search = (number: number | null) => commands.find_a_block_of_a_performance_recording({ recording: "r1", search: { words: "render", number, from_ns: 10 } }, FROM_A_STUDIO_WINDOW);
+  expect(await search(null)).toEqual({ ok: true, value: { block_count: 0, block: null } });
+  expect(await search(2)).toEqual({ ok: true, value: { block_count: 3, block: { number: 2, row: 3, depth: 1, name: "render", began_after_ns: 12, lasted_ns: 5 } } });
+  expect(await commands.change_a_performance_recording({ recording: "r1", change: { kind: "add_marker", name: "Marker 1" } }, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: null });
+  expect(callsMade).toEqual([
+    ["find_recorded_block", { recording_id: "r1", words: "render", from_ns: 10 }],
+    ["find_recorded_block", { recording_id: "r1", words: "render", number: 2 }],
+    ["add_recording_marker", { recording_id: "r1", name: "Marker 1", author: { kind: "person" } }],
+  ]);
+});
+
 const RUNS_TOTALED = { name: "render", kind: "blocks", row: 3, block_count: 2, lasted_ns_in_all: 40, lasted_ns_outside_of_those_inside: 30, median_lasted_ns: 15, longest_lasted_ns: 25 };
 
 test("the totals and the log lines of a part of a recording are read, what the runtime leaves out as null", async () => {
@@ -151,6 +171,8 @@ test("a stretch, the pictures and a block of a recording are read into arrays, a
         name: "render", began_after_ns: 40, lasted_ns: 9, tick: 8_412, tick_counts: "beat", beat_epoch: 2, median_lasted_ns: 5, of_its_name_count: 2,
         of_its_name_base64: base64Of(Float64Array.of(10, 40), Float64Array.of(5, 9), Float64Array.of(8_411, 8_412), Uint32Array.of(2, 2), Uint16Array.of(0, 1)),
         running_at_the_same_time: [{ row: 3, overlap_ns: 4, block_count: 1, name: "find people", began_after_ns: 41, lasted_ns: 9 }],
+        read_messages_of: [{ row: 1, depth: 0, name: "Camera", began_after_ns: 30n, lasted_ns: 5, message_count: 2 }],
+        sent_messages_to: [],
       });
     }
     return controlOperationResultResponse({
@@ -174,7 +196,7 @@ test("a stretch, the pictures and a block of a recording are read into arrays, a
 
   const block = await commands.read_a_block_of_a_performance_recording({ recording: "r1", block: { row: 1, depth: 0, from_ns: 40, to_ns: 40 } }, FROM_A_STUDIO_WINDOW);
   expect(callsMade.at(-1)).toEqual(["read_recorded_block", { recording_id: "r1", row: 1, depth: 0, from_ns: 40, to_ns: 40 }]);
-  expect(block).toMatchObject({ ok: true, value: { tick: { index: 8_412, counts: "beat" }, began_after_its_tick_ns: null, processor_time_ns: null, of_its_name: { count: 2, lasted_ns: Float64Array.of(5, 9), depth: Uint16Array.of(0, 1) }, running_at_the_same_time: [{ row: 3, overlap_ns: 4 }] } });
+  expect(block).toMatchObject({ ok: true, value: { tick: { index: 8_412, counts: "beat" }, began_after_its_tick_ns: null, processor_time_ns: null, of_its_name: { count: 2, lasted_ns: Float64Array.of(5, 9), depth: Uint16Array.of(0, 1) }, running_at_the_same_time: [{ row: 3, overlap_ns: 4 }], read_messages_of: [{ row: 1, depth: 0, name: "Camera", began_after_ns: 30, lasted_ns: 5, message_count: 2 }], sent_messages_to: [] } });
 
   blocksBase64 = base64Of(Float64Array.of(10));
   expect(await commands.read_a_stretch_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({

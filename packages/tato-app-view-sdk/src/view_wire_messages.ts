@@ -15,8 +15,10 @@ import type {
   PerformanceRecordingExported,
   PerformanceRecordingBlock,
   PerformanceRecordingBlockAsked,
+  FoundInAPerformanceRecording,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
+  PerformanceRecordingSearch,
   PerformanceRecordingPictures,
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
@@ -219,6 +221,7 @@ export type ViewAsk =
   | { kind: "read_the_totals_of_a_performance_recording"; recording: string; part: PerformanceRecordingPart }
   /** The lines of the project's log written on the part `part` of the performance recording `recording`, through the runtime's `list_recorded_log_lines`. */
   | { kind: "read_the_log_lines_of_a_performance_recording"; recording: string; part: PerformanceRecordingPart }
+  | { kind: "find_a_block_of_a_performance_recording"; recording: string; search: PerformanceRecordingSearch }
   /** File the node type `node_type` under `group`, a `/`-separated path, in the project through the runtime's `set_node_type_group`, by the person editing; `null` puts it back where an import or its author files it. */
   | { kind: "set_node_type_group_in_the_project"; project_folder: string; node_type: string; group: string | null }
   /** Recover the project's comps with `recovery`: the project read again from disk. */
@@ -309,6 +312,7 @@ export type ViewAskAnswer =
   | { kind: "performance_recording_block_read"; block: PerformanceRecordingBlock }
   | { kind: "performance_recording_totals_read"; totals: PerformanceRecordingTotals }
   | { kind: "performance_recording_log_lines_read"; log_lines: PerformanceRecordingLogLines }
+  | { kind: "performance_recording_searched"; found: FoundInAPerformanceRecording }
   /** The person closed the open or save dialog choosing no file. */
   | { kind: "nothing_chosen" }
   /** The asset the person chose in the asset picker, by its UUID. */

@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect";
 import type { MessageFromTheView, ModulesAndMarketplaceSection, ProjectAssetPick, ViewAsk, ViewOpeningTarget, ViewWatchedSubject } from "../view_wire_messages.js";
 import { contractValue } from "./contract_value.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
-import { jsonValueSchema, nodeFileStartingPointSchema, pendingChangeSettlingSchema, performanceRecordingBlockAskedSchema, performanceRecordingChangeSchema, performanceRecordingPartSchema, performanceRecordingRowSchema, performanceRecordingStretchAskedSchema, portViewerTargetSchema, portViewerTargetThroughADisplayViewSchema, projectCompsRecoverySchema, projectTransactionAuthorSchema, compTabAddressSchema, studioSelectionSchema } from "./studio_reading_schemas.js";
+import { jsonValueSchema, nodeFileStartingPointSchema, pendingChangeSettlingSchema, performanceRecordingBlockAskedSchema, performanceRecordingChangeSchema, performanceRecordingPartSchema, performanceRecordingRowSchema, performanceRecordingSearchSchema, performanceRecordingStretchAskedSchema, portViewerTargetSchema, portViewerTargetThroughADisplayViewSchema, projectCompsRecoverySchema, projectTransactionAuthorSchema, compTabAddressSchema, studioSelectionSchema } from "./studio_reading_schemas.js";
 
 const watchOrAskIdSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
@@ -104,6 +104,7 @@ export const viewAskSchema = schemaOfThePublicType<ViewAsk>()(
     Schema.Struct({ kind: Schema.Literal("read_a_block_of_a_performance_recording"), recording: Schema.String, block: performanceRecordingBlockAskedSchema }),
     Schema.Struct({ kind: Schema.Literal("read_the_totals_of_a_performance_recording"), recording: Schema.String, part: performanceRecordingPartSchema }),
     Schema.Struct({ kind: Schema.Literal("read_the_log_lines_of_a_performance_recording"), recording: Schema.String, part: performanceRecordingPartSchema }),
+    Schema.Struct({ kind: Schema.Literal("find_a_block_of_a_performance_recording"), recording: Schema.String, search: performanceRecordingSearchSchema }),
     Schema.Struct({ kind: Schema.Literal("set_node_type_group_in_the_project"), project_folder: Schema.String, node_type: Schema.String, group: Schema.NullOr(Schema.String) }),
     Schema.Struct({ kind: Schema.Literal("recover_the_projects_comps"), project_folder: Schema.String, recovery: projectCompsRecoverySchema }),
     Schema.Struct({ kind: Schema.Literal("show_view_type_in_area"), view_type_id: Schema.String, area_id: Schema.String }),
