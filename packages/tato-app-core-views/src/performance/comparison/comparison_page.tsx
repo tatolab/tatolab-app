@@ -43,7 +43,7 @@ function SideMark({ side }: { side: Side }) {
   );
 }
 
-const inWords = (figure: number | null, words: (figure: number) => string): ReactNode => (figure === null ? <span className="text-fg-3">{NOTHING_THERE}</span> : words(figure));
+const inWords = (figure: number | null, words: (figure: number) => string): string => (figure === null ? NOTHING_THERE : words(figure));
 const differenceInWords = (difference: number | null, words: (figure: number) => string): string => (difference === null ? "" : differenceWords(difference, words));
 
 /** The time between the pictures of one recording, `acrossNs` of it across and `tallestNs` up. */
@@ -181,7 +181,7 @@ function NodesTable({ nodes, chosen, figure, onChosen }: { nodes: readonly Compa
         {nodes.map((node) => {
           const isChosen = node === chosen;
           return (
-            <tr key={nameOfTheNode(node)} onClick={() => onChosen(node)} className={cn("border-t border-line text-fg-2", isChosen ? "bg-studio-tree-selected" : "hover:bg-hover")}>
+            <tr key={node.key} onClick={() => onChosen(node)} className={cn("border-t border-line text-fg-2", isChosen ? "bg-studio-tree-selected" : "hover:bg-hover")}>
               <td className="truncate pl-1.5">
                 <button type="button" aria-pressed={isChosen} title={nameOfTheNode(node)} className="block w-full truncate rounded-sm py-1 text-left text-fg outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset" data-compared-node={node.name ?? ""}>
                   {nameOfTheNode(node)}
@@ -277,8 +277,8 @@ function StatedOfBothTable({ stated }: { stated: readonly StatedOfBoth[] }) {
 export function ComparisonPage({ recordings, compared, pictures }: { recordings: OfEachSide<SavedRecordingOnTheWire>; compared: PerformanceRecordingsCompared; pictures: PicturesOfEachSide }) {
   const [figure, setFigure] = useState<ComparedFigure>("median_lasted_ns");
   const nodes = comparedNodesOf(compared.times);
-  const [nameChosen, setNameChosen] = useState<string | null | undefined>(undefined);
-  const chosen = nodes.find((node) => node.name === nameChosen) ?? theNodeThatDiffersMost(nodes);
+  const [keyChosen, setKeyChosen] = useState<number | null>(null);
+  const chosen = nodes.find((node) => node.key === keyChosen) ?? theNodeThatDiffersMost(nodes);
   const nowMs = Date.now();
   const drawn = [pictures.a, pictures.b].filter((side) => side !== null);
   const acrossNs = Math.max(1, ...[recordings.a, recordings.b].map((recording) => (recordedForMsOf(recording) ?? 0) * 1_000_000), ...drawn.map((side) => side.finished_after_ns.at(-1) ?? 0));
@@ -312,7 +312,7 @@ export function ComparisonPage({ recordings, compared, pictures }: { recordings:
           <p className="text-2xs text-fg-3">Nothing ran in either.</p>
         ) : (
           <div className="grid gap-x-6 gap-y-3 @2xl/comparison:grid-cols-2">
-            <NodesTable nodes={nodes} chosen={chosen} figure={figure} onChosen={(node) => setNameChosen(node.name)} />
+            <NodesTable nodes={nodes} chosen={chosen} figure={figure} onChosen={(node) => setKeyChosen(node.key)} />
             <PartsTable node={chosen} times={compared.times} figure={figure} />
           </div>
         )}
@@ -320,7 +320,7 @@ export function ComparisonPage({ recordings, compared, pictures }: { recordings:
       </section>
       <section className="flex flex-col gap-1 border-t border-studio-area-header-line px-3 py-2.5">
         <SectionHeading>What differs</SectionHeading>
-        {thatDiffer.length === 0 ? <p className="text-2xs text-fg-3">{compared.input_values === null ? "Nothing else recorded." : "No input's value as they began, and nothing they were made on."}</p> : <StatedOfBothTable stated={thatDiffer} />}
+        {thatDiffer.length === 0 ? <p className="text-2xs text-fg-3">{compared.input_values === null ? "Nothing else recorded of them." : "Nothing recorded of them."}</p> : <StatedOfBothTable stated={thatDiffer} />}
         {compared.input_values === null && <p className="text-2xs text-fg-3">Input values are not compared: one of the recordings kept none.</p>}
         {compared.input_values?.more === true && <p className="text-2xs text-fg-3">More input values differ than are shown.</p>}
       </section>

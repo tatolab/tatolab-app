@@ -74,12 +74,13 @@ interface InputWatch {
 
 const decodeMessageFromTheView = Schema.decodeUnknownResult(messageFromTheViewSchema);
 
-/** The `ask_id` of a message the view sent as an ask that Studio could not read, so the ask is still answered; `null` for any other message. */
+/** What a view is answered about something exported to a file the person chose. */
 function answerOfAnExport(exporting: PerformanceRecordingExporting): ViewAskAnswer {
   if (exporting.kind === "exported") return { kind: "performance_recording_exported", exported: exporting.exported };
   return exporting.kind === "nothing_chosen" ? { kind: "nothing_chosen" } : { kind: "refused", because: exporting.because };
 }
 
+/** The `ask_id` of a message the view sent as an ask that Studio could not read, so the ask is still answered; `null` for any other message. */
 function askIdOfAnUnreadAsk(data: unknown): number | null {
   if (typeof data !== "object" || data === null || !("kind" in data) || data.kind !== "ask" || !("ask_id" in data)) return null;
   return typeof data.ask_id === "number" && Number.isInteger(data.ask_id) ? data.ask_id : null;

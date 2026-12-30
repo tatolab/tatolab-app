@@ -28,6 +28,8 @@ export const COMPARED_FIGURES: readonly { figure: ComparedFigure; label: string 
 
 /** A node in either recording: its runs, and its steps, passes and waits, the longest first. */
 export interface ComparedNode {
+  /** Its place among the nodes read, the same with the sides swapped. */
+  key: number;
   /** `null` for what is of no node. */
   name: string | null;
   runs: ComparedTimesOfRecordedBlocks | null;
@@ -36,15 +38,23 @@ export interface ComparedNode {
 
 /** The nodes `times` are of, in its order, what is of no node last. */
 export function comparedNodesOf(times: readonly ComparedTimesOfRecordedBlocks[]): ComparedNode[] {
-  const nodes = new Map<string | null, ComparedNode>();
+  const nodes: ComparedNode[] = [];
+  const nodeOfEachTime: ComparedNode[] = [];
+  const added = (name: string | null): ComparedNode => {
+    const node: ComparedNode = { key: nodes.length, name, runs: null, parts: [] };
+    nodes.push(node);
+    return node;
+  };
   for (const time of times) {
     const name = time.kind === "node" ? time.name : time.node;
-    const node = nodes.get(name) ?? { name, runs: null, parts: [] };
-    nodes.set(name, node);
+    const around = time.inside_of === null ? undefined : nodeOfEachTime[time.inside_of];
+    // Two nodes may share a name, one renamed between the recordings: each keeps its own runs.
+    const node = around ?? nodes.find((known) => known.name === name && (time.kind !== "node" || known.runs === null)) ?? added(name);
+    nodeOfEachTime.push(node);
     if (time.kind === "node") node.runs = time;
     else node.parts.push(time);
   }
-  return [...nodes.values()].sort((one, other) => Number(one.name === null) - Number(other.name === null));
+  return nodes.sort((one, other) => Number(one.name === null) - Number(other.name === null));
 }
 
 /** The node of `nodes` whose runs, or one of whose steps and passes, have the median furthest from the other recording's; `null` for no nodes. */
@@ -74,12 +84,13 @@ export function figureOfEachSide<What>({ a, b }: OfEachSide<What | null>, figure
   return { a: ofA, b: ofB, difference: ofA === null || ofB === null ? null : ofB - ofA };
 }
 
-/** `difference` with its sign, in `words`, as "+1.2 ms", "−70" or "0". */
+/** `difference` with its sign, in `words`, as "+1.2 ms", "−70" or "0", which one too small for `words` to show is too. */
 export function differenceWords(difference: number, words: (figure: number) => string): string {
-  return difference === 0 ? "0" : `${difference > 0 ? "+" : "−"}${words(Math.abs(difference))}`;
+  return words(Math.abs(difference)) === words(0) ? "0" : `${difference > 0 ? "+" : "−"}${words(Math.abs(difference))}`;
 }
 
 const oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const twoDecimals = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 /** How many of the gaps between `pictures` are late ones; `null` on no beat. */
 function latePicturesOf(pictures: PerformanceRecordingPictures): number | null {
@@ -159,8 +170,10 @@ function wordsOfAnInputsName(name: string): string {
 
 /** What the recordings are of and were made on, those that differ apart from those that are the same. */
 export function whatDiffersBetween(recordings: OfEachSide<SavedRecordingOnTheWire>, { input_values: values }: PerformanceRecordingsCompared): { thatDiffer: StatedOfBoth[]; thatAreTheSame: StatedOfBoth[] } {
-  const statedOf = ({ project_name, runtime_version, graphics_device, ended }: SavedRecordingOnTheWire): Record<string, string | null> => ({
+  const statedOf = ({ project_name, comp_name, beat, runtime_version, graphics_device, ended }: SavedRecordingOnTheWire): Record<string, string | null> => ({
     Project: project_name,
+    Comp: comp_name,
+    Beat: beat == null ? null : `${twoDecimals.format(beat.frames / beat.per_seconds)} ticks a second`,
     Runtime: runtime_version,
     "Graphics card": graphics_device?.name ?? null,
     Driver: graphics_device?.driver ?? null,
@@ -170,7 +183,10 @@ export function whatDiffersBetween(recordings: OfEachSide<SavedRecordingOnTheWir
   const [ofA, ofB] = [statedOf(recordings.a), statedOf(recordings.b)];
   const lengthAndLosses = ({ a, b }: OfEachSide<SavedRecordingOnTheWire>): StatedOfBoth[] => {
     const lengthOf = (recording: SavedRecordingOnTheWire) => lengthWords(recordedForMsOf(recording) ?? 0);
-    const lostOf = (recording: SavedRecordingOnTheWire) => eventsLostWords(eventsLostOf(recording) ?? 0);
+    const lostOf = (recording: SavedRecordingOnTheWire) => {
+      const lost = eventsLostOf(recording);
+      return lost === null ? null : eventsLostWords(lost);
+    };
     return [
       { what: "Length", a: lengthOf(a), b: lengthOf(b) },
       { what: "Lost while recording", a: lostOf(a), b: lostOf(b) },
@@ -197,9 +213,12 @@ export function whatItIsInsideOf(times: readonly ComparedTimesOfRecordedBlocks[]
 
 const NS_IN_A_MILLISECOND = 1_000_000;
 
-/** A cell of comma-separated text: quoted where it holds a comma, a quote or a line's end. */
+/** What a spreadsheet takes a cell beginning with for a formula. */
+const BEGINS_A_FORMULA = /^[=+\-@\t\r]/;
+
+/** A cell of comma-separated text: quoted where it holds a comma, a quote or a line's end, and words a spreadsheet would run as a formula kept words by an apostrophe before them. */
 function cellOf(value: string | number | null): string {
-  const text = value === null ? "" : String(value);
+  const text = typeof value === "string" && BEGINS_A_FORMULA.test(value) ? `'${value}` : String(value ?? "");
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 

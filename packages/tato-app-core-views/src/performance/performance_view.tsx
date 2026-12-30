@@ -363,6 +363,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
     if (later === undefined || earlier === undefined) return;
     setNotice(null);
     setAreTheSidesSwapped(false);
+    setRecordingOpenedLast(later.recording_id);
     setToCompare([earlier.recording_id, later.recording_id]);
   };
   const recordButton = <RecordButton disabledReason={whyRecordCannotBePressed} onPressed={() => void record()} />;

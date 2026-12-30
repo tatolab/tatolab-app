@@ -194,6 +194,7 @@ test("Compare compares exactly two recordings ticked, the earlier as A, and one 
   expect(document.querySelector("[data-recordings-compared]")).not.toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Recordings" }));
   expect(screen.getByRole<HTMLInputElement>("checkbox", { name: `Compare ${SAVED.name}` }).checked, "still ticked").toBe(true);
+  expect(document.activeElement?.textContent, "the keyboard is back on the list").toBe(LATER.name);
 });
 
 test("the node that differs most shows each step and pass in A and B, another once it is chosen, by the figure chosen", async () => {

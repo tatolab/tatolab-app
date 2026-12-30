@@ -22,7 +22,7 @@ const COMPARED: PerformanceRecordingsCompared = {
     time("sort", "blocks", "Render", null, 1, 3),
   ],
   more_times: false,
-  input_values: { that_differ: [{ node: "Render", input: "draw_scale", a: "1", b: "0.67" }, { node: "Render", input: "look", a: '"warm"', b: null }], nodes_only_in_a: ["Grain"], nodes_only_in_b: [], more: false },
+  input_values: { that_differ: [{ node: "Render", input: "draw_scale", a: "1", b: "0.67" }, { node: "Render", input: "look", a: '"warm"', b: null }], nodes_only_in_a: ["=Grain"], nodes_only_in_b: [], more: false },
 };
 
 const recording = (name: string, more: Partial<SavedRecordingOnTheWire> = {}): SavedRecordingOnTheWire => ({
@@ -53,15 +53,24 @@ test("each node has its runs, and its steps and passes, what is of no node last"
   expect(theNodeThatDiffersMost([])).toBeNull();
 });
 
+test("two nodes of one name, one renamed between the recordings, keep their own runs and steps", () => {
+  const nodes = comparedNodesOf([time("Render", "node", "Render", 5, 6), time("Render", "node", "Render", null, 9), time("draw", "blocks", "Render", null, 3, 1), time("draw", "blocks", "Render", 2, 2, 0)]);
+  expect(nodes.map(({ key, runs, parts }) => [key, runs?.b, parts.map((part) => part.b)])).toEqual([
+    [0, took(6), [took(2)]],
+    [1, took(9), [took(3)]],
+  ]);
+});
+
 test("a difference has its sign, whichever way it goes", () => {
   expect([1.2 * MS, -1.2 * MS, 0].map((difference) => differenceWords(difference, durationWords))).toEqual(["+1.2 ms", "−1.2 ms", "0"]);
+  expect(differenceWords(0.03, (figure) => figure.toFixed(1)), "too small to show").toBe("0");
 });
 
 test("swapped, B's figures are A's and what only one had is the other's", () => {
   const swapped = withTheSidesSwapped(COMPARED);
   expect(swapped.pictures.a?.per_second).toBe(60);
   expect(swapped.times[5]).toMatchObject({ name: "sort", inside_of: 3, a: took(1), b: null });
-  expect(swapped.input_values).toMatchObject({ that_differ: [{ a: "0.67", b: "1" }, { a: null, b: '"warm"' }], nodes_only_in_a: [], nodes_only_in_b: ["Grain"] });
+  expect(swapped.input_values).toMatchObject({ that_differ: [{ a: "0.67", b: "1" }, { a: null, b: '"warm"' }], nodes_only_in_a: [], nodes_only_in_b: ["=Grain"] });
   expect(withTheSidesSwapped(swapped)).toEqual(COMPARED);
 });
 
@@ -82,10 +91,19 @@ test("what differs lists the inputs, the nodes and what the recordings were made
   expect(thatDiffer.map(({ what, a, b }) => [what, a, b])).toEqual([
     ["Render, Draw scale", "1", "0.67"],
     ["Render, Look", "warm", null],
-    ["Grain", "in the comp", "not in the comp"],
+    ["=Grain", "in the comp", "not in the comp"],
     ["Graphics clock", "1,700 to 1,900 MHz", "1,905 MHz"],
   ]);
-  expect(thatAreTheSame.map(({ what }) => what)).toEqual(["Project", "Runtime", "Graphics card", "Driver", "Length", "Lost while recording"]);
+  expect(thatAreTheSame.map(({ what }) => what)).toEqual(["Project", "Comp", "Runtime", "Graphics card", "Driver", "Length"]);
+});
+
+test("the beat differs where only the project's rate changed, and events lost in only one that says", () => {
+  const at = (frames: number, more: Partial<SavedRecordingOnTheWire> = {}) => recording("r", { beat: { frames, per_seconds: 1_001 }, ...more });
+  const { thatDiffer } = whatDiffersBetween({ a: at(60_000), b: at(30_000, { ended: { recorded_for_ms: 10_000, because: "stopped", events: { recorded: 9, lost: 2 }, graphics_card: { clock_mhz: { lowest: 1_700, highest: 1_900 } } } }) }, { ...COMPARED, input_values: null });
+  expect(thatDiffer).toEqual([
+    { what: "Beat", a: "59.94 ticks a second", b: "29.97 ticks a second" },
+    { what: "Lost while recording", a: null, b: "2 events lost" },
+  ]);
 });
 
 test("the table has a line for each figure, times in milliseconds, a name with a comma or a quote quoted", () => {
@@ -96,4 +114,5 @@ test("the table has a line for each figure, times in milliseconds, a name with a
   expect(lines).toContain('Render,"Bloom, ""wide""",,Graphics passes,Median,ms,6,2,-4');
   expect(lines).toContain("Render,sort,draw,Steps,Total,ms,,2,");
   expect(lines).toContain('"Render, Draw scale",,,Differs,,,1,0.67,');
+  expect(lines, "words that would run as a formula").toContain("'=Grain,,,Differs,,,in the comp,not in the comp,");
 });
