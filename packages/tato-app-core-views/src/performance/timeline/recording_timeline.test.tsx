@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { PerformanceRecordingBlockAsked, PerformanceRecordingStretchAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingBlockAsked, PerformanceRecordingPart, PerformanceRecordingStretchAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { blockMadeUp, LASTED_NS, MS, picturesMadeUp, recordingMadeUp } from "./recording_made_up_test_support";
+import { blockMadeUp, LASTED_NS, logLinesMadeUp, MS, picturesMadeUp, recordingMadeUp, totalsMadeUp } from "./recording_made_up_test_support";
 import { SavedRecording } from "./saved_recording";
 import { PIXELS_OF_THE_WHOLE_RECORDING } from "./stretch_reading";
 
@@ -34,6 +34,8 @@ async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: 
   const blocksAsked: PerformanceRecordingBlockAsked[] = [];
   const stretches: PerformanceRecordingStretchAsked[] = [];
   const picturesOf: (number | null)[] = [];
+  const partsTotaled: PerformanceRecordingPart[] = [];
+  const partsWhoseLogWasRead: PerformanceRecordingPart[] = [];
   const answers: Record<string, unknown> = {
     readAStretchOfAPerformanceRecording: async (_recording: string, stretch: PerformanceRecordingStretchAsked) => {
       stretches.push(stretch);
@@ -42,10 +44,12 @@ async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: 
     },
     readThePicturesOfAPerformanceRecording: async (_recording: string, row: number | null) => (picturesOf.push(row), { kind: "read", read: picturesMadeUp() }),
     readABlockOfAPerformanceRecording: async (_recording: string, block: PerformanceRecordingBlockAsked) => (blocksAsked.push(block), refusalOfABlock === null ? { kind: "read", read: blockMadeUp(block) } : { kind: "not_read", because: refusalOfABlock }),
+    readTheTotalsOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsTotaled.push(part), { kind: "read", read: totalsMadeUp() }),
+    readTheLogLinesOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsWhoseLogWasRead.push(part), { kind: "read", read: logLinesMadeUp() }),
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) });
   await act(async () => render(<SavedRecording connection={connection} recording="r1" />));
-  return { stretches, picturesOf, blocksAsked };
+  return { stretches, picturesOf, blocksAsked, partsTotaled, partsWhoseLogWasRead };
 }
 
 const press = (key: string) => act(async () => fireEvent.keyDown(screen.getByRole("application", { name: "Timeline" }), { key }));
@@ -184,4 +188,96 @@ test("a block the runtime refuses says why, and a point and lost events are aske
   expect(chosen()).toContain("events lost");
   expect(panel()).toBeNull();
   expect(blocksAsked).toHaveLength(askedFor + 1);
+});
+
+const chooseTheTab = (name: string) => act(async () => fireEvent.click(screen.getByRole("tab", { name })));
+const partShown = () => document.querySelector("[data-recording-stretch-chosen]")?.textContent;
+
+/** Drag across the timeline between two shares of its width. */
+async function dragAcross(from: number, to: number, keys: { shiftKey?: boolean } = {}) {
+  const canvas = screen.getByRole("application", { name: "Timeline" }).querySelector("canvas");
+  if (canvas === null) throw new Error("the timeline has no canvas");
+  canvas.setPointerCapture = () => undefined;
+  vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, CANVAS_WIDTH, 300));
+  await act(async () => fireEvent.pointerDown(canvas, { button: 0, clientX: from * CANVAS_WIDTH, ...keys }));
+  await act(async () => fireEvent.pointerMove(canvas, { clientX: to * CANVAS_WIDTH }));
+  await act(async () => fireEvent.pointerUp(canvas, { clientX: to * CANVAS_WIDTH }));
+}
+
+test("dragging across the timeline chooses a stretch and totals it, either way, and Escape goes back to the whole recording", async () => {
+  const { partsTotaled } = await opened();
+  expect(partShown()).toBe("Whole recording, 100 ms");
+  expect(partsTotaled).toEqual([]);
+  await dragAcross(0.5, 0.2);
+  expect(partsTotaled).toEqual([{ from_ns: 20 * MS, to_ns: 50 * MS }]);
+  expect(partShown()).toBe("30 ms from 0.0200 s");
+  expect(screen.getByRole("tab", { name: "Totals" }).getAttribute("aria-selected")).toBe("true");
+  await chooseTheTab("Flame graph");
+  expect(partsTotaled).toHaveLength(1);
+  await press("Escape");
+  expect(partShown()).toBe("Whole recording, 100 ms");
+  expect(partsTotaled.at(-1)).toEqual({ from_ns: 0, to_ns: LASTED_NS });
+});
+
+test("dragging with Shift held moves the timeline and chooses no stretch", async () => {
+  await opened();
+  await press("+");
+  await dragAcross(0.5, 0.4, { shiftKey: true });
+  expect(partShown()).toBe("Whole recording, 100 ms");
+  expect(document.querySelector("[data-recording-shown]")?.textContent).toBe("62.5 ms from 0.0250 s");
+});
+
+test("S makes the time of the block chosen the stretch", async () => {
+  const { partsTotaled } = await opened();
+  await press("ArrowRight");
+  await press("ArrowDown");
+  await press("ArrowRight");
+  await press("s");
+  expect(partsTotaled).toEqual([{ from_ns: 10 * MS, to_ns: 14 * MS }]);
+});
+
+test("the totals state each step's own time apart from the steps inside of it, by the figure whose heading is pressed", async () => {
+  await opened();
+  await chooseTheTab("Totals");
+  const rows = () => [...document.querySelectorAll("[data-recording-total]")].map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent));
+  expect(rows()).toEqual([
+    ["run", "Scene Render", "Runs", "10", "40 ms", "30 ms", "4 ms", "4 ms"],
+    ["Bloom", "Scene Render", "Graphics passes", "5", "12 ms", "12 ms", "2 ms", "6 ms"],
+    ["render", "Scene Render", "Steps", "2", "10 ms", "8 ms", "2 ms", "8 ms"],
+    ["upload", "Scene Render", "Steps", "1", "2 ms", "2 ms", "2 ms", "2 ms"],
+  ]);
+  fireEvent.click(screen.getByRole("button", { name: "Longest" }));
+  expect(rows().map(([name]) => name)).toEqual(["render", "Bloom", "run", "upload"]);
+  expect(screen.getByRole("columnheader", { name: "Longest" }).getAttribute("aria-sort")).toBe("descending");
+});
+
+test("a bar of the flame graph says its share, fills the width when pressed, and lets go when pressed again", async () => {
+  await opened();
+  await chooseTheTab("Flame graph");
+  const render = () => screen.getByRole("button", { name: "render: 10 ms, 25% of Scene Render, 8 ms its own, 2 times" });
+  expect(render().style.width).toBe("calc(25% - 1px)");
+  fireEvent.click(render());
+  expect(render().style.width).toBe("calc(100% - 1px)");
+  fireEvent.click(render());
+  expect(render().style.width).toBe("calc(25% - 1px)");
+  fireEvent.keyDown(render(), { key: "ArrowDown" });
+  expect(document.activeElement?.textContent).toBe("upload 2 ms");
+});
+
+test("choosing a log line moves the timeline to it and opens its group", async () => {
+  const { partsWhoseLogWasRead } = await opened();
+  await chooseTheTab("Logs");
+  expect(partsWhoseLogWasRead).toEqual([{ from_ns: 0, to_ns: LASTED_NS }]);
+  for (let presses = 0; presses < 4; presses += 1) await press("+");
+  await press("ArrowRight");
+  await press("Home");
+  fireEvent.click(screen.getByRole("button", { name: "Scene Render", expanded: true }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "late by 3 ms" })));
+  expect(chosen()).toBe("late by 3 ms warn, Scene Render, at 0.07000 s");
+  expect(rowsShown()).toContain("Steps");
+  const shown = document.querySelector("[data-recording-shown]")?.textContent ?? "";
+  const [, length = "0", from = "0"] = /^([\d.]+) ms from ([\d.]+) s$/.exec(shown) ?? [];
+  expect(Number(from) * 1_000).toBeLessThanOrEqual(70);
+  expect(Number(from) * 1_000 + Number(length)).toBeGreaterThanOrEqual(70);
+  expect(document.querySelector('[data-recording-log-line="1"]')?.getAttribute("aria-selected")).toBe("true");
 });

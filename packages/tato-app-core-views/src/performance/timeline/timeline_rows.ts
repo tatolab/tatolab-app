@@ -63,6 +63,11 @@ const ROWS_OF_BLOCKS: Partial<Record<KindOfARecordedRow, { label: string; look: 
   events_lost: { label: "Events lost", look: "events_lost" },
 };
 
+/** What the rows of a kind are labeled. */
+export function labelOfTheKind(kind: KindOfARecordedRow): string {
+  return ROWS_OF_BLOCKS[kind]?.label ?? "";
+}
+
 const NEWEST_PICTURE_GROUP = "newest_picture";
 /** What the group of the moments of no node is headed. */
 const PROJECT_GROUP_LABEL = "Project";

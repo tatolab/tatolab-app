@@ -2,8 +2,8 @@ import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button";
 import { FieldMenu, MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
-import type { PerformanceRecordingPictures, PerformanceRecordingStretchAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { ChevronDown, ChevronRight, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import type { PerformanceRecordingPictures, PerformanceRecordingStretchAsked, RecordedLogLine } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { BetweenVerticalStart, ChevronDown, ChevronRight, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type UIEvent } from "react";
 import { flushSync } from "react-dom";
 import { BlockPanel, type BlockOfTheRecording } from "./block_panel";
@@ -12,9 +12,10 @@ import { momentsToWrite, ticksToWrite, tickUnderWayAt, timeBetweenTicks } from "
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "./canvas_painting";
 import { blockTheKeyChooses, chosenAs, findTheChosen, findUnderThePointer, keyThatChooses, type FoundBlock, type KeyThatChooses } from "./choosing_blocks";
 import { paintTheOverview } from "./overview_painting";
+import { RecordingPanel, type RecordingPanelTab } from "./recording_panel";
 import { endOfTheBlock, laneOfTheNewestPicture, type StretchByLane, type WhatIsDrawn } from "./recorded_lanes";
 import { countWords, durationWords, momentWords, rangeWords, wordsOfTheBlock, type WordsOfABlock } from "./recorded_words";
-import { centeredOn, lengthOfTheStretch, movedBy, movedToShow, wholeRecordingInView, zoomedAround, zoomedTo, type StretchInView } from "./stretch_in_view";
+import { centeredOn, lengthOfTheStretch, movedBy, movedToShow, stretchBetween, wholeRecordingInView, zoomedAround, zoomedTo, type StretchInView } from "./stretch_in_view";
 import { useStretchToDraw } from "./stretch_reading";
 import { paintTheTimeline, type ChosenBlock } from "./timeline_painting";
 import { groupOfTheRow, keyOfTheRow, LANE_HEIGHT, lanesOf, nodeOfTheRow, placedOneBelowAnother, timelineRowsOf, type TimelineRow } from "./timeline_rows";
@@ -24,7 +25,7 @@ const ZOOM_OF_A_PRESS = 1.6;
 const ZOOM_OF_A_WHEEL_POINT = 1.01;
 /** The most one turn of the wheel counts for: a mouse sends a hundred at a time, a pinch a few. */
 const MOST_WHEEL_POINTS_AT_ONCE = 40;
-/** How far a pointer moves before it drags the timeline rather than chooses a block. */
+/** How far a pointer moves before it chooses a stretch, or moves the timeline, rather than chooses a block. */
 const POINTS_BEFORE_A_DRAG = 3;
 /** How far from a block, in points, a pointer still finds it. */
 const POINTER_REACH = 3;
@@ -39,12 +40,12 @@ const MILLISECOND_NS = 1_000_000;
 const NO_GROUPS: ReadonlySet<string> = new Set();
 
 /** The time between pictures all along the recording; pressing or dragging on it moves the timeline there. */
-function Overview({ pictures, tickNs, lastedNs, inView, onMovedTo }: { pictures: PerformanceRecordingPictures; tickNs: number | null; lastedNs: number; inView: StretchInView; onMovedTo: (atNs: number) => void }) {
+function Overview({ pictures, tickNs, lastedNs, inView, stretch, onMovedTo }: { pictures: PerformanceRecordingPictures; tickNs: number | null; lastedNs: number; inView: StretchInView; stretch: StretchInView | null; onMovedTo: (atNs: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useCanvasPainting(
     canvasRef,
     useCanvasMeasured(canvasRef),
-    useCallback((canvas: CanvasToPaint) => paintTheOverview(canvas, { pictures, tickNs, lastedNs, inView }), [pictures, tickNs, lastedNs, inView]),
+    useCallback((canvas: CanvasToPaint) => paintTheOverview(canvas, { pictures, tickNs, lastedNs, inView, stretch }), [pictures, tickNs, lastedNs, inView, stretch]),
   );
   const moveToThePointer = (pointerEvent: PointerEvent<HTMLCanvasElement>) => {
     const box = pointerEvent.currentTarget.getBoundingClientRect();
@@ -133,6 +134,14 @@ function BlockWords({ words }: { words: WordsOfABlock }) {
   );
 }
 
+/** A pointer that went down on the timeline and has not come up: where, what was shown then, and what moving it does. */
+interface Drag {
+  inView: StretchInView;
+  across: number;
+  does: "choose_a_stretch" | "move_the_timeline";
+  hasMoved: boolean;
+}
+
 /** What the pointer is over, and where on the page. */
 interface PointedAt {
   words: WordsOfABlock;
@@ -161,6 +170,9 @@ export function RecordingTimeline({
   const [inView, setInView] = useState(() => wholeRecordingInView(lastedNs));
   const [foldedGroups, setFoldedGroups] = useState(NO_GROUPS);
   const [chosen, setChosen] = useState<ChosenBlock | null>(null);
+  const [stretch, setStretch] = useState<StretchInView | null>(null);
+  const [stretchBeingDragged, setStretchBeingDragged] = useState<StretchInView | null>(null);
+  const [panelTab, setPanelTab] = useState<RecordingPanelTab>("block");
   const [pointedAt, setPointedAt] = useState<PointedAt | null>(null);
   const [scrolledDown, setScrolledDown] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -169,7 +181,8 @@ export function RecordingTimeline({
   const timelineRef = useRef<HTMLDivElement>(null);
   const isChoosing = useRef(false);
   const keysId = useId();
-  const dragRef = useRef<{ from: StretchInView; across: number; hasMoved: boolean } | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const stretchShown = stretchBeingDragged ?? stretch;
 
   const { drawn: held, isFineEnough, nsOfAPixel, refusal } = useStretchToDraw(connection, recording, whole, inView, canvasMeasured?.width ?? 0);
   const tickNs = useMemo(() => timeBetweenTicks(pictures), [pictures]);
@@ -178,8 +191,8 @@ export function RecordingTimeline({
   const { placed: rows, height: rowsHeight } = useMemo(() => placedOneBelowAnother(timelineRowsOf(whole, pictures.picture_count === 0 ? null : pictures.row, foldedGroups)), [whole, pictures, foldedGroups]);
   const lanes = useMemo(() => lanesOf(rows), [rows]);
   const paint = useCallback(
-    (canvas: CanvasToPaint) => paintTheTimeline(canvas, { rows, scrolledDown, drawn, tickNs, inView, chosen }),
-    [rows, scrolledDown, drawn, tickNs, inView, chosen],
+    (canvas: CanvasToPaint) => paintTheTimeline(canvas, { rows, scrolledDown, drawn, tickNs, inView, chosen, stretch: stretchShown }),
+    [rows, scrolledDown, drawn, tickNs, inView, chosen, stretchShown],
   );
   useCanvasPainting(canvasRef, canvasMeasured, paint);
 
@@ -220,6 +233,12 @@ export function RecordingTimeline({
     const nsOfAPoint = lengthOfTheStretch(inView) / box.width;
     return findUnderThePointer(drawn, lanes, LANE_HEIGHT, pointerEvent.clientY - box.top + scrolledDown, inView.from_ns + (pointerEvent.clientX - box.left) * nsOfAPoint, POINTER_REACH * nsOfAPoint);
   };
+  /** The stretch from where `drag` began to the pointer, no further than what is in view. */
+  const stretchDraggedOver = ({ inView: shown, across }: Drag, { currentTarget, clientX }: PointerEvent<HTMLCanvasElement>): StretchInView => {
+    const box = currentTarget.getBoundingClientRect();
+    const momentAt = (at: number): number => shown.from_ns + (Math.min(Math.max(at - box.left, 0), box.width) / box.width) * lengthOfTheStretch(shown);
+    return stretchBetween(momentAt(across), momentAt(clientX), lastedNs);
+  };
   const answerThePointerMoving = (pointerEvent: PointerEvent<HTMLCanvasElement>) => {
     const drag = dragRef.current;
     if (drag === null) {
@@ -231,11 +250,16 @@ export function RecordingTimeline({
     if (Math.abs(byPoints) > POINTS_BEFORE_A_DRAG) drag.hasMoved = true;
     if (!drag.hasMoved) return;
     setPointedAt(null);
-    setInView(movedBy(drag.from, (-byPoints * lengthOfTheStretch(drag.from)) / pointerEvent.currentTarget.clientWidth, lastedNs));
+    if (drag.does === "choose_a_stretch") setStretchBeingDragged(stretchDraggedOver(drag, pointerEvent));
+    else setInView(movedBy(drag.inView, (-byPoints * lengthOfTheStretch(drag.inView)) / pointerEvent.currentTarget.clientWidth, lastedNs));
+  };
+  const chooseTheStretch = (chosenStretch: StretchInView) => {
+    setStretch(chosenStretch);
+    setPanelTab((tab) => (tab === "block" ? "totals" : tab));
   };
 
   const chosenFound = findTheChosen(drawn, lanes, chosen);
-  const isDrawnAsOneWithOthers = chosenFound !== null && chosen?.asked != null && chosen.asked.from_ns === chosen.asked.to_ns && (held.stretch.blocks.stands_for[chosenFound.place] ?? 1) > 1;
+  const isDrawnAsOneWithOthers = chosenFound !== null && chosen?.is_known_by_itself === true && (held.stretch.blocks.stands_for[chosenFound.place] ?? 1) > 1;
   const wordsOfTheChosen = chosenFound !== null && isFineEnough && !isDrawnAsOneWithOthers ? wordsOfTheBlock(drawn, chosenFound.lane.row, chosenFound.place, tickNs) : (chosen?.words ?? null);
   const zoomBy = (factor: number) => {
     const middle = (inView.from_ns + inView.to_ns) / 2;
@@ -254,13 +278,24 @@ export function RecordingTimeline({
     ended_after_ns: began + lasted,
     words: { name, facts: [durationWords(lasted), ...[nodeOfTheRow(whole.stretch.rows, row)].filter((node) => node !== null), `at ${momentWords(began, MILLISECOND_NS)}`] },
     asked: askedByItself({ row, depth, from_ns: began, to_ns: began }, began),
+    is_known_by_itself: true,
   });
-  const chooseABlockOfTheRecording = (block: BlockOfTheRecording) => {
-    const { row, began_after_ns: began, lasted_ns: lasted } = block;
+  const chooseOnTheRow = (row: number, block: ChosenBlock) => {
     setFoldedGroups((folded) => new Set([...folded].filter((key) => key !== groupOfTheRow(whole.stretch.rows, row))));
-    setChosen(chosenByItself(block));
-    setInView((before) => movedToShow(before, began, began + lasted, lastedNs));
+    setChosen(block);
+    setInView((before) => movedToShow(before, block.began_after_ns, block.ended_after_ns, lastedNs));
   };
+  const chooseABlockOfTheRecording = (block: BlockOfTheRecording) => chooseOnTheRow(block.row, chosenByItself(block));
+  const chooseALogLine = ({ row, written_after_ns: written, level, words, node }: RecordedLogLine) =>
+    chooseOnTheRow(row, {
+      rowKey: keyOfTheRow(row),
+      depth: 0,
+      began_after_ns: written,
+      ended_after_ns: written,
+      words: { name: words, facts: [level, node, `at ${momentWords(written, MILLISECOND_NS)}`].filter((fact) => fact !== null) },
+      asked: null,
+      is_known_by_itself: true,
+    });
   const blockRead = useBlockRead(connection, recording, chosen?.asked ?? null, (asked, { name, began_after_ns, lasted_ns }) =>
     setChosen((now) => (now?.asked === asked ? chosenByItself({ row: asked.row, depth: asked.depth, name, began_after_ns, lasted_ns }) : now)),
   );
@@ -280,6 +315,8 @@ export function RecordingTimeline({
     else if (key === "-") zoomBy(ZOOM_OF_A_PRESS);
     else if (key === "0") setInView(wholeRecordingInView(lastedNs));
     else if (key === "Escape" && chosen !== null) setChosen(null);
+    else if (key === "Escape" && stretch !== null) setStretch(null);
+    else if (key === "s") chooseTheStretch(chosen !== null && chosen.ended_after_ns > chosen.began_after_ns ? stretchBetween(chosen.began_after_ns, chosen.ended_after_ns, lastedNs) : stretchBetween(inView.from_ns, inView.to_ns, lastedNs));
     else if (key === "Enter" && chosen !== null) setInView(zoomedTo(chosen.began_after_ns, chosen.ended_after_ns, lastedNs));
     else {
       const choosing = keyThatChooses(key);
@@ -293,7 +330,7 @@ export function RecordingTimeline({
   const picturesOf = pictures.row === null ? null : (recordedRows[pictures.row]?.name ?? null);
   const isTheWhole = lengthOfTheStretch(inView) >= wholeRecordingInView(lastedNs).to_ns;
   return (
-    <div className="@container/recording-timeline flex min-h-0 flex-1 flex-col" data-recording-timeline={recording}>
+    <div className="@container/recording-timeline flex min-h-0 flex-1 scrollbar-thin flex-col overflow-y-auto" data-recording-timeline={recording}>
       <div className="flex shrink-0 border-b border-studio-area-header-line">
         <div className={`${LABEL_COLUMN_CLASS_NAMES} flex flex-col justify-center gap-0.5 px-1.5`}>
           <span className="px-1 text-2xs text-fg-3">Between pictures</span>
@@ -308,7 +345,7 @@ export function RecordingTimeline({
             </FieldMenu>
           )}
         </div>
-        <Overview pictures={pictures} tickNs={tickNs} lastedNs={lastedNs} inView={inView} onMovedTo={(atNs) => setInView(centeredOn(inView, atNs, lastedNs))} />
+        <Overview pictures={pictures} tickNs={tickNs} lastedNs={lastedNs} inView={inView} stretch={stretchShown} onMovedTo={(atNs) => setInView(centeredOn(inView, atNs, lastedNs))} />
       </div>
       <div className="flex shrink-0 border-b border-studio-area-header-line bg-studio-area-header">
         <div className={`${LABEL_COLUMN_CLASS_NAMES} flex items-center truncate px-2.5 text-2xs text-fg-3`}>{tickNs === null ? "Seconds" : `Tick, ${durationWords(tickNs)} apart`}</div>
@@ -341,7 +378,7 @@ export function RecordingTimeline({
           ))}
         </div>
         <p id={keysId} className="sr-only">
-          Arrow keys choose a block, Enter zooms to it, plus and minus zoom, 0 shows the whole recording, Escape chooses none.
+          Arrow keys choose a block, Enter zooms to it, plus and minus zoom, 0 shows the whole recording, S makes the block chosen, or what is shown, the stretch that is totaled, Escape chooses none.
         </p>
         <div
           ref={timelineRef}
@@ -361,21 +398,29 @@ export function RecordingTimeline({
           <canvas
             ref={canvasRef}
             aria-hidden
-            className="size-full cursor-grab touch-none active:cursor-grabbing"
+            className="size-full cursor-default touch-none"
             onPointerDown={(pointerEvent) => {
               if (pointerEvent.button !== 0) return;
               pointerEvent.currentTarget.setPointerCapture(pointerEvent.pointerId);
-              dragRef.current = { from: inView, across: pointerEvent.clientX, hasMoved: false };
+              dragRef.current = { inView, across: pointerEvent.clientX, does: pointerEvent.shiftKey ? "move_the_timeline" : "choose_a_stretch", hasMoved: false };
             }}
             onPointerMove={answerThePointerMoving}
             onPointerUp={(pointerEvent) => {
-              const wasADrag = dragRef.current?.hasMoved !== false;
+              const drag = dragRef.current;
               dragRef.current = null;
-              if (wasADrag) return;
+              setStretchBeingDragged(null);
+              if (drag === null) return;
+              if (drag.hasMoved) {
+                if (drag.does === "choose_a_stretch") chooseTheStretch(stretchDraggedOver(drag, pointerEvent));
+                return;
+              }
               const block = underThePointer(pointerEvent);
               setChosen(block === null ? null : chosenAs(block, tickNs));
             }}
-            onPointerCancel={() => (dragRef.current = null)}
+            onPointerCancel={() => {
+              dragRef.current = null;
+              setStretchBeingDragged(null);
+            }}
             onPointerLeave={() => setPointedAt(null)}
           />
         </div>
@@ -388,24 +433,38 @@ export function RecordingTimeline({
           {durationWords(lengthOfTheStretch(inView))} from {momentWords(inView.from_ns, lengthOfTheStretch(inView))}
         </span>
         <div className="flex shrink-0 items-center gap-0.5">
+          <IconButton icon={BetweenVerticalStart} label="Choose the stretch shown" size="compact" onPressed={() => chooseTheStretch(stretchBetween(inView.from_ns, inView.to_ns, lastedNs))} data-recording-stretch-shown-chosen="" />
           <IconButton icon={ZoomOut} label="Zoom out" size="compact" disabledReason={isTheWhole ? "The whole recording is shown" : null} onPressed={() => zoomBy(ZOOM_OF_A_PRESS)} data-recording-zoom="out" />
           <IconButton icon={ZoomIn} label="Zoom in" size="compact" onPressed={() => zoomBy(1 / ZOOM_OF_A_PRESS)} data-recording-zoom="in" />
           <IconButton icon={Maximize2} label="Whole recording" size="compact" disabledReason={isTheWhole ? "The whole recording is shown" : null} onPressed={() => setInView(wholeRecordingInView(lastedNs))} data-recording-zoom="whole" />
         </div>
       </div>
-      {chosen !== null && chosen.asked !== null && (
-        <BlockPanel
-          read={blockRead}
-          asked={chosen.asked}
-          whole={whole}
-          onChosen={chooseABlockOfTheRecording}
-          onChosenToMoveTo={(block) => {
-            chooseABlockOfTheRecording(block);
-            // The row chosen leaves the list, and the focus with it.
-            timelineRef.current?.focus({ preventScroll: true });
-          }}
-        />
-      )}
+      <RecordingPanel
+        connection={connection}
+        recording={recording}
+        lastedNs={lastedNs}
+        stretch={stretch}
+        tab={panelTab}
+        blockPanel={
+          chosen === null || chosen.asked === null ? null : (
+            <BlockPanel
+              read={blockRead}
+              asked={chosen.asked}
+              whole={whole}
+              onChosen={chooseABlockOfTheRecording}
+              onChosenToMoveTo={(block) => {
+                chooseABlockOfTheRecording(block);
+                // The row chosen leaves the list, and the focus with it.
+                timelineRef.current?.focus({ preventScroll: true });
+              }}
+            />
+          )
+        }
+        isTheChosenLogLine={({ row, written_after_ns: written, words }) => chosen !== null && chosen.rowKey === keyOfTheRow(row) && chosen.began_after_ns === written && chosen.words.name === words}
+        onTabChosen={setPanelTab}
+        onWholeRecordingChosen={() => setStretch(null)}
+        onLogLineChosen={chooseALogLine}
+      />
       {pointedAt !== null && (
         <div
           aria-hidden

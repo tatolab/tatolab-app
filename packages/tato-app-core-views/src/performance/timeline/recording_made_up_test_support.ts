@@ -1,7 +1,7 @@
 // A small recording made up for the timeline's tests: one node, its steps, a step inside of one, its
 // pictures on a beat of 10 ms, a value it reported, a marker, and a stretch where events were lost.
 
-import type { PerformanceRecordingBlock, PerformanceRecordingBlockAsked, PerformanceRecordingPictures, PerformanceRecordingStretch, RowOfARecording } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingBlock, PerformanceRecordingBlockAsked, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingStretch, PerformanceRecordingTotals, RowOfARecording, TotalOfRecordedBlocks } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { MARK_OF_A_BLOCK_THAT_RAISED, MARK_OF_A_POINT } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 export const MS = 1_000_000;
@@ -97,5 +97,33 @@ export function blockMadeUp({ from_ns: fromNs, to_ns: toNs }: PerformanceRecordi
       { row: 1, overlap_ns: 8 * MS, block_count: 2, name: "Scene Render", began_after_ns: 40 * MS, lasted_ns: 4 * MS },
       { row: 2, overlap_ns: 3 * MS, block_count: 5, name: "Bloom", began_after_ns: 33 * MS, lasted_ns: 1 * MS },
     ],
+  };
+}
+
+function totalMadeUp(total: Pick<TotalOfRecordedBlocks, "name" | "kind" | "row" | "inside_of" | "block_count">, lasted: number, own: number, median: number, longest: number): TotalOfRecordedBlocks {
+  return { ...total, node: "Scene Render", lasted_ns_in_all: lasted * MS, lasted_ns_outside_of_those_inside: own * MS, median_lasted_ns: median * MS, longest_lasted_ns: longest * MS };
+}
+
+/** What the time of the recording made up went to: a step inside of a step inside of the runs, and a pass on the graphics card. */
+export function totalsMadeUp(): PerformanceRecordingTotals {
+  return {
+    totals: [
+      totalMadeUp({ name: "Scene Render", kind: "node", row: 1, inside_of: null, block_count: 10 }, 40, 30, 4, 4),
+      totalMadeUp({ name: "Bloom", kind: "graphics_passes", row: 2, inside_of: null, block_count: 5 }, 12, 12, 2, 6),
+      totalMadeUp({ name: "render", kind: "blocks", row: 3, inside_of: 0, block_count: 2 }, 10, 8, 2, 8),
+      totalMadeUp({ name: "upload", kind: "blocks", row: 3, inside_of: 2, block_count: 1 }, 2, 2, 2, 2),
+    ],
+    more: false,
+  };
+}
+
+/** Two log lines: one of no node, and one of the render node. */
+export function logLinesMadeUp(): PerformanceRecordingLogLines {
+  return {
+    log_lines: [
+      { written_after_ns: 45 * MS, level: null, words: "Before the cue", node: null, row: 6 },
+      { written_after_ns: 70 * MS, level: "warn", words: "late by 3 ms", node: "Scene Render", row: 3 },
+    ],
+    more: true,
   };
 }
