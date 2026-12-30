@@ -78,7 +78,8 @@ function lineNumberWords(number: number): string {
   return (Math.abs(number) < 10_000 ? lineNumber : largeLineNumber).format(number);
 }
 
-/** The lowest and highest numbers of a row, as "0 to 3.2", "0 to 1,905" or "0 to 2.5M". */
-export function rangeWords(lowest: number, highest: number): string {
-  return `${lineNumberWords(lowest)} to ${lineNumberWords(highest)}`;
+/** The lowest and highest numbers of a row in their `unit`, as "0 to 3.2", "1,695 to 1,905 MHz", "64 °C" or "0 to 68%". */
+export function rangeWords(lowest: number, highest: number, unit = ""): string {
+  const [least, most] = [lineNumberWords(lowest), lineNumberWords(highest)];
+  return `${least === most ? most : `${least} to ${most}`}${unit === "" || unit === "%" ? "" : " "}${unit}`;
 }

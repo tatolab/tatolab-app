@@ -178,7 +178,8 @@ function RecordingsList({ listing, openedLast, onOpened, onRenamed, onKept, onEx
 
 /** What the toolbar shows of the recording that is open: the way back to the list, its name and facts, `children`, and Export. */
 function OpenRecordingTools({ recording, onClosed, onExported, children }: { recording: SavedRecordingOnTheWire; onClosed: () => void; onExported: () => void; children: ReactNode }) {
-  const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLostWords(eventsLostOf(recording) ?? 0), graphicsCardWords(recording)].filter((words) => words !== null);
+  const eventsLost = eventsLostOf(recording);
+  const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLost === null ? null : eventsLostWords(eventsLost), graphicsCardWords(recording)].filter((words) => words !== null);
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2" data-performance-open-recording={recording.recording_id}>
       <ActionButton size="small" onPressed={onClosed} data-performance-back="">
@@ -186,7 +187,12 @@ function OpenRecordingTools({ recording, onClosed, onExported, children }: { rec
         Recordings
       </ActionButton>
       <h2 className="truncate text-xs font-medium text-fg">{recording.name}</h2>
-      <span className="truncate text-2xs text-fg-3 tabular-nums">{facts.join(", ")}</span>
+      {/* A fact with no room is left out whole, on a line below the one shown. */}
+      <span className="flex h-4 min-w-0 flex-wrap overflow-hidden text-2xs leading-4 whitespace-pre text-fg-3 tabular-nums" title={facts.join(", ")} data-performance-facts="">
+        {facts.map((fact, place) => (
+          <span key={fact}>{place === 0 ? fact : `, ${fact}`}</span>
+        ))}
+      </span>
       <span className="ml-auto flex shrink-0 items-center gap-1.5">
         {children}
         <ActionButton size="small" onPressed={onExported} data-performance-export-open="">
