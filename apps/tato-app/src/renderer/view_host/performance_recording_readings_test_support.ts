@@ -1,6 +1,6 @@
 // What a test's host answers of a performance recording.
 
-import type { PerformanceRecordingBlock, PerformanceRecordingLogLines, PerformanceRecordingPart, PerformanceRecordingPictures, PerformanceRecordingStretch, PerformanceRecordingTotals } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLogLines, PerformanceRecordingPart, PerformanceRecordingPictures, PerformanceRecordingSearch, PerformanceRecordingStretch, PerformanceRecordingTotals } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** A stretch from `fromNs` of a recording with nothing on it but its project's row. */
 export function anEmptyStretchFrom(fromNs: number): PerformanceRecordingStretch {
@@ -45,6 +45,8 @@ export function aBlockBeginningAt(beganAfterNs: number): PerformanceRecordingBlo
     median_lasted_ns: 5,
     of_its_name: { count: 1, began_after_ns: Float64Array.of(beganAfterNs), lasted_ns: Float64Array.of(5), depth: Uint16Array.of(0) },
     running_at_the_same_time: [{ row: 3, overlap_ns: 4, block_count: 1, name: "find people", began_after_ns: 41, lasted_ns: 9 }],
+    read_messages_of: [{ row: 1, depth: 0, name: "Camera", began_after_ns: 30, lasted_ns: 5, message_count: 2 }],
+    sent_messages_to: [],
   };
 }
 
@@ -57,4 +59,9 @@ export function totalsOfThePart({ from_ns, to_ns }: PerformanceRecordingPart): P
 /** The one log line of a part, written as it begins. */
 export function logLinesOfThePart({ from_ns }: PerformanceRecordingPart): PerformanceRecordingLogLines {
   return { log_lines: [{ written_after_ns: from_ns, level: "warn", words: "late by 3 ms", node: null, row: 2 }], more: false };
+}
+
+/** The one block a search finds, named by its words where it was looked for. */
+export function theBlockFound({ words, from_ns }: PerformanceRecordingSearch): FoundInAPerformanceRecording {
+  return { block_count: 1, block: { number: 1, row: 1, depth: 0, name: words, began_after_ns: from_ns, lasted_ns: 5 } };
 }

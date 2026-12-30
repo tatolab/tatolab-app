@@ -36,7 +36,7 @@ export interface StudioWindowValuesServedToViews {
 
 /** What the host reads and writes of the open project and its imports for its views: their files through the backend, their logs, node types, assets and history, their language servers, and the port viewers of their running nodes. */
 export interface StudioViewHostProjectServices {
-  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording">;
+  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording" | "findABlockOfAPerformanceRecording">;
   projectLogReadings: ProjectLogReadings;
   performanceRecordingsReadings: PerformanceRecordingsReadings;
   projectNodeTypesDescribedReadings: ProjectNodeTypesDescribedReadings;
@@ -273,6 +273,11 @@ export function studioViewHostServicesOf(
       ),
     readTheLogLinesOfAPerformanceRecording: (recording, part) =>
       backend.readTheLogLinesOfAPerformanceRecording(recording, part).then(
+        (read) => ({ kind: "read", read }),
+        (rejection: unknown) => ({ kind: "not_read", because: describeBackendRejection(rejection) }),
+      ),
+    findABlockOfAPerformanceRecording: (recording, search) =>
+      backend.findABlockOfAPerformanceRecording(recording, search).then(
         (read) => ({ kind: "read", read }),
         (rejection: unknown) => ({ kind: "not_read", because: describeBackendRejection(rejection) }),
       ),

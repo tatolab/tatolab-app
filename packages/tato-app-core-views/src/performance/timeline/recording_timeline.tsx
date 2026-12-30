@@ -1,23 +1,27 @@
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button";
+import { FindBar } from "@tatolab/tato-app-view-sdk/design_system/find_bar";
 import { FieldMenu, MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import type { PerformanceRecordingPictures, PerformanceRecordingStretchAsked, RecordedLogLine } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { BetweenVerticalStart, ChevronDown, ChevronRight, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import { BetweenVerticalStart, ChevronDown, ChevronRight, Maximize2, Search, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type UIEvent } from "react";
 import { flushSync } from "react-dom";
 import { BlockPanel, type BlockOfTheRecording } from "./block_panel";
-import { askedByItself, useBlockRead } from "./block_reading";
+import { askedByItself, blockReadFor, useBlockRead } from "./block_reading";
 import { momentsToWrite, ticksToWrite, tickUnderWayAt, timeBetweenTicks } from "./beat_ticks";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "./canvas_painting";
-import { blockTheKeyChooses, chosenAs, findTheChosen, findUnderThePointer, keyThatChooses, type FoundBlock, type KeyThatChooses } from "./choosing_blocks";
+import { blockTheKeyChooses, chosenAs, edgeNear, findTheChosen, hasMoreToRead, findUnderThePointer, keyThatChooses, type FoundBlock, type KeyThatChooses } from "./choosing_blocks";
+import { arrowsOfTheMessagesOf } from "./message_arrows";
+import { lanesOfTheMoments, MomentsStrip } from "./moments_strip";
 import { paintTheOverview } from "./overview_painting";
+import { useRecordingSearch } from "./recording_search";
 import { RecordingPanel, type RecordingPanelTab } from "./recording_panel";
 import { endOfTheBlock, laneOfTheNewestPicture, type StretchByLane, type WhatIsDrawn } from "./recorded_lanes";
 import { countWords, durationWords, momentWords, rangeWords, wordsOfTheBlock, type WordsOfABlock } from "./recorded_words";
 import { centeredOn, lengthOfTheStretch, movedBy, movedToShow, stretchBetween, wholeRecordingInView, zoomedAround, zoomedTo, type StretchInView } from "./stretch_in_view";
 import { useStretchToDraw } from "./stretch_reading";
-import { paintTheTimeline, type ChosenBlock } from "./timeline_painting";
+import { paintTheStretch, paintTheTimeline, type ChosenBlock } from "./timeline_painting";
 import { groupOfTheRow, keyOfTheRow, LANE_HEIGHT, lanesOf, nodeOfTheRow, placedOneBelowAnother, timelineRowsOf, type TimelineRow } from "./timeline_rows";
 
 /** How much one press of zoom, and one point of the wheel, zoom by. */
@@ -29,8 +33,13 @@ const MOST_WHEEL_POINTS_AT_ONCE = 40;
 const POINTS_BEFORE_A_DRAG = 3;
 /** How far from a block, in points, a pointer still finds it. */
 const POINTER_REACH = 3;
+/** How far from where a block begins or ends, in points, a stretch dragged still snaps to it. */
+const EDGE_REACH = 5;
 /** How far apart the ruler's numbers are, at least. */
 const RULER_WORDS_APART = 76;
+
+/** The room on each side of how long the stretch chosen is. */
+const ROOM_BESIDE_HOW_LONG = 5;
 
 /** The column the rows' names are in, beside what is drawn of them. */
 const LABEL_COLUMN_CLASS_NAMES = "w-32 shrink-0 border-r border-studio-area-header-line @lg/recording-timeline:w-48";
@@ -67,11 +76,30 @@ function Overview({ pictures, tickNs, lastedNs, inView, stretch, onMovedTo }: { 
   );
 }
 
-/** The ticks along the top, or, for a recording on no beat, the seconds. */
-function Ruler({ pictures, tickNs, inView }: { pictures: PerformanceRecordingPictures; tickNs: number | null; inView: StretchInView }) {
+/** Paints how long `stretch` is over the part of the ruler it covers, in its middle as far as that is in view. */
+function paintHowLongItIs(canvas: CanvasToPaint, stretch: StretchInView, inView: StretchInView): void {
+  const { drawing, width, height, colors } = canvas;
+  const acrossOf = (ns: number): number => ((ns - inView.from_ns) / lengthOfTheStretch(inView)) * width;
+  const [left, right] = [Math.max(acrossOf(stretch.from_ns), 0), Math.min(acrossOf(stretch.to_ns), width)];
+  if (right <= 0 || left >= width) return;
+  const words = durationWords(lengthOfTheStretch(stretch));
+  const wide = drawing.measureText(words).width + 2 * ROOM_BESIDE_HOW_LONG;
+  const from = Math.min(Math.max((left + right - wide) / 2, 0), width - wide);
+  drawing.fillStyle = colors.chosen;
+  drawing.beginPath();
+  drawing.roundRect(from, 2, wide, height - 4, 3);
+  drawing.fill();
+  drawing.fillStyle = colors.heading;
+  drawing.fillText(words, from + ROOM_BESIDE_HOW_LONG, height / 2 + 0.5);
+  paintTheStretch(canvas, acrossOf(stretch.from_ns), acrossOf(stretch.to_ns));
+}
+
+/** The ticks along the top, or, for a recording on no beat, the seconds, and how long the stretch chosen is. */
+function Ruler({ pictures, tickNs, inView, stretch }: { pictures: PerformanceRecordingPictures; tickNs: number | null; inView: StretchInView; stretch: StretchInView | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const paint = useCallback(
-    ({ drawing, width, height, colors, fontFamily }: CanvasToPaint) => {
+    (canvas: CanvasToPaint) => {
+      const { drawing, width, height, colors, fontFamily } = canvas;
       const length = lengthOfTheStretch(inView);
       const apart = (RULER_WORDS_APART / width) * length;
       const written =
@@ -92,8 +120,9 @@ function Ruler({ pictures, tickNs, inView }: { pictures: PerformanceRecordingPic
         drawing.fillStyle = colors.quietWords;
         drawing.fillText(words, across + 4, height / 2);
       }
+      if (stretch !== null) paintHowLongItIs(canvas, stretch, inView);
     },
-    [pictures, tickNs, inView],
+    [pictures, tickNs, inView, stretch],
   );
   useCanvasPainting(canvasRef, useCanvasMeasured(canvasRef), paint);
   return <canvas ref={canvasRef} aria-hidden className="h-5.5 min-w-0 flex-1" data-recording-ruler="" />;
@@ -192,11 +221,6 @@ export function RecordingTimeline({
   const drawn = useMemo((): WhatIsDrawn => ({ held, newestPicture, pictures }), [held, newestPicture, pictures]);
   const { placed: rows, height: rowsHeight } = useMemo(() => placedOneBelowAnother(timelineRowsOf(whole, pictures.picture_count === 0 ? null : pictures.row, foldedGroups)), [whole, pictures, foldedGroups]);
   const lanes = useMemo(() => lanesOf(rows), [rows]);
-  const paint = useCallback(
-    (canvas: CanvasToPaint) => paintTheTimeline(canvas, { rows, scrolledDown, drawn, tickNs, inView, chosen, stretch: stretchShown }),
-    [rows, scrolledDown, drawn, tickNs, inView, chosen, stretchShown],
-  );
-  useCanvasPainting(canvasRef, canvasMeasured, paint);
 
   // What opened the recording is gone, and the keys are the timeline's from here.
   useEffect(() => timelineRef.current?.focus({ preventScroll: true }), []);
@@ -230,15 +254,17 @@ export function RecordingTimeline({
     return () => canvas.removeEventListener("wheel", answerTheWheel);
   }, [lastedNs]);
 
-  const underThePointer = (pointerEvent: PointerEvent<HTMLCanvasElement>): FoundBlock | null => {
+  const underThePointer = (pointerEvent: PointerEvent<HTMLCanvasElement>, reach = POINTER_REACH): FoundBlock | null => {
     const box = pointerEvent.currentTarget.getBoundingClientRect();
     const nsOfAPoint = lengthOfTheStretch(inView) / box.width;
-    return findUnderThePointer(drawn, lanes, LANE_HEIGHT, pointerEvent.clientY - box.top + scrolledDown, inView.from_ns + (pointerEvent.clientX - box.left) * nsOfAPoint, POINTER_REACH * nsOfAPoint);
+    return findUnderThePointer(drawn, lanes, LANE_HEIGHT, pointerEvent.clientY - box.top + scrolledDown, inView.from_ns + (pointerEvent.clientX - box.left) * nsOfAPoint, reach * nsOfAPoint);
   };
-  /** The moment under the pointer, no further than what is in view. */
-  const momentUnder = ({ currentTarget, clientX }: PointerEvent<HTMLCanvasElement>): number => {
-    const box = currentTarget.getBoundingClientRect();
-    return inView.from_ns + (Math.min(Math.max(clientX - box.left, 0), box.width) / box.width) * lengthOfTheStretch(inView);
+  /** The moment under the pointer, no further than what is in view: where a block it is near begins or ends, so two are measured between exactly, but for the moment `otherThan`, which would leave nothing to measure. */
+  const momentUnder = (pointerEvent: PointerEvent<HTMLCanvasElement>, otherThan: number | null = null): number => {
+    const box = pointerEvent.currentTarget.getBoundingClientRect();
+    const atNs = inView.from_ns + (Math.min(Math.max(pointerEvent.clientX - box.left, 0), box.width) / box.width) * lengthOfTheStretch(inView);
+    const edge = edgeNear(underThePointer(pointerEvent, EDGE_REACH), atNs, (EDGE_REACH * lengthOfTheStretch(inView)) / box.width);
+    return edge === otherThan ? atNs : edge;
   };
   const letGoOfTheTimeline = () => {
     dragRef.current = null;
@@ -255,7 +281,7 @@ export function RecordingTimeline({
     if (Math.abs(byPoints) > POINTS_BEFORE_A_DRAG) drag.hasMoved = true;
     if (!drag.hasMoved) return;
     setPointedAt(null);
-    if (drag.does === "choose_a_stretch") setStretchBeingDragged(stretchBetween(drag.fromNs, momentUnder(pointerEvent), lastedNs));
+    if (drag.does === "choose_a_stretch") setStretchBeingDragged(stretchBetween(drag.fromNs, momentUnder(pointerEvent, drag.fromNs), lastedNs));
     else setInView(movedBy(drag.inView, (-byPoints * lengthOfTheStretch(drag.inView)) / pointerEvent.currentTarget.clientWidth, lastedNs));
   };
   const chooseTheStretch = (chosenStretch: StretchInView) => {
@@ -281,8 +307,8 @@ export function RecordingTimeline({
     depth,
     began_after_ns: began,
     ended_after_ns: began + lasted,
-    words: { name, facts: [durationWords(lasted), ...[nodeOfTheRow(whole.stretch.rows, row)].filter((node) => node !== null), `at ${momentWords(began, MILLISECOND_NS)}`] },
-    asked: askedByItself({ row, depth, from_ns: began, to_ns: began }, began),
+    words: { name, facts: [lasted === 0 ? null : durationWords(lasted), nodeOfTheRow(whole.stretch.rows, row), `at ${momentWords(began, MILLISECOND_NS)}`].filter((fact) => fact !== null) },
+    asked: !hasMoreToRead(whole.stretch.rows, row) ? null : askedByItself({ row, depth, from_ns: began, to_ns: began }, began),
     is_known_by_itself: true,
   });
   const chooseOnTheRow = useCallback(
@@ -310,6 +336,16 @@ export function RecordingTimeline({
   const blockRead = useBlockRead(connection, recording, chosen?.asked ?? null, (asked, { name, began_after_ns, lasted_ns }) =>
     setChosen((now) => (now?.asked === asked ? chosenByItself({ row: asked.row, depth: asked.depth, name, began_after_ns, lasted_ns }) : now)),
   );
+  const blockOfTheChosen = blockReadFor(blockRead, chosen?.asked ?? null);
+  const askedOfTheChosen = chosen?.asked ?? null;
+  const arrows = useMemo(() => (blockOfTheChosen === null || askedOfTheChosen === null ? [] : arrowsOfTheMessagesOf(blockOfTheChosen, askedOfTheChosen, whole, rows, lanes)), [blockOfTheChosen, askedOfTheChosen, whole, rows, lanes]);
+  const paint = useCallback(
+    (canvas: CanvasToPaint) => paintTheTimeline(canvas, { rows, scrolledDown, drawn, tickNs, inView, chosen, stretch: stretchShown, arrows }),
+    [rows, scrolledDown, drawn, tickNs, inView, chosen, stretchShown, arrows],
+  );
+  useCanvasPainting(canvasRef, canvasMeasured, paint);
+  const search = useRecordingSearch(connection, recording, chooseABlockOfTheRecording);
+  const lanesOfMoments = useMemo(() => lanesOfTheMoments(whole), [whole]);
   const chooseByTheKey = async (key: KeyThatChooses) => {
     if (isChoosing.current) return;
     isChoosing.current = true;
@@ -326,6 +362,7 @@ export function RecordingTimeline({
     else if (key === "-") zoomBy(ZOOM_OF_A_PRESS);
     else if (key === "0") setInView(wholeRecordingInView(lastedNs));
     else if (key === "Escape" && dragRef.current !== null) letGoOfTheTimeline();
+    else if (key === "/") search.open();
     else if (key === "Escape" && chosen !== null) setChosen(null);
     else if (key === "Escape" && stretch !== null) setStretch(null);
     else if (key === "s") chooseTheStretch(chosen !== null && chosen.ended_after_ns > chosen.began_after_ns ? stretchBetween(chosen.began_after_ns, chosen.ended_after_ns, lastedNs) : stretchBetween(inView.from_ns, inView.to_ns, lastedNs));
@@ -342,7 +379,15 @@ export function RecordingTimeline({
   const picturesOf = pictures.row === null ? null : (recordedRows[pictures.row]?.name ?? null);
   const isTheWhole = lengthOfTheStretch(inView) >= wholeRecordingInView(lastedNs).to_ns;
   return (
-    <div className="@container/recording-timeline flex min-h-0 flex-1 scrollbar-thin flex-col overflow-y-auto" data-recording-timeline={recording}>
+    <div
+      className="@container/recording-timeline flex min-h-0 flex-1 scrollbar-thin flex-col overflow-y-auto"
+      onKeyDown={(keyboardEvent) => {
+        if (!(keyboardEvent.ctrlKey || keyboardEvent.metaKey) || keyboardEvent.altKey || keyboardEvent.shiftKey || keyboardEvent.key.toLowerCase() !== "f") return;
+        keyboardEvent.preventDefault();
+        search.open();
+      }}
+      data-recording-timeline={recording}
+    >
       <div className="flex shrink-0 border-b border-studio-area-header-line">
         <div className={`${LABEL_COLUMN_CLASS_NAMES} flex flex-col justify-center gap-0.5 px-1.5`}>
           <span className="px-1 text-2xs text-fg-3">Between pictures</span>
@@ -361,9 +406,43 @@ export function RecordingTimeline({
       </div>
       <div className="flex shrink-0 border-b border-studio-area-header-line bg-studio-area-header">
         <div className={`${LABEL_COLUMN_CLASS_NAMES} flex items-center truncate px-2.5 text-2xs text-fg-3`}>{tickNs === null ? "Seconds" : `Tick, ${durationWords(tickNs)} apart`}</div>
-        <Ruler pictures={pictures} tickNs={tickNs} inView={inView} />
+        <Ruler pictures={pictures} tickNs={tickNs} inView={inView} stretch={stretchShown} />
       </div>
+      {lanesOfMoments.length > 0 && (
+        <div className="flex shrink-0 border-b border-studio-area-header-line">
+          <div className={`${LABEL_COLUMN_CLASS_NAMES} flex items-center truncate px-2.5 text-2xs text-fg-3`}>Markers and edits</div>
+          <MomentsStrip
+            drawn={drawn}
+            lanes={lanesOfMoments}
+            inView={inView}
+            onPointedAt={(moment, across, down) => setPointedAt(moment === null ? null : { words: wordsOfTheBlock(drawn, moment.lane.row, moment.place, tickNs), across, down })}
+            onChosen={(moment) => {
+              chooseOnTheRow(moment.lane.row.recordedRow ?? 0, chosenAs(moment, tickNs));
+              timelineRef.current?.focus({ preventScroll: true });
+            }}
+          />
+        </div>
+      )}
       {refusal !== null && <RefusalLine layout="bar" tone="failure" lead="This stretch wasn't read:" words={refusal} data-recording-stretch-refusal="" />}
+      {search.refusal !== null && <RefusalLine layout="bar" tone="failure" lead="The recording wasn't searched:" words={search.refusal} data-recording-search-refusal="" />}
+      {search.words !== null && (
+        <div className="flex shrink-0 justify-end border-b border-studio-area-header-line p-1">
+          <FindBar
+            label="Find in the recording"
+            findWords={search.words}
+            onFindWordsChanged={(words) => search.changeWords(words, chosen?.began_after_ns ?? inView.from_ns)}
+            progressWords={search.progressWords}
+            hasMatches={search.hasMatches}
+            onStepped={search.step}
+            onClosed={() => {
+              search.close();
+              timelineRef.current?.focus({ preventScroll: true });
+            }}
+            timesOpened={search.timesOpened}
+            data-recording-find-bar=""
+          />
+        </div>
+      )}
       <div
         ref={scrollerRef}
         className="scrollbar-thin flex min-h-20 flex-1 overflow-x-hidden overflow-y-auto"
@@ -390,7 +469,7 @@ export function RecordingTimeline({
           ))}
         </div>
         <p id={keysId} className="sr-only">
-          Arrow keys choose a block, Enter zooms to it, plus and minus zoom, 0 shows the whole recording, S makes the block chosen, or what is shown, the stretch that is totaled, Escape chooses none.
+          Arrow keys choose a block, Enter zooms to it, plus and minus zoom, 0 shows the whole recording, S makes the block chosen, or what is shown, the stretch that is totaled, slash finds a block by its name, Escape chooses none.
         </p>
         <div
           ref={timelineRef}
@@ -423,7 +502,7 @@ export function RecordingTimeline({
               if (drag === null) return;
               if (drag.hasMoved) {
                 // Back where it began, it chooses nothing.
-                if (drag.does === "choose_a_stretch" && Math.abs(pointerEvent.clientX - drag.across) > POINTS_BEFORE_A_DRAG) chooseTheStretch(stretchBetween(drag.fromNs, momentUnder(pointerEvent), lastedNs));
+                if (drag.does === "choose_a_stretch" && Math.abs(pointerEvent.clientX - drag.across) > POINTS_BEFORE_A_DRAG) chooseTheStretch(stretchBetween(drag.fromNs, momentUnder(pointerEvent, drag.fromNs), lastedNs));
                 return;
               }
               const block = underThePointer(pointerEvent);
@@ -442,6 +521,7 @@ export function RecordingTimeline({
           {durationWords(lengthOfTheStretch(inView))} from {momentWords(inView.from_ns, lengthOfTheStretch(inView))}
         </span>
         <div className="flex shrink-0 items-center gap-0.5">
+          <IconButton icon={Search} label="Find in the recording" size="compact" onPressed={search.open} data-recording-find="" />
           <IconButton icon={BetweenVerticalStart} label="Choose the stretch shown" size="compact" onPressed={() => chooseTheStretch(stretchBetween(inView.from_ns, inView.to_ns, lastedNs))} data-recording-stretch-shown-chosen="" />
           <IconButton icon={ZoomOut} label="Zoom out" size="compact" disabledReason={isTheWhole ? "The whole recording is shown" : null} onPressed={() => zoomBy(ZOOM_OF_A_PRESS)} data-recording-zoom="out" />
           <IconButton icon={ZoomIn} label="Zoom in" size="compact" onPressed={() => zoomBy(1 / ZOOM_OF_A_PRESS)} data-recording-zoom="in" />

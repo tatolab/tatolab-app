@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { PerformanceRecordingBlockAsked, PerformanceRecordingPart, PerformanceRecordingStretchAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingBlockAsked, PerformanceRecordingPart, PerformanceRecordingSearch, PerformanceRecordingStretchAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { blockMadeUp, LASTED_NS, logLinesMadeUp, MS, picturesMadeUp, recordingMadeUp, totalsMadeUp } from "./recording_made_up_test_support";
+import { blockMadeUp, foundInTheOneMadeUp, LASTED_NS, logLinesMadeUp, MS, picturesMadeUp, recordingMadeUp, totalsMadeUp } from "./recording_made_up_test_support";
 import { SavedRecording } from "./saved_recording";
 import { PIXELS_OF_THE_WHOLE_RECORDING } from "./stretch_reading";
 
@@ -36,6 +36,7 @@ async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: 
   const picturesOf: (number | null)[] = [];
   const partsTotaled: PerformanceRecordingPart[] = [];
   const partsWhoseLogWasRead: PerformanceRecordingPart[] = [];
+  const searches: PerformanceRecordingSearch[] = [];
   const answers: Record<string, unknown> = {
     readAStretchOfAPerformanceRecording: async (_recording: string, stretch: PerformanceRecordingStretchAsked) => {
       stretches.push(stretch);
@@ -46,14 +47,15 @@ async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: 
     readABlockOfAPerformanceRecording: async (_recording: string, block: PerformanceRecordingBlockAsked) => (blocksAsked.push(block), refusalOfABlock === null ? { kind: "read", read: blockMadeUp(block) } : { kind: "not_read", because: refusalOfABlock }),
     readTheTotalsOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsTotaled.push(part), { kind: "read", read: totalsMadeUp() }),
     readTheLogLinesOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsWhoseLogWasRead.push(part), { kind: "read", read: logLinesMadeUp() }),
+    findABlockOfAPerformanceRecording: async (_recording: string, search: PerformanceRecordingSearch) => (searches.push(search), search.words === "refuse" || search.number === 11 ? { kind: "not_read", because: "the recording was deleted" } : { kind: "read", read: foundInTheOneMadeUp(search) }),
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) });
   await act(async () => render(<SavedRecording connection={connection} recording="r1" />));
-  return { stretches, picturesOf, blocksAsked, partsTotaled, partsWhoseLogWasRead };
+  return { stretches, picturesOf, blocksAsked, partsTotaled, partsWhoseLogWasRead, searches };
 }
 
 const press = (key: string) => act(async () => fireEvent.keyDown(screen.getByRole("application", { name: "Timeline" }), { key }));
-const chosen = () => screen.getByRole("status").textContent;
+const chosen = () => document.querySelector("[data-recording-chosen-block]")?.textContent;
 const rowsShown = () => [...document.querySelectorAll("[data-recording-row], [data-recording-group]")].map((row) => row.getAttribute("data-recording-row") ?? row.getAttribute("data-recording-group"));
 
 test("the rows are grouped by node, the newest picture first, and one that holds nothing is left out", async () => {
@@ -194,16 +196,16 @@ const chooseTheTab = (name: string) => act(async () => fireEvent.click(screen.ge
 const partShown = () => document.querySelector("[data-recording-stretch-chosen]")?.textContent;
 
 /** Drag across the timeline from one share of its width through others to the last, pressing `keyOnTheWay` before letting go. */
-async function dragAcross(from: number, through: number | number[], keys: { shiftKey?: boolean } = {}, keyOnTheWay?: string) {
+async function dragAcross(from: number, through: number | number[], keys: { shiftKey?: boolean } = {}, keyOnTheWay?: string, down = 0) {
   const shares = [through].flat();
   const canvas = screen.getByRole("application", { name: "Timeline" }).querySelector("canvas");
   if (canvas === null) throw new Error("the timeline has no canvas");
   canvas.setPointerCapture = () => undefined;
   vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, CANVAS_WIDTH, 300));
-  await act(async () => fireEvent.pointerDown(canvas, { button: 0, clientX: from * CANVAS_WIDTH, ...keys }));
-  for (const share of shares) await act(async () => fireEvent.pointerMove(canvas, { clientX: share * CANVAS_WIDTH }));
+  await act(async () => fireEvent.pointerDown(canvas, { button: 0, clientX: from * CANVAS_WIDTH, clientY: down, ...keys }));
+  for (const share of shares) await act(async () => fireEvent.pointerMove(canvas, { clientX: share * CANVAS_WIDTH, clientY: down }));
   if (keyOnTheWay !== undefined) await press(keyOnTheWay);
-  await act(async () => fireEvent.pointerUp(canvas, { clientX: (shares.at(-1) ?? from) * CANVAS_WIDTH }));
+  await act(async () => fireEvent.pointerUp(canvas, { clientX: (shares.at(-1) ?? from) * CANVAS_WIDTH, clientY: down }));
 }
 
 test("a drag that comes back to where it began, or is escaped, leaves the stretch chosen before", async () => {
@@ -301,4 +303,120 @@ test("choosing a log line moves the timeline to it and opens its group", async (
   fireEvent.keyDown(line, { key: "ArrowUp" });
   expect(document.activeElement?.textContent).toBe("Before the cue");
   expect(line.tabIndex).toBe(-1);
+});
+
+const find = async (words: string) => {
+  vi.useFakeTimers();
+  try {
+    fireEvent.change(screen.getByRole("textbox", { name: "Find in the recording" }), { target: { value: words } });
+    await act(async () => vi.advanceTimersByTimeAsync(200));
+  } finally {
+    vi.useRealTimers();
+  }
+};
+const findProgress = () => document.querySelector("[data-find-progress]")?.textContent;
+const pressInTheFindBar = (key: string, more: { shiftKey?: boolean } = {}) => act(async () => fireEvent.keyDown(screen.getByRole("textbox", { name: "Find in the recording" }), { key, ...more }));
+
+test("a search counts the blocks its words are in, steps through them round to the first, and closes to the timeline", async () => {
+  const { searches } = await opened();
+  await press("/");
+  await find("RENDER");
+  expect(searches).toEqual([{ words: "RENDER", number: null, from_ns: 0 }]);
+  expect(findProgress()).toBe("1 of 12");
+  expect(chosen()).toBe("Scene Render 4 ms, Scene Render, runs, tick 500, at 0.00000 s");
+  await pressInTheFindBar("Enter");
+  expect(findProgress()).toBe("2 of 12");
+  expect(chosen()).toContain("render 2 ms");
+  await pressInTheFindBar("Enter", { shiftKey: true });
+  await pressInTheFindBar("ArrowUp");
+  expect(findProgress()).toBe("12 of 12");
+  expect(chosen()).toContain("tick 509");
+  await pressInTheFindBar("ArrowDown");
+  expect(findProgress()).toBe("1 of 12");
+  screen.getByRole("application", { name: "Timeline" }).focus();
+  await press("/");
+  expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Find in the recording" }));
+  await pressInTheFindBar("Escape");
+  expect(document.querySelector("[data-recording-find-bar]")).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole("application", { name: "Timeline" }));
+});
+
+test("two steps pressed before the first is answered go two on, and the first found is the next after the block chosen", async () => {
+  const { searches } = await opened();
+  await press("ArrowRight");
+  await press("End");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Find in the recording" })));
+  await find("scene");
+  expect(searches.at(-1)).toEqual({ words: "scene", number: null, from_ns: 96 * MS });
+  await find("render");
+  const field = screen.getByRole("textbox", { name: "Find in the recording" });
+  await act(async () => {
+    fireEvent.keyDown(field, { key: "Enter" });
+    fireEvent.keyDown(field, { key: "Enter" });
+  });
+  expect(findProgress()).toBe("3 of 12");
+});
+
+test("a step refused says why and can be pressed again", async () => {
+  await opened();
+  await press("/");
+  await find("render");
+  await pressInTheFindBar("ArrowUp");
+  await pressInTheFindBar("ArrowUp");
+  expect(screen.getByRole("alert").textContent).toContain("the recording was deleted");
+  expect(findProgress()).toBe("12 of 12");
+  await pressInTheFindBar("ArrowDown");
+  expect(findProgress()).toBe("1 of 12");
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a marker found is one there is nothing more to read of, words in no name say so, and a refusal says why", async () => {
+  const { blocksAsked } = await opened();
+  await press("/");
+  await find("the cue");
+  expect(chosen()).toBe("Before the cue Project, markers, at 0.04500 s");
+  expect(blocksAsked).toEqual([]);
+  await find("glow");
+  expect(findProgress()).toBe("No results");
+  await find("refuse");
+  expect(screen.getByRole("alert").textContent).toContain("The recording wasn't searched: the recording was deleted");
+});
+
+test("the block at the other end of the messages a block read is listed, and choosing it moves there", async () => {
+  const { blocksAsked } = await opened();
+  await chooseTheSlowStep();
+  const ends = [...document.querySelectorAll("[data-recording-messages]")].map((row) => [row.getAttribute("data-recording-messages"), ...[...row.querySelectorAll("td")].map((cell) => cell.textContent)]);
+  expect(ends).toEqual([
+    ["Read from", "Scene Render", "2", "4 ms"],
+    ["Sent to", "upload", "1", "1 ms"],
+  ]);
+  await act(async () => fireEvent.click(document.querySelector('[data-recording-messages="Read from"] button') ?? expect.unreachable("nothing it read from is listed")));
+  expect(blocksAsked.at(-1)).toEqual({ row: 1, depth: 0, from_ns: 20 * MS, to_ns: 20 * MS });
+});
+
+test("a stretch dragged from near one block's end to near another's beginning measures exactly between them", async () => {
+  const { partsTotaled } = await opened();
+  // The runs' lane is under the newest picture's group and the heading of its own.
+  await dragAcross(0.143, 0.497, {}, undefined, 26 + 26 + 26 + 10);
+  expect(partsTotaled).toEqual([{ from_ns: 14 * MS, to_ns: 50 * MS }]);
+  expect(partShown()).toBe("36 ms from 0.0140 s");
+});
+
+test("a drag that ends by the same edge it began at measures from it to the pointer", async () => {
+  const { partsTotaled } = await opened();
+  await dragAcross(0.137, 0.1425, {}, undefined, 26 + 26 + 26 + 10);
+  expect(partsTotaled).toEqual([{ from_ns: 14 * MS, to_ns: 14.25 * MS }]);
+});
+
+test("pressing a marker along the top chooses it and opens its group", async () => {
+  await opened();
+  fireEvent.click(screen.getByRole("button", { name: "Project", expanded: true }));
+  const strip = document.querySelector<HTMLCanvasElement>("[data-recording-moments]") ?? expect.unreachable("there is no strip of moments");
+  vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, CANVAS_WIDTH, 22));
+  await act(async () => fireEvent.click(strip, { clientX: 0.3 * CANVAS_WIDTH }));
+  expect(chosen()).toBe("");
+  await act(async () => fireEvent.click(strip, { clientX: 0.45 * CANVAS_WIDTH + 3 }));
+  expect(chosen()).toBe("Before the cue Project, markers, at 0.04500 s");
+  expect(rowsShown()).toContain("Markers");
+  expect(document.activeElement).toBe(screen.getByRole("application", { name: "Timeline" }));
 });

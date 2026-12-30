@@ -26,8 +26,10 @@ import type {
   PerformanceRecordingExported,
   PerformanceRecordingBlock,
   PerformanceRecordingBlockAsked,
+  FoundInAPerformanceRecording,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
+  PerformanceRecordingSearch,
   PerformanceRecordingPictures,
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
@@ -140,6 +142,8 @@ export interface TatolabBackend {
   readTheTotalsOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingTotals>;
   /** The lines of the project's log written on the part `part` of the performance recording `recording`, by its id; rejects in the runtime's own words. */
   readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingLogLines>;
+  /** The block `search` asks for of those of the performance recording `recording`, by its id, whose name holds its words, and how many there are; rejects in the runtime's own words. */
+  findABlockOfAPerformanceRecording(recording: string, search: PerformanceRecordingSearch): Promise<FoundInAPerformanceRecording>;
   /** Follow the performance recordings, each change of them arriving through `onPerformanceRecordingsChanged`. */
   followPerformanceRecordings(): Promise<void>;
   stopFollowingPerformanceRecordings(): Promise<void>;

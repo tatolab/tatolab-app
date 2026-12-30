@@ -22,6 +22,13 @@ function isOneAnswerFor(read: BlockRead | null, asked: PerformanceRecordingBlock
   return read.asked.row === asked.row && read.asked.depth === asked.depth && asked.from_ns === began && asked.to_ns === began;
 }
 
+/** The block of `read` when it is the one `asked` names, not one chosen before it; `null` until it is read. */
+export function blockReadFor(read: BlockRead | null, asked: PerformanceRecordingBlockAsked | null): PerformanceRecordingBlock | null {
+  if (read === null || asked === null || read.reading.kind === "not_read" || read.asked.row !== asked.row || read.asked.depth !== asked.depth) return null;
+  const { read: block } = read.reading;
+  return block.began_after_ns >= asked.from_ns && block.began_after_ns <= asked.to_ns ? block : null;
+}
+
 /**
  * The block `asked` of `recording`; the one read before stays until it is read, and `null` is until the first is.
  * `onFoundAmongSeveral` hears the block found for an `asked` that several began in.

@@ -20,8 +20,10 @@ import type {
   PerformanceRecordingExporting,
   PerformanceRecordingBlock,
   PerformanceRecordingBlockAsked,
+  FoundInAPerformanceRecording,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
+  PerformanceRecordingSearch,
   PerformanceRecordingPictures,
   PerformanceRecordingReading,
   PerformanceRecordingStretch,
@@ -191,6 +193,8 @@ export interface StudioViewHostServices {
   readTheTotalsOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingReading<PerformanceRecordingTotals>>;
   /** The lines of the project's log written on the part `part` of the performance recording `recording`, by its id. */
   readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingReading<PerformanceRecordingLogLines>>;
+  /** The block `search` asks for of those of the performance recording `recording`, by its id, whose name holds its words, and how many there are. */
+  findABlockOfAPerformanceRecording(recording: string, search: PerformanceRecordingSearch): Promise<PerformanceRecordingReading<FoundInAPerformanceRecording>>;
   /** The node types `projectFolder` offers, each described, listed and described while any view watches them and the window is shown, and again as they change or a project of the project loads; the first reading arrives once described. */
   watchNodeTypes(projectFolder: string, listener: (reading: ProjectNodeTypesDescribedReading) => void): StopWatching;
   /** `projectFolder`'s assets, listed while any view watches it and the window is shown; the first reading arrives once listed. */

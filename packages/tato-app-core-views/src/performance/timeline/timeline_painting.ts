@@ -4,6 +4,7 @@
 import { MARK_OF_A_BLOCK_THAT_RAISED, MARK_OF_A_BLOCK_WHOSE_PROCESS_DIED, MARK_OF_A_POINT, type PerformanceRecordingBlockAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { isLate, ticksToWrite } from "./beat_ticks";
 import type { CanvasToPaint } from "./canvas_painting";
+import { paintTheMessageArrows, type MessageArrow } from "./message_arrows";
 import { endOfTheBlock, firstBlockEndingFrom, firstPlaceWhere, laneDrawn, type WhatIsDrawn } from "./recorded_lanes";
 import { countWords, type WordsOfABlock } from "./recorded_words";
 import { lengthOfTheStretch, type StretchInView } from "./stretch_in_view";
@@ -32,7 +33,7 @@ export interface ChosenBlock {
   depth: number;
   began_after_ns: number;
   ended_after_ns: number;
-  /** What the runtime is asked of it; `null` for what is no block of the recording: a picture, a point, or lost events. */
+  /** What the runtime is asked of it; `null` for a picture, a marker, an edit, a log line, or lost events. */
   asked: PerformanceRecordingBlockAsked | null;
   /** Whether `words` are of one block, whatever it is drawn as one with. */
   is_known_by_itself: boolean;
@@ -48,6 +49,8 @@ export interface TimelineToPaint {
   chosen: ChosenBlock | null;
   /** The stretch chosen by dragging across it. */
   stretch: StretchInView | null;
+  /** The messages the block chosen read and sent. */
+  arrows: readonly MessageArrow[];
 }
 
 /** What a block says: a name, cut where the block ends, or a number, left out where it does not fit, since part of one reads as another. */
@@ -92,6 +95,7 @@ class TimelinePainting {
     this.paintTickLines(rowsShown);
     for (const { row, top } of rowsShown) this.paintARow(row, top - this.timeline.scrolledDown);
     this.hatchWhereEventsWereLost();
+    paintTheMessageArrows(this.canvas, this.timeline.arrows, (ns) => this.across(ns), this.timeline.scrolledDown);
     if (this.timeline.stretch !== null) paintTheStretch(this.canvas, this.across(this.timeline.stretch.from_ns), this.across(this.timeline.stretch.to_ns));
   }
 

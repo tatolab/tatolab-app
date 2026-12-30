@@ -1,8 +1,8 @@
 import { KeyValueRows, type KeyValueRow } from "@tatolab/tato-app-view-sdk/design_system/key_value_rows";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
-import type { PerformanceRecordingBlock, PerformanceRecordingBlockAsked, RanAtTheSameTime, WhatARecordedTickCountsOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { BlockAtTheOtherEndOfMessages, PerformanceRecordingBlock, PerformanceRecordingBlockAsked, RanAtTheSameTime, WhatARecordedTickCountsOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { useCallback, useRef, type KeyboardEvent, type ReactNode } from "react";
-import type { BlockRead } from "./block_reading";
+import { blockReadFor, type BlockRead } from "./block_reading";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "./canvas_painting";
 import { longestOfItsName, paintEveryOfItsName, placeOfTheSpikeAt } from "./every_tick_painting";
 import type { StretchByLane } from "./recorded_lanes";
@@ -41,9 +41,10 @@ function PanelColumn({ title, aside, children }: { title: string; aside?: string
 /** The facts of `block`; one that was not measured, or that it has not, is left out. */
 function factsOf(block: PerformanceRecordingBlock, node: string | null): KeyValueRow[] {
   const { tick, began_after_its_tick_ns: afterItsTick, processor_time_ns: processorTime } = block;
+  const isAPoint = block.lasted_ns === 0;
   const facts: (KeyValueRow | null)[] = [
-    ["Time", durationWords(block.lasted_ns)],
-    ["Median time", `${durationWords(block.median_lasted_ns)}, of ${countWords(block.of_its_name.count)}`],
+    isAPoint ? null : ["Time", durationWords(block.lasted_ns)],
+    isAPoint ? null : ["Median time", `${durationWords(block.median_lasted_ns)}, of ${countWords(block.of_its_name.count)}`],
     node === null ? null : ["Node", node],
     tick === null ? null : [TICK_LABELS[tick.counts], countWords(tick.index)],
     ["Start", afterItsTick === null ? momentWords(block.began_after_ns, 1_000_000) : `${durationWords(afterItsTick)} after its tick`],
@@ -93,6 +94,41 @@ function RanAtTheSameTimeTable({ ran, whole, onChosen }: { ran: readonly RanAtTh
             </tr>
           );
         })}
+      </tbody>
+    </table>
+  );
+}
+
+/** The blocks at the other end of the messages a block read, or sent; none is written for one that did neither. */
+function MessagesTable({ heading, ends, onChosen }: { heading: string; ends: readonly BlockAtTheOtherEndOfMessages[]; onChosen: (end: BlockAtTheOtherEndOfMessages) => void }) {
+  if (ends.length === 0) return null;
+  return (
+    <table className="w-full table-fixed border-collapse text-2xs">
+      <thead>
+        <tr className="text-fg-3">
+          <th scope="col" className="py-1 text-left font-normal">
+            {heading}
+          </th>
+          <th scope="col" className="w-16 py-1 text-right font-normal">
+            Messages
+          </th>
+          <th scope="col" className="w-16 py-1 text-right font-normal">
+            Time
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {ends.map((end) => (
+          <tr key={`${end.row} ${end.depth} ${end.began_after_ns}`} className="cursor-default border-t border-line text-fg-2 hover:bg-hover" onClick={() => onChosen(end)} data-recording-messages={heading}>
+            <td className="py-1 pr-2">
+              <button type="button" className="block max-w-full truncate text-left text-fg outline-none focus-visible:ring-1 focus-visible:ring-ring" title={end.name}>
+                {end.name}
+              </button>
+            </td>
+            <td className="py-1 text-right tabular-nums">{countWords(end.message_count)}</td>
+            <td className="py-1 text-right tabular-nums">{durationWords(end.lasted_ns)}</td>
+          </tr>
+        ))}
       </tbody>
     </table>
   );
@@ -164,7 +200,7 @@ export function BlockPanel({
   whole: StretchByLane;
   /** Another block of the same name was chosen here. */
   onChosen: (block: BlockOfTheRecording) => void;
-  /** One that ran at the same time was. */
+  /** One that ran at the same time was, or one at the other end of its messages. */
   onChosenToMoveTo: (block: BlockOfTheRecording) => void;
 }) {
   const { rows, recording_lasted_ns: lastedNs } = whole.stretch;
@@ -172,7 +208,8 @@ export function BlockPanel({
   const block = reading?.kind === "read" ? reading.read : null;
   // The facts are of the block read, not of the one it is still being read for.
   const { row, depth } = read?.asked ?? asked;
-  const isOfTheChosen = block !== null && row === asked.row && depth === asked.depth && block.began_after_ns >= asked.from_ns && block.began_after_ns <= asked.to_ns;
+  const isOfTheChosen = blockReadFor(read, asked) !== null;
+  const moveTo = ({ row, name, began_after_ns, lasted_ns }: Omit<BlockOfTheRecording, "depth">, depth: number) => onChosenToMoveTo({ row, depth, name, began_after_ns, lasted_ns });
   return (
     <div aria-busy={!isOfTheChosen && reading?.kind !== "not_read"} className="h-52 min-h-0 overflow-y-auto border-t border-studio-area-header-line" data-recording-block-panel="">
       {reading?.kind === "not_read" && <RefusalLine layout="bar" tone="failure" lead="This block wasn't read:" words={reading.because} data-recording-block-refusal="" />}
@@ -183,9 +220,17 @@ export function BlockPanel({
               <KeyValueRows rows={factsOf(block, nodeOfTheRow(rows, row))} data-recording-block-facts="" />
             </div>
           </PanelColumn>
-          <PanelColumn title="Running at the same time">
-            <RanAtTheSameTimeTable ran={block.running_at_the_same_time} whole={whole} onChosen={(ran) => onChosenToMoveTo({ row: ran.row, depth: 0, name: ran.name, began_after_ns: ran.began_after_ns, lasted_ns: ran.lasted_ns })} />
-          </PanelColumn>
+          <div className="min-w-0 @2xl/recording-timeline:min-h-0 @2xl/recording-timeline:overflow-y-auto">
+            {block.read_messages_of.length + block.sent_messages_to.length > 0 && (
+              <PanelColumn title="Messages">
+                <MessagesTable heading="Read from" ends={block.read_messages_of} onChosen={(end) => moveTo(end, end.depth)} />
+                <MessagesTable heading="Sent to" ends={block.sent_messages_to} onChosen={(end) => moveTo(end, end.depth)} />
+              </PanelColumn>
+            )}
+            <PanelColumn title="Running at the same time">
+              <RanAtTheSameTimeTable ran={block.running_at_the_same_time} whole={whole} onChosen={(ran) => moveTo(ran, 0)} />
+            </PanelColumn>
+          </div>
           <PanelColumn title={`Every ${block.name}`} aside={`0 to ${durationWords(longestOfItsName(block))}`}>
             <EveryOfItsName block={block} chosenDepth={depth} lastedNs={lastedNs} onChosen={(place) => onChosen(blockOfItsNameAt(block, row, place))} />
           </PanelColumn>

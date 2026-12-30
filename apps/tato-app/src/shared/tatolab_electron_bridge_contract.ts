@@ -14,8 +14,10 @@ import type {
   PerformanceRecordingExported,
   PerformanceRecordingBlock,
   PerformanceRecordingBlockAsked,
+  FoundInAPerformanceRecording,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
+  PerformanceRecordingSearch,
   PerformanceRecordingPictures,
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
@@ -108,6 +110,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "read_a_block_of_a_performance_recording",
   "read_the_totals_of_a_performance_recording",
   "read_the_log_lines_of_a_performance_recording",
+  "find_a_block_of_a_performance_recording",
   "follow_performance_recordings",
   "stop_following_performance_recordings",
   "describe_node_types",
@@ -473,6 +476,8 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   read_the_totals_of_a_performance_recording: { commandArguments: { recording: string; part: PerformanceRecordingPart }; answer: PerformanceRecordingTotals };
   /** `recording` a recording's id; the lines of the project's log written on a part of it, the runtime's `list_recorded_log_lines` answer, refused in the runtime's own words. */
   read_the_log_lines_of_a_performance_recording: { commandArguments: { recording: string; part: PerformanceRecordingPart }; answer: PerformanceRecordingLogLines };
+  /** `recording` a recording's id; one block of it by its name, the runtime's `find_recorded_block` answer, refused in the runtime's own words. */
+  find_a_block_of_a_performance_recording: { commandArguments: { recording: string; search: PerformanceRecordingSearch }; answer: FoundInAPerformanceRecording };
   /** Send the window `tatolab-performance-recordings-changed` each time a recording begins, changes or ends, until it stops following. */
   follow_performance_recordings: { commandArguments: undefined; answer: null };
   stop_following_performance_recordings: { commandArguments: undefined; answer: null };

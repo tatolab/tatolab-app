@@ -58,6 +58,7 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     readABlockOfAPerformanceRecording: (recording, block) => invokeTatolabCommand("read_a_block_of_a_performance_recording", { recording, block }),
     readTheTotalsOfAPerformanceRecording: (recording, part) => invokeTatolabCommand("read_the_totals_of_a_performance_recording", { recording, part }),
     readTheLogLinesOfAPerformanceRecording: (recording, part) => invokeTatolabCommand("read_the_log_lines_of_a_performance_recording", { recording, part }),
+    findABlockOfAPerformanceRecording: (recording, search) => invokeTatolabCommand("find_a_block_of_a_performance_recording", { recording, search }),
     followPerformanceRecordings: async () => {
       await invokeTatolabCommand("follow_performance_recordings", undefined);
     },

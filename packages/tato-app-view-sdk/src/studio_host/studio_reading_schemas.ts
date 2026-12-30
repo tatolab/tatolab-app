@@ -2,7 +2,7 @@
 // what a layout pin an earlier run kept, or a view's ask, names.
 
 import { Schema } from "effect";
-import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingBlockAsked, PerformanceRecordingChange, PerformanceRecordingPart, PerformanceRecordingStretchAsked, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
+import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingBlockAsked, PerformanceRecordingChange, PerformanceRecordingPart, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
 
 /** A value as JSON carries it. */
@@ -54,6 +54,7 @@ export const pendingChangeSettlingSchema = schemaOfThePublicType<PendingChangeSe
 export const performanceRecordingChangeSchema = schemaOfThePublicType<PerformanceRecordingChange>()(
   Schema.Union([
     Schema.Struct({ kind: Schema.Literal("stop") }),
+    Schema.Struct({ kind: Schema.Literal("add_marker"), name: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("rename"), name: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("keep"), is_kept: Schema.Boolean }),
     Schema.Struct({ kind: Schema.Literal("delete") }),
@@ -71,6 +72,10 @@ export const performanceRecordingBlockAskedSchema = schemaOfThePublicType<Perfor
 );
 
 export const performanceRecordingPartSchema = schemaOfThePublicType<PerformanceRecordingPart>()(Schema.Struct({ from_ns: wholeNumberSchema, to_ns: wholeNumberSchema }));
+
+export const performanceRecordingSearchSchema = schemaOfThePublicType<PerformanceRecordingSearch>()(
+  Schema.Struct({ words: Schema.String, number: Schema.NullOr(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))), from_ns: wholeNumberSchema }),
+);
 
 /** The index of a node's row in a performance recording, `null` for the node Studio leaves to the runtime. */
 export const performanceRecordingRowSchema = Schema.NullOr(wholeNumberSchema);

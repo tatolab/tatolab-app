@@ -1,9 +1,9 @@
 // The numbers of a performance recording as the runtime's answers carry them, base64 of one
 // little-endian array after another, read into the typed arrays a view draws from.
 
-import type { PerformanceRecordingBlock, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingStretch, PerformanceRecordingTotals } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingStretch, PerformanceRecordingTotals } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Effect } from "effect";
-import type { ListRecordedLogLinesToolResult, ReadRecordedBlockToolResult, ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult, TotalRecordedBlocksToolResult } from "./tatolab_runtime_control_operation_call.js";
+import type { BlockAtTheOtherEndOfMessages, FindRecordedBlockToolResult, ListRecordedLogLinesToolResult, ReadRecordedBlockToolResult, ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult, TotalRecordedBlocksToolResult } from "./tatolab_runtime_control_operation_call.js";
 import { CommandRefused } from "./window_command.js";
 
 type TypedArrayOver<Numbers> = { new (buffer: ArrayBuffer): Numbers; readonly BYTES_PER_ELEMENT: number };
@@ -99,6 +99,10 @@ function numberOrNull(answered: number | bigint | null | undefined): number | nu
   return answered == null ? null : Number(answered);
 }
 
+function atTheOtherEndOfMessages({ row, depth, name, began_after_ns, lasted_ns, message_count }: BlockAtTheOtherEndOfMessages): PerformanceRecordingBlock["read_messages_of"][number] {
+  return { row, depth, name, began_after_ns: Number(began_after_ns), lasted_ns: Number(lasted_ns), message_count };
+}
+
 /** The block the runtime's `read_recorded_block` answered, its numbers as arrays; refused when they are not laid out as its contract says. */
 export function blockOfARecordingFrom(answer: ReadRecordedBlockToolResult): Effect.Effect<PerformanceRecordingBlock, CommandRefused> {
   const ofItsName = new ArraysOfAnAnswer(answer.of_its_name_base64, answer.of_its_name_count);
@@ -124,6 +128,8 @@ export function blockOfARecordingFrom(answer: ReadRecordedBlockToolResult): Effe
       began_after_ns: Number(began_after_ns),
       lasted_ns: Number(lasted_ns),
     })),
+    read_messages_of: answer.read_messages_of.map(atTheOtherEndOfMessages),
+    sent_messages_to: answer.sent_messages_to.map(atTheOtherEndOfMessages),
   };
   return ofItsName.wereAllRead ? Effect.succeed(read) : Effect.fail(NOT_AS_LAID_OUT);
 }
@@ -150,4 +156,12 @@ export function totalsOfARecordingFrom({ totals, more }: TotalRecordedBlocksTool
 /** The log lines the runtime's `list_recorded_log_lines` answered. */
 export function logLinesOfARecordingFrom({ log_lines: lines, more }: ListRecordedLogLinesToolResult): PerformanceRecordingLogLines {
   return { log_lines: lines.map(({ written_after_ns, level, words, node, row }) => ({ written_after_ns: Number(written_after_ns), level: level ?? null, words, node: node ?? null, row })), more };
+}
+
+/** What the runtime's `find_recorded_block` answered. */
+export function foundInARecordingFrom({ block_count, block }: FindRecordedBlockToolResult): FoundInAPerformanceRecording {
+  return {
+    block_count,
+    block: block == null ? null : { number: block.number, row: block.row, depth: block.depth, name: block.name, began_after_ns: Number(block.began_after_ns), lasted_ns: Number(block.lasted_ns) },
+  };
 }

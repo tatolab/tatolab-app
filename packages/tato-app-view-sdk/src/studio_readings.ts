@@ -553,8 +553,8 @@ export type { ListRecordingsToolResult, RecordingLimits, SavedRecordingOnTheWire
 /** Every performance recording the runtime holds, of whichever project, the latest first, and what they are held to, as the runtime's `list_recordings` lists them, or why they were not listed, in Studio's or the runtime's words. */
 export type PerformanceRecordingsReading = { kind: "listed"; listing: ListRecordingsToolResult } | { kind: "not_listed"; because: string };
 
-/** What a person changes about one performance recording: stopped while it is under way, given another name, kept from being deleted to make room or let go, or deleted. */
-export type PerformanceRecordingChange = { kind: "stop" } | { kind: "rename"; name: string } | { kind: "keep"; is_kept: boolean } | { kind: "delete" };
+/** What a person changes about one performance recording: stopped while it is under way, given a marker at this moment while it is under way, given another name, kept from being deleted to make room or let go, or deleted. */
+export type PerformanceRecordingChange = { kind: "stop" } | { kind: "add_marker"; name: string } | { kind: "rename"; name: string } | { kind: "keep"; is_kept: boolean } | { kind: "delete" };
 
 /** A performance recording copied to the file the person chose, with what whoever is handed the copy can read in it. */
 export type PerformanceRecordingExported = { path: string; notice: string };
