@@ -82,7 +82,7 @@ test("an export goes to the file the person chose, in place of one they agreed t
   expect(await second.commands.export_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({ ok: false, refusal: `${chosen} is there already. Choose another name, or choose that file to replace it.` });
   expect(await second.commands.export_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual(exportedTo(path.join(folder, "after.pftrace")));
   expect(await second.commands.export_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: null });
-  expect(new Set(suggestedFiles)).toEqual(new Set(["/home/sam/Documents/Virtual set, 16-10.pftrace"]));
+  expect(new Set(suggestedFiles)).toEqual(new Set([path.join("/home/sam/Documents", "Virtual set, 16-10.pftrace")]));
 });
 
 test("a recording's name becomes a file name every platform takes", () => {
