@@ -6,10 +6,10 @@ import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button
 import { MenuItem, MenuSeparator, MoreActionsMenu } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import { NamingDialog } from "@tatolab/tato-app-view-sdk/design_system/naming_dialog";
 import { RecordTable, type RecordTableColumn } from "@tatolab/tato-app-view-sdk/design_system/record_table";
-import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
+import { RefusalLine, type RefusalTone } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
-import type { ListRecordingsToolResult, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ListedCompsReading, ListRecordingsToolResult, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Pin, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { byteLengthInWords } from "../shared/byte_length_words";
@@ -28,7 +28,7 @@ import {
 } from "./performance_recording_words";
 
 const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
-  { column_id: "name", heading: "Name" },
+  { column_id: "name", heading: "Name", takesTheRoomLeft: true },
   { column_id: "when", heading: "When" },
   { column_id: "length", heading: "Length", isFigures: true, showsFrom: "medium_width" },
   { column_id: "size", heading: "Size", isFigures: true, showsFrom: "medium_width" },
@@ -36,11 +36,16 @@ const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
 ];
 
 /** What the view last has to tell the person: a refusal, a recording that ended by itself, or where one was exported to. */
-type PerformanceNotice = { tone: "failure" | "warning"; lead: string; words: string };
+type PerformanceNotice = { tone: RefusalTone; lead: string; words: string };
 
 /** The ids of the recordings of `listing` that are under way. */
 function idsUnderWay(listing: ListRecordingsToolResult): readonly string[] {
   return listing.recordings.filter(isUnderWay).map((recording) => recording.recording_id);
+}
+
+/** Whether `recording` is of the project in `projectFolder`, by the ids the runtime lists that project's comps under. */
+function isOfTheProjectIn(projectFolder: string | null, listedComps: ListedCompsReading | null, recording: SavedRecordingOnTheWire): boolean {
+  return listedComps?.kind === "listed" && listedComps.comps.some((listed) => listed.project_id === recording.project_id && listed.location?.project_directory === projectFolder);
 }
 
 /** The red dot that means recording. */
@@ -86,9 +91,9 @@ function KeptCell({ isKept }: { isKept: boolean }) {
 function NameCell({ recording }: { recording: SavedRecordingOnTheWire }) {
   const whatElse = whatElseTheRowSays(recording);
   return (
-    <span className="flex min-w-0 items-center gap-2">
+    <span className="flex min-w-0 flex-col @md/record-table:flex-row @md/record-table:items-center @md/record-table:gap-2">
       <span className="truncate text-fg">{recording.name}</span>
-      {whatElse !== "" && <span className="shrink-0 text-2xs text-fg-3">{whatElse}</span>}
+      {whatElse !== "" && <span className="truncate text-2xs text-fg-3">{whatElse}</span>}
     </span>
   );
 }
@@ -181,11 +186,13 @@ function RenamingDialog({ recording, onClosed, rename }: { recording: SavedRecor
 /** The Performance view's whole frame: Record or the recording under way in its toolbar, over the recordings the runtime holds. */
 export function PerformanceView({ connection }: { connection: TatoAppViewConnection }) {
   const openProject = useViewReading(connection.watchOpenProject);
+  const listedComps = useViewReading(connection.watchListedComps);
   const recordingsReading = useViewReading(connection.watchPerformanceRecordings);
   const [notice, setNotice] = useState<PerformanceNotice | null>(null);
   const [isStarting, setIsStarting] = useState(false);
   const [recordingRenamed, setRecordingRenamed] = useState<SavedRecordingOnTheWire | null>(null);
   const [recordingToDelete, setRecordingToDelete] = useState<SavedRecordingOnTheWire | null>(null);
+  const [isAskingToDelete, setIsAskingToDelete] = useState(false);
   const [idsUnderWayBefore, setIdsUnderWayBefore] = useState<readonly string[]>([]);
 
   const listing = recordingsReading?.kind === "listed" ? recordingsReading.listing : null;
@@ -216,10 +223,11 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
     setNotice(null);
     const exporting = await connection.exportAPerformanceRecording(recording.recording_id, recording.name);
     if (exporting.kind === "not_exported") setNotice({ tone: "failure", lead: "It wasn't exported:", words: exporting.because });
-    if (exporting.kind === "exported") setNotice({ tone: "warning", lead: `Exported to ${exporting.exported.path}.`, words: exporting.exported.notice });
+    if (exporting.kind === "exported") setNotice({ tone: "plain", lead: `Exported to ${exporting.exported.path}.`, words: exporting.exported.notice });
   };
 
   const recordingsUnderWay = listing === null ? [] : listing.recordings.filter(isUnderWay);
+  const isTheOpenProjectRecorded = recordingsUnderWay.some((recording) => isOfTheProjectIn(openProjectFolder, listedComps, recording));
   const recordButton = <RecordButton disabledReason={whyRecordCannotBePressed} onPressed={() => void record()} />;
   const body: ReactNode =
     recordingsReading === null ? null : listing === null ? (
@@ -239,7 +247,10 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
           )
         }
         onExported={(recording) => void exportForPerfetto(recording)}
-        onDeleted={setRecordingToDelete}
+        onDeleted={(recording) => {
+          setRecordingToDelete(recording);
+          setIsAskingToDelete(true);
+        }}
       />
     );
   return (
@@ -256,7 +267,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
                 onStopped={() => void tellWhenRefused("Recording didn't stop:", connection.changeAPerformanceRecording(recording.recording_id, { kind: "stop" }))}
               />
             ))}
-            {recordingsUnderWay.length === 0 && listing.recordings.length > 0 && recordButton}
+            {!isTheOpenProjectRecorded && listing.recordings.length > 0 && recordButton}
           </div>
         )
       }
@@ -280,13 +291,14 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
         />
       )}
       <ConfirmationDialog
-        isOpen={recordingToDelete !== null}
-        onOpenChange={(isOpen) => !isOpen && setRecordingToDelete(null)}
+        isOpen={isAskingToDelete}
+        onOpenChange={setIsAskingToDelete}
+        onClosedCompletely={() => setRecordingToDelete(null)}
         question={recordingToDelete === null ? null : { title: `Delete “${recordingToDelete.name}”?`, explanation: "Its file is deleted from this computer. This can't be undone.", confirmWords: "Delete" }}
         isDestructive
         onConfirmed={() => {
           if (recordingToDelete === null) return;
-          setRecordingToDelete(null);
+          setIsAskingToDelete(false);
           void tellWhenRefused("It wasn't deleted:", connection.changeAPerformanceRecording(recordingToDelete.recording_id, { kind: "delete" }));
         }}
         data-performance-deleting=""

@@ -4,14 +4,12 @@ import path from "node:path";
 import { Effect, ManagedRuntime } from "effect";
 import { afterEach, expect, test } from "vitest";
 import { fakeRuntimeOfConnections } from "./control_connection_test_support.js";
-import { A_REFUSAL_NAMING_NOTHING_MORE, controlOperationRefusedResponse, controlOperationResultResponse, FakeLocalApiServer, httpResponse } from "./fake_local_api_server.js";
+import { controlOperationResultResponse, FakeLocalApiServer, httpResponse } from "./fake_local_api_server.js";
 import { exportedFileNameOf } from "./performance_recording_exporting.js";
 import { listedCompOfTheProject, recordedResponseBody, STUDIO_WINDOW_UNDER_TEST, studioServicesLayerForTest, type StudioServicesOfATest } from "./tatolab_commands_test_support.js";
 import { performanceRecordingCommandHandlersOf, THE_RUNTIME_IS_TOO_OLD_TO_RECORD } from "./tatolab_performance_recording_commands.js";
 
 const FROM_A_STUDIO_WINDOW = { windowContentsId: STUDIO_WINDOW_UNDER_TEST.windowContentsId };
-
-const A_REFUSAL_OF_THE_EXPORT = { ...A_REFUSAL_NAMING_NOTHING_MORE, refusal_code: "not_done", action: "export_recording", refused_operation_index: null, runtime_words: "it is there already" };
 
 const cleanUps: (() => Promise<unknown>)[] = [];
 afterEach(async () => {
@@ -31,8 +29,7 @@ async function commandsOverARuntimeExporting(contents: string, services: StudioS
     callsMade.push([method, params]);
     if (method !== "export_recording") return controlOperationResultResponse({});
     const toFile = String(params["to"]);
-    if ((await readdir(path.dirname(toFile))).includes(path.basename(toFile))) return controlOperationRefusedResponse(`${toFile} is there already`, A_REFUSAL_OF_THE_EXPORT);
-    await writeFile(toFile, contents);
+    await writeFile(toFile, contents, { flag: "wx" });
     return controlOperationResultResponse({ recording_id: "r1", bytes: contents.length, path: toFile, notice: "It names the project's nodes." });
   });
   cleanUps.push(() => localApi.close());
@@ -82,8 +79,7 @@ test("an export goes to the file the person chose, in place of one they agreed t
   expect(await second.commands.export_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual(exportedTo(chosen));
   expect([await readFile(chosen, "utf8"), await readdir(folder)]).toEqual(["second", ["bloom.pftrace"]]);
 
-  expect(await second.commands.export_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({ ok: false, refusal: `${chosen} is there already` });
-  expect(second.callsMade.at(-1)).toEqual(["export_recording", { recording_id: "r1", to: chosen }]);
+  expect(await second.commands.export_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({ ok: false, refusal: `${chosen} is there already. Choose another name, or choose that file to replace it.` });
   expect(await second.commands.export_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual(exportedTo(path.join(folder, "after.pftrace")));
   expect(await second.commands.export_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: null });
   expect(new Set(suggestedFiles)).toEqual(new Set(["/home/sam/Documents/Virtual set, 16-10.pftrace"]));

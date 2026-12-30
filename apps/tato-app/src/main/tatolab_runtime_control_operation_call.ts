@@ -115,6 +115,8 @@ const CONTROL_OPERATION_TIME_LIMITS_MS: Partial<Readonly<Record<ControlOperation
   duplicate_project: 120_000,
   import_project: 120_000,
   export_recording: 120_000,
+  // Answers once the file is written to the disk whole and older recordings are deleted to make room.
+  stop_recording: 60_000,
   // Two programs over a folder, each bounded at 120 s by the runtime, and the declarations at 60 s.
   check_project_code: 330_000,
 };

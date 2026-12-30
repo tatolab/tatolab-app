@@ -56,11 +56,11 @@ test("the_recordings_are_listed_once_watched_and_again_on_each_push_and_nothing_
   const { runtime, seen, watch, tellChanged } = readingsOverAFakeRuntime();
   const stopWatching = watch();
   await vi.advanceTimersByTimeAsync(60_000);
-  expect([runtime.listings, seen.length, runtime.asked]).toEqual([1, 1, ["follow"]]);
+  expect([runtime.listings, seen.length, runtime.asked]).toEqual([2, 1, ["follow"]]);
 
   tellChanged();
   await settle();
-  expect([runtime.listings, seen.length]).toEqual([2, 1]);
+  expect([runtime.listings, seen.length]).toEqual([3, 1]);
 
   runtime.answer = listingOf(38, false);
   tellChanged();
@@ -80,16 +80,16 @@ test("a_recording_under_way_is_listed_again_twice_a_second_until_it_ends_and_nev
   runtime.answer = listingOf(1, true);
   watch();
   await vi.advanceTimersByTimeAsync(4 * LISTED_AGAIN_WHILE_RECORDING_MILLISECONDS);
-  expect(runtime.listings).toBe(5);
+  expect(runtime.listings).toBe(6);
 
   readings.setReadingAllowed(false);
   await vi.advanceTimersByTimeAsync(10_000);
-  expect(runtime.listings).toBe(5);
+  expect(runtime.listings).toBe(6);
 
   runtime.answer = listingOf(1, false);
   readings.setReadingAllowed(true);
   await vi.advanceTimersByTimeAsync(10_000);
-  expect(runtime.listings).toBe(6);
+  expect(runtime.listings).toBe(8);
 });
 
 test("recordings_a_runtime_does_not_list_are_asked_for_again_and_followed_only_once_it_lists_them", async () => {
@@ -105,14 +105,16 @@ test("recordings_a_runtime_does_not_list_are_asked_for_again_and_followed_only_o
 });
 
 test("a_change_lists_the_recordings_again_and_a_refused_one_says_the_runtimes_words", async () => {
-  const { runtime, readings, watch } = readingsOverAFakeRuntime();
+  const { runtime, readings, seen, watch } = readingsOverAFakeRuntime();
   watch();
   await settle();
   expect(await readings.changeARecording("r1", { kind: "stop" })).toEqual({ kind: "changed" });
   await settle();
-  expect([runtime.listings, runtime.asked]).toEqual([2, ["follow", "stop r1"]]);
+  expect([runtime.listings, runtime.asked]).toEqual([3, ["follow", "stop r1"]]);
   expect(await readings.exportARecording("r1", "Virtual set")).toEqual({ kind: "nothing_chosen" });
 
   runtime.refusal = "the disk has 640 MB free";
   expect(await readings.startARecordingOfTheOpenProject()).toEqual({ kind: "not_changed", because: "the disk has 640 MB free" });
+  await settle();
+  expect(seen.at(-1)).toEqual({ kind: "not_listed", because: "the disk has 640 MB free" });
 });

@@ -70,14 +70,21 @@ export function whatElseTheRowSays(recording: SavedRecordingOnTheWire): string {
   return [howItEnded, eventsLost === null || eventsLost === 0 ? null : eventsLostWords(eventsLost)].filter((words) => words !== null).join(", ");
 }
 
+const WHY_A_RECORDING_ENDED_BY_ITSELF: Record<Exclude<WhyARecordingEnded, "stopped">, string> = {
+  reached_its_limit: ", the longest a recording lasts",
+  disk_nearly_full: ", because the disk is nearly full",
+  runtime_shut_down: ", because the runtime shut down",
+  interrupted: ", because the runtime ended unexpectedly",
+  other: " by itself",
+};
+
 /** The notice over the list when a recording ended while it was watched and nobody stopped it: what ended it, and what it is saved as; `null` for one that was stopped. */
 export function howARecordingEndedByItselfWords(recording: SavedRecordingOnTheWire): { lead: string; words: string } | null {
   const because = recording.ended?.because;
   if (because === undefined || because === "stopped") return null;
   const recordedForMs = recordedForMsOf(recording);
   const at = recordedForMs === null ? "" : ` at ${lengthWords(recordedForMs)}`;
-  const whyItEnded = because === "disk_nearly_full" ? ", because the disk is nearly full" : because === "runtime_shut_down" ? ", because the runtime shut down" : "";
-  return { lead: `Recording stopped${at}${whyItEnded}.`, words: `It is saved as “${recording.name}”, ${byteLengthInWords(Number(recording.bytes))}.` };
+  return { lead: `Recording stopped${at}${WHY_A_RECORDING_ENDED_BY_ITSELF[because]}.`, words: `It is saved as “${recording.name}”, ${byteLengthInWords(Number(recording.bytes))}.` };
 }
 
 /** What the list ends with: how many recordings there are, the room they take of what they may, what happens past it, and where they are. */

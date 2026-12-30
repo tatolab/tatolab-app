@@ -38,10 +38,11 @@ test("a row says what is not as expected: under way, ended by itself, or events 
 
 test("a recording that ended by itself says at what length, why and what it is saved as", () => {
   expect(howARecordingEndedByItselfWords({ ...RECORDING, ended: { recorded_for_ms: 300_000, because: "reached_its_limit" } })).toEqual({
-    lead: "Recording stopped at 5 min.",
+    lead: "Recording stopped at 5 min, the longest a recording lasts.",
     words: "It is saved as “Virtual set, 16:10”, 565 MB.",
   });
   expect(howARecordingEndedByItselfWords({ ...RECORDING, ended: { recorded_for_ms: 9_000, because: "disk_nearly_full" } })?.lead).toBe("Recording stopped at 9 s, because the disk is nearly full.");
+  expect(howARecordingEndedByItselfWords({ ...RECORDING, ended: { recorded_for_ms: 9_000, because: "interrupted" } })?.lead).toBe("Recording stopped at 9 s, because the runtime ended unexpectedly.");
   expect(howARecordingEndedByItselfWords({ ...RECORDING, ended: { recorded_for_ms: 9_000, because: "stopped" } })).toBeNull();
 });
 

@@ -80,7 +80,10 @@ export class PerformanceRecordingsReadings {
         this.listThemAgain();
         return { kind: "changed" };
       },
-      (rejection: unknown): PerformanceRecordingChanging => ({ kind: "not_changed", because: describeBackendRejection(rejection) }),
+      (rejection: unknown): PerformanceRecordingChanging => {
+        this.listThemAgain();
+        return { kind: "not_changed", because: describeBackendRejection(rejection) };
+      },
     );
   }
 
@@ -130,9 +133,13 @@ export class PerformanceRecordingsReadings {
   private followOnceListed(reading: PerformanceRecordingsReading): void {
     if (!this.isRead || this.isFollowed || reading.kind === "not_listed") return;
     this.isFollowed = true;
-    void this.backend.followPerformanceRecordings().catch(() => {
-      this.isFollowed = false;
-    });
+    // One that began between the listing and the following is told of to nobody, so they are listed once more.
+    void this.backend.followPerformanceRecordings().then(
+      () => this.listThemAgain(),
+      () => {
+        this.isFollowed = false;
+      },
+    );
   }
 
   private publish(reading: PerformanceRecordingsReading): void {

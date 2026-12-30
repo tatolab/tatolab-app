@@ -11,17 +11,18 @@ const COLUMN_SHOWS_FROM_CLASS_NAMES: Record<RecordTableColumnShowsFrom, string> 
   full_width: "@max-xl/record-table:hidden",
 };
 
-/** One column of a record table: its id, its heading, whether its cells are machine words, set in mono, or figures, which line up at their end, and how wide the table is before it shows. */
+/** One column of a record table: its id, its heading, whether its cells are machine words, set in mono, or figures, which line up at their end, whether it takes the room the others leave, cut short where that is too little, and how wide the table is before it shows. */
 export interface RecordTableColumn {
   column_id: string;
   heading: string;
   isMachineWords?: boolean;
   isFigures?: boolean;
+  takesTheRoomLeft?: boolean;
   showsFrom?: RecordTableColumnShowsFrom;
 }
 
 function classNamesOfTheColumn(column: RecordTableColumn | undefined): string {
-  return cn(column?.isFigures === true && "text-right tabular-nums", COLUMN_SHOWS_FROM_CLASS_NAMES[column?.showsFrom ?? "any_width"]);
+  return cn(column?.isFigures === true && "text-right tabular-nums", column?.takesTheRoomLeft === true && "w-full max-w-0", COLUMN_SHOWS_FROM_CLASS_NAMES[column?.showsFrom ?? "any_width"]);
 }
 
 /** How a record's row reads: plain, or tinted with the danger color, as for a change the runtime refused. */

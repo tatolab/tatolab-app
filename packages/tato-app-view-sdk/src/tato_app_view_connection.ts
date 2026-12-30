@@ -211,9 +211,9 @@ export interface TatoAppViewConnection {
   listColorSpacesInTheProject(projectFolder: string): Promise<ColorSpacesReading>;
   /** Start recording the performance of the project in `projectFolder`, until it is stopped or reaches the longest a recording records for; refused in the runtime's own words, as with too little free on the disk. */
   startAPerformanceRecordingOfTheProject(projectFolder: string): Promise<ViewAskDone>;
-  /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words. */
+  /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words, and for a view a project brings. */
   changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Promise<ViewAskDone>;
-  /** Copy the performance recording `recording`, by its id, to a file the person chooses in the desktop's save dialog, opened on `suggestedName`, which Perfetto opens. */
+  /** Copy the performance recording `recording`, by its id, to a file the person chooses in the desktop's save dialog, opened on `suggestedName`, which Perfetto opens; refused for a view a project brings. */
   exportAPerformanceRecording(recording: string, suggestedName: string): Promise<PerformanceRecordingExporting>;
   /** File the node type `nodeType`, as the project lists it, under `group`, a `/`-separated path such as `Effects/Stylize`, a group no node type is filed under made by filing it there, by the person editing, one edit Undo takes back; `null` puts it back where an import or its author files it. Refused in the runtime's own words, as for a group with a blank name in it. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ViewAskDone>;

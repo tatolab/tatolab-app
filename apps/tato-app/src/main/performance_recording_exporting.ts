@@ -1,6 +1,5 @@
 // A performance recording copied to a file the person chooses. The runtime writes only a new file,
-// so a file the person chose to replace is replaced here, once the runtime has written the copy
-// beside it.
+// so it writes one beside the chosen file, which takes that file's place once it is whole.
 
 import { randomUUID } from "node:crypto";
 import { access, rm } from "node:fs/promises";
@@ -42,13 +41,14 @@ export const exportThePerformanceRecordingWhereThePersonChooses = Effect.fn("exp
   const { documentsDirectory } = yield* ThisMachinesFolders;
   const chosenFile = yield* (yield* ProjectDialogs).chooseAPerformanceRecordingExportFile(path.join(documentsDirectory, exportedFileNameOf(suggestedName)));
   if (chosenFile === null) return null;
-  // A dialog that leaves the extension out asked about replacing another file than this one, so the runtime refuses this one when it is there.
-  if (!chosenFile.endsWith(PERFORMANCE_RECORDING_FILE_EXTENSION)) return yield* exportAPerformanceRecording(recording, `${chosenFile}${PERFORMANCE_RECORDING_FILE_EXTENSION}`);
-  if (!(yield* Effect.promise(() => isThere(chosenFile)))) return yield* exportAPerformanceRecording(recording, chosenFile);
-  const copyBesideIt = `${chosenFile}.${randomUUID()}${PERFORMANCE_RECORDING_FILE_EXTENSION}`;
+  const isNamedAsARecording = chosenFile.endsWith(PERFORMANCE_RECORDING_FILE_EXTENSION);
+  const exportedFile = isNamedAsARecording ? chosenFile : `${chosenFile}${PERFORMANCE_RECORDING_FILE_EXTENSION}`;
+  // The dialog asked about replacing the file it was given, never the one the extension makes of it.
+  if (!isNamedAsARecording && (yield* Effect.promise(() => isThere(exportedFile)))) return yield* new CommandRefused({ words: `${exportedFile} is there already. Choose another name, or choose that file to replace it.` });
+  const copyBesideIt = path.join(path.dirname(exportedFile), `.${randomUUID()}${PERFORMANCE_RECORDING_FILE_EXTENSION}`);
   return yield* Effect.gen(function* () {
     const { notice } = yield* exportAPerformanceRecording(recording, copyBesideIt);
-    yield* fromResult(yield* Effect.promise(() => putTheFileInPlaceOf(copyBesideIt, chosenFile)), (because) => new CommandRefused({ words: `${path.basename(chosenFile)} was not replaced: ${because}` }));
-    return { path: chosenFile, notice };
+    yield* fromResult(yield* Effect.promise(() => putTheFileInPlaceOf(copyBesideIt, exportedFile)), (because) => new CommandRefused({ words: `${exportedFile} was not written: ${because}` }));
+    return { path: exportedFile, notice };
   }).pipe(Effect.ensuring(Effect.promise(() => rm(copyBesideIt, { force: true }).catch(() => undefined))));
 });

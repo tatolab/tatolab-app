@@ -36,6 +36,9 @@ function performanceDrawn(firstReading: PerformanceRecordingsReading, answer: un
   const recordingTheAsk = (name: string) => async (...askedWith: unknown[]) => (asked.push([name, ...askedWith]), answer);
   const answers: Record<string, unknown> = {
     watchOpenProject: (listener: (reading: OpenProjectReading) => void) => (listener(openProject), () => undefined),
+    watchListedComps: (listener: (reading: unknown) => void) => (
+      listener({ kind: "listed", comps: [{ project_id: "virtual-set", location: { project_directory: "/projects/virtual-set" } }] }), () => undefined
+    ),
     watchPerformanceRecordings: (listener: (reading: PerformanceRecordingsReading) => void) => {
       publish = listener;
       listener(firstReading);
@@ -79,10 +82,16 @@ test("a recording under way shows its time, size and events lost beside Stop, an
   expect(document.querySelector("[data-record-table-row]")?.getAttribute("data-record-table-row")).toBe("r2");
 });
 
+test("another project's recording under way leaves Record for the open project", () => {
+  performanceDrawn(listed({ ...UNDER_WAY, project_id: "lobby-camera" }));
+  expect(screen.getByRole("button", { name: /^Stop recording/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Record" })).toBeTruthy();
+});
+
 test("a recording that reaches its limit while it is watched says so and what it is saved as", () => {
   const { publish } = performanceDrawn(listed(UNDER_WAY));
   publish(listed({ ...UNDER_WAY, bytes: 565_000_000, ended: { recorded_for_ms: 300_000, because: "reached_its_limit" } }));
-  expect(screen.getByRole("status").textContent).toContain("Recording stopped at 5 min. It is saved as “Virtual set, 16:20”, 565 MB.");
+  expect(screen.getByRole("status").textContent).toContain("Recording stopped at 5 min, the longest a recording lasts. It is saved as “Virtual set, 16:20”, 565 MB.");
 });
 
 test("a recording's menu keeps, renames, exports and deletes it, the last only once confirmed", async () => {
