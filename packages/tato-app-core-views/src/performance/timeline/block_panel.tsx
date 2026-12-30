@@ -218,12 +218,18 @@ export function BlockPanel({
             <div className="text-2xs tabular-nums">
               <KeyValueRows rows={factsOf(block, nodeOfTheRow(rows, row))} data-recording-block-facts="" />
             </div>
-            <MessagesTable heading="Read from" ends={block.read_messages_of} onChosen={(end) => moveTo(end, end.depth)} />
-            <MessagesTable heading="Sent to" ends={block.sent_messages_to} onChosen={(end) => moveTo(end, end.depth)} />
           </PanelColumn>
-          <PanelColumn title="Running at the same time">
-            <RanAtTheSameTimeTable ran={block.running_at_the_same_time} whole={whole} onChosen={(ran) => moveTo(ran, 0)} />
-          </PanelColumn>
+          <div className="min-w-0 @2xl/recording-timeline:min-h-0 @2xl/recording-timeline:overflow-y-auto">
+            {block.read_messages_of.length + block.sent_messages_to.length > 0 && (
+              <PanelColumn title="Messages">
+                <MessagesTable heading="Read from" ends={block.read_messages_of} onChosen={(end) => moveTo(end, end.depth)} />
+                <MessagesTable heading="Sent to" ends={block.sent_messages_to} onChosen={(end) => moveTo(end, end.depth)} />
+              </PanelColumn>
+            )}
+            <PanelColumn title="Running at the same time">
+              <RanAtTheSameTimeTable ran={block.running_at_the_same_time} whole={whole} onChosen={(ran) => moveTo(ran, 0)} />
+            </PanelColumn>
+          </div>
           <PanelColumn title={`Every ${block.name}`} aside={`0 to ${durationWords(longestOfItsName(block))}`}>
             <EveryOfItsName block={block} chosenDepth={depth} lastedNs={lastedNs} onChosen={(place) => onChosen(blockOfItsNameAt(block, row, place))} />
           </PanelColumn>
