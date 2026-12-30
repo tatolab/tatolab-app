@@ -34,15 +34,26 @@ export function longestGapAtEachPoint(pictures: PerformanceRecordingPictures, la
   return gaps;
 }
 
-/** Paints `overview` on `canvas`. */
-export function paintTheOverview(canvas: CanvasToPaint, { pictures, tickNs, lastedNs, inView, stretch }: OverviewToPaint): void {
-  const { drawing, width, height, colors } = canvas;
+/** The time between pictures to paint: `lastedNs` of a recording across, and `tallestNs` between two of its pictures up. */
+export interface GapsToPaint {
+  pictures: PerformanceRecordingPictures;
+  tickNs: number | null;
+  lastedNs: number;
+  tallestNs: number;
+}
+
+/** How long a time between pictures reaches the top, on ticks `tickNs` apart; the longest of `pictures` on none. */
+export function tallestGapDrawn(pictures: PerformanceRecordingPictures, tickNs: number | null): number {
+  return tickNs === null ? pictures.finished_after_ns.reduce((longest, at, place, all) => Math.max(longest, at - (all[place - 1] ?? at)), 1) : tickNs * TICKS_TALL;
+}
+
+/** Paints the time between pictures on `canvas`, the late ones in red, and a dashed line at the time between ticks. */
+export function paintTheGapsBetweenPictures({ drawing, width, height, colors }: CanvasToPaint, { pictures, tickNs, lastedNs, tallestNs }: GapsToPaint): void {
   const gaps = longestGapAtEachPoint(pictures, lastedNs, width);
-  const tallest = tickNs === null ? Math.max(...gaps, 1) : tickNs * TICKS_TALL;
   gaps.forEach((gap, point) => {
     if (gap === 0) return;
     drawing.fillStyle = isLate(gap, tickNs) ? colors.wrong : colors.onTime;
-    const tall = Math.min(gap / tallest, 1) * height;
+    const tall = Math.min(gap / tallestNs, 1) * height;
     drawing.fillRect(point, height - tall, 1, tall);
   });
   if (tickNs !== null) {
@@ -50,12 +61,18 @@ export function paintTheOverview(canvas: CanvasToPaint, { pictures, tickNs, last
     drawing.lineWidth = 1;
     drawing.setLineDash([3, 3]);
     drawing.beginPath();
-    const down = Math.round(height * (1 - 1 / TICKS_TALL)) + 0.5;
+    const down = Math.round(height * (1 - tickNs / tallestNs)) + 0.5;
     drawing.moveTo(0, down);
     drawing.lineTo(width, down);
     drawing.stroke();
     drawing.setLineDash([]);
   }
+}
+
+/** Paints `overview` on `canvas`. */
+export function paintTheOverview(canvas: CanvasToPaint, { pictures, tickNs, lastedNs, inView, stretch }: OverviewToPaint): void {
+  const { drawing, width, height, colors } = canvas;
+  paintTheGapsBetweenPictures(canvas, { pictures, tickNs, lastedNs, tallestNs: tallestGapDrawn(pictures, tickNs) });
   if (stretch !== null) paintTheStretch(canvas, (stretch.from_ns / lastedNs) * width, (stretch.to_ns / lastedNs) * width);
   const from = (inView.from_ns / lastedNs) * width;
   const boxWidth = Math.max(((inView.to_ns - inView.from_ns) / lastedNs) * width, NARROWEST_BOX);

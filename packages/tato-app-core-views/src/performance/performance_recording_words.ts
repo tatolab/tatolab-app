@@ -28,15 +28,19 @@ export function eventsLostWords(count: number): string {
   return `${count.toLocaleString("en-US")} ${count === 1 ? "event" : "events"} lost`;
 }
 
+type RangeOfTheCard = NonNullable<NonNullable<SavedRecordingOnTheWire["ended"]>["graphics_card"]>["clock_mhz"];
+
+/** A figure of the graphics card during a recording in its `unit`, as "1,695 to 1,905 MHz"; `null` where the runtime does not say. */
+export function rangeOfTheCardWords(range: RangeOfTheCard, unit: string): string | null {
+  if (range === undefined || range === null) return null;
+  const [lowest, highest] = [range.lowest, range.highest].map((reading) => Number(reading).toLocaleString("en-US"));
+  return `${lowest === highest ? lowest : `${lowest} to ${highest}`} ${unit}`;
+}
+
 /** The clock and temperature the graphics card was at during `recording`, as "card at 1,695 to 1,905 MHz, 64 to 71 °C"; `null` where the runtime does not say. */
 export function graphicsCardWords(recording: SavedRecordingOnTheWire): string | null {
   const { clock_mhz: clock, temperature_celsius: temperature } = recording.ended?.graphics_card ?? {};
-  const rangeWords = (range: typeof clock, unit: string): string[] => {
-    if (range === undefined || range === null) return [];
-    const [lowest, highest] = [range.lowest, range.highest].map((reading) => Number(reading).toLocaleString("en-US"));
-    return [`${lowest === highest ? lowest : `${lowest} to ${highest}`} ${unit}`];
-  };
-  const figures = [...rangeWords(clock, "MHz"), ...rangeWords(temperature, "°C")];
+  const figures = [rangeOfTheCardWords(clock, "MHz"), rangeOfTheCardWords(temperature, "°C")].filter((words) => words !== null);
   return figures.length === 0 ? null : `card at ${figures.join(", ")}`;
 }
 

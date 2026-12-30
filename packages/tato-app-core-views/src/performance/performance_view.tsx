@@ -1,5 +1,6 @@
 import type { TatoAppViewConnection, ViewAskDone } from "@tatolab/tato-app-view-sdk";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
+import { CheckBox } from "@tatolab/tato-app-view-sdk/design_system/check_box";
 import { ConfirmationDialog } from "@tatolab/tato-app-view-sdk/design_system/confirmation_dialog";
 import { EmptyState } from "@tatolab/tato-app-view-sdk/design_system/empty_state";
 import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button";
@@ -10,11 +11,14 @@ import { RecordTable, type RecordTableColumn } from "@tatolab/tato-app-view-sdk/
 import { RefusalLine, type RefusalTone } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
-import type { ListedCompsReading, ListRecordingsToolResult, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { ChevronLeft, Flag, Pin, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ListedCompsReading, ListRecordingsToolResult, PerformanceRecordingExporting, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { ArrowLeftRight, ChevronLeft, Flag, Pin, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { byteLengthInWords } from "../shared/byte_length_words";
 import { CoreViewFrame } from "../shared/core_view_page";
+import { ComparisonPage } from "./comparison/comparison_page";
+import { tableOfEverythingCompared, withTheSidesSwapped, type OfEachSide } from "./comparison/recordings_compared";
+import { useRecordingsCompared, type RecordingsToCompare } from "./comparison/recordings_compared_reading";
 import {
   elapsedWords,
   eventsLostOf,
@@ -32,6 +36,7 @@ import {
 import { SavedRecording } from "./timeline/saved_recording";
 
 const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
+  { column_id: "compare", heading: "Compare" },
   { column_id: "name", heading: "Name", takesTheRoomLeft: true },
   { column_id: "when", heading: "When", showsFrom: "small_width" },
   { column_id: "length", heading: "Length", isFigures: true, showsFrom: "medium_width" },
@@ -116,8 +121,8 @@ function NameCell({ recording, onOpened }: { recording: SavedRecordingOnTheWire;
   );
 }
 
-/** The recordings, the latest first, each with its menu, over how much room they take; `openedLast` is the one that was open until now. */
-function RecordingsList({ listing, openedLast, onOpened, onRenamed, onKept, onExported, onDeleted }: { listing: ListRecordingsToolResult; openedLast: string | null } & Record<"onOpened" | "onRenamed" | "onKept" | "onExported" | "onDeleted", (recording: SavedRecordingOnTheWire) => void>) {
+/** The recordings, the latest first, each with its menu and a box to tick to compare it, over how much room they take; `openedLast` is the one that was open until now. */
+function RecordingsList({ listing, ticked, onTicked, openedLast, onOpened, onRenamed, onKept, onExported, onDeleted }: { listing: ListRecordingsToolResult; ticked: readonly string[]; onTicked: (recording: string, isTicked: boolean) => void; openedLast: string | null } & Record<"onOpened" | "onRenamed" | "onKept" | "onExported" | "onDeleted", (recording: SavedRecordingOnTheWire) => void>) {
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const nowMs = Date.now();
   const listRef = useRef<HTMLDivElement>(null);
@@ -138,6 +143,14 @@ function RecordingsList({ listing, openedLast, onOpened, onRenamed, onKept, onEx
             return {
               row_id: recording.recording_id,
               cells: [
+                <CheckBox
+                  key="compare"
+                  label={`Compare ${recording.name}`}
+                  isTicked={ticked.includes(recording.recording_id)}
+                  isDisabled={isUnderWay(recording)}
+                  onTicked={(isTicked) => onTicked(recording.recording_id, isTicked)}
+                  data-performance-tick={recording.recording_id}
+                />,
                 <NameCell key="name" recording={recording} onOpened={() => onOpened(recording)} />,
                 whenItBeganWords(Number(recording.began_at_unix_ms), nowMs),
                 recordedForMs === null ? "" : lengthWords(recordedForMs),
@@ -176,16 +189,41 @@ function RecordingsList({ listing, openedLast, onOpened, onRenamed, onKept, onEx
   );
 }
 
+function BackToTheRecordings({ onPressed }: { onPressed: () => void }) {
+  return (
+    <ActionButton size="small" onPressed={onPressed} data-performance-back="">
+      <ChevronLeft className="size-3.5" strokeWidth={1.75} aria-hidden />
+      Recordings
+    </ActionButton>
+  );
+}
+
+/** What the toolbar shows of two recordings compared: the way back to the list, `children`, Swap, and Export the table once they are read. */
+function ComparisonTools({ onClosed, onSwapped, onExported, children }: { onClosed: () => void; onSwapped: () => void; onExported: (() => void) | null; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" data-performance-comparison-tools="">
+      <BackToTheRecordings onPressed={onClosed} />
+      <h2 className="truncate text-xs font-medium text-fg">Two recordings compared</h2>
+      <span className="ml-auto flex shrink-0 items-center gap-1.5">
+        {children}
+        <ActionButton size="small" icon={ArrowLeftRight} label="Swap A and B" onPressed={onSwapped} data-performance-swap="">
+          Swap
+        </ActionButton>
+        <ActionButton size="small" isDisabled={onExported === null} onPressed={() => onExported?.()} data-performance-export-table="">
+          Export the table…
+        </ActionButton>
+      </span>
+    </div>
+  );
+}
+
 /** What the toolbar shows of the recording that is open: the way back to the list, its name and facts, `children`, and Export. */
 function OpenRecordingTools({ recording, onClosed, onExported, children }: { recording: SavedRecordingOnTheWire; onClosed: () => void; onExported: () => void; children: ReactNode }) {
   const eventsLost = eventsLostOf(recording);
   const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLost === null ? null : eventsLostWords(eventsLost), graphicsCardWords(recording)].filter((words) => words !== null);
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2" data-performance-open-recording={recording.recording_id}>
-      <ActionButton size="small" onPressed={onClosed} data-performance-back="">
-        <ChevronLeft className="size-3.5" strokeWidth={1.75} aria-hidden />
-        Recordings
-      </ActionButton>
+      <BackToTheRecordings onPressed={onClosed} />
       <h2 className="truncate text-xs font-medium text-fg">{recording.name}</h2>
       {/* A fact with no room is left out whole, on a line below the one shown. */}
       <span className="flex h-4 min-w-0 flex-wrap overflow-hidden text-2xs leading-4 whitespace-pre text-fg-3 tabular-nums" title={facts.join(", ")} data-performance-facts="">
@@ -246,6 +284,9 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const [isStarting, setIsStarting] = useState(false);
   const [openRecordingId, setOpenRecordingId] = useState<string | null>(null);
   const [recordingOpenedLast, setRecordingOpenedLast] = useState<string | null>(null);
+  const [ticked, setTicked] = useState<readonly string[]>([]);
+  const [toCompare, setToCompare] = useState<RecordingsToCompare | null>(null);
+  const [areTheSidesSwapped, setAreTheSidesSwapped] = useState(false);
   const [recordingRenamed, setRecordingRenamed] = useState<SavedRecordingOnTheWire | null>(null);
   const [recordingToDelete, setRecordingToDelete] = useState<SavedRecordingOnTheWire | null>(null);
   const [isAskingToDelete, setIsAskingToDelete] = useState(false);
@@ -284,12 +325,13 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
     if (answer.kind === "refused") setNotice({ tone: "failure", lead: "The marker wasn't added:", words: answer.because });
     else setLastMarkers((before) => new Map(before).set(id, name));
   };
-  const exportForPerfetto = async (recording: SavedRecordingOnTheWire) => {
+  const tellOfTheExport = async (asked: Promise<PerformanceRecordingExporting>) => {
     setNotice(null);
-    const exporting = await connection.exportAPerformanceRecording(recording.recording_id, recording.name);
+    const exporting = await asked;
     if (exporting.kind === "not_exported") setNotice({ tone: "failure", lead: "It wasn't exported:", words: exporting.because });
     if (exporting.kind === "exported") setNotice({ tone: "plain", lead: `Exported to ${exporting.exported.path}.`, words: exporting.exported.notice });
   };
+  const exportForPerfetto = (recording: SavedRecordingOnTheWire) => tellOfTheExport(connection.exportAPerformanceRecording(recording.recording_id, recording.name));
 
   const recordings = listing === null ? [] : listing.recordings;
   const recordingsUnderWay = recordings.filter(isUnderWay);
@@ -305,6 +347,24 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const isTheOpenProjectRecorded = recordingsUnderWay.some((recording) => isOfTheProjectIn(openProjectFolder, listedComps, recording));
   // A recording deleted while it is open, from here or by an agent, leaves the list to go back to.
   const openRecording = recordings.find((recording) => recording.recording_id === openRecordingId) ?? null;
+  const recordingOf = (id: string | undefined) => recordings.find((recording) => recording.recording_id === id);
+  const [first, second] = [recordingOf(toCompare?.[0]), recordingOf(toCompare?.[1])];
+  const readingOfTheTwo = useRecordingsCompared(connection, toCompare);
+  const comparison = useMemo(() => {
+    if (readingOfTheTwo?.kind !== "read" || !areTheSidesSwapped) return readingOfTheTwo;
+    return { ...readingOfTheTwo, compared: withTheSidesSwapped(readingOfTheTwo.compared), pictures: { a: readingOfTheTwo.pictures.b, b: readingOfTheTwo.pictures.a } };
+  }, [readingOfTheTwo, areTheSidesSwapped]);
+  // As with the one open, a recording deleted while it is compared leaves the list to go back to.
+  const recordingsCompared: OfEachSide<SavedRecordingOnTheWire> | null = first === undefined || second === undefined ? null : areTheSidesSwapped ? { a: second, b: first } : { a: first, b: second };
+  const tickedToCompare = recordings.filter((recording) => ticked.includes(recording.recording_id) && !isUnderWay(recording));
+  const compareTheTwoTicked = () => {
+    // The list has the latest first, and the earlier of the two is A.
+    const [later, earlier] = tickedToCompare;
+    if (later === undefined || earlier === undefined) return;
+    setNotice(null);
+    setAreTheSidesSwapped(false);
+    setToCompare([earlier.recording_id, later.recording_id]);
+  };
   const recordButton = <RecordButton disabledReason={whyRecordCannotBePressed} onPressed={() => void record()} />;
   const body: ReactNode =
     recordingsReading === null ? null : listing === null ? (
@@ -313,11 +373,21 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
       <EmptyState title="No recordings yet" explanation="Record a few seconds, then find them here." data-performance-state="none_yet">
         {recordButton}
       </EmptyState>
+    ) : recordingsCompared !== null && comparison !== null ? (
+      comparison.kind === "read" ? (
+        <ComparisonPage recordings={recordingsCompared} compared={comparison.compared} pictures={comparison.pictures} />
+      ) : comparison.kind === "reading" ? (
+        <WaitingState title="Comparing the recordings" data-performance-state="comparing" />
+      ) : (
+        <WaitingState isFailure title="The recordings can't be compared" explanation={comparison.because} data-performance-state="not_compared" />
+      )
     ) : openRecording !== null ? (
       <SavedRecording key={openRecording.recording_id} connection={connection} recording={openRecording.recording_id} />
     ) : (
       <RecordingsList
         listing={listing}
+        ticked={ticked}
+        onTicked={(recording, isTicked) => setTicked((before) => [...before.filter((id) => id !== recording), ...(isTicked ? [recording] : [])])}
         openedLast={recordingOpenedLast}
         onOpened={(recording) => {
           setNotice(null);
@@ -343,13 +413,30 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
       connection={connection}
       toolbarLabel="Performance tools"
       toolbarTools={
-        listing === null ? null : openRecording !== null ? (
+        listing === null ? null : recordingsCompared !== null && comparison !== null ? (
+          <ComparisonTools
+            onClosed={() => setToCompare(null)}
+            onSwapped={() => setAreTheSidesSwapped((before) => !before)}
+            onExported={
+              comparison.kind !== "read"
+                ? null
+                : () => void tellOfTheExport(connection.exportATableComparingPerformanceRecordings(tableOfEverythingCompared(recordingsCompared, comparison.compared, comparison.pictures), `${recordingsCompared.a.name} and ${recordingsCompared.b.name}`))
+            }
+          >
+            {stripsUnderWay}
+          </ComparisonTools>
+        ) : openRecording !== null ? (
           <OpenRecordingTools recording={openRecording} onClosed={() => setOpenRecordingId(null)} onExported={() => void exportForPerfetto(openRecording)}>
             {stripsUnderWay}
           </OpenRecordingTools>
         ) : (
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5" data-performance-tools="">
             {stripsUnderWay}
+            {recordings.length > 1 && (
+              <ActionButton size="small" disabledReason={tickedToCompare.length === 2 ? null : "Tick two recordings to compare them"} onPressed={compareTheTwoTicked} data-performance-compare="">
+                Compare
+              </ActionButton>
+            )}
             {!isTheOpenProjectRecorded && listing.recordings.length > 0 && recordButton}
           </div>
         )
