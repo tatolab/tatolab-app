@@ -59,9 +59,17 @@ interface WordsOnABlock {
   isANumber: boolean;
 }
 
-/** What the runtime calls the time a thread was on no core: it had more to do, or the system did not tell. */
+/** What the runtime calls a core, before its number. */
+const BEFORE_THE_NUMBER_OF_A_CORE = "core ";
+/** What it calls the time a thread was on no core: it had more to do, or the system did not tell. */
 const WAITING_FOR_A_CORE = "waiting for a core";
 const NOT_SEEN = "not seen";
+
+/** What a block named `name` says: of a core, only its number, which fits where its name would be cut to say none. */
+function wordsOnTheBlock(look: LookOfARowsBlocks, name: string): WordsOnABlock {
+  const isACore = look === "cores" && name.startsWith(BEFORE_THE_NUMBER_OF_A_CORE);
+  return isACore ? { words: name.slice(BEFORE_THE_NUMBER_OF_A_CORE.length), isANumber: true } : { words: name, isANumber: false };
+}
 
 /** Writes words in blocks, measuring each only once. */
 class WordsInBlocks {
@@ -175,7 +183,7 @@ class TimelinePainting {
       if (left + width <= paintedUpTo && !isWrong) continue;
       const name = isThePicture ? "" : (names[blocks.name[place] ?? 0] ?? "");
       this.drawing.fillStyle = this.colorOf(row.look, name);
-      this.paintABlock(left, top, width, isThePicture ? { words: this.tickOfThePicture(place), isANumber: true } : { words: name, isANumber: false });
+      this.paintABlock(left, top, width, isThePicture ? { words: this.tickOfThePicture(place), isANumber: true } : wordsOnTheBlock(row.look, name));
       if (isWrong) this.markWrong(left, top, width);
       paintedUpTo = Math.ceil(left + width);
     }

@@ -79,21 +79,26 @@ const NEWEST_PICTURE_GROUP = "newest_picture";
 const LABEL_OF_A_GROUP: Partial<Record<KindOfARecordedRow, string>> = {
   moments_of_the_project: "Project",
   threads_of_the_project: "Processor cores",
-  processes_of_the_project: "Memory and disk",
   graphics_card: "Graphics card",
 };
 /** The groups of what the machine gave the project, under every other, top to bottom. */
-const GROUPS_OF_THE_MACHINE: readonly KindOfARecordedRow[] = ["threads_of_the_project", "processes_of_the_project", "graphics_card"];
+const GROUPS_OF_THE_MACHINE: readonly KindOfARecordedRow[] = ["threads_of_the_project", "process", "graphics_card"];
 
 function heightOfLanes(lanes: number): number {
   return ROOM_ABOVE_THE_LANES + lanes * LANE_HEIGHT + ROOM_BELOW_THE_LANES;
 }
 
-/** The index of the row heading the group `row` is in, the one right under the project's: a node's, or that of the moments of no node. */
+/** The index of the row heading the group `row` is in: its process's, or the one right under the project's, as a node's or that of the moments of no node. */
 function headingOfTheGroupOf(rows: readonly RowOfARecording[], row: number): number {
   let heading = row;
+  if (rows[row]?.kind === "figure_of_a_process") return rows[row].under ?? row;
   for (let under = rows[heading]?.under ?? 0; under !== 0; under = rows[heading]?.under ?? 0) heading = under;
   return heading;
+}
+
+/** What the group headed by `heading` is labeled. */
+function labelOfTheGroup({ kind, name }: RowOfARecording): string {
+  return kind === "process" ? `Process: ${name}` : (LABEL_OF_A_GROUP[kind] ?? name);
 }
 
 /** The name of the node the row `row` is of, or whose thread it is of; `null` for one of no node. */
@@ -114,15 +119,13 @@ export function keyOfTheRow(row: number): string {
   return `row ${row}`;
 }
 
-/** What the row of numbers `recorded` of `rows` is labeled, and the unit they are in: a figure of the machine is named "memory, all programs, GB". */
-function labelAndUnitOfNumbers(rows: readonly RowOfARecording[], { kind, name, under }: RowOfARecording): { label: string; unit: string } {
+/** What the row of numbers `recorded` is labeled, and the unit they are in: a figure of the machine is named "memory, all programs, GB". */
+function labelAndUnitOfNumbers({ kind, name }: RowOfARecording): { label: string; unit: string } {
   if (kind === "frames_in_flight") return { label: "Frames in flight", unit: "" };
   if (kind !== "figure_of_the_graphics_card" && kind !== "figure_of_a_process") return { label: name, unit: "" };
   const unitAt = name.lastIndexOf(", ");
-  const figure = unitAt === -1 ? name : name.slice(0, unitAt);
-  const label = `${figure.slice(0, 1).toUpperCase()}${figure.slice(1)}`;
-  const process = kind === "figure_of_a_process" && under != null ? rows[under]?.name : undefined;
-  return { label: process === undefined ? label : `${label}, ${process}`, unit: unitAt === -1 ? "" : name.slice(unitAt + 2) };
+  const label = unitAt === -1 ? name : name.slice(0, unitAt);
+  return { label: `${label.slice(0, 1).toUpperCase()}${label.slice(1)}`, unit: unitAt === -1 ? "" : name.slice(unitAt + 2) };
 }
 
 /** The row drawn for the recording's row `recordedRow`; `null` for one that holds nothing, or that this version of Studio does not know. */
@@ -138,7 +141,7 @@ function rowDrawnFor(wholeRecording: StretchByLane, recordedRow: number, group: 
       lowest = Math.min(lowest, lines.lowest[place] ?? 0);
       highest = Math.max(highest, lines.highest[place] ?? 0);
     }
-    const { label, unit } = labelAndUnitOfNumbers(rows, recorded);
+    const { label, unit } = labelAndUnitOfNumbers(recorded);
     return { kind: "numbers", key, label, recordedRow, lowest: Math.min(lowest, 0), highest: Math.max(highest, 0), rangeRead: rangeWords(lowest, highest, unit), height: heightOfLanes(1) };
   }
   const depths = wholeRecording.blocksOfEachRow.get(recordedRow)?.length ?? 0;
@@ -164,7 +167,7 @@ export function timelineRowsOf(wholeRecording: StretchByLane, picturesRow: numbe
     if (recordedRow === 0) return;
     const heading = headingOfTheGroupOf(rows, recordedRow);
     const headedBy = rows[heading];
-    const label = headedBy === undefined ? "" : (LABEL_OF_A_GROUP[headedBy.kind] ?? headedBy.name);
+    const label = headedBy === undefined ? "" : labelOfTheGroup(headedBy);
     const group = groupOfEachHeading.get(heading) ?? { key: `group ${heading}`, label, rows: [], ofTheMachine: headedBy === undefined ? -1 : GROUPS_OF_THE_MACHINE.indexOf(headedBy.kind) };
     if (!groupOfEachHeading.has(heading)) {
       groupOfEachHeading.set(heading, group);
