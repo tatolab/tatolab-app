@@ -32,10 +32,12 @@ export interface WindowedRecordGridOrder<ColumnId extends string> {
   isDescending: boolean;
 }
 
-/** Where a row sits in a grid that is a tree: how many rows it is inside of, and whether those inside of it show, `null` for one that holds none. */
+/** Where a row sits in a grid that is a tree: how many rows it is inside of, whether those inside of it show, `null` for one that holds none, and its place from 1 among the `setSize` rows inside of the same one. */
 export interface WindowedRecordRowInATree {
   depth: number;
   isExpanded: boolean | null;
+  position: number;
+  setSize: number;
 }
 
 function HeadingOfAColumn<ColumnId extends string>({ column, order, onPressed }: { column: Omit<WindowedRecordGridColumn<never, ColumnId>, "cell">; order: WindowedRecordGridOrder<ColumnId>; onPressed: () => void }) {
@@ -98,7 +100,7 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
   onRowSelected: (rowId: string) => void;
   /** Where each row sits, for rows that hold others: a row's first cell is set in by its depth and shows whether it is expanded. */
   inTheTree?: (row: Row) => WindowedRecordRowInATree;
-  /** The row `rowId` is to be expanded, or folded: its arrow was pressed, or the right or left arrow key, or Enter, on it. */
+  /** The row `rowId` is to be expanded, or folded: its arrow was pressed, or the right or left arrow key, or Enter, on it. Where they fold and expand nothing, the arrow keys go to the row it is inside of and to the first inside of it. */
   onRowExpanded?: (rowId: string, isExpanded: boolean) => void;
   /** What shows in place of the rows while there are none. */
   whenEmpty?: ReactNode;
@@ -142,20 +144,33 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
   const scrollToTheSelected = useEffectEvent(() => scrollToTheRowAt(rows.findIndex((row) => idOf(row) === selectedRowId)));
   useLayoutEffect(() => scrollToTheSelected(), [selectedRowId, size.height]);
 
+  /** Where the left or right arrow key goes from the row at `selectedAt` when it folds and expands nothing: out to the row it is inside of, or in to the first inside of it; `null` for neither. */
+  const rowTheSidewaysKeyMovesTo = (key: string, selectedAt: number, place: WindowedRecordRowInATree): number | null => {
+    if (key === "ArrowRight") return place.isExpanded === true && selectedAt < rows.length - 1 ? selectedAt + 1 : null;
+    if (key !== "ArrowLeft") return null;
+    for (let at = selectedAt - 1; at >= 0; at -= 1) {
+      const row = rows[at];
+      if (row !== undefined && (inTheTree?.(row).depth ?? 0) < place.depth) return at;
+    }
+    return null;
+  };
+
   const answerKey = (keyboardEvent: KeyboardEvent<HTMLDivElement>) => {
     if (keyboardEvent.target !== keyboardEvent.currentTarget) return;
     const selectedAt = rows.findIndex((row) => idOf(row) === selectedRowId);
     const selectedRow = rows[selectedAt];
-    const isExpanded = selectedRow === undefined ? null : (inTheTree?.(selectedRow).isExpanded ?? null);
+    const placeInTheTree = selectedRow === undefined ? undefined : inTheTree?.(selectedRow);
+    const isExpanded = placeInTheTree?.isExpanded ?? null;
     const isToExpand = { ArrowRight: true, ArrowLeft: false, Enter: isExpanded !== true }[keyboardEvent.key];
-    if (selectedRow !== undefined && isExpanded !== null && isToExpand !== undefined) {
+    if (selectedRow !== undefined && isExpanded !== null && isToExpand !== undefined && isToExpand !== isExpanded) {
       keyboardEvent.preventDefault();
-      if (isToExpand !== isExpanded) onRowExpanded?.(idOf(selectedRow), isToExpand);
+      onRowExpanded?.(idOf(selectedRow), isToExpand);
       return;
     }
     const lastRow = rows.length - 1;
+    const movedSideways = placeInTheTree === undefined ? null : rowTheSidewaysKeyMovesTo(keyboardEvent.key, selectedAt, placeInTheTree);
     const movedTo =
-      keyboardEvent.key === "PageDown" ? Math.min(lastRow, Math.max(selectedAt, 0) + rowsInView) : keyboardEvent.key === "PageUp" ? Math.max(0, selectedAt - rowsInView) : recordTableKeyMovesTo(keyboardEvent.key, selectedAt, rows.length);
+      movedSideways !== null ? movedSideways : keyboardEvent.key === "PageDown" ? Math.min(lastRow, Math.max(selectedAt, 0) + rowsInView) : keyboardEvent.key === "PageUp" ? Math.max(0, selectedAt - rowsInView) : recordTableKeyMovesTo(keyboardEvent.key, selectedAt, rows.length);
     const row = movedTo === null ? undefined : rows[movedTo];
     if (movedTo === null || row === undefined) return;
     keyboardEvent.preventDefault();
@@ -204,6 +219,8 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
               aria-selected={isSelected}
               aria-level={placeInTheTree === undefined ? undefined : placeInTheTree.depth + 1}
               aria-expanded={placeInTheTree?.isExpanded ?? undefined}
+              aria-posinset={placeInTheTree?.position}
+              aria-setsize={placeInTheTree?.setSize}
               onClick={() => onRowSelected(rowId)}
               data-windowed-record-row={rowId}
               className={cn("absolute inset-x-0 grid cursor-default items-center border-b border-line px-1 text-fg-2", isSelected ? "bg-studio-tree-selected text-fg" : "hover:bg-hover")}

@@ -56,13 +56,10 @@ export function MinuteChart({
     setPointedAt(movedTo);
   };
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+    <div className="flex min-w-0 grow basis-72 flex-col gap-1.5">
+      <div className="flex items-baseline gap-x-3">
         <h3 className="min-w-0 truncate text-xs font-medium text-fg">{title}</h3>
-        <span className="text-2xs text-fg-2 tabular-nums" data-minute-second={second}>
-          {secondWords(second)}
-        </span>
-        <span className="ml-auto flex gap-3 text-2xs text-fg-2">
+        <span className="ml-auto flex shrink-0 gap-3 text-2xs text-fg-2">
           {drawn.map(({ name, swatch }) => (
             <span key={name} className="flex items-center gap-1.5">
               <span aria-hidden className={cn("size-2 rounded-[2px]", swatch)} />
@@ -71,6 +68,9 @@ export function MinuteChart({
           ))}
         </span>
       </div>
+      <p className="truncate text-2xs text-fg-2 tabular-nums" data-minute-second={second}>
+        {secondWords(second)}
+      </p>
       <div className="flex gap-2">
         <span className="w-11 shrink-0 text-right text-2xs leading-none text-fg-3 tabular-nums">{mostWords}</span>
         <div className="min-w-0 flex-1">

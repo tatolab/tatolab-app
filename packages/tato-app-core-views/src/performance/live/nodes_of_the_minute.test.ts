@@ -53,6 +53,11 @@ test("a node's figures are of the last minute, the processor's and the graphics 
   expect(camera?.figures).toMatchObject({ medianMs: null, longestMs: null, processorMs: null, graphicsMs: null, runsASecond: null, ticksSkipped: null });
 });
 
+test("time is the middle of the runs, and graphics work the card finished in a later second counts to the runs it was for", () => {
+  const [often] = nodesOf([{ node_list: 1, nodes: [node("Often", "main")] }], [secondOf(1, 1, [{ runs: 1, median: 2 }]), secondOf(2, 1, [{ runs: 1, median: 2 }]), secondOf(3, 1, [{ runs: 60, median: 10 }]), secondOf(4, 1, [{ runs: 0, graphics: 124 }])]);
+  expect(often?.figures).toMatchObject({ medianMs: 10, graphicsMs: 2 });
+});
+
 test("a function node says which nodes it runs in, through the function nodes that read it", () => {
   expect(threeSeconds().map(({ node: { node: name }, runsIn }) => [name, runsIn])).toEqual([
     ["Render", []],
@@ -84,13 +89,15 @@ test("every column sorts both ways, with those that have nothing in it last", ()
   expect(inOrder("processor", true)).toEqual(["Steady", "Render", ...without]);
   expect(inOrder("graphics", false)).toEqual(["Render", ...without, "Steady"]);
   expect(inOrder("ticks_skipped", true)).toEqual(["Render", "Steady", ...without]);
+  expect(inOrder("runs", true)).toEqual(["Render", "Steady", ...without]);
+  expect(inOrder("minute", true)).toEqual(["Render", "Steady", ...without]);
   expect(inOrder("node", false)).toEqual(["Camera 1", "Ease", "Follow", "Render", "Steady"]);
 });
 
 test("the nodes found are under their comps, which say how many and fold", () => {
-  const rows = (search: string, folded: string[]) => rowsUnderTheirComps(nodesFound(threeSeconds(), search), ["main", "sound"], new Set(folded)).map((row) => (row.kind === "comp" ? `${row.comp} ${row.nodeCount}` : row.node.node.node));
+  const rows = (search: string, folded: string[]) => rowsUnderTheirComps(nodesFound(threeSeconds(), search), threeSeconds(), new Set(folded)).map((row) => (row.kind === "comp" ? `${row.comp} ${row.nodeCount}` : row.node.node.node));
   expect(rows("", ["main"])).toEqual(["main 4", "sound 1", "Steady"]);
-  expect(rows("sound", [])).toEqual(["sound 1", "Steady"]);
+  expect(rows("render", [])).toEqual(["main 4", "Render"]);
 });
 
 test("a scale ends at a figure that is read at a glance", () => {

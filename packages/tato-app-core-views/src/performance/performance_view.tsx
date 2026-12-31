@@ -352,7 +352,9 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
     latestNodeChosen.current = node;
     const selection = await selectionOfAMeasuredNode(connection, listedComps, openProjectFolder, node);
     // A node chosen since, as by an arrow key held down, is the one to select.
-    if (selection !== null && latestNodeChosen.current === node) await tellWhenRefused("It wasn't selected:", connection.select(selection));
+    if (latestNodeChosen.current !== node) return;
+    if (selection === null) setNotice({ tone: "plain", lead: "Not selected:", words: `no comp graph shows ${node.node}.` });
+    else await tellWhenRefused("It wasn't selected:", connection.select(selection));
   };
   const record = async () => {
     if (openProjectFolder === null) return;

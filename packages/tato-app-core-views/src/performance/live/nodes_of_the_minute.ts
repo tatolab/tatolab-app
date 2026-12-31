@@ -16,7 +16,7 @@ export interface MinuteOfANode {
 
 /** A node's figures of the last minute; each is `null` where nothing measured it. */
 export interface FiguresOfANode {
-  /** The median of its seconds' medians, in milliseconds a run. */
+  /** The median of its seconds' medians, each counted once for every run of its second, in milliseconds a run. */
   readonly medianMs: number | null;
   readonly longestMs: number | null;
   readonly processorMs: number | null;
@@ -41,10 +41,12 @@ export interface NodeOfTheMinute {
 /** What tells a node from every other: a comp placed twice runs each of its nodes twice. */
 const idOfANode = ({ comp, node_id, node }: MeasuredNode): string => JSON.stringify([comp ?? "", node_id, node]);
 
-/** The middle of `figures`, the lower of the two for an even count; `null` for none. */
-function medianOf(figures: Float64Array): number | null {
-  const measured = figures.filter((figure) => !Number.isNaN(figure)).sort();
-  return measured[Math.floor((measured.length - 1) / 2)] ?? null;
+/** The middle of the runs of `seconds`, each run taken as its second's median, the lower of the two for an even count; `null` for none. */
+function medianOfTheRuns(seconds: readonly { medianMs: number; runs: number }[]): number | null {
+  const inOrder = [...seconds].sort((one, other) => one.medianMs - other.medianMs);
+  const middle = seconds.reduce((sum, { runs }) => sum + runs, 0) / 2;
+  let runsUpTo = 0;
+  return inOrder.find(({ runs }) => (runsUpTo += runs) >= middle)?.medianMs ?? null;
 }
 
 /** The nodes each function node's value is read by, through the function nodes between them, by the ids of the nodes. */
@@ -80,8 +82,10 @@ export function nodesOfTheMinute(held: LivePerformanceHeld): readonly NodeOfTheM
   return nodes.map((node, index) => {
     const minuteOf = () => new Float64Array(SECONDS_OF_THE_MINUTE).fill(Number.NaN);
     const minute: MinuteOfANode = { median: minuteOf(), longest: minuteOf(), graphics: minuteOf() };
+    const mediansOfTheSeconds: { medianMs: number; runs: number }[] = [];
     const processor = { ms: 0, runs: 0 };
-    const graphics = { ms: 0, runs: 0 };
+    let runsInTheMinute = 0;
+    let graphicsMs: number | null = null;
     let longestMs: number | null = null;
     let ticksSkipped: number | null = null;
     for (const { measured, second, places } of secondsInTheMinute) {
@@ -90,26 +94,30 @@ export function nodesOfTheMinute(held: LivePerformanceHeld): readonly NodeOfTheM
       const did = measured.nodes;
       const runs = Number(did.runs[place] ?? 0);
       const longest = did.longest_ms[place] ?? null;
-      minute.median[second] = did.median_ms[place] ?? Number.NaN;
+      const medianMs = did.median_ms[place] ?? null;
+      minute.median[second] = medianMs ?? Number.NaN;
+      if (medianMs !== null) mediansOfTheSeconds.push({ medianMs, runs });
       minute.longest[second] = longest ?? Number.NaN;
       if (longest !== null) longestMs = Math.max(longestMs ?? 0, longest);
       const skipped = did.ticks_skipped[place] ?? null;
       if (skipped !== null) ticksSkipped = (ticksSkipped ?? 0) + Number(skipped);
-      if (runs === 0) continue;
-      const [processorMs, graphicsMs] = [did.processor_ms[place] ?? null, did.graphics_ms[place] ?? null];
+      const processorMs = did.processor_ms[place] ?? null;
       if (processorMs !== null) Object.assign(processor, { ms: processor.ms + processorMs, runs: processor.runs + runs });
-      if (graphicsMs === null) continue;
-      Object.assign(graphics, { ms: graphics.ms + graphicsMs, runs: graphics.runs + runs });
-      minute.graphics[second] = graphicsMs / runs;
+      runsInTheMinute += runs;
+      // The card can finish a run's work in the second after the run's own.
+      const graphicsMsOfTheSecond = did.graphics_ms[place] ?? null;
+      if (graphicsMsOfTheSecond === null) continue;
+      graphicsMs = (graphicsMs ?? 0) + graphicsMsOfTheSecond;
+      if (runs > 0) minute.graphics[second] = graphicsMsOfTheSecond / runs;
     }
-    const aRun = ({ ms, runs }: { ms: number; runs: number }) => (runs === 0 ? null : ms / runs);
+    const aRun = (ms: number | null, runs: number) => (ms === null || runs === 0 ? null : ms / runs);
     const runsNow = newest.nodes.runs[index] ?? null;
     return {
       id: ids[index] ?? "",
       node,
       comp: node.comp ?? "",
       runsIn: runsIn(node),
-      figures: { medianMs: medianOf(minute.median), longestMs, processorMs: aRun(processor), graphicsMs: aRun(graphics), runsASecond: runsNow === null ? null : Number(runsNow), ticksSkipped, minute },
+      figures: { medianMs: medianOfTheRuns(mediansOfTheSeconds), longestMs, processorMs: aRun(processor.ms, processor.runs), graphicsMs: aRun(graphicsMs, runsInTheMinute), runsASecond: runsNow === null ? null : Number(runsNow), ticksSkipped, minute },
     };
   });
 }
@@ -165,18 +173,20 @@ export function nodesFound(nodes: readonly NodeOfTheMinute[], search: string): r
 }
 
 /** A row of the list: a comp over its nodes, or a node. */
-export type RowOfTheNodes = { kind: "comp"; id: string; comp: string; nodeCount: number; isFolded: boolean } | { kind: "node"; id: string; node: NodeOfTheMinute };
+export type RowOfTheNodes = { id: string; position: number; setSize: number } & ({ kind: "comp"; comp: string; nodeCount: number; isFolded: boolean } | { kind: "node"; node: NodeOfTheMinute });
 
-/** `nodes`, in the order they are given, under the comp each runs in, the comps as the runtime lists them; those of a comp in `folded` left out. */
-export function rowsUnderTheirComps(nodes: readonly NodeOfTheMinute[], compsInOrder: readonly string[], folded: ReadonlySet<string>): readonly RowOfTheNodes[] {
-  const nodesOfEachComp = new Map<string, NodeOfTheMinute[]>(compsInOrder.map((comp) => [comp, []]));
-  for (const node of nodes) nodesOfEachComp.get(node.comp)?.push(node);
-  return compsInOrder.flatMap((comp) => {
-    const its = nodesOfEachComp.get(comp) ?? [];
-    if (its.length === 0) return [];
-    const rows = its.map((node): RowOfTheNodes => ({ kind: "node", id: node.id, node }));
-    if (comp === "") return rows;
+/** `nodes` in one list, in the order they are given. */
+export const rowsInOneList = (nodes: readonly NodeOfTheMinute[]): readonly RowOfTheNodes[] => nodes.map((node, index) => ({ kind: "node", id: node.id, node, position: index + 1, setSize: nodes.length }));
+
+/** `nodes`, some of `all` in the order to show them, under the comp each runs in, the comps as the runtime lists them, each with how many of `all` it holds; those of a comp in `folded` left out. */
+export function rowsUnderTheirComps(nodes: readonly NodeOfTheMinute[], all: readonly NodeOfTheMinute[], folded: ReadonlySet<string>): readonly RowOfTheNodes[] {
+  const comps = new Map<string, { shown: NodeOfTheMinute[]; nodeCount: number }>();
+  for (const { comp } of all) comps.set(comp, { shown: [], nodeCount: (comps.get(comp)?.nodeCount ?? 0) + 1 });
+  for (const node of nodes) comps.get(node.comp)?.shown.push(node);
+  const compsShown = [...comps].filter(([, { shown }]) => shown.length > 0);
+  return compsShown.flatMap(([comp, { shown, nodeCount }], index) => {
+    if (comp === "") return rowsInOneList(shown);
     const isFolded = folded.has(comp);
-    return [{ kind: "comp", id: `comp ${comp}`, comp, nodeCount: its.length, isFolded } satisfies RowOfTheNodes, ...(isFolded ? [] : rows)];
+    return [{ kind: "comp", id: `comp ${comp}`, comp, nodeCount, isFolded, position: index + 1, setSize: compsShown.length } satisfies RowOfTheNodes, ...(isFolded ? [] : rowsInOneList(shown))];
   });
 }

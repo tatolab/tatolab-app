@@ -71,7 +71,7 @@ test("each comp says how many nodes it holds and no figures, and a node shows a 
     ["Level", "5.0", "6.0", "0.1", "–", "60", "0", ""],
   ]);
   expect(screen.getByRole("columnheader", { name: "Longest each second, 0 to 30 ms" })).toBeTruthy();
-  expect(document.querySelector("[data-live-nodes-count]")?.textContent).toContain("The project skipped 4 ticks in it for the graphics card to catch up.");
+  expect(document.querySelector("[data-live-nodes-count]")?.textContent).toContain("The project skipped 6 ticks in it for the graphics card to catch up.");
 });
 
 test("a heading sorts the tree inside each comp and the flat list as one, a node with one slow run first by its longest", async () => {
@@ -92,8 +92,10 @@ test("a comp folds and stays folded over another tab, and a search finds nodes b
   expect(names()).toEqual(["main, 3 nodes", "sound, 1 node", "Level"]);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Wires" })));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Nodes" })));
-  fireEvent.change(screen.getByRole("textbox", { name: "Find a node" }), { target: { value: "level" } });
-  expect(names()).toEqual(["sound, 1 node", "Level"]);
+  fireEvent.change(screen.getByRole("textbox", { name: "Find a node" }), { target: { value: "camera" } });
+  expect(names()).toEqual(["main, 3 nodes", "Camera 1"]);
+  fireEvent.change(screen.getByRole("textbox", { name: "Find a node" }), { target: { value: "" } });
+  expect(names()).toEqual(["main, 3 nodes", "sound, 1 node", "Level"]);
   fireEvent.change(screen.getByRole("textbox", { name: "Find a node" }), { target: { value: "nothing" } });
   expect(screen.getByText("No node matches")).toBeTruthy();
 });
@@ -108,11 +110,12 @@ test("the node chosen shows its minute larger and is selected in Studio, inside 
   expect(screen.getByRole("slider", { name: "Render, graphics card time a run in each second of the last minute" }).getAttribute("aria-valuetext")).toBe("now: graphics 9.8 ms");
 });
 
-test("a node that is not timed says why, and one no graph holds selects nothing", async () => {
+test("a node that is not timed says why, and one no graph holds is said to be nowhere to select", async () => {
   const selected = await nodesTabDrawn({ kind: "measured", measured });
   await act(async () => fireEvent.click(screen.getByText("Camera 1")));
   expect(screen.getByText("It works on its own, not in runs, so there is nothing to time.")).toBeTruthy();
   await act(async () => fireEvent.click(screen.getByText("Follow")));
   expect(screen.getByText("It runs inside the runs of Render, whose time holds its own.")).toBeTruthy();
   expect(selected).toEqual([]);
+  expect(document.querySelector("[data-performance-notice]")?.textContent).toContain("no comp graph shows Follow.");
 });

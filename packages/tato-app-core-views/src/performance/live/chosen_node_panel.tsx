@@ -8,17 +8,18 @@ import type { FiguresOfANode, NodeOfTheMinute } from "./nodes_of_the_minute";
 
 const LINES_OF_THE_RUNS = [
   { name: "Longest", swatch: "bg-fg-2" },
-  { name: "Median", swatch: "bg-(--studio-recording-runs)" },
+  { name: "Median", swatch: "bg-(--studio-recording-steps)" },
 ] as const;
 
 const LINE_OF_THE_GRAPHICS_CARD = [{ name: "Graphics", swatch: "bg-(--studio-recording-graphics)" }] as const;
 
-function secondWords(second: number, figures: readonly { name: string; minute: Float64Array }[]): string {
+/** What `second` came to, or `whenNone` for one with none of `figures`. */
+function secondWords(second: number, whenNone: string, figures: readonly { name: string; minute: Float64Array }[]): string {
   const measured = figures.flatMap(({ name, minute }) => {
     const ms = minute[second] ?? Number.NaN;
     return Number.isNaN(ms) ? [] : [`${name.toLowerCase()} ${millisecondsWords(ms)} ms`];
   });
-  return `${whenTheSecondWasWords(second)}: ${measured.length === 0 ? "no runs" : measured.join(", ")}`;
+  return `${whenTheSecondWasWords(second)}: ${measured.length === 0 ? whenNone : measured.join(", ")}`;
 }
 
 /** The node's time and, where the card worked for it, its graphics time, both on one scale. */
@@ -32,7 +33,7 @@ function MinutesOfTheNode({ name, figures }: { name: string; figures: FiguresOfA
         canvas,
         [
           { figures: longest, color: canvas.colors.quietWords },
-          { figures: median, color: canvas.colors.runs },
+          { figures: median, color: canvas.colors.steps },
         ],
         topMs,
         secondPointedAt,
@@ -49,7 +50,7 @@ function MinutesOfTheNode({ name, figures }: { name: string; figures: FiguresOfA
         mostWords={mostWords}
         drawn={LINES_OF_THE_RUNS}
         secondWords={(second) =>
-          secondWords(second, [
+          secondWords(second, "no runs", [
             { name: "Longest", minute: longest },
             { name: "Median", minute: median },
           ])
@@ -62,7 +63,7 @@ function MinutesOfTheNode({ name, figures }: { name: string; figures: FiguresOfA
           label={`${name}, graphics card time a run in each second of the last minute`}
           mostWords={mostWords}
           drawn={LINE_OF_THE_GRAPHICS_CARD}
-          secondWords={(second) => secondWords(second, [{ name: "Graphics", minute: graphics }])}
+          secondWords={(second) => secondWords(second, "no graphics work", [{ name: "Graphics", minute: graphics }])}
           paint={paintTheGraphics}
         />
       )}
@@ -74,7 +75,7 @@ function MinutesOfTheNode({ name, figures }: { name: string; figures: FiguresOfA
 function whyItsRunsAreNotTimedWords({ node, runsIn }: NodeOfTheMinute): string {
   if (node.runs === "not_started") return "It has not started.";
   if (node.runs === "on_its_own") return "It works on its own, not in runs, so there is nothing to time.";
-  if (runsIn.length === 0) return "It runs inside the runs of the nodes that read it, and no node reads it now.";
+  if (runsIn.length === 0) return "It runs inside the runs of other nodes, whose time holds its own.";
   return `It runs inside the runs of ${runsIn.join(", ")}, whose time holds its own.`;
 }
 
