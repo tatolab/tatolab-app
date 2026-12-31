@@ -35,7 +35,6 @@ import type {
   ListNodeTypesToolResult,
   NodeTypeDescribedOrWhyNot,
   NodeTypeDescription,
-  NodeGraphicsTimeOnTheWire,
   PinLinkWarningOnTheWire,
   CompGraphAction,
   PinGroupEdit,

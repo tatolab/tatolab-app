@@ -22,7 +22,7 @@ const secondAt = (at: number, dropped: number): LivePerformanceMeasured["seconds
   measured_at_us: at * 1e6,
   wires: { wire_list: 1, sent: [at * 50, at * 50], read: [at * 50, at * 50 - dropped], passed_over: [0, 0], dropped: [0, dropped] },
   nodes: { node_list: 1, runs: EACH.map(() => 50), median_ms: [3, 1, 4, 5, 2], ninety_ninth_percentile_ms: [3, 1, 4, 5, 2], longest_ms: [3, 1, 4, 5, 2], processor_ms: [150, 50, 200, 250, 100], ticks_skipped: EACH.map(() => 0), graphics_ms: EACH.map(() => null) },
-  steps_and_values: { step_and_value_list: 1, times: [], median_ms: [], longest_ms: [], total_ms: [], own_ms: [], last_value: [] },
+  steps_and_values: { step_and_value_list: 1, times: [], median_ms: [], longest_ms: [], total_ms: [], own_ms: [], last_value: [], graphics_pass_average_ms: [] },
   ticks_skipped_for_the_graphics_card: 0,
 });
 
@@ -31,7 +31,7 @@ const LIVE: LivePerformanceMeasured = {
   starts_over: true,
   wire_lists: [{ wire_list: 1, counted: WIRES, worked_out_at_each_read: [] }],
   node_lists: [{ node_list: 1, nodes: NAMES.map(measuredNode) }],
-  step_and_value_lists: [{ step_and_value_list: 1, steps: [], values: [] }],
+  step_and_value_lists: [{ step_and_value_list: 1, steps: [], values: [], graphics_passes: [] }],
   seconds: [secondAt(21, 0), secondAt(22, 3), secondAt(23, 6)],
 };
 

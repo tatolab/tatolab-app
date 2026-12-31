@@ -19,7 +19,7 @@ const LIVE_WORDS_ABOVE_THE_MIDDLE_PX = 6;
 /** How far below a link's middle its mark sits, in pixels of the canvas. */
 const MARK_BELOW_THE_MIDDLE_PX = 5;
 
-/** Above every card, a selected one included, which React Flow lifts to a z-index of 1000, so a link's live words are never hidden under a card. */
+/** Above every card, a selected one included, which React Flow lifts to a z-index of 1000, so a link's live words and its mark are never hidden under a card. */
 const LIVE_WORDS_Z_INDEX = 1001;
 
 /**
@@ -45,13 +45,13 @@ function NodeGraphLinkLiveWords({ middle, children }: { middle: { x: number; y: 
   );
 }
 
-/** A link's mark centered below `middle`, on the canvas under the cards, and as large on it as the words of a card. */
+/** A link's mark centered below `middle`, over the cards, which can be closer together than it is wide, and as large on the canvas as a card's words. */
 function NodeGraphLinkMarkWords({ middle, words }: { middle: { x: number; y: number }; words: string }) {
   return (
     <EdgeLabelRenderer>
       <span
-        className="pointer-events-none absolute top-0 left-0 rounded-sm bg-studio-graph-tools px-1 font-mono text-xs whitespace-nowrap text-warn tabular-nums"
-        style={{ transform: `translate(${middle.x}px, ${middle.y}px) translate(-50%, ${MARK_BELOW_THE_MIDDLE_PX}px)` }}
+        className="pointer-events-none absolute top-0 left-0 rounded-sm bg-studio-graph-tools px-1 font-mono text-2xs whitespace-nowrap text-warn tabular-nums"
+        style={{ transform: `translate(${middle.x}px, ${middle.y}px) translate(-50%, ${MARK_BELOW_THE_MIDDLE_PX}px)`, zIndex: LIVE_WORDS_Z_INDEX }}
         aria-hidden
         data-node-graph-link-mark=""
       >

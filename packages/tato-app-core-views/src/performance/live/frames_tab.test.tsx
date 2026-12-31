@@ -26,7 +26,7 @@ const secondAt = (at: number, longestDraw: number): LivePerformanceMeasured["sec
   measured_at_us: at * 1e6,
   wires: { wire_list: 1, sent: [], read: [], passed_over: [], dropped: [] },
   nodes: { node_list: 1, runs: [50, 50, null], median_ms: [4, 1, null], ninety_ninth_percentile_ms: [4, 1, null], longest_ms: [40, 1, null], processor_ms: [50, 50, null], ticks_skipped: [0, 2, null], graphics_ms: [null, null, null] },
-  steps_and_values: { step_and_value_list: 1, times: [50, 50], median_ms: [3, 0.5], longest_ms: [longestDraw, 0.5], total_ms: [150, 25], own_ms: [150, 25], last_value: [] },
+  steps_and_values: { step_and_value_list: 1, times: [50, 50], median_ms: [3, 0.5], longest_ms: [longestDraw, 0.5], total_ms: [150, 25], own_ms: [150, 25], last_value: [], graphics_pass_average_ms: [] },
   ticks_skipped_for_the_graphics_card: 0,
 });
 
@@ -35,7 +35,7 @@ const measured = (seconds: LivePerformanceMeasured["seconds"]): LivePerformanceM
   starts_over: true,
   wire_lists: [{ wire_list: 1, counted: [], worked_out_at_each_read: [] }],
   node_lists: [{ node_list: 1, nodes: [measuredNode("Render"), measuredNode("Mix"), measuredNode("Camera", "on_its_own")] }],
-  step_and_value_lists: [{ step_and_value_list: 1, steps: ["draw", "sort"].map((name) => ({ node_id: "id of Render", name })), values: [] }],
+  step_and_value_lists: [{ step_and_value_list: 1, steps: ["draw", "sort"].map((name) => ({ node_id: "id of Render", name })), values: [], graphics_passes: [] }],
   seconds,
 });
 

@@ -29,7 +29,7 @@ const measured: LivePerformanceMeasured = {
     measured_at_us: at * 1e6,
     wires: { wire_list: 1, ...wires },
     nodes: { node_list: 1, runs: [], median_ms: [], ninety_ninth_percentile_ms: [], longest_ms: [], processor_ms: [], ticks_skipped: [], graphics_ms: [] },
-    steps_and_values: { step_and_value_list: 1, times: [], median_ms: [], longest_ms: [], total_ms: [], own_ms: [], last_value: [] },
+    steps_and_values: { step_and_value_list: 1, times: [], median_ms: [], longest_ms: [], total_ms: [], own_ms: [], last_value: [], graphics_pass_average_ms: [] },
     ticks_skipped_for_the_graphics_card: 0,
   })),
 };
