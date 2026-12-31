@@ -138,16 +138,16 @@ function PicturesTable({ compared, pictures }: { compared: PerformanceRecordings
 
 const timesOfEachSide = (time: ComparedTimesOfRecordedBlocks | null, figure: ComparedFigure): FigureOfEachSide => figureOfEachSide<TimesOfRecordedBlocks>(time ?? { a: null, b: null }, (side) => side[figure]);
 
-function DifferenceHeadings({ of }: { of: string }) {
+function DifferenceHeadings({ of, sideWidth = "w-16" }: { of: string; sideWidth?: string }) {
   return (
     <>
       <th scope="col" className="truncate py-1 pl-1.5 text-left font-normal" title={of}>
         {of}
       </th>
-      <th scope="col" className={cn(HEADING_CELL, "w-16")}>
+      <th scope="col" className={cn(HEADING_CELL, sideWidth)}>
         <SideMark side="a" />
       </th>
-      <th scope="col" className={cn(HEADING_CELL, "w-16")}>
+      <th scope="col" className={cn(HEADING_CELL, sideWidth)}>
         <SideMark side="b" />
       </th>
       <th scope="col" className={cn(HEADING_CELL, "w-22 pr-1.5")}>
@@ -248,12 +248,12 @@ function GraphicsWorkTable({ node }: { node: ComparedNode }) {
   return (
     <section className="flex flex-col gap-1">
       <h4 className="text-2xs font-medium text-fg">What the graphics card did for {nameOfTheNode(node)}, the median of each tick</h4>
-      <div className="grid gap-x-6 gap-y-3 @2xl/comparison:grid-cols-2">
+      <div className="gap-6 @2xl/comparison:columns-2">
         {passes.map(({ time, place, counts }) => (
-          <table key={place} className="w-full table-fixed border-collapse self-start text-2xs" data-compared-graphics-work={time.name}>
+          <table key={place} className="mb-3 w-full table-fixed break-inside-avoid border-collapse text-2xs" data-compared-graphics-work={time.name}>
             <thead className="text-fg-3">
               <tr>
-                <DifferenceHeadings of={time.name} />
+                <DifferenceHeadings of={time.name} sideWidth="w-20" />
               </tr>
             </thead>
             <tbody>

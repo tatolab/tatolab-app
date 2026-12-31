@@ -84,7 +84,7 @@ export const TotalsTable = memo(function TotalsTable({ totals: { totals, more } 
           <SegmentedChoiceControl label="What the totals show" choices={WHAT_TOTALS_SHOW} chosen={shown} onChosen={setShown} dataAttributeOfEachSegment="data-recording-totals-of" />
         </div>
       )}
-      <table className="w-full table-fixed border-collapse text-2xs" style={isGraphicsWorkShown ? { minWidth: `${16 + columns.length * 5.5}rem` } : undefined} data-recording-totals="">
+      <table className="w-full table-fixed border-collapse text-2xs" style={isGraphicsWorkShown ? { minWidth: `${25 + columns.length * 5.5}rem` } : undefined} data-recording-totals="">
         <thead className="sticky top-0 bg-studio-area-header text-fg-3">
           <tr>
             <th scope="col" className="py-1 pl-3 text-left font-normal">

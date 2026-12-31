@@ -184,9 +184,7 @@ function wordsOfAnInputsName(name: string): string {
 
 /** What the recordings are of and were made on, those that differ apart from those that are the same. */
 export function whatDiffersBetween(recordings: OfEachSide<SavedRecordingOnTheWire>, { input_values: values }: PerformanceRecordingsCompared): { thatDiffer: StatedOfBoth[]; thatAreTheSame: StatedOfBoth[] } {
-  const statedOf = (recording: SavedRecordingOnTheWire): Record<string, string | null> => {
-   const { project_name, comp_name, beat, runtime_version, graphics_device, ended } = recording;
-   return {
+  const statedOf = ({ project_name, comp_name, beat, runtime_version, graphics_device, ended }: SavedRecordingOnTheWire): Record<string, string | null> => ({
     Project: project_name,
     Comp: comp_name,
     Beat: beat == null ? null : `${twoDecimals.format(beat.frames / beat.per_seconds)} ticks a second`,
@@ -195,11 +193,9 @@ export function whatDiffersBetween(recordings: OfEachSide<SavedRecordingOnTheWir
     Driver: graphics_device?.driver ?? null,
     "Graphics clock": rangeOfTheCardWords(ended?.graphics_card?.clock_mhz, "MHz"),
     Temperature: rangeOfTheCardWords(ended?.graphics_card?.temperature_celsius, "°C"),
-    "Recorded with": countsGraphicsWorkWords(recording),
-   };
-  };
+  });
   const [ofA, ofB] = [statedOf(recordings.a), statedOf(recordings.b)];
-  const lengthAndLosses = ({ a, b }: OfEachSide<SavedRecordingOnTheWire>): StatedOfBoth[] => {
+  const howEachWasRecorded = ({ a, b }: OfEachSide<SavedRecordingOnTheWire>): StatedOfBoth[] => {
     const lengthOf = (recording: SavedRecordingOnTheWire) => lengthWords(recordedForMsOf(recording) ?? 0);
     const lostOf = (recording: SavedRecordingOnTheWire) => {
       const lost = eventsLostOf(recording);
@@ -208,9 +204,10 @@ export function whatDiffersBetween(recordings: OfEachSide<SavedRecordingOnTheWir
     return [
       { what: "Length", a: lengthOf(a), b: lengthOf(b) },
       { what: "Lost while recording", a: lostOf(a), b: lostOf(b) },
+      { what: "Recorded with", a: countsGraphicsWorkWords(a), b: countsGraphicsWorkWords(b) },
     ];
   };
-  const stated = [...Object.entries(ofA).map(([what, a]): StatedOfBoth => ({ what, a, b: ofB[what] ?? null })), ...lengthAndLosses(recordings)].filter(({ a, b }) => a !== null || b !== null);
+  const stated = [...Object.entries(ofA).map(([what, a]): StatedOfBoth => ({ what, a, b: ofB[what] ?? null })), ...howEachWasRecorded(recordings)].filter(({ a, b }) => a !== null || b !== null);
   const nodesOnlyIn = (names: readonly string[], a: string, b: string): StatedOfBoth[] => names.map((what) => ({ what, a, b }));
   return {
     thatDiffer: [
