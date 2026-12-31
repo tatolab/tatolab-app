@@ -7,6 +7,7 @@ import { connectToTatoAppOverPort, VIEW_PORT_HANDOVER, type TatoAppViewConnectio
 import { HistoryView } from "@tatolab/tato-app-core-views/views/history";
 import { OutlinerView } from "@tatolab/tato-app-core-views/views/outliner";
 import { LibraryView } from "@tatolab/tato-app-core-views/views/library";
+import { PerformanceView } from "@tatolab/tato-app-core-views/views/performance";
 import { PropertiesView } from "@tatolab/tato-app-core-views/views/properties";
 import { CompGraphView } from "@tatolab/tato-app-core-views/views/comp_graph";
 import { ViewerView } from "@tatolab/tato-app-core-views/views/viewer";
@@ -19,6 +20,7 @@ const CORE_VIEW_DRAWINGS: Record<string, (connection: TatoAppViewConnection) => 
   comp_graph: (connection) => <CompGraphView connection={connection} />,
   outliner: (connection) => <OutlinerView connection={connection} />,
   library: (connection) => <LibraryView connection={connection} />,
+  performance: (connection) => <PerformanceView connection={connection} />,
   properties: (connection) => <PropertiesView connection={connection} />,
   history: (connection) => <HistoryView connection={connection} />,
   viewer: (connection) => <ViewerView connection={connection} />,

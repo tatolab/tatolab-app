@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { LivePerformanceMeasured, LivePerformanceReading, StudioSelection, MeasuredNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { TatoAppViewConnection, ViewSettings } from "@tatolab/tato-app-view-sdk";
+import type { LivePerformanceMeasured, LivePerformanceReading, StudioSelection, MeasuredNode, ViewOpenedOn } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { PerformanceView } from "../performance_view";
@@ -60,12 +60,16 @@ const watchedCompGraph = {
 
 /** What views were opened on, by their view types. */
 const opened: unknown[] = [];
+/** The settings the view had its area keep. */
+const remembered: unknown[] = [];
 let tellTheSelection: (selection: StudioSelection) => void = () => undefined;
+let tellWhatItIsOpenedOn: (openedOn: ViewOpenedOn) => void = () => undefined;
 
 /** The Nodes tab of a project given `reading`, whose comp `set-main` holds Render inside a subgraph, with what it selected. */
-async function nodesTabDrawn(reading: LivePerformanceReading) {
+async function nodesTabDrawn(reading: LivePerformanceReading, settings: ViewSettings = null) {
   const selected: unknown[] = [];
   opened.length = 0;
+  remembered.length = 0;
   const NO_PORTS = { inputs: [], outputs: [] };
   const graph = { links: [], nodes: [{ id: "id of the look", name: "look", kind: "fragment", components: {}, ports: NO_PORTS, fragment: { links: [], nodes: [{ id: "id of Render", name: "Render", kind: "node", ports: NO_PORTS, fragment: null, components: { metrics: { graphics_time: { passes: [{ name: "Wall panels", times: { average_ms: 2 } }, { name: "tone map", times: { average_ms: 0.4 } }] } } } }] } }] };
   const answers: Record<string, unknown> = {
@@ -79,6 +83,9 @@ async function nodesTabDrawn(reading: LivePerformanceReading) {
     watchPerformanceRecordings: (listener: (recordings: unknown) => void) => (listener({ kind: "listed", listing: { recordings: [], limits: { most_bytes_in_all: 1, longest_seconds: 300, least_free_bytes: 1 } } }), () => undefined),
     watchLivePerformance: (_projectFolder: string, listener: (given: LivePerformanceReading) => void) => (listener(reading), () => undefined),
     watchSelection: (listener: (selection: StudioSelection) => void) => ((tellTheSelection = listener), () => undefined),
+    watchOpenedOn: (listener: (openedOn: ViewOpenedOn) => void) => ((tellWhatItIsOpenedOn = listener), () => undefined),
+    watchSettings: (listener: (given: ViewSettings) => void) => (listener(settings), () => undefined),
+    rememberSettings: async (kept: unknown) => (remembered.push(kept), { kind: "done" }),
     openView: async (viewTypeId: string, on: unknown) => (opened.push([viewTypeId, on]), { kind: "done" }),
     select: async (selection: unknown) => (selected.push(selection), { kind: "done" }),
   };
@@ -257,4 +264,28 @@ test("a node selected on the graph is the row chosen, its comp unfolded, and a s
   await act(async () => fireEvent.click(screen.getByText("sort")));
   await act(async () => tellTheSelection({ kind: "node", comp: "set-main", node: "Render", level: ["id of the look"] }));
   expect(chosen()).toBe("sort");
+});
+
+const RENDER_SELECTED: StudioSelection = { kind: "node", comp: "set-main", node: "Render", level: ["id of the look"] };
+const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+const chosenRow = () => document.querySelector('[data-windowed-record-row][aria-selected="true"]')?.textContent ?? null;
+
+test("the view opened on the node selected brings up the Nodes tab with it chosen, whatever was looked for and chosen before", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  await act(async () => tellTheSelection(RENDER_SELECTED));
+  await act(async () => fireEvent.click(screen.getByText("main, 3 nodes")));
+  fireEvent.change(screen.getByRole("textbox", { name: "Find a node" }), { target: { value: "level" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Wires" })));
+  await act(async () => tellWhatItIsOpenedOn({ kind: "selection", selection: RENDER_SELECTED, opening_id: "first" }));
+  expect(pressed("Nodes")).toBe("true");
+  expect(chosenRow()).toContain("Render");
+  expect(remembered).toEqual([{ opening_taken: "first" }]);
+});
+
+test("an opening shown before the view was drawn again leaves the tab as it is", async () => {
+  await nodesTabDrawn({ kind: "measured", measured }, { opening_taken: "first" });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Wires" })));
+  await act(async () => tellWhatItIsOpenedOn({ kind: "selection", selection: RENDER_SELECTED, opening_id: "first" }));
+  expect(pressed("Wires")).toBe("true");
+  expect(remembered).toEqual([]);
 });
