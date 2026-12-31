@@ -4,12 +4,14 @@ import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { EmptyState } from "@tatolab/tato-app-view-sdk/design_system/empty_state";
 import { FieldMenu, MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
-import { SegmentedChoiceControl, type SegmentedChoice } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import { untimedPicturesOf, type FinishedPicturesHeld } from "@tatolab/tato-app-view-sdk/finished_pictures_held";
 import type { MeasuredNode, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { SkipBack, SkipForward } from "lucide-react";
 import { useMemo } from "react";
+import type { NodeNamesById } from "../../history/what_an_edit_changed";
+import { ShowTheLast, type HowLongIsShown } from "../hour/how_long_is_shown";
+import { HOUR_PICKS_AT_FIRST, PastHourPage, type HourPicks } from "../hour/past_hour_page";
 import { countWords } from "../timeline/recorded_words";
 import type { CompGraphsWatched } from "./comp_graphs_watched";
 import type { FinishedPicturesShown } from "./finished_pictures_shown";
@@ -21,14 +23,8 @@ import { nodesOfTheMinute } from "./nodes_of_the_minute";
 import { pictureNodesOf, pictureNodeToBeginWith, type PictureNode } from "./picture_nodes";
 import { TICK_PICKS_AT_FIRST, TickPanel, type TickPicks } from "./tick_panel";
 
-type HowLongIsShown = "five_seconds" | "minute";
-
-const LASTS_MS: Record<HowLongIsShown, number> = { five_seconds: 5_000, minute: 60_000 };
-
-const HOW_LONG_IS_SHOWN: readonly SegmentedChoice<HowLongIsShown>[] = [
-  { choice: "five_seconds", label: "5 s" },
-  { choice: "minute", label: "1 min" },
-];
+/** How much of the minute the chart has in view. */
+const IN_VIEW_MS = { five_seconds: 5_000, minute: 60_000 } as const;
 
 /** The picture a person chose, and how far the machine's clock was as they did, both in milliseconds of it. */
 export interface PictureChosen {
@@ -45,9 +41,11 @@ export interface FramesPicks {
   readonly tick: TickPicks;
   /** How many times the pictures were asked for again. */
   readonly timesAsked: number;
+  /** What was picked of the past hour, of whichever node shows. */
+  readonly hour: HourPicks;
 }
 
-export const FRAMES_PICKS_AT_FIRST: FramesPicks = { nodeId: null, lasts: "five_seconds", chosen: null, tick: TICK_PICKS_AT_FIRST, timesAsked: 0 };
+export const FRAMES_PICKS_AT_FIRST: FramesPicks = { nodeId: null, lasts: "five_seconds", chosen: null, tick: TICK_PICKS_AT_FIRST, timesAsked: 0, hour: HOUR_PICKS_AT_FIRST };
 
 /** A node that puts out a picture, with the comp it runs in as the runtime names it, `null` until it is measured. */
 type PictureNodeNamed = PictureNode & { readonly compName: string | null };
@@ -141,7 +139,7 @@ function PicturesOfANode({ node, held, connection, projectFolder, live, picks, o
             </ActionButton>
           </span>
         </div>
-        <GapsChart nodeName={node.name} gaps={gaps} tickMs={held.tickMs} medianMs={figures.medianMs} inView={partOfTheMinuteInView(LASTS_MS[lasts], nowMs, chosenGap)} nowMs={nowMs} chosen={place} onChosen={choose} />
+        <GapsChart nodeName={node.name} gaps={gaps} tickMs={held.tickMs} medianMs={figures.medianMs} inView={partOfTheMinuteInView(IN_VIEW_MS[lasts === "hour" ? "minute" : lasts], nowMs, chosenGap)} nowMs={nowMs} chosen={place} onChosen={choose} />
         {untimed > 0 && <p className="text-2xs text-fg-3">The graphics card gave no times for {countWords(untimed)} more pictures, which are left out.</p>}
       </section>
       {chosenGap !== null &&
@@ -154,12 +152,13 @@ function PicturesOfANode({ node, held, connection, projectFolder, live, picks, o
   );
 }
 
-/** The Frames tab: the time between the pictures of `node`, one of `nodes`, over the last seconds or the last minute. */
+/** The Frames tab: the time between the pictures of `node`, one of `nodes`, over the last seconds, the last minute or the past hour. */
 export function FramesTab({
   nodes,
   node,
   areTheGraphsRead,
   pictures,
+  nodeNames,
   onNodePicked,
   ...shown
 }: {
@@ -167,6 +166,7 @@ export function FramesTab({
   node: PictureNodeNamed | null;
   areTheGraphsRead: boolean;
   pictures: FinishedPicturesShown | null;
+  nodeNames: NodeNamesById;
   isPaused: boolean;
   /** The pictures of a node are to show, by its id, the same one's from the start again. */
   onNodePicked: (nodeId: string) => void;
@@ -184,12 +184,20 @@ export function FramesTab({
         <FieldMenu label={`Pictures of: ${wordsOf(node)}`} leading={<span className="text-fg-3">Pictures of</span>} words={wordsOf(node)} size="compact" data-frames-node="">
           <MenuSingleChoiceGroup choices={nodes.map((choice) => ({ choice: choice.nodeId, label: wordsOf(choice) }))} chosen={node.nodeId} onChosen={onNodePicked} closesTheMenuOnChoice dataAttributeOfEachChoice="data-frames-node-choice" />
         </FieldMenu>
-        <span className="ml-auto flex items-center gap-2 text-2xs text-fg-3">
-          Show the last
-          <SegmentedChoiceControl label="Show the last" choices={HOW_LONG_IS_SHOWN} chosen={picks.lasts} onChosen={(lasts) => onPicked({ ...picks, lasts })} dataAttributeOfEachSegment="data-frames-lasts" />
-        </span>
+        <ShowTheLast hasSeconds lasts={picks.lasts} onChosen={(lasts) => onPicked({ ...picks, lasts })} />
       </div>
-      {pictures?.kind === "not_told" ? (
+      {picks.lasts === "hour" ? (
+        <PastHourPage
+          key={node.nodeId}
+          connection={shown.connection}
+          projectFolder={shown.projectFolder}
+          isPaused={shown.isPaused}
+          draws={null}
+          nodeNames={nodeNames}
+          picks={{ ...picks.hour, drawn: [{ id: node.nodeId, name: node.name, comp: node.compName ?? "" }] }}
+          onPicked={(hour) => onPicked({ ...picks, hour })}
+        />
+      ) : pictures?.kind === "not_told" ? (
         <WaitingState title="Pictures can't be followed" explanation={pictures.because} data-performance-state="not_told">
           <ActionButton size="small" onPressed={() => onNodePicked(node.nodeId)} data-frames-follow-again="">
             Follow them again

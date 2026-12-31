@@ -1,7 +1,6 @@
-// Figures of a node in each second of the last minute as lines, broken where a second has none.
+// Figures of a node or a wire over the last minute or hour as lines, broken where there are none.
 
 import type { CanvasToPaint } from "../canvas_painting";
-import { SECONDS_OF_THE_MINUTE } from "./seconds_of_the_minute";
 
 /** The room a line leaves over and under it, so its highest and its lowest are drawn whole, in points. */
 const ROOM_FOR_THE_LINE = 1.5;
@@ -17,32 +16,46 @@ export function topOfTheScale(highestMs: number): number {
   return Number(((TOPS_OF_A_TEN.find((top) => top * ten >= highestMs) ?? 10) * ten).toPrecision(1));
 }
 
-/** Paints each of `lines` from 0 at the foot to `topMs`, a dot for a second with none beside it, the second `secondPointedAt` marked. */
-export function paintTheLines({ drawing, width, height, colors }: CanvasToPaint, lines: readonly { figures: Float64Array; color: string }[], topMs: number, secondPointedAt: number | null = null): void {
-  const step = width / SECONDS_OF_THE_MINUTE;
-  if (secondPointedAt !== null) {
+/** What the foot of a chart stands for and where its lines are broken, beside where there is no figure. */
+interface HowTheLinesAreDrawn {
+  bottom?: number;
+  isBrokenAfter?: (place: number) => boolean;
+}
+
+/** Where `figure` is down a chart `height` tall that goes from `bottom` to `top`, one past either end at that end. */
+export function downTheChart(figure: number, height: number, top: number, bottom = 0): number {
+  const share = (Math.min(Math.max(figure, bottom), top) - bottom) / (top - bottom);
+  return height - ROOM_FOR_THE_LINE - share * (height - 2 * ROOM_FOR_THE_LINE);
+}
+
+/** Paints each of `lines`, a figure at every place across, up to `top`, a dot for one with none beside it, the place `pointedAt` marked. */
+export function paintTheLines({ drawing, width, height, colors }: CanvasToPaint, lines: readonly { figures: Float64Array; color: string }[], top: number, pointedAt: number | null = null, { bottom = 0, isBrokenAfter = () => false }: HowTheLinesAreDrawn = {}): void {
+  const stepOf = (figures: Float64Array) => width / figures.length;
+  const [first] = lines;
+  if (pointedAt !== null && first !== undefined) {
     drawing.fillStyle = colors.line;
-    drawing.fillRect(secondPointedAt * step, 0, step, height);
+    drawing.fillRect(pointedAt * stepOf(first.figures), 0, Math.max(stepOf(first.figures), 1), height);
   }
-  const across = (second: number) => (second + 0.5) * step;
-  const down = (ms: number) => height - ROOM_FOR_THE_LINE - (Math.min(ms, topMs) / topMs) * (height - 2 * ROOM_FOR_THE_LINE);
   drawing.lineWidth = 1.5;
   drawing.lineJoin = "round";
   for (const { figures, color } of lines) {
+    const across = (place: number) => (place + 0.5) * stepOf(figures);
+    const isNone = (place: number) => Number.isNaN(figures[place] ?? Number.NaN);
     drawing.strokeStyle = color;
     drawing.fillStyle = color;
     drawing.beginPath();
     let isTheLineBegun = false;
-    for (let second = 0; second < SECONDS_OF_THE_MINUTE; second += 1) {
-      const ms = figures[second] ?? Number.NaN;
-      if (Number.isNaN(ms)) {
+    for (const [place, figure] of figures.entries()) {
+      if (Number.isNaN(figure)) {
         isTheLineBegun = false;
         continue;
       }
-      if (isTheLineBegun) drawing.lineTo(across(second), down(ms));
-      else drawing.moveTo(across(second), down(ms));
-      if (!isTheLineBegun && Number.isNaN(figures[second + 1] ?? Number.NaN)) drawing.fillRect(across(second) - 0.75, down(ms) - 0.75, 1.5, 1.5);
-      isTheLineBegun = true;
+      const down = downTheChart(figure, height, top, bottom);
+      if (isTheLineBegun) drawing.lineTo(across(place), down);
+      else drawing.moveTo(across(place), down);
+      const endsHere = isBrokenAfter(place) || isNone(place + 1);
+      if (!isTheLineBegun && endsHere) drawing.fillRect(across(place) - 0.75, down - 0.75, 1.5, 1.5);
+      isTheLineBegun = !endsHere;
     }
     drawing.stroke();
   }

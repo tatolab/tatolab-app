@@ -2,10 +2,14 @@ import { EmptyState } from "@tatolab/tato-app-view-sdk/design_system/empty_state
 import { SegmentedChoiceControl, type SegmentedChoice } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import { WindowedRecordGrid, type WindowedRecordGridColumn, type WindowedRecordGridOrder, type WindowedRecordRowInATree } from "@tatolab/tato-app-view-sdk/design_system/windowed_record_grid";
+import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import type { LivePerformanceHeld } from "@tatolab/tato-app-view-sdk/live_performance_held";
 import type { MeasuredNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { useCallback, useMemo, useRef } from "react";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
+import type { NodeNamesById } from "../../history/what_an_edit_changed";
+import { ShowTheLast } from "../hour/how_long_is_shown";
+import { HOUR_PICKS_AT_FIRST, PastHourPage, type HourPicks, type SubjectOfTheHour } from "../hour/past_hour_page";
 import { countWords } from "../timeline/recorded_words";
 import { ChosenNodePanel, ChosenStepPanel } from "./chosen_node_panel";
 import type { LivePerformanceShown } from "./live_performance_shown";
@@ -123,12 +127,14 @@ export interface NodesListPicks {
   readonly chosenId: string | null;
   /** The node `chosenId` names or is inside, by its id in the list, shown while the row chosen is out of sight. */
   readonly chosenNodeId: string | null;
+  readonly isAnHourShown: boolean;
+  readonly hour: HourPicks;
 }
 
 const NONE: ReadonlySet<string> = new Set();
 
 /** Every comp unfolded and no node open, the node that takes the longest first in each. */
-export const NODES_LIST_PICKS_AT_FIRST: NodesListPicks = { shape: "tree", order: { column_id: "time", isDescending: true }, foldedComps: NONE, openNodes: NONE, chosenId: null, chosenNodeId: null };
+export const NODES_LIST_PICKS_AT_FIRST: NodesListPicks = { shape: "tree", order: { column_id: "time", isDescending: true }, foldedComps: NONE, openNodes: NONE, chosenId: null, chosenNodeId: null, isAnHourShown: false, hour: HOUR_PICKS_AT_FIRST };
 
 const SHAPES: readonly SegmentedChoice<NodesListPicks["shape"]>[] = [
   { choice: "tree", label: "Tree" },
@@ -141,6 +147,17 @@ interface PicksOfTheNodesTab {
   picks: NodesListPicks;
   onPicked: (picks: NodesListPicks) => void;
   onNodeChosen: (node: MeasuredNode) => void;
+}
+
+const asDrawn = ({ node, comp }: NodeOfTheMinute): SubjectOfTheHour => ({ id: node.node_id, name: node.node, comp });
+
+/** How many nodes the hour begins with where none is chosen. */
+const DRAWN_AT_FIRST = 3;
+
+/** What the hour of `nodes` begins with: the one chosen, else those whose runs take the longest. */
+function drawnAtFirst(nodes: readonly NodeOfTheMinute[], chosenNodeId: string | null): readonly SubjectOfTheHour[] {
+  const chosen = nodes.find(({ id }) => id === chosenNodeId);
+  return chosen === undefined ? nodesInOrder(nodes, "time", true).slice(0, DRAWN_AT_FIRST).map(asDrawn) : [asDrawn(chosen)];
 }
 
 /** `names` with `name` among them, or without it. */
@@ -193,8 +210,9 @@ function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard
   };
   return (
     <>
-      <div className="flex shrink-0 border-b border-studio-area-header-line px-2 py-1.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-studio-area-header-line px-2 py-1.5">
         <SegmentedChoiceControl label="Show nodes as" choices={SHAPES} chosen={shape} onChosen={(chosenShape) => onPicked({ ...picks, shape: chosenShape })} dataAttributeOfEachSegment="data-live-nodes-shape" />
+        <ShowTheLast lasts="minute" onChosen={(lasts) => onPicked({ ...picks, isAnHourShown: lasts === "hour", hour: { ...picks.hour, drawn: picks.hour.drawn.length > 0 ? picks.hour.drawn : drawnAtFirst(nodes, chosenNodeId) } })} />
       </div>
       <WindowedRecordGrid
         label="Nodes"
@@ -223,10 +241,15 @@ function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard
   );
 }
 
-/** The Nodes tab: each node of the open project and how long its runs took in the last minute. */
-export function NodesTab({ shown, graphicsPasses, isPaused, ...picked }: { shown: LivePerformanceShown | null; graphicsPasses: GraphicsPassesByNode; isPaused: boolean } & PicksOfTheNodesTab) {
+/** The Nodes tab: each node of the open project and how long its runs took in the last minute, or the past hour of those picked. */
+export function NodesTab({ connection, projectFolder, nodeNames, shown, graphicsPasses, isPaused, ...picked }: { connection: TatoAppViewConnection; projectFolder: string; nodeNames: NodeNamesById; shown: LivePerformanceShown | null; graphicsPasses: GraphicsPassesByNode; isPaused: boolean } & PicksOfTheNodesTab) {
   const held = shown?.kind === "measured" ? shown.held : null;
   const nodes = useMemo(() => (held === null ? null : nodesOfTheMinute(held)), [held]);
+  const { picks, onPicked } = picked;
+  if (picks.isAnHourShown) {
+    const howLongIsShown = <ShowTheLast lasts="hour" onChosen={() => onPicked({ ...picks, isAnHourShown: false })} />;
+    return <PastHourPage connection={connection} projectFolder={projectFolder} isPaused={isPaused} draws={{ kind: "node", offered: nodes?.map(asDrawn) ?? null, howLongIsShown }} nodeNames={nodeNames} picks={picks.hour} onPicked={(hour) => onPicked({ ...picks, hour })} />;
+  }
   if (shown?.kind === "not_measured") return <WaitingState title="Nodes can't be measured" explanation={shown.because} data-performance-state="not_measured" />;
   if (held === null || nodes === null) {
     if (isPaused) return <EmptyState title="Paused" explanation="Carry on to measure the nodes." data-performance-state="paused" />;

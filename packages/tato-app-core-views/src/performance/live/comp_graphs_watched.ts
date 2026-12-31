@@ -11,6 +11,9 @@ export type CompGraphsWatched = ReadonlyMap<string, CompGraph | null>;
 /** Whether `graphs` has the graph of every comp of the project in `projectFolder`, or that it can't be read. */
 export const isEveryGraphRead = (graphs: CompGraphsWatched, listedComps: ListedCompsReading | null, projectFolder: string): boolean => listedComps?.kind === "listed" && compsOfTheProject(listedComps, projectFolder).every((comp) => graphs.has(comp));
 
+/** The name of every node of `graphs`, by its id. */
+export const namesOfTheNodes = (graphs: CompGraphsWatched): ReadonlyMap<string, string> => new Map([...graphs.values()].flatMap((graph) => (graph?.nodes ?? []).map(({ id, name }) => [id, name] as const)));
+
 const NO_GRAPHS: CompGraphsWatched = new Map();
 
 /** The graphs of the comps of the project in `projectFolder`, read while `isWatching`, and as they were last read while it is not. */

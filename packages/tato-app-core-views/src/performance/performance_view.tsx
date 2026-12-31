@@ -36,7 +36,7 @@ import {
   whenItBeganWords,
 } from "./performance_recording_words";
 import { SavedRecording } from "./timeline/saved_recording";
-import { isEveryGraphRead, useCompGraphs } from "./live/comp_graphs_watched";
+import { isEveryGraphRead, namesOfTheNodes, useCompGraphs } from "./live/comp_graphs_watched";
 import { useFinishedPictures } from "./live/finished_pictures_shown";
 import { FRAMES_PICKS_AT_FIRST, FramesTab, pictureNodeShown, pictureNodesTimed } from "./live/frames_tab";
 import { graphicsPassesOf } from "./live/graphics_passes_of_the_graphs";
@@ -349,12 +349,14 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
 
   const openProjectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
   const livePerformance = useLivePerformance(connection, tab === "recordings" ? null : openProjectFolder, isPaused, framesPicks.chosen?.finishedAtMs);
-  const compGraphs = useCompGraphs(connection, listedComps, openProjectFolder, tab === "frames" || (tab === "nodes" && !isPaused));
+  const compGraphs = useCompGraphs(connection, listedComps, openProjectFolder, tab === "frames" || (tab === "nodes" && !isPaused) || (tab === "wires" && wiresPicks.isAnHourShown));
+  const nodeNames = useMemo(() => namesOfTheNodes(compGraphs), [compGraphs]);
   const graphicsPasses = useMemo(() => graphicsPassesOf(compGraphs), [compGraphs]);
   const areTheGraphsRead = openProjectFolder !== null && isEveryGraphRead(compGraphs, listedComps, openProjectFolder);
   const pictureNodes = useMemo(() => (tab === "frames" && areTheGraphsRead ? pictureNodesTimed(compGraphs, livePerformance) : []), [tab, areTheGraphsRead, compGraphs, livePerformance]);
   const pictureNode = pictureNodeShown(pictureNodes, framesPicks.nodeId, selection);
-  const finishedPictures = useFinishedPictures(connection, tab === "frames" ? openProjectFolder : null, pictureNode?.nodeId ?? null, isPaused, framesPicks.timesAsked);
+  const finishedPictures = useFinishedPictures(connection, tab === "frames" && framesPicks.lasts !== "hour" ? openProjectFolder : null, pictureNode?.nodeId ?? null, isPaused, framesPicks.timesAsked);
+  const isAnHourOfPicksShown = (tab === "nodes" && nodesPicks.isAnHourShown) || (tab === "wires" && wiresPicks.isAnHourShown);
   const pauseOrCarryOn = (isToPause: boolean) => {
     setIsPaused(isToPause);
     // The pictures that stay are of the node shown, whatever is selected in Studio since.
@@ -510,7 +512,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
         <>
           <SegmentedChoiceControl label="Performance" choices={PERFORMANCE_TABS} chosen={tab} onChosen={setTab} dataAttributeOfEachSegment="data-performance-tab" />
           {tab !== "recordings" ? (
-            <LiveTools searchFor={SEARCH_FOR[tab]} isPaused={isPaused} onPaused={pauseOrCarryOn} search={search} onSearched={setSearch}>
+            <LiveTools searchFor={isAnHourOfPicksShown ? null : SEARCH_FOR[tab]} isPaused={isPaused} onPaused={pauseOrCarryOn} search={search} onSearched={setSearch}>
               {stripsUnderWay}
               {!isTheOpenProjectRecorded && recordButton}
             </LiveTools>
@@ -542,6 +544,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
           node={pictureNode}
           areTheGraphsRead={areTheGraphsRead}
           pictures={finishedPictures}
+          nodeNames={nodeNames}
           live={livePerformance}
           isPaused={isPaused}
           picks={framesPicks}
@@ -556,9 +559,9 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
           onNodeChosen={(node) => void selectInStudio(node)}
         />
       ) : tab === "nodes" ? (
-        <NodesTab shown={livePerformance} graphicsPasses={graphicsPasses} isPaused={isPaused} search={search} picks={nodesPicks} onPicked={setNodesPicks} onNodeChosen={(node) => void selectInStudio(node)} />
+        <NodesTab connection={connection} projectFolder={openProjectFolder} nodeNames={nodeNames} shown={livePerformance} graphicsPasses={graphicsPasses} isPaused={isPaused} search={search} picks={nodesPicks} onPicked={setNodesPicks} onNodeChosen={(node) => void selectInStudio(node)} />
       ) : (
-        <WiresTab shown={livePerformance} isPaused={isPaused} search={search} picks={wiresPicks} onPicked={setWiresPicks} />
+        <WiresTab connection={connection} projectFolder={openProjectFolder} nodeNames={nodeNames} shown={livePerformance} isPaused={isPaused} search={search} picks={wiresPicks} onPicked={setWiresPicks} />
       )}
       {recordingRenamed !== null && (
         <RenamingDialog

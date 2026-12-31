@@ -1,3 +1,4 @@
+import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { EmptyState } from "@tatolab/tato-app-view-sdk/design_system/empty_state";
 import { ToggleChip } from "@tatolab/tato-app-view-sdk/design_system/toggle_chip";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
@@ -5,6 +6,9 @@ import { WindowedRecordGrid, type WindowedRecordGridColumn, type WindowedRecordG
 import { cn } from "cn";
 import { useCallback, useMemo, useRef } from "react";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
+import type { NodeNamesById } from "../../history/what_an_edit_changed";
+import { ShowTheLast } from "../hour/how_long_is_shown";
+import { HOUR_PICKS_AT_FIRST, PastHourPage, type HourPicks, type SubjectOfTheHour } from "../hour/past_hour_page";
 import { countWords } from "../timeline/recorded_words";
 import { ChosenWirePanel } from "./chosen_wire_panel";
 import type { LivePerformanceShown } from "./live_performance_shown";
@@ -61,10 +65,12 @@ export interface WiresListPicks {
   readonly filter: WiresFilter;
   readonly order: WindowedRecordGridOrder<WireColumnId>;
   readonly chosenId: string | null;
+  readonly isAnHourShown: boolean;
+  readonly hour: HourPicks;
 }
 
 /** Every wire, those that dropped most in the last minute first. */
-export const WIRES_LIST_PICKS_AT_FIRST: WiresListPicks = { filter: { kind: "all" }, order: { column_id: "dropped_in_the_minute", isDescending: true }, chosenId: null };
+export const WIRES_LIST_PICKS_AT_FIRST: WiresListPicks = { filter: { kind: "all" }, order: { column_id: "dropped_in_the_minute", isDescending: true }, chosenId: null, isAnHourShown: false, hour: HOUR_PICKS_AT_FIRST };
 
 /** Whether a column goes from A the first time its heading is pressed; one of figures starts with the most. */
 const STARTS_FROM_THE_FIRST: ReadonlySet<WireColumnId> = new Set(["from", "to", "carries"]);
@@ -82,12 +88,27 @@ function WiresFilters({ wires, filter, onFiltered }: { wires: readonly WireOfThe
     ...(filter.kind === "carries" && kinds.every(({ carries }) => carries !== filter.carries) ? [{ words: filter.carries, count: 0, picks: filter }] : []),
   ];
   return (
-    <div role="group" aria-label="Show wires" className="flex shrink-0 flex-wrap gap-1 border-b border-studio-area-header-line px-2 py-1.5">
+    <div role="group" aria-label="Show wires" className="flex min-w-0 flex-wrap gap-1">
       {choices.map(({ words, count, picks }) => (
         <ToggleChip key={`${picks.kind} ${words}`} words={`${words} ${countWords(count)}`} isOn={isTheSameFilter(filter, picks)} onToggled={(isOn) => onFiltered(isOn ? picks : { kind: "all" })} data-live-wires-filter={words} />
       ))}
     </div>
   );
+}
+
+/** The wires of `wires` that carry messages as the hour draws them, by their links. */
+function carryingMessages(wires: readonly WireOfTheMinute[]): readonly SubjectOfTheHour[] {
+  const ofEachLink = new Map(wires.filter(({ figures }) => figures !== null).map(({ wire, from, to }) => [wire.link, { id: wire.link, name: `${from} to ${to}`, comp: wire.target.comp ?? "" }]));
+  return [...ofEachLink.values()];
+}
+
+/** How many wires the hour begins with where none is chosen. */
+const DRAWN_AT_FIRST = 3;
+
+/** What the hour of `wires` begins with: the one chosen, else those that dropped the most. */
+function drawnAtFirst(wires: readonly WireOfTheMinute[], chosenId: string | null): readonly SubjectOfTheHour[] {
+  const chosen = carryingMessages(wires.filter(({ id }) => id === chosenId));
+  return chosen.length > 0 ? chosen : carryingMessages(wiresInOrder(wires, "dropped_in_the_minute", true)).slice(0, DRAWN_AT_FIRST);
 }
 
 /** What the person searched for and picked, and what is told of another pick. */
@@ -106,7 +127,10 @@ function WiresList({ wires, search, picks, onPicked }: { wires: readonly WireOfT
   const isNoneDropping = filter.kind === "dropping" && search.trim() === "";
   return (
     <>
-      <WiresFilters wires={wires} filter={filter} onFiltered={(filterPicked) => onPicked({ ...picks, filter: filterPicked })} />
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-studio-area-header-line px-2 py-1.5">
+        <WiresFilters wires={wires} filter={filter} onFiltered={(filterPicked) => onPicked({ ...picks, filter: filterPicked })} />
+        <ShowTheLast lasts="minute" onChosen={(lasts) => onPicked({ ...picks, isAnHourShown: lasts === "hour", hour: { ...picks.hour, drawn: picks.hour.drawn.length > 0 ? picks.hour.drawn : drawnAtFirst(wires, chosenId) } })} />
+      </div>
       <WindowedRecordGrid
         label="Wires"
         columns={WIRES_COLUMNS}
@@ -133,10 +157,15 @@ function WiresList({ wires, search, picks, onPicked }: { wires: readonly WireOfT
   );
 }
 
-/** The Wires tab: each wire of the open project and what became of its messages in the last minute. */
-export function WiresTab({ shown, isPaused, ...picked }: { shown: LivePerformanceShown | null; isPaused: boolean } & PicksOfTheWiresTab) {
+/** The Wires tab: each wire of the open project and what became of its messages in the last minute, or the past hour of those picked. */
+export function WiresTab({ connection, projectFolder, nodeNames, shown, isPaused, ...picked }: { connection: TatoAppViewConnection; projectFolder: string; nodeNames: NodeNamesById; shown: LivePerformanceShown | null; isPaused: boolean } & PicksOfTheWiresTab) {
   const held = shown?.kind === "measured" ? shown.held : null;
   const wires = useMemo(() => (held === null ? null : wiresOfTheMinute(held)), [held]);
+  const { picks, onPicked } = picked;
+  if (picks.isAnHourShown) {
+    const howLongIsShown = <ShowTheLast lasts="hour" onChosen={() => onPicked({ ...picks, isAnHourShown: false })} />;
+    return <PastHourPage connection={connection} projectFolder={projectFolder} isPaused={isPaused} draws={{ kind: "wire", offered: wires === null ? null : carryingMessages(wires), howLongIsShown }} nodeNames={nodeNames} picks={picks.hour} onPicked={(hour) => onPicked({ ...picks, hour })} />;
+  }
   if (shown?.kind === "not_measured") return <WaitingState title="Wires can't be measured" explanation={shown.because} data-performance-state="not_measured" />;
   if (wires === null && isPaused) return <EmptyState title="Paused" explanation="Carry on to measure the wires." data-performance-state="paused" />;
   if (wires === null) return <WaitingState title="Measuring the wires" data-performance-state="measuring" />;
