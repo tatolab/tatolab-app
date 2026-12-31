@@ -59,6 +59,8 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     readTheTotalsOfAPerformanceRecording: (recording, part) => invokeTatolabCommand("read_the_totals_of_a_performance_recording", { recording, part }),
     readTheLogLinesOfAPerformanceRecording: (recording, part) => invokeTatolabCommand("read_the_log_lines_of_a_performance_recording", { recording, part }),
     findABlockOfAPerformanceRecording: (recording, search) => invokeTatolabCommand("find_a_block_of_a_performance_recording", { recording, search }),
+    compareTwoPerformanceRecordings: (a, b) => invokeTatolabCommand("compare_two_performance_recordings", { a, b }),
+    exportATableComparingPerformanceRecordings: (table, suggestedName) => invokeTatolabCommand("export_a_table_comparing_performance_recordings", { table, suggested_name: suggestedName }),
     followPerformanceRecordings: async () => {
       await invokeTatolabCommand("follow_performance_recordings", undefined);
     },
@@ -66,6 +68,13 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
       await invokeTatolabCommand("stop_following_performance_recordings", undefined);
     },
     onPerformanceRecordingsChanged: (listener) => tatolabElectronBridge.onPerformanceRecordingsChanged(listener),
+    followLivePerformance: async (projectDirectory) => {
+      await invokeTatolabCommand("follow_live_performance", { project_directory: projectDirectory });
+    },
+    stopFollowingLivePerformance: async (projectDirectory) => {
+      await invokeTatolabCommand("stop_following_live_performance", { project_directory: projectDirectory });
+    },
+    onLivePerformanceMeasured: (listener) => tatolabElectronBridge.onLivePerformanceMeasured(listener),
     listAudioCaptureDevices: () => invokeTatolabCommand("list_audio_capture_devices", undefined),
     listVideoCaptureDevices: () => invokeTatolabCommand("list_video_capture_devices", undefined),
     relocateAssetInTheOpenProject: async (asset, toPath) => {

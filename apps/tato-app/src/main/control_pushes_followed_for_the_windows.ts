@@ -28,6 +28,8 @@ export interface ControlPushesFeed<Pushed> {
   readonly subscribe: (connection: ControlConnection, subject: string) => Effect.Effect<void, RuntimeControlFailure>;
   /** Each push of a subject on `connection`. */
   readonly pushes: (connection: ControlConnection) => Stream.Stream<SubjectPushed<Pushed>>;
+  /** What the windows are told while a subject is not followed, for `because`: the runtime would not subscribe it, or the connection ended. Without it they are told nothing. */
+  readonly pushedWhileNotFollowed?: (because: string) => Pushed;
 }
 
 /** Why one connection's following ended: no window follows a subject any longer, or it ended for `why` and is opened again on the schedule. */
@@ -63,11 +65,12 @@ export function controlPushesFollowedForTheWindows<WindowFollowing, Pushed>(
       Effect.sync(() => {
         for (const windowFollowing of [...(windowsFollowingBySubject.get(subject) ?? [])]) tellTheWindowItChanged(windowFollowing, subject, pushed);
       });
+    const tellTheWindowsItIsNotFollowed = (subject: string, because: string) => (feed.pushedWhileNotFollowed === undefined ? Effect.void : tellTheWindows(subject, feed.pushedWhileNotFollowed(because)));
 
     /** `subject` subscribed on `connection`, again on a schedule while the runtime refuses, its windows then told to read it again; held until interrupted. */
     const subscribedUntilUnfollowed = (connection: ControlConnection, subject: string) =>
       feed.subscribe(connection, subject).pipe(
-        Effect.tapError((refused) => willFollowAgain(refused.words, subject)),
+        Effect.tapError((refused) => willFollowAgain(refused.words, subject).pipe(Effect.andThen(tellTheWindowsItIsNotFollowed(subject, refused.words)))),
         Effect.retry(Schedule.spaced(CONTROL_PUSHES_SUBSCRIBED_AGAIN_AFTER)),
         Effect.andThen(tellTheWindows(subject, null)),
         Effect.andThen(Effect.never),
@@ -107,6 +110,7 @@ export function controlPushesFollowedForTheWindows<WindowFollowing, Pushed>(
       const ended = yield* followedUntilTheConnectionEnds(followedOverOneConnection, (why): ConnectionEnded => ({ _tag: "Ended", why }), `following a ${feed.subjectAsTheLogNamesIt}`);
       if (ended._tag === "NoWindowFollows") return;
       yield* willFollowAgain(ended.why, null);
+      yield* Effect.forEach([...windowsFollowingBySubject.keys()], (subject) => tellTheWindowsItIsNotFollowed(subject, ended.why), { discard: true });
       yield* Effect.sleep(CONTROL_PUSHES_SUBSCRIBED_AGAIN_AFTER);
     }).pipe(Effect.forever, Effect.forkScoped);
 

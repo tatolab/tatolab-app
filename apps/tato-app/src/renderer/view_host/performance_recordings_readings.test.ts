@@ -39,6 +39,7 @@ function readingsOverAFakeRuntime() {
     },
     changeAPerformanceRecording: async (recording, change) => void runtime.asked.push(`${change.kind} ${recording}`),
     exportAPerformanceRecording: async () => null,
+    exportATableComparingPerformanceRecordings: async () => null,
     followPerformanceRecordings: async () => void runtime.asked.push("follow"),
     stopFollowingPerformanceRecordings: async () => void runtime.asked.push("stop following"),
     onPerformanceRecordingsChanged: (listener) => {

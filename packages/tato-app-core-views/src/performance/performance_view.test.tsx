@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { OpenProjectReading, PerformanceRecordingsReading, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { OpenProjectReading, PerformanceRecordingReading, PerformanceRecordingsCompared, PerformanceRecordingsReading, SavedRecordingOnTheWire, TimesOfRecordedBlocks } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { PerformanceView } from "./performance_view";
-import { picturesMadeUp, recordingMadeUp } from "./timeline/recording_made_up_test_support";
+import { MS, picturesMadeUp, recordingMadeUp } from "./timeline/recording_made_up_test_support";
 
 afterEach(cleanup);
 
@@ -25,12 +25,25 @@ const SAVED: SavedRecordingOnTheWire = {
 const { ended: _ended, ...BEGUN } = SAVED;
 const UNDER_WAY: SavedRecordingOnTheWire = { ...BEGUN, recording_id: "r2", name: "Virtual set, 16:20", bytes: 13_000_000, so_far: { recorded_for_ms: 7_200, events: { recorded: 21_000, lost: 0 } } };
 
+const took = (milliseconds: number): TimesOfRecordedBlocks => ({ block_count: 1, lasted_ns_in_all: milliseconds * MS, median_lasted_ns: milliseconds * MS, ninety_ninth_lasted_ns: milliseconds * MS, longest_lasted_ns: 2 * milliseconds * MS });
+const COMPARED: PerformanceRecordingsCompared = {
+  pictures: { a: null, b: { node: "Scene Render", row: 1, picture_count: 9, per_second: 60, median_gap_ns: 16 * MS, ninety_ninth_gap_ns: 17 * MS, longest_gap_ns: 20 * MS } },
+  times: [
+    { name: "Titles", kind: "node", node: "Titles", inside_of: null, a: took(3), b: took(3) },
+    { name: "Scene Render", kind: "node", node: "Scene Render", inside_of: null, a: took(5), b: took(4) },
+    { name: "Bloom", kind: "graphics_passes", node: "Scene Render", inside_of: null, a: took(4), b: took(1) },
+    { name: "layout", kind: "blocks", node: "Titles", inside_of: 0, a: null, b: took(1) },
+  ],
+  more_times: false,
+  input_values: { that_differ: [{ node: "Scene Render", input: "draw_scale", a: "1", b: "0.67" }], nodes_only_in_a: [], nodes_only_in_b: [], more: false },
+};
+
 function listed(...recordings: SavedRecordingOnTheWire[]): PerformanceRecordingsReading {
   return { kind: "listed", listing: { recordings, limits: { most_bytes_in_all: 10_000_000_000, longest_seconds: 300, least_free_bytes: 1_000_000_000 } } };
 }
 
 /** The view on a connection listing `firstReading`, answering each ask with `answer`, with what it asked. */
-function performanceDrawn(firstReading: PerformanceRecordingsReading, answer: unknown = { kind: "done" }) {
+function performanceDrawn(firstReading: PerformanceRecordingsReading, answer: unknown = { kind: "done" }, compared: PerformanceRecordingReading<PerformanceRecordingsCompared> = { kind: "read", read: COMPARED }) {
   const asked: unknown[][] = [];
   let publish: (reading: PerformanceRecordingsReading) => void = () => undefined;
   const openProject = new Proxy(Object.create(null), { get: (_target, property) => (property === "kind" ? "read" : { project: { folder: "/projects/virtual-set" } }) });
@@ -48,6 +61,8 @@ function performanceDrawn(firstReading: PerformanceRecordingsReading, answer: un
     startAPerformanceRecordingOfTheProject: recordingTheAsk("start"),
     changeAPerformanceRecording: recordingTheAsk("change"),
     exportAPerformanceRecording: recordingTheAsk("export"),
+    compareTwoPerformanceRecordings: async (...askedWith: unknown[]) => (asked.push(["compare", ...askedWith]), compared),
+    exportATableComparingPerformanceRecordings: recordingTheAsk("export the table"),
     readAStretchOfAPerformanceRecording: async () => ({ kind: "read", read: recordingMadeUp() }),
     readThePicturesOfAPerformanceRecording: async () => ({ kind: "read", read: picturesMadeUp() }),
   };
@@ -135,7 +150,7 @@ test("a recording opens from its name, goes back to the list, and leaves it once
   await act(async () => fireEvent.click(screen.getByRole("button", { name: SAVED.name })));
   expect(document.activeElement).toBe(screen.getByRole("application", { name: "Timeline" }));
   expect(document.querySelector("[data-performance-open-recording]")?.textContent).toContain("0 events lost");
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Recordings" })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Back to the recordings" })));
   expect(screen.getByRole("grid", { name: "Performance recordings" })).toBeTruthy();
   expect(document.activeElement?.textContent).toBe(SAVED.name);
 
@@ -149,4 +164,70 @@ test("a recording under way does not open, and can be stopped while another is o
   expect(screen.queryByRole("button", { name: UNDER_WAY.name })).toBeNull();
   await act(async () => fireEvent.click(screen.getByRole("button", { name: SAVED.name })));
   expect(screen.getByRole("button", { name: `Stop recording ${UNDER_WAY.name}` })).toBeTruthy();
+});
+
+const LATER: SavedRecordingOnTheWire = { ...SAVED, recording_id: "r3", name: "Virtual set, 16:30", began_at_unix_ms: 2_000 };
+const tick = (recording: SavedRecordingOnTheWire) => fireEvent.click(screen.getByRole("checkbox", { name: `Compare ${recording.name}` }));
+const compareButton = () => screen.getByRole("button", { name: /^(Compare|Tick two recordings to compare them)$/ });
+const compareTheTwo = async () => {
+  tick(LATER);
+  tick(SAVED);
+  await act(async () => fireEvent.click(compareButton()));
+};
+/** What each cell of the row holding `selector` says. */
+const cellsOfTheRow = (selector: string) => Array.from(document.querySelector(selector)?.closest("tr")?.querySelectorAll("td, th") ?? [], (cell) => cell.textContent);
+
+test("Compare compares exactly two recordings ticked, the earlier as A, and one under way can't be ticked", async () => {
+  const { asked } = performanceDrawn(listed(UNDER_WAY, LATER, { ...SAVED, recording_id: "r0", name: "Kept" }, SAVED));
+  const press = () => act(async () => fireEvent.click(compareButton()));
+  expect(screen.getByRole<HTMLInputElement>("checkbox", { name: `Compare ${UNDER_WAY.name}` }).disabled).toBe(true);
+  await press();
+  tick(LATER);
+  await press();
+  tick(SAVED);
+  tick({ ...SAVED, name: "Kept" });
+  await press();
+  expect(asked, "nothing with none, one or three ticked").toEqual([]);
+  tick({ ...SAVED, name: "Kept" });
+  await press();
+  expect(asked).toEqual([["compare", "r1", "r3"]]);
+  expect(document.querySelector("[data-recordings-compared]")).not.toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Back to the recordings" }));
+  expect(screen.getByRole<HTMLInputElement>("checkbox", { name: `Compare ${SAVED.name}` }).checked, "still ticked").toBe(true);
+  expect(document.activeElement?.textContent, "the keyboard is back on the list").toBe(LATER.name);
+});
+
+test("the node that differs most shows each step and pass in A and B, another once it is chosen, by the figure chosen", async () => {
+  performanceDrawn(listed(LATER, SAVED));
+  await compareTheTwo();
+  expect(cellsOfTheRow('[data-compared-node="Scene Render"]')).toEqual(["Scene Render", "5 ms", "4 ms", "−1 ms"]);
+  expect(cellsOfTheRow('[data-compared-part="Bloom"]').slice(1)).toEqual(["4 ms", "1 ms", "−3 ms"]);
+  fireEvent.click(screen.getByRole("button", { name: "Longest" }));
+  expect(cellsOfTheRow('[data-compared-part="Bloom"]').slice(1)).toEqual(["8 ms", "2 ms", "−6 ms"]);
+  fireEvent.click(screen.getByRole("button", { name: "Titles" }));
+  expect(cellsOfTheRow('[data-compared-part="layout"]').slice(1)).toEqual(["none", "2 ms", ""]);
+  expect(document.querySelector("[data-compared-differences]")?.textContent).toContain("Scene Render, Draw scale10.67");
+  expect(wordsShown()).toContain("No node finished two pictures.");
+});
+
+test("Swap exchanges A and B without asking again, and the table is exported as it is shown", async () => {
+  const { asked } = performanceDrawn(listed(LATER, SAVED), { kind: "exported", exported: { path: "/home/sam/both.csv", notice: "It names nodes." } });
+  await compareTheTwo();
+  fireEvent.click(screen.getByRole("button", { name: "Swap A and B" }));
+  expect(cellsOfTheRow('[data-compared-node="Scene Render"]')).toEqual(["Scene Render", "4 ms", "5 ms", "+1 ms"]);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Export the table…" })));
+  expect(asked).toEqual([
+    ["compare", "r1", "r3"],
+    ["export the table", expect.stringContaining("Scene Render,Bloom,,Graphics passes,Median,ms,1,4,3"), `${LATER.name} and ${SAVED.name}`],
+  ]);
+  expect(screen.getByRole("status").textContent).toContain("Exported to /home/sam/both.csv.");
+});
+
+test("two that can't be compared say why, and one deleted while compared leaves the list", async () => {
+  const { publish } = performanceDrawn(listed(LATER, SAVED), undefined, { kind: "not_read", because: "the recording is damaged" });
+  await compareTheTwo();
+  expect(wordsShown()).toContain("The recordings can't be compared");
+  expect(wordsShown()).toContain("the recording is damaged");
+  publish(listed(SAVED));
+  expect(document.querySelector("[data-performance-recordings]")).not.toBeNull();
 });

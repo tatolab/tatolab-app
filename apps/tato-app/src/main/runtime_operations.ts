@@ -79,7 +79,7 @@ import {
   projectActionDescriptionFromTheDescribeProjectActionToolResult,
 } from "./project_action_description.js";
 import { queuedProjectActionFromTheToolResult, compAssetChangeFromTheToolResult, type CompAssetChange } from "./comp_changes_on_the_wire.js";
-import { authorOnTheWire, controlOperationReadWith, RuntimeControl, type FindRecordedBlockToolResult, type ListRecordedLogLinesToolResult, type ReadRecordedBlockToolResult, type ReadRecordingPicturesToolResult, type ReadRecordingStretchToolResult, type TotalRecordedBlocksToolResult } from "./tatolab_runtime_control_operation_call.js";
+import { authorOnTheWire, controlOperationReadWith, RuntimeControl, type CompareRecordingsToolResult, type FindRecordedBlockToolResult, type ListRecordedLogLinesToolResult, type ReadRecordedBlockToolResult, type ReadRecordingPicturesToolResult, type ReadRecordingStretchToolResult, type TotalRecordedBlocksToolResult } from "./tatolab_runtime_control_operation_call.js";
 
 /**
  * `GET requestTarget`'s body, from a `200`, read with `readTheBody`; any other status refused in the runtime's own words, and a body
@@ -184,7 +184,7 @@ export function readABlockOfAPerformanceRecording(recording: string, { row, dept
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("read_recorded_block", { recording_id: recording, row, depth, from_ns, to_ns }));
 }
 
-/** The most the runtime answers at once of a recording's totals or log lines. */
+/** The most the runtime answers at once of a recording's totals or log lines, or of two compared. */
 const MOST_ANSWERED_OF_A_RECORDING = 1_000;
 
 /** What the time of a part of the performance recording `recording` went to, the runtime's `total_recorded_blocks` answer passed on as the contract types it. */
@@ -200,6 +200,11 @@ export function readTheLogLinesOfAPerformanceRecording(recording: string, { from
 /** One block of the performance recording `recording` by its name, the runtime's `find_recorded_block` answer passed on as the contract types it. */
 export function findABlockOfAPerformanceRecording(recording: string, { words, number, from_ns }: PerformanceRecordingSearch): Effect.Effect<FindRecordedBlockToolResult, RuntimeControlFailure, RuntimeControl> {
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("find_recorded_block", { recording_id: recording, words, ...(number === null ? { from_ns } : { number }) }));
+}
+
+/** The performance recordings `a` and `b` beside each other, the runtime's `compare_recordings` answer passed on as the contract types it. */
+export function compareTwoPerformanceRecordings(a: string, b: string): Effect.Effect<CompareRecordingsToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("compare_recordings", { recording_id_a: a, recording_id_b: b, at_most: MOST_ANSWERED_OF_A_RECORDING }));
 }
 
 /** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectDirectory` takes its color from, the runtime's `list_color_spaces` answer passed on as the contract types it. */

@@ -9,6 +9,9 @@ import { placedOneBelowAnother, timelineRowsOf } from "./timeline_rows";
 
 const COLORS = {
   runs: "runs",
+  read: "read",
+  passedOver: "passedOver",
+  dropped: "dropped",
   steps: "steps",
   graphics: "graphics",
   notes: "notes",

@@ -23,12 +23,14 @@ import type {
   FoundInAPerformanceRecording,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
+  LivePerformanceReading,
   PerformanceRecordingSearch,
   PerformanceRecordingPictures,
   PerformanceRecordingReading,
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
   PerformanceRecordingTotals,
+  PerformanceRecordingsCompared,
   PerformanceRecordingsReading,
   ProjectAssetsReading,
   ProjectTransactionApplying,
@@ -177,6 +179,8 @@ export interface StudioViewHostServices {
   watchProjectLog(projectFolder: string, listener: (reading: ProjectLogReading) => void): StopWatching;
   /** Every performance recording the runtime holds, listed while any view watches them and the window is shown, again as they change and while one is under way; the first reading arrives once listed. */
   watchPerformanceRecordings(listener: (reading: PerformanceRecordingsReading) => void): StopWatching;
+  /** What the project in `projectFolder` does in each second, followed while any view watches it and the window is shown: the last minute first, then each second as it ends. */
+  watchLivePerformance(projectFolder: string, listener: (reading: LivePerformanceReading) => void): StopWatching;
   /** Start recording the performance of the window's project, when `projectFolder` names it; refused for any other folder, or in the runtime's own words. */
   startAPerformanceRecordingOfTheProject(projectFolder: string): Promise<PerformanceRecordingChanging>;
   /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words. */
@@ -195,6 +199,10 @@ export interface StudioViewHostServices {
   readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingReading<PerformanceRecordingLogLines>>;
   /** The block `search` asks for of those of the performance recording `recording`, by its id, whose name holds its words, and how many there are. */
   findABlockOfAPerformanceRecording(recording: string, search: PerformanceRecordingSearch): Promise<PerformanceRecordingReading<FoundInAPerformanceRecording>>;
+  /** The performance recordings `a` and `b` beside each other, by their ids. */
+  compareTwoPerformanceRecordings(a: string, b: string): Promise<PerformanceRecordingReading<PerformanceRecordingsCompared>>;
+  /** Write `table`, comma-separated text of what two performance recordings compared came to, to a file the person chooses, the save dialog opened on `suggestedName`. */
+  exportATableComparingPerformanceRecordings(table: string, suggestedName: string): Promise<PerformanceRecordingExporting>;
   /** The node types `projectFolder` offers, each described, listed and described while any view watches them and the window is shown, and again as they change or a project of the project loads; the first reading arrives once described. */
   watchNodeTypes(projectFolder: string, listener: (reading: ProjectNodeTypesDescribedReading) => void): StopWatching;
   /** `projectFolder`'s assets, listed while any view watches it and the window is shown; the first reading arrives once listed. */

@@ -77,18 +77,30 @@ class MockRecordingMadeUp {
 
 const RENDER_PASSES = ["Shadow maps", "Depth prepass", "Opaque", "Reflections", "Ambient occlusion", "Lighting", "Transparents", "Bloom", "Tone map"] as const;
 
-/** The passes of one tick of the render node, one after another from `from`; answers when the last finished. */
-function addRenderPasses(recording: MockRecordingMadeUp, row: number, from: number, tick: number): number {
+const CARD_FIGURES: readonly { name: string; at: (second: number) => number }[] = [
+  { name: "busy, all programs, %", at: (second) => 58 + ((second * 7) % 11) },
+  { name: "clock, MHz", at: (second) => (second < 6 ? 1_905 : 1_695) },
+  { name: "temperature, °C", at: (second) => Math.min(71, 64 + second) },
+  { name: "power, W", at: (second) => 240 + ((second * 13) % 40) },
+  { name: "memory, all programs, GB", at: () => 7.4 },
+  { name: "memory, runtime only, GB", at: () => 4.1 },
+];
+
+/** The passes of one tick of the render node, one after another from `from`, each `longer` times its usual; answers when the last finished. */
+function addRenderPasses(recording: MockRecordingMadeUp, row: number, from: number, tick: number, longer: number): number {
   let at = from;
   RENDER_PASSES.forEach((pass, index) => {
-    const lasted = (0.35 + 0.22 * ((index * 7 + tick) % 5)) * MILLISECOND;
+    const lasted = (0.35 + 0.22 * ((index * 7 + tick) % 5)) * longer * MILLISECOND;
     recording.addBlock(row, pass, at, lasted, tick);
     at += lasted;
   });
   return at;
 }
 
-function recordingMadeUp(lastedNs: number, eventsLost: number, markersAdded: readonly MockMarker[]): { recording: MockRecordingMadeUp; compositor: number } {
+/** How many times longer the passes take of a scene drawn in full than of one drawn at two thirds of the size. */
+const PASSES_LONGER_IN_FULL = 2.2;
+
+function recordingMadeUp(lastedNs: number, eventsLost: number, markersAdded: readonly MockMarker[], isDrawnInFull: boolean): { recording: MockRecordingMadeUp; compositor: number } {
   const recording = new MockRecordingMadeUp();
   const render = recording.addRow("Scene Render", "node", 0);
   const renderPasses = recording.addRow("graphics card", "graphics_passes", render);
@@ -111,6 +123,11 @@ function recordingMadeUp(lastedNs: number, eventsLost: number, markersAdded: rea
   const ofTheProject = recording.addRow("of the project", "moments_of_the_project", 0);
   const markers = recording.addRow("markers", "markers", ofTheProject);
   const edits = recording.addRow("edits", "edits", ofTheProject);
+  const card = recording.addRow("graphics card", "graphics_card", 0);
+  const figures = CARD_FIGURES.map(({ name, at }) => ({ row: recording.addRow(name, "figure_of_the_graphics_card", card), at }));
+  for (let second = 0; second * SECOND < lastedNs; second += 1) {
+    for (const { row, at } of figures) recording.numbers.push({ row, at: second * SECOND + MILLISECOND, number: at(second) });
+  }
   recording.wires.push({ sender: render, reader: compositor }, { sender: render, reader: count });
   if (eventsLost > 0) {
     const lost = recording.addRow("events lost", "events_lost", ofTheProject);
@@ -129,17 +146,20 @@ function recordingMadeUp(lastedNs: number, eventsLost: number, markersAdded: rea
   for (let index = 0; index * TICK_NS < lastedNs; index += 1) {
     const tick = FIRST_TICK + index;
     const tickAt = index * TICK_NS;
-    const waited = index % TICKS_BETWEEN_TWO_LATE_ONES === 37 ? LATE_BY_NS : 0.12 * MILLISECOND;
-    const runAt = Math.max(tickAt, renderIsFreeAt);
-    const drewFor = 4.2 * MILLISECOND;
-    recording.addBlock(render, "Scene Render", runAt, waited + drewFor, tick);
-    recording.addBlock(renderBlocks, "take_up", runAt + 0.05 * MILLISECOND, waited, tick);
-    recording.addBlock(renderBlocks, "encode", runAt + waited + 0.1 * MILLISECOND, drewFor - 1.2 * MILLISECOND, tick);
-    recording.addBlock(renderBlocks, "bind", runAt + waited + 0.3 * MILLISECOND, 0.6 * MILLISECOND, tick, { depth: 1 });
-    renderIsFreeAt = runAt + waited + drewFor;
-    const renderedAt = addRenderPasses(recording, renderPasses, renderIsFreeAt, tick);
-    recording.addBlock(compositor, "Compositor", renderIsFreeAt + 0.2 * MILLISECOND, 0.3 * MILLISECOND, tick);
-    recording.addBlock(compositorPasses, "Join", renderedAt + 0.1 * MILLISECOND, 0.4 * MILLISECOND, tick);
+    // Drawn in full, a picture takes two ticks, so every other one is passed over.
+    if (!isDrawnInFull || index % 2 === 0) {
+      const waited = index % TICKS_BETWEEN_TWO_LATE_ONES === 37 ? LATE_BY_NS : 0.12 * MILLISECOND;
+      const runAt = Math.max(tickAt, renderIsFreeAt);
+      const drewFor = 4.2 * MILLISECOND;
+      recording.addBlock(render, "Scene Render", runAt, waited + drewFor, tick);
+      recording.addBlock(renderBlocks, "take_up", runAt + 0.05 * MILLISECOND, waited, tick);
+      recording.addBlock(renderBlocks, "encode", runAt + waited + 0.1 * MILLISECOND, drewFor - 1.2 * MILLISECOND, tick);
+      recording.addBlock(renderBlocks, "bind", runAt + waited + 0.3 * MILLISECOND, 0.6 * MILLISECOND, tick, { depth: 1 });
+      renderIsFreeAt = runAt + waited + drewFor;
+      const renderedAt = addRenderPasses(recording, renderPasses, renderIsFreeAt, tick, isDrawnInFull ? PASSES_LONGER_IN_FULL : 1);
+      recording.addBlock(compositor, "Compositor", renderIsFreeAt + 0.2 * MILLISECOND, 0.3 * MILLISECOND, tick);
+      recording.addBlock(compositorPasses, "Join", renderedAt + 0.1 * MILLISECOND, 0.4 * MILLISECOND, tick);
+    }
     recording.addBlock(depth, "Estimate Depth", tickAt + 0.8 * MILLISECOND, 3.3 * MILLISECOND, tick);
     recording.addBlock(depthBlocks, "model", tickAt + 1 * MILLISECOND, 2.8 * MILLISECOND, tick);
     if (tickAt >= segmentIsFreeAt) {
@@ -311,9 +331,9 @@ function blockOfTheRecording(recording: MockRecordingMadeUp, asked: PerformanceR
 }
 
 /** The contents of a mock recording `recordedForMs` long, with `eventsLost` lost in one stretch of it and `markersAdded` in it. */
-export function mockPerformanceRecordingContentsOf(recordedForMs: number, eventsLost: number, markersAdded: readonly MockMarker[]): MockPerformanceRecordingContents {
+export function mockPerformanceRecordingContentsOf(recordedForMs: number, eventsLost: number, markersAdded: readonly MockMarker[], isDrawnInFull: boolean): MockPerformanceRecordingContents {
   const lastedNs = recordedForMs * MILLISECOND;
-  const { recording, compositor } = recordingMadeUp(lastedNs, eventsLost, markersAdded);
+  const { recording, compositor } = recordingMadeUp(lastedNs, eventsLost, markersAdded, isDrawnInFull);
   return {
     stretchOf: (asked) => {
       const toNs = asked.to_ns ?? lastedNs;

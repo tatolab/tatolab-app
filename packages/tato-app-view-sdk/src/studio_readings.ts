@@ -35,6 +35,7 @@ import type {
   ListNodeTypesToolResult,
   NodeTypeDescribedOrWhyNot,
   NodeTypeDescription,
+  NodeGraphicsTimeOnTheWire,
   NodeTimingOnTheWire,
   PinLinkWarningOnTheWire,
   CompGraphAction,
@@ -47,6 +48,8 @@ import type { PinFlow, PinType } from "./pin_type_readings.js";
 import type { PortFamily } from "./port_families.js";
 import type { PortViewerDisplayView } from "./port_viewer_picture_description.js";
 
+export type * from "./live_performance_readings.js";
+export * from "./marketplace_readings.js";
 export * from "./pending_change_readings.js";
 export * from "./performance_recording_drawing_readings.js";
 export * from "./port_viewer_picture_description.js";
@@ -443,14 +446,19 @@ export function bagsRefusedOnTheOutputPort(node: Pick<GraphNodeOnTheWire, "compo
   return Number(node.components.metrics?.refused_bags_by_output_port[port] ?? 0);
 }
 
-/** The timings `node` reports, such as its whole frame and each pass, each averaged over the last second, in the order it first reported each; empty when it reports none. */
+/** The timings `node` reports, such as its whole frame and each part of it on the processor, each averaged over the last second, in the order it first reported each; empty when it reports none. */
 export function timingsTheNodeReports(node: Pick<GraphNodeOnTheWire, "components">): readonly NodeTimingOnTheWire[] {
   return node.components.metrics?.timings ?? [];
 }
 
-/** Whether any node of `graph`, at any level, reports a timing: what makes a running graph worth reading again each second. */
-export function doesAnyNodeReportATiming(graph: Pick<GraphFragmentOnTheWire, "nodes">): boolean {
-  return graph.nodes.some((node) => timingsTheNodeReports(node).length > 0 || (node.fragment !== undefined && node.fragment !== null && doesAnyNodeReportATiming(node.fragment)));
+/** How long the graphics card took over each frame of `node` and each of its passes, as the runtime measures it whatever the node reports; `null` where it measured none lately. */
+export function graphicsTimeOfTheNode(node: Pick<GraphNodeOnTheWire, "components">): NodeGraphicsTimeOnTheWire | null {
+  return node.components.metrics?.graphics_time ?? null;
+}
+
+/** Whether any node of `graph`, at any level, reports a timing or has its graphics time measured: what makes a running graph worth reading again each second. */
+export function isAnyNodeTimed(graph: Pick<GraphFragmentOnTheWire, "nodes">): boolean {
+  return graph.nodes.some((node) => timingsTheNodeReports(node).length > 0 || graphicsTimeOfTheNode(node) !== null || (node.fragment !== undefined && node.fragment !== null && isAnyNodeTimed(node.fragment)));
 }
 
 /** Each open JSON object already read, by the object the graph serves. */
@@ -968,18 +976,6 @@ export interface ProjectFileFinding {
 
 /** What the runtime's check of a file found in it, nothing when it passed, or why it was not asked, in the words of what refused. */
 export type ProjectFileChecking = { kind: "checked"; findings: ProjectFileFinding[] } | { kind: "not_checked"; because: string };
-
-/** A `@node` a Marketplace entry brings, as its catalog names it: its class name, as `CameraSource`, and one line on what it does. */
-export type MarketplaceNode = { name: string; summary: string };
-
-/** One package or sample project the Marketplace lists: the catalog's name for it, its title, one line on what it is, the nodes it brings, whether it brings anything on this machine, and whether it needs a newer runtime than the one answering, which a newer Tato Studio carries. */
-export type MarketplaceEntry = { kind: "package" | "sample"; name: string; title: string; summary: string; nodes: MarketplaceNode[]; runs_on_this_machine: boolean; needs_a_newer_runtime: boolean };
-
-/** The Marketplace's entries in its catalog's order, as the catalog lists them now, or why the catalog was not read, in the words of what refused. */
-export type MarketplaceReading = { kind: "read"; entries: MarketplaceEntry[] } | { kind: "not_read"; because: string };
-
-/** A Marketplace module added to the open project, by its folder under `imports/`, or why it was not, in the words of what refused. */
-export type MarketplaceModuleAdding = { kind: "added"; folder: string } | { kind: "not_added"; because: string };
 
 /** A project's files, or why they were not listed. */
 export type ProjectFilesListing = { kind: "listed"; project_files: ProjectFiles } | { kind: "not_listed"; because: string };

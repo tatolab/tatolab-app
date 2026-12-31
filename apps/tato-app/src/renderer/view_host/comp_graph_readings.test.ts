@@ -8,13 +8,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A graph of one node of each type, each with a `gain` input reading `gain`, saved, the first reporting a `whole frame` timing of `wholeFrameMs` unless it is `null`. */
-function graphOfTheTypes(comp: string, nodeTypes: string[], gain: number, wholeFrameMs: number | null = null): CompGraph {
+/** A graph of one node of each type, each with a `gain` input reading `gain`, saved, the first reporting a `whole frame` timing of `wholeFrameMs`, and the graphics card taking `graphicsFrameMs` over its frame, each unless it is `null`. */
+function graphOfTheTypes(comp: string, nodeTypes: string[], gain: number, wholeFrameMs: number | null = null, graphicsFrameMs: number | null = null): CompGraph {
   const gainInput = aGraphPort("gain", { value: gain, value_comes_from: "saved" });
   const metrics = (index: number) =>
-    wholeFrameMs === null || index > 0
+    (wholeFrameMs === null && graphicsFrameMs === null) || index > 0
       ? {}
-      : { metrics: { frames_dropped: 0, dropped_bags_by_link: {}, refused_bags_by_output_port: {}, written_bags_by_output_port: {}, timings: [{ name: "whole frame", average_ms: wholeFrameMs }] } };
+      : { metrics: { frames_dropped: 0, dropped_bags_by_link: {}, refused_bags_by_output_port: {}, written_bags_by_output_port: {}, timings: wholeFrameMs === null ? [] : [{ name: "whole frame", average_ms: wholeFrameMs }], graphics_time: graphicsFrameMs === null ? null : { each_frame: { average_ms: graphicsFrameMs, median_ms: graphicsFrameMs, ninety_ninth_percentile_ms: graphicsFrameMs }, passes: [] } } };
   return aCompGraph(
     nodeTypes.map((type, index) => aGraphNode(`n${index}`, { id: `P${index}`, type, kind: "process", inputs: [gainInput], components: { state: "Running", ...metrics(index) } })),
     [],
@@ -24,7 +24,7 @@ function graphOfTheTypes(comp: string, nodeTypes: string[], gain: number, wholeF
 
 /** A backend whose graph names `served.graphTypes`, each node's gain reading `served.gain`, counting each read, recording the comps followed, and pushing a graph change with `pushTheCompGraphChanged`. */
 function countingBackend() {
-  const served: { graphTypes: string[]; gain: number; wholeFrameMs: number | null } = { graphTypes: ["A"], gain: 0.5, wholeFrameMs: null };
+  const served: { graphTypes: string[]; gain: number; wholeFrameMs: number | null; graphicsFrameMs: number | null } = { graphTypes: ["A"], gain: 0.5, wholeFrameMs: null, graphicsFrameMs: null };
   const reads = { graph: 0 };
   const compsFollowed = new Set<string>();
   const compGraphChangedListeners = new Set<(comp: string, inputValueChange: CompGraphInputValueChange | null) => void>();
@@ -54,7 +54,7 @@ function countingBackend() {
     },
     describeCompGraph: (comp: string): Promise<CompGraph> => {
       reads.graph += 1;
-      return Promise.resolve(graphOfTheTypes(comp, served.graphTypes, served.gain, served.wholeFrameMs));
+      return Promise.resolve(graphOfTheTypes(comp, served.graphTypes, served.gain, served.wholeFrameMs, served.graphicsFrameMs));
     },
   };
   return { backend, served, reads, compsFollowed, pushTheCompGraphChanged, announceAProjectTransaction };
@@ -147,6 +147,22 @@ test("a_loaded_graph_whose_node_reports_a_timing_is_read_again_each_second_while
   const readsOnceUnwatched = reads.graph;
   await vi.advanceTimersByTimeAsync(5 * NODE_TIMINGS_READ_AGAIN_AFTER_MS);
   expect(reads.graph).toBe(readsOnceUnwatched);
+});
+
+test("a_loaded_graph_with_nothing_but_time_on_the_graphics_card_is_read_again_each_second_until_none_is_measured", async () => {
+  vi.useFakeTimers();
+  const { backend, served, reads } = countingBackend();
+  served.graphicsFrameMs = 6.4;
+  const readings = new CompGraphReadings(backend);
+  readings.takeTheCompsListed([listedProjectLoaded("main", "loaded")]);
+  readings.watchCompGraph("main", () => undefined);
+  await vi.advanceTimersByTimeAsync(10);
+  expect(reads.graph).toBe(1);
+  served.graphicsFrameMs = null;
+  await vi.advanceTimersByTimeAsync(NODE_TIMINGS_READ_AGAIN_AFTER_MS);
+  expect(reads.graph).toBe(2);
+  await vi.advanceTimersByTimeAsync(5 * NODE_TIMINGS_READ_AGAIN_AFTER_MS);
+  expect(reads.graph).toBe(2);
 });
 
 test("a_loaded_graph_whose_nodes_report_no_timings_is_not_read_again_until_a_change_is_pushed", async () => {

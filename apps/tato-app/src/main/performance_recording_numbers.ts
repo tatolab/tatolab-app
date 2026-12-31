@@ -1,9 +1,9 @@
 // The numbers of a performance recording as the runtime's answers carry them, base64 of one
 // little-endian array after another, read into the typed arrays a view draws from.
 
-import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingStretch, PerformanceRecordingTotals } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingStretch, PerformanceRecordingTotals, PerformanceRecordingsCompared, PicturesOfANodeTogether, TimesOfRecordedBlocks } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Effect } from "effect";
-import type { BlockAtTheOtherEndOfMessages, FindRecordedBlockToolResult, ListRecordedLogLinesToolResult, ReadRecordedBlockToolResult, ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult, TotalRecordedBlocksToolResult } from "./tatolab_runtime_control_operation_call.js";
+import type { BlockAtTheOtherEndOfMessages, CompareRecordingsToolResult, FindRecordedBlockToolResult, ListRecordedLogLinesToolResult, ReadRecordedBlockToolResult, ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult, TotalRecordedBlocksToolResult } from "./tatolab_runtime_control_operation_call.js";
 import { CommandRefused } from "./window_command.js";
 
 type TypedArrayOver<Numbers> = { new (buffer: ArrayBuffer): Numbers; readonly BYTES_PER_ELEMENT: number };
@@ -150,6 +150,33 @@ export function totalsOfARecordingFrom({ totals, more }: TotalRecordedBlocksTool
       longest_lasted_ns: Number(total.longest_lasted_ns),
     })),
     more,
+  };
+}
+
+function picturesTogetherFrom(together: CompareRecordingsToolResult["pictures"]["a"]): PicturesOfANodeTogether | null {
+  if (together == null) return null;
+  const { node, row, picture_count, per_second, median_gap_ns, ninety_ninth_gap_ns, longest_gap_ns } = together;
+  return { node, row, picture_count, per_second, median_gap_ns: Number(median_gap_ns), ninety_ninth_gap_ns: Number(ninety_ninth_gap_ns), longest_gap_ns: Number(longest_gap_ns) };
+}
+
+function timesOfOneSideFrom(times: CompareRecordingsToolResult["times"][number]["a"]): TimesOfRecordedBlocks | null {
+  if (times == null) return null;
+  return {
+    block_count: times.block_count,
+    lasted_ns_in_all: Number(times.lasted_ns_in_all),
+    median_lasted_ns: Number(times.median_lasted_ns),
+    ninety_ninth_lasted_ns: Number(times.ninety_ninth_lasted_ns),
+    longest_lasted_ns: Number(times.longest_lasted_ns),
+  };
+}
+
+/** The two recordings the runtime's `compare_recordings` answered beside each other. */
+export function recordingsComparedFrom({ pictures, times, more_times, input_values: values }: CompareRecordingsToolResult): PerformanceRecordingsCompared {
+  return {
+    pictures: { a: picturesTogetherFrom(pictures.a), b: picturesTogetherFrom(pictures.b) },
+    times: times.map(({ name, kind, node, inside_of, a, b }) => ({ name, kind, node: node ?? null, inside_of: inside_of ?? null, a: timesOfOneSideFrom(a), b: timesOfOneSideFrom(b) })),
+    more_times,
+    input_values: values == null ? null : { ...values, that_differ: values.that_differ.map(({ node, input, a, b }) => ({ node, input, a: a ?? null, b: b ?? null })) },
   };
 }
 

@@ -1,6 +1,6 @@
 import { aGraphNode } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
 import { expect, test } from "vitest";
-import { FRAME_BUDGET_AT_60_FPS_MS, nodeTimingsShown } from "./node_timings_shown";
+import { FRAME_BUDGET_AT_60_FPS_MS, graphicsTimesShown, nodeTimingsShown } from "./node_timings_shown";
 
 const sceneRender = (timings: { name: string; average_ms: number }[]) =>
   aGraphNode("scene", {
@@ -37,4 +37,24 @@ test("timings that all read zero draw no bar", () => {
 
 test("a node that reports no timings shows none", () => {
   expect(nodeTimingsShown(aGraphNode("camera", { id: "id-camera", type: "tatolab.ops:Camera", kind: "process", components: { state: "Running" } }))).toEqual([]);
+});
+
+test("a node that reports no timings shows the graphics time measured of it: its whole frame, then each pass", () => {
+  const each = (average_ms: number) => ({ average_ms, median_ms: average_ms, ninety_ninth_percentile_ms: average_ms });
+  const compositor = aGraphNode("compositor", {
+    id: "id-compositor",
+    type: "tatolab.ops:Compositor",
+    kind: "process",
+    components: {
+      state: "Running",
+      metrics: { frames_dropped: 0, dropped_bags_by_link: {}, refused_bags_by_output_port: {}, written_bags_by_output_port: {}, graphics_time: { each_frame: each(4), passes: [{ name: "blend", times: each(3) }, { name: "copy out", times: each(1) }] } },
+    },
+  });
+
+  expect(nodeTimingsShown(compositor)).toEqual([]);
+  expect(graphicsTimesShown(compositor).map(({ name, words, shareOfTheLongest }) => [name, words, shareOfTheLongest])).toEqual([
+    ["whole frame", "4.00 ms", 1],
+    ["blend", "3.00 ms", 0.75],
+    ["copy out", "1.00 ms", 0.25],
+  ]);
 });

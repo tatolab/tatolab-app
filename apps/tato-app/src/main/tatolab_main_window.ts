@@ -2,7 +2,7 @@
 // in the tray, or a project's studio window or a view popped out of one, which closing closes.
 // `TatolabAppWindows` holds them all and shows the Dock icon on macOS while any is on screen.
 
-import type { MarketplaceImportProgressed, OpenProjectReading, ProjectTransactionsReading, PortViewerEvent, PortViewerImageFrameFacts, ProjectLogRecordsPushed, PythonLanguageServerEvent, CompGraphInputValueChange, TatolabStatus } from "../shared/tatolab_backend_contract.js";
+import type { MarketplaceImportProgressed, OpenProjectReading, ProjectTransactionsReading, PortViewerEvent, PortViewerImageFrameFacts, LivePerformanceReading, ProjectLogRecordsPushed, PythonLanguageServerEvent, CompGraphInputValueChange, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import {
   TATOLAB_MARKETPLACE_IMPORT_PROGRESSED_EVENT,
   TATOLAB_MODULE_MANAGER_SECTION_ASKED_EVENT,
@@ -15,9 +15,11 @@ import {
   TATOLAB_PYTHON_LANGUAGE_SERVER_EVENT,
   TATOLAB_STATUS_CHANGED_EVENT,
   TATOLAB_COMP_GRAPH_CHANGED_EVENT,
+  TATOLAB_LIVE_PERFORMANCE_MEASURED_EVENT,
   TATOLAB_PERFORMANCE_RECORDINGS_CHANGED_EVENT,
   TATOLAB_PROJECT_LOG_RECORDS_WRITTEN_EVENT,
   TATOLAB_COMP_PAGE_REQUESTED_EVENT,
+  type LivePerformanceMeasuredOfAProject,
   TATOLAB_SYSTEM_MENU_BAR_ENTRY_CHOSEN_EVENT,
   type ModuleManagerSectionAsked,
   type ProjectClosing,
@@ -226,6 +228,11 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
   /** Tell the window the performance recordings changed, as `tatolab-performance-recordings-changed`; nothing, before the window is first shown. */
   sendTheWindowThePerformanceRecordingsChanged(): void {
     this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_PERFORMANCE_RECORDINGS_CHANGED_EVENT, null);
+  }
+
+  /** Tell the window what the project in `projectDirectory` did in the seconds not sent before, or why it is not measured, as `tatolab-live-performance-measured`; nothing, before the window is first shown. */
+  sendTheWindowTheLivePerformanceMeasured(projectDirectory: string, reading: LivePerformanceReading): void {
+    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_LIVE_PERFORMANCE_MEASURED_EVENT, { project_directory: projectDirectory, reading } satisfies LivePerformanceMeasuredOfAProject);
   }
 
   /** Send the window the system menu bar entry `entryId` the person chose from its menus, as `tatolab-system-menu-bar-entry-chosen`. */

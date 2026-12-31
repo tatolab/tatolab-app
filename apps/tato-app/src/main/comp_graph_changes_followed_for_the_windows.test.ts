@@ -105,7 +105,7 @@ test("a_project_whose_input_values_the_runtime_will_not_subscribe_is_not_counted
 
 test("a_comp_its_project_does_not_list_while_it_loads_is_followed_once_it_does_and_each_change_after_reaches_its_window", async () => {
   const listed: { projectId: string | null } = { projectId: null };
-  const { followed, connectionsOpened, layer } = compGraphsFollowedOverAFakeRuntime(null, { projectIdOfTheComp: () => listed.projectId });
+  const { followed, connectionsOpened, layer } = compGraphsFollowedOverAFakeRuntime(null, { projectIdOfTheComp: () => listed.projectId, projectIdOfTheProjectIn: () => null });
   const studioWindow = windowRecordingWhatItIsSent();
 
   await runOnATestClock(
@@ -175,6 +175,7 @@ test("two windows on two open copies of a project each follow the one comp in th
   const inTheCopy = { comp: COMP, projectFolder: "/projects/hallways copy" };
   const { followed, connectionsOpened, layer } = compGraphsFollowedOverAFakeRuntime(null, {
     projectIdOfTheComp: ({ projectFolder }) => (projectFolder === inTheCopy.projectFolder ? "copy-1" : "hallways-1"),
+    projectIdOfTheProjectIn: () => null,
   });
   const projectWindow = windowRecordingWhatItIsSent();
   const copyWindow = windowRecordingWhatItIsSent();

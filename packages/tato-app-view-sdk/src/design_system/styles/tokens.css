@@ -246,6 +246,12 @@
   --studio-recording-picture: #4b4d5a;
   --studio-recording-numbers: #5f6070;
   --studio-recording-pictures-on-time: #7c8094;
+  /* The first and the second of two recordings compared, apart from the blue and the pink of what is in them. */
+  --studio-recording-compared-a: #1fa08c;
+  --studio-recording-compared-b: #c98a1b;
+  /* What became of the messages on a wire: read, or passed over for a newer one; one lost is the warning color. */
+  --studio-wire-read: #656a7c;
+  --studio-wire-passed-over: #8a93ea;
   --project-cover-1-ground: #10131c;
   --project-cover-1-mark: #8fb0ff;
   --project-cover-2-ground: #2a1b17;

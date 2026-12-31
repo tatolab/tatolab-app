@@ -1,5 +1,6 @@
 // A small recording made up for the timeline's tests: one node, its steps, a step inside of one, its
-// pictures on a beat of 10 ms, a value it reported, a marker, and a stretch where events were lost.
+// pictures on a beat of 10 ms, a value it reported, a marker, a stretch where events were lost, and the clock of
+// the graphics card.
 
 import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingBlockAsked, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingSearch, PerformanceRecordingStretch, PerformanceRecordingTotals, RowOfARecording, TotalOfRecordedBlocks } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { MARK_OF_A_BLOCK_THAT_RAISED, MARK_OF_A_POINT } from "@tatolab/tato-app-view-sdk/studio_readings";
@@ -16,6 +17,8 @@ const ROWS: RowOfARecording[] = [
   { name: "of the project", kind: "moments_of_the_project", under: 0 },
   { name: "markers", kind: "markers", under: 5 },
   { name: "events lost", kind: "events_lost", under: 5 },
+  { name: "graphics card", kind: "graphics_card", under: 0 },
+  { name: "clock, MHz", kind: "figure_of_the_graphics_card", under: 8 },
 ];
 const NAMES = ["Scene Render", "render", "upload", "Before the cue", "events lost"];
 
@@ -54,13 +57,13 @@ export function recordingMadeUp(fromNs = 0, toNs = LASTED_NS, runsStandFor = 1):
       marks: Uint8Array.from(numbers((block) => block.marks ?? 0)),
     },
     lines: {
-      count: 2,
-      after_ns: Float64Array.from([5 * MS, 50 * MS]),
-      lowest: Float64Array.from([2, 7]),
-      highest: Float64Array.from([2, 7]),
-      last: Float64Array.from([2, 7]),
-      row: Uint32Array.from([4, 4]),
-      stands_for: Uint32Array.from([1, 1]),
+      count: 3,
+      after_ns: Float64Array.from([5 * MS, 50 * MS, MS]),
+      lowest: Float64Array.from([2, 7, 1_905]),
+      highest: Float64Array.from([2, 7, 1_905]),
+      last: Float64Array.from([2, 7, 1_905]),
+      row: Uint32Array.from([4, 4, 9]),
+      stands_for: Uint32Array.from([1, 1, 1]),
     },
   };
 }

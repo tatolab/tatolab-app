@@ -28,7 +28,9 @@ import type { ProjectViewTheRuntimeListed } from "./project_views_on_the_wire.js
 import type { ExtensionFolderChecksSources, ExtensionFolderPassed } from "./extension_check_gate.js";
 import type { ExtensionFoldersListed } from "./extension_files_served_with_types_removed.js";
 import { readThePackageCatalog } from "./package_catalog.js";
+import type { ExportOfPerformanceRecordings } from "./performance_recording_exporting.js";
 import { controlPushesFollowedForTheWindows } from "./control_pushes_followed_for_the_windows.js";
+import { livePerformanceFeed, tellTheWindowTheLivePerformanceMeasured, type LivePerformanceFollowedForTheWindows, type WindowFollowingLivePerformance } from "./live_performance_followed_for_the_windows.js";
 import { PERFORMANCE_RECORDINGS_CHANGED, tellTheWindowThePerformanceRecordingsChanged, type PerformanceRecordingsFollowedForTheWindows, type WindowFollowingPerformanceRecordings } from "./performance_recordings_followed_for_the_windows.js";
 import { PROJECT_LOG_RECORDS_WRITTEN, tellTheWindowTheProjectLogRecordsWritten, type ProjectLogRecordsFollowedForTheWindows, type WindowFollowingProjectLogs } from "./project_log_records_followed_for_the_windows.js";
 import { projectActionsFollowedForTheStatus, type ProjectActionsFollowedForTheStatus, type ProjectActionsNoticed } from "./project_action_changes_followed_for_the_status.js";
@@ -99,8 +101,8 @@ export class ProjectDialogs extends Context.Service<
     readonly chooseAnOcioFile: (defaultFolder: string) => Effect.Effect<string | null, CommandRefused>;
     /** The files to import as assets, the dialog opened at `defaultFolder` offering `fileFilters`, the first chosen. */
     readonly chooseAssetFilesToImport: (defaultFolder: string, fileFilters: readonly ProjectAssetFileFilter[]) => Effect.Effect<readonly string[] | null, CommandRefused>;
-    /** A new file to export a performance recording to, the dialog opened on `suggestedFile`. */
-    readonly chooseAPerformanceRecordingExportFile: (suggestedFile: string) => Effect.Effect<string | null, CommandRefused>;
+    /** A new file to export a performance recording, or a table comparing two, to, the dialog opened on `suggestedFile`. */
+    readonly chooseAPerformanceRecordingExportFile: (suggestedFile: string, exported: ExportOfPerformanceRecordings) => Effect.Effect<string | null, CommandRefused>;
     /** A folder from the Projects window's add menu, an existing project to open or a new project's folder as `chosenFor` says, the dialog opened at `defaultFolder`. */
     readonly chooseACompProjectFolder: (chosenFor: CompProjectFolderChosenFor, defaultFolder: string) => Effect.Effect<string | null, CommandRefused>;
   }
@@ -294,24 +296,28 @@ export class ProjectLogsFollowed extends Context.Service<ProjectLogsFollowed, Pr
 /** The performance recordings the app's windows follow, over a connection to the runtime held open while one does. */
 export class PerformanceRecordingsFollowed extends Context.Service<PerformanceRecordingsFollowed, PerformanceRecordingsFollowedForTheWindows>()("tatolab-app/PerformanceRecordingsFollowed") {}
 
-/** A window that follows the runtime's pushes: told each change of a comp graph, each project log record and each change of the performance recordings it follows. */
-export type WindowFollowingTheRuntime = WindowFollowingCompGraphs & WindowFollowingProjectLogs & WindowFollowingPerformanceRecordings;
+/** The projects whose live performance the app's windows follow, over a connection to the runtime held open while one is followed. */
+export class LivePerformanceFollowed extends Context.Service<LivePerformanceFollowed, LivePerformanceFollowedForTheWindows>()("tatolab-app/LivePerformanceFollowed") {}
+
+/** A window that follows the runtime's pushes: told each change of a comp graph, each project log record, each change of the performance recordings and what each project did in each second, of those it follows. */
+export type WindowFollowingTheRuntime = WindowFollowingCompGraphs & WindowFollowingProjectLogs & WindowFollowingPerformanceRecordings & WindowFollowingLivePerformance;
 
 /** The folder of the project `studioWindow` shows, refused in `words` where no window was found. */
 function projectFolderOrRefusal(studioWindow: StudioWindowOfAProject | null, words: string): Effect.Effect<string, CommandRefused> {
   return studioWindow === null ? Effect.fail(new CommandRefused({ words })) : Effect.succeed(studioWindow.openProject.projectFolder);
 }
 
-/** The comp graphs, project logs and performance recordings the windows follow, over the runtime's connections while the layer's scope is open. */
+/** The comp graphs, project logs, performance recordings and live performance the windows follow, over the runtime's connections while the layer's scope is open. */
 export function runtimePushesFollowedLayerOver(
   runtimeControl: Layer.Layer<RuntimeControl>,
   tatolabAppLog: TatolabAppLog,
   compsOfTheOpenProjects: CompsOfTheOpenProjects = EACH_COMP_ITS_OWN_PROJECT,
-): Layer.Layer<CompGraphsFollowed | ProjectLogsFollowed | PerformanceRecordingsFollowed> {
+): Layer.Layer<CompGraphsFollowed | ProjectLogsFollowed | PerformanceRecordingsFollowed | LivePerformanceFollowed> {
   return Layer.mergeAll(
     Layer.effect(CompGraphsFollowed, controlPushesFollowedForTheWindows(compGraphChangesFeed(compsOfTheOpenProjects), tellTheWindowTheCompGraphChanged)),
     Layer.effect(ProjectLogsFollowed, controlPushesFollowedForTheWindows(PROJECT_LOG_RECORDS_WRITTEN, tellTheWindowTheProjectLogRecordsWritten)),
     Layer.effect(PerformanceRecordingsFollowed, controlPushesFollowedForTheWindows(PERFORMANCE_RECORDINGS_CHANGED, tellTheWindowThePerformanceRecordingsChanged)),
+    Layer.effect(LivePerformanceFollowed, controlPushesFollowedForTheWindows(livePerformanceFeed(compsOfTheOpenProjects), tellTheWindowTheLivePerformanceMeasured)),
     // The following runs in fibers of its own, which log through the logger provided to them here.
   ).pipe(Layer.provide(Layer.merge(runtimeControl, tatolabAppLogAsEffectsLogger(tatolabAppLog))));
 }
@@ -420,6 +426,7 @@ export type StudioServices =
   | ProjectFeedsFollowed
   | ProjectLogsFollowed
   | PerformanceRecordingsFollowed
+  | LivePerformanceFollowed
   | RuntimeConnectionsForPortViewers;
 
 /** The app's log level each of Effect's log levels writes at; `None` writes nothing. */
@@ -486,6 +493,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
     runtimeControlLayer(localApiSocketPath, LOCAL_API_REQUEST_TIMEOUT_MS),
     runtimePushesFollowedLayerOver(runtimeControlLayer(localApiSocketPath, CONTROL_PUSHES_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog, {
       projectIdOfTheComp: ({ comp, projectFolder }) => theCompListedIn(compsLastListed(), comp, projectFolder)?.project_id ?? compsLastListed().find((listedComp) => listedComp.project_id === comp)?.project_id ?? null,
+      projectIdOfTheProjectIn: (projectFolder) => compsLastListedFrom(projectFolder)[0]?.project_id ?? null,
     }),
     projectFeedsFollowedLayerOver(runtimeControlLayer(localApiSocketPath, PROJECT_FEEDS_CONNECTION_REQUEST_TIMEOUT_MS)),
     runtimeConnectionsForPortViewersLayerOver(runtimeControlLayer(localApiSocketPath, PORT_VIEWER_CONNECTION_REQUEST_TIMEOUT_MS), sharedState.tatolabAppLog),
@@ -551,7 +559,7 @@ export function studioRuntimeLayer(sharedState: TatolabAppSharedState, localApiS
       chooseAProjectCoverImage: (defaultFolder) => commandAnswerOfPlainCode(() => sharedState.projectCoverImageDialog(defaultFolder)),
       chooseAnOcioFile: (defaultFolder) => commandAnswerOfPlainCode(() => sharedState.ocioFileDialog(defaultFolder)),
       chooseAssetFilesToImport: (defaultFolder, fileFilters) => commandAnswerOfPlainCode(() => sharedState.projectAssetFilesDialog(defaultFolder, fileFilters)),
-      chooseAPerformanceRecordingExportFile: (suggestedFile) => commandAnswerOfPlainCode(() => sharedState.performanceRecordingExportDialog(suggestedFile)),
+      chooseAPerformanceRecordingExportFile: (suggestedFile, exported) => commandAnswerOfPlainCode(() => sharedState.performanceRecordingExportDialog(suggestedFile, exported)),
       chooseACompProjectFolder: (chosenFor, defaultFolder) => commandAnswerOfPlainCode(() => sharedState.projectFolderToAddDialog(chosenFor, defaultFolder)),
     }),
     Layer.succeed(RecentProjects, {

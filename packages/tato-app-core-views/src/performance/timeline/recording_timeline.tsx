@@ -10,7 +10,7 @@ import { flushSync } from "react-dom";
 import { BlockPanel, type BlockOfTheRecording } from "./block_panel";
 import { askedByItself, blockReadFor, useBlockRead } from "./block_reading";
 import { momentsToWrite, ticksToWrite, tickUnderWayAt, timeBetweenTicks } from "./beat_ticks";
-import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "./canvas_painting";
+import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
 import { blockTheKeyChooses, chosenAs, edgeNear, findTheChosen, hasMoreToRead, findUnderThePointer, keyThatChooses, type FoundBlock, type KeyThatChooses } from "./choosing_blocks";
 import { arrowsOfTheMessagesOf } from "./message_arrows";
 import { lanesOfTheMoments, MomentsStrip } from "./moments_strip";
@@ -18,7 +18,7 @@ import { paintTheOverview } from "./overview_painting";
 import { useRecordingSearch } from "./recording_search";
 import { RecordingPanel, type RecordingPanelTab } from "./recording_panel";
 import { endOfTheBlock, laneOfTheNewestPicture, type StretchByLane, type WhatIsDrawn } from "./recorded_lanes";
-import { countWords, durationWords, momentWords, rangeWords, wordsOfTheBlock, type WordsOfABlock } from "./recorded_words";
+import { countWords, durationWords, momentWords, wordsOfTheBlock, type WordsOfABlock } from "./recorded_words";
 import { centeredOn, lengthOfTheStretch, movedBy, movedToShow, stretchBetween, wholeRecordingInView, zoomedAround, zoomedTo, type StretchInView } from "./stretch_in_view";
 import { useStretchToDraw } from "./stretch_reading";
 import { paintTheStretch, paintTheTimeline, type ChosenBlock } from "./timeline_painting";
@@ -147,10 +147,10 @@ function RowLabel({ row, onFolded }: { row: TimelineRow; onFolded: (key: string)
   }
   return (
     <div style={{ height: row.height }} className="flex items-start justify-between gap-2 border-b border-studio-area-outline pt-1 pr-2 pl-6 text-2xs text-fg-2" data-recording-row={row.label}>
-      <span className="truncate" title={row.label}>
+      <span className="truncate" title={row.kind === "numbers" ? `${row.label}, ${row.rangeRead}` : row.label}>
         {row.label}
       </span>
-      {row.kind === "numbers" && <span className="shrink-0 text-fg-3 tabular-nums max-[640px]:hidden">{rangeWords(row.lowest, row.highest)}</span>}
+      {row.kind === "numbers" && <span className="shrink-0 text-fg-3 tabular-nums max-[640px]:hidden">{row.rangeRead}</span>}
     </div>
   );
 }

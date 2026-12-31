@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
 
-/** The colors a recording is drawn in, read off the design system's tokens. */
+/** The colors performance is drawn in, read off the design system's tokens. */
 const COLOR_TOKENS = {
   runs: "--studio-recording-runs",
   steps: "--studio-recording-steps",
@@ -13,6 +13,9 @@ const COLOR_TOKENS = {
   numbers: "--studio-recording-numbers",
   onTime: "--studio-recording-pictures-on-time",
   wrong: "--danger",
+  read: "--studio-wire-read",
+  passedOver: "--studio-wire-passed-over",
+  dropped: "--warn",
   words: "--fg",
   quietWords: "--fg-2",
   line: "--studio-area-outline",
@@ -21,13 +24,13 @@ const COLOR_TOKENS = {
   chosen: "--fg",
 } as const;
 
-export type RecordingColors = Record<keyof typeof COLOR_TOKENS, string>;
+export type PerformanceColors = Record<keyof typeof COLOR_TOKENS, string>;
 
 /** A canvas as it is shown: its size in points, whatever the display's scale, and what it is drawn with. */
 export interface CanvasMeasured {
   width: number;
   height: number;
-  colors: RecordingColors;
+  colors: PerformanceColors;
   fontFamily: string;
 }
 
@@ -52,6 +55,9 @@ function measured(canvas: HTMLCanvasElement): CanvasMeasured {
       numbers: color("numbers"),
       onTime: color("onTime"),
       wrong: color("wrong"),
+      read: color("read"),
+      passedOver: color("passedOver"),
+      dropped: color("dropped"),
       words: color("words"),
       quietWords: color("quietWords"),
       line: color("line"),

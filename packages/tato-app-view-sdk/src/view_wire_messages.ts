@@ -18,11 +18,13 @@ import type {
   FoundInAPerformanceRecording,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
+  LivePerformanceReading,
   PerformanceRecordingSearch,
   PerformanceRecordingPictures,
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
   PerformanceRecordingTotals,
+  PerformanceRecordingsCompared,
   PerformanceRecordingsReading,
   GraphEditMode,
   JsonValue,
@@ -127,6 +129,8 @@ export type ViewWatchedSubject =
   | { kind: "project_log"; project_folder: string }
   /** Every performance recording the runtime holds, listed again as one begins, changes or ends, and while one is under way. */
   | { kind: "performance_recordings" }
+  /** What the project in `project_folder` does in each second. */
+  | { kind: "live_performance"; project_folder: string }
   /** The node types the project offers, each described, listed and described again each time the project's node types change or one of its projects loads. */
   | { kind: "node_types"; project_folder: string }
   /** The project's assets, listed again while watched. */
@@ -222,6 +226,10 @@ export type ViewAsk =
   /** The lines of the project's log written on the part `part` of the performance recording `recording`, through the runtime's `list_recorded_log_lines`. */
   | { kind: "read_the_log_lines_of_a_performance_recording"; recording: string; part: PerformanceRecordingPart }
   | { kind: "find_a_block_of_a_performance_recording"; recording: string; search: PerformanceRecordingSearch }
+  /** The performance recordings `a` and `b` beside each other, by their ids, through the runtime's `compare_recordings`. */
+  | { kind: "compare_two_performance_recordings"; a: string; b: string }
+  /** Write `table`, comma-separated text of what two performance recordings compared came to, to a file the person chooses in the desktop's save dialog, opened on `suggested_name`. */
+  | { kind: "export_a_table_comparing_performance_recordings"; table: string; suggested_name: string }
   /** File the node type `node_type` under `group`, a `/`-separated path, in the project through the runtime's `set_node_type_group`, by the person editing; `null` puts it back where an import or its author files it. */
   | { kind: "set_node_type_group_in_the_project"; project_folder: string; node_type: string; group: string | null }
   /** Recover the project's comps with `recovery`: the project read again from disk. */
@@ -263,6 +271,7 @@ export type ViewWatchedReading =
   | { subject: "input_values"; reading: CompInputValuesReading }
   | { subject: "project_log"; reading: ProjectLogReading }
   | { subject: "performance_recordings"; reading: PerformanceRecordingsReading }
+  | { subject: "live_performance"; reading: LivePerformanceReading }
   | { subject: "node_types"; reading: ProjectNodeTypesDescribedReading }
   | { subject: "project_assets"; reading: ProjectAssetsReading }
   | { subject: "project_transactions"; reading: ProjectTransactionsReading }
@@ -313,6 +322,7 @@ export type ViewAskAnswer =
   | { kind: "performance_recording_totals_read"; totals: PerformanceRecordingTotals }
   | { kind: "performance_recording_log_lines_read"; log_lines: PerformanceRecordingLogLines }
   | { kind: "performance_recording_searched"; found: FoundInAPerformanceRecording }
+  | { kind: "performance_recordings_compared"; compared: PerformanceRecordingsCompared }
   /** The person closed the open or save dialog choosing no file. */
   | { kind: "nothing_chosen" }
   /** The asset the person chose in the asset picker, by its UUID. */

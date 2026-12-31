@@ -5,6 +5,7 @@ import type { SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_
 import type { ListRecordingsToolResult, PerformanceRecordingChange } from "../src/shared/tatolab_backend_contract";
 import type { TatolabBackend } from "../src/renderer/backend/tatolab_backend";
 import type { MockPerformanceRecordingsScenario } from "./mock_performance_recordings_scenarios";
+import { mockRecordingsCompared } from "./mock_performance_recordings_compared";
 import { mockPerformanceRecordingContentsOf, type MockMarker, type MockPerformanceRecordingContents } from "./mock_performance_recording_contents";
 import { MOCK_COMMAND_LATENCY_MILLISECONDS } from "./mock_tatolab_simulation_constants";
 import { sleep, type MockTatolabSimulation } from "./mock_tatolab_simulation";
@@ -17,7 +18,12 @@ const MOCK_LIMITS = { most_bytes_in_all: 10_000_000_000, longest_seconds: 300, l
 /** How long the recording that reaches its limit has left when the window opens. */
 const LEFT_BEFORE_THE_LIMIT_MS = 15_000;
 
+/** The recording whose scene was drawn in full, where the others drew it at two thirds of the size. */
+const DRAWN_IN_FULL = "r3";
+
 type MockRecording = SavedRecordingOnTheWire & { ended?: NonNullable<SavedRecordingOnTheWire["ended"]> };
+
+const MOCK_CARD = { clock_mhz: { lowest: 1_695, highest: 1_905 }, temperature_celsius: { lowest: 64, highest: 71 } };
 
 type WhyItEnded = NonNullable<SavedRecordingOnTheWire["ended"]>["because"];
 
@@ -38,7 +44,7 @@ function mockRecordingOf(id: string, name: string, projectName: string, beganAtM
 }
 
 function ended(recording: MockRecording, seconds: number, because: WhyItEnded = "stopped", lost = 0): MockRecording {
-  return { ...recording, bytes: Math.round(seconds * MOCK_BYTES_A_SECOND), ended: { recorded_for_ms: seconds * 1000, events: { recorded: seconds * MOCK_EVENTS_A_SECOND, lost }, because } };
+  return { ...recording, bytes: Math.round(seconds * MOCK_BYTES_A_SECOND), ended: { recorded_for_ms: seconds * 1000, events: { recorded: seconds * MOCK_EVENTS_A_SECOND, lost }, because, ...(because === "interrupted" ? {} : { graphics_card: MOCK_CARD }) } };
 }
 
 function savedRecordings(nowMs: number): MockRecording[] {
@@ -64,6 +70,8 @@ type PerformanceRecordingCommands = Pick<
   | "readTheTotalsOfAPerformanceRecording"
   | "readTheLogLinesOfAPerformanceRecording"
   | "findABlockOfAPerformanceRecording"
+  | "compareTwoPerformanceRecordings"
+  | "exportATableComparingPerformanceRecordings"
   | "followPerformanceRecordings"
   | "stopFollowingPerformanceRecordings"
   | "onPerformanceRecordingsChanged"
@@ -104,7 +112,7 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
   const contentsOf = (id: string): MockPerformanceRecordingContents => {
     const ended = recordings.find((recording) => recording.recording_id === id)?.ended;
     if (ended === undefined) throw `no saved recording is named \`${id}\``;
-    const contents = contentsById.get(id) ?? mockPerformanceRecordingContentsOf(Number(ended.recorded_for_ms), Number(ended.events?.lost ?? 0), markersAddedById.get(id) ?? []);
+    const contents = contentsById.get(id) ?? mockPerformanceRecordingContentsOf(Number(ended.recorded_for_ms), Number(ended.events?.lost ?? 0), markersAddedById.get(id) ?? [], id === DRAWN_IN_FULL);
     contentsById.set(id, contents);
     return contents;
   };
@@ -180,6 +188,16 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseUnlessTheRuntimeRecords();
       return contentsOf(recording).foundBy(search);
+    },
+    compareTwoPerformanceRecordings: async (a, b) => {
+      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
+      refuseUnlessTheRuntimeRecords();
+      const side = (id: string) => ({ contents: contentsOf(id), lastedNs: Number(recordings.find((recording) => recording.recording_id === id)?.ended?.recorded_for_ms ?? 0) * 1e6, drawScale: id === DRAWN_IN_FULL ? 1 : 0.67 });
+      return mockRecordingsCompared(side(a), side(b));
+    },
+    exportATableComparingPerformanceRecordings: async (_table, suggestedName) => {
+      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
+      return { path: `/home/sam/Documents/${suggestedName}.csv`, notice: "The table holds the names of the projects' nodes and steps, and the input values that differ." };
     },
     followPerformanceRecordings: async () => undefined,
     stopFollowingPerformanceRecordings: async () => undefined,

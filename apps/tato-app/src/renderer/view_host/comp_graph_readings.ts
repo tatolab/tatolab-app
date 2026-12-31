@@ -3,16 +3,17 @@
 // The graph is read as a view starts watching it, and again at once on each change the runtime
 // pushes, and, for a project the runtime does not list loaded, which it pushes no change of, on each
 // transaction the project's feed announces; one read at a time. A change of the value an input reads is applied to the values kept and
-// reads nothing. The runtime pushes no change for the timings a node reports, which it averages over each second, so a graph the
-// runtime holds loaded whose last read carried a timing is read again each second while it is watched.
+// reads nothing. The runtime pushes no change for the timings a node reports or the time the graphics card took over it, which it
+// averages over each second, so a graph the runtime holds loaded whose last read carried either is read again each second while it
+// is watched.
 
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
 import { CompInputValuesReadings } from "./comp_input_values_readings";
 import type { ListedComp } from "../../shared/tatolab_backend_contract";
 import type { StopWatching, CompGraphReading, CompInputValuesReading } from "./studio_view_contract";
-import { doesAnyNodeReportATiming, jsonTextOf } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { isAnyNodeTimed, jsonTextOf } from "@tatolab/tato-app-view-sdk/studio_readings";
 
-/** How often a loaded graph whose nodes report timings is read again: the second the runtime averages each timing over. */
+/** How often a loaded graph whose nodes report timings, or take time on the graphics card, is read again: the second the runtime averages each timing over. */
 export const NODE_TIMINGS_READ_AGAIN_AFTER_MS = 1000;
 
 /** What the host reads a comp's graph through, and is told of its graph's changes by. */
@@ -113,7 +114,7 @@ class OneCompsReadings {
       const graph = await this.backend.describeCompGraph(this.comp);
       this.inputValues.readLanded(graph);
       this.graph.publish({ kind: "read", graph });
-      if (this.isLoadedByTheRuntime && doesAnyNodeReportATiming(graph)) this.readTheTimingsAgainInASecond();
+      if (this.isLoadedByTheRuntime && isAnyNodeTimed(graph)) this.readTheTimingsAgainInASecond();
     } catch (rejection) {
       this.inputValues.readLanded(null);
       this.graph.publish({ kind: "not_read", because: describeBackendRejection(rejection) });

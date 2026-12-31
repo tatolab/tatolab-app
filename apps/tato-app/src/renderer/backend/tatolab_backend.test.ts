@@ -19,6 +19,7 @@ const UNANSWERING_TATOLAB_ELECTRON_BRIDGE: TatolabElectronBridge = {
   onCompGraphChanged: () => () => undefined,
   onProjectLogRecordsWritten: () => () => undefined,
   onPerformanceRecordingsChanged: () => () => undefined,
+  onLivePerformanceMeasured: () => () => undefined,
   onPortViewerImageFrame: () => () => undefined,
   onSystemMenuBarEntryChosen: () => () => undefined,
   tellTheAppTheWindowDrewItsFirstStatus: () => undefined,

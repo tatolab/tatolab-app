@@ -20,6 +20,7 @@ import type {
   ProjectFileChecking,
   ProjectFilesListing,
   ProjectGraphTransactionApplying,
+  LivePerformanceReading,
   ProjectLogReading,
   ProjectAssetsImporting,
   AssetPreviewReading,
@@ -39,6 +40,7 @@ import type {
   PerformanceRecordingStretch,
   PerformanceRecordingStretchAsked,
   PerformanceRecordingTotals,
+  PerformanceRecordingsCompared,
   PerformanceRecordingsReading,
   ProjectAssetsReading,
   ProjectTransactionApplying,
@@ -134,6 +136,8 @@ export interface TatoAppViewConnection {
   watchProjectLog(projectFolder: string, listener: (reading: ProjectLogReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** Every performance recording the runtime holds, of whichever project, the latest first; the first reading arrives once listed, and another as one begins, changes or ends, and while one is under way. */
   watchPerformanceRecordings(listener: (reading: PerformanceRecordingsReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
+  /** What the project in `projectFolder` does in each second: the last minute first, then each second as it ends, so each reading adds to those before it unless it starts over; or why it is not measured. */
+  watchLivePerformance(projectFolder: string, listener: (reading: LivePerformanceReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The node types the project in `projectFolder` offers, each with its inputs and outputs; the first reading arrives once listed and described, and another whenever they change. */
   watchNodeTypes(projectFolder: string, listener: (reading: ProjectNodeTypesDescribedReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The assets of the project in `projectFolder`; the first reading arrives once listed, and another whenever the listing changes. */
@@ -238,6 +242,10 @@ export interface TatoAppViewConnection {
   readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingReading<PerformanceRecordingLogLines>>;
   /** The block `search` asks for of those of the performance recording `recording`, by its id, whose name holds its words, and how many there are. */
   findABlockOfAPerformanceRecording(recording: string, search: PerformanceRecordingSearch): Promise<PerformanceRecordingReading<FoundInAPerformanceRecording>>;
+  /** The performance recordings `a` and `b` beside each other, by their ids: their pictures, how long each node's runs, steps and passes took in both, and the input values that differed as they began; refused as a stretch is. */
+  compareTwoPerformanceRecordings(a: string, b: string): Promise<PerformanceRecordingReading<PerformanceRecordingsCompared>>;
+  /** Write `table`, comma-separated text of what two performance recordings compared came to, to a file the person chooses in the desktop's save dialog, opened on `suggestedName`; refused for a view a project brings. */
+  exportATableComparingPerformanceRecordings(table: string, suggestedName: string): Promise<PerformanceRecordingExporting>;
   /** File the node type `nodeType`, as the project lists it, under `group`, a `/`-separated path such as `Effects/Stylize`, a group no node type is filed under made by filing it there, by the person editing, one edit Undo takes back; `null` puts it back where an import or its author files it. Refused in the runtime's own words, as for a group with a blank name in it. */
   setNodeTypeGroupInTheProject(projectFolder: string, nodeType: string, group: string | null): Promise<ViewAskDone>;
   /** Recover the project's comps with `recovery`: the project read again from disk, or the runtime restarted, which loads each open project again; answered once asked, refused in Studio's or the runtime's own words. */
@@ -281,6 +289,12 @@ function doneOf(answer: ViewAskAnswer): ViewAskDone {
   if (answer.kind === "done") return { kind: "done" };
   if (answer.kind === "refused") return answer;
   return { kind: "refused", because: `Tato Studio answered with ${answer.kind}, which this ask does not take.` };
+}
+
+function exportingOf(answer: ViewAskAnswer): PerformanceRecordingExporting {
+  if (answer.kind === "performance_recording_exported") return { kind: "exported", exported: answer.exported };
+  if (answer.kind === "nothing_chosen") return answer;
+  return { kind: "not_exported", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
 }
 
 function transactionApplyingOf(answer: ViewAskAnswer): ProjectTransactionApplying {
@@ -374,6 +388,8 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
         watchFor({ kind: "project_log", project_folder: projectFolder }, (watched) => watched.subject === "project_log" && listener(watched.reading), whenRefused),
       watchPerformanceRecordings: (listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "performance_recordings" }, (watched) => watched.subject === "performance_recordings" && listener(watched.reading), whenRefused),
+      watchLivePerformance: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
+        watchFor({ kind: "live_performance", project_folder: projectFolder }, (watched) => watched.subject === "live_performance" && listener(watched.reading), whenRefused),
       watchNodeTypes: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "node_types", project_folder: projectFolder }, (watched) => watched.subject === "node_types" && listener(watched.reading), whenRefused),
       watchProjectAssets: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
@@ -466,10 +482,12 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
       startAPerformanceRecordingOfTheProject: (projectFolder) => ask({ kind: "start_a_performance_recording_of_the_project", project_folder: projectFolder }).then(doneOf),
       changeAPerformanceRecording: (recording, change) => ask({ kind: "change_a_performance_recording", recording, change }).then(doneOf),
       exportAPerformanceRecording: (recording, suggestedName) =>
-        ask({ kind: "export_a_performance_recording", recording, suggested_name: suggestedName }).then((answer): PerformanceRecordingExporting => {
-          if (answer.kind === "performance_recording_exported") return { kind: "exported", exported: answer.exported };
-          if (answer.kind === "nothing_chosen") return answer;
-          return { kind: "not_exported", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        ask({ kind: "export_a_performance_recording", recording, suggested_name: suggestedName }).then(exportingOf),
+      exportATableComparingPerformanceRecordings: (table, suggestedName) => ask({ kind: "export_a_table_comparing_performance_recordings", table, suggested_name: suggestedName }).then(exportingOf),
+      compareTwoPerformanceRecordings: (a, b) =>
+        ask({ kind: "compare_two_performance_recordings", a, b }).then((answer): PerformanceRecordingReading<PerformanceRecordingsCompared> => {
+          if (answer.kind === "performance_recordings_compared") return { kind: "read", read: answer.compared };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
       readAStretchOfAPerformanceRecording: (recording, stretch) =>
         ask({ kind: "read_a_stretch_of_a_performance_recording", recording, stretch }).then((answer): PerformanceRecordingReading<PerformanceRecordingStretch> => {
