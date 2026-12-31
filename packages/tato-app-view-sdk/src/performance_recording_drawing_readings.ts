@@ -103,7 +103,7 @@ export type BlockAtTheOtherEndOfMessages = {
   message_count: number;
 };
 
-/** What a pass on the graphics card was given and what the card counted in it. All but `bytes_uploaded` are only of a recording that counts the card's work, and each is `null` where it does not apply: a pass that draws has no workgroups, and one that computes no triangles. */
+/** What a pass on the graphics card was given and what the card counted in it. All but `bytes_uploaded` and those `for_rays` are only of a recording that counts the card's work, and each is `null` where it does not apply: a pass that draws has no workgroups, and one that computes no triangles. */
 export type WorkOfAGraphicsPass = {
   draws: number | null;
   instances: number | null;
@@ -123,6 +123,12 @@ export type WorkOfAGraphicsPass = {
   compute_shader_runs: number | null;
   /** The bytes it copied from memory the processor writes into the card's own. */
   bytes_uploaded: number | null;
+  /** The triangles whose structures, which rays are traced through, it built from nothing. */
+  triangles_built_for_rays: number | null;
+  /** The triangles it moved in structures built before, which costs less than building them. */
+  triangles_refitted_for_rays: number | null;
+  /** The copies of meshes it placed in the scenes rays are traced through. */
+  instances_placed_for_rays: number | null;
 };
 
 /** One block of a performance recording beside every other of its name on its row, and what ran while it did, as the runtime's `read_recorded_block` answers it. */

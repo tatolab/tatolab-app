@@ -133,6 +133,9 @@ const COUNTED_NOTHING: WorkOfAGraphicsPass = {
   workgroups: null,
   compute_shader_runs: null,
   bytes_uploaded: null,
+  triangles_built_for_rays: null,
+  triangles_refitted_for_rays: null,
+  instances_placed_for_rays: null,
 };
 
 /** What the graphics card did in a pass that drew `triangles` into a picture of 1920 by 1080, its pixel shader running twice for each pixel. */

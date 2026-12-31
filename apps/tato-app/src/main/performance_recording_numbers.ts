@@ -114,6 +114,9 @@ function graphicsWorkFrom(work: WorkOfAGraphicsPassOnTheWire | null | undefined)
     workgroups: numberOrNull(work.workgroups),
     compute_shader_runs: numberOrNull(work.compute_shader_runs),
     bytes_uploaded: numberOrNull(work.bytes_uploaded),
+    triangles_built_for_rays: numberOrNull(work.triangles_built_for_rays),
+    triangles_refitted_for_rays: numberOrNull(work.triangles_refitted_for_rays),
+    instances_placed_for_rays: numberOrNull(work.instances_placed_for_rays),
   };
 }
 
