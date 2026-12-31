@@ -515,7 +515,7 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   /** Every performance recording the runtime holds, the latest first, the runtime's `list_recordings` answer as the contract types it; refused in Studio's words for a runtime from before it recorded, else in the runtime's own. */
   list_performance_recordings: { commandArguments: undefined; answer: ListRecordingsToolResult };
   /** From a studio window or a popped-out view only: starts recording the performance of the window's project; refused in the runtime's own words. */
-  start_a_performance_recording_of_the_open_project: { commandArguments: undefined; answer: null };
+  start_a_performance_recording_of_the_open_project: { commandArguments: { counts_graphics_work: boolean }; answer: null };
   /** `recording` a recording's id; stops, renames, keeps or deletes it, refused in the runtime's own words. */
   change_a_performance_recording: { commandArguments: { recording: string; change: PerformanceRecordingChange }; answer: null };
   /** `recording` a recording's id; copies it to a file the person chooses in the desktop's save dialog, opened on `suggested_name`, answering `null` when they cancel. */

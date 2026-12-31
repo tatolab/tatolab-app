@@ -4,14 +4,14 @@ import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import type { PerformanceRecordingPart, PerformanceRecordingReading, RecordedLogLine } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { X } from "lucide-react";
-import { useCallback, useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { FlameGraph } from "./flame_graph";
 import { LogLinesTable } from "./log_lines_table";
 import { usePartRead } from "./part_reading";
 import { durationWords, momentWords } from "./recorded_words";
 import { lengthOfTheStretch } from "./stretch_in_view";
 import type { ChosenBlock } from "./timeline_painting";
-import { TotalsTable } from "./totals_table";
+import { TotalsTable, type WhatTotalsShow } from "./totals_table";
 
 /** What the panel under a timeline shows: the block chosen, or what a stretch of the recording holds. */
 export type RecordingPanelTab = "block" | "totals" | "flame_graph" | "log_lines";
@@ -95,6 +95,8 @@ export function RecordingPanel({
   onLogLineChosen: (line: RecordedLogLine) => void;
 }) {
   const panelId = useId();
+  // Held here, as the table is drawn anew for each stretch chosen.
+  const [whatTotalsShow, setWhatTotalsShow] = useState<WhatTotalsShow>("time");
   const whole = useMemo((): PerformanceRecordingPart => ({ from_ns: 0, to_ns: Math.ceil(lastedNs) }), [lastedNs]);
   const part = stretch ?? whole;
   const totals = usePartRead(
@@ -120,7 +122,7 @@ export function RecordingPanel({
         {tab === "block" && blockPanel}
         {tab === "totals" && (
           <PartHeld reading={totals} whatItIs="These totals">
-            {(read) => <TotalsTable totals={read} />}
+            {(read) => <TotalsTable totals={read} shown={whatTotalsShow} onShown={setWhatTotalsShow} />}
           </PartHeld>
         )}
         {tab === "flame_graph" && (

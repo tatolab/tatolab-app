@@ -232,6 +232,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
   it("starts, changes and exports a performance recording as asked, a refusal in Studio's or the runtime's words", async () => {
     const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
     expect(await connection.startAPerformanceRecordingOfTheProject("/set")).toEqual({ kind: "done" });
+    expect(await connection.startAPerformanceRecordingOfTheProject("/set", true), "asked to count").toEqual({ kind: "refused", because: "This graphics card counts nothing." });
     expect(await connection.startAPerformanceRecordingOfTheProject("/elsewhere")).toEqual({ kind: "refused", because: "Tato Studio records this window's project only, not /elsewhere." });
     expect(await connection.changeAPerformanceRecording("r1", { kind: "rename", name: "Before the bloom" })).toEqual({ kind: "done" });
     expect(await connection.changeAPerformanceRecording("r9", { kind: "delete" })).toEqual({ kind: "refused", because: "no recording is named r9" });

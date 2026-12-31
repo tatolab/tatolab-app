@@ -4,7 +4,7 @@ import type { OpenProjectReading, PerformanceRecordingReading, PerformanceRecord
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { PerformanceView } from "./performance_view";
-import { MS, picturesMadeUp, recordingMadeUp } from "./timeline/recording_made_up_test_support";
+import { COMPUTING_MADE_UP, drawingMadeUp, MS, picturesMadeUp, recordingMadeUp } from "./timeline/recording_made_up_test_support";
 
 afterEach(cleanup);
 
@@ -25,7 +25,7 @@ const SAVED: SavedRecordingOnTheWire = {
 const { ended: _ended, ...BEGUN } = SAVED;
 const UNDER_WAY: SavedRecordingOnTheWire = { ...BEGUN, recording_id: "r2", name: "Virtual set, 16:20", bytes: 13_000_000, so_far: { recorded_for_ms: 7_200, events: { recorded: 21_000, lost: 0 } } };
 
-const took = (milliseconds: number): TimesOfRecordedBlocks => ({ block_count: 1, lasted_ns_in_all: milliseconds * MS, median_lasted_ns: milliseconds * MS, ninety_ninth_lasted_ns: milliseconds * MS, longest_lasted_ns: 2 * milliseconds * MS });
+const took = (milliseconds: number): TimesOfRecordedBlocks => ({ block_count: 1, lasted_ns_in_all: milliseconds * MS, median_lasted_ns: milliseconds * MS, ninety_ninth_lasted_ns: milliseconds * MS, longest_lasted_ns: 2 * milliseconds * MS, median_graphics_work: null });
 const COMPARED: PerformanceRecordingsCompared = {
   pictures: { a: null, b: { node: "Scene Render", row: 1, picture_count: 9, per_second: 60, median_gap_ns: 16 * MS, ninety_ninth_gap_ns: 17 * MS, longest_gap_ns: 20 * MS } },
   times: [
@@ -84,8 +84,31 @@ test("an empty list offers Record, which starts recording the open project, and 
   const { asked } = performanceDrawn(listed(), { kind: "refused", because: "the disk has 640 MB free, and recordings leave 1 GB free" });
   expect(wordsShown()).toContain("No recordings yet");
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Record" })));
-  expect(asked).toEqual([["start", "/projects/virtual-set"]]);
+  expect(asked).toEqual([["start", "/projects/virtual-set", false]]);
   expect(screen.getByRole("alert").textContent).toContain("Recording didn't start: the disk has 640 MB free, and recordings leave 1 GB free");
+});
+
+test("the menu beside Record has it count the graphics card's work, off until it is ticked, and a recording says it does", async () => {
+  const { asked } = performanceDrawn(listed({ ...UNDER_WAY, project_id: "lobby-camera", counts_graphics_work: true }, { ...SAVED, counts_graphics_work: true }, { ...SAVED, recording_id: "r0" }));
+  fireEvent.click(screen.getByRole("button", { name: "What to record" }));
+  fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Count the graphics card's work", checked: false }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Record and count", hidden: true })));
+  expect(asked).toEqual([["start", "/projects/virtual-set", true]]);
+  expect(document.querySelector("[data-performance-recording-under-way]")?.textContent).toContain("0 events lost, counting the card's work");
+  const whatTheRowSays = (id: string) => document.querySelector(`[data-record-table-row="${id}"]`)?.textContent;
+  expect(whatTheRowSays("r1")).toContain("card's work counted");
+  expect(whatTheRowSays("r0")).not.toContain("card's work counted");
+});
+
+test("a recording asked to count that does not says so once it has begun", async () => {
+  const { publish } = performanceDrawn(listed(SAVED));
+  fireEvent.click(screen.getByRole("button", { name: "What to record" }));
+  fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Count the graphics card's work" }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Record and count", hidden: true })));
+  publish(listed({ ...UNDER_WAY, counts_graphics_work: false }, SAVED));
+  expect(document.querySelector("[data-performance-notice]")?.textContent).toContain("It records without counting the card's work: the card can't count it");
+  publish(listed({ ...UNDER_WAY, recording_id: "r9" }, SAVED));
+  expect(document.querySelectorAll("[data-performance-notice]").length).toBe(1);
 });
 
 test("a recording under way shows its time, size and events lost beside Stop, and Record is back once it has ended", async () => {
@@ -209,6 +232,36 @@ test("the node that differs most shows each step and pass in A and B, another on
   expect(cellsOfTheRow('[data-compared-part="layout"]').slice(1)).toEqual(["none", "2 ms", ""]);
   expect(document.querySelector("[data-compared-differences]")?.textContent).toContain("Scene Render, Draw scale10.67");
   expect(wordsShown()).toContain("No node finished two pictures.");
+});
+
+test("what the graphics card did in each pass of the node chosen is compared count by count, and one that counted nothing has none", async () => {
+  const bloom = { name: "Bloom", kind: "graphics_passes", node: "Scene Render", inside_of: null } as const;
+  const counted: PerformanceRecordingsCompared = {
+    ...COMPARED,
+    times: [
+      { ...bloom, a: { ...took(4), median_graphics_work: drawingMadeUp(9_000) }, b: { ...took(1), median_graphics_work: { ...drawingMadeUp(6_500), picture_width: 960, picture_height: 540 } } },
+      { ...bloom, name: "Lighting", a: took(4), b: { ...took(4), median_graphics_work: COMPUTING_MADE_UP } },
+      { ...bloom, name: "Fog", a: took(4), b: took(4) },
+    ],
+  };
+  performanceDrawn(listed({ ...LATER, counts_graphics_work: true }, SAVED), undefined, { kind: "read", read: counted });
+  await compareTheTwo();
+  const countsOf = (pass: string) => [...document.querySelectorAll(`[data-compared-graphics-work="${pass}"] tbody tr`)].map((row) => [...row.children].map((cell) => cell.textContent));
+  expect(countsOf("Bloom")).toEqual([
+    ["Picture", "1920 × 1080", "960 × 540", "−1,555,200 px"],
+    ["Draws", "24", "24", "0"],
+    ["Instances", "120", "120", "0"],
+    ["Vertices", "27,000", "19,500", "−7,500"],
+    ["Triangles", "9,000", "6,500", "−2,500"],
+    ["After clipping", "8,000", "5,500", "−2,500"],
+    ["Pixel runs", "4,147,200", "4,147,200", "0"],
+    ["Runs per pixel", "2.00", "8.00", "+6.00"],
+  ]);
+  expect(countsOf("Lighting").slice(-2)).toEqual([
+    ["Compute runs", "not counted", "2,073,600", ""],
+    ["Uploaded", "none noted", "3 MB", ""],
+  ]);
+  expect(countsOf("Fog")).toEqual([]);
 });
 
 test("Swap exchanges A and B without asking again, and the table is exported as it is shown", async () => {

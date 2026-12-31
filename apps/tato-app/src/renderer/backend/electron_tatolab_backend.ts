@@ -46,8 +46,8 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     importAssetsIntoTheOpenProject: (media) => invokeTatolabCommand("import_assets_into_the_open_project", { media }),
     readAssetPreviewOfTheOpenProject: (asset) => invokeTatolabCommand("read_asset_preview_of_the_open_project", { asset }),
     listPerformanceRecordings: () => invokeTatolabCommand("list_performance_recordings", undefined),
-    startAPerformanceRecordingOfTheOpenProject: async () => {
-      await invokeTatolabCommand("start_a_performance_recording_of_the_open_project", undefined);
+    startAPerformanceRecordingOfTheOpenProject: async (countsGraphicsWork) => {
+      await invokeTatolabCommand("start_a_performance_recording_of_the_open_project", { counts_graphics_work: countsGraphicsWork });
     },
     changeAPerformanceRecording: async (recording, change) => {
       await invokeTatolabCommand("change_a_performance_recording", { recording, change });

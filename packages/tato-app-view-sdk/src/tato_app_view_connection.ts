@@ -231,8 +231,8 @@ export interface TatoAppViewConnection {
   listVideoCaptureDevices(): Promise<VideoCaptureDevicesReading>;
   /** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectFolder` takes its color from, each by the name a Color transform takes, or why they were not listed. */
   listColorSpacesInTheProject(projectFolder: string): Promise<ColorSpacesReading>;
-  /** Start recording the performance of the project in `projectFolder`, until it is stopped or reaches the longest a recording records for; refused in the runtime's own words, as with too little free on the disk. */
-  startAPerformanceRecordingOfTheProject(projectFolder: string): Promise<ViewAskDone>;
+  /** Start recording the performance of the project in `projectFolder`, until it is stopped or reaches the longest a recording records for; refused in the runtime's own words, as with too little free on the disk. With `countsGraphicsWork` it counts what the graphics card does in each pass too, which slows the card a little. */
+  startAPerformanceRecordingOfTheProject(projectFolder: string, countsGraphicsWork?: boolean): Promise<ViewAskDone>;
   /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words, and for a view a project brings. */
   changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Promise<ViewAskDone>;
   /** Copy the performance recording `recording`, by its id, to a file the person chooses in the desktop's save dialog, opened on `suggestedName`, which Perfetto opens; refused for a view a project brings. */
@@ -492,7 +492,7 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
           if (answer.kind === "color_spaces_listed") return { kind: "listed", listing: answer.listing };
           return { kind: "not_listed", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
-      startAPerformanceRecordingOfTheProject: (projectFolder) => ask({ kind: "start_a_performance_recording_of_the_project", project_folder: projectFolder }).then(doneOf),
+      startAPerformanceRecordingOfTheProject: (projectFolder, countsGraphicsWork = false) => ask({ kind: "start_a_performance_recording_of_the_project", project_folder: projectFolder, counts_graphics_work: countsGraphicsWork }).then(doneOf),
       changeAPerformanceRecording: (recording, change) => ask({ kind: "change_a_performance_recording", recording, change }).then(doneOf),
       exportAPerformanceRecording: (recording, suggestedName) =>
         ask({ kind: "export_a_performance_recording", recording, suggested_name: suggestedName }).then(exportingOf),

@@ -2,7 +2,7 @@
 // pictures on a beat of 10 ms, a value it reported, a marker, a stretch where events were lost, and the clock of
 // the graphics card.
 
-import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingBlockAsked, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingSearch, PerformanceRecordingStretch, PerformanceRecordingTotals, RowOfARecording, TotalOfRecordedBlocks } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingBlockAsked, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingSearch, PerformanceRecordingStretch, PerformanceRecordingTotals, RowOfARecording, TotalOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { MARK_OF_A_BLOCK_THAT_RAISED, MARK_OF_A_POINT } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 export const MS = 1_000_000;
@@ -105,6 +105,7 @@ export function blockMadeUp({ from_ns: fromNs, to_ns: toNs }: PerformanceRecordi
     core_it_began_on: 5,
     core_it_ended_on: 7,
     median_lasted_ns: 2 * MS,
+    graphics_work: null,
     of_its_name: { count: 3, began_after_ns: Float64Array.of(1 * MS, 21 * MS, from_ns), lasted_ns: Float64Array.of(2 * MS, 2 * MS, 10 * MS), depth: Uint16Array.of(0, 1, 0) },
     running_at_the_same_time: [
       { row: 1, overlap_ns: 8 * MS, block_count: 2, name: "Scene Render", began_after_ns: 40 * MS, lasted_ns: 4 * MS },
@@ -116,8 +117,35 @@ export function blockMadeUp({ from_ns: fromNs, to_ns: toNs }: PerformanceRecordi
 }
 
 function totalMadeUp(total: Pick<TotalOfRecordedBlocks, "name" | "kind" | "row" | "inside_of" | "block_count">, lasted: number, own: number, median: number, longest: number): TotalOfRecordedBlocks {
-  return { ...total, node: "Scene Render", lasted_ns_in_all: lasted * MS, lasted_ns_outside_of_those_inside: own * MS, median_lasted_ns: median * MS, longest_lasted_ns: longest * MS };
+  return { ...total, node: "Scene Render", lasted_ns_in_all: lasted * MS, lasted_ns_outside_of_those_inside: own * MS, median_lasted_ns: median * MS, longest_lasted_ns: longest * MS, median_graphics_work: null, bytes_uploaded_in_all: null };
 }
+
+const COUNTED_NOTHING: WorkOfAGraphicsPass = {
+  draws: null,
+  instances: null,
+  picture_width: null,
+  picture_height: null,
+  vertices: null,
+  triangles: null,
+  triangles_after_clipping: null,
+  pixel_shader_runs: null,
+  dispatches: null,
+  workgroups: null,
+  compute_shader_runs: null,
+  rays_traced: null,
+  bytes_uploaded: null,
+  triangles_built_for_rays: null,
+  triangles_refitted_for_rays: null,
+  instances_placed_for_rays: null,
+};
+
+/** What the graphics card did in a pass that drew `triangles` into a picture of 1920 by 1080, its pixel shader running twice for each pixel. */
+export function drawingMadeUp(triangles: number): WorkOfAGraphicsPass {
+  return { ...COUNTED_NOTHING, draws: 24, instances: 120, picture_width: 1920, picture_height: 1080, vertices: 3 * triangles, triangles, triangles_after_clipping: triangles - 1_000, pixel_shader_runs: 2 * 1920 * 1080 };
+}
+
+/** What it did in one that computed, and uploaded 3 MB. */
+export const COMPUTING_MADE_UP: WorkOfAGraphicsPass = { ...COUNTED_NOTHING, dispatches: 1, workgroups: 32_400, compute_shader_runs: 2_073_600, bytes_uploaded: 3_000_000 };
 
 /** What the time of the recording made up went to: a step inside of a step inside of the runs, and a pass on the graphics card. */
 export function totalsMadeUp(): PerformanceRecordingTotals {

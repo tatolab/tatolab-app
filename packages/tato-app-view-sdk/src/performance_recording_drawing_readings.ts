@@ -103,6 +103,36 @@ export type BlockAtTheOtherEndOfMessages = {
   message_count: number;
 };
 
+/** What a pass on the graphics card was given and what the card counted in it. All but `bytes_uploaded` and those `for_rays` are only of a recording that counts the card's work, and each is `null` where it does not apply: a pass that draws has no workgroups, and one that computes no triangles. */
+export type WorkOfAGraphicsPass = {
+  draws: number | null;
+  instances: number | null;
+  /** The size of the picture it drew into, in pixels. */
+  picture_width: number | null;
+  picture_height: number | null;
+  /** The vertices its draws were made of, one drawn twice counted twice. */
+  vertices: number | null;
+  /** The triangles those made, or the lines or points. */
+  triangles: number | null;
+  /** Those left once the ones outside the picture were dropped and the ones across its edge cut. */
+  triangles_after_clipping: number | null;
+  pixel_shader_runs: number | null;
+  dispatches: number | null;
+  /** The workgroups those dispatches were of in all. */
+  workgroups: number | null;
+  compute_shader_runs: number | null;
+  /** The ray queries its compute shader started; `null` for a pass whose shader starts none, and for rays another kind of shader traces. */
+  rays_traced: number | null;
+  /** The bytes it copied from memory the processor writes into the card's own. */
+  bytes_uploaded: number | null;
+  /** The triangles whose structures, which rays are traced through, it built from nothing. */
+  triangles_built_for_rays: number | null;
+  /** The triangles it moved in structures built before, which costs less than building them. */
+  triangles_refitted_for_rays: number | null;
+  /** The copies of meshes it placed in the scenes rays are traced through. */
+  instances_placed_for_rays: number | null;
+};
+
 /** One block of a performance recording beside every other of its name on its row, and what ran while it did, as the runtime's `read_recorded_block` answers it. */
 export type PerformanceRecordingBlock = {
   name: string;
@@ -118,6 +148,8 @@ export type PerformanceRecordingBlock = {
   core_it_began_on: number | null;
   core_it_ended_on: number | null;
   median_lasted_ns: number;
+  /** What the graphics card did in it; `null` for anything but a pass, and for a pass of a recording that counts none of it. */
+  graphics_work: WorkOfAGraphicsPass | null;
   /** Every block of its name on its row, itself too, by when it began. */
   of_its_name: { count: number; began_after_ns: Float64Array; lasted_ns: Float64Array; depth: Uint16Array };
   /** What ran while it did, by row, the row that did for the longest first. */
@@ -150,6 +182,10 @@ export type TotalOfRecordedBlocks = {
   /** Each of these is of whole blocks. */
   median_lasted_ns: number;
   longest_lasted_ns: number;
+  /** The middle one of each count of what the graphics card did in them; `null` where the recording has none. */
+  median_graphics_work: WorkOfAGraphicsPass | null;
+  /** How many bytes they uploaded to the graphics card in all; `null` for those that upload none. */
+  bytes_uploaded_in_all: number | null;
 };
 
 /** What the time of a part of a performance recording went to, as the runtime's `total_recorded_blocks` answers it. */
@@ -168,6 +204,8 @@ export type TimesOfRecordedBlocks = {
   /** The time 99 in 100 of them took no longer than. */
   ninety_ninth_lasted_ns: number;
   longest_lasted_ns: number;
+  /** The middle one of each count of what the graphics card did on one of those ticks; `null` where the recording has none. */
+  median_graphics_work: WorkOfAGraphicsPass | null;
 };
 
 /** The blocks of one name, node and kind, inside of the same others, in two performance recordings; a side with none is `null`. */

@@ -4,12 +4,14 @@ import type { ComparedTimesOfRecordedBlocks, PerformanceRecordingPictures, Perfo
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { lengthWords, recordedForMsOf, whenItBeganWords } from "../performance_recording_words";
 import { timeBetweenTicks } from "../timeline/beat_ticks";
+import { MEDIAN_OF_THE_TICKS_WITH_ANY } from "../graphics_work";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
 import { paintTheGapsBetweenPictures, tallestGapDrawn } from "../timeline/overview_painting";
 import { countWords, durationWords } from "../timeline/recorded_words";
 import { labelOfTheKind } from "../timeline/timeline_rows";
 import {
   COMPARED_FIGURES,
+  comparedGraphicsWorkOf,
   comparedNodesOf,
   differenceWords,
   figureOfEachSide,
@@ -17,6 +19,7 @@ import {
   theNodeThatDiffersMost,
   whatDiffersBetween,
   whatItIsInsideOf,
+  type ComparedCountOfGraphicsWork,
   type ComparedFigure,
   type ComparedNode,
   type FigureOfEachSide,
@@ -137,16 +140,16 @@ function PicturesTable({ compared, pictures }: { compared: PerformanceRecordings
 
 const timesOfEachSide = (time: ComparedTimesOfRecordedBlocks | null, figure: ComparedFigure): FigureOfEachSide => figureOfEachSide<TimesOfRecordedBlocks>(time ?? { a: null, b: null }, (side) => side[figure]);
 
-function DifferenceHeadings({ of }: { of: string }) {
+function DifferenceHeadings({ of, sideWidth = "w-16" }: { of: string; sideWidth?: string }) {
   return (
     <>
       <th scope="col" className="truncate py-1 pl-1.5 text-left font-normal" title={of}>
         {of}
       </th>
-      <th scope="col" className={cn(HEADING_CELL, "w-16")}>
+      <th scope="col" className={cn(HEADING_CELL, sideWidth)}>
         <SideMark side="a" />
       </th>
-      <th scope="col" className={cn(HEADING_CELL, "w-16")}>
+      <th scope="col" className={cn(HEADING_CELL, sideWidth)}>
         <SideMark side="b" />
       </th>
       <th scope="col" className={cn(HEADING_CELL, "w-22 pr-1.5")}>
@@ -240,6 +243,47 @@ function PartsTable({ node, times, figure }: { node: ComparedNode; times: readon
   );
 }
 
+/** What the graphics card did in each pass of `node` in both recordings, a line for each count; nothing for a node neither counted. */
+function GraphicsWorkTable({ node, recordings }: { node: ComparedNode; recordings: OfEachSide<SavedRecordingOnTheWire> }) {
+  const passes = node.parts.map((time, place) => ({ time, place, counts: comparedGraphicsWorkOf(time) })).filter(({ counts }) => counts.length > 0);
+  if (passes.length === 0) return null;
+  const statedOfTheSide = (time: ComparedTimesOfRecordedBlocks, { count, stated }: ComparedCountOfGraphicsWork, side: Side) => {
+    const wasNotCounted = time[side] !== null && recordings[side].counts_graphics_work !== true && count.isInEveryRecording !== true;
+    return stated[side] ?? (wasNotCounted ? "not counted" : time[side] !== null && count.isInEveryRecording === true ? "none noted" : NOTHING_THERE);
+  };
+  return (
+    <section className="flex flex-col gap-1">
+      <h4 className="text-2xs font-medium text-fg">What the graphics card did for {nameOfTheNode(node)}, the {MEDIAN_OF_THE_TICKS_WITH_ANY}</h4>
+      <div className="gap-6 @2xl/comparison:columns-2">
+        {passes.map(({ time, place, counts }) => (
+          <table key={place} className="mb-3 w-full table-fixed break-inside-avoid border-collapse text-2xs" data-compared-graphics-work={time.name}>
+            <thead className="text-fg-3">
+              <tr>
+                <DifferenceHeadings of={time.name} sideWidth="w-20" />
+              </tr>
+            </thead>
+            <tbody>
+              {counts.map((compared) => {
+                const { heading, explanation, words } = compared.count;
+                return (
+                <tr key={heading} className="border-t border-line text-fg-2">
+                  <th scope="row" title={`${explanation}, all passes of this name on a tick together`} className="truncate py-1 pl-1.5 text-left font-normal text-fg">
+                    {heading}
+                  </th>
+                  <td className={FIGURE_CELL}>{statedOfTheSide(time, compared, "a")}</td>
+                  <td className={FIGURE_CELL}>{statedOfTheSide(time, compared, "b")}</td>
+                  <td className={cn(FIGURE_CELL, "pr-1.5 text-fg")}>{differenceInWords(compared.sides.difference, words)}</td>
+                </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function StatedOfBothTable({ stated }: { stated: readonly StatedOfBoth[] }) {
   return (
     <table className="w-full table-fixed border-collapse text-2xs" data-compared-differences="">
@@ -317,6 +361,7 @@ export function ComparisonPage({ recordings, compared, pictures }: { recordings:
             <PartsTable node={chosen} times={compared.times} figure={figure} />
           </div>
         )}
+        {chosen !== null && <GraphicsWorkTable node={chosen} recordings={recordings} />}
         {compared.more_times && <p className="text-2xs text-fg-3">The {countWords(compared.times.length)} that took the longest are shown.</p>}
       </section>
       <section className="flex flex-col gap-1 border-t border-studio-area-header-line px-3 py-2.5">

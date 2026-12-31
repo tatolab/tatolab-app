@@ -1,9 +1,9 @@
 // The numbers of a performance recording as the runtime's answers carry them, base64 of one
 // little-endian array after another, read into the typed arrays a view draws from.
 
-import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingStretch, PerformanceRecordingTotals, PerformanceRecordingsCompared, PicturesOfANodeTogether, TimesOfRecordedBlocks } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingStretch, PerformanceRecordingTotals, PerformanceRecordingsCompared, PicturesOfANodeTogether, TimesOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Effect } from "effect";
-import type { BlockAtTheOtherEndOfMessages, CompareRecordingsToolResult, FindRecordedBlockToolResult, ListRecordedLogLinesToolResult, ReadRecordedBlockToolResult, ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult, TotalRecordedBlocksToolResult } from "./tatolab_runtime_control_operation_call.js";
+import type { BlockAtTheOtherEndOfMessages, CompareRecordingsToolResult, FindRecordedBlockToolResult, ListRecordedLogLinesToolResult, ReadRecordedBlockToolResult, ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult, TotalRecordedBlocksToolResult, WorkOfAGraphicsPass as WorkOfAGraphicsPassOnTheWire } from "./tatolab_runtime_control_operation_call.js";
 import { CommandRefused } from "./window_command.js";
 
 type TypedArrayOver<Numbers> = { new (buffer: ArrayBuffer): Numbers; readonly BYTES_PER_ELEMENT: number };
@@ -99,6 +99,28 @@ function numberOrNull(answered: number | bigint | null | undefined): number | nu
   return answered == null ? null : Number(answered);
 }
 
+function graphicsWorkFrom(work: WorkOfAGraphicsPassOnTheWire | null | undefined): WorkOfAGraphicsPass | null {
+  if (work == null) return null;
+  return {
+    draws: numberOrNull(work.draws),
+    instances: numberOrNull(work.instances),
+    picture_width: numberOrNull(work.picture_width),
+    picture_height: numberOrNull(work.picture_height),
+    vertices: numberOrNull(work.vertices),
+    triangles: numberOrNull(work.triangles),
+    triangles_after_clipping: numberOrNull(work.triangles_after_clipping),
+    pixel_shader_runs: numberOrNull(work.pixel_shader_runs),
+    dispatches: numberOrNull(work.dispatches),
+    workgroups: numberOrNull(work.workgroups),
+    compute_shader_runs: numberOrNull(work.compute_shader_runs),
+    rays_traced: numberOrNull(work.rays_traced),
+    bytes_uploaded: numberOrNull(work.bytes_uploaded),
+    triangles_built_for_rays: numberOrNull(work.triangles_built_for_rays),
+    triangles_refitted_for_rays: numberOrNull(work.triangles_refitted_for_rays),
+    instances_placed_for_rays: numberOrNull(work.instances_placed_for_rays),
+  };
+}
+
 function atTheOtherEndOfMessages({ row, depth, name, began_after_ns, lasted_ns, message_count }: BlockAtTheOtherEndOfMessages): PerformanceRecordingBlock["read_messages_of"][number] {
   return { row, depth, name, began_after_ns: Number(began_after_ns), lasted_ns: Number(lasted_ns), message_count };
 }
@@ -121,6 +143,7 @@ export function blockOfARecordingFrom(answer: ReadRecordedBlockToolResult): Effe
     core_it_began_on: answer.core_it_began_on ?? null,
     core_it_ended_on: answer.core_it_ended_on ?? null,
     median_lasted_ns: Number(answer.median_lasted_ns),
+    graphics_work: graphicsWorkFrom(answer.graphics_work),
     of_its_name: { count: ofItsName.count, began_after_ns: namedBegan, lasted_ns: namedLasted, depth: ofItsName.next(Uint16Array) },
     running_at_the_same_time: answer.running_at_the_same_time.map(({ row, overlap_ns, block_count, name, began_after_ns, lasted_ns }) => ({
       row,
@@ -150,6 +173,8 @@ export function totalsOfARecordingFrom({ totals, more }: TotalRecordedBlocksTool
       lasted_ns_outside_of_those_inside: Number(total.lasted_ns_outside_of_those_inside),
       median_lasted_ns: Number(total.median_lasted_ns),
       longest_lasted_ns: Number(total.longest_lasted_ns),
+      median_graphics_work: graphicsWorkFrom(total.median_graphics_work),
+      bytes_uploaded_in_all: numberOrNull(total.bytes_uploaded_in_all),
     })),
     more,
   };
@@ -169,6 +194,7 @@ function timesOfOneSideFrom(times: CompareRecordingsToolResult["times"][number][
     median_lasted_ns: Number(times.median_lasted_ns),
     ninety_ninth_lasted_ns: Number(times.ninety_ninth_lasted_ns),
     longest_lasted_ns: Number(times.longest_lasted_ns),
+    median_graphics_work: graphicsWorkFrom(times.median_graphics_work),
   };
 }
 

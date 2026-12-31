@@ -210,7 +210,10 @@ export function recordingHostServices() {
     watchFinishedPictures: (projectFolder, node, listener) => (listener({ kind: "not_told", because: `${node} of ${projectFolder} is not told` }), () => undefined),
     readAProjectTick: async (_projectFolder, { tick }) => (tick === 7 ? { kind: "read", read: { nodes: [] } } : { kind: "not_read", because: `no tick ${tick}` }),
     readThePastHour: async (projectFolder, { nodes }) => (nodes.length > 0 ? { kind: "read", read: { measured: { points: { ended_at_us: [], ended_at_unix_ms: [], seconds_measured: [], ticks_skipped_for_the_graphics_card: [] }, nodes: [], wires: [] }, edits: [] } } : { kind: "not_read", because: `${projectFolder} has no hour` }),
-    startAPerformanceRecordingOfTheProject: async (projectFolder) => (projectFolder === "/set" ? { kind: "changed" } : { kind: "not_changed", because: `Tato Studio records this window's project only, not ${projectFolder}.` }),
+    startAPerformanceRecordingOfTheProject: async (projectFolder, countsGraphicsWork) => {
+      if (countsGraphicsWork) return { kind: "not_changed", because: "This graphics card counts nothing." };
+      return projectFolder === "/set" ? { kind: "changed" } : { kind: "not_changed", because: `Tato Studio records this window's project only, not ${projectFolder}.` };
+    },
     changeAPerformanceRecording: async (recording, change) =>
       recording === "r1" && change.kind === "rename" && change.name === "Before the bloom" ? { kind: "changed" } : { kind: "not_changed", because: `no recording is named ${recording}` },
     exportAPerformanceRecording: async (recording, suggestedName) => {

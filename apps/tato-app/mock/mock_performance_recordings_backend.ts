@@ -49,10 +49,10 @@ function ended(recording: MockRecording, seconds: number, because: WhyItEnded = 
 
 function savedRecordings(nowMs: number): MockRecording[] {
   return [
-    { ...ended(mockRecordingOf("r6", "Virtual set, after the bloom change", "Virtual set", nowMs - 4 * MINUTE_MS), 10), is_kept: true },
+    { ...ended(mockRecordingOf("r6", "Virtual set, after the bloom change", "Virtual set", nowMs - 4 * MINUTE_MS), 10), is_kept: true, counts_graphics_work: true },
     ended(mockRecordingOf("r5", "Virtual set, 15:22", "Virtual set", nowMs - 13 * MINUTE_MS), 10),
     ended(mockRecordingOf("r4", "Lobby camera, 11:40", "Lobby camera", nowMs - DAY_MS), 34, "stopped", 1_204),
-    { ...ended(mockRecordingOf("r3", "Virtual set, before the bloom change", "Virtual set", nowMs - DAY_MS - 9 * MINUTE_MS), 10), is_kept: true },
+    { ...ended(mockRecordingOf("r3", "Virtual set, before the bloom change", "Virtual set", nowMs - DAY_MS - 9 * MINUTE_MS), 10), is_kept: true, counts_graphics_work: true },
     ended(mockRecordingOf("r2", "Kaleidoscope, 18:05", "Kaleidoscope", nowMs - 3 * DAY_MS), 6, "interrupted"),
     ended(mockRecordingOf("r1", "Virtual set, 16:10", "Virtual set", nowMs - 5 * DAY_MS), 300, "reached_its_limit"),
   ];
@@ -83,7 +83,7 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
   let recordings = scenario === "none" ? [] : savedRecordings(Date.now());
   let recordingsStarted = 0;
 
-  const start = (beganAtMs: number): void => {
+  const start = (beganAtMs: number, countsGraphicsWork = false): void => {
     const openProject = simulation.openProjectReading;
     if (openProject.kind !== "read") throw "No project is open in this window.";
     const { folder, name: projectName } = openProject.open_project.project;
@@ -91,7 +91,7 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
     recordingsStarted += 1;
     const time = new Date(beganAtMs).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     const recording = mockRecordingOf(`started-${recordingsStarted}`, `${projectName}, ${time}`, projectName, beganAtMs);
-    recordings = [{ ...recording, project_id: projectId ?? recording.project_id }, ...recordings];
+    recordings = [{ ...recording, project_id: projectId ?? recording.project_id, counts_graphics_work: countsGraphicsWork }, ...recordings];
   };
   if (scenario === "under_way") start(Date.now() - 7_000);
   if (scenario === "reaches_its_limit") start(Date.now() + LEFT_BEFORE_THE_LIMIT_MS - MOCK_LIMITS.longest_seconds * 1000);
@@ -112,7 +112,7 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
   const contentsOf = (id: string): MockPerformanceRecordingContents => {
     const ended = recordings.find((recording) => recording.recording_id === id)?.ended;
     if (ended === undefined) throw `no saved recording is named \`${id}\``;
-    const contents = contentsById.get(id) ?? mockPerformanceRecordingContentsOf(Number(ended.recorded_for_ms), Number(ended.events?.lost ?? 0), markersAddedById.get(id) ?? [], id === DRAWN_IN_FULL);
+    const contents = contentsById.get(id) ?? mockPerformanceRecordingContentsOf(Number(ended.recorded_for_ms), Number(ended.events?.lost ?? 0), markersAddedById.get(id) ?? [], id === DRAWN_IN_FULL, recordings.some((recording) => recording.recording_id === id && recording.counts_graphics_work === true));
     contentsById.set(id, contents);
     return contents;
   };
@@ -133,11 +133,11 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
       endThoseAtTheirLimit();
       return { recordings: recordings.map(asListedNow), limits: MOCK_LIMITS };
     },
-    startAPerformanceRecordingOfTheOpenProject: async () => {
+    startAPerformanceRecordingOfTheOpenProject: async (countsGraphicsWork) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseUnlessTheRuntimeRecords();
       if (scenario === "disk_nearly_full") throw "nothing is recorded: the disk holding /home/sam/.tatolab/recordings has 640 MB free, and recordings leave 1 GB free; delete some recordings or change the limit";
-      start(Date.now());
+      start(Date.now(), countsGraphicsWork);
       for (const listener of listeners) listener();
     },
     changeAPerformanceRecording: async (recording: string, changing: PerformanceRecordingChange) => {

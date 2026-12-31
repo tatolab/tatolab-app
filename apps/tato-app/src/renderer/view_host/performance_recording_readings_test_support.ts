@@ -45,6 +45,7 @@ export function aBlockBeginningAt(beganAfterNs: number): PerformanceRecordingBlo
     core_it_began_on: 5,
     core_it_ended_on: 7,
     median_lasted_ns: 5,
+    graphics_work: null,
     of_its_name: { count: 1, began_after_ns: Float64Array.of(beganAfterNs), lasted_ns: Float64Array.of(5), depth: Uint16Array.of(0) },
     running_at_the_same_time: [{ row: 3, overlap_ns: 4, block_count: 1, name: "find people", began_after_ns: 41, lasted_ns: 9 }],
     read_messages_of: [{ row: 1, depth: 0, name: "Camera", began_after_ns: 30, lasted_ns: 5, message_count: 2 }],
@@ -55,12 +56,12 @@ export function aBlockBeginningAt(beganAfterNs: number): PerformanceRecordingBlo
 /** The totals of a part that one run fills. */
 export function totalsOfThePart({ from_ns, to_ns }: PerformanceRecordingPart): PerformanceRecordingTotals {
   const lasted = to_ns - from_ns;
-  return { totals: [{ name: "Scene Render", kind: "node", row: 1, node: "Scene Render", inside_of: null, block_count: 1, lasted_ns_in_all: lasted, lasted_ns_outside_of_those_inside: lasted, median_lasted_ns: lasted, longest_lasted_ns: lasted }], more: false };
+  return { totals: [{ name: "Scene Render", kind: "node", row: 1, node: "Scene Render", inside_of: null, block_count: 1, lasted_ns_in_all: lasted, lasted_ns_outside_of_those_inside: lasted, median_lasted_ns: lasted, longest_lasted_ns: lasted, median_graphics_work: null, bytes_uploaded_in_all: null }], more: false };
 }
 
 /** Two recordings compared, in which `a` and `b` name the one step each had alone. */
 export function theTwoCompared(a: string, b: string): PerformanceRecordingsCompared {
-  const times = { block_count: 1, lasted_ns_in_all: 5, median_lasted_ns: 5, ninety_ninth_lasted_ns: 5, longest_lasted_ns: 5 };
+  const times = { block_count: 1, lasted_ns_in_all: 5, median_lasted_ns: 5, ninety_ninth_lasted_ns: 5, longest_lasted_ns: 5, median_graphics_work: null };
   return {
     pictures: { a: null, b: null },
     times: [

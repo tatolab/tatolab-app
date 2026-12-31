@@ -34,8 +34,9 @@ function readingsOverAFakeRuntime() {
       if (runtime.refusal !== null) throw runtime.refusal;
       return runtime.answer;
     },
-    startAPerformanceRecordingOfTheOpenProject: async () => {
+    startAPerformanceRecordingOfTheOpenProject: async (countsGraphicsWork) => {
       if (runtime.refusal !== null) throw runtime.refusal;
+      runtime.asked.push(countsGraphicsWork ? "start and count" : "start");
     },
     changeAPerformanceRecording: async (recording, change) => void runtime.asked.push(`${change.kind} ${recording}`),
     exportAPerformanceRecording: async () => null,
@@ -114,8 +115,11 @@ test("a_change_lists_the_recordings_again_and_a_refused_one_says_the_runtimes_wo
   expect([runtime.listings, runtime.asked]).toEqual([3, ["follow", "stop r1"]]);
   expect(await readings.exportARecording("r1", "Virtual set")).toEqual({ kind: "nothing_chosen" });
 
+  expect(await readings.startARecordingOfTheOpenProject(true)).toEqual({ kind: "changed" });
+  expect(runtime.asked.at(-1)).toBe("start and count");
+
   runtime.refusal = "the disk has 640 MB free";
-  expect(await readings.startARecordingOfTheOpenProject()).toEqual({ kind: "not_changed", because: "the disk has 640 MB free" });
+  expect(await readings.startARecordingOfTheOpenProject(false)).toEqual({ kind: "not_changed", because: "the disk has 640 MB free" });
   await settle();
   expect(seen.at(-1)).toEqual({ kind: "not_listed", because: "the disk has 640 MB free" });
 });

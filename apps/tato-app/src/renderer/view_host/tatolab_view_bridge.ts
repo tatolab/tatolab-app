@@ -482,7 +482,7 @@ export class TatolabViewBridge {
         return colorSpacesReading.kind === "listed" ? { kind: "color_spaces_listed", listing: colorSpacesReading.listing } : { kind: "refused", because: colorSpacesReading.because };
       }
       case "start_a_performance_recording_of_the_project": {
-        const starting = await this.hostServices.startAPerformanceRecordingOfTheProject(ask.project_folder);
+        const starting = await this.hostServices.startAPerformanceRecordingOfTheProject(ask.project_folder, ask.counts_graphics_work ?? false);
         return starting.kind === "changed" ? { kind: "done" } : { kind: "refused", because: starting.because };
       }
       case "change_a_performance_recording": {
