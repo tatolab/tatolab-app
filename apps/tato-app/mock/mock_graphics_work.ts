@@ -15,6 +15,7 @@ export const COUNTED_NOTHING: WorkOfAGraphicsPass = {
   dispatches: null,
   workgroups: null,
   compute_shader_runs: null,
+  rays_traced: null,
   bytes_uploaded: null,
   triangles_built_for_rays: null,
   triangles_refitted_for_rays: null,
@@ -68,5 +69,5 @@ export function mockGraphicsWorkOf(name: string, drawScale: number): WorkOfAGrap
   const timesOverThePicture = PASSES_THAT_COMPUTE[name];
   if (timesOverThePicture === undefined) return null;
   const workgroups = Math.ceil((width * height * timesOverThePicture) / 64);
-  return { ...COUNTED_NOTHING, dispatches: name === "Bloom" ? 6 : 1, workgroups, compute_shader_runs: workgroups * 64 };
+  return { ...COUNTED_NOTHING, dispatches: name === "Bloom" ? 6 : 1, workgroups, compute_shader_runs: workgroups * 64, rays_traced: name === "Reflections" ? workgroups * 48 : null };
 }

@@ -113,6 +113,7 @@ function graphicsWorkFrom(work: WorkOfAGraphicsPassOnTheWire | null | undefined)
     dispatches: numberOrNull(work.dispatches),
     workgroups: numberOrNull(work.workgroups),
     compute_shader_runs: numberOrNull(work.compute_shader_runs),
+    rays_traced: numberOrNull(work.rays_traced),
     bytes_uploaded: numberOrNull(work.bytes_uploaded),
     triangles_built_for_rays: numberOrNull(work.triangles_built_for_rays),
     triangles_refitted_for_rays: numberOrNull(work.triangles_refitted_for_rays),

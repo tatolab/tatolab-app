@@ -113,7 +113,7 @@ test("a table comparing two recordings is written whole to the file the person c
 
 /** What the runtime answers a pass that uploaded and drew twice did, and as the window reads it: what does not apply to it is left out of the one and null in the other. */
 const TWO_DRAWS = { draws: 2, triangles: 9_000, bytes_uploaded: 4_096, triangles_refitted_for_rays: 12 };
-const TWO_DRAWS_READ = { instances: null, picture_width: null, picture_height: null, vertices: null, triangles_after_clipping: null, pixel_shader_runs: null, dispatches: null, workgroups: null, compute_shader_runs: null, triangles_built_for_rays: null, instances_placed_for_rays: null, ...TWO_DRAWS };
+const TWO_DRAWS_READ = { instances: null, picture_width: null, picture_height: null, vertices: null, triangles_after_clipping: null, pixel_shader_runs: null, dispatches: null, workgroups: null, compute_shader_runs: null, rays_traced: null, triangles_built_for_rays: null, instances_placed_for_rays: null, ...TWO_DRAWS };
 
 test("two recordings are compared, a side the runtime leaves out as null", async () => {
   const callsMade: [string, unknown][] = [];

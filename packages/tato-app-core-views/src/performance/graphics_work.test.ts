@@ -11,3 +11,9 @@ test("a pass that builds what rays are traced through says how much it built, mo
     ["Placed for rays", "47", true],
   ]);
 });
+
+test("a pass that traces rays says how many, in a recording that counts", () => {
+  const traced = { ...COMPUTING_MADE_UP, dispatches: null, workgroups: null, compute_shader_runs: null, bytes_uploaded: null, rays_traced: 1_555_200 };
+  const counts = countsAnyOfThemHas([traced]);
+  expect(counts.map((count) => [count.heading, wordsOfTheCount(count, traced), count.isInEveryRecording ?? false])).toEqual([["Rays traced", "1,555,200", false]]);
+});

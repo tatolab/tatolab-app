@@ -121,6 +121,8 @@ export type WorkOfAGraphicsPass = {
   /** The workgroups those dispatches were of in all. */
   workgroups: number | null;
   compute_shader_runs: number | null;
+  /** The ray queries its compute shader started; `null` for a pass whose shader starts none, and for rays another kind of shader traces. */
+  rays_traced: number | null;
   /** The bytes it copied from memory the processor writes into the card's own. */
   bytes_uploaded: number | null;
   /** The triangles whose structures, which rays are traced through, it built from nothing. */

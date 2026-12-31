@@ -132,6 +132,7 @@ const COUNTED_NOTHING: WorkOfAGraphicsPass = {
   dispatches: null,
   workgroups: null,
   compute_shader_runs: null,
+  rays_traced: null,
   bytes_uploaded: null,
   triangles_built_for_rays: null,
   triangles_refitted_for_rays: null,

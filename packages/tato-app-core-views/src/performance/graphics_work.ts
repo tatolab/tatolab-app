@@ -52,6 +52,7 @@ export const COUNTS_OF_GRAPHICS_WORK: readonly CountOfGraphicsWork[] = [
   { heading: "Dispatches", explanation: "How many dispatches it made", unit: "", figure: (work) => work.dispatches, words: countWords },
   { heading: "Workgroups", explanation: "How many workgroups its dispatches were of in all", unit: "", figure: (work) => work.workgroups, words: countWords },
   { heading: "Compute runs", explanation: "How many times the compute shader ran", unit: "", figure: (work) => work.compute_shader_runs, words: countWords },
+  { heading: "Rays traced", explanation: "How many rays its compute shader traced", unit: "", figure: (work) => work.rays_traced, words: countWords },
   { heading: "Uploaded", explanation: "How much it copied from the processor's memory into the card's own", unit: "bytes", isInEveryRecording: true, figure: (work) => work.bytes_uploaded, words: byteLengthInWords },
   { heading: "Built for rays", explanation: "How many triangles it built, from nothing, the structures of that rays are traced through", unit: "", isInEveryRecording: true, figure: (work) => work.triangles_built_for_rays, words: countWords },
   { heading: "Refitted for rays", explanation: "How many triangles it moved in the structures rays are traced through, which costs less than building them", unit: "", isInEveryRecording: true, figure: (work) => work.triangles_refitted_for_rays, words: countWords },
