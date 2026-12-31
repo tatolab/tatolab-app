@@ -62,8 +62,8 @@ test("the list ends with the room the recordings take of what they may", () => {
 
 test("a recording says what it does not tell of the cores", () => {
   const wordsOf = (threads_on_cores: NonNullable<SavedRecordingOnTheWire["ended"]>["threads_on_cores"]) => coresNotSeenWords({ ...RECORDING, ended: { recorded_for_ms: 1, because: "stopped", threads_on_cores } });
-  expect(wordsOf("as_each_run_began_and_ended")).toBe("cores seen only as each run began and ended");
-  expect(wordsOf("at_each_switch_of_some")).toBe("cores of some threads not seen");
+  expect(wordsOf("as_each_run_began_and_ended")).toBe("no processor core rows: this system tells only the core each run began and ended on");
+  expect(wordsOf("at_each_switch_of_some")).toBe("processor cores not shown for some threads: this system refused them");
   expect(wordsOf("at_each_switch")).toBeNull();
   expect(coresNotSeenWords(RECORDING)).toBeNull();
 });

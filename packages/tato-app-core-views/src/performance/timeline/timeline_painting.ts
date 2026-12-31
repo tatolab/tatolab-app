@@ -61,13 +61,17 @@ interface WordsOnABlock {
 
 /** What the runtime calls a core, before its number. */
 const BEFORE_THE_NUMBER_OF_A_CORE = "core ";
-/** What it calls the time a thread was on no core: it had more to do, or the system did not tell. */
+/** What it calls the time a thread had more to do and was on no core. */
 const WAITING_FOR_A_CORE = "waiting for a core";
-const NOT_SEEN = "not seen";
+
+/** Whether a block of a thread, named `name`, is time on a core: any other is a wait for one, or was not seen. */
+function isOnACore(name: string): boolean {
+  return name.startsWith(BEFORE_THE_NUMBER_OF_A_CORE);
+}
 
 /** What a block named `name` says: of a core, only its number, which fits where its name would be cut to say none. */
 function wordsOnTheBlock(look: LookOfARowsBlocks, name: string): WordsOnABlock {
-  const isACore = look === "cores" && name.startsWith(BEFORE_THE_NUMBER_OF_A_CORE);
+  const isACore = look === "cores" && isOnACore(name);
   return isACore ? { words: name.slice(BEFORE_THE_NUMBER_OF_A_CORE.length), isANumber: true } : { words: name, isANumber: false };
 }
 
@@ -149,7 +153,7 @@ class TimelinePainting {
   /** The color of a block named `name`, which tells time on a core from time without one. */
   private colorOf(look: LookOfARowsBlocks, name: string): string {
     const { colors } = this.canvas;
-    if (look === "cores") return name === WAITING_FOR_A_CORE ? colors.dropped : name === NOT_SEEN ? colors.picture : colors.steps;
+    if (look === "cores") return isOnACore(name) ? colors.steps : name === WAITING_FOR_A_CORE ? colors.waitedForACore : colors.picture;
     return look === "events_lost" ? colors.eventsLost : colors[look];
   }
 

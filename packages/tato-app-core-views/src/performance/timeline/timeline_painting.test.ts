@@ -16,6 +16,7 @@ const COLORS = {
   graphics: "graphics",
   notes: "notes",
   eventsLost: "eventsLost",
+  waitedForACore: "waitedForACore",
   picture: "picture",
   numbers: "numbers",
   onTime: "onTime",
@@ -111,6 +112,6 @@ test("the stretch chosen is tinted as far as it is in view, between lines where 
 test("time a thread waited for a core stands out from time on one, and from time not seen", () => {
   const { of, words } = painted(0, 10 * MS);
   expect(words).toContain("5");
-  expect(of("dropped")).toEqual([{ color: "dropped", left: 400, width: 99 }]);
+  expect(of("waitedForACore")).toEqual([{ color: "waitedForACore", left: 400, width: 99 }]);
   expect(of("picture")).toContainEqual({ color: "picture", left: 500, width: 499 });
 });

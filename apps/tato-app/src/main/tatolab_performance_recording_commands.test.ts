@@ -223,7 +223,7 @@ test("a stretch, the pictures and a block of a recording are read into arrays, a
     }
     if (method === "read_recorded_block") {
       return controlOperationResultResponse({
-        name: "render", began_after_ns: 40, lasted_ns: 9, tick: 8_412, tick_counts: "beat", beat_epoch: 2, median_lasted_ns: 5, of_its_name_count: 2,
+        name: "render", began_after_ns: 40, lasted_ns: 9, tick: 8_412, tick_counts: "beat", beat_epoch: 2, core_it_began_on: 0, median_lasted_ns: 5, of_its_name_count: 2,
         of_its_name_base64: base64Of(Float64Array.of(10, 40), Float64Array.of(5, 9), Float64Array.of(8_411, 8_412), Uint32Array.of(2, 2), Uint16Array.of(0, 1)),
         running_at_the_same_time: [{ row: 3, overlap_ns: 4, block_count: 1, name: "find people", began_after_ns: 41, lasted_ns: 9 }],
         read_messages_of: [{ row: 1, depth: 0, name: "Camera", began_after_ns: 30, lasted_ns: 5, message_count: 2 }],
@@ -251,7 +251,7 @@ test("a stretch, the pictures and a block of a recording are read into arrays, a
 
   const block = await commands.read_a_block_of_a_performance_recording({ recording: "r1", block: { row: 1, depth: 0, from_ns: 40, to_ns: 40 } }, FROM_A_STUDIO_WINDOW);
   expect(callsMade.at(-1)).toEqual(["read_recorded_block", { recording_id: "r1", row: 1, depth: 0, from_ns: 40, to_ns: 40 }]);
-  expect(block).toMatchObject({ ok: true, value: { tick: { index: 8_412, counts: "beat" }, began_after_its_tick_ns: null, processor_time_ns: null, of_its_name: { count: 2, lasted_ns: Float64Array.of(5, 9), depth: Uint16Array.of(0, 1) }, running_at_the_same_time: [{ row: 3, overlap_ns: 4 }], read_messages_of: [{ row: 1, depth: 0, name: "Camera", began_after_ns: 30, lasted_ns: 5, message_count: 2 }], sent_messages_to: [] } });
+  expect(block).toMatchObject({ ok: true, value: { tick: { index: 8_412, counts: "beat" }, began_after_its_tick_ns: null, processor_time_ns: null, core_it_began_on: 0, core_it_ended_on: null, of_its_name: { count: 2, lasted_ns: Float64Array.of(5, 9), depth: Uint16Array.of(0, 1) }, running_at_the_same_time: [{ row: 3, overlap_ns: 4 }], read_messages_of: [{ row: 1, depth: 0, name: "Camera", began_after_ns: 30, lasted_ns: 5, message_count: 2 }], sent_messages_to: [] } });
 
   blocksBase64 = base64Of(Float64Array.of(10));
   expect(await commands.read_a_stretch_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({

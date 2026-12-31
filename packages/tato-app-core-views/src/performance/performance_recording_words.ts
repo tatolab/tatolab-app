@@ -47,8 +47,8 @@ export function graphicsCardWords(recording: SavedRecordingOnTheWire): string | 
 /** What `recording` does not tell of the cores its threads were on; `null` where it tells all, or an earlier version made it. */
 export function coresNotSeenWords(recording: SavedRecordingOnTheWire): string | null {
   const seen = recording.ended?.threads_on_cores;
-  if (seen === "at_each_switch_of_some") return "cores of some threads not seen";
-  return seen === "as_each_run_began_and_ended" ? "cores seen only as each run began and ended" : null;
+  if (seen === "at_each_switch_of_some") return "processor cores not shown for some threads: this system refused them";
+  return seen === "as_each_run_began_and_ended" ? "no processor core rows: this system tells only the core each run began and ended on" : null;
 }
 
 /** The time a recording under way has run, as "0:07" or "12:40". */

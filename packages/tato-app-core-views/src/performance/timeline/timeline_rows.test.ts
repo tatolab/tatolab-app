@@ -16,6 +16,15 @@ test("a thread's row is named after its node, and a process heads its figures, u
   ]);
 });
 
+test("a recording of Windows, which names what a process moves without the disk and tells of no thread, has its figures", () => {
+  const recording = recordingMadeUp();
+  const rows = recording.rows.map((row) => (row.kind === "figure_of_a_process" ? { ...row, name: "written, MB/s" } : row));
+  const withNoThreads = { ...recording, rows: rows.map((row) => (row.kind === "thread_on_its_cores" ? { ...row, kind: "other" as const } : row)) };
+  const labels = timelineRowsOf(stretchByLane(withNoThreads), null, new Set()).map((row) => (row.kind === "numbers" ? `${row.label}: ${row.rangeRead}` : row.label));
+  expect(labels).toEqual(expect.arrayContaining(["Process: runtime, every project", "Written: 1.2 to 1.5 MB/s"]));
+  expect(labels).not.toContain("Processor cores");
+});
+
 test("the graphics card's group is under every node's, wherever its row is in the recording", () => {
   const recording = recordingMadeUp();
   const rows = recording.rows.map((row) => (row.kind === "node" ? { ...row, kind: "graphics_card" as const } : row.kind === "graphics_card" ? { ...row, name: "Compositor", kind: "node" as const } : row));
