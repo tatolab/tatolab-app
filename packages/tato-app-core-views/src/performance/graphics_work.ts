@@ -11,6 +11,8 @@ export interface CountOfGraphicsWork {
   explanation: string;
   /** The unit a spreadsheet is told the figure is in; empty for a count. */
   unit: string;
+  /** Whether a recording that counts none of the graphics card's work has it too. */
+  isInEveryRecording?: boolean;
   /** `null` for a pass without it. */
   figure: (work: WorkOfAGraphicsPass) => number | null;
   /** A figure, or the difference of two, in words. */
@@ -37,20 +39,20 @@ export const COUNTS_OF_GRAPHICS_WORK: readonly CountOfGraphicsWork[] = [
     explanation: "The size of the picture it drew into, in pixels",
     unit: "pixels",
     figure: pixelsOfThePicture,
-    words: countWords,
+    words: (pixels) => `${countWords(pixels)} px`,
     statedOf: ({ picture_width: width, picture_height: height }) => `${width ?? 0} × ${height ?? 0}`,
   },
   { heading: "Draws", explanation: "How many draws it made", unit: "", figure: (work) => work.draws, words: countWords },
   { heading: "Instances", explanation: "How many instances its draws drew in all", unit: "", figure: (work) => work.instances, words: countWords },
   { heading: "Vertices", explanation: "How many vertices its draws were made of, one drawn twice counted twice", unit: "", figure: (work) => work.vertices, words: countWords },
   { heading: "Triangles", explanation: "How many triangles, lines or points it drew", unit: "", figure: (work) => work.triangles, words: countWords },
-  { heading: "In the picture", explanation: "How many of its triangles were left once those outside the picture were dropped and those across its edge cut", unit: "", figure: (work) => work.triangles_after_clipping, words: countWords },
-  { heading: "Pixel shader", explanation: "How many times the pixel shader ran", unit: "", figure: (work) => work.pixel_shader_runs, words: countWords },
-  { heading: "For each pixel", explanation: "How many times the pixel shader ran for each pixel of the picture", unit: "", figure: shaderRunsForEachPixel, words: (runs) => twoDecimals.format(runs) },
+  { heading: "After clipping", explanation: "How many of its triangles were left once those outside the picture were dropped and those across its edge cut", unit: "", figure: (work) => work.triangles_after_clipping, words: countWords },
+  { heading: "Pixel runs", explanation: "How many times the pixel shader ran", unit: "", figure: (work) => work.pixel_shader_runs, words: countWords },
+  { heading: "Runs per pixel", explanation: "How many times the pixel shader ran for each pixel of the picture", unit: "", figure: shaderRunsForEachPixel, words: (runs) => twoDecimals.format(runs) },
   { heading: "Dispatches", explanation: "How many dispatches it made", unit: "", figure: (work) => work.dispatches, words: countWords },
   { heading: "Workgroups", explanation: "How many workgroups its dispatches were of in all", unit: "", figure: (work) => work.workgroups, words: countWords },
-  { heading: "Compute shader", explanation: "How many times the compute shader ran", unit: "", figure: (work) => work.compute_shader_runs, words: countWords },
-  { heading: "Uploaded", explanation: "How much it copied from the processor's memory into the card's own", unit: "bytes", figure: (work) => work.bytes_uploaded, words: byteLengthInWords },
+  { heading: "Compute runs", explanation: "How many times the compute shader ran", unit: "", figure: (work) => work.compute_shader_runs, words: countWords },
+  { heading: "Uploaded", explanation: "How much it copied from the processor's memory into the card's own", unit: "bytes", isInEveryRecording: true, figure: (work) => work.bytes_uploaded, words: byteLengthInWords },
 ];
 
 /** The counts any of `works` has. */

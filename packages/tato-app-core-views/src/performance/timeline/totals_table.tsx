@@ -41,14 +41,15 @@ const UPLOADED_IN_ALL_COLUMN: FiguresColumn = {
 function graphicsWorkColumnsOf(totals: readonly TotalOfRecordedBlocks[]): FiguresColumn[] {
   const counts = countsAnyOfThemHas(totals.map((total) => total.median_graphics_work)).map((count): FiguresColumn => ({
     heading: count.heading,
-    explanation: `${count.explanation}, the median`,
+    explanation: `${count.explanation}, from the medians`,
     figure: ({ median_graphics_work: work }) => (work === null ? null : count.figure(work)),
     words: ({ median_graphics_work: work }) => wordsOfTheCount(count, work) ?? "",
   }));
   return totals.some((total) => total.bytes_uploaded_in_all !== null) ? [...counts, UPLOADED_IN_ALL_COLUMN] : counts;
 }
 
-type WhatTotalsShow = "time" | "graphics_work";
+/** Whether the totals show how long each took, or what the graphics card did in it. */
+export type WhatTotalsShow = "time" | "graphics_work";
 
 const WHAT_TOTALS_SHOW: readonly { choice: WhatTotalsShow; label: string }[] = [
   { choice: "time", label: "Time" },
@@ -61,8 +62,7 @@ export function OnlyTheLongestAreShown({ count }: { count: number }) {
 }
 
 /** Each step, run and pass: how many there were and how long they took, or, for a recording that has any, what the graphics card did in each pass. The most of one figure comes first, the total's until another heading is pressed. */
-export const TotalsTable = memo(function TotalsTable({ totals: { totals, more } }: { totals: PerformanceRecordingTotals }) {
-  const [shown, setShown] = useState<WhatTotalsShow>("time");
+export const TotalsTable = memo(function TotalsTable({ totals: { totals, more }, shown, onShown }: { totals: PerformanceRecordingTotals; shown: WhatTotalsShow; onShown: (shown: WhatTotalsShow) => void }) {
   const [headingSortedBy, setHeadingSortedBy] = useState(TOTAL_COLUMN.heading);
   const graphicsWorkColumns = useMemo(() => graphicsWorkColumnsOf(totals), [totals]);
   const isGraphicsWorkShown = shown === "graphics_work" && graphicsWorkColumns.length > 0;
@@ -81,13 +81,13 @@ export const TotalsTable = memo(function TotalsTable({ totals: { totals, more } 
     <>
       {graphicsWorkColumns.length > 0 && (
         <div className="sticky left-0 px-3 py-1.5">
-          <SegmentedChoiceControl label="What the totals show" choices={WHAT_TOTALS_SHOW} chosen={shown} onChosen={setShown} dataAttributeOfEachSegment="data-recording-totals-of" />
+          <SegmentedChoiceControl label="What the totals show" choices={WHAT_TOTALS_SHOW} chosen={shown} onChosen={onShown} dataAttributeOfEachSegment="data-recording-totals-of" />
         </div>
       )}
       <table className="w-full table-fixed border-collapse text-2xs" style={isGraphicsWorkShown ? { minWidth: `${25 + columns.length * 5.5}rem` } : undefined} data-recording-totals="">
         <thead className="sticky top-0 bg-studio-area-header text-fg-3">
           <tr>
-            <th scope="col" className="py-1 pl-3 text-left font-normal">
+            <th scope="col" className="sticky left-0 bg-studio-area-header py-1 pl-3 text-left font-normal">
               Name
             </th>
             <th scope="col" className="hidden py-1 text-left font-normal @lg/recording-timeline:table-cell">
@@ -117,7 +117,7 @@ export const TotalsTable = memo(function TotalsTable({ totals: { totals, more } 
             const insideOf = around === undefined || around.kind === "node" ? "" : `in ${around.name}`;
             return (
               <tr key={place} className="border-t border-line text-fg-2 hover:bg-hover" data-recording-total={total.name}>
-                <td className="truncate py-1 pr-2 pl-3 text-fg" title={[name, insideOf, node].filter((words) => words !== "").join(", ")}>
+                <td className="sticky left-0 truncate bg-studio-area py-1 pr-2 pl-3 text-fg" title={[name, insideOf, node].filter((words) => words !== "").join(", ")}>
                   {name} {insideOf !== "" && <span className="text-fg-3">{insideOf} </span>}
                   <span className="text-fg-3 @lg/recording-timeline:hidden">{node}</span>
                 </td>

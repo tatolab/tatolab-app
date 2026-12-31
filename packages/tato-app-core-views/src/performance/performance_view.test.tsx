@@ -233,20 +233,23 @@ test("what the graphics card did in each pass of the node chosen is compared cou
       { ...bloom, name: "Fog", a: took(4), b: took(4) },
     ],
   };
-  performanceDrawn(listed(LATER, SAVED), undefined, { kind: "read", read: counted });
+  performanceDrawn(listed({ ...LATER, counts_graphics_work: true }, SAVED), undefined, { kind: "read", read: counted });
   await compareTheTwo();
   const countsOf = (pass: string) => [...document.querySelectorAll(`[data-compared-graphics-work="${pass}"] tbody tr`)].map((row) => [...row.children].map((cell) => cell.textContent));
   expect(countsOf("Bloom")).toEqual([
-    ["Picture", "1920 × 1080", "960 × 540", "−1,555,200"],
+    ["Picture", "1920 × 1080", "960 × 540", "−1,555,200 px"],
     ["Draws", "24", "24", "0"],
     ["Instances", "120", "120", "0"],
     ["Vertices", "27,000", "19,500", "−7,500"],
     ["Triangles", "9,000", "6,500", "−2,500"],
-    ["In the picture", "8,000", "5,500", "−2,500"],
-    ["Pixel shader", "4,147,200", "4,147,200", "0"],
-    ["For each pixel", "2.00", "8.00", "+6.00"],
+    ["After clipping", "8,000", "5,500", "−2,500"],
+    ["Pixel runs", "4,147,200", "4,147,200", "0"],
+    ["Runs per pixel", "2.00", "8.00", "+6.00"],
   ]);
-  expect(countsOf("Lighting").at(-1)).toEqual(["Uploaded", "none", "3 MB", ""]);
+  expect(countsOf("Lighting").slice(-2)).toEqual([
+    ["Compute runs", "not counted", "2,073,600", ""],
+    ["Uploaded", "none", "3 MB", ""],
+  ]);
   expect(countsOf("Fog")).toEqual([]);
 });
 

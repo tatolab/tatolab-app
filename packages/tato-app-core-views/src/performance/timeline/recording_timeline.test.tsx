@@ -290,17 +290,20 @@ test("the totals of a recording that counts have what the graphics card did in e
   };
   expect(passesShown()).toEqual(["Bloom", "Opaque"]);
   expect(cellsUnder("Picture")).toEqual(["", "1920 × 1080"]);
-  expect(cellsUnder("For each pixel")).toEqual(["", "2.00"]);
+  expect(cellsUnder("Runs per pixel")).toEqual(["", "2.00"]);
   expect(cellsUnder("Workgroups")).toEqual(["32,400", ""]);
   expect(cellsUnder("In all")).toEqual(["15 MB", ""]);
   fireEvent.click(screen.getByRole("button", { name: "Triangles" }));
   expect(passesShown()).toEqual(["Opaque", "Bloom"]);
+  await chooseTheTab("Logs");
+  await chooseTheTab("Totals");
+  expect(passesShown().length, "still what the graphics card did").toBe(2);
 });
 
 test("choosing a pass shows what the graphics card did in it", async () => {
   await opened(null, null, 1, totalsMadeUp(), drawingMadeUp(9_000));
   await chooseTheSlowStep();
-  expect(document.querySelector("[data-recording-block-facts]")?.textContent).toContain("Core5, then 7Picture1920 × 1080Draws24Instances120Vertices27,000Triangles9,000In the picture8,000Pixel shader4,147,200For each pixel2.00");
+  expect(document.querySelector("[data-recording-block-facts]")?.textContent).toContain("Core5, then 7Picture1920 × 1080Draws24Instances120Vertices27,000Triangles9,000After clipping8,000Pixel runs4,147,200Runs per pixel2.00");
 });
 
 test("a bar of the flame graph says its share, fills the width when pressed, and lets go when pressed again", async () => {

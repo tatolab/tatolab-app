@@ -21,7 +21,7 @@ import {
   type RowOfARecording,
   type WorkOfAGraphicsPass,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { mockGraphicsWorkOf } from "./mock_graphics_work";
+import { COUNTED_NOTHING, mockGraphicsWorkOf } from "./mock_graphics_work";
 
 const MILLISECOND = 1_000_000;
 const SECOND = 1_000 * MILLISECOND;
@@ -66,11 +66,14 @@ class MockRecordingMadeUp {
   /** Rows of nodes, each run of the first sending the run of the second on its tick a message. */
   readonly wires: { sender: number; reader: number }[] = [];
   readonly numbers: { row: number; at: number; number: number }[] = [];
-  /** The draw scale of a recording that counts what the graphics card does; `null` for one that does not. */
-  countedAtDrawScale: number | null = null;
+  drawScale = 1;
+  countsGraphicsWork = false;
 
+  /** What the graphics card did in the pass `name`; all but its uploads left out where the recording counts none. */
   graphicsWorkOf(name: string): WorkOfAGraphicsPass | null {
-    return this.countedAtDrawScale === null ? null : mockGraphicsWorkOf(name, this.countedAtDrawScale);
+    const work = mockGraphicsWorkOf(name, this.drawScale);
+    if (work === null || this.countsGraphicsWork) return work;
+    return work.bytes_uploaded === null ? null : { ...COUNTED_NOTHING, bytes_uploaded: work.bytes_uploaded };
   }
 
   addRow(name: string, kind: KindOfARecordedRow, under: number): number {
@@ -379,7 +382,8 @@ function blockOfTheRecording(recording: MockRecordingMadeUp, asked: PerformanceR
 export function mockPerformanceRecordingContentsOf(recordedForMs: number, eventsLost: number, markersAdded: readonly MockMarker[], isDrawnInFull: boolean, countsGraphicsWork: boolean): MockPerformanceRecordingContents {
   const lastedNs = recordedForMs * MILLISECOND;
   const { recording, compositor } = recordingMadeUp(lastedNs, eventsLost, markersAdded, isDrawnInFull);
-  if (countsGraphicsWork) recording.countedAtDrawScale = isDrawnInFull ? 1 : 0.67;
+  recording.drawScale = isDrawnInFull ? 1 : 0.67;
+  recording.countsGraphicsWork = countsGraphicsWork;
   return {
     stretchOf: (asked) => {
       const toNs = asked.to_ns ?? lastedNs;

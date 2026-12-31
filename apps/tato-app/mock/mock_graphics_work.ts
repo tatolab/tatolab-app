@@ -3,7 +3,7 @@
 
 import type { WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
 
-const COUNTED_NOTHING: WorkOfAGraphicsPass = {
+export const COUNTED_NOTHING: WorkOfAGraphicsPass = {
   draws: null,
   instances: null,
   picture_width: null,
