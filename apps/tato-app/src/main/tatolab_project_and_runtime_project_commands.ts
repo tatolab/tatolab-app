@@ -1,9 +1,11 @@
-import { livePerformanceSubjectOf } from "./live_performance_followed_for_the_windows.js";
+import { finishedPicturesSubjectOf } from "./finished_pictures_followed_for_the_windows.js";
+import { inWordsWhereTheRuntimeIsTooOldToMeasure, livePerformanceSubjectOf } from "./live_performance_followed_for_the_windows.js";
 import { compGraphSubjectOf, isTheCompFollowedUnder } from "./comp_graph_changes_followed_for_the_windows.js";
 import { projectFolderOfTheCompAWindowNames, theNameTheRuntimeTakesForTheCompAWindowNames } from "./comp_of_one_project.js";
 import { chooseACompProjectFolder, createACompProject, openACompProject } from "./comp_project_adding.js";
 import { openTheCompsProjectFolder, type CompProjectFolderOpening } from "./comp_project_folder_opening.js";
 import { newCompDocumentPathNoFileHolds, PROJECT_COMPS_FOLDER } from "./new_comp_document_path.js";
+import { projectTickAskedSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
 import { Effect, Schema, type ManagedRuntime } from "effect";
 import {
   cancelProjectAction,
@@ -18,11 +20,12 @@ import {
   listProjectFiles,
   listNodeTypes,
   loadTheProjectAsListed,
+  readAProjectTick,
   readProjectLogRecords,
   removeProject,
   setCompDisplayName,
 } from "./runtime_operations.js";
-import { ListedComps, LivePerformanceFollowed, PersonEditingInStudio, ProjectLogsFollowed, CompGraphsFollowed, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
+import { ListedComps, LivePerformanceFollowed, FinishedPicturesFollowed, PersonEditingInStudio, ProjectLogsFollowed, CompGraphsFollowed, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
 import { whenAWindowFollowsTheRuntime, windowFollowingTheRuntime } from "./window_following_the_runtime.js";
 import { CommandRefused, windowCommand } from "./window_command.js";
 import type { TatolabCommandFromWindow, TatolabWindowCommandHandlers } from "./tatolab_command_answers.js";
@@ -58,6 +61,12 @@ const ProjectDirectoryArguments = Schema.Struct({ project_directory: Schema.Stri
 
 /** The arguments of `reload_project`: the project, and whether the runtime brings it to itself from scratch first. */
 const ReloadProjectArguments = Schema.Struct({ project_directory: Schema.String, from_scratch: Schema.Boolean });
+
+/** The arguments of `follow_finished_pictures` and `stop_following_finished_pictures`: the project's folder and the node by its id in its graph. */
+const FinishedPicturesArguments = Schema.Struct({ project_directory: Schema.String, node: Schema.String });
+
+/** `read_a_project_tick`'s arguments: the project's folder and the tick. */
+const ReadAProjectTickArguments = Schema.Struct({ project_directory: Schema.String, tick: projectTickAskedSchema });
 
 /** `describe_node_types`' arguments: the project's folder and the node types to describe, each as `list_node_types` names it. */
 const DescribeNodeTypesArguments = Schema.Struct({ project_directory: Schema.String, node_types: Schema.Array(Schema.String) });
@@ -135,7 +144,10 @@ type CompAndRuntimeProjectCommandName =
   | "follow_project_log_records"
   | "stop_following_project_log_records"
   | "follow_live_performance"
-  | "stop_following_live_performance";
+  | "stop_following_live_performance"
+  | "follow_finished_pictures"
+  | "stop_following_finished_pictures"
+  | "read_a_project_tick";
 
 /** The handlers of the window's commands on the projects and comps the runtime lists, their logs, graphs and comp actions, run on `studioRuntime`. */
 export function projectAndRuntimeProjectCommandHandlersOf(
@@ -240,6 +252,26 @@ export function projectAndRuntimeProjectCommandHandlersOf(
       whenAWindowFollowsTheRuntime(commandFromWindow, (windowFollowing) =>
         LivePerformanceFollowed.use((followed) => followed.stopFollowing(livePerformanceSubjectOf(commandFromWindow.windowContentsId, project_directory), windowFollowing)),
       ),
+    ),
+    follow_finished_pictures: windowCommand(studioRuntime, "follow_finished_pictures", FinishedPicturesArguments, ({ project_directory, node }, commandFromWindow) =>
+      projectFolderTheWindowMayAskTheRuntimeAbout(project_directory, commandFromWindow).pipe(
+        Effect.andThen(windowFollowingTheRuntime(commandFromWindow, "Only a studio window or a popped-out view follows a node's finished pictures.")),
+        Effect.flatMap((windowFollowing) => FinishedPicturesFollowed.use((followed) => followed.follow(finishedPicturesSubjectOf(commandFromWindow.windowContentsId, project_directory, node), windowFollowing))),
+        Effect.as(null),
+      ),
+    ),
+    stop_following_finished_pictures: windowCommand(studioRuntime, "stop_following_finished_pictures", FinishedPicturesArguments, ({ project_directory, node }, commandFromWindow) =>
+      whenAWindowFollowsTheRuntime(commandFromWindow, (windowFollowing) =>
+        FinishedPicturesFollowed.use((followed) => followed.stopFollowing(finishedPicturesSubjectOf(commandFromWindow.windowContentsId, project_directory, node), windowFollowing)),
+      ),
+    ),
+    read_a_project_tick: windowCommand(studioRuntime, "read_a_project_tick", ReadAProjectTickArguments, ({ project_directory, tick }, commandFromWindow) =>
+      Effect.gen(function* () {
+        const projectFolder = yield* projectFolderTheWindowMayAskTheRuntimeAbout(project_directory, commandFromWindow);
+        const projectId = (yield* ListedComps).compsOfTheProject(projectFolder)[0]?.project_id;
+        if (projectId === undefined) return yield* new CommandRefused({ words: "The runtime does not have this project open." });
+        return yield* readAProjectTick(projectId, tick).pipe(Effect.mapError(inWordsWhereTheRuntimeIsTooOldToMeasure));
+      }),
     ),
   };
 }

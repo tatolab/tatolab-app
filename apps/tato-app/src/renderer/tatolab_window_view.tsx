@@ -35,6 +35,7 @@ import { watchTheStudioViewsOfTheRegistry } from "./view_host/studio_views_liste
 import { NodeUiElementsListedForViews } from "./view_host/node_ui_elements_listed_for_views";
 import { liveInputValuesOfTheWindow } from "./view_host/live_input_values_ending_with_views";
 import { listForEachOpenProject } from "./view_host/list_for_each_open_project";
+import { FinishedPicturesReadings } from "./view_host/finished_pictures_readings";
 import { LivePerformanceReadings } from "./view_host/live_performance_readings";
 import { PerformanceRecordingsReadings } from "./view_host/performance_recordings_readings";
 import { ProjectLogReadings } from "./view_host/project_log_readings";
@@ -180,6 +181,9 @@ export function mountTatolabWindow(
   const livePerformanceReadings = new LivePerformanceReadings(backend);
   livePerformanceReadings.setReadingAllowed(isTatolabWindowVisible());
   onTatolabWindowVisibilityChanged((isVisible) => livePerformanceReadings.setReadingAllowed(isVisible));
+  const finishedPicturesReadings = new FinishedPicturesReadings(backend);
+  finishedPicturesReadings.setReadingAllowed(isTatolabWindowVisible());
+  onTatolabWindowVisibilityChanged((isVisible) => finishedPicturesReadings.setReadingAllowed(isVisible));
   const projectNodeTypesDescribedReadings = new ProjectNodeTypesDescribedReadings(backend);
   projectNodeTypesDescribedReadings.setReadingAllowed(isTatolabWindowVisible());
   onTatolabWindowVisibilityChanged((isVisible) => projectNodeTypesDescribedReadings.setReadingAllowed(isVisible));
@@ -311,6 +315,7 @@ export function mountTatolabWindow(
       projectLogReadings,
       performanceRecordingsReadings,
       livePerformanceReadings,
+      finishedPicturesReadings,
       projectNodeTypesDescribedReadings,
       projectAssetReadings,
       projectTransactionsReadings,

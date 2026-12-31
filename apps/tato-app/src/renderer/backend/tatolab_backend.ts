@@ -59,7 +59,10 @@ import type {
   RecentProject,
   ProjectLogNarrowing,
   ProjectLogRecordsPage,
+  FinishedPicturesReading,
   LivePerformanceReading,
+  ProjectTick,
+  ProjectTickAsked,
   ProjectLogRecordsPushed,
   RuntimeDescription,
   CompGraph,
@@ -160,6 +163,13 @@ export interface TatolabBackend {
   stopFollowingLivePerformance(projectDirectory: string): Promise<void>;
   /** Calls `listener` with the directory of each project the window follows, and what it did in the seconds not sent before, or why it is not measured; the returned function stops it. */
   onLivePerformanceMeasured(listener: (projectDirectory: string, reading: LivePerformanceReading) => void): () => void;
+  /** Follow when the node `node`, by its id in its graph, of the project in `projectDirectory` finishes each picture, those of the last minute first, through `onPicturesFinished`. */
+  followFinishedPictures(projectDirectory: string, node: string): Promise<void>;
+  stopFollowingFinishedPictures(projectDirectory: string, node: string): Promise<void>;
+  /** Calls `listener` with the directory of the project and the id of each node whose pictures the window follows, and those it finished that were not sent before, or why they are not told; the returned function stops it. */
+  onPicturesFinished(listener: (projectDirectory: string, node: string, reading: FinishedPicturesReading) => void): () => void;
+  /** What every node of the project in `projectDirectory` did in the tick `tick` of the last minute; rejects in the runtime's own words. */
+  readAProjectTick(projectDirectory: string, tick: ProjectTickAsked): Promise<ProjectTick>;
   /** The machine's audio inputs and the monitors of its outputs, the backend's default first, as the runtime's `list_audio_capture_devices` lists them; rejects in the runtime's own words. */
   listAudioCaptureDevices(): Promise<ListAudioCaptureDevicesToolResult>;
   /** The machine's cameras, the one an unset `device_id` opens first, as the runtime's `list_video_capture_devices` lists them; rejects in the runtime's own words. */

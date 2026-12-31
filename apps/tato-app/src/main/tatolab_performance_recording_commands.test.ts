@@ -149,7 +149,7 @@ test("a studio window following the recordings is told once subscribed and of ea
   const runtime = fakeRuntimeOfConnections({ subscribe_recording_changes: () => Effect.succeed({}) });
   const commands = commandsOver({
     runtimeControlOfThePushes: runtime.layer,
-    windowFollowingTheRuntime: { sendTheWindowTheCompGraphChanged: () => {}, sendTheWindowTheProjectLogRecordsWritten: () => {}, sendTheWindowThePerformanceRecordingsChanged: () => void (timesTold += 1), sendTheWindowTheLivePerformanceMeasured: () => {} },
+    windowFollowingTheRuntime: { sendTheWindowTheCompGraphChanged: () => {}, sendTheWindowTheProjectLogRecordsWritten: () => {}, sendTheWindowThePerformanceRecordingsChanged: () => void (timesTold += 1), sendTheWindowTheLivePerformanceMeasured: () => {}, sendTheWindowThePicturesFinished: () => {} },
   });
   expect(await commands.follow_performance_recordings(undefined, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: null });
   await expect.poll(() => timesTold).toBe(1);

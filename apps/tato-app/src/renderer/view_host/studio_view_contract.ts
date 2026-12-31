@@ -23,7 +23,10 @@ import type {
   FoundInAPerformanceRecording,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
+  FinishedPicturesReading,
   LivePerformanceReading,
+  ProjectTickAsked,
+  ProjectTickReading,
   PerformanceRecordingSearch,
   PerformanceRecordingPictures,
   PerformanceRecordingReading,
@@ -181,6 +184,10 @@ export interface StudioViewHostServices {
   watchPerformanceRecordings(listener: (reading: PerformanceRecordingsReading) => void): StopWatching;
   /** What the project in `projectFolder` does in each second, followed while any view watches it and the window is shown: the last minute first, then each second as it ends. */
   watchLivePerformance(projectFolder: string, listener: (reading: LivePerformanceReading) => void): StopWatching;
+  /** When the node `node`, by its id in its graph, of the project in `projectFolder` finishes each picture, followed while any view watches it and the window is shown: those of the last minute first, then as they come. */
+  watchFinishedPictures(projectFolder: string, node: string, listener: (reading: FinishedPicturesReading) => void): StopWatching;
+  /** What every node of the project in `projectFolder` did in the tick `tick` of the last minute. */
+  readAProjectTick(projectFolder: string, tick: ProjectTickAsked): Promise<ProjectTickReading>;
   /** Start recording the performance of the window's project, when `projectFolder` names it; refused for any other folder, or in the runtime's own words. */
   startAPerformanceRecordingOfTheProject(projectFolder: string): Promise<PerformanceRecordingChanging>;
   /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words. */

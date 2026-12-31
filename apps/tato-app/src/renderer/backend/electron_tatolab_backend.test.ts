@@ -72,6 +72,9 @@ function fakeTatolabElectronBridge(fakeCommandAnswers: FakeCommandAnswers) {
     onLivePerformanceMeasured() {
       return () => undefined;
     },
+    onPicturesFinished() {
+      return () => undefined;
+    },
     onProjectLogRecordsWritten() {
       return () => undefined;
     },

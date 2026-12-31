@@ -207,6 +207,8 @@ export function recordingHostServices() {
     watchProjectLog: () => () => undefined,
     watchPerformanceRecordings: () => () => undefined,
     watchLivePerformance: () => () => undefined,
+    watchFinishedPictures: () => () => undefined,
+    readAProjectTick: async (_projectFolder, { tick }) => (tick === 7 ? { kind: "read", read: { nodes: [] } } : { kind: "not_read", because: `no tick ${tick}` }),
     startAPerformanceRecordingOfTheProject: async (projectFolder) => (projectFolder === "/set" ? { kind: "changed" } : { kind: "not_changed", because: `Tato Studio records this window's project only, not ${projectFolder}.` }),
     changeAPerformanceRecording: async (recording, change) =>
       recording === "r1" && change.kind === "rename" && change.name === "Before the bloom" ? { kind: "changed" } : { kind: "not_changed", because: `no recording is named ${recording}` },

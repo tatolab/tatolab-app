@@ -21,6 +21,8 @@ import type {
   PerformanceRecordingSearch,
   PerformanceRecordingStretchAsked,
   ProjectCreationQueued,
+  ProjectTickAsked,
+  ProjectTick,
   ProjectDependency,
   ProjectTheRuntimeNames,
   WorkspaceDependencyUpdate,
@@ -205,6 +207,11 @@ export function findABlockOfAPerformanceRecording(recording: string, { words, nu
 /** The performance recordings `a` and `b` beside each other, the runtime's `compare_recordings` answer passed on as the contract types it. */
 export function compareTwoPerformanceRecordings(a: string, b: string): Effect.Effect<CompareRecordingsToolResult, RuntimeControlFailure, RuntimeControl> {
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("compare_recordings", { recording_id_a: a, recording_id_b: b, at_most: MOST_ANSWERED_OF_A_RECORDING }));
+}
+
+/** What every node of the open project `projectId` did in one tick of the last minute, the runtime's `read_project_tick` answer passed on as the contract types it. */
+export function readAProjectTick(projectId: string, { tick, beat_epoch }: ProjectTickAsked): Effect.Effect<ProjectTick, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("read_project_tick", { project_id: projectId, tick, beat_epoch }));
 }
 
 /** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectDirectory` takes its color from, the runtime's `list_color_spaces` answer passed on as the contract types it. */

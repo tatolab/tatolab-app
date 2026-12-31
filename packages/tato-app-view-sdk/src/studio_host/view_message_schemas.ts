@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect";
 import type { MessageFromTheView, ModulesAndMarketplaceSection, ProjectAssetPick, ViewAsk, ViewOpeningTarget, ViewWatchedSubject } from "../view_wire_messages.js";
 import { contractValue } from "./contract_value.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
-import { jsonValueSchema, nodeFileStartingPointSchema, pendingChangeSettlingSchema, performanceRecordingBlockAskedSchema, performanceRecordingChangeSchema, performanceRecordingPartSchema, performanceRecordingRowSchema, performanceRecordingSearchSchema, performanceRecordingStretchAskedSchema, portViewerTargetSchema, portViewerTargetThroughADisplayViewSchema, projectCompsRecoverySchema, projectTransactionAuthorSchema, compTabAddressSchema, studioSelectionSchema } from "./studio_reading_schemas.js";
+import { jsonValueSchema, nodeFileStartingPointSchema, pendingChangeSettlingSchema, performanceRecordingBlockAskedSchema, performanceRecordingChangeSchema, performanceRecordingPartSchema, performanceRecordingRowSchema, performanceRecordingSearchSchema, performanceRecordingStretchAskedSchema, portViewerTargetSchema, portViewerTargetThroughADisplayViewSchema, projectCompsRecoverySchema, projectTickAskedSchema, projectTransactionAuthorSchema, compTabAddressSchema, studioSelectionSchema } from "./studio_reading_schemas.js";
 
 const watchOrAskIdSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
@@ -32,6 +32,7 @@ export const viewWatchedSubjectSchema = schemaOfThePublicType<ViewWatchedSubject
     Schema.Struct({ kind: Schema.Literal("project_log"), project_folder: Schema.String }),
     subjectOfKind("performance_recordings"),
     Schema.Struct({ kind: Schema.Literal("live_performance"), project_folder: Schema.String }),
+    Schema.Struct({ kind: Schema.Literal("finished_pictures"), project_folder: Schema.String, node: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("node_types"), project_folder: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("project_assets"), project_folder: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("project_transactions"), project_folder: Schema.String }),
@@ -107,6 +108,7 @@ export const viewAskSchema = schemaOfThePublicType<ViewAsk>()(
     Schema.Struct({ kind: Schema.Literal("read_the_log_lines_of_a_performance_recording"), recording: Schema.String, part: performanceRecordingPartSchema }),
     Schema.Struct({ kind: Schema.Literal("find_a_block_of_a_performance_recording"), recording: Schema.String, search: performanceRecordingSearchSchema }),
     Schema.Struct({ kind: Schema.Literal("compare_two_performance_recordings"), a: Schema.String, b: Schema.String }),
+    Schema.Struct({ kind: Schema.Literal("read_a_project_tick"), project_folder: Schema.String, tick: projectTickAskedSchema }),
     Schema.Struct({ kind: Schema.Literal("export_a_table_comparing_performance_recordings"), table: Schema.String, suggested_name: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("set_node_type_group_in_the_project"), project_folder: Schema.String, node_type: Schema.String, group: Schema.NullOr(Schema.String) }),
     Schema.Struct({ kind: Schema.Literal("recover_the_projects_comps"), project_folder: Schema.String, recovery: projectCompsRecoverySchema }),

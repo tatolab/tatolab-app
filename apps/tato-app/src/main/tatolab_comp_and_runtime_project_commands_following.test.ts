@@ -21,6 +21,7 @@ function studioWindowFollowingTheRuntime() {
     sendTheWindowTheProjectLogRecordsWritten: () => {},
     sendTheWindowThePerformanceRecordingsChanged: () => {},
     sendTheWindowTheLivePerformanceMeasured: () => {},
+    sendTheWindowThePicturesFinished: () => {},
   };
 }
 
