@@ -92,37 +92,42 @@ function isThePort(node: CompGraphNode, direction: "input" | "output", name: str
   return port !== null && port.direction === direction && port.port === name;
 }
 
-/** A test for the measured wires that `link` of `graph` draws, or draws a part of. */
-function wiresDrawnBy(graph: GraphDrawn, link: Link): (wire: MeasuredWire) => boolean {
+const idsOfTheLinks = ({ links }: GraphDrawn): ReadonlySet<string> => new Set(links.map(({ id }) => id));
+
+/** A test for the measured wires that `link` of `graph`, whose links have the ids `linkIds`, draws, or draws a part of. */
+function wiresDrawnBy(graph: GraphDrawn, link: Link, linkIds: ReadonlySet<string>): (wire: MeasuredWire) => boolean {
   const sources = new Set(portsBehind(graph, "source", link.source));
   const targets = new Set(portsBehind(graph, "target", link.target));
-  const idsOfTheOthers = new Set(graph.links.filter((other) => other !== link && other.id !== link.id).map(({ id }) => id));
   return ({ link: linkId, source, target }) => {
     // The ports of a wire a variable carries are not those its link is drawn between, and its id is.
     if (link.id !== "" && link.id === linkId) return true;
     // Two wires to different members of one port have the same ports.
-    return !idsOfTheOthers.has(linkId) && sources.has(portThatRuns(source.node_id, source.port)) && targets.has(portThatRuns(target.node_id, target.port));
+    return !linkIds.has(linkId) && sources.has(portThatRuns(source.node_id, source.port)) && targets.has(portThatRuns(target.node_id, target.port));
   };
 }
 
 /** What selects `wire` where it is drawn outermost, which is where both its ends are; `null` where no link of `graphs` draws it. */
 export function selectionOfAMeasuredWire(graphs: CompGraphsWatched, wire: MeasuredWire): SelectedWire | null {
   for (const graph of everyGraphDrawn(graphs)) {
-    const link = graph.links.find((drawn) => wiresDrawnBy(graph, drawn)(wire));
+    const linkIds = idsOfTheLinks(graph);
+    const link = graph.links.find((drawn) => wiresDrawnBy(graph, drawn, linkIds)(wire));
     if (link !== undefined) return selectionOfTheLink(graph.comp, link, graph.level);
   }
   return null;
 }
 
-/** Those of `wires` that each link drawn at `level` of the comp `graph` draws, or draws a part of, for each link with any. */
-export function measuredWiresOfEachLink<Wire extends { readonly wire: MeasuredWire }>(graph: CompGraph, level: readonly string[], wires: readonly Wire[]): readonly { readonly link: Link; readonly wires: readonly Wire[] }[] {
-  const drawn = wires.length === 0 ? undefined : everyGraphDrawn(new Map([["", graph]])).find((each) => isTheSameLevel(each.level, level));
+/** A link, and a test for the measured wires it draws, or draws a part of. */
+export interface LinkAndItsWires {
+  readonly link: Link;
+  readonly isDrawnByIt: (wire: MeasuredWire) => boolean;
+}
+
+/** Each link drawn at `level`, by the ids of the subgraphs it is inside of, of the comp `graph`. */
+export function linksAndTheirWires(graph: CompGraph, level: readonly string[]): readonly LinkAndItsWires[] {
+  const drawn = everyGraphDrawn(new Map([["", graph]])).find((each) => isTheSameLevel(each.level, level));
   if (drawn === undefined) return [];
-  return drawn.links.flatMap((link) => {
-    const isDrawnByTheLink = wiresDrawnBy(drawn, link);
-    const ofTheLink = wires.filter(({ wire }) => isDrawnByTheLink(wire));
-    return ofTheLink.length === 0 ? [] : [{ link, wires: ofTheLink }];
-  });
+  const linkIds = idsOfTheLinks(drawn);
+  return drawn.links.map((link) => ({ link, isDrawnByIt: wiresDrawnBy(drawn, link, linkIds) }));
 }
 
 /** Those of `wires` that the link `selection` holds draws, or draws a part of. */
@@ -131,6 +136,6 @@ export function measuredWiresOfTheSelection<Wire extends { readonly wire: Measur
   const graph = everyGraphDrawn(graphs).find(({ comp, level }) => comp === selection.comp && isTheSameLevel(level, levelOfTheSelection(selection)));
   const link = graph === undefined ? undefined : linkOfTheSelection(graph.links, selection);
   if (graph === undefined || link === undefined) return [];
-  const isDrawnByTheLink = wiresDrawnBy(graph, link);
+  const isDrawnByTheLink = wiresDrawnBy(graph, link, idsOfTheLinks(graph));
   return wires.filter(({ wire }) => isDrawnByTheLink(wire));
 }

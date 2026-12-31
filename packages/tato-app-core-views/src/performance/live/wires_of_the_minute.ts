@@ -69,6 +69,14 @@ function placesInEachList(held: LivePerformanceHeld, wires: readonly MeasuredWir
   );
 }
 
+/** Whether every wire's count of messages dropped stood still over the seconds held, so that none dropped any. */
+export function hasNoWireDropped({ seconds }: LivePerformanceHeld): boolean {
+  return seconds.every(({ wires }, at) => {
+    const before = seconds[at - 1]?.wires;
+    return before === undefined || (before.wire_list === wires.wire_list && wires.dropped.every((count, wire) => count === before.dropped[wire]));
+  });
+}
+
 /** Every wire the project has now, in the order the runtime lists them, those worked out at each read last, with its last minute. */
 export function wiresOfTheMinute(held: LivePerformanceHeld): readonly WireOfTheMinute[] {
   const newest = held.seconds.at(-1);

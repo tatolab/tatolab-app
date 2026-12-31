@@ -6,6 +6,7 @@ import type { LivePerformanceMeasured, LivePerformanceOfOneSecond, LivePerforman
 import { act, cleanup, render } from "@testing-library/react";
 import { useContext } from "react";
 import { afterEach, expect, test } from "vitest";
+import { linksAndTheirWires } from "../performance/live/places_on_the_graphs";
 import { dropsOfEachLink, WithTheLiveFigures } from "./live_figures_on_the_graph";
 
 afterEach(cleanup);
@@ -34,13 +35,19 @@ const playedUntil = (...seconds: LivePerformanceOfOneSecond[]) => livePerformanc
 
 test("a link has the drops of every wire it draws as soon as the second they came in is measured, at the level shown", () => {
   const before = playedUntil(secondAt(1, [5, 0, 0]), secondAt(2, [5, 0, 0]));
-  expect(dropsOfEachLink({ comp: COMP, level: [] }, before)).toEqual([]);
+  expect(dropsOfEachLink(linksAndTheirWires(COMP, []), before)).toEqual([]);
   const after = playedUntil(secondAt(1, [5, 0, 0]), secondAt(2, [5, 0, 0]), secondAt(3, [17, 2, 0]));
-  expect(dropsOfEachLink({ comp: COMP, level: [] }, after)).toEqual([["Camera-look", 14]]);
-  expect(dropsOfEachLink({ comp: COMP, level: ["id of look"] }, after)).toEqual([["in.value->Blur.in", 12], ["in.value->Bloom.in", 2]]);
+  expect(dropsOfEachLink(linksAndTheirWires(COMP, []), after)).toEqual([["Camera-look", 14]]);
+  expect(dropsOfEachLink(linksAndTheirWires(COMP, ["id of look"]), after)).toEqual([["in.value->Blur.in", 12], ["in.value->Bloom.in", 2]]);
 });
 
-test("the canvas is given a mark for each link that dropped, and the same marks until a figure on one changes", async () => {
+test("of a comp placed twice, only the link into the placing whose wire dropped is marked", () => {
+  const placed = (name: string) => ({ ...LOOK, id: `id of ${name}`, name });
+  const twice = aCompGraph([node("Camera"), placed("first"), placed("second")], [aGraphLink("Camera-Blur", ["Camera", "video"], ["first", "video"]), aGraphLink("Camera-Screen", ["Camera", "video"], ["second", "video"])]);
+  expect(dropsOfEachLink(linksAndTheirWires(twice, []), playedUntil(secondAt(1, [0, 0, 0]), secondAt(2, [14, 0, 0])))).toEqual([["Camera-Blur", 14]]);
+});
+
+test("the canvas is given a mark for each link that dropped, and none once the project is measured no more or another is open", async () => {
   let tell: (reading: LivePerformanceReading) => void = () => undefined;
   const answers = { watchLivePerformance: (_projectFolder: string, listener: (reading: LivePerformanceReading) => void) => ((tell = listener), () => undefined) };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) });
@@ -50,9 +57,18 @@ test("the canvas is given a mark for each link that dropped, and the same marks 
     return null;
   }
   const graph = { comp: COMP, level: [] };
-  render(<WithTheLiveFigures connection={connection} projectFolder="/projects/set" graph={graph} areTimesShown={false}><LinksOfTheCanvas /></WithTheLiveFigures>);
-  await act(async () => tell({ kind: "measured", measured: measuredIn(secondAt(1, [0, 0, 0]), secondAt(2, [1, 0, 0])) }));
-  await act(async () => tell({ kind: "measured", measured: { ...measuredIn(secondAt(3, [1, 0, 0])), starts_over: false } }));
-  await act(async () => tell({ kind: "measured", measured: { ...measuredIn(secondAt(4, [1_201, 0, 0])), starts_over: false } }));
-  expect(drawn.map((marks) => [...marks])).toEqual([[], [["Camera-look", { words: "1 dropped", description: "1 message dropped in the last minute" }]], [["Camera-look", { words: "1,201 dropped", description: "1,201 messages dropped in the last minute" }]]]);
+  const drawnFor = (projectFolder: string) => <WithTheLiveFigures connection={connection} projectFolder={projectFolder} graph={graph} areTimesShown={false}><LinksOfTheCanvas /></WithTheLiveFigures>;
+  const { rerender } = render(drawnFor("/projects/set"));
+  const marksNow = () => [...(drawn.at(-1) ?? [])];
+  const play = (...seconds: LivePerformanceOfOneSecond[]) => act(async () => tell({ kind: "measured", measured: measuredIn(...seconds) }));
+  await play(secondAt(1, [0, 0, 0]), secondAt(2, [1, 0, 0]));
+  expect(marksNow()).toEqual([["Camera-look", { words: "1 dropped", description: "1 message dropped in the last minute" }]]);
+  await play(secondAt(1, [0, 0, 0]), secondAt(2, [1_201, 0, 0]));
+  expect(marksNow()).toEqual([["Camera-look", { words: "1,201 dropped", description: "1,201 messages dropped in the last minute" }]]);
+  await act(async () => tell({ kind: "not_measured", because: "It does not play." }));
+  expect(marksNow()).toEqual([]);
+  await play(secondAt(1, [0, 0, 0]), secondAt(2, [1, 0, 0]));
+  expect(marksNow()).toHaveLength(1);
+  rerender(drawnFor("/projects/another"));
+  expect(marksNow()).toEqual([]);
 });

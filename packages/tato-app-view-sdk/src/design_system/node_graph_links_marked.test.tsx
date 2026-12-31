@@ -3,11 +3,11 @@ import { Position, ReactFlow, ReactFlowProvider } from "@xyflow/react";
 import { afterEach, expect, it } from "vitest";
 import { NodeGraphLinkView } from "./node_graph_link_view";
 import { NodeGraphLinksMarked } from "./node_graph_links_marked";
-import type { NodeGraphLinkMark } from "./support/node_graph_canvas_contract";
+import type { NodeGraphLink, NodeGraphLinkMark } from "./support/node_graph_canvas_contract";
 
 afterEach(cleanup);
 
-function linkMarked(marks: ReadonlyMap<string, NodeGraphLinkMark>) {
+function linkMarked(marks: ReadonlyMap<string, NodeGraphLinkMark>, look: NodeGraphLink["look"] = "carrying") {
   return (
     <NodeGraphLinksMarked marks={marks}>
       <ReactFlowProvider>
@@ -23,7 +23,7 @@ function linkMarked(marks: ReadonlyMap<string, NodeGraphLinkMark>) {
             targetY={40}
             sourcePosition={Position.Right}
             targetPosition={Position.Left}
-            data={{ graphLink: { link_id: "L1", source_node_id: "a", source_pin: "out", source_member: null, target_node_id: "b", target_pin: "in", target_member: null, look: "carrying", description: "a.out → b.in, wired", warning_words: [] }, pin_type_key: "texture" }}
+            data={{ graphLink: { link_id: "L1", source_node_id: "a", source_pin: "out", source_member: null, target_node_id: "b", target_pin: "in", target_member: null, look, description: "a.out → b.in, wired", warning_words: [] }, pin_type_key: "texture" }}
           />
         </svg>
       </ReactFlowProvider>
@@ -38,7 +38,13 @@ it("draws a link with a mark amber, its words below its middle and its sentence 
     return [link?.getAttribute("data-warned"), link?.querySelector("title")?.textContent, container.querySelector("[data-node-graph-link-mark]")?.textContent];
   };
   expect(drawn()).toEqual(["true", "a.out → b.in, wired\n14 messages dropped in the last minute", "14 dropped"]);
-  expect(container.querySelector<HTMLElement>("[data-node-graph-link-mark]")?.style.transform).toBe("translate(50px, 20px) translate(-50%, 5px)");
+  expect(container.querySelector<HTMLElement>("[data-node-graph-link-mark]")?.style.transform).toBe("translate(50px, 20px) translate(-50%, 8px)");
   rerender(linkMarked(new Map([["L2", { words: "1 dropped", description: "1 message dropped in the last minute" }]])));
   expect(drawn()).toEqual([null, "a.out → b.in, wired", undefined]);
+});
+
+it("draws a failed link's cross and its mark both", () => {
+  const { container } = render(linkMarked(new Map([["L1", { words: "14 dropped", description: "14 messages dropped in the last minute" }]]), "failed"));
+  expect(container.querySelector("[data-node-graph-link-failed-mark]")).not.toBeNull();
+  expect(container.querySelector("[data-node-graph-link-mark]")?.textContent).toBe("14 dropped");
 });

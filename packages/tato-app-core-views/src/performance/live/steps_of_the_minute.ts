@@ -37,22 +37,21 @@ function listOfTheNewestSecond(held: LivePerformanceHeld): MeasuredStepsAndValue
 /** The ids of the nodes that time a step. */
 export const idsOfTheNodesWithSteps = (held: LivePerformanceHeld): ReadonlySet<string> => new Set(listOfTheNewestSecond(held)?.steps.map(({ node_id }) => node_id));
 
+/** The figure in `column` of each name `nodeId` gave among `given`, whose order both are in. */
+const figuresOfTheNode = (given: readonly NameANodeGave[] = [], column: readonly number[] = [], nodeId: string): readonly { name: string; figure: number }[] =>
+  namesOfTheNode(given, nodeId).flatMap(({ name, place }) => {
+    const figure = column[place];
+    return figure === undefined ? [] : [{ name, figure }];
+  });
+
 /** The last of each value the node `nodeId` reports, in the order it first reported each. */
 export function valuesReportedLast(held: LivePerformanceHeld, nodeId: string): readonly ValueReportedLast[] {
-  const lastValues = held.seconds.at(-1)?.steps_and_values.last_value ?? [];
-  return namesOfTheNode(listOfTheNewestSecond(held)?.values ?? [], nodeId).flatMap(({ name, place }) => {
-    const value = lastValues[place];
-    return value === undefined ? [] : [{ name, value }];
-  });
+  return figuresOfTheNode(listOfTheNewestSecond(held)?.values, held.seconds.at(-1)?.steps_and_values.last_value, nodeId).map(({ name, figure }) => ({ name, value: figure }));
 }
 
 /** The passes the graphics card ran for the node `nodeId` lately, in the order it first ran each. */
 export function graphicsPassesRunLately(held: LivePerformanceHeld, nodeId: string): readonly GraphicsPassOfANode[] {
-  const averages = held.seconds.at(-1)?.steps_and_values.graphics_pass_average_ms ?? [];
-  return namesOfTheNode(listOfTheNewestSecond(held)?.graphics_passes ?? [], nodeId).flatMap(({ name, place }) => {
-    const averageMs = averages[place];
-    return averageMs === undefined ? [] : [{ name, averageMs }];
-  });
+  return figuresOfTheNode(listOfTheNewestSecond(held)?.graphics_passes, held.seconds.at(-1)?.steps_and_values.graphics_pass_average_ms, nodeId).map(({ name, figure }) => ({ name, averageMs: figure }));
 }
 
 /** The steps the node `nodeId` times, in the order it first timed each. */

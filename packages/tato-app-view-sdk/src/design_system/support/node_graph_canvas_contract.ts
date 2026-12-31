@@ -115,7 +115,7 @@ export interface NodeGraphCanvasLink {
   warning_words: readonly string[];
 }
 
-/** What a link says of the messages it carries for as long as it is so, below its middle, which draws the link amber as a warning does. */
+/** Words a link shows below its middle; a link with a mark is drawn amber, as one with a warning is. */
 export interface NodeGraphLinkMark {
   /** A few words, as "14 dropped". */
   readonly words: string;
