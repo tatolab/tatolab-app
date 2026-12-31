@@ -1,5 +1,6 @@
 import type { NodeUiElementsReading } from "@tatolab/tato-app-view-sdk/node_ui_host";
 import type { NodeTypeSearchAsk } from "@tatolab/tato-app-view-sdk";
+import type { FinishedPicturesReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { afterEach, describe, expect, it } from "vitest";
 import { aBlockBeginningAt, aPictureOfTheRow, anEmptyStretchFrom, logLinesOfThePart, theBlockFound, theTwoCompared, totalsOfThePart } from "./performance_recording_readings_test_support";
 import type { JsonValue, ProjectTransactionsReading, ProjectAssetsReading, StudioViewsReading } from "./studio_view_contract";
@@ -267,6 +268,16 @@ describe("a view's connection to Studio, through the one bridge every view is se
     expect(await connection.compareTwoPerformanceRecordings("r9", "r2")).toEqual({ kind: "not_read", because: "no recording is named r9" });
     expect(await connection.exportATableComparingPerformanceRecordings("Node,A,B", "Before and after")).toEqual({ kind: "exported", exported: { path: "/home/sam/Documents/Before and after.csv", notice: "Node,A,B" } });
     expect(await connection.exportATableComparingPerformanceRecordings("", "Before and after")).toEqual({ kind: "not_exported", because: "the disk is full" });
+  });
+
+  it("follows a node's finished pictures, and reads what ran in one tick, a refusal in the runtime's words", async () => {
+    const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
+    const given: FinishedPicturesReading[] = [];
+    connection.watchFinishedPictures("/set", "mix", (reading) => given.push(reading));
+    await messagesDelivered();
+    expect(given).toEqual([{ kind: "not_told", because: "mix of /set is not told" }]);
+    expect(await connection.readAProjectTick("/set", { tick: 7, beat_epoch: 0 })).toEqual({ kind: "read", read: { nodes: [] } });
+    expect(await connection.readAProjectTick("/set", { tick: 8, beat_epoch: 0 })).toEqual({ kind: "not_read", because: "no tick 8" });
   });
 
   it("reads an asset's preview picture, a refusal in the runtime's words", async () => {

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { FinishedPicturesReading, LivePerformanceMeasured, MeasuredNode, ProjectTickAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { FinishedPicturesReading, LivePerformanceMeasured, MeasuredNode, ProjectTickAsked, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { PerformanceView } from "../performance_view";
@@ -53,7 +53,7 @@ const finished = (ticks: readonly number[], others: { untimed?: number; hasTicks
 const TICKS = Array.from({ length: 150 }, (_, at) => 1_001 + at).filter((tick) => tick !== 1_040 && (tick < 1_100 || tick > 1_102));
 
 /** The Frames tab of a project whose nodes finish the pictures of `reading`, with what was watched and asked. */
-async function framesTabDrawn(reading: FinishedPicturesReading | null = finished(TICKS), { selection = { kind: "nothing" } as unknown, seconds = [secondAt(21, 3), secondAt(22, 3), secondAt(23, 38)] } = {}) {
+async function framesTabDrawn(reading: FinishedPicturesReading | null = finished(TICKS), { selection = { kind: "nothing" }, seconds = [secondAt(21, 3), secondAt(22, 3), secondAt(23, 38)] }: { selection?: StudioSelection; seconds?: LivePerformanceMeasured["seconds"] } = {}) {
   const watched: string[] = [];
   const asked: ProjectTickAsked[] = [];
   const selected: unknown[] = [];
