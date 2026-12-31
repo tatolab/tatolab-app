@@ -51,6 +51,8 @@ import type {
   ProjectLogRecordsPage,
   FinishedPicturesReading,
   LivePerformanceReading,
+  PastHourAsked,
+  ProjectPastHour,
   ProjectTick,
   ProjectTickAsked,
   ProjectLogRecordsPushed,
@@ -125,6 +127,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "follow_finished_pictures",
   "stop_following_finished_pictures",
   "read_a_project_tick",
+  "read_the_past_hour",
   "describe_node_types",
   "list_project_assets",
   "import_assets_into_the_open_project",
@@ -544,6 +547,8 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   stop_following_finished_pictures: { commandArguments: { project_directory: string; node: string }; answer: null };
   /** What every node of the project did in one tick of the last minute, the runtime's `read_project_tick` answer, refused in the runtime's own words. */
   read_a_project_tick: { commandArguments: { project_directory: string; tick: ProjectTickAsked }; answer: ProjectTick };
+  /** What some nodes and wires of the project in `project_directory` did over the past hour, and the edits made in it, the runtime's `read_past_hour` and `read_project_changes` answers, refused in the runtime's own words. */
+  read_the_past_hour: { commandArguments: { project_directory: string; asked: PastHourAsked }; answer: ProjectPastHour };
   describe_node_types: { commandArguments: { project_directory: string; node_types: readonly string[] }; answer: DescribeNodeTypesToolResult };
   /** `project_directory` the asking window's project, one of its imports, or a project the runtime lists; refused in the runtime's own words. */
   list_project_assets: { commandArguments: { project_directory: string }; answer: ProjectAssetListing };

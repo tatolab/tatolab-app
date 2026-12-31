@@ -503,6 +503,10 @@ export class TatolabViewBridge {
         const reading = await this.hostServices.readAProjectTick(ask.project_folder, ask.tick);
         return reading.kind === "read" ? { kind: "project_tick_read", project_tick: reading.read } : { kind: "refused", because: reading.because };
       }
+      case "read_the_past_hour": {
+        const reading = await this.hostServices.readThePastHour(ask.project_folder, ask.asked);
+        return reading.kind === "read" ? { kind: "past_hour_read", past_hour: reading.read } : { kind: "refused", because: reading.because };
+      }
       case "read_a_stretch_of_a_performance_recording": {
         const reading = await this.hostServices.readAStretchOfAPerformanceRecording(ask.recording, ask.stretch);
         return reading.kind === "read" ? { kind: "performance_recording_stretch_read", stretch: reading.read } : { kind: "refused", because: reading.because };

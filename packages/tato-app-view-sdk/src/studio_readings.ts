@@ -49,6 +49,7 @@ import type { PortFamily } from "./port_families.js";
 import type { PortViewerDisplayView } from "./port_viewer_picture_description.js";
 
 export type * from "./finished_pictures_readings.js";
+export type * from "./past_hour_readings.js";
 export type * from "./live_performance_readings.js";
 export * from "./marketplace_readings.js";
 export * from "./pending_change_readings.js";

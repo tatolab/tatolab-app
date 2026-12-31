@@ -20,6 +20,8 @@ import type {
   PerformanceRecordingPart,
   FinishedPicturesReading,
   LivePerformanceReading,
+  PastHourAsked,
+  ProjectPastHour,
   ProjectTick,
   ProjectTickAsked,
   PerformanceRecordingSearch,
@@ -235,6 +237,8 @@ export type ViewAsk =
   | { kind: "compare_two_performance_recordings"; a: string; b: string }
   /** What every node of the project in `project_folder` did in one tick of the last minute, through the runtime's `read_project_tick`. */
   | { kind: "read_a_project_tick"; project_folder: string; tick: ProjectTickAsked }
+  /** What some nodes and wires of the project in `project_folder` did over the past hour, and the edits made in it, through the runtime's `read_past_hour` and `read_project_changes`. */
+  | { kind: "read_the_past_hour"; project_folder: string; asked: PastHourAsked }
   /** Write `table`, comma-separated text of what two performance recordings compared came to, to a file the person chooses in the desktop's save dialog, opened on `suggested_name`. */
   | { kind: "export_a_table_comparing_performance_recordings"; table: string; suggested_name: string }
   /** File the node type `node_type` under `group`, a `/`-separated path, in the project through the runtime's `set_node_type_group`, by the person editing; `null` puts it back where an import or its author files it. */
@@ -332,6 +336,7 @@ export type ViewAskAnswer =
   | { kind: "performance_recording_searched"; found: FoundInAPerformanceRecording }
   | { kind: "performance_recordings_compared"; compared: PerformanceRecordingsCompared }
   | { kind: "project_tick_read"; project_tick: ProjectTick }
+  | { kind: "past_hour_read"; past_hour: ProjectPastHour }
   /** The person closed the open or save dialog choosing no file. */
   | { kind: "nothing_chosen" }
   /** The asset the person chose in the asset picker, by its UUID. */

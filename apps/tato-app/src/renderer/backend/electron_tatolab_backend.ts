@@ -83,6 +83,7 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     },
     onPicturesFinished: (listener) => tatolabElectronBridge.onPicturesFinished(listener),
     readAProjectTick: (projectDirectory, tick) => invokeTatolabCommand("read_a_project_tick", { project_directory: projectDirectory, tick }),
+    readThePastHour: (projectDirectory, asked) => invokeTatolabCommand("read_the_past_hour", { project_directory: projectDirectory, asked }),
     listAudioCaptureDevices: () => invokeTatolabCommand("list_audio_capture_devices", undefined),
     listVideoCaptureDevices: () => invokeTatolabCommand("list_video_capture_devices", undefined),
     relocateAssetInTheOpenProject: async (asset, toPath) => {

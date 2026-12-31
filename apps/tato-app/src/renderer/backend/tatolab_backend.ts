@@ -61,6 +61,8 @@ import type {
   ProjectLogRecordsPage,
   FinishedPicturesReading,
   LivePerformanceReading,
+  PastHourAsked,
+  ProjectPastHour,
   ProjectTick,
   ProjectTickAsked,
   ProjectLogRecordsPushed,
@@ -170,6 +172,8 @@ export interface TatolabBackend {
   onPicturesFinished(listener: (projectDirectory: string, node: string, reading: FinishedPicturesReading) => void): () => void;
   /** What every node of the project in `projectDirectory` did in the tick `tick` of the last minute; rejects in the runtime's own words. */
   readAProjectTick(projectDirectory: string, tick: ProjectTickAsked): Promise<ProjectTick>;
+  /** What some nodes and wires of the project in `projectDirectory` did over the past hour, and the edits made in it; rejects in the runtime's own words. */
+  readThePastHour(projectDirectory: string, asked: PastHourAsked): Promise<ProjectPastHour>;
   /** The machine's audio inputs and the monitors of its outputs, the backend's default first, as the runtime's `list_audio_capture_devices` lists them; rejects in the runtime's own words. */
   listAudioCaptureDevices(): Promise<ListAudioCaptureDevicesToolResult>;
   /** The machine's cameras, the one an unset `device_id` opens first, as the runtime's `list_video_capture_devices` lists them; rejects in the runtime's own words. */

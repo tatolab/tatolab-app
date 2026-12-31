@@ -22,6 +22,8 @@ import type {
   ProjectGraphTransactionApplying,
   FinishedPicturesReading,
   LivePerformanceReading,
+  PastHourAsked,
+  ProjectPastHourReading,
   ProjectTickAsked,
   ProjectTickReading,
   ProjectLogReading,
@@ -251,6 +253,8 @@ export interface TatoAppViewConnection {
   compareTwoPerformanceRecordings(a: string, b: string): Promise<PerformanceRecordingReading<PerformanceRecordingsCompared>>;
   /** What every node of the project in `projectFolder` did in the tick `tick` of the last minute. */
   readAProjectTick(projectFolder: string, tick: ProjectTickAsked): Promise<ProjectTickReading>;
+  /** What some nodes and wires of the project in `projectFolder` did over the past hour, and the edits made in it. */
+  readThePastHour(projectFolder: string, asked: PastHourAsked): Promise<ProjectPastHourReading>;
   /** Write `table`, comma-separated text of what two performance recordings compared came to, to a file the person chooses in the desktop's save dialog, opened on `suggestedName`; refused for a view a project brings. */
   exportATableComparingPerformanceRecordings(table: string, suggestedName: string): Promise<PerformanceRecordingExporting>;
   /** File the node type `nodeType`, as the project lists it, under `group`, a `/`-separated path such as `Effects/Stylize`, a group no node type is filed under made by filing it there, by the person editing, one edit Undo takes back; `null` puts it back where an import or its author files it. Refused in the runtime's own words, as for a group with a blank name in it. */
@@ -501,6 +505,11 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
       readAProjectTick: (projectFolder, tick) =>
         ask({ kind: "read_a_project_tick", project_folder: projectFolder, tick }).then((answer): ProjectTickReading => {
           if (answer.kind === "project_tick_read") return { kind: "read", read: answer.project_tick };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readThePastHour: (projectFolder, asked) =>
+        ask({ kind: "read_the_past_hour", project_folder: projectFolder, asked }).then((answer): ProjectPastHourReading => {
+          if (answer.kind === "past_hour_read") return { kind: "read", read: answer.past_hour };
           return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
       readAStretchOfAPerformanceRecording: (recording, stretch) =>

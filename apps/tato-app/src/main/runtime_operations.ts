@@ -4,7 +4,7 @@
 // `RuntimeControlFailure`, an answer its reader cannot read as not the contract's type.
 
 import type { NodeFileStartingPoint } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import type {
   CompOfAnImportedProject,
   ListedComp,
@@ -21,6 +21,8 @@ import type {
   PerformanceRecordingSearch,
   PerformanceRecordingStretchAsked,
   ProjectCreationQueued,
+  PastHourAsked,
+  ProjectPastHour,
   ProjectTickAsked,
   ProjectTick,
   ProjectDependency,
@@ -71,7 +73,7 @@ import {
 } from "./project_files_on_the_wire.js";
 import { projectLogRecordsPageFromTheLogsToolResult } from "./project_log_records_page.js";
 import { projectSummaryFromTheListAssetsToolResult, projectTheRuntimeNamesFromTheListAssetsToolResult, type ProjectSummaryTheRuntimeServes } from "./project_the_runtime_names.js";
-import { projectTransactionFromAToolResult } from "./project_transactions_on_the_wire.js";
+import { projectTransactionFromAToolResult, projectTransactionsFromTheChangeFeed } from "./project_transactions_on_the_wire.js";
 import { projectViewsFromTheListProjectViewsToolResult, type ProjectViewTheRuntimeListed } from "./project_views_on_the_wire.js";
 import { ContractMismatch, type RuntimeControlFailure } from "./runtime_control_failures.js";
 import {
@@ -212,6 +214,25 @@ export function compareTwoPerformanceRecordings(a: string, b: string): Effect.Ef
 /** What every node of the open project `projectId` did in one tick of the last minute, the runtime's `read_project_tick` answer passed on as the contract types it. */
 export function readAProjectTick(projectId: string, { tick, beat_epoch }: ProjectTickAsked): Effect.Effect<ProjectTick, RuntimeControlFailure, RuntimeControl> {
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("read_project_tick", { project_id: projectId, tick, beat_epoch }));
+}
+
+/** How long the runtime keeps what a project did, in milliseconds. */
+const PAST_HOUR_MS = 60 * 60 * 1000;
+
+/** What the nodes and wires `asked` of the open project `projectId`, in `projectDirectory`, did over the past hour, beside every edit made in it: the runtime's `read_past_hour` and `read_project_changes` answers. */
+export function readThePastHour(projectId: string, projectDirectory: string, { nodes, wires }: PastHourAsked): Effect.Effect<ProjectPastHour, RuntimeControlFailure, RuntimeControl> {
+  return Effect.gen(function* () {
+    const { call } = yield* RuntimeControl;
+    const nowMs = yield* Clock.currentTimeMillis;
+    const [measured, { transactions }] = yield* Effect.all(
+      [
+        call("read_past_hour", { project_id: projectId, nodes: [...nodes], wires: [...wires] }),
+        controlOperationReadWith("read_project_changes", { project_directory: projectDirectory, since_unix_ms: nowMs - PAST_HOUR_MS }, (changeFeed) => projectTransactionsFromTheChangeFeed(changeFeed)),
+      ],
+      { concurrency: 2 },
+    );
+    return { measured, edits: transactions };
+  });
 }
 
 /** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectDirectory` takes its color from, the runtime's `list_color_spaces` answer passed on as the contract types it. */

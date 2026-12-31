@@ -280,6 +280,12 @@ describe("a view's connection to Studio, through the one bridge every view is se
     expect(await connection.readAProjectTick("/set", { tick: 8, beat_epoch: 0 })).toEqual({ kind: "not_read", because: "no tick 8" });
   });
 
+  it("reads the past hour of a project, a refusal in the runtime's words", async () => {
+    const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
+    expect(await connection.readThePastHour("/set", { nodes: ["mix"], wires: [] })).toMatchObject({ kind: "read", read: { measured: { nodes: [], wires: [] }, edits: [] } });
+    expect(await connection.readThePastHour("/set", { nodes: [], wires: ["L1"] })).toEqual({ kind: "not_read", because: "/set has no hour" });
+  });
+
   it("reads an asset's preview picture, a refusal in the runtime's words", async () => {
     const { connection, assetChangesAsked } = await connectedView(DJ_DECK_MANIFEST, {});
     expect(await connection.readAssetPreviewInTheProject("/set", "a-uuid")).toEqual({

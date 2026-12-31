@@ -88,3 +88,26 @@ test("what ran in a tick is asked of the project the window holds, by the id the
   expect(callsMade).toEqual([["read_project_tick", { project_id: listed.project_id, tick: 8_412, beat_epoch: 2 }]]);
   expect(await commandsWhile(false).read_a_project_tick(asked, FROM_A_STUDIO_WINDOW)).toEqual({ ok: false, refusal: "The runtime does not have this project open." });
 });
+
+test("the past hour is asked of the project the window holds, beside every edit since an hour before", async () => {
+  const callsMade: [string, unknown][] = [];
+  const measured = { points: { ended_at_us: [5], ended_at_unix_ms: [6], seconds_measured: [10], ticks_skipped_for_the_graphics_card: [0] }, nodes: [], wires: [] };
+  const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
+    callsMade.push([method, params]);
+    return controlOperationResultResponse(method === "read_past_hour" ? measured : { project: "p", project_directory: STUDIO_WINDOW_UNDER_TEST.projectFolder, transactions: [] });
+  });
+  disposals.push(() => localApi.close());
+  const listed = listedCompOfTheProject(STUDIO_WINDOW_UNDER_TEST.projectFolder, "running");
+  const studioRuntime = ManagedRuntime.make(studioServicesLayerForTest({ localApiSocketPath: localApi.localApiSocketPath, compsOfTheProject: () => [listed] }));
+  disposals.push(() => studioRuntime.dispose());
+  const askedAtMs = Date.now();
+  const asked = { project_directory: STUDIO_WINDOW_UNDER_TEST.projectFolder, asked: { nodes: ["0c9f1a52-6d3e-4b1a-9f57-2a8de10c7b44"], wires: ["L1"] } };
+
+  expect(await projectAndRuntimeProjectCommandHandlersOf(studioRuntime).read_the_past_hour(asked, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: { measured, edits: [] } });
+
+  const paramsOf = new Map(callsMade);
+  expect(paramsOf.get("read_past_hour")).toEqual({ project_id: listed.project_id, nodes: ["0c9f1a52-6d3e-4b1a-9f57-2a8de10c7b44"], wires: ["L1"] });
+  const since = Number(Reflect.get(Object(paramsOf.get("read_project_changes")), "since_unix_ms"));
+  expect(since - (askedAtMs - 3_600_000)).toBeGreaterThanOrEqual(0);
+  expect(since - (askedAtMs - 3_600_000)).toBeLessThan(10_000);
+});

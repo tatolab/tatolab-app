@@ -2,7 +2,7 @@
 // what a layout pin an earlier run kept, or a view's ask, names.
 
 import { Schema } from "effect";
-import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingBlockAsked, PerformanceRecordingChange, PerformanceRecordingPart, ProjectTickAsked, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
+import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingBlockAsked, PerformanceRecordingChange, PerformanceRecordingPart, PastHourAsked, ProjectTickAsked, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
 
 /** A value as JSON carries it. */
@@ -76,6 +76,8 @@ export const performanceRecordingPartSchema = schemaOfThePublicType<PerformanceR
 export const performanceRecordingSearchSchema = schemaOfThePublicType<PerformanceRecordingSearch>()(
   Schema.Struct({ words: Schema.String, number: Schema.NullOr(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))), from_ns: wholeNumberSchema }),
 );
+
+export const pastHourAskedSchema = schemaOfThePublicType<PastHourAsked>()(Schema.Struct({ nodes: Schema.Array(Schema.String), wires: Schema.Array(Schema.String) }));
 
 export const projectTickAskedSchema = schemaOfThePublicType<ProjectTickAsked>()(Schema.Struct({ tick: Schema.Int, beat_epoch: wholeNumberSchema }));
 

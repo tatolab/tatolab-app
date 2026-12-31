@@ -1,12 +1,13 @@
 // The mock runtime's live performance: the wires and nodes of a virtual set playing at 60 a second,
 // two of its wires dropping now and then and one passing pictures over, a thousand wires, or five hundred nodes.
 
-import type { LivePerformanceOfOneSecond, MeasuredNode, MeasuredWire, ProjectTick } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { LivePerformanceOfOneSecond, MeasuredNode, MeasuredWire, PastHourAsked, ProjectPastHour, ProjectTick } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { SCENE_PIN_TYPE } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_type_readings";
 import type { TatolabBackend } from "../src/renderer/backend/tatolab_backend";
 import type { LivePerformanceMeasured, LivePerformanceReading } from "../src/shared/tatolab_backend_contract";
 import { mockCompIdOf, mockNodeIdOf } from "./mock_comp_fixtures";
+import { mockPastHourOf } from "./mock_past_hour";
 import { mockFinishedPicturesBackendOf, ticksThePictureCameAfter } from "./mock_finished_pictures";
 
 const MOCK_LIVE_PERFORMANCE_SCENARIOS = ["virtual_set", "thousand", "five_hundred_nodes", "card_without_times", "too_old"] as const;
@@ -194,6 +195,15 @@ class MockProjectPlaying {
     };
   }
 
+  /** What the nodes and wires `asked` did over the past hour. */
+  overThePastHour({ nodes, wires }: PastHourAsked): ProjectPastHour {
+    return mockPastHourOf(
+      this.nodes.flatMap((node, index) => (nodes.includes(node.node_id) ? [{ node, msARun: runMsOf(index, 0, 6), graphicsMsARun: node.node === "Scene Render" ? 7.9 : node.node === "Compositor" ? 0.5 : null, values: VALUES_OF_THE_VIRTUAL_SET.filter((value) => value.node === node.node) }] : [])),
+      this.wires.map((wire, index) => ({ ...this.measuredWireOf(wire, index), sentASecond: wire.sentASecond, passedOver: wire.passedOver ?? 0, dropped: wire.dropped ?? 0 })).filter(({ link }) => wires.includes(link)),
+      (node) => mockNodeIdOf(this.mainCompId, node),
+    );
+  }
+
   measured(seconds: readonly number[], startsOver: boolean): LivePerformanceMeasured {
     return {
       project_id: "mock-project",
@@ -218,7 +228,7 @@ class MockProjectPlaying {
 const TOO_OLD = "The Tatolab runtime that is running is too old to measure this. Update it, then look again.";
 
 /** The commands that follow a project's live performance and its nodes' finished pictures, each project followed being the one `scenario` names. */
-export function mockLivePerformanceBackendOf(scenario: MockLivePerformanceScenario): Pick<TatolabBackend, "followLivePerformance" | "stopFollowingLivePerformance" | "onLivePerformanceMeasured" | "followFinishedPictures" | "stopFollowingFinishedPictures" | "onPicturesFinished" | "readAProjectTick"> {
+export function mockLivePerformanceBackendOf(scenario: MockLivePerformanceScenario): Pick<TatolabBackend, "followLivePerformance" | "stopFollowingLivePerformance" | "onLivePerformanceMeasured" | "followFinishedPictures" | "stopFollowingFinishedPictures" | "onPicturesFinished" | "readAProjectTick" | "readThePastHour"> {
   const listeners = new Set<(projectDirectory: string, reading: LivePerformanceReading) => void>();
   const stopByProject = new Map<string, () => void>();
   const playingIn = (projectDirectory: string) => {
@@ -230,6 +240,10 @@ export function mockLivePerformanceBackendOf(scenario: MockLivePerformanceScenar
   };
   return {
     ...mockFinishedPicturesBackendOf(scenario === "too_old" ? TOO_OLD : null, scenario !== "card_without_times"),
+    readThePastHour: async (projectDirectory, asked) => {
+      if (scenario === "too_old") throw TOO_OLD;
+      return playingIn(projectDirectory).overThePastHour(asked);
+    },
     readAProjectTick: async (projectDirectory, { tick }) => playingIn(projectDirectory).ranIn(tick),
     followLivePerformance: async (projectDirectory) => {
       if (stopByProject.has(projectDirectory)) return;
