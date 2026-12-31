@@ -1,4 +1,4 @@
-// How a live figure is said: a whole number of messages, and how long ago a second was.
+// How a live figure is said: a whole number of messages, a time, a value a node reports, and how long ago a second was.
 
 import { countWords } from "../timeline/recorded_words";
 import { SECONDS_OF_THE_MINUTE } from "./seconds_of_the_minute";
@@ -17,6 +17,15 @@ export function whenTheSecondWasWords(second: number): string {
 
 const tenths = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const hundredths = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const asReported = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
+const threeFigures = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 });
+
+/** A value as a node reported it, to a thousandth, or to three figures where that is needed to tell it from none. */
+export const valueWords = (value: number): string => (Math.abs(value) < 0.1 ? threeFigures : asReported).format(value);
+
+/** `share`, from 0 to 1, as "42% of it". */
+export const shareWords = (share: number): string => `${Math.round(share * 100)}% of it`;
 
 /** What stands in a cell nothing measures. */
 export const NOTHING_MEASURED = "–";

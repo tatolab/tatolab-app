@@ -16,12 +16,13 @@ function secondAt(second: number, list: number, totals: readonly (readonly [numb
     measured_at_us: second * 1e6,
     wires: { wire_list: list, sent: column(0), read: column(1), passed_over: column(2), dropped: column(3) },
     nodes: { node_list: 1, runs: none, median_ms: none, ninety_ninth_percentile_ms: none, longest_ms: none, processor_ms: none, ticks_skipped: none, graphics_ms: none },
+    steps_and_values: { step_and_value_list: 1, times: [], median_ms: [], longest_ms: [], total_ms: [], own_ms: [], last_value: [] },
     ticks_skipped_for_the_graphics_card: 0,
   };
 }
 
 function measured(lists: readonly { list: number; counted: MeasuredWire[]; workedOut?: MeasuredWire[] }[], seconds: LivePerformanceOfOneSecond[], startsOver = true): LivePerformanceMeasured {
-  return { project_id: "p", starts_over: startsOver, wire_lists: lists.map(({ list, counted, workedOut = [] }) => ({ wire_list: list, counted, worked_out_at_each_read: workedOut })), node_lists: [], seconds };
+  return { project_id: "p", starts_over: startsOver, wire_lists: lists.map(({ list, counted, workedOut = [] }) => ({ wire_list: list, counted, worked_out_at_each_read: workedOut })), node_lists: [], step_and_value_lists: [], seconds };
 }
 
 const heldOf = (...sent: LivePerformanceMeasured[]) => sent.reduce(livePerformanceHeldWith, NO_LIVE_PERFORMANCE_HELD);

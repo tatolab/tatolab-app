@@ -4,7 +4,9 @@
 
 import type { LivePerformanceHeld } from "@tatolab/tato-app-view-sdk/live_performance_held";
 import type { MeasuredNode, MeasuredNodes } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { GraphicsPassOfANode } from "./graphics_passes_watched";
 import { secondOfTheMinute, SECONDS_OF_THE_MINUTE } from "./seconds_of_the_minute";
+import type { StepOfTheMinute } from "./steps_of_the_minute";
 
 /** What each second of the last minute came to, the oldest first, in milliseconds; `NaN` in a second with nothing measured. */
 export interface MinuteOfANode {
@@ -42,7 +44,7 @@ export interface NodeOfTheMinute {
 const idOfANode = ({ comp, node_id, node }: MeasuredNode): string => JSON.stringify([comp ?? "", node_id, node]);
 
 /** The middle of the runs of `seconds`, each run taken as its second's median, the lower of the two for an even count; `null` for none. */
-function medianOfTheRuns(seconds: readonly { medianMs: number; runs: number }[]): number | null {
+export function medianOfTheRuns(seconds: readonly { medianMs: number; runs: number }[]): number | null {
   const inOrder = [...seconds].sort((one, other) => one.medianMs - other.medianMs);
   const middle = seconds.reduce((sum, { runs }) => sum + runs, 0) / 2;
   let runsUpTo = 0;
@@ -133,7 +135,7 @@ export type NodeColumnId = "node" | "time" | "longest" | "processor" | "graphics
 
 const inWordsOrder = new Intl.Collator("en-US", { numeric: true });
 
-function sortedOn({ figures }: NodeOfTheMinute, column: Exclude<NodeColumnId, "node">): number | null {
+function sortedOn(figures: FiguresOfANode, column: Exclude<NodeColumnId, "node">): number | null {
   switch (column) {
     case "time":
       return figures.medianMs;
@@ -151,18 +153,23 @@ function sortedOn({ figures }: NodeOfTheMinute, column: Exclude<NodeColumnId, "n
   }
 }
 
-/** `nodes` in the order of `column`, those alike in it by name and those with nothing in it last whichever way it goes. */
-export function nodesInOrder(nodes: readonly NodeOfTheMinute[], column: NodeColumnId, isDescending: boolean): readonly NodeOfTheMinute[] {
+/** `shown` in the order of `column`, those alike in it by name and those with nothing in it last whichever way it goes. */
+export function inTheOrderOf<Shown>(shown: readonly Shown[], nameOf: (one: Shown) => string, figureOf: (one: Shown, column: Exclude<NodeColumnId, "node">) => number | null, column: NodeColumnId, isDescending: boolean): readonly Shown[] {
   const direction = isDescending ? -1 : 1;
-  const byName = (one: NodeOfTheMinute, other: NodeOfTheMinute) => inWordsOrder.compare(one.node.node, other.node.node);
-  if (column === "node") return [...nodes].sort((one, other) => direction * byName(one, other));
-  return nodes
-    .map((node) => ({ node, on: sortedOn(node, column) }))
-    .sort((one, other) => {
-      if (one.on === null || other.on === null) return Number(one.on === null) - Number(other.on === null) || byName(one.node, other.node);
-      return direction * (one.on - other.on) || byName(one.node, other.node);
+  const byName = (one: Shown, other: Shown) => inWordsOrder.compare(nameOf(one), nameOf(other));
+  if (column === "node") return [...shown].sort((one, other) => direction * byName(one, other));
+  return shown
+    .map((one) => ({ one, on: figureOf(one, column) }))
+    .sort((first, second) => {
+      if (first.on === null || second.on === null) return Number(first.on === null) - Number(second.on === null) || byName(first.one, second.one);
+      return direction * (first.on - second.on) || byName(first.one, second.one);
     })
-    .map(({ node }) => node);
+    .map(({ one }) => one);
+}
+
+/** `nodes` in the order of `column`. */
+export function nodesInOrder(nodes: readonly NodeOfTheMinute[], column: NodeColumnId, isDescending: boolean): readonly NodeOfTheMinute[] {
+  return inTheOrderOf(nodes, ({ node }) => node.node, ({ figures }, by) => sortedOn(figures, by), column, isDescending);
 }
 
 /** `nodes` with every word of `search` in the name of the node or its comp. */
@@ -172,8 +179,24 @@ export function nodesFound(nodes: readonly NodeOfTheMinute[], search: string): r
   return nodes.filter(({ node, comp }) => words.every((word) => `${node.node} ${comp}`.toLowerCase().includes(word)));
 }
 
-/** A row of the list: a comp over its nodes, or a node. */
-export type RowOfTheNodes = { id: string; position: number; setSize: number } & ({ kind: "comp"; comp: string; nodeCount: number; isFolded: boolean } | { kind: "node"; node: NodeOfTheMinute });
+/** A row of the list: a comp over its nodes, a node, or a step it times or a pass the graphics card runs for it under it. */
+export type RowOfTheNodes = { id: string; position: number; setSize: number } & (
+  | { kind: "comp"; comp: string; nodeCount: number; isFolded: boolean }
+  | { kind: "node"; node: NodeOfTheMinute }
+  | { kind: "step"; node: NodeOfTheMinute; step: StepOfTheMinute }
+  | { kind: "pass"; node: NodeOfTheMinute; pass: GraphicsPassOfANode }
+);
+
+/** The rows under `node` once it is open: its `steps`, then its `passes`, each in the order of `column`. */
+export function rowsInsideANode(node: NodeOfTheMinute, steps: readonly StepOfTheMinute[], passes: readonly GraphicsPassOfANode[], column: NodeColumnId, isDescending: boolean): readonly RowOfTheNodes[] {
+  const setSize = steps.length + passes.length;
+  const stepsInOrder = inTheOrderOf(steps, ({ name }) => name, ({ figures }, by) => sortedOn(figures, by), column, isDescending);
+  const passesInOrder = inTheOrderOf(passes, ({ name }) => name, ({ averageMs }, by) => (by === "graphics" ? averageMs : null), column, isDescending);
+  return [
+    ...stepsInOrder.map((step, index): RowOfTheNodes => ({ kind: "step", id: JSON.stringify([node.id, "step", step.name]), node, step, position: index + 1, setSize })),
+    ...passesInOrder.map((pass, index): RowOfTheNodes => ({ kind: "pass", id: JSON.stringify([node.id, "pass", pass.name]), node, pass, position: steps.length + index + 1, setSize })),
+  ];
+}
 
 /** `nodes` in one list, in the order they are given. */
 export const rowsInOneList = (nodes: readonly NodeOfTheMinute[]): readonly RowOfTheNodes[] => nodes.map((node, index) => ({ kind: "node", id: node.id, node, position: index + 1, setSize: nodes.length }));

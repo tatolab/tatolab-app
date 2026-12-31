@@ -27,13 +27,14 @@ const secondOf = (at: number, list: number, did: readonly FiguresOfASecond[]): L
     ticks_skipped: did.map(({ skipped }) => skipped ?? null),
     graphics_ms: did.map(({ graphics }) => graphics ?? null),
   },
+  steps_and_values: { step_and_value_list: 1, times: [], median_ms: [], longest_ms: [], total_ms: [], own_ms: [], last_value: [] },
   ticks_skipped_for_the_graphics_card: 0,
 });
 
 const steady: FiguresOfASecond = { runs: 60, median: 5, longest: 6, processor: 240, skipped: 0 };
 
 const nodesOf = (nodeLists: LivePerformanceMeasured["node_lists"], seconds: LivePerformanceMeasured["seconds"]) =>
-  nodesOfTheMinute(livePerformanceHeldWith(NO_LIVE_PERFORMANCE_HELD, { project_id: "p", starts_over: true, wire_lists: [{ wire_list: 1, counted: [], worked_out_at_each_read: [wire("Ease", "Follow"), wire("Follow", "Render"), wire("Follow", "Steady")] }], node_lists: nodeLists, seconds }));
+  nodesOfTheMinute(livePerformanceHeldWith(NO_LIVE_PERFORMANCE_HELD, { project_id: "p", starts_over: true, wire_lists: [{ wire_list: 1, counted: [], worked_out_at_each_read: [wire("Ease", "Follow"), wire("Follow", "Render"), wire("Follow", "Steady")] }], node_lists: nodeLists, step_and_value_lists: [], seconds }));
 
 const threeSeconds = () =>
   nodesOf(

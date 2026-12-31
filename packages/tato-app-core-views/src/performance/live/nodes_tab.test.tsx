@@ -22,6 +22,7 @@ const secondAt = (at: number, longestOfRender: number): LivePerformanceMeasured[
     ticks_skipped: [1, null, null, 0],
     graphics_ms: [588, null, null, null],
   },
+  steps_and_values: { step_and_value_list: 1, times: [60, 120, 0], median_ms: [1.5, 0.25, null], longest_ms: [longestOfRender - 1, 0.5, null], total_ms: [90, 30, 0], own_ms: [60, 30, 0], last_value: [4_100_000 + at, 0.0625] },
   ticks_skipped_for_the_graphics_card: 2,
 });
 
@@ -36,13 +37,23 @@ const measured: LivePerformanceMeasured = {
     },
   ],
   node_lists: [{ node_list: 1, nodes: [node("Render", "main"), node("Camera 1", "main", "on_its_own"), node("Follow", "main", "inside_the_runs_of_others"), node("Level", "sound")] }],
+  step_and_value_lists: [
+    {
+      step_and_value_list: 1,
+      steps: ["frame passes", "sort", "load"].map((name) => ({ node_id: "id of Render", name })),
+      values: [
+        { node_id: "id of Render", name: "triangles" },
+        { node_id: "id of Level", name: "loudness" },
+      ],
+    },
+  ],
   seconds: [secondAt(1, 4), secondAt(2, 28), secondAt(3, 4)],
 };
 
 /** The Nodes tab of a project given `reading`, whose comp `set-main` holds Render inside a subgraph, with what it selected. */
 async function nodesTabDrawn(reading: LivePerformanceReading) {
   const selected: unknown[] = [];
-  const graph = { nodes: [{ id: "id of the look", name: "look", kind: "fragment", fragment: { nodes: [{ id: "id of Render", name: "Render", kind: "node", fragment: null }] } }] };
+  const graph = { nodes: [{ id: "id of the look", name: "look", kind: "fragment", components: {}, fragment: { nodes: [{ id: "id of Render", name: "Render", kind: "node", fragment: null, components: { metrics: { graphics_time: { passes: [{ name: "Wall panels", times: { average_ms: 2 } }, { name: "tone map", times: { average_ms: 0.4 } }] } } } }] } }] };
   const answers: Record<string, unknown> = {
     watchOpenProject: (listener: (openProject: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: "/projects/set" } } }), () => undefined),
     watchListedComps: (listener: (listed: unknown) => void) => (listener({ kind: "listed", comps: [{ comp: "other-main", location: { project_directory: "/projects/other" } }, { comp: "set-main", location: { project_directory: "/projects/set" } }] }), () => undefined),
@@ -118,4 +129,51 @@ test("a node that is not timed says why, and one no graph holds is said to be no
   expect(screen.getByText("It runs inside the runs of Render, whose time holds its own.")).toBeTruthy();
   expect(selected).toEqual([]);
   expect(document.querySelector("[data-performance-notice]")?.textContent).toContain("no comp graph shows Follow.");
+});
+
+/** Opens or closes the row that `name` begins, by its arrow. */
+async function pressTheArrowOf(name: string) {
+  const row = [...document.querySelectorAll("[data-windowed-record-row]")].find((drawn) => drawn.textContent?.startsWith(name));
+  const arrow = row?.querySelector("[data-windowed-record-arrow]");
+  if (arrow) await act(async () => fireEvent.click(arrow));
+}
+
+test("a node opens on its steps and graphics passes, sorted as the nodes are, and one with neither has nothing to open", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  await pressTheArrowOf("Render");
+  expect(rows().slice(1, 7)).toEqual([
+    ["Render", "2.0", "28.0", "2.0", "9.8", "60", "3", ""],
+    ["frame passes", "1.5", "27.0", "–", "–", "60", "–", ""],
+    ["sort", "0.3", "0.5", "–", "–", "120", "–", ""],
+    ["load", "–", "–", "–", "–", "0", "–", ""],
+    ["tone map graphics pass", "–", "–", "–", "0.4", "–", "–", ""],
+    ["Wall panels graphics pass", "–", "–", "–", "2.0", "–", "–", ""],
+  ]);
+  fireEvent.click(screen.getByRole("button", { name: "Graphics" }));
+  expect(names().slice(1, 7)).toEqual(["Render", "frame passes", "load", "sort", "Wall panels graphics pass", "tone map graphics pass"]);
+  await pressTheArrowOf("Level");
+  await pressTheArrowOf("Render");
+  expect(names()).toEqual(["main, 3 nodes", "Render", "Camera 1", "Follow in Render", "sound, 1 node", "Level"]);
+});
+
+test("a step chosen shows its minute larger and how much of it is its own, and its node is selected once", async () => {
+  const selected = await nodesTabDrawn({ kind: "measured", measured });
+  await pressTheArrowOf("Render");
+  await act(async () => fireEvent.click(screen.getByText("frame passes")));
+  expect(screen.getByRole("slider", { name: "frame passes, time a run in each second of the last minute" }).getAttribute("aria-valuetext")).toBe("now: longest 3.0 ms, median 1.5 ms");
+  expect(document.querySelector("[data-live-step-chosen]")?.textContent).toContain("67% of it");
+  await act(async () => fireEvent.click(screen.getByText("load")));
+  expect(screen.getByText("It didn't finish in the last minute.")).toBeTruthy();
+  expect(selected).toHaveLength(1);
+});
+
+test("the node chosen lists the last of each value it reports", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  const values = () => document.querySelector("[data-live-node-values]")?.textContent;
+  await act(async () => fireEvent.click(screen.getByText("Render")));
+  expect(values()).toBe("triangles4,100,003");
+  await act(async () => fireEvent.click(screen.getByText("Level")));
+  expect(values()).toBe("loudness0.0625");
+  await act(async () => fireEvent.click(screen.getByText("Camera 1")));
+  expect(values()).toBeUndefined();
 });

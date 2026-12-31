@@ -7,12 +7,14 @@ const PROJECT = "/projects/virtual-set";
 function measuredAt(second: number, startsOver: boolean): LivePerformanceReading {
   const wires = { wire_list: 1, sent: [], read: [], passed_over: [], dropped: [] };
   const nodes = { node_list: 1, runs: [], median_ms: [], ninety_ninth_percentile_ms: [], longest_ms: [], processor_ms: [], ticks_skipped: [], graphics_ms: [] };
+  const steps_and_values = { step_and_value_list: 1, times: [], median_ms: [], longest_ms: [], total_ms: [], own_ms: [], last_value: [] };
   const measured: LivePerformanceMeasured = {
     project_id: "p",
     starts_over: startsOver,
     wire_lists: startsOver ? [{ wire_list: 1, counted: [], worked_out_at_each_read: [] }] : [],
     node_lists: startsOver ? [{ node_list: 1, nodes: [] }] : [],
-    seconds: [{ measured_at_us: second * 1e6, wires, nodes, ticks_skipped_for_the_graphics_card: 0 }],
+    step_and_value_lists: startsOver ? [{ step_and_value_list: 1, steps: [], values: [] }] : [],
+    seconds: [{ measured_at_us: second * 1e6, wires, nodes, steps_and_values, ticks_skipped_for_the_graphics_card: 0 }],
   };
   return { kind: "measured", measured };
 }

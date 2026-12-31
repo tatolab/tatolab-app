@@ -10,8 +10,10 @@ export type {
   LivePerformanceOfOneSecondOnTheWire as LivePerformanceOfOneSecond,
   MeasuredNodeOnTheWire as MeasuredNode,
   MeasuredNodesOnTheWire as MeasuredNodes,
+  MeasuredStepsAndValuesOnTheWire as MeasuredStepsAndValues,
   MeasuredWireOnTheWire as MeasuredWire,
   MeasuredWiresOnTheWire as MeasuredWires,
+  NameANodeGaveOnTheWire as NameANodeGave,
 } from "@tatolab/runtime-client/contract";
 
 /** What an open project did in the seconds not given before, as the runtime's `live_performance_measured` sends them: the last minute first, then each second as it ends; or why it is not measured, in Studio's or the runtime's words. */

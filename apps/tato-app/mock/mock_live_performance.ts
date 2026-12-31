@@ -84,6 +84,20 @@ const partsOf = (portOfANode: string): readonly [node: string, port: string] => 
 
 const dropsInTheSecond = (wire: MockWire, second: number): number => (wire.dropsAtSeconds?.includes(second % 60) === true ? (wire.dropped ?? 0) : 0);
 
+/** The steps some nodes of the virtual set time and the share of a run each takes, then the values they report. */
+const STEPS_OF_THE_VIRTUAL_SET: readonly { node: string; step: string; shareOfARun: number }[] = [
+  { node: "Scene Render", step: "take_up", shareOfARun: 0.05 },
+  { node: "Scene Render", step: "frame passes", shareOfARun: 0.6 },
+  { node: "Scene Render", step: "lay out materials", shareOfARun: 0.25 },
+  { node: "Estimate Depth", step: "run the model", shareOfARun: 0.9 },
+];
+const VALUES_OF_THE_VIRTUAL_SET: readonly { node: string; name: string; value: number }[] = [
+  { node: "Scene Render", name: "triangles", value: 4_100_000 },
+  { node: "Scene Render", name: "lights", value: 27 },
+  { node: "Scene Render", name: "draw calls", value: 212 },
+  { node: "Segment Body Parts", name: "people", value: 3 },
+];
+
 /** The mock's project, playing since a minute before it was first followed. */
 class MockProjectPlaying {
   private readonly nodes: readonly MeasuredNode[];
@@ -106,6 +120,24 @@ class MockProjectPlaying {
   private endOf(portOfANode: string): MeasuredWire["source"] {
     const [node, port] = partsOf(portOfANode);
     return { node_id: mockNodeIdOf(this.mainCompId, node), node, comp: "main", port };
+  }
+
+  private isHere = ({ node }: { node: string }): boolean => this.nodes.some((here) => here.node === node);
+
+  /** What each step came to in one second, `runMsOf` a run of the node at a place of the list, and the last of each value. */
+  private stepsAndValues(runMsOf: (index: number, atMost: number) => number | null): LivePerformanceOfOneSecond["steps_and_values"] {
+    const steps = STEPS_OF_THE_VIRTUAL_SET.filter(this.isHere);
+    const msOf = (atMost: number) => steps.map(({ node, shareOfARun }) => (runMsOf(this.nodes.findIndex((here) => here.node === node), atMost) ?? 0) * shareOfARun);
+    const total = msOf(6).map((ms) => ms * 60);
+    return {
+      step_and_value_list: 1,
+      times: steps.map(() => 60),
+      median_ms: msOf(6),
+      longest_ms: msOf(14),
+      total_ms: total,
+      own_ms: total.map((ms, index) => (steps[index]?.step === "frame passes" ? ms * 0.7 : ms)),
+      last_value: VALUES_OF_THE_VIRTUAL_SET.filter(this.isHere).map(({ value }) => value),
+    };
   }
 
   /** The totals and the nodes' figures at the end of `second` of the machine's clock. */
@@ -138,6 +170,7 @@ class MockProjectPlaying {
         ticks_skipped: this.nodes.map((node, index) => (runs[index] === null ? null : node.node === "Segment Body Parts" ? 38 : 0)),
         graphics_ms: this.nodes.map((node) => (node.node === "Scene Render" ? 588 : node.node === "Compositor" ? 96 : null)),
       },
+      steps_and_values: this.stepsAndValues(timeOf),
       ticks_skipped_for_the_graphics_card: 0,
     };
   }
@@ -148,6 +181,15 @@ class MockProjectPlaying {
       starts_over: startsOver,
       wire_lists: startsOver ? [{ wire_list: 1, counted: this.wires.map(this.measuredWireOf), worked_out_at_each_read: (this.wires.length === 0 ? [] : WORKED_OUT_WIRES).map(this.measuredWireOf) }] : [],
       node_lists: startsOver ? [{ node_list: 1, nodes: [...this.nodes] }] : [],
+      step_and_value_lists: startsOver
+        ? [
+            {
+              step_and_value_list: 1,
+              steps: STEPS_OF_THE_VIRTUAL_SET.filter(this.isHere).map(({ node, step }) => ({ node_id: mockNodeIdOf(this.mainCompId, node), name: step })),
+              values: VALUES_OF_THE_VIRTUAL_SET.filter(this.isHere).map(({ node, name }) => ({ node_id: mockNodeIdOf(this.mainCompId, node), name })),
+            },
+          ]
+        : [],
       seconds: seconds.map((second) => this.atTheEndOf(second)),
     };
   }

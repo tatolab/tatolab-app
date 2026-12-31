@@ -29,10 +29,15 @@ function graphReadOnce(connection: TatoAppViewConnection, comp: string): Promise
   });
 }
 
+/** The comps of the project in `projectFolder`, as `listedComps` has them. */
+export function compsOfTheProject(listedComps: ListedCompsReading | null, projectFolder: string): readonly string[] {
+  if (listedComps?.kind !== "listed") return [];
+  return listedComps.comps.filter(({ location }) => location?.project_directory === projectFolder).map(({ comp }) => comp);
+}
+
 /** What selects `node` in the project in `projectFolder`; `null` where no graph of a comp of it holds the node. */
 export async function selectionOfAMeasuredNode(connection: TatoAppViewConnection, listedComps: ListedCompsReading | null, projectFolder: string, node: MeasuredNode): Promise<StudioSelection | null> {
-  if (listedComps?.kind !== "listed") return null;
-  const comps = listedComps.comps.filter(({ location }) => location?.project_directory === projectFolder).map(({ comp }) => comp);
+  const comps = compsOfTheProject(listedComps, projectFolder);
   const graphs = await Promise.all(comps.map(async (comp) => ({ comp, reading: await graphReadOnce(connection, comp) })));
   for (const { comp, reading } of graphs) {
     const place = reading?.kind === "read" ? whereTheNodeIs(reading.graph.nodes, node.node_id) : null;

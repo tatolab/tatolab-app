@@ -12,7 +12,7 @@ afterEach(async () => {
   for (const cleanUp of cleanUps.splice(0)) await cleanUp();
 });
 
-const measuredOf = (projectId: string): LivePerformanceMeasured => ({ project_id: projectId, starts_over: true, wire_lists: [], node_lists: [], seconds: [] });
+const measuredOf = (projectId: string): LivePerformanceMeasured => ({ project_id: projectId, starts_over: true, wire_lists: [], node_lists: [], step_and_value_lists: [], seconds: [] });
 
 function windowRecordingWhatItIsSent() {
   const sent: [string, LivePerformanceReading][] = [];

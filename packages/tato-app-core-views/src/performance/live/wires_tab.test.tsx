@@ -20,6 +20,7 @@ const measured: LivePerformanceMeasured = {
   starts_over: true,
   wire_lists: [{ wire_list: 1, counted: [wire("Camera 1", "Segment"), wire("Camera 3", "Write Frames")], worked_out_at_each_read: [wire("Level", "Follow", { type: "float" })] }],
   node_lists: [],
+  step_and_value_lists: [],
   seconds: [
     { sent: [0, 0], read: [0, 0], passed_over: [0, 0], dropped: [0, 0] },
     { sent: [60, 60], read: [22, 48], passed_over: [38, 0], dropped: [0, 12], age_of_the_last_read_ms: [null, 31.2] },
@@ -27,6 +28,7 @@ const measured: LivePerformanceMeasured = {
     measured_at_us: at * 1e6,
     wires: { wire_list: 1, ...wires },
     nodes: { node_list: 1, runs: [], median_ms: [], ninety_ninth_percentile_ms: [], longest_ms: [], processor_ms: [], ticks_skipped: [], graphics_ms: [] },
+    steps_and_values: { step_and_value_list: 1, times: [], median_ms: [], longest_ms: [], total_ms: [], own_ms: [], last_value: [] },
     ticks_skipped_for_the_graphics_card: 0,
   })),
 };

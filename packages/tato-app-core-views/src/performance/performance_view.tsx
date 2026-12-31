@@ -36,6 +36,7 @@ import {
   whenItBeganWords,
 } from "./performance_recording_words";
 import { SavedRecording } from "./timeline/saved_recording";
+import { useGraphicsPasses } from "./live/graphics_passes_watched";
 import { useLivePerformance } from "./live/live_performance_shown";
 import { selectionOfAMeasuredNode } from "./live/measured_node_selected";
 import { NODES_LIST_PICKS_AT_FIRST, NodesTab } from "./live/nodes_tab";
@@ -340,6 +341,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
 
   const openProjectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
   const livePerformance = useLivePerformance(connection, tab === "recordings" ? null : openProjectFolder, isPaused);
+  const graphicsPasses = useGraphicsPasses(connection, listedComps, openProjectFolder, tab === "nodes" && nodesPicks.openNodes.size > 0 && !isPaused);
   const whyRecordCannotBePressed = isStarting ? "Starting…" : openProjectFolder === null ? "Open a project to record it" : null;
   const tellWhenRefused = async (lead: string, asked: Promise<ViewAskDone>): Promise<void> => {
     setNotice(null);
@@ -515,7 +517,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
       ) : openProjectFolder === null ? (
         <EmptyState title="No project is open" explanation={`Open a project to see its ${tab}.`} data-performance-state="no_project" />
       ) : tab === "nodes" ? (
-        <NodesTab shown={livePerformance} isPaused={isPaused} search={search} picks={nodesPicks} onPicked={setNodesPicks} onNodeChosen={(node) => void selectInStudio(node)} />
+        <NodesTab shown={livePerformance} graphicsPasses={graphicsPasses} isPaused={isPaused} search={search} picks={nodesPicks} onPicked={setNodesPicks} onNodeChosen={(node) => void selectInStudio(node)} />
       ) : (
         <WiresTab shown={livePerformance} isPaused={isPaused} search={search} picks={wiresPicks} onPicked={setWiresPicks} />
       )}
