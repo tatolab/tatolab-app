@@ -78,6 +78,7 @@ export function wiresOfTheMinute(held: LivePerformanceHeld): readonly WireOfTheM
   const droppedInTheMinute = new Float64Array(counted.length);
   const listsHeld = placesInEachList(held, counted);
 
+  const secondOfTheMinute = (measured: LivePerformanceOfOneSecond) => SECONDS_OF_THE_MINUTE - 1 - Math.round(secondsBetween(measured, newest));
   for (let at = 1; at < held.seconds.length; at += 1) {
     const [earlier, later] = [held.seconds[at - 1], held.seconds[at]];
     if (earlier === undefined || later === undefined) continue;
@@ -85,8 +86,8 @@ export function wiresOfTheMinute(held: LivePerformanceHeld): readonly WireOfTheM
     const tookSeconds = secondsBetween(earlier, later);
     if (before === undefined || after === undefined || tookSeconds <= 0) continue;
     // A second never sent leaves two further apart, whose rate is that of each second between them.
-    const lastSecond = SECONDS_OF_THE_MINUTE - 1 - Math.round(secondsBetween(later, newest));
-    const firstSecond = Math.max(0, lastSecond + 1 - Math.max(1, Math.round(tookSeconds)));
+    const firstSecond = Math.max(0, secondOfTheMinute(earlier) + 1);
+    const lastSecond = secondOfTheMinute(later);
     for (let wire = 0; wire < counted.length; wire += 1) {
       const [was, is] = [before.places[wire] ?? -1, after.places[wire] ?? -1];
       if (was === -1 || is === -1 || before.counted[was]?.made !== after.counted[is]?.made) continue;

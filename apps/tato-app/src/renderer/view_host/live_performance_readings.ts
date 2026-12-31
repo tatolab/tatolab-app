@@ -52,6 +52,8 @@ class OneProjectsLivePerformance {
   take(reading: LivePerformanceReading): void {
     if (!this.isFollowed) return;
     if (reading.kind === "measured") {
+      // One sent to who followed before is in the order of lists this follower was not sent.
+      if (!reading.measured.starts_over && this.held.seconds.length === 0) return;
       this.held = livePerformanceHeldWith(this.held, reading.measured);
       this.readingForAnotherView = () => ({ kind: "measured", measured: allThatIsHeldOf(reading.measured.project_id, this.held) });
     } else this.readingForAnotherView = () => reading;

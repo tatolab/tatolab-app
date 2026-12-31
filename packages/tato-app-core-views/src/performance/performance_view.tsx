@@ -37,7 +37,7 @@ import {
 } from "./performance_recording_words";
 import { SavedRecording } from "./timeline/saved_recording";
 import { useLivePerformance } from "./live/live_performance_shown";
-import { WiresTab } from "./live/wires_tab";
+import { WIRES_LIST_PICKS_AT_FIRST, WiresTab } from "./live/wires_tab";
 
 const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
   { column_id: "compare", heading: "Compare" },
@@ -308,6 +308,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const recordingsReading = useViewReading(connection.watchPerformanceRecordings);
   const [tab, setTab] = useState<PerformanceTab>("recordings");
   const [isPaused, setIsPaused] = useState(false);
+  const [wiresPicks, setWiresPicks] = useState(WIRES_LIST_PICKS_AT_FIRST);
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState<PerformanceNotice | null>(null);
   const [isStarting, setIsStarting] = useState(false);
@@ -495,7 +496,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
           data-performance-notice={notice.tone}
         />
       )}
-      {tab === "recordings" ? recordingsTab : openProjectFolder === null ? <EmptyState title="No project is open" explanation="Open a project to see its wires." data-performance-state="no_project" /> : <WiresTab shown={livePerformance} search={search} />}
+      {tab === "recordings" ? recordingsTab : openProjectFolder === null ? <EmptyState title="No project is open" explanation="Open a project to see its wires." data-performance-state="no_project" /> : <WiresTab shown={livePerformance} isPaused={isPaused} search={search} picks={wiresPicks} onPicked={setWiresPicks} />}
       {recordingRenamed !== null && (
         <RenamingDialog
           recording={recordingRenamed}

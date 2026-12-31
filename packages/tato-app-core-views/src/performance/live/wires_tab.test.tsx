@@ -2,10 +2,15 @@
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import type { LivePerformanceMeasured, LivePerformanceReading, MeasuredWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { PerformanceView } from "../performance_view";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const wire = (from: string, to: string, carries: MeasuredWire["carries"] = { type: "texture" }): MeasuredWire => ({ link: `${from}-${to}`, made: 1, carries, source: { node_id: from, node: from, port: "picture" }, target: { node_id: to, node: to, port: "in" } });
 
@@ -27,14 +32,14 @@ const measured: LivePerformanceMeasured = {
 };
 
 /** The Wires tab of a project given `reading`, with what it watched and stopped watching. */
-async function wiresTabDrawn(reading: LivePerformanceReading) {
+async function wiresTabDrawn(reading: LivePerformanceReading | null) {
   const watched: string[] = [];
   const answers: Record<string, unknown> = {
     watchOpenProject: (listener: (openProject: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: "/projects/set" } } }), () => undefined),
     watchPerformanceRecordings: (listener: (recordings: unknown) => void) => (listener({ kind: "listed", listing: { recordings: [], limits: { most_bytes_in_all: 1, longest_seconds: 300, least_free_bytes: 1 } } }), () => undefined),
     watchLivePerformance: (projectFolder: string, listener: (given: LivePerformanceReading) => void) => {
       watched.push(`watch ${projectFolder}`);
-      listener(reading);
+      if (reading !== null) listener(reading);
       return () => watched.push("stop");
     },
   };
@@ -94,4 +99,42 @@ test("Pause stops following and keeps what is shown, and so does leaving the tab
 test("why nothing is measured is said in the runtime's words", async () => {
   await wiresTabDrawn({ kind: "not_measured", because: "The runtime does not have this project open." });
   expect(screen.getByText("The runtime does not have this project open.")).toBeTruthy();
+});
+
+test("a wire worked out at each read says so where the view is too narrow for its minute", async () => {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(320);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly measured: () => void) {}
+      observe() {
+        this.measured();
+      }
+      disconnect() {}
+    },
+  );
+  await wiresTabDrawn({ kind: "measured", measured });
+  expect(cellsOfTheRows().at(-1)).toEqual(["Level, picture", "Follow, in", "At each read"]);
+});
+
+test("a project that stops playing is no longer shown as measured, and what was picked is kept until it plays again", async () => {
+  vi.useFakeTimers();
+  await wiresTabDrawn({ kind: "measured", measured });
+  fireEvent.click(screen.getByRole("button", { name: "Dropping 1" }));
+  act(() => void vi.advanceTimersByTime(2_900));
+  expect(cellsOfTheRows()).toHaveLength(1);
+  act(() => void vi.advanceTimersByTime(200));
+  expect(screen.getByText("No figures are coming. The runtime measures a project while it plays.")).toBeTruthy();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Recordings" })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Wires" })));
+  expect(screen.getByRole("button", { name: "Dropping 1" }).getAttribute("aria-pressed")).toBe("true");
+  expect(cellsOfTheRows()).toHaveLength(1);
+});
+
+test("Pause before anything is measured says so", async () => {
+  await wiresTabDrawn(null);
+  expect(screen.getByText("Measuring the wires")).toBeTruthy();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pause" })));
+  expect(screen.getByText("Carry on to measure the wires.")).toBeTruthy();
 });

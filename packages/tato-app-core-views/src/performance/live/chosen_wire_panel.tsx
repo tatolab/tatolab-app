@@ -9,7 +9,7 @@ import { mostInASecond, paintTheMinute } from "./wire_minute_painting";
 import { rateOf, SECONDS_OF_THE_MINUTE, type FiguresOfAWire, type WireOfTheMinute } from "./wires_of_the_minute";
 
 const LAST_SECOND = SECONDS_OF_THE_MINUTE - 1;
-const SECONDS_NAMED = ["60 s ago", "45 s", "30 s", "15 s", "now"];
+const SECONDS_NAMED = ["1 min ago", "45 s", "30 s", "15 s", "now"];
 
 /** What became of messages, each by its name and its color. */
 const WHAT_BECAME_OF_MESSAGES = [

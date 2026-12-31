@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { recordTableKeyMovesTo } from "./record_table";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 
@@ -21,7 +21,8 @@ export interface WindowedRecordGridColumn<Row, ColumnId extends string> {
   showsFromWidth?: number;
   /** Whether pressing its heading sorts by it. */
   isSortable?: boolean;
-  cell: (row: Row) => ReactNode;
+  /** Its cell of `row`; `isShown` says whether another column is, so what that one says can be said here where it is not. */
+  cell: (row: Row, isShown: (columnId: ColumnId) => boolean) => ReactNode;
 }
 
 /** The column a grid's rows are in the order of, and which way. */
@@ -45,7 +46,7 @@ function HeadingOfAColumn<ColumnId extends string>({ column, order, onPressed }:
 /**
  * Any number of records as a grid under a sticky heading row, each a line of one height, of which only those in view are
  * drawn; in the order given, each sortable heading asking for another. A click or the arrow keys, Page Up, Page Down,
- * Home and End select a row, scrolled to where it is out of view.
+ * Home and End select a row, scrolled to where it is out of view. With no rows it stays in place and shows `whenEmpty`.
  */
 export function WindowedRecordGrid<Row, ColumnId extends string>({
   label,
@@ -56,6 +57,7 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
   onOrdered,
   selectedRowId,
   onRowSelected,
+  whenEmpty,
   ...controlDataAttributes
 }: {
   /** The grid's accessible name, as "Wires". */
@@ -67,6 +69,8 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
   onOrdered: (columnId: ColumnId) => void;
   selectedRowId: string | null;
   onRowSelected: (rowId: string) => void;
+  /** What shows in place of the rows while there are none. */
+  whenEmpty?: ReactNode;
 } & ControlDataAttributes) {
   const gridRef = useRef<HTMLDivElement>(null);
   const idOfTheGrid = useId();
@@ -93,6 +97,20 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
   const elementIdOf = (rowId: string) => `${idOfTheGrid}-${rowId}`;
   const isTheSelectedDrawn = selectedRowId !== null && rowsDrawn.some((row) => idOf(row) === selectedRowId);
 
+  const isShown = (columnId: ColumnId) => columnsShown.some((column) => column.column_id === columnId);
+  const scrollToTheRowAt = (place: number) => {
+    const grid = gridRef.current;
+    if (grid === null || place < 0) return;
+    const top = place * ROW_HEIGHT;
+    const roomForRows = size.height - HEADING_HEIGHT;
+    if (top < grid.scrollTop) grid.scrollTop = top;
+    else if (top + ROW_HEIGHT > grid.scrollTop + roomForRows) grid.scrollTop = top + ROW_HEIGHT - roomForRows;
+    setScrolledTo(grid.scrollTop);
+  };
+  // What opens for the selected row can take the room it was in. Rows put in another order leave the grid where it is.
+  const scrollToTheSelected = useEffectEvent(() => scrollToTheRowAt(rows.findIndex((row) => idOf(row) === selectedRowId)));
+  useLayoutEffect(() => scrollToTheSelected(), [selectedRowId, size.height]);
+
   const answerKey = (keyboardEvent: KeyboardEvent<HTMLDivElement>) => {
     if (keyboardEvent.target !== keyboardEvent.currentTarget) return;
     const selectedAt = rows.findIndex((row) => idOf(row) === selectedRowId);
@@ -103,11 +121,7 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
     if (movedTo === null || row === undefined) return;
     keyboardEvent.preventDefault();
     onRowSelected(idOf(row));
-    const grid = keyboardEvent.currentTarget;
-    const top = movedTo * ROW_HEIGHT;
-    if (top < grid.scrollTop) grid.scrollTop = top;
-    else if (top + ROW_HEIGHT > grid.scrollTop + size.height - HEADING_HEIGHT) grid.scrollTop = top + ROW_HEIGHT - (size.height - HEADING_HEIGHT);
-    setScrolledTo(grid.scrollTop);
+    scrollToTheRowAt(movedTo);
   };
 
   return (
@@ -136,6 +150,7 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
           </div>
         ))}
       </div>
+      {rows.length === 0 && whenEmpty}
       <div className="relative" style={{ height: rows.length * ROW_HEIGHT }}>
         {rowsDrawn.map((row, index) => {
           const rowId = idOf(row);
@@ -154,7 +169,7 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
             >
               {columnsShown.map((column) => (
                 <div key={column.column_id} role="gridcell" className={cn("min-w-0 truncate px-2", column.isFigures === true && "text-right tabular-nums")}>
-                  {column.cell(row)}
+                  {column.cell(row, isShown)}
                 </div>
               ))}
             </div>
