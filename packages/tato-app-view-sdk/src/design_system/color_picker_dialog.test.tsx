@@ -43,6 +43,23 @@ describe("the color picker dialog", () => {
     expect(onColorPicked).toHaveBeenLastCalledWith("#abcdef");
   });
 
+  it("keeps the last of two colors typed before the picker drew the first", async () => {
+    const onColorMoved = vi.fn();
+    render(
+      <ColorPickerDialog isOpen onOpenChange={() => undefined} title="tint" startingColor="#ff9933" recentColors={[]} onColorPicked={() => undefined} onColorMoved={onColorMoved} />,
+    );
+    const hexField = await waitFor(() => document.querySelector<HTMLInputElement>("[data-color-picker-hex]") ?? expect.unreachable("no hex field"));
+    const typed = (color: string) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(hexField, color);
+      hexField.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    typed("#000000");
+    typed("#ffffff");
+    await new Promise((drawn) => setTimeout(drawn, 50));
+    expect(onColorMoved.mock.calls).toEqual([["#000000"], ["#ffffff"]]);
+    expect(hexField.value).toBe("#ffffff");
+  });
+
   it("reads a hex color with its alpha only when it sets alpha", () => {
     expect(isAHexColorWithAlpha("#4aa8a8")).toBe(true);
     expect(isAHexColorWithAlpha("#4aa8a880")).toBe(true);
