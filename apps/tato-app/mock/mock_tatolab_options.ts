@@ -214,7 +214,7 @@ export interface MockTatolabOptions {
   projectNodeBodies: MockProjectNodeBodies;
   /** `?recordings=none|under_way|reaches_its_limit|disk_nearly_full|too_old`: no performance recordings, one under way, one that reaches its limit a moment after it is listed, a disk too full to record on, or a runtime from before it recorded; six saved by default. */
   performanceRecordings: MockPerformanceRecordingsScenario;
-  /** `?live_performance=thousand|too_old`: a project of a thousand wires, or a runtime from before it measured performance as a project plays; the wires of a virtual set by default. */
+  /** `?live_performance=thousand|five_hundred_nodes|card_without_times|too_old`: a project of a thousand wires or of five hundred nodes, a graphics card that gives no times, or a runtime from before it measured performance as a project plays; a virtual set by default. */
   livePerformance: MockLivePerformanceScenario;
   /** `?refusal=link_of_another_type|link_needs_a_module_conversion|input_takes_no_wire|value_of_another_type`: the runtime's refusal the mock replays for the first link made, or the first value set, the second suggesting the edit that places a conversion, which the mock makes, the third refusing a link from `caption.result` into `warmth_base.port`, a Graph Input's input, and the fourth refusing words as `sweep.width`, all under `?main_graph=every_pin_kind`; none by default. */
   replayedRefusal: MockReplayedRefusal | null;

@@ -36,7 +36,10 @@ import {
   whenItBeganWords,
 } from "./performance_recording_words";
 import { SavedRecording } from "./timeline/saved_recording";
-import { useGraphicsPasses } from "./live/graphics_passes_watched";
+import { useCompGraphs } from "./live/comp_graphs_watched";
+import { useFinishedPictures } from "./live/finished_pictures_shown";
+import { FRAMES_PICKS_AT_FIRST, FramesTab, pictureNodeShown, pictureNodesTimed } from "./live/frames_tab";
+import { graphicsPassesOf } from "./live/graphics_passes_of_the_graphs";
 import { useLivePerformance } from "./live/live_performance_shown";
 import { selectionOfAMeasuredNode } from "./live/measured_node_selected";
 import { NODES_LIST_PICKS_AT_FIRST, NodesTab } from "./live/nodes_tab";
@@ -51,12 +54,13 @@ const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
   { column_id: "kept", heading: "Kept", showsFrom: "full_width" },
 ];
 
-type PerformanceTab = "nodes" | "wires" | "recordings";
+type PerformanceTab = "frames" | "nodes" | "wires" | "recordings";
 
 const PERFORMANCE_TABS: readonly SegmentedChoice<PerformanceTab>[] = [
-  { choice: "recordings", label: "Recordings" },
+  { choice: "frames", label: "Frames" },
   { choice: "nodes", label: "Nodes" },
   { choice: "wires", label: "Wires" },
+  { choice: "recordings", label: "Recordings" },
 ];
 
 /** What the view last has to tell the person: a refusal, a recording that ended by itself, or where one was exported to. */
@@ -256,20 +260,22 @@ function OpenRecordingTools({ recording, onClosed, onExported, children }: { rec
   );
 }
 
-/** What the toolbar shows of a tab of what the project does now: Pause, or Carry on while it is paused, a search, then `children`. */
-function LiveTools({ isPaused, onPaused, searchFor, search, onSearched, children }: { isPaused: boolean; onPaused: (isPaused: boolean) => void; searchFor: string; search: string; onSearched: (search: string) => void; children: ReactNode }) {
+/** What the toolbar shows of a tab of what the project does now: Pause, or Carry on while it is paused, a search for what `searchFor` says, `null` for a tab with none, then `children`. */
+function LiveTools({ isPaused, onPaused, searchFor, search, onSearched, children }: { isPaused: boolean; onPaused: (isPaused: boolean) => void; searchFor: string | null; search: string; onSearched: (search: string) => void; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" data-performance-live-tools="">
       <ActionButton size="small" icon={isPaused ? Play : Pause} onPressed={() => onPaused(!isPaused)} data-performance-pause="">
         {isPaused ? "Carry on" : "Pause"}
       </ActionButton>
       <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-        <SearchField label={searchFor} placeholder={searchFor} text={search} onTextChanged={onSearched} data-performance-search="" />
+        {searchFor !== null && <SearchField label={searchFor} placeholder={searchFor} text={search} onTextChanged={onSearched} data-performance-search="" />}
         {children}
       </span>
     </div>
   );
 }
+
+const SEARCH_FOR: Record<Exclude<PerformanceTab, "recordings">, string | null> = { frames: null, nodes: "Find a node", wires: "Find a wire or node" };
 
 /** Asks for a recording's new name, and stays open with the runtime's words when it is refused. */
 function RenamingDialog({ recording, onClosed, rename }: { recording: SavedRecordingOnTheWire; onClosed: () => void; rename: (name: string) => Promise<ViewAskDone> }) {
@@ -309,9 +315,11 @@ function RenamingDialog({ recording, onClosed, rename }: { recording: SavedRecor
 export function PerformanceView({ connection }: { connection: TatoAppViewConnection }) {
   const openProject = useViewReading(connection.watchOpenProject);
   const listedComps = useViewReading(connection.watchListedComps);
+  const selection = useViewReading(connection.watchSelection);
   const recordingsReading = useViewReading(connection.watchPerformanceRecordings);
-  const [tab, setTab] = useState<PerformanceTab>("recordings");
+  const [tab, setTab] = useState<PerformanceTab>("frames");
   const [isPaused, setIsPaused] = useState(false);
+  const [framesPicks, setFramesPicks] = useState(FRAMES_PICKS_AT_FIRST);
   const [nodesPicks, setNodesPicks] = useState(NODES_LIST_PICKS_AT_FIRST);
   const [wiresPicks, setWiresPicks] = useState(WIRES_LIST_PICKS_AT_FIRST);
   const [search, setSearch] = useState("");
@@ -340,8 +348,16 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   }
 
   const openProjectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
-  const livePerformance = useLivePerformance(connection, tab === "recordings" ? null : openProjectFolder, isPaused);
-  const graphicsPasses = useGraphicsPasses(connection, listedComps, openProjectFolder, tab === "nodes" && !isPaused);
+  const livePerformance = useLivePerformance(connection, tab === "recordings" ? null : openProjectFolder, isPaused, framesPicks.chosen?.finishedAtMs);
+  const compGraphs = useCompGraphs(connection, listedComps, openProjectFolder, tab === "frames" || (tab === "nodes" && !isPaused));
+  const graphicsPasses = useMemo(() => graphicsPassesOf(compGraphs), [compGraphs]);
+  const pictureNodes = useMemo(() => pictureNodesTimed(compGraphs, livePerformance), [compGraphs, livePerformance]);
+  const pictureNode = pictureNodeShown(pictureNodes, framesPicks.nodeId, selection);
+  const finishedPictures = useFinishedPictures(connection, tab === "frames" ? openProjectFolder : null, pictureNode?.nodeId ?? null, isPaused);
+  const pauseOrCarryOn = (isToPause: boolean) => {
+    setIsPaused(isToPause);
+    if (!isToPause) setFramesPicks((before) => ({ ...before, chosen: null }));
+  };
   const whyRecordCannotBePressed = isStarting ? "Starting…" : openProjectFolder === null ? "Open a project to record it" : null;
   const tellWhenRefused = async (lead: string, asked: Promise<ViewAskDone>): Promise<void> => {
     setNotice(null);
@@ -492,7 +508,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
         <>
           <SegmentedChoiceControl label="Performance" choices={PERFORMANCE_TABS} chosen={tab} onChosen={setTab} dataAttributeOfEachSegment="data-performance-tab" />
           {tab !== "recordings" ? (
-            <LiveTools searchFor={tab === "nodes" ? "Find a node" : "Find a wire or node"} isPaused={isPaused} onPaused={setIsPaused} search={search} onSearched={setSearch}>
+            <LiveTools searchFor={SEARCH_FOR[tab]} isPaused={isPaused} onPaused={pauseOrCarryOn} search={search} onSearched={setSearch}>
               {stripsUnderWay}
               {!isTheOpenProjectRecorded && recordButton}
             </LiveTools>
@@ -516,6 +532,27 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
         recordingsTab
       ) : openProjectFolder === null ? (
         <EmptyState title="No project is open" explanation={`Open a project to see its ${tab}.`} data-performance-state="no_project" />
+      ) : tab === "frames" ? (
+        <FramesTab
+          connection={connection}
+          projectFolder={openProjectFolder}
+          nodes={pictureNodes}
+          node={pictureNode}
+          areTheGraphsRead={compGraphs.size > 0}
+          pictures={finishedPictures}
+          live={livePerformance}
+          isPaused={isPaused}
+          picks={framesPicks}
+          onPicked={(picks) => {
+            setFramesPicks(picks);
+            if (picks.chosen !== null) setIsPaused(true);
+          }}
+          onNodePicked={(nodeId) => {
+            setIsPaused(false);
+            setFramesPicks((before) => ({ ...before, nodeId, chosen: null }));
+          }}
+          onNodeChosen={(node) => void selectInStudio(node)}
+        />
       ) : tab === "nodes" ? (
         <NodesTab shown={livePerformance} graphicsPasses={graphicsPasses} isPaused={isPaused} search={search} picks={nodesPicks} onPicked={setNodesPicks} onNodeChosen={(node) => void selectInStudio(node)} />
       ) : (

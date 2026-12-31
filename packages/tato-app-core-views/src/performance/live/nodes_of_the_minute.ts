@@ -4,7 +4,7 @@
 
 import type { LivePerformanceHeld } from "@tatolab/tato-app-view-sdk/live_performance_held";
 import type { MeasuredNode, MeasuredNodes } from "@tatolab/tato-app-view-sdk/studio_readings";
-import type { GraphicsPassOfANode } from "./graphics_passes_watched";
+import type { GraphicsPassOfANode } from "./graphics_passes_of_the_graphs";
 import { secondOfTheMinute, SECONDS_OF_THE_MINUTE } from "./seconds_of_the_minute";
 import type { StepOfTheMinute } from "./steps_of_the_minute";
 

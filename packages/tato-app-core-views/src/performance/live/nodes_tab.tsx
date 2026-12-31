@@ -9,7 +9,7 @@ import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../can
 import { countWords } from "../timeline/recorded_words";
 import { ChosenNodePanel, ChosenStepPanel } from "./chosen_node_panel";
 import type { LivePerformanceShown } from "./live_performance_shown";
-import type { GraphicsPassesByNode } from "./graphics_passes_watched";
+import type { GraphicsPassesByNode } from "./graphics_passes_of_the_graphs";
 import { millisecondsWords, NOTHING_MEASURED } from "./live_words";
 import { paintTheLines, topOfTheScale } from "./node_minute_painting";
 import { nodesFound, nodesInOrder, nodesOfTheMinute, rowsInOneList, rowsInsideANode, rowsUnderTheirComps, type FiguresOfANode, type NodeColumnId, type NodeOfTheMinute, type RowOfTheNodes } from "./nodes_of_the_minute";

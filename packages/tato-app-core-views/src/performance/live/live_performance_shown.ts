@@ -11,11 +11,22 @@ export type LivePerformanceShown = { projectFolder: string } & ({ kind: "measure
 const NO_LONGER_MEASURED_AFTER_MS = 3_000;
 const NOTHING_COMES = "No figures are coming. The runtime measures a project while it plays.";
 
-/** The last minute of the project in `projectFolder`, another each second; the last one stays while `isPaused`, when nothing is followed, and carrying on begins with the last minute again. `null` before the first. */
-export function useLivePerformance(connection: TatoAppViewConnection, projectFolder: string | null, isPaused: boolean): LivePerformanceShown | null {
+/** Whether `shown` reaches the moment `atMs` of the machine's clock, or never will. */
+function reaches(shown: LivePerformanceShown | null, atMs: number): boolean {
+  if (shown?.kind !== "measured") return shown !== null;
+  return Number(shown.held.seconds.at(-1)?.measured_at_us ?? 0) / 1000 >= atMs;
+}
+
+/**
+ * The last minute of the project in `projectFolder`, another each second; the last one stays while `isPaused`, when nothing
+ * is followed once it reaches `pausedAtMs` of the machine's clock, where that is given, and carrying on begins with the last
+ * minute again. `null` before the first.
+ */
+export function useLivePerformance(connection: TatoAppViewConnection, projectFolder: string | null, isPaused: boolean, pausedAtMs: number | null = null): LivePerformanceShown | null {
   const [shown, setShown] = useState<LivePerformanceShown | null>(null);
+  const isFollowed = !isPaused || (pausedAtMs !== null && !reaches(shown, pausedAtMs));
   useEffect(() => {
-    if (projectFolder === null || isPaused) return;
+    if (projectFolder === null || !isFollowed) return;
     // Added to as each reading arrives, as one that is never drawn is still part of the minute.
     let held = NO_LIVE_PERFORMANCE_HELD;
     const notMeasured = (because: string) => {
@@ -39,6 +50,6 @@ export function useLivePerformance(connection: TatoAppViewConnection, projectFol
       clearTimeout(waitsForTheNext);
       stopWatching();
     };
-  }, [connection, projectFolder, isPaused]);
+  }, [connection, projectFolder, isFollowed]);
   return shown?.projectFolder === projectFolder ? shown : null;
 }
