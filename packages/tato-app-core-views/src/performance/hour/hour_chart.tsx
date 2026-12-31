@@ -19,7 +19,7 @@ const MARK_WIDTH = 40;
 const WIDTH_BEFORE_IT_IS_MEASURED = 900;
 const QUARTERS = [0, 0.25, 0.5, 0.75, 1];
 
-const COLOR_OF_THE_KIND: Record<TrackOfTheHour["kind"], keyof PerformanceColors> = { time: "steps", graphics: "graphics", pictures: "picture", messages: "read", value: "numbers" };
+const COLOR_OF_THE_KIND: Record<TrackOfTheHour["kind"], keyof PerformanceColors> = { time: "steps", graphics: "graphics", pictures: "words", messages: "words", value: "words" };
 
 /** The color `track` is drawn in. */
 export const colorOfTheTrack = (track: TrackOfTheHour, colors: PerformanceColors): string => colors[COLOR_OF_THE_KIND[track.kind]];
@@ -30,6 +30,8 @@ function tickToDraw(track: TrackOfTheHour, tickMs: number | null): number | null
   return scaleOfTheTrack(track).top >= tickMs / 2 ? tickMs : null;
 }
 
+const unitOf = ({ isInMs }: TrackOfTheHour): string => (isInMs ? " ms" : "");
+
 /** What the place `place` of the hour came to in words. */
 function placeWords(track: TrackOfTheHour, places: PlacesOfTheHour, place: number): string {
   const at = clockWords(endOfThePlaceMs(places, place), true);
@@ -37,8 +39,8 @@ function placeWords(track: TrackOfTheHour, places: PlacesOfTheHour, place: numbe
   if (seconds === 0) return `${at}: not measured`;
   const [figure, longest] = [track.line[place] ?? Number.NaN, track.longest?.[place] ?? Number.NaN];
   const measured = [
-    ...(Number.isNaN(figure) ? ["none"] : [`${track.longest === null ? "" : "median "}${track.words(figure)}`]),
-    ...(Number.isNaN(longest) ? [] : [`longest ${track.words(longest)}`]),
+    ...(Number.isNaN(figure) ? ["none"] : [`${track.longest === null ? "" : "median "}${track.words(figure)}${unitOf(track)}`]),
+    ...(Number.isNaN(longest) ? [] : [`longest ${track.words(longest)}${unitOf(track)}`]),
     ...(seconds < 10 ? [`only ${seconds} of 10 seconds measured`] : []),
   ];
   return `${at}: ${measured.join(", ")}`;
@@ -138,7 +140,6 @@ export function HourChart({
     keyboardEvent.preventDefault();
     setPointedAt(Math.min(LAST_PLACE, Math.max(0, place + goes)));
   };
-  const unit = track.isInMs ? " ms" : "";
   return (
     <section aria-label={titleOfTheTrack(track)} className="flex shrink-0 flex-col gap-1.5 border-b border-studio-area-header-line px-3 py-2.5" data-hour-chart={track.id}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -154,9 +155,9 @@ export function HourChart({
         <div aria-hidden className="flex w-14 shrink-0 flex-col justify-between text-right text-2xs leading-none text-fg-3 tabular-nums">
           <span>
             {track.words(scale.top)}
-            {unit}
+            {unitOf(track)}
           </span>
-          <span>{track.words(scale.bottom)}</span>
+          <span>{scale.bottom === 0 ? "0" : track.words(scale.bottom)}</span>
         </div>
         <div className="relative h-44 min-w-0 flex-1 border-b border-line">
           <div

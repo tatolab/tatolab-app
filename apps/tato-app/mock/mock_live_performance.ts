@@ -197,8 +197,10 @@ class MockProjectPlaying {
 
   /** What the nodes and wires `asked` did over the past hour. */
   overThePastHour({ nodes, wires }: PastHourAsked): ProjectPastHour {
+    // The Frames tab asks after a node of the graph, which this project does not play.
+    const others = nodes.filter((id) => this.nodes.every(({ node_id }) => node_id !== id)).map((id): MeasuredNode => ({ node_id: id, node: "output", comp: "main", runs: "on_each_tick_or_message" }));
     return mockPastHourOf(
-      this.nodes.flatMap((node, index) => (nodes.includes(node.node_id) ? [{ node, msARun: runMsOf(index, 0, 6), graphicsMsARun: node.node === "Scene Render" ? 7.9 : node.node === "Compositor" ? 0.5 : null, values: VALUES_OF_THE_VIRTUAL_SET.filter((value) => value.node === node.node) }] : [])),
+      [...this.nodes, ...others].flatMap((node, index) => (nodes.includes(node.node_id) ? [{ node, msARun: runMsOf(index, 0, 6), graphicsMsARun: node.node === "Scene Render" ? 7.9 : node.node === "Compositor" ? 0.5 : null, values: VALUES_OF_THE_VIRTUAL_SET.filter((value) => value.node === node.node) }] : [])),
       this.wires.map((wire, index) => ({ ...this.measuredWireOf(wire, index), sentASecond: wire.sentASecond, passedOver: wire.passedOver ?? 0, dropped: wire.dropped ?? 0 })).filter(({ link }) => wires.includes(link)),
       (node) => mockNodeIdOf(this.mainCompId, node),
     );

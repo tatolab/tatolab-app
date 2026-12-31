@@ -34,8 +34,8 @@ export const titleOfTheTrack = ({ of, figure }: TrackOfTheHour): string => `${of
 const isAny = (line: Float64Array): boolean => line.some((figure) => !Number.isNaN(figure));
 const isAnyBut0 = (line: Float64Array): boolean => line.some((figure) => figure > 0);
 
-/** A rate to a tenth, or whole from ten up. */
-const rateWords = (rate: number): string => (rate >= 10 ? countWords(rate) : millisecondsWords(rate));
+/** A rate to a tenth, or whole where it is none or ten and up. */
+const rateWords = (rate: number): string => (rate === 0 || rate >= 10 ? countWords(rate) : millisecondsWords(rate));
 
 /** `line` with each figure turned into another by what is at its place in `by`. */
 const eachBy = (line: Float64Array, by: Float64Array | Uint8Array, turned: (figure: number, by: number) => number): Float64Array => line.map((figure, place) => turned(figure, by[place] ?? Number.NaN));
@@ -52,7 +52,8 @@ function tracksOfANode(did: NodeOverThePastHour, places: PlacesOfTheHour, onlyIt
   const inMs = { isInMs: true, words: (ms: number) => millisecondsWords(ms) };
   const pictures = eachBy(lineOf(did.pictures), places.secondsMeasured, aSecond);
   const tracksOfItsPictures = isAnyBut0(pictures) ? [track("pictures a second", "pictures", pictures), track("ms between pictures", "pictures", lineOf(did.median_gap_ms), { ...inMs, longest: lineOf(did.longest_gap_ms) })] : [];
-  if (onlyItsPictures) return tracksOfItsPictures.filter(({ line }) => isAny(line));
+  // The Frames tab is about the time between pictures, so that comes first there.
+  if (onlyItsPictures) return tracksOfItsPictures.filter(({ line }) => isAny(line)).reverse();
   const ticksSkipped = lineOf(did.ticks_skipped);
   return [
     track("ms a run", "time", lineOf(did.median_ms), { ...inMs, longest: lineOf(did.longest_ms) }),
@@ -78,9 +79,12 @@ function tracksOfAWire(did: WireOverThePastHour, places: PlacesOfTheHour): reado
   ].filter(({ line }) => isAny(line));
 }
 
-/** Everything `measured` tells that can be drawn, in the order its nodes, then its wires, were asked for; of a node only its pictures where `onlyPictures`. */
-export function tracksOfTheHour(measured: PastHourMeasured, places: PlacesOfTheHour, onlyPictures: boolean): readonly TrackOfTheHour[] {
-  return [...measured.nodes.flatMap((node) => tracksOfANode(node, places, onlyPictures)), ...measured.wires.flatMap((wire) => tracksOfAWire(wire, places))];
+/** Everything `measured` tells of the nodes and wires of the ids `drawn` that can be drawn, in their order; of a node only its pictures where `onlyPictures`. */
+export function tracksOfTheHour(measured: PastHourMeasured, places: PlacesOfTheHour, drawn: readonly string[], onlyPictures: boolean): readonly TrackOfTheHour[] {
+  return drawn.flatMap((id) => [
+    ...measured.nodes.filter(({ node_id }) => node_id === id).flatMap((node) => tracksOfANode(node, places, onlyPictures)),
+    ...measured.wires.filter(({ link }) => link === id).flatMap((wire) => tracksOfAWire(wire, places)),
+  ]);
 }
 
 /** The scale of a chart of `track`: 0 at its foot, or under it for one that goes below, and `tickMs` within it where that is given. */

@@ -47,6 +47,14 @@ const TRACKS_COLUMNS: readonly RecordTableColumn[] = [
   { column_id: "last", heading: "Last", isFigures: true },
 ];
 
+/** A track's name in its row, which keeps what is drawn where the node's or wire's name has no room. */
+const TrackName = ({ track }: { track: TrackOfTheHour }) => (
+  <span className="flex min-w-0" title={titleOfTheTrack(track)}>
+    <span className="truncate">{track.of}</span>
+    <span className="shrink-0 whitespace-pre">, {track.figure}</span>
+  </span>
+);
+
 /** A track's hour in its row, on a scale of its own. */
 function HourOfATrack({ track, places }: { track: TrackOfTheHour; places: PlacesOfTheHour }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -90,7 +98,7 @@ function EditsList({ edits, chosen, onChosen }: { edits: readonly EditOfTheHour[
               <span className="min-w-0 flex-1 truncate" title={words}>
                 {words}
               </span>
-              <span className="max-w-28 shrink-0 truncate text-fg-3">{edit.who}</span>
+              <span className="max-w-36 shrink-0 truncate text-fg-3">{edit.who}</span>
             </button>
           </li>
         );
@@ -132,7 +140,7 @@ function WhatIsDrawn({ kind, offered, drawn, onDrawn }: { kind: "node" | "wire";
           narrowedTo={{ heading: kind === "node" ? "Nodes" : "Wires", footnote: "Shift and Enter adds one and keeps this open." }}
           emptyWords={`No ${kind} matches.`}
           uncategorizedWords=""
-          at={{ x: 8, y: 40 }}
+          at={{ x: 8, y: 44 }}
           onItemChosen={(id, staysOpen) => {
             const added = offered?.find((subject) => subject.id === id);
             if (added !== undefined && drawn.length < MOST_DRAWN) onDrawn([...drawn, added]);
@@ -178,14 +186,20 @@ export function PastHourPage({
   const shown = usePastHour(connection, projectFolder, draws?.kind === "wire" ? [] : ids, draws?.kind === "wire" ? ids : [], isPaused);
   const read = shown?.reading.kind === "read" ? shown.reading.read : null;
   const places = useMemo(() => (read === null || shown === null ? null : placesOfTheHour(read.measured.points, shown.readAtMs)), [read, shown]);
-  const tracks = useMemo(() => (read === null || places === null ? [] : tracksOfTheHour(read.measured, places, onlyPictures)), [read, places, onlyPictures]);
-  const edits = useMemo(() => (read === null || places === null ? [] : editsOfTheHour(read.edits, places.endsAtMs - HOUR_MS, nodeNames)), [read, places, nodeNames]);
+  const tracks = useMemo(() => (read === null || places === null ? [] : tracksOfTheHour(read.measured, places, drawn.map(({ id }) => id), onlyPictures)), [read, places, drawn, onlyPictures]);
+  const offered = draws?.kind === "node" ? draws.offered : null;
+  const edits = useMemo(() => {
+    if (read === null || places === null) return [];
+    // A node a graph is not read of yet goes by the name it was measured under.
+    const measuredNames = [...(offered ?? []), ...read.measured.nodes.map(({ node_id, node }) => ({ id: node_id, name: node }))].map(({ id, name }) => [id, name] as const);
+    return editsOfTheHour(read.edits, places.endsAtMs - HOUR_MS, new Map([...measuredNames, ...nodeNames]));
+  }, [read, places, offered, nodeNames]);
   const chosen = useMemo(() => new Set(chosenEdits), [chosenEdits]);
   const track = tracks.find(({ id }) => id === trackId) ?? tracks[0];
   const names = drawn.map(({ name }) => name).join(", ");
   const chooseEdits = (editsChosen: readonly string[]) => onPicked({ ...picks, chosenEdits: editsChosen });
   return (
-    <div className="scrollbar-thin relative flex min-h-0 flex-1 flex-col overflow-auto" data-past-hour="">
+    <div className="scrollbar-thin @container/past-hour relative flex min-h-0 flex-1 flex-col overflow-auto" data-past-hour="">
       {draws !== null && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-studio-area-header-line px-2 py-1.5">
           <WhatIsDrawn kind={draws.kind} offered={draws.offered} drawn={drawn} onDrawn={(nowDrawn) => onPicked({ ...picks, drawn: nowDrawn })} />
@@ -203,8 +217,8 @@ export function PastHourPage({
       ) : (
         <>
           <HourChart track={track} places={places} tickMs={read.measured.tick_ms ?? null} edits={edits} chosenEdits={chosen} onEditsChosen={chooseEdits} />
-          <div className="flex min-h-0 flex-wrap">
-            <section aria-label="Tracks" className="min-w-0 flex-[1_1_26rem] border-r border-studio-area-header-line">
+          <div className="flex min-h-80 flex-1 flex-col @2xl/past-hour:min-h-40 @2xl/past-hour:flex-row">
+            <section aria-label="Tracks" className="scrollbar-thin min-h-0 min-w-0 flex-1 overflow-auto border-studio-area-header-line max-@2xl/past-hour:border-b @2xl/past-hour:flex-[4_1_0] @2xl/past-hour:border-r">
               <RecordTable
                 label="Tracks"
                 columns={TRACKS_COLUMNS}
@@ -212,12 +226,12 @@ export function PastHourPage({
                 onRowSelected={(id) => onPicked({ ...picks, trackId: id })}
                 rows={tracks.map((one) => {
                   const { first, last } = firstAndLastWords(one);
-                  return { row_id: one.id, cells: [<span key="track" title={titleOfTheTrack(one)}>{titleOfTheTrack(one)}</span>, <HourOfATrack key="hour" track={one} places={places} />, first, last] };
+                  return { row_id: one.id, cells: [<TrackName key="track" track={one} />, <HourOfATrack key="hour" track={one} places={places} />, first, last] };
                 })}
                 data-hour-tracks=""
               />
             </section>
-            <section aria-label="Edits" className="flex max-h-80 min-w-0 flex-[1_1_20rem] flex-col">
+            <section aria-label="Edits" className="flex min-h-0 min-w-0 flex-1 flex-col @2xl/past-hour:flex-[3_1_0]">
               <h3 className="shrink-0 px-3 pt-2.5 pb-1.5 text-xs font-medium text-fg">Edits</h3>
               <EditsList edits={edits} chosen={chosen} onChosen={(edit) => chooseEdits([edit])} />
             </section>
