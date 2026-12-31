@@ -2,7 +2,8 @@
 // foot up, then passed over, then dropped, all as high as the busiest second of that wire.
 
 import type { CanvasToPaint } from "../canvas_painting";
-import { rateOf, SECONDS_OF_THE_MINUTE, type FiguresOfAWire } from "./wires_of_the_minute";
+import { SECONDS_OF_THE_MINUTE } from "./seconds_of_the_minute";
+import { rateOf, type FiguresOfAWire } from "./wires_of_the_minute";
 
 /** The least a second's drops are drawn, in points, so one in a hundred still shows. */
 const LEAST_DROPPED_HEIGHT = 2;

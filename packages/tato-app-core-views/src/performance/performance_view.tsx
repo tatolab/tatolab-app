@@ -13,7 +13,7 @@ import { SearchField } from "@tatolab/tato-app-view-sdk/design_system/search_fie
 import { SegmentedChoiceControl, type SegmentedChoice } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
-import type { ListedCompsReading, ListRecordingsToolResult, PerformanceRecordingExporting, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ListedCompsReading, ListRecordingsToolResult, MeasuredNode, PerformanceRecordingExporting, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { ArrowLeftRight, ChevronLeft, Flag, Pause, Pin, Play, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { byteLengthInWords } from "../shared/byte_length_words";
@@ -37,6 +37,8 @@ import {
 } from "./performance_recording_words";
 import { SavedRecording } from "./timeline/saved_recording";
 import { useLivePerformance } from "./live/live_performance_shown";
+import { selectionOfAMeasuredNode } from "./live/measured_node_selected";
+import { NODES_LIST_PICKS_AT_FIRST, NodesTab } from "./live/nodes_tab";
 import { WIRES_LIST_PICKS_AT_FIRST, WiresTab } from "./live/wires_tab";
 
 const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
@@ -48,10 +50,11 @@ const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
   { column_id: "kept", heading: "Kept", showsFrom: "full_width" },
 ];
 
-type PerformanceTab = "wires" | "recordings";
+type PerformanceTab = "nodes" | "wires" | "recordings";
 
 const PERFORMANCE_TABS: readonly SegmentedChoice<PerformanceTab>[] = [
   { choice: "recordings", label: "Recordings" },
+  { choice: "nodes", label: "Nodes" },
   { choice: "wires", label: "Wires" },
 ];
 
@@ -253,14 +256,14 @@ function OpenRecordingTools({ recording, onClosed, onExported, children }: { rec
 }
 
 /** What the toolbar shows of a tab of what the project does now: Pause, or Carry on while it is paused, a search, then `children`. */
-function LiveTools({ isPaused, onPaused, search, onSearched, children }: { isPaused: boolean; onPaused: (isPaused: boolean) => void; search: string; onSearched: (search: string) => void; children: ReactNode }) {
+function LiveTools({ isPaused, onPaused, searchFor, search, onSearched, children }: { isPaused: boolean; onPaused: (isPaused: boolean) => void; searchFor: string; search: string; onSearched: (search: string) => void; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" data-performance-live-tools="">
       <ActionButton size="small" icon={isPaused ? Play : Pause} onPressed={() => onPaused(!isPaused)} data-performance-pause="">
         {isPaused ? "Carry on" : "Pause"}
       </ActionButton>
       <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-        <SearchField label="Find a wire or node" placeholder="Find a wire or node" text={search} onTextChanged={onSearched} data-performance-search="" />
+        <SearchField label={searchFor} placeholder={searchFor} text={search} onTextChanged={onSearched} data-performance-search="" />
         {children}
       </span>
     </div>
@@ -308,6 +311,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const recordingsReading = useViewReading(connection.watchPerformanceRecordings);
   const [tab, setTab] = useState<PerformanceTab>("recordings");
   const [isPaused, setIsPaused] = useState(false);
+  const [nodesPicks, setNodesPicks] = useState(NODES_LIST_PICKS_AT_FIRST);
   const [wiresPicks, setWiresPicks] = useState(WIRES_LIST_PICKS_AT_FIRST);
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState<PerformanceNotice | null>(null);
@@ -335,12 +339,20 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   }
 
   const openProjectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
-  const livePerformance = useLivePerformance(connection, tab === "wires" ? openProjectFolder : null, isPaused);
+  const livePerformance = useLivePerformance(connection, tab === "recordings" ? null : openProjectFolder, isPaused);
   const whyRecordCannotBePressed = isStarting ? "Starting…" : openProjectFolder === null ? "Open a project to record it" : null;
   const tellWhenRefused = async (lead: string, asked: Promise<ViewAskDone>): Promise<void> => {
     setNotice(null);
     const answer = await asked;
     if (answer.kind === "refused") setNotice({ tone: "failure", lead, words: answer.because });
+  };
+  const latestNodeChosen = useRef<MeasuredNode | null>(null);
+  const selectInStudio = async (node: MeasuredNode) => {
+    if (openProjectFolder === null) return;
+    latestNodeChosen.current = node;
+    const selection = await selectionOfAMeasuredNode(connection, listedComps, openProjectFolder, node);
+    // A node chosen since, as by an arrow key held down, is the one to select.
+    if (selection !== null && latestNodeChosen.current === node) await tellWhenRefused("It wasn't selected:", connection.select(selection));
   };
   const record = async () => {
     if (openProjectFolder === null) return;
@@ -475,8 +487,8 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
       toolbarTools={
         <>
           <SegmentedChoiceControl label="Performance" choices={PERFORMANCE_TABS} chosen={tab} onChosen={setTab} dataAttributeOfEachSegment="data-performance-tab" />
-          {tab === "wires" ? (
-            <LiveTools isPaused={isPaused} onPaused={setIsPaused} search={search} onSearched={setSearch}>
+          {tab !== "recordings" ? (
+            <LiveTools searchFor={tab === "nodes" ? "Find a node" : "Find a wire or node"} isPaused={isPaused} onPaused={setIsPaused} search={search} onSearched={setSearch}>
               {stripsUnderWay}
               {!isTheOpenProjectRecorded && recordButton}
             </LiveTools>
@@ -496,7 +508,15 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
           data-performance-notice={notice.tone}
         />
       )}
-      {tab === "recordings" ? recordingsTab : openProjectFolder === null ? <EmptyState title="No project is open" explanation="Open a project to see its wires." data-performance-state="no_project" /> : <WiresTab shown={livePerformance} isPaused={isPaused} search={search} picks={wiresPicks} onPicked={setWiresPicks} />}
+      {tab === "recordings" ? (
+        recordingsTab
+      ) : openProjectFolder === null ? (
+        <EmptyState title="No project is open" explanation={`Open a project to see its ${tab}.`} data-performance-state="no_project" />
+      ) : tab === "nodes" ? (
+        <NodesTab shown={livePerformance} isPaused={isPaused} search={search} picks={nodesPicks} onPicked={setNodesPicks} onNodeChosen={(node) => void selectInStudio(node)} />
+      ) : (
+        <WiresTab shown={livePerformance} isPaused={isPaused} search={search} picks={wiresPicks} onPicked={setWiresPicks} />
+      )}
       {recordingRenamed !== null && (
         <RenamingDialog
           recording={recordingRenamed}

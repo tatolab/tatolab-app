@@ -1,11 +1,12 @@
 import { cn } from "cn";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { recordTableKeyMovesTo } from "./record_table";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 
 const ROW_HEIGHT = 26;
 const HEADING_HEIGHT = 28;
+const INDENT_OF_EACH_DEPTH = 14;
 /** How many rows are drawn past each end of those in view, so a quick scroll shows no gap. */
 const ROWS_DRAWN_PAST_EACH_END = 6;
 /** How large the grid is taken to be until it is measured. */
@@ -31,6 +32,12 @@ export interface WindowedRecordGridOrder<ColumnId extends string> {
   isDescending: boolean;
 }
 
+/** Where a row sits in a grid that is a tree: how many rows it is inside of, and whether those inside of it show, `null` for one that holds none. */
+export interface WindowedRecordRowInATree {
+  depth: number;
+  isExpanded: boolean | null;
+}
+
 function HeadingOfAColumn<ColumnId extends string>({ column, order, onPressed }: { column: Omit<WindowedRecordGridColumn<never, ColumnId>, "cell">; order: WindowedRecordGridOrder<ColumnId>; onPressed: () => void }) {
   if (column.isSortable !== true) return <span title={column.explanation}>{column.heading}</span>;
   const isInItsOrder = order.column_id === column.column_id;
@@ -40,6 +47,24 @@ function HeadingOfAColumn<ColumnId extends string>({ column, order, onPressed }:
       <span className="truncate">{column.heading}</span>
       {isInItsOrder && <Arrow className="size-3 shrink-0" strokeWidth={1.75} aria-hidden />}
     </button>
+  );
+}
+
+/** The arrow before a row that holds others, which the keyboard reaches by the row's own keys; its room before one that holds none. */
+function ExpansionArrow({ isExpanded, onPressed }: { isExpanded: boolean | null; onPressed: () => void }) {
+  if (isExpanded === null) return <span aria-hidden className="w-4 shrink-0" />;
+  return (
+    <span
+      aria-hidden
+      className="flex h-6 w-4 shrink-0 items-center"
+      onClick={(clickEvent) => {
+        clickEvent.stopPropagation();
+        onPressed();
+      }}
+      data-windowed-record-arrow=""
+    >
+      <ChevronRight className={cn("size-3", isExpanded && "rotate-90")} strokeWidth={1.75} />
+    </span>
   );
 }
 
@@ -57,6 +82,8 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
   onOrdered,
   selectedRowId,
   onRowSelected,
+  inTheTree,
+  onRowExpanded,
   whenEmpty,
   ...controlDataAttributes
 }: {
@@ -69,6 +96,10 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
   onOrdered: (columnId: ColumnId) => void;
   selectedRowId: string | null;
   onRowSelected: (rowId: string) => void;
+  /** Where each row sits, for rows that hold others: a row's first cell is set in by its depth and shows whether it is expanded. */
+  inTheTree?: (row: Row) => WindowedRecordRowInATree;
+  /** The row `rowId` is to be expanded, or folded: its arrow was pressed, or the right or left arrow key, or Enter, on it. */
+  onRowExpanded?: (rowId: string, isExpanded: boolean) => void;
   /** What shows in place of the rows while there are none. */
   whenEmpty?: ReactNode;
 } & ControlDataAttributes) {
@@ -114,6 +145,14 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
   const answerKey = (keyboardEvent: KeyboardEvent<HTMLDivElement>) => {
     if (keyboardEvent.target !== keyboardEvent.currentTarget) return;
     const selectedAt = rows.findIndex((row) => idOf(row) === selectedRowId);
+    const selectedRow = rows[selectedAt];
+    const isExpanded = selectedRow === undefined ? null : (inTheTree?.(selectedRow).isExpanded ?? null);
+    const isToExpand = { ArrowRight: true, ArrowLeft: false, Enter: isExpanded !== true }[keyboardEvent.key];
+    if (selectedRow !== undefined && isExpanded !== null && isToExpand !== undefined) {
+      keyboardEvent.preventDefault();
+      if (isToExpand !== isExpanded) onRowExpanded?.(idOf(selectedRow), isToExpand);
+      return;
+    }
     const lastRow = rows.length - 1;
     const movedTo =
       keyboardEvent.key === "PageDown" ? Math.min(lastRow, Math.max(selectedAt, 0) + rowsInView) : keyboardEvent.key === "PageUp" ? Math.max(0, selectedAt - rowsInView) : recordTableKeyMovesTo(keyboardEvent.key, selectedAt, rows.length);
@@ -127,7 +166,7 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
   return (
     <div
       ref={gridRef}
-      role="grid"
+      role={inTheTree === undefined ? "grid" : "treegrid"}
       aria-label={label}
       aria-rowcount={rows.length + 1}
       aria-colcount={columnsShown.length}
@@ -155,6 +194,7 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
         {rowsDrawn.map((row, index) => {
           const rowId = idOf(row);
           const isSelected = rowId === selectedRowId;
+          const placeInTheTree = inTheTree?.(row);
           return (
             <div
               key={rowId}
@@ -162,14 +202,23 @@ export function WindowedRecordGrid<Row, ColumnId extends string>({
               role="row"
               aria-rowindex={firstDrawn + index + 2}
               aria-selected={isSelected}
+              aria-level={placeInTheTree === undefined ? undefined : placeInTheTree.depth + 1}
+              aria-expanded={placeInTheTree?.isExpanded ?? undefined}
               onClick={() => onRowSelected(rowId)}
               data-windowed-record-row={rowId}
               className={cn("absolute inset-x-0 grid cursor-default items-center border-b border-line px-1 text-fg-2", isSelected ? "bg-studio-tree-selected text-fg" : "hover:bg-hover")}
               style={{ gridTemplateColumns, height: ROW_HEIGHT, top: (firstDrawn + index) * ROW_HEIGHT }}
             >
-              {columnsShown.map((column) => (
+              {columnsShown.map((column, place) => (
                 <div key={column.column_id} role="gridcell" className={cn("min-w-0 truncate px-2", column.isFigures === true && "text-right tabular-nums")}>
-                  {column.cell(row, isShown)}
+                  {place === 0 && placeInTheTree !== undefined ? (
+                    <span className="flex min-w-0 items-center" style={{ paddingLeft: placeInTheTree.depth * INDENT_OF_EACH_DEPTH }}>
+                      <ExpansionArrow isExpanded={placeInTheTree.isExpanded} onPressed={() => onRowExpanded?.(rowId, placeInTheTree.isExpanded !== true)} />
+                      <span className="min-w-0 truncate">{column.cell(row, isShown)}</span>
+                    </span>
+                  ) : (
+                    column.cell(row, isShown)
+                  )}
                 </div>
               ))}
             </div>

@@ -4,10 +4,8 @@
 
 import type { LivePerformanceHeld } from "@tatolab/tato-app-view-sdk/live_performance_held";
 import { shortPinTypeWords } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
-import type { EndOfAMeasuredWire, LivePerformanceOfOneSecond, MeasuredWire } from "@tatolab/tato-app-view-sdk/studio_readings";
-
-/** How many seconds a minute's chart has, one bar each. */
-export const SECONDS_OF_THE_MINUTE = 60;
+import type { EndOfAMeasuredWire, MeasuredWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { secondOfTheMinute, secondsBetween, SECONDS_OF_THE_MINUTE } from "./seconds_of_the_minute";
 
 const COUNTS = ["sent", "read", "passed_over", "dropped"] as const;
 
@@ -54,8 +52,6 @@ function carriesWords({ carries }: MeasuredWire): string {
   return carries === undefined || carries === null ? TYPE_NOT_SETTLED : shortPinTypeWords(carries);
 }
 
-const secondsBetween = (earlier: LivePerformanceOfOneSecond, later: LivePerformanceOfOneSecond): number => (Number(later.measured_at_us) - Number(earlier.measured_at_us)) / 1e6;
-
 /** Where each of `wires` is in the columns of each list held, -1 where it is in none. */
 function placesInEachList(held: LivePerformanceHeld, wires: readonly MeasuredWire[]): ReadonlyMap<number, { places: Int32Array; counted: readonly MeasuredWire[] }> {
   const ids = wires.map(idOfAWire);
@@ -78,7 +74,6 @@ export function wiresOfTheMinute(held: LivePerformanceHeld): readonly WireOfTheM
   const droppedInTheMinute = new Float64Array(counted.length);
   const listsHeld = placesInEachList(held, counted);
 
-  const secondOfTheMinute = (measured: LivePerformanceOfOneSecond) => SECONDS_OF_THE_MINUTE - 1 - Math.round(secondsBetween(measured, newest));
   for (let at = 1; at < held.seconds.length; at += 1) {
     const [earlier, later] = [held.seconds[at - 1], held.seconds[at]];
     if (earlier === undefined || later === undefined) continue;
@@ -86,8 +81,8 @@ export function wiresOfTheMinute(held: LivePerformanceHeld): readonly WireOfTheM
     const tookSeconds = secondsBetween(earlier, later);
     if (before === undefined || after === undefined || tookSeconds <= 0) continue;
     // A second never sent leaves two further apart, whose rate is that of each second between them.
-    const firstSecond = Math.max(0, secondOfTheMinute(earlier) + 1);
-    const lastSecond = secondOfTheMinute(later);
+    const firstSecond = Math.max(0, secondOfTheMinute(earlier, newest) + 1);
+    const lastSecond = secondOfTheMinute(later, newest);
     for (let wire = 0; wire < counted.length; wire += 1) {
       const [was, is] = [before.places[wire] ?? -1, after.places[wire] ?? -1];
       if (was === -1 || is === -1 || before.counted[was]?.made !== after.counted[is]?.made) continue;

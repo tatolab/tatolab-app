@@ -1,7 +1,8 @@
 import { livePerformanceHeldWith, NO_LIVE_PERFORMANCE_HELD } from "@tatolab/tato-app-view-sdk/live_performance_held";
 import type { LivePerformanceMeasured, LivePerformanceOfOneSecond, MeasuredWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { expect, test } from "vitest";
-import { kindsCarried, rateOf, SECONDS_OF_THE_MINUTE, wiresInOrder, wiresOfTheMinute, wiresPicked } from "./wires_of_the_minute";
+import { SECONDS_OF_THE_MINUTE } from "./seconds_of_the_minute";
+import { kindsCarried, rateOf, wiresInOrder, wiresOfTheMinute, wiresPicked } from "./wires_of_the_minute";
 
 const LAST = SECONDS_OF_THE_MINUTE - 1;
 
