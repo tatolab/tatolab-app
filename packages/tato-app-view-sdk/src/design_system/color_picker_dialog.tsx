@@ -46,20 +46,28 @@ export function ColorPickerDialog({
 } & ControlDataAttributes) {
   const [pickedColor, setPickedColor] = useState(startingColor);
   const [typedColor, setTypedColor] = useState(startingColor);
+  // The color area tells a color it was handed as one picked in it when another is handed to it before it drew the
+  // first, so each color from outside of it begins a new area.
+  const [colorsFromOutsideTheArea, setColorsFromOutsideTheArea] = useState(0);
   const hexFieldId = useId();
   useEffect(() => {
     if (!isOpen) return;
     setPickedColor(startingColor);
     setTypedColor(startingColor);
+    setColorsFromOutsideTheArea((colors) => colors + 1);
   }, [isOpen, startingColor]);
   const isAColorItReads = withAlpha ? isAHexColorWithAlpha : isAHexColor;
   const moveTo = (color: string) => {
     setPickedColor(color);
     onColorMoved?.(color.toLowerCase());
   };
-  const pickTheColor = (color: string) => {
+  const pickInTheArea = (color: string) => {
     moveTo(color);
     setTypedColor(color);
+  };
+  const pickOutsideTheArea = (color: string) => {
+    moveTo(color);
+    setColorsFromOutsideTheArea((colors) => colors + 1);
   };
   const ColorArea = withAlpha ? HexAlphaColorPicker : HexColorPicker;
   const useThePickedColor = () => {
@@ -99,7 +107,7 @@ export function ColorPickerDialog({
             isRefused={!isAColorItReads(typedColor)}
             onTextChanged={(typed) => {
               setTypedColor(typed);
-              if (isAColorItReads(typed)) moveTo(typed);
+              if (isAColorItReads(typed)) pickOutsideTheArea(typed);
             }}
             data-color-picker-hex=""
           />
@@ -114,14 +122,17 @@ export function ColorPickerDialog({
                   style={{ backgroundColor: color }}
                   aria-label={color.toUpperCase()}
                   title={color.toUpperCase()}
-                  onClick={() => pickTheColor(color)}
+                  onClick={() => {
+                    pickOutsideTheArea(color);
+                    setTypedColor(color);
+                  }}
                   data-color-picker-recent={color}
                 />
               ))}
             </span>
           )}
         </div>
-        <ColorArea color={pickedColor} onChange={pickTheColor} style={{ width: "100%", height: "clamp(96px, calc(100vh - 17rem), 160px)" }} />
+        <ColorArea key={colorsFromOutsideTheArea} color={pickedColor} onChange={pickInTheArea} style={{ width: "100%", height: "clamp(96px, calc(100vh - 17rem), 160px)" }} />
       </div>
     </FormDialog>
   );
