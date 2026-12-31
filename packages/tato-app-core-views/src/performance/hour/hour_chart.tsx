@@ -2,21 +2,24 @@
 // nothing was measured in, and a numbered mark for each edit or busy minute of them.
 
 import { cn } from "cn";
-import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint, type PerformanceColors } from "../canvas_painting";
 import { millisecondsWords } from "../live/live_words";
 import { downTheChart, paintTheLines } from "../live/node_minute_painting";
+import { usePlacePointedAt } from "../live/place_pointed_at";
 import { marksOfTheEdits, numbersOnTheMark, wordsOfTheEdit, type EditOfTheHour, type MarkOfEdits } from "./edits_of_the_hour";
 import { clockWords, endOfThePlaceMs, HOUR_MS, isBrokenAfter, PLACES_OF_THE_HOUR, shareOfTheHour, stretchesNotMeasured, type PlacesOfTheHour } from "./places_of_the_hour";
 import { scaleOfTheTrack, titleOfTheTrack, type TrackOfTheHour } from "./tracks_of_the_hour";
 
 const LAST_PLACE = PLACES_OF_THE_HOUR - 1;
 /** How far the arrow keys and Page Up and Page Down go: ten seconds and five minutes. */
-const KEYS_GO: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, PageDown: -30, PageUp: 30, Home: -PLACES_OF_THE_HOUR, End: PLACES_OF_THE_HOUR };
+const KEYS_GO: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, PageDown: -30, PageUp: 30, Home: -PLACES_OF_THE_HOUR, End: PLACES_OF_THE_HOUR };
 /** The room a mark's numbers take across. */
 const MARK_WIDTH = 40;
 /** How wide the chart is taken to be until it is measured. */
 const WIDTH_BEFORE_IT_IS_MEASURED = 900;
+/** How far up the scale the words of a tick go at most, to keep clear of those at its top. */
+const LEAST_UNDER_THE_TOP = 0.88;
 const QUARTERS = [0, 0.25, 0.5, 0.75, 1];
 
 const COLOR_OF_THE_KIND: Record<TrackOfTheHour["kind"], keyof PerformanceColors> = { time: "steps", graphics: "graphics", pictures: "words", messages: "words", value: "words" };
@@ -72,6 +75,12 @@ function paintTheBand({ drawing, width, height, colors }: CanvasToPaint, track: 
   drawing.restore();
 }
 
+/** How far the numbers of `mark`, centered `across` a chart of `width`, move to stay within it. */
+function movedInside(across: number, width: number, mark: MarkOfEdits): number {
+  const half = mark.length === 1 ? MARK_WIDTH / 4 : MARK_WIDTH / 2;
+  return Math.max(half, Math.min(width - half, across)) - across;
+}
+
 /** What a mark says: its edit, or how many it groups and from when. */
 function markWords(mark: MarkOfEdits): string {
   const [first] = mark;
@@ -98,7 +107,8 @@ export function HourChart({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const canvasMeasured = useCanvasMeasured(canvasRef);
-  const [pointedAt, setPointedAt] = useState<number | null>(null);
+  const newestMeasured = places.secondsMeasured.reduce((newest, seconds, at) => (seconds > 0 ? at : newest), 0);
+  const { pointedAt, pointsAtAPlace } = usePlacePointedAt(PLACES_OF_THE_HOUR, KEYS_GO, newestMeasured);
   const tick = tickToDraw(track, tickMs);
   const scale = useMemo(() => scaleOfTheTrack(track, tick), [track, tick]);
   const width = canvasMeasured?.width ?? WIDTH_BEFORE_IT_IS_MEASURED;
@@ -128,36 +138,30 @@ export function HourChart({
       [track, places, scale, tick, pointedAt],
     ),
   );
-  const newestMeasured = places.secondsMeasured.reduce((newest, seconds, place) => (seconds > 0 ? place : newest), 0);
   const place = pointedAt ?? newestMeasured;
-  const pointAtThePlaceUnder = ({ currentTarget, clientX }: PointerEvent<HTMLDivElement>) => {
-    const box = currentTarget.getBoundingClientRect();
-    setPointedAt(Math.min(LAST_PLACE, Math.max(0, Math.floor(((clientX - box.left) / box.width) * PLACES_OF_THE_HOUR))));
-  };
-  const answerKey = (keyboardEvent: KeyboardEvent<HTMLDivElement>) => {
-    const goes = KEYS_GO[keyboardEvent.key];
-    if (goes === undefined || keyboardEvent.ctrlKey || keyboardEvent.metaKey || keyboardEvent.altKey) return;
-    keyboardEvent.preventDefault();
-    setPointedAt(Math.min(LAST_PLACE, Math.max(0, place + goes)));
-  };
   return (
     <section aria-label={titleOfTheTrack(track)} className="flex shrink-0 flex-col gap-1.5 border-b border-studio-area-header-line px-3 py-2.5" data-hour-chart={track.id}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h3 className="min-w-0 truncate text-xs font-medium text-fg" data-hour-title="">
           {titleOfTheTrack(track)}
         </h3>
-        <p className="text-2xs text-fg-3">{track.longest === null ? "10 seconds a point." : "Line: median. Band: up to the longest. 10 seconds a point."}</p>
+        <p className="text-2xs text-fg-3">{[...(track.longest === null ? [] : ["Line: median. Band: up to the longest."]), ...(tick === null ? [] : [`Dashed: one tick, ${millisecondsWords(tick)} ms.`]), "10 seconds a point."].join(" ")}</p>
       </div>
       <p className="truncate text-2xs text-fg-2 tabular-nums" data-hour-place={place}>
         {placeWords(track, places, place)}
       </p>
       <div className="flex gap-2">
-        <div aria-hidden className="flex w-14 shrink-0 flex-col justify-between text-right text-2xs leading-none text-fg-3 tabular-nums">
+        <div aria-hidden className="relative flex w-14 shrink-0 flex-col justify-between text-right text-2xs leading-none text-fg-3 tabular-nums">
           <span>
             {track.words(scale.top)}
             {unitOf(track)}
           </span>
           <span>{scale.bottom === 0 ? "0" : track.words(scale.bottom)}</span>
+          {tick !== null && (
+            <span className="absolute right-0 translate-y-1/2" style={{ bottom: `${Math.min(LEAST_UNDER_THE_TOP, (tick - scale.bottom) / (scale.top - scale.bottom)) * 100}%` }}>
+              1 tick
+            </span>
+          )}
         </div>
         <div className="relative h-44 min-w-0 flex-1 border-b border-line">
           <div
@@ -168,30 +172,24 @@ export function HourChart({
             aria-valuemax={LAST_PLACE}
             aria-valuenow={place}
             aria-valuetext={placeWords(track, places, place)}
-            onPointerMove={pointAtThePlaceUnder}
-            onPointerLeave={() => setPointedAt(null)}
-            onKeyDown={answerKey}
-            onBlur={() => setPointedAt(null)}
+            {...pointsAtAPlace}
             className="size-full rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <canvas ref={canvasRef} aria-hidden className="size-full" />
           </div>
-          {tick !== null && (
-            <span aria-hidden className="pointer-events-none absolute left-1 text-2xs text-fg-2" style={{ bottom: `calc(${((tick - scale.bottom) / (scale.top - scale.bottom)) * 100}% + 2px)` }}>
-              One tick, {millisecondsWords(tick)} ms
-            </span>
-          )}
           {marks.map((mark) => {
             const isChosen = mark.some(({ id }) => chosenEdits.has(id));
+            const share = shareOfTheHour(places, mark[0].atMs);
             return (
-              <span key={mark[0].id} className="pointer-events-none absolute inset-y-0 flex w-0 flex-col items-center justify-end" style={{ left: `${shareOfTheHour(places, mark[0].atMs) * 100}%` }}>
+              <span key={mark[0].id} className="pointer-events-none absolute inset-y-0 flex w-0 flex-col items-center justify-end" style={{ left: `${share * 100}%` }}>
                 <span aria-hidden className={cn("absolute inset-y-0 w-px", isChosen ? "bg-fg" : "bg-fg-4")} />
                 <button
                   type="button"
                   aria-label={markWords(mark)}
                   aria-pressed={isChosen}
                   title={markWords(mark)}
-                  onClick={() => onEditsChosen(mark.map(({ id }) => id))}
+                  onClick={() => onEditsChosen(isChosen ? [] : mark.map(({ id }) => id))}
+                  style={{ translate: `${movedInside(share * width, width, mark)}px` }}
                   className={cn("pointer-events-auto relative mb-1 h-4.5 min-w-4.5 rounded-full px-1 text-2xs leading-none font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring", isChosen ? "bg-fg text-window" : "border border-line-strong bg-raised text-fg hover:bg-hover")}
                   data-hour-mark={numbersOnTheMark(mark)}
                 >

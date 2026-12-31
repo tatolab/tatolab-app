@@ -69,7 +69,7 @@ function tracksOfANode(did: NodeOverThePastHour, places: PlacesOfTheHour, onlyIt
 function tracksOfAWire(did: WireOverThePastHour, places: PlacesOfTheHour): readonly TrackOfTheHour[] {
   const of = `${endWords(did.source)} to ${endWords(did.target)}`;
   const lineOf = (column: readonly (number | bigint | null)[]) => atEachPlace(places, column);
-  const track = (figure: string, line: Float64Array, more: Partial<TrackOfTheHour> = {}): TrackOfTheHour => ({ id: JSON.stringify(["wire", did.link, did.source, did.target, figure]), of, figure, kind: "messages", line, longest: null, isInMs: false, words: rateWords, ...more });
+  const track = (figure: string, line: Float64Array, more: Partial<TrackOfTheHour> = {}): TrackOfTheHour => ({ id: JSON.stringify(["wire", did.source.node_id, did.source.port, did.target.node_id, did.target.port, figure]), of, figure, kind: "messages", line, longest: null, isInMs: false, words: rateWords, ...more });
   const rateOf = (figure: string, column: readonly (number | bigint | null)[]) => track(figure, eachBy(lineOf(column), places.secondsMeasured, aSecond));
   return [
     rateOf("sent a second", did.sent),
@@ -79,7 +79,7 @@ function tracksOfAWire(did: WireOverThePastHour, places: PlacesOfTheHour): reado
   ].filter(({ line }) => isAny(line));
 }
 
-/** Everything `measured` tells of the nodes and wires of the ids `drawn` that can be drawn, in their order; of a node only its pictures where `onlyPictures`. */
+/** Everything `measured` tells of the nodes of the ids and the wires of the links `drawn` that can be drawn, in their order; of a node only its pictures where `onlyPictures`. */
 export function tracksOfTheHour(measured: PastHourMeasured, places: PlacesOfTheHour, drawn: readonly string[], onlyPictures: boolean): readonly TrackOfTheHour[] {
   return drawn.flatMap((id) => [
     ...measured.nodes.filter(({ node_id }) => node_id === id).flatMap((node) => tracksOfANode(node, places, onlyPictures)),

@@ -43,6 +43,14 @@ test("each point has its place counted back from now, and a stop leaves places n
   expect(shareOfTheHour(places, NOW_MS - 30 * 60_000)).toBe(0.5);
 });
 
+test("points before a computer slept are where the clock has them, and a second missed is no gap", () => {
+  const points = pointsAgo([1_220, 1_210, 10, 0], [10, 10, 9, 10]);
+  // The clock the points are timed by stood still for the twenty minutes.
+  const places = placesOfTheHour({ ...points, ended_at_us: [0, 10e6, 20e6, 30e6] }, NOW_MS);
+  expect(places.placeOf).toEqual([237, 238, 358, 359]);
+  expect(stretchesNotMeasured(places)).toEqual([{ from: 239, to: 358 }]);
+});
+
 test("a node's tracks are its times a run, its pictures and its values, and none for what nothing measured", () => {
   const measured: PastHourMeasured = { points: pointsAgo([10, 0], [10, 5]), nodes: [RENDER], wires: [] };
   const places = placesOfTheHour(measured.points, NOW_MS);

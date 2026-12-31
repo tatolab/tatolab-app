@@ -11,7 +11,9 @@ import { SkipBack, SkipForward } from "lucide-react";
 import { useMemo } from "react";
 import type { NodeNamesById } from "../../history/what_an_edit_changed";
 import { ShowTheLast, type HowLongIsShown } from "../hour/how_long_is_shown";
-import { HOUR_PICKS_AT_FIRST, PastHourPage, type HourPicks } from "../hour/past_hour_page";
+import { HOUR_PICKS_AT_FIRST, type HourPicks } from "../hour/hour_picks";
+import { PastHourPage } from "../hour/past_hour_page";
+import { usePastHour } from "../hour/past_hour_shown";
 import { countWords } from "../timeline/recorded_words";
 import type { CompGraphsWatched } from "./comp_graphs_watched";
 import type { FinishedPicturesShown } from "./finished_pictures_shown";
@@ -105,8 +107,8 @@ interface WhatTheFramesTabShows {
 }
 
 /** The gaps between the pictures `held` of `node`, and what ran in the tick of the one chosen. */
-function PicturesOfANode({ node, held, connection, projectFolder, live, picks, onPicked, onNodeChosen, isPaused }: { node: PictureNode; held: FinishedPicturesHeld; isPaused: boolean } & WhatTheFramesTabShows) {
-  const { chosen, lasts } = picks;
+function PicturesOfANode({ node, held, lasts, connection, projectFolder, live, picks, onPicked, onNodeChosen, isPaused }: { node: PictureNode; lasts: keyof typeof IN_VIEW_MS; held: FinishedPicturesHeld; isPaused: boolean } & WhatTheFramesTabShows) {
+  const { chosen } = picks;
   const liveHeld = live?.kind === "measured" ? live.held : null;
   // Pictures that stop coming leave the end of the chart empty, as the machine's clock goes on.
   const nowMs = chosen?.chosenAtMs ?? endOfTheMinuteShown(held, Number(liveHeld?.seconds.at(-1)?.measured_at_us ?? 0) / 1000);
@@ -139,7 +141,7 @@ function PicturesOfANode({ node, held, connection, projectFolder, live, picks, o
             </ActionButton>
           </span>
         </div>
-        <GapsChart nodeName={node.name} gaps={gaps} tickMs={held.tickMs} medianMs={figures.medianMs} inView={partOfTheMinuteInView(IN_VIEW_MS[lasts === "hour" ? "minute" : lasts], nowMs, chosenGap)} nowMs={nowMs} chosen={place} onChosen={choose} />
+        <GapsChart nodeName={node.name} gaps={gaps} tickMs={held.tickMs} medianMs={figures.medianMs} inView={partOfTheMinuteInView(IN_VIEW_MS[lasts], nowMs, chosenGap)} nowMs={nowMs} chosen={place} onChosen={choose} />
         {untimed > 0 && <p className="text-2xs text-fg-3">The graphics card gave no times for {countWords(untimed)} more pictures, which are left out.</p>}
       </section>
       {chosenGap !== null &&
@@ -150,6 +152,15 @@ function PicturesOfANode({ node, held, connection, projectFolder, live, picks, o
         ))}
     </>
   );
+}
+
+const NO_WIRES: readonly string[] = [];
+
+/** The past hour of the pictures of `node`. */
+function HourOfItsPictures({ node: { nodeId, name, compName }, connection, projectFolder, isPaused, nodeNames, picks, onPicked }: { node: PictureNodeNamed; isPaused: boolean; nodeNames: NodeNamesById } & Pick<WhatTheFramesTabShows, "connection" | "projectFolder" | "picks" | "onPicked">) {
+  const drawn = useMemo(() => [{ id: nodeId, askedAs: nodeId, name, comp: compName ?? "" }], [nodeId, name, compName]);
+  const shown = usePastHour(connection, projectFolder, [nodeId], NO_WIRES, isPaused);
+  return <PastHourPage shown={shown} onlyPictures nodeNames={nodeNames} picks={{ ...picks.hour, drawn }} onPicked={(hour) => onPicked({ ...picks, hour })} />;
 }
 
 /** The Frames tab: the time between the pictures of `node`, one of `nodes`, over the last seconds, the last minute or the past hour. */
@@ -187,16 +198,7 @@ export function FramesTab({
         <ShowTheLast hasSeconds lasts={picks.lasts} onChosen={(lasts) => onPicked({ ...picks, lasts })} />
       </div>
       {picks.lasts === "hour" ? (
-        <PastHourPage
-          key={node.nodeId}
-          connection={shown.connection}
-          projectFolder={shown.projectFolder}
-          isPaused={shown.isPaused}
-          draws={null}
-          nodeNames={nodeNames}
-          picks={{ ...picks.hour, drawn: [{ id: node.nodeId, name: node.name, comp: node.compName ?? "" }] }}
-          onPicked={(hour) => onPicked({ ...picks, hour })}
-        />
+        <HourOfItsPictures key={node.nodeId} node={node} connection={shown.connection} projectFolder={shown.projectFolder} isPaused={shown.isPaused} nodeNames={nodeNames} picks={picks} onPicked={onPicked} />
       ) : pictures?.kind === "not_told" ? (
         <WaitingState title="Pictures can't be followed" explanation={pictures.because} data-performance-state="not_told">
           <ActionButton size="small" onPressed={() => onNodePicked(node.nodeId)} data-frames-follow-again="">
@@ -208,7 +210,7 @@ export function FramesTab({
       ) : pictures === null ? (
         <NoPictures name={node.name} held={null} isPaused={shown.isPaused} />
       ) : (
-        <PicturesOfANode node={node} held={pictures.held} {...shown} />
+        <PicturesOfANode lasts={picks.lasts} node={node} held={pictures.held} {...shown} />
       )}
     </div>
   );

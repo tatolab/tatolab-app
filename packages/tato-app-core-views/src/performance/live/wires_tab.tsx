@@ -7,8 +7,8 @@ import { cn } from "cn";
 import { useCallback, useMemo, useRef } from "react";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
 import type { NodeNamesById } from "../../history/what_an_edit_changed";
-import { ShowTheLast } from "../hour/how_long_is_shown";
-import { HOUR_PICKS_AT_FIRST, PastHourPage, type HourPicks, type SubjectOfTheHour } from "../hour/past_hour_page";
+import { DRAWN_AT_FIRST, HOUR_PICKS_AT_FIRST, type HourPicks, type SubjectOfTheHour } from "../hour/hour_picks";
+import { TabWithAnHour } from "../hour/tab_with_an_hour";
 import { countWords } from "../timeline/recorded_words";
 import { ChosenWirePanel } from "./chosen_wire_panel";
 import type { LivePerformanceShown } from "./live_performance_shown";
@@ -96,17 +96,14 @@ function WiresFilters({ wires, filter, onFiltered }: { wires: readonly WireOfThe
   );
 }
 
-/** The wires of `wires` that carry messages as the hour draws them, by their links. */
+/** The wires of `wires` that carry messages as the hour draws them, one of each link, whose others the hour tells with it. */
 function carryingMessages(wires: readonly WireOfTheMinute[]): readonly SubjectOfTheHour[] {
-  const ofEachLink = new Map(wires.filter(({ figures }) => figures !== null).map(({ wire, from, to }) => [wire.link, { id: wire.link, name: `${from} to ${to}`, comp: wire.target.comp ?? "" }]));
+  const ofEachLink = new Map(wires.filter(({ figures }) => figures !== null).map(({ wire, from, to }) => [wire.link, { id: JSON.stringify([wire.source.node_id, wire.source.port, wire.target.node_id, wire.target.port]), askedAs: wire.link, name: `${from} to ${to}`, comp: wire.target.comp ?? "" }]));
   return [...ofEachLink.values()];
 }
 
-/** How many wires the hour begins with where none is chosen. */
-const DRAWN_AT_FIRST = 3;
-
 /** What the hour of `wires` begins with: the one chosen, else those that dropped the most. */
-function drawnAtFirst(wires: readonly WireOfTheMinute[], chosenId: string | null): readonly SubjectOfTheHour[] {
+function wiresDrawnAtFirst(wires: readonly WireOfTheMinute[], chosenId: string | null): readonly SubjectOfTheHour[] {
   const chosen = carryingMessages(wires.filter(({ id }) => id === chosenId));
   return chosen.length > 0 ? chosen : carryingMessages(wiresInOrder(wires, "dropped_in_the_minute", true)).slice(0, DRAWN_AT_FIRST);
 }
@@ -127,10 +124,6 @@ function WiresList({ wires, search, picks, onPicked }: { wires: readonly WireOfT
   const isNoneDropping = filter.kind === "dropping" && search.trim() === "";
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-studio-area-header-line px-2 py-1.5">
-        <WiresFilters wires={wires} filter={filter} onFiltered={(filterPicked) => onPicked({ ...picks, filter: filterPicked })} />
-        <ShowTheLast lasts="minute" onChosen={(lasts) => onPicked({ ...picks, isAnHourShown: lasts === "hour", hour: { ...picks.hour, drawn: picks.hour.drawn.length > 0 ? picks.hour.drawn : drawnAtFirst(wires, chosenId) } })} />
-      </div>
       <WindowedRecordGrid
         label="Wires"
         columns={WIRES_COLUMNS}
@@ -157,18 +150,34 @@ function WiresList({ wires, search, picks, onPicked }: { wires: readonly WireOfT
   );
 }
 
-/** The Wires tab: each wire of the open project and what became of its messages in the last minute, or the past hour of those picked. */
-export function WiresTab({ connection, projectFolder, nodeNames, shown, isPaused, ...picked }: { connection: TatoAppViewConnection; projectFolder: string; nodeNames: NodeNamesById; shown: LivePerformanceShown | null; isPaused: boolean } & PicksOfTheWiresTab) {
-  const held = shown?.kind === "measured" ? shown.held : null;
-  const wires = useMemo(() => (held === null ? null : wiresOfTheMinute(held)), [held]);
-  const { picks, onPicked } = picked;
-  if (picks.isAnHourShown) {
-    const howLongIsShown = <ShowTheLast lasts="hour" onChosen={() => onPicked({ ...picks, isAnHourShown: false })} />;
-    return <PastHourPage connection={connection} projectFolder={projectFolder} isPaused={isPaused} draws={{ kind: "wire", offered: wires === null ? null : carryingMessages(wires), howLongIsShown }} nodeNames={nodeNames} picks={picks.hour} onPicked={(hour) => onPicked({ ...picks, hour })} />;
-  }
+/** The last minute of every wire of the project, or why there is nothing to show of it. */
+function MinuteOfTheWires({ shown, wires, isPaused, ...picked }: { shown: LivePerformanceShown | null; wires: readonly WireOfTheMinute[] | null; isPaused: boolean } & PicksOfTheWiresTab) {
   if (shown?.kind === "not_measured") return <WaitingState title="Wires can't be measured" explanation={shown.because} data-performance-state="not_measured" />;
   if (wires === null && isPaused) return <EmptyState title="Paused" explanation="Carry on to measure the wires." data-performance-state="paused" />;
   if (wires === null) return <WaitingState title="Measuring the wires" data-performance-state="measuring" />;
   if (wires.length === 0) return <EmptyState title="No wires yet" explanation="Wires show here once nodes are wired together and the project plays." data-performance-state="no_wires" />;
   return <WiresList wires={wires} {...picked} />;
+}
+
+/** The Wires tab: each wire of the open project and what became of its messages in the last minute, or the past hour of those picked. */
+export function WiresTab({ connection, projectFolder, nodeNames, shown, isPaused, search, picks, onPicked }: { connection: TatoAppViewConnection; projectFolder: string; nodeNames: NodeNamesById; shown: LivePerformanceShown | null; isPaused: boolean } & PicksOfTheWiresTab) {
+  const held = shown?.kind === "measured" ? shown.held : null;
+  const wires = useMemo(() => (held === null ? null : wiresOfTheMinute(held)), [held]);
+  const listed = useMemo(() => (wires === null ? null : carryingMessages(wires)), [wires]);
+  return (
+    <TabWithAnHour
+      connection={connection}
+      projectFolder={projectFolder}
+      isPaused={isPaused}
+      kind="wire"
+      listed={listed}
+      drawnAtFirst={() => wiresDrawnAtFirst(wires ?? [], picks.chosenId)}
+      nodeNames={nodeNames}
+      picks={picks}
+      onPicked={onPicked}
+      controls={wires !== null && wires.length > 0 && <WiresFilters wires={wires} filter={picks.filter} onFiltered={(filter) => onPicked({ ...picks, filter })} />}
+    >
+      <MinuteOfTheWires shown={shown} wires={wires} isPaused={isPaused} search={search} picks={picks} onPicked={onPicked} />
+    </TabWithAnHour>
+  );
 }

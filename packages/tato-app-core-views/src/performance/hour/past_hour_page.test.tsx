@@ -2,10 +2,14 @@
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import type { LivePerformanceMeasured, MeasuredNode, PastHourAsked, PastHourMeasured, ProjectPastHourReading, ProjectTransaction } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { PerformanceView } from "../performance_view";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 const NAMES = ["Render", "Mix", "Blur", "Grade", "Level"];
 const measuredNode = (node: string): MeasuredNode => ({ node_id: `id of ${node}`, node, comp: "main", runs: "on_each_tick_or_message" });
@@ -70,9 +74,10 @@ function hourOf({ nodes, wires }: PastHourAsked): ProjectPastHourReading {
   };
 }
 
-/** The view on the tab `tab`, with what was asked of the past hour. */
-async function hourShown(tab: string, answer: (asked: PastHourAsked) => ProjectPastHourReading = hourOf) {
+/** The view on the tab `tab` of a project that plays as `live` says, `null` for one that does not, with what was asked of the past hour. */
+async function hourShown(tab: string, answer: (asked: PastHourAsked) => ProjectPastHourReading = hourOf, live: LivePerformanceMeasured | null = LIVE) {
   const asked: PastHourAsked[] = [];
+  let tellLive: (reading: unknown) => void = () => undefined;
   const answers: Record<string, unknown> = {
     watchOpenProject: (listener: (openProject: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: "/projects/set" } } }), () => undefined),
     watchListedComps: (listener: (listed: unknown) => void) => (listener({ kind: "listed", comps: [{ comp: "set-main", location: { project_directory: "/projects/set" } }] }), () => undefined),
@@ -81,14 +86,18 @@ async function hourShown(tab: string, answer: (asked: PastHourAsked) => ProjectP
       const nodes = NAMES.map((name) => ({ id: `id of ${name}`, name, kind: "node", ports: { inputs: [], outputs: [{ name: "picture", pin_type: { type: "texture" } }] }, fragment: null, components: {} }));
       return (listener({ kind: "read", graph: { nodes, links: [] } }), () => undefined);
     },
-    watchLivePerformance: (_projectFolder: string, listener: (given: unknown) => void) => (listener({ kind: "measured", measured: LIVE }), () => undefined),
+    watchLivePerformance: (_projectFolder: string, listener: (given: unknown) => void) => {
+      tellLive = listener;
+      listener(live === null ? { kind: "not_measured", because: "It is not playing." } : { kind: "measured", measured: live });
+      return () => undefined;
+    },
     readThePastHour: async (_projectFolder: string, askedNow: PastHourAsked) => (asked.push(askedNow), answer(askedNow)),
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) ?? (() => () => undefined) });
   await act(async () => void render(<PerformanceView connection={connection} />));
   await choose(tab);
   await choose("1 hour");
-  return asked;
+  return { asked, tellLive: (measured: LivePerformanceMeasured) => act(async () => tellLive({ kind: "measured", measured })) };
 }
 
 const choose = (words: string) => act(async () => fireEvent.click(screen.getByText(words, { selector: "button, button *" })));
@@ -99,22 +108,24 @@ const tracks = () => within(screen.getByRole("grid", { name: "Tracks" }));
 const editsChosen = () => [...document.querySelectorAll('[data-hour-edit][aria-pressed="true"]')].map((edit) => edit.getAttribute("data-hour-edit"));
 
 test("an hour of the nodes begins with the three whose runs take the longest, and draws the track chosen", async () => {
-  const asked = await hourShown("Nodes");
+  const { asked } = await hourShown("Nodes");
   expect(drawn()).toEqual(["Grade", "Blur", "Render"]);
   expect(asked).toEqual([{ nodes: ["id of Grade", "id of Blur", "id of Render"], wires: [] }]);
   expect(title()).toBe("Grade, ms a run");
   expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toMatch(/: median 8\.0 ms, longest 30\.0 ms$/);
-  expect(screen.getByText("One tick, 20.0 ms")).toBeTruthy();
+  expect(screen.getByText("1 tick")).toBeTruthy();
+  expect(screen.getByText(/Dashed: one tick, 20\.0 ms\./)).toBeTruthy();
   await act(async () => fireEvent.keyDown(screen.getByRole("slider"), { key: "Home" }));
   expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toMatch(/: not measured$/);
   await act(async () => fireEvent.click(tracks().getByTitle("Blur, pictures a second")));
   expect(title()).toBe("Blur, pictures a second");
-  expect(screen.queryByText("One tick, 20.0 ms")).toBeNull();
+  expect(screen.queryByText("1 tick")).toBeNull();
 });
 
 test("a node taken off is asked for no more, one added is, and the picks outlive a look at another tab", async () => {
-  const asked = await hourShown("Nodes");
+  const { asked } = await hourShown("Nodes");
   await press("Stop drawing Grade");
+  expect(document.activeElement?.getAttribute("data-hour-drawn")).toBe("id of Blur");
   expect(title()).toBe("Blur, ms a run");
   await press("Add a node");
   await act(async () => fireEvent.click(screen.getByText("Level")));
@@ -139,14 +150,14 @@ test("a mark chooses the edits it groups in the list, and an edit chosen in the 
 });
 
 test("an hour of the wires begins with those that dropped the most", async () => {
-  const asked = await hourShown("Wires");
+  const { asked } = await hourShown("Wires");
   expect(asked).toEqual([{ nodes: [], wires: ["into Blur", "into Mix"] }]);
   expect(title()).toBe("Render, picture to Blur, picture, sent a second");
   expect(tracks().getByTitle("Render, picture to Blur, picture, dropped a second")).toBeTruthy();
 });
 
 test("an hour of the frames is the time between the pictures of the node shown", async () => {
-  const asked = await hourShown("Frames");
+  const { asked } = await hourShown("Frames");
   expect(asked).toEqual([{ nodes: ["id of Render"], wires: [] }]);
   expect(title()).toBe("Render, ms between pictures");
   expect(drawn()).toEqual([]);
@@ -156,4 +167,76 @@ test("an hour that can't be read says why, in place of a chart", async () => {
   await hourShown("Nodes", () => ({ kind: "not_read", because: "The runtime is too old." }));
   expect(screen.getByText("The runtime is too old.")).toBeTruthy();
   expect(screen.queryByRole("slider")).toBeNull();
+});
+
+test("a wire drawn is asked for by the id its link has once the project loads again", async () => {
+  const { asked, tellLive } = await hourShown("Wires");
+  const loadedAgain = WIRES.map((wire) => ({ ...wire, link: `${wire.link} again` }));
+  await tellLive({ ...LIVE, wire_lists: [{ wire_list: 1, counted: loadedAgain, worked_out_at_each_read: [] }] });
+  expect(asked.at(-1)).toEqual({ nodes: [], wires: ["into Blur again", "into Mix again"] });
+  expect(drawn()).toHaveLength(2);
+});
+
+test("the hour of a project that does not play is there to choose, with every node of its graphs to add", async () => {
+  const { asked } = await hourShown("Nodes", hourOf, null);
+  expect(screen.getByText("Add a node to draw")).toBeTruthy();
+  await press("Add a node");
+  await act(async () => fireEvent.click(screen.getByText("Render")));
+  expect(asked).toEqual([{ nodes: ["id of Render"], wires: [] }]);
+  expect(title()).toBe("Render, ms a run");
+  await choose("1 min");
+  expect(screen.getByText("Nodes can't be measured")).toBeTruthy();
+  await choose("1 hour");
+  expect(drawn()).toEqual(["Render"]);
+});
+
+test("a node removed in the hour can still be added", async () => {
+  await hourShown("Nodes", (asked) => {
+    const reading = hourOf(asked);
+    const removal = { ...editAgo("removal", 5, "Mix", 1), operations: [{ operation: "remove_node", comp: "main", node: { id: "id of Glow", name: "Glow" } }] };
+    return reading.kind === "read" ? { kind: "read", read: { ...reading.read, edits: [removal, ...reading.read.edits] } } : reading;
+  });
+  await press("Add a node");
+  await act(async () => fireEvent.click(screen.getByText("Glow")));
+  expect(drawn()).toEqual(["Grade", "Blur", "Render", "Glow"]);
+});
+
+const tenSecondsPass = () => act(async () => void (await vi.advanceTimersByTimeAsync(10_000)));
+
+test("the hour is read again every ten seconds, but not while the view is paused or nobody can see it", async () => {
+  vi.useFakeTimers();
+  const { asked } = await hourShown("Nodes");
+  await tenSecondsPass();
+  expect(asked).toHaveLength(2);
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  await tenSecondsPass();
+  expect(asked).toHaveLength(2);
+  hidden.mockReturnValue(false);
+  await tenSecondsPass();
+  expect(asked).toHaveLength(3);
+  await choose("Pause");
+  await tenSecondsPass();
+  expect(asked).toHaveLength(3);
+  await press("Stop drawing Grade");
+  await tenSecondsPass();
+  expect(asked).toHaveLength(4);
+  await choose("Carry on");
+  expect(asked).toHaveLength(5);
+});
+
+test("a read that is refused leaves the last one shown, says why, and is tried again even while paused", async () => {
+  vi.useFakeTimers();
+  let isRefused = false;
+  const { asked } = await hourShown("Nodes", (now) => (isRefused ? { kind: "not_read", because: "The project is loading." } : hourOf(now)));
+  isRefused = true;
+  await choose("Pause");
+  await press("Stop drawing Grade");
+  expect(document.querySelector("[data-hour-not-read-since]")?.textContent).toMatch(/^As it was at .*\. The project is loading\.$/);
+  expect(title()).toBe("Blur, ms a run");
+  isRefused = false;
+  await tenSecondsPass();
+  expect(document.querySelector("[data-hour-not-read-since]")).toBeNull();
+  const readSoFar = asked.length;
+  await tenSecondsPass();
+  expect(asked).toHaveLength(readSoFar);
 });

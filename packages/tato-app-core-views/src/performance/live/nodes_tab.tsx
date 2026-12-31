@@ -8,8 +8,8 @@ import type { MeasuredNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { useCallback, useMemo, useRef } from "react";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
 import type { NodeNamesById } from "../../history/what_an_edit_changed";
-import { ShowTheLast } from "../hour/how_long_is_shown";
-import { HOUR_PICKS_AT_FIRST, PastHourPage, type HourPicks, type SubjectOfTheHour } from "../hour/past_hour_page";
+import { DRAWN_AT_FIRST, HOUR_PICKS_AT_FIRST, type HourPicks, type SubjectOfTheHour } from "../hour/hour_picks";
+import { TabWithAnHour } from "../hour/tab_with_an_hour";
 import { countWords } from "../timeline/recorded_words";
 import { ChosenNodePanel, ChosenStepPanel } from "./chosen_node_panel";
 import type { LivePerformanceShown } from "./live_performance_shown";
@@ -149,13 +149,10 @@ interface PicksOfTheNodesTab {
   onNodeChosen: (node: MeasuredNode) => void;
 }
 
-const asDrawn = ({ node, comp }: NodeOfTheMinute): SubjectOfTheHour => ({ id: node.node_id, name: node.node, comp });
-
-/** How many nodes the hour begins with where none is chosen. */
-const DRAWN_AT_FIRST = 3;
+const asDrawn = ({ node, comp }: NodeOfTheMinute): SubjectOfTheHour => ({ id: node.node_id, askedAs: node.node_id, name: node.node, comp });
 
 /** What the hour of `nodes` begins with: the one chosen, else those whose runs take the longest. */
-function drawnAtFirst(nodes: readonly NodeOfTheMinute[], chosenNodeId: string | null): readonly SubjectOfTheHour[] {
+function nodesDrawnAtFirst(nodes: readonly NodeOfTheMinute[], chosenNodeId: string | null): readonly SubjectOfTheHour[] {
   const chosen = nodes.find(({ id }) => id === chosenNodeId);
   return chosen === undefined ? nodesInOrder(nodes, "time", true).slice(0, DRAWN_AT_FIRST).map(asDrawn) : [asDrawn(chosen)];
 }
@@ -210,10 +207,6 @@ function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard
   };
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-studio-area-header-line px-2 py-1.5">
-        <SegmentedChoiceControl label="Show nodes as" choices={SHAPES} chosen={shape} onChosen={(chosenShape) => onPicked({ ...picks, shape: chosenShape })} dataAttributeOfEachSegment="data-live-nodes-shape" />
-        <ShowTheLast lasts="minute" onChosen={(lasts) => onPicked({ ...picks, isAnHourShown: lasts === "hour", hour: { ...picks.hour, drawn: picks.hour.drawn.length > 0 ? picks.hour.drawn : drawnAtFirst(nodes, chosenNodeId) } })} />
-      </div>
       <WindowedRecordGrid
         label="Nodes"
         columns={columns}
@@ -241,15 +234,9 @@ function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard
   );
 }
 
-/** The Nodes tab: each node of the open project and how long its runs took in the last minute, or the past hour of those picked. */
-export function NodesTab({ connection, projectFolder, nodeNames, shown, graphicsPasses, isPaused, ...picked }: { connection: TatoAppViewConnection; projectFolder: string; nodeNames: NodeNamesById; shown: LivePerformanceShown | null; graphicsPasses: GraphicsPassesByNode; isPaused: boolean } & PicksOfTheNodesTab) {
+/** The last minute of every node of the project, or why there is nothing to show of it. */
+function MinuteOfTheNodes({ shown, nodes, graphicsPasses, isPaused, ...picked }: { shown: LivePerformanceShown | null; nodes: readonly NodeOfTheMinute[] | null; graphicsPasses: GraphicsPassesByNode; isPaused: boolean } & PicksOfTheNodesTab) {
   const held = shown?.kind === "measured" ? shown.held : null;
-  const nodes = useMemo(() => (held === null ? null : nodesOfTheMinute(held)), [held]);
-  const { picks, onPicked } = picked;
-  if (picks.isAnHourShown) {
-    const howLongIsShown = <ShowTheLast lasts="hour" onChosen={() => onPicked({ ...picks, isAnHourShown: false })} />;
-    return <PastHourPage connection={connection} projectFolder={projectFolder} isPaused={isPaused} draws={{ kind: "node", offered: nodes?.map(asDrawn) ?? null, howLongIsShown }} nodeNames={nodeNames} picks={picks.hour} onPicked={(hour) => onPicked({ ...picks, hour })} />;
-  }
   if (shown?.kind === "not_measured") return <WaitingState title="Nodes can't be measured" explanation={shown.because} data-performance-state="not_measured" />;
   if (held === null || nodes === null) {
     if (isPaused) return <EmptyState title="Paused" explanation="Carry on to measure the nodes." data-performance-state="paused" />;
@@ -260,4 +247,29 @@ export function NodesTab({ connection, projectFolder, nodeNames, shown, graphics
   const secondsOfTheMinute = newest === undefined ? [] : held.seconds.filter((second) => secondOfTheMinute(second, newest) >= 0);
   const ticksSkippedForTheGraphicsCard = secondsOfTheMinute.reduce((sum, second) => sum + Number(second.ticks_skipped_for_the_graphics_card), 0);
   return <NodesList held={held} nodes={nodes} graphicsPasses={graphicsPasses} ticksSkippedForTheGraphicsCard={ticksSkippedForTheGraphicsCard} {...picked} />;
+}
+
+/** The Nodes tab: each node of the open project and how long its runs took in the last minute, or the past hour of those picked. */
+export function NodesTab({ connection, projectFolder, nodeNames, isPaused, ...tab }: { connection: TatoAppViewConnection; projectFolder: string; nodeNames: NodeNamesById; shown: LivePerformanceShown | null; graphicsPasses: GraphicsPassesByNode; isPaused: boolean } & PicksOfTheNodesTab) {
+  const { shown, graphicsPasses, search, picks, onPicked, onNodeChosen } = tab;
+  const held = shown?.kind === "measured" ? shown.held : null;
+  const nodes = useMemo(() => (held === null ? null : nodesOfTheMinute(held)), [held]);
+  const listed = useMemo(() => nodes?.map(asDrawn) ?? null, [nodes]);
+  const hasNodes = nodes !== null && nodes.length > 0;
+  return (
+    <TabWithAnHour
+      connection={connection}
+      projectFolder={projectFolder}
+      isPaused={isPaused}
+      kind="node"
+      listed={listed}
+      drawnAtFirst={() => nodesDrawnAtFirst(nodes ?? [], picks.chosenNodeId)}
+      nodeNames={nodeNames}
+      picks={picks}
+      onPicked={onPicked}
+      controls={hasNodes && <SegmentedChoiceControl label="Show nodes as" choices={SHAPES} chosen={picks.shape} onChosen={(shape) => onPicked({ ...picks, shape })} dataAttributeOfEachSegment="data-live-nodes-shape" />}
+    >
+      <MinuteOfTheNodes shown={shown} nodes={nodes} graphicsPasses={graphicsPasses} isPaused={isPaused} search={search} picks={picks} onPicked={onPicked} onNodeChosen={onNodeChosen} />
+    </TabWithAnHour>
+  );
 }

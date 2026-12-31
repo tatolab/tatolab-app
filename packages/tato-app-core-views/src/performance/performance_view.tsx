@@ -349,7 +349,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
 
   const openProjectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
   const livePerformance = useLivePerformance(connection, tab === "recordings" ? null : openProjectFolder, isPaused, framesPicks.chosen?.finishedAtMs);
-  const compGraphs = useCompGraphs(connection, listedComps, openProjectFolder, tab === "frames" || (tab === "nodes" && !isPaused) || (tab === "wires" && wiresPicks.isAnHourShown));
+  const compGraphs = useCompGraphs(connection, listedComps, openProjectFolder, tab === "frames" || (tab === "nodes" && (!isPaused || nodesPicks.isAnHourShown)) || (tab === "wires" && wiresPicks.isAnHourShown));
   const nodeNames = useMemo(() => namesOfTheNodes(compGraphs), [compGraphs]);
   const graphicsPasses = useMemo(() => graphicsPassesOf(compGraphs), [compGraphs]);
   const areTheGraphsRead = openProjectFolder !== null && isEveryGraphRead(compGraphs, listedComps, openProjectFolder);
