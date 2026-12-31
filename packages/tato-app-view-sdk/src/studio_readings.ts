@@ -744,7 +744,12 @@ export type StudioSelection =
   /** Two or more nodes of one level of a project selected together, by name, the one picked last at the end. */
   | { kind: "nodes"; comp: string; nodes: string[]; level?: string[] | undefined }
   /** One row of what a node of a comp's own level holds, by the node's name and the row's `/`-separated path, such as a prim of a Scene at `/World/Chair`. */
-  | { kind: "node_contents_row"; comp: string; node: string; path: string };
+  | { kind: "node_contents_row"; comp: string; node: string; path: string }
+  /** One wire of a comp's graph at `level`, as for a node, by the output it leaves and the input it goes into. */
+  | { kind: "wire"; comp: string; source: SelectedWireEnd; target: SelectedWireEnd; level?: string[] | undefined };
+
+/** One end of a wire Studio has selected: a node by name, its port, and the member of the port the wire is on when it is on one. */
+export type SelectedWireEnd = { node: string; port: string; member?: string | undefined };
 
 /** A project a tab is open on: its id, and the project and words its tab is labeled with. */
 export type CompTabAddress = { comp: string; project_name: string; display_name: string };
@@ -985,8 +990,8 @@ export type ProjectFilesListing = { kind: "listed"; project_files: ProjectFiles 
 /** What a Python language server connection delivers: one JSON-RPC message the server sent, or the server's end with why. */
 export type PythonLanguageServerConnectionEvent = { kind: "message"; message: JsonValue } | { kind: "ended"; because: string };
 
-/** What a view's area was opened on: a file of the open project or its imports, at its line `line` when the opening named one, or a running node's output port, with the opening's id, so a view that keeps what it opened tells a new opening from one it took before; `null` for an area opened on nothing. */
-export type ViewOpenedOn = { kind: "file"; file: string; line?: number; opening_id: string } | { kind: "port"; target: PortViewerTarget; opening_id: string } | null;
+/** What a view's area was opened on: a file of the open project or its imports, at its line `line` when the opening named one, a running node's output port, or what Studio has selected, brought into view, with the opening's id, so a view that keeps what it opened tells a new opening from one it took before; `null` for an area opened on nothing. */
+export type ViewOpenedOn = { kind: "file"; file: string; line?: number; opening_id: string } | { kind: "port"; target: PortViewerTarget; opening_id: string } | { kind: "selection"; selection: StudioSelection; opening_id: string } | null;
 
 /** Where the view's own header row lies inside its frame: Studio's name tab, which holds the view-type menu, covers the row's start up to `leading_inset_px`, and the row is `height_px` tall, `0` where the frame has no header row, as in the asset picker; neither is below `0`. */
 export type ViewHeaderRow = { leading_inset_px: number; height_px: number };

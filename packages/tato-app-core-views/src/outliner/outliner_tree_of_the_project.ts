@@ -70,6 +70,7 @@ export function outlinerRowIdsOfTheSelection(selection: StudioSelection): { pick
   switch (selection.kind) {
     case "nothing":
     case "project":
+    case "wire":
       return { picked_last: null, all: new Set() };
     case "comp":
       return { picked_last: compRowId(selection.comp), all: new Set([compRowId(selection.comp)]) };

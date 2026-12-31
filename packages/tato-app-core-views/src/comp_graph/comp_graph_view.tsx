@@ -17,7 +17,7 @@ import { changeMarksOf, CompGraphPendingChangeBars, pendingChangesInTheComp } fr
 import { useSettlingAPendingChange } from "../shared/settling_a_pending_change";
 import { CompGraphCardLiveOutputShown } from "./comp_graph_card_live_output";
 import { liveWordsOfTheLinksOf } from "./comp_graph_wire_picture";
-import type { NodeGraphCanvasEditing, NodeGraphCanvasNodeAskedFromOutside, NodeGraphCanvasPoint, NodeGraphCanvasViewport, NodeGraphCardCode } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
+import type { NodeGraphCanvasEditing, NodeGraphCanvasCardsToBringIntoView, NodeGraphCanvasNodeAskedFromOutside, NodeGraphCanvasPoint, NodeGraphCanvasViewport, NodeGraphCardCode } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { FormDialog } from "@tatolab/tato-app-view-sdk/design_system/form_dialog";
 import { SearchPopover, type SearchPopoverAction } from "@tatolab/tato-app-view-sdk/design_system/search_popover";
@@ -66,6 +66,7 @@ import {
   editedCompGraphOf,
   frameChangedEdits,
   frameRemovedEdits,
+  linkIdAsTheCanvasKeysIt,
   linkDisconnectedEdits,
   nodePlacedEdits,
   noteChangedEdits,
@@ -80,7 +81,7 @@ import {
   type EditedCompGraph,
   type LooseWire,
 } from "../shared/comp_graph_edits";
-import { nodesTheSelectionHoldsInTheComp, selectionOfTheNodes } from "../shared/nodes_of_the_selection";
+import { isTheSameLevel, levelOfTheSelection, nodesTheSelectionHoldsInTheComp, selectionOfTheNodes } from "../shared/nodes_of_the_selection";
 import { levelOfTheSubgraphsSteppedThrough, selectionOfTheSubgraphSteppedOutOf, compGraphLevelReached, theSubgraphKeepingTheLevelReadOnly, whyTheInsideOfTheSubgraphIsReadOnly } from "../shared/comp_graph_levels";
 import { linkCandidatesRequestOf, portsALooseWireFits, wireFitsOfTheAnswer } from "./comp_graph_wire_fits";
 import { graphGeneratorOfTheSearchItem, graphGeneratorSearchItems, importedCompOfTheSearchItem, importedCompSearchItems, nodeTypeSearchItems, nodeTypeSearchNarrowing, nodeTypeSearchPreviewCard, nodeTypesTheSearchOffers } from "./comp_graph_node_type_search";
@@ -88,7 +89,9 @@ import { doesChoosingThePackageAddIt, marketplaceChoiceOfTheSearchItem, marketpl
 import { useMarketplaceOfTheNodeSearch } from "./use_marketplace_of_the_node_search";
 import { NODE_TYPE_CATEGORIES_WORDS, NODE_TYPES_SERVED_WITH_NO_CATEGORY_WORDS } from "../shared/node_type_category_path";
 import { CompGraphSubgraphReadOnlyBanner, CompGraphSubgraphTrail } from "./comp_graph_subgraph_strip";
-import { isTheSamePlaceLeft, settingsWithTheCompLeft, whereTheCompWasLeft, type WhereACompWasLeft } from "./comp_graph_where_left";
+import { isTheSamePlaceLeft, openingTaken, settingsWithTheCompLeft, settingsWithTheOpeningTaken, whereTheCompWasLeft, type WhereACompWasLeft } from "./comp_graph_where_left";
+import { placeOnTheGraph } from "./selection_shown_on_the_graph";
+import { linkOfTheSelection, selectionOfTheLink } from "../shared/wire_of_the_selection";
 
 const NOTHING_TO_WATCH: StopWatching = () => undefined;
 
@@ -167,6 +170,11 @@ function CompGraphOfTheTab({
   const subgraphKeepingTheLevelReadOnly = theSubgraphKeepingTheLevelReadOnly(subgraphsSteppedThrough);
   const levelOfTheEdits = useMemo(() => levelOfTheSubgraphsSteppedThrough(subgraphsSteppedThrough), [subgraphsSteppedThrough]);
   const nodesSelectedAtTheLevelShown = useMemo(() => nodesTheSelectionHoldsInTheComp(selection, compTab.comp, levelOfTheEdits), [selection, compTab.comp, levelOfTheEdits]);
+  const linkSelectedAtTheLevelShown = useMemo(() => {
+    if (selection?.kind !== "wire" || selection.comp !== compTab.comp || levelShown === null || !isTheSameLevel(levelOfTheSelection(selection), levelOfTheEdits)) return null;
+    const link = linkOfTheSelection(levelShown.graph.links, selection);
+    return link === undefined ? null : linkIdAsTheCanvasKeysIt(link);
+  }, [selection, compTab.comp, levelShown, levelOfTheEdits]);
   const listedComp = listedComps?.kind === "listed" ? listedComps.comps.find((listing) => listing.comp === compTab.comp) : undefined;
   const projectFolder = listedComp?.location?.project_directory ?? null;
   const projectCondition = listedComp?.condition ?? null;
@@ -246,6 +254,17 @@ function CompGraphOfTheTab({
   const settingsToBuildOn = useRef<ViewSettings>(null);
   if (areaSettingsLastSent.current !== null && JSON.stringify(areaSettingsLastSent.current.settings) === JSON.stringify(areaSettingsRead)) areaSettingsLastSent.current = null;
   settingsToBuildOn.current = areaSettingsLastSent.current?.settings ?? areaSettingsRead;
+  const rememberTheSettings = useCallback(
+    (settings: NonNullable<ViewSettings>) => {
+      const sent = { settings };
+      areaSettingsLastSent.current = sent;
+      settingsToBuildOn.current = settings;
+      void connection.rememberSettings(settings).then((answer) => {
+        if (answer.kind === "refused" && areaSettingsLastSent.current === sent) areaSettingsLastSent.current = null;
+      });
+    },
+    [connection],
+  );
   const keepWhereTheCompWasLeft = useCallback(
     (left: Partial<WhereACompWasLeft>) => {
       const before = whereTheCompWasLeft(settingsToBuildOn.current, compTab.comp);
@@ -254,14 +273,29 @@ function CompGraphOfTheTab({
         selected_node: left.selected_node !== undefined ? left.selected_node : (before?.selected_node ?? null),
       };
       if (before !== null && isTheSamePlaceLeft(before, whereNow)) return;
-      const sent = { settings: settingsWithTheCompLeft(settingsToBuildOn.current, compTab.comp, whereNow) };
-      areaSettingsLastSent.current = sent;
-      settingsToBuildOn.current = sent.settings;
-      void connection.rememberSettings(sent.settings).then((answer) => {
-        if (answer.kind === "refused" && areaSettingsLastSent.current === sent) areaSettingsLastSent.current = null;
-      });
+      rememberTheSettings(settingsWithTheCompLeft(settingsToBuildOn.current, compTab.comp, whereNow));
     },
-    [connection, compTab.comp],
+    [rememberTheSettings, compTab.comp],
+  );
+  const openedOn = useViewReading(connection.watchOpenedOn);
+  const [cardsToBring, setCardsToBring] = useState<Omit<NodeGraphCanvasCardsToBringIntoView, "onBrought"> | null>(null);
+  const openingTakenLast = useRef<string | null>(null);
+  useEffect(() => {
+    if (openedOn?.kind !== "selection" || areaSettings.kind !== "read" || selection === null || graphReading?.kind !== "read") return;
+    const { opening_id: openingId, selection: selectionToShow } = openedOn;
+    if ("comp" in selectionToShow && selectionToShow.comp !== compTab.comp) return;
+    if (openingTakenLast.current === openingId || openingTaken(settingsToBuildOn.current) === openingId) return;
+    openingTakenLast.current = openingId;
+    rememberTheSettings(settingsWithTheOpeningTaken(settingsToBuildOn.current, openingId));
+    // Something else selected since is what the person looks at now.
+    const place = JSON.stringify(selection) === JSON.stringify(selectionToShow) ? placeOnTheGraph(graphReading.graph, selectionToShow) : null;
+    if (place === null) return;
+    setSubgraphNamesSteppedThrough(place.subgraph_names);
+    setCardsToBring({ ask: openingId, node_ids: place.node_names });
+  }, [openedOn, areaSettings.kind, selection, graphReading, compTab.comp, rememberTheSettings]);
+  const cardsToBringIntoView = useMemo(
+    (): NodeGraphCanvasCardsToBringIntoView | null => (cardsToBring === null ? null : { ...cardsToBring, onBrought: (ask) => setCardsToBring((waiting) => (waiting?.ask === ask ? null : waiting)) }),
+    [cardsToBring],
   );
   const hasTheSelectionBeenRestored = useRef(false);
   useEffect(() => {
@@ -578,6 +612,13 @@ function CompGraphOfTheTab({
     },
     [select, projectFolder, compTab.comp, keepWhereTheCompWasLeft, levelOfTheEdits],
   );
+  const onLinkSelected = useCallback(
+    (linkId: string) => {
+      const link = levelShown?.graph.links.find((drawn) => linkIdAsTheCanvasKeysIt(drawn) === linkId);
+      if (link !== undefined) select(selectionOfTheLink(compTab.comp, link, levelOfTheEdits));
+    },
+    [levelShown, select, compTab.comp, levelOfTheEdits],
+  );
   const onViewportLeft = useCallback((viewport: NodeGraphCanvasViewport) => keepWhereTheCompWasLeft({ viewport }), [keepWhereTheCompWasLeft]);
 
   const conditionOfTheProject = (
@@ -643,6 +684,8 @@ function CompGraphOfTheTab({
           notes={canvasContents.notes}
           selectedNodeIds={nodesSelectedAtTheLevelShown}
           onNodesSelected={onNodesSelected}
+          selectedLinkId={linkSelectedAtTheLevelShown}
+          onLinkSelected={onLinkSelected}
           editing={editingOfTheLevelShown}
           viewportWhereItWasLeft={innermostSubgraph === null ? viewportWhereTheCompWasLeft : null}
           onViewportLeft={innermostSubgraph === null ? onViewportLeft : null}
@@ -654,6 +697,7 @@ function CompGraphOfTheTab({
           liveWordsOfTheLink={liveWordsOfTheLink}
           changeMarks={changeMarks}
           nodeAskedFromOutside={nodeAskedFromOutside}
+          cardsToBringIntoView={cardsToBringIntoView}
           overlay={
             <>
               <CompGraphPendingChangeBars pendingChanges={pendingChanges} isSettling={isSettling} settle={settle} />

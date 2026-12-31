@@ -35,6 +35,18 @@ export function isTheSamePlaceLeft(one: WhereACompWasLeft, other: WhereACompWasL
   return sameViewport && one.selected_node === other.selected_node;
 }
 
+/** The Comp graph area's setting that keeps the last opening it showed, so that one is not shown again as the area is drawn again. */
+const OPENING_TAKEN = "opening_taken";
+
+/** The id of the last opening the area showed; `null` before the first. */
+export function openingTaken(settings: ViewSettings): string | null {
+  const taken = settings?.[OPENING_TAKEN];
+  return typeof taken === "string" ? taken : null;
+}
+
+/** `settings` with the opening `openingId` shown. */
+export const settingsWithTheOpeningTaken = (settings: ViewSettings, openingId: string): { [settingName: string]: JsonValue } => ({ ...settings, [OPENING_TAKEN]: openingId });
+
 /** How many projects' records the area keeps; the projects left longest ago go first. */
 export const COMPS_WHOSE_PLACE_LEFT_IS_KEPT = 50;
 

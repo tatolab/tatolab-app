@@ -52,11 +52,12 @@ export const viewWatchedSubjectSchema = schemaOfThePublicType<ViewWatchedSubject
   ]),
 );
 
-/** What a view of some type is opened on: a file, at a line counted from 1 when one is named, or a port. */
+/** What a view of some type is opened on: a file, at a line counted from 1 when one is named, a port, or a selection. */
 export const viewOpeningTargetSchema = schemaOfThePublicType<ViewOpeningTarget>()(
   Schema.Union([
     Schema.Struct({ kind: Schema.Literal("file"), file: Schema.String, line: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))) }),
     Schema.Struct({ kind: Schema.Literal("port"), target: portViewerTargetSchema }),
+    Schema.Struct({ kind: Schema.Literal("selection"), selection: studioSelectionSchema }),
   ]),
 );
 

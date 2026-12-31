@@ -168,8 +168,8 @@ export type ViewWatchedSubject =
   /** Studio's latest ask that a view showing a project open its node type search, at once and on each new ask; `null` until one is asked. */
   | { kind: "node_type_search_ask" };
 
-/** A file of the open project or its imports, at its line `line` when one is named, or a running node's output port, that a view of some type is opened on. */
-export type ViewOpeningTarget = { kind: "file"; file: string; line?: number } | { kind: "port"; target: PortViewerTarget };
+/** A file of the open project or its imports, at its line `line` when one is named, a running node's output port, or what Studio has selected, to be brought into view, that a view of some type is opened on. */
+export type ViewOpeningTarget = { kind: "file"; file: string; line?: number } | { kind: "port"; target: PortViewerTarget } | { kind: "selection"; selection: StudioSelection };
 
 /** What a view may ask Studio to do; an output's payload travels beside the ask in the same message. */
 export type ViewAsk =

@@ -1,6 +1,7 @@
 import { KeyValueRows, type KeyValueRow } from "@tatolab/tato-app-view-sdk/design_system/key_value_rows";
 import { pinTypeWords } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
 import { useCallback } from "react";
+import { ShowOnTheGraphButton } from "./show_on_the_graph_button";
 import type { CanvasToPaint } from "../canvas_painting";
 import { countWords } from "../timeline/recorded_words";
 import { rateWords, whenTheSecondWasWords } from "./live_words";
@@ -48,7 +49,7 @@ function ageWords({ ageOfTheLastReadMs, ageOfTheOldestReadMs }: FiguresOfAWire):
 }
 
 /** The wire chosen in the list: its minute, larger, beside what else is known of it. */
-export function ChosenWirePanel({ wire }: { wire: WireOfTheMinute }) {
+export function ChosenWirePanel({ wire, onShownOnTheGraph }: { wire: WireOfTheMinute; onShownOnTheGraph: () => void }) {
   const title = `${wire.wire.source.node} to ${wire.wire.target.node}`;
   const { carries } = wire.wire;
   const { figures } = wire;
@@ -74,6 +75,7 @@ export function ChosenWirePanel({ wire }: { wire: WireOfTheMinute }) {
       )}
       <div className="w-72 max-w-full text-2xs">
         <KeyValueRows rows={facts} />
+        <ShowOnTheGraphButton onShown={onShownOnTheGraph} />
       </div>
     </section>
   );

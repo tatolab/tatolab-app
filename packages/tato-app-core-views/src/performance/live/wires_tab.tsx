@@ -1,4 +1,5 @@
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import type { MeasuredWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { EmptyState } from "@tatolab/tato-app-view-sdk/design_system/empty_state";
 import { ToggleChip } from "@tatolab/tato-app-view-sdk/design_system/toggle_chip";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
@@ -108,19 +109,26 @@ function wiresDrawnAtFirst(wires: readonly WireOfTheMinute[], chosenId: string |
   return chosen.length > 0 ? chosen : carryingMessages(wiresInOrder(wires, "dropped_in_the_minute", true)).slice(0, DRAWN_AT_FIRST);
 }
 
-/** What the person searched for and picked, and what is told of another pick. */
+/** What the person searched for and picked, and what is told of another pick, of a wire chosen and of one to show on the graph. */
 interface PicksOfTheWiresTab {
   search: string;
   picks: WiresListPicks;
   onPicked: (picks: WiresListPicks) => void;
+  onWireChosen: (wire: MeasuredWire) => void;
+  onWireShownOnTheGraph: (wire: MeasuredWire) => void;
 }
 
 /** Every wire of the project, in the order picked, and the one chosen larger beneath. */
-function WiresList({ wires, search, picks, onPicked }: { wires: readonly WireOfTheMinute[] } & PicksOfTheWiresTab) {
+function WiresList({ wires, search, picks, onPicked, onWireChosen, onWireShownOnTheGraph }: { wires: readonly WireOfTheMinute[] } & PicksOfTheWiresTab) {
   const { filter, order, chosenId } = picks;
   const shown = useMemo(() => wiresInOrder(wiresPicked(wires, filter, search), order.column_id, order.isDescending), [wires, filter, search, order]);
   const chosen = wires.find(({ id }) => id === chosenId);
   const orderBy = (columnId: WireColumnId) => onPicked({ ...picks, order: { column_id: columnId, isDescending: order.column_id === columnId ? !order.isDescending : !STARTS_FROM_THE_FIRST.has(columnId) } });
+  const choose = (rowId: string) => {
+    onPicked({ ...picks, chosenId: rowId });
+    const row = wires.find(({ id }) => id === rowId);
+    if (row !== undefined) onWireChosen(row.wire);
+  };
   const isNoneDropping = filter.kind === "dropping" && search.trim() === "";
   return (
     <>
@@ -132,7 +140,7 @@ function WiresList({ wires, search, picks, onPicked }: { wires: readonly WireOfT
         order={order}
         onOrdered={orderBy}
         selectedRowId={chosenId}
-        onRowSelected={(rowId) => onPicked({ ...picks, chosenId: rowId })}
+        onRowSelected={choose}
         whenEmpty={
           isNoneDropping ? (
             <EmptyState title="No wire dropped anything in the last minute" data-performance-state="no_wire_dropping" />
@@ -145,7 +153,7 @@ function WiresList({ wires, search, picks, onPicked }: { wires: readonly WireOfT
       <p className="shrink-0 border-t border-studio-area-header-line px-3 py-2 text-2xs text-fg-3" data-live-wires-count="">
         {countWords(shown.length)} {shown.length === 1 ? "wire" : "wires"}.<span className="max-[448px]:hidden"> Passed over: the reader asked only for the newest. Dropped: lost.</span>
       </p>
-      {chosen !== undefined && <ChosenWirePanel key={chosen.id} wire={chosen} />}
+      {chosen !== undefined && <ChosenWirePanel key={chosen.id} wire={chosen} onShownOnTheGraph={() => onWireShownOnTheGraph(chosen.wire)} />}
     </>
   );
 }
@@ -160,7 +168,8 @@ function MinuteOfTheWires({ shown, wires, isPaused, ...picked }: { shown: LivePe
 }
 
 /** The Wires tab: each wire of the open project and what became of its messages in the last minute, or the past hour of those picked. */
-export function WiresTab({ connection, projectFolder, nodeNames, shown, isPaused, search, picks, onPicked }: { connection: TatoAppViewConnection; projectFolder: string; nodeNames: NodeNamesById; shown: LivePerformanceShown | null; isPaused: boolean } & PicksOfTheWiresTab) {
+export function WiresTab({ connection, projectFolder, nodeNames, shown, isPaused, ...picked }: { connection: TatoAppViewConnection; projectFolder: string; nodeNames: NodeNamesById; shown: LivePerformanceShown | null; isPaused: boolean } & PicksOfTheWiresTab) {
+  const { picks, onPicked } = picked;
   const held = shown?.kind === "measured" ? shown.held : null;
   const wires = useMemo(() => (held === null ? null : wiresOfTheMinute(held)), [held]);
   const listed = useMemo(() => (wires === null ? null : carryingMessages(wires)), [wires]);
@@ -177,7 +186,7 @@ export function WiresTab({ connection, projectFolder, nodeNames, shown, isPaused
       onPicked={onPicked}
       controls={wires !== null && wires.length > 0 && <WiresFilters wires={wires} filter={picks.filter} onFiltered={(filter) => onPicked({ ...picks, filter })} />}
     >
-      <MinuteOfTheWires shown={shown} wires={wires} isPaused={isPaused} search={search} picks={picks} onPicked={onPicked} />
+      <MinuteOfTheWires shown={shown} wires={wires} isPaused={isPaused} {...picked} />
     </TabWithAnHour>
   );
 }

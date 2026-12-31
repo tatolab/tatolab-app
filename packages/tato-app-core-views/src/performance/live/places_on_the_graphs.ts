@@ -1,0 +1,120 @@
+// Where a node or a wire measured as it runs is in the graphs a person edits: the runtime names a node by its id and a
+// wire by the two nodes it joins, wherever they are, and Studio selects either by its comp, the subgraphs it is inside
+// of and the names in that graph.
+
+import { fragmentOfTheNode, graphInterfacePortOfTheNode, type CompGraph, type CompGraphNode, type ListedCompsReading, type MeasuredWire, type StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { isTheSameLevel, levelOfTheSelection, selectionOfTheNodes } from "../../shared/nodes_of_the_selection";
+import { linkOfTheSelection, selectionOfTheLink, type SelectedWire } from "../../shared/wire_of_the_selection";
+import type { CompGraphsWatched } from "./comp_graphs_watched";
+
+type Link = CompGraph["links"][number];
+type EndOfALink = Link["source"];
+
+/** The nodes and links drawn together: those of a comp, or of a subgraph `placedBy` a node of the graph above. */
+interface GraphDrawn {
+  readonly comp: string;
+  /** The subgraphs it is inside of, by id from the outermost. */
+  readonly level: readonly string[];
+  readonly nodes: readonly CompGraphNode[];
+  readonly links: readonly Link[];
+  readonly placedBy: { readonly node: CompGraphNode; readonly above: GraphDrawn } | null;
+}
+
+function insideOf(node: CompGraphNode, above: GraphDrawn): GraphDrawn | null {
+  const fragment = fragmentOfTheNode(node);
+  return fragment === null ? null : { comp: above.comp, level: [...above.level, node.id], nodes: fragment.nodes, links: fragment.links, placedBy: { node, above } };
+}
+
+/** `graph` and every graph inside it, itself first. */
+function withThoseInside(graph: GraphDrawn): readonly GraphDrawn[] {
+  return [graph, ...graph.nodes.flatMap((node) => {
+    const inside = insideOf(node, graph);
+    return inside === null ? [] : withThoseInside(inside);
+  })];
+}
+
+const everyGraphDrawn = (graphs: CompGraphsWatched): readonly GraphDrawn[] => [...graphs].flatMap(([comp, graph]) => (graph === null ? [] : withThoseInside({ comp, level: [], nodes: graph.nodes, links: graph.links, placedBy: null })));
+
+/** The comps of the project in `projectFolder`, as `listedComps` has them. */
+export function compsOfTheProject(listedComps: ListedCompsReading | null, projectFolder: string): readonly string[] {
+  if (listedComps?.kind !== "listed") return [];
+  return listedComps.comps.filter(({ location }) => location?.project_directory === projectFolder).map(({ comp }) => comp);
+}
+
+/** What selects the node `nodeId`; `null` where none of `graphs` has it. */
+export function selectionOfAMeasuredNode(graphs: CompGraphsWatched, nodeId: string): StudioSelection | null {
+  for (const { comp, level, nodes } of everyGraphDrawn(graphs)) {
+    const node = nodes.find(({ id }) => id === nodeId);
+    if (node !== undefined) return selectionOfTheNodes(comp, [node.name], level);
+  }
+  return null;
+}
+
+/** The graph drawn where `selection` is; `undefined` where `graphs` has none there. */
+const graphOfTheSelection = (graphs: CompGraphsWatched, selection: Extract<StudioSelection, { kind: "node" | "wire" }>): GraphDrawn | undefined =>
+  everyGraphDrawn(graphs).find(({ comp, level }) => comp === selection.comp && isTheSameLevel(level, levelOfTheSelection(selection)));
+
+/** The id of the one node `selection` holds; `null` where it holds none that `graphs` has. */
+export function idOfTheSelectedNode(graphs: CompGraphsWatched, selection: StudioSelection | null): string | null {
+  if (selection?.kind !== "node") return null;
+  return graphOfTheSelection(graphs, selection)?.nodes.find(({ name }) => name === selection.node)?.id ?? null;
+}
+
+type Side = "source" | "target";
+
+/** One port of a node that runs, as the runtime names it. */
+const portThatRuns = (nodeId: string, port: string): string => JSON.stringify([nodeId, port]);
+
+/** The ports that run which the `side` of a link of `graph` at `end` stands for: its own node's, those behind a subgraph's port, or those outside the subgraph that one of its own ports leads to. */
+function portsBehind(graph: GraphDrawn, side: Side, end: EndOfALink, seen: ReadonlySet<string> = new Set()): readonly string[] {
+  const node = graph.nodes.find(({ name }) => name === end.node);
+  const here = JSON.stringify([graph.level, end.node, end.port, side]);
+  // A subgraph can pass what it is sent straight back to itself.
+  if (node === undefined || seen.has(here)) return [];
+  const seenNow = new Set([...seen, here]);
+  const inside = insideOf(node, graph);
+  if (inside !== null) {
+    // What a subgraph sends comes from the link into its output, and what it is sent goes where the links from its input do.
+    const portNodes = new Set(inside.nodes.filter((within) => isThePort(within, side === "source" ? "output" : "input", end.port)).map(({ name }) => name));
+    return inside.links.filter((link) => portNodes.has(link[side === "source" ? "target" : "source"].node)).flatMap((link) => portsBehind(inside, side, link[side], seenNow));
+  }
+  const port = graphInterfacePortOfTheNode(node);
+  if (port !== null && graph.placedBy !== null) {
+    const { node: subgraph, above } = graph.placedBy;
+    return above.links
+      .filter((link) => link[side === "source" ? "target" : "source"].node === subgraph.name && link[side === "source" ? "target" : "source"].port === port.port)
+      .flatMap((link) => portsBehind(above, side, link[side], seenNow));
+  }
+  return [portThatRuns(node.id, end.port)];
+}
+
+function isThePort(node: CompGraphNode, direction: "input" | "output", name: string): boolean {
+  const port = graphInterfacePortOfTheNode(node);
+  return port !== null && port.direction === direction && port.port === name;
+}
+
+/** Whether a measured wire is one that `link` of `graph` is a part of, or all of. */
+function wiresDrawnBy(graph: GraphDrawn, link: Link): (wire: MeasuredWire) => boolean {
+  const sources = new Set(portsBehind(graph, "source", link.source));
+  const targets = new Set(portsBehind(graph, "target", link.target));
+  return ({ source, target }) => sources.has(portThatRuns(source.node_id, source.port)) && targets.has(portThatRuns(target.node_id, target.port));
+}
+
+/** What selects `wire` where it is drawn outermost, which is where both its ends are; `null` where no link of `graphs` draws it. */
+export function selectionOfAMeasuredWire(graphs: CompGraphsWatched, wire: MeasuredWire): SelectedWire | null {
+  for (const graph of everyGraphDrawn(graphs)) {
+    const link = graph.links.find((drawn) => wiresDrawnBy(graph, drawn)(wire));
+    if (link !== undefined) return selectionOfTheLink(graph.comp, link, graph.level);
+  }
+  return null;
+}
+
+/** Those of `wires` that the link `selection` holds draws, or draws a part of. */
+export function measuredWiresOfTheSelection<Wire extends { readonly wire: MeasuredWire }>(graphs: CompGraphsWatched, selection: StudioSelection | null, wires: readonly Wire[]): readonly Wire[] {
+  if (selection?.kind !== "wire") return [];
+  const graph = graphOfTheSelection(graphs, selection);
+  const link = graph === undefined ? undefined : linkOfTheSelection(graph.links, selection);
+  if (graph === undefined || link === undefined) return [];
+  const isDrawnByTheLink = wiresDrawnBy(graph, link);
+  return wires.filter(({ wire }) => isDrawnByTheLink(wire));
+}

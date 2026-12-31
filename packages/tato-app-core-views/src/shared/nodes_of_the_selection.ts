@@ -2,12 +2,13 @@ import type { StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings
 
 const NO_NODES_SELECTED: readonly string[] = [];
 
-/** The level a node selection is at: the path of subgraph node UUIDs from its comp's own level inward, empty at that level. */
+/** The level a selection of nodes or of a wire is at: the path of subgraph node UUIDs from its comp's own level inward, empty at that level. */
 export function levelOfTheSelection(selection: StudioSelection | null): readonly string[] {
-  return selection?.kind === "node" || selection?.kind === "nodes" ? (selection.level ?? NO_NODES_SELECTED) : NO_NODES_SELECTED;
+  return selection?.kind === "node" || selection?.kind === "nodes" || selection?.kind === "wire" ? (selection.level ?? NO_NODES_SELECTED) : NO_NODES_SELECTED;
 }
 
-function isTheSameLevel(level: readonly string[], otherLevel: readonly string[]): boolean {
+/** Whether `level` and `otherLevel` are the same path of subgraphs. */
+export function isTheSameLevel(level: readonly string[], otherLevel: readonly string[]): boolean {
   return level.length === otherLevel.length && level.every((subgraph, depth) => otherLevel[depth] === subgraph);
 }
 

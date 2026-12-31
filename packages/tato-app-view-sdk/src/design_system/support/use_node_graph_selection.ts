@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { EdgeChange, NodeChange } from "@xyflow/react";
 import type { NodeGraphCanvasNode } from "./node_graph_canvas_contract";
 import type { NodeGraphFlowNode, NodeGraphLinkFlowEdge } from "./node_graph_flow_elements";
@@ -14,11 +14,31 @@ function holdsTheSameIds(selectedBefore: ReadonlySet<string>, selectedAfter: Rea
   return selectedBefore.size === selectedAfter.size && [...selectedAfter].every((id) => selectedBefore.has(id));
 }
 
-/** What is selected on the canvas, its cards, notes and links, kept to the cards the caller selects and to the cards in the graph; the cards' changes reach `onNodesSelected`, the one picked last at the end. */
-export function useNodeGraphSelection(selectedNodeIds: readonly string[], nodeById: ReadonlyMap<string, NodeGraphCanvasNode>, onNodesSelected: (nodeIds: readonly string[]) => void) {
+/** What is selected on the canvas, its cards, notes and links, kept to the cards the caller selects and to the cards in the graph; the cards' changes reach `onNodesSelected`, the one picked last at the end, and a link selected alone reaches `onLinkSelected`. */
+export function useNodeGraphSelection(selectedNodeIds: readonly string[], nodeById: ReadonlyMap<string, NodeGraphCanvasNode>, onNodesSelected: (nodeIds: readonly string[]) => void, selectedLinkId: string | null, onLinkSelected: ((linkId: string) => void) | null) {
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set(selectedNodeIds));
   const [selectedNoteIds, setSelectedNoteIds] = useState<ReadonlySet<string>>(new Set());
-  const [selectedLinkIds, setSelectedLinkIds] = useState<ReadonlySet<string>>(new Set());
+  const [selectedLinkIds, setSelectedLinkIds] = useState<ReadonlySet<string>>(new Set(selectedLinkId === null ? [] : [selectedLinkId]));
+
+  /** The link the caller was last told is selected alone, or last selected itself. */
+  const linkTheCallerHas = useRef(selectedLinkId);
+  useEffect(() => {
+    const linkItHad = linkTheCallerHas.current;
+    if (linkItHad === selectedLinkId) return;
+    linkTheCallerHas.current = selectedLinkId;
+    if (selectedLinkId !== null) {
+      setSelectedLinkIds(new Set([selectedLinkId]));
+      setSelectedNoteIds(new Set());
+    } else setSelectedLinkIds((selectedBefore) => (linkItHad !== null && selectedBefore.size === 1 && selectedBefore.has(linkItHad) ? new Set() : selectedBefore));
+  }, [selectedLinkId]);
+  const linkSelectedAlone = selectedLinkIds.size === 1 && selectedIds.size === 0 && selectedNoteIds.size === 0 ? ([...selectedLinkIds][0] ?? null) : null;
+  const tellOfTheLinkSelectedAlone = useEffectEvent(() => {
+    if (onLinkSelected === null || linkTheCallerHas.current === linkSelectedAlone) return;
+    linkTheCallerHas.current = linkSelectedAlone;
+    if (linkSelectedAlone !== null) onLinkSelected(linkSelectedAlone);
+    else if (selectedIds.size === 0) onNodesSelected([]);
+  });
+  useEffect(() => tellOfTheLinkSelectedAlone(), [linkSelectedAlone]);
 
   useEffect(() => {
     setSelectedIds((selectedBefore) => (holdsTheSameNodes(selectedBefore, selectedNodeIds) ? selectedBefore : new Set(selectedNodeIds)));
@@ -90,6 +110,7 @@ export function useNodeGraphSelection(selectedNodeIds: readonly string[], nodeBy
   }, []);
 
   const selectNothing = useCallback(() => {
+    linkTheCallerHas.current = null;
     onNodesSelected([]);
     setSelectedLinkIds(new Set());
     setSelectedNoteIds(new Set());

@@ -9,6 +9,7 @@ import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
 export const jsonValueSchema = schemaOfThePublicType<JsonValue>()(Schema.MutableJson);
 
 const levelSchema = Schema.optional(Schema.mutable(Schema.Array(Schema.String)));
+const selectedWireEndSchema = Schema.Struct({ node: Schema.String, port: Schema.String, member: Schema.optional(Schema.String) });
 
 /** What Studio has selected; a selection of nodes names two or more. */
 export const studioSelectionSchema = schemaOfThePublicType<StudioSelection>()(
@@ -19,6 +20,7 @@ export const studioSelectionSchema = schemaOfThePublicType<StudioSelection>()(
     Schema.Struct({ kind: Schema.Literal("node"), comp: Schema.String, node: Schema.String, level: levelSchema, instance: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))) }),
     Schema.Struct({ kind: Schema.Literal("nodes"), comp: Schema.String, nodes: Schema.mutable(Schema.Array(Schema.String)).check(Schema.isMinLength(2)), level: levelSchema }),
     Schema.Struct({ kind: Schema.Literal("node_contents_row"), comp: Schema.String, node: Schema.String, path: Schema.String }),
+    Schema.Struct({ kind: Schema.Literal("wire"), comp: Schema.String, source: selectedWireEndSchema, target: selectedWireEndSchema, level: levelSchema }),
   ]),
 );
 

@@ -141,12 +141,19 @@ const SHAPES: readonly SegmentedChoice<NodesListPicks["shape"]>[] = [
   { choice: "flat", label: "Flat list" },
 ];
 
-/** What the person searched for and picked, and what is told of another pick and of a node chosen. */
+/** What the person searched for and picked, and what is told of another pick, of a node chosen and of one to show on the graph. */
 interface PicksOfTheNodesTab {
   search: string;
   picks: NodesListPicks;
   onPicked: (picks: NodesListPicks) => void;
   onNodeChosen: (node: MeasuredNode) => void;
+  onNodeShownOnTheGraph: (node: MeasuredNode) => void;
+}
+
+/** `picks` with `node` chosen, in sight in the tree; unchanged where it, or a step or a pass in it, is chosen already. */
+export function withTheNodeChosen(picks: NodesListPicks, node: NodeOfTheMinute): NodesListPicks {
+  if (picks.chosenNodeId === node.id) return picks;
+  return { ...picks, chosenId: node.id, chosenNodeId: node.id, foldedComps: withOrWithout(picks.foldedComps, node.comp, false) };
 }
 
 const asDrawn = ({ node, comp }: NodeOfTheMinute): SubjectOfTheHour => ({ id: node.node_id, askedAs: node.node_id, name: node.node, comp });
@@ -166,7 +173,7 @@ function withOrWithout(names: ReadonlySet<string>, name: string, isAmongThem: bo
 }
 
 /** Every node of the project under its comp or in one list, in the order picked, and the one chosen larger beneath. */
-function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard, search, picks, onPicked, onNodeChosen }: { held: LivePerformanceHeld; nodes: readonly NodeOfTheMinute[]; graphicsPasses: GraphicsPassesByNode; ticksSkippedForTheGraphicsCard: number } & PicksOfTheNodesTab) {
+function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard, search, picks, onPicked, onNodeChosen, onNodeShownOnTheGraph }: { held: LivePerformanceHeld; nodes: readonly NodeOfTheMinute[]; graphicsPasses: GraphicsPassesByNode; ticksSkippedForTheGraphicsCard: number } & PicksOfTheNodesTab) {
   const { shape, order, foldedComps, openNodes, chosenId, chosenNodeId } = picks;
   const isFlat = shape === "flat";
   // A search shows all it finds, whatever is folded, and leaves the folds for when it is cleared.
@@ -226,9 +233,9 @@ function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard
         {ticksSkippedForTheGraphicsCard > 0 && ` The project skipped ${countWords(ticksSkippedForTheGraphicsCard)} ticks in it for the graphics card to catch up.`}
       </p>
       {rowChosen?.kind === "step" ? (
-        <ChosenStepPanel key={rowChosen.id} node={rowChosen.node} step={rowChosen.step} />
+        <ChosenStepPanel key={rowChosen.id} node={rowChosen.node} step={rowChosen.step} onShownOnTheGraph={() => onNodeShownOnTheGraph(rowChosen.node.node)} />
       ) : (
-        chosen !== undefined && <ChosenNodePanel key={chosen.id} node={chosen} values={valuesReportedLast(held, chosen.node.node_id)} />
+        chosen !== undefined && <ChosenNodePanel key={chosen.id} node={chosen} values={valuesReportedLast(held, chosen.node.node_id)} onShownOnTheGraph={() => onNodeShownOnTheGraph(chosen.node)} />
       )}
     </>
   );
@@ -251,7 +258,7 @@ function MinuteOfTheNodes({ shown, nodes, graphicsPasses, isPaused, ...picked }:
 
 /** The Nodes tab: each node of the open project and how long its runs took in the last minute, or the past hour of those picked. */
 export function NodesTab({ connection, projectFolder, nodeNames, isPaused, ...tab }: { connection: TatoAppViewConnection; projectFolder: string; nodeNames: NodeNamesById; shown: LivePerformanceShown | null; graphicsPasses: GraphicsPassesByNode; isPaused: boolean } & PicksOfTheNodesTab) {
-  const { shown, graphicsPasses, search, picks, onPicked, onNodeChosen } = tab;
+  const { shown, picks, onPicked } = tab;
   const held = shown?.kind === "measured" ? shown.held : null;
   const nodes = useMemo(() => (held === null ? null : nodesOfTheMinute(held)), [held]);
   const listed = useMemo(() => nodes?.map(asDrawn) ?? null, [nodes]);
@@ -269,7 +276,7 @@ export function NodesTab({ connection, projectFolder, nodeNames, isPaused, ...ta
       onPicked={onPicked}
       controls={hasNodes && <SegmentedChoiceControl label="Show nodes as" choices={SHAPES} chosen={picks.shape} onChosen={(shape) => onPicked({ ...picks, shape })} dataAttributeOfEachSegment="data-live-nodes-shape" />}
     >
-      <MinuteOfTheNodes shown={shown} nodes={nodes} graphicsPasses={graphicsPasses} isPaused={isPaused} search={search} picks={picks} onPicked={onPicked} onNodeChosen={onNodeChosen} />
+      <MinuteOfTheNodes {...tab} nodes={nodes} isPaused={isPaused} />
     </TabWithAnHour>
   );
 }

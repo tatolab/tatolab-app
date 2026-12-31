@@ -3,7 +3,7 @@
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { fragmentOfTheNode, type CompGraph, type ListedCompsReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { useEffect, useMemo, useState } from "react";
-import { compsOfTheProject } from "./measured_node_selected";
+import { compsOfTheProject } from "./places_on_the_graphs";
 
 /** The graph of each comp of a project, by the id Studio lists the comp under; `null` for one that can't be read. */
 export type CompGraphsWatched = ReadonlyMap<string, CompGraph | null>;

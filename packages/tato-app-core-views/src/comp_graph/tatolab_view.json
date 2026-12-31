@@ -27,7 +27,8 @@
           "required": ["viewport", "selected_node"]
         },
         "default": {}
-      }
+      },
+      "opening_taken": { "anyOf": [{ "type": "null" }, { "type": "string" }], "default": null }
     }
   }
 }

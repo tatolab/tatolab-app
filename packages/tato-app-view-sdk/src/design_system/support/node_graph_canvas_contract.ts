@@ -182,6 +182,13 @@ export interface NodeGraphCanvasNodeAskedFromOutside {
   onAsked: (ask: string) => void;
 }
 
+/** An ask from outside the canvas, by an id fresh for each, to bring the cards `node_ids` into view; `onBrought` is told once it does. */
+export interface NodeGraphCanvasCardsToBringIntoView {
+  ask: string;
+  node_ids: readonly string[];
+  onBrought: (ask: string) => void;
+}
+
 /** Where a drawn wire was let go of on a pin, and the canvas point halfway between that and the pin it was dragged off, where a card placed between the two sits. */
 export interface NodeGraphWireLetGo {
   at: NodeGraphCanvasPoint;

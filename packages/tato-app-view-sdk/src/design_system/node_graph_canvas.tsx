@@ -12,7 +12,7 @@ import { StudioViewToolbarTools } from "./studio_area_frame";
 import { NodeGraphFindBar, NodeGraphNodesFoundContext } from "./node_graph_find_bar";
 import { isPartOfTheGraphOutsideTheView } from "./support/node_graph_map_visibility";
 import { frameACardIsLetGoIn, frameRectangleAroundCards, linkUnderACard, placeClearBelowTheCards, type NodeGraphLinkMidpoint } from "./support/node_graph_editing";
-import { type NodeGraphCanvasNode, type NodeGraphCanvasFrame, NODE_GRAPH_FRAME_COLORS, type NodeGraphCanvasNote, type NodeGraphCanvasLink, type NodeGraphCanvasPoint, type NodeGraphCanvasViewport, type NodeGraphCanvasCardMove, type NodeGraphCanvasEditing, type NodeGraphCanvasNodeAskedFromOutside, type NodeGraphCardCode, type NodeGraphChangeMarks } from "./support/node_graph_canvas_contract";
+import { type NodeGraphCanvasNode, type NodeGraphCanvasFrame, NODE_GRAPH_FRAME_COLORS, type NodeGraphCanvasNote, type NodeGraphCanvasLink, type NodeGraphCanvasPoint, type NodeGraphCanvasViewport, type NodeGraphCanvasCardMove, type NodeGraphCanvasEditing, type NodeGraphCanvasNodeAskedFromOutside, type NodeGraphCanvasCardsToBringIntoView, type NodeGraphCardCode, type NodeGraphChangeMarks } from "./support/node_graph_canvas_contract";
 import { theDragCarriesANodeType, theNodeTypeTheDragCarries } from "./support/node_type_drag";
 import { theDragCarriesASceneObject, theSceneObjectHeldOver, theSceneObjectTheDragCarries } from "./support/scene_object_drag";
 import { NodeGraphCardView } from "./node_graph/node_card";
@@ -89,12 +89,15 @@ function NodeGraphFlow({
   notes,
   selectedNodeIds,
   onNodesSelected,
+  selectedLinkId,
+  onLinkSelected,
   editing,
   viewportWhereItWasLeft,
   onViewportLeft,
   onSubgraphOpened,
   codeOfTheCard,
   nodeAskedFromOutside,
+  cardsToBringIntoView,
   overlay,
 }: {
   label: string;
@@ -106,12 +109,15 @@ function NodeGraphFlow({
   selectedNodeIds: readonly string[];
   /** The cards selected after a click, a drag-box or a delete, the one picked last at the end; none when the selection was cleared. */
   onNodesSelected: (nodeIds: readonly string[]) => void;
+  selectedLinkId: string | null;
+  onLinkSelected: ((linkId: string) => void) | null;
   editing: NodeGraphCanvasEditing | null;
   viewportWhereItWasLeft: NodeGraphCanvasViewport | null;
   onViewportLeft: ((viewport: NodeGraphCanvasViewport) => void) | null;
   onSubgraphOpened: ((nodeId: string) => void) | null;
   codeOfTheCard: ((nodeId: string) => NodeGraphCardCode) | null;
   nodeAskedFromOutside: NodeGraphCanvasNodeAskedFromOutside | null;
+  cardsToBringIntoView: NodeGraphCanvasCardsToBringIntoView | null;
   overlay?: ReactNode;
 }) {
   const reactFlow = useReactFlow();
@@ -129,7 +135,7 @@ function NodeGraphFlow({
     () => new Map(nodes.map((node) => [node.node_id, node])),
     [nodes],
   );
-  const { selectedIds, selectedNoteIds, selectedLinkIds, followTheSelectionChanges, selectWhatTheBoxHolds, followTheLinkChanges, selectNothing, clearTheSelectionAfterADelete, selectTheRightClickedCard, selectTheRightClickedNote, selectTheRightClickedLink } = useNodeGraphSelection(selectedNodeIds, nodeById, onNodesSelected);
+  const { selectedIds, selectedNoteIds, selectedLinkIds, followTheSelectionChanges, selectWhatTheBoxHolds, followTheLinkChanges, selectNothing, clearTheSelectionAfterADelete, selectTheRightClickedCard, selectTheRightClickedNote, selectTheRightClickedLink } = useNodeGraphSelection(selectedNodeIds, nodeById, onNodesSelected, selectedLinkId, onLinkSelected);
   const { cardSizeByNode, isLaidOutOnMeasuredSizes, hasBeenFramed, positionOfTheCard, frameOfTheCard, sizeOfTheCard, positionOfTheNote, sizeOfTheNote, followTheLayoutChanges, holdTheCardMoves, releaseTheHeldCards, holdTheNoteMoves, releaseTheHeldNotePositions, keepTheResizedNote } = useNodeGraphCardLayout(nodes, links, notes, nodeById, editing, reactFlow, viewportWhereItWasLeft);
 
   const isACard = useCallback((flowNodeId: string) => nodeById.has(flowNodeId), [nodeById]);
@@ -219,10 +225,10 @@ function NodeGraphFlow({
           pin_type_key: pinTypeKeyOfTheLink(graphLink, nodeById),
         },
         focusable: editing !== null,
-        selectable: isThePointerInUse,
+        selectable: !isTheHandInUse,
         selected: selectedLinkIds.has(graphLink.link_id),
       })),
-    [links, nodeById, editing, isThePointerInUse, selectedLinkIds],
+    [links, nodeById, editing, isTheHandInUse, selectedLinkIds],
   );
 
   const followTheChanges = useCallback(
@@ -265,6 +271,18 @@ function NodeGraphFlow({
     nodeAskedFromOutside.onAsked(nodeAskedFromOutside.ask);
     editing.onNodeAskedFor(middleOfTheView());
   }, [nodeAskedFromOutside, editing, middleOfTheView]);
+
+  useEffect(() => {
+    if (cardsToBringIntoView === null || !hasBeenFramed || !cardsToBringIntoView.node_ids.every((nodeId) => nodeById.has(nodeId))) return;
+    const { ask, node_ids: nodeIds, onBrought } = cardsToBringIntoView;
+    onBrought(ask);
+    // One card is brought into view as near as the graph is now; more than one may need it further away to be seen together.
+    const zoom = reactFlow.getZoom();
+    void reactFlow.fitView({ nodes: nodeIds.map((id) => ({ id })), maxZoom: zoom, ...(nodeIds.length === 1 ? { minZoom: zoom } : {}), duration: 200 }).then(() => {
+      const viewport = reactFlow.getViewport();
+      onViewportLeft?.({ x: viewport.x, y: viewport.y, zoom: viewport.zoom });
+    });
+  }, [cardsToBringIntoView, hasBeenFramed, nodeById, reactFlow, onViewportLeft]);
 
   /** A place clear of every card and note, the view moved so it sits at the placing point, for what a tool places. */
   const clearPlaceBroughtIntoView = useCallback((): NodeGraphCanvasPoint => {
@@ -719,6 +737,8 @@ export function NodeGraphCanvas({
   notes = [],
   selectedNodeIds,
   onNodesSelected,
+  selectedLinkId = null,
+  onLinkSelected = null,
   editing = null,
   viewportWhereItWasLeft = null,
   onViewportLeft = null,
@@ -730,6 +750,7 @@ export function NodeGraphCanvas({
   liveWordsOfTheLink = null,
   changeMarks = null,
   nodeAskedFromOutside = null,
+  cardsToBringIntoView = null,
   overlay,
   ...controlDataAttributes
 }: {
@@ -742,6 +763,10 @@ export function NodeGraphCanvas({
   selectedNodeIds: readonly string[];
   /** The cards selected after a click, a drag-box or a delete, the one picked last at the end; none when the selection was cleared. */
   onNodesSelected: (nodeIds: readonly string[]) => void;
+  /** The one link the caller has selected; `null` for none. */
+  selectedLinkId?: string | null;
+  /** Told when a link is selected alone, with no other link, card or note; `onNodesSelected` is told of no cards once it no longer is. */
+  onLinkSelected?: ((linkId: string) => void) | null;
   /** What a person's edits ask for; `null` draws the graph read only. */
   editing?: NodeGraphCanvasEditing | null;
   /** Where the person left the canvas's pan and zoom, which it opens on; `null` frames the whole graph. */
@@ -764,6 +789,8 @@ export function NodeGraphCanvas({
   changeMarks?: NodeGraphChangeMarks | null;
   /** An ask from outside the canvas for a node at its placing point, as Tab asks, asked once `editing` is given; `null` asks none. */
   nodeAskedFromOutside?: NodeGraphCanvasNodeAskedFromOutside | null;
+  /** An ask from outside the canvas to bring cards into view, done once the graph is framed and holds them; `null` asks none. */
+  cardsToBringIntoView?: NodeGraphCanvasCardsToBringIntoView | null;
   overlay?: ReactNode;
 } & ControlDataAttributes) {
   return (
@@ -782,12 +809,15 @@ export function NodeGraphCanvas({
           notes={notes}
           selectedNodeIds={selectedNodeIds}
           onNodesSelected={onNodesSelected}
+          selectedLinkId={selectedLinkId}
+          onLinkSelected={onLinkSelected}
           editing={editing}
           viewportWhereItWasLeft={viewportWhereItWasLeft}
           onViewportLeft={onViewportLeft}
           onSubgraphOpened={onSubgraphOpened}
           codeOfTheCard={codeOfTheCard}
           nodeAskedFromOutside={nodeAskedFromOutside}
+          cardsToBringIntoView={cardsToBringIntoView}
           overlay={overlay}
         />
       </ReactFlowProvider>
