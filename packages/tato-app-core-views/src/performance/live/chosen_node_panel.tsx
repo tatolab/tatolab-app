@@ -7,7 +7,7 @@ import { paintTheLines, topOfTheScale } from "./node_minute_painting";
 import type { FiguresOfANode, NodeOfTheMinute } from "./nodes_of_the_minute";
 
 const LINES_OF_THE_RUNS = [
-  { name: "Longest", swatch: "bg-(--studio-recording-steps)" },
+  { name: "Longest", swatch: "bg-fg-2" },
   { name: "Median", swatch: "bg-(--studio-recording-runs)" },
 ] as const;
 
@@ -31,7 +31,7 @@ function MinutesOfTheNode({ name, figures }: { name: string; figures: FiguresOfA
       paintTheLines(
         canvas,
         [
-          { figures: longest, color: canvas.colors.steps },
+          { figures: longest, color: canvas.colors.quietWords },
           { figures: median, color: canvas.colors.runs },
         ],
         topMs,
@@ -84,7 +84,7 @@ export function ChosenNodePanel({ node }: { node: NodeOfTheMinute }) {
   const name = node.node.node;
   const facts: readonly KeyValueRow[] = [...(comp === "" ? [] : ([["Comp", comp]] satisfies KeyValueRow[])), ...(runsIn.length === 0 ? [] : ([["Runs in", runsIn.join(", ")]] satisfies KeyValueRow[]))];
   return (
-    <section aria-label={name} className="flex shrink-0 flex-wrap gap-x-6 gap-y-3 border-t border-studio-area-header-line px-3 py-2.5" data-live-node-chosen={node.id}>
+    <section aria-label={name} className="flex shrink-0 flex-wrap items-end gap-x-6 gap-y-3 border-t border-studio-area-header-line px-3 py-2.5" data-live-node-chosen={node.id}>
       {figures.longestMs === null ? (
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-xs font-medium text-fg">{name}</h3>
@@ -94,7 +94,7 @@ export function ChosenNodePanel({ node }: { node: NodeOfTheMinute }) {
         <MinutesOfTheNode name={name} figures={figures} />
       )}
       {facts.length > 0 && (
-        <div className="w-48 max-w-full text-2xs">
+        <div className="w-48 max-w-full self-start text-2xs">
           <KeyValueRows rows={facts} />
         </div>
       )}

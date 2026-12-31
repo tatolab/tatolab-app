@@ -1,13 +1,14 @@
 // The mock runtime's live performance: the wires and nodes of a virtual set playing at 60 a second,
-// two of its wires dropping now and then and one passing pictures over, or a thousand wires.
+// two of its wires dropping now and then and one passing pictures over, a thousand wires, or five hundred nodes.
 
 import type { LivePerformanceOfOneSecond, MeasuredNode, MeasuredWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { SCENE_PIN_TYPE } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_type_readings";
 import type { TatolabBackend } from "../src/renderer/backend/tatolab_backend";
 import type { LivePerformanceMeasured, LivePerformanceReading } from "../src/shared/tatolab_backend_contract";
+import { mockCompIdOf, mockNodeIdOf } from "./mock_comp_fixtures";
 
-const MOCK_LIVE_PERFORMANCE_SCENARIOS = ["virtual_set", "thousand", "too_old"] as const;
+const MOCK_LIVE_PERFORMANCE_SCENARIOS = ["virtual_set", "thousand", "five_hundred_nodes", "too_old"] as const;
 
 /** Which project's live performance the mock's runtime measures, or that it measures none. */
 export type MockLivePerformanceScenario = (typeof MOCK_LIVE_PERFORMANCE_SCENARIOS)[number];
@@ -65,25 +66,46 @@ function aThousandWires(): readonly MockWire[] {
   }));
 }
 
-function endOf(portOfANode: string): MeasuredWire["source"] {
-  const [node = "", port = ""] = portOfANode.split(".");
-  return { node_id: `node-${node}`, node, comp: "main", port };
-}
+/** The comps besides `main` the five hundred nodes are in, forty each. */
+const COMPS_BESIDES_MAIN = ["backdrop", "captions", "lower thirds", "monitors", "sound"] as const;
 
-function measuredWireOf({ from, to, carries }: MockWire, index: number): MeasuredWire {
-  return { link: `Lmock-${from}-${to}`, made: index + 1, carries, source: endOf(from), target: endOf(to) };
-}
+/** Five hundred nodes by name and comp, the first three hundred those of `?main_graph=large`. */
+const FIVE_HUNDRED_NODES: readonly { node: string; comp: string }[] = Array.from({ length: 500 }, (_, index) => ({
+  node: `stage-${String(index + 1).padStart(3, "0")}`,
+  comp: index < 300 ? "main" : (COMPS_BESIDES_MAIN[Math.floor((index - 300) / 40)] ?? "main"),
+}));
+
+const NODES_OF_THE_SOUND_COMP: readonly string[] = ["Microphone", "Audio Level"];
+
+const partsOf = (portOfANode: string): readonly [node: string, port: string] => {
+  const [node = "", port = ""] = portOfANode.split(".");
+  return [node, port];
+};
 
 const dropsInTheSecond = (wire: MockWire, second: number): number => (wire.dropsAtSeconds?.includes(second % 60) === true ? (wire.dropped ?? 0) : 0);
 
 /** The mock's project, playing since a minute before it was first followed. */
 class MockProjectPlaying {
   private readonly nodes: readonly MeasuredNode[];
+  private readonly mainCompId: string;
   private readonly beganAtSecond = Math.floor(performance.now() / 1000) - 60;
 
-  constructor(private readonly wires: readonly MockWire[]) {
-    const nodesByName = new Map([...wires, ...WORKED_OUT_WIRES].flatMap((wire) => [endOf(wire.from), endOf(wire.to)]).map((end) => [end.node, end] as const));
-    this.nodes = [...nodesByName.values()].map(({ node_id, node, comp }) => ({ node_id, node, comp: comp ?? null, runs: node.startsWith("Camera") || node === "Microphone" ? "on_its_own" : node === "Follow" ? "inside_the_runs_of_others" : "on_each_tick_or_message" }));
+  constructor(
+    projectDirectory: string,
+    private readonly wires: readonly MockWire[],
+    nodesWithoutWires: readonly { node: string; comp: string }[],
+  ) {
+    this.mainCompId = mockCompIdOf({ project_directory: projectDirectory, comp_name: "main" });
+    const namesOnTheWires = new Set([...wires, ...WORKED_OUT_WIRES].flatMap((wire) => [partsOf(wire.from)[0], partsOf(wire.to)[0]]));
+    const nodes = nodesWithoutWires.length > 0 ? nodesWithoutWires : [...namesOnTheWires].map((node) => ({ node, comp: NODES_OF_THE_SOUND_COMP.includes(node) ? "sound" : "main" }));
+    this.nodes = nodes.map(({ node, comp }) => ({ node_id: mockNodeIdOf(this.mainCompId, node), node, comp, runs: node.startsWith("Camera") || node === "Microphone" ? "on_its_own" : node === "Follow" ? "inside_the_runs_of_others" : "on_each_tick_or_message" }));
+  }
+
+  private readonly measuredWireOf = ({ from, to, carries }: MockWire, index: number): MeasuredWire => ({ link: `Lmock-${from}-${to}`, made: index + 1, carries, source: this.endOf(from), target: this.endOf(to) });
+
+  private endOf(portOfANode: string): MeasuredWire["source"] {
+    const [node, port] = partsOf(portOfANode);
+    return { node_id: mockNodeIdOf(this.mainCompId, node), node, comp: "main", port };
   }
 
   /** The totals and the nodes' figures at the end of `second` of the machine's clock. */
@@ -114,7 +136,7 @@ class MockProjectPlaying {
         longest_ms: this.nodes.map((_, index) => timeOf(index, 14)),
         processor_ms: this.nodes.map((_, index) => timeOf(index, 120)),
         ticks_skipped: this.nodes.map((node, index) => (runs[index] === null ? null : node.node === "Segment Body Parts" ? 38 : 0)),
-        graphics_ms: this.nodes.map((node) => (node.node === "Scene Render" ? 9.8 : node.node === "Compositor" ? 1.6 : null)),
+        graphics_ms: this.nodes.map((node) => (node.node === "Scene Render" ? 588 : node.node === "Compositor" ? 96 : null)),
       },
       ticks_skipped_for_the_graphics_card: 0,
     };
@@ -124,7 +146,7 @@ class MockProjectPlaying {
     return {
       project_id: "mock-project",
       starts_over: startsOver,
-      wire_lists: startsOver ? [{ wire_list: 1, counted: this.wires.map(measuredWireOf), worked_out_at_each_read: WORKED_OUT_WIRES.map(measuredWireOf) }] : [],
+      wire_lists: startsOver ? [{ wire_list: 1, counted: this.wires.map(this.measuredWireOf), worked_out_at_each_read: (this.wires.length === 0 ? [] : WORKED_OUT_WIRES).map(this.measuredWireOf) }] : [],
       node_lists: startsOver ? [{ node_list: 1, nodes: [...this.nodes] }] : [],
       seconds: seconds.map((second) => this.atTheEndOf(second)),
     };
@@ -135,7 +157,10 @@ class MockProjectPlaying {
 export function mockLivePerformanceBackendOf(scenario: MockLivePerformanceScenario): Pick<TatolabBackend, "followLivePerformance" | "stopFollowingLivePerformance" | "onLivePerformanceMeasured"> {
   const listeners = new Set<(projectDirectory: string, reading: LivePerformanceReading) => void>();
   const stopByProject = new Map<string, () => void>();
-  const playing = new MockProjectPlaying(scenario === "thousand" ? aThousandWires() : VIRTUAL_SET_WIRES);
+  const playingIn = (projectDirectory: string) => {
+    if (scenario === "five_hundred_nodes") return new MockProjectPlaying(projectDirectory, [], FIVE_HUNDRED_NODES);
+    return new MockProjectPlaying(projectDirectory, scenario === "thousand" ? aThousandWires() : VIRTUAL_SET_WIRES, []);
+  };
   const tell = (projectDirectory: string, reading: LivePerformanceReading) => {
     for (const listener of [...listeners]) listener(projectDirectory, reading);
   };
@@ -143,6 +168,7 @@ export function mockLivePerformanceBackendOf(scenario: MockLivePerformanceScenar
     followLivePerformance: async (projectDirectory) => {
       if (stopByProject.has(projectDirectory)) return;
       if (scenario === "too_old") return tell(projectDirectory, { kind: "not_measured", because: "The Tatolab runtime that is running is too old to measure this. Update it, then look again." });
+      const playing = playingIn(projectDirectory);
       let sentUpTo = Math.floor(performance.now() / 1000);
       tell(projectDirectory, { kind: "measured", measured: playing.measured(Array.from({ length: 61 }, (_, index) => sentUpTo - 60 + index), true) });
       const timer = window.setInterval(() => {

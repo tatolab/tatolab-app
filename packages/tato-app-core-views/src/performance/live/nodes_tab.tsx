@@ -41,8 +41,7 @@ function NodeNameCell({ row, isFlat }: { row: RowOfTheNodes; isFlat: boolean }) 
   const beside = [isFlat ? node.comp : "", besideTheName(node)].filter((words) => words !== "").join(", ");
   return (
     <span title={[node.node.node, beside].filter((words) => words !== "").join(", ")}>
-      {node.node.node}
-      {beside !== "" && <span className="ml-1.5 text-2xs">{beside}</span>}
+      {node.node.node} {beside !== "" && <span className="ml-1 text-2xs">{beside}</span>}
     </span>
   );
 }
@@ -54,12 +53,12 @@ function figuresColumn(column_id: NodeColumnId, heading: string, explanation: st
 const wholeWords = (count: number | null): string => (count === null ? NOTHING_MEASURED : countWords(count));
 
 const FIGURES_COLUMNS: readonly WindowedRecordGridColumn<RowOfTheNodes, NodeColumnId>[] = [
-  figuresColumn("time", "Time ms", "The median time of a run in the last minute", "72px", 0, ({ medianMs }) => millisecondsWords(medianMs)),
+  figuresColumn("time", "Time ms", "The median time of a run in the last minute", "84px", 0, ({ medianMs }) => millisecondsWords(medianMs)),
   figuresColumn("longest", "Longest", "The longest run in the last minute, in milliseconds", "72px", 0, ({ longestMs }) => millisecondsWords(longestMs)),
   figuresColumn("processor", "Processor", "The processor's time on a run, in milliseconds", "80px", 560, ({ processorMs }) => millisecondsWords(processorMs)),
   figuresColumn("graphics", "Graphics", "The graphics card's time on a run, in milliseconds", "76px", 480, ({ graphicsMs }) => millisecondsWords(graphicsMs)),
   figuresColumn("runs", "Runs/s", "Runs finished in the last second", "64px", 640, ({ runsASecond }) => wholeWords(runsASecond)),
-  figuresColumn("ticks_skipped", "Ticks skipped", "Ticks of the project's beat it went past in the last minute", "100px", 740, ({ ticksSkipped }) => wholeWords(ticksSkipped)),
+  figuresColumn("ticks_skipped", "Ticks skipped", "Ticks of the project's beat it went past in the last minute", "116px", 740, ({ ticksSkipped }) => wholeWords(ticksSkipped)),
 ];
 
 function columnsOf(isFlat: boolean, topMs: number): readonly WindowedRecordGridColumn<RowOfTheNodes, NodeColumnId>[] {

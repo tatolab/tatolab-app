@@ -62,3 +62,30 @@ test("a sortable heading says its order and asks for its column, and one that is
   fireEvent.click(screen.getByRole("button", { name: "Size" }));
   expect([asked, screen.queryByRole("button", { name: "Name" })]).toEqual([["size"], null]);
 });
+
+test("a row that holds others says whether they show, and folds and expands by its arrow and its keys", () => {
+  const asked: [string, boolean][] = [];
+  const treeOf = (isExpanded: boolean) => (
+    <WindowedRecordGrid
+      label="Things"
+      columns={[{ column_id: "name", heading: "Name", width: "1fr", cell: (row: string) => row }]}
+      rows={["group", "thing"]}
+      idOf={(row) => row}
+      order={{ column_id: "name", isDescending: false }}
+      onOrdered={() => undefined}
+      selectedRowId="group"
+      onRowSelected={() => undefined}
+      inTheTree={(row) => (row === "group" ? { depth: 0, isExpanded } : { depth: 1, isExpanded: null })}
+      onRowExpanded={(rowId, toExpanded) => asked.push([rowId, toExpanded])}
+    />
+  );
+  const { rerender } = render(treeOf(true));
+  const tree = screen.getByRole("treegrid", { name: "Things" });
+  expect(["group", "thing"].map((id) => [rowDrawn(id)?.getAttribute("aria-level"), rowDrawn(id)?.getAttribute("aria-expanded")])).toEqual([["1", "true"], ["2", null]]);
+  for (const key of ["ArrowRight", "ArrowLeft", "Enter"]) fireEvent.keyDown(tree, { key });
+  rerender(treeOf(false));
+  for (const key of ["ArrowLeft", "ArrowRight", "Enter"]) fireEvent.keyDown(tree, { key });
+  const arrow = rowDrawn("group")?.querySelector("[data-windowed-record-arrow]");
+  if (arrow) fireEvent.click(arrow);
+  expect(asked).toEqual([["group", false], ["group", false], ["group", true], ["group", true], ["group", true]]);
+});
