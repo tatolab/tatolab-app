@@ -25,6 +25,7 @@ import { tableOfEverythingCompared, withTheSidesSwapped, type OfEachSide } from 
 import { useRecordingsCompared, type RecordingsToCompare } from "./comparison/recordings_compared_reading";
 import {
   elapsedWords,
+  coresNotSeenWords,
   eventsLostOf,
   eventsLostWords,
   graphicsCardWords,
@@ -243,7 +244,7 @@ function ComparisonTools({ onClosed, onSwapped, onExported, children }: { onClos
 /** What the toolbar shows of the recording that is open: the way back to the list, its name and facts, `children`, and Export. */
 function OpenRecordingTools({ recording, onClosed, onExported, children }: { recording: SavedRecordingOnTheWire; onClosed: () => void; onExported: () => void; children: ReactNode }) {
   const eventsLost = eventsLostOf(recording);
-  const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLost === null ? null : eventsLostWords(eventsLost), graphicsCardWords(recording)].filter((words) => words !== null);
+  const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLost === null ? null : eventsLostWords(eventsLost), graphicsCardWords(recording), coresNotSeenWords(recording)].filter((words) => words !== null);
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2" data-performance-open-recording={recording.recording_id}>
       <BackToTheRecordings onPressed={onClosed} />

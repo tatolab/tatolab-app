@@ -1,5 +1,6 @@
 // The rows a recording's timeline draws, top to bottom: a group for each node, which folds, and under
-// it a row for its runs, its passes on the graphics card, its steps and each value it reported.
+// it a row for its runs, its passes on the graphics card, its steps and each value it reported; then what
+// the machine gave them: processor cores, memory and disk, and the graphics card.
 
 import type { KindOfARecordedRow, RowOfARecording } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { StretchByLane } from "./recorded_lanes";
@@ -12,8 +13,8 @@ export const LANE_HEIGHT = 19;
 export const ROOM_ABOVE_THE_LANES = 3;
 const ROOM_BELOW_THE_LANES = 4;
 
-/** What a row's blocks are, which picks their color: a node's runs, its steps, work on the graphics card, or something the runtime noted. */
-export type LookOfARowsBlocks = "picture" | "runs" | "steps" | "graphics" | "notes" | "events_lost";
+/** What a row's blocks are, which picks their color: a node's runs, its steps, work on the graphics card, where its thread was, or something the runtime noted. */
+export type LookOfARowsBlocks = "picture" | "runs" | "steps" | "graphics" | "cores" | "notes" | "events_lost";
 
 interface RowOfAnyKind {
   key: string;
@@ -60,6 +61,7 @@ const ROWS_OF_BLOCKS: Partial<Record<KindOfARecordedRow, { label: string; look: 
   shader_compiles: { label: "Shader compiles", look: "steps" },
   submissions: { label: "Submissions", look: "notes" },
   blocks: { label: "Steps", look: "steps" },
+  thread_on_its_cores: { label: "Cores", look: "cores" },
   messages: { label: "Messages", look: "notes" },
   log_lines: { label: "Log lines", look: "notes" },
   edits: { label: "Edits", look: "notes" },
@@ -74,7 +76,14 @@ export function labelOfTheKind(kind: KindOfARecordedRow): string {
 
 const NEWEST_PICTURE_GROUP = "newest_picture";
 /** What a group of no node is headed. */
-const LABEL_OF_A_GROUP: Partial<Record<KindOfARecordedRow, string>> = { moments_of_the_project: "Project", graphics_card: "Graphics card" };
+const LABEL_OF_A_GROUP: Partial<Record<KindOfARecordedRow, string>> = {
+  moments_of_the_project: "Project",
+  threads_of_the_project: "Processor cores",
+  processes_of_the_project: "Memory and disk",
+  graphics_card: "Graphics card",
+};
+/** The groups of what the machine gave the project, under every other, top to bottom. */
+const GROUPS_OF_THE_MACHINE: readonly KindOfARecordedRow[] = ["threads_of_the_project", "processes_of_the_project", "graphics_card"];
 
 function heightOfLanes(lanes: number): number {
   return ROOM_ABOVE_THE_LANES + lanes * LANE_HEIGHT + ROOM_BELOW_THE_LANES;
@@ -87,8 +96,10 @@ function headingOfTheGroupOf(rows: readonly RowOfARecording[], row: number): num
   return heading;
 }
 
-/** The name of the node the row `row` is of; `null` for one of no node. */
+/** The name of the node the row `row` is of, or whose thread it is of; `null` for one of no node. */
 export function nodeOfTheRow(rows: readonly RowOfARecording[], row: number): string | null {
+  const recorded = rows[row];
+  if (recorded?.kind === "thread_on_its_cores") return recorded.name;
   const heading = rows[headingOfTheGroupOf(rows, row)];
   return heading?.kind === "node" ? heading.name : null;
 }
@@ -103,13 +114,15 @@ export function keyOfTheRow(row: number): string {
   return `row ${row}`;
 }
 
-/** What a row of numbers is labeled, and the unit they are in: a figure of the graphics card is named "memory, all programs, GB". */
-function labelAndUnitOfNumbers({ kind, name }: RowOfARecording): { label: string; unit: string } {
+/** What the row of numbers `recorded` of `rows` is labeled, and the unit they are in: a figure of the machine is named "memory, all programs, GB". */
+function labelAndUnitOfNumbers(rows: readonly RowOfARecording[], { kind, name, under }: RowOfARecording): { label: string; unit: string } {
   if (kind === "frames_in_flight") return { label: "Frames in flight", unit: "" };
-  if (kind !== "figure_of_the_graphics_card") return { label: name, unit: "" };
+  if (kind !== "figure_of_the_graphics_card" && kind !== "figure_of_a_process") return { label: name, unit: "" };
   const unitAt = name.lastIndexOf(", ");
-  const label = unitAt === -1 ? name : name.slice(0, unitAt);
-  return { label: `${label.slice(0, 1).toUpperCase()}${label.slice(1)}`, unit: unitAt === -1 ? "" : name.slice(unitAt + 2) };
+  const figure = unitAt === -1 ? name : name.slice(0, unitAt);
+  const label = `${figure.slice(0, 1).toUpperCase()}${figure.slice(1)}`;
+  const process = kind === "figure_of_a_process" && under != null ? rows[under]?.name : undefined;
+  return { label: process === undefined ? label : `${label}, ${process}`, unit: unitAt === -1 ? "" : name.slice(unitAt + 2) };
 }
 
 /** The row drawn for the recording's row `recordedRow`; `null` for one that holds nothing, or that this version of Studio does not know. */
@@ -125,24 +138,26 @@ function rowDrawnFor(wholeRecording: StretchByLane, recordedRow: number, group: 
       lowest = Math.min(lowest, lines.lowest[place] ?? 0);
       highest = Math.max(highest, lines.highest[place] ?? 0);
     }
-    const { label, unit } = labelAndUnitOfNumbers(recorded);
+    const { label, unit } = labelAndUnitOfNumbers(rows, recorded);
     return { kind: "numbers", key, label, recordedRow, lowest: Math.min(lowest, 0), highest: Math.max(highest, 0), rangeRead: rangeWords(lowest, highest, unit), height: heightOfLanes(1) };
   }
   const depths = wholeRecording.blocksOfEachRow.get(recordedRow)?.length ?? 0;
   const drawnAs = ROWS_OF_BLOCKS[recorded.kind];
-  return depths === 0 || drawnAs === undefined ? null : { kind: "blocks", key, ...drawnAs, recordedRow, group, depths, height: heightOfLanes(depths) };
+  if (depths === 0 || drawnAs === undefined) return null;
+  const label = recorded.kind === "thread_on_its_cores" ? recorded.name : drawnAs.label;
+  return { kind: "blocks", key, look: drawnAs.look, label, recordedRow, group, depths, height: heightOfLanes(depths) };
 }
 
 /**
  * The rows drawn for the recording `wholeRecording` is all of: the newest picture of the node of `picturesRow`, then
- * each group with its rows, the graphics card's last, unless `foldedGroups` holds its key. A row that holds nothing is left out, and a group of such rows.
+ * each group with its rows, those of the machine last, unless `foldedGroups` holds its key. A row that holds nothing is left out, and a group of such rows.
  */
 export function timelineRowsOf(wholeRecording: StretchByLane, picturesRow: number | null, foldedGroups: ReadonlySet<string>): TimelineRow[] {
   const { rows } = wholeRecording.stretch;
-  const groups: { key: string; label: string; rows: TimelineRow[]; isTheGraphicsCard?: boolean }[] = [];
+  const groups: { key: string; label: string; rows: TimelineRow[]; ofTheMachine: number }[] = [];
   const picturesOf = picturesRow === null ? undefined : rows[picturesRow];
   if (picturesOf !== undefined) {
-    groups.push({ key: NEWEST_PICTURE_GROUP, label: `${picturesOf.name}, picture`, rows: [{ kind: "blocks", key: "newest picture", label: "Newest picture", look: "picture", recordedRow: null, group: picturesOf.name, depths: 1, height: heightOfLanes(1) }] });
+    groups.push({ key: NEWEST_PICTURE_GROUP, label: `${picturesOf.name}, picture`, rows: [{ kind: "blocks", key: "newest picture", label: "Newest picture", look: "picture", recordedRow: null, group: picturesOf.name, depths: 1, height: heightOfLanes(1) }], ofTheMachine: -1 });
   }
   const groupOfEachHeading = new Map<number, (typeof groups)[number]>();
   rows.forEach((_recorded, recordedRow) => {
@@ -150,7 +165,7 @@ export function timelineRowsOf(wholeRecording: StretchByLane, picturesRow: numbe
     const heading = headingOfTheGroupOf(rows, recordedRow);
     const headedBy = rows[heading];
     const label = headedBy === undefined ? "" : (LABEL_OF_A_GROUP[headedBy.kind] ?? headedBy.name);
-    const group = groupOfEachHeading.get(heading) ?? { key: `group ${heading}`, label, rows: [], isTheGraphicsCard: headedBy?.kind === "graphics_card" };
+    const group = groupOfEachHeading.get(heading) ?? { key: `group ${heading}`, label, rows: [], ofTheMachine: headedBy === undefined ? -1 : GROUPS_OF_THE_MACHINE.indexOf(headedBy.kind) };
     if (!groupOfEachHeading.has(heading)) {
       groupOfEachHeading.set(heading, group);
       groups.push(group);
@@ -158,8 +173,8 @@ export function timelineRowsOf(wholeRecording: StretchByLane, picturesRow: numbe
     const drawn = rowDrawnFor(wholeRecording, recordedRow, label);
     if (drawn !== null) group.rows.push(drawn);
   });
-  const cardLast = [...groups.filter((group) => group.isTheGraphicsCard !== true), ...groups.filter((group) => group.isTheGraphicsCard === true)];
-  return cardLast.flatMap((group): TimelineRow[] => {
+  groups.sort((one, other) => one.ofTheMachine - other.ofTheMachine);
+  return groups.flatMap((group): TimelineRow[] => {
     if (group.rows.length === 0) return [];
     const isFolded = foldedGroups.has(group.key);
     return [{ kind: "group", key: group.key, label: group.label, isFolded, height: GROUP_HEADING_HEIGHT }, ...(isFolded ? [] : group.rows)];

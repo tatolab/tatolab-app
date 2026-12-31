@@ -114,6 +114,9 @@ export type PerformanceRecordingBlock = {
   began_after_its_tick_ns: number | null;
   /** The processor time its thread spent in it; `null` where that was not measured. */
   processor_time_ns: number | null;
+  /** The numbers of the processor cores its thread was on as it began and as it ended; `null` for anything but a node's run, and where the system did not say. */
+  core_it_began_on: number | null;
+  core_it_ended_on: number | null;
   median_lasted_ns: number;
   /** Every block of its name on its row, itself too, by when it began. */
   of_its_name: { count: number; began_after_ns: Float64Array; lasted_ns: Float64Array; depth: Uint16Array };

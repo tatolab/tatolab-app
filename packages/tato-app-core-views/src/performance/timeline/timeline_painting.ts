@@ -59,6 +59,10 @@ interface WordsOnABlock {
   isANumber: boolean;
 }
 
+/** What the runtime calls the time a thread was on no core: it had more to do, or the system did not tell. */
+const WAITING_FOR_A_CORE = "waiting for a core";
+const NOT_SEEN = "not seen";
+
 /** Writes words in blocks, measuring each only once. */
 class WordsInBlocks {
   private readonly widthOfEach = new Map<string, number>();
@@ -134,8 +138,11 @@ class TimelinePainting {
     this.drawing.fillRect(0, top + row.height - 1, width, 1);
   }
 
-  private colorOf(look: LookOfARowsBlocks): string {
-    return look === "events_lost" ? this.canvas.colors.eventsLost : this.canvas.colors[look];
+  /** The color of a block named `name`, which tells time on a core from time without one. */
+  private colorOf(look: LookOfARowsBlocks, name: string): string {
+    const { colors } = this.canvas;
+    if (look === "cores") return name === WAITING_FOR_A_CORE ? colors.dropped : name === NOT_SEEN ? colors.picture : colors.steps;
+    return look === "events_lost" ? colors.eventsLost : colors[look];
   }
 
   /** Paints a block from `left`, `width` wide, with `words` in it when they fit. */
@@ -155,7 +162,6 @@ class TimelinePainting {
     const { blocks, names } = drawn.held.stretch;
     const isThePicture = row.recordedRow === null;
     const lane = laneDrawn(drawn, row.recordedRow, depth);
-    this.drawing.fillStyle = this.colorOf(row.look);
     let paintedUpTo = Number.NEGATIVE_INFINITY;
     for (let place = firstBlockEndingFrom(lane, inView.from_ns); place < lane.end; place += 1) {
       const began = lane.began_after_ns[place] ?? 0;
@@ -167,7 +173,9 @@ class TimelinePainting {
       const width = Math.max(lasted * this.pointsPerNs, (marks & MARK_OF_A_POINT) !== 0 ? POINT_WIDTH : NARROWEST_BLOCK);
       // Where several end within one point across, only the first is painted, and any that went wrong.
       if (left + width <= paintedUpTo && !isWrong) continue;
-      this.paintABlock(left, top, width, isThePicture ? { words: this.tickOfThePicture(place), isANumber: true } : { words: names[blocks.name[place] ?? 0] ?? "", isANumber: false });
+      const name = isThePicture ? "" : (names[blocks.name[place] ?? 0] ?? "");
+      this.drawing.fillStyle = this.colorOf(row.look, name);
+      this.paintABlock(left, top, width, isThePicture ? { words: this.tickOfThePicture(place), isANumber: true } : { words: name, isANumber: false });
       if (isWrong) this.markWrong(left, top, width);
       paintedUpTo = Math.ceil(left + width);
     }

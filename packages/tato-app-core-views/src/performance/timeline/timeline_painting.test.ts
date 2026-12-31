@@ -107,3 +107,10 @@ test("the stretch chosen is tinted as far as it is in view, between lines where 
   ]);
   expect(ofTheStretch({ from_ns: 1 * MS, to_ns: 3 * MS })).toEqual([]);
 });
+
+test("time a thread waited for a core stands out from time on one, and from time not seen", () => {
+  const { of, words } = painted(0, 10 * MS);
+  expect(words).toContain("core 5");
+  expect(of("dropped")).toEqual([{ color: "dropped", left: 400, width: 99 }]);
+  expect(of("picture")).toContainEqual({ color: "picture", left: 500, width: 499 });
+});
