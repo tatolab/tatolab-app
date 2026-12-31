@@ -13,6 +13,7 @@ import {
   TATOLAB_PYTHON_LANGUAGE_SERVER_EVENT,
   TATOLAB_STATUS_CHANGED_EVENT,
   TATOLAB_COMP_GRAPH_CHANGED_EVENT,
+  TATOLAB_LIVE_PERFORMANCE_MEASURED_EVENT,
   TATOLAB_PERFORMANCE_RECORDINGS_CHANGED_EVENT,
   TATOLAB_PROJECT_LOG_RECORDS_WRITTEN_EVENT,
   TATOLAB_COMP_PAGE_REQUESTED_EVENT,
@@ -21,6 +22,7 @@ import {
   isAModuleManagerSectionAsked,
   isAProjectClosing,
   isACompGraphChanged,
+  isALivePerformanceMeasuredOfAProject,
   isAProjectLogRecordsWritten,
   isASystemMenuBarEntryChosen,
   isATatolabCompPageRequest,
@@ -102,6 +104,15 @@ const tatolabElectronBridge: TatolabElectronBridge = {
     ipcRenderer.on(TATOLAB_PERFORMANCE_RECORDINGS_CHANGED_EVENT, performanceRecordingsChangedListener);
     return () => {
       ipcRenderer.removeListener(TATOLAB_PERFORMANCE_RECORDINGS_CHANGED_EVENT, performanceRecordingsChangedListener);
+    };
+  },
+  onLivePerformanceMeasured: (listener) => {
+    const livePerformanceMeasuredListener = (_livePerformanceMeasuredEvent: IpcRendererEvent, measured: unknown) => {
+      if (isALivePerformanceMeasuredOfAProject(measured)) listener(measured.project_directory, measured.reading);
+    };
+    ipcRenderer.on(TATOLAB_LIVE_PERFORMANCE_MEASURED_EVENT, livePerformanceMeasuredListener);
+    return () => {
+      ipcRenderer.removeListener(TATOLAB_LIVE_PERFORMANCE_MEASURED_EVENT, livePerformanceMeasuredListener);
     };
   },
   onOpenProjectChanged: (listener) => {

@@ -56,6 +56,8 @@ export type {
   FoundInAPerformanceRecording,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
+  LivePerformanceMeasured,
+  LivePerformanceReading,
   PerformanceRecordingSearch,
   PerformanceRecordingPictures,
   PerformanceRecordingReading,

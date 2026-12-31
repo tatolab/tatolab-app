@@ -20,6 +20,7 @@ import type {
   ProjectFileChecking,
   ProjectFilesListing,
   ProjectGraphTransactionApplying,
+  LivePerformanceReading,
   ProjectLogReading,
   ProjectAssetsImporting,
   AssetPreviewReading,
@@ -135,6 +136,8 @@ export interface TatoAppViewConnection {
   watchProjectLog(projectFolder: string, listener: (reading: ProjectLogReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** Every performance recording the runtime holds, of whichever project, the latest first; the first reading arrives once listed, and another as one begins, changes or ends, and while one is under way. */
   watchPerformanceRecordings(listener: (reading: PerformanceRecordingsReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
+  /** What the project in `projectFolder` does in each second: the last minute first, then each second as it ends, so each reading adds to those before it unless it starts over; or why it is not measured. */
+  watchLivePerformance(projectFolder: string, listener: (reading: LivePerformanceReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The node types the project in `projectFolder` offers, each with its inputs and outputs; the first reading arrives once listed and described, and another whenever they change. */
   watchNodeTypes(projectFolder: string, listener: (reading: ProjectNodeTypesDescribedReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The assets of the project in `projectFolder`; the first reading arrives once listed, and another whenever the listing changes. */
@@ -385,6 +388,8 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
         watchFor({ kind: "project_log", project_folder: projectFolder }, (watched) => watched.subject === "project_log" && listener(watched.reading), whenRefused),
       watchPerformanceRecordings: (listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "performance_recordings" }, (watched) => watched.subject === "performance_recordings" && listener(watched.reading), whenRefused),
+      watchLivePerformance: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
+        watchFor({ kind: "live_performance", project_folder: projectFolder }, (watched) => watched.subject === "live_performance" && listener(watched.reading), whenRefused),
       watchNodeTypes: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "node_types", project_folder: projectFolder }, (watched) => watched.subject === "node_types" && listener(watched.reading), whenRefused),
       watchProjectAssets: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>

@@ -32,7 +32,7 @@ import { tatolabWindowCommandHandlers } from "./tatolab_commands.js";
 import { listDependencies, listTheCompsOfAnImport, nameTheProject } from "./runtime_operations.js";
 import { fromResult, resultInWordsOf } from "./result_as_effect.js";
 import { answerOnTheStudioRuntime } from "./window_command.js";
-import { RuntimeConnectionsForPortViewers, ProjectFeedsFollowed, ProjectLogsFollowed, PerformanceRecordingsFollowed, ProjectActionsFollowed, CompGraphsFollowed, studioRuntimeLayer, type StudioServices } from "./studio_runtime.js";
+import { RuntimeConnectionsForPortViewers, ProjectFeedsFollowed, ProjectLogsFollowed, LivePerformanceFollowed, PerformanceRecordingsFollowed, ProjectActionsFollowed, CompGraphsFollowed, studioRuntimeLayer, type StudioServices } from "./studio_runtime.js";
 import type { MainWindowHostFactory } from "./tatolab_main_window.js";
 import { TatolabAppWindows } from "./tatolab_app_windows.js";
 import { TatolabAppUpdater, tatolabAppUpdateNotifierOver, type RepeatingTimer, type TatolabAppUpdateFeedForThisBuild } from "./tatolab_app_updater.js";
@@ -234,7 +234,7 @@ export async function startTatolabApp(
       void answerOnTheStudioRuntime(
         studioRuntimeOnceBuilt,
         "stopping what the closed window followed",
-        Effect.all([CompGraphsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow)), ProjectLogsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow)), PerformanceRecordingsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow))], { discard: true }),
+        Effect.all([CompGraphsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow)), ProjectLogsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow)), PerformanceRecordingsFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow)), LivePerformanceFollowed.use((followed) => followed.stopFollowingEverySubjectOf(tatolabMainWindow))], { discard: true }),
         () => undefined,
       );
     },

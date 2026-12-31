@@ -1,3 +1,4 @@
+import { mockLivePerformanceScenarioNamed, type MockLivePerformanceScenario } from "./mock_live_performance";
 import { mockPerformanceRecordingsScenarioNamed, type MockPerformanceRecordingsScenario } from "./mock_performance_recordings_scenarios";
 import { jsonValueSchema } from "@tatolab/tato-app-view-sdk/studio_host";
 import { Result, Schema } from "effect";
@@ -213,6 +214,8 @@ export interface MockTatolabOptions {
   projectNodeBodies: MockProjectNodeBodies;
   /** `?recordings=none|under_way|reaches_its_limit|disk_nearly_full|too_old`: no performance recordings, one under way, one that reaches its limit a moment after it is listed, a disk too full to record on, or a runtime from before it recorded; six saved by default. */
   performanceRecordings: MockPerformanceRecordingsScenario;
+  /** `?live_performance=thousand|too_old`: a project of a thousand wires, or a runtime from before it measured performance as a project plays; the wires of a virtual set by default. */
+  livePerformance: MockLivePerformanceScenario;
   /** `?refusal=link_of_another_type|link_needs_a_module_conversion|input_takes_no_wire|value_of_another_type`: the runtime's refusal the mock replays for the first link made, or the first value set, the second suggesting the edit that places a conversion, which the mock makes, the third refusing a link from `caption.result` into `warmth_base.port`, a Graph Input's input, and the fourth refusing words as `sweep.width`, all under `?main_graph=every_pin_kind`; none by default. */
   replayedRefusal: MockReplayedRefusal | null;
   /** `?shell_sets_live=<number>`: a few seconds after the page opens, a shell sets the kaleidoscope's `spin` in `main` live to the number, as an agent's `transact` would; nothing is set by default. */
@@ -359,6 +362,7 @@ export function readMockTatolabOptions(pageQuery: URLSearchParams): MockTatolabO
     isTheCompositorInMain: pageQuery.get("compositor") === "layered",
     nodeUiElementsListing: mockNodeUiElementsListingOf(pageQuery.get("node_ui")),
     projectNodeBodies: mockProjectNodeBodiesOf(pageQuery.get("node_bodies")),
+    livePerformance: mockLivePerformanceScenarioNamed(pageQuery.get("live_performance")),
     performanceRecordings: mockPerformanceRecordingsScenarioNamed(pageQuery.get("recordings")),
     replayedRefusal: mockReplayedRefusalNamed(pageQuery.get("refusal")),
     valueAShellSetsLive: numberInTheQuery(pageQuery.get("shell_sets_live")),

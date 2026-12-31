@@ -59,6 +59,7 @@ import type {
   RecentProject,
   ProjectLogNarrowing,
   ProjectLogRecordsPage,
+  LivePerformanceReading,
   ProjectLogRecordsPushed,
   RuntimeDescription,
   CompGraph,
@@ -154,6 +155,11 @@ export interface TatolabBackend {
   stopFollowingPerformanceRecordings(): Promise<void>;
   /** Calls `listener` each time the performance recordings the window follows changed; the returned function stops it. */
   onPerformanceRecordingsChanged(listener: () => void): () => void;
+  /** Follow what the project in `projectDirectory` does in each second, the last minute first, through `onLivePerformanceMeasured`. */
+  followLivePerformance(projectDirectory: string): Promise<void>;
+  stopFollowingLivePerformance(projectDirectory: string): Promise<void>;
+  /** Calls `listener` with the directory of each project the window follows, and what it did in the seconds not sent before, or why it is not measured; the returned function stops it. */
+  onLivePerformanceMeasured(listener: (projectDirectory: string, reading: LivePerformanceReading) => void): () => void;
   /** The machine's audio inputs and the monitors of its outputs, the backend's default first, as the runtime's `list_audio_capture_devices` lists them; rejects in the runtime's own words. */
   listAudioCaptureDevices(): Promise<ListAudioCaptureDevicesToolResult>;
   /** The machine's cameras, the one an unset `device_id` opens first, as the runtime's `list_video_capture_devices` lists them; rejects in the runtime's own words. */

@@ -276,6 +276,9 @@ export class TatolabViewBridge {
       case "performance_recordings":
         keep(this.hostServices.watchPerformanceRecordings((reading) => sendReading({ subject: "performance_recordings", reading })));
         return;
+      case "live_performance":
+        keep(this.hostServices.watchLivePerformance(subject.project_folder, (reading) => sendReading({ subject: "live_performance", reading })));
+        return;
       case "node_types":
         keep(this.hostServices.watchNodeTypes(subject.project_folder, (reading) => sendReading({ subject: "node_types", reading })));
         return;

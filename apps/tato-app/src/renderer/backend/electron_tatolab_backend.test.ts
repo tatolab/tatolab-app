@@ -69,6 +69,9 @@ function fakeTatolabElectronBridge(fakeCommandAnswers: FakeCommandAnswers) {
     onPerformanceRecordingsChanged() {
       return () => undefined;
     },
+    onLivePerformanceMeasured() {
+      return () => undefined;
+    },
     onProjectLogRecordsWritten() {
       return () => undefined;
     },

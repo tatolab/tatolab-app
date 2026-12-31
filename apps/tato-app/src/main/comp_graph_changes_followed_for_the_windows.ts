@@ -31,6 +31,8 @@ export function inputValueChangeOnTheWire(changed: ControlNotifications["input_v
 export interface CompsOfTheOpenProjects {
   /** The id of the open project that runs the comp `followed` names; `null` when none is listed running it. */
   projectIdOfTheComp(followed: CompOfAProjectFollowed): string | null;
+  /** The id of the open project in `projectFolder`; `null` when none is listed there. */
+  projectIdOfTheProjectIn(projectFolder: string): string | null;
 }
 
 /** One comp a window follows: by its id, and by the folder of the project it is of, `null` when the window names none. */
@@ -52,8 +54,8 @@ function compFollowedUnder(subject: string): CompOfAProjectFollowed {
   return at === -1 ? { comp: subject, projectFolder: null } : { comp: subject.slice(at + COMP_AFTER_ITS_PROJECT_FOLDER.length), projectFolder: subject.slice(0, at) };
 }
 
-/** Each comp followed taken for the open project of that id. */
-export const EACH_COMP_ITS_OWN_PROJECT: CompsOfTheOpenProjects = { projectIdOfTheComp: ({ comp }) => comp };
+/** Each comp and each folder followed taken for the open project of that id. */
+export const EACH_COMP_ITS_OWN_PROJECT: CompsOfTheOpenProjects = { projectIdOfTheComp: ({ comp }) => comp, projectIdOfTheProjectIn: (projectFolder) => projectFolder };
 
 /** Whether a subject is the comp `comp`, of whichever project: a window follows a comp of one project at a time. */
 export function isTheCompFollowedUnder(comp: string): (subject: string) => boolean {

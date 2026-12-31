@@ -31,6 +31,7 @@ export const viewWatchedSubjectSchema = schemaOfThePublicType<ViewWatchedSubject
     Schema.Struct({ kind: Schema.Literal("input_values"), comp: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("project_log"), project_folder: Schema.String }),
     subjectOfKind("performance_recordings"),
+    Schema.Struct({ kind: Schema.Literal("live_performance"), project_folder: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("node_types"), project_folder: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("project_assets"), project_folder: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("project_transactions"), project_folder: Schema.String }),

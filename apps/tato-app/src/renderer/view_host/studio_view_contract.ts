@@ -23,6 +23,7 @@ import type {
   FoundInAPerformanceRecording,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
+  LivePerformanceReading,
   PerformanceRecordingSearch,
   PerformanceRecordingPictures,
   PerformanceRecordingReading,
@@ -178,6 +179,8 @@ export interface StudioViewHostServices {
   watchProjectLog(projectFolder: string, listener: (reading: ProjectLogReading) => void): StopWatching;
   /** Every performance recording the runtime holds, listed while any view watches them and the window is shown, again as they change and while one is under way; the first reading arrives once listed. */
   watchPerformanceRecordings(listener: (reading: PerformanceRecordingsReading) => void): StopWatching;
+  /** What the project in `projectFolder` does in each second, followed while any view watches it and the window is shown: the last minute first, then each second as it ends. */
+  watchLivePerformance(projectFolder: string, listener: (reading: LivePerformanceReading) => void): StopWatching;
   /** Start recording the performance of the window's project, when `projectFolder` names it; refused for any other folder, or in the runtime's own words. */
   startAPerformanceRecordingOfTheProject(projectFolder: string): Promise<PerformanceRecordingChanging>;
   /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words. */

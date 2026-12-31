@@ -68,6 +68,13 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
       await invokeTatolabCommand("stop_following_performance_recordings", undefined);
     },
     onPerformanceRecordingsChanged: (listener) => tatolabElectronBridge.onPerformanceRecordingsChanged(listener),
+    followLivePerformance: async (projectDirectory) => {
+      await invokeTatolabCommand("follow_live_performance", { project_directory: projectDirectory });
+    },
+    stopFollowingLivePerformance: async (projectDirectory) => {
+      await invokeTatolabCommand("stop_following_live_performance", { project_directory: projectDirectory });
+    },
+    onLivePerformanceMeasured: (listener) => tatolabElectronBridge.onLivePerformanceMeasured(listener),
     listAudioCaptureDevices: () => invokeTatolabCommand("list_audio_capture_devices", undefined),
     listVideoCaptureDevices: () => invokeTatolabCommand("list_video_capture_devices", undefined),
     relocateAssetInTheOpenProject: async (asset, toPath) => {

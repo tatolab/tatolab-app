@@ -1,3 +1,4 @@
+import { livePerformanceSubjectOf } from "./live_performance_followed_for_the_windows.js";
 import { compGraphSubjectOf, isTheCompFollowedUnder } from "./comp_graph_changes_followed_for_the_windows.js";
 import { projectFolderOfTheCompAWindowNames, theNameTheRuntimeTakesForTheCompAWindowNames } from "./comp_of_one_project.js";
 import { chooseACompProjectFolder, createACompProject, openACompProject } from "./comp_project_adding.js";
@@ -21,7 +22,7 @@ import {
   removeProject,
   setCompDisplayName,
 } from "./runtime_operations.js";
-import { ListedComps, PersonEditingInStudio, ProjectLogsFollowed, CompGraphsFollowed, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
+import { ListedComps, LivePerformanceFollowed, PersonEditingInStudio, ProjectLogsFollowed, CompGraphsFollowed, StudioWindows, thenAStatusRound, type StudioServices } from "./studio_runtime.js";
 import { whenAWindowFollowsTheRuntime, windowFollowingTheRuntime } from "./window_following_the_runtime.js";
 import { CommandRefused, windowCommand } from "./window_command.js";
 import type { TatolabCommandFromWindow, TatolabWindowCommandHandlers } from "./tatolab_command_answers.js";
@@ -132,7 +133,9 @@ type CompAndRuntimeProjectCommandName =
   | "follow_comp_graph_changes"
   | "stop_following_comp_graph_changes"
   | "follow_project_log_records"
-  | "stop_following_project_log_records";
+  | "stop_following_project_log_records"
+  | "follow_live_performance"
+  | "stop_following_live_performance";
 
 /** The handlers of the window's commands on the projects and comps the runtime lists, their logs, graphs and comp actions, run on `studioRuntime`. */
 export function projectAndRuntimeProjectCommandHandlersOf(
@@ -225,6 +228,18 @@ export function projectAndRuntimeProjectCommandHandlersOf(
     ),
     stop_following_project_log_records: windowCommand(studioRuntime, "stop_following_project_log_records", ProjectDirectoryArguments, ({ project_directory }, commandFromWindow) =>
       whenAWindowFollowsTheRuntime(commandFromWindow, (windowFollowing) => ProjectLogsFollowed.use((followed) => followed.stopFollowing(project_directory, windowFollowing))),
+    ),
+    follow_live_performance: windowCommand(studioRuntime, "follow_live_performance", ProjectDirectoryArguments, ({ project_directory }, commandFromWindow) =>
+      projectFolderTheWindowMayAskTheRuntimeAbout(project_directory, commandFromWindow).pipe(
+        Effect.andThen(windowFollowingTheRuntime(commandFromWindow, "Only a studio window or a popped-out view follows a project's live performance.")),
+        Effect.flatMap((windowFollowing) => LivePerformanceFollowed.use((followed) => followed.follow(livePerformanceSubjectOf(commandFromWindow.windowContentsId, project_directory), windowFollowing))),
+        Effect.as(null),
+      ),
+    ),
+    stop_following_live_performance: windowCommand(studioRuntime, "stop_following_live_performance", ProjectDirectoryArguments, ({ project_directory }, commandFromWindow) =>
+      whenAWindowFollowsTheRuntime(commandFromWindow, (windowFollowing) =>
+        LivePerformanceFollowed.use((followed) => followed.stopFollowing(livePerformanceSubjectOf(commandFromWindow.windowContentsId, project_directory), windowFollowing)),
+      ),
     ),
   };
 }

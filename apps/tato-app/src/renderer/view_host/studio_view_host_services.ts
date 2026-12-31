@@ -1,4 +1,5 @@
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
+import type { LivePerformanceReadings } from "./live_performance_readings";
 import type { PerformanceRecordingsReadings } from "./performance_recordings_readings";
 import type { ProjectLogReadings } from "./project_log_readings";
 import type { ProjectListingReadingsWhileWatched } from "./project_listing_readings_while_watched";
@@ -39,6 +40,7 @@ export interface StudioViewHostProjectServices {
   backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording" | "findABlockOfAPerformanceRecording" | "compareTwoPerformanceRecordings">;
   projectLogReadings: ProjectLogReadings;
   performanceRecordingsReadings: PerformanceRecordingsReadings;
+  livePerformanceReadings: LivePerformanceReadings;
   projectNodeTypesDescribedReadings: ProjectNodeTypesDescribedReadings;
   projectAssetReadings: ProjectListingReadingsWhileWatched<ProjectAssetListing>;
   projectTransactionsReadings: ProjectTransactionsReadings;
@@ -248,6 +250,7 @@ export function studioViewHostServicesOf(
       ),
     watchProjectLog: projectServices.projectLogReadings.watchProjectLog,
     watchPerformanceRecordings: projectServices.performanceRecordingsReadings.watchPerformanceRecordings,
+    watchLivePerformance: projectServices.livePerformanceReadings.watchLivePerformance,
     startAPerformanceRecordingOfTheProject: (projectFolder) => startAPerformanceRecordingOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, projectServices.performanceRecordingsReadings),
     changeAPerformanceRecording: projectServices.performanceRecordingsReadings.changeARecording,
     exportAPerformanceRecording: projectServices.performanceRecordingsReadings.exportARecording,

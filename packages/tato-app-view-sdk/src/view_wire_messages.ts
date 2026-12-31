@@ -18,6 +18,7 @@ import type {
   FoundInAPerformanceRecording,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
+  LivePerformanceReading,
   PerformanceRecordingSearch,
   PerformanceRecordingPictures,
   PerformanceRecordingStretch,
@@ -128,6 +129,8 @@ export type ViewWatchedSubject =
   | { kind: "project_log"; project_folder: string }
   /** Every performance recording the runtime holds, listed again as one begins, changes or ends, and while one is under way. */
   | { kind: "performance_recordings" }
+  /** What the project in `project_folder` does in each second. */
+  | { kind: "live_performance"; project_folder: string }
   /** The node types the project offers, each described, listed and described again each time the project's node types change or one of its projects loads. */
   | { kind: "node_types"; project_folder: string }
   /** The project's assets, listed again while watched. */
@@ -268,6 +271,7 @@ export type ViewWatchedReading =
   | { subject: "input_values"; reading: CompInputValuesReading }
   | { subject: "project_log"; reading: ProjectLogReading }
   | { subject: "performance_recordings"; reading: PerformanceRecordingsReading }
+  | { subject: "live_performance"; reading: LivePerformanceReading }
   | { subject: "node_types"; reading: ProjectNodeTypesDescribedReading }
   | { subject: "project_assets"; reading: ProjectAssetsReading }
   | { subject: "project_transactions"; reading: ProjectTransactionsReading }
