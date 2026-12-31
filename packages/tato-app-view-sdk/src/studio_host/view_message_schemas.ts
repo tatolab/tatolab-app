@@ -99,7 +99,7 @@ export const viewAskSchema = schemaOfThePublicType<ViewAsk>()(
     Schema.Struct({ kind: Schema.Literal("list_audio_capture_devices") }),
     Schema.Struct({ kind: Schema.Literal("list_video_capture_devices") }),
     Schema.Struct({ kind: Schema.Literal("list_color_spaces_in_the_project"), project_folder: Schema.String }),
-    Schema.Struct({ kind: Schema.Literal("start_a_performance_recording_of_the_project"), project_folder: Schema.String }),
+    Schema.Struct({ kind: Schema.Literal("start_a_performance_recording_of_the_project"), project_folder: Schema.String, counts_graphics_work: Schema.optional(Schema.Boolean) }),
     Schema.Struct({ kind: Schema.Literal("change_a_performance_recording"), recording: Schema.String, change: performanceRecordingChangeSchema }),
     Schema.Struct({ kind: Schema.Literal("export_a_performance_recording"), recording: Schema.String, suggested_name: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("read_a_stretch_of_a_performance_recording"), recording: Schema.String, stretch: performanceRecordingStretchAskedSchema }),

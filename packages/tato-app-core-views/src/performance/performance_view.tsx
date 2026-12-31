@@ -5,7 +5,7 @@ import { ConfirmationDialog } from "@tatolab/tato-app-view-sdk/design_system/con
 import { EmptyState } from "@tatolab/tato-app-view-sdk/design_system/empty_state";
 import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button";
 import { InlineLink } from "@tatolab/tato-app-view-sdk/design_system/inline_link";
-import { MenuItem, MenuSeparator, MoreActionsMenu } from "@tatolab/tato-app-view-sdk/design_system/menus";
+import { IconButtonMenu, MenuCheckboxItem, MenuItem, MenuNote, MenuSeparator, MoreActionsMenu } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import { NamingDialog } from "@tatolab/tato-app-view-sdk/design_system/naming_dialog";
 import { RecordTable, type RecordTableColumn } from "@tatolab/tato-app-view-sdk/design_system/record_table";
 import { RefusalLine, type RefusalTone } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
@@ -14,7 +14,7 @@ import { SegmentedChoiceControl, type SegmentedChoice } from "@tatolab/tato-app-
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { ListedCompsReading, ListRecordingsToolResult, MeasuredNode, MeasuredWire, PerformanceRecordingExporting, SavedRecordingOnTheWire, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { ArrowLeftRight, ChevronLeft, Flag, Pause, Pin, Play, X } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, ChevronLeft, Flag, Pause, Pin, Play, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { byteLengthInWords } from "../shared/byte_length_words";
 import { COMP_GRAPH_VIEW_TYPE_ID } from "../shared/comp_graph_view_type";
@@ -26,6 +26,7 @@ import { useRecordingsCompared, type RecordingsToCompare } from "./comparison/re
 import {
   elapsedWords,
   coresNotSeenWords,
+  countsGraphicsWorkWords,
   eventsLostOf,
   eventsLostWords,
   graphicsCardWords,
@@ -86,12 +87,21 @@ function RecordingDot() {
   return <span aria-hidden className="size-2 shrink-0 rounded-full bg-danger" />;
 }
 
-function RecordButton({ disabledReason, onPressed }: { disabledReason: string | null; onPressed: () => void }) {
+/** Record, which says when it counts what the graphics card does, beside the menu that choice is made in. */
+function RecordButton({ disabledReason, onPressed, countsGraphicsWork, onCountsGraphicsWorkChosen }: { disabledReason: string | null; onPressed: () => void; countsGraphicsWork: boolean; onCountsGraphicsWorkChosen: (countsGraphicsWork: boolean) => void }) {
   return (
-    <ActionButton size="small" disabledReason={disabledReason} onPressed={onPressed} data-performance-record="">
-      <RecordingDot />
-      Record
-    </ActionButton>
+    <span className="inline-flex items-center">
+      <ActionButton size="small" disabledReason={disabledReason} onPressed={onPressed} data-performance-record="">
+        <RecordingDot />
+        {countsGraphicsWork ? "Record and count" : "Record"}
+      </ActionButton>
+      <IconButtonMenu icon={ChevronDown} label="What to record" size="compact" data-performance-what-to-record="">
+        <MenuCheckboxItem isChecked={countsGraphicsWork} onCheckedChange={onCountsGraphicsWorkChosen} data-performance-count-graphics-work="">
+          Count the graphics card's work
+        </MenuCheckboxItem>
+        <MenuNote>Triangles, pixels and draws of each pass. Slows the card a little.</MenuNote>
+      </IconButtonMenu>
+    </span>
   );
 }
 
@@ -103,6 +113,7 @@ function RecordingUnderWayStrip({ recording, lastMarker, onMarkerAdded, onStoppe
       <span className="font-medium text-fg tabular-nums">{elapsedWords(recordedForMsOf(recording) ?? 0)}</span>
       <span className="truncate tabular-nums">
         {byteLengthInWords(Number(recording.bytes))}, {eventsLostWords(eventsLostOf(recording) ?? 0)}
+        {recording.counts_graphics_work === true && ", counting the card's work"}
         {lastMarker !== null && `, ${lastMarker.toLowerCase()}`}
       </span>
       <ActionButton size="small" label={`Add a marker to ${recording.name}`} onPressed={onMarkerAdded} data-performance-marker={recording.recording_id}>
@@ -244,7 +255,7 @@ function ComparisonTools({ onClosed, onSwapped, onExported, children }: { onClos
 /** What the toolbar shows of the recording that is open: the way back to the list, its name and facts, `children`, and Export. */
 function OpenRecordingTools({ recording, onClosed, onExported, children }: { recording: SavedRecordingOnTheWire; onClosed: () => void; onExported: () => void; children: ReactNode }) {
   const eventsLost = eventsLostOf(recording);
-  const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLost === null ? null : eventsLostWords(eventsLost), coresNotSeenWords(recording), graphicsCardWords(recording)].filter((words) => words !== null);
+  const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLost === null ? null : eventsLostWords(eventsLost), countsGraphicsWorkWords(recording), coresNotSeenWords(recording), graphicsCardWords(recording)].filter((words) => words !== null);
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2" data-performance-open-recording={recording.recording_id}>
       <BackToTheRecordings onPressed={onClosed} />
@@ -330,6 +341,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState<PerformanceNotice | null>(null);
   const [isStarting, setIsStarting] = useState(false);
+  const [countsGraphicsWork, setCountsGraphicsWork] = useState(false);
   const [openRecordingId, setOpenRecordingId] = useState<string | null>(null);
   const [recordingOpenedLast, setRecordingOpenedLast] = useState<string | null>(null);
   const [ticked, setTicked] = useState<readonly string[]>([]);
@@ -433,7 +445,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const record = async () => {
     if (openProjectFolder === null) return;
     setIsStarting(true);
-    await tellWhenRefused("Recording didn't start:", connection.startAPerformanceRecordingOfTheProject(openProjectFolder));
+    await tellWhenRefused("Recording didn't start:", connection.startAPerformanceRecordingOfTheProject(openProjectFolder, countsGraphicsWork));
     setIsStarting(false);
   };
   const addAMarker = async (recording: SavedRecordingOnTheWire) => {
@@ -485,7 +497,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
     setRecordingOpenedLast(later.recording_id);
     setToCompare([earlier.recording_id, later.recording_id]);
   };
-  const recordButton = <RecordButton disabledReason={whyRecordCannotBePressed} onPressed={() => void record()} />;
+  const recordButton = <RecordButton disabledReason={whyRecordCannotBePressed} onPressed={() => void record()} countsGraphicsWork={countsGraphicsWork} onCountsGraphicsWorkChosen={setCountsGraphicsWork} />;
   const recordingsTab: ReactNode =
     recordingsReading === null ? null : listing === null ? (
       <WaitingState title="Recordings can't be listed" explanation={recordingsReading.kind === "not_listed" ? recordingsReading.because : undefined} data-performance-state="not_listed" />

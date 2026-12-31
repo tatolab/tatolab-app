@@ -217,7 +217,7 @@ export type ViewAsk =
   /** The color spaces, displays, views and looks of the OpenColorIO setup the project takes its color from, through the runtime's `list_color_spaces`. */
   | { kind: "list_color_spaces_in_the_project"; project_folder: string }
   /** Start recording the performance of the project, until it is stopped or reaches the longest a recording records for, through the runtime's `start_recording`. */
-  | { kind: "start_a_performance_recording_of_the_project"; project_folder: string }
+  | { kind: "start_a_performance_recording_of_the_project"; project_folder: string; counts_graphics_work?: boolean }
   /** Change the performance recording `recording`, by its id, as `change` says, through the runtime's `stop_recording`, `change_recording` or `delete_recording`. */
   | { kind: "change_a_performance_recording"; recording: string; change: PerformanceRecordingChange }
   /** Copy the performance recording `recording`, by its id, to a file the person chooses in the desktop's save dialog, opened on `suggested_name`, through the runtime's `export_recording`. */

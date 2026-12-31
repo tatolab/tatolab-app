@@ -9,7 +9,7 @@ const RENDER = 2;
 const UPLOAD = 3;
 
 function total(name: string, insideOf: number | null, lasted: number): TotalOfRecordedBlocks {
-  return { name, kind: insideOf === null ? "node" : "blocks", row: 1, node: name, inside_of: insideOf, block_count: 1, lasted_ns_in_all: lasted, lasted_ns_outside_of_those_inside: 0, median_lasted_ns: lasted, longest_lasted_ns: lasted };
+  return { name, kind: insideOf === null ? "node" : "blocks", row: 1, node: name, inside_of: insideOf, block_count: 1, lasted_ns_in_all: lasted, lasted_ns_outside_of_those_inside: 0, median_lasted_ns: lasted, longest_lasted_ns: lasted, median_graphics_work: null, bytes_uploaded_in_all: null };
 }
 
 test("a step is below its run, as wide as its share of it, and a pass on the graphics card is none of its time", () => {

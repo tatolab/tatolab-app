@@ -65,7 +65,7 @@ export class PerformanceRecordingsReadings {
     };
   };
 
-  readonly startARecordingOfTheOpenProject = (): Promise<PerformanceRecordingChanging> => this.changed(this.backend.startAPerformanceRecordingOfTheOpenProject());
+  readonly startARecordingOfTheOpenProject = (countsGraphicsWork: boolean): Promise<PerformanceRecordingChanging> => this.changed(this.backend.startAPerformanceRecordingOfTheOpenProject(countsGraphicsWork));
 
   readonly changeARecording = (recording: string, change: PerformanceRecordingChange): Promise<PerformanceRecordingChanging> => this.changed(this.backend.changeAPerformanceRecording(recording, change));
 

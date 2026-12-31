@@ -145,9 +145,9 @@ export function listPerformanceRecordings(): Effect.Effect<ListRecordingsToolRes
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_recordings", {}));
 }
 
-/** The performance of the open project `projectId` recorded from now on, through the runtime's `start_recording`, until it is stopped or reaches the longest a recording records for. */
-export function startAPerformanceRecording(projectId: string): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
-  return RuntimeControl.use((runtimeControl) => runtimeControl.call("start_recording", { project_id: projectId })).pipe(Effect.asVoid);
+/** The performance of the open project `projectId` recorded from now on, through the runtime's `start_recording`, until it is stopped or reaches the longest a recording records for; with `countsGraphicsWork` it counts what the graphics card does in each pass too. */
+export function startAPerformanceRecording(projectId: string, countsGraphicsWork: boolean): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("start_recording", { project_id: projectId, ...(countsGraphicsWork ? { count_graphics_work: true } : {}) })).pipe(Effect.asVoid);
 }
 
 /** The performance recording `recording` changed as `change` says, through the runtime's `stop_recording`, `change_recording` or `delete_recording`. */

@@ -16,6 +16,9 @@ import { CommandRefused, windowCommand } from "./window_command.js";
 /** What a person is told when the runtime answering is from before it recorded performance. */
 export const THE_RUNTIME_IS_TOO_OLD_TO_RECORD = "The Tatolab runtime that is running is too old to record performance. Update it, then record again.";
 
+/** The arguments of `start_a_performance_recording_of_the_open_project`: whether it counts what the graphics card does in each pass. */
+const StartAPerformanceRecordingArguments = Schema.Struct({ counts_graphics_work: Schema.Boolean });
+
 /** The arguments of `change_a_performance_recording`: the recording by its id, and what becomes of it. */
 const ChangeAPerformanceRecordingArguments = Schema.Struct({ recording: Schema.String, change: performanceRecordingChangeSchema });
 
@@ -68,12 +71,12 @@ type PerformanceRecordingCommandName =
 export function performanceRecordingCommandHandlersOf(studioRuntime: ManagedRuntime.ManagedRuntime<StudioServices, never>): Pick<TatolabWindowCommandHandlers, PerformanceRecordingCommandName> {
   return {
     list_performance_recordings: windowCommand(studioRuntime, "list_performance_recordings", Schema.Undefined, () => listPerformanceRecordings().pipe(Effect.mapError(inWordsForThePerson))),
-    start_a_performance_recording_of_the_open_project: windowCommand(studioRuntime, "start_a_performance_recording_of_the_open_project", Schema.Undefined, (_nothing, commandFromWindow) =>
+    start_a_performance_recording_of_the_open_project: windowCommand(studioRuntime, "start_a_performance_recording_of_the_open_project", StartAPerformanceRecordingArguments, ({ counts_graphics_work: countsGraphicsWork }, commandFromWindow) =>
       Effect.gen(function* () {
         const projectFolder = yield* (yield* StudioWindows).projectFolderOfTheWindow(commandFromWindow);
         const projectId = (yield* ListedComps).compsOfTheProject(projectFolder)[0]?.project_id;
         if (projectId === undefined) return yield* new CommandRefused({ words: "The runtime does not have this project open, so there is nothing to record." });
-        yield* startAPerformanceRecording(projectId).pipe(Effect.mapError(inWordsForThePerson));
+        yield* startAPerformanceRecording(projectId, countsGraphicsWork).pipe(Effect.mapError(inWordsForThePerson));
         return null;
       }),
     ),

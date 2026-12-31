@@ -10,6 +10,7 @@ import { countWords, durationWords } from "../timeline/recorded_words";
 import { labelOfTheKind } from "../timeline/timeline_rows";
 import {
   COMPARED_FIGURES,
+  comparedGraphicsWorkOf,
   comparedNodesOf,
   differenceWords,
   figureOfEachSide,
@@ -240,6 +241,40 @@ function PartsTable({ node, times, figure }: { node: ComparedNode; times: readon
   );
 }
 
+/** What the graphics card did in each pass of `node` in both recordings, a line for each count; nothing for a node neither counted. */
+function GraphicsWorkTable({ node }: { node: ComparedNode }) {
+  const passes = node.parts.map((time, place) => ({ time, place, counts: comparedGraphicsWorkOf(time) })).filter(({ counts }) => counts.length > 0);
+  if (passes.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-1">
+      <h4 className="text-2xs font-medium text-fg">What the graphics card did for {nameOfTheNode(node)}, the median of each tick</h4>
+      <div className="grid gap-x-6 gap-y-3 @2xl/comparison:grid-cols-2">
+        {passes.map(({ time, place, counts }) => (
+          <table key={place} className="w-full table-fixed border-collapse self-start text-2xs" data-compared-graphics-work={time.name}>
+            <thead className="text-fg-3">
+              <tr>
+                <DifferenceHeadings of={time.name} />
+              </tr>
+            </thead>
+            <tbody>
+              {counts.map(({ count: { heading, explanation, words }, sides, stated }) => (
+                <tr key={heading} className="border-t border-line text-fg-2">
+                  <th scope="row" title={explanation} className="truncate py-1 pl-1.5 text-left font-normal text-fg">
+                    {heading}
+                  </th>
+                  <td className={FIGURE_CELL}>{stated.a ?? NOTHING_THERE}</td>
+                  <td className={FIGURE_CELL}>{stated.b ?? NOTHING_THERE}</td>
+                  <td className={cn(FIGURE_CELL, "pr-1.5 text-fg")}>{differenceInWords(sides.difference, words)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function StatedOfBothTable({ stated }: { stated: readonly StatedOfBoth[] }) {
   return (
     <table className="w-full table-fixed border-collapse text-2xs" data-compared-differences="">
@@ -317,6 +352,7 @@ export function ComparisonPage({ recordings, compared, pictures }: { recordings:
             <PartsTable node={chosen} times={compared.times} figure={figure} />
           </div>
         )}
+        {chosen !== null && <GraphicsWorkTable node={chosen} />}
         {compared.more_times && <p className="text-2xs text-fg-3">The {countWords(compared.times.length)} that took the longest are shown.</p>}
       </section>
       <section className="flex flex-col gap-1 border-t border-studio-area-header-line px-3 py-2.5">

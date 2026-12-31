@@ -193,7 +193,7 @@ export interface StudioViewHostServices {
   /** What some nodes and wires of the project in `projectFolder` did over the past hour, and the edits made in it. */
   readThePastHour(projectFolder: string, asked: PastHourAsked): Promise<ProjectPastHourReading>;
   /** Start recording the performance of the window's project, when `projectFolder` names it; refused for any other folder, or in the runtime's own words. */
-  startAPerformanceRecordingOfTheProject(projectFolder: string): Promise<PerformanceRecordingChanging>;
+  startAPerformanceRecordingOfTheProject(projectFolder: string, countsGraphicsWork: boolean): Promise<PerformanceRecordingChanging>;
   /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words. */
   changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Promise<PerformanceRecordingChanging>;
   /** Copy the performance recording `recording`, by its id, to a file the person chooses, the save dialog opened on `suggestedName`. */

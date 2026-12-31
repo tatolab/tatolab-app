@@ -51,6 +51,11 @@ export function coresNotSeenWords(recording: SavedRecordingOnTheWire): string | 
   return seen === "as_each_run_began_and_ended" ? "no processor core rows: this system tells only the core each run began and ended on" : null;
 }
 
+/** Says that `recording` counts what the graphics card does in each pass; `null` for one that does not. */
+export function countsGraphicsWorkWords(recording: SavedRecordingOnTheWire): string | null {
+  return recording.counts_graphics_work === true ? "card's work counted" : null;
+}
+
 /** The time a recording under way has run, as "0:07" or "12:40". */
 export function elapsedWords(milliseconds: number): string {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -85,12 +90,12 @@ const HOW_A_RECORDING_THAT_WAS_NOT_STOPPED_ENDED: Record<Exclude<WhyARecordingEn
   other: "ended by itself",
 };
 
-/** What a recording's row says after its name: that it is under way, how it ended when nobody stopped it, and the events it lost; nothing for one that was stopped and lost none. */
+/** What a recording's row says after its name: that it is under way, how it ended when nobody stopped it, the events it lost, and that it counts the graphics card's work; nothing for one that was stopped, lost none and does not. */
 export function whatElseTheRowSays(recording: SavedRecordingOnTheWire): string {
   const because = recording.ended?.because;
   const howItEnded = because === undefined ? "recording" : because === "stopped" ? null : HOW_A_RECORDING_THAT_WAS_NOT_STOPPED_ENDED[because];
   const eventsLost = eventsLostOf(recording);
-  return [howItEnded, eventsLost === null || eventsLost === 0 ? null : eventsLostWords(eventsLost)].filter((words) => words !== null).join(", ");
+  return [howItEnded, eventsLost === null || eventsLost === 0 ? null : eventsLostWords(eventsLost), countsGraphicsWorkWords(recording)].filter((words) => words !== null).join(", ");
 }
 
 const WHY_A_RECORDING_ENDED_BY_ITSELF: Record<Exclude<WhyARecordingEnded, "stopped">, string> = {

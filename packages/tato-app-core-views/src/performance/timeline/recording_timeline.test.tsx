@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { PerformanceRecordingBlockAsked, PerformanceRecordingPart, PerformanceRecordingSearch, PerformanceRecordingStretchAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingBlockAsked, PerformanceRecordingPart, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, TotalOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { blockMadeUp, foundInTheOneMadeUp, LASTED_NS, logLinesMadeUp, MS, picturesMadeUp, recordingMadeUp, totalsMadeUp } from "./recording_made_up_test_support";
+import { blockMadeUp, COMPUTING_MADE_UP, drawingMadeUp, foundInTheOneMadeUp, LASTED_NS, logLinesMadeUp, MS, picturesMadeUp, recordingMadeUp, totalsMadeUp } from "./recording_made_up_test_support";
 import { SavedRecording } from "./saved_recording";
 import { PIXELS_OF_THE_WHOLE_RECORDING } from "./stretch_reading";
 
@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 /** The recording made up, opened, with the stretches and the rows of pictures it was read for. */
-async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: string | null = null, runsStandFor = 1) {
+async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: string | null = null, runsStandFor = 1, totals = totalsMadeUp(), workOfTheBlock: WorkOfAGraphicsPass | null = null) {
   const blocksAsked: PerformanceRecordingBlockAsked[] = [];
   const stretches: PerformanceRecordingStretchAsked[] = [];
   const picturesOf: (number | null)[] = [];
@@ -44,8 +44,8 @@ async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: 
       return { kind: "read", read: recordingMadeUp(stretch.from_ns, stretch.to_ns ?? LASTED_NS, runsStandFor) };
     },
     readThePicturesOfAPerformanceRecording: async (_recording: string, row: number | null) => (picturesOf.push(row), { kind: "read", read: picturesMadeUp() }),
-    readABlockOfAPerformanceRecording: async (_recording: string, block: PerformanceRecordingBlockAsked) => (blocksAsked.push(block), refusalOfABlock === null ? { kind: "read", read: blockMadeUp(block) } : { kind: "not_read", because: refusalOfABlock }),
-    readTheTotalsOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsTotaled.push(part), { kind: "read", read: totalsMadeUp() }),
+    readABlockOfAPerformanceRecording: async (_recording: string, block: PerformanceRecordingBlockAsked) => (blocksAsked.push(block), refusalOfABlock === null ? { kind: "read", read: { ...blockMadeUp(block), graphics_work: workOfTheBlock } } : { kind: "not_read", because: refusalOfABlock }),
+    readTheTotalsOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsTotaled.push(part), { kind: "read", read: totals }),
     readTheLogLinesOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsWhoseLogWasRead.push(part), { kind: "read", read: logLinesMadeUp() }),
     findABlockOfAPerformanceRecording: async (_recording: string, search: PerformanceRecordingSearch) => (searches.push(search), search.words === "refuse" || search.number === 11 ? { kind: "not_read", because: "the recording was deleted" } : { kind: "read", read: foundInTheOneMadeUp(search) }),
   };
@@ -270,6 +270,37 @@ test("the totals state each step's own time apart from the steps inside of it, b
   fireEvent.click(screen.getByRole("button", { name: "Longest" }));
   expect(rows().map(([name]) => name?.split(" ")[0])).toEqual(["render", "Bloom", "run", "upload"]);
   expect(screen.getByRole("columnheader", { name: "Longest" }).getAttribute("aria-sort")).toBe("descending");
+});
+
+test("the totals of a recording that counts have what the graphics card did in each pass, the most of the count pressed first", async () => {
+  const made = totalsMadeUp();
+  const totals = made.totals.flatMap((total): TotalOfRecordedBlocks[] =>
+    total.name === "Bloom"
+      ? [{ ...total, median_graphics_work: COMPUTING_MADE_UP, bytes_uploaded_in_all: 15_000_000 }, { ...total, name: "Opaque", inside_of: null, lasted_ns_in_all: 1, median_graphics_work: drawingMadeUp(9_000) }]
+      : [{ ...total, inside_of: null }],
+  );
+  await opened(null, null, 1, { ...made, totals });
+  await chooseTheTab("Totals");
+  expect(document.querySelectorAll("[data-recording-total]").length).toBe(5);
+  fireEvent.click(screen.getByRole("button", { name: "Graphics work" }));
+  const passesShown = () => [...document.querySelectorAll("[data-recording-total]")].map((row) => row.getAttribute("data-recording-total"));
+  const cellsUnder = (heading: string) => {
+    const place = [...document.querySelectorAll("[data-recording-totals] th")].findIndex((cell) => cell.textContent === heading);
+    return [...document.querySelectorAll("[data-recording-total]")].map((row) => row.children[place]?.textContent);
+  };
+  expect(passesShown()).toEqual(["Bloom", "Opaque"]);
+  expect(cellsUnder("Picture")).toEqual(["", "1920 × 1080"]);
+  expect(cellsUnder("For each pixel")).toEqual(["", "2.00"]);
+  expect(cellsUnder("Workgroups")).toEqual(["32,400", ""]);
+  expect(cellsUnder("In all")).toEqual(["15 MB", ""]);
+  fireEvent.click(screen.getByRole("button", { name: "Triangles" }));
+  expect(passesShown()).toEqual(["Opaque", "Bloom"]);
+});
+
+test("choosing a pass shows what the graphics card did in it", async () => {
+  await opened(null, null, 1, totalsMadeUp(), drawingMadeUp(9_000));
+  await chooseTheSlowStep();
+  expect(document.querySelector("[data-recording-block-facts]")?.textContent).toContain("Core5, then 7Picture1920 × 1080Draws24Instances120Vertices27,000Triangles9,000In the picture8,000Pixel shader4,147,200For each pixel2.00");
 });
 
 test("a bar of the flame graph says its share, fills the width when pressed, and lets go when pressed again", async () => {

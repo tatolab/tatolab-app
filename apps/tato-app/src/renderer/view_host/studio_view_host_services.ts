@@ -168,6 +168,7 @@ export function listTheColorSpacesOfTheOpenProjectForAView(projectFolder: string
 /** The performance of the window's project recorded from now on for a view, when `projectFolder` names it; refused for any other folder, or in the runtime's own words. */
 export function startAPerformanceRecordingOfTheOpenProjectForAView(
   projectFolder: string,
+  countsGraphicsWork: boolean,
   readTheOpenProject: () => OpenProjectReading,
   performanceRecordingsReadings: Pick<PerformanceRecordingsReadings, "startARecordingOfTheOpenProject">,
 ): Promise<PerformanceRecordingChanging> {
@@ -175,7 +176,7 @@ export function startAPerformanceRecordingOfTheOpenProjectForAView(
   if (openProject.kind !== "read" || openProject.open_project.project.folder !== projectFolder) {
     return Promise.resolve({ kind: "not_changed", because: `Tato Studio records this window's project only, not ${projectFolder}.` });
   }
-  return performanceRecordingsReadings.startARecordingOfTheOpenProject();
+  return performanceRecordingsReadings.startARecordingOfTheOpenProject(countsGraphicsWork);
 }
 
 /** What every view's bridge answers its frame from, read from `sources`, for a project's graph and input values from `compReadings`, and for the open project and its imports from `projectServices`. */
@@ -264,7 +265,7 @@ export function studioViewHostServicesOf(
         (read) => ({ kind: "read", read }),
         (rejection: unknown) => ({ kind: "not_read", because: describeBackendRejection(rejection) }),
       ),
-    startAPerformanceRecordingOfTheProject: (projectFolder) => startAPerformanceRecordingOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, projectServices.performanceRecordingsReadings),
+    startAPerformanceRecordingOfTheProject: (projectFolder, countsGraphicsWork) => startAPerformanceRecordingOfTheOpenProjectForAView(projectFolder, countsGraphicsWork, sources.openProject.readLatest, projectServices.performanceRecordingsReadings),
     changeAPerformanceRecording: projectServices.performanceRecordingsReadings.changeARecording,
     exportAPerformanceRecording: projectServices.performanceRecordingsReadings.exportARecording,
     exportATableComparingPerformanceRecordings: projectServices.performanceRecordingsReadings.exportATableComparingRecordings,

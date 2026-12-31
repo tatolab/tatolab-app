@@ -39,14 +39,18 @@ async function commandsOverARuntimeExporting(contents: string, services: StudioS
 test("Record records the project the window holds, by the id the runtime lists it with, and is refused while the runtime does not have it open", async () => {
   const listed = listedCompOfTheProject(STUDIO_WINDOW_UNDER_TEST.projectFolder, "running");
   const notOpen = commandsOver({ compsOfTheProject: () => [] });
-  expect(await notOpen.start_a_performance_recording_of_the_open_project(undefined, FROM_A_STUDIO_WINDOW)).toEqual({
+  expect(await notOpen.start_a_performance_recording_of_the_open_project({ counts_graphics_work: false }, FROM_A_STUDIO_WINDOW)).toEqual({
     ok: false,
     refusal: "The runtime does not have this project open, so there is nothing to record.",
   });
 
   const { callsMade, commands } = await commandsOverARuntimeExporting("", { compsOfTheProject: (projectFolder) => (projectFolder === STUDIO_WINDOW_UNDER_TEST.projectFolder ? [listed] : []) });
-  await commands.start_a_performance_recording_of_the_open_project(undefined, FROM_A_STUDIO_WINDOW);
-  expect(callsMade).toEqual([["start_recording", { project_id: listed.project_id }]]);
+  await commands.start_a_performance_recording_of_the_open_project({ counts_graphics_work: false }, FROM_A_STUDIO_WINDOW);
+  await commands.start_a_performance_recording_of_the_open_project({ counts_graphics_work: true }, FROM_A_STUDIO_WINDOW);
+  expect(callsMade).toEqual([
+    ["start_recording", { project_id: listed.project_id }],
+    ["start_recording", { project_id: listed.project_id, count_graphics_work: true }],
+  ]);
 });
 
 test("a runtime from before it recorded performance is named as too old in plain words", async () => {
@@ -107,6 +111,10 @@ test("a table comparing two recordings is written whole to the file the person c
   expect(asked[0]).toEqual([path.join("/home/sam/Documents", "Before and after.csv"), "table_comparing_two"]);
 });
 
+/** What the runtime answers a pass that uploaded and drew twice did, and as the window reads it: what does not apply to it is left out of the one and null in the other. */
+const TWO_DRAWS = { draws: 2, triangles: 9_000, bytes_uploaded: 4_096 };
+const TWO_DRAWS_READ = { instances: null, picture_width: null, picture_height: null, vertices: null, triangles_after_clipping: null, pixel_shader_runs: null, dispatches: null, workgroups: null, compute_shader_runs: null, ...TWO_DRAWS };
+
 test("two recordings are compared, a side the runtime leaves out as null", async () => {
   const callsMade: [string, unknown][] = [];
   const listed = { recording_id: "r1", name: "Before", is_kept: false, project_id: "p", project_name: "Virtual set", comp_name: "Virtual set", runtime_version: "0.45.0", began_at_unix_ms: 1, path: "/r1.pftrace", bytes: 9 };
@@ -118,7 +126,7 @@ test("two recordings are compared, a side the runtime leaves out as null", async
       a: listed,
       b: { ...listed, recording_id: "r2" },
       pictures: { a: pictures },
-      times: [{ name: "Scene Render", kind: "node", node: "Scene Render", a: times, b: times, median_lasted_ns_difference: 0, ninety_ninth_lasted_ns_difference: 0 }, { name: "Bloom", kind: "graphics_passes", inside_of: 0, b: times }],
+      times: [{ name: "Scene Render", kind: "node", node: "Scene Render", a: times, b: times, median_lasted_ns_difference: 0, ninety_ninth_lasted_ns_difference: 0 }, { name: "Bloom", kind: "graphics_passes", inside_of: 0, b: { ...times, median_graphics_work: TWO_DRAWS } }],
       more_times: false,
       input_values: { that_differ: [{ node: "Scene Render", input: "draw_scale", b: "0.67" }], nodes_only_in_a: [], nodes_only_in_b: ["Bloom"], more: false },
     });
@@ -131,8 +139,8 @@ test("two recordings are compared, a side the runtime leaves out as null", async
     value: {
       pictures: { a: pictures, b: null },
       times: [
-        { name: "Scene Render", kind: "node", node: "Scene Render", inside_of: null, a: times, b: times },
-        { name: "Bloom", kind: "graphics_passes", node: null, inside_of: 0, a: null, b: times },
+        { name: "Scene Render", kind: "node", node: "Scene Render", inside_of: null, a: { ...times, median_graphics_work: null }, b: { ...times, median_graphics_work: null } },
+        { name: "Bloom", kind: "graphics_passes", node: null, inside_of: 0, a: null, b: { ...times, median_graphics_work: TWO_DRAWS_READ } },
       ],
       more_times: false,
       input_values: { that_differ: [{ node: "Scene Render", input: "draw_scale", a: null, b: "0.67" }], nodes_only_in_a: [], nodes_only_in_b: ["Bloom"], more: false },
@@ -192,7 +200,7 @@ test("the totals and the log lines of a part of a recording are read, what the r
   const callsMade: [string, unknown][] = [];
   const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
     callsMade.push([method, params]);
-    if (method === "total_recorded_blocks") return controlOperationResultResponse({ totals: [RUNS_TOTALED, { ...RUNS_TOTALED, node: "Scene Render", inside_of: 0 }], more: true });
+    if (method === "total_recorded_blocks") return controlOperationResultResponse({ totals: [RUNS_TOTALED, { ...RUNS_TOTALED, node: "Scene Render", inside_of: 0, median_graphics_work: TWO_DRAWS, bytes_uploaded_in_all: 8_192 }], more: true });
     return controlOperationResultResponse({ log_lines: [{ written_after_ns: 12, level: "warn", words: "late", row: 4 }, { written_after_ns: 13, words: "back on time", node: "Scene Render", row: 5 }], more: false });
   });
   cleanUps.push(() => localApi.close());
@@ -200,7 +208,7 @@ test("the totals and the log lines of a part of a recording are read, what the r
   const asked = { recording: "r1", part: { from_ns: 10, to_ns: 50 } };
   const totals = await commands.read_the_totals_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW);
   expect(callsMade.at(-1)).toEqual(["total_recorded_blocks", { recording_id: "r1", from_ns: 10, to_ns: 50, at_most: 1_000 }]);
-  expect(totals).toEqual({ ok: true, value: { totals: [{ ...RUNS_TOTALED, node: null, inside_of: null }, { ...RUNS_TOTALED, node: "Scene Render", inside_of: 0 }], more: true } });
+  expect(totals).toEqual({ ok: true, value: { totals: [{ ...RUNS_TOTALED, node: null, inside_of: null, median_graphics_work: null, bytes_uploaded_in_all: null }, { ...RUNS_TOTALED, node: "Scene Render", inside_of: 0, median_graphics_work: TWO_DRAWS_READ, bytes_uploaded_in_all: 8_192 }], more: true } });
   const lines = await commands.read_the_log_lines_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW);
   expect(callsMade.at(-1)).toEqual(["list_recorded_log_lines", { recording_id: "r1", from_ns: 10, to_ns: 50, at_most: 1_000 }]);
   expect(lines).toEqual({ ok: true, value: { log_lines: [{ written_after_ns: 12, level: "warn", words: "late", node: null, row: 4 }, { written_after_ns: 13, level: null, words: "back on time", node: "Scene Render", row: 5 }], more: false } });
@@ -223,7 +231,7 @@ test("a stretch, the pictures and a block of a recording are read into arrays, a
     }
     if (method === "read_recorded_block") {
       return controlOperationResultResponse({
-        name: "render", began_after_ns: 40, lasted_ns: 9, tick: 8_412, tick_counts: "beat", beat_epoch: 2, core_it_began_on: 0, median_lasted_ns: 5, of_its_name_count: 2,
+        name: "render", began_after_ns: 40, lasted_ns: 9, tick: 8_412, tick_counts: "beat", beat_epoch: 2, core_it_began_on: 0, median_lasted_ns: 5, graphics_work: TWO_DRAWS, of_its_name_count: 2,
         of_its_name_base64: base64Of(Float64Array.of(10, 40), Float64Array.of(5, 9), Float64Array.of(8_411, 8_412), Uint32Array.of(2, 2), Uint16Array.of(0, 1)),
         running_at_the_same_time: [{ row: 3, overlap_ns: 4, block_count: 1, name: "find people", began_after_ns: 41, lasted_ns: 9 }],
         read_messages_of: [{ row: 1, depth: 0, name: "Camera", began_after_ns: 30, lasted_ns: 5, message_count: 2 }],
@@ -251,7 +259,7 @@ test("a stretch, the pictures and a block of a recording are read into arrays, a
 
   const block = await commands.read_a_block_of_a_performance_recording({ recording: "r1", block: { row: 1, depth: 0, from_ns: 40, to_ns: 40 } }, FROM_A_STUDIO_WINDOW);
   expect(callsMade.at(-1)).toEqual(["read_recorded_block", { recording_id: "r1", row: 1, depth: 0, from_ns: 40, to_ns: 40 }]);
-  expect(block).toMatchObject({ ok: true, value: { tick: { index: 8_412, counts: "beat" }, began_after_its_tick_ns: null, processor_time_ns: null, core_it_began_on: 0, core_it_ended_on: null, of_its_name: { count: 2, lasted_ns: Float64Array.of(5, 9), depth: Uint16Array.of(0, 1) }, running_at_the_same_time: [{ row: 3, overlap_ns: 4 }], read_messages_of: [{ row: 1, depth: 0, name: "Camera", began_after_ns: 30, lasted_ns: 5, message_count: 2 }], sent_messages_to: [] } });
+  expect(block).toMatchObject({ ok: true, value: { tick: { index: 8_412, counts: "beat" }, began_after_its_tick_ns: null, processor_time_ns: null, core_it_began_on: 0, core_it_ended_on: null, graphics_work: TWO_DRAWS_READ, of_its_name: { count: 2, lasted_ns: Float64Array.of(5, 9), depth: Uint16Array.of(0, 1) }, running_at_the_same_time: [{ row: 3, overlap_ns: 4 }], read_messages_of: [{ row: 1, depth: 0, name: "Camera", began_after_ns: 30, lasted_ns: 5, message_count: 2 }], sent_messages_to: [] } });
 
   blocksBase64 = base64Of(Float64Array.of(10));
   expect(await commands.read_a_stretch_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW)).toEqual({

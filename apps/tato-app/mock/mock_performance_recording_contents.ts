@@ -19,7 +19,9 @@ import {
   type RanAtTheSameTime,
   type LogLevel,
   type RowOfARecording,
+  type WorkOfAGraphicsPass,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { mockGraphicsWorkOf } from "./mock_graphics_work";
 
 const MILLISECOND = 1_000_000;
 const SECOND = 1_000 * MILLISECOND;
@@ -64,6 +66,12 @@ class MockRecordingMadeUp {
   /** Rows of nodes, each run of the first sending the run of the second on its tick a message. */
   readonly wires: { sender: number; reader: number }[] = [];
   readonly numbers: { row: number; at: number; number: number }[] = [];
+  /** The draw scale of a recording that counts what the graphics card does; `null` for one that does not. */
+  countedAtDrawScale: number | null = null;
+
+  graphicsWorkOf(name: string): WorkOfAGraphicsPass | null {
+    return this.countedAtDrawScale === null ? null : mockGraphicsWorkOf(name, this.countedAtDrawScale);
+  }
 
   addRow(name: string, kind: KindOfARecordedRow, under: number): number {
     this.rows.push({ name, kind, under });
@@ -240,7 +248,8 @@ function blocksDrawn(blocks: readonly MockBlock[], from: number, to: number, pix
 const KINDS_TOTALED: readonly KindOfARecordedRow[] = ["node", "blocks", "graphics_passes"];
 
 /** What the time of `part` went to, each node's steps inside of its runs. */
-function totalsOfThePart({ rows, blocks }: MockRecordingMadeUp, part: PerformanceRecordingPart): PerformanceRecordingTotals {
+function totalsOfThePart(recording: MockRecordingMadeUp, part: PerformanceRecordingPart): PerformanceRecordingTotals {
+  const { rows, blocks } = recording;
   interface Together {
     row: number;
     name: string;
@@ -271,6 +280,7 @@ function totalsOfThePart({ rows, blocks }: MockRecordingMadeUp, part: Performanc
     totals: longestFirst.map(({ row, name, around, times, lasted, lastedInside }) => {
       const node = rows[nodeOf(rows, row)];
       const sorted = times.sort((one, other) => one - other);
+      const work = recording.graphicsWorkOf(name);
       return {
         name,
         kind: rows[row]?.kind ?? "blocks",
@@ -282,6 +292,8 @@ function totalsOfThePart({ rows, blocks }: MockRecordingMadeUp, part: Performanc
         lasted_ns_outside_of_those_inside: lasted - lastedInside,
         median_lasted_ns: sorted[Math.floor((sorted.length - 1) / 2)] ?? 0,
         longest_lasted_ns: sorted.at(-1) ?? 0,
+        median_graphics_work: work,
+        bytes_uploaded_in_all: work === null || work.bytes_uploaded === null ? null : work.bytes_uploaded * times.length,
       };
     }),
     more: false,
@@ -355,6 +367,7 @@ function blockOfTheRecording(recording: MockRecordingMadeUp, asked: PerformanceR
     core_it_began_on: recording.rows[block.row]?.kind === "node" ? 5 : null,
     core_it_ended_on: recording.rows[block.row]?.kind === "node" ? 7 : null,
     median_lasted_ns: times[Math.floor((times.length - 1) / 2)] ?? 0,
+    graphics_work: recording.graphicsWorkOf(block.name),
     of_its_name: { count: ofItsName.length, began_after_ns: Float64Array.from(ofItsName, (other) => other.from), lasted_ns: Float64Array.from(ofItsName, (other) => other.lasted), depth: Uint16Array.from(ofItsName, (other) => other.depth) },
     running_at_the_same_time: whatRanDuring(recording, block),
     read_messages_of: atTheOtherEndOfTheWires(recording, block, (row) => recording.wires.filter(({ reader }) => reader === row).map(({ sender }) => sender)),
@@ -362,10 +375,11 @@ function blockOfTheRecording(recording: MockRecordingMadeUp, asked: PerformanceR
   };
 }
 
-/** The contents of a mock recording `recordedForMs` long, with `eventsLost` lost in one stretch of it and `markersAdded` in it. */
-export function mockPerformanceRecordingContentsOf(recordedForMs: number, eventsLost: number, markersAdded: readonly MockMarker[], isDrawnInFull: boolean): MockPerformanceRecordingContents {
+/** The contents of a mock recording `recordedForMs` long, with `eventsLost` lost in one stretch of it and `markersAdded` in it, and with `countsGraphicsWork` what the graphics card did in each pass. */
+export function mockPerformanceRecordingContentsOf(recordedForMs: number, eventsLost: number, markersAdded: readonly MockMarker[], isDrawnInFull: boolean, countsGraphicsWork: boolean): MockPerformanceRecordingContents {
   const lastedNs = recordedForMs * MILLISECOND;
   const { recording, compositor } = recordingMadeUp(lastedNs, eventsLost, markersAdded, isDrawnInFull);
+  if (countsGraphicsWork) recording.countedAtDrawScale = isDrawnInFull ? 1 : 0.67;
   return {
     stretchOf: (asked) => {
       const toNs = asked.to_ns ?? lastedNs;

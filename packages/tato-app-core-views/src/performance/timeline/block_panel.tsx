@@ -2,6 +2,7 @@ import { KeyValueRows, type KeyValueRow } from "@tatolab/tato-app-view-sdk/desig
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import type { BlockAtTheOtherEndOfMessages, PerformanceRecordingBlock, PerformanceRecordingBlockAsked, RanAtTheSameTime, WhatARecordedTickCountsOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { useCallback, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { COUNTS_OF_GRAPHICS_WORK, wordsOfTheCount, type CountOfGraphicsWork } from "../graphics_work";
 import { blockReadFor, type BlockRead } from "./block_reading";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
 import { longestOfItsName, paintEveryOfItsName, placeOfTheSpikeAt } from "./every_tick_painting";
@@ -38,6 +39,12 @@ function PanelColumn({ title, aside, children }: { title: string; aside?: string
   );
 }
 
+/** What the graphics card did in `block`, of `count`; `null` where it was not counted. */
+function factOfTheCount(count: CountOfGraphicsWork, block: PerformanceRecordingBlock): KeyValueRow | null {
+  const words = wordsOfTheCount(count, block.graphics_work);
+  return words === null ? null : [count.heading, words];
+}
+
 /** The facts of `block`; one that was not measured, or that it has not, is left out. */
 function factsOf(block: PerformanceRecordingBlock, node: string | null): KeyValueRow[] {
   const { tick, began_after_its_tick_ns: afterItsTick, processor_time_ns: processorTime, core_it_began_on: beganOn, core_it_ended_on: endedOn } = block;
@@ -51,7 +58,7 @@ function factsOf(block: PerformanceRecordingBlock, node: string | null): KeyValu
     processorTime === null ? null : ["Processor", durationWords(processorTime)],
     beganOn === null ? null : ["Core", endedOn === null || endedOn === beganOn ? String(beganOn) : `${beganOn}, then ${endedOn}`],
   ];
-  return facts.filter((fact) => fact !== null);
+  return [...facts, ...COUNTS_OF_GRAPHICS_WORK.map((count): KeyValueRow | null => factOfTheCount(count, block))].filter((fact) => fact !== null);
 }
 
 /** What the blocks of one row that ran at the same time are called. */

@@ -1,8 +1,9 @@
 // What two performance recordings beside each other come to: the figures compared, each node with its
 // steps and passes, what differs between the two, and all of it as a table for a spreadsheet.
 
-import type { ComparedTimesOfRecordedBlocks, PerformanceRecordingPictures, PerformanceRecordingsCompared, SavedRecordingOnTheWire, TimesOfRecordedBlocks } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { eventsLostOf, eventsLostWords, lengthWords, rangeOfTheCardWords, recordedForMsOf } from "../performance_recording_words";
+import type { ComparedTimesOfRecordedBlocks, PerformanceRecordingPictures, PerformanceRecordingsCompared, SavedRecordingOnTheWire, TimesOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { countsAnyOfThemHas, wordsOfTheCount, type CountOfGraphicsWork } from "../graphics_work";
+import { countsGraphicsWorkWords, eventsLostOf, eventsLostWords, lengthWords, rangeOfTheCardWords, recordedForMsOf } from "../performance_recording_words";
 import { isLate, timeBetweenTicks } from "../timeline/beat_ticks";
 import { countWords, durationWords } from "../timeline/recorded_words";
 import { labelOfTheKind } from "../timeline/timeline_rows";
@@ -145,6 +146,19 @@ export function figuresOfThePictures(together: PerformanceRecordingsCompared["pi
   ];
 }
 
+/** One count of what the graphics card did in a pass in each recording: the figure, and each side as it is stated. */
+export interface ComparedCountOfGraphicsWork {
+  count: CountOfGraphicsWork;
+  sides: FigureOfEachSide;
+  stated: OfEachSide<string | null>;
+}
+
+/** What the graphics card did in the blocks of `time` in each recording, the counts either has. */
+export function comparedGraphicsWorkOf({ a, b }: ComparedTimesOfRecordedBlocks): ComparedCountOfGraphicsWork[] {
+  const works: OfEachSide<WorkOfAGraphicsPass | null> = { a: a?.median_graphics_work ?? null, b: b?.median_graphics_work ?? null };
+  return countsAnyOfThemHas([works.a, works.b]).map((count) => ({ count, sides: figureOfEachSide(works, count.figure), stated: { a: wordsOfTheCount(count, works.a), b: wordsOfTheCount(count, works.b) } }));
+}
+
 /** Something stated of both recordings, and what it is in each; `null` where a recording does not say. */
 export interface StatedOfBoth extends OfEachSide<string | null> {
   what: string;
@@ -170,7 +184,9 @@ function wordsOfAnInputsName(name: string): string {
 
 /** What the recordings are of and were made on, those that differ apart from those that are the same. */
 export function whatDiffersBetween(recordings: OfEachSide<SavedRecordingOnTheWire>, { input_values: values }: PerformanceRecordingsCompared): { thatDiffer: StatedOfBoth[]; thatAreTheSame: StatedOfBoth[] } {
-  const statedOf = ({ project_name, comp_name, beat, runtime_version, graphics_device, ended }: SavedRecordingOnTheWire): Record<string, string | null> => ({
+  const statedOf = (recording: SavedRecordingOnTheWire): Record<string, string | null> => {
+   const { project_name, comp_name, beat, runtime_version, graphics_device, ended } = recording;
+   return {
     Project: project_name,
     Comp: comp_name,
     Beat: beat == null ? null : `${twoDecimals.format(beat.frames / beat.per_seconds)} ticks a second`,
@@ -179,7 +195,9 @@ export function whatDiffersBetween(recordings: OfEachSide<SavedRecordingOnTheWir
     Driver: graphics_device?.driver ?? null,
     "Graphics clock": rangeOfTheCardWords(ended?.graphics_card?.clock_mhz, "MHz"),
     Temperature: rangeOfTheCardWords(ended?.graphics_card?.temperature_celsius, "°C"),
-  });
+    "Recorded with": countsGraphicsWorkWords(recording),
+   };
+  };
   const [ofA, ofB] = [statedOf(recordings.a), statedOf(recordings.b)];
   const lengthAndLosses = ({ a, b }: OfEachSide<SavedRecordingOnTheWire>): StatedOfBoth[] => {
     const lengthOf = (recording: SavedRecordingOnTheWire) => lengthWords(recordedForMsOf(recording) ?? 0);
@@ -240,6 +258,7 @@ export function tableOfEverythingCompared(recordings: OfEachSide<SavedRecordingO
       return [
         lineOf(whose, "Count", false, figureOfEachSide<TimesOfRecordedBlocks>(time, (side) => side.block_count)),
         ...COMPARED_FIGURES.map(({ figure, label }) => lineOf(whose, label, true, figureOfEachSide<TimesOfRecordedBlocks>(time, (side) => side[figure]))),
+        ...comparedGraphicsWorkOf(time).map(({ count, sides }): Line => [...whose, `${count.heading}, median`, count.unit, sides.a, sides.b, sides.difference]),
       ];
     }),
     ...whatDiffersBetween(recordings, compared).thatDiffer.map(({ what, a, b }): Line => [what, "", "", "Differs", "", "", a, b, null]),

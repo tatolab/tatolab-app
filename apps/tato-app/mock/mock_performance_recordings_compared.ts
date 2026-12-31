@@ -25,7 +25,7 @@ function sharedBy(totals: readonly TotalOfRecordedBlocks[], total: TotalOfRecord
   return [total.node ?? "", total.kind, total.name, around === undefined ? "" : around.name].join("\n");
 }
 
-const timesOf = ({ block_count, lasted_ns_in_all, median_lasted_ns, longest_lasted_ns }: TotalOfRecordedBlocks): TimesOfRecordedBlocks => ({ block_count, lasted_ns_in_all, median_lasted_ns, ninety_ninth_lasted_ns: longest_lasted_ns, longest_lasted_ns });
+const timesOf = ({ block_count, lasted_ns_in_all, median_lasted_ns, longest_lasted_ns, median_graphics_work }: TotalOfRecordedBlocks): TimesOfRecordedBlocks => ({ block_count, lasted_ns_in_all, median_lasted_ns, ninety_ninth_lasted_ns: longest_lasted_ns, longest_lasted_ns, median_graphics_work });
 
 /** `a` and `b` beside each other. */
 export function mockRecordingsCompared(a: SideCompared, b: SideCompared): PerformanceRecordingsCompared {
