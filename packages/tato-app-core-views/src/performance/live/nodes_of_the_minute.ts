@@ -43,9 +43,12 @@ export interface NodeOfTheMinute {
 /** What tells a node from every other: a comp placed twice runs each of its nodes twice. */
 const idOfANode = ({ comp, node_id, node }: MeasuredNode): string => JSON.stringify([comp ?? "", node_id, node]);
 
+/** The nodes the project has now, as the runtime lists them; `undefined` before the first second. */
+export const nodesListedNow = (held: LivePerformanceHeld): readonly MeasuredNode[] | undefined => held.nodeLists.get(Number(held.seconds.at(-1)?.nodes.node_list))?.nodes;
+
 /** The node `nodeId` as the list shows it, by its id there and its comp; `null` where the project has it no more, or not yet. */
 export function nodeInTheList(held: LivePerformanceHeld, nodeId: string): Pick<NodeOfTheMinute, "id" | "comp"> | null {
-  const node = held.nodeLists.get(Number(held.seconds.at(-1)?.nodes.node_list))?.nodes.find(({ node_id }) => node_id === nodeId);
+  const node = nodesListedNow(held)?.find(({ node_id }) => node_id === nodeId);
   return node === undefined ? null : { id: idOfANode(node), comp: node.comp ?? "" };
 }
 
@@ -80,7 +83,7 @@ function nodesEachRunsIn(held: LivePerformanceHeld, wireList: number, nodes: rea
 /** Every node the project has now, in the order the runtime lists them, with its last minute. */
 export function nodesOfTheMinute(held: LivePerformanceHeld): readonly NodeOfTheMinute[] {
   const newest = held.seconds.at(-1);
-  const nodes = newest === undefined ? undefined : held.nodeLists.get(Number(newest.nodes.node_list))?.nodes;
+  const nodes = nodesListedNow(held);
   if (newest === undefined || nodes === undefined) return [];
   const ids = nodes.map(idOfANode);
   const placesInEachList = new Map([...held.nodeLists].map(([list, listed]) => [list, placesIn(listed, ids)]));

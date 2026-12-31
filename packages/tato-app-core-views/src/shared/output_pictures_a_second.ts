@@ -20,7 +20,8 @@ export interface OutputPicturesASecond {
 export function picturesASecondOf(graphs: CompGraphsWatched, live: LivePerformanceShown | null): OutputPicturesASecond | null {
   if (live?.kind !== "measured") return null;
   const outputs = pictureNodesTimed(graphs, live).filter(({ feedsAnother }) => !feedsAnother);
-  const runsOf = new Map(nodesOfTheMinute(live.held).map(({ node, figures }) => [node.node_id, figures.runsASecond]));
+  // Of a comp placed twice, whose nodes each run twice, the first is told of, as on the cards.
+  const runsOf = new Map(nodesOfTheMinute(live.held).map(({ node, figures }) => [node.node_id, figures.runsASecond] as const).reverse());
   for (const { nodeId, name } of outputs) {
     const runs = runsOf.get(nodeId) ?? null;
     if (runs !== null) return { picturesASecond: runs, output: outputs.length === 1 ? null : name };

@@ -2,7 +2,7 @@ import { KeyValueRows, type KeyValueRow } from "@tatolab/tato-app-view-sdk/desig
 import { useCallback } from "react";
 import { ShowOnTheGraphButton } from "./show_on_the_graph_button";
 import type { CanvasToPaint } from "../canvas_painting";
-import { millisecondsWords, shareWords, valueWords, whenTheSecondWasWords } from "./live_words";
+import { shareWords, timeWords, valueWords, whenTheSecondWasWords } from "./live_words";
 import { MinuteChart } from "./minute_chart";
 import { paintTheLines, topOfTheScale } from "./node_minute_painting";
 import type { FiguresOfANode, NodeOfTheMinute } from "./nodes_of_the_minute";
@@ -19,7 +19,7 @@ const LINE_OF_THE_GRAPHICS_CARD = [{ name: "Graphics", swatch: "bg-(--studio-rec
 function secondWords(second: number, whenNone: string, figures: readonly { name: string; minute: Float64Array }[]): string {
   const measured = figures.flatMap(({ name, minute }) => {
     const ms = minute[second] ?? Number.NaN;
-    return Number.isNaN(ms) ? [] : [`${name.toLowerCase()} ${millisecondsWords(ms)} ms`];
+    return Number.isNaN(ms) ? [] : [`${name.toLowerCase()} ${timeWords(ms)}`];
   });
   return `${whenTheSecondWasWords(second)}: ${measured.length === 0 ? whenNone : measured.join(", ")}`;
 }

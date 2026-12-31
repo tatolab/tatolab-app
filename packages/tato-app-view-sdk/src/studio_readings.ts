@@ -36,7 +36,6 @@ import type {
   NodeTypeDescribedOrWhyNot,
   NodeTypeDescription,
   NodeGraphicsTimeOnTheWire,
-  NodeTimingOnTheWire,
   PinLinkWarningOnTheWire,
   CompGraphAction,
   PinGroupEdit,
@@ -178,7 +177,6 @@ export type {
   GraphInterfacePortOnTheWire as CompGraphInterfacePort,
   GraphNodeKindOnTheWire as CompGraphNodeKind,
   InputValueComesFromOnTheWire as InputValueComesFrom,
-  NodeTimingOnTheWire as CompGraphNodeTiming,
 };
 
 /** The node types a project offers and how each is described, as the runtime's `list_node_types` and `describe_node_types` answer them: the control contract's own types, passed on unchanged. */
@@ -448,19 +446,14 @@ export function bagsRefusedOnTheOutputPort(node: Pick<GraphNodeOnTheWire, "compo
   return Number(node.components.metrics?.refused_bags_by_output_port[port] ?? 0);
 }
 
-/** The timings `node` reports, such as its whole frame and each part of it on the processor, each averaged over the last second, in the order it first reported each; empty when it reports none. */
-export function timingsTheNodeReports(node: Pick<GraphNodeOnTheWire, "components">): readonly NodeTimingOnTheWire[] {
-  return node.components.metrics?.timings ?? [];
-}
-
 /** How long the graphics card took over each frame of `node` and each of its passes, as the runtime measures it whatever the node reports; `null` where it measured none lately. */
 export function graphicsTimeOfTheNode(node: Pick<GraphNodeOnTheWire, "components">): NodeGraphicsTimeOnTheWire | null {
   return node.components.metrics?.graphics_time ?? null;
 }
 
-/** Whether any node of `graph`, at any level, reports a timing or has its graphics time measured: what makes a running graph worth reading again each second. */
+/** Whether any node of `graph`, at any level, has its graphics time measured: what makes a running graph worth reading again each second. */
 export function isAnyNodeTimed(graph: Pick<GraphFragmentOnTheWire, "nodes">): boolean {
-  return graph.nodes.some((node) => timingsTheNodeReports(node).length > 0 || graphicsTimeOfTheNode(node) !== null || (node.fragment !== undefined && node.fragment !== null && isAnyNodeTimed(node.fragment)));
+  return graph.nodes.some((node) => graphicsTimeOfTheNode(node) !== null || (node.fragment !== undefined && node.fragment !== null && isAnyNodeTimed(node.fragment)));
 }
 
 /** Each open JSON object already read, by the object the graph serves. */

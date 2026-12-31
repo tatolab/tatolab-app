@@ -19,7 +19,7 @@ import type { FinishedPicturesShown } from "./finished_pictures_shown";
 import { endOfTheMinuteShown, figuresOfTheGaps, gapsBetweenPictures, lateGapFrom, partOfTheMinuteInView, type FiguresOfTheGaps } from "./gaps_between_pictures";
 import { GapsChart } from "./gaps_chart";
 import type { LivePerformanceShown } from "./live_performance_shown";
-import { millisecondsWords, NOTHING_MEASURED } from "./live_words";
+import { NOTHING_MEASURED, timeWords } from "./live_words";
 import { nodesOfTheMinute } from "./nodes_of_the_minute";
 import { pictureNodeToBeginWith, type PictureNode, type PictureNodeNamed } from "./picture_nodes";
 import { TICK_PICKS_AT_FIRST, TickPanel, type TickPicks } from "./tick_panel";
@@ -55,8 +55,8 @@ export const pictureNodeShown = <Node extends PictureNode>(nodes: readonly Node[
 function FiguresOfTheMinute({ figures, gapCount, hasTicks, ticksSkipped }: { figures: FiguresOfTheGaps; gapCount: number; hasTicks: boolean; ticksSkipped: number | null }) {
   const shown: readonly { name: string; words: string; isWrong?: boolean }[] = [
     { name: "Pictures a second", words: countWords(figures.picturesASecond) },
-    { name: "Median gap", words: `${millisecondsWords(figures.medianMs)} ms` },
-    { name: "99th percentile", words: `${millisecondsWords(figures.ninetyNinthPercentileMs)} ms` },
+    { name: "Median gap", words: timeWords(figures.medianMs) },
+    { name: "99th percentile", words: timeWords(figures.ninetyNinthPercentileMs) },
     { name: "Longer than 1.5 ticks", words: hasTicks ? `${countWords(figures.lateCount)} of ${countWords(gapCount)}` : NOTHING_MEASURED, isWrong: figures.lateCount > 0 },
     { name: "Ticks skipped", words: ticksSkipped === null ? NOTHING_MEASURED : countWords(ticksSkipped) },
   ];

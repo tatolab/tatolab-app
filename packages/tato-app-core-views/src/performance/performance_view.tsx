@@ -371,22 +371,23 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const settings = useViewReadingSoFar(connection.watchSettings);
   const openingTakenLast = useRef<string | null>(null);
   const [openingShown, setOpeningShown] = useState<string | null>(null);
-  // A selection the view is opened on is what Studio has selected by now, so the Nodes or Wires tab has only to come up and choose it again.
+  // Brings up the tab of the selection the view is opened on, which the effect below then chooses there. An opening is let go of once something else is selected, as one from before this area showed Performance.
   useEffect(() => {
-    if (openedOn?.kind !== "selection" || settings.kind !== "read") return;
+    if (openedOn?.kind !== "selection" || settings.kind !== "read" || selection === null) return;
     const { opening_id: openingId, selection: selectionToShow } = openedOn;
     if (openingTakenLast.current === openingId || openingTaken(settings.reading) === openingId) return;
     openingTakenLast.current = openingId;
     void connection.rememberSettings(settingsWithTheOpeningTaken(settings.reading, openingId));
+    if (JSON.stringify(selection) !== JSON.stringify(selectionToShow)) return;
     selectionFollowed.current = null;
     setOpeningShown(openingId);
     setTab(selectionToShow.kind === "wire" ? "wires" : "nodes");
     setSearch("");
     setIsPaused(false);
     setFramesPicks((before) => ({ ...before, chosen: null }));
-    setNodesPicks((before) => ({ ...before, isAnHourShown: false }));
+    setNodesPicks((before) => ({ ...before, isAnHourShown: false, chosenNodeId: null }));
     setWiresPicks((before) => ({ ...before, isAnHourShown: false }));
-  }, [connection, openedOn, settings]);
+  }, [connection, openedOn, settings, selection]);
   // What is selected anywhere else in Studio is chosen here too, as soon as it is measured, unless something is chosen here first.
   useEffect(() => {
     if (selection === null || selection === selectionFollowed.current || !areTheGraphsRead || livePerformance?.kind !== "measured") return;

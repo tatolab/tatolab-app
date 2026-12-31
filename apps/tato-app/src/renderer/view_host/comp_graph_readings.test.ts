@@ -8,13 +8,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A graph of one node of each type, each with a `gain` input reading `gain`, saved, the first reporting a `whole frame` timing of `wholeFrameMs`, and the graphics card taking `graphicsFrameMs` over its frame, each unless it is `null`. */
-function graphOfTheTypes(comp: string, nodeTypes: string[], gain: number, wholeFrameMs: number | null = null, graphicsFrameMs: number | null = null): CompGraph {
+/** A graph of one node of each type, each with a `gain` input reading `gain`, saved, the graphics card taking `graphicsFrameMs` over the frame of the first unless it is `null`. */
+function graphOfTheTypes(comp: string, nodeTypes: string[], gain: number, graphicsFrameMs: number | null = null): CompGraph {
   const gainInput = aGraphPort("gain", { value: gain, value_comes_from: "saved" });
   const metrics = (index: number) =>
-    (wholeFrameMs === null && graphicsFrameMs === null) || index > 0
+    graphicsFrameMs === null || index > 0
       ? {}
-      : { metrics: { frames_dropped: 0, dropped_bags_by_link: {}, refused_bags_by_output_port: {}, written_bags_by_output_port: {}, timings: wholeFrameMs === null ? [] : [{ name: "whole frame", average_ms: wholeFrameMs }], graphics_time: graphicsFrameMs === null ? null : { each_frame: { average_ms: graphicsFrameMs, median_ms: graphicsFrameMs, ninety_ninth_percentile_ms: graphicsFrameMs }, passes: [] } } };
+      : { metrics: { frames_dropped: 0, dropped_bags_by_link: {}, refused_bags_by_output_port: {}, written_bags_by_output_port: {}, timings: [], graphics_time: { each_frame: { average_ms: graphicsFrameMs, median_ms: graphicsFrameMs, ninety_ninth_percentile_ms: graphicsFrameMs }, passes: [] } } };
   return aCompGraph(
     nodeTypes.map((type, index) => aGraphNode(`n${index}`, { id: `P${index}`, type, kind: "process", inputs: [gainInput], components: { state: "Running", ...metrics(index) } })),
     [],
@@ -24,7 +24,7 @@ function graphOfTheTypes(comp: string, nodeTypes: string[], gain: number, wholeF
 
 /** A backend whose graph names `served.graphTypes`, each node's gain reading `served.gain`, counting each read, recording the comps followed, and pushing a graph change with `pushTheCompGraphChanged`. */
 function countingBackend() {
-  const served: { graphTypes: string[]; gain: number; wholeFrameMs: number | null; graphicsFrameMs: number | null } = { graphTypes: ["A"], gain: 0.5, wholeFrameMs: null, graphicsFrameMs: null };
+  const served: { graphTypes: string[]; gain: number; graphicsFrameMs: number | null } = { graphTypes: ["A"], gain: 0.5, graphicsFrameMs: null };
   const reads = { graph: 0 };
   const compsFollowed = new Set<string>();
   const compGraphChangedListeners = new Set<(comp: string, inputValueChange: CompGraphInputValueChange | null) => void>();
@@ -54,7 +54,7 @@ function countingBackend() {
     },
     describeCompGraph: (comp: string): Promise<CompGraph> => {
       reads.graph += 1;
-      return Promise.resolve(graphOfTheTypes(comp, served.graphTypes, served.gain, served.wholeFrameMs, served.graphicsFrameMs));
+      return Promise.resolve(graphOfTheTypes(comp, served.graphTypes, served.gain, served.graphicsFrameMs));
     },
   };
   return { backend, served, reads, compsFollowed, pushTheCompGraphChanged, announceAProjectTransaction };
@@ -120,20 +120,20 @@ test("each_transaction_the_projects_feed_announces_reads_again_the_graph_of_each
   expect(closedView.map((reading) => (reading.kind === "read" ? reading.graph.nodes.length : reading.because))).toEqual([1, 2]);
 });
 
-test("a_loaded_graph_whose_node_reports_a_timing_is_read_again_each_second_while_watched_and_stops_once_unloaded_unwatched_or_without_timings", async () => {
+test("a_loaded_graph_with_time_on_the_graphics_card_is_read_again_each_second_while_watched_and_stops_once_unloaded_or_unwatched", async () => {
   vi.useFakeTimers();
   const { backend, served, reads } = countingBackend();
-  served.wholeFrameMs = 11.0;
+  served.graphicsFrameMs = 11.0;
   const readings = new CompGraphReadings(backend);
   readings.takeTheCompsListed([listedProjectLoaded("main", "loaded")]);
   const view: CompGraphReading[] = [];
   const stop = readings.watchCompGraph("main", (reading) => view.push(reading));
   await vi.advanceTimersByTimeAsync(10);
   expect(reads.graph).toBe(1);
-  served.wholeFrameMs = 12.5;
+  served.graphicsFrameMs = 12.5;
   await vi.advanceTimersByTimeAsync(NODE_TIMINGS_READ_AGAIN_AFTER_MS);
   expect(reads.graph).toBe(2);
-  expect(view.map((reading) => (reading.kind === "read" ? reading.graph.nodes[0]?.components.metrics?.timings?.[0]?.average_ms : null))).toEqual([11.0, 12.5]);
+  expect(view.map((reading) => (reading.kind === "read" ? reading.graph.nodes[0]?.components.metrics?.graphics_time?.each_frame.average_ms : null))).toEqual([11.0, 12.5]);
 
   readings.takeTheCompsListed([listedProjectLoaded("main", "not_loaded")]);
   await vi.advanceTimersByTimeAsync(10);
@@ -165,7 +165,7 @@ test("a_loaded_graph_with_nothing_but_time_on_the_graphics_card_is_read_again_ea
   expect(reads.graph).toBe(2);
 });
 
-test("a_loaded_graph_whose_nodes_report_no_timings_is_not_read_again_until_a_change_is_pushed", async () => {
+test("a_loaded_graph_whose_nodes_take_no_time_on_the_graphics_card_is_not_read_again_until_a_change_is_pushed", async () => {
   vi.useFakeTimers();
   const { backend, reads } = countingBackend();
   const readings = new CompGraphReadings(backend);

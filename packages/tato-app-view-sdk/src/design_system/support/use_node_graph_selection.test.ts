@@ -13,7 +13,7 @@ const CARD: NodeGraphCanvasNode = { node_id: "card", title: "card", type_name: n
 function selectionDrawn(selectedLinkId: string | null = null) {
   const onNodesSelected = vi.fn();
   const onLinkSelected = vi.fn();
-  const nodeById = new Map([["card", CARD]]);
+  const nodeById = new Map(["card", "card 2", "card 3"].map((node_id) => [node_id, { ...CARD, node_id }]));
   const { result, rerender } = renderHook(({ linkId, nodeIds }) => useNodeGraphSelection(nodeIds, nodeById, onNodesSelected, linkId, onLinkSelected), { initialProps: { linkId: selectedLinkId, nodeIds: NO_NODES } });
   const click = (...changes: [id: string, selected: boolean][]) => act(() => result.current.followTheLinkChanges(changes.map(([id, selected]) => ({ type: "select", id, selected }))));
   return { links: () => [...result.current.selectedLinkIds], click, cards: () => [...result.current.selectedIds],
@@ -61,4 +61,17 @@ test("a card and its link boxed together go together when the caller selects som
   callerSelects(null, []);
   expect([cards(), links()]).toEqual([[], []]);
   expect(onLinkSelected).not.toHaveBeenCalled();
+});
+
+test("the caller giving back an earlier step of a box leaves what the box holds by now selected", () => {
+  const { links, cards, box, callerSelects } = selectionDrawn();
+  box(["card"], []);
+  box(["card", "card 2"], ["a"]);
+  box(["card", "card 2", "card 3"], ["a", "b"]);
+  callerSelects(null, ["card"]);
+  callerSelects(null, ["card", "card 2"]);
+  expect([cards(), links()]).toEqual([["card", "card 2", "card 3"], ["a", "b"]]);
+  callerSelects(null, ["card", "card 2", "card 3"]);
+  callerSelects(null, ["card"]);
+  expect([cards(), links()]).toEqual([["card"], []]);
 });

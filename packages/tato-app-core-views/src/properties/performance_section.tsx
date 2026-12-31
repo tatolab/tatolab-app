@@ -28,7 +28,7 @@ export function PerformanceSection({ connection, projectFolder, comp, level, nod
       {rows.map(({ label, meaning, ms }) => (
         <PropertyRow key={label} label={label} meaning={meaning} data-properties-performance={label}>
           {(fieldId) => (
-            <output id={fieldId} className="font-mono text-xs text-fg-2 tabular-nums">
+            <output id={fieldId} aria-live="off" className="font-mono text-xs text-fg-2 tabular-nums">
               {timeWords(ms)}
             </output>
           )}

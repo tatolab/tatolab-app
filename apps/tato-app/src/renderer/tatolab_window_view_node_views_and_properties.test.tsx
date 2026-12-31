@@ -166,10 +166,9 @@ describe("the studio", () => {
 
     fireEvent.click(coreViewPage("properties").querySelector("[data-properties-open-in-performance]") ?? expect.unreachable("no way to Performance"));
     const rowChosen = await waitFor(() => coreViewPage("performance").querySelector('[data-windowed-record-row][aria-selected="true"]') ?? expect.unreachable("no node is chosen in Performance"));
-    const [name, time] = [...rowChosen.querySelectorAll('[role="gridcell"]')].map((cell) => cell.textContent?.trim());
-    expect(name).toMatch(/^kaleidoscope$/i);
-    await waitFor(() => expect(`${rowChosen.querySelectorAll('[role="gridcell"]')[1]?.textContent} ms`).toBe(timeInProperties()));
-    expect(time).toMatch(/^\d+\.\d$/);
+    const cells = rowChosen.querySelectorAll('[role="gridcell"]');
+    expect(cells[0]?.textContent?.trim()).toMatch(/^kaleidoscope$/i);
+    await waitFor(() => expect(`${cells[1]?.textContent} ms`).toBe(timeInProperties()));
   });
 
   it("shows a node that does not run yet as a loading placeholder in the Node visualizer, never as stopped, opening no read of it", async () => {

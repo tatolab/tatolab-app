@@ -220,8 +220,6 @@ export function mockCompGraphOf(listing: ListedComp, machineName: string, graph:
                     ]),
                   ),
                   written_bags_by_output_port: {},
-                  ...(node.timings === undefined ? {} : { timings: node.timings }),
-                  ...(node.graphicsTime === undefined ? {} : { graphics_time: node.graphicsTime }),
                 },
               }),
         },

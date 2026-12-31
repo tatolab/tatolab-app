@@ -282,6 +282,25 @@ test("the view opened on the node selected brings up the Nodes tab with it chose
   expect(remembered).toEqual([{ opening_taken: "first" }]);
 });
 
+test("the view opened on a node already chosen, its comp folded since, shows it again", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  await act(async () => tellTheSelection(RENDER_SELECTED));
+  await act(async () => fireEvent.click(document.querySelector("[data-windowed-record-arrow]") ?? expect.unreachable("no comp to fold")));
+  expect(chosenRow()).toBeNull();
+  await act(async () => tellWhatItIsOpenedOn({ kind: "selection", selection: RENDER_SELECTED, opening_id: "first" }));
+  expect(chosenRow()).toContain("Render");
+});
+
+test("an opening from before, on something no longer selected, is let go of", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Wires" })));
+  await act(async () => tellTheSelection({ kind: "nothing" }));
+  await act(async () => tellWhatItIsOpenedOn({ kind: "selection", selection: RENDER_SELECTED, opening_id: "first" }));
+  await act(async () => tellTheSelection(RENDER_SELECTED));
+  expect(pressed("Wires")).toBe("true");
+  expect(remembered).toEqual([{ opening_taken: "first" }]);
+});
+
 test("an opening shown before the view was drawn again leaves the tab as it is", async () => {
   await nodesTabDrawn({ kind: "measured", measured }, { opening_taken: "first" });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Wires" })));

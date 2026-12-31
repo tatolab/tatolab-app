@@ -299,7 +299,8 @@ export class StudioWindowModel {
 
   /**
    * Open views of `viewTypeAsked` on `on`, in each area of the layout that shows that type, each view named through `viewTypeTitles`;
-   * where none shows it, the window switches to the layout Studio ships that does.
+   * where none shows it, the window switches to the layout Studio ships that does, or gives it an area beside the comp graph. An area of
+   * another view that fills the window is put back in the layout.
    */
   openView(viewTypeAsked: string, on: ViewOpeningTarget, viewTypeTitles: StudioViewTypeTitles): ViewOpening {
     return this.stepToTheViewsShownAfter(() => this.openViewOf(viewTypeAsked, on, viewTypeTitles));
@@ -312,10 +313,12 @@ export class StudioWindowModel {
     const studioLayout = this.studioLayout.readLatest();
     if (studioLayout !== null && !layoutShowsTheViewType(studioLayoutWithEdgesHidden(studioLayout.layout, studioLayout.edges_hidden), viewTypeId, viewTypeIdOf)) {
       const shippedLayout = shippedStudioLayoutHomeOf(viewTypeId, viewTypeIdOf);
-      const layoutWithAnArea = layoutWithAnAreaBesideTheCompGraph(studioLayout.layout, viewTypeId, viewTypeIdOf);
       if (shippedLayout !== null) this.layOutAsTheShippedLayout(shippedLayout.layout_id);
-      else if (layoutWithAnArea !== null) this.changeTheLayout((before) => ({ ...before, layout: layoutWithAnArea, edges_hidden: NO_STUDIO_LAYOUT_EDGE_HIDDEN }));
-      else return { kind: "not_opened", because: `No area shows ${viewTypeTitles.viewTitleOf(viewTypeId) ?? "that view"}. Choose it in an area's view menu, then open it again.` };
+      else {
+        const layoutWithAnArea = layoutWithAnAreaBesideTheCompGraph(studioLayout.layout, viewTypeId, viewTypeIdOf);
+        if (layoutWithAnArea === null) return { kind: "not_opened", because: `No area shows ${viewTypeTitles.viewTitleOf(viewTypeId) ?? "that view"}. Choose it in an area's view menu, then open it again.` };
+        this.changeTheLayout((before) => ({ ...before, layout: layoutWithAnArea, edges_hidden: NO_STUDIO_LAYOUT_EDGE_HIDDEN }));
+      }
     }
     // An area that fills the window hides the one that is opened.
     const expandedAreaId = this.expandedAreaId.readLatest();

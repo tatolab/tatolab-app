@@ -5,7 +5,7 @@ import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../can
 import { countWords } from "../timeline/recorded_words";
 import { barsOfTheGaps, gapNearestTo, gapTheKeyMovesTo, isAKeyThatMoves, type GapBetweenPictures, type GapsInView } from "./gaps_between_pictures";
 import { paintTheGaps, ROOM_FOR_THE_MARKS, topOfTheGaps } from "./gaps_painting";
-import { millisecondsWords } from "./live_words";
+import { timeWords } from "./live_words";
 
 /** How wide the chart is taken to be until it is measured. */
 const WIDTH_BEFORE_IT_IS_MEASURED = 900;
@@ -21,7 +21,7 @@ function agoWords(atMs: number, nowMs: number): string {
 /** What `gap` is, in words. */
 function gapWords({ gapMs, endedAtMs, tick, isLate, isWhileHeld }: GapBetweenPictures, tickMs: number | null, nowMs: number): string {
   return [
-    `${agoWords(endedAtMs, nowMs)}: ${millisecondsWords(gapMs)} ms`,
+    `${agoWords(endedAtMs, nowMs)}: ${timeWords(gapMs)}`,
     ...(isLate && tickMs !== null ? [`${(gapMs / tickMs).toFixed(1)} ticks`] : []),
     ...(tick === null ? [] : [`tick ${countWords(tick.tick)}`]),
     ...(isWhileHeld ? ["the project's time was held"] : []),
