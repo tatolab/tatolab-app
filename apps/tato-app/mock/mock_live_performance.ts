@@ -1,7 +1,8 @@
 // The mock runtime's live performance: the wires and nodes of a virtual set playing at 60 a second,
-// two of its wires dropping now and then and one passing pictures over, a thousand wires, or five hundred nodes.
+// two of its wires dropping now and then and one passing pictures over, a thousand wires, five hundred nodes, or those
+// of the comp graph the mock draws.
 
-import type { LivePerformanceOfOneSecond, MeasuredNode, MeasuredWire, PastHourAsked, ProjectPastHour, ProjectTick } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { fragmentOfTheNode, type CompGraph, type CompGraphNode, type LivePerformanceOfOneSecond, type MeasuredNode, type MeasuredWire, type PastHourAsked, type ProjectPastHour, type ProjectTick } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { SCENE_PIN_TYPE } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_type_readings";
 import type { TatolabBackend } from "../src/renderer/backend/tatolab_backend";
@@ -10,7 +11,7 @@ import { mockCompIdOf, mockNodeIdOf } from "./mock_comp_fixtures";
 import { mockPastHourOf } from "./mock_past_hour";
 import { mockFinishedPicturesBackendOf, ticksThePictureCameAfter } from "./mock_finished_pictures";
 
-const MOCK_LIVE_PERFORMANCE_SCENARIOS = ["virtual_set", "thousand", "five_hundred_nodes", "card_without_times", "too_old"] as const;
+const MOCK_LIVE_PERFORMANCE_SCENARIOS = ["virtual_set", "comp_graph", "thousand", "five_hundred_nodes", "card_without_times", "too_old"] as const;
 
 /** Which project's live performance the mock's runtime measures, or that it measures none. */
 export type MockLivePerformanceScenario = (typeof MOCK_LIVE_PERFORMANCE_SCENARIOS)[number];
@@ -35,6 +36,8 @@ interface MockWire {
   dropsAtSeconds?: readonly number[];
   dropped?: number;
   passedOver?: number;
+  /** The wire as the graph has it, for one the mock's comp graph draws. */
+  drawn?: Pick<MeasuredWire, "link" | "source" | "target">;
 }
 
 const VIRTUAL_SET_WIRES: readonly MockWire[] = [
@@ -86,6 +89,32 @@ const partsOf = (portOfANode: string): readonly [node: string, port: string] => 
 
 const dropsInTheSecond = (wire: MockWire, second: number): number => (wire.dropsAtSeconds?.includes(second % 60) === true ? (wire.dropped ?? 0) : 0);
 
+/** The nodes of `graph` that run, those in subgraphs among them. */
+const nodesThatRun = (graph: Pick<CompGraph, "nodes">): readonly CompGraphNode[] =>
+  graph.nodes.flatMap((node) => {
+    const fragment = fragmentOfTheNode(node);
+    return fragment !== null ? nodesThatRun(fragment) : node.components.graph_interface == null && !node.type.endsWith("Variable") ? [node] : [];
+  });
+
+const linksOf = (graph: Pick<CompGraph, "nodes" | "links">): readonly { link: CompGraph["links"][number]; nodes: readonly CompGraphNode[] }[] => [
+  ...graph.links.map((link) => ({ link, nodes: graph.nodes })),
+  ...graph.nodes.flatMap((node) => linksOf(fragmentOfTheNode(node) ?? { nodes: [], links: [] })),
+];
+
+/** The wires between the nodes of `graph` that run, each link's from the first of its ends that runs, or is drawn first, to the one that runs. */
+function wiresOfTheGraph(graph: CompGraph): readonly MockWire[] {
+  const running = new Set(nodesThatRun(graph).map(({ id }) => id));
+  const links = linksOf(graph).filter(({ link }) => link.id !== "");
+  return [...new Set(links.map(({ link }) => link.id))].flatMap((id) => {
+    const parts = links.filter(({ link }) => link.id === id);
+    const endsOf = (side: "source" | "target") => parts.flatMap(({ link, nodes }) => nodes.filter(({ name }) => name === link[side].node).map((node) => ({ node_id: node.id, node: node.name, comp: "main", port: link[side].port })));
+    const source = endsOf("source").find(({ node_id }) => running.has(node_id)) ?? endsOf("source")[0];
+    const target = endsOf("target").find(({ node_id }) => running.has(node_id));
+    if (source === undefined || target === undefined) return [];
+    return [{ from: `${source.node}.${source.port}`, to: `${target.node}.${target.port}`, carries: source.port === "audio" ? AUDIO : TEXTURE, sentASecond: 60, drawn: { link: id, source, target } }];
+  });
+}
+
 /** The steps some nodes of the virtual set time and the share of a run each takes, then the values they report. */
 const STEPS_OF_THE_VIRTUAL_SET: readonly { node: string; step: string; shareOfARun: number }[] = [
   { node: "Scene Render", step: "take_up", shareOfARun: 0.05 },
@@ -115,15 +144,16 @@ class MockProjectPlaying {
   constructor(
     projectDirectory: string,
     private readonly wires: readonly MockWire[],
-    nodesWithoutWires: readonly { node: string; comp: string }[],
+    nodesWithoutWires: readonly { node: string; comp: string; id?: string }[],
+    private readonly workedOutWires: readonly MockWire[] = WORKED_OUT_WIRES,
   ) {
     this.mainCompId = mockCompIdOf({ project_directory: projectDirectory, comp_name: "main" });
     const namesOnTheWires = new Set([...wires, ...WORKED_OUT_WIRES].flatMap((wire) => [partsOf(wire.from)[0], partsOf(wire.to)[0]]));
     const nodes = nodesWithoutWires.length > 0 ? nodesWithoutWires : [...namesOnTheWires].map((node) => ({ node, comp: NODES_OF_THE_SOUND_COMP.includes(node) ? "sound" : "main" }));
-    this.nodes = nodes.map(({ node, comp }) => ({ node_id: mockNodeIdOf(this.mainCompId, node), node, comp, runs: node.startsWith("Camera") || node === "Microphone" ? "on_its_own" : node === "Follow" ? "inside_the_runs_of_others" : "on_each_tick_or_message" }));
+    this.nodes = nodes.map(({ node, comp, id = mockNodeIdOf(this.mainCompId, node) }: { node: string; comp: string; id?: string }) => ({ node_id: id, node, comp, runs: node.startsWith("Camera") || node === "Microphone" ? "on_its_own" : node === "Follow" ? "inside_the_runs_of_others" : "on_each_tick_or_message" }));
   }
 
-  private readonly measuredWireOf = ({ from, to, carries }: MockWire, index: number): MeasuredWire => ({ link: `Lmock-${from}-${to}`, made: index + 1, carries, source: this.endOf(from), target: this.endOf(to) });
+  private readonly measuredWireOf = ({ from, to, carries, drawn }: MockWire, index: number): MeasuredWire => ({ link: `Lmock-${from}-${to}`, source: this.endOf(from), target: this.endOf(to), ...drawn, made: index + 1, carries });
 
   private endOf(portOfANode: string): MeasuredWire["source"] {
     const [node, port] = partsOf(portOfANode);
@@ -210,7 +240,7 @@ class MockProjectPlaying {
     return {
       project_id: "mock-project",
       starts_over: startsOver,
-      wire_lists: startsOver ? [{ wire_list: 1, counted: this.wires.map(this.measuredWireOf), worked_out_at_each_read: (this.wires.length === 0 ? [] : WORKED_OUT_WIRES).map(this.measuredWireOf) }] : [],
+      wire_lists: startsOver ? [{ wire_list: 1, counted: this.wires.map(this.measuredWireOf), worked_out_at_each_read: (this.wires.length === 0 ? [] : this.workedOutWires).map(this.measuredWireOf) }] : [],
       node_lists: startsOver ? [{ node_list: 1, nodes: [...this.nodes] }] : [],
       step_and_value_lists: startsOver
         ? [
@@ -229,11 +259,15 @@ class MockProjectPlaying {
 /** What the runtime of `too_old` says to being asked for what it does not measure. */
 const TOO_OLD = "The Tatolab runtime that is running is too old to measure this. Update it, then look again.";
 
-/** The commands that follow a project's live performance and its nodes' finished pictures, each project followed being the one `scenario` names. */
-export function mockLivePerformanceBackendOf(scenario: MockLivePerformanceScenario): Pick<TatolabBackend, "followLivePerformance" | "stopFollowingLivePerformance" | "onLivePerformanceMeasured" | "followFinishedPictures" | "stopFollowingFinishedPictures" | "onPicturesFinished" | "readAProjectTick" | "readThePastHour"> {
+/** The commands that follow a project's live performance and its nodes' finished pictures, each project followed being the one `scenario` names, its comp graph read by `readCompGraph`. */
+export function mockLivePerformanceBackendOf(scenario: MockLivePerformanceScenario, readCompGraph: (compId: string) => Promise<CompGraph>): Pick<TatolabBackend, "followLivePerformance" | "stopFollowingLivePerformance" | "onLivePerformanceMeasured" | "followFinishedPictures" | "stopFollowingFinishedPictures" | "onPicturesFinished" | "readAProjectTick" | "readThePastHour"> {
   const listeners = new Set<(projectDirectory: string, reading: LivePerformanceReading) => void>();
   const stopByProject = new Map<string, () => void>();
-  const playingIn = (projectDirectory: string) => {
+  const playingIn = async (projectDirectory: string) => {
+    if (scenario === "comp_graph") {
+      const graph = await readCompGraph(mockCompIdOf({ project_directory: projectDirectory, comp_name: "main" }));
+      return new MockProjectPlaying(projectDirectory, wiresOfTheGraph(graph), nodesThatRun(graph).map(({ id, name }) => ({ id, node: name, comp: "main" })), []);
+    }
     if (scenario === "five_hundred_nodes") return new MockProjectPlaying(projectDirectory, [], FIVE_HUNDRED_NODES);
     return new MockProjectPlaying(projectDirectory, scenario === "thousand" ? aThousandWires() : VIRTUAL_SET_WIRES, []);
   };
@@ -244,13 +278,13 @@ export function mockLivePerformanceBackendOf(scenario: MockLivePerformanceScenar
     ...mockFinishedPicturesBackendOf(scenario === "too_old" ? TOO_OLD : null, scenario !== "card_without_times"),
     readThePastHour: async (projectDirectory, asked) => {
       if (scenario === "too_old") throw TOO_OLD;
-      return playingIn(projectDirectory).overThePastHour(asked);
+      return (await playingIn(projectDirectory)).overThePastHour(asked);
     },
-    readAProjectTick: async (projectDirectory, { tick }) => playingIn(projectDirectory).ranIn(tick),
+    readAProjectTick: async (projectDirectory, { tick }) => (await playingIn(projectDirectory)).ranIn(tick),
     followLivePerformance: async (projectDirectory) => {
       if (stopByProject.has(projectDirectory)) return;
       if (scenario === "too_old") return tell(projectDirectory, { kind: "not_measured", because: TOO_OLD });
-      const playing = playingIn(projectDirectory);
+      const playing = await playingIn(projectDirectory);
       let sentUpTo = Math.floor(performance.now() / 1000);
       tell(projectDirectory, { kind: "measured", measured: playing.measured(Array.from({ length: 61 }, (_, index) => sentUpTo - 60 + index), true) });
       const timer = window.setInterval(() => {

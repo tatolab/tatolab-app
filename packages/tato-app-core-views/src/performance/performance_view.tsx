@@ -314,13 +314,6 @@ function RenamingDialog({ recording, onClosed, rename }: { recording: SavedRecor
   );
 }
 
-/** `now`, or while `isHeld` what it was when it began to be. */
-function useWhatItWasWhenHeld<Value>(now: Value, isHeld: boolean): Value {
-  const [last, setLast] = useState(now);
-  if (!isHeld && last !== now) setLast(now);
-  return isHeld ? last : now;
-}
-
 /** The Performance view's whole frame: Record or the recording under way in its toolbar, over the recordings the runtime holds. */
 export function PerformanceView({ connection }: { connection: TatoAppViewConnection }) {
   const openProject = useViewReading(connection.watchOpenProject);
@@ -359,9 +352,9 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
 
   const openProjectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
   const livePerformance = useLivePerformance(connection, tab === "recordings" ? null : openProjectFolder, isPaused, framesPicks.chosen?.finishedAtMs);
-  const compGraphs = useCompGraphs(connection, listedComps, openProjectFolder, tab !== "recordings");
+  const compGraphs = useCompGraphs(connection, listedComps, openProjectFolder, tab === "frames" || (tab === "nodes" && (!isPaused || nodesPicks.isAnHourShown)) || (tab === "wires" && (!isPaused || wiresPicks.isAnHourShown)));
   const nodeNames = useMemo(() => namesOfTheNodes(compGraphs), [compGraphs]);
-  const graphicsPasses = useWhatItWasWhenHeld(useMemo(() => graphicsPassesOf(compGraphs), [compGraphs]), isPaused);
+  const graphicsPasses = useMemo(() => graphicsPassesOf(compGraphs), [compGraphs]);
   const areTheGraphsRead = openProjectFolder !== null && isEveryGraphRead(compGraphs, listedComps, openProjectFolder);
   const pictureNodes = useMemo(() => (tab === "frames" && areTheGraphsRead ? pictureNodesTimed(compGraphs, livePerformance) : []), [tab, areTheGraphsRead, compGraphs, livePerformance]);
   const pictureNode = pictureNodeShown(pictureNodes, framesPicks.nodeId, selection);

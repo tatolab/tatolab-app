@@ -17,7 +17,7 @@ import { changeMarksOf, CompGraphPendingChangeBars, pendingChangesInTheComp } fr
 import { useSettlingAPendingChange } from "../shared/settling_a_pending_change";
 import { CompGraphCardLiveOutputShown } from "./comp_graph_card_live_output";
 import { liveWordsOfTheLinksOf } from "./comp_graph_wire_picture";
-import type { NodeGraphCanvasEditing, NodeGraphCanvasCardsToBringIntoView, NodeGraphCanvasNodeAskedFromOutside, NodeGraphCanvasPoint, NodeGraphCanvasViewport, NodeGraphCardCode } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
+import type { NodeGraphCanvasEditing, NodeGraphCanvasNodeAskedFromOutside, NodeGraphCanvasPoint, NodeGraphCanvasViewport, NodeGraphCardCode } from "@tatolab/tato-app-view-sdk/design_system/support/node_graph_canvas_contract";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { FormDialog } from "@tatolab/tato-app-view-sdk/design_system/form_dialog";
 import { SearchPopover, type SearchPopoverAction } from "@tatolab/tato-app-view-sdk/design_system/search_popover";
@@ -90,7 +90,7 @@ import { useMarketplaceOfTheNodeSearch } from "./use_marketplace_of_the_node_sea
 import { NODE_TYPE_CATEGORIES_WORDS, NODE_TYPES_SERVED_WITH_NO_CATEGORY_WORDS } from "../shared/node_type_category_path";
 import { CompGraphSubgraphReadOnlyBanner, CompGraphSubgraphTrail } from "./comp_graph_subgraph_strip";
 import { isTheSamePlaceLeft, openingTaken, settingsWithTheCompLeft, settingsWithTheOpeningTaken, whereTheCompWasLeft, type WhereACompWasLeft } from "./comp_graph_where_left";
-import { placeOnTheGraph } from "./selection_shown_on_the_graph";
+import { useSelectionShownOnTheGraph } from "./selection_shown_on_the_graph";
 import { linkOfTheSelection, selectionOfTheLink } from "../shared/wire_of_the_selection";
 
 const NOTHING_TO_WATCH: StopWatching = () => undefined;
@@ -277,26 +277,17 @@ function CompGraphOfTheTab({
     },
     [rememberTheSettings, compTab.comp],
   );
-  const openedOn = useViewReading(connection.watchOpenedOn);
-  const [cardsToBring, setCardsToBring] = useState<Omit<NodeGraphCanvasCardsToBringIntoView, "onBrought"> | null>(null);
-  const openingTakenLast = useRef<string | null>(null);
-  useEffect(() => {
-    if (openedOn?.kind !== "selection" || areaSettings.kind !== "read" || selection === null || graphReading?.kind !== "read") return;
-    const { opening_id: openingId, selection: selectionToShow } = openedOn;
-    if ("comp" in selectionToShow && selectionToShow.comp !== compTab.comp) return;
-    if (openingTakenLast.current === openingId || openingTaken(settingsToBuildOn.current) === openingId) return;
-    openingTakenLast.current = openingId;
-    rememberTheSettings(settingsWithTheOpeningTaken(settingsToBuildOn.current, openingId));
-    // Something else selected since is what the person looks at now.
-    const place = JSON.stringify(selection) === JSON.stringify(selectionToShow) ? placeOnTheGraph(graphReading.graph, selectionToShow) : null;
-    if (place === null) return;
-    setSubgraphNamesSteppedThrough(place.subgraph_names);
-    setCardsToBring({ ask: openingId, node_ids: place.node_names });
-  }, [openedOn, areaSettings.kind, selection, graphReading, compTab.comp, rememberTheSettings]);
-  const cardsToBringIntoView = useMemo(
-    (): NodeGraphCanvasCardsToBringIntoView | null => (cardsToBring === null ? null : { ...cardsToBring, onBrought: (ask) => setCardsToBring((waiting) => (waiting?.ask === ask ? null : waiting)) }),
-    [cardsToBring],
-  );
+  const openingBefore = areaSettings.kind === "read" ? { taken: openingTaken(areaSettings.reading) } : null;
+  const takeTheOpening = useCallback((openingId: string) => rememberTheSettings(settingsWithTheOpeningTaken(settingsToBuildOn.current, openingId)), [rememberTheSettings]);
+  const cardsToBringIntoView = useSelectionShownOnTheGraph({
+    openedOn: useViewReading(connection.watchOpenedOn),
+    openingBefore,
+    comp: compTab.comp,
+    selection,
+    graph: graphReading?.kind === "read" ? graphReading.graph : null,
+    takeTheOpening,
+    stepInside: setSubgraphNamesSteppedThrough,
+  });
   const hasTheSelectionBeenRestored = useRef(false);
   useEffect(() => {
     if (hasTheSelectionBeenRestored.current || areaSettingsRead === null || selection === null || canvasContents === null) return;

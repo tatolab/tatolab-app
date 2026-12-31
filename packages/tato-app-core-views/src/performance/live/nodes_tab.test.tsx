@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { LivePerformanceMeasured, LivePerformanceReading, MeasuredNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { LivePerformanceMeasured, LivePerformanceReading, StudioSelection, MeasuredNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { PerformanceView } from "../performance_view";
@@ -58,9 +58,14 @@ const watchedCompGraph = {
   howManyWatchIt: () => watchingTheCompGraph.size,
 };
 
+/** What views were opened on, by their view types. */
+const opened: unknown[] = [];
+let tellTheSelection: (selection: StudioSelection) => void = () => undefined;
+
 /** The Nodes tab of a project given `reading`, whose comp `set-main` holds Render inside a subgraph, with what it selected. */
 async function nodesTabDrawn(reading: LivePerformanceReading) {
   const selected: unknown[] = [];
+  opened.length = 0;
   const NO_PORTS = { inputs: [], outputs: [] };
   const graph = { links: [], nodes: [{ id: "id of the look", name: "look", kind: "fragment", components: {}, ports: NO_PORTS, fragment: { links: [], nodes: [{ id: "id of Render", name: "Render", kind: "node", ports: NO_PORTS, fragment: null, components: { metrics: { graphics_time: { passes: [{ name: "Wall panels", times: { average_ms: 2 } }, { name: "tone map", times: { average_ms: 0.4 } }] } } } }] } }] };
   const answers: Record<string, unknown> = {
@@ -73,6 +78,8 @@ async function nodesTabDrawn(reading: LivePerformanceReading) {
     },
     watchPerformanceRecordings: (listener: (recordings: unknown) => void) => (listener({ kind: "listed", listing: { recordings: [], limits: { most_bytes_in_all: 1, longest_seconds: 300, least_free_bytes: 1 } } }), () => undefined),
     watchLivePerformance: (_projectFolder: string, listener: (given: LivePerformanceReading) => void) => (listener(reading), () => undefined),
+    watchSelection: (listener: (selection: StudioSelection) => void) => ((tellTheSelection = listener), () => undefined),
+    openView: async (viewTypeId: string, on: unknown) => (opened.push([viewTypeId, on]), { kind: "done" }),
     select: async (selection: unknown) => (selected.push(selection), { kind: "done" }),
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) ?? (() => () => undefined) });
@@ -221,4 +228,33 @@ test("a comp graph that can no longer be read takes its graphics passes with it,
   expect(names()).not.toContain("tone map graphics pass");
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pause" })));
   expect(watchedCompGraph.howManyWatchIt()).toBe(0);
+});
+
+test("Show on the graph selects the node where it is, however deep, then opens the comp graph on it", async () => {
+  const selected = await nodesTabDrawn({ kind: "measured", measured });
+  await act(async () => fireEvent.click(screen.getByText("Render")));
+  selected.length = 0;
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show on the graph" })));
+  const selection = { kind: "node", comp: "set-main", node: "Render", level: ["id of the look"] };
+  expect(selected).toEqual([selection]);
+  expect(opened).toEqual([["comp_graph", { kind: "selection", selection }]]);
+});
+
+test("a node no graph holds opens nothing", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  await act(async () => fireEvent.click(screen.getByText("Follow")));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show on the graph" })));
+  expect(opened).toEqual([]);
+});
+
+test("a node selected on the graph is the row chosen, its comp unfolded, and a step chosen in it stays", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  const chosen = () => document.querySelector('[data-windowed-record-row][aria-selected="true"] [role="gridcell"]')?.textContent?.trim();
+  await pressTheArrowOf("main");
+  await act(async () => tellTheSelection({ kind: "node", comp: "set-main", node: "Render", level: ["id of the look"] }));
+  expect(chosen()).toBe("Render");
+  await pressTheArrowOf("Render");
+  await act(async () => fireEvent.click(screen.getByText("sort")));
+  await act(async () => tellTheSelection({ kind: "node", comp: "set-main", node: "Render", level: ["id of the look"] }));
+  expect(chosen()).toBe("sort");
 });

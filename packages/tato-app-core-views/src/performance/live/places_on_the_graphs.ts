@@ -97,7 +97,8 @@ function isThePort(node: CompGraphNode, direction: "input" | "output", name: str
 function wiresDrawnBy(graph: GraphDrawn, link: Link): (wire: MeasuredWire) => boolean {
   const sources = new Set(portsBehind(graph, "source", link.source));
   const targets = new Set(portsBehind(graph, "target", link.target));
-  return ({ source, target }) => sources.has(portThatRuns(source.node_id, source.port)) && targets.has(portThatRuns(target.node_id, target.port));
+  // The runtime tells the link of a wire whose value a variable carries by its id alone: what is drawn leaves the variable.
+  return ({ link: linkId, source, target }) => (link.id !== "" && link.id === linkId) || (sources.has(portThatRuns(source.node_id, source.port)) && targets.has(portThatRuns(target.node_id, target.port)));
 }
 
 /** What selects `wire` where it is drawn outermost, which is where both its ends are; `null` where no link of `graphs` draws it. */
