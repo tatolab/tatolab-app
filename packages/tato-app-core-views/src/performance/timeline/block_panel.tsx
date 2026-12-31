@@ -3,7 +3,7 @@ import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_li
 import type { BlockAtTheOtherEndOfMessages, PerformanceRecordingBlock, PerformanceRecordingBlockAsked, RanAtTheSameTime, WhatARecordedTickCountsOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { useCallback, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { blockReadFor, type BlockRead } from "./block_reading";
-import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "./canvas_painting";
+import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
 import { longestOfItsName, paintEveryOfItsName, placeOfTheSpikeAt } from "./every_tick_painting";
 import type { StretchByLane } from "./recorded_lanes";
 import { countWords, durationWords, momentWords } from "./recorded_words";

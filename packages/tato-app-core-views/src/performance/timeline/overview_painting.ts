@@ -3,7 +3,7 @@
 
 import type { PerformanceRecordingPictures } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { isLate } from "./beat_ticks";
-import type { CanvasToPaint } from "./canvas_painting";
+import type { CanvasToPaint } from "../canvas_painting";
 import type { StretchInView } from "./stretch_in_view";
 import { paintTheStretch } from "./timeline_painting";
 

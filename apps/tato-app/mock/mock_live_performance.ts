@@ -104,7 +104,7 @@ class MockProjectPlaying {
         passed_over: this.wires.map((wire) => (wire.passedOver ?? 0) * played),
         dropped: this.wires.map(totalOf(dropsInTheSecond)),
         age_of_the_last_read_ms: this.wires.map((_, index) => 12 + (index % 20)),
-        age_of_the_oldest_read_ms: this.wires.map((_, index) => 18 + (index % 30)),
+        age_of_the_oldest_read_ms: this.wires.map((_, index) => 18 + (index % 20) + (index % 7)),
       },
       nodes: {
         node_list: 1,

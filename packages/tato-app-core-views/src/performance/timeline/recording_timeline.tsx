@@ -10,7 +10,7 @@ import { flushSync } from "react-dom";
 import { BlockPanel, type BlockOfTheRecording } from "./block_panel";
 import { askedByItself, blockReadFor, useBlockRead } from "./block_reading";
 import { momentsToWrite, ticksToWrite, tickUnderWayAt, timeBetweenTicks } from "./beat_ticks";
-import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "./canvas_painting";
+import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
 import { blockTheKeyChooses, chosenAs, edgeNear, findTheChosen, hasMoreToRead, findUnderThePointer, keyThatChooses, type FoundBlock, type KeyThatChooses } from "./choosing_blocks";
 import { arrowsOfTheMessagesOf } from "./message_arrows";
 import { lanesOfTheMoments, MomentsStrip } from "./moments_strip";

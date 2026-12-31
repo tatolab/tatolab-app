@@ -9,10 +9,12 @@ import { MenuItem, MenuSeparator, MoreActionsMenu } from "@tatolab/tato-app-view
 import { NamingDialog } from "@tatolab/tato-app-view-sdk/design_system/naming_dialog";
 import { RecordTable, type RecordTableColumn } from "@tatolab/tato-app-view-sdk/design_system/record_table";
 import { RefusalLine, type RefusalTone } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
+import { SearchField } from "@tatolab/tato-app-view-sdk/design_system/search_field";
+import { SegmentedChoiceControl, type SegmentedChoice } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { ListedCompsReading, ListRecordingsToolResult, PerformanceRecordingExporting, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { ArrowLeftRight, ChevronLeft, Flag, Pin, X } from "lucide-react";
+import { ArrowLeftRight, ChevronLeft, Flag, Pause, Pin, Play, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { byteLengthInWords } from "../shared/byte_length_words";
 import { CoreViewFrame } from "../shared/core_view_page";
@@ -34,6 +36,8 @@ import {
   whenItBeganWords,
 } from "./performance_recording_words";
 import { SavedRecording } from "./timeline/saved_recording";
+import { useLivePerformance } from "./live/live_performance_shown";
+import { WiresTab } from "./live/wires_tab";
 
 const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
   { column_id: "compare", heading: "Compare" },
@@ -42,6 +46,13 @@ const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
   { column_id: "length", heading: "Length", isFigures: true, showsFrom: "medium_width" },
   { column_id: "size", heading: "Size", isFigures: true, showsFrom: "medium_width" },
   { column_id: "kept", heading: "Kept", showsFrom: "full_width" },
+];
+
+type PerformanceTab = "wires" | "recordings";
+
+const PERFORMANCE_TABS: readonly SegmentedChoice<PerformanceTab>[] = [
+  { choice: "recordings", label: "Recordings" },
+  { choice: "wires", label: "Wires" },
 ];
 
 /** What the view last has to tell the person: a refusal, a recording that ended by itself, or where one was exported to. */
@@ -191,9 +202,9 @@ function RecordingsList({ listing, ticked, onTicked, openedLast, onOpened, onRen
 
 function BackToTheRecordings({ onPressed }: { onPressed: () => void }) {
   return (
-    <ActionButton size="small" onPressed={onPressed} data-performance-back="">
+    <ActionButton size="small" label="Back to the recordings" onPressed={onPressed} data-performance-back="">
       <ChevronLeft className="size-3.5" strokeWidth={1.75} aria-hidden />
-      Recordings
+      Back
     </ActionButton>
   );
 }
@@ -241,6 +252,21 @@ function OpenRecordingTools({ recording, onClosed, onExported, children }: { rec
   );
 }
 
+/** What the toolbar shows of a tab of what the project does now: Pause, or Carry on while it is paused, a search, then `children`. */
+function LiveTools({ isPaused, onPaused, search, onSearched, children }: { isPaused: boolean; onPaused: (isPaused: boolean) => void; search: string; onSearched: (search: string) => void; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" data-performance-live-tools="">
+      <ActionButton size="small" icon={isPaused ? Play : Pause} onPressed={() => onPaused(!isPaused)} data-performance-pause="">
+        {isPaused ? "Carry on" : "Pause"}
+      </ActionButton>
+      <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+        <SearchField label="Find a wire or node" placeholder="Find a wire or node" text={search} onTextChanged={onSearched} data-performance-search="" />
+        {children}
+      </span>
+    </div>
+  );
+}
+
 /** Asks for a recording's new name, and stays open with the runtime's words when it is refused. */
 function RenamingDialog({ recording, onClosed, rename }: { recording: SavedRecordingOnTheWire; onClosed: () => void; rename: (name: string) => Promise<ViewAskDone> }) {
   const [name, setName] = useState(recording.name);
@@ -280,6 +306,9 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const openProject = useViewReading(connection.watchOpenProject);
   const listedComps = useViewReading(connection.watchListedComps);
   const recordingsReading = useViewReading(connection.watchPerformanceRecordings);
+  const [tab, setTab] = useState<PerformanceTab>("recordings");
+  const [isPaused, setIsPaused] = useState(false);
+  const [search, setSearch] = useState("");
   const [notice, setNotice] = useState<PerformanceNotice | null>(null);
   const [isStarting, setIsStarting] = useState(false);
   const [openRecordingId, setOpenRecordingId] = useState<string | null>(null);
@@ -305,6 +334,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   }
 
   const openProjectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
+  const livePerformance = useLivePerformance(connection, tab === "wires" ? openProjectFolder : null, isPaused);
   const whyRecordCannotBePressed = isStarting ? "Starting…" : openProjectFolder === null ? "Open a project to record it" : null;
   const tellWhenRefused = async (lead: string, asked: Promise<ViewAskDone>): Promise<void> => {
     setNotice(null);
@@ -367,7 +397,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
     setToCompare([earlier.recording_id, later.recording_id]);
   };
   const recordButton = <RecordButton disabledReason={whyRecordCannotBePressed} onPressed={() => void record()} />;
-  const body: ReactNode =
+  const recordingsTab: ReactNode =
     recordingsReading === null ? null : listing === null ? (
       <WaitingState title="Recordings can't be listed" explanation={recordingsReading.kind === "not_listed" ? recordingsReading.because : undefined} data-performance-state="not_listed" />
     ) : listing.recordings.length === 0 ? (
@@ -409,12 +439,8 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
         }}
       />
     );
-  return (
-    <CoreViewFrame
-      connection={connection}
-      toolbarLabel="Performance tools"
-      toolbarTools={
-        listing === null ? null : recordingsCompared !== null && comparison !== null ? (
+  const recordingsTools: ReactNode =
+    listing === null ? null : recordingsCompared !== null && comparison !== null ? (
           <ComparisonTools
             onClosed={() => setToCompare(null)}
             onSwapped={() => setAreTheSidesSwapped((before) => !before)}
@@ -440,7 +466,23 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
             )}
             {!isTheOpenProjectRecorded && listing.recordings.length > 0 && recordButton}
           </div>
-        )
+        );
+  return (
+    <CoreViewFrame
+      connection={connection}
+      toolbarLabel="Performance tools"
+      toolbarTools={
+        <>
+          <SegmentedChoiceControl label="Performance" choices={PERFORMANCE_TABS} chosen={tab} onChosen={setTab} dataAttributeOfEachSegment="data-performance-tab" />
+          {tab === "wires" ? (
+            <LiveTools isPaused={isPaused} onPaused={setIsPaused} search={search} onSearched={setSearch}>
+              {stripsUnderWay}
+              {!isTheOpenProjectRecorded && recordButton}
+            </LiveTools>
+          ) : (
+            recordingsTools
+          )}
+        </>
       }
     >
       {notice !== null && (
@@ -453,7 +495,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
           data-performance-notice={notice.tone}
         />
       )}
-      {body}
+      {tab === "recordings" ? recordingsTab : openProjectFolder === null ? <EmptyState title="No project is open" explanation="Open a project to see its wires." data-performance-state="no_project" /> : <WiresTab shown={livePerformance} search={search} />}
       {recordingRenamed !== null && (
         <RenamingDialog
           recording={recordingRenamed}

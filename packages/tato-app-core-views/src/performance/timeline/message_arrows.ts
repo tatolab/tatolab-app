@@ -2,7 +2,7 @@
 // that read it.
 
 import type { PerformanceRecordingBlock } from "@tatolab/tato-app-view-sdk/studio_readings";
-import type { CanvasToPaint } from "./canvas_painting";
+import type { CanvasToPaint } from "../canvas_painting";
 import { groupOfTheRow, keyOfTheRow, LANE_HEIGHT, type LaneOfTheTimeline, type PlacedTimelineRow } from "./timeline_rows";
 import type { StretchByLane } from "./recorded_lanes";
 

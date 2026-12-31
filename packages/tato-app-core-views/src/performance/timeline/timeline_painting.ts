@@ -3,7 +3,7 @@
 
 import { MARK_OF_A_BLOCK_THAT_RAISED, MARK_OF_A_BLOCK_WHOSE_PROCESS_DIED, MARK_OF_A_POINT, type PerformanceRecordingBlockAsked } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { isLate, ticksToWrite } from "./beat_ticks";
-import type { CanvasToPaint } from "./canvas_painting";
+import type { CanvasToPaint } from "../canvas_painting";
 import { paintTheMessageArrows, type MessageArrow } from "./message_arrows";
 import { endOfTheBlock, firstBlockEndingFrom, firstPlaceWhere, laneDrawn, type WhatIsDrawn } from "./recorded_lanes";
 import { countWords, type WordsOfABlock } from "./recorded_words";

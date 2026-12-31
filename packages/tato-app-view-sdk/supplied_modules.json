@@ -89,6 +89,7 @@
   { "name": "@tatolab/tato-app-view-sdk/design_system/waiting_state", "served_file": "design_system/waiting_state.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/waits_on_note", "served_file": "design_system/waits_on_note.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/window_notice", "served_file": "design_system/window_notice.js", "imports_no_library": false },
+  { "name": "@tatolab/tato-app-view-sdk/design_system/windowed_record_grid", "served_file": "design_system/windowed_record_grid.js", "imports_no_library": false },
   { "name": "react", "served_file": "react.js", "imports_no_library": false },
   { "name": "react/jsx-runtime", "served_file": "react/jsx-runtime.js", "imports_no_library": false },
   { "name": "react-dom", "served_file": "react-dom.js", "imports_no_library": false },

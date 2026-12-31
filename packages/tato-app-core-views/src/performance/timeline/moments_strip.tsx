@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, type PointerEvent } from "react";
-import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "./canvas_painting";
+import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
 import type { FoundBlock } from "./choosing_blocks";
 import { blockAt, firstBlockEndingFrom, laneDrawn, type StretchByLane, type WhatIsDrawn } from "./recorded_lanes";
 import { lengthOfTheStretch, type StretchInView } from "./stretch_in_view";

@@ -150,7 +150,7 @@ test("a recording opens from its name, goes back to the list, and leaves it once
   await act(async () => fireEvent.click(screen.getByRole("button", { name: SAVED.name })));
   expect(document.activeElement).toBe(screen.getByRole("application", { name: "Timeline" }));
   expect(document.querySelector("[data-performance-open-recording]")?.textContent).toContain("0 events lost");
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Recordings" })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Back to the recordings" })));
   expect(screen.getByRole("grid", { name: "Performance recordings" })).toBeTruthy();
   expect(document.activeElement?.textContent).toBe(SAVED.name);
 
@@ -192,7 +192,7 @@ test("Compare compares exactly two recordings ticked, the earlier as A, and one 
   await press();
   expect(asked).toEqual([["compare", "r1", "r3"]]);
   expect(document.querySelector("[data-recordings-compared]")).not.toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Recordings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back to the recordings" }));
   expect(screen.getByRole<HTMLInputElement>("checkbox", { name: `Compare ${SAVED.name}` }).checked, "still ticked").toBe(true);
   expect(document.activeElement?.textContent, "the keyboard is back on the list").toBe(LATER.name);
 });

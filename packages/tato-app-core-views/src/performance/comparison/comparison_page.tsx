@@ -4,7 +4,7 @@ import type { ComparedTimesOfRecordedBlocks, PerformanceRecordingPictures, Perfo
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { lengthWords, recordedForMsOf, whenItBeganWords } from "../performance_recording_words";
 import { timeBetweenTicks } from "../timeline/beat_ticks";
-import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../timeline/canvas_painting";
+import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
 import { paintTheGapsBetweenPictures, tallestGapDrawn } from "../timeline/overview_painting";
 import { countWords, durationWords } from "../timeline/recorded_words";
 import { labelOfTheKind } from "../timeline/timeline_rows";

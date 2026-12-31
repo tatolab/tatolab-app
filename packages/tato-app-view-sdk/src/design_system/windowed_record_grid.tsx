@@ -1,0 +1,166 @@
+import { cn } from "cn";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { recordTableKeyMovesTo } from "./record_table";
+import type { ControlDataAttributes } from "./support/control_data_attributes";
+
+const ROW_HEIGHT = 26;
+const HEADING_HEIGHT = 28;
+/** How many rows are drawn past each end of those in view, so a quick scroll shows no gap. */
+const ROWS_DRAWN_PAST_EACH_END = 6;
+/** How large the grid is taken to be until it is measured. */
+const SIZE_BEFORE_IT_IS_MEASURED = { width: 1_200, height: 600 };
+
+/** One column of a windowed grid: its heading, what the heading leaves unsaid, its width as a CSS grid track, whether its cells are figures, which line up at their end, how wide the grid is before it shows, in points, and its cell of a row. */
+export interface WindowedRecordGridColumn<Row, ColumnId extends string> {
+  column_id: ColumnId;
+  heading: string;
+  explanation?: string;
+  width: string;
+  isFigures?: boolean;
+  showsFromWidth?: number;
+  /** Whether pressing its heading sorts by it. */
+  isSortable?: boolean;
+  cell: (row: Row) => ReactNode;
+}
+
+/** The column a grid's rows are in the order of, and which way. */
+export interface WindowedRecordGridOrder<ColumnId extends string> {
+  column_id: ColumnId;
+  isDescending: boolean;
+}
+
+function HeadingOfAColumn<ColumnId extends string>({ column, order, onPressed }: { column: Omit<WindowedRecordGridColumn<never, ColumnId>, "cell">; order: WindowedRecordGridOrder<ColumnId>; onPressed: () => void }) {
+  if (column.isSortable !== true) return <span title={column.explanation}>{column.heading}</span>;
+  const isInItsOrder = order.column_id === column.column_id;
+  const Arrow = order.isDescending ? ArrowDown : ArrowUp;
+  return (
+    <button type="button" title={column.explanation} onClick={onPressed} className={cn("inline-flex max-w-full items-center gap-0.5 rounded-sm outline-none hover:text-fg focus-visible:ring-1 focus-visible:ring-ring", isInItsOrder && "text-fg")}>
+      <span className="truncate">{column.heading}</span>
+      {isInItsOrder && <Arrow className="size-3 shrink-0" strokeWidth={1.75} aria-hidden />}
+    </button>
+  );
+}
+
+/**
+ * Any number of records as a grid under a sticky heading row, each a line of one height, of which only those in view are
+ * drawn; in the order given, each sortable heading asking for another. A click or the arrow keys, Page Up, Page Down,
+ * Home and End select a row, scrolled to where it is out of view.
+ */
+export function WindowedRecordGrid<Row, ColumnId extends string>({
+  label,
+  columns,
+  rows,
+  idOf,
+  order,
+  onOrdered,
+  selectedRowId,
+  onRowSelected,
+  ...controlDataAttributes
+}: {
+  /** The grid's accessible name, as "Wires". */
+  label: string;
+  columns: readonly WindowedRecordGridColumn<Row, ColumnId>[];
+  rows: readonly Row[];
+  idOf: (row: Row) => string;
+  order: WindowedRecordGridOrder<ColumnId>;
+  onOrdered: (columnId: ColumnId) => void;
+  selectedRowId: string | null;
+  onRowSelected: (rowId: string) => void;
+} & ControlDataAttributes) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const idOfTheGrid = useId();
+  const [size, setSize] = useState(SIZE_BEFORE_IT_IS_MEASURED);
+  const [scrolledTo, setScrolledTo] = useState(0);
+
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (grid === null) return;
+    const observer = new ResizeObserver(() => {
+      if (grid.clientHeight > 0) setSize({ width: grid.clientWidth, height: grid.clientHeight });
+    });
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, []);
+  // Fewer rows than before can leave the grid scrolled less than it was, with no scroll event yet.
+  useEffect(() => setScrolledTo(gridRef.current?.scrollTop ?? 0), [rows.length]);
+
+  const columnsShown = columns.filter((column) => size.width >= (column.showsFromWidth ?? 0));
+  const gridTemplateColumns = columnsShown.map((column) => column.width).join(" ");
+  const rowsInView = Math.max(1, Math.floor((size.height - HEADING_HEIGHT) / ROW_HEIGHT));
+  const firstDrawn = Math.max(0, Math.floor(scrolledTo / ROW_HEIGHT) - ROWS_DRAWN_PAST_EACH_END);
+  const rowsDrawn = rows.slice(firstDrawn, firstDrawn + rowsInView + 1 + 2 * ROWS_DRAWN_PAST_EACH_END);
+  const elementIdOf = (rowId: string) => `${idOfTheGrid}-${rowId}`;
+  const isTheSelectedDrawn = selectedRowId !== null && rowsDrawn.some((row) => idOf(row) === selectedRowId);
+
+  const answerKey = (keyboardEvent: KeyboardEvent<HTMLDivElement>) => {
+    if (keyboardEvent.target !== keyboardEvent.currentTarget) return;
+    const selectedAt = rows.findIndex((row) => idOf(row) === selectedRowId);
+    const lastRow = rows.length - 1;
+    const movedTo =
+      keyboardEvent.key === "PageDown" ? Math.min(lastRow, Math.max(selectedAt, 0) + rowsInView) : keyboardEvent.key === "PageUp" ? Math.max(0, selectedAt - rowsInView) : recordTableKeyMovesTo(keyboardEvent.key, selectedAt, rows.length);
+    const row = movedTo === null ? undefined : rows[movedTo];
+    if (movedTo === null || row === undefined) return;
+    keyboardEvent.preventDefault();
+    onRowSelected(idOf(row));
+    const grid = keyboardEvent.currentTarget;
+    const top = movedTo * ROW_HEIGHT;
+    if (top < grid.scrollTop) grid.scrollTop = top;
+    else if (top + ROW_HEIGHT > grid.scrollTop + size.height - HEADING_HEIGHT) grid.scrollTop = top + ROW_HEIGHT - (size.height - HEADING_HEIGHT);
+    setScrolledTo(grid.scrollTop);
+  };
+
+  return (
+    <div
+      ref={gridRef}
+      role="grid"
+      aria-label={label}
+      aria-rowcount={rows.length + 1}
+      aria-colcount={columnsShown.length}
+      aria-activedescendant={isTheSelectedDrawn ? elementIdOf(selectedRowId) : undefined}
+      tabIndex={0}
+      onKeyDown={answerKey}
+      onScroll={(scrollEvent) => setScrolledTo(scrollEvent.currentTarget.scrollTop)}
+      className="group/windowed-grid scrollbar-thin min-h-0 flex-1 overflow-auto text-xs outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+      {...controlDataAttributes}
+    >
+      <div role="row" aria-rowindex={1} className="sticky top-0 z-1 grid items-center border-b border-studio-area-header-line bg-studio-area-header px-1 font-medium text-fg-3" style={{ gridTemplateColumns, height: HEADING_HEIGHT }}>
+        {columnsShown.map((column) => (
+          <div
+            key={column.column_id}
+            role="columnheader"
+            aria-sort={order.column_id !== column.column_id ? undefined : order.isDescending ? "descending" : "ascending"}
+            className={cn("min-w-0 truncate px-2", column.isFigures === true && "text-right")}
+          >
+            <HeadingOfAColumn column={column} order={order} onPressed={() => onOrdered(column.column_id)} />
+          </div>
+        ))}
+      </div>
+      <div className="relative" style={{ height: rows.length * ROW_HEIGHT }}>
+        {rowsDrawn.map((row, index) => {
+          const rowId = idOf(row);
+          const isSelected = rowId === selectedRowId;
+          return (
+            <div
+              key={rowId}
+              id={elementIdOf(rowId)}
+              role="row"
+              aria-rowindex={firstDrawn + index + 2}
+              aria-selected={isSelected}
+              onClick={() => onRowSelected(rowId)}
+              data-windowed-record-row={rowId}
+              className={cn("absolute inset-x-0 grid cursor-default items-center border-b border-line px-1 text-fg-2", isSelected ? "bg-studio-tree-selected text-fg" : "hover:bg-hover")}
+              style={{ gridTemplateColumns, height: ROW_HEIGHT, top: (firstDrawn + index) * ROW_HEIGHT }}
+            >
+              {columnsShown.map((column) => (
+                <div key={column.column_id} role="gridcell" className={cn("min-w-0 truncate px-2", column.isFigures === true && "text-right tabular-nums")}>
+                  {column.cell(row)}
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

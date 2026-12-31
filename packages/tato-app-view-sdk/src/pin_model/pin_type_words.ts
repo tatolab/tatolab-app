@@ -72,8 +72,10 @@ const VECTOR_COMPONENT_WORDS: Record<Extract<PinType, { type: "vector" }>["compo
 /** A codec as people write it, for the spellings the runtime is known to use; any other as it is spelled. */
 const CODEC_WORDS: Readonly<Record<string, string>> = { h264: "H.264", h265: "H.265", hevc: "H.265", av1: "AV1", vp8: "VP8", vp9: "VP9", opus: "Opus", aac: "AAC", flac: "FLAC" };
 
+const BEFORE_A_QUALIFIER = " · ";
+
 /** `words`, then `qualifier` after a middle dot when there is one. */
-const qualified = (words: string, qualifier: string | null): string => (qualifier === null || qualifier === "" ? words : `${words} · ${qualifier}`);
+const qualified = (words: string, qualifier: string | null): string => (qualifier === null || qualifier === "" ? words : `${words}${BEFORE_A_QUALIFIER}${qualifier}`);
 
 /** `codecs` in words, joined by "or"; `null` for none, which takes any. */
 function codecWords(codecs: readonly string[] | undefined): string | null {
@@ -130,6 +132,12 @@ export function pinTypeWords(pinType: PinType): string {
     case "pin_type_choice":
       return "Pin type";
   }
+}
+
+/** `pinType` in plain words with no qualifier, and a named type by its own name alone: "Texture", "List of Integer", "Encoded video", "SceneMask". */
+export function shortPinTypeWords(pinType: PinType): string {
+  const words = pinTypeWords(pinType).split(BEFORE_A_QUALIFIER)[0] ?? "";
+  return pinType.type === "named" ? words.slice(words.lastIndexOf(":") + 1) : words;
 }
 
 /** Each member of `bundle` by its name and type, in the order it declares them: "level: Float, pitch: Integer". */

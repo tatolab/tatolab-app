@@ -27,7 +27,6 @@ import type {
   ListVideoCaptureDevicesToolResult,
   ListColorSpacesToolResult,
   ListRecordingsToolResult,
-  LivePerformanceMeasuredOnTheWire,
   RecordingLimits,
   SavedRecordingOnTheWire,
   ColorSpaceInAnOcio,
@@ -49,6 +48,8 @@ import type { PinFlow, PinType } from "./pin_type_readings.js";
 import type { PortFamily } from "./port_families.js";
 import type { PortViewerDisplayView } from "./port_viewer_picture_description.js";
 
+export type * from "./live_performance_readings.js";
+export * from "./marketplace_readings.js";
 export * from "./pending_change_readings.js";
 export * from "./performance_recording_drawing_readings.js";
 export * from "./port_viewer_picture_description.js";
@@ -560,20 +561,6 @@ export type { ListRecordingsToolResult, RecordingLimits, SavedRecordingOnTheWire
 /** Every performance recording the runtime holds, of whichever project, the latest first, and what they are held to, as the runtime's `list_recordings` lists them, or why they were not listed, in Studio's or the runtime's words. */
 export type PerformanceRecordingsReading = { kind: "listed"; listing: ListRecordingsToolResult } | { kind: "not_listed"; because: string };
 
-export type {
-  EndOfAMeasuredWireOnTheWire as EndOfAMeasuredWire,
-  HowAMeasuredNodeRunsOnTheWire as HowAMeasuredNodeRuns,
-  LivePerformanceMeasuredOnTheWire as LivePerformanceMeasured,
-  LivePerformanceOfOneSecondOnTheWire as LivePerformanceOfOneSecond,
-  MeasuredNodeOnTheWire as MeasuredNode,
-  MeasuredNodesOnTheWire as MeasuredNodes,
-  MeasuredWireOnTheWire as MeasuredWire,
-  MeasuredWiresOnTheWire as MeasuredWires,
-} from "@tatolab/runtime-client/contract";
-
-/** What an open project did in the seconds not given before, as the runtime's `live_performance_measured` sends them: the last minute first, then each second as it ends; or why it is not measured, in Studio's or the runtime's words. */
-export type LivePerformanceReading = { kind: "measured"; measured: LivePerformanceMeasuredOnTheWire } | { kind: "not_measured"; because: string };
-
 /** What a person changes about one performance recording: stopped while it is under way, given a marker at this moment while it is under way, given another name, kept from being deleted to make room or let go, or deleted. */
 export type PerformanceRecordingChange = { kind: "stop" } | { kind: "add_marker"; name: string } | { kind: "rename"; name: string } | { kind: "keep"; is_kept: boolean } | { kind: "delete" };
 
@@ -989,18 +976,6 @@ export interface ProjectFileFinding {
 
 /** What the runtime's check of a file found in it, nothing when it passed, or why it was not asked, in the words of what refused. */
 export type ProjectFileChecking = { kind: "checked"; findings: ProjectFileFinding[] } | { kind: "not_checked"; because: string };
-
-/** A `@node` a Marketplace entry brings, as its catalog names it: its class name, as `CameraSource`, and one line on what it does. */
-export type MarketplaceNode = { name: string; summary: string };
-
-/** One package or sample project the Marketplace lists: the catalog's name for it, its title, one line on what it is, the nodes it brings, whether it brings anything on this machine, and whether it needs a newer runtime than the one answering, which a newer Tato Studio carries. */
-export type MarketplaceEntry = { kind: "package" | "sample"; name: string; title: string; summary: string; nodes: MarketplaceNode[]; runs_on_this_machine: boolean; needs_a_newer_runtime: boolean };
-
-/** The Marketplace's entries in its catalog's order, as the catalog lists them now, or why the catalog was not read, in the words of what refused. */
-export type MarketplaceReading = { kind: "read"; entries: MarketplaceEntry[] } | { kind: "not_read"; because: string };
-
-/** A Marketplace module added to the open project, by its folder under `imports/`, or why it was not, in the words of what refused. */
-export type MarketplaceModuleAdding = { kind: "added"; folder: string } | { kind: "not_added"; because: string };
 
 /** A project's files, or why they were not listed. */
 export type ProjectFilesListing = { kind: "listed"; project_files: ProjectFiles } | { kind: "not_listed"; because: string };

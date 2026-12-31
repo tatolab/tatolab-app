@@ -2,7 +2,7 @@
 // stands out, with a dashed line at the median and the chosen one marked.
 
 import type { PerformanceRecordingBlock } from "@tatolab/tato-app-view-sdk/studio_readings";
-import type { CanvasToPaint } from "./canvas_painting";
+import type { CanvasToPaint } from "../canvas_painting";
 
 /** The room above the tallest spike, which the chosen one's mark is in. */
 const ROOM_ABOVE = 8;
