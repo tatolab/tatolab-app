@@ -50,6 +50,14 @@ const measured: LivePerformanceMeasured = {
   seconds: [secondAt(1, 4), secondAt(2, 28), secondAt(3, 4)],
 };
 
+/** Who watches the graph of the comp `set-main`. */
+const watchingTheCompGraph = new Set<(reading: unknown) => void>();
+
+const watchedCompGraph = {
+  tellTheCompGraph: (reading: unknown) => watchingTheCompGraph.forEach((listener) => listener(reading)),
+  howManyWatchIt: () => watchingTheCompGraph.size,
+};
+
 /** The Nodes tab of a project given `reading`, whose comp `set-main` holds Render inside a subgraph, with what it selected. */
 async function nodesTabDrawn(reading: LivePerformanceReading) {
   const selected: unknown[] = [];
@@ -57,7 +65,11 @@ async function nodesTabDrawn(reading: LivePerformanceReading) {
   const answers: Record<string, unknown> = {
     watchOpenProject: (listener: (openProject: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: "/projects/set" } } }), () => undefined),
     watchListedComps: (listener: (listed: unknown) => void) => (listener({ kind: "listed", comps: [{ comp: "other-main", location: { project_directory: "/projects/other" } }, { comp: "set-main", location: { project_directory: "/projects/set" } }] }), () => undefined),
-    watchCompGraph: (comp: string, listener: (graphReading: unknown) => void) => (listener({ kind: "read", graph: comp === "set-main" ? graph : { nodes: [] } }), () => undefined),
+    watchCompGraph: (comp: string, listener: (graphReading: unknown) => void) => {
+      if (comp === "set-main") watchingTheCompGraph.add(listener);
+      listener({ kind: "read", graph: comp === "set-main" ? graph : { nodes: [] } });
+      return () => watchingTheCompGraph.delete(listener);
+    },
     watchPerformanceRecordings: (listener: (recordings: unknown) => void) => (listener({ kind: "listed", listing: { recordings: [], limits: { most_bytes_in_all: 1, longest_seconds: 300, least_free_bytes: 1 } } }), () => undefined),
     watchLivePerformance: (_projectFolder: string, listener: (given: LivePerformanceReading) => void) => (listener(reading), () => undefined),
     select: async (selection: unknown) => (selected.push(selection), { kind: "done" }),
@@ -76,8 +88,8 @@ test("each comp says how many nodes it holds and no figures, and a node shows a 
   expect(rows()).toEqual([
     ["main, 3 nodes", "", "", "", "", "", "", ""],
     ["Render", "2.0", "28.0", "2.0", "9.8", "60", "3", ""],
-    ["Camera 1", "–", "–", "–", "–", "–", "–", ""],
-    ["Follow in Render", "–", "–", "–", "–", "–", "–", ""],
+    ["Camera 1", "–", "–", "–", "–", "–", "–", "–"],
+    ["Follow in Render", "–", "–", "–", "–", "–", "–", "–"],
     ["sound, 1 node", "", "", "", "", "", "", ""],
     ["Level", "5.0", "6.0", "0.1", "–", "60", "0", ""],
   ]);
@@ -145,9 +157,9 @@ test("a node opens on its steps and graphics passes, sorted as the nodes are, an
     ["Render", "2.0", "28.0", "2.0", "9.8", "60", "3", ""],
     ["frame passes", "1.5", "27.0", "–", "–", "60", "–", ""],
     ["sort", "0.3", "0.5", "–", "–", "120", "–", ""],
-    ["load", "–", "–", "–", "–", "0", "–", ""],
-    ["tone map graphics pass", "–", "–", "–", "0.4", "–", "–", ""],
-    ["Wall panels graphics pass", "–", "–", "–", "2.0", "–", "–", ""],
+    ["load", "–", "–", "–", "–", "0", "–", "–"],
+    ["tone map graphics pass", "–", "–", "–", "0.4", "–", "–", "–"],
+    ["Wall panels graphics pass", "–", "–", "–", "2.0", "–", "–", "–"],
   ]);
   fireEvent.click(screen.getByRole("button", { name: "Graphics" }));
   expect(names().slice(1, 7)).toEqual(["Render", "frame passes", "load", "sort", "Wall panels graphics pass", "tone map graphics pass"]);
@@ -176,4 +188,36 @@ test("the node chosen lists the last of each value it reports", async () => {
   expect(values()).toBe("loudness0.0625");
   await act(async () => fireEvent.click(screen.getByText("Camera 1")));
   expect(values()).toBeUndefined();
+});
+
+test("a node clicked again is selected in Studio again", async () => {
+  const selected = await nodesTabDrawn({ kind: "measured", measured });
+  await act(async () => fireEvent.click(screen.getByText("Render")));
+  await act(async () => fireEvent.click(screen.getByText("Render")));
+  expect(selected).toHaveLength(2);
+});
+
+test("a step chosen whose node closes leaves its node chosen, and one out of sight shows its node until it is back", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  const minuteOf = (name: string) => screen.queryByRole("slider", { name: `${name}, time a run in each second of the last minute` });
+  await pressTheArrowOf("Render");
+  await act(async () => fireEvent.click(screen.getByText("sort")));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Flat list" })));
+  expect(minuteOf("Render")).toBeTruthy();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Tree" })));
+  expect(minuteOf("sort")).toBeTruthy();
+  await pressTheArrowOf("Render");
+  await pressTheArrowOf("Render");
+  expect(minuteOf("Render")).toBeTruthy();
+});
+
+test("a comp graph that can no longer be read takes its graphics passes with it, and none are watched while paused", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  await pressTheArrowOf("Render");
+  expect(names()).toContain("tone map graphics pass");
+  expect(watchedCompGraph.howManyWatchIt()).toBe(1);
+  await act(async () => watchedCompGraph.tellTheCompGraph({ kind: "not_read" }));
+  expect(names()).not.toContain("tone map graphics pass");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pause" })));
+  expect(watchedCompGraph.howManyWatchIt()).toBe(0);
 });

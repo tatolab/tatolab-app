@@ -35,8 +35,7 @@ export function useGraphicsPasses(connection: TatoAppViewConnection, listedComps
     const watched: readonly string[] = JSON.parse(comps);
     const stopWatchingEach = watched.map((comp) =>
       connection.watchCompGraph(comp, (reading) => {
-        if (reading.kind !== "read") return;
-        const passes = new Map(passesIn(reading.graph.nodes));
+        const passes = new Map(reading.kind === "read" ? passesIn(reading.graph.nodes) : []);
         setRead((before) => ({ comps, byComp: new Map(before.comps === comps ? before.byComp : []).set(comp, passes) }));
       }),
     );

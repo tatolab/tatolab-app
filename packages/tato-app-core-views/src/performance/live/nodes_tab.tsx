@@ -106,7 +106,8 @@ function columnsOf(isFlat: boolean, topMs: number): readonly WindowedRecordGridC
       isSortable: true,
       cell: (row) => {
         const figures = figuresDrawnAsALine(row);
-        return figures !== null && <LongestOfEachSecond longest={figures.minute.longest} topMs={topMs} />;
+        if (figures === null) return row.kind !== "comp" && NOTHING_MEASURED;
+        return <LongestOfEachSecond longest={figures.minute.longest} topMs={topMs} />;
       },
     },
   ];
@@ -120,12 +121,14 @@ export interface NodesListPicks {
   /** The nodes open on their steps and graphics passes, by their ids in the list. */
   readonly openNodes: ReadonlySet<string>;
   readonly chosenId: string | null;
+  /** The node `chosenId` names or is inside, by its id in the list, shown while the row chosen is out of sight. */
+  readonly chosenNodeId: string | null;
 }
 
 const NONE: ReadonlySet<string> = new Set();
 
 /** Every comp unfolded and no node open, the node that takes the longest first in each. */
-export const NODES_LIST_PICKS_AT_FIRST: NodesListPicks = { shape: "tree", order: { column_id: "time", isDescending: true }, foldedComps: NONE, openNodes: NONE, chosenId: null };
+export const NODES_LIST_PICKS_AT_FIRST: NodesListPicks = { shape: "tree", order: { column_id: "time", isDescending: true }, foldedComps: NONE, openNodes: NONE, chosenId: null, chosenNodeId: null };
 
 const SHAPES: readonly SegmentedChoice<NodesListPicks["shape"]>[] = [
   { choice: "tree", label: "Tree" },
@@ -150,7 +153,7 @@ function withOrWithout(names: ReadonlySet<string>, name: string, isAmongThem: bo
 
 /** Every node of the project under its comp or in one list, in the order picked, and the one chosen larger beneath. */
 function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard, search, picks, onPicked, onNodeChosen }: { held: LivePerformanceHeld; nodes: readonly NodeOfTheMinute[]; graphicsPasses: GraphicsPassesByNode; ticksSkippedForTheGraphicsCard: number } & PicksOfTheNodesTab) {
-  const { shape, order, foldedComps, openNodes, chosenId } = picks;
+  const { shape, order, foldedComps, openNodes, chosenId, chosenNodeId } = picks;
   const isFlat = shape === "flat";
   // A search shows all it finds, whatever is folded, and leaves the folds for when it is cleared.
   const isSearching = search.trim() !== "";
@@ -167,18 +170,18 @@ function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard
   const canBeOpened = ({ node, figures }: NodeOfTheMinute) => nodesWithSteps.has(node.node_id) || figures.graphicsMs !== null;
   const topMs = useMemo(() => topOfTheScale(nodes.reduce((highest, { figures }) => Math.max(highest, figures.longestMs ?? 0), 0)), [nodes]);
   const columns = useMemo(() => columnsOf(isFlat, topMs), [isFlat, topMs]);
-  // A step or a pass out of sight, as its node was closed, leaves nothing chosen.
   const rowChosen = rows.find(({ id }) => id === chosenId);
-  const chosen = rowChosen === undefined || rowChosen.kind === "comp" ? nodes.find(({ id }) => id === chosenId) : rowChosen.node;
+  const chosen = rowChosen === undefined || rowChosen.kind === "comp" ? nodes.find(({ id }) => id === chosenNodeId) : rowChosen.node;
   const orderBy = (columnId: NodeColumnId) => onPicked({ ...picks, order: { column_id: columnId, isDescending: order.column_id === columnId ? !order.isDescending : columnId !== "node" } });
   const choose = (rowId: string) => {
-    onPicked({ ...picks, chosenId: rowId });
     const row = rows.find(({ id }) => id === rowId);
-    if (row !== undefined && row.kind !== "comp" && row.node !== chosen) onNodeChosen(row.node.node);
+    onPicked({ ...picks, chosenId: rowId, chosenNodeId: row === undefined || row.kind === "comp" ? null : row.node.id });
+    if (row !== undefined && row.kind !== "comp" && (row.kind === "node" || row.node !== chosen)) onNodeChosen(row.node.node);
   };
   const fold = (rowId: string, isExpanded: boolean) => {
     const row = rows.find(({ id }) => id === rowId);
-    if (row?.kind === "node") onPicked({ ...picks, openNodes: withOrWithout(openNodes, rowId, isExpanded) });
+    // A step or a pass chosen in a node that closes leaves the node chosen.
+    if (row?.kind === "node") onPicked({ ...picks, openNodes: withOrWithout(openNodes, rowId, isExpanded), chosenId: !isExpanded && chosen === row.node ? rowId : chosenId });
     if (row?.kind === "comp" && !isSearching) onPicked({ ...picks, foldedComps: withOrWithout(foldedComps, row.comp, !isExpanded) });
   };
   const placeInTheTree = (row: RowOfTheNodes): WindowedRecordRowInATree => {

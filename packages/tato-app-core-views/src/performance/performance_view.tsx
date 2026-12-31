@@ -341,7 +341,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
 
   const openProjectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
   const livePerformance = useLivePerformance(connection, tab === "recordings" ? null : openProjectFolder, isPaused);
-  const graphicsPasses = useGraphicsPasses(connection, listedComps, openProjectFolder, tab === "nodes" && nodesPicks.openNodes.size > 0 && !isPaused);
+  const graphicsPasses = useGraphicsPasses(connection, listedComps, openProjectFolder, tab === "nodes" && !isPaused);
   const whyRecordCannotBePressed = isStarting ? "Starting…" : openProjectFolder === null ? "Open a project to record it" : null;
   const tellWhenRefused = async (lead: string, asked: Promise<ViewAskDone>): Promise<void> => {
     setNotice(null);
