@@ -3,11 +3,11 @@ import { Position, ReactFlow, ReactFlowProvider } from "@xyflow/react";
 import { afterEach, expect, it } from "vitest";
 import { NodeGraphLinkView } from "./node_graph_link_view";
 import { NodeGraphLinksMarked } from "./node_graph_links_marked";
-import type { NodeGraphLink, NodeGraphLinkMark } from "./support/node_graph_canvas_contract";
+import type { NodeGraphLinkLook, NodeGraphLinkMark } from "./support/node_graph_canvas_contract";
 
 afterEach(cleanup);
 
-function linkMarked(marks: ReadonlyMap<string, NodeGraphLinkMark>, look: NodeGraphLink["look"] = "carrying") {
+function linkMarked(marks: ReadonlyMap<string, NodeGraphLinkMark>, look: NodeGraphLinkLook = "carrying") {
   return (
     <NodeGraphLinksMarked marks={marks}>
       <ReactFlowProvider>
