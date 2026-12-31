@@ -56,6 +56,9 @@ export function countsGraphicsWorkWords(recording: SavedRecordingOnTheWire): str
   return recording.counts_graphics_work === true ? "card's work counted" : null;
 }
 
+/** The notice when a recording was asked to count what the graphics card does, and does not. */
+export const COUNTS_NOTHING_THOUGH_ASKED = { lead: "It records without counting the card's work:", words: "the card can't count it, or no project has started on the card yet." } as const;
+
 /** The time a recording under way has run, as "0:07" or "12:40". */
 export function elapsedWords(milliseconds: number): string {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000));

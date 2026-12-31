@@ -26,6 +26,7 @@ import { useRecordingsCompared, type RecordingsToCompare } from "./comparison/re
 import {
   elapsedWords,
   coresNotSeenWords,
+  COUNTS_NOTHING_THOUGH_ASKED,
   countsGraphicsWorkWords,
   eventsLostOf,
   eventsLostWords,
@@ -352,6 +353,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const [isAskingToDelete, setIsAskingToDelete] = useState(false);
   const [lastMarkers, setLastMarkers] = useState<ReadonlyMap<string, string>>(new Map());
   const [idsUnderWayBefore, setIdsUnderWayBefore] = useState<readonly string[]>([]);
+  const [isACountingRecordingAwaited, setIsACountingRecordingAwaited] = useState(false);
 
   const listing = recordingsReading?.kind === "listed" ? recordingsReading.listing : null;
   const idsUnderWayNow = listing === null ? idsUnderWayBefore : idsUnderWay(listing);
@@ -361,6 +363,11 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
       if (!idsUnderWayBefore.includes(recording.recording_id)) continue;
       const howItEnded = howARecordingEndedByItselfWords(recording);
       if (howItEnded !== null) setNotice({ tone: "warning", ...howItEnded });
+    }
+    const begun = listing.recordings.find((recording) => isUnderWay(recording) && !idsUnderWayBefore.includes(recording.recording_id));
+    if (isACountingRecordingAwaited && begun !== undefined) {
+      setIsACountingRecordingAwaited(false);
+      if (begun.counts_graphics_work !== true) setNotice({ tone: "warning", ...COUNTS_NOTHING_THOUGH_ASKED });
     }
   }
 
@@ -445,7 +452,10 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const record = async () => {
     if (openProjectFolder === null) return;
     setIsStarting(true);
-    await tellWhenRefused("Recording didn't start:", connection.startAPerformanceRecordingOfTheProject(openProjectFolder, countsGraphicsWork));
+    setIsACountingRecordingAwaited(countsGraphicsWork);
+    const asked = connection.startAPerformanceRecordingOfTheProject(openProjectFolder, countsGraphicsWork);
+    await tellWhenRefused("Recording didn't start:", asked);
+    if ((await asked).kind === "refused") setIsACountingRecordingAwaited(false);
     setIsStarting(false);
   };
   const addAMarker = async (recording: SavedRecordingOnTheWire) => {

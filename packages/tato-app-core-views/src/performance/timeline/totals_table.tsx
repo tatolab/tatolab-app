@@ -31,7 +31,7 @@ const TIME_COLUMNS: readonly FiguresColumn[] = [
 ];
 
 const UPLOADED_IN_ALL_COLUMN: FiguresColumn = {
-  heading: "In all",
+  heading: "Uploaded in all",
   explanation: "How much they copied from the processor's memory into the card's own in all",
   figure: (total) => total.bytes_uploaded_in_all,
   words: ({ bytes_uploaded_in_all: bytes }) => (bytes === null ? "" : byteLengthInWords(bytes)),
@@ -41,7 +41,7 @@ const UPLOADED_IN_ALL_COLUMN: FiguresColumn = {
 function graphicsWorkColumnsOf(totals: readonly TotalOfRecordedBlocks[]): FiguresColumn[] {
   const counts = countsAnyOfThemHas(totals.map((total) => total.median_graphics_work)).map((count): FiguresColumn => ({
     heading: count.heading,
-    explanation: `${count.explanation}, from the medians`,
+    explanation: `${count.explanation}: the median of those that had any`,
     figure: ({ median_graphics_work: work }) => (work === null ? null : count.figure(work)),
     words: ({ median_graphics_work: work }) => wordsOfTheCount(count, work) ?? "",
   }));
@@ -80,12 +80,13 @@ export const TotalsTable = memo(function TotalsTable({ totals: { totals, more },
   return (
     <>
       {graphicsWorkColumns.length > 0 && (
-        <div className="sticky left-0 px-3 py-1.5">
+        <div className="sticky left-0 flex w-fit items-center gap-2 px-3 py-1.5">
           <SegmentedChoiceControl label="What the totals show" choices={WHAT_TOTALS_SHOW} chosen={shown} onChosen={onShown} dataAttributeOfEachSegment="data-recording-totals-of" />
+          {isGraphicsWorkShown && sortedBy === TOTAL_COLUMN && <span className="text-2xs text-fg-3">Longest first</span>}
         </div>
       )}
-      <table className="w-full table-fixed border-collapse text-2xs" style={isGraphicsWorkShown ? { minWidth: `${25 + columns.length * 5.5}rem` } : undefined} data-recording-totals="">
-        <thead className="sticky top-0 bg-studio-area-header text-fg-3">
+      <table className="w-full table-fixed border-collapse text-2xs" style={isGraphicsWorkShown ? { minWidth: `${25 + columns.length * 6.5}rem` } : undefined} data-recording-totals="">
+        <thead className="sticky top-0 z-1 bg-studio-area-header text-fg-3">
           <tr>
             <th scope="col" className="sticky left-0 bg-studio-area-header py-1 pl-3 text-left font-normal">
               Name
@@ -99,7 +100,7 @@ export const TotalsTable = memo(function TotalsTable({ totals: { totals, more },
             {columns.map((column) => {
               const isSortedBy = column === sortedBy;
               return (
-                <th key={column.heading} scope="col" aria-sort={isSortedBy ? "descending" : undefined} className={cn("py-1 text-right font-normal last:pr-3", isGraphicsWorkShown ? "w-22" : "w-16 last:w-19")}>
+                <th key={column.heading} scope="col" aria-sort={isSortedBy ? "descending" : undefined} className={cn("py-1 text-right font-normal last:pr-3", isGraphicsWorkShown ? "w-26" : "w-16 last:w-19")}>
                   <button type="button" title={column.explanation} onClick={() => setHeadingSortedBy(column.heading)} className={cn("inline-flex items-center gap-0.5 rounded-sm outline-none hover:text-fg focus-visible:ring-1 focus-visible:ring-ring", isSortedBy && "text-fg")}>
                     {isSortedBy && <ArrowDown className="size-3" strokeWidth={1.75} aria-hidden />}
                     {column.heading}
@@ -116,8 +117,8 @@ export const TotalsTable = memo(function TotalsTable({ totals: { totals, more },
             const around = total.inside_of === null ? undefined : totals[total.inside_of];
             const insideOf = around === undefined || around.kind === "node" ? "" : `in ${around.name}`;
             return (
-              <tr key={place} className="border-t border-line text-fg-2 hover:bg-hover" data-recording-total={total.name}>
-                <td className="sticky left-0 truncate bg-studio-area py-1 pr-2 pl-3 text-fg" title={[name, insideOf, node].filter((words) => words !== "").join(", ")}>
+              <tr key={place} className="group/total border-t border-line text-fg-2 hover:bg-hover" data-recording-total={total.name}>
+                <td className="sticky left-0 truncate bg-studio-area bg-linear-0 py-1 pr-2 pl-3 text-fg group-hover/total:from-hover group-hover/total:to-hover" title={[name, insideOf, node].filter((words) => words !== "").join(", ")}>
                   {name} {insideOf !== "" && <span className="text-fg-3">{insideOf} </span>}
                   <span className="text-fg-3 @lg/recording-timeline:hidden">{node}</span>
                 </td>

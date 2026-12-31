@@ -2,7 +2,7 @@
 // steps and passes, what differs between the two, and all of it as a table for a spreadsheet.
 
 import type { ComparedTimesOfRecordedBlocks, PerformanceRecordingPictures, PerformanceRecordingsCompared, SavedRecordingOnTheWire, TimesOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { countsAnyOfThemHas, wordsOfTheCount, type CountOfGraphicsWork } from "../graphics_work";
+import { countsAnyOfThemHas, MEDIAN_OF_THE_TICKS_WITH_ANY, wordsOfTheCount, type CountOfGraphicsWork } from "../graphics_work";
 import { countsGraphicsWorkWords, eventsLostOf, eventsLostWords, lengthWords, rangeOfTheCardWords, recordedForMsOf } from "../performance_recording_words";
 import { isLate, timeBetweenTicks } from "../timeline/beat_ticks";
 import { countWords, durationWords } from "../timeline/recorded_words";
@@ -255,7 +255,7 @@ export function tableOfEverythingCompared(recordings: OfEachSide<SavedRecordingO
       return [
         lineOf(whose, "Count", false, figureOfEachSide<TimesOfRecordedBlocks>(time, (side) => side.block_count)),
         ...COMPARED_FIGURES.map(({ figure, label }) => lineOf(whose, label, true, figureOfEachSide<TimesOfRecordedBlocks>(time, (side) => side[figure]))),
-        ...comparedGraphicsWorkOf(time).map(({ count, sides }): Line => [...whose, `${count.heading}, median`, count.unit, sides.a, sides.b, sides.difference]),
+        ...comparedGraphicsWorkOf(time).map(({ count, sides }): Line => [...whose, `${count.heading}, ${MEDIAN_OF_THE_TICKS_WITH_ANY}`, count.unit, sides.a, sides.b, sides.difference]),
       ];
     }),
     ...whatDiffersBetween(recordings, compared).thatDiffer.map(({ what, a, b }): Line => [what, "", "", "Differs", "", "", a, b, null]),

@@ -4,6 +4,7 @@ import type { ComparedTimesOfRecordedBlocks, PerformanceRecordingPictures, Perfo
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { lengthWords, recordedForMsOf, whenItBeganWords } from "../performance_recording_words";
 import { timeBetweenTicks } from "../timeline/beat_ticks";
+import { MEDIAN_OF_THE_TICKS_WITH_ANY } from "../graphics_work";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
 import { paintTheGapsBetweenPictures, tallestGapDrawn } from "../timeline/overview_painting";
 import { countWords, durationWords } from "../timeline/recorded_words";
@@ -248,11 +249,11 @@ function GraphicsWorkTable({ node, recordings }: { node: ComparedNode; recording
   if (passes.length === 0) return null;
   const statedOfTheSide = (time: ComparedTimesOfRecordedBlocks, { count, stated }: ComparedCountOfGraphicsWork, side: Side) => {
     const wasNotCounted = time[side] !== null && recordings[side].counts_graphics_work !== true && count.isInEveryRecording !== true;
-    return stated[side] ?? (wasNotCounted ? "not counted" : NOTHING_THERE);
+    return stated[side] ?? (wasNotCounted ? "not counted" : time[side] !== null && count.isInEveryRecording === true ? "none noted" : NOTHING_THERE);
   };
   return (
     <section className="flex flex-col gap-1">
-      <h4 className="text-2xs font-medium text-fg">What the graphics card did for {nameOfTheNode(node)}, the median of each tick</h4>
+      <h4 className="text-2xs font-medium text-fg">What the graphics card did for {nameOfTheNode(node)}, the {MEDIAN_OF_THE_TICKS_WITH_ANY}</h4>
       <div className="gap-6 @2xl/comparison:columns-2">
         {passes.map(({ time, place, counts }) => (
           <table key={place} className="mb-3 w-full table-fixed break-inside-avoid border-collapse text-2xs" data-compared-graphics-work={time.name}>
@@ -266,7 +267,7 @@ function GraphicsWorkTable({ node, recordings }: { node: ComparedNode; recording
                 const { heading, explanation, words } = compared.count;
                 return (
                 <tr key={heading} className="border-t border-line text-fg-2">
-                  <th scope="row" title={explanation} className="truncate py-1 pl-1.5 text-left font-normal text-fg">
+                  <th scope="row" title={`${explanation}, all passes of this name on a tick together`} className="truncate py-1 pl-1.5 text-left font-normal text-fg">
                     {heading}
                   </th>
                   <td className={FIGURE_CELL}>{statedOfTheSide(time, compared, "a")}</td>

@@ -46,9 +46,9 @@ export const COUNTS_OF_GRAPHICS_WORK: readonly CountOfGraphicsWork[] = [
   { heading: "Instances", explanation: "How many instances its draws drew in all", unit: "", figure: (work) => work.instances, words: countWords },
   { heading: "Vertices", explanation: "How many vertices its draws were made of, one drawn twice counted twice", unit: "", figure: (work) => work.vertices, words: countWords },
   { heading: "Triangles", explanation: "How many triangles, lines or points it drew", unit: "", figure: (work) => work.triangles, words: countWords },
-  { heading: "After clipping", explanation: "How many of its triangles were left once those outside the picture were dropped and those across its edge cut", unit: "", figure: (work) => work.triangles_after_clipping, words: countWords },
+  { heading: "After clipping", explanation: "How many triangles were left once those outside the picture were dropped and those across its edge cut, which can make several of one", unit: "", figure: (work) => work.triangles_after_clipping, words: countWords },
   { heading: "Pixel runs", explanation: "How many times the pixel shader ran", unit: "", figure: (work) => work.pixel_shader_runs, words: countWords },
-  { heading: "Runs per pixel", explanation: "How many times the pixel shader ran for each pixel of the picture", unit: "", figure: shaderRunsForEachPixel, words: (runs) => twoDecimals.format(runs) },
+  { heading: "Runs per pixel", explanation: "The runs of the pixel shader over the pixels of the picture", unit: "", figure: shaderRunsForEachPixel, words: (runs) => twoDecimals.format(runs) },
   { heading: "Dispatches", explanation: "How many dispatches it made", unit: "", figure: (work) => work.dispatches, words: countWords },
   { heading: "Workgroups", explanation: "How many workgroups its dispatches were of in all", unit: "", figure: (work) => work.workgroups, words: countWords },
   { heading: "Compute runs", explanation: "How many times the compute shader ran", unit: "", figure: (work) => work.compute_shader_runs, words: countWords },
@@ -58,6 +58,9 @@ export const COUNTS_OF_GRAPHICS_WORK: readonly CountOfGraphicsWork[] = [
   { heading: "Refitted for rays", explanation: "How many triangles it moved in the structures rays are traced through, which costs less than building them", unit: "", isInEveryRecording: true, figure: (work) => work.triangles_refitted_for_rays, words: countWords },
   { heading: "Placed for rays", explanation: "How many copies of meshes it placed in the scenes rays are traced through", unit: "", isInEveryRecording: true, figure: (work) => work.instances_placed_for_rays, words: countWords },
 ];
+
+/** Which of a pass's ticks a compared count is the middle one of: a tick without any is left out. */
+export const MEDIAN_OF_THE_TICKS_WITH_ANY = "median of the ticks that had any";
 
 /** The counts any of `works` has. */
 export function countsAnyOfThemHas(works: readonly (WorkOfAGraphicsPass | null)[]): CountOfGraphicsWork[] {

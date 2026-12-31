@@ -292,8 +292,10 @@ test("the totals of a recording that counts have what the graphics card did in e
   expect(cellsUnder("Picture")).toEqual(["", "1920 × 1080"]);
   expect(cellsUnder("Runs per pixel")).toEqual(["", "2.00"]);
   expect(cellsUnder("Workgroups")).toEqual(["32,400", ""]);
-  expect(cellsUnder("In all")).toEqual(["15 MB", ""]);
+  expect(cellsUnder("Uploaded in all")).toEqual(["15 MB", ""]);
+  expect(screen.getByText("Longest first")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Triangles" }));
+  expect(screen.queryByText("Longest first")).toBeNull();
   expect(passesShown()).toEqual(["Opaque", "Bloom"]);
   await chooseTheTab("Logs");
   await chooseTheTab("Totals");

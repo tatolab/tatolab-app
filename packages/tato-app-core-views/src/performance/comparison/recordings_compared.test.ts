@@ -112,8 +112,8 @@ test("a recording that counts the graphics card's work differs from one that doe
   const compared: PerformanceRecordingsCompared = { ...COMPARED, times: opaque === undefined ? [] : [{ ...opaque, b: { ...took(2), median_graphics_work: drawingMadeUp(9_000) } }] };
   expect(whatDiffersBetween(recordings, compared).thatDiffer).toContainEqual({ what: "Recorded with", a: null, b: "card's work counted" });
   const lines = tableOfEverythingCompared(recordings, compared, { a: null, b: null }).split("\r\n");
-  expect(lines).toContain('Render,Opaque,,Graphics passes,"Triangles, median",,,9000,');
-  expect(lines).toContain('Render,Opaque,,Graphics passes,"Picture, median",pixels,,2073600,');
+  expect(lines).toContain('Render,Opaque,,Graphics passes,"Triangles, median of the ticks that had any",,,9000,');
+  expect(lines).toContain('Render,Opaque,,Graphics passes,"Picture, median of the ticks that had any",pixels,,2073600,');
 });
 
 test("the table has a line for each figure, times in milliseconds, a name with a comma or a quote quoted", () => {

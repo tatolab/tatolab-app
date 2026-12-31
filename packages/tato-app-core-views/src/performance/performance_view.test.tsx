@@ -100,6 +100,17 @@ test("the menu beside Record has it count the graphics card's work, off until it
   expect(whatTheRowSays("r0")).not.toContain("card's work counted");
 });
 
+test("a recording asked to count that does not says so once it has begun", async () => {
+  const { publish } = performanceDrawn(listed(SAVED));
+  fireEvent.click(screen.getByRole("button", { name: "What to record" }));
+  fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Count the graphics card's work" }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Record and count", hidden: true })));
+  publish(listed({ ...UNDER_WAY, counts_graphics_work: false }, SAVED));
+  expect(document.querySelector("[data-performance-notice]")?.textContent).toContain("It records without counting the card's work: the card can't count it");
+  publish(listed({ ...UNDER_WAY, recording_id: "r9" }, SAVED));
+  expect(document.querySelectorAll("[data-performance-notice]").length).toBe(1);
+});
+
 test("a recording under way shows its time, size and events lost beside Stop, and Record is back once it has ended", async () => {
   const { asked, publish } = performanceDrawn(listed(UNDER_WAY, SAVED));
   expect(document.querySelector("[data-performance-recording-under-way]")?.textContent).toBe("0:0713 MB, 0 events lostMarkerStop");
@@ -248,7 +259,7 @@ test("what the graphics card did in each pass of the node chosen is compared cou
   ]);
   expect(countsOf("Lighting").slice(-2)).toEqual([
     ["Compute runs", "not counted", "2,073,600", ""],
-    ["Uploaded", "none", "3 MB", ""],
+    ["Uploaded", "none noted", "3 MB", ""],
   ]);
   expect(countsOf("Fog")).toEqual([]);
 });
