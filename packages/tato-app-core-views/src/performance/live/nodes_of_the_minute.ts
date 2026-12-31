@@ -154,7 +154,7 @@ function sortedOn(figures: FiguresOfANode, column: Exclude<NodeColumnId, "node">
 }
 
 /** `shown` in the order of `column`, those alike in it by name and those with nothing in it last whichever way it goes. */
-export function inTheOrderOf<Shown>(shown: readonly Shown[], nameOf: (one: Shown) => string, figureOf: (one: Shown, column: Exclude<NodeColumnId, "node">) => number | null, column: NodeColumnId, isDescending: boolean): readonly Shown[] {
+export function inTheOrderOf<Shown, ColumnId extends string>(shown: readonly Shown[], nameOf: (one: Shown) => string, figureOf: (one: Shown, column: ColumnId) => number | null, column: ColumnId | "node", isDescending: boolean): readonly Shown[] {
   const direction = isDescending ? -1 : 1;
   const byName = (one: Shown, other: Shown) => inWordsOrder.compare(nameOf(one), nameOf(other));
   if (column === "node") return [...shown].sort((one, other) => direction * byName(one, other));

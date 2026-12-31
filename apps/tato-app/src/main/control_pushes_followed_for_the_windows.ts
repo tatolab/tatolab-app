@@ -26,6 +26,8 @@ export interface ControlPushesFeed<Pushed> {
   readonly subjectAsTheLogNamesIt: string;
   /** `connection` subscribed to the pushes of `subject`; refused in the runtime's words. */
   readonly subscribe: (connection: ControlConnection, subject: string) => Effect.Effect<void, RuntimeControlFailure>;
+  /** `subject` is subscribed no longer: no window follows it, or its connection ended. */
+  readonly unsubscribed?: (subject: string) => void;
   /** Each push of a subject on `connection`. */
   readonly pushes: (connection: ControlConnection) => Stream.Stream<SubjectPushed<Pushed>>;
   /** What the windows are told while a subject is not followed, for `because`: the runtime would not subscribe it, or the connection ended. Without it they are told nothing. */
@@ -74,6 +76,7 @@ export function controlPushesFollowedForTheWindows<WindowFollowing, Pushed>(
         Effect.retry(Schedule.spaced(CONTROL_PUSHES_SUBSCRIBED_AGAIN_AFTER)),
         Effect.andThen(tellTheWindows(subject, null)),
         Effect.andThen(Effect.never),
+        Effect.ensuring(Effect.sync(() => feed.unsubscribed?.(subject))),
       );
 
     /** Every followed subject subscribed on one connection and each push on it handed on, held open until no window follows a subject, or until it ends: why. */

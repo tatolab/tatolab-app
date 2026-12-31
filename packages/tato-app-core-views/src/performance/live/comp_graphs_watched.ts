@@ -8,6 +8,9 @@ import { compsOfTheProject } from "./measured_node_selected";
 /** The graph of each comp of a project, by the id Studio lists the comp under; `null` for one that can't be read. */
 export type CompGraphsWatched = ReadonlyMap<string, CompGraph | null>;
 
+/** Whether `graphs` has the graph of every comp of the project in `projectFolder`, or that it can't be read. */
+export const isEveryGraphRead = (graphs: CompGraphsWatched, listedComps: ListedCompsReading | null, projectFolder: string): boolean => listedComps?.kind === "listed" && compsOfTheProject(listedComps, projectFolder).every((comp) => graphs.has(comp));
+
 const NO_GRAPHS: CompGraphsWatched = new Map();
 
 /** The graphs of the comps of the project in `projectFolder`, read while `isWatching`, and as they were last read while it is not. */

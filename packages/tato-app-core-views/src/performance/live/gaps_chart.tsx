@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
 import { countWords } from "../timeline/recorded_words";
-import { barsOfTheGaps, gapNearestTo, gapTheKeyMovesTo, type GapBetweenPictures, type GapsInView } from "./gaps_between_pictures";
+import { barsOfTheGaps, gapNearestTo, gapTheKeyMovesTo, isAKeyThatMoves, type GapBetweenPictures, type GapsInView } from "./gaps_between_pictures";
 import { paintTheGaps, ROOM_FOR_THE_MARKS, topOfTheGaps } from "./gaps_painting";
 import { millisecondsWords } from "./live_words";
 
@@ -28,7 +28,7 @@ function gapWords({ gapMs, endedAtMs, tick, isLate, isWhileHeld }: GapBetweenPic
   ].join(", ");
 }
 
-/** The gaps of `gaps` in `inView`, the one at `chosen` marked; a press chooses the nearest, the arrow keys the one beside it, and Page Up and Page Down the late one before or after. */
+/** The gaps of `gaps` in `inView`, the one at `chosen` marked; a press chooses the nearest, the arrow keys the one beside it, and Page Down and Page Up the late one before or after. */
 export function GapsChart({
   nodeName,
   gaps,
@@ -56,19 +56,19 @@ export function GapsChart({
   const bars = useMemo(() => barsOfTheGaps(gaps, inView, medianMs, width), [gaps, inView, medianMs, width]);
   const topMs = useMemo(() => topOfTheGaps(gaps, tickMs), [gaps, tickMs]);
   const nearest = pointedAt === null ? null : gapNearestTo(bars, pointedAt);
-  const marked = nearest ?? chosen;
   useCanvasPainting(
     canvasRef,
     canvasMeasured,
-    useCallback((canvas: CanvasToPaint) => paintTheGaps(canvas, { gaps, bars, topMs, tickMs, marked }), [gaps, bars, topMs, tickMs, marked]),
+    useCallback((canvas: CanvasToPaint) => paintTheGaps(canvas, { gaps, bars, topMs, tickMs, chosen, pointedAt: nearest }), [gaps, bars, topMs, tickMs, chosen, nearest]),
   );
   const acrossTheChart = ({ currentTarget, clientX }: Pick<PointerEvent<HTMLDivElement>, "currentTarget" | "clientX">) => clientX - currentTarget.getBoundingClientRect().left;
   const answerKey = (keyboardEvent: KeyboardEvent<HTMLDivElement>) => {
-    const movedTo = gapTheKeyMovesTo(keyboardEvent.key, gaps, chosen);
-    if (movedTo === null) return;
+    if (keyboardEvent.ctrlKey || keyboardEvent.metaKey || keyboardEvent.altKey || !isAKeyThatMoves(keyboardEvent.key)) return;
     keyboardEvent.preventDefault();
-    onChosen(movedTo);
+    const movedTo = gapTheKeyMovesTo(keyboardEvent.key, gaps, chosen);
+    if (movedTo !== null && movedTo !== chosen) onChosen(movedTo);
   };
+  const marked = nearest ?? chosen;
   const shown = marked === null ? undefined : gaps[marked];
   const chosenGap = chosen === null ? undefined : gaps[chosen];
   const lastsMs = inView.toMs - inView.fromMs;
@@ -94,6 +94,7 @@ export function GapsChart({
           role="slider"
           tabIndex={0}
           aria-label={`Time between pictures of ${nodeName}`}
+          aria-description="Page Down and Page Up go to the long gap before or after."
           aria-valuemin={0}
           aria-valuemax={Math.max(gaps.length - 1, 0)}
           aria-valuenow={chosen ?? Math.max(gaps.length - 1, 0)}

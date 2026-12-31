@@ -45,6 +45,13 @@ test("a window is sent the pictures of the node it follows, until another window
   connectionsOpened[0]?.push("pictures_finished", finishedOf("render", false));
   await expect.poll(() => second.sent).toHaveLength(2);
   expect(first.sent.slice(1)).toEqual([[FOLDER, "mix", { kind: "not_told", because: ANOTHER_WINDOW_SHOWS_ANOTHER_NODE }]]);
+
+  await run((followed) => followed.stopFollowing(finishedPicturesSubjectOf(1, FOLDER, "mix"), first));
+  await run((followed) => followed.follow(finishedPicturesSubjectOf(1, FOLDER, "mix"), first));
+  await expect.poll(() => connectionsOpened[0]?.callsMade).toHaveLength(3);
+  connectionsOpened[0]?.push("pictures_finished", finishedOf("mix", true));
+  await expect.poll(() => first.sent.at(-1)).toEqual([FOLDER, "mix", { kind: "finished", finished: finishedOf("mix", true) }]);
+  expect(second.sent.at(-1)).toEqual([FOLDER, "render", { kind: "not_told", because: ANOTHER_WINDOW_SHOWS_ANOTHER_NODE }]);
 });
 
 test("a window is told why no pictures are: the project is not open, or the runtime is too old", async () => {

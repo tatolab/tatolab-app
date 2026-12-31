@@ -11,7 +11,7 @@ import { useMemo } from "react";
 import { countWords } from "../timeline/recorded_words";
 import { useProjectTick } from "./finished_pictures_shown";
 import { millisecondsWords, NOTHING_MEASURED } from "./live_words";
-import { nodesOfTheMinute } from "./nodes_of_the_minute";
+import type { NodeOfTheMinute } from "./nodes_of_the_minute";
 import { nodesOfTheTick, nodesOfTheTickInOrder, stepsOfTheSecond, type NodeOfTheTick, type TickColumnId } from "./nodes_of_a_tick";
 import { secondOfTheMinuteHolding } from "./seconds_of_the_minute";
 import { stepsOfTheMinute } from "./steps_of_the_minute";
@@ -72,6 +72,7 @@ export const TICK_PICKS_AT_FIRST: TickPicks = { order: { column_id: "over", isDe
 function StepsOfTheNode({ node, held, atMs }: { node: NodeOfTheTick; held: LivePerformanceHeld | null; atMs: number }) {
   const newest = held?.seconds.at(-1);
   const second = newest === undefined ? null : secondOfTheMinuteHolding(atMs, newest);
+  const isPast = newest !== undefined && atMs <= Number(newest.measured_at_us) / 1000;
   const steps = held === null || second === null ? null : stepsOfTheSecond(stepsOfTheMinute(held, node.nodeId), second);
   return (
     <section aria-label={`Steps of ${node.name}`} className="scrollbar-thin flex min-h-0 w-72 shrink-0 flex-col gap-1 overflow-auto border-l border-studio-area-header-line px-3 py-2 text-2xs max-[640px]:w-full max-[640px]:border-t max-[640px]:border-l-0" data-tick-steps="">
@@ -79,7 +80,7 @@ function StepsOfTheNode({ node, held, atMs }: { node: NodeOfTheTick; held: LiveP
         Steps of {node.name}
       </h3>
       {steps === null ? (
-        <p className="text-fg-3">Measuring that second</p>
+        <p className="text-fg-3">{held === null || (second === null && isPast) ? "That second was not measured." : "Measuring that second"}</p>
       ) : steps.length === 0 ? (
         <p className="text-fg-3">It timed no step in that second.</p>
       ) : (
@@ -116,25 +117,25 @@ function StepsOfTheNode({ node, held, atMs }: { node: NodeOfTheTick; held: LiveP
 }
 
 /** Every node that ran in `tick`, whose picture was finished at `atMs` of the machine's clock, in the order picked. */
-export function TickPanel({ connection, projectFolder, tick, atMs, held, picks, onPicked, onNodeChosen }: { connection: TatoAppViewConnection; projectFolder: string; tick: ProjectTickAsked; atMs: number; held: LivePerformanceHeld | null; picks: TickPicks; onPicked: (picks: TickPicks) => void; onNodeChosen: (node: MeasuredNode) => void }) {
+export function TickPanel({ connection, projectFolder, tick, atMs, held, minute, picks, onPicked, onNodeChosen }: { connection: TatoAppViewConnection; projectFolder: string; tick: ProjectTickAsked; atMs: number; held: LivePerformanceHeld | null; minute: readonly NodeOfTheMinute[]; picks: TickPicks; onPicked: (picks: TickPicks) => void; onNodeChosen: (node: MeasuredNode) => void }) {
   const { order, lookedAtId } = picks;
-  const reading = useProjectTick(connection, projectFolder, tick);
-  const minute = useMemo(() => (held === null ? [] : nodesOfTheMinute(held)), [held]);
+  const shown = useProjectTick(connection, projectFolder, tick);
+  const reading = shown?.reading;
   const nodes = useMemo(() => (reading?.kind === "read" ? nodesOfTheTickInOrder(nodesOfTheTick(reading.read.nodes, minute), order.column_id, order.isDescending) : []), [reading, minute, order]);
   const longestMs = nodes.reduce((longest, { tookMs }) => Math.max(longest, tookMs), 0);
   const columns = useMemo(() => columnsOf(longestMs), [longestMs]);
-  if (reading === null) return <WaitingState title="Reading the tick" data-performance-state="reading_the_tick" />;
+  if (shown === null || reading === undefined) return <WaitingState title="Reading the tick" data-performance-state="reading_the_tick" />;
   if (reading.kind === "not_read") return <WaitingState isFailure title="The tick can't be read" explanation={reading.because} data-performance-state="tick_not_read" />;
   const lookedAt = nodes.find(({ id }) => id === lookedAtId) ?? nodes[0];
   if (lookedAt === undefined) return <EmptyState title="Nothing is known of this tick" explanation="The runtime keeps what ran for a minute." data-performance-state="tick_gone" />;
   return (
-    <div className="flex min-h-0 flex-1 max-[640px]:flex-col">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <h3 className="shrink-0 px-3 py-2 text-xs font-medium text-fg" data-tick-shown={tick.tick}>
-          Tick {countWords(tick.tick)}: every node that ran
+    <div aria-busy={shown.isBeforeTheOneAsked} className="flex min-h-48 flex-1 max-[640px]:flex-none max-[640px]:flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-[640px]:h-56 max-[640px]:flex-none">
+        <h3 className="shrink-0 px-3 py-2 text-xs font-medium text-fg" data-tick-shown={shown.tick}>
+          Tick {countWords(shown.tick)}: every node that ran
         </h3>
         <WindowedRecordGrid
-          label={`Nodes of tick ${countWords(tick.tick)}`}
+          label={`Nodes of tick ${countWords(shown.tick)}`}
           columns={columns}
           rows={nodes}
           idOf={({ id }) => id}

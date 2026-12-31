@@ -2,10 +2,13 @@
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import type { FinishedPicturesReading, LivePerformanceMeasured, MeasuredNode, ProjectTickAsked, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { PerformanceView } from "../performance_view";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const TICK_MS = 20;
 const PORTS_OF_A_PICTURE = { inputs: [], outputs: [{ name: "picture", pin_type: { type: "texture" } }] };
@@ -133,7 +136,7 @@ test("a step to a long gap pauses and shows its tick's nodes, the one furthest o
 
 test("the keyboard steps from picture to picture and from one long gap to the next", async () => {
   const { asked } = await framesTabDrawn();
-  for (const key of ["PageUp", "PageUp", "PageDown", "ArrowRight", "End"]) await act(async () => fireEvent.keyDown(chart(), { key }));
+  for (const key of ["PageDown", "PageDown", "PageUp", "ArrowRight", "End", "PageUp"]) await act(async () => fireEvent.keyDown(chart(), { key }));
   expect(asked.map(({ tick }) => tick)).toEqual([1_103, 1_041, 1_103, 1_104, 1_150]);
 });
 
@@ -164,6 +167,33 @@ test.each([
 ])("%s the tab says so", async (_when, reading, words) => {
   await framesTabDrawn(reading);
   expect(screen.getByText(words)).toBeTruthy();
+});
+
+test("a project that stops playing is no longer shown as if it went on", async () => {
+  vi.useFakeTimers();
+  await framesTabDrawn();
+  await act(async () => void vi.advanceTimersByTime(3_100));
+  expect(screen.getByText("No pictures are coming")).toBeTruthy();
+  expect(figures()).toEqual([]);
+});
+
+test("pictures another window took over can be followed again", async () => {
+  const { watched } = await framesTabDrawn({ kind: "not_told", because: "Another window." });
+  await press("Follow them again");
+  expect(watched).toEqual(["watch live", "watch id of Mix", "stop id of Mix", "watch id of Mix"]);
+});
+
+test("a pause made on another tab shows no old pictures, and one made here keeps them", async () => {
+  await framesTabDrawn();
+  await press("Nodes");
+  await press("Pause");
+  await press("Frames");
+  expect(screen.getByText("Carry on to follow the pictures.")).toBeTruthy();
+  await press("Carry on");
+  await press("Pause");
+  await press("Nodes");
+  await press("Frames");
+  expect(figures()[3]).toBe("2 of 145");
 });
 
 test("a picture of no tick of the project's clock says so in place of what ran", async () => {

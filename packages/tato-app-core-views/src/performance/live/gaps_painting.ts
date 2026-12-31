@@ -2,7 +2,7 @@
 // their own, and a dashed line at one tick of the project's clock.
 
 import type { CanvasToPaint } from "../canvas_painting";
-import type { BarOfAGap, GapBetweenPictures } from "./gaps_between_pictures";
+import { standsFor, type BarOfAGap, type GapBetweenPictures } from "./gaps_between_pictures";
 import { topOfTheScale } from "./node_minute_painting";
 
 /** The room over the bars for the mark of a late one, in points. */
@@ -25,17 +25,19 @@ export interface GapsToPaint {
   bars: readonly BarOfAGap[];
   topMs: number;
   tickMs: number | null;
-  /** The gap pointed at or chosen, by its place. */
-  marked: number | null;
+  /** The gap chosen and the one pointed at, by their places. */
+  chosen: number | null;
+  pointedAt: number | null;
 }
 
 /** Paints `bars` on `canvas`. */
-export function paintTheGaps({ drawing, width, height, colors }: CanvasToPaint, { gaps, bars, topMs, tickMs, marked }: GapsToPaint): void {
+export function paintTheGaps({ drawing, width, height, colors }: CanvasToPaint, { gaps, bars, topMs, tickMs, chosen, pointedAt }: GapsToPaint): void {
   const tallest = height - ROOM_FOR_THE_MARKS;
-  for (const { place, left, width: barWidth } of bars) {
+  for (const bar of bars) {
+    const { place, left, width: barWidth } = bar;
     const gap = gaps[place];
     if (gap === undefined) continue;
-    if (place === marked) {
+    if (standsFor(bar, pointedAt)) {
       drawing.fillStyle = colors.line;
       drawing.fillRect(left - 1.5, 0, barWidth + 3, height);
     }
@@ -51,6 +53,12 @@ export function paintTheGaps({ drawing, width, height, colors }: CanvasToPaint, 
     drawing.lineTo(middle - 3, foot - 5);
     drawing.lineTo(middle + 3, foot - 5);
     drawing.fill();
+  }
+  const barChosen = bars.find((bar) => standsFor(bar, chosen));
+  if (barChosen !== undefined) {
+    drawing.strokeStyle = colors.chosen;
+    drawing.lineWidth = 1;
+    drawing.strokeRect(Math.round(barChosen.left) - 2.5, 0.5, Math.round(barChosen.width) + 5, height - 1);
   }
   if (tickMs === null) return;
   drawing.strokeStyle = colors.quietWords;

@@ -20,26 +20,31 @@ export interface FinishedPicturesHeld {
   readonly pictures: readonly FinishedPictureHeld[];
   /** How long one tick of the project's clock is; `null` for a clock no picture is late for. */
   readonly tickMs: number | null;
-  /** How many more were finished whose graphics the graphics card told no times of. */
-  readonly untimed: number;
+  /** How many more were finished whose graphics the graphics card told no times of, by when each count came. */
+  readonly untimed: readonly { readonly cameAtMs: number; readonly count: number }[];
 }
 
-export const NO_PICTURES_HELD: FinishedPicturesHeld = { pictures: [], tickMs: null, untimed: 0 };
+export const NO_PICTURES_HELD: FinishedPicturesHeld = { pictures: [], tickMs: null, untimed: [] };
+
+/** How many pictures of the last minute the graphics card told no times of. */
+export const untimedPicturesOf = ({ untimed }: FinishedPicturesHeld): number => untimed.reduce((sum, { count }) => sum + count, 0);
 
 const numberOrNull = (told: number | bigint | null | undefined): number | null => (told === null || told === undefined ? null : Number(told));
 
-/** `held` with what the runtime sent next: in place of it all where that starts over, else after it, letting go of the pictures finished before the last minute. */
-export function finishedPicturesHeldWith(held: FinishedPicturesHeld, finished: PicturesFinished): FinishedPicturesHeld {
+/** `held` with what the runtime sent next: in place of it all where that starts over, else after it, letting go of what is over a minute old; `cameAtMs` is when it came, on a clock of the holder's own. */
+export function finishedPicturesHeldWith(held: FinishedPicturesHeld, finished: PicturesFinished, cameAtMs: number): FinishedPicturesHeld {
   const before = finished.starts_over ? NO_PICTURES_HELD : held;
   const { finished_at_us, tick, beat_epoch, while_held } = finished.pictures;
   const sent = finished_at_us.map((at, place): FinishedPictureHeld => ({ finishedAtMs: Number(at) / 1000, tick: numberOrNull(tick[place]), beatEpoch: numberOrNull(beat_epoch[place]), isWhileHeld: while_held[place] === true }));
   const pictures = [...before.pictures, ...sent].sort((one, other) => one.finishedAtMs - other.finishedAtMs);
   const oldestHeldMs = (pictures.at(-1)?.finishedAtMs ?? 0) - HELD_FOR_MS;
-  return { pictures: pictures.filter(({ finishedAtMs }) => finishedAtMs >= oldestHeldMs), tickMs: finished.tick_ms ?? null, untimed: before.untimed + Number(finished.untimed) };
+  const count = Number(finished.untimed);
+  return { pictures: pictures.filter(({ finishedAtMs }) => finishedAtMs >= oldestHeldMs), tickMs: finished.tick_ms ?? null, untimed: [...before.untimed, ...(count === 0 ? [] : [{ cameAtMs, count }])].filter((counted) => counted.cameAtMs >= cameAtMs - HELD_FOR_MS) };
 }
 
 /** All that is held of the pictures `node` of the project `projectId` finished, as the runtime sends the last minute to whoever starts to follow them. */
-export function allPicturesHeldOf({ project_id, node }: Pick<PicturesFinished, "project_id" | "node">, { pictures, tickMs, untimed }: FinishedPicturesHeld): PicturesFinished {
+export function allPicturesHeldOf({ project_id, node }: Pick<PicturesFinished, "project_id" | "node">, held: FinishedPicturesHeld): PicturesFinished {
+  const { pictures, tickMs } = held;
   return {
     project_id,
     node,
@@ -51,6 +56,6 @@ export function allPicturesHeldOf({ project_id, node }: Pick<PicturesFinished, "
       beat_epoch: pictures.map(({ beatEpoch }) => beatEpoch),
       while_held: pictures.map(({ isWhileHeld }) => isWhileHeld),
     },
-    untimed,
+    untimed: untimedPicturesOf(held),
   };
 }

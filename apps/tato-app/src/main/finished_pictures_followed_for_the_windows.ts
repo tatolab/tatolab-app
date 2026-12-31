@@ -7,8 +7,7 @@ import { Effect, Stream } from "effect";
 import type { FinishedPicturesReading } from "../shared/tatolab_backend_contract.js";
 import type { CompsOfTheOpenProjects } from "./comp_graph_changes_followed_for_the_windows.js";
 import type { ControlPushesFeed, ControlPushesFollowed, SubjectPushed } from "./control_pushes_followed_for_the_windows.js";
-import { inWordsWhereTheRuntimeIsTooOldToMeasure } from "./live_performance_followed_for_the_windows.js";
-import { RuntimeRefused } from "./runtime_control_failures.js";
+import { inWordsWhereTheRuntimeIsTooOldToMeasure, openProjectIdFor } from "./live_performance_followed_for_the_windows.js";
 
 /** A window that follows nodes' finished pictures: where those of each one it follows go. */
 export interface WindowFollowingFinishedPictures {
@@ -19,7 +18,7 @@ export interface WindowFollowingFinishedPictures {
 export type FinishedPicturesFollowedForTheWindows = ControlPushesFollowed<WindowFollowingFinishedPictures>;
 
 /** What a window is told as another takes the project over to follow another node of it. */
-export const ANOTHER_WINDOW_SHOWS_ANOTHER_NODE = "Another window shows the pictures of another node of this project. Pick the output again to show it here.";
+export const ANOTHER_WINDOW_SHOWS_ANOTHER_NODE = "Another window shows the pictures of another node of this project.";
 
 /** The node `node` of the project in `projectDirectory` as the window of the contents `windowContentsId` follows it. A node's id holds no space. */
 export function finishedPicturesSubjectOf(windowContentsId: number, projectDirectory: string, node: string): string {
@@ -36,16 +35,15 @@ export function finishedPicturesFeed(compsOfTheOpenProjects: CompsOfTheOpenProje
   const subscribedForEachSubject = new Map<string, { projectId: string; node: string }>();
   return {
     subjectAsTheLogNamesIt: "node's finished pictures",
-    // Looked up at each try, as a project still loading is not listed yet.
     subscribe: (connection, subject) =>
-      Effect.suspend(() => {
+      Effect.gen(function* () {
         const operation = "subscribe_finished_pictures";
         const { projectDirectory, node } = followedUnder(subject);
-        const projectId = compsOfTheOpenProjects.projectIdOfTheProjectIn(projectDirectory);
-        if (projectId === null) return Effect.fail(new RuntimeRefused({ operation, words: "The runtime does not have this project open.", byTheOperation: false, refusal: undefined }));
+        const projectId = yield* openProjectIdFor(operation, compsOfTheOpenProjects, projectDirectory);
         subscribedForEachSubject.set(subject, { projectId, node });
-        return connection.call(operation, { project_id: projectId, node }).pipe(Effect.mapError(inWordsWhereTheRuntimeIsTooOldToMeasure), Effect.asVoid);
+        yield* connection.call(operation, { project_id: projectId, node }).pipe(Effect.mapError(inWordsWhereTheRuntimeIsTooOldToMeasure));
       }),
+    unsubscribed: (subject) => void subscribedForEachSubject.delete(subject),
     pushes: (connection) =>
       connection.notifications("pictures_finished").pipe(
         Stream.flatMap((finished) =>

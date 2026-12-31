@@ -1,7 +1,7 @@
 // What each node of a project did in one tick, beside what it mostly does in the last minute.
 
 import type { NodeOfOneTick } from "@tatolab/tato-app-view-sdk/studio_readings";
-import type { NodeOfTheMinute } from "./nodes_of_the_minute";
+import { inTheOrderOf, type NodeOfTheMinute } from "./nodes_of_the_minute";
 import type { StepOfTheMinute } from "./steps_of_the_minute";
 
 /** One node that ran in a tick. */
@@ -51,8 +51,6 @@ export function nodesOfTheTick(ran: readonly NodeOfOneTick[], minute: readonly N
 /** The columns the nodes of a tick can be put in the order of. */
 export type TickColumnId = "node" | "time" | "median" | "over" | "processor" | "graphics";
 
-const inWordsOrder = new Intl.Collator("en-US", { numeric: true });
-
 const FIGURE_OF: Record<Exclude<TickColumnId, "node">, (node: NodeOfTheTick) => number | null> = {
   time: ({ tookMs }) => tookMs,
   median: ({ medianMs }) => medianMs,
@@ -63,15 +61,7 @@ const FIGURE_OF: Record<Exclude<TickColumnId, "node">, (node: NodeOfTheTick) => 
 
 /** `nodes` in the order of `column`, those with nothing in it last whichever way it goes. */
 export function nodesOfTheTickInOrder(nodes: readonly NodeOfTheTick[], column: TickColumnId, isDescending: boolean): readonly NodeOfTheTick[] {
-  const direction = isDescending ? -1 : 1;
-  const byName = (one: NodeOfTheTick, other: NodeOfTheTick) => inWordsOrder.compare(one.name, other.name);
-  if (column === "node") return [...nodes].sort((one, other) => direction * byName(one, other));
-  const figureOf = FIGURE_OF[column];
-  return [...nodes].sort((one, other) => {
-    const [first, second] = [figureOf(one), figureOf(other)];
-    if (first === null || second === null) return Number(first === null) - Number(second === null) || byName(one, other);
-    return direction * (first - second) || byName(one, other);
-  });
+  return inTheOrderOf(nodes, ({ name }) => name, (node, by: Exclude<TickColumnId, "node">) => FIGURE_OF[by](node), column, isDescending);
 }
 
 /** A step of a node in one second of the last minute, beside what it mostly takes. */

@@ -6,14 +6,14 @@ import { EmptyState } from "@tatolab/tato-app-view-sdk/design_system/empty_state
 import { FieldMenu, MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import { SegmentedChoiceControl, type SegmentedChoice } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
-import type { FinishedPicturesHeld } from "@tatolab/tato-app-view-sdk/finished_pictures_held";
+import { untimedPicturesOf, type FinishedPicturesHeld } from "@tatolab/tato-app-view-sdk/finished_pictures_held";
 import type { MeasuredNode, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { SkipBack, SkipForward } from "lucide-react";
 import { useMemo } from "react";
 import { countWords } from "../timeline/recorded_words";
 import type { CompGraphsWatched } from "./comp_graphs_watched";
 import type { FinishedPicturesShown } from "./finished_pictures_shown";
-import { figuresOfTheGaps, gapsBetweenPictures, lateGapFrom, partOfTheMinuteInView, type FiguresOfTheGaps } from "./gaps_between_pictures";
+import { endOfTheMinuteShown, figuresOfTheGaps, gapsBetweenPictures, lateGapFrom, partOfTheMinuteInView, type FiguresOfTheGaps } from "./gaps_between_pictures";
 import { GapsChart } from "./gaps_chart";
 import type { LivePerformanceShown } from "./live_performance_shown";
 import { millisecondsWords, NOTHING_MEASURED } from "./live_words";
@@ -43,19 +43,23 @@ export interface FramesPicks {
   readonly lasts: HowLongIsShown;
   readonly chosen: PictureChosen | null;
   readonly tick: TickPicks;
+  /** How many times the pictures were asked for again. */
+  readonly timesAsked: number;
 }
 
-export const FRAMES_PICKS_AT_FIRST: FramesPicks = { nodeId: null, lasts: "five_seconds", chosen: null, tick: TICK_PICKS_AT_FIRST };
+export const FRAMES_PICKS_AT_FIRST: FramesPicks = { nodeId: null, lasts: "five_seconds", chosen: null, tick: TICK_PICKS_AT_FIRST, timesAsked: 0 };
 
 /** A node that puts out a picture, with the comp it runs in as the runtime names it, `null` until it is measured. */
 type PictureNodeNamed = PictureNode & { readonly compName: string | null };
 
-/** The nodes of `graphs` whose pictures the runtime can time: those with runs, not one that paces itself as a camera does. */
+/** The nodes of `graphs` whose pictures the runtime can time: those with runs of their own, not one that paces itself as a camera does or runs inside others. */
 export function pictureNodesTimed(graphs: CompGraphsWatched, live: LivePerformanceShown | null): readonly PictureNodeNamed[] {
-  const measured = new Map(live?.kind === "measured" ? nodesOfTheMinute(live.held).map(({ node }) => [node.node_id, node]) : []);
+  const newest = live?.kind === "measured" ? live.held.seconds.at(-1) : undefined;
+  const listed = newest === undefined || live?.kind !== "measured" ? undefined : live.held.nodeLists.get(Number(newest.nodes.node_list));
+  const measured = new Map(listed?.nodes.map((node) => [node.node_id, node]));
   return pictureNodesOf(graphs).flatMap((node) => {
     const { runs, comp } = measured.get(node.nodeId) ?? {};
-    return runs === "on_its_own" ? [] : [{ ...node, compName: comp ?? null }];
+    return runs === "on_its_own" || runs === "inside_the_runs_of_others" ? [] : [{ ...node, compName: comp ?? null }];
   });
 }
 
@@ -89,7 +93,7 @@ function NoPictures({ name, held, isPaused }: { name: string; held: FinishedPict
     if (isPaused) return <EmptyState title="Paused" explanation="Carry on to follow the pictures." data-performance-state="paused" />;
     return <WaitingState title={`Following the pictures of ${name}`} data-performance-state="following" />;
   }
-  if (held.untimed > 0) return <EmptyState title="This graphics card gives no times" explanation={`${name} finishes pictures, but the card doesn't say when, so the time between them can't be shown.`} data-performance-state="untimed" />;
+  if (untimedPicturesOf(held) > 0) return <EmptyState title="This graphics card gives no times" explanation={`${name} finishes pictures, but the card doesn't say when, so the time between them can't be shown.`} data-performance-state="untimed" />;
   return <EmptyState title="No pictures in the last minute" explanation={`They show here once the project plays and ${name} finishes some.`} data-performance-state="no_pictures" />;
 }
 
@@ -107,10 +111,12 @@ function PicturesOfANode({ node, held, connection, projectFolder, live, picks, o
   const { chosen, lasts } = picks;
   const liveHeld = live?.kind === "measured" ? live.held : null;
   // Pictures that stop coming leave the end of the chart empty, as the machine's clock goes on.
-  const nowMs = chosen?.chosenAtMs ?? Math.max(held.pictures.at(-1)?.finishedAtMs ?? 0, Number(liveHeld?.seconds.at(-1)?.measured_at_us ?? 0) / 1000);
+  const nowMs = chosen?.chosenAtMs ?? endOfTheMinuteShown(held, Number(liveHeld?.seconds.at(-1)?.measured_at_us ?? 0) / 1000);
   const gaps = useMemo(() => gapsBetweenPictures(held, nowMs), [held, nowMs]);
   const figures = useMemo(() => figuresOfTheGaps(gaps, nowMs), [gaps, nowMs]);
-  const ticksSkipped = useMemo(() => (liveHeld === null ? null : (nodesOfTheMinute(liveHeld).find((measured) => measured.node.node_id === node.nodeId)?.figures.ticksSkipped ?? null)), [liveHeld, node.nodeId]);
+  const minute = useMemo(() => (liveHeld === null ? [] : nodesOfTheMinute(liveHeld)), [liveHeld]);
+  const ticksSkipped = minute.find((measured) => measured.node.node_id === node.nodeId)?.figures.ticksSkipped ?? null;
+  const untimed = untimedPicturesOf(held);
   if (gaps.length === 0) return <NoPictures name={node.name} held={held} isPaused={isPaused} />;
   const chosenAt = chosen === null ? -1 : gaps.findIndex(({ endedAtMs }) => endedAtMs === chosen.finishedAtMs);
   const place = chosenAt === -1 ? null : chosenAt;
@@ -136,13 +142,13 @@ function PicturesOfANode({ node, held, connection, projectFolder, live, picks, o
           </span>
         </div>
         <GapsChart nodeName={node.name} gaps={gaps} tickMs={held.tickMs} medianMs={figures.medianMs} inView={partOfTheMinuteInView(LASTS_MS[lasts], nowMs, chosenGap)} nowMs={nowMs} chosen={place} onChosen={choose} />
-        {held.untimed > 0 && <p className="text-2xs text-fg-3">The graphics card gave no times for {countWords(held.untimed)} more pictures, which are left out.</p>}
+        {untimed > 0 && <p className="text-2xs text-fg-3">The graphics card gave no times for {countWords(untimed)} more pictures, which are left out.</p>}
       </section>
       {chosenGap !== null &&
         (chosenGap.tick === null ? (
           <EmptyState title="This picture is of no tick" explanation={`${node.name} runs at an interval of its own, not on the project's clock.`} data-performance-state="no_tick" />
         ) : (
-          <TickPanel connection={connection} projectFolder={projectFolder} tick={chosenGap.tick} atMs={chosenGap.endedAtMs} held={liveHeld} picks={picks.tick} onPicked={(tick) => onPicked({ ...picks, tick })} onNodeChosen={onNodeChosen} />
+          <TickPanel connection={connection} projectFolder={projectFolder} tick={chosenGap.tick} atMs={chosenGap.endedAtMs} held={liveHeld} minute={minute} picks={picks.tick} onPicked={(tick) => onPicked({ ...picks, tick })} onNodeChosen={onNodeChosen} />
         ))}
     </>
   );
@@ -162,7 +168,7 @@ export function FramesTab({
   areTheGraphsRead: boolean;
   pictures: FinishedPicturesShown | null;
   isPaused: boolean;
-  /** Another node's pictures are to show, by its id. */
+  /** The pictures of a node are to show, by its id, the same one's from the start again. */
   onNodePicked: (nodeId: string) => void;
 } & WhatTheFramesTabShows) {
   if (node === null) {
@@ -171,7 +177,7 @@ export function FramesTab({
   }
   const isInOneComp = nodes.every(({ comp }) => comp === node.comp);
   const wordsOf = ({ name, compName }: PictureNodeNamed) => (isInOneComp || compName === null ? name : `${name}, ${compName}`);
-  const { picks, onPicked } = shown;
+  const { picks, onPicked, live } = shown;
   return (
     <div className="scrollbar-thin flex min-h-0 flex-1 flex-col overflow-auto" data-frames-tab="">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-studio-area-header-line px-2 py-1.5">
@@ -184,7 +190,13 @@ export function FramesTab({
         </span>
       </div>
       {pictures?.kind === "not_told" ? (
-        <WaitingState title="Pictures can't be followed" explanation={pictures.because} data-performance-state="not_told" />
+        <WaitingState title="Pictures can't be followed" explanation={pictures.because} data-performance-state="not_told">
+          <ActionButton size="small" onPressed={() => onNodePicked(node.nodeId)} data-frames-follow-again="">
+            Follow them again
+          </ActionButton>
+        </WaitingState>
+      ) : live?.kind === "not_measured" && !shown.isPaused ? (
+        <EmptyState title="No pictures are coming" explanation={live.because} data-performance-state="not_measured" />
       ) : pictures === null ? (
         <NoPictures name={node.name} held={null} isPaused={shown.isPaused} />
       ) : (

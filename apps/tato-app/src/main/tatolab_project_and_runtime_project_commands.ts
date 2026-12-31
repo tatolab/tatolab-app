@@ -1,5 +1,5 @@
 import { finishedPicturesSubjectOf } from "./finished_pictures_followed_for_the_windows.js";
-import { inWordsWhereTheRuntimeIsTooOldToMeasure, livePerformanceSubjectOf } from "./live_performance_followed_for_the_windows.js";
+import { inWordsWhereTheRuntimeIsTooOldToMeasure, livePerformanceSubjectOf, THE_PROJECT_IS_NOT_OPEN } from "./live_performance_followed_for_the_windows.js";
 import { compGraphSubjectOf, isTheCompFollowedUnder } from "./comp_graph_changes_followed_for_the_windows.js";
 import { projectFolderOfTheCompAWindowNames, theNameTheRuntimeTakesForTheCompAWindowNames } from "./comp_of_one_project.js";
 import { chooseACompProjectFolder, createACompProject, openACompProject } from "./comp_project_adding.js";
@@ -269,7 +269,7 @@ export function projectAndRuntimeProjectCommandHandlersOf(
       Effect.gen(function* () {
         const projectFolder = yield* projectFolderTheWindowMayAskTheRuntimeAbout(project_directory, commandFromWindow);
         const projectId = (yield* ListedComps).compsOfTheProject(projectFolder)[0]?.project_id;
-        if (projectId === undefined) return yield* new CommandRefused({ words: "The runtime does not have this project open." });
+        if (projectId === undefined) return yield* new CommandRefused({ words: THE_PROJECT_IS_NOT_OPEN });
         return yield* readAProjectTick(projectId, tick).pipe(Effect.mapError(inWordsWhereTheRuntimeIsTooOldToMeasure));
       }),
     ),

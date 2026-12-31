@@ -36,7 +36,7 @@ import {
   whenItBeganWords,
 } from "./performance_recording_words";
 import { SavedRecording } from "./timeline/saved_recording";
-import { useCompGraphs } from "./live/comp_graphs_watched";
+import { isEveryGraphRead, useCompGraphs } from "./live/comp_graphs_watched";
 import { useFinishedPictures } from "./live/finished_pictures_shown";
 import { FRAMES_PICKS_AT_FIRST, FramesTab, pictureNodeShown, pictureNodesTimed } from "./live/frames_tab";
 import { graphicsPassesOf } from "./live/graphics_passes_of_the_graphs";
@@ -351,12 +351,14 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const livePerformance = useLivePerformance(connection, tab === "recordings" ? null : openProjectFolder, isPaused, framesPicks.chosen?.finishedAtMs);
   const compGraphs = useCompGraphs(connection, listedComps, openProjectFolder, tab === "frames" || (tab === "nodes" && !isPaused));
   const graphicsPasses = useMemo(() => graphicsPassesOf(compGraphs), [compGraphs]);
-  const pictureNodes = useMemo(() => pictureNodesTimed(compGraphs, livePerformance), [compGraphs, livePerformance]);
+  const areTheGraphsRead = openProjectFolder !== null && isEveryGraphRead(compGraphs, listedComps, openProjectFolder);
+  const pictureNodes = useMemo(() => (tab === "frames" && areTheGraphsRead ? pictureNodesTimed(compGraphs, livePerformance) : []), [tab, areTheGraphsRead, compGraphs, livePerformance]);
   const pictureNode = pictureNodeShown(pictureNodes, framesPicks.nodeId, selection);
-  const finishedPictures = useFinishedPictures(connection, tab === "frames" ? openProjectFolder : null, pictureNode?.nodeId ?? null, isPaused);
+  const finishedPictures = useFinishedPictures(connection, tab === "frames" ? openProjectFolder : null, pictureNode?.nodeId ?? null, isPaused, framesPicks.timesAsked);
   const pauseOrCarryOn = (isToPause: boolean) => {
     setIsPaused(isToPause);
-    if (!isToPause) setFramesPicks((before) => ({ ...before, chosen: null }));
+    // The pictures that stay are of the node shown, whatever is selected in Studio since.
+    setFramesPicks((before) => ({ ...before, chosen: isToPause ? before.chosen : null, nodeId: pictureNode?.nodeId ?? before.nodeId }));
   };
   const whyRecordCannotBePressed = isStarting ? "Starting…" : openProjectFolder === null ? "Open a project to record it" : null;
   const tellWhenRefused = async (lead: string, asked: Promise<ViewAskDone>): Promise<void> => {
@@ -538,7 +540,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
           projectFolder={openProjectFolder}
           nodes={pictureNodes}
           node={pictureNode}
-          areTheGraphsRead={compGraphs.size > 0}
+          areTheGraphsRead={areTheGraphsRead}
           pictures={finishedPictures}
           live={livePerformance}
           isPaused={isPaused}
@@ -549,7 +551,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
           }}
           onNodePicked={(nodeId) => {
             setIsPaused(false);
-            setFramesPicks((before) => ({ ...before, nodeId, chosen: null }));
+            setFramesPicks((before) => ({ ...before, nodeId, chosen: null, timesAsked: before.timesAsked + 1 }));
           }}
           onNodeChosen={(node) => void selectInStudio(node)}
         />

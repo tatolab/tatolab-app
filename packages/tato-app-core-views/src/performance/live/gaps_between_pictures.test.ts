@@ -1,11 +1,11 @@
 import type { FinishedPicturesHeld } from "@tatolab/tato-app-view-sdk/finished_pictures_held";
 import { expect, test } from "vitest";
-import { barsOfTheGaps, figuresOfTheGaps, gapNearestTo, gapsBetweenPictures, gapTheKeyMovesTo, lateGapFrom, partOfTheMinuteInView } from "./gaps_between_pictures";
+import { barsOfTheGaps, endOfTheMinuteShown, figuresOfTheGaps, gapNearestTo, gapsBetweenPictures, gapTheKeyMovesTo, lateGapFrom, partOfTheMinuteInView, standsFor } from "./gaps_between_pictures";
 
 /** The pictures finished at each of `atMs`, on ticks 20 ms apart. */
 const pictures = (atMs: readonly number[], tickMs: number | null = 20): FinishedPicturesHeld => ({
   tickMs,
-  untimed: 0,
+  untimed: [],
   pictures: atMs.map((finishedAtMs, place) => ({ finishedAtMs, tick: place + 100, beatEpoch: 1, isWhileHeld: false })),
 });
 
@@ -35,12 +35,17 @@ test("the figures are of the last minute, and the pictures a second fall as they
   expect(figuresOfTheGaps([], 0)).toEqual({ picturesASecond: 0, medianMs: null, ninetyNinthPercentileMs: null, lateCount: 0 });
 });
 
+test("the minute ends with the newest picture, and goes on with the clock once pictures stop coming", () => {
+  const held = pictures([980, 1_000]);
+  expect([endOfTheMinuteShown(held, 900), endOfTheMinuteShown(held, 1_400), endOfTheMinuteShown(held, 1_600)]).toEqual([1_000, 1_000, 1_600]);
+});
+
 test("stepping goes from one late gap to the next over the whole minute, and stays put past the last", () => {
   const gaps = gapsBetweenPictures(minuteWithout([500, 1_500]), 60_000);
   const [first, second] = [lateGapFrom(gaps, null, 1), lateGapFrom(gaps, null, -1)];
   expect([first, second].map((at) => gaps[at ?? -1]?.endedAtMs)).toEqual([501 * 20, 1_501 * 20]);
   expect([lateGapFrom(gaps, first, 1), lateGapFrom(gaps, second, -1), lateGapFrom(gaps, second, 1), lateGapFrom(gaps, first, -1)]).toEqual([second, first, null, null]);
-  expect(["PageDown", "PageUp", "ArrowLeft", "ArrowRight", "Home", "End", "a"].map((key) => gapTheKeyMovesTo(key, gaps, first))).toEqual([second, null, (first ?? 0) - 1, (first ?? 0) + 1, 0, gaps.length - 1, null]);
+  expect(["PageUp", "PageDown", "ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp", "Home", "End", "a"].map((key) => gapTheKeyMovesTo(key, gaps, first))).toEqual([second, first, (first ?? 0) - 1, (first ?? 0) - 1, (first ?? 0) + 1, (first ?? 0) + 1, 0, gaps.length - 1, null]);
   expect(gapTheKeyMovesTo("Home", [], null)).toBeNull();
 });
 
@@ -50,6 +55,7 @@ test("every late gap of a minute has a bar though each stands for several pictur
     const gaps = gapsBetweenPictures(held, nowMs);
     const bars = barsOfTheGaps(gaps, { fromMs: nowMs - 60_000, toMs: nowMs }, 20, 600);
     expect(bars.length).toBeLessThanOrEqual(201);
+    expect(gaps.every((_, place) => bars.filter((bar) => standsFor(bar, place)).length === 1)).toBe(true);
     return bars.filter((bar) => gaps[bar.place]?.isLate).map((bar) => gaps[bar.place]?.endedAtMs);
   };
   expect(lateBarsAt(60_000)).toEqual([501 * 20, 1_502 * 20, 2_901 * 20]);
@@ -60,7 +66,7 @@ test("each picture has its own bar where they fit, ending where it finished, and
   const gaps = gapsBetweenPictures(minuteWithout([2_990]), 60_000);
   const bars = barsOfTheGaps(gaps, { fromMs: 59_000, toMs: 60_000 }, 20, 500);
   expect(bars).toHaveLength(49);
-  expect(bars.at(-1)).toEqual({ place: gaps.length - 1, left: 491, width: 9 });
+  expect(bars.at(-1)).toEqual({ place: gaps.length - 1, first: gaps.length - 1, last: gaps.length - 1, left: 491, width: 9 });
   const late = lateGapFrom(gaps, null, -1);
   expect(gapNearestTo(bars, 409)).toBe(late);
   expect(gapNearestTo([], 10)).toBeNull();

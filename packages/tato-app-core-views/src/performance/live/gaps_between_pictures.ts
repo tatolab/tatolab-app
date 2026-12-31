@@ -28,6 +28,15 @@ export interface FiguresOfTheGaps {
 const A_SECOND_MS = 1_000;
 const A_MINUTE_MS = 60_000;
 
+/** How much further the machine's clock is than the newest picture before pictures have stopped coming: they are sent a few times a second. */
+const PICTURES_STOPPED_AFTER_MS = 500;
+
+/** The end of the minute shown: the newest picture of `held`, or, once they stop coming, the clock as of `measuredAtMs`, the last it is known of. */
+export function endOfTheMinuteShown({ pictures }: FinishedPicturesHeld, measuredAtMs: number): number {
+  const newestMs = pictures.at(-1)?.finishedAtMs ?? 0;
+  return measuredAtMs - newestMs > PICTURES_STOPPED_AFTER_MS ? measuredAtMs : newestMs;
+}
+
 /** The gaps between the pictures of `held` finished in the minute up to `nowMs`, the oldest first. */
 export function gapsBetweenPictures({ pictures, tickMs }: FinishedPicturesHeld, nowMs: number): readonly GapBetweenPictures[] {
   return pictures.flatMap(({ finishedAtMs, tick, beatEpoch, isWhileHeld }, place) => {
@@ -62,23 +71,31 @@ export function lateGapFrom(gaps: readonly GapBetweenPictures[], place: number |
   return null;
 }
 
-/** The gap a key moves to from the one at `place`, or from the last with none chosen; `null` for a key that moves to none. */
+/** The keys that move from gap to gap. */
+const KEYS_THAT_MOVE = ["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp", "Home", "End", "PageDown", "PageUp"];
+
+/** Whether `key` is one that moves from gap to gap. */
+export const isAKeyThatMoves = (key: string): boolean => KEYS_THAT_MOVE.includes(key);
+
+/** The gap a key moves to from the one at `place`, or from the last with none chosen: beside it, the late one before or after, or an end; `place` itself where there is no late one, and `null` for another key. */
 export function gapTheKeyMovesTo(key: string, gaps: readonly GapBetweenPictures[], place: number | null): number | null {
   const last = gaps.length - 1;
   if (last < 0) return null;
   switch (key) {
     case "ArrowLeft":
+    case "ArrowDown":
       return place === null ? last : Math.max(place - 1, 0);
     case "ArrowRight":
+    case "ArrowUp":
       return place === null ? last : Math.min(place + 1, last);
     case "Home":
       return 0;
     case "End":
       return last;
-    case "PageUp":
-      return lateGapFrom(gaps, place, -1);
     case "PageDown":
-      return lateGapFrom(gaps, place, 1);
+      return lateGapFrom(gaps, place, -1) ?? place;
+    case "PageUp":
+      return lateGapFrom(gaps, place, 1) ?? place;
     default:
       return null;
   }
@@ -97,9 +114,11 @@ export function partOfTheMinuteInView(lastsMs: number, nowMs: number, chosen: Ga
   return { fromMs, toMs: fromMs + lastsMs };
 }
 
-/** One bar of a chart: the gap it is as tall as, by its place, and where it is drawn across. */
+/** One bar of a chart: the gap it is as tall as, by its place, the first and the last of those it stands for, and where it is drawn across. */
 export interface BarOfAGap {
   readonly place: number;
+  readonly first: number;
+  readonly last: number;
   readonly left: number;
   readonly width: number;
 }
@@ -116,18 +135,21 @@ export function barsOfTheGaps(gaps: readonly GapBetweenPictures[], { fromMs, toM
   const step = (medianMs ?? 0) * pointsAMs;
   if (step >= NARROWEST_STEP) {
     const barWidth = Math.min(step - 1, WIDEST_BAR);
-    return inView.map(({ gap, place }) => ({ place, left: (gap.endedAtMs - fromMs) * pointsAMs - barWidth, width: barWidth }));
+    return inView.map(({ gap, place }) => ({ place, first: place, last: place, left: (gap.endedAtMs - fromMs) * pointsAMs - barWidth, width: barWidth }));
   }
   // The steps stay where they are on the clock as the chart moves on, so no bar trades gaps with the next.
   const stepMs = NARROWEST_STEP / pointsAMs;
-  const longestOfEachStep = new Map<number, number>();
+  const steps = new Map<number, { place: number; first: number; last: number }>();
   for (const { gap, place } of inView) {
     const at = Math.floor(gap.endedAtMs / stepMs);
-    const longest = gaps[longestOfEachStep.get(at) ?? -1];
-    if (longest === undefined || gap.gapMs > longest.gapMs) longestOfEachStep.set(at, place);
+    const { place: longest, first } = steps.get(at) ?? { place, first: place };
+    steps.set(at, { place: gap.gapMs > (gaps[longest]?.gapMs ?? 0) ? place : longest, first, last: place });
   }
-  return [...longestOfEachStep].map(([at, place]) => ({ place, left: (at * stepMs - fromMs) * pointsAMs, width: NARROWEST_STEP - 1 }));
+  return [...steps].map(([at, step]) => ({ ...step, left: (at * stepMs - fromMs) * pointsAMs, width: NARROWEST_STEP - 1 }));
 }
+
+/** Whether `bar` stands for the gap at `place`. */
+export const standsFor = ({ first, last }: BarOfAGap, place: number | null): boolean => place !== null && first <= place && place <= last;
 
 /** The gap whose bar is nearest to `across` points; `null` where none is drawn. */
 export function gapNearestTo(bars: readonly BarOfAGap[], across: number): number | null {

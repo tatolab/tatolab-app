@@ -21,7 +21,7 @@ function heldWith(held: HeldOfANode | null, reading: FinishedPicturesReading): H
   if (reading.kind === "not_told") return reading;
   const { finished } = reading;
   if (!finished.starts_over && held?.kind !== "finished") return null;
-  return { kind: "finished", of: finished, pictures: finishedPicturesHeldWith(held?.kind === "finished" ? held.pictures : NO_PICTURES_HELD, finished) };
+  return { kind: "finished", of: finished, pictures: finishedPicturesHeldWith(held?.kind === "finished" ? held.pictures : NO_PICTURES_HELD, finished, performance.now()) };
 }
 
 /** The finished pictures of every watched node, followed through `backend`. */
