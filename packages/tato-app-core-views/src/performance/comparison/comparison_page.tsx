@@ -304,6 +304,7 @@ export function ComparisonPage({ recordings, compared, pictures }: { recordings:
       <section className="flex flex-col gap-2 border-t border-studio-area-header-line px-3 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <SectionHeading>Time taken</SectionHeading>
+          {figure !== "lasted_ns_in_all" && <span className="text-2xs text-fg-3">Of each tick: a pass that runs several times on one counts together.</span>}
           <span className="ml-auto">
             <SegmentedChoiceControl label="Figure compared" choices={COMPARED_FIGURES.map(({ figure: choice, label }) => ({ choice, label }))} chosen={figure} onChosen={setFigure} />
           </span>
