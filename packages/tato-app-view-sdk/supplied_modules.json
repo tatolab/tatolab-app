@@ -50,6 +50,7 @@
   { "name": "@tatolab/tato-app-view-sdk/design_system/node_graph_find_bar", "served_file": "design_system/node_graph_find_bar.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/node_graph_frame_view", "served_file": "design_system/node_graph_frame_view.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/node_graph_link_view", "served_file": "design_system/node_graph_link_view.js", "imports_no_library": false },
+  { "name": "@tatolab/tato-app-view-sdk/design_system/node_graph_links_marked", "served_file": "design_system/node_graph_links_marked.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/node_graph_note_view", "served_file": "design_system/node_graph_note_view.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/node_graph_right_click_choices", "served_file": "design_system/node_graph_right_click_choices.js", "imports_no_library": false },
   { "name": "@tatolab/tato-app-view-sdk/design_system/notice_dialog", "served_file": "design_system/notice_dialog.js", "imports_no_library": false },

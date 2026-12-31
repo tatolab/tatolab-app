@@ -114,6 +114,17 @@ export function selectionOfAMeasuredWire(graphs: CompGraphsWatched, wire: Measur
   return null;
 }
 
+/** Those of `wires` that each link drawn at `level` of the comp `graph` draws, or draws a part of, for each link with any. */
+export function measuredWiresOfEachLink<Wire extends { readonly wire: MeasuredWire }>(graph: CompGraph, level: readonly string[], wires: readonly Wire[]): readonly { readonly link: Link; readonly wires: readonly Wire[] }[] {
+  const drawn = wires.length === 0 ? undefined : everyGraphDrawn(new Map([["", graph]])).find((each) => isTheSameLevel(each.level, level));
+  if (drawn === undefined) return [];
+  return drawn.links.flatMap((link) => {
+    const isDrawnByTheLink = wiresDrawnBy(drawn, link);
+    const ofTheLink = wires.filter(({ wire }) => isDrawnByTheLink(wire));
+    return ofTheLink.length === 0 ? [] : [{ link, wires: ofTheLink }];
+  });
+}
+
 /** Those of `wires` that the link `selection` holds draws, or draws a part of. */
 export function measuredWiresOfTheSelection<Wire extends { readonly wire: MeasuredWire }>(graphs: CompGraphsWatched, selection: StudioSelection | null, wires: readonly Wire[]): readonly Wire[] {
   if (selection?.kind !== "wire") return [];

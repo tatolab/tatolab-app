@@ -13,12 +13,11 @@ import { TabWithAnHour } from "../hour/tab_with_an_hour";
 import { countWords } from "../timeline/recorded_words";
 import { ChosenNodePanel, ChosenStepPanel } from "./chosen_node_panel";
 import type { LivePerformanceShown } from "./live_performance_shown";
-import type { GraphicsPassesByNode } from "./graphics_passes_of_the_graphs";
 import { millisecondsWords, NOTHING_MEASURED } from "./live_words";
 import { paintTheLines, topOfTheScale } from "./node_minute_painting";
 import { nodesFound, nodesInOrder, nodesOfTheMinute, rowsInOneList, rowsInsideANode, rowsUnderTheirComps, type FiguresOfANode, type NodeColumnId, type NodeOfTheMinute, type RowOfTheNodes } from "./nodes_of_the_minute";
 import { secondOfTheMinute } from "./seconds_of_the_minute";
-import { idsOfTheNodesWithSteps, stepsOfTheMinute, valuesReportedLast } from "./steps_of_the_minute";
+import { graphicsPassesRunLately, idsOfTheNodesWithSteps, stepsOfTheMinute, valuesReportedLast } from "./steps_of_the_minute";
 
 /** The longest run of each second as a line, up to `topMs`, the same for every row; what it says is in the row's other cells. */
 function LongestOfEachSecond({ longest, topMs }: { longest: Float64Array; topMs: number }) {
@@ -173,7 +172,7 @@ function withOrWithout(names: ReadonlySet<string>, name: string, isAmongThem: bo
 }
 
 /** Every node of the project under its comp or in one list, in the order picked, and the one chosen larger beneath. */
-function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard, search, picks, onPicked, onNodeChosen, onNodeShownOnTheGraph }: { held: LivePerformanceHeld; nodes: readonly NodeOfTheMinute[]; graphicsPasses: GraphicsPassesByNode; ticksSkippedForTheGraphicsCard: number } & PicksOfTheNodesTab) {
+function NodesList({ held, nodes, ticksSkippedForTheGraphicsCard, search, picks, onPicked, onNodeChosen, onNodeShownOnTheGraph }: { held: LivePerformanceHeld; nodes: readonly NodeOfTheMinute[]; ticksSkippedForTheGraphicsCard: number } & PicksOfTheNodesTab) {
   const { shape, order, foldedComps, openNodes, chosenId, chosenNodeId } = picks;
   const isFlat = shape === "flat";
   // A search shows all it finds, whatever is folded, and leaves the folds for when it is cleared.
@@ -184,9 +183,9 @@ function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard
     return rowsUnderTheirComps(found, nodes, isSearching ? NONE : foldedComps).flatMap((row) => {
       if (row.kind !== "node" || !openNodes.has(row.id)) return [row];
       const nodeId = row.node.node.node_id;
-      return [row, ...rowsInsideANode(row.node, stepsOfTheMinute(held, nodeId), graphicsPasses.get(nodeId) ?? [], order.column_id, order.isDescending)];
+      return [row, ...rowsInsideANode(row.node, stepsOfTheMinute(held, nodeId), graphicsPassesRunLately(held, nodeId), order.column_id, order.isDescending)];
     });
-  }, [isFlat, found, nodes, isSearching, foldedComps, openNodes, held, graphicsPasses, order]);
+  }, [isFlat, found, nodes, isSearching, foldedComps, openNodes, held, order]);
   const nodesWithSteps = useMemo(() => idsOfTheNodesWithSteps(held), [held]);
   const canBeOpened = ({ node, figures }: NodeOfTheMinute) => nodesWithSteps.has(node.node_id) || figures.graphicsMs !== null;
   const topMs = useMemo(() => topOfTheScale(nodes.reduce((highest, { figures }) => Math.max(highest, figures.longestMs ?? 0), 0)), [nodes]);
@@ -242,7 +241,7 @@ function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard
 }
 
 /** The last minute of every node of the project, or why there is nothing to show of it. */
-function MinuteOfTheNodes({ shown, nodes, graphicsPasses, isPaused, ...picked }: { shown: LivePerformanceShown | null; nodes: readonly NodeOfTheMinute[] | null; graphicsPasses: GraphicsPassesByNode; isPaused: boolean } & PicksOfTheNodesTab) {
+function MinuteOfTheNodes({ shown, nodes, isPaused, ...picked }: { shown: LivePerformanceShown | null; nodes: readonly NodeOfTheMinute[] | null; isPaused: boolean } & PicksOfTheNodesTab) {
   const held = shown?.kind === "measured" ? shown.held : null;
   if (shown?.kind === "not_measured") return <WaitingState title="Nodes can't be measured" explanation={shown.because} data-performance-state="not_measured" />;
   if (held === null || nodes === null) {
@@ -253,11 +252,11 @@ function MinuteOfTheNodes({ shown, nodes, graphicsPasses, isPaused, ...picked }:
   const newest = held.seconds.at(-1);
   const secondsOfTheMinute = newest === undefined ? [] : held.seconds.filter((second) => secondOfTheMinute(second, newest) >= 0);
   const ticksSkippedForTheGraphicsCard = secondsOfTheMinute.reduce((sum, second) => sum + Number(second.ticks_skipped_for_the_graphics_card), 0);
-  return <NodesList held={held} nodes={nodes} graphicsPasses={graphicsPasses} ticksSkippedForTheGraphicsCard={ticksSkippedForTheGraphicsCard} {...picked} />;
+  return <NodesList held={held} nodes={nodes} ticksSkippedForTheGraphicsCard={ticksSkippedForTheGraphicsCard} {...picked} />;
 }
 
 /** The Nodes tab: each node of the open project and how long its runs took in the last minute, or the past hour of those picked. */
-export function NodesTab({ connection, projectFolder, nodeNames, isPaused, ...tab }: { connection: TatoAppViewConnection; projectFolder: string; nodeNames: NodeNamesById; shown: LivePerformanceShown | null; graphicsPasses: GraphicsPassesByNode; isPaused: boolean } & PicksOfTheNodesTab) {
+export function NodesTab({ connection, projectFolder, nodeNames, isPaused, ...tab }: { connection: TatoAppViewConnection; projectFolder: string; nodeNames: NodeNamesById; shown: LivePerformanceShown | null; isPaused: boolean } & PicksOfTheNodesTab) {
   const { shown, picks, onPicked } = tab;
   const held = shown?.kind === "measured" ? shown.held : null;
   const nodes = useMemo(() => (held === null ? null : nodesOfTheMinute(held)), [held]);

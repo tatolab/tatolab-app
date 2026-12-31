@@ -22,7 +22,7 @@ const secondAt = (at: number, longestOfRender: number): LivePerformanceMeasured[
     ticks_skipped: [1, null, null, 0],
     graphics_ms: [588, null, null, null],
   },
-  steps_and_values: { step_and_value_list: 1, times: [60, 120, 0], median_ms: [1.5, 0.25, null], longest_ms: [longestOfRender - 1, 0.5, null], total_ms: [90, 30, 0], own_ms: [60, 30, 0], last_value: [4_100_000 + at, 0.0625] },
+  steps_and_values: { step_and_value_list: 1, times: [60, 120, 0], median_ms: [1.5, 0.25, null], longest_ms: [longestOfRender - 1, 0.5, null], total_ms: [90, 30, 0], own_ms: [60, 30, 0], last_value: [4_100_000 + at, 0.0625], graphics_pass_average_ms: [2, 0.4] },
   ticks_skipped_for_the_graphics_card: 2,
 });
 
@@ -41,6 +41,7 @@ const measured: LivePerformanceMeasured = {
     {
       step_and_value_list: 1,
       steps: ["frame passes", "sort", "load"].map((name) => ({ node_id: "id of Render", name })),
+      graphics_passes: ["Wall panels", "tone map"].map((name) => ({ node_id: "id of Render", name })),
       values: [
         { node_id: "id of Render", name: "triangles" },
         { node_id: "id of Level", name: "loudness" },
@@ -71,7 +72,7 @@ async function nodesTabDrawn(reading: LivePerformanceReading, settings: ViewSett
   opened.length = 0;
   remembered.length = 0;
   const NO_PORTS = { inputs: [], outputs: [] };
-  const graph = { links: [], nodes: [{ id: "id of the look", name: "look", kind: "fragment", components: {}, ports: NO_PORTS, fragment: { links: [], nodes: [{ id: "id of Render", name: "Render", kind: "node", ports: NO_PORTS, fragment: null, components: { metrics: { graphics_time: { passes: [{ name: "Wall panels", times: { average_ms: 2 } }, { name: "tone map", times: { average_ms: 0.4 } }] } } } }] } }] };
+  const graph = { links: [], nodes: [{ id: "id of the look", name: "look", kind: "fragment", components: {}, ports: NO_PORTS, fragment: { links: [], nodes: [{ id: "id of Render", name: "Render", kind: "node", ports: NO_PORTS, fragment: null, components: {} }] } }] };
   const answers: Record<string, unknown> = {
     watchOpenProject: (listener: (openProject: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: "/projects/set" } } }), () => undefined),
     watchListedComps: (listener: (listed: unknown) => void) => (listener({ kind: "listed", comps: [{ comp: "other-main", location: { project_directory: "/projects/other" } }, { comp: "set-main", location: { project_directory: "/projects/set" } }] }), () => undefined),
@@ -226,13 +227,13 @@ test("a step chosen whose node closes leaves its node chosen, and one out of sig
   expect(minuteOf("Render")).toBeTruthy();
 });
 
-test("a comp graph that can no longer be read takes its graphics passes with it, and none are watched while paused", async () => {
+test("a node keeps its graphics passes while no comp graph can be read, and none are watched while paused", async () => {
   await nodesTabDrawn({ kind: "measured", measured });
   await pressTheArrowOf("Render");
   expect(names()).toContain("tone map graphics pass");
   expect(watchedCompGraph.howManyWatchIt()).toBe(1);
   await act(async () => watchedCompGraph.tellTheCompGraph({ kind: "not_read" }));
-  expect(names()).not.toContain("tone map graphics pass");
+  expect(names()).toContain("tone map graphics pass");
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pause" })));
   expect(watchedCompGraph.howManyWatchIt()).toBe(0);
 });

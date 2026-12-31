@@ -129,6 +129,17 @@ const VALUES_OF_THE_VIRTUAL_SET: readonly { node: string; name: string; value: n
   { node: "Segment Body Parts", name: "people", value: 3 },
 ];
 
+/** The passes the graphics card runs for some nodes of the virtual set, and how long each takes. */
+const GRAPHICS_PASSES_OF_THE_VIRTUAL_SET: readonly { node: string; pass: string; averageMs: number }[] = [
+  { node: "Scene Render", pass: "shadows", averageMs: 2.1 },
+  { node: "Scene Render", pass: "color", averageMs: 6.4 },
+  { node: "Scene Render", pass: "tone map", averageMs: 0.9 },
+  { node: "Compositor", pass: "layers", averageMs: 1.6 },
+];
+
+/** The seconds of each minute the first wire of the mock's comp graph drops in, and how many in each. */
+const DROPS_OF_THE_COMP_GRAPH = { dropsAtSeconds: [9, 31, 32], dropped: 12 } as const;
+
 /** How long a run of the node at `index` takes in `second`, `atMost` for the slowest of them. */
 const runMsOf = (index: number, second: number, atMost: number): number => ((index * 37 + second * 13) % 100) / 100 + (atMost * ((index % 9) + 1)) / 9;
 
@@ -175,6 +186,7 @@ class MockProjectPlaying {
       total_ms: total,
       own_ms: total.map((ms, index) => (steps[index]?.step === "frame passes" ? ms * 0.7 : ms)),
       last_value: VALUES_OF_THE_VIRTUAL_SET.filter(this.isHere).map(({ value }) => value),
+      graphics_pass_average_ms: GRAPHICS_PASSES_OF_THE_VIRTUAL_SET.filter(this.isHere).map(({ averageMs }) => averageMs),
     };
   }
 
@@ -248,6 +260,7 @@ class MockProjectPlaying {
               step_and_value_list: 1,
               steps: STEPS_OF_THE_VIRTUAL_SET.filter(this.isHere).map(({ node, step }) => ({ node_id: mockNodeIdOf(this.mainCompId, node), name: step })),
               values: VALUES_OF_THE_VIRTUAL_SET.filter(this.isHere).map(({ node, name }) => ({ node_id: mockNodeIdOf(this.mainCompId, node), name })),
+              graphics_passes: GRAPHICS_PASSES_OF_THE_VIRTUAL_SET.filter(this.isHere).map(({ node, pass }) => ({ node_id: mockNodeIdOf(this.mainCompId, node), name: pass })),
             },
           ]
         : [],
@@ -266,7 +279,7 @@ export function mockLivePerformanceBackendOf(scenario: MockLivePerformanceScenar
   const playingIn = async (projectDirectory: string) => {
     if (scenario === "comp_graph") {
       const graph = await readCompGraph(mockCompIdOf({ project_directory: projectDirectory, comp_name: "main" }));
-      return new MockProjectPlaying(projectDirectory, wiresOfTheGraph(graph), nodesThatRun(graph).map(({ id, name }) => ({ id, node: name, comp: "main" })), []);
+      return new MockProjectPlaying(projectDirectory, wiresOfTheGraph(graph).map((wire, index) => (index === 0 ? { ...wire, ...DROPS_OF_THE_COMP_GRAPH } : wire)), nodesThatRun(graph).map(({ id, name }) => ({ id, node: name, comp: "main" })), []);
     }
     if (scenario === "five_hundred_nodes") return new MockProjectPlaying(projectDirectory, [], FIVE_HUNDRED_NODES);
     return new MockProjectPlaying(projectDirectory, scenario === "thousand" ? aThousandWires() : VIRTUAL_SET_WIRES, []);

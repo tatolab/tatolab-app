@@ -1,7 +1,7 @@
 import { BaseEdge, EdgeLabelRenderer, getBezierPath, useStore, type EdgeProps } from "@xyflow/react";
 import { cn } from "cn";
 import { useContext, type ReactNode } from "react";
-import { NodeGraphChangeMarksContext, NodeGraphLinkLiveWordsContext, NodeGraphWireRoutesContext, type NodeGraphLinkFlowEdge } from "./support/node_graph_flow_elements";
+import { NodeGraphChangeMarksContext, NodeGraphLinkLiveWordsContext, NodeGraphLinkMarksContext, NodeGraphWireRoutesContext, type NodeGraphLinkFlowEdge } from "./support/node_graph_flow_elements";
 import { useNodeGraphPointerRestedOn } from "./support/use_node_graph_pointer_rested_on";
 import { nodeGraphWireMarkPoint, nodeGraphWirePath, type NodeGraphWireRoute } from "./support/node_graph_wire_routing";
 
@@ -15,6 +15,9 @@ function runsBetween(route: NodeGraphWireRoute, sourceX: number, sourceY: number
 
 /** How far above a link's middle its live words sit, in screen pixels. */
 const LIVE_WORDS_ABOVE_THE_MIDDLE_PX = 6;
+
+/** How far below a link's middle its mark sits, in pixels of the canvas. */
+const MARK_BELOW_THE_MIDDLE_PX = 5;
 
 /** Above every card, a selected one included, which React Flow lifts to a z-index of 1000, so a link's live words are never hidden under a card. */
 const LIVE_WORDS_Z_INDEX = 1001;
@@ -42,9 +45,25 @@ function NodeGraphLinkLiveWords({ middle, children }: { middle: { x: number; y: 
   );
 }
 
+/** A link's mark centered below `middle`, on the canvas under the cards, and as large on it as the words of a card. */
+function NodeGraphLinkMarkWords({ middle, words }: { middle: { x: number; y: number }; words: string }) {
+  return (
+    <EdgeLabelRenderer>
+      <span
+        className="pointer-events-none absolute top-0 left-0 rounded-sm bg-studio-graph-tools px-1 font-mono text-xs whitespace-nowrap text-warn tabular-nums"
+        style={{ transform: `translate(${middle.x}px, ${middle.y}px) translate(-50%, ${MARK_BELOW_THE_MIDDLE_PX}px)` }}
+        aria-hidden
+        data-node-graph-link-mark=""
+      >
+        {words}
+      </span>
+    </EdgeLabelRenderer>
+  );
+}
+
 /**
  * A link on the canvas, drawn in the color of the pin it starts from and in its look, amber while the runtime warns of
- * it, and red with a cross at its middle when it failed, so a failed link stands out from a working one by more than its
+ * it or it has a mark, which it says below its middle, and red with a cross at its middle when it failed, so a failed link stands out from a working one by more than its
  * color. It runs along its route around the cards in its way, or as a curve while it has none, as when a card it joins is
  * dragged or a card covers one of its pins. While the pointer rests on it, it draws above its middle what the canvas's live
  * words of the link give, such as what the picture it carries is.
@@ -63,6 +82,7 @@ export function NodeGraphLinkView({
   const route = useContext(NodeGraphWireRoutesContext).get(id);
   const liveWordsOfTheLink = useContext(NodeGraphLinkLiveWordsContext);
   const isAddedByAnAgent = useContext(NodeGraphChangeMarksContext)?.added_link_ids.has(id) === true;
+  const mark = useContext(NodeGraphLinkMarksContext).get(data?.graphLink.link_id ?? id);
   const pointerRestedOn = useNodeGraphPointerRestedOn();
   if (data === undefined) return null;
   const isRouted = route !== undefined && runsBetween(route, sourceX, sourceY, targetX, targetY);
@@ -80,11 +100,11 @@ export function NodeGraphLinkView({
       data-routed={isRouted || undefined}
       data-selected={selected || undefined}
       data-added-by-an-agent={isAddedByAnAgent || undefined}
-      data-warned={warningWords.length > 0 || undefined}
+      data-warned={warningWords.length > 0 || mark !== undefined || undefined}
       onPointerEnter={liveWordsOfTheLink === null ? undefined : pointerRestedOn.onPointerEnter}
       onPointerLeave={liveWordsOfTheLink === null ? undefined : pointerRestedOn.onPointerLeave}
     >
-      <title>{isAddedByAnAgent ? `${description}\nAdded by an agent, not accepted yet` : description}</title>
+      <title>{[description, ...(mark === undefined ? [] : [mark.description]), ...(isAddedByAnAgent ? ["Added by an agent, not accepted yet"] : [])].join("\n")}</title>
       {isAddedByAnAgent && <path d={linkPath} className="node-graph-link-added-outline" aria-hidden />}
       <BaseEdge
         id={id}
@@ -98,6 +118,7 @@ export function NodeGraphLinkView({
           <path d="M -2.5 -2.5 L 2.5 2.5 M 2.5 -2.5 L -2.5 2.5" />
         </g>
       )}
+      {middle !== null && mark !== undefined && <NodeGraphLinkMarkWords middle={middle} words={mark.words} />}
       {middle !== null && liveWords !== null && liveWords !== undefined && <NodeGraphLinkLiveWords middle={middle}>{liveWords}</NodeGraphLinkLiveWords>}
     </g>
   );

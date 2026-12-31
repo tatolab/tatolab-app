@@ -91,7 +91,7 @@ import { useMarketplaceOfTheNodeSearch } from "./use_marketplace_of_the_node_sea
 import { NODE_TYPE_CATEGORIES_WORDS, NODE_TYPES_SERVED_WITH_NO_CATEGORY_WORDS } from "../shared/node_type_category_path";
 import { CompGraphSubgraphReadOnlyBanner, CompGraphSubgraphTrail } from "./comp_graph_subgraph_strip";
 import { areNodeTimesShown, isTheSamePlaceLeft, settingsWithNodeTimesShown, settingsWithTheCompLeft, whereTheCompWasLeft, type WhereACompWasLeft } from "./comp_graph_where_left";
-import { TimeOfTheNodeOnItsCard, WithTheNodeTimes } from "./node_times_on_the_cards";
+import { TimeOfTheNodeOnItsCard, WithTheLiveFigures } from "./live_figures_on_the_graph";
 import { useSelectionShownOnTheGraph } from "./selection_shown_on_the_graph";
 import { openingTaken, settingsWithTheOpeningTaken } from "../shared/opening_taken";
 import { linkOfTheSelection, selectionOfTheLink } from "../shared/wire_of_the_selection";
@@ -376,6 +376,7 @@ function CompGraphOfTheTab({
       return nodeId === undefined ? null : <TimeOfTheNodeOnItsCard nodeId={nodeId} />;
     };
   }, [levelShown, areTimesShown]);
+  const graphOnTheCanvas = useMemo(() => (graphReading?.kind === "read" ? { comp: graphReading.graph, level: levelOfTheEdits } : null), [graphReading, levelOfTheEdits]);
   const liveWordsOfTheLink = useMemo(
     () => liveWordsOfTheLinksOf(levelShown?.graph ?? null, subgraphNamesReached.length > 0, compTab.comp, connection),
     [levelShown, subgraphNamesReached, compTab.comp, connection],
@@ -678,7 +679,7 @@ function CompGraphOfTheTab({
             }
           />
         )}
-        <WithTheNodeTimes connection={connection} projectFolder={areTimesShown && openProject?.kind === "read" ? openProject.open_project.project.folder : null}>
+        <WithTheLiveFigures connection={connection} projectFolder={openProject?.kind === "read" ? openProject.open_project.project.folder : null} graph={graphOnTheCanvas} areTimesShown={areTimesShown}>
         <NodeGraphCanvas
           key={subgraphsSteppedThrough.map((subgraph) => subgraph.name).join("/")}
           label={innermostSubgraph === null ? `Graph of ${compTab.display_name}` : `Graph inside ${innermostSubgraph.name}`}
@@ -798,7 +799,7 @@ function CompGraphOfTheTab({
           }
           data-comp-graph={compTab.comp}
         />
-        </WithTheNodeTimes>
+        </WithTheLiveFigures>
       </>
     );
   };

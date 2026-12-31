@@ -4,7 +4,7 @@ import type { NodeGraphPosition } from "./node_graph_layout";
 import type { NodeGraphWireRoute } from "./node_graph_wire_routing";
 import type { PinTypeKey } from "../../pin_model/pin_type_words";
 import type { InputValues } from "../../pin_services/input_values";
-import type { NodeGraphCanvasNode, NodeGraphCanvasFrame, NodeGraphCanvasNote, NodeGraphCanvasLink, NodeGraphCanvasEditing, NodeGraphChangeMarks, NodeGraphWireFits } from "./node_graph_canvas_contract";
+import type { NodeGraphCanvasNode, NodeGraphCanvasFrame, NodeGraphCanvasNote, NodeGraphCanvasLink, NodeGraphCanvasEditing, NodeGraphChangeMarks, NodeGraphLinkMark, NodeGraphWireFits } from "./node_graph_canvas_contract";
 
 /** A card as React Flow holds it. */
 export type NodeGraphCardFlowNode = Node<
@@ -62,6 +62,9 @@ export const NodeGraphCardStandingPicturesContext = createContext<NodeGraphCardS
 
 /** What an agent changed in the graph that waits to be accepted or undone; `null` marks nothing. */
 export const NodeGraphChangeMarksContext = createContext<NodeGraphChangeMarks | null>(null);
+
+/** The mark of each link that has one, by the link's id. */
+export const NodeGraphLinkMarksContext = createContext<ReadonlyMap<string, NodeGraphLinkMark>>(new Map());
 
 /** What a link draws live of what it carries, by its link id, while the pointer rests on it; `null` draws nothing. */
 export const NodeGraphLinkLiveWordsContext = createContext<((linkId: string) => ReactNode) | null>(null);

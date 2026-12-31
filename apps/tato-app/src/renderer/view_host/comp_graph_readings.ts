@@ -3,18 +3,13 @@
 // The graph is read as a view starts watching it, and again at once on each change the runtime
 // pushes, and, for a project the runtime does not list loaded, which it pushes no change of, on each
 // transaction the project's feed announces; one read at a time. A change of the value an input reads is applied to the values kept and
-// reads nothing. The runtime pushes no change for the timings a node reports or the time the graphics card took over it, which it
-// averages over each second, so a graph the runtime holds loaded whose last read carried either is read again each second while it
-// is watched.
+// reads nothing. What changes as a project plays, such as its nodes' times and its wires' counts, is not read here: `watchLivePerformance` tells it.
 
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
 import { CompInputValuesReadings } from "./comp_input_values_readings";
 import type { ListedComp } from "../../shared/tatolab_backend_contract";
 import type { StopWatching, CompGraphReading, CompInputValuesReading } from "./studio_view_contract";
-import { isAnyNodeTimed, jsonTextOf } from "@tatolab/tato-app-view-sdk/studio_readings";
-
-/** How often a loaded graph whose nodes report timings, or take time on the graphics card, is read again: the second the runtime averages each timing over. */
-export const NODE_TIMINGS_READ_AGAIN_AFTER_MS = 1000;
+import { jsonTextOf } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** What the host reads a comp's graph through, and is told of its graph's changes by. */
 type CompGraphBackend = Pick<TatolabBackend, "describeCompGraph" | "followCompGraphChanges" | "stopFollowingCompGraphChanges" | "onCompGraphChanged" | "onProjectTransactionsChanged">;
@@ -63,8 +58,6 @@ class OneCompsReadings {
   private isGraphReadInFlight = false;
   private isAnotherGraphReadWanted = false;
   private isFollowingTheGraphChanges = false;
-  private isLoadedByTheRuntime = false;
-  private timingsReadAgain: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly comp: string,
@@ -81,14 +74,7 @@ class OneCompsReadings {
       return;
     }
     this.isAnotherGraphReadWanted = false;
-    this.stopReadingTheTimingsAgain();
     void this.backend.stopFollowingCompGraphChanges(this.comp).catch(() => undefined);
-  }
-
-  /** Take whether the runtime holds the project loaded, whose nodes' timings then change each second. */
-  setLoadedByTheRuntime(isLoaded: boolean): void {
-    this.isLoadedByTheRuntime = isLoaded;
-    if (!isLoaded) this.stopReadingTheTimingsAgain();
   }
 
   /** Read the graph again at once, or right after the read in flight, as the runtime pushed a change to it. */
@@ -114,24 +100,10 @@ class OneCompsReadings {
       const graph = await this.backend.describeCompGraph(this.comp);
       this.inputValues.readLanded(graph);
       this.graph.publish({ kind: "read", graph });
-      if (this.isLoadedByTheRuntime && isAnyNodeTimed(graph)) this.readTheTimingsAgainInASecond();
     } catch (rejection) {
       this.inputValues.readLanded(null);
       this.graph.publish({ kind: "not_read", because: describeBackendRejection(rejection) });
     }
-  }
-
-  private readTheTimingsAgainInASecond(): void {
-    this.stopReadingTheTimingsAgain();
-    this.timingsReadAgain = setTimeout(() => {
-      this.timingsReadAgain = null;
-      if (this.isLoadedByTheRuntime) this.readTheGraphAgain();
-    }, NODE_TIMINGS_READ_AGAIN_AFTER_MS);
-  }
-
-  private stopReadingTheTimingsAgain(): void {
-    if (this.timingsReadAgain !== null) clearTimeout(this.timingsReadAgain);
-    this.timingsReadAgain = null;
   }
 }
 
@@ -160,7 +132,6 @@ export class CompGraphReadings {
     const pushedBefore = new Set(this.compsWhoseChangesThePushesCarry);
     this.compsWhoseChangesThePushesCarry.clear();
     for (const listed of comps ?? []) if (doesTheRuntimePushTheChangesOf(listed)) this.compsWhoseChangesThePushesCarry.add(listed.comp);
-    for (const [compId, readings] of this.readingsByComp) readings.setLoadedByTheRuntime(this.compsWhoseChangesThePushesCarry.has(compId));
     for (const [compId, readings] of this.readingsByComp) if (pushedBefore.has(compId) !== this.compsWhoseChangesThePushesCarry.has(compId)) readings.readTheGraphAgain();
   }
 
@@ -184,7 +155,6 @@ export class CompGraphReadings {
     const knownReadings = this.readingsByComp.get(comp);
     if (knownReadings !== undefined) return knownReadings;
     const readings = new OneCompsReadings(comp, this.backend);
-    readings.setLoadedByTheRuntime(this.compsWhoseChangesThePushesCarry.has(comp));
     this.readingsByComp.set(comp, readings);
     return readings;
   }

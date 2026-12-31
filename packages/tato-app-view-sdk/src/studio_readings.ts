@@ -436,26 +436,6 @@ export function graphInterfacePortOfTheNode(node: Pick<GraphNodeOnTheWire, "comp
   return node.components.graph_interface ?? null;
 }
 
-/** The bags `node` lost on its inbound link `linkId`, `0` where it counts none. */
-export function bagsDroppedOnTheLink(node: Pick<GraphNodeOnTheWire, "components">, linkId: string): number {
-  return Number(node.components.metrics?.dropped_bags_by_link[linkId] ?? 0);
-}
-
-/** The bags `node`'s output port `port` refused at its ceiling, `0` where it counts none. */
-export function bagsRefusedOnTheOutputPort(node: Pick<GraphNodeOnTheWire, "components">, port: string): number {
-  return Number(node.components.metrics?.refused_bags_by_output_port[port] ?? 0);
-}
-
-/** How long the graphics card took over each frame of `node` and each of its passes, as the runtime measures it whatever the node reports; `null` where it measured none lately. */
-export function graphicsTimeOfTheNode(node: Pick<GraphNodeOnTheWire, "components">): NodeGraphicsTimeOnTheWire | null {
-  return node.components.metrics?.graphics_time ?? null;
-}
-
-/** Whether any node of `graph`, at any level, has its graphics time measured: what makes a running graph worth reading again each second. */
-export function isAnyNodeTimed(graph: Pick<GraphFragmentOnTheWire, "nodes">): boolean {
-  return graph.nodes.some((node) => graphicsTimeOfTheNode(node) !== null || (node.fragment !== undefined && node.fragment !== null && isAnyNodeTimed(node.fragment)));
-}
-
 /** Each open JSON object already read, by the object the graph serves. */
 const JSON_OBJECT_MEMBERS_READ = new WeakMap<object, { readonly [key: string]: JsonValue }>();
 

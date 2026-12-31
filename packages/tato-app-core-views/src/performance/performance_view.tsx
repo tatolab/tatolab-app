@@ -41,7 +41,6 @@ import { SavedRecording } from "./timeline/saved_recording";
 import { isEveryGraphRead, namesOfTheNodes, useCompGraphs } from "./live/comp_graphs_watched";
 import { useFinishedPictures } from "./live/finished_pictures_shown";
 import { FRAMES_PICKS_AT_FIRST, FramesTab, pictureNodeShown } from "./live/frames_tab";
-import { graphicsPassesOf, type GraphicsPassesByNode } from "./live/graphics_passes_of_the_graphs";
 import { useLivePerformance } from "./live/live_performance_shown";
 import { idOfTheSelectedNode, measuredWiresOfTheSelection, selectionOfAMeasuredNode, selectionOfAMeasuredWire } from "./live/places_on_the_graphs";
 import { nodeInTheList } from "./live/nodes_of_the_minute";
@@ -58,8 +57,6 @@ const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
   { column_id: "size", heading: "Size", isFigures: true, showsFrom: "medium_width" },
   { column_id: "kept", heading: "Kept", showsFrom: "full_width" },
 ];
-
-const NO_GRAPHICS_PASSES: GraphicsPassesByNode = new Map();
 
 type PerformanceTab = "frames" | "nodes" | "wires" | "recordings";
 
@@ -359,7 +356,6 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const areTheGraphsKeptUp = tab === "frames" || (tab === "nodes" && (!isPaused || nodesPicks.isAnHourShown)) || (tab === "wires" && (!isPaused || wiresPicks.isAnHourShown));
   const compGraphs = useCompGraphs(connection, listedComps, openProjectFolder, areTheGraphsKeptUp ? "kept_up" : tab === "recordings" ? "left_as_read" : "read_once");
   const nodeNames = useMemo(() => namesOfTheNodes(compGraphs), [compGraphs]);
-  const graphicsPasses = useMemo(() => (tab === "nodes" ? graphicsPassesOf(compGraphs) : NO_GRAPHICS_PASSES), [tab, compGraphs]);
   const areTheGraphsRead = openProjectFolder !== null && isEveryGraphRead(compGraphs, listedComps, openProjectFolder);
   const pictureNodes = useMemo(() => (tab === "frames" && areTheGraphsRead ? pictureNodesTimed(compGraphs, livePerformance) : []), [tab, areTheGraphsRead, compGraphs, livePerformance]);
   const pictureNode = pictureNodeShown(pictureNodes, framesPicks.nodeId, selection);
@@ -614,7 +610,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
           onNodeChosen={(node) => void selectInStudio(...placeOfTheNode(node))}
         />
       ) : tab === "nodes" ? (
-        <NodesTab connection={connection} projectFolder={openProjectFolder} nodeNames={nodeNames} shown={livePerformance} graphicsPasses={graphicsPasses} isPaused={isPaused} search={search} picks={nodesPicks} onPicked={setNodesPicks} onNodeChosen={(node) => void selectInStudio(...placeOfTheNode(node))} onNodeShownOnTheGraph={(node) => void showOnTheGraph(...placeOfTheNode(node))} />
+        <NodesTab connection={connection} projectFolder={openProjectFolder} nodeNames={nodeNames} shown={livePerformance} isPaused={isPaused} search={search} picks={nodesPicks} onPicked={setNodesPicks} onNodeChosen={(node) => void selectInStudio(...placeOfTheNode(node))} onNodeShownOnTheGraph={(node) => void showOnTheGraph(...placeOfTheNode(node))} />
       ) : (
         <WiresTab connection={connection} projectFolder={openProjectFolder} nodeNames={nodeNames} shown={livePerformance} isPaused={isPaused} search={search} picks={wiresPicks} onPicked={setWiresPicks} onWireChosen={(wire) => void selectInStudio(...placeOfTheWire(wire))} onWireShownOnTheGraph={(wire) => void showOnTheGraph(...placeOfTheWire(wire))} />
       )}

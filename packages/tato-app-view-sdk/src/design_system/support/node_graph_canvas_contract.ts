@@ -115,6 +115,14 @@ export interface NodeGraphCanvasLink {
   warning_words: readonly string[];
 }
 
+/** What a link says of the messages it carries for as long as it is so, below its middle, which draws the link amber as a warning does. */
+export interface NodeGraphLinkMark {
+  /** A few words, as "14 dropped". */
+  readonly words: string;
+  /** The same in a sentence, which a pointer resting on the link reads after its description. */
+  readonly description: string;
+}
+
 /** One input value on a card that an agent's waiting change set: which input, what it was and is in words, and what puts it back. */
 export interface NodeGraphCardChangedValue {
   /** Tells it apart from the card's others. */

@@ -1,4 +1,4 @@
-// The steps a node times in its own code, and the values it reports, over the last minute: the
+// The steps a node times in its own code, the graphics card's passes of it, and the values it reports, over the last minute: the
 // runtime gives them for every node in one list, each by its node's id and its name.
 
 import type { LivePerformanceHeld } from "@tatolab/tato-app-view-sdk/live_performance_held";
@@ -20,6 +20,12 @@ export interface ValueReportedLast {
   readonly value: number;
 }
 
+/** One pass the graphics card runs for a node, by the average over the last second it ran in. */
+export interface GraphicsPassOfANode {
+  readonly name: string;
+  readonly averageMs: number;
+}
+
 /** The names `nodeId` gave among `given`, each with its place there. */
 const namesOfTheNode = (given: readonly NameANodeGave[], nodeId: string): readonly { name: string; place: number }[] => given.flatMap(({ node_id, name }, place) => (node_id === nodeId ? [{ name, place }] : []));
 
@@ -37,6 +43,15 @@ export function valuesReportedLast(held: LivePerformanceHeld, nodeId: string): r
   return namesOfTheNode(listOfTheNewestSecond(held)?.values ?? [], nodeId).flatMap(({ name, place }) => {
     const value = lastValues[place];
     return value === undefined ? [] : [{ name, value }];
+  });
+}
+
+/** The passes the graphics card ran for the node `nodeId` lately, in the order it first ran each. */
+export function graphicsPassesRunLately(held: LivePerformanceHeld, nodeId: string): readonly GraphicsPassOfANode[] {
+  const averages = held.seconds.at(-1)?.steps_and_values.graphics_pass_average_ms ?? [];
+  return namesOfTheNode(listOfTheNewestSecond(held)?.graphics_passes ?? [], nodeId).flatMap(({ name, place }) => {
+    const averageMs = averages[place];
+    return averageMs === undefined ? [] : [{ name, averageMs }];
   });
 }
 
