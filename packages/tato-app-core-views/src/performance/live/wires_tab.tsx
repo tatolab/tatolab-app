@@ -53,7 +53,7 @@ const WIRES_COLUMNS: readonly WindowedRecordGridColumn<WireOfTheMinute, WireColu
     isSortable: true,
     cell: ({ figures }, isShown) => (figures === null ? !isShown("minute") && "At each read" : <DroppedCell words={countWords(figures.droppedInTheMinute)} isAny={figures.droppedInTheMinute > 0} />),
   },
-  { column_id: "minute", heading: "Last minute", width: "minmax(150px, 2.4fr)", showsFromWidth: 480, cell: ({ figures }) => (figures === null ? "Worked out at each read" : <MinuteStrip figures={figures} />) },
+  { column_id: "minute", heading: "Last minute", width: "minmax(172px, 2.4fr)", showsFromWidth: 480, cell: ({ figures }) => (figures === null ? "Worked out at each read" : <MinuteStrip figures={figures} />) },
 ];
 
 /** What a person picked of the list of wires, which outlives a connection lost and a look at another tab. */
