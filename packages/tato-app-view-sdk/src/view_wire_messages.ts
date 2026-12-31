@@ -18,7 +18,12 @@ import type {
   FoundInAPerformanceRecording,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
+  FinishedPicturesReading,
   LivePerformanceReading,
+  PastHourAsked,
+  ProjectPastHour,
+  ProjectTick,
+  ProjectTickAsked,
   PerformanceRecordingSearch,
   PerformanceRecordingPictures,
   PerformanceRecordingStretch,
@@ -131,6 +136,8 @@ export type ViewWatchedSubject =
   | { kind: "performance_recordings" }
   /** What the project in `project_folder` does in each second. */
   | { kind: "live_performance"; project_folder: string }
+  /** When the node `node`, by its id in its graph, of the project in `project_folder` finishes each picture. */
+  | { kind: "finished_pictures"; project_folder: string; node: string }
   /** The node types the project offers, each described, listed and described again each time the project's node types change or one of its projects loads. */
   | { kind: "node_types"; project_folder: string }
   /** The project's assets, listed again while watched. */
@@ -161,8 +168,8 @@ export type ViewWatchedSubject =
   /** Studio's latest ask that a view showing a project open its node type search, at once and on each new ask; `null` until one is asked. */
   | { kind: "node_type_search_ask" };
 
-/** A file of the open project or its imports, at its line `line` when one is named, or a running node's output port, that a view of some type is opened on. */
-export type ViewOpeningTarget = { kind: "file"; file: string; line?: number } | { kind: "port"; target: PortViewerTarget };
+/** A file of the open project or its imports, at its line `line` when one is named, a running node's output port, or what Studio has selected, to be brought into view, that a view of some type is opened on. */
+export type ViewOpeningTarget = { kind: "file"; file: string; line?: number } | { kind: "port"; target: PortViewerTarget } | { kind: "selection"; selection: StudioSelection };
 
 /** What a view may ask Studio to do; an output's payload travels beside the ask in the same message. */
 export type ViewAsk =
@@ -228,6 +235,10 @@ export type ViewAsk =
   | { kind: "find_a_block_of_a_performance_recording"; recording: string; search: PerformanceRecordingSearch }
   /** The performance recordings `a` and `b` beside each other, by their ids, through the runtime's `compare_recordings`. */
   | { kind: "compare_two_performance_recordings"; a: string; b: string }
+  /** What every node of the project in `project_folder` did in one tick of the last minute, through the runtime's `read_project_tick`. */
+  | { kind: "read_a_project_tick"; project_folder: string; tick: ProjectTickAsked }
+  /** What some nodes and wires of the project in `project_folder` did over the past hour, and the edits made in it, through the runtime's `read_past_hour` and `read_project_changes`. */
+  | { kind: "read_the_past_hour"; project_folder: string; asked: PastHourAsked }
   /** Write `table`, comma-separated text of what two performance recordings compared came to, to a file the person chooses in the desktop's save dialog, opened on `suggested_name`. */
   | { kind: "export_a_table_comparing_performance_recordings"; table: string; suggested_name: string }
   /** File the node type `node_type` under `group`, a `/`-separated path, in the project through the runtime's `set_node_type_group`, by the person editing; `null` puts it back where an import or its author files it. */
@@ -272,6 +283,7 @@ export type ViewWatchedReading =
   | { subject: "project_log"; reading: ProjectLogReading }
   | { subject: "performance_recordings"; reading: PerformanceRecordingsReading }
   | { subject: "live_performance"; reading: LivePerformanceReading }
+  | { subject: "finished_pictures"; reading: FinishedPicturesReading }
   | { subject: "node_types"; reading: ProjectNodeTypesDescribedReading }
   | { subject: "project_assets"; reading: ProjectAssetsReading }
   | { subject: "project_transactions"; reading: ProjectTransactionsReading }
@@ -323,6 +335,8 @@ export type ViewAskAnswer =
   | { kind: "performance_recording_log_lines_read"; log_lines: PerformanceRecordingLogLines }
   | { kind: "performance_recording_searched"; found: FoundInAPerformanceRecording }
   | { kind: "performance_recordings_compared"; compared: PerformanceRecordingsCompared }
+  | { kind: "project_tick_read"; project_tick: ProjectTick }
+  | { kind: "past_hour_read"; past_hour: ProjectPastHour }
   /** The person closed the open or save dialog choosing no file. */
   | { kind: "nothing_chosen" }
   /** The asset the person chose in the asset picker, by its UUID. */

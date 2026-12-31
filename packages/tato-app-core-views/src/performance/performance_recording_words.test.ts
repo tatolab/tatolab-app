@@ -1,6 +1,6 @@
 import type { SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { expect, test } from "vitest";
-import { elapsedWords, graphicsCardWords, howARecordingEndedByItselfWords, isUnderWay, lengthWords, roomTheRecordingsTakeWords, whatBecomesOfTheRecordingsWords, whatElseTheRowSays, whenItBeganWords } from "./performance_recording_words";
+import { coresNotSeenWords, elapsedWords, graphicsCardWords, howARecordingEndedByItselfWords, isUnderWay, lengthWords, roomTheRecordingsTakeWords, whatBecomesOfTheRecordingsWords, whatElseTheRowSays, whenItBeganWords } from "./performance_recording_words";
 
 const RECORDING: SavedRecordingOnTheWire = {
   recording_id: "r1",
@@ -58,4 +58,12 @@ test("the list ends with the room the recordings take of what they may", () => {
   const listing = { recordings: [RECORDING], limits: { most_bytes_in_all: 10_000_000_000, longest_seconds: 300, least_free_bytes: 1 } };
   expect(roomTheRecordingsTakeWords(listing)).toBe("1 recording, 565 MB of 10 GB.");
   expect(whatBecomesOfTheRecordingsWords(listing)).toBe("Past 10 GB the oldest ones not kept are deleted. Stored on this computer, outside your projects.");
+});
+
+test("a recording says what it does not tell of the cores", () => {
+  const wordsOf = (threads_on_cores: NonNullable<SavedRecordingOnTheWire["ended"]>["threads_on_cores"]) => coresNotSeenWords({ ...RECORDING, ended: { recorded_for_ms: 1, because: "stopped", threads_on_cores } });
+  expect(wordsOf("as_each_run_began_and_ended")).toBe("no processor core rows: this system tells only the core each run began and ended on");
+  expect(wordsOf("at_each_switch_of_some")).toBe("processor cores not shown for some threads: this system refused them");
+  expect(wordsOf("at_each_switch")).toBeNull();
+  expect(coresNotSeenWords(RECORDING)).toBeNull();
 });

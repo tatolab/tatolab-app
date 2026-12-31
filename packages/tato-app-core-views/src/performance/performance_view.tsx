@@ -11,18 +11,21 @@ import { RecordTable, type RecordTableColumn } from "@tatolab/tato-app-view-sdk/
 import { RefusalLine, type RefusalTone } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { SearchField } from "@tatolab/tato-app-view-sdk/design_system/search_field";
 import { SegmentedChoiceControl, type SegmentedChoice } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
-import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
+import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
-import type { ListedCompsReading, ListRecordingsToolResult, MeasuredNode, PerformanceRecordingExporting, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ListedCompsReading, ListRecordingsToolResult, MeasuredNode, MeasuredWire, PerformanceRecordingExporting, SavedRecordingOnTheWire, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { ArrowLeftRight, ChevronLeft, Flag, Pause, Pin, Play, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { byteLengthInWords } from "../shared/byte_length_words";
+import { COMP_GRAPH_VIEW_TYPE_ID } from "../shared/comp_graph_view_type";
+import { openingTaken, settingsWithTheOpeningTaken } from "../shared/opening_taken";
 import { CoreViewFrame } from "../shared/core_view_page";
 import { ComparisonPage } from "./comparison/comparison_page";
 import { tableOfEverythingCompared, withTheSidesSwapped, type OfEachSide } from "./comparison/recordings_compared";
 import { useRecordingsCompared, type RecordingsToCompare } from "./comparison/recordings_compared_reading";
 import {
   elapsedWords,
+  coresNotSeenWords,
   eventsLostOf,
   eventsLostWords,
   graphicsCardWords,
@@ -36,10 +39,15 @@ import {
   whenItBeganWords,
 } from "./performance_recording_words";
 import { SavedRecording } from "./timeline/saved_recording";
-import { useGraphicsPasses } from "./live/graphics_passes_watched";
+import { isEveryGraphRead, namesOfTheNodes, useCompGraphs } from "./live/comp_graphs_watched";
+import { useFinishedPictures } from "./live/finished_pictures_shown";
+import { FRAMES_PICKS_AT_FIRST, FramesTab, pictureNodeShown } from "./live/frames_tab";
 import { useLivePerformance } from "./live/live_performance_shown";
-import { selectionOfAMeasuredNode } from "./live/measured_node_selected";
-import { NODES_LIST_PICKS_AT_FIRST, NodesTab } from "./live/nodes_tab";
+import { idOfTheSelectedNode, measuredWiresOfTheSelection, selectionOfAMeasuredNode, selectionOfAMeasuredWire } from "./live/places_on_the_graphs";
+import { nodeInTheList } from "./live/nodes_of_the_minute";
+import { pictureNodesTimed } from "./live/picture_nodes";
+import { NODES_LIST_PICKS_AT_FIRST, NodesTab, withTheNodeChosen } from "./live/nodes_tab";
+import { wiresInTheList } from "./live/wires_of_the_minute";
 import { WIRES_LIST_PICKS_AT_FIRST, WiresTab } from "./live/wires_tab";
 
 const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
@@ -51,12 +59,13 @@ const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
   { column_id: "kept", heading: "Kept", showsFrom: "full_width" },
 ];
 
-type PerformanceTab = "nodes" | "wires" | "recordings";
+type PerformanceTab = "frames" | "nodes" | "wires" | "recordings";
 
 const PERFORMANCE_TABS: readonly SegmentedChoice<PerformanceTab>[] = [
-  { choice: "recordings", label: "Recordings" },
+  { choice: "frames", label: "Frames" },
   { choice: "nodes", label: "Nodes" },
   { choice: "wires", label: "Wires" },
+  { choice: "recordings", label: "Recordings" },
 ];
 
 /** What the view last has to tell the person: a refusal, a recording that ended by itself, or where one was exported to. */
@@ -235,7 +244,7 @@ function ComparisonTools({ onClosed, onSwapped, onExported, children }: { onClos
 /** What the toolbar shows of the recording that is open: the way back to the list, its name and facts, `children`, and Export. */
 function OpenRecordingTools({ recording, onClosed, onExported, children }: { recording: SavedRecordingOnTheWire; onClosed: () => void; onExported: () => void; children: ReactNode }) {
   const eventsLost = eventsLostOf(recording);
-  const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLost === null ? null : eventsLostWords(eventsLost), graphicsCardWords(recording)].filter((words) => words !== null);
+  const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLost === null ? null : eventsLostWords(eventsLost), coresNotSeenWords(recording), graphicsCardWords(recording)].filter((words) => words !== null);
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2" data-performance-open-recording={recording.recording_id}>
       <BackToTheRecordings onPressed={onClosed} />
@@ -256,20 +265,22 @@ function OpenRecordingTools({ recording, onClosed, onExported, children }: { rec
   );
 }
 
-/** What the toolbar shows of a tab of what the project does now: Pause, or Carry on while it is paused, a search, then `children`. */
-function LiveTools({ isPaused, onPaused, searchFor, search, onSearched, children }: { isPaused: boolean; onPaused: (isPaused: boolean) => void; searchFor: string; search: string; onSearched: (search: string) => void; children: ReactNode }) {
+/** What the toolbar shows of a tab of what the project does now: Pause, or Carry on while it is paused, a search for what `searchFor` says, `null` for a tab with none, then `children`. */
+function LiveTools({ isPaused, onPaused, searchFor, search, onSearched, children }: { isPaused: boolean; onPaused: (isPaused: boolean) => void; searchFor: string | null; search: string; onSearched: (search: string) => void; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" data-performance-live-tools="">
       <ActionButton size="small" icon={isPaused ? Play : Pause} onPressed={() => onPaused(!isPaused)} data-performance-pause="">
         {isPaused ? "Carry on" : "Pause"}
       </ActionButton>
       <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-        <SearchField label={searchFor} placeholder={searchFor} text={search} onTextChanged={onSearched} data-performance-search="" />
+        {searchFor !== null && <SearchField label={searchFor} placeholder={searchFor} text={search} onTextChanged={onSearched} data-performance-search="" />}
         {children}
       </span>
     </div>
   );
 }
+
+const SEARCH_FOR: Record<Exclude<PerformanceTab, "recordings">, string | null> = { frames: null, nodes: "Find a node", wires: "Find a wire or node" };
 
 /** Asks for a recording's new name, and stays open with the runtime's words when it is refused. */
 function RenamingDialog({ recording, onClosed, rename }: { recording: SavedRecordingOnTheWire; onClosed: () => void; rename: (name: string) => Promise<ViewAskDone> }) {
@@ -309,9 +320,11 @@ function RenamingDialog({ recording, onClosed, rename }: { recording: SavedRecor
 export function PerformanceView({ connection }: { connection: TatoAppViewConnection }) {
   const openProject = useViewReading(connection.watchOpenProject);
   const listedComps = useViewReading(connection.watchListedComps);
+  const selection = useViewReading(connection.watchSelection);
   const recordingsReading = useViewReading(connection.watchPerformanceRecordings);
-  const [tab, setTab] = useState<PerformanceTab>("recordings");
+  const [tab, setTab] = useState<PerformanceTab>("frames");
   const [isPaused, setIsPaused] = useState(false);
+  const [framesPicks, setFramesPicks] = useState(FRAMES_PICKS_AT_FIRST);
   const [nodesPicks, setNodesPicks] = useState(NODES_LIST_PICKS_AT_FIRST);
   const [wiresPicks, setWiresPicks] = useState(WIRES_LIST_PICKS_AT_FIRST);
   const [search, setSearch] = useState("");
@@ -340,24 +353,83 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   }
 
   const openProjectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
-  const livePerformance = useLivePerformance(connection, tab === "recordings" ? null : openProjectFolder, isPaused);
-  const graphicsPasses = useGraphicsPasses(connection, listedComps, openProjectFolder, tab === "nodes" && !isPaused);
+  const livePerformance = useLivePerformance(connection, tab === "recordings" ? null : openProjectFolder, isPaused, framesPicks.chosen?.finishedAtMs);
+  const areTheGraphsKeptUp = tab === "frames" || (tab === "nodes" && (!isPaused || nodesPicks.isAnHourShown)) || (tab === "wires" && (!isPaused || wiresPicks.isAnHourShown));
+  const compGraphs = useCompGraphs(connection, listedComps, openProjectFolder, areTheGraphsKeptUp ? "kept_up" : tab === "recordings" ? "left_as_read" : "read_once");
+  const nodeNames = useMemo(() => namesOfTheNodes(compGraphs), [compGraphs]);
+  const areTheGraphsRead = openProjectFolder !== null && isEveryGraphRead(compGraphs, listedComps, openProjectFolder);
+  const pictureNodes = useMemo(() => (tab === "frames" && areTheGraphsRead ? pictureNodesTimed(compGraphs, livePerformance) : []), [tab, areTheGraphsRead, compGraphs, livePerformance]);
+  const pictureNode = pictureNodeShown(pictureNodes, framesPicks.nodeId, selection);
+  const finishedPictures = useFinishedPictures(connection, tab === "frames" && framesPicks.lasts !== "hour" ? openProjectFolder : null, pictureNode?.nodeId ?? null, isPaused, framesPicks.timesAsked);
+  const isAnHourOfPicksShown = (tab === "nodes" && nodesPicks.isAnHourShown) || (tab === "wires" && wiresPicks.isAnHourShown);
+  const selectionsAskedFor = useRef(0);
+  const selectionFollowed = useRef<StudioSelection | null>(null);
+  const openedOn = useViewReading(connection.watchOpenedOn);
+  const settings = useViewReadingSoFar(connection.watchSettings);
+  const openingTakenLast = useRef<string | null>(null);
+  const [openingShown, setOpeningShown] = useState<string | null>(null);
+  // Brings up the tab of the selection the view is opened on, which the effect below then chooses there. An opening is let go of once something else is selected, as one from before this area showed Performance.
+  useEffect(() => {
+    if (openedOn?.kind !== "selection" || settings.kind !== "read" || selection === null) return;
+    const { opening_id: openingId, selection: selectionToShow } = openedOn;
+    if (openingTakenLast.current === openingId || openingTaken(settings.reading) === openingId) return;
+    openingTakenLast.current = openingId;
+    void connection.rememberSettings(settingsWithTheOpeningTaken(settings.reading, openingId));
+    if (JSON.stringify(selection) !== JSON.stringify(selectionToShow)) return;
+    selectionFollowed.current = null;
+    setOpeningShown(openingId);
+    setTab(selectionToShow.kind === "wire" ? "wires" : "nodes");
+    setSearch("");
+    setIsPaused(false);
+    setFramesPicks((before) => ({ ...before, chosen: null }));
+    setNodesPicks((before) => ({ ...before, isAnHourShown: false, chosenNodeId: null }));
+    setWiresPicks((before) => ({ ...before, isAnHourShown: false }));
+  }, [connection, openedOn, settings, selection]);
+  // What is selected anywhere else in Studio is chosen here too, as soon as it is measured, unless something is chosen here first.
+  useEffect(() => {
+    if (selection === null || selection === selectionFollowed.current || !areTheGraphsRead || livePerformance?.kind !== "measured") return;
+    // One asked for from here arrives after what was chosen since, as by an arrow key held down.
+    if (selectionsAskedFor.current > 0 || (selection.kind !== "node" && selection.kind !== "wire")) {
+      selectionFollowed.current = selection;
+      return;
+    }
+    const nodeId = idOfTheSelectedNode(compGraphs, selection);
+    const node = nodeId === null ? null : nodeInTheList(livePerformance.held, nodeId);
+    const wires = measuredWiresOfTheSelection(compGraphs, selection, wiresInTheList(livePerformance.held));
+    const [firstWire] = wires;
+    if (node !== null) setNodesPicks((before) => withTheNodeChosen(before, node));
+    if (firstWire !== undefined) setWiresPicks((before) => (wires.some(({ id }) => id === before.chosenId) ? before : { ...before, chosenId: firstWire.id }));
+    if (node !== null || firstWire !== undefined) selectionFollowed.current = selection;
+  }, [selection, openingShown, areTheGraphsRead, livePerformance, compGraphs]);
+  const pauseOrCarryOn = (isToPause: boolean) => {
+    setIsPaused(isToPause);
+    // The pictures that stay are of the node shown, whatever is selected in Studio since.
+    setFramesPicks((before) => ({ ...before, chosen: isToPause ? before.chosen : null, nodeId: pictureNode?.nodeId ?? before.nodeId }));
+  };
   const whyRecordCannotBePressed = isStarting ? "Starting…" : openProjectFolder === null ? "Open a project to record it" : null;
   const tellWhenRefused = async (lead: string, asked: Promise<ViewAskDone>): Promise<void> => {
     setNotice(null);
     const answer = await asked;
     if (answer.kind === "refused") setNotice({ tone: "failure", lead, words: answer.because });
   };
-  const latestNodeChosen = useRef<MeasuredNode | null>(null);
-  const selectInStudio = async (node: MeasuredNode) => {
-    if (openProjectFolder === null) return;
-    latestNodeChosen.current = node;
-    const selection = await selectionOfAMeasuredNode(connection, listedComps, openProjectFolder, node);
-    // A node chosen since, as by an arrow key held down, is the one to select.
-    if (latestNodeChosen.current !== node) return;
-    if (selection === null) setNotice({ tone: "plain", lead: "Not selected:", words: `no comp graph shows ${node.node}.` });
-    else await tellWhenRefused("It wasn't selected:", connection.select(selection));
+  const selectInStudio = async (name: string, selected: StudioSelection | null): Promise<boolean> => {
+    selectionFollowed.current = selection;
+    if (selected === null) {
+      setNotice({ tone: "plain", lead: "Not selected:", words: areTheGraphsRead ? `no comp graph shows ${name}.` : "the comp graphs aren't read yet." });
+      return false;
+    }
+    setNotice(null);
+    selectionsAskedFor.current += 1;
+    const answer = await connection.select(selected);
+    selectionsAskedFor.current -= 1;
+    if (answer.kind === "refused") setNotice({ tone: "failure", lead: "It wasn't selected:", words: answer.because });
+    return answer.kind !== "refused";
   };
+  const showOnTheGraph = async (name: string, shown: StudioSelection | null) => {
+    if ((await selectInStudio(name, shown)) && shown !== null) await tellWhenRefused("It isn't shown:", connection.openView(COMP_GRAPH_VIEW_TYPE_ID, { kind: "selection", selection: shown }));
+  };
+  const placeOfTheNode = (node: MeasuredNode) => [node.node, selectionOfAMeasuredNode(compGraphs, node.node_id)] as const;
+  const placeOfTheWire = (wire: MeasuredWire) => [`the wire from ${wire.source.node} to ${wire.target.node}`, selectionOfAMeasuredWire(compGraphs, wire)] as const;
   const record = async () => {
     if (openProjectFolder === null) return;
     setIsStarting(true);
@@ -492,7 +564,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
         <>
           <SegmentedChoiceControl label="Performance" choices={PERFORMANCE_TABS} chosen={tab} onChosen={setTab} dataAttributeOfEachSegment="data-performance-tab" />
           {tab !== "recordings" ? (
-            <LiveTools searchFor={tab === "nodes" ? "Find a node" : "Find a wire or node"} isPaused={isPaused} onPaused={setIsPaused} search={search} onSearched={setSearch}>
+            <LiveTools searchFor={isAnHourOfPicksShown ? null : SEARCH_FOR[tab]} isPaused={isPaused} onPaused={pauseOrCarryOn} search={search} onSearched={setSearch}>
               {stripsUnderWay}
               {!isTheOpenProjectRecorded && recordButton}
             </LiveTools>
@@ -516,10 +588,32 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
         recordingsTab
       ) : openProjectFolder === null ? (
         <EmptyState title="No project is open" explanation={`Open a project to see its ${tab}.`} data-performance-state="no_project" />
+      ) : tab === "frames" ? (
+        <FramesTab
+          connection={connection}
+          projectFolder={openProjectFolder}
+          nodes={pictureNodes}
+          node={pictureNode}
+          areTheGraphsRead={areTheGraphsRead}
+          pictures={finishedPictures}
+          nodeNames={nodeNames}
+          live={livePerformance}
+          isPaused={isPaused}
+          picks={framesPicks}
+          onPicked={(picks) => {
+            setFramesPicks(picks);
+            if (picks.chosen !== null) setIsPaused(true);
+          }}
+          onNodePicked={(nodeId) => {
+            setIsPaused(false);
+            setFramesPicks((before) => ({ ...before, nodeId, chosen: null, timesAsked: before.timesAsked + 1 }));
+          }}
+          onNodeChosen={(node) => void selectInStudio(...placeOfTheNode(node))}
+        />
       ) : tab === "nodes" ? (
-        <NodesTab shown={livePerformance} graphicsPasses={graphicsPasses} isPaused={isPaused} search={search} picks={nodesPicks} onPicked={setNodesPicks} onNodeChosen={(node) => void selectInStudio(node)} />
+        <NodesTab connection={connection} projectFolder={openProjectFolder} nodeNames={nodeNames} shown={livePerformance} isPaused={isPaused} search={search} picks={nodesPicks} onPicked={setNodesPicks} onNodeChosen={(node) => void selectInStudio(...placeOfTheNode(node))} onNodeShownOnTheGraph={(node) => void showOnTheGraph(...placeOfTheNode(node))} />
       ) : (
-        <WiresTab shown={livePerformance} isPaused={isPaused} search={search} picks={wiresPicks} onPicked={setWiresPicks} />
+        <WiresTab connection={connection} projectFolder={openProjectFolder} nodeNames={nodeNames} shown={livePerformance} isPaused={isPaused} search={search} picks={wiresPicks} onPicked={setWiresPicks} onWireChosen={(wire) => void selectInStudio(...placeOfTheWire(wire))} onWireShownOnTheGraph={(wire) => void showOnTheGraph(...placeOfTheWire(wire))} />
       )}
       {recordingRenamed !== null && (
         <RenamingDialog

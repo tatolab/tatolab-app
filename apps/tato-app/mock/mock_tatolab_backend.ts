@@ -13,14 +13,15 @@ import { mockColorSpacesBackendOf } from "./mock_color_spaces_backend";
 /** A backend whose commands change its own state and whose projects log on their own, so the window works in a browser. */
 export function createMockTatolabBackend(mockTatolabOptions: MockTatolabOptions): TatolabBackend {
   const simulation = createMockTatolabSimulation(mockTatolabOptions);
+  const statusAndRuntime = mockStatusAndRuntimeBackendOf(simulation);
   const backend = {
-    ...mockStatusAndRuntimeBackendOf(simulation),
+    ...statusAndRuntime,
     ...mockProjectsAndCompsBackendOf(simulation),
     ...mockModulesBackendOf(simulation),
     ...mockSettingsAndUpdatesBackendOf(simulation),
     ...mockColorSpacesBackendOf(simulation),
     ...mockPerformanceRecordingsBackendOf(simulation, mockTatolabOptions.performanceRecordings),
-    ...mockLivePerformanceBackendOf(mockTatolabOptions.livePerformance),
+    ...mockLivePerformanceBackendOf(mockTatolabOptions.livePerformance, (compId) => statusAndRuntime.describeCompGraph(compId)),
     ...mockNodeUiElementsBackendOf(mockTatolabOptions.nodeUiElementsListing, mockTatolabOptions.projectNodeBodies),
   } satisfies TatolabBackend;
   if (mockTatolabOptions.valueAShellSetsLive !== null) setTheKaleidoscopesSpinLiveFromAShell(backend, mockTatolabOptions.valueAShellSetsLive);

@@ -44,6 +44,13 @@ export function graphicsCardWords(recording: SavedRecordingOnTheWire): string | 
   return figures.length === 0 ? null : `card at ${figures.join(", ")}`;
 }
 
+/** What `recording` does not tell of the cores its threads were on; `null` where it tells all, or an earlier version made it. */
+export function coresNotSeenWords(recording: SavedRecordingOnTheWire): string | null {
+  const seen = recording.ended?.threads_on_cores;
+  if (seen === "at_each_switch_of_some") return "processor cores not shown for some threads: this system refused them";
+  return seen === "as_each_run_began_and_ended" ? "no processor core rows: this system tells only the core each run began and ended on" : null;
+}
+
 /** The time a recording under way has run, as "0:07" or "12:40". */
 export function elapsedWords(milliseconds: number): string {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000));

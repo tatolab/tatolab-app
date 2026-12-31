@@ -3,5 +3,11 @@
   "title": "Performance",
   "icon": "icon.svg",
   "entry": "index.html",
-  "placement": "area"
+  "placement": "area",
+  "settings": {
+    "type": "object",
+    "properties": {
+      "opening_taken": { "anyOf": [{ "type": "null" }, { "type": "string" }], "default": null }
+    }
+  }
 }

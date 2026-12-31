@@ -21,7 +21,7 @@ import { nodeGraphPinKey, type NodeGraphCardCondition, type NodeGraphCardKind, t
 import { NodeGraphCardAddedTag, NodeGraphCardChangedValues } from "./node_card_change_marks";
 import { NodeGraphTag } from "./node_graph_tag";
 import { NodeGraphCardKindMark, NodeGraphCardLanguageTag } from "./node_card_kind_mark";
-import { type NodeGraphCardFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, connectionLookupKeyOfTheHandle, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphCardAndFrameEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphCardStandingPicturesContext, NodeGraphChangeMarksContext, NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE } from "../support/node_graph_flow_elements";
+import { type NodeGraphCardFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, connectionLookupKeyOfTheHandle, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphCardAndFrameEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphCardStandingPicturesContext, NodeGraphCardFigureContext, NodeGraphChangeMarksContext, NODE_GRAPH_INLINE_CONTROL_ATTRIBUTE } from "../support/node_graph_flow_elements";
 import { useNodeGraphCardLiveOutputShown } from "../support/use_node_graph_card_live_output";
 import { NODE_GRAPH_CARD_CONDITION_WORDS_HEIGHT, NODE_GRAPH_CARD_HEADER_HEIGHT, NODE_GRAPH_CARD_PIN_ROWS_PADDING, NODE_GRAPH_PIN_ROW_HEIGHT } from "../support/node_graph_layout";
 import { isAPinSocketOfTheCardUnmeasured } from "../support/node_graph_pin_socket_measurement";
@@ -595,6 +595,7 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
   const changedValues = changeMarks?.changed_values_by_node_id.get(graphNode.node_id) ?? [];
   const liveOutputShown = useNodeGraphCardLiveOutputShown(graphNode.node_id);
   const standingPictures = useContext(NodeGraphCardStandingPicturesContext);
+  const figureOfTheCard = useContext(NodeGraphCardFigureContext);
   const drawsItsLiveOutputAtRest = standingPictures?.drawsItsLiveOutputAtRest(graphNode.node_id) === true;
   const isAWireDragged = useStore((state) => state.connection.inProgress);
   const arrayEditing = cardAndFrameEditing === null || !isEditable ? null : (group: string, edit: NodeGraphArrayEdit) => cardAndFrameEditing.onArrayEdited(graphNode.node_id, group, edit);
@@ -614,7 +615,12 @@ export function NodeGraphCardView({ id, data, selected: isSelected }: NodeProps<
       data-added-by-an-agent={isAddedByAnAgent || undefined}
       data-values-changed-by-an-agent={changedValues.length > 0 || undefined}
     >
-      {changedValues.length > 0 && <NodeGraphCardChangedValues changedValues={changedValues} canPutBack={changeMarks?.can_put_back === true} />}
+      {(changedValues.length > 0 || figureOfTheCard !== null) && (
+        <div className="node-graph-card-hung-above">
+          {figureOfTheCard?.(graphNode.node_id)}
+          {changedValues.length > 0 && <NodeGraphCardChangedValues changedValues={changedValues} canPutBack={changeMarks?.can_put_back === true} />}
+        </div>
+      )}
       <NodeGraphCardHeaderAndPinRows
         graphNode={graphNode}
         arePinCardsShut={isAWireDragged}

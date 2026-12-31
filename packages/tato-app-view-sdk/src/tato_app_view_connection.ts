@@ -20,7 +20,12 @@ import type {
   ProjectFileChecking,
   ProjectFilesListing,
   ProjectGraphTransactionApplying,
+  FinishedPicturesReading,
   LivePerformanceReading,
+  PastHourAsked,
+  ProjectPastHourReading,
+  ProjectTickAsked,
+  ProjectTickReading,
   ProjectLogReading,
   ProjectAssetsImporting,
   AssetPreviewReading,
@@ -138,6 +143,8 @@ export interface TatoAppViewConnection {
   watchPerformanceRecordings(listener: (reading: PerformanceRecordingsReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** What the project in `projectFolder` does in each second: the last minute first, then each second as it ends, so each reading adds to those before it unless it starts over; or why it is not measured. */
   watchLivePerformance(projectFolder: string, listener: (reading: LivePerformanceReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
+  /** When the node `node`, by its id in its graph, of the project in `projectFolder` finishes each picture: those of the last minute first, then as they come, so each reading adds to those before it unless it starts over; or why they are not told. */
+  watchFinishedPictures(projectFolder: string, node: string, listener: (reading: FinishedPicturesReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The node types the project in `projectFolder` offers, each with its inputs and outputs; the first reading arrives once listed and described, and another whenever they change. */
   watchNodeTypes(projectFolder: string, listener: (reading: ProjectNodeTypesDescribedReading) => void, whenRefused?: WhenStudioRefuses): StopWatching;
   /** The assets of the project in `projectFolder`; the first reading arrives once listed, and another whenever the listing changes. */
@@ -162,7 +169,7 @@ export interface TatoAppViewConnection {
    * node does, at once, then on each change, however it was made: `rememberSettings`, Properties, Undo or an agent.
    */
   watchSettings(listener: (settings: ViewSettings) => void): StopWatching;
-  /** The file or port the view's area was opened on, at once and again whenever the area is opened on another. */
+  /** The file, port or selection the view's area was opened on, at once and again whenever the area is opened on another. */
   watchOpenedOn(listener: (openedOn: ViewOpenedOn) => void): StopWatching;
   /** Where the view's own header row lies in its frame, after Studio's name tab, at once and on each change. */
   watchHeaderRow(listener: (headerRow: ViewHeaderRow) => void): StopWatching;
@@ -174,7 +181,7 @@ export interface TatoAppViewConnection {
   select(selection: StudioSelection): Promise<ViewAskDone>;
   /** Open `compTab` in Studio. */
   openCompTab(compTab: CompTabAddress): Promise<ViewAskDone>;
-  /** Open a view of `viewTypeId` on `on`, a file or a running node's output port. */
+  /** Open a view of `viewTypeId` on `on`: a file, a running node's output port, or what is selected, brought into view. */
   openView(viewTypeId: string, on: ViewOpeningTarget): Promise<ViewAskDone>;
   /**
    * Keep `settings`: an `area` view's with its area, a `node` view's on its node, each setting that changed set as its input's value in
@@ -244,6 +251,10 @@ export interface TatoAppViewConnection {
   findABlockOfAPerformanceRecording(recording: string, search: PerformanceRecordingSearch): Promise<PerformanceRecordingReading<FoundInAPerformanceRecording>>;
   /** The performance recordings `a` and `b` beside each other, by their ids: their pictures, how long each node's runs, steps and passes took in both, and the input values that differed as they began; refused as a stretch is. */
   compareTwoPerformanceRecordings(a: string, b: string): Promise<PerformanceRecordingReading<PerformanceRecordingsCompared>>;
+  /** What every node of the project in `projectFolder` did in the tick `tick` of the last minute. */
+  readAProjectTick(projectFolder: string, tick: ProjectTickAsked): Promise<ProjectTickReading>;
+  /** What some nodes and wires of the project in `projectFolder` did over the past hour, and the edits made in it. */
+  readThePastHour(projectFolder: string, asked: PastHourAsked): Promise<ProjectPastHourReading>;
   /** Write `table`, comma-separated text of what two performance recordings compared came to, to a file the person chooses in the desktop's save dialog, opened on `suggestedName`; refused for a view a project brings. */
   exportATableComparingPerformanceRecordings(table: string, suggestedName: string): Promise<PerformanceRecordingExporting>;
   /** File the node type `nodeType`, as the project lists it, under `group`, a `/`-separated path such as `Effects/Stylize`, a group no node type is filed under made by filing it there, by the person editing, one edit Undo takes back; `null` puts it back where an import or its author files it. Refused in the runtime's own words, as for a group with a blank name in it. */
@@ -390,6 +401,8 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
         watchFor({ kind: "performance_recordings" }, (watched) => watched.subject === "performance_recordings" && listener(watched.reading), whenRefused),
       watchLivePerformance: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "live_performance", project_folder: projectFolder }, (watched) => watched.subject === "live_performance" && listener(watched.reading), whenRefused),
+      watchFinishedPictures: (projectFolder, node, listener, whenRefused = IGNORE_THE_REFUSAL) =>
+        watchFor({ kind: "finished_pictures", project_folder: projectFolder, node }, (watched) => watched.subject === "finished_pictures" && listener(watched.reading), whenRefused),
       watchNodeTypes: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "node_types", project_folder: projectFolder }, (watched) => watched.subject === "node_types" && listener(watched.reading), whenRefused),
       watchProjectAssets: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>
@@ -487,6 +500,16 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
       compareTwoPerformanceRecordings: (a, b) =>
         ask({ kind: "compare_two_performance_recordings", a, b }).then((answer): PerformanceRecordingReading<PerformanceRecordingsCompared> => {
           if (answer.kind === "performance_recordings_compared") return { kind: "read", read: answer.compared };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readAProjectTick: (projectFolder, tick) =>
+        ask({ kind: "read_a_project_tick", project_folder: projectFolder, tick }).then((answer): ProjectTickReading => {
+          if (answer.kind === "project_tick_read") return { kind: "read", read: answer.project_tick };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readThePastHour: (projectFolder, asked) =>
+        ask({ kind: "read_the_past_hour", project_folder: projectFolder, asked }).then((answer): ProjectPastHourReading => {
+          if (answer.kind === "past_hour_read") return { kind: "read", read: answer.past_hour };
           return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
       readAStretchOfAPerformanceRecording: (recording, stretch) =>

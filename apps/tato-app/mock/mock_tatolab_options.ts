@@ -30,8 +30,7 @@ import { TATOLAB_APP_UPDATE_CHANNELS } from "../src/shared/tatolab_backend_contr
 /**
  * Browser-only stand-ins for the app backend, picked with `?state=`: `starting` is the app's runtime coming up, `not-running`
  * one that exited, `refused-at-start` the runtime holding `main` failed, its nodes stopped, after it refused to start a link,
- * `build-failed` `main` running with a computed value whose build failed, one building its first value and a link that no longer fits,
- * `node-timings` `main` running with its kaleidoscope reporting the timings of its frame, its whole frame over the 60 fps budget, and its graphics time measured.
+ * `build-failed` `main` running with a computed value whose build failed, one building its first value and a link that no longer fits.
  */
 export type MockTatolabScenario =
   | "running"
@@ -39,7 +38,6 @@ export type MockTatolabScenario =
   | "loading"
   | "node-error"
   | "node-not-ready"
-  | "node-timings"
   | "build-failed"
   | "refused-at-start"
   | "camera-access"
@@ -54,7 +52,6 @@ const MOCK_TATOLAB_SCENARIOS: readonly MockTatolabScenario[] = [
   "loading",
   "node-error",
   "node-not-ready",
-  "node-timings",
   "build-failed",
   "refused-at-start",
   "camera-access",
@@ -214,7 +211,7 @@ export interface MockTatolabOptions {
   projectNodeBodies: MockProjectNodeBodies;
   /** `?recordings=none|under_way|reaches_its_limit|disk_nearly_full|too_old`: no performance recordings, one under way, one that reaches its limit a moment after it is listed, a disk too full to record on, or a runtime from before it recorded; six saved by default. */
   performanceRecordings: MockPerformanceRecordingsScenario;
-  /** `?live_performance=thousand|too_old`: a project of a thousand wires, or a runtime from before it measured performance as a project plays; the wires of a virtual set by default. */
+  /** `?live_performance=thousand|five_hundred_nodes|card_without_times|too_old`: a project of a thousand wires or of five hundred nodes, a graphics card that gives no times, or a runtime from before it measured performance as a project plays; a virtual set by default. */
   livePerformance: MockLivePerformanceScenario;
   /** `?refusal=link_of_another_type|link_needs_a_module_conversion|input_takes_no_wire|value_of_another_type`: the runtime's refusal the mock replays for the first link made, or the first value set, the second suggesting the edit that places a conversion, which the mock makes, the third refusing a link from `caption.result` into `warmth_base.port`, a Graph Input's input, and the fourth refusing words as `sweep.width`, all under `?main_graph=every_pin_kind`; none by default. */
   replayedRefusal: MockReplayedRefusal | null;
@@ -495,7 +492,6 @@ export function initialMockStatus(
     case "loading":
     case "node-error":
     case "node-not-ready":
-    case "node-timings":
     case "build-failed":
     case "refused-at-start":
     case "camera-access":

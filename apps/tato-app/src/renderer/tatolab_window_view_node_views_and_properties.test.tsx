@@ -149,28 +149,26 @@ describe("the studio", () => {
     await waitFor(() => expect(coreViewPage("properties").querySelector("[data-properties-not-ready-because]")).toBeNull());
   });
 
-  it("shows the timings a node reports in Properties, marking one over the 60 fps frame budget, with its measured graphics time under them, and neither for a node with none", async () => {
-    await mountedWindowOverTheMock("state=node-timings&outliner=open");
+  it("shows a node's time alike on its card, once turned on, in Properties and in Performance, which Properties opens on it, and the pictures a second on the status bar", async () => {
+    await mountedWindowOverTheMock("state=running&live_performance=comp_graph&outliner=open");
     await waitFor(() => outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
     fireEvent.doubleClick(outlinerRow(`comp:${PULSE_STAGE_MAIN_COMP}`));
     fireEvent.click(await waitFor(() => outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/kaleidoscope`)));
 
-    const timings = await waitFor(() => coreViewPage("properties").querySelector<HTMLElement>('[data-properties-section="timings"]') ?? expect.unreachable("no Timings in Properties"));
-    const wholeFrame = timings.querySelector<HTMLElement>('[data-properties-timing="whole frame"]') ?? expect.unreachable("no whole frame row");
-    expect(wholeFrame.textContent).toContain("19.00 ms");
-    expect(wholeFrame.textContent).toContain("over 16.7 ms");
-    expect(wholeFrame.hasAttribute("data-properties-timing-over-the-frame-budget")).toBe(true);
-    const cards = timings.querySelector<HTMLElement>('[data-properties-timing="cards"]') ?? expect.unreachable("no cards row");
-    expect(cards.textContent).toContain("8.10 ms");
-    expect(cards.hasAttribute("data-properties-timing-over-the-frame-budget")).toBe(false);
-    expect([...timings.querySelectorAll<HTMLElement>("[data-properties-timing]")].map((row) => row.dataset.propertiesTiming)).toEqual(["cards", "frame passes", "take_up", "whole frame"]);
-    expect(cards.querySelector<HTMLElement>("[data-properties-timing-share]")?.style.width).toBe("42.6%");
-    const graphicsTime = coreViewPage("properties").querySelector<HTMLElement>('[data-properties-section="graphics-time"]') ?? expect.unreachable("no Graphics time in Properties");
-    expect([...graphicsTime.querySelectorAll<HTMLElement>("[data-properties-timing]")].map((row) => row.textContent)).toEqual(["whole frame6.40 ms", "fold4.80 ms", "tint1.60 ms"]);
+    const timeInProperties = () => coreViewPage("properties").querySelector('[data-properties-performance="Time a run"] output')?.textContent;
+    await waitFor(() => expect(timeInProperties()).toMatch(/^\d+\.\d ms$/));
+    expect(document.querySelector("[data-studio-status-bar-pictures-a-second]")?.textContent).toMatch(/\b60 pictures\/s$/);
 
-    fireEvent.click(outlinerRow(`node:${PULSE_STAGE_MAIN_COMP}/speaker`));
-    await waitFor(() => expect(coreViewPage("properties").querySelector('[data-properties-section="timings"]')).toBeNull());
-    expect(coreViewPage("properties").querySelector('[data-properties-section="graphics-time"]')).toBeNull();
+    const timeOnTheCard = () => coreViewPage("comp_graph").querySelector('[data-node-graph-card="kaleidoscope"] [data-comp-graph-node-time]')?.textContent ?? null;
+    expect(timeOnTheCard()).toBeNull();
+    fireEvent.click(coreViewPage("comp_graph").querySelector("[data-comp-graph-node-times-toggle]") ?? expect.unreachable("no way to show the times"));
+    await waitFor(() => expect(timeOnTheCard()).toBe(timeInProperties()));
+
+    fireEvent.click(coreViewPage("properties").querySelector("[data-properties-open-in-performance]") ?? expect.unreachable("no way to Performance"));
+    const rowChosen = await waitFor(() => coreViewPage("performance").querySelector('[data-windowed-record-row][aria-selected="true"]') ?? expect.unreachable("no node is chosen in Performance"));
+    const cells = rowChosen.querySelectorAll('[role="gridcell"]');
+    expect(cells[0]?.textContent?.trim()).toMatch(/^kaleidoscope$/i);
+    await waitFor(() => expect(`${cells[1]?.textContent} ms`).toBe(timeInProperties()));
   });
 
   it("shows a node that does not run yet as a loading placeholder in the Node visualizer, never as stopped, opening no read of it", async () => {

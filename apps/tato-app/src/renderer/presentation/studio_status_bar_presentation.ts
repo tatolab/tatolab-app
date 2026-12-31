@@ -1,6 +1,7 @@
 // What the studio's status bar along the window's foot says: the runtime, and the project's last
 // edit and who made it.
 
+import type { OutputPicturesASecond } from "@tatolab/tato-app-core-views/shared/output_pictures_a_second";
 import type { ProjectTransactionsReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { RuntimeOfAnotherAge, RuntimeState } from "../../shared/tatolab_backend_contract";
 import { presentRuntimeOfAnotherAge, runtimeOfAnotherAgeShownFor } from "./runtime_of_another_age_presentation";
@@ -55,3 +56,6 @@ export function studioStatusBarWordsOf(sources: StudioStatusBarSources): StudioS
     last_edit: lastEditWordsOf(sources.projectTransactions, sources.wallClockNowMs),
   };
 }
+
+/** The status bar's pictures phrase, as "60 pictures/s", or "Title 60 pictures/s" for one output of several. */
+export const picturesASecondWordsOf = ({ picturesASecond, output }: OutputPicturesASecond): string => `${output === null ? "" : `${output} `}${picturesASecond} pictures/s`;

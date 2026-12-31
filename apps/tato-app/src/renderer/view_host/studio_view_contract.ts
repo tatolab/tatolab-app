@@ -23,7 +23,12 @@ import type {
   FoundInAPerformanceRecording,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
+  FinishedPicturesReading,
   LivePerformanceReading,
+  PastHourAsked,
+  ProjectPastHourReading,
+  ProjectTickAsked,
+  ProjectTickReading,
   PerformanceRecordingSearch,
   PerformanceRecordingPictures,
   PerformanceRecordingReading,
@@ -108,7 +113,7 @@ export type {
 export type StopWatching = () => void;
 
 
-/** What views of one type were last opened on; each opening has an id of its own, so opening on the same file or port again is a new opening. */
+/** What views of one type were last opened on; each opening has an id of its own, so opening on the same file, port or selection again is a new opening. */
 export interface ViewOpenedOnAsked {
   on: ViewOpeningTarget;
   opening_id: string;
@@ -181,6 +186,12 @@ export interface StudioViewHostServices {
   watchPerformanceRecordings(listener: (reading: PerformanceRecordingsReading) => void): StopWatching;
   /** What the project in `projectFolder` does in each second, followed while any view watches it and the window is shown: the last minute first, then each second as it ends. */
   watchLivePerformance(projectFolder: string, listener: (reading: LivePerformanceReading) => void): StopWatching;
+  /** When the node `node`, by its id in its graph, of the project in `projectFolder` finishes each picture, followed while any view watches it and the window is shown: those of the last minute first, then as they come. */
+  watchFinishedPictures(projectFolder: string, node: string, listener: (reading: FinishedPicturesReading) => void): StopWatching;
+  /** What every node of the project in `projectFolder` did in the tick `tick` of the last minute. */
+  readAProjectTick(projectFolder: string, tick: ProjectTickAsked): Promise<ProjectTickReading>;
+  /** What some nodes and wires of the project in `projectFolder` did over the past hour, and the edits made in it. */
+  readThePastHour(projectFolder: string, asked: PastHourAsked): Promise<ProjectPastHourReading>;
   /** Start recording the performance of the window's project, when `projectFolder` names it; refused for any other folder, or in the runtime's own words. */
   startAPerformanceRecordingOfTheProject(projectFolder: string): Promise<PerformanceRecordingChanging>;
   /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words. */

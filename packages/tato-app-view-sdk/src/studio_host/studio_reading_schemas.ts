@@ -2,13 +2,14 @@
 // what a layout pin an earlier run kept, or a view's ask, names.
 
 import { Schema } from "effect";
-import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingBlockAsked, PerformanceRecordingChange, PerformanceRecordingPart, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
+import type { JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingBlockAsked, PerformanceRecordingChange, PerformanceRecordingPart, PastHourAsked, ProjectTickAsked, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
 
 /** A value as JSON carries it. */
 export const jsonValueSchema = schemaOfThePublicType<JsonValue>()(Schema.MutableJson);
 
 const levelSchema = Schema.optional(Schema.mutable(Schema.Array(Schema.String)));
+const selectedWireEndSchema = Schema.Struct({ node: Schema.String, port: Schema.String, member: Schema.optional(Schema.String) });
 
 /** What Studio has selected; a selection of nodes names two or more. */
 export const studioSelectionSchema = schemaOfThePublicType<StudioSelection>()(
@@ -19,6 +20,7 @@ export const studioSelectionSchema = schemaOfThePublicType<StudioSelection>()(
     Schema.Struct({ kind: Schema.Literal("node"), comp: Schema.String, node: Schema.String, level: levelSchema, instance: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))) }),
     Schema.Struct({ kind: Schema.Literal("nodes"), comp: Schema.String, nodes: Schema.mutable(Schema.Array(Schema.String)).check(Schema.isMinLength(2)), level: levelSchema }),
     Schema.Struct({ kind: Schema.Literal("node_contents_row"), comp: Schema.String, node: Schema.String, path: Schema.String }),
+    Schema.Struct({ kind: Schema.Literal("wire"), comp: Schema.String, source: selectedWireEndSchema, target: selectedWireEndSchema, level: levelSchema }),
   ]),
 );
 
@@ -76,6 +78,10 @@ export const performanceRecordingPartSchema = schemaOfThePublicType<PerformanceR
 export const performanceRecordingSearchSchema = schemaOfThePublicType<PerformanceRecordingSearch>()(
   Schema.Struct({ words: Schema.String, number: Schema.NullOr(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))), from_ns: wholeNumberSchema }),
 );
+
+export const pastHourAskedSchema = schemaOfThePublicType<PastHourAsked>()(Schema.Struct({ nodes: Schema.Array(Schema.String), wires: Schema.Array(Schema.String) }));
+
+export const projectTickAskedSchema = schemaOfThePublicType<ProjectTickAsked>()(Schema.Struct({ tick: Schema.Int, beat_epoch: wholeNumberSchema }));
 
 /** The index of a node's row in a performance recording, `null` for the node Studio leaves to the runtime. */
 export const performanceRecordingRowSchema = Schema.NullOr(wholeNumberSchema);

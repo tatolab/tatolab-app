@@ -35,6 +35,15 @@ export function isTheSamePlaceLeft(one: WhereACompWasLeft, other: WhereACompWasL
   return sameViewport && one.selected_node === other.selected_node;
 }
 
+/** The Comp graph area's setting that has each card show its node's time. */
+const ARE_NODE_TIMES_SHOWN = "are_node_times_shown";
+
+/** Whether each card shows its node's time, which none does until it is turned on. */
+export const areNodeTimesShown = (settings: ViewSettings): boolean => settings?.[ARE_NODE_TIMES_SHOWN] === true;
+
+/** `settings` with the node times shown on the cards, or not. */
+export const settingsWithNodeTimesShown = (settings: ViewSettings, areShown: boolean): { [settingName: string]: JsonValue } => ({ ...settings, [ARE_NODE_TIMES_SHOWN]: areShown });
+
 /** How many projects' records the area keeps; the projects left longest ago go first. */
 export const COMPS_WHOSE_PLACE_LEFT_IS_KEPT = 50;
 

@@ -16,9 +16,9 @@ export function timeBetweenTicks(pictures: PerformanceRecordingPictures): number
   return gaps.length === 0 ? null : (gaps.sort((one, other) => one - other)[gaps.length >> 1] ?? null);
 }
 
-/** Whether a picture finished `gapNs` after the one before it is late, on ticks `tickNs` apart. */
-export function isLate(gapNs: number, tickNs: number | null): boolean {
-  return tickNs !== null && gapNs > LATE_FROM_TICKS * tickNs;
+/** Whether a picture finished `gap` after the one before it is late, on ticks `tick` apart, both in one unit. */
+export function isLate(gap: number, tick: number | null): boolean {
+  return tick !== null && gap > LATE_FROM_TICKS * tick;
 }
 
 /** The ticks a ruler writes the numbers of are this many apart: 1, 2, 5, 10, 20 and so on. */

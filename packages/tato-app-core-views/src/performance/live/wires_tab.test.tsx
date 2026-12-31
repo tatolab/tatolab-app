@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
+import { aCompGraph, aGraphLink, aGraphNode } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { LivePerformanceMeasured, LivePerformanceReading, MeasuredWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { LivePerformanceMeasured, LivePerformanceReading, MeasuredWire, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { PerformanceView } from "../performance_view";
@@ -28,15 +29,27 @@ const measured: LivePerformanceMeasured = {
     measured_at_us: at * 1e6,
     wires: { wire_list: 1, ...wires },
     nodes: { node_list: 1, runs: [], median_ms: [], ninety_ninth_percentile_ms: [], longest_ms: [], processor_ms: [], ticks_skipped: [], graphics_ms: [] },
-    steps_and_values: { step_and_value_list: 1, times: [], median_ms: [], longest_ms: [], total_ms: [], own_ms: [], last_value: [] },
+    steps_and_values: { step_and_value_list: 1, times: [], median_ms: [], longest_ms: [], total_ms: [], own_ms: [], last_value: [], graphics_pass_average_ms: [] },
     ticks_skipped_for_the_graphics_card: 0,
   })),
 };
 
+const GRAPH = aCompGraph(["Camera 1", "Segment", "Camera 3", "Write Frames", "Level", "Follow"].map((name) => aGraphNode(name)), [aGraphLink("1", ["Camera 1", "picture"], ["Segment", "in"]), aGraphLink("3", ["Camera 3", "picture"], ["Write Frames", "in"])]);
+
+/** What was selected, and what views were opened on. */
+const asked: unknown[] = [];
+let tellTheSelection: (selection: StudioSelection) => void = () => undefined;
+
 /** The Wires tab of a project given `reading`, with what it watched and stopped watching. */
 async function wiresTabDrawn(reading: LivePerformanceReading | null) {
   const watched: string[] = [];
+  asked.length = 0;
   const answers: Record<string, unknown> = {
+    watchListedComps: (listener: (listed: unknown) => void) => (listener({ kind: "listed", comps: [{ comp: "main", location: { project_directory: "/projects/set" } }] }), () => undefined),
+    watchCompGraph: (_comp: string, listener: (graphReading: unknown) => void) => (listener({ kind: "read", graph: GRAPH }), () => undefined),
+    watchSelection: (listener: (selection: StudioSelection) => void) => ((tellTheSelection = listener), () => undefined),
+    select: async (selection: unknown) => (asked.push(selection), { kind: "done" }),
+    openView: async (viewTypeId: string, on: unknown) => (asked.push([viewTypeId, on]), { kind: "done" }),
     watchOpenProject: (listener: (openProject: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: "/projects/set" } } }), () => undefined),
     watchPerformanceRecordings: (listener: (recordings: unknown) => void) => (listener({ kind: "listed", listing: { recordings: [], limits: { most_bytes_in_all: 1, longest_seconds: 300, least_free_bytes: 1 } } }), () => undefined),
     watchLivePerformance: (projectFolder: string, listener: (given: LivePerformanceReading) => void) => {
@@ -47,7 +60,9 @@ async function wiresTabDrawn(reading: LivePerformanceReading | null) {
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) ?? (() => () => undefined) });
   render(<PerformanceView connection={connection} />);
-  expect(watched).toEqual([]);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Recordings" })));
+  expect(watched).toEqual(["watch /projects/set", "stop"]);
+  watched.length = 0;
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Wires" })));
   return watched;
 }
@@ -139,4 +154,36 @@ test("Pause before anything is measured says so", async () => {
   expect(screen.getByText("Measuring the wires")).toBeTruthy();
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pause" })));
   expect(screen.getByText("Carry on to measure the wires.")).toBeTruthy();
+});
+
+/** The row of the wire to or from `node`. */
+function rowOf(node: string): Element {
+  const row = [...document.querySelectorAll("[data-windowed-record-row]")].find(({ textContent }) => textContent?.includes(node));
+  if (row === undefined) throw new Error(`No row names ${node}.`);
+  return row;
+}
+
+const wireSelected = (from: string, to: string): StudioSelection => ({ kind: "wire", comp: "main", source: { node: from, port: "picture" }, target: { node: to, port: "in" } });
+
+test("a wire chosen is selected on the graph, and Show on the graph opens the comp graph on it", async () => {
+  await wiresTabDrawn({ kind: "measured", measured });
+  await act(async () => fireEvent.click(rowOf("Segment")));
+  const selection = wireSelected("Camera 1", "Segment");
+  expect(asked).toEqual([selection]);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show on the graph" })));
+  expect(asked).toEqual([selection, selection, ["comp_graph", { kind: "selection", selection }]]);
+});
+
+test("a wire no graph draws says so and is neither selected nor shown", async () => {
+  await wiresTabDrawn({ kind: "measured", measured });
+  await act(async () => fireEvent.click(rowOf("Follow")));
+  expect(document.querySelector("[data-performance-notice]")?.textContent).toContain("no comp graph shows the wire from Level to Follow.");
+  expect(asked).toEqual([]);
+});
+
+test("a wire selected on the graph is the row chosen", async () => {
+  await wiresTabDrawn({ kind: "measured", measured });
+  await act(async () => tellTheSelection(wireSelected("Camera 1", "Segment")));
+  expect(document.querySelector('[data-windowed-record-row][aria-selected="true"]')?.textContent).toContain("Camera 1");
+  expect(asked).toEqual([]);
 });

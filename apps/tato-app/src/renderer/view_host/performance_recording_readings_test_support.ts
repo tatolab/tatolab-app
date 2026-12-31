@@ -42,6 +42,8 @@ export function aBlockBeginningAt(beganAfterNs: number): PerformanceRecordingBlo
     tick: { index: 7, counts: "beat" },
     began_after_its_tick_ns: 2,
     processor_time_ns: null,
+    core_it_began_on: 5,
+    core_it_ended_on: 7,
     median_lasted_ns: 5,
     of_its_name: { count: 1, began_after_ns: Float64Array.of(beganAfterNs), lasted_ns: Float64Array.of(5), depth: Uint16Array.of(0) },
     running_at_the_same_time: [{ row: 3, overlap_ns: 4, block_count: 1, name: "find people", began_after_ns: 41, lasted_ns: 9 }],

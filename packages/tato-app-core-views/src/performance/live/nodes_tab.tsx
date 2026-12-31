@@ -2,19 +2,22 @@ import { EmptyState } from "@tatolab/tato-app-view-sdk/design_system/empty_state
 import { SegmentedChoiceControl, type SegmentedChoice } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import { WindowedRecordGrid, type WindowedRecordGridColumn, type WindowedRecordGridOrder, type WindowedRecordRowInATree } from "@tatolab/tato-app-view-sdk/design_system/windowed_record_grid";
+import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import type { LivePerformanceHeld } from "@tatolab/tato-app-view-sdk/live_performance_held";
 import type { MeasuredNode } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { useCallback, useMemo, useRef } from "react";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
+import type { NodeNamesById } from "../../history/what_an_edit_changed";
+import { DRAWN_AT_FIRST, HOUR_PICKS_AT_FIRST, type HourPicks, type SubjectOfTheHour } from "../hour/hour_picks";
+import { TabWithAnHour } from "../hour/tab_with_an_hour";
 import { countWords } from "../timeline/recorded_words";
 import { ChosenNodePanel, ChosenStepPanel } from "./chosen_node_panel";
 import type { LivePerformanceShown } from "./live_performance_shown";
-import type { GraphicsPassesByNode } from "./graphics_passes_watched";
 import { millisecondsWords, NOTHING_MEASURED } from "./live_words";
 import { paintTheLines, topOfTheScale } from "./node_minute_painting";
 import { nodesFound, nodesInOrder, nodesOfTheMinute, rowsInOneList, rowsInsideANode, rowsUnderTheirComps, type FiguresOfANode, type NodeColumnId, type NodeOfTheMinute, type RowOfTheNodes } from "./nodes_of_the_minute";
 import { secondOfTheMinute } from "./seconds_of_the_minute";
-import { idsOfTheNodesWithSteps, stepsOfTheMinute, valuesReportedLast } from "./steps_of_the_minute";
+import { graphicsPassesRunLately, idsOfTheNodesWithSteps, stepsOfTheMinute, valuesReportedLast } from "./steps_of_the_minute";
 
 /** The longest run of each second as a line, up to `topMs`, the same for every row; what it says is in the row's other cells. */
 function LongestOfEachSecond({ longest, topMs }: { longest: Float64Array; topMs: number }) {
@@ -123,24 +126,41 @@ export interface NodesListPicks {
   readonly chosenId: string | null;
   /** The node `chosenId` names or is inside, by its id in the list, shown while the row chosen is out of sight. */
   readonly chosenNodeId: string | null;
+  readonly isAnHourShown: boolean;
+  readonly hour: HourPicks;
 }
 
 const NONE: ReadonlySet<string> = new Set();
 
 /** Every comp unfolded and no node open, the node that takes the longest first in each. */
-export const NODES_LIST_PICKS_AT_FIRST: NodesListPicks = { shape: "tree", order: { column_id: "time", isDescending: true }, foldedComps: NONE, openNodes: NONE, chosenId: null, chosenNodeId: null };
+export const NODES_LIST_PICKS_AT_FIRST: NodesListPicks = { shape: "tree", order: { column_id: "time", isDescending: true }, foldedComps: NONE, openNodes: NONE, chosenId: null, chosenNodeId: null, isAnHourShown: false, hour: HOUR_PICKS_AT_FIRST };
 
 const SHAPES: readonly SegmentedChoice<NodesListPicks["shape"]>[] = [
   { choice: "tree", label: "Tree" },
   { choice: "flat", label: "Flat list" },
 ];
 
-/** What the person searched for and picked, and what is told of another pick and of a node chosen. */
+/** What the person searched for and picked, and what is told of another pick, of a node chosen and of one to show on the graph. */
 interface PicksOfTheNodesTab {
   search: string;
   picks: NodesListPicks;
   onPicked: (picks: NodesListPicks) => void;
   onNodeChosen: (node: MeasuredNode) => void;
+  onNodeShownOnTheGraph: (node: MeasuredNode) => void;
+}
+
+/** `picks` with `node` chosen, in sight in the tree; unchanged where it, or a step or a pass in it, is chosen already. */
+export function withTheNodeChosen(picks: NodesListPicks, node: Pick<NodeOfTheMinute, "id" | "comp">): NodesListPicks {
+  if (picks.chosenNodeId === node.id) return picks;
+  return { ...picks, chosenId: node.id, chosenNodeId: node.id, foldedComps: withOrWithout(picks.foldedComps, node.comp, false) };
+}
+
+const asDrawn = ({ node, comp }: NodeOfTheMinute): SubjectOfTheHour => ({ id: node.node_id, askedAs: node.node_id, name: node.node, comp });
+
+/** What the hour of `nodes` begins with: the one chosen, else those whose runs take the longest. */
+function nodesDrawnAtFirst(nodes: readonly NodeOfTheMinute[], chosenNodeId: string | null): readonly SubjectOfTheHour[] {
+  const chosen = nodes.find(({ id }) => id === chosenNodeId);
+  return chosen === undefined ? nodesInOrder(nodes, "time", true).slice(0, DRAWN_AT_FIRST).map(asDrawn) : [asDrawn(chosen)];
 }
 
 /** `names` with `name` among them, or without it. */
@@ -152,7 +172,7 @@ function withOrWithout(names: ReadonlySet<string>, name: string, isAmongThem: bo
 }
 
 /** Every node of the project under its comp or in one list, in the order picked, and the one chosen larger beneath. */
-function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard, search, picks, onPicked, onNodeChosen }: { held: LivePerformanceHeld; nodes: readonly NodeOfTheMinute[]; graphicsPasses: GraphicsPassesByNode; ticksSkippedForTheGraphicsCard: number } & PicksOfTheNodesTab) {
+function NodesList({ held, nodes, ticksSkippedForTheGraphicsCard, search, picks, onPicked, onNodeChosen, onNodeShownOnTheGraph }: { held: LivePerformanceHeld; nodes: readonly NodeOfTheMinute[]; ticksSkippedForTheGraphicsCard: number } & PicksOfTheNodesTab) {
   const { shape, order, foldedComps, openNodes, chosenId, chosenNodeId } = picks;
   const isFlat = shape === "flat";
   // A search shows all it finds, whatever is folded, and leaves the folds for when it is cleared.
@@ -163,9 +183,9 @@ function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard
     return rowsUnderTheirComps(found, nodes, isSearching ? NONE : foldedComps).flatMap((row) => {
       if (row.kind !== "node" || !openNodes.has(row.id)) return [row];
       const nodeId = row.node.node.node_id;
-      return [row, ...rowsInsideANode(row.node, stepsOfTheMinute(held, nodeId), graphicsPasses.get(nodeId) ?? [], order.column_id, order.isDescending)];
+      return [row, ...rowsInsideANode(row.node, stepsOfTheMinute(held, nodeId), graphicsPassesRunLately(held, nodeId), order.column_id, order.isDescending)];
     });
-  }, [isFlat, found, nodes, isSearching, foldedComps, openNodes, held, graphicsPasses, order]);
+  }, [isFlat, found, nodes, isSearching, foldedComps, openNodes, held, order]);
   const nodesWithSteps = useMemo(() => idsOfTheNodesWithSteps(held), [held]);
   const canBeOpened = ({ node, figures }: NodeOfTheMinute) => nodesWithSteps.has(node.node_id) || figures.graphicsMs !== null;
   const topMs = useMemo(() => topOfTheScale(nodes.reduce((highest, { figures }) => Math.max(highest, figures.longestMs ?? 0), 0)), [nodes]);
@@ -193,9 +213,6 @@ function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard
   };
   return (
     <>
-      <div className="flex shrink-0 border-b border-studio-area-header-line px-2 py-1.5">
-        <SegmentedChoiceControl label="Show nodes as" choices={SHAPES} chosen={shape} onChosen={(chosenShape) => onPicked({ ...picks, shape: chosenShape })} dataAttributeOfEachSegment="data-live-nodes-shape" />
-      </div>
       <WindowedRecordGrid
         label="Nodes"
         columns={columns}
@@ -215,18 +232,17 @@ function NodesList({ held, nodes, graphicsPasses, ticksSkippedForTheGraphicsCard
         {ticksSkippedForTheGraphicsCard > 0 && ` The project skipped ${countWords(ticksSkippedForTheGraphicsCard)} ticks in it for the graphics card to catch up.`}
       </p>
       {rowChosen?.kind === "step" ? (
-        <ChosenStepPanel key={rowChosen.id} node={rowChosen.node} step={rowChosen.step} />
+        <ChosenStepPanel key={rowChosen.id} node={rowChosen.node} step={rowChosen.step} onShownOnTheGraph={() => onNodeShownOnTheGraph(rowChosen.node.node)} />
       ) : (
-        chosen !== undefined && <ChosenNodePanel key={chosen.id} node={chosen} values={valuesReportedLast(held, chosen.node.node_id)} />
+        chosen !== undefined && <ChosenNodePanel key={chosen.id} node={chosen} values={valuesReportedLast(held, chosen.node.node_id)} onShownOnTheGraph={() => onNodeShownOnTheGraph(chosen.node)} />
       )}
     </>
   );
 }
 
-/** The Nodes tab: each node of the open project and how long its runs took in the last minute. */
-export function NodesTab({ shown, graphicsPasses, isPaused, ...picked }: { shown: LivePerformanceShown | null; graphicsPasses: GraphicsPassesByNode; isPaused: boolean } & PicksOfTheNodesTab) {
+/** The last minute of every node of the project, or why there is nothing to show of it. */
+function MinuteOfTheNodes({ shown, nodes, isPaused, ...picked }: { shown: LivePerformanceShown | null; nodes: readonly NodeOfTheMinute[] | null; isPaused: boolean } & PicksOfTheNodesTab) {
   const held = shown?.kind === "measured" ? shown.held : null;
-  const nodes = useMemo(() => (held === null ? null : nodesOfTheMinute(held)), [held]);
   if (shown?.kind === "not_measured") return <WaitingState title="Nodes can't be measured" explanation={shown.because} data-performance-state="not_measured" />;
   if (held === null || nodes === null) {
     if (isPaused) return <EmptyState title="Paused" explanation="Carry on to measure the nodes." data-performance-state="paused" />;
@@ -236,5 +252,30 @@ export function NodesTab({ shown, graphicsPasses, isPaused, ...picked }: { shown
   const newest = held.seconds.at(-1);
   const secondsOfTheMinute = newest === undefined ? [] : held.seconds.filter((second) => secondOfTheMinute(second, newest) >= 0);
   const ticksSkippedForTheGraphicsCard = secondsOfTheMinute.reduce((sum, second) => sum + Number(second.ticks_skipped_for_the_graphics_card), 0);
-  return <NodesList held={held} nodes={nodes} graphicsPasses={graphicsPasses} ticksSkippedForTheGraphicsCard={ticksSkippedForTheGraphicsCard} {...picked} />;
+  return <NodesList held={held} nodes={nodes} ticksSkippedForTheGraphicsCard={ticksSkippedForTheGraphicsCard} {...picked} />;
+}
+
+/** The Nodes tab: each node of the open project and how long its runs took in the last minute, or the past hour of those picked. */
+export function NodesTab({ connection, projectFolder, nodeNames, isPaused, ...tab }: { connection: TatoAppViewConnection; projectFolder: string; nodeNames: NodeNamesById; shown: LivePerformanceShown | null; isPaused: boolean } & PicksOfTheNodesTab) {
+  const { shown, picks, onPicked } = tab;
+  const held = shown?.kind === "measured" ? shown.held : null;
+  const nodes = useMemo(() => (held === null ? null : nodesOfTheMinute(held)), [held]);
+  const listed = useMemo(() => nodes?.map(asDrawn) ?? null, [nodes]);
+  const hasNodes = nodes !== null && nodes.length > 0;
+  return (
+    <TabWithAnHour
+      connection={connection}
+      projectFolder={projectFolder}
+      isPaused={isPaused}
+      kind="node"
+      listed={listed}
+      drawnAtFirst={() => nodesDrawnAtFirst(nodes ?? [], picks.chosenNodeId)}
+      nodeNames={nodeNames}
+      picks={picks}
+      onPicked={onPicked}
+      controls={hasNodes && <SegmentedChoiceControl label="Show nodes as" choices={SHAPES} chosen={picks.shape} onChosen={(shape) => onPicked({ ...picks, shape })} dataAttributeOfEachSegment="data-live-nodes-shape" />}
+    >
+      <MinuteOfTheNodes {...tab} nodes={nodes} isPaused={isPaused} />
+    </TabWithAnHour>
+  );
 }

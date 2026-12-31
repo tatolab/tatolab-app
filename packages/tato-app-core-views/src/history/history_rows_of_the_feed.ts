@@ -79,6 +79,11 @@ function whatTheUndoOfAWholeChangeDid({ takes_back: takesBack }: ProjectTransact
   return { what: { lead: "Undid an agent's change", subject: null, rest: takesBack.length === 1 ? "" : `of ${takesBack.length} edits` }, operation_lines: [] };
 }
 
+/** What `transaction` changed, each node named as `nodeNames` names it. */
+export function whatATransactionChanged(transaction: ProjectTransaction, nodeNames: NodeNamesById): Pick<HistoryRow, "what" | "operation_lines"> {
+  return transaction.takes_back.length > 0 ? whatTheUndoOfAWholeChangeDid(transaction) : whatAnEditChanged(transaction.operations, nodeNames);
+}
+
 /** What History lists of `rowsNewestFirst`: each pending change's edits as one entry where the newest of them stands, every other edit as its own. */
 export function historyEntriesOf(rowsNewestFirst: readonly HistoryRow[], pendingChanges: readonly PendingChange[]): HistoryEntry[] {
   const changeOfTheTransaction = new Map(pendingChanges.flatMap((change) => change.transactions.map((transaction) => [transaction, change] as const)));
@@ -97,7 +102,7 @@ export function historyRowsOfTheFeed(transactionsNewestFirst: readonly ProjectTr
   return transactionsNewestFirst
     .filter((transaction) => transaction.accepts_change === null && transaction.undoes === null && transaction.redoes === null && transaction.undo_state !== "undone_not_redoable")
     .map((edit) => {
-      const whatChanged = edit.takes_back.length > 0 ? whatTheUndoOfAWholeChangeDid(edit) : whatAnEditChanged(edit.operations, nodeNames);
+      const whatChanged = whatATransactionChanged(edit, nodeNames);
       const madeInTatoStudio = isAnEditMadeInTatoStudio(edit.author_kind, edit.author_name);
       return {
         transaction: edit.transaction,

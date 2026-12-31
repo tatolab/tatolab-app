@@ -35,7 +35,8 @@ export function mockProjectHistoryScenarioNamed(historyInTheQuery: string | null
 /** The transaction one undoes or redoes, or the pending change one takes back or accepts. */
 type MockTransactionLineage = { undoes?: string; redoes?: string; takes_back?: string[]; accepts_change?: string };
 
-function mockTransaction(
+/** The transaction of the number `number`, counted from the project's first, `applied_at` seven minutes after the one before it. */
+export function mockTransaction(
   number: number,
   author: { kind: string; name: string },
   operations: JsonValue[],

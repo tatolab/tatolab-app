@@ -118,6 +118,8 @@ export function blockOfARecordingFrom(answer: ReadRecordedBlockToolResult): Effe
     tick: tick == null || counts == null ? null : { index: Number(tick), counts },
     began_after_its_tick_ns: numberOrNull(answer.began_after_its_tick_ns),
     processor_time_ns: numberOrNull(answer.processor_time_ns),
+    core_it_began_on: answer.core_it_began_on ?? null,
+    core_it_ended_on: answer.core_it_ended_on ?? null,
     median_lasted_ns: Number(answer.median_lasted_ns),
     of_its_name: { count: ofItsName.count, began_after_ns: namedBegan, lasted_ns: namedLasted, depth: ofItsName.next(Uint16Array) },
     running_at_the_same_time: answer.running_at_the_same_time.map(({ row, overlap_ns, block_count, name, began_after_ns, lasted_ns }) => ({

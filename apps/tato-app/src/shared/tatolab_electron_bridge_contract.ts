@@ -49,7 +49,12 @@ import type {
   PythonLanguageServerEvent,
   ProjectLogNarrowing,
   ProjectLogRecordsPage,
+  FinishedPicturesReading,
   LivePerformanceReading,
+  PastHourAsked,
+  ProjectPastHour,
+  ProjectTick,
+  ProjectTickAsked,
   ProjectLogRecordsPushed,
   ProjectActionQueued,
   ProjectTransaction,
@@ -119,6 +124,10 @@ export const TATOLAB_COMMAND_NAMES = [
   "stop_following_performance_recordings",
   "follow_live_performance",
   "stop_following_live_performance",
+  "follow_finished_pictures",
+  "stop_following_finished_pictures",
+  "read_a_project_tick",
+  "read_the_past_hour",
   "describe_node_types",
   "list_project_assets",
   "import_assets_into_the_open_project",
@@ -268,6 +277,9 @@ export const TATOLAB_COMP_GRAPH_CHANGED_EVENT = "tatolab-comp-graph-changed";
 /** The event what a project the window follows did in each second arrives on; it carries a `LivePerformanceMeasuredOfAProject`. */
 export const TATOLAB_LIVE_PERFORMANCE_MEASURED_EVENT = "tatolab-live-performance-measured";
 
+/** The event when a node the window follows finished each picture arrives on; it carries a `PicturesFinishedByANode`. */
+export const TATOLAB_PICTURES_FINISHED_EVENT = "tatolab-pictures-finished";
+
 /** The event the records the runtime pushes of the log of a project the window follows arrive on, or a nudge to read that log on from its cursor; it carries a `ProjectLogRecordsWritten`. */
 export const TATOLAB_PROJECT_LOG_RECORDS_WRITTEN_EVENT = "tatolab-project-log-records-written";
 
@@ -351,6 +363,28 @@ export interface LivePerformanceMeasuredOfAProject {
 /** Whether an event's payload is a `LivePerformanceMeasuredOfAProject`; the main process checked the reading against the runtime's contract. */
 export function isALivePerformanceMeasuredOfAProject(eventPayload: unknown): eventPayload is LivePerformanceMeasuredOfAProject {
   return typeof eventPayload === "object" && eventPayload !== null && "project_directory" in eventPayload && typeof eventPayload.project_directory === "string" && "reading" in eventPayload && typeof eventPayload.reading === "object" && eventPayload.reading !== null;
+}
+
+/** What `tatolab-pictures-finished` carries: the project, by the directory the window followed it as, the node by its id in its graph, and the pictures it finished or why they are not told. */
+export interface PicturesFinishedByANode {
+  project_directory: string;
+  node: string;
+  reading: FinishedPicturesReading;
+}
+
+/** Whether an event's payload is a `PicturesFinishedByANode`; the main process checked the reading against the runtime's contract. */
+export function isPicturesFinishedByANode(eventPayload: unknown): eventPayload is PicturesFinishedByANode {
+  return (
+    typeof eventPayload === "object" &&
+    eventPayload !== null &&
+    "project_directory" in eventPayload &&
+    typeof eventPayload.project_directory === "string" &&
+    "node" in eventPayload &&
+    typeof eventPayload.node === "string" &&
+    "reading" in eventPayload &&
+    typeof eventPayload.reading === "object" &&
+    eventPayload.reading !== null
+  );
 }
 
 /** What `tatolab-project-log-records-written` carries: the project, by the directory the window followed it as, and the records the runtime pushed of its log, or `null` when the window reads that log on from its cursor. */
@@ -508,6 +542,13 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   /** Send the window `tatolab-live-performance-measured` with what the project in `project_directory` did in the last minute, then in each second as it ends, until it stops following. */
   follow_live_performance: { commandArguments: { project_directory: string }; answer: null };
   stop_following_live_performance: { commandArguments: { project_directory: string }; answer: null };
+  /** Send the window `tatolab-pictures-finished` with when the node `node`, by its id in its graph, finished each picture of the last minute, then as they come, until it stops following. */
+  follow_finished_pictures: { commandArguments: { project_directory: string; node: string }; answer: null };
+  stop_following_finished_pictures: { commandArguments: { project_directory: string; node: string }; answer: null };
+  /** What every node of the project did in one tick of the last minute, the runtime's `read_project_tick` answer, refused in the runtime's own words. */
+  read_a_project_tick: { commandArguments: { project_directory: string; tick: ProjectTickAsked }; answer: ProjectTick };
+  /** What some nodes and wires of the project in `project_directory` did over the past hour, and the edits made in it, the runtime's `read_past_hour` and `read_project_changes` answers, refused in the runtime's own words. */
+  read_the_past_hour: { commandArguments: { project_directory: string; asked: PastHourAsked }; answer: ProjectPastHour };
   describe_node_types: { commandArguments: { project_directory: string; node_types: readonly string[] }; answer: DescribeNodeTypesToolResult };
   /** `project_directory` the asking window's project, one of its imports, or a project the runtime lists; refused in the runtime's own words. */
   list_project_assets: { commandArguments: { project_directory: string }; answer: ProjectAssetListing };
@@ -741,6 +782,8 @@ export interface TatolabElectronBridge {
   onPerformanceRecordingsChanged(listener: () => void): () => void;
   /** Calls `listener` with the directory of each project whose live performance the window follows, and what it did in the seconds not sent before, or why it is not measured; the returned function stops it. */
   onLivePerformanceMeasured(listener: (projectDirectory: string, reading: LivePerformanceReading) => void): () => void;
+  /** Calls `listener` with the directory of the project and the id of each node whose pictures the window follows, and those it finished that were not sent before, or why they are not told; the returned function stops it. */
+  onPicturesFinished(listener: (projectDirectory: string, node: string, reading: FinishedPicturesReading) => void): () => void;
   /** Calls `listener` with the `entry_id` of each entry the person chooses in the system menu bar from this window's menus; the returned function stops it. */
   onSystemMenuBarEntryChosen(listener: (entryId: string) => void): () => void;
   /** Tell the main process the window has drawn its first status, so it can put the window on screen. */

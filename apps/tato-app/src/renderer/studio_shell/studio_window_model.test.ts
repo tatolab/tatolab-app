@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ListedComp, ListedStudioView, TatolabStatus } from "../../shared/tatolab_backend_contract";
 import { StudioViewTypeRegistry, studioViewTypeTitlesOf } from "../view_host/studio_view_type_registry";
 import { tatolabFrameViewType } from "../view_host/tatolab_frame_view_type";
-import type { StudioAreaLayoutNode } from "./studio_area_layout";
+import { areasOfTheLayout, type StudioAreaLayoutNode } from "./studio_area_layout";
 import { codeStudioLayout, StudioLayoutKeptInStorage } from "./studio_layout";
 import { StudioWindowModel, type StudioViewTypeTitles } from "./studio_window_model";
 
@@ -415,6 +415,17 @@ describe("opening a view on a file", () => {
     expect(studioWindowModel.studioLayout.readLatest()?.layout).toEqual(layoutShowingCode);
   });
 
+  it("puts the layout back when another area fills the window, and leaves an area of that view filling it", () => {
+    const studioWindowModel = studioWindowModelOpenOnSheetCheck();
+    studioWindowModel.showViewTypeInArea("properties", "code");
+    studioWindowModel.expandArea("comp-graph", true);
+    studioWindowModel.openView("code", nodeFile, STUDIO_VIEW_TYPE_TITLES);
+    expect(studioWindowModel.expandedAreaId.readLatest()).toBeNull();
+    studioWindowModel.expandArea("properties", true);
+    studioWindowModel.openView("code", nodeFile, STUDIO_VIEW_TYPE_TITLES);
+    expect(studioWindowModel.expandedAreaId.readLatest()).toBe("properties");
+  });
+
   it("switches a layout whose Code area is hidden at an edge, which shows no Code", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showViewTypeInArea("properties", "code");
@@ -433,6 +444,24 @@ describe("opening a view on a file", () => {
     });
     expect(studioWindowModel.studioLayout.readLatest()?.layout).toEqual(layoutShowingNoViewer);
     expect(studioWindowModel.viewsOpenedOn.readLatest().viewer).toBeUndefined();
+  });
+
+  it("gives Performance an area beside the comp graph where none shows it, once, and shows one hidden at an edge again", () => {
+    const studioWindowModel = studioWindowModelOpenOnSheetCheck();
+    const onANode = { kind: "selection" as const, selection: { kind: "node" as const, comp: "main", node: "glow" } };
+    const viewTypesBefore = viewTypesShown(studioWindowModel);
+    const openIt = () => studioWindowModel.openView("performance", onANode, STUDIO_VIEW_TYPE_TITLES);
+    expect(openIt()).toEqual({ kind: "opened" });
+    expect(viewTypesShown(studioWindowModel)).toEqual(viewTypesBefore.flatMap((viewType) => (viewType === "comp_graph" ? [viewType, "performance"] : [viewType])));
+    const layoutWithPerformance = studioWindowModel.studioLayout.readLatest()?.layout;
+    openIt();
+    expect(studioWindowModel.studioLayout.readLatest()?.layout).toEqual(layoutWithPerformance);
+    studioWindowModel.showViewTypeInArea("properties", "performance");
+    studioWindowModel.closeArea(areasOfTheLayout(layoutWithPerformance ?? expect.unreachable("no layout")).find((area) => area.view_type_id === "performance")?.area_id ?? "");
+    studioWindowModel.toggleTheLayoutsEdge("right");
+    openIt();
+    expect(viewTypesShown(studioWindowModel).filter((viewType) => viewType === "performance")).toEqual(["performance"]);
+    expect(studioWindowModel.studioLayout.readLatest()?.edges_hidden.right).toBe(false);
   });
 
   it("refuses a view type no layout Studio ships is home to, naming how to show it", () => {

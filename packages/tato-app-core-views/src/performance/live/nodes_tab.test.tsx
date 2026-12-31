@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { LivePerformanceMeasured, LivePerformanceReading, MeasuredNode } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { TatoAppViewConnection, ViewSettings } from "@tatolab/tato-app-view-sdk";
+import type { LivePerformanceMeasured, LivePerformanceReading, StudioSelection, MeasuredNode, ViewOpenedOn } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { PerformanceView } from "../performance_view";
@@ -22,7 +22,7 @@ const secondAt = (at: number, longestOfRender: number): LivePerformanceMeasured[
     ticks_skipped: [1, null, null, 0],
     graphics_ms: [588, null, null, null],
   },
-  steps_and_values: { step_and_value_list: 1, times: [60, 120, 0], median_ms: [1.5, 0.25, null], longest_ms: [longestOfRender - 1, 0.5, null], total_ms: [90, 30, 0], own_ms: [60, 30, 0], last_value: [4_100_000 + at, 0.0625] },
+  steps_and_values: { step_and_value_list: 1, times: [60, 120, 0], median_ms: [1.5, 0.25, null], longest_ms: [longestOfRender - 1, 0.5, null], total_ms: [90, 30, 0], own_ms: [60, 30, 0], last_value: [4_100_000 + at, 0.0625], graphics_pass_average_ms: [2, 0.4] },
   ticks_skipped_for_the_graphics_card: 2,
 });
 
@@ -41,6 +41,7 @@ const measured: LivePerformanceMeasured = {
     {
       step_and_value_list: 1,
       steps: ["frame passes", "sort", "load"].map((name) => ({ node_id: "id of Render", name })),
+      graphics_passes: ["Wall panels", "tone map"].map((name) => ({ node_id: "id of Render", name })),
       values: [
         { node_id: "id of Render", name: "triangles" },
         { node_id: "id of Level", name: "loudness" },
@@ -58,20 +59,35 @@ const watchedCompGraph = {
   howManyWatchIt: () => watchingTheCompGraph.size,
 };
 
+/** What views were opened on, by their view types. */
+const opened: unknown[] = [];
+/** The settings the view had its area keep. */
+const remembered: unknown[] = [];
+let tellTheSelection: (selection: StudioSelection) => void = () => undefined;
+let tellWhatItIsOpenedOn: (openedOn: ViewOpenedOn) => void = () => undefined;
+
 /** The Nodes tab of a project given `reading`, whose comp `set-main` holds Render inside a subgraph, with what it selected. */
-async function nodesTabDrawn(reading: LivePerformanceReading) {
+async function nodesTabDrawn(reading: LivePerformanceReading, settings: ViewSettings = null) {
   const selected: unknown[] = [];
-  const graph = { nodes: [{ id: "id of the look", name: "look", kind: "fragment", components: {}, fragment: { nodes: [{ id: "id of Render", name: "Render", kind: "node", fragment: null, components: { metrics: { graphics_time: { passes: [{ name: "Wall panels", times: { average_ms: 2 } }, { name: "tone map", times: { average_ms: 0.4 } }] } } } }] } }] };
+  opened.length = 0;
+  remembered.length = 0;
+  const NO_PORTS = { inputs: [], outputs: [] };
+  const graph = { links: [], nodes: [{ id: "id of the look", name: "look", kind: "fragment", components: {}, ports: NO_PORTS, fragment: { links: [], nodes: [{ id: "id of Render", name: "Render", kind: "node", ports: NO_PORTS, fragment: null, components: {} }] } }] };
   const answers: Record<string, unknown> = {
     watchOpenProject: (listener: (openProject: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: "/projects/set" } } }), () => undefined),
     watchListedComps: (listener: (listed: unknown) => void) => (listener({ kind: "listed", comps: [{ comp: "other-main", location: { project_directory: "/projects/other" } }, { comp: "set-main", location: { project_directory: "/projects/set" } }] }), () => undefined),
     watchCompGraph: (comp: string, listener: (graphReading: unknown) => void) => {
       if (comp === "set-main") watchingTheCompGraph.add(listener);
-      listener({ kind: "read", graph: comp === "set-main" ? graph : { nodes: [] } });
+      listener({ kind: "read", graph: comp === "set-main" ? graph : { links: [], nodes: [] } });
       return () => watchingTheCompGraph.delete(listener);
     },
     watchPerformanceRecordings: (listener: (recordings: unknown) => void) => (listener({ kind: "listed", listing: { recordings: [], limits: { most_bytes_in_all: 1, longest_seconds: 300, least_free_bytes: 1 } } }), () => undefined),
     watchLivePerformance: (_projectFolder: string, listener: (given: LivePerformanceReading) => void) => (listener(reading), () => undefined),
+    watchSelection: (listener: (selection: StudioSelection) => void) => ((tellTheSelection = listener), () => undefined),
+    watchOpenedOn: (listener: (openedOn: ViewOpenedOn) => void) => ((tellWhatItIsOpenedOn = listener), () => undefined),
+    watchSettings: (listener: (given: ViewSettings) => void) => (listener(settings), () => undefined),
+    rememberSettings: async (kept: unknown) => (remembered.push(kept), { kind: "done" }),
+    openView: async (viewTypeId: string, on: unknown) => (opened.push([viewTypeId, on]), { kind: "done" }),
     select: async (selection: unknown) => (selected.push(selection), { kind: "done" }),
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) ?? (() => () => undefined) });
@@ -211,13 +227,85 @@ test("a step chosen whose node closes leaves its node chosen, and one out of sig
   expect(minuteOf("Render")).toBeTruthy();
 });
 
-test("a comp graph that can no longer be read takes its graphics passes with it, and none are watched while paused", async () => {
+test("a node keeps its graphics passes while no comp graph can be read, and none are watched while paused", async () => {
   await nodesTabDrawn({ kind: "measured", measured });
   await pressTheArrowOf("Render");
   expect(names()).toContain("tone map graphics pass");
   expect(watchedCompGraph.howManyWatchIt()).toBe(1);
   await act(async () => watchedCompGraph.tellTheCompGraph({ kind: "not_read" }));
-  expect(names()).not.toContain("tone map graphics pass");
+  expect(names()).toContain("tone map graphics pass");
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pause" })));
   expect(watchedCompGraph.howManyWatchIt()).toBe(0);
+});
+
+test("Show on the graph selects the node where it is, however deep, then opens the comp graph on it", async () => {
+  const selected = await nodesTabDrawn({ kind: "measured", measured });
+  await act(async () => fireEvent.click(screen.getByText("Render")));
+  selected.length = 0;
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show on the graph" })));
+  const selection = { kind: "node", comp: "set-main", node: "Render", level: ["id of the look"] };
+  expect(selected).toEqual([selection]);
+  expect(opened).toEqual([["comp_graph", { kind: "selection", selection }]]);
+});
+
+test("a node no graph holds opens nothing", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  await act(async () => fireEvent.click(screen.getByText("Follow")));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show on the graph" })));
+  expect(opened).toEqual([]);
+});
+
+test("a node selected on the graph is the row chosen, its comp unfolded, and a step chosen in it stays", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  const chosen = () => document.querySelector('[data-windowed-record-row][aria-selected="true"] [role="gridcell"]')?.textContent?.trim();
+  await pressTheArrowOf("main");
+  await act(async () => tellTheSelection({ kind: "node", comp: "set-main", node: "Render", level: ["id of the look"] }));
+  expect(chosen()).toBe("Render");
+  await pressTheArrowOf("Render");
+  await act(async () => fireEvent.click(screen.getByText("sort")));
+  await act(async () => tellTheSelection({ kind: "node", comp: "set-main", node: "Render", level: ["id of the look"] }));
+  expect(chosen()).toBe("sort");
+});
+
+const RENDER_SELECTED: StudioSelection = { kind: "node", comp: "set-main", node: "Render", level: ["id of the look"] };
+const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+const chosenRow = () => document.querySelector('[data-windowed-record-row][aria-selected="true"]')?.textContent ?? null;
+
+test("the view opened on the node selected brings up the Nodes tab with it chosen, whatever was looked for and chosen before", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  await act(async () => tellTheSelection(RENDER_SELECTED));
+  await act(async () => fireEvent.click(screen.getByText("main, 3 nodes")));
+  fireEvent.change(screen.getByRole("textbox", { name: "Find a node" }), { target: { value: "level" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Wires" })));
+  await act(async () => tellWhatItIsOpenedOn({ kind: "selection", selection: RENDER_SELECTED, opening_id: "first" }));
+  expect(pressed("Nodes")).toBe("true");
+  expect(chosenRow()).toContain("Render");
+  expect(remembered).toEqual([{ opening_taken: "first" }]);
+});
+
+test("the view opened on a node already chosen, its comp folded since, shows it again", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  await act(async () => tellTheSelection(RENDER_SELECTED));
+  await act(async () => fireEvent.click(document.querySelector("[data-windowed-record-arrow]") ?? expect.unreachable("no comp to fold")));
+  expect(chosenRow()).toBeNull();
+  await act(async () => tellWhatItIsOpenedOn({ kind: "selection", selection: RENDER_SELECTED, opening_id: "first" }));
+  expect(chosenRow()).toContain("Render");
+});
+
+test("an opening from before, on something no longer selected, is let go of", async () => {
+  await nodesTabDrawn({ kind: "measured", measured });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Wires" })));
+  await act(async () => tellTheSelection({ kind: "nothing" }));
+  await act(async () => tellWhatItIsOpenedOn({ kind: "selection", selection: RENDER_SELECTED, opening_id: "first" }));
+  await act(async () => tellTheSelection(RENDER_SELECTED));
+  expect(pressed("Wires")).toBe("true");
+  expect(remembered).toEqual([{ opening_taken: "first" }]);
+});
+
+test("an opening shown before the view was drawn again leaves the tab as it is", async () => {
+  await nodesTabDrawn({ kind: "measured", measured }, { opening_taken: "first" });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Wires" })));
+  await act(async () => tellWhatItIsOpenedOn({ kind: "selection", selection: RENDER_SELECTED, opening_id: "first" }));
+  expect(pressed("Wires")).toBe("true");
+  expect(remembered).toEqual([]);
 });

@@ -60,7 +60,7 @@ const rowsShown = () => [...document.querySelectorAll("[data-recording-row], [da
 
 test("the rows are grouped by node, the newest picture first, and one that holds nothing is left out", async () => {
   await opened();
-  expect(rowsShown()).toEqual(["Scene Render, picture", "Newest picture", "Scene Render", "Runs", "Steps", "instances", "Project", "Markers", "Events lost", "Graphics card", "Clock"]);
+  expect(rowsShown()).toEqual(["Scene Render, picture", "Newest picture", "Scene Render", "Runs", "Steps", "instances", "Project", "Markers", "Events lost", "Processor cores", "Scene Render", "Process: runtime, every project", "Memory", "Graphics card", "Clock"]);
   expect(document.querySelector('[data-recording-row="instances"]')?.textContent).toBe("instances2 to 7");
   expect(document.querySelector('[data-recording-row="Clock"]')?.textContent).toBe("Clock1,905 MHz");
 });
@@ -68,7 +68,7 @@ test("the rows are grouped by node, the newest picture first, and one that holds
 test("a group folds and unfolds", async () => {
   await opened();
   fireEvent.click(screen.getByRole("button", { name: "Scene Render", expanded: true }));
-  expect(rowsShown()).toEqual(["Scene Render, picture", "Newest picture", "Scene Render", "Project", "Markers", "Events lost", "Graphics card", "Clock"]);
+  expect(rowsShown()).toEqual(["Scene Render, picture", "Newest picture", "Scene Render", "Project", "Markers", "Events lost", "Processor cores", "Scene Render", "Process: runtime, every project", "Memory", "Graphics card", "Clock"]);
   fireEvent.click(screen.getByRole("button", { name: "Scene Render", expanded: false }));
   expect(rowsShown()).toContain("Steps");
 });
@@ -138,7 +138,7 @@ test("choosing a step shows its time beside its median, and a row of what ran th
   await press("Escape");
   await chooseTheSlowStep();
   expect(blocksAsked.at(-1)).toEqual({ row: 3, depth: 0, from_ns: 31 * MS, to_ns: 31 * MS });
-  expect(document.querySelector("[data-recording-block-facts]")?.textContent).toBe("Time10 msMedian time2 ms, of 3NodeScene RenderTick503Start1 ms after its tickProcessor0.5 ms");
+  expect(document.querySelector("[data-recording-block-facts]")?.textContent).toBe("Time10 msMedian time2 ms, of 3NodeScene RenderTick503Start1 ms after its tickProcessor0.5 msCore5, then 7");
   const ran = () => [...document.querySelectorAll("[data-recording-ran-at-the-same-time]")];
   expect(ran().map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent))).toEqual([
     ["2 runs", "Scene Render", "8 ms"],

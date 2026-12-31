@@ -19,7 +19,7 @@ import { ProjectAssetPickHeldInTheWindow } from "../view_host/project_asset_pick
 import type { NodeTypeSearchAsk } from "@tatolab/tato-app-view-sdk";
 import type { JsonValue, ListedCompsReading, StopWatching, CompTabAddress, StudioSelection, ViewOpenedOnAsked, ViewOpening, ViewOpeningTarget } from "../view_host/studio_view_contract";
 import { areasOfTheLayout, layoutShowsTheViewType, layoutWithAreaClosed, layoutWithEachAreaUnderTheIdOfItsView, layoutWithAreaSettings, layoutWithAreaShowing, layoutWithAreaShowingNode, layoutWithAreaSplit, layoutWithAreaSwappedWithItsNeighbor, unusedStudioAreaLayoutNodeId, type StudioAreaLayoutNode, type StudioAreaSplitDirection } from "./studio_area_layout";
-import { shippedStudioLayoutHomeOf, COMP_GRAPH_VIEW_TYPE_ID, STUDIO_LAYOUTS_SHIPPED, type StudioLayoutKeptInStorage, type StudioLayoutOfAFolder, type StudioLayoutShipped } from "./studio_layout";
+import { layoutWithAnAreaBesideTheCompGraph, shippedStudioLayoutHomeOf, COMP_GRAPH_VIEW_TYPE_ID, STUDIO_LAYOUTS_SHIPPED, type StudioLayoutKeptInStorage, type StudioLayoutOfAFolder, type StudioLayoutShipped } from "./studio_layout";
 import { poppedOutViewPinOf } from "./popped_out_view_pin";
 import {
   NO_STUDIO_LAYOUT_EDGE_HIDDEN,
@@ -299,7 +299,8 @@ export class StudioWindowModel {
 
   /**
    * Open views of `viewTypeAsked` on `on`, in each area of the layout that shows that type, each view named through `viewTypeTitles`;
-   * where none shows it, the window switches to the layout Studio ships that does.
+   * where none shows it, the window switches to the layout Studio ships that does, or gives it an area beside the comp graph. An area of
+   * another view that fills the window is put back in the layout.
    */
   openView(viewTypeAsked: string, on: ViewOpeningTarget, viewTypeTitles: StudioViewTypeTitles): ViewOpening {
     return this.stepToTheViewsShownAfter(() => this.openViewOf(viewTypeAsked, on, viewTypeTitles));
@@ -312,9 +313,17 @@ export class StudioWindowModel {
     const studioLayout = this.studioLayout.readLatest();
     if (studioLayout !== null && !layoutShowsTheViewType(studioLayoutWithEdgesHidden(studioLayout.layout, studioLayout.edges_hidden), viewTypeId, viewTypeIdOf)) {
       const shippedLayout = shippedStudioLayoutHomeOf(viewTypeId, viewTypeIdOf);
-      if (shippedLayout === null) return { kind: "not_opened", because: `No area shows ${viewTypeTitles.viewTitleOf(viewTypeId) ?? "that view"}. Choose it in an area's view menu, then open it again.` };
-      this.layOutAsTheShippedLayout(shippedLayout.layout_id);
+      if (shippedLayout !== null) this.layOutAsTheShippedLayout(shippedLayout.layout_id);
+      else {
+        const layoutWithAnArea = layoutWithAnAreaBesideTheCompGraph(studioLayout.layout, viewTypeId, viewTypeIdOf);
+        if (layoutWithAnArea === null) return { kind: "not_opened", because: `No area shows ${viewTypeTitles.viewTitleOf(viewTypeId) ?? "that view"}. Choose it in an area's view menu, then open it again.` };
+        this.changeTheLayout((before) => ({ ...before, layout: layoutWithAnArea, edges_hidden: NO_STUDIO_LAYOUT_EDGE_HIDDEN }));
+      }
     }
+    // An area that fills the window hides the one that is opened.
+    const expandedAreaId = this.expandedAreaId.readLatest();
+    const layoutShown = this.studioLayout.readLatest()?.layout;
+    if (expandedAreaId !== null && layoutShown !== undefined && !areasOfTheLayout(layoutShown).some((area) => area.area_id === expandedAreaId && area.view_type_id !== null && viewTypeIdOf(area.view_type_id) === viewTypeId)) this.expandedAreaId.publish(null);
     const opening: ViewOpenedOnAsked = { on, opening_id: crypto.randomUUID() };
     this.viewsOpenedOn.publish({ ...this.viewsOpenedOn.readLatest(), [viewTypeId]: opening });
     return { kind: "opened" };
@@ -377,7 +386,7 @@ export class StudioWindowModel {
     this.publishCompTabs({ tabs: tabs.map((tab) => ({ ...tab, display_name: displayNameListedFor(tab) })), active_comp });
   }
 
-  /** Select `selection`; in a studio window, a comp, nodes of it or a row a node of it holds open the comp's tab, or show it where it is open. */
+  /** Select `selection`; in a studio window, a comp, nodes or a wire of it or a row a node of it holds open the comp's tab, or show it where it is open. */
   select(selection: StudioSelection): void {
     this.selection.publish(selection);
     if (this.poppedOutView.readLatest() !== null || selection.kind === "nothing" || selection.kind === "project") return;

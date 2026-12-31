@@ -62,7 +62,7 @@ import { ValueTheWireCarries } from "./value_the_wire_carries";
 import { portsInTheirArrays, type PortOrArrayListed } from "./ports_in_their_arrays";
 import { linkDrivingTheInputTakenOut, linkedEndsOfThePort } from "./properties_graph_edits";
 import { PropertiesOfTheSelectedPrim } from "./prim_properties_view";
-import { NodeTimingsSection } from "./node_timings_section";
+import { PerformanceSection } from "./performance_section";
 import { AnimationSection } from "./animation_section";
 import { InstancesSection } from "./instances_section";
 import { MaterialSection } from "./material_section";
@@ -542,7 +542,6 @@ function PropertiesOfTheSelectedNode({
         {!matching.is_searching && valuesAt !== null && <AnimationSection key={`animation:${node.id}`} connection={connection} comp={compId} graph={graph} node={node} valuesAt={valuesAt} inputValues={inputValues} />}
         {!matching.is_searching && <InstancesSection graph={graph} node={node} />}
         {!matching.is_searching && level.length === 0 && <MaterialSection connection={connection} comp={compId} graph={graph} node={node} graphEdits={graphEdits} />}
-        {!matching.is_searching && <NodeTimingsSection node={node} />}
         {(!matching.is_searching || matching.inputs_listed.size > 0) && (
           <PropertySection title="Inputs" aside={inputPins.length > 0 ? portsInTheirArrays(inputPins.map((pin) => ({ pin }))).length : undefined} hasColumnRules data-properties-section="inputs">
             {nodeTypesReading?.kind === "not_listed" && <p className="text-xs text-fg-3" data-properties-node-types-not-listed="">{nodeTypesReading.because}</p>}
@@ -572,6 +571,7 @@ function PropertiesOfTheSelectedNode({
             )}
           </PropertySection>
         )}
+        {!matching.is_searching && <PerformanceSection connection={connection} projectFolder={projectFolder} comp={compId} level={level} node={node} />}
       </div>
     </div>
   );

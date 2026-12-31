@@ -36,3 +36,6 @@ export function millisecondsWords(ms: number | null): string {
   if (ms > 0 && ms < 0.005) return "<0.01";
   return (ms < 0.1 ? hundredths : tenths).format(ms);
 }
+
+/** `ms` as a figure standing alone, as "4.8 ms"; a dash for none measured. */
+export const timeWords = (ms: number | null): string => (ms === null ? NOTHING_MEASURED : `${millisecondsWords(ms)} ms`);

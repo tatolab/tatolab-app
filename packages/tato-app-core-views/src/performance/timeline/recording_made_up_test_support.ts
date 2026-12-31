@@ -1,4 +1,4 @@
-// A small recording made up for the timeline's tests: one node, its steps, a step inside of one, its
+// A small recording made up for the timeline's tests: one node, its steps, a step inside of one, the core its thread was on, its
 // pictures on a beat of 10 ms, a value it reported, a marker, a stretch where events were lost, and the clock of
 // the graphics card.
 
@@ -19,8 +19,13 @@ const ROWS: RowOfARecording[] = [
   { name: "events lost", kind: "events_lost", under: 5 },
   { name: "graphics card", kind: "graphics_card", under: 0 },
   { name: "clock, MHz", kind: "figure_of_the_graphics_card", under: 8 },
+  { name: "this project's threads", kind: "threads_of_the_project", under: 0 },
+  { name: "Scene Render", kind: "thread_on_its_cores", under: 10 },
+  { name: "memory and disk", kind: "processes_of_the_project", under: 0 },
+  { name: "runtime, every project", kind: "process", under: 12 },
+  { name: "memory, GB", kind: "figure_of_a_process", under: 13 },
 ];
-const NAMES = ["Scene Render", "render", "upload", "Before the cue", "events lost"];
+const NAMES = ["Scene Render", "render", "upload", "Before the cue", "events lost", "core 5", "waiting for a core", "not seen"];
 
 type BlockMadeUp = { row: number; depth?: number; began: number; lasted: number; name: number; tick?: number; marks?: number; messages?: number };
 
@@ -31,6 +36,9 @@ const BLOCKS: BlockMadeUp[] = [
   { row: 3, depth: 1, began: 31.5, lasted: 1, name: 2, tick: 503 },
   { row: 6, began: 45, lasted: 0, name: 3, marks: MARK_OF_A_POINT },
   { row: 7, began: 60, lasted: 10, name: 4, messages: 1_200 },
+  { row: 11, began: 0, lasted: 4, name: 5 },
+  { row: 11, began: 4, lasted: 1, name: 6 },
+  { row: 11, began: 5, lasted: 5, name: 7 },
 ];
 
 /** The recording made up, from `fromNs` to `toNs`, whatever is on it, each of its node's runs being `runsStandFor` drawn as one. */
@@ -57,13 +65,13 @@ export function recordingMadeUp(fromNs = 0, toNs = LASTED_NS, runsStandFor = 1):
       marks: Uint8Array.from(numbers((block) => block.marks ?? 0)),
     },
     lines: {
-      count: 3,
-      after_ns: Float64Array.from([5 * MS, 50 * MS, MS]),
-      lowest: Float64Array.from([2, 7, 1_905]),
-      highest: Float64Array.from([2, 7, 1_905]),
-      last: Float64Array.from([2, 7, 1_905]),
-      row: Uint32Array.from([4, 4, 9]),
-      stands_for: Uint32Array.from([1, 1, 1]),
+      count: 5,
+      after_ns: Float64Array.from([5 * MS, 50 * MS, MS, MS, 60 * MS]),
+      lowest: Float64Array.from([2, 7, 1_905, 1.2, 1.5]),
+      highest: Float64Array.from([2, 7, 1_905, 1.2, 1.5]),
+      last: Float64Array.from([2, 7, 1_905, 1.2, 1.5]),
+      row: Uint32Array.from([4, 4, 9, 14, 14]),
+      stands_for: Uint32Array.from([1, 1, 1, 1, 1]),
     },
   };
 }
@@ -94,6 +102,8 @@ export function blockMadeUp({ from_ns: fromNs, to_ns: toNs }: PerformanceRecordi
     tick: { index: 503, counts: "beat" },
     began_after_its_tick_ns: MS,
     processor_time_ns: 0.5 * MS,
+    core_it_began_on: 5,
+    core_it_ended_on: 7,
     median_lasted_ns: 2 * MS,
     of_its_name: { count: 3, began_after_ns: Float64Array.of(1 * MS, 21 * MS, from_ns), lasted_ns: Float64Array.of(2 * MS, 2 * MS, 10 * MS), depth: Uint16Array.of(0, 1, 0) },
     running_at_the_same_time: [

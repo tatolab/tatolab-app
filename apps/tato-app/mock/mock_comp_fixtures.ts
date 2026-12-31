@@ -174,10 +174,6 @@ export interface MockGraphNode {
   config_inputs?: string[];
   input_ports: MockGraphPort[];
   output_ports: MockGraphPort[];
-  /** The parts of its work it times, as a node reports each part's average over the last second; none when absent. */
-  timings?: NonNullable<CompGraphNode["components"]["metrics"]>["timings"];
-  /** How long the graphics card took over what it submitted; none measured when absent. */
-  graphicsTime?: NonNullable<CompGraphNode["components"]["metrics"]>["graphics_time"];
   /** Its studio fields; none set when absent. */
   studio?: CompGraphNodeStudioFields;
   /** What it holds when it is a subgraph; absent on every other node. */
@@ -392,14 +388,6 @@ function valueInputReadingNothing(name: string, pinType: PinType): MockGraphPort
   return { name, family, stream_facts: null, values_checked: family === "records" ? false : null, pin: { pin_type: pinType, flow: "value" }, value_read: { value: null, comes_from: null } };
 }
 
-/** The parts of its frame the kaleidoscope reports timing, in the order Scene Render reports its own: each part as it ends, then its whole frame, over the 60 fps budget. */
-const KALEIDOSCOPE_TIMINGS = [8.1, 8.2, 1.4, 19.0].map((average_ms, index) => ({ name: ["cards", "frame passes", "take_up", "whole frame"][index] ?? "", average_ms }));
-
-const steadily = (average_ms: number) => ({ average_ms, median_ms: average_ms, ninety_ninth_percentile_ms: average_ms * 1.2 });
-
-/** How long the graphics card took over the kaleidoscope's frame and its two passes. */
-const KALEIDOSCOPE_GRAPHICS_TIME = { each_frame: steadily(6.4), passes: [{ name: "fold", times: steadily(4.8) }, { name: "tint", times: steadily(1.6) }] };
-
 /** A Core Nodes `ImageFile` naming no asset, so it reports itself not ready and keeps running, holding a stand-in `device_id` input a test lists it with; the graph lists both among its input ports, each reading nothing while its config holds no value. */
 const IMAGE_FILE_NOT_READY_NODE: MockGraphNode = {
   name: "posterimage",
@@ -539,7 +527,6 @@ function createPulseStageComp(
     withExtraGraphInputs: boolean;
     withAnImageFileNotReady: boolean;
     withABuildFailedAndALinkThatNoLongerFits: boolean;
-    withTheKaleidoscopeTimed: boolean;
   },
 ): MockCompFixture {
   const { projectDirectory, recordsTheComp } = options;
@@ -548,9 +535,7 @@ function createPulseStageComp(
     ...recorded.nodes.map((node) =>
       options.withTheSpeakerInError && node.name === "speaker"
         ? { ...node, state: "Error", failed_because: SPEAKER_FAILED_BECAUSE }
-        : options.withTheKaleidoscopeTimed && node.name === "kaleidoscope"
-          ? { ...node, timings: KALEIDOSCOPE_TIMINGS, graphicsTime: KALEIDOSCOPE_GRAPHICS_TIME }
-          : node,
+        : node,
     ),
     ...(recordsTheComp === null ? [] : [RECORDER_OF_MAIN_NODE]),
     ...(options.withTheFixtureViewsNode ? [PICTURE_AND_FADER_VIEW_NODE, FADER_METER_NODE] : []),
@@ -807,7 +792,6 @@ export function mockMainCompChosen(
   const ofTheScenario = new Map<string, MockCompFixture>([
     ["node-error", fixtures.mainCompWithTheSpeakerInError],
     ["node-not-ready", fixtures.mainCompWithAnImageFileNotReady],
-    ["node-timings", fixtures.mainProjectWithTheKaleidoscopeTimed],
     ["build-failed", fixtures.mainProjectWithABuildFailedAndALinkThatNoLongerFits],
     ["dropping", fixtures.mainCompWithItsGlowFallingBehind],
   ]).get(scenario);
@@ -832,8 +816,6 @@ export interface MockCompFixtures {
   mainCompDeclaringExtraGraphInputs: MockCompFixture;
   /** `main` with an `ImageFile` that names no asset, so it reports itself not ready. */
   mainCompWithAnImageFileNotReady: MockCompFixture;
-  /** `main` whose `kaleidoscope` reports the timings of its frame, its whole frame over the 60 fps budget. */
-  mainProjectWithTheKaleidoscopeTimed: MockCompFixture;
   /** `main` whose `orbits` kernel failed to build, whose `kaleidoscope` kernel builds its first value, and whose link into `program`'s audio no longer fits. */
   mainProjectWithABuildFailedAndALinkThatNoLongerFits: MockCompFixture;
   /** `main` holding each graph `?main_graph=` names: one recorded from a sample, with a stand-in warned link or a stand-in node with bundle pins, or the large graph of the canvas measurements. */
@@ -868,7 +850,6 @@ function plainPulseStageCompOptions(projectDirectory: string, compName: string, 
     withExtraGraphInputs: false,
     withAnImageFileNotReady: false,
     withABuildFailedAndALinkThatNoLongerFits: false,
-    withTheKaleidoscopeTimed: false,
   };
 }
 
@@ -892,7 +873,6 @@ export function createMockCompFixtures(platform: TatolabPlatform): MockCompFixtu
     mainCompDeclaringExtraGraphInputs: createPulseStageComp(machine, { ...mainCompOptions, withExtraGraphInputs: true }),
     mainCompWithAnImageFileNotReady: createPulseStageComp(machine, { ...mainCompOptions, withAnImageFileNotReady: true }),
     mainProjectWithABuildFailedAndALinkThatNoLongerFits: createPulseStageComp(machine, { ...mainCompOptions, withABuildFailedAndALinkThatNoLongerFits: true }),
-    mainProjectWithTheKaleidoscopeTimed: createPulseStageComp(machine, { ...mainCompOptions, withTheKaleidoscopeTimed: true }),
     mainCompHoldingTheGraph: mapEachMockMainGraph((graph) => ({ ...mainComp, listing: { ...mainComp.listing, node_count: graph.nodes.length }, graph })),
     cameraComp,
     cameraCompWaitingForCameraAccess: { ...cameraComp, listing: { ...cameraComp.listing, capture_devices_whose_access_was_never_asked_for: ["camera"] } },

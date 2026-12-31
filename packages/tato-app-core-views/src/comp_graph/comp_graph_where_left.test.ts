@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isTheSamePlaceLeft, settingsWithTheCompLeft, COMPS_WHOSE_PLACE_LEFT_IS_KEPT, whereTheCompWasLeft } from "./comp_graph_where_left";
+import { areNodeTimesShown, isTheSamePlaceLeft, settingsWithNodeTimesShown, settingsWithTheCompLeft, COMPS_WHOSE_PLACE_LEFT_IS_KEPT, whereTheCompWasLeft } from "./comp_graph_where_left";
 
 const MAIN_LEFT = { viewport: { x: -120, y: 40, zoom: 1.25 }, selected_node: "kaleidoscope" };
 
@@ -27,4 +27,13 @@ test("keeps the newest records up to the limit, dropping the project left longes
   expect(isTheSamePlaceLeft(MAIN_LEFT, { ...MAIN_LEFT, viewport: { ...MAIN_LEFT.viewport } })).toBe(true);
   expect(isTheSamePlaceLeft(MAIN_LEFT, { ...MAIN_LEFT, viewport: null })).toBe(false);
   expect(isTheSamePlaceLeft(MAIN_LEFT, { ...MAIN_LEFT, selected_node: null })).toBe(false);
+});
+
+test("no card shows its node's time until it is turned on, which leaves the rest of the settings as they are", () => {
+  const settings = settingsWithTheCompLeft(null, "pattern-main", MAIN_LEFT);
+  expect([areNodeTimesShown(null), areNodeTimesShown(settings)]).toEqual([false, false]);
+  const withTimes = settingsWithNodeTimesShown(settings, true);
+  expect(areNodeTimesShown(withTimes)).toBe(true);
+  expect(whereTheCompWasLeft(withTimes, "pattern-main")).toEqual(MAIN_LEFT);
+  expect(areNodeTimesShown(settingsWithNodeTimesShown(withTimes, false))).toBe(false);
 });

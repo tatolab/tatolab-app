@@ -35,8 +35,6 @@ import type {
   ListNodeTypesToolResult,
   NodeTypeDescribedOrWhyNot,
   NodeTypeDescription,
-  NodeGraphicsTimeOnTheWire,
-  NodeTimingOnTheWire,
   PinLinkWarningOnTheWire,
   CompGraphAction,
   PinGroupEdit,
@@ -48,6 +46,8 @@ import type { PinFlow, PinType } from "./pin_type_readings.js";
 import type { PortFamily } from "./port_families.js";
 import type { PortViewerDisplayView } from "./port_viewer_picture_description.js";
 
+export type * from "./finished_pictures_readings.js";
+export type * from "./past_hour_readings.js";
 export type * from "./live_performance_readings.js";
 export * from "./marketplace_readings.js";
 export * from "./pending_change_readings.js";
@@ -176,7 +176,6 @@ export type {
   GraphInterfacePortOnTheWire as CompGraphInterfacePort,
   GraphNodeKindOnTheWire as CompGraphNodeKind,
   InputValueComesFromOnTheWire as InputValueComesFrom,
-  NodeTimingOnTheWire as CompGraphNodeTiming,
 };
 
 /** The node types a project offers and how each is described, as the runtime's `list_node_types` and `describe_node_types` answer them: the control contract's own types, passed on unchanged. */
@@ -434,31 +433,6 @@ export function fragmentOfTheNode(node: Pick<GraphNodeOnTheWire, "kind" | "fragm
 /** The port `node` declares for its comp when it is a `GraphInput` or `GraphOutput` the runtime renders as one; `null` on every other node. */
 export function graphInterfacePortOfTheNode(node: Pick<GraphNodeOnTheWire, "components">): GraphInterfacePortOnTheWire | null {
   return node.components.graph_interface ?? null;
-}
-
-/** The bags `node` lost on its inbound link `linkId`, `0` where it counts none. */
-export function bagsDroppedOnTheLink(node: Pick<GraphNodeOnTheWire, "components">, linkId: string): number {
-  return Number(node.components.metrics?.dropped_bags_by_link[linkId] ?? 0);
-}
-
-/** The bags `node`'s output port `port` refused at its ceiling, `0` where it counts none. */
-export function bagsRefusedOnTheOutputPort(node: Pick<GraphNodeOnTheWire, "components">, port: string): number {
-  return Number(node.components.metrics?.refused_bags_by_output_port[port] ?? 0);
-}
-
-/** The timings `node` reports, such as its whole frame and each part of it on the processor, each averaged over the last second, in the order it first reported each; empty when it reports none. */
-export function timingsTheNodeReports(node: Pick<GraphNodeOnTheWire, "components">): readonly NodeTimingOnTheWire[] {
-  return node.components.metrics?.timings ?? [];
-}
-
-/** How long the graphics card took over each frame of `node` and each of its passes, as the runtime measures it whatever the node reports; `null` where it measured none lately. */
-export function graphicsTimeOfTheNode(node: Pick<GraphNodeOnTheWire, "components">): NodeGraphicsTimeOnTheWire | null {
-  return node.components.metrics?.graphics_time ?? null;
-}
-
-/** Whether any node of `graph`, at any level, reports a timing or has its graphics time measured: what makes a running graph worth reading again each second. */
-export function isAnyNodeTimed(graph: Pick<GraphFragmentOnTheWire, "nodes">): boolean {
-  return graph.nodes.some((node) => timingsTheNodeReports(node).length > 0 || graphicsTimeOfTheNode(node) !== null || (node.fragment !== undefined && node.fragment !== null && isAnyNodeTimed(node.fragment)));
 }
 
 /** Each open JSON object already read, by the object the graph serves. */
@@ -742,7 +716,12 @@ export type StudioSelection =
   /** Two or more nodes of one level of a project selected together, by name, the one picked last at the end. */
   | { kind: "nodes"; comp: string; nodes: string[]; level?: string[] | undefined }
   /** One row of what a node of a comp's own level holds, by the node's name and the row's `/`-separated path, such as a prim of a Scene at `/World/Chair`. */
-  | { kind: "node_contents_row"; comp: string; node: string; path: string };
+  | { kind: "node_contents_row"; comp: string; node: string; path: string }
+  /** One wire of a comp's graph at `level`, as for a node, by the output it leaves and the input it goes into. */
+  | { kind: "wire"; comp: string; source: SelectedWireEnd; target: SelectedWireEnd; level?: string[] | undefined };
+
+/** One end of a wire Studio has selected: a node by name, its port, and the member of the port the wire is on when it is on one. */
+export type SelectedWireEnd = { node: string; port: string; member?: string | undefined };
 
 /** A project a tab is open on: its id, and the project and words its tab is labeled with. */
 export type CompTabAddress = { comp: string; project_name: string; display_name: string };
@@ -983,8 +962,8 @@ export type ProjectFilesListing = { kind: "listed"; project_files: ProjectFiles 
 /** What a Python language server connection delivers: one JSON-RPC message the server sent, or the server's end with why. */
 export type PythonLanguageServerConnectionEvent = { kind: "message"; message: JsonValue } | { kind: "ended"; because: string };
 
-/** What a view's area was opened on: a file of the open project or its imports, at its line `line` when the opening named one, or a running node's output port, with the opening's id, so a view that keeps what it opened tells a new opening from one it took before; `null` for an area opened on nothing. */
-export type ViewOpenedOn = { kind: "file"; file: string; line?: number; opening_id: string } | { kind: "port"; target: PortViewerTarget; opening_id: string } | null;
+/** What a view's area was opened on: a file of the open project or its imports, at its line `line` when the opening named one, a running node's output port, or what Studio has selected, brought into view, with the opening's id, so a view that keeps what it opened tells a new opening from one it took before; `null` for an area opened on nothing. */
+export type ViewOpenedOn = { kind: "file"; file: string; line?: number; opening_id: string } | { kind: "port"; target: PortViewerTarget; opening_id: string } | { kind: "selection"; selection: StudioSelection; opening_id: string } | null;
 
 /** Where the view's own header row lies inside its frame: Studio's name tab, which holds the view-type menu, covers the row's start up to `leading_inset_px`, and the row is `height_px` tall, `0` where the frame has no header row, as in the asset picker; neither is below `0`. */
 export type ViewHeaderRow = { leading_inset_px: number; height_px: number };

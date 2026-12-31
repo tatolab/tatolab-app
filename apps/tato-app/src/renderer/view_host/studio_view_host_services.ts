@@ -1,4 +1,5 @@
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
+import type { FinishedPicturesReadings } from "./finished_pictures_readings";
 import type { LivePerformanceReadings } from "./live_performance_readings";
 import type { PerformanceRecordingsReadings } from "./performance_recordings_readings";
 import type { ProjectLogReadings } from "./project_log_readings";
@@ -37,10 +38,11 @@ export interface StudioWindowValuesServedToViews {
 
 /** What the host reads and writes of the open project and its imports for its views: their files through the backend, their logs, node types, assets and history, their language servers, and the port viewers of their running nodes. */
 export interface StudioViewHostProjectServices {
-  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording" | "findABlockOfAPerformanceRecording" | "compareTwoPerformanceRecordings">;
+  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording" | "findABlockOfAPerformanceRecording" | "compareTwoPerformanceRecordings" | "readAProjectTick" | "readThePastHour">;
   projectLogReadings: ProjectLogReadings;
   performanceRecordingsReadings: PerformanceRecordingsReadings;
   livePerformanceReadings: LivePerformanceReadings;
+  finishedPicturesReadings: FinishedPicturesReadings;
   projectNodeTypesDescribedReadings: ProjectNodeTypesDescribedReadings;
   projectAssetReadings: ProjectListingReadingsWhileWatched<ProjectAssetListing>;
   projectTransactionsReadings: ProjectTransactionsReadings;
@@ -251,6 +253,17 @@ export function studioViewHostServicesOf(
     watchProjectLog: projectServices.projectLogReadings.watchProjectLog,
     watchPerformanceRecordings: projectServices.performanceRecordingsReadings.watchPerformanceRecordings,
     watchLivePerformance: projectServices.livePerformanceReadings.watchLivePerformance,
+    watchFinishedPictures: projectServices.finishedPicturesReadings.watchFinishedPictures,
+    readAProjectTick: (projectFolder, tick) =>
+      backend.readAProjectTick(projectFolder, tick).then(
+        (read) => ({ kind: "read", read }),
+        (rejection: unknown) => ({ kind: "not_read", because: describeBackendRejection(rejection) }),
+      ),
+    readThePastHour: (projectFolder, asked) =>
+      backend.readThePastHour(projectFolder, asked).then(
+        (read) => ({ kind: "read", read }),
+        (rejection: unknown) => ({ kind: "not_read", because: describeBackendRejection(rejection) }),
+      ),
     startAPerformanceRecordingOfTheProject: (projectFolder) => startAPerformanceRecordingOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, projectServices.performanceRecordingsReadings),
     changeAPerformanceRecording: projectServices.performanceRecordingsReadings.changeARecording,
     exportAPerformanceRecording: projectServices.performanceRecordingsReadings.exportARecording,

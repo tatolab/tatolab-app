@@ -59,6 +59,22 @@ interface WordsOnABlock {
   isANumber: boolean;
 }
 
+/** What the runtime calls a core, before its number. */
+const BEFORE_THE_NUMBER_OF_A_CORE = "core ";
+/** What it calls the time a thread had more to do and was on no core. */
+const WAITING_FOR_A_CORE = "waiting for a core";
+
+/** Whether a block of a thread, named `name`, is time on a core: any other is a wait for one, or was not seen. */
+function isOnACore(name: string): boolean {
+  return name.startsWith(BEFORE_THE_NUMBER_OF_A_CORE);
+}
+
+/** What a block named `name` says: of a core, only its number, which fits where its name would be cut to say none. */
+function wordsOnTheBlock(look: LookOfARowsBlocks, name: string): WordsOnABlock {
+  const isACore = look === "cores" && isOnACore(name);
+  return isACore ? { words: name.slice(BEFORE_THE_NUMBER_OF_A_CORE.length), isANumber: true } : { words: name, isANumber: false };
+}
+
 /** Writes words in blocks, measuring each only once. */
 class WordsInBlocks {
   private readonly widthOfEach = new Map<string, number>();
@@ -134,8 +150,11 @@ class TimelinePainting {
     this.drawing.fillRect(0, top + row.height - 1, width, 1);
   }
 
-  private colorOf(look: LookOfARowsBlocks): string {
-    return look === "events_lost" ? this.canvas.colors.eventsLost : this.canvas.colors[look];
+  /** The color of a block named `name`, which tells time on a core from time without one. */
+  private colorOf(look: LookOfARowsBlocks, name: string): string {
+    const { colors } = this.canvas;
+    if (look === "cores") return isOnACore(name) ? colors.steps : name === WAITING_FOR_A_CORE ? colors.waitedForACore : colors.picture;
+    return look === "events_lost" ? colors.eventsLost : colors[look];
   }
 
   /** Paints a block from `left`, `width` wide, with `words` in it when they fit. */
@@ -155,7 +174,6 @@ class TimelinePainting {
     const { blocks, names } = drawn.held.stretch;
     const isThePicture = row.recordedRow === null;
     const lane = laneDrawn(drawn, row.recordedRow, depth);
-    this.drawing.fillStyle = this.colorOf(row.look);
     let paintedUpTo = Number.NEGATIVE_INFINITY;
     for (let place = firstBlockEndingFrom(lane, inView.from_ns); place < lane.end; place += 1) {
       const began = lane.began_after_ns[place] ?? 0;
@@ -167,7 +185,9 @@ class TimelinePainting {
       const width = Math.max(lasted * this.pointsPerNs, (marks & MARK_OF_A_POINT) !== 0 ? POINT_WIDTH : NARROWEST_BLOCK);
       // Where several end within one point across, only the first is painted, and any that went wrong.
       if (left + width <= paintedUpTo && !isWrong) continue;
-      this.paintABlock(left, top, width, isThePicture ? { words: this.tickOfThePicture(place), isANumber: true } : { words: names[blocks.name[place] ?? 0] ?? "", isANumber: false });
+      const name = isThePicture ? "" : (names[blocks.name[place] ?? 0] ?? "");
+      this.drawing.fillStyle = this.colorOf(row.look, name);
+      this.paintABlock(left, top, width, isThePicture ? { words: this.tickOfThePicture(place), isANumber: true } : wordsOnTheBlock(row.look, name));
       if (isWrong) this.markWrong(left, top, width);
       paintedUpTo = Math.ceil(left + width);
     }

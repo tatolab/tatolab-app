@@ -1,7 +1,8 @@
 import { KeyValueRows, type KeyValueRow } from "@tatolab/tato-app-view-sdk/design_system/key_value_rows";
 import { useCallback } from "react";
+import { ShowOnTheGraphButton } from "./show_on_the_graph_button";
 import type { CanvasToPaint } from "../canvas_painting";
-import { millisecondsWords, shareWords, valueWords, whenTheSecondWasWords } from "./live_words";
+import { shareWords, timeWords, valueWords, whenTheSecondWasWords } from "./live_words";
 import { MinuteChart } from "./minute_chart";
 import { paintTheLines, topOfTheScale } from "./node_minute_painting";
 import type { FiguresOfANode, NodeOfTheMinute } from "./nodes_of_the_minute";
@@ -18,7 +19,7 @@ const LINE_OF_THE_GRAPHICS_CARD = [{ name: "Graphics", swatch: "bg-(--studio-rec
 function secondWords(second: number, whenNone: string, figures: readonly { name: string; minute: Float64Array }[]): string {
   const measured = figures.flatMap(({ name, minute }) => {
     const ms = minute[second] ?? Number.NaN;
-    return Number.isNaN(ms) ? [] : [`${name.toLowerCase()} ${millisecondsWords(ms)} ms`];
+    return Number.isNaN(ms) ? [] : [`${name.toLowerCase()} ${timeWords(ms)}`];
   });
   return `${whenTheSecondWasWords(second)}: ${measured.length === 0 ? whenNone : measured.join(", ")}`;
 }
@@ -102,7 +103,7 @@ function ValuesReported({ values }: { values: readonly ValueReportedLast[] }) {
 }
 
 /** The step chosen in the list: its minute, larger, beside the node it is a step of. */
-export function ChosenStepPanel({ node, step }: { node: NodeOfTheMinute; step: StepOfTheMinute }) {
+export function ChosenStepPanel({ node, step, onShownOnTheGraph }: { node: NodeOfTheMinute; step: StepOfTheMinute; onShownOnTheGraph: () => void }) {
   const facts: readonly KeyValueRow[] = [["Step of", node.node.node], ...(step.ownShare === null ? [] : ([["Its own time", shareWords(step.ownShare)]] satisfies KeyValueRow[]))];
   return (
     <section aria-label={step.name} className={PANEL} data-live-step-chosen={step.name}>
@@ -116,13 +117,14 @@ export function ChosenStepPanel({ node, step }: { node: NodeOfTheMinute; step: S
       )}
       <div className="w-48 max-w-full self-start text-2xs">
         <KeyValueRows rows={facts} />
+        <ShowOnTheGraphButton onShown={onShownOnTheGraph} />
       </div>
     </section>
   );
 }
 
 /** The node chosen in the list: its minute, larger, beside the values it reports and what else is known of it. */
-export function ChosenNodePanel({ node, values }: { node: NodeOfTheMinute; values: readonly ValueReportedLast[] }) {
+export function ChosenNodePanel({ node, values, onShownOnTheGraph }: { node: NodeOfTheMinute; values: readonly ValueReportedLast[]; onShownOnTheGraph: () => void }) {
   const { figures, runsIn, comp } = node;
   const name = node.node.node;
   const facts: readonly KeyValueRow[] = [...(comp === "" ? [] : ([["Comp", comp]] satisfies KeyValueRow[])), ...(runsIn.length === 0 ? [] : ([["Runs in", runsIn.join(", ")]] satisfies KeyValueRow[]))];
@@ -137,11 +139,10 @@ export function ChosenNodePanel({ node, values }: { node: NodeOfTheMinute; value
         <MinutesOfTheRuns name={name} figures={figures} />
       )}
       {values.length > 0 && <ValuesReported values={values} />}
-      {facts.length > 0 && (
-        <div className="w-48 max-w-full self-start text-2xs">
-          <KeyValueRows rows={facts} />
-        </div>
-      )}
+      <div className="w-48 max-w-full self-start text-2xs">
+        {facts.length > 0 && <KeyValueRows rows={facts} />}
+        <ShowOnTheGraphButton onShown={onShownOnTheGraph} />
+      </div>
     </section>
   );
 }

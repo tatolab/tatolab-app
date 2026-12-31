@@ -61,7 +61,7 @@ export function wordsOfTheBlock(drawn: WhatIsDrawn, row: BlocksRow, place: numbe
   const facts = [
     standsFor > 1 && `${countWords(standsFor)} close together`,
     (!isAPoint || standsFor > 1) && durationWords(blocks.lasted_ns[place] ?? 0),
-    `${row.group}, ${row.label.toLowerCase()}`,
+    `${row.group}, ${row.look === "cores" ? row.label : row.label.toLowerCase()}`,
     messages > 0 && `${countWords(messages)} ${row.look === "events_lost" ? "lost" : messages === 1 ? "message" : "messages"}`,
     !Number.isNaN(tick) && ticksAreOf !== undefined && `${ticksAreOf} ${countWords(tick)}`,
     `at ${momentWords(blocks.began_after_ns[place] ?? 0, MILLISECOND_NS)}`,

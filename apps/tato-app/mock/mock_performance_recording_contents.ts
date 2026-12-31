@@ -97,6 +97,16 @@ function addRenderPasses(recording: MockRecordingMadeUp, row: number, from: numb
   return at;
 }
 
+/** Where the thread of `run` was while it ran: on one core, or for one that `waited` on a second after it had waited for it. */
+function addTheCoresOfARun(recording: MockRecordingMadeUp, thread: number, run: MockBlock, core: number, waited: boolean): void {
+  const waitedFor = waited ? run.lasted * 0.2 : 0;
+  const onTheFirst = waited ? run.lasted * 0.4 : run.lasted;
+  recording.addBlock(thread, `core ${core % 24}`, run.from, onTheFirst, null);
+  if (!waited) return;
+  recording.addBlock(thread, "waiting for a core", run.from + onTheFirst, waitedFor, null);
+  recording.addBlock(thread, `core ${(core + 1) % 24}`, run.from + onTheFirst + waitedFor, run.lasted - onTheFirst - waitedFor, null);
+}
+
 /** How many times longer the passes take of a scene drawn in full than of one drawn at two thirds of the size. */
 const PASSES_LONGER_IN_FULL = 2.2;
 
@@ -127,6 +137,21 @@ function recordingMadeUp(lastedNs: number, eventsLost: number, markersAdded: rea
   const figures = CARD_FIGURES.map(({ name, at }) => ({ row: recording.addRow(name, "figure_of_the_graphics_card", card), at }));
   for (let second = 0; second * SECOND < lastedNs; second += 1) {
     for (const { row, at } of figures) recording.numbers.push({ row, at: second * SECOND + MILLISECOND, number: at(second) });
+  }
+  const threads = recording.addRow("this project's threads", "threads_of_the_project", 0);
+  const processes = recording.addRow("memory and disk", "processes_of_the_project", 0);
+  for (const [whose, held, grows] of [
+    ["runtime, every project", 1.9, 0],
+    ["Count People", 0.8, 0.02],
+  ] as const) {
+    const process = recording.addRow(whose, "process", processes);
+    const memory = recording.addRow("memory, GB", "figure_of_a_process", process);
+    const read = recording.addRow("read from disk, MB/s", "figure_of_a_process", process);
+    const written = recording.addRow("written to disk, MB/s", "figure_of_a_process", process);
+    for (let third = 0; (third * SECOND) / 3 < lastedNs; third += 1) {
+      const at = (third * SECOND) / 3 + MILLISECOND;
+      recording.numbers.push({ row: memory, at, number: held + third * grows }, { row: read, at, number: third < 3 ? 42 : 0 }, { row: written, at, number: grows === 0 ? 0 : 18 + (third % 4) });
+    }
   }
   recording.wires.push({ sender: render, reader: compositor }, { sender: render, reader: count });
   if (eventsLost > 0) {
@@ -176,6 +201,11 @@ function recordingMadeUp(lastedNs: number, eventsLost: number, markersAdded: rea
   for (let at = 1 * MILLISECOND, index = 0; at < lastedNs; at += 10.67 * MILLISECOND, index += 1) {
     recording.addBlock(speaker, "Speaker", at, 0.7 * MILLISECOND, null);
     recording.numbers.push({ row: soundQueued, at, number: 43 - (index % 4) * 5 });
+  }
+  const runs = recording.blocks.filter(({ row }) => recording.rows[row]?.kind === "node");
+  for (const [place, node] of [...new Set(runs.map(({ row }) => row))].entries()) {
+    const thread = recording.addRow(recording.rows[node]?.name ?? "", "thread_on_its_cores", threads);
+    runs.filter(({ row }) => row === node).forEach((run, index) => addTheCoresOfARun(recording, thread, run, place * 2 + Math.floor(index / 40) * 3, index % 9 === 4));
   }
   recording.blocks.sort((one, other) => one.row - other.row || one.depth - other.depth || one.from - other.from);
   recording.numbers.sort((one, other) => one.row - other.row || one.at - other.at);
@@ -322,6 +352,8 @@ function blockOfTheRecording(recording: MockRecordingMadeUp, asked: PerformanceR
     tick: block.tick === null ? null : { index: block.tick, counts: "beat" },
     began_after_its_tick_ns: block.tick === null ? null : Math.max(block.from - Math.round((block.tick - FIRST_TICK) * TICK_NS), 0),
     processor_time_ns: isOnTheCard || block.lasted === 0 ? null : block.name === "take_up" ? Math.min(block.lasted, 0.1 * MILLISECOND) : block.lasted * 0.9,
+    core_it_began_on: recording.rows[block.row]?.kind === "node" ? 5 : null,
+    core_it_ended_on: recording.rows[block.row]?.kind === "node" ? 7 : null,
     median_lasted_ns: times[Math.floor((times.length - 1) / 2)] ?? 0,
     of_its_name: { count: ofItsName.length, began_after_ns: Float64Array.from(ofItsName, (other) => other.from), lasted_ns: Float64Array.from(ofItsName, (other) => other.lasted), depth: Uint16Array.from(ofItsName, (other) => other.depth) },
     running_at_the_same_time: whatRanDuring(recording, block),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProjectTransaction } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { studioStatusBarWordsOf, type StudioStatusBarSources } from "./studio_status_bar_presentation";
+import { picturesASecondWordsOf, studioStatusBarWordsOf, type StudioStatusBarSources } from "./studio_status_bar_presentation";
 
 const AN_AGENTS_EDIT: ProjectTransaction = {
   format_version: 1,
@@ -62,4 +62,9 @@ describe("the studio's status bar", () => {
   it("names the runtime without a version until its description is read", () => {
     expect(studioStatusBarWordsOf({ ...RUNNING_WITH_AN_EDIT, runtimeDescription: { kind: "not_read" } }).runtime.words).toBe("tatolabd");
   });
+});
+
+it("says the pictures a second alone for the only output, and after its name for one of several", () => {
+  expect(picturesASecondWordsOf({ picturesASecond: 60, output: null })).toBe("60 pictures/s");
+  expect(picturesASecondWordsOf({ picturesASecond: 29, output: "Title" })).toBe("Title 29 pictures/s");
 });

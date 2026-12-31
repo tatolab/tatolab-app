@@ -47,6 +47,12 @@ function idOfAWire({ link, source, target }: MeasuredWire): string {
   return JSON.stringify([link, source.node_id, source.port, target.node_id, target.port]);
 }
 
+/** Every wire the project has now, by its id in the list. */
+export function wiresInTheList(held: LivePerformanceHeld): readonly Pick<WireOfTheMinute, "id" | "wire">[] {
+  const listed = held.wireLists.get(Number(held.seconds.at(-1)?.wires.wire_list));
+  return [...(listed?.counted ?? []), ...(listed?.worked_out_at_each_read ?? [])].map((wire) => ({ id: idOfAWire(wire), wire }));
+}
+
 /** What `wire` carries in a word or two, which the filters go by. */
 function carriesWords({ carries }: MeasuredWire): string {
   return carries === undefined || carries === null ? TYPE_NOT_SETTLED : shortPinTypeWords(carries);
@@ -61,6 +67,14 @@ function placesInEachList(held: LivePerformanceHeld, wires: readonly MeasuredWir
       return [list, { places: Int32Array.from(ids, (id) => placeOf.get(id) ?? -1), counted }];
     }),
   );
+}
+
+/** Whether every wire's count of messages dropped stood still over the seconds held, so that none dropped any. */
+export function hasNoWireDropped({ seconds }: LivePerformanceHeld): boolean {
+  return seconds.every(({ wires }, at) => {
+    const before = seconds[at - 1]?.wires;
+    return before === undefined || (before.wire_list === wires.wire_list && wires.dropped.every((count, wire) => count === before.dropped[wire]));
+  });
 }
 
 /** Every wire the project has now, in the order the runtime lists them, those worked out at each read last, with its last minute. */

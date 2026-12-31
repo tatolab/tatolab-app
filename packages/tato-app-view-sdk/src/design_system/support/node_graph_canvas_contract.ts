@@ -115,6 +115,14 @@ export interface NodeGraphCanvasLink {
   warning_words: readonly string[];
 }
 
+/** Words a link shows below its middle; a link with a mark is drawn amber, as one with a warning is. */
+export interface NodeGraphLinkMark {
+  /** A few words, as "14 dropped". */
+  readonly words: string;
+  /** The same in a sentence, which a pointer resting on the link reads after its description. */
+  readonly description: string;
+}
+
 /** One input value on a card that an agent's waiting change set: which input, what it was and is in words, and what puts it back. */
 export interface NodeGraphCardChangedValue {
   /** Tells it apart from the card's others. */
@@ -180,6 +188,13 @@ export interface NodeGraphCanvasPoint {
 export interface NodeGraphCanvasNodeAskedFromOutside {
   ask: string;
   onAsked: (ask: string) => void;
+}
+
+/** An ask from outside the canvas, by an id fresh for each, to bring the cards `node_ids` into view; `onBrought` is told as it is taken up. */
+export interface NodeGraphCanvasCardsToBringIntoView {
+  ask: string;
+  node_ids: readonly string[];
+  onBrought: (ask: string) => void;
 }
 
 /** Where a drawn wire was let go of on a pin, and the canvas point halfway between that and the pin it was dragged off, where a card placed between the two sits. */

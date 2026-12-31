@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { EdgeChange, NodeChange } from "@xyflow/react";
 import type { NodeGraphCanvasNode } from "./node_graph_canvas_contract";
 import type { NodeGraphFlowNode, NodeGraphLinkFlowEdge } from "./node_graph_flow_elements";
@@ -14,15 +14,60 @@ function holdsTheSameIds(selectedBefore: ReadonlySet<string>, selectedAfter: Rea
   return selectedBefore.size === selectedAfter.size && [...selectedAfter].every((id) => selectedBefore.has(id));
 }
 
-/** What is selected on the canvas, its cards, notes and links, kept to the cards the caller selects and to the cards in the graph; the cards' changes reach `onNodesSelected`, the one picked last at the end. */
-export function useNodeGraphSelection(selectedNodeIds: readonly string[], nodeById: ReadonlyMap<string, NodeGraphCanvasNode>, onNodesSelected: (nodeIds: readonly string[]) => void) {
+/** What is selected on the canvas, its cards, notes and links, kept to the cards the caller selects and to the cards in the graph; the cards' changes reach `tellTheCaller`, the one picked last at the end, and a link selected alone reaches `onLinkSelected`. */
+export function useNodeGraphSelection(selectedNodeIds: readonly string[], nodeById: ReadonlyMap<string, NodeGraphCanvasNode>, tellTheCaller: (nodeIds: readonly string[]) => void, selectedLinkId: string | null, onLinkSelected: ((linkId: string) => void) | null) {
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set(selectedNodeIds));
   const [selectedNoteIds, setSelectedNoteIds] = useState<ReadonlySet<string>>(new Set());
-  const [selectedLinkIds, setSelectedLinkIds] = useState<ReadonlySet<string>>(new Set());
+  const [selectedLinkIds, setSelectedLinkIds] = useState<ReadonlySet<string>>(new Set(selectedLinkId === null ? [] : [selectedLinkId]));
 
+  /** The cards the caller was told of and has not yet given back, the oldest first: it can answer after more were selected. */
+  const cardsToldOf = useRef<readonly (readonly string[])[]>([]);
+  const onNodesSelected = useCallback(
+    (nodeIds: readonly string[]) => {
+      cardsToldOf.current = [...cardsToldOf.current, nodeIds];
+      tellTheCaller(nodeIds);
+    },
+    [tellTheCaller],
+  );
+
+  /** The link the caller was last told is selected alone, or last selected itself. */
+  const linkTheCallerHas = useRef(selectedLinkId);
   useEffect(() => {
-    setSelectedIds((selectedBefore) => (holdsTheSameNodes(selectedBefore, selectedNodeIds) ? selectedBefore : new Set(selectedNodeIds)));
-  }, [selectedNodeIds]);
+    const linkItHad = linkTheCallerHas.current;
+    if (linkItHad === selectedLinkId) return;
+    linkTheCallerHas.current = selectedLinkId;
+    if (selectedLinkId !== null) {
+      setSelectedLinkIds(new Set([selectedLinkId]));
+      setSelectedNoteIds(new Set());
+    } else setSelectedLinkIds((selectedBefore) => (linkItHad !== null && selectedBefore.size === 1 && selectedBefore.has(linkItHad) ? new Set() : selectedBefore));
+  }, [selectedLinkId]);
+  const linkSelectedAlone = selectedLinkIds.size === 1 && selectedIds.size === 0 && selectedNoteIds.size === 0 ? ([...selectedLinkIds][0] ?? null) : null;
+  const tellOfTheLinkSelectedAlone = useEffectEvent(() => {
+    if (onLinkSelected === null || linkTheCallerHas.current === linkSelectedAlone) return;
+    linkTheCallerHas.current = linkSelectedAlone;
+    if (linkSelectedAlone !== null) onLinkSelected(linkSelectedAlone);
+    else if (selectedIds.size === 0) onNodesSelected([]);
+  });
+  useEffect(() => tellOfTheLinkSelectedAlone(), [linkSelectedAlone]);
+
+  // A box can step more than once between two renders, so it is compared with the cards it selected last, not the render's.
+  const cardIdsSelectedLast = useRef(selectedIds);
+  cardIdsSelectedLast.current = selectedIds;
+  const takeUpTheCardsOfTheCaller = useEffectEvent(() => {
+    if (holdsTheSameNodes(cardIdsSelectedLast.current, selectedNodeIds)) {
+      cardsToldOf.current = [];
+      return;
+    }
+    const givenBack = cardsToldOf.current.findIndex((nodeIds) => holdsTheSameNodes(new Set(nodeIds), selectedNodeIds));
+    cardsToldOf.current = cardsToldOf.current.slice(givenBack + 1);
+    if (givenBack !== -1 && cardsToldOf.current.length > 0) return;
+    cardsToldOf.current = [];
+    setSelectedIds(new Set(selectedNodeIds));
+    // What was selected with the cards goes with them: a link left alone would be told of as if it were picked.
+    setSelectedLinkIds(new Set(selectedLinkId === null ? [] : [selectedLinkId]));
+    setSelectedNoteIds(new Set());
+  });
+  useEffect(() => takeUpTheCardsOfTheCaller(), [selectedNodeIds]);
   useEffect(() => {
     setSelectedIds((selectedBefore) => {
       const stillInTheGraph = [...selectedBefore].filter((nodeId) => nodeById.has(nodeId));
@@ -59,9 +104,6 @@ export function useNodeGraphSelection(selectedNodeIds: readonly string[], nodeBy
     [onNodesSelected, nodeById, selectedIds],
   );
 
-  // A box can step more than once between two renders, so it is compared with the cards it selected last, not the render's.
-  const cardIdsSelectedLast = useRef(selectedIds);
-  cardIdsSelectedLast.current = selectedIds;
   const selectWhatTheBoxHolds = useCallback(
     ({ cardIds, noteIds, linkIds }: NodeGraphCanvasSelection) => {
       setSelectedNoteIds((selectedBefore) => (holdsTheSameIds(selectedBefore, noteIds) ? selectedBefore : noteIds));
@@ -90,6 +132,7 @@ export function useNodeGraphSelection(selectedNodeIds: readonly string[], nodeBy
   }, []);
 
   const selectNothing = useCallback(() => {
+    linkTheCallerHas.current = null;
     onNodesSelected([]);
     setSelectedLinkIds(new Set());
     setSelectedNoteIds(new Set());

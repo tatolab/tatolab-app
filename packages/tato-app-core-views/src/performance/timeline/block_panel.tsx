@@ -40,7 +40,7 @@ function PanelColumn({ title, aside, children }: { title: string; aside?: string
 
 /** The facts of `block`; one that was not measured, or that it has not, is left out. */
 function factsOf(block: PerformanceRecordingBlock, node: string | null): KeyValueRow[] {
-  const { tick, began_after_its_tick_ns: afterItsTick, processor_time_ns: processorTime } = block;
+  const { tick, began_after_its_tick_ns: afterItsTick, processor_time_ns: processorTime, core_it_began_on: beganOn, core_it_ended_on: endedOn } = block;
   const isAPoint = block.lasted_ns === 0;
   const facts: (KeyValueRow | null)[] = [
     isAPoint ? null : ["Time", durationWords(block.lasted_ns)],
@@ -49,6 +49,7 @@ function factsOf(block: PerformanceRecordingBlock, node: string | null): KeyValu
     tick === null ? null : [TICK_LABELS[tick.counts], countWords(tick.index)],
     ["Start", afterItsTick === null ? momentWords(block.began_after_ns, 1_000_000) : `${durationWords(afterItsTick)} after its tick`],
     processorTime === null ? null : ["Processor", durationWords(processorTime)],
+    beganOn === null ? null : ["Core", endedOn === null || endedOn === beganOn ? String(beganOn) : `${beganOn}, then ${endedOn}`],
   ];
   return facts.filter((fact) => fact !== null);
 }

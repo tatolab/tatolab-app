@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "vitest";
 import { controlOperationResponseOfTheRecordedToolResponse, httpResponse } from "./fake_local_api_server.js";
 import { answerOf, cleanUpWhatTheTestStarted, controlOperationResponseOfTheResultText, failureOf, fakeLocalApiServerAnswering, headAndBodyOf, recordedResponseBody } from "./runtime_operations_test_support.js";
 import { describeCompGraph, readProjectLogRecords } from "./runtime_operations.js";
-import { bagsDroppedOnTheLink, bagsRefusedOnTheOutputPort, pinOfThePort, streamFactsOfThePort } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { pinOfThePort, streamFactsOfThePort } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 afterEach(cleanUpWhatTheTestStarted);
 
@@ -81,10 +81,6 @@ test("describing_a_comp_graph_calls_the_graph_tool_and_passes_on_the_answer_the_
     ["Lkkcuvv7fdbrxfldbt4aplias", { node: "testpatternsource", port: "video" }, { node: "halftonelenseffect", port: "video_from_upstream" }, "wired"],
     ["Lyvkliv1xmn40t5aul4rwtr76", { node: "halftonelenseffect", port: "video_to_downstream" }, { node: "brightnessmeter", port: "video_from_upstream" }, "wired"],
   ]);
-  const [source, halftone] = graph.nodes;
-  if (source === undefined || halftone === undefined) return expect.unreachable("the stream holds its source and its halftone");
-  expect(bagsDroppedOnTheLink(halftone, "Lkkcuvv7fdbrxfldbt4aplias")).toBe(0);
-  expect(bagsRefusedOnTheOutputPort(source, "video")).toBe(0);
   const [, body] = headAndBodyOf(server.receivedRequests()[0]);
   expect(JSON.parse(body).method).toBe("graph");
   expect(JSON.parse(body).params).toEqual({ comp: "test-pattern-halftone-lens-main-66e784" });

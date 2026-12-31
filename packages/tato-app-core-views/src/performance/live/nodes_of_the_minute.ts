@@ -4,9 +4,8 @@
 
 import type { LivePerformanceHeld } from "@tatolab/tato-app-view-sdk/live_performance_held";
 import type { MeasuredNode, MeasuredNodes } from "@tatolab/tato-app-view-sdk/studio_readings";
-import type { GraphicsPassOfANode } from "./graphics_passes_watched";
 import { secondOfTheMinute, SECONDS_OF_THE_MINUTE } from "./seconds_of_the_minute";
-import type { StepOfTheMinute } from "./steps_of_the_minute";
+import type { GraphicsPassOfANode, StepOfTheMinute } from "./steps_of_the_minute";
 
 /** What each second of the last minute came to, the oldest first, in milliseconds; `NaN` in a second with nothing measured. */
 export interface MinuteOfANode {
@@ -43,6 +42,15 @@ export interface NodeOfTheMinute {
 /** What tells a node from every other: a comp placed twice runs each of its nodes twice. */
 const idOfANode = ({ comp, node_id, node }: MeasuredNode): string => JSON.stringify([comp ?? "", node_id, node]);
 
+/** The nodes the project has now, as the runtime lists them; `undefined` before the first second. */
+export const nodesListedNow = (held: LivePerformanceHeld): readonly MeasuredNode[] | undefined => held.nodeLists.get(Number(held.seconds.at(-1)?.nodes.node_list))?.nodes;
+
+/** The node `nodeId` as the list shows it, by its id there and its comp; `null` where the project has it no more, or not yet. */
+export function nodeInTheList(held: LivePerformanceHeld, nodeId: string): Pick<NodeOfTheMinute, "id" | "comp"> | null {
+  const node = nodesListedNow(held)?.find(({ node_id }) => node_id === nodeId);
+  return node === undefined ? null : { id: idOfANode(node), comp: node.comp ?? "" };
+}
+
 /** The middle of the runs of `seconds`, each run taken as its second's median, the lower of the two for an even count; `null` for none. */
 export function medianOfTheRuns(seconds: readonly { medianMs: number; runs: number }[]): number | null {
   const inOrder = [...seconds].sort((one, other) => one.medianMs - other.medianMs);
@@ -74,7 +82,7 @@ function nodesEachRunsIn(held: LivePerformanceHeld, wireList: number, nodes: rea
 /** Every node the project has now, in the order the runtime lists them, with its last minute. */
 export function nodesOfTheMinute(held: LivePerformanceHeld): readonly NodeOfTheMinute[] {
   const newest = held.seconds.at(-1);
-  const nodes = newest === undefined ? undefined : held.nodeLists.get(Number(newest.nodes.node_list))?.nodes;
+  const nodes = nodesListedNow(held);
   if (newest === undefined || nodes === undefined) return [];
   const ids = nodes.map(idOfANode);
   const placesInEachList = new Map([...held.nodeLists].map(([list, listed]) => [list, placesIn(listed, ids)]));
@@ -154,7 +162,7 @@ function sortedOn(figures: FiguresOfANode, column: Exclude<NodeColumnId, "node">
 }
 
 /** `shown` in the order of `column`, those alike in it by name and those with nothing in it last whichever way it goes. */
-export function inTheOrderOf<Shown>(shown: readonly Shown[], nameOf: (one: Shown) => string, figureOf: (one: Shown, column: Exclude<NodeColumnId, "node">) => number | null, column: NodeColumnId, isDescending: boolean): readonly Shown[] {
+export function inTheOrderOf<Shown, ColumnId extends string>(shown: readonly Shown[], nameOf: (one: Shown) => string, figureOf: (one: Shown, column: ColumnId) => number | null, column: ColumnId | "node", isDescending: boolean): readonly Shown[] {
   const direction = isDescending ? -1 : 1;
   const byName = (one: Shown, other: Shown) => inWordsOrder.compare(nameOf(one), nameOf(other));
   if (column === "node") return [...shown].sort((one, other) => direction * byName(one, other));

@@ -27,7 +27,7 @@ const secondOf = (at: number, list: number, did: readonly FiguresOfASecond[]): L
     ticks_skipped: did.map(({ skipped }) => skipped ?? null),
     graphics_ms: did.map(({ graphics }) => graphics ?? null),
   },
-  steps_and_values: { step_and_value_list: 1, times: [], median_ms: [], longest_ms: [], total_ms: [], own_ms: [], last_value: [] },
+  steps_and_values: { step_and_value_list: 1, times: [], median_ms: [], longest_ms: [], total_ms: [], own_ms: [], last_value: [], graphics_pass_average_ms: [] },
   ticks_skipped_for_the_graphics_card: 0,
 });
 
