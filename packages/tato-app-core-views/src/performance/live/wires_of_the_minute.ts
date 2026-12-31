@@ -47,6 +47,12 @@ function idOfAWire({ link, source, target }: MeasuredWire): string {
   return JSON.stringify([link, source.node_id, source.port, target.node_id, target.port]);
 }
 
+/** Every wire the project has now, by its id in the list. */
+export function wiresInTheList(held: LivePerformanceHeld): readonly Pick<WireOfTheMinute, "id" | "wire">[] {
+  const listed = held.wireLists.get(Number(held.seconds.at(-1)?.wires.wire_list));
+  return [...(listed?.counted ?? []), ...(listed?.worked_out_at_each_read ?? [])].map((wire) => ({ id: idOfAWire(wire), wire }));
+}
+
 /** What `wire` carries in a word or two, which the filters go by. */
 function carriesWords({ carries }: MeasuredWire): string {
   return carries === undefined || carries === null ? TYPE_NOT_SETTLED : shortPinTypeWords(carries);

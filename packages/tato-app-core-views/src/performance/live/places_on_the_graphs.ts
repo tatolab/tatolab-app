@@ -3,6 +3,7 @@
 // of and the names in that graph.
 
 import { fragmentOfTheNode, graphInterfacePortOfTheNode, type CompGraph, type CompGraphNode, type ListedCompsReading, type MeasuredWire, type StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { compGraphLevelAtTheSubgraphIds } from "../../shared/comp_graph_levels";
 import { isTheSameLevel, levelOfTheSelection, selectionOfTheNodes } from "../../shared/nodes_of_the_selection";
 import { linkOfTheSelection, selectionOfTheLink, type SelectedWire } from "../../shared/wire_of_the_selection";
 import type { CompGraphsWatched } from "./comp_graphs_watched";
@@ -50,14 +51,11 @@ export function selectionOfAMeasuredNode(graphs: CompGraphsWatched, nodeId: stri
   return null;
 }
 
-/** The graph drawn where `selection` is; `undefined` where `graphs` has none there. */
-const graphOfTheSelection = (graphs: CompGraphsWatched, selection: Extract<StudioSelection, { kind: "node" | "wire" }>): GraphDrawn | undefined =>
-  everyGraphDrawn(graphs).find(({ comp, level }) => comp === selection.comp && isTheSameLevel(level, levelOfTheSelection(selection)));
-
 /** The id of the one node `selection` holds; `null` where it holds none that `graphs` has. */
 export function idOfTheSelectedNode(graphs: CompGraphsWatched, selection: StudioSelection | null): string | null {
-  if (selection?.kind !== "node") return null;
-  return graphOfTheSelection(graphs, selection)?.nodes.find(({ name }) => name === selection.node)?.id ?? null;
+  const graph = selection?.kind === "node" ? graphs.get(selection.comp) : null;
+  if (selection?.kind !== "node" || graph == null) return null;
+  return compGraphLevelAtTheSubgraphIds(graph, levelOfTheSelection(selection))?.graph.nodes.find(({ name }) => name === selection.node)?.id ?? null;
 }
 
 type Side = "source" | "target";
@@ -67,6 +65,7 @@ const portThatRuns = (nodeId: string, port: string): string => JSON.stringify([n
 
 /** The ports that run which the `side` of a link of `graph` at `end` stands for: its own node's, those behind a subgraph's port, or those outside the subgraph that one of its own ports leads to. */
 function portsBehind(graph: GraphDrawn, side: Side, end: EndOfALink, seen: ReadonlySet<string> = new Set()): readonly string[] {
+  const otherSide: Side = side === "source" ? "target" : "source";
   const node = graph.nodes.find(({ name }) => name === end.node);
   const here = JSON.stringify([graph.level, end.node, end.port, side]);
   // A subgraph can pass what it is sent straight back to itself.
@@ -76,13 +75,13 @@ function portsBehind(graph: GraphDrawn, side: Side, end: EndOfALink, seen: Reado
   if (inside !== null) {
     // What a subgraph sends comes from the link into its output, and what it is sent goes where the links from its input do.
     const portNodes = new Set(inside.nodes.filter((within) => isThePort(within, side === "source" ? "output" : "input", end.port)).map(({ name }) => name));
-    return inside.links.filter((link) => portNodes.has(link[side === "source" ? "target" : "source"].node)).flatMap((link) => portsBehind(inside, side, link[side], seenNow));
+    return inside.links.filter((link) => portNodes.has(link[otherSide].node)).flatMap((link) => portsBehind(inside, side, link[side], seenNow));
   }
   const port = graphInterfacePortOfTheNode(node);
   if (port !== null && graph.placedBy !== null) {
     const { node: subgraph, above } = graph.placedBy;
     return above.links
-      .filter((link) => link[side === "source" ? "target" : "source"].node === subgraph.name && link[side === "source" ? "target" : "source"].port === port.port)
+      .filter((link) => link[otherSide].node === subgraph.name && link[otherSide].port === port.port)
       .flatMap((link) => portsBehind(above, side, link[side], seenNow));
   }
   return [portThatRuns(node.id, end.port)];
@@ -93,12 +92,17 @@ function isThePort(node: CompGraphNode, direction: "input" | "output", name: str
   return port !== null && port.direction === direction && port.port === name;
 }
 
-/** Whether a measured wire is one that `link` of `graph` is a part of, or all of. */
+/** A test for the measured wires that `link` of `graph` draws, or draws a part of. */
 function wiresDrawnBy(graph: GraphDrawn, link: Link): (wire: MeasuredWire) => boolean {
   const sources = new Set(portsBehind(graph, "source", link.source));
   const targets = new Set(portsBehind(graph, "target", link.target));
-  // The runtime tells the link of a wire whose value a variable carries by its id alone: what is drawn leaves the variable.
-  return ({ link: linkId, source, target }) => (link.id !== "" && link.id === linkId) || (sources.has(portThatRuns(source.node_id, source.port)) && targets.has(portThatRuns(target.node_id, target.port)));
+  const idsOfTheOthers = new Set(graph.links.filter((other) => other !== link && other.id !== link.id).map(({ id }) => id));
+  return ({ link: linkId, source, target }) => {
+    // The ports of a wire a variable carries are not those its link is drawn between, and its id is.
+    if (link.id !== "" && link.id === linkId) return true;
+    // Two wires to different members of one port have the same ports.
+    return !idsOfTheOthers.has(linkId) && sources.has(portThatRuns(source.node_id, source.port)) && targets.has(portThatRuns(target.node_id, target.port));
+  };
 }
 
 /** What selects `wire` where it is drawn outermost, which is where both its ends are; `null` where no link of `graphs` draws it. */
@@ -113,7 +117,7 @@ export function selectionOfAMeasuredWire(graphs: CompGraphsWatched, wire: Measur
 /** Those of `wires` that the link `selection` holds draws, or draws a part of. */
 export function measuredWiresOfTheSelection<Wire extends { readonly wire: MeasuredWire }>(graphs: CompGraphsWatched, selection: StudioSelection | null, wires: readonly Wire[]): readonly Wire[] {
   if (selection?.kind !== "wire") return [];
-  const graph = graphOfTheSelection(graphs, selection);
+  const graph = everyGraphDrawn(graphs).find(({ comp, level }) => comp === selection.comp && isTheSameLevel(level, levelOfTheSelection(selection)));
   const link = graph === undefined ? undefined : linkOfTheSelection(graph.links, selection);
   if (graph === undefined || link === undefined) return [];
   const isDrawnByTheLink = wiresDrawnBy(graph, link);

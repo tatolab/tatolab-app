@@ -40,12 +40,12 @@ import { SavedRecording } from "./timeline/saved_recording";
 import { isEveryGraphRead, namesOfTheNodes, useCompGraphs } from "./live/comp_graphs_watched";
 import { useFinishedPictures } from "./live/finished_pictures_shown";
 import { FRAMES_PICKS_AT_FIRST, FramesTab, pictureNodeShown, pictureNodesTimed } from "./live/frames_tab";
-import { graphicsPassesOf } from "./live/graphics_passes_of_the_graphs";
+import { graphicsPassesOf, type GraphicsPassesByNode } from "./live/graphics_passes_of_the_graphs";
 import { useLivePerformance } from "./live/live_performance_shown";
 import { idOfTheSelectedNode, measuredWiresOfTheSelection, selectionOfAMeasuredNode, selectionOfAMeasuredWire } from "./live/places_on_the_graphs";
-import { nodesOfTheMinute } from "./live/nodes_of_the_minute";
+import { nodeInTheList } from "./live/nodes_of_the_minute";
 import { NODES_LIST_PICKS_AT_FIRST, NodesTab, withTheNodeChosen } from "./live/nodes_tab";
-import { wiresOfTheMinute } from "./live/wires_of_the_minute";
+import { wiresInTheList } from "./live/wires_of_the_minute";
 import { WIRES_LIST_PICKS_AT_FIRST, WiresTab } from "./live/wires_tab";
 
 const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
@@ -56,6 +56,8 @@ const RECORDINGS_COLUMNS: readonly RecordTableColumn[] = [
   { column_id: "size", heading: "Size", isFigures: true, showsFrom: "medium_width" },
   { column_id: "kept", heading: "Kept", showsFrom: "full_width" },
 ];
+
+const NO_GRAPHICS_PASSES: GraphicsPassesByNode = new Map();
 
 type PerformanceTab = "frames" | "nodes" | "wires" | "recordings";
 
@@ -352,29 +354,33 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
 
   const openProjectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
   const livePerformance = useLivePerformance(connection, tab === "recordings" ? null : openProjectFolder, isPaused, framesPicks.chosen?.finishedAtMs);
-  const compGraphs = useCompGraphs(connection, listedComps, openProjectFolder, tab === "frames" || (tab === "nodes" && (!isPaused || nodesPicks.isAnHourShown)) || (tab === "wires" && (!isPaused || wiresPicks.isAnHourShown)));
+  const areTheGraphsKeptUp = tab === "frames" || (tab === "nodes" && (!isPaused || nodesPicks.isAnHourShown)) || (tab === "wires" && (!isPaused || wiresPicks.isAnHourShown));
+  const compGraphs = useCompGraphs(connection, listedComps, openProjectFolder, areTheGraphsKeptUp ? "kept_up" : tab === "recordings" ? "left_as_read" : "read_once");
   const nodeNames = useMemo(() => namesOfTheNodes(compGraphs), [compGraphs]);
-  const graphicsPasses = useMemo(() => graphicsPassesOf(compGraphs), [compGraphs]);
+  const graphicsPasses = useMemo(() => (tab === "nodes" ? graphicsPassesOf(compGraphs) : NO_GRAPHICS_PASSES), [tab, compGraphs]);
   const areTheGraphsRead = openProjectFolder !== null && isEveryGraphRead(compGraphs, listedComps, openProjectFolder);
   const pictureNodes = useMemo(() => (tab === "frames" && areTheGraphsRead ? pictureNodesTimed(compGraphs, livePerformance) : []), [tab, areTheGraphsRead, compGraphs, livePerformance]);
   const pictureNode = pictureNodeShown(pictureNodes, framesPicks.nodeId, selection);
   const finishedPictures = useFinishedPictures(connection, tab === "frames" && framesPicks.lasts !== "hour" ? openProjectFolder : null, pictureNode?.nodeId ?? null, isPaused, framesPicks.timesAsked);
   const isAnHourOfPicksShown = (tab === "nodes" && nodesPicks.isAnHourShown) || (tab === "wires" && wiresPicks.isAnHourShown);
   const selectionsAskedFor = useRef(0);
-  const [selectionFollowed, setSelectionFollowed] = useState<StudioSelection | null>(null);
-  // What is selected anywhere else in Studio is chosen here too, once, and stays so until something else is chosen here.
+  const selectionFollowed = useRef<StudioSelection | null>(null);
+  // What is selected anywhere else in Studio is chosen here too, as soon as it is measured, unless something is chosen here first.
   useEffect(() => {
-    if (selection === null || selection === selectionFollowed || !areTheGraphsRead || livePerformance?.kind !== "measured") return;
-    setSelectionFollowed(selection);
+    if (selection === null || selection === selectionFollowed.current || !areTheGraphsRead || livePerformance?.kind !== "measured") return;
     // One asked for from here arrives after what was chosen since, as by an arrow key held down.
-    if (selectionsAskedFor.current > 0) return;
+    if (selectionsAskedFor.current > 0 || (selection.kind !== "node" && selection.kind !== "wire")) {
+      selectionFollowed.current = selection;
+      return;
+    }
     const nodeId = idOfTheSelectedNode(compGraphs, selection);
-    const node = nodeId === null ? undefined : nodesOfTheMinute(livePerformance.held).find(({ node: measured }) => measured.node_id === nodeId);
-    if (node !== undefined) setNodesPicks((before) => withTheNodeChosen(before, node));
-    const wires = measuredWiresOfTheSelection(compGraphs, selection, wiresOfTheMinute(livePerformance.held));
-    const [first] = wires;
-    if (first !== undefined) setWiresPicks((before) => (wires.some(({ id }) => id === before.chosenId) ? before : { ...before, chosenId: first.id }));
-  }, [selection, selectionFollowed, areTheGraphsRead, livePerformance, compGraphs]);
+    const node = nodeId === null ? null : nodeInTheList(livePerformance.held, nodeId);
+    const wires = measuredWiresOfTheSelection(compGraphs, selection, wiresInTheList(livePerformance.held));
+    const [firstWire] = wires;
+    if (node !== null) setNodesPicks((before) => withTheNodeChosen(before, node));
+    if (firstWire !== undefined) setWiresPicks((before) => (wires.some(({ id }) => id === before.chosenId) ? before : { ...before, chosenId: firstWire.id }));
+    if (node !== null || firstWire !== undefined) selectionFollowed.current = selection;
+  }, [selection, areTheGraphsRead, livePerformance, compGraphs]);
   const pauseOrCarryOn = (isToPause: boolean) => {
     setIsPaused(isToPause);
     // The pictures that stay are of the node shown, whatever is selected in Studio since.
@@ -387,6 +393,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
     if (answer.kind === "refused") setNotice({ tone: "failure", lead, words: answer.because });
   };
   const selectInStudio = async (name: string, selected: StudioSelection | null): Promise<boolean> => {
+    selectionFollowed.current = selection;
     if (selected === null) {
       setNotice({ tone: "plain", lead: "Not selected:", words: areTheGraphsRead ? `no comp graph shows ${name}.` : "the comp graphs aren't read yet." });
       return false;

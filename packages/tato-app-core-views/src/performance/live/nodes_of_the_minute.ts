@@ -43,6 +43,12 @@ export interface NodeOfTheMinute {
 /** What tells a node from every other: a comp placed twice runs each of its nodes twice. */
 const idOfANode = ({ comp, node_id, node }: MeasuredNode): string => JSON.stringify([comp ?? "", node_id, node]);
 
+/** The node `nodeId` as the list shows it, by its id there and its comp; `null` where the project has it no more, or not yet. */
+export function nodeInTheList(held: LivePerformanceHeld, nodeId: string): Pick<NodeOfTheMinute, "id" | "comp"> | null {
+  const node = held.nodeLists.get(Number(held.seconds.at(-1)?.nodes.node_list))?.nodes.find(({ node_id }) => node_id === nodeId);
+  return node === undefined ? null : { id: idOfANode(node), comp: node.comp ?? "" };
+}
+
 /** The middle of the runs of `seconds`, each run taken as its second's median, the lower of the two for an even count; `null` for none. */
 export function medianOfTheRuns(seconds: readonly { medianMs: number; runs: number }[]): number | null {
   const inOrder = [...seconds].sort((one, other) => one.medianMs - other.medianMs);

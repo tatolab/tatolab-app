@@ -169,7 +169,7 @@ export interface TatoAppViewConnection {
    * node does, at once, then on each change, however it was made: `rememberSettings`, Properties, Undo or an agent.
    */
   watchSettings(listener: (settings: ViewSettings) => void): StopWatching;
-  /** The file or port the view's area was opened on, at once and again whenever the area is opened on another. */
+  /** The file, port or selection the view's area was opened on, at once and again whenever the area is opened on another. */
   watchOpenedOn(listener: (openedOn: ViewOpenedOn) => void): StopWatching;
   /** Where the view's own header row lies in its frame, after Studio's name tab, at once and on each change. */
   watchHeaderRow(listener: (headerRow: ViewHeaderRow) => void): StopWatching;
@@ -181,7 +181,7 @@ export interface TatoAppViewConnection {
   select(selection: StudioSelection): Promise<ViewAskDone>;
   /** Open `compTab` in Studio. */
   openCompTab(compTab: CompTabAddress): Promise<ViewAskDone>;
-  /** Open a view of `viewTypeId` on `on`, a file or a running node's output port. */
+  /** Open a view of `viewTypeId` on `on`: a file, a running node's output port, or what is selected, brought into view. */
   openView(viewTypeId: string, on: ViewOpeningTarget): Promise<ViewAskDone>;
   /**
    * Keep `settings`: an `area` view's with its area, a `node` view's on its node, each setting that changed set as its input's value in

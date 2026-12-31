@@ -40,9 +40,17 @@ export function useNodeGraphSelection(selectedNodeIds: readonly string[], nodeBy
   });
   useEffect(() => tellOfTheLinkSelectedAlone(), [linkSelectedAlone]);
 
-  useEffect(() => {
-    setSelectedIds((selectedBefore) => (holdsTheSameNodes(selectedBefore, selectedNodeIds) ? selectedBefore : new Set(selectedNodeIds)));
-  }, [selectedNodeIds]);
+  // A box can step more than once between two renders, so it is compared with the cards it selected last, not the render's.
+  const cardIdsSelectedLast = useRef(selectedIds);
+  cardIdsSelectedLast.current = selectedIds;
+  const takeUpTheCardsOfTheCaller = useEffectEvent(() => {
+    if (holdsTheSameNodes(cardIdsSelectedLast.current, selectedNodeIds)) return;
+    setSelectedIds(new Set(selectedNodeIds));
+    // What was selected with the cards goes with them: a link left alone would be told of as if it were picked.
+    setSelectedLinkIds(new Set(selectedLinkId === null ? [] : [selectedLinkId]));
+    setSelectedNoteIds(new Set());
+  });
+  useEffect(() => takeUpTheCardsOfTheCaller(), [selectedNodeIds]);
   useEffect(() => {
     setSelectedIds((selectedBefore) => {
       const stillInTheGraph = [...selectedBefore].filter((nodeId) => nodeById.has(nodeId));
@@ -79,9 +87,6 @@ export function useNodeGraphSelection(selectedNodeIds: readonly string[], nodeBy
     [onNodesSelected, nodeById, selectedIds],
   );
 
-  // A box can step more than once between two renders, so it is compared with the cards it selected last, not the render's.
-  const cardIdsSelectedLast = useRef(selectedIds);
-  cardIdsSelectedLast.current = selectedIds;
   const selectWhatTheBoxHolds = useCallback(
     ({ cardIds, noteIds, linkIds }: NodeGraphCanvasSelection) => {
       setSelectedNoteIds((selectedBefore) => (holdsTheSameIds(selectedBefore, noteIds) ? selectedBefore : noteIds));

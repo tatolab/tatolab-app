@@ -1,4 +1,4 @@
-import { Background, BackgroundVariant, MiniMap, ReactFlow, ReactFlowProvider, SelectionMode, useReactFlow, useStore, useStoreApi, type NodeChange, type ReactFlowState } from "@xyflow/react";
+import { Background, BackgroundVariant, MiniMap, ReactFlow, ReactFlowProvider, SelectionMode, useReactFlow, useStore, useStoreApi, type FitViewOptions, type NodeChange, type ReactFlowState } from "@xyflow/react";
 import { cn } from "cn";
 import { Combine, Frame, Hand, MousePointer2, Plus, Scan, Search, StickyNote, Workflow, ZoomIn, ZoomOut } from "lucide-react";
 import { ColorPickerDialog, isAHexColor } from "./color_picker_dialog";
@@ -224,11 +224,10 @@ function NodeGraphFlow({
           graphLink,
           pin_type_key: pinTypeKeyOfTheLink(graphLink, nodeById),
         },
-        focusable: editing !== null,
         selectable: !isTheHandInUse,
         selected: selectedLinkIds.has(graphLink.link_id),
       })),
-    [links, nodeById, editing, isTheHandInUse, selectedLinkIds],
+    [links, nodeById, isTheHandInUse, selectedLinkIds],
   );
 
   const followTheChanges = useCallback(
@@ -272,17 +271,22 @@ function NodeGraphFlow({
     editing.onNodeAskedFor(middleOfTheView());
   }, [nodeAskedFromOutside, editing, middleOfTheView]);
 
+  const fitAndTellWhereItWasLeft = useCallback(
+    (options: FitViewOptions) =>
+      void reactFlow.fitView({ ...options, duration: 200 }).then(() => {
+        const { x, y, zoom } = reactFlow.getViewport();
+        onViewportLeft?.({ x, y, zoom });
+      }),
+    [reactFlow, onViewportLeft],
+  );
   useEffect(() => {
     if (cardsToBringIntoView === null || !hasBeenFramed || !cardsToBringIntoView.node_ids.every((nodeId) => nodeById.has(nodeId))) return;
     const { ask, node_ids: nodeIds, onBrought } = cardsToBringIntoView;
     onBrought(ask);
     // One card is brought into view as near as the graph is now; more than one may need it further away to be seen together.
     const zoom = reactFlow.getZoom();
-    void reactFlow.fitView({ nodes: nodeIds.map((id) => ({ id })), maxZoom: zoom, ...(nodeIds.length === 1 ? { minZoom: zoom } : {}), duration: 200 }).then(() => {
-      const viewport = reactFlow.getViewport();
-      onViewportLeft?.({ x: viewport.x, y: viewport.y, zoom: viewport.zoom });
-    });
-  }, [cardsToBringIntoView, hasBeenFramed, nodeById, reactFlow, onViewportLeft]);
+    fitAndTellWhereItWasLeft({ nodes: nodeIds.map((id) => ({ id })), maxZoom: zoom, ...(nodeIds.length === 1 ? { minZoom: zoom } : {}) });
+  }, [cardsToBringIntoView, hasBeenFramed, nodeById, reactFlow, fitAndTellWhereItWasLeft]);
 
   /** A place clear of every card and note, the view moved so it sits at the placing point, for what a tool places. */
   const clearPlaceBroughtIntoView = useCallback((): NodeGraphCanvasPoint => {
@@ -378,12 +382,7 @@ function NodeGraphFlow({
   const collapseTheSelectionIntoASubgraph = useCallback(() => {
     if (editing !== null && selectedIds.size > 0) editing.onSubgraphAskedFor([...selectedIds]);
   }, [editing, selectedIds]);
-  const frameTheWholeGraph = useCallback(() => {
-    void reactFlow.fitView({ ...FIT_TO_VIEW_OPTIONS, duration: 200 }).then(() => {
-      const { x, y, zoom } = reactFlow.getViewport();
-      onViewportLeft?.({ x, y, zoom });
-    });
-  }, [reactFlow, onViewportLeft]);
+  const frameTheWholeGraph = useCallback(() => fitAndTellWhereItWasLeft(FIT_TO_VIEW_OPTIONS), [fitAndTellWhereItWasLeft]);
   const deleteTheSelection = useCallback(() => {
     if (editing === null || (selectedIds.size === 0 && selectedLinkIds.size === 0 && selectedNoteIds.size === 0)) return;
     editing.onDeleted({ node_ids: [...selectedIds], link_ids: [...selectedLinkIds], note_ids: [...selectedNoteIds] });
@@ -656,7 +655,6 @@ function NodeGraphFlow({
                   onPaneClick={isTheHandInUse ? undefined : selectNothing}
                   nodesDraggable={isThePointerInUse}
                   nodesConnectable={isThePointerInUse}
-                  edgesFocusable={editing !== null}
                   elementsSelectable={!isTheHandInUse}
                   deleteKeyCode={null}
                   panOnDrag={isThePointerInUse ? [1] : true}

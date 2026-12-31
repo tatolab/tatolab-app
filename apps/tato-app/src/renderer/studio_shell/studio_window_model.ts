@@ -315,6 +315,10 @@ export class StudioWindowModel {
       if (shippedLayout === null) return { kind: "not_opened", because: `No area shows ${viewTypeTitles.viewTitleOf(viewTypeId) ?? "that view"}. Choose it in an area's view menu, then open it again.` };
       this.layOutAsTheShippedLayout(shippedLayout.layout_id);
     }
+    // An area that fills the window hides the one that is opened.
+    const expandedAreaId = this.expandedAreaId.readLatest();
+    const layoutShown = this.studioLayout.readLatest()?.layout;
+    if (expandedAreaId !== null && layoutShown !== undefined && !areasOfTheLayout(layoutShown).some((area) => area.area_id === expandedAreaId && area.view_type_id !== null && viewTypeIdOf(area.view_type_id) === viewTypeId)) this.expandedAreaId.publish(null);
     const opening: ViewOpenedOnAsked = { on, opening_id: crypto.randomUUID() };
     this.viewsOpenedOn.publish({ ...this.viewsOpenedOn.readLatest(), [viewTypeId]: opening });
     return { kind: "opened" };
@@ -377,7 +381,7 @@ export class StudioWindowModel {
     this.publishCompTabs({ tabs: tabs.map((tab) => ({ ...tab, display_name: displayNameListedFor(tab) })), active_comp });
   }
 
-  /** Select `selection`; in a studio window, a comp, nodes of it or a row a node of it holds open the comp's tab, or show it where it is open. */
+  /** Select `selection`; in a studio window, a comp, nodes or a wire of it or a row a node of it holds open the comp's tab, or show it where it is open. */
   select(selection: StudioSelection): void {
     this.selection.publish(selection);
     if (this.poppedOutView.readLatest() !== null || selection.kind === "nothing" || selection.kind === "project") return;

@@ -415,6 +415,17 @@ describe("opening a view on a file", () => {
     expect(studioWindowModel.studioLayout.readLatest()?.layout).toEqual(layoutShowingCode);
   });
 
+  it("puts the layout back when another area fills the window, and leaves an area of that view filling it", () => {
+    const studioWindowModel = studioWindowModelOpenOnSheetCheck();
+    studioWindowModel.showViewTypeInArea("properties", "code");
+    studioWindowModel.expandArea("comp-graph", true);
+    studioWindowModel.openView("code", nodeFile, STUDIO_VIEW_TYPE_TITLES);
+    expect(studioWindowModel.expandedAreaId.readLatest()).toBeNull();
+    studioWindowModel.expandArea("properties", true);
+    studioWindowModel.openView("code", nodeFile, STUDIO_VIEW_TYPE_TITLES);
+    expect(studioWindowModel.expandedAreaId.readLatest()).toBe("properties");
+  });
+
   it("switches a layout whose Code area is hidden at an edge, which shows no Code", () => {
     const studioWindowModel = studioWindowModelOpenOnSheetCheck();
     studioWindowModel.showViewTypeInArea("properties", "code");

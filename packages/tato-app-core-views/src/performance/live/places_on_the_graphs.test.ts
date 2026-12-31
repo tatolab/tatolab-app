@@ -59,3 +59,13 @@ test("a wire whose value a variable carries is the link its reader draws from th
   const graphs = new Map([["main", aCompGraph([node("Clock"), node("get_clock"), node("Orbits")], [aGraphLink("Clock-Orbits", ["get_clock", "value"], ["Orbits", "seconds"])])]]);
   expect(selectionOfAMeasuredWire(graphs, wire("Clock", "result", "Orbits", "seconds"))).toEqual({ kind: "wire", comp: "main", source: { node: "get_clock", port: "value" }, target: { node: "Orbits", port: "seconds" } });
 });
+
+test("two wires to different members of one port are each the link of their own id", () => {
+  const toTheMember = (id: string, member: string) => ({ ...aGraphLink(id, ["Camera", "out"], ["Mix", "layers"]), target: { node: "Mix", port: "layers", member } });
+  const graphs = new Map([["main", aCompGraph([node("Camera"), node("Mix")], [toTheMember("L1", "a"), toTheMember("L2", "b")])]]);
+  const wires = ["L1", "L2"].map((link) => ({ wire: { ...wire("Camera", "out", "Mix", "layers"), link } }));
+  const [, second] = wires;
+  const selection = second === undefined ? null : selectionOfAMeasuredWire(graphs, second.wire);
+  expect(selection?.target).toEqual({ node: "Mix", port: "layers", member: "b" });
+  expect(measuredWiresOfTheSelection(graphs, selection, wires)).toEqual([second]);
+});

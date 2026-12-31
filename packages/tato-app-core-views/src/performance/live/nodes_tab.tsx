@@ -151,7 +151,7 @@ interface PicksOfTheNodesTab {
 }
 
 /** `picks` with `node` chosen, in sight in the tree; unchanged where it, or a step or a pass in it, is chosen already. */
-export function withTheNodeChosen(picks: NodesListPicks, node: NodeOfTheMinute): NodesListPicks {
+export function withTheNodeChosen(picks: NodesListPicks, node: Pick<NodeOfTheMinute, "id" | "comp">): NodesListPicks {
   if (picks.chosenNodeId === node.id) return picks;
   return { ...picks, chosenId: node.id, chosenNodeId: node.id, foldedComps: withOrWithout(picks.foldedComps, node.comp, false) };
 }

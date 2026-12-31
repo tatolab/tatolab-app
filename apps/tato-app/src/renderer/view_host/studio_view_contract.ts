@@ -113,7 +113,7 @@ export type {
 export type StopWatching = () => void;
 
 
-/** What views of one type were last opened on; each opening has an id of its own, so opening on the same file or port again is a new opening. */
+/** What views of one type were last opened on; each opening has an id of its own, so opening on the same file, port or selection again is a new opening. */
 export interface ViewOpenedOnAsked {
   on: ViewOpeningTarget;
   opening_id: string;

@@ -11,13 +11,14 @@ const inside = (name: string, nodes: ReturnType<typeof aGraphNode>[]) => aGraphN
 const GRAPH = aCompGraph([inside("look", [inside("grade", [aGraphNode("Blur"), aGraphNode("Tint")])])], []);
 const BLUR: StudioSelection = { kind: "node", comp: "main", node: "Blur", level: ["look", "grade"] };
 
-function shownOn(given: Partial<Parameters<typeof useSelectionShownOnTheGraph>[0]> = {}) {
+type Shown = Parameters<typeof useSelectionShownOnTheGraph>[0];
+
+function shownOn(given: Partial<Shown> = {}) {
   const takeTheOpening = vi.fn();
   const stepInside = vi.fn();
-  const { result, rerender } = renderHook((props) => useSelectionShownOnTheGraph(props), {
-    initialProps: { openedOn: { kind: "selection", selection: BLUR, opening_id: "opening-1" }, openingBefore: { taken: null }, comp: "main", selection: BLUR, graph: GRAPH, takeTheOpening, stepInside, ...given } as Parameters<typeof useSelectionShownOnTheGraph>[0],
-  });
-  return { result, rerender, takeTheOpening, stepInside };
+  const initialProps: Shown = { openedOn: { kind: "selection", selection: BLUR, opening_id: "opening-1" }, openingBefore: { taken: null }, comp: "main", selection: BLUR, graph: GRAPH, takeTheOpening, stepInside, ...given };
+  const { result } = renderHook((props) => useSelectionShownOnTheGraph(props), { initialProps });
+  return { result, takeTheOpening, stepInside };
 }
 
 test("a node two subgraphs deep is stepped to and its card brought into view, once", () => {

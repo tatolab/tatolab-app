@@ -182,7 +182,7 @@ export interface NodeGraphCanvasNodeAskedFromOutside {
   onAsked: (ask: string) => void;
 }
 
-/** An ask from outside the canvas, by an id fresh for each, to bring the cards `node_ids` into view; `onBrought` is told once it does. */
+/** An ask from outside the canvas, by an id fresh for each, to bring the cards `node_ids` into view; `onBrought` is told as it is taken up. */
 export interface NodeGraphCanvasCardsToBringIntoView {
   ask: string;
   node_ids: readonly string[];

@@ -1,20 +1,24 @@
 // @vitest-environment happy-dom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import type { NodeGraphCanvasNode } from "./node_graph_canvas_contract";
 import { useNodeGraphSelection } from "./use_node_graph_selection";
 
 afterEach(cleanup);
 
 const NO_NODES: readonly string[] = [];
+const CARD: NodeGraphCanvasNode = { node_id: "card", title: "card", type_name: null, node_type: null, description: null, condition: { look: "healthy" }, inputs: [], outputs: [], saved_position: null, frame_id: null, is_collapsed: false, subgraph: null, kind: { look: "process" } };
 
 /** The canvas's selection for a caller that takes up each link it is told of only when told to. */
 function selectionDrawn(selectedLinkId: string | null = null) {
   const onNodesSelected = vi.fn();
   const onLinkSelected = vi.fn();
-  const nodeById = new Map();
-  const { result, rerender } = renderHook(({ linkId }) => useNodeGraphSelection(NO_NODES, nodeById, onNodesSelected, linkId, onLinkSelected), { initialProps: { linkId: selectedLinkId } });
+  const nodeById = new Map([["card", CARD]]);
+  const { result, rerender } = renderHook(({ linkId, nodeIds }) => useNodeGraphSelection(nodeIds, nodeById, onNodesSelected, linkId, onLinkSelected), { initialProps: { linkId: selectedLinkId, nodeIds: NO_NODES } });
   const click = (...changes: [id: string, selected: boolean][]) => act(() => result.current.followTheLinkChanges(changes.map(([id, selected]) => ({ type: "select", id, selected }))));
-  return { links: () => [...result.current.selectedLinkIds], click, callerSelects: (linkId: string | null) => rerender({ linkId }), pressTheCanvas: () => act(() => result.current.selectNothing()), onNodesSelected, onLinkSelected };
+  return { links: () => [...result.current.selectedLinkIds], click, cards: () => [...result.current.selectedIds],
+    box: (cardIds: string[], linkIds: string[]) => act(() => result.current.selectWhatTheBoxHolds({ cardIds: new Set(cardIds), noteIds: new Set(), linkIds: new Set(linkIds) })),
+    callerSelects: (linkId: string | null, nodeIds: readonly string[] = NO_NODES) => rerender({ linkId, nodeIds }), pressTheCanvas: () => act(() => result.current.selectNothing()), onNodesSelected, onLinkSelected };
 }
 
 test("a link clicked is told of once, and stays selected as the caller takes it up", () => {
@@ -47,4 +51,14 @@ test("a second link selected with the first, or the canvas pressed, leaves nothi
   pressTheCanvas();
   expect(onNodesSelected).toHaveBeenCalledExactlyOnceWith([]);
   expect(links()).toEqual([]);
+});
+
+test("a card and its link boxed together go together when the caller selects something else, and the link is not told of", () => {
+  const { links, cards, box, callerSelects, onLinkSelected } = selectionDrawn();
+  box(["card"], ["a"]);
+  callerSelects(null, ["card"]);
+  expect([cards(), links()]).toEqual([["card"], ["a"]]);
+  callerSelects(null, []);
+  expect([cards(), links()]).toEqual([[], []]);
+  expect(onLinkSelected).not.toHaveBeenCalled();
 });
