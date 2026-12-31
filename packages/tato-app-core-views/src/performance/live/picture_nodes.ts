@@ -2,6 +2,7 @@
 
 import { fragmentOfTheNode, type CompGraph, type StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { CompGraphsWatched } from "./comp_graphs_watched";
+import type { LivePerformanceShown } from "./live_performance_shown";
 
 /** A node that puts out a picture. */
 export interface PictureNode {
@@ -28,6 +29,20 @@ function pictureNodesIn({ nodes, links }: Pick<CompGraph, "nodes" | "links">, co
 
 /** Every node of `graphs` that puts out a picture, those in subgraphs among them. */
 export const pictureNodesOf = (graphs: CompGraphsWatched): readonly PictureNode[] => [...graphs].flatMap(([comp, graph]) => (graph === null ? [] : pictureNodesIn(graph, comp, [], false)));
+
+/** A node that puts out a picture, with the comp it runs in as the runtime names it, `null` until it is measured. */
+export type PictureNodeNamed = PictureNode & { readonly compName: string | null };
+
+/** The nodes of `graphs` whose pictures the runtime can time: those with runs of their own, not one that paces itself as a camera does or runs inside others. */
+export function pictureNodesTimed(graphs: CompGraphsWatched, live: LivePerformanceShown | null): readonly PictureNodeNamed[] {
+  const newest = live?.kind === "measured" ? live.held.seconds.at(-1) : undefined;
+  const listed = newest === undefined || live?.kind !== "measured" ? undefined : live.held.nodeLists.get(Number(newest.nodes.node_list));
+  const measured = new Map(listed?.nodes.map((node) => [node.node_id, node]));
+  return pictureNodesOf(graphs).flatMap((node) => {
+    const { runs, comp } = measured.get(node.nodeId) ?? {};
+    return runs === "on_its_own" || runs === "inside_the_runs_of_others" ? [] : [{ ...node, compName: comp ?? null }];
+  });
+}
 
 /** Whether `selection` is `node`. */
 function isSelected({ comp, name, level }: PictureNode, selection: StudioSelection | null): boolean {

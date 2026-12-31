@@ -25,7 +25,7 @@ const NO_GRAPHS: CompGraphsWatched = new Map();
 export type WatchOfTheCompGraphs = "kept_up" | "read_once" | "left_as_read";
 
 /** The graphs of the comps of the project in `projectFolder`, watched as `watch` says, and otherwise as they were last read. */
-export function useCompGraphs(connection: TatoAppViewConnection, listedComps: ListedCompsReading | null, projectFolder: string | null, watch: WatchOfTheCompGraphs): CompGraphsWatched {
+export function useCompGraphs(connection: Pick<TatoAppViewConnection, "watchCompGraph">, listedComps: ListedCompsReading | null, projectFolder: string | null, watch: WatchOfTheCompGraphs): CompGraphsWatched {
   // The list of comps is read again with every edit, and most leave the project's comps as they are.
   const comps = useMemo(() => JSON.stringify(projectFolder === null ? [] : compsOfTheProject(listedComps, projectFolder)), [listedComps, projectFolder]);
   const [read, setRead] = useState<{ comps: string; graphs: CompGraphsWatched }>({ comps, graphs: NO_GRAPHS });

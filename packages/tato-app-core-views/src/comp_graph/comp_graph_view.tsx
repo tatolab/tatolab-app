@@ -21,7 +21,8 @@ import type { NodeGraphCanvasEditing, NodeGraphCanvasNodeAskedFromOutside, NodeG
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { FormDialog } from "@tatolab/tato-app-view-sdk/design_system/form_dialog";
 import { SearchPopover, type SearchPopoverAction } from "@tatolab/tato-app-view-sdk/design_system/search_popover";
-import { Plus, Store } from "lucide-react";
+import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggle_icon_button";
+import { Plus, Store, Timer } from "lucide-react";
 import { ReadOnlyBanner } from "@tatolab/tato-app-view-sdk/design_system/read_only_banner";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { ImportedProject, NodeTypeSearchAsk, StopWatching, StudioSelection, TatoAppViewConnection, ViewSettings } from "@tatolab/tato-app-view-sdk";
@@ -89,8 +90,10 @@ import { doesChoosingThePackageAddIt, marketplaceChoiceOfTheSearchItem, marketpl
 import { useMarketplaceOfTheNodeSearch } from "./use_marketplace_of_the_node_search";
 import { NODE_TYPE_CATEGORIES_WORDS, NODE_TYPES_SERVED_WITH_NO_CATEGORY_WORDS } from "../shared/node_type_category_path";
 import { CompGraphSubgraphReadOnlyBanner, CompGraphSubgraphTrail } from "./comp_graph_subgraph_strip";
-import { isTheSamePlaceLeft, openingTaken, settingsWithTheCompLeft, settingsWithTheOpeningTaken, whereTheCompWasLeft, type WhereACompWasLeft } from "./comp_graph_where_left";
+import { areNodeTimesShown, isTheSamePlaceLeft, settingsWithNodeTimesShown, settingsWithTheCompLeft, whereTheCompWasLeft, type WhereACompWasLeft } from "./comp_graph_where_left";
+import { TimeOfTheNodeOnItsCard, WithTheNodeTimes } from "./node_times_on_the_cards";
 import { useSelectionShownOnTheGraph } from "./selection_shown_on_the_graph";
+import { openingTaken, settingsWithTheOpeningTaken } from "../shared/opening_taken";
 import { linkOfTheSelection, selectionOfTheLink } from "../shared/wire_of_the_selection";
 
 const NOTHING_TO_WATCH: StopWatching = () => undefined;
@@ -364,6 +367,15 @@ function CompGraphOfTheTab({
       },
     };
   }, [levelShown, subgraphNamesReached, compTab.comp, connection, displayView]);
+  const areTimesShown = areNodeTimesShown(areaSettingsRead);
+  const figureOfTheCard = useMemo(() => {
+    if (levelShown === null || !areTimesShown) return null;
+    const idsByName = new Map(levelShown.graph.nodes.map(({ name, id }) => [name, id]));
+    return (nodeName: string) => {
+      const nodeId = idsByName.get(nodeName);
+      return nodeId === undefined ? null : <TimeOfTheNodeOnItsCard nodeId={nodeId} />;
+    };
+  }, [levelShown, areTimesShown]);
   const liveWordsOfTheLink = useMemo(
     () => liveWordsOfTheLinksOf(levelShown?.graph ?? null, subgraphNamesReached.length > 0, compTab.comp, connection),
     [levelShown, subgraphNamesReached, compTab.comp, connection],
@@ -666,6 +678,7 @@ function CompGraphOfTheTab({
             }
           />
         )}
+        <WithTheNodeTimes connection={connection} projectFolder={areTimesShown && openProject?.kind === "read" ? openProject.open_project.project.folder : null}>
         <NodeGraphCanvas
           key={subgraphsSteppedThrough.map((subgraph) => subgraph.name).join("/")}
           label={innermostSubgraph === null ? `Graph of ${compTab.display_name}` : `Graph inside ${innermostSubgraph.name}`}
@@ -686,6 +699,17 @@ function CompGraphOfTheTab({
           liveOutputOfTheCard={liveOutputOfTheCard}
           standingPictures={standingPictures}
           liveWordsOfTheLink={liveWordsOfTheLink}
+          figureOfTheCard={figureOfTheCard}
+          toolbarTools={
+            <ToggleIconButton
+              icon={Timer}
+              label="Show the time each node takes"
+              tooltipWhileOn="Hide the time each node takes"
+              isOn={areTimesShown}
+              onToggled={(isOn) => rememberTheSettings(settingsWithNodeTimesShown(settingsToBuildOn.current, isOn))}
+              data-comp-graph-node-times-toggle=""
+            />
+          }
           changeMarks={changeMarks}
           nodeAskedFromOutside={nodeAskedFromOutside}
           cardsToBringIntoView={cardsToBringIntoView}
@@ -774,6 +798,7 @@ function CompGraphOfTheTab({
           }
           data-comp-graph={compTab.comp}
         />
+        </WithTheNodeTimes>
       </>
     );
   };

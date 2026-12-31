@@ -15,14 +15,13 @@ import { HOUR_PICKS_AT_FIRST, type HourPicks } from "../hour/hour_picks";
 import { PastHourPage } from "../hour/past_hour_page";
 import { usePastHour } from "../hour/past_hour_shown";
 import { countWords } from "../timeline/recorded_words";
-import type { CompGraphsWatched } from "./comp_graphs_watched";
 import type { FinishedPicturesShown } from "./finished_pictures_shown";
 import { endOfTheMinuteShown, figuresOfTheGaps, gapsBetweenPictures, lateGapFrom, partOfTheMinuteInView, type FiguresOfTheGaps } from "./gaps_between_pictures";
 import { GapsChart } from "./gaps_chart";
 import type { LivePerformanceShown } from "./live_performance_shown";
 import { millisecondsWords, NOTHING_MEASURED } from "./live_words";
 import { nodesOfTheMinute } from "./nodes_of_the_minute";
-import { pictureNodesOf, pictureNodeToBeginWith, type PictureNode } from "./picture_nodes";
+import { pictureNodeToBeginWith, type PictureNode, type PictureNodeNamed } from "./picture_nodes";
 import { TICK_PICKS_AT_FIRST, TickPanel, type TickPicks } from "./tick_panel";
 
 /** How much of the minute the chart has in view. */
@@ -48,20 +47,6 @@ export interface FramesPicks {
 }
 
 export const FRAMES_PICKS_AT_FIRST: FramesPicks = { nodeId: null, lasts: "five_seconds", chosen: null, tick: TICK_PICKS_AT_FIRST, timesAsked: 0, hour: HOUR_PICKS_AT_FIRST };
-
-/** A node that puts out a picture, with the comp it runs in as the runtime names it, `null` until it is measured. */
-type PictureNodeNamed = PictureNode & { readonly compName: string | null };
-
-/** The nodes of `graphs` whose pictures the runtime can time: those with runs of their own, not one that paces itself as a camera does or runs inside others. */
-export function pictureNodesTimed(graphs: CompGraphsWatched, live: LivePerformanceShown | null): readonly PictureNodeNamed[] {
-  const newest = live?.kind === "measured" ? live.held.seconds.at(-1) : undefined;
-  const listed = newest === undefined || live?.kind !== "measured" ? undefined : live.held.nodeLists.get(Number(newest.nodes.node_list));
-  const measured = new Map(listed?.nodes.map((node) => [node.node_id, node]));
-  return pictureNodesOf(graphs).flatMap((node) => {
-    const { runs, comp } = measured.get(node.nodeId) ?? {};
-    return runs === "on_its_own" || runs === "inside_the_runs_of_others" ? [] : [{ ...node, compName: comp ?? null }];
-  });
-}
 
 /** The node whose pictures show: the one picked, else the one to begin with. */
 export const pictureNodeShown = <Node extends PictureNode>(nodes: readonly Node[], pickedId: string | null, selection: StudioSelection | null): Node | null => nodes.find(({ nodeId }) => nodeId === pickedId) ?? pictureNodeToBeginWith(nodes, selection);

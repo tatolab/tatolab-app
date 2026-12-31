@@ -66,6 +66,9 @@ export const NodeGraphChangeMarksContext = createContext<NodeGraphChangeMarks | 
 /** What a link draws live of what it carries, by its link id, while the pointer rests on it; `null` draws nothing. */
 export const NodeGraphLinkLiveWordsContext = createContext<((linkId: string) => ReactNode) | null>(null);
 
+/** What the card `nodeId` draws above its right corner; `null` while cards draw nothing there. */
+export const NodeGraphCardFigureContext = createContext<((nodeId: string) => ReactNode) | null>(null);
+
 /** The card selected while it is the only one, which draws its live output, `null` while none or several are; each card watches whether it is that card, so a new selection draws again only the cards it changes. */
 export type NodeGraphTheOneCardSelected = { current: () => string | null; watch: (onChange: () => void) => () => void };
 

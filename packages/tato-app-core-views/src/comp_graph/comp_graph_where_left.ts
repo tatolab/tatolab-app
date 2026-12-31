@@ -35,17 +35,14 @@ export function isTheSamePlaceLeft(one: WhereACompWasLeft, other: WhereACompWasL
   return sameViewport && one.selected_node === other.selected_node;
 }
 
-/** The Comp graph area's setting that keeps the last opening it showed, so that one is not shown again as the area is drawn again. */
-const OPENING_TAKEN = "opening_taken";
+/** The Comp graph area's setting that has each card show its node's time. */
+const ARE_NODE_TIMES_SHOWN = "are_node_times_shown";
 
-/** The id of the last opening the area showed; `null` before the first. */
-export function openingTaken(settings: ViewSettings): string | null {
-  const taken = settings?.[OPENING_TAKEN];
-  return typeof taken === "string" ? taken : null;
-}
+/** Whether each card shows its node's time, which none does until it is turned on. */
+export const areNodeTimesShown = (settings: ViewSettings): boolean => settings?.[ARE_NODE_TIMES_SHOWN] === true;
 
-/** `settings` with the opening `openingId` shown. */
-export const settingsWithTheOpeningTaken = (settings: ViewSettings, openingId: string): { [settingName: string]: JsonValue } => ({ ...settings, [OPENING_TAKEN]: openingId });
+/** `settings` with the node times shown on the cards, or not. */
+export const settingsWithNodeTimesShown = (settings: ViewSettings, areShown: boolean): { [settingName: string]: JsonValue } => ({ ...settings, [ARE_NODE_TIMES_SHOWN]: areShown });
 
 /** How many projects' records the area keeps; the projects left longest ago go first. */
 export const COMPS_WHOSE_PLACE_LEFT_IS_KEPT = 50;

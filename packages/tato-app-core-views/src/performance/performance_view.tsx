@@ -11,13 +11,14 @@ import { RecordTable, type RecordTableColumn } from "@tatolab/tato-app-view-sdk/
 import { RefusalLine, type RefusalTone } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { SearchField } from "@tatolab/tato-app-view-sdk/design_system/search_field";
 import { SegmentedChoiceControl, type SegmentedChoice } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
-import { useViewReading } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
+import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { ListedCompsReading, ListRecordingsToolResult, MeasuredNode, MeasuredWire, PerformanceRecordingExporting, SavedRecordingOnTheWire, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { ArrowLeftRight, ChevronLeft, Flag, Pause, Pin, Play, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { byteLengthInWords } from "../shared/byte_length_words";
 import { COMP_GRAPH_VIEW_TYPE_ID } from "../shared/comp_graph_view_type";
+import { openingTaken, settingsWithTheOpeningTaken } from "../shared/opening_taken";
 import { CoreViewFrame } from "../shared/core_view_page";
 import { ComparisonPage } from "./comparison/comparison_page";
 import { tableOfEverythingCompared, withTheSidesSwapped, type OfEachSide } from "./comparison/recordings_compared";
@@ -39,11 +40,12 @@ import {
 import { SavedRecording } from "./timeline/saved_recording";
 import { isEveryGraphRead, namesOfTheNodes, useCompGraphs } from "./live/comp_graphs_watched";
 import { useFinishedPictures } from "./live/finished_pictures_shown";
-import { FRAMES_PICKS_AT_FIRST, FramesTab, pictureNodeShown, pictureNodesTimed } from "./live/frames_tab";
+import { FRAMES_PICKS_AT_FIRST, FramesTab, pictureNodeShown } from "./live/frames_tab";
 import { graphicsPassesOf, type GraphicsPassesByNode } from "./live/graphics_passes_of_the_graphs";
 import { useLivePerformance } from "./live/live_performance_shown";
 import { idOfTheSelectedNode, measuredWiresOfTheSelection, selectionOfAMeasuredNode, selectionOfAMeasuredWire } from "./live/places_on_the_graphs";
 import { nodeInTheList } from "./live/nodes_of_the_minute";
+import { pictureNodesTimed } from "./live/picture_nodes";
 import { NODES_LIST_PICKS_AT_FIRST, NodesTab, withTheNodeChosen } from "./live/nodes_tab";
 import { wiresInTheList } from "./live/wires_of_the_minute";
 import { WIRES_LIST_PICKS_AT_FIRST, WiresTab } from "./live/wires_tab";
@@ -365,6 +367,26 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const isAnHourOfPicksShown = (tab === "nodes" && nodesPicks.isAnHourShown) || (tab === "wires" && wiresPicks.isAnHourShown);
   const selectionsAskedFor = useRef(0);
   const selectionFollowed = useRef<StudioSelection | null>(null);
+  const openedOn = useViewReading(connection.watchOpenedOn);
+  const settings = useViewReadingSoFar(connection.watchSettings);
+  const openingTakenLast = useRef<string | null>(null);
+  const [openingShown, setOpeningShown] = useState<string | null>(null);
+  // A selection the view is opened on is what Studio has selected by now, so the Nodes or Wires tab has only to come up and choose it again.
+  useEffect(() => {
+    if (openedOn?.kind !== "selection" || settings.kind !== "read") return;
+    const { opening_id: openingId, selection: selectionToShow } = openedOn;
+    if (openingTakenLast.current === openingId || openingTaken(settings.reading) === openingId) return;
+    openingTakenLast.current = openingId;
+    void connection.rememberSettings(settingsWithTheOpeningTaken(settings.reading, openingId));
+    selectionFollowed.current = null;
+    setOpeningShown(openingId);
+    setTab(selectionToShow.kind === "wire" ? "wires" : "nodes");
+    setSearch("");
+    setIsPaused(false);
+    setFramesPicks((before) => ({ ...before, chosen: null }));
+    setNodesPicks((before) => ({ ...before, isAnHourShown: false }));
+    setWiresPicks((before) => ({ ...before, isAnHourShown: false }));
+  }, [connection, openedOn, settings]);
   // What is selected anywhere else in Studio is chosen here too, as soon as it is measured, unless something is chosen here first.
   useEffect(() => {
     if (selection === null || selection === selectionFollowed.current || !areTheGraphsRead || livePerformance?.kind !== "measured") return;
@@ -380,7 +402,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
     if (node !== null) setNodesPicks((before) => withTheNodeChosen(before, node));
     if (firstWire !== undefined) setWiresPicks((before) => (wires.some(({ id }) => id === before.chosenId) ? before : { ...before, chosenId: firstWire.id }));
     if (node !== null || firstWire !== undefined) selectionFollowed.current = selection;
-  }, [selection, areTheGraphsRead, livePerformance, compGraphs]);
+  }, [selection, openingShown, areTheGraphsRead, livePerformance, compGraphs]);
   const pauseOrCarryOn = (isToPause: boolean) => {
     setIsPaused(isToPause);
     // The pictures that stay are of the node shown, whatever is selected in Studio since.

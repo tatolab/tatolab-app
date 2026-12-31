@@ -1,9 +1,10 @@
 import { cn } from "cn";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActionButton } from "@tatolab/tato-app-view-sdk/design_system/action_button";
 import { ProgressMeter } from "@tatolab/tato-app-view-sdk/design_system/progress_meter";
 import { StatusBarButton, StatusBarPanelButton } from "@tatolab/tato-app-view-sdk/design_system/status_bar_panel_button";
 import { Clock, TriangleAlert } from "lucide-react";
+import { useOutputPicturesASecond } from "@tatolab/tato-app-core-views/shared/output_pictures_a_second";
 import type { ProjectTransactionsReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { RuntimeOfAnotherAge, TatolabStatus } from "../../shared/tatolab_backend_contract";
 import {
@@ -17,7 +18,7 @@ import {
   type StudioActivity,
   type StudioActivityLog,
 } from "../presentation/studio_activity_presentation";
-import { studioStatusBarWordsOf } from "../presentation/studio_status_bar_presentation";
+import { picturesASecondWordsOf, studioStatusBarWordsOf } from "../presentation/studio_status_bar_presentation";
 import { presentStudioWarning, studioWarningsButtonWordsOf } from "../presentation/studio_warnings_presentation";
 import { RuntimeOfAnotherAgeNotice } from "../setup_and_settings/runtime_of_another_age_notice";
 import { useRuntimeDescriptionReading, useTatolabStatus } from "../setup_and_settings/tatolab_window_context";
@@ -229,7 +230,19 @@ function RuntimeOfAnotherAgePanelButton({ words, runtimeOfAnotherAge }: { words:
   );
 }
 
-/** The studio's foot: the warnings that hold, the runtime and where it runs, what downloads or installs, the open project's global clock, and the project's last edit and who made it. */
+/** How many pictures a second the project in `projectFolder` puts out, of the output it names where there are several; nothing while none are measured. */
+function PicturesASecond({ viewHostServices, listedComps, projectFolder }: { viewHostServices: StudioViewHostServices; listedComps: TatolabStatus["projects"]; projectFolder: string | null }) {
+  const listed = useMemo(() => (listedComps === null ? null : ({ kind: "listed", comps: listedComps } as const)), [listedComps]);
+  const shown = useOutputPicturesASecond(viewHostServices, listed, projectFolder);
+  if (shown === null) return null;
+  return (
+    <span className="tabular-nums" title="Pictures finished in the last second" data-studio-status-bar-pictures-a-second="">
+      {picturesASecondWordsOf(shown)}
+    </span>
+  );
+}
+
+/** The studio's foot: the warnings that hold, the runtime and where it runs, what downloads or installs, the pictures a second the open project puts out, its global clock, and the project's last edit and who made it. */
 export function StudioStatusBar({
   viewHostServices,
   projectFolder,
@@ -264,6 +277,7 @@ export function StudioStatusBar({
       )}
       <StudioActivityPanelButton status={status} viewHostServices={viewHostServices} moduleUpdateNotices={moduleUpdateNotices} />
       <ModuleUpdateNoticeOverwriteDialog moduleUpdateNotices={moduleUpdateNotices} />
+      <PicturesASecond viewHostServices={viewHostServices} listedComps={status.projects} projectFolder={projectFolder} />
       {globalClock !== null && (
         <StatusBarButton words={globalClock.words} icon={<Clock className="size-3" strokeWidth={1.75} aria-hidden />} onPressed={globalClock.onPressed} data-studio-status-bar-global-clock="" />
       )}

@@ -19,7 +19,7 @@ import { ProjectAssetPickHeldInTheWindow } from "../view_host/project_asset_pick
 import type { NodeTypeSearchAsk } from "@tatolab/tato-app-view-sdk";
 import type { JsonValue, ListedCompsReading, StopWatching, CompTabAddress, StudioSelection, ViewOpenedOnAsked, ViewOpening, ViewOpeningTarget } from "../view_host/studio_view_contract";
 import { areasOfTheLayout, layoutShowsTheViewType, layoutWithAreaClosed, layoutWithEachAreaUnderTheIdOfItsView, layoutWithAreaSettings, layoutWithAreaShowing, layoutWithAreaShowingNode, layoutWithAreaSplit, layoutWithAreaSwappedWithItsNeighbor, unusedStudioAreaLayoutNodeId, type StudioAreaLayoutNode, type StudioAreaSplitDirection } from "./studio_area_layout";
-import { shippedStudioLayoutHomeOf, COMP_GRAPH_VIEW_TYPE_ID, STUDIO_LAYOUTS_SHIPPED, type StudioLayoutKeptInStorage, type StudioLayoutOfAFolder, type StudioLayoutShipped } from "./studio_layout";
+import { layoutWithAnAreaBesideTheCompGraph, shippedStudioLayoutHomeOf, COMP_GRAPH_VIEW_TYPE_ID, STUDIO_LAYOUTS_SHIPPED, type StudioLayoutKeptInStorage, type StudioLayoutOfAFolder, type StudioLayoutShipped } from "./studio_layout";
 import { poppedOutViewPinOf } from "./popped_out_view_pin";
 import {
   NO_STUDIO_LAYOUT_EDGE_HIDDEN,
@@ -312,8 +312,10 @@ export class StudioWindowModel {
     const studioLayout = this.studioLayout.readLatest();
     if (studioLayout !== null && !layoutShowsTheViewType(studioLayoutWithEdgesHidden(studioLayout.layout, studioLayout.edges_hidden), viewTypeId, viewTypeIdOf)) {
       const shippedLayout = shippedStudioLayoutHomeOf(viewTypeId, viewTypeIdOf);
-      if (shippedLayout === null) return { kind: "not_opened", because: `No area shows ${viewTypeTitles.viewTitleOf(viewTypeId) ?? "that view"}. Choose it in an area's view menu, then open it again.` };
-      this.layOutAsTheShippedLayout(shippedLayout.layout_id);
+      const layoutWithAnArea = layoutWithAnAreaBesideTheCompGraph(studioLayout.layout, viewTypeId, viewTypeIdOf);
+      if (shippedLayout !== null) this.layOutAsTheShippedLayout(shippedLayout.layout_id);
+      else if (layoutWithAnArea !== null) this.changeTheLayout((before) => ({ ...before, layout: layoutWithAnArea, edges_hidden: NO_STUDIO_LAYOUT_EDGE_HIDDEN }));
+      else return { kind: "not_opened", because: `No area shows ${viewTypeTitles.viewTitleOf(viewTypeId) ?? "that view"}. Choose it in an area's view menu, then open it again.` };
     }
     // An area that fills the window hides the one that is opened.
     const expandedAreaId = this.expandedAreaId.readLatest();

@@ -18,7 +18,7 @@ import { theDragCarriesASceneObject, theSceneObjectHeldOver, theSceneObjectTheDr
 import { NodeGraphCardView } from "./node_graph/node_card";
 import { pinTypeKeyOfTheLink } from "./support/node_graph_link_color";
 import { rowKeyOfTheLinkEnd } from "../pin_model/node_pins";
-import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColorsUsedContext, NodeGraphFrameColorPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphCardStandingPicturesContext, type NodeGraphCardStandingPictures, NodeGraphLinkLiveWordsContext, NodeGraphChangeMarksContext, NodeGraphTheOneCardSelectedContext, createNodeGraphTheOneCardSelected, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
+import { type NodeGraphCardFlowNode, type NodeGraphNoteFlowNode, type NodeGraphFrameFlowNode, type NodeGraphFlowNode, type NodeGraphLinkFlowEdge, inputPinHandleId, outputPinHandleId, NodeGraphEditableContext, NodeGraphWireFitsContext, NodeGraphNoteEditingContext, NodeGraphNoteResizingContext, NodeGraphCardAndFrameEditingContext, NodeGraphFrameColorsUsedContext, NodeGraphFrameColorPickingContext, NodeGraphFrameWordsEditingContext, NodeGraphInputValuesContext, NodeGraphCardLiveOutputContext, NodeGraphCardStandingPicturesContext, type NodeGraphCardStandingPictures, NodeGraphLinkLiveWordsContext, NodeGraphCardFigureContext, NodeGraphChangeMarksContext, NodeGraphTheOneCardSelectedContext, createNodeGraphTheOneCardSelected, NodeGraphWireRoutesContext } from "./support/node_graph_flow_elements";
 import type { InputValues } from "../pin_services/input_values";
 import { type NodeGraphRightClicked, NodeGraphRightClickChoices } from "./node_graph_right_click_choices";
 import { NodeGraphFrameView } from "./node_graph_frame_view";
@@ -98,6 +98,7 @@ function NodeGraphFlow({
   codeOfTheCard,
   nodeAskedFromOutside,
   cardsToBringIntoView,
+  toolbarTools,
   overlay,
 }: {
   label: string;
@@ -118,6 +119,7 @@ function NodeGraphFlow({
   codeOfTheCard: ((nodeId: string) => NodeGraphCardCode) | null;
   nodeAskedFromOutside: NodeGraphCanvasNodeAskedFromOutside | null;
   cardsToBringIntoView: NodeGraphCanvasCardsToBringIntoView | null;
+  toolbarTools: ReactNode;
   overlay?: ReactNode;
 }) {
   const reactFlow = useReactFlow();
@@ -533,6 +535,7 @@ function NodeGraphFlow({
               <ToolbarDivider />
               <ToolbarGroup>
                 <IconButton icon={Search} label="Find nodes" tooltip={`Find nodes (${GRAPH_SHORTCUT_KEY_CAPS.findNodes})`} onPressed={openTheNodeFind} data-node-graph-tool="find" />
+                {toolbarTools}
               </ToolbarGroup>
             </StudioViewToolbarTools>
             <RightClickMenu
@@ -746,6 +749,8 @@ export function NodeGraphCanvas({
   liveOutputOfTheCard = null,
   standingPictures = null,
   liveWordsOfTheLink = null,
+  figureOfTheCard = null,
+  toolbarTools = null,
   changeMarks = null,
   nodeAskedFromOutside = null,
   cardsToBringIntoView = null,
@@ -783,6 +788,10 @@ export function NodeGraphCanvas({
   standingPictures?: NodeGraphCardStandingPictures | null;
   /** What the link `linkId` draws above its middle of what it carries live while the pointer rests on it; `null` draws nothing. */
   liveWordsOfTheLink?: ((linkId: string) => ReactNode) | null;
+  /** What the card `nodeId` draws above its right corner, as a figure of its node; `null` draws nothing. */
+  figureOfTheCard?: ((nodeId: string) => ReactNode) | null;
+  /** What the toolbar row holds after the canvas's own tools. */
+  toolbarTools?: ReactNode;
   /** What an agent changed that waits to be accepted or undone, marked in its color; `null` marks nothing. */
   changeMarks?: NodeGraphChangeMarks | null;
   /** An ask from outside the canvas for a node at its placing point, as Tab asks, asked once `editing` is given; `null` asks none. */
@@ -797,6 +806,7 @@ export function NodeGraphCanvas({
       <NodeGraphCardStandingPicturesContext value={standingPictures}>
       <NodeGraphCardLiveOutputContext value={liveOutputOfTheCard}>
       <NodeGraphLinkLiveWordsContext value={liveWordsOfTheLink}>
+      <NodeGraphCardFigureContext value={figureOfTheCard}>
       <NodeGraphChangeMarksContext value={changeMarks}>
       <ReactFlowProvider>
         <NodeGraphFlow
@@ -816,10 +826,12 @@ export function NodeGraphCanvas({
           codeOfTheCard={codeOfTheCard}
           nodeAskedFromOutside={nodeAskedFromOutside}
           cardsToBringIntoView={cardsToBringIntoView}
+          toolbarTools={toolbarTools}
           overlay={overlay}
         />
       </ReactFlowProvider>
       </NodeGraphChangeMarksContext>
+      </NodeGraphCardFigureContext>
       </NodeGraphLinkLiveWordsContext>
       </NodeGraphCardLiveOutputContext>
       </NodeGraphCardStandingPicturesContext>

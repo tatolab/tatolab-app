@@ -22,7 +22,7 @@ function reaches(shown: LivePerformanceShown | null, atMs: number): boolean {
  * is followed once it reaches `pausedAtMs` of the machine's clock, where that is given, and carrying on begins with the last
  * minute again. `null` before the first.
  */
-export function useLivePerformance(connection: TatoAppViewConnection, projectFolder: string | null, isPaused: boolean, pausedAtMs: number | null = null): LivePerformanceShown | null {
+export function useLivePerformance(connection: Pick<TatoAppViewConnection, "watchLivePerformance">, projectFolder: string | null, isPaused: boolean, pausedAtMs: number | null = null): LivePerformanceShown | null {
   const [shown, setShown] = useState<LivePerformanceShown | null>(null);
   const isFollowed = !isPaused || (pausedAtMs !== null && !reaches(shown, pausedAtMs));
   useEffect(() => {

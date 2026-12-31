@@ -2,8 +2,9 @@
 // storage so a project reopens as it was left; the presets the person saved, kept once for the studio so every project
 // lists them; and the layouts Studio ships.
 
+import { PERFORMANCE_VIEW_TYPE_ID } from "@tatolab/tato-app-core-views/shared/performance_view_type";
 import { Option, Schema } from "effect";
-import { studioAreaLayoutFromSaved, type StudioArea, type StudioAreaLayoutNode, type StudioAreaSplit } from "./studio_area_layout";
+import { areasOfTheLayout, layoutShowsTheViewType, layoutWithAreaSplit, studioAreaLayoutFromSaved, unusedStudioAreaLayoutNodeId, type StudioArea, type StudioAreaLayoutNode, type StudioAreaSplit } from "./studio_area_layout";
 import type { TatolabWindowLocalStorage } from "../tatolab_window_local_storage";
 import { NO_STUDIO_LAYOUT_EDGE_HIDDEN, type StudioLayoutEdgesHidden } from "./studio_layout_shapes";
 import { COMP_PREVIEW_VIEW_TYPE_ID } from "../view_host/comp_preview_view_type";
@@ -95,6 +96,18 @@ export const STUDIO_LAYOUTS_SHIPPED: readonly StudioLayoutShipped[] = [
 /** The layout Studio ships as `viewTypeId`'s home, or `null` when none is, each home's view type read through `viewTypeIdOf`, which gives the id a view is registered under. */
 export function shippedStudioLayoutHomeOf(viewTypeId: string, viewTypeIdOf: (viewTypeId: string) => string): StudioLayoutShipped | null {
   return STUDIO_LAYOUTS_SHIPPED.find(({ home_of_view_types: homeOfViewTypes }) => homeOfViewTypes.some((homeOf) => viewTypeIdOf(homeOf) === viewTypeId)) ?? null;
+}
+
+/** The view types that work beside whatever the layout shows: opening one no area shows gives it an area beside the comp graph, not a layout of its own. */
+const VIEW_TYPES_OPENED_BESIDE_THE_COMP_GRAPH: readonly string[] = [PERFORMANCE_VIEW_TYPE_ID];
+
+/** `layout` with an area for `viewTypeId`, the one it has or a new one beside its comp graph, or beside its first area where it shows none; `null` for a view type that takes no area of its own. */
+export function layoutWithAnAreaBesideTheCompGraph(layout: StudioAreaLayoutNode, viewTypeId: string, viewTypeIdOf: (viewTypeId: string) => string): StudioAreaLayoutNode | null {
+  if (!VIEW_TYPES_OPENED_BESIDE_THE_COMP_GRAPH.some((openedBeside) => viewTypeIdOf(openedBeside) === viewTypeId)) return null;
+  if (layoutShowsTheViewType(layout, viewTypeId, viewTypeIdOf)) return layout;
+  const areas = areasOfTheLayout(layout);
+  const areaBeside = areas.find((shown) => shown.view_type_id === COMP_GRAPH_VIEW_TYPE_ID) ?? areas[0];
+  return areaBeside === undefined ? null : layoutWithAreaSplit(layout, areaBeside.area_id, "row", area(unusedStudioAreaLayoutNodeId(layout, "area"), viewTypeId));
 }
 
 /** `saved`'s field `fieldName`, or `undefined` when `saved` is not an object or has none. */
