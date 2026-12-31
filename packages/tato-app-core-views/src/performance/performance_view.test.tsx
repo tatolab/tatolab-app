@@ -68,6 +68,7 @@ function performanceDrawn(firstReading: PerformanceRecordingsReading, answer: un
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) ?? (() => () => undefined) });
   render(<PerformanceView connection={connection} />);
+  fireEvent.click(screen.getByRole("button", { name: "Recordings" }));
   return { asked, publish: (reading: PerformanceRecordingsReading) => act(() => publish(reading)) };
 }
 

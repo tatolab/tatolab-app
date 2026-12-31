@@ -47,7 +47,9 @@ async function wiresTabDrawn(reading: LivePerformanceReading | null) {
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) ?? (() => () => undefined) });
   render(<PerformanceView connection={connection} />);
-  expect(watched).toEqual([]);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Recordings" })));
+  expect(watched).toEqual(["watch /projects/set", "stop"]);
+  watched.length = 0;
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Wires" })));
   return watched;
 }

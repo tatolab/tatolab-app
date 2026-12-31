@@ -127,10 +127,10 @@ function PicturesOfANode({ node, held, connection, projectFolder, live, picks, o
         <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
           <FiguresOfTheMinute figures={figures} gapCount={gaps.length} hasTicks={held.tickMs !== null} ticksSkipped={ticksSkipped} />
           <span className="ml-auto flex gap-1.5">
-            <ActionButton size="small" icon={SkipBack} disabledReason={earlier === null ? (whyThereIsNone ?? "No earlier gap was long") : null} onPressed={() => earlier !== null && choose(earlier)} data-frames-earlier-long-gap="">
+            <ActionButton size="small" icon={SkipBack} label="Previous long gap" disabledReason={earlier === null ? (whyThereIsNone ?? "No earlier gap was long") : null} onPressed={() => earlier !== null && choose(earlier)} data-frames-earlier-long-gap="">
               Previous long gap
             </ActionButton>
-            <ActionButton size="small" icon={SkipForward} disabledReason={later === null ? (whyThereIsNone ?? "No later gap was long") : null} onPressed={() => later !== null && choose(later)} data-frames-later-long-gap="">
+            <ActionButton size="small" icon={SkipForward} label="Next long gap" disabledReason={later === null ? (whyThereIsNone ?? "No later gap was long") : null} onPressed={() => later !== null && choose(later)} data-frames-later-long-gap="">
               Next long gap
             </ActionButton>
           </span>

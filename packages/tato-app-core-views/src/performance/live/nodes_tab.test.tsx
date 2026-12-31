@@ -61,13 +61,14 @@ const watchedCompGraph = {
 /** The Nodes tab of a project given `reading`, whose comp `set-main` holds Render inside a subgraph, with what it selected. */
 async function nodesTabDrawn(reading: LivePerformanceReading) {
   const selected: unknown[] = [];
-  const graph = { nodes: [{ id: "id of the look", name: "look", kind: "fragment", components: {}, fragment: { nodes: [{ id: "id of Render", name: "Render", kind: "node", fragment: null, components: { metrics: { graphics_time: { passes: [{ name: "Wall panels", times: { average_ms: 2 } }, { name: "tone map", times: { average_ms: 0.4 } }] } } } }] } }] };
+  const NO_PORTS = { inputs: [], outputs: [] };
+  const graph = { links: [], nodes: [{ id: "id of the look", name: "look", kind: "fragment", components: {}, ports: NO_PORTS, fragment: { links: [], nodes: [{ id: "id of Render", name: "Render", kind: "node", ports: NO_PORTS, fragment: null, components: { metrics: { graphics_time: { passes: [{ name: "Wall panels", times: { average_ms: 2 } }, { name: "tone map", times: { average_ms: 0.4 } }] } } } }] } }] };
   const answers: Record<string, unknown> = {
     watchOpenProject: (listener: (openProject: unknown) => void) => (listener({ kind: "read", open_project: { project: { folder: "/projects/set" } } }), () => undefined),
     watchListedComps: (listener: (listed: unknown) => void) => (listener({ kind: "listed", comps: [{ comp: "other-main", location: { project_directory: "/projects/other" } }, { comp: "set-main", location: { project_directory: "/projects/set" } }] }), () => undefined),
     watchCompGraph: (comp: string, listener: (graphReading: unknown) => void) => {
       if (comp === "set-main") watchingTheCompGraph.add(listener);
-      listener({ kind: "read", graph: comp === "set-main" ? graph : { nodes: [] } });
+      listener({ kind: "read", graph: comp === "set-main" ? graph : { links: [], nodes: [] } });
       return () => watchingTheCompGraph.delete(listener);
     },
     watchPerformanceRecordings: (listener: (recordings: unknown) => void) => (listener({ kind: "listed", listing: { recordings: [], limits: { most_bytes_in_all: 1, longest_seconds: 300, least_free_bytes: 1 } } }), () => undefined),
