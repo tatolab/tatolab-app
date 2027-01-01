@@ -216,6 +216,7 @@ export class RuntimePortViewers {
     this.hasQuit = true;
     const connections = [...this.viewerConnections.values()];
     this.viewerConnections.clear();
+    for (const subscription of this.subscriptionsByPortViewer.values()) subscription.deliveryToItsWindow.letGoOfTheImageFrameWaiting();
     this.subscriptionsByPortViewer.clear();
     Effect.runFork(
       Effect.forEach(connections, (connection) => connection.close, { discard: true }).pipe(
@@ -281,6 +282,7 @@ export class RuntimePortViewers {
       const subscription = this.subscriptionsByPortViewer.get(portViewer);
       if (subscription === undefined) return Effect.void;
       this.subscriptionsByPortViewer.delete(portViewer);
+      subscription.deliveryToItsWindow.letGoOfTheImageFrameWaiting();
       const targetKey = portViewerTargetKey(subscription.target);
       if (this.isThePortShown(targetKey)) return Effect.void;
       // A port reopening holds no runtime viewer, so its display view's connection is let go here as well as when a held one closes.
@@ -398,6 +400,7 @@ export class RuntimePortViewers {
       if (heldOpen === undefined) return Effect.void;
       this.runtimeViewersByTargetKey.delete(targetKey);
       heldOpen.reads.stop();
+      for (const [, subscription] of this.subscriptionsOf(targetKey)) subscription.deliveryToItsWindow.letGoOfTheImageFrameWaiting();
       heldOpen.channelReader.close();
       return this.viewerClosedOn(heldOpen.connection, heldOpen.openedViewer.viewer).pipe(Effect.andThen(this.idleDisplayViewConnectionClosed(heldOpen.connectionKey)));
     });
