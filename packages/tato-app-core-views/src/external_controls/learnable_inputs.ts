@@ -4,7 +4,7 @@
 import type { InputAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import { vectorPartsOf } from "@tatolab/tato-app-view-sdk/pin_model/stored_pin_values";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_type_readings";
-import type { CompGraphNode, ExternalControl, ExternalControlBehavior, ExternalControlTarget } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { isAJsonValue, type CompGraphNode, type ExternalControl, type ExternalControlBehavior, type ExternalControlBindingAsked, type ExternalControlBindingListed, type ExternalControlTarget } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { GRAPH_INPUT_NODE_TYPE, GRAPH_INPUT_VALUE_INPUT } from "../controls/graph_inputs_of_the_comp";
 
 /** One number, switch or choice of an input's value, which one control moves. */
@@ -63,6 +63,32 @@ export function targetOfTheInput(address: InputAddress, component: string | null
 /** Whether `target` is the input at `address`, whichever part of it. */
 export function isATargetOnTheInput(target: ExternalControlTarget, address: InputAddress): boolean {
   return target.node === address.node_id && target.input === address.input && (target.member ?? null) === address.member;
+}
+
+/** `listed` as it is asked to be saved again, its low and high kept. */
+export function bindingAskedAsItIs({ binding, control, target, behavior, low, high, control_low: controlLow, control_high: controlHigh }: ExternalControlBindingListed): ExternalControlBindingAsked {
+  return {
+    binding,
+    control,
+    target,
+    behavior,
+    ...(isAJsonValue(low) && low !== null ? { low } : {}),
+    ...(isAJsonValue(high) && high !== null ? { high } : {}),
+    ...(controlLow === undefined || controlLow === null ? {} : { control_low: controlLow }),
+    ...(controlHigh === undefined || controlHigh === null ? {} : { control_high: controlHigh }),
+  };
+}
+
+function isTheSameControl(one: ExternalControl, other: ExternalControl): boolean {
+  if (one.kind === "osc") return other.kind === "osc" && one.address === other.address && (one.argument ?? 0) === (other.argument ?? 0);
+  return other.kind === "midi" && (one.device ?? null) === (other.device ?? null) && one.channel === other.channel && one.message === other.message && (one.number ?? null) === (other.number ?? null);
+}
+
+/** The binding among `bindings` of `control` to `target`, the same part of the same input; `null` for none. */
+export function bindingOf(bindings: readonly ExternalControlBindingListed[], control: ExternalControl, target: ExternalControlTarget): ExternalControlBindingListed | null {
+  const isTheSameTarget = (bound: ExternalControlTarget): boolean =>
+    bound.node === target.node && bound.input === target.input && (bound.member ?? null) === (target.member ?? null) && (bound.component ?? null) === (target.component ?? null);
+  return bindings.find((binding) => isTheSameControl(binding.control, control) && isTheSameTarget(binding.target)) ?? null;
 }
 
 const MIDI_MESSAGE_WORDS = { control_change: "CC", note: "Note", pitch_bend: "Pitch bend", program_change: "Program" } as const;

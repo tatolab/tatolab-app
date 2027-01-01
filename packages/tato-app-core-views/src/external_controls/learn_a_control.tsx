@@ -3,7 +3,7 @@ import { RightClickMenu, RightClickMenuItem, RightClickMenuItemThatCannotBeChose
 import type { InputAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_type_readings";
 import { SlidersVertical, Unlink } from "lucide-react";
-import { Fragment, useContext, type ReactElement } from "react";
+import { Fragment, useContext, useEffect, type ReactElement } from "react";
 import { RefusalOfTheLatestAskBar } from "../shared/refusal_of_the_latest_ask";
 import { ExternalControlsContext, type ExternalControlsOfTheProject } from "./external_controls_of_the_project";
 import { controlWords, isATargetOnTheInput, learnablePartsOf } from "./learnable_inputs";
@@ -19,6 +19,8 @@ function whyNoControlIsHeard({ reading }: ExternalControlsOfTheProject): string 
 
 /** The choices on an input's controls: learn one for each part of its value, and remove each it follows. */
 function ControlChoicesOfTheInput({ controls, address, pinType, inputWords }: { controls: ExternalControlsOfTheProject; address: InputAddress; pinType: PinType; inputWords: string }) {
+  const { listAgain } = controls;
+  useEffect(listAgain, [listAgain]);
   const whyNot = whyNoControlIsHeard(controls);
   const bindings = controls.reading?.kind === "listed" ? controls.reading.listing.bindings.filter(({ target }) => isATargetOnTheInput(target, address)) : [];
   return (

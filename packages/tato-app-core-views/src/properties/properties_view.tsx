@@ -592,11 +592,9 @@ function SummaryOfTheSeveralSelectedNodes({ connection, comp: compId, level, nod
   return <WaitingState title={title} explanation={explanation} data-properties-state="several_nodes" />;
 }
 
-function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
+function PropertiesOfTheSelection({ connection, projectFolder }: { connection: TatoAppViewConnection; projectFolder: string | null }) {
   const selection = useViewReading(connection.watchSelection);
   const activeCompTab = useViewReading(connection.watchActiveCompTab);
-  const openProject = useViewReading(connection.watchOpenProject);
-  const projectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
   const graphEditsInTheProject = useGraphEditsInTheOpenProject(connection, projectFolder);
   const [searchWords, setSearchWords] = useState("");
   const { inputValues, inputControls } = useInputControlsOfTheFrame(connection);
@@ -613,7 +611,6 @@ function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
     const selectionOfTheModel = selectionOfTheNodes(compId, [model]);
     if (selectionOfTheModel !== null) void connection.select(selectionOfTheModel);
   }, [selection, partPickAwaited, inputValues, connection]);
-  const externalControls = useExternalControlsOfTheProject(connection, projectFolder);
   const searchTools = (
     <StudioViewToolbarTools label="Properties search">
       <SearchField label="Search properties" placeholder="Search properties" text={searchWords} onTextChanged={setSearchWords} width="fills_the_row" data-properties-search="" />
@@ -647,25 +644,35 @@ function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
   return (
     <>
       {searchTools}
-      <LearningBar controls={externalControls} />
-      <ExternalControlsContext value={externalControls}>
-        <InputControlBinderContext value={inputControls}>
-          <PropertiesOfTheSelectedNode
-            key={`${selection.comp}/${(selection.level ?? []).join("/")}`}
-            connection={connection}
-            comp={selection.comp}
-            level={selection.level ?? NO_LEVEL}
-            nodeName={selection.node}
-            graphEditsInTheProject={graphEditsInTheProject}
-            projectFolder={projectFolder}
-            inputValues={inputValues}
-            searchWords={searchWords}
-            partPickAwaited={partPickAwaited}
-            onPartPickAwaited={setPartPickAwaited}
-          />
-        </InputControlBinderContext>
-      </ExternalControlsContext>
+      <InputControlBinderContext value={inputControls}>
+        <PropertiesOfTheSelectedNode
+          key={`${selection.comp}/${(selection.level ?? []).join("/")}`}
+          connection={connection}
+          comp={selection.comp}
+          level={selection.level ?? NO_LEVEL}
+          nodeName={selection.node}
+          graphEditsInTheProject={graphEditsInTheProject}
+          projectFolder={projectFolder}
+          inputValues={inputValues}
+          searchWords={searchWords}
+          partPickAwaited={partPickAwaited}
+          onPartPickAwaited={setPartPickAwaited}
+        />
+      </InputControlBinderContext>
     </>
+  );
+}
+
+/** What is selected, its inputs learning controls, under the bar a learn waits in. */
+function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
+  const openProject = useViewReading(connection.watchOpenProject);
+  const projectFolder = openProject?.kind === "read" ? openProject.open_project.project.folder : null;
+  const externalControls = useExternalControlsOfTheProject(connection, projectFolder);
+  return (
+    <ExternalControlsContext value={externalControls}>
+      <LearningBar controls={externalControls} />
+      <PropertiesOfTheSelection connection={connection} projectFolder={projectFolder} />
+    </ExternalControlsContext>
   );
 }
 

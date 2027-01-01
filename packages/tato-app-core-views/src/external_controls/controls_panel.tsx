@@ -4,11 +4,14 @@ import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_li
 import { SettingsRow } from "@tatolab/tato-app-view-sdk/design_system/settings_rows";
 import { StatusChip } from "@tatolab/tato-app-view-sdk/design_system/status_chip";
 import { ToggleSwitch } from "@tatolab/tato-app-view-sdk/design_system/toggle_switch";
-import { isAJsonValue, jsonTextOf, type CompGraphNode, type ExternalControlBehavior, type ExternalControlBindingAsked, type ExternalControlBindingListed, type JsonValue, type ListExternalControlsToolResult } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { jsonTextOf, type CompGraphNode, type ExternalControlBehavior, type ExternalControlBindingAsked, type ExternalControlBindingListed, type JsonValue, type ListExternalControlsToolResult } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Trash2 } from "lucide-react";
+import { useEffect } from "react";
 import type { ExternalControlsOfTheProject } from "./external_controls_of_the_project";
-import { BEHAVIOR_WORDS, controlWords, targetWords } from "./learnable_inputs";
+import { BEHAVIOR_WORDS, bindingAskedAsItIs, controlWords, targetWords } from "./learnable_inputs";
 
+/** How often the controls are listed again while the panel is shown, so a controller plugged in or out shows by itself. */
+const LISTED_AGAIN_EVERY_MILLISECONDS = 2_000;
 const BEHAVIORS_OF_A_VALUE: readonly ExternalControlBehavior[] = ["follow", "toggle", "hold"];
 
 /** A low or high value a person typed: a number, `true`, `false` or other JSON as what it is, anything else as the words; absent for none. */
@@ -27,26 +30,12 @@ function valueWordsOf(value: unknown): string {
   return value === undefined || value === null ? "" : typeof value === "string" ? value : jsonTextOf(value);
 }
 
-/** `listed` as it is asked to be saved again, its low and high kept. */
-function askedAsItIs({ binding, control, target, behavior, low, high, control_low: controlLow, control_high: controlHigh }: ExternalControlBindingListed): ExternalControlBindingAsked {
-  return {
-    binding,
-    control,
-    target,
-    behavior,
-    ...(isAJsonValue(low) && low !== null ? { low } : {}),
-    ...(isAJsonValue(high) && high !== null ? { high } : {}),
-    ...(controlLow === undefined || controlLow === null ? {} : { control_low: controlLow }),
-    ...(controlHigh === undefined || controlHigh === null ? {} : { control_high: controlHigh }),
-  };
-}
-
 /** One binding: its control, what it moves, what it does, its low and high, and why it does nothing now, if so. */
 function BindingRow({ listed, nodes, change }: { listed: ExternalControlBindingListed; nodes: readonly CompGraphNode[]; change: ExternalControlsOfTheProject["change"] }) {
   const { control, where } = controlWords(listed.control);
   const target = targetWords(listed.target, nodes);
   const saveItWith = (changed: Partial<ExternalControlBindingAsked>, without: "low" | "high" | null = null) => {
-    const binding = { ...askedAsItIs(listed), ...changed };
+    const binding = { ...bindingAskedAsItIs(listed), ...changed };
     if (without !== null) delete binding[without];
     change("Didn't change the control:", { kind: "set_binding", binding });
   };
@@ -117,30 +106,28 @@ function OscRows({ osc, change }: { osc: ListExternalControlsToolResult["osc"]; 
         control={({ labelId, descriptionId }) => <ToggleSwitch isOn={osc.listening} onSwitched={(listening) => listenWith({ listening })} labeledBy={labelId} describedBy={descriptionId} data-osc-listening="" />}
         refusal={notListeningBecause === null ? null : { lead: "OSC isn't heard:", words: notListeningBecause }}
       />
+      <SettingsRow
+        label="Port"
+        control={() => (
+          <div className="w-20">
+            <PropertyTextField
+              fieldId="osc-port"
+              label="OSC port"
+              words={String(osc.port)}
+              onCommitted={(words) => {
+                const port = Number(words);
+                if (Number.isInteger(port)) listenWith({ port });
+              }}
+            />
+          </div>
+        )}
+      />
       {osc.listening && (
-        <>
-          <SettingsRow
-            label="Port"
-            control={() => (
-              <div className="w-20">
-                <PropertyTextField
-                  fieldId="osc-port"
-                  label="OSC port"
-                  words={String(osc.port)}
-                  onCommitted={(words) => {
-                    const port = Number(words);
-                    if (Number.isInteger(port)) listenWith({ port });
-                  }}
-                />
-              </div>
-            )}
-          />
-          <SettingsRow
-            label="From other computers"
-            description="Anyone on your network can then move these inputs"
-            control={({ labelId, descriptionId }) => <ToggleSwitch isOn={osc.from_other_machines} onSwitched={(fromOtherMachines) => listenWith({ from_other_machines: fromOtherMachines })} labeledBy={labelId} describedBy={descriptionId} data-osc-from-other-computers="" />}
-          />
-        </>
+        <SettingsRow
+          label="From other computers"
+          description="Anyone on your network can then move these inputs"
+          control={({ labelId, descriptionId }) => <ToggleSwitch isOn={osc.from_other_machines} onSwitched={(fromOtherMachines) => listenWith({ from_other_machines: fromOtherMachines })} labeledBy={labelId} describedBy={descriptionId} data-osc-from-other-computers="" />}
+        />
       )}
     </div>
   );
@@ -148,7 +135,12 @@ function OscRows({ osc, change }: { osc: ListExternalControlsToolResult["osc"]; 
 
 /** The project's controls in one place: the MIDI devices connected, whether OSC is listened for, and each control with what it moves, changed or removed here. */
 export function ControlsPanel({ controls, nodes }: { controls: ExternalControlsOfTheProject; nodes: readonly CompGraphNode[] }) {
-  const { reading, change } = controls;
+  const { reading, change, listAgain } = controls;
+  useEffect(() => {
+    listAgain();
+    const listing = setInterval(listAgain, LISTED_AGAIN_EVERY_MILLISECONDS);
+    return () => clearInterval(listing);
+  }, [listAgain]);
   if (reading === null) return null;
   if (reading.kind === "not_listed") return <RefusalLine lead="The controls can't be listed:" layout="bar" words={reading.because} />;
   const { midi_devices: midiDevices, midi_unavailable_because: midiUnavailableBecause, osc, bindings } = reading.listing;

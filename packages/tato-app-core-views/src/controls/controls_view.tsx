@@ -82,6 +82,8 @@ export function ControlsView({ connection }: { connection: TatoAppViewConnection
           )}
         </>
       }>
+      <LearningBar controls={externalControls} />
+      {areTheControlsShown && externalControls !== null && <ControlsPanel controls={externalControls} nodes={graphReading?.kind === "read" ? graphReading.graph.nodes : []} />}
       {compTab === null ? (
         activeCompTab.kind === "not_read_yet" ? null : (
           <WaitingState title="No comp is open" explanation="Double-click a comp in the outliner to perform its inputs here." data-controls-state="no_tab" />
@@ -89,8 +91,6 @@ export function ControlsView({ connection }: { connection: TatoAppViewConnection
       ) : (
         <InputControlBinderContext value={inputControls}>
           <ExternalControlsContext value={externalControls}>
-            <LearningBar controls={externalControls} />
-            {areTheControlsShown && externalControls !== null && <ControlsPanel controls={externalControls} nodes={graphReading?.kind === "read" ? graphReading.graph.nodes : []} />}
             <RefusalOfTheLatestAskBar refusal={compTheFinishWasSwitchedOn === compTab.comp ? finishRefusal : null} />
             <InputsOfTheTab key={compTab.comp} graphReading={graphReading} graphInputs={performedInputs?.graphInputs ?? []} compTab={compTab} />
           </ExternalControlsContext>

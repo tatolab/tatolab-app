@@ -38,12 +38,6 @@ import { LiveInputValuesEndingWithViews } from "./live_input_values_ending_with_
 import { TatolabViewBridge, type TatolabViewAreaServices } from "./tatolab_view_bridge";
 
 /** What the runtime's `list_color_spaces` answers for OCIO's ACES studio setup, cut to one name of each kind. */
-export const EXTERNAL_CONTROLS_LISTING: ListExternalControlsToolResult = {
-  midi_devices: [{ name: "nanoKONTROL2", sends: true, takes: true }],
-  osc: { listening: false, port: 9000, from_other_machines: false },
-  bindings: [],
-};
-
 export const STUDIO_OCIO_LISTING: ListColorSpacesToolResult = {
   ocio: "ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6",
   default_display: "sRGB - Display",
@@ -51,6 +45,13 @@ export const STUDIO_OCIO_LISTING: ListColorSpacesToolResult = {
   color_spaces: [{ name: "ACEScg", category: "ACES", encoding: "scene-linear", aliases: ["acescg"] }],
   displays: [{ name: "sRGB - Display", views: ["ACES 2.0 - SDR 100 nits (Rec.709)"] }],
   looks: [],
+};
+
+/** What the runtime lists for a project with no bindings, one MIDI controller connected and OSC off. */
+export const EXTERNAL_CONTROLS_LISTING: ListExternalControlsToolResult = {
+  midi_devices: [{ name: "nanoKONTROL2", sends: true, takes: true }],
+  osc: { listening: false, port: 9000, from_other_machines: false },
+  bindings: [],
 };
 
 export function manifestOf(manifestJson: unknown): TatolabViewManifest {
