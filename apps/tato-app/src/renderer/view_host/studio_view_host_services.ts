@@ -4,7 +4,7 @@ import type { LivePerformanceReadings } from "./live_performance_readings";
 import type { PerformanceRecordingsReadings } from "./performance_recordings_readings";
 import type { ProjectLogReadings } from "./project_log_readings";
 import type { ProjectListingReadingsWhileWatched } from "./project_listing_readings_while_watched";
-import type { AssetPreviewPicture, AssetPreviewReading, AudioCaptureDevicesReading, ColorSpacesReading, ListColorSpacesToolResult, PackageCatalogReading, ProjectAssetListing, VideoCaptureDevicesReading } from "../../shared/tatolab_backend_contract";
+import type { AssetPreviewPicture, AssetPreviewReading, AudioCaptureDevicesReading, ColorSpacesReading, ExternalControlLearning, ExternalControlsReading, ListExternalControlsToolResult, ListColorSpacesToolResult, PackageCatalogReading, ProjectAssetListing, VideoCaptureDevicesReading } from "../../shared/tatolab_backend_contract";
 import type { ProjectTransactionsReadings } from "./project_transactions_readings";
 import type { PythonLanguageServerConnections } from "./python_language_server_connections";
 import type { PortViewerConnections } from "./port_viewer_connections";
@@ -38,7 +38,7 @@ export interface StudioWindowValuesServedToViews {
 
 /** What the host reads and writes of the open project and its imports for its views: their files through the backend, their logs, node types, assets and history, their language servers, and the port viewers of their running nodes. */
 export interface StudioViewHostProjectServices {
-  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording" | "readTheLatePicturesOfAPerformanceRecording" | "findABlockOfAPerformanceRecording" | "compareTwoPerformanceRecordings" | "readAProjectTick" | "readThePastHour">;
+  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "listExternalControlsOfTheOpenProject" | "learnAnExternalControl" | "changeTheExternalControlsOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording" | "readTheLatePicturesOfAPerformanceRecording" | "findABlockOfAPerformanceRecording" | "compareTwoPerformanceRecordings" | "readAProjectTick" | "readThePastHour">;
   projectLogReadings: ProjectLogReadings;
   performanceRecordingsReadings: PerformanceRecordingsReadings;
   livePerformanceReadings: LivePerformanceReadings;
@@ -100,7 +100,7 @@ export async function importAssetsIntoTheOpenProjectForAView(projectFolder: stri
 /** What a view's change to the window's project reaches: the open project, what of it changes in Studio's words, as "assets", and the listing of that to read again. */
 export interface ProjectChangeForAViewSources {
   readTheOpenProject: () => OpenProjectReading;
-  readonly whatChanges: "assets" | "node type groups";
+  readonly whatChanges: "assets" | "node type groups" | "controls";
   listTheProjectAgainNow: (projectFolder: string) => void;
 }
 
@@ -162,6 +162,18 @@ export function listTheColorSpacesOfTheOpenProjectForAView(projectFolder: string
   return listThem().then(
     (listing): ColorSpacesReading => ({ kind: "listed", listing }),
     (rejection: unknown): ColorSpacesReading => ({ kind: "not_listed", because: describeBackendRejection(rejection) }),
+  );
+}
+
+/** The external controls of the window's project, when `projectFolder` names it, as `listThem` reads them; refused for any other folder, or in the runtime's own words. */
+export function listTheExternalControlsOfTheOpenProjectForAView(projectFolder: string, readTheOpenProject: () => OpenProjectReading, listThem: () => Promise<ListExternalControlsToolResult>): Promise<ExternalControlsReading> {
+  const openProject = readTheOpenProject();
+  if (openProject.kind !== "read" || openProject.open_project.project.folder !== projectFolder) {
+    return Promise.resolve({ kind: "not_listed", because: `Tato Studio lists the controls of this window's project only, not ${projectFolder}.` });
+  }
+  return listThem().then(
+    (listing): ExternalControlsReading => ({ kind: "listed", listing }),
+    (rejection: unknown): ExternalControlsReading => ({ kind: "not_listed", because: describeBackendRejection(rejection) }),
   );
 }
 
@@ -334,6 +346,14 @@ export function studioViewHostServicesOf(
         (rejection: unknown): VideoCaptureDevicesReading => ({ kind: "not_listed", because: describeBackendRejection(rejection) }),
       ),
     listColorSpacesInTheProject: (projectFolder) => listTheColorSpacesOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, () => backend.listColorSpacesOfTheOpenProject()),
+    listExternalControlsInTheProject: (projectFolder) => listTheExternalControlsOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, () => backend.listExternalControlsOfTheOpenProject()),
+    learnAnExternalControl: () =>
+      backend.learnAnExternalControl().then(
+        (learned): ExternalControlLearning => ({ kind: "learned", learned }),
+        (rejection: unknown): ExternalControlLearning => ({ kind: "not_learned", because: describeBackendRejection(rejection) }),
+      ),
+    changeTheExternalControlsOfTheProject: (projectFolder, change) =>
+      changeTheOpenProjectForAView(projectFolder, { readTheOpenProject: sources.openProject.readLatest, whatChanges: "controls", listTheProjectAgainNow: () => undefined }, () => backend.changeTheExternalControlsOfTheOpenProject(change)),
     setNodeTypeGroupInTheProject: (projectFolder, nodeType, group) =>
       changeTheOpenProjectForAView(projectFolder, nodeTypeGroupChangeSources, () => backend.setNodeTypeGroupInTheOpenProject(nodeType, group)),
     recoverTheProjectsComps: (projectFolder, recovery) => recoverTheOpenProjectsCompsForAView(projectFolder, recovery, { readTheOpenProject: sources.openProject.readLatest, backend }),

@@ -9,7 +9,7 @@ import {
   GRAPH_TRANSACTION_APPLIED,
   GRAPH_TRANSACTION_REFUSAL,
   STUDIOS_FLOAT_CONTROL_LISTED,
-  STUDIO_OCIO_LISTING,
+  EXTERNAL_CONTROLS_LISTING, STUDIO_OCIO_LISTING,
   STUDIO_VIEW_LISTED_DJ_DECK,
   UNDO_APPLIED,
   closeTheBridgesAndConnectionsOpen,
@@ -227,6 +227,18 @@ describe("a view's connection to Studio, through the one bridge every view is se
     const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
     expect(await connection.listColorSpacesInTheProject("/set")).toEqual({ kind: "listed", listing: STUDIO_OCIO_LISTING });
     expect(await connection.listColorSpacesInTheProject("/elsewhere")).toEqual({ kind: "not_listed", because: "Tato Studio lists the color spaces of this window's project only, not /elsewhere." });
+  });
+
+  it("lists, learns and changes the controls of the window's project, each refusal in Studio's or the runtime's words", async () => {
+    const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
+    expect(await connection.listExternalControlsInTheProject("/set")).toEqual({ kind: "listed", listing: EXTERNAL_CONTROLS_LISTING });
+    expect(await connection.listExternalControlsInTheProject("/elsewhere")).toEqual({ kind: "not_listed", because: "Tato Studio lists the controls of this window's project only, not /elsewhere." });
+    expect(await connection.learnAnExternalControl()).toEqual({ kind: "learned", learned: { control: { kind: "osc", address: "/mixer/fader/1" }, acted_as_a_button: false } });
+    expect(await connection.changeTheExternalControlsOfTheProject("/set", { kind: "remove_binding", binding: "a-uuid" })).toEqual({ kind: "done" });
+    expect(await connection.changeTheExternalControlsOfTheProject("/set", { kind: "set_osc_listening", listening: true, port: 9000, from_other_machines: false })).toEqual({
+      kind: "refused",
+      because: "set_osc_listening failed: port 9000 is taken",
+    });
   });
 
   it("starts, changes and exports a performance recording as asked, a refusal in Studio's or the runtime's words", async () => {

@@ -481,6 +481,18 @@ export class TatolabViewBridge {
         const colorSpacesReading = await this.hostServices.listColorSpacesInTheProject(ask.project_folder);
         return colorSpacesReading.kind === "listed" ? { kind: "color_spaces_listed", listing: colorSpacesReading.listing } : { kind: "refused", because: colorSpacesReading.because };
       }
+      case "list_external_controls_in_the_project": {
+        const controlsReading = await this.hostServices.listExternalControlsInTheProject(ask.project_folder);
+        return controlsReading.kind === "listed" ? { kind: "external_controls_listed", listing: controlsReading.listing } : { kind: "refused", because: controlsReading.because };
+      }
+      case "learn_an_external_control": {
+        const learning = await this.hostServices.learnAnExternalControl();
+        return learning.kind === "learned" ? { kind: "external_control_learned", learned: learning.learned } : { kind: "refused", because: learning.because };
+      }
+      case "change_the_external_controls_of_the_project": {
+        const changing = await this.hostServices.changeTheExternalControlsOfTheProject(ask.project_folder, ask.change);
+        return changing.kind === "changed" ? { kind: "done" } : { kind: "refused", because: changing.because };
+      }
       case "start_a_performance_recording_of_the_project": {
         const starting = await this.hostServices.startAPerformanceRecordingOfTheProject(ask.project_folder, ask.counts_graphics_work ?? false);
         return starting.kind === "changed" ? { kind: "done" } : { kind: "refused", because: starting.because };

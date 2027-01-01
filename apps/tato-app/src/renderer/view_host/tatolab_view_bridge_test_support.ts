@@ -6,6 +6,7 @@ import type { ListedNodeUiElement } from "@tatolab/tato-app-view-sdk/node_ui_hos
 import type {
   AudioCaptureDevicesReading,
   ListColorSpacesToolResult,
+  ListExternalControlsToolResult,
   ProjectActionRefusal,
   StudioViewListed,
   VideoCaptureDevicesReading,
@@ -37,6 +38,12 @@ import { LiveInputValuesEndingWithViews } from "./live_input_values_ending_with_
 import { TatolabViewBridge, type TatolabViewAreaServices } from "./tatolab_view_bridge";
 
 /** What the runtime's `list_color_spaces` answers for OCIO's ACES studio setup, cut to one name of each kind. */
+export const EXTERNAL_CONTROLS_LISTING: ListExternalControlsToolResult = {
+  midi_devices: [{ name: "nanoKONTROL2", sends: true, takes: true }],
+  osc: { listening: false, port: 9000, from_other_machines: false },
+  bindings: [],
+};
+
 export const STUDIO_OCIO_LISTING: ListColorSpacesToolResult = {
   ocio: "ocio://studio-config-v5.0.0_aces-v2.1_ocio-v2.6",
   default_display: "sRGB - Display",
@@ -265,6 +272,11 @@ export function recordingHostServices() {
       projectFolder === "/set"
         ? { kind: "listed", listing: STUDIO_OCIO_LISTING }
         : { kind: "not_listed", because: `Tato Studio lists the color spaces of this window's project only, not ${projectFolder}.` },
+    listExternalControlsInTheProject: async (projectFolder) =>
+      projectFolder === "/set" ? { kind: "listed", listing: EXTERNAL_CONTROLS_LISTING } : { kind: "not_listed", because: `Tato Studio lists the controls of this window's project only, not ${projectFolder}.` },
+    learnAnExternalControl: async () => ({ kind: "learned", learned: { control: { kind: "osc", address: "/mixer/fader/1" }, acted_as_a_button: false } }),
+    changeTheExternalControlsOfTheProject: async (_projectFolder, change) =>
+      change.kind === "set_osc_listening" ? { kind: "not_changed", because: "set_osc_listening failed: port 9000 is taken" } : { kind: "changed" },
     deleteAssetFromTheProject: async (projectFolder, asset) => {
       assetChangesAsked.push(["delete", projectFolder, asset]);
       return { kind: "changed" };

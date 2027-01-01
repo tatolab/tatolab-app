@@ -4,7 +4,7 @@
 // the runtime was down fills in; a listing that follows something else as well, such as the project's
 // history, is listed again each time that moves too.
 
-import { projectOcioChangesIn, type ColorSpacesReading } from "../studio_readings.js";
+import { transactionsHolding, type ColorSpacesReading } from "../studio_readings.js";
 import type { StopWatching, TatoAppViewConnection } from "../tato_app_view_connection.js";
 
 /** What the watch asks of the frame's connection besides the listing itself. */
@@ -57,7 +57,7 @@ export function watchTheColorSpacesOfTheProject(connection: ColorSpacesWatchedBy
   const watchTheProjectsOcioChanges = (changed: () => void): StopWatching => {
     let changesSoFar: string | null = null;
     return connection.watchProjectTransactions(projectFolder, (reading) => {
-      const changesNow = projectOcioChangesIn(reading);
+      const changesNow = transactionsHolding(reading, "set_project_ocio");
       if (changesSoFar !== null && changesNow !== changesSoFar) changed();
       changesSoFar = changesNow;
     });

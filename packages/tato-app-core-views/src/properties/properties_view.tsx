@@ -48,6 +48,8 @@ import { NodeGraphPinCardWords } from "@tatolab/tato-app-view-sdk/design_system/
 import { writeTextToClipboard } from "@tatolab/tato-app-view-sdk/design_system/support/clipboard";
 import { useNodeTypesOfTheProject } from "../shared/use_node_types_of_the_project";
 import { CoreViewFrame } from "../shared/core_view_page";
+import { ExternalControlsContext, useExternalControlsOfTheProject } from "../external_controls/external_controls_of_the_project";
+import { InputThatLearnsAControl, LearningBar } from "../external_controls/learn_a_control";
 import { useRefusalOfTheLatestAsk } from "../shared/refusal_of_the_latest_ask";
 import { useTheDisplayViewOfTheProject } from "../shared/display_view_of_the_project";
 import { nodeTitle, nodeTypeClassName, wordsForTheSeveralSelectedNodes } from "../shared/node_words";
@@ -140,55 +142,59 @@ function InputRowOfTheNode({
   const lastSpawnedAtSeconds = pin.name === INSTANCES_INPUTS.spawn ? (instancesReportedBy(node)?.last_spawned_at_seconds ?? null) : null;
   const lastHit = lastSpawnedAtSeconds === null ? null : <SpawnLastHit key={node.id} lastSpawnedAtSeconds={lastSpawnedAtSeconds} isTimeHeld={isTimeHeld} />;
   return (
-    <PropertyPortRow
-      direction="input"
-      portName={nodePinWordsBesideItsSlot(pin)}
-      shownName={asTheElement?.title ?? nodePinLabel(pin)}
-      besideTheReset={asTheElement?.menu}
-      searchWords={searchWords}
-      typeWords={pinWords(pin.pin)}
-      pinTypeKey={pinTypeKey(pin.pin)}
-      pinCard={<NodeGraphPinCardWords pin={pin} />}
-      description={pin.description ?? undefined}
-      refusal={graphEdits.refusalsByPlace.get(place) ?? null}
-      valueComesFrom={comesFrom === null || comesFrom === "wire" ? undefined : comesFrom}
-      reset={valueSource === null || (comesFrom !== "saved" && comesFrom !== "live") ? undefined : { label: `Reset ${pin.name} to default`, onReset: valueSource.clearTheValue }}
-      linkedEnds={
-        state.kind !== "wired"
-          ? []
-          : state.driven_by.map((linkedEnd) => {
-              const driverTitle = nodeTitle(linkedEnd.node.name, linkedEnd.node.type);
-              const selectionOfTheDriver = selectionOfTheNodes(compId, [linkedEnd.node.name], level);
-              return {
-                nodeTitle: driverTitle,
-                port: linkedEnd.port,
-                linkKey: `${linkedEnd.node.id}:${linkedEnd.port}`,
-                jump: selectionOfTheDriver === null ? undefined : { label: `Go to ${driverTitle}`, onJumped: () => void connection.select(selectionOfTheDriver) },
-                disconnection:
-                  !state.can_be_disconnected || compAsset === null
-                    ? undefined
-                    : { label: `Disconnect ${driverTitle} › ${linkedEnd.port}`, onDisconnected: () => void graphEdits.commit(place, linkDrivingTheInputTakenOut(compAsset, linkedEnd, node, pin.name)) },
-              };
-            })
-      }
-      wireCarries={
-        lastHit ?? (theDriver === undefined ? undefined : (
-          <ValueTheWireCarries connection={connection} displayView={displayView} source={{ comp: compId, node_id: theDriver.node.id, port: theDriver.port }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} drivenByWords={`Driven by ${nodeTitle(theDriver.node.name, theDriver.node.type)} › ${theDriver.port}`} />
-        ))
-      }
-      wireReading={wireDriven === null ? undefined : <InputControlMount input={wireDriven} surface="properties" readOnly={compAsset === null} fallback={null} className="w-full" />}
-      unlinkedValue={
-        state.kind === "holds_a_value" ? (
-          <WithTheLastHit lastHit={lastHit}>
-            <ValueOfTheUnwiredInput fieldId={pinValueFieldId(node.id, pin.name)} nodePin={pin} address={state.address} />
-          </WithTheLastHit>
-        ) : state.kind === "wired_from_outside_the_level" ? (
-          <span className="text-fg-3" data-properties-input-wired-from-outside-the-level>
-            Wired
-          </span>
-        ) : undefined
-      }
-    />
+    <InputThatLearnsAControl address={state.kind === "holds_a_value" ? state.address : null} pinType={pin.pin?.pin_type ?? null} inputWords={nodePinLabel(pin)}>
+      <div>
+        <PropertyPortRow
+          direction="input"
+          portName={nodePinWordsBesideItsSlot(pin)}
+          shownName={asTheElement?.title ?? nodePinLabel(pin)}
+          besideTheReset={asTheElement?.menu}
+          searchWords={searchWords}
+          typeWords={pinWords(pin.pin)}
+          pinTypeKey={pinTypeKey(pin.pin)}
+          pinCard={<NodeGraphPinCardWords pin={pin} />}
+          description={pin.description ?? undefined}
+          refusal={graphEdits.refusalsByPlace.get(place) ?? null}
+          valueComesFrom={comesFrom === null || comesFrom === "wire" ? undefined : comesFrom}
+          reset={valueSource === null || (comesFrom !== "saved" && comesFrom !== "live") ? undefined : { label: `Reset ${pin.name} to default`, onReset: valueSource.clearTheValue }}
+          linkedEnds={
+            state.kind !== "wired"
+              ? []
+              : state.driven_by.map((linkedEnd) => {
+                  const driverTitle = nodeTitle(linkedEnd.node.name, linkedEnd.node.type);
+                  const selectionOfTheDriver = selectionOfTheNodes(compId, [linkedEnd.node.name], level);
+                  return {
+                    nodeTitle: driverTitle,
+                    port: linkedEnd.port,
+                    linkKey: `${linkedEnd.node.id}:${linkedEnd.port}`,
+                    jump: selectionOfTheDriver === null ? undefined : { label: `Go to ${driverTitle}`, onJumped: () => void connection.select(selectionOfTheDriver) },
+                    disconnection:
+                      !state.can_be_disconnected || compAsset === null
+                        ? undefined
+                        : { label: `Disconnect ${driverTitle} › ${linkedEnd.port}`, onDisconnected: () => void graphEdits.commit(place, linkDrivingTheInputTakenOut(compAsset, linkedEnd, node, pin.name)) },
+                  };
+                })
+          }
+          wireCarries={
+            lastHit ?? (theDriver === undefined ? undefined : (
+              <ValueTheWireCarries connection={connection} displayView={displayView} source={{ comp: compId, node_id: theDriver.node.id, port: theDriver.port }} pinType={pin.pin?.pin_type ?? null} portName={pin.name} drivenByWords={`Driven by ${nodeTitle(theDriver.node.name, theDriver.node.type)} › ${theDriver.port}`} />
+            ))
+          }
+          wireReading={wireDriven === null ? undefined : <InputControlMount input={wireDriven} surface="properties" readOnly={compAsset === null} fallback={null} className="w-full" />}
+          unlinkedValue={
+            state.kind === "holds_a_value" ? (
+              <WithTheLastHit lastHit={lastHit}>
+                <ValueOfTheUnwiredInput fieldId={pinValueFieldId(node.id, pin.name)} nodePin={pin} address={state.address} />
+              </WithTheLastHit>
+            ) : state.kind === "wired_from_outside_the_level" ? (
+              <span className="text-fg-3" data-properties-input-wired-from-outside-the-level>
+                Wired
+              </span>
+            ) : undefined
+          }
+        />
+      </div>
+    </InputThatLearnsAControl>
   );
 }
 
@@ -607,6 +613,7 @@ function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
     const selectionOfTheModel = selectionOfTheNodes(compId, [model]);
     if (selectionOfTheModel !== null) void connection.select(selectionOfTheModel);
   }, [selection, partPickAwaited, inputValues, connection]);
+  const externalControls = useExternalControlsOfTheProject(connection, projectFolder);
   const searchTools = (
     <StudioViewToolbarTools label="Properties search">
       <SearchField label="Search properties" placeholder="Search properties" text={searchWords} onTextChanged={setSearchWords} width="fills_the_row" data-properties-search="" />
@@ -640,6 +647,8 @@ function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
   return (
     <>
       {searchTools}
+      <LearningBar controls={externalControls} />
+      <ExternalControlsContext value={externalControls}>
         <InputControlBinderContext value={inputControls}>
           <PropertiesOfTheSelectedNode
             key={`${selection.comp}/${(selection.level ?? []).join("/")}`}
@@ -655,6 +664,7 @@ function PropertiesBody({ connection }: { connection: TatoAppViewConnection }) {
             onPartPickAwaited={setPartPickAwaited}
           />
         </InputControlBinderContext>
+      </ExternalControlsContext>
     </>
   );
 }
