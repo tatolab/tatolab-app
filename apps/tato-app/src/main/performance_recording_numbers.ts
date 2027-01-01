@@ -105,9 +105,9 @@ function runsForEachPixelIn(work: WorkOfAGraphicsPassOnTheWire | null | undefine
   return work?.pixel_shader_runs == null || pixels === 0 ? null : Number(work.pixel_shader_runs) / pixels;
 }
 
-/** How often a pixel shader ran for each pixel, of what the runtime answers for each thousand. */
-function runsForEachPixelOfAThousand(answered: number | bigint | null | undefined): number | null {
-  return answered == null ? null : Number(answered) / 1_000;
+/** How often a pixel shader ran for each pixel, of what the runtime answers for each million. */
+function runsForEachPixelOfAMillion(answered: number | bigint | null | undefined): number | null {
+  return answered == null ? null : Number(answered) / 1_000_000;
 }
 
 function graphicsWorkFrom(work: WorkOfAGraphicsPassOnTheWire | null | undefined, runsForEachPixel: number | null): WorkOfAGraphicsPass | null {
@@ -185,7 +185,7 @@ export function totalsOfARecordingFrom({ totals, more }: TotalRecordedBlocksTool
       lasted_ns_outside_of_those_inside: Number(total.lasted_ns_outside_of_those_inside),
       median_lasted_ns: Number(total.median_lasted_ns),
       longest_lasted_ns: Number(total.longest_lasted_ns),
-      median_graphics_work: graphicsWorkFrom(total.median_graphics_work, runsForEachPixelOfAThousand(total.median_pixel_shader_runs_for_each_thousand_pixels)),
+      median_graphics_work: graphicsWorkFrom(total.median_graphics_work, runsForEachPixelOfAMillion(total.median_pixel_shader_runs_for_each_million_pixels)),
       graphics_work_in_all: graphicsWorkFrom(total.graphics_work_in_all, null),
     })),
     more,
@@ -206,7 +206,7 @@ function timesOfOneSideFrom(times: CompareRecordingsToolResult["times"][number][
     median_lasted_ns: Number(times.median_lasted_ns),
     ninety_ninth_lasted_ns: Number(times.ninety_ninth_lasted_ns),
     longest_lasted_ns: Number(times.longest_lasted_ns),
-    median_graphics_work: graphicsWorkFrom(times.median_graphics_work, runsForEachPixelOfAThousand(times.median_pixel_shader_runs_for_each_thousand_pixels)),
+    median_graphics_work: graphicsWorkFrom(times.median_graphics_work, runsForEachPixelOfAMillion(times.median_pixel_shader_runs_for_each_million_pixels)),
     graphics_work_in_all: graphicsWorkFrom(times.graphics_work_in_all, null),
   };
 }

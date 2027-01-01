@@ -84,7 +84,7 @@ export const TotalsTable = memo(function TotalsTable({ totals: { totals, more },
           {isGraphicsWorkShown && <span className="text-2xs text-fg-3">The median of one pass{sortedBy === TOTAL_COLUMN && ", the longest in all first"}</span>}
         </div>
       )}
-      <table className="w-full table-fixed border-collapse text-2xs" style={isGraphicsWorkShown ? { minWidth: `${25 + columns.length * 6.5}rem` } : undefined} data-recording-totals="">
+      <table className="w-full table-fixed border-collapse text-2xs" style={isGraphicsWorkShown ? { minWidth: `${25 + columns.length * 7.5}rem` } : undefined} data-recording-totals="">
         <thead className="sticky top-0 z-1 bg-studio-area-header text-fg-3">
           <tr>
             <th scope="col" className="sticky left-0 bg-studio-area-header py-1 pl-3 text-left font-normal">
@@ -99,7 +99,7 @@ export const TotalsTable = memo(function TotalsTable({ totals: { totals, more },
             {columns.map((column) => {
               const isSortedBy = column === sortedBy;
               return (
-                <th key={column.heading} scope="col" aria-sort={isSortedBy ? "descending" : undefined} className={cn("py-1 text-right font-normal last:pr-3", isGraphicsWorkShown ? "w-26" : "w-16 last:w-19")}>
+                <th key={column.heading} scope="col" aria-sort={isSortedBy ? "descending" : undefined} className={cn("py-1 text-right font-normal last:pr-3", isGraphicsWorkShown ? "w-30" : "w-16 last:w-19")}>
                   <button type="button" title={column.explanation} onClick={() => setHeadingSortedBy(column.heading)} className={cn("inline-flex items-center gap-0.5 rounded-sm outline-none hover:text-fg focus-visible:ring-1 focus-visible:ring-ring", isSortedBy && "text-fg")}>
                     {isSortedBy && <ArrowDown className="size-3" strokeWidth={1.75} aria-hidden />}
                     {column.heading}

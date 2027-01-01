@@ -19,6 +19,8 @@ export interface CountOfGraphicsWork {
   figure: (work: WorkOfAGraphicsPass) => number | null;
   /** A figure, or the difference of two, in words. */
   words: (figure: number) => string;
+  /** The difference of two figures in words, where `words` would tell of one too small to see. */
+  differenceWords?: (difference: number) => string;
   /** What `work` has of it in words, where that says more than its figure does. */
   statedOf?: (work: WorkOfAGraphicsPass) => string;
 }
@@ -50,15 +52,15 @@ export const COUNTS_OF_GRAPHICS_WORK: readonly CountOfGraphicsWork[] = [
   { heading: "Triangles", explanation: "How many triangles, lines or points it drew", unit: "", figure: (work) => work.triangles, words: countWords },
   { heading: "After clipping", explanation: "How many triangles were left once those outside the picture were dropped and those across its edge cut, which can make several of one", unit: "", figure: (work) => work.triangles_after_clipping, words: countWords },
   { heading: "Pixel runs", explanation: "How many times the pixel shader ran", unit: "", figure: (work) => work.pixel_shader_runs, words: countWords },
-  { heading: "Runs per pixel", explanation: "The runs of the pixel shader over the pixels of the picture", unit: "", figure: (work) => work.pixel_shader_runs_for_each_pixel, words: runsForEachPixelWords },
+  { heading: "Runs per pixel", explanation: "The runs of the pixel shader over the pixels of the picture", unit: "", figure: (work) => work.pixel_shader_runs_for_each_pixel, words: runsForEachPixelWords, differenceWords: (runs) => twoDecimals.format(runs) },
   { heading: "Dispatches", explanation: "How many dispatches it made", unit: "", figure: (work) => work.dispatches, words: countWords },
   { heading: "Workgroups", explanation: "How many workgroups its dispatches were of in all", unit: "", figure: (work) => work.workgroups, words: countWords },
   { heading: "Compute runs", explanation: "How many times the compute shader ran", unit: "", figure: (work) => work.compute_shader_runs, words: countWords },
   { heading: "Rays traced", explanation: "How many rays its compute shader traced", unit: "", figure: (work) => work.rays_traced, words: countWords },
-  { heading: "Uploaded", explanation: "How much it copied from the processor's memory into the card's own", unit: "bytes", isInEveryRecording: true, inAll: { heading: "Uploaded in all", explanation: "How much every one of them copied from the processor's memory into the card's own" }, figure: (work) => work.bytes_uploaded, words: byteLengthInWords },
-  { heading: "Built for rays", explanation: "How many triangles it built, from nothing, the structures of that rays are traced through", unit: "", isInEveryRecording: true, inAll: { heading: "Built in all", explanation: "How many triangles every one of them built, from nothing, the structures of that rays are traced through" }, figure: (work) => work.triangles_built_for_rays, words: countWords },
-  { heading: "Refitted for rays", explanation: "How many triangles it moved in the structures rays are traced through, which costs less than building them", unit: "", isInEveryRecording: true, inAll: { heading: "Refitted in all", explanation: "How many triangles every one of them moved in the structures rays are traced through" }, figure: (work) => work.triangles_refitted_for_rays, words: countWords },
-  { heading: "Placed for rays", explanation: "How many copies of meshes it placed in the scenes rays are traced through", unit: "", isInEveryRecording: true, inAll: { heading: "Placed in all", explanation: "How many copies of meshes every one of them placed in the scenes rays are traced through" }, figure: (work) => work.instances_placed_for_rays, words: countWords },
+  { heading: "Uploaded", explanation: "How much it copied from the processor's memory into the card's own", unit: "bytes", isInEveryRecording: true, inAll: { heading: "Uploaded in all", explanation: "How much they copied from the processor's memory into the card's own, all of them together" }, figure: (work) => work.bytes_uploaded, words: byteLengthInWords },
+  { heading: "Built for rays", explanation: "How many triangles it built, from nothing, the structures of that rays are traced through", unit: "", isInEveryRecording: true, inAll: { heading: "Built for rays in all", explanation: "How many triangles they built, from nothing, the structures of that rays are traced through, all of them together" }, figure: (work) => work.triangles_built_for_rays, words: countWords },
+  { heading: "Refitted for rays", explanation: "How many triangles it moved in the structures rays are traced through, which costs less than building them", unit: "", isInEveryRecording: true, inAll: { heading: "Refitted for rays in all", explanation: "How many triangles they moved in the structures rays are traced through, all of them together" }, figure: (work) => work.triangles_refitted_for_rays, words: countWords },
+  { heading: "Placed for rays", explanation: "How many copies of meshes it placed in the scenes rays are traced through", unit: "", isInEveryRecording: true, inAll: { heading: "Placed for rays in all", explanation: "How many copies of meshes they placed in the scenes rays are traced through, all of them together" }, figure: (work) => work.instances_placed_for_rays, words: countWords },
 ];
 
 /** The counts a pass may do now and then, added up over every pass: what tells one upload from one on each tick. */

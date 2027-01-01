@@ -126,7 +126,7 @@ test("two recordings are compared, a side the runtime leaves out as null", async
       a: listed,
       b: { ...listed, recording_id: "r2" },
       pictures: { a: pictures },
-      times: [{ name: "Scene Render", kind: "node", node: "Scene Render", a: times, b: times, median_lasted_ns_difference: 0, ninety_ninth_lasted_ns_difference: 0 }, { name: "Bloom", kind: "graphics_passes", inside_of: 0, b: { ...times, median_graphics_work: TWO_DRAWS, median_pixel_shader_runs_for_each_thousand_pixels: 2_410, graphics_work_in_all: TWO_DRAWS } }],
+      times: [{ name: "Scene Render", kind: "node", node: "Scene Render", a: times, b: times, median_lasted_ns_difference: 0, ninety_ninth_lasted_ns_difference: 0 }, { name: "Bloom", kind: "graphics_passes", inside_of: 0, b: { ...times, median_graphics_work: TWO_DRAWS, median_pixel_shader_runs_for_each_million_pixels: 965, graphics_work_in_all: TWO_DRAWS } }],
       more_times: false,
       input_values: { that_differ: [{ node: "Scene Render", input: "draw_scale", b: "0.67" }], nodes_only_in_a: [], nodes_only_in_b: ["Bloom"], more: false },
     });
@@ -140,7 +140,7 @@ test("two recordings are compared, a side the runtime leaves out as null", async
       pictures: { a: pictures, b: null },
       times: [
         { name: "Scene Render", kind: "node", node: "Scene Render", inside_of: null, a: { ...times, median_graphics_work: null, graphics_work_in_all: null }, b: { ...times, median_graphics_work: null, graphics_work_in_all: null } },
-        { name: "Bloom", kind: "graphics_passes", node: null, inside_of: 0, a: null, b: { ...times, median_graphics_work: { ...TWO_DRAWS_READ, pixel_shader_runs_for_each_pixel: 2.41 }, graphics_work_in_all: TWO_DRAWS_READ } },
+        { name: "Bloom", kind: "graphics_passes", node: null, inside_of: 0, a: null, b: { ...times, median_graphics_work: { ...TWO_DRAWS_READ, pixel_shader_runs_for_each_pixel: 0.000965 }, graphics_work_in_all: TWO_DRAWS_READ } },
       ],
       more_times: false,
       input_values: { that_differ: [{ node: "Scene Render", input: "draw_scale", a: null, b: "0.67" }], nodes_only_in_a: [], nodes_only_in_b: ["Bloom"], more: false },
