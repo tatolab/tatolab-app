@@ -102,7 +102,7 @@ test("the menu beside Record has it count the graphics card's work, off until it
 });
 
 test("counting mesh by mesh, or the numbers shaders tell, counts the card's work too, and unticking that counts nothing", async () => {
-  const { asked, publish } = performanceDrawn(listed({ ...SAVED, counts_graphics_work: true, counts_each_mesh: true, counts_shader_numbers: true, packages: [{ name: "tatolab-scene", version: "0.68.2", commit: "9c41e07b2f6d" }] }));
+  const { asked, publish } = performanceDrawn(listed({ ...SAVED, counts_graphics_work: true, counts_each_mesh: true, counts_shader_numbers: true }));
   expect(document.querySelector('[data-record-table-row="r1"]')?.textContent).toContain("card's work counted mesh by mesh with its shaders' numbers");
   const tick = async (name: string) => fireEvent.click(await screen.findByRole("menuitemcheckbox", { name }));
   const record = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name, hidden: true })));
@@ -216,6 +216,16 @@ const compareTheTwo = async () => {
 };
 /** What each cell of the row holding `selector` says. */
 const cellsOfTheRow = (selector: string) => Array.from(document.querySelector(selector)?.closest("tr")?.querySelectorAll("td, th") ?? [], (cell) => cell.textContent);
+
+test("a comparison says when packages were not compared, and that one reading the same in both may differ", async () => {
+  const GRADE = { name: "grade", version: "2.0.0", folder: "/home/sam/grade" };
+  for (const [packages_that_differ, says] of [[null, "Installed packages are not compared"], [[{ name: "grade", a: GRADE, b: GRADE }], "its code may have changed"]] as const) {
+    performanceDrawn(listed(LATER, SAVED), undefined, { kind: "read", read: { ...COMPARED, packages_that_differ: packages_that_differ === null ? null : [...packages_that_differ] } });
+    await compareTheTwo();
+    expect(wordsShown()).toContain(says);
+    cleanup();
+  }
+});
 
 test("Compare compares exactly two recordings ticked, the earlier as A, and one under way can't be ticked", async () => {
   const { asked } = performanceDrawn(listed(UNDER_WAY, LATER, { ...SAVED, recording_id: "r0", name: "Kept" }, SAVED));

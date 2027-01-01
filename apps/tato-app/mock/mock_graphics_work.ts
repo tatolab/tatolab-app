@@ -50,10 +50,10 @@ const PASSES_THAT_DRAW: Record<string, PassThatDraws> = {
   Join: { draws: 2, triangles: 4, shareInThePicture: 1, runsForEachPixel: 1.35 },
 };
 
-/** How many times each pass that computes goes over the picture. */
 /** How what the reflections trace rays through is made up. */
 const STRUCTURE_OF_THE_STREET = { structure_triangles: 1_860_000, structure_placings: 412, structure_bytes: 118_400_000, structure_boxes_around_a_point: 2.84, structure_boxes_met_by_a_ray: 31.6 };
 
+/** How many times each pass that computes goes over the picture. */
 const PASSES_THAT_COMPUTE: Record<string, number> = { Reflections: 0.25, "Ambient occlusion": 0.5, Lighting: 1, Bloom: 1.33 };
 
 /** What the card did in the pass `name` with the scene drawn at `drawScale`; `null` for one that is no pass. */

@@ -8,24 +8,7 @@ import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../can
 import { paintTheGapsBetweenPictures, tallestGapDrawn } from "../timeline/overview_painting";
 import { countWords, durationWords } from "../timeline/recorded_words";
 import { labelOfTheKind } from "../timeline/timeline_rows";
-import {
-  COMPARED_FIGURES,
-  comparedGraphicsWorkOf,
-  comparedNodesOf,
-  differenceWords,
-  figureOfEachSide,
-  figuresOfThePictures,
-  theNodeThatDiffersMost,
-  whatDiffersBetween,
-  whatItIsInsideOf,
-  type ComparedCountOfGraphicsWork,
-  type ComparedFigure,
-  type ComparedNode,
-  type FigureOfEachSide,
-  type OfEachSide,
-  type PicturesOfEachSide,
-  type StatedOfBoth,
-} from "./recordings_compared";
+import { COMPARED_FIGURES, type ComparedCountOfGraphicsWork, type ComparedFigure, comparedGraphicsWorkOf, type ComparedNode, comparedNodesOf, differenceWords, figureOfEachSide, type FigureOfEachSide, figuresOfThePictures, type OfEachSide, type PicturesOfEachSide, readsTheSameInBoth, type StatedOfBoth, theNodeThatDiffersMost, whatDiffersBetween, whatItIsInsideOf } from "./recordings_compared";
 
 const HEADING_CELL = "py-1 text-right font-normal";
 const FIGURE_CELL = "py-1 text-right tabular-nums";
@@ -368,6 +351,7 @@ export function ComparisonPage({ recordings, compared, pictures }: { recordings:
         {thatDiffer.length === 0 ? <p className="text-2xs text-fg-3">{compared.input_values === null ? "Nothing else recorded of them." : "Nothing recorded of them."}</p> : <StatedOfBothTable stated={thatDiffer} />}
         {compared.input_values === null && <p className="text-2xs text-fg-3">Input values are not compared: one of the recordings kept none.</p>}
         {compared.packages_that_differ === null && <p className="text-2xs text-fg-3">Installed packages are not compared: one of the recordings does not say which it was made with.</p>}
+        {compared.packages_that_differ?.some(readsTheSameInBoth) === true && <p className="text-2xs text-fg-3">A package that may differ reads the same in both, and its code may have changed: its folder has no commit, or has changes since it.</p>}
         {compared.input_values?.more === true && <p className="text-2xs text-fg-3">More input values differ than are shown.</p>}
       </section>
       {thatAreTheSame.length > 0 && (

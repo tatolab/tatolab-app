@@ -539,7 +539,9 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   read_the_log_lines_of_a_performance_recording: { commandArguments: { recording: string; part: PerformanceRecordingPart }; answer: PerformanceRecordingLogLines };
   /** The pictures the node of a row in a performance recording, by its id, finished later after the one before than usual, and what ran in each gap. */
   read_the_late_pictures_of_a_performance_recording: { commandArguments: { recording: string; row: number | null }; answer: PerformanceRecordingLatePictures };
+  /** `recording` a recording's id; what the graphics card counted of each mesh in each pass, the runtime's `total_recorded_meshes` answer, refused in the runtime's own words. */
   read_the_meshes_of_a_performance_recording: { commandArguments: { recording: string }; answer: PerformanceRecordingMeshes };
+  /** `recording` a recording's id; the numbers its pixel shaders told, added up in each pass, the runtime's `total_recorded_shader_numbers` answer, refused in the runtime's own words. */
   read_the_shader_numbers_of_a_performance_recording: { commandArguments: { recording: string }; answer: PerformanceRecordingShaderNumbers };
   /** `recording` a recording's id; one block of it by its name, the runtime's `find_recorded_block` answer, refused in the runtime's own words. */
   find_a_block_of_a_performance_recording: { commandArguments: { recording: string; search: PerformanceRecordingSearch }; answer: FoundInAPerformanceRecording };

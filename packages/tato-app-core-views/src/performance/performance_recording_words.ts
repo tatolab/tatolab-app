@@ -145,3 +145,19 @@ export function roomTheRecordingsTakeWords({ recordings, limits }: ListRecording
 export function whatBecomesOfTheRecordingsWords({ limits }: ListRecordingsToolResult): string {
   return `Past ${byteLengthInWords(Number(limits.most_bytes_in_all))} the oldest ones not kept are deleted. Stored on this computer, outside your projects.`;
 }
+
+const upToTwoDecimals = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+/** What `recording` is of and was made on, by what each is; `null` for one the runtime does not say. */
+export function whatItWasMadeOf({ project_name, comp_name, beat, runtime_version, graphics_device, ended }: SavedRecordingOnTheWire): Record<string, string | null> {
+  return {
+    Project: project_name,
+    Comp: comp_name,
+    Beat: beat == null ? null : `${upToTwoDecimals.format(beat.frames / beat.per_seconds)} ticks a second`,
+    Runtime: runtime_version,
+    "Graphics card": graphics_device?.name ?? null,
+    Driver: graphics_device?.driver ?? null,
+    "Card clock": rangeOfTheCardWords(ended?.graphics_card?.clock_mhz, "MHz"),
+    Temperature: rangeOfTheCardWords(ended?.graphics_card?.temperature_celsius, "°C"),
+  };
+}

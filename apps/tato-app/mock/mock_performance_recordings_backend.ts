@@ -35,11 +35,13 @@ const MOCK_PACKAGES_BEFORE: PackageOfARecording[] = [
   { name: "tatolab-scene", version: "0.67.9" },
 ];
 
-/** The packages `a` and `b` were not both made with alike; `null` when one of them does not say. */
+/** The packages that differ between `a` and `b`, or whose changes since their commit nothing tells; `null` when one of them does not say its packages. */
 function packagesTold(a: SavedRecordingOnTheWire | undefined, b: SavedRecordingOnTheWire | undefined): PackageThatDiffers[] | null {
   if (a?.packages == null || b?.packages == null) return null;
-  const ofB = b.packages;
-  return a.packages.map((made) => ({ name: made.name, a: made, b: ofB.find(({ name }) => name === made.name) ?? null })).filter((both) => JSON.stringify(both.a) !== JSON.stringify(both.b));
+  const [ofA, ofB] = [a.packages, b.packages];
+  return [...new Set([...ofA, ...ofB].map(({ name }) => name))]
+    .map((name) => ({ name, a: ofA.find((made) => made.name === name) ?? null, b: ofB.find((made) => made.name === name) ?? null }))
+    .filter((both) => JSON.stringify(both.a) !== JSON.stringify(both.b) || both.a?.changed_since_its_commit === true);
 }
 
 type WhyItEnded = NonNullable<SavedRecordingOnTheWire["ended"]>["because"];

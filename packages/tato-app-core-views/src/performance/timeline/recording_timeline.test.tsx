@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { PerformanceRecordingBlockAsked, PerformanceRecordingPart, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, TotalOfARecordedMesh, TotalOfRecordedBlocks, WhatARecordingCounts, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingBlockAsked, PerformanceRecordingPart, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, SavedRecordingOnTheWire, TotalOfARecordedMesh, TotalOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { blockMadeUp, COMPUTING_MADE_UP, drawingMadeUp, foundInTheOneMadeUp, LASTED_NS, latePicturesMadeUp, logLinesMadeUp, MS, picturesMadeUp, recordingMadeUp, totalsMadeUp } from "./recording_made_up_test_support";
@@ -29,6 +29,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The recording made up as the runtime lists it. */
+const LISTED: SavedRecordingOnTheWire = { recording_id: "r1", name: "Made up", is_kept: false, project_id: "p", project_name: "Virtual set", comp_name: "main", runtime_version: "0.68.2", began_at_unix_ms: 1_000, path: "/r1.pftrace", bytes: 9 };
 const DRAWN_BY = { pass: "Opaque", node: "Scene Render", counted_in_passes: 2 };
 /** Three meshes: one no pixel ran for, one most ran for, and one without a name. */
 const MESHES_MADE_UP: readonly TotalOfARecordedMesh[] = [
@@ -38,7 +40,7 @@ const MESHES_MADE_UP: readonly TotalOfARecordedMesh[] = [
 ];
 
 /** The recording made up, opened, with the stretches and the rows of pictures it was read for. */
-async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: string | null = null, runsStandFor = 1, totals = totalsMadeUp(), workOfTheBlock: WorkOfAGraphicsPass | null = null, counts: WhatARecordingCounts = {}) {
+async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: string | null = null, runsStandFor = 1, totals = totalsMadeUp(), workOfTheBlock: WorkOfAGraphicsPass | null = null, listed: Partial<SavedRecordingOnTheWire> = {}) {
   const blocksAsked: PerformanceRecordingBlockAsked[] = [];
   const stretches: PerformanceRecordingStretchAsked[] = [];
   const picturesOf: (number | null)[] = [];
@@ -63,7 +65,7 @@ async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: 
     findABlockOfAPerformanceRecording: async (_recording: string, search: PerformanceRecordingSearch) => (searches.push(search), search.words === "refuse" || search.number === 11 ? { kind: "not_read", because: "the recording was deleted" } : { kind: "read", read: foundInTheOneMadeUp(search) }),
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) });
-  await act(async () => render(<SavedRecording connection={connection} recording="r1" counts={counts} />));
+  await act(async () => render(<SavedRecording connection={connection} recording="r1" listed={{ ...LISTED, ...listed }} />));
   return { stretches, picturesOf, blocksAsked, partsTotaled, partsWhoseLogWasRead, latePicturesOf, searches, countsRead };
 }
 
@@ -547,4 +549,19 @@ test("a recording that did not count them says how the next one does, and is ask
   await chooseTheTab("Shader numbers");
   expect(notCounted()).toBe("This recording did not count the numbers its shaders tell. The next one does with “Numbers its shaders tell too” ticked beside Record.");
   expect(countsRead).toEqual([]);
+});
+
+test("what a recording was made on lists its packages, and one that does not say them says so", async () => {
+  const madeOn = () => document.querySelector("[data-recording-made-on]")?.textContent;
+  await opened(null, null, 1, totalsMadeUp(), null, { counts_graphics_work: true, packages: [{ name: "tatolab-scene", version: "0.68.2", commit: "9c41e07b2f6d" }] });
+  await chooseTheTab("Made on");
+  expect(madeOn()).toBe("ProjectVirtual setCompmainRuntime0.68.2Recorded withcard's work countedInstalled packagestatolab-scene0.68.2, commit 9c41e07");
+  cleanup();
+  await opened();
+  await chooseTheTab("Made on");
+  expect(madeOn()).toBe("ProjectVirtual setCompmainRuntime0.68.2This recording doesn't say which installed packages it was made with.");
+  cleanup();
+  await opened(null, null, 1, totalsMadeUp(), null, { packages: [] });
+  await chooseTheTab("Made on");
+  expect(madeOn()).toContain("No node came from an installed package.");
 });

@@ -35,7 +35,6 @@ import {
   howARecordingEndedByItselfWords,
   isUnderWay,
   lengthWords,
-  packageWords,
   recordedForMsOf,
   roomTheRecordingsTakeWords,
   whatBecomesOfTheRecordingsWords,
@@ -99,7 +98,7 @@ function RecordButton({ disabledReason, onPressed, counts, onCountsChosen }: { d
         {countsAnything(counts) ? "Record and count" : "Record"}
       </ActionButton>
       <IconButtonMenu icon={ChevronDown} label="What to record" size="compact" data-performance-what-to-record="">
-        {/* The other two count it too, so it is ticked and stays so while either is. */}
+        {/* The other two count it too: ticking either ticks it, and unticking it unticks both. */}
         <MenuCheckboxItem isChecked={countsAnything(counts)} onCheckedChange={(isChosen) => onCountsChosen(isChosen ? { counts_graphics_work: true } : {})} data-performance-count-graphics-work="">
           Count the graphics card's work
         </MenuCheckboxItem>
@@ -266,7 +265,7 @@ function ComparisonTools({ onClosed, onSwapped, onExported, children }: { onClos
 /** What the toolbar shows of the recording that is open: the way back to the list, its name and facts, `children`, and Export. */
 function OpenRecordingTools({ recording, onClosed, onExported, children }: { recording: SavedRecordingOnTheWire; onClosed: () => void; onExported: () => void; children: ReactNode }) {
   const eventsLost = eventsLostOf(recording);
-  const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLost === null ? null : eventsLostWords(eventsLost), countsGraphicsWorkWords(recording), coresNotSeenWords(recording), graphicsCardWords(recording), ...(recording.packages ?? []).map((made) => `${made.name} ${packageWords(made)}`)].filter((words) => words !== null);
+  const facts = [lengthWords(recordedForMsOf(recording) ?? 0), byteLengthInWords(Number(recording.bytes)), eventsLost === null ? null : eventsLostWords(eventsLost), countsGraphicsWorkWords(recording), coresNotSeenWords(recording), graphicsCardWords(recording)].filter((words) => words !== null);
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2" data-performance-open-recording={recording.recording_id}>
       <BackToTheRecordings onPressed={onClosed} />
@@ -535,7 +534,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
         <WaitingState isFailure title="The recordings can't be compared" explanation={comparison.because} data-performance-state="not_compared" />
       )
     ) : openRecording !== null ? (
-      <SavedRecording key={openRecording.recording_id} connection={connection} recording={openRecording.recording_id} counts={openRecording} />
+      <SavedRecording key={openRecording.recording_id} connection={connection} recording={openRecording.recording_id} listed={openRecording} />
     ) : (
       <RecordingsList
         listing={listing}

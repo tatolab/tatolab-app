@@ -54,9 +54,10 @@ const COLUMNS_OF_SHADER_NUMBERS: readonly ColumnOfCounts<TotalOfARecordedShaderN
 function CountsTable<Row>({ rows, whatOf, columns, nameHeading, more, moreWords }: { rows: readonly Row[]; whatOf: (row: Row) => WhatWasCounted; columns: readonly ColumnOfCounts<Row>[]; nameHeading: string; more: boolean; moreWords: string }) {
   const [sortedBy, setSortedBy] = useState<ColumnOfCounts<Row> | null>(null);
   const sorted = useMemo(() => {
-    if (sortedBy === null) return rows;
-    return [...rows].sort((one, other) => {
-      const [figure, otherFigure] = [sortedBy.figure(one), sortedBy.figure(other)];
+    const placed = rows.map((row, place) => ({ row, place }));
+    if (sortedBy === null) return placed;
+    return placed.sort((one, other) => {
+      const [figure, otherFigure] = [sortedBy.figure(one.row), sortedBy.figure(other.row)];
       // Two that are endless are equal, which their difference does not say.
       return figure === otherFigure ? 0 : otherFigure - figure;
     });
@@ -90,10 +91,10 @@ function CountsTable<Row>({ rows, whatOf, columns, nameHeading, more, moreWords 
           </tr>
         </thead>
         <tbody>
-          {sorted.map((row) => {
+          {sorted.map(({ row, place }) => {
             const { name, pass, node } = whatOf(row);
             return (
-              <tr key={JSON.stringify([node, pass, name])} className="group/counted border-t border-line text-fg-2 hover:bg-hover">
+              <tr key={place} className="group/counted border-t border-line text-fg-2 hover:bg-hover">
                 <td className="sticky left-0 truncate bg-studio-area bg-linear-0 py-1 pr-2 pl-3 text-fg group-hover/counted:from-hover group-hover/counted:to-hover" title={name}>
                   {name}
                 </td>

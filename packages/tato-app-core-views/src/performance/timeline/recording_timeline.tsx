@@ -3,7 +3,7 @@ import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button
 import { FindBar } from "@tatolab/tato-app-view-sdk/design_system/find_bar";
 import { FieldMenu, MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
-import type { PerformanceRecordingPictures, PerformanceRecordingStretchAsked, RecordedLogLine, WhatARecordingCounts } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingPictures, PerformanceRecordingStretchAsked, RecordedLogLine, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { BetweenVerticalStart, ChevronDown, ChevronRight, Maximize2, Search, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type UIEvent } from "react";
 import { flushSync } from "react-dom";
@@ -184,7 +184,7 @@ interface PointedAt {
 export function RecordingTimeline({
   connection,
   recording,
-  counts,
+  listed,
   whole,
   pictures,
   onPicturesOf,
@@ -192,8 +192,8 @@ export function RecordingTimeline({
   connection: TatoAppViewConnection;
   /** The recording's id. */
   recording: string;
-  /** What it counted of what the graphics card did. */
-  counts: WhatARecordingCounts;
+  /** It as the runtime lists it. */
+  listed: SavedRecordingOnTheWire;
   /** All of the recording, read once. */
   whole: StretchByLane;
   pictures: PerformanceRecordingPictures;
@@ -541,7 +541,7 @@ export function RecordingTimeline({
       <RecordingPanel
         connection={connection}
         recording={recording}
-        counts={counts}
+        listed={listed}
         lastedNs={lastedNs}
         picturesOfRow={pictures.row}
         stretch={stretch}

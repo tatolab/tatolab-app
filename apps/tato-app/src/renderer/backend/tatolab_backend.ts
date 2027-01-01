@@ -137,7 +137,7 @@ export interface TatolabBackend {
   deleteAssetFromTheOpenProject(asset: string): Promise<void>;
   /** Every performance recording the runtime holds, the latest first, as its `list_recordings` lists them; rejects in words for the person. */
   listPerformanceRecordings(): Promise<ListRecordingsToolResult>;
-  /** Start recording the performance of the window's project, with `countsGraphicsWork` what the graphics card does in each pass counted; rejects in the runtime's own words. */
+  /** Start recording the performance of the window's project, counting what `counts` says of what the graphics card does; rejects in the runtime's own words. */
   startAPerformanceRecordingOfTheOpenProject(counts: WhatARecordingCounts): Promise<void>;
   /** Stop, rename, keep or delete the performance recording `recording`, by its id; rejects in the runtime's own words. */
   changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Promise<void>;
