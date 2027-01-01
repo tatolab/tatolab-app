@@ -2,7 +2,8 @@
 // reading per project, however many views watch it, kept only while one does and the window is shown.
 // The graph is read as a view starts watching it, and again at once on each change the runtime
 // pushes, and, for a project the runtime does not list loaded, which it pushes no change of, on each
-// transaction the project's feed announces; one read at a time. A change of the value an input reads is applied to the values kept and
+// transaction the project's feed announces; one read at a time. A read that fails is made again after a
+// pause that grows, the last graph staying shown until reads have failed for a while. A change of the value an input reads is applied to the values kept and
 // reads nothing. What changes as a project plays, such as its nodes' times and its wires' counts, is not read here: `watchLivePerformance` tells it.
 
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
@@ -18,6 +19,13 @@ type CompGraphBackend = Pick<TatolabBackend, "describeCompGraph" | "followCompGr
 export function doesTheRuntimePushTheChangesOf(listed: ListedComp): boolean {
   return listed.condition === null ? listed.state === "running" : listed.condition.load === "loaded";
 }
+
+/** How long after a read that failed the graph is read again: as long as its reads have failed so far, between the shortest and the longest. */
+const SHORTEST_PAUSE_BEFORE_READING_AGAIN_MS = 250;
+const LONGEST_PAUSE_BEFORE_READING_AGAIN_MS = 8_000;
+
+/** How long a graph's reads fail before the graph read last gives way to why, as when no runtime answers. */
+const A_GRAPH_STAYS_SHOWN_WHILE_ITS_READS_FAIL_FOR_MS = 1_000;
 
 /** A reading every watcher is told of once there is one, then on each change. */
 class LatestReadingWatchers<Reading> {
@@ -58,6 +66,9 @@ class OneCompsReadings {
   private isGraphReadInFlight = false;
   private isAnotherGraphReadWanted = false;
   private isFollowingTheGraphChanges = false;
+  /** When the first of the reads failing in a row failed; `null` once one answers, and while nothing watches. */
+  private readsFailingSinceMs: number | null = null;
+  private readAgainTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly comp: string,
@@ -74,6 +85,8 @@ class OneCompsReadings {
       return;
     }
     this.isAnotherGraphReadWanted = false;
+    clearTimeout(this.readAgainTimer);
+    this.readsFailingSinceMs = null;
     void this.backend.stopFollowingCompGraphChanges(this.comp).catch(() => undefined);
   }
 
@@ -84,6 +97,7 @@ class OneCompsReadings {
       this.isAnotherGraphReadWanted = true;
       return;
     }
+    clearTimeout(this.readAgainTimer);
     this.isGraphReadInFlight = true;
     void this.readTheGraph().finally(() => {
       this.isGraphReadInFlight = false;
@@ -99,11 +113,21 @@ class OneCompsReadings {
     try {
       const graph = await this.backend.describeCompGraph(this.comp);
       this.inputValues.readLanded(graph);
+      this.readsFailingSinceMs = null;
       this.graph.publish({ kind: "read", graph });
     } catch (rejection) {
       this.inputValues.readLanded(null);
-      this.graph.publish({ kind: "not_read", because: describeBackendRejection(rejection) });
+      if (this.isFollowingTheGraphChanges) this.noticeTheReadFailed(describeBackendRejection(rejection));
     }
+  }
+
+  private noticeTheReadFailed(because: string): void {
+    const nowMs = performance.now();
+    this.readsFailingSinceMs ??= nowMs;
+    const failingForMs = nowMs - this.readsFailingSinceMs;
+    this.readAgainTimer = setTimeout(() => this.readTheGraphAgain(), Math.min(Math.max(failingForMs, SHORTEST_PAUSE_BEFORE_READING_AGAIN_MS), LONGEST_PAUSE_BEFORE_READING_AGAIN_MS));
+    if (this.graph.latest?.kind === "read" && failingForMs < A_GRAPH_STAYS_SHOWN_WHILE_ITS_READS_FAIL_FOR_MS) return;
+    this.graph.publish({ kind: "not_read", because });
   }
 }
 
