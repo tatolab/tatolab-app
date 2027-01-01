@@ -1,5 +1,6 @@
 import "./styles/window.css";
 
+import { createRoot } from "react-dom/client";
 import { tatolabWindowHost, type TatolabBackend, type TatolabWindowHost } from "./backend/tatolab_backend";
 import type { TatolabStatus } from "../shared/tatolab_backend_contract";
 import { createElectronTatolabBackend } from "./backend/electron_tatolab_backend";
@@ -60,7 +61,7 @@ async function startTatolabWindow(): Promise<void> {
   const firstStatus = await readFirstTatolabStatus(backend);
   const tellTheAppTheWindowDrewItsFirstStatus =
     windowHost.kind === "electron" ? () => windowHost.tatolabElectronBridge.tellTheAppTheWindowDrewItsFirstStatus() : undefined;
-  showTatolabStatus = mountTatolabWindow(rootElement, backend, platformOf(firstStatus), tellTheAppTheWindowDrewItsFirstStatus);
+  showTatolabStatus = mountTatolabWindow(createRoot(rootElement), backend, platformOf(firstStatus), tellTheAppTheWindowDrewItsFirstStatus);
   showTatolabStatus(firstStatus);
   if (!insideTheApp && import.meta.env.DEV) {
     const { driveMockWindowToPreset } = await import("../../mock/mock_window_preset");

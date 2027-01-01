@@ -1,5 +1,5 @@
 import { StrictMode, useEffect } from "react";
-import { createRoot } from "react-dom/client";
+import type { Root } from "react-dom/client";
 import type { TatolabPlatform, TatolabStatus, ProjectFolderChosenFor } from "../shared/tatolab_backend_contract";
 import { describeBackendRejection, type TatolabBackend } from "./backend/tatolab_backend";
 import { ControlTooltipProvider } from "@tatolab/tato-app-view-sdk/design_system/control_tooltip";
@@ -155,12 +155,12 @@ function TatolabWindowRoot({
 }
 
 /**
- * Mounts the main window, built for `platform`, into `rootElement`; the answer shows each status the backend reports
+ * Mounts the main window, built for `platform`, into `root`; the answer shows each status the backend reports
  * to the React window, which renders on the first. `onTheFirstStatusDrawn`
  * runs once, after the frame holding the first status has been presented.
  */
 export function mountTatolabWindow(
-  rootElement: HTMLElement,
+  root: Root,
   backend: TatolabBackend,
   platform: TatolabPlatform,
   onTheFirstStatusDrawn?: () => void,
@@ -572,7 +572,7 @@ export function mountTatolabWindow(
       statusStore: firstStatusStore,
       runtimeDescriptionReadings,
     };
-    createRoot(rootElement).render(
+    root.render(
       <StrictMode>
         <TatolabWindowEnvironmentContext value={environment}>
           <ControlTooltipProvider>
